@@ -1,0 +1,14 @@
+‘Strategy Builder PIRI!
+Welcome Inputs and Variables
+Genaral Create input parameters for your Strategy here.
+Default Properties Inputs
+Additional Data Name Type Default Min Description
+“ Inputs and Variables SL int 500 1
+Conditions and Actions TP int 25 1
+Stops and Targets
+Finish
+add
+Variables
+Name Type Default
+add
+View Code — Unlock Code Compile < Back Next > Cancel

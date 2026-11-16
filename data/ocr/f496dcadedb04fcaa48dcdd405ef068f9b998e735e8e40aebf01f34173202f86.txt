@@ -1,0 +1,11 @@
+SUM of Total net profit Grand Total
+Suategy Variation [Parameters TES 0523 [NA Contac Conmac
+63a 19/500/20 (Period, SL.TP) $3,800 | $3,800 $11,400
+44/50/20 (Period, SL,TP) $4,000 $12,000
+63c 10/500/20 (Period, SL,TP) $4,300 [$4,300 [$12,900
+32/50/20 (Period, SL,TP) $5,500 [$5,500 | $16,500
+63e 7/500/20/0/0/40/-40 (Period,SL, TP Limitlong, Limitshort, MACDtop, MACDbottom) $3,500 [$3,500 [$10,500
+21500/20/0/0/40/-40 (Period, SL, TP, Limitlong, Limitshort, MACDtop, MACDbottom) $3,813 [s3e13 [$11,438
+63f 10/500/20/0/0/40/-40 (Period, SL, TP,Limitlong, Limitshort, MACDtop, MACDbottom) $3,400 $10,200
+23/500/20/0/0/40/-40 (Period, SL, TP, Limitlong, Limitshort, MACDtop, MACDbottom) $4,500 [$4500 [$13,500
+$32813 $98,438

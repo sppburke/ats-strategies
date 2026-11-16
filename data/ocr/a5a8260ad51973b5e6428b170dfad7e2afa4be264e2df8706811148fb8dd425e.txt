@@ -1,0 +1,33 @@
+Settings 4
+v General
+Backtest type Backtest Vv
+Strategy Strategy67min15 Vv
+v Parameters
+SL 500
+TP 20
+Coretop 10)
+ExitCor 1
+v Data Series
+Instrument NQ 06-23 Vv
+Price based on Last Vv
+Type Minute Vv
+Value 15
+v Time frame
+Start date 05/22/2022 v
+End date 05/22/2023 v
+Trading hours <Use instrument settings> Vv
+Break at EOD v
+v Setup
+Include commission
+Maximum bars look back 256 Vv
+Bars required to trade 20
+v Historical fill processing
+Order fill resolution Standard (Fastest) Vv
+Fill limit orders on touch
+Slippage (0)
+vy Order handling
+Entries per direction 1
+Entry handling All entries Vv
+Exit on session close v
+v Order properties
+Set order quantity Strategy Vv

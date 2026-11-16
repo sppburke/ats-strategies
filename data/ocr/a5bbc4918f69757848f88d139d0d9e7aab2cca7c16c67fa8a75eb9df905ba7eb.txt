@@ -1,0 +1,36 @@
+Settings f
+v General
+Backtest type Backtest Vv
+Strategy Strategy78clunlocked v
+v Parameters
+DSTop 27
+TP 20
+SL 1000
+DStop1 91
+TP2 10
+v Data Series
+Instrument NQ 03-24 Vv
+Price based on Last Vv
+Type Minute Vv
+Value 86
+v Time frame
+Start date 01/01/2023 v
+End date 01/04/2024 v
+Trading hours <Use instrument sett... v
+Break at EOD v
+v Setup
+Include commission
+Maximum bars look b... 256 Vv
+Bars required to trade 20
+v Historical fill proces...
+Order fill resolution Standard (Fastest) Vv
+Fill limit orders on tou...
+Slippage 0
+v Order handling
+Entries per direction 50
+Entry handling All entries Vv
+Exit on session close v
+v Order properties
+Default quantity 10
+Set order quantity Default quantity Vv
+Time in force GTC Vv

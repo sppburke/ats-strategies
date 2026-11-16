@@ -1,0 +1,22 @@
+> 6B 06-25 1.00 5/2/2/0.1/1 (Period,RegimeThreshold, UnfavorableAction, ReducedPositionSize, Quantity) $0.00 $0.00 $0.00 1.00 $0.00 0 0.00%
+
+> 6E 06-25 1.00 4/3/2/0.1/1 (Period,RegimeThreshold, UnfavorableAction, ReducedPositionSize, Quantity) $0.00 $0.00 $0.00 1.00 $0.00 0 0.00%
+
+>» CL05-25 1.00 5/3/2/0.1/1 (Period,RegimeThreshold, UnfavorableAction, ReducedPositionSize, Quantity) $0.00 $0.00 $0.00 1.00 $0.00 0 0.00%
+
+>» ES 06-25 99.00 3/3/2/0.1/1 (Period,RegimeThreshold, UnfavorableAction, ReducedPositionSize, Quantity) $1,637.50 $1,637.50 $0.00 99.00 $0.00 1 100.00%
+
+>» FDAX 06-25 99.00 7/5/2/0.1/1 (Period,RegimeThreshold, UnfavorableAction, ReducedPositionSize, Quantity) $16,425.00 $16,425.00 $0.00 99.00 $0.00 4 100.00%
+
+» GC 04-25 99.00 35/1/2/0.1/1 (Period, RegimeThreshold,UnfavorableAction,ReducedPositionSize, Quantity) $910.00 $910.00 $0.00 99.00 $0.00 1 100.00%
+
+v NQ06-25 17.44 15/5/2/0.1/1 (Period, RegimeThreshold,UnfavorableAction,ReducedPositionSize, Quantity) $11,675.00 $12,385.00 ($710.00) 17.44 ($710.00) 8 87.50%
+14.64 36/4/2/0.1/1 (Period, RegimeThreshold,UnfavorableAction,ReducedPositionSize, Quantity) $16,160.00 $17,345.00 ($1,185.00) 14.64 ($1,185.00) 7 85.71%
+11.99 43/5/2/0.1/1 (Period, RegimeThreshold, UnfavorableAction,ReducedPositionSize, Quantity) $20,880.00 $22,780.00 ($1,900.00) 11.99 ($1,635.00) 10 80.00%
+11.69 36/5/2/0.1/1 (Period, RegimeThreshold, UnfavorableAction,ReducedPositionSize, Quantity) $12,670.00 $13,855.00 ($1,185.00) 11.69 ($1,185.00) 5 80.00%
+8.13 54/4/2/0.1/1 (Period, RegimeThreshold, UnfavorableAction,ReducedPositionSize, Quantity) $16,905.00 $19,275.00 ($2,370.00) 8.13 ($2,370.00) 9 77.78%
+7.95 85/3/2/0.1/1 (Period, RegimeThreshold, UnfavorableAction,ReducedPositionSize, Quantity) $18,555.00 $21,225.00 ($2,670.00) 7.95 ($2,595.00) 10 80.00%
+7.78 50/4/2/0.1/1 (Period, RegimeThreshold, UnfavorableAction,ReducedPositionSize, Quantity) $16,785.00 $19,260.00 ($2,475.00) 7.78 ($1,635.00) 9 77.78%
+6.67 54/5/2/0.1/1 (Period, RegimeThreshold, UnfavorableAction,ReducedPositionSize, Quantity) $13,440.00 $15,810.00 ($2,370.00) 6.67 ($2,370.00) 8 75.00%
+6.66 61/5/2/0.1/1 (Period, RegimeThreshold, UnfavorableAction,ReducedPositionSize, Quantity) $12,020.00 $14,145.00 ($2,125.00) 6.66 ($2,095.00) 8 62.50%
+6.66 61/4/2/0.1/1 (Period, RegimeThreshold, UnfavorableAction, ReducedPositionSize, Quantity) $12,020.00 $14,145.00 ($2,125.00) 6.66 ($2,095.00) 8 62.50%

@@ -1,0 +1,36 @@
+Strategy Performance | Performance
+Display | Surmmary (3) v
+
+Total net profit $10,095.00 $7,080.00 $3,015.00
+Gross profit $12,780.00 $8,020.00 $4,760.00
+Gross loss ($2,685.00) ($940.00) ($1,745.00)
+Commission $0.00 $0.00 $0.00
+Profit factor 476 8.53 273
+Max. drawdown ($615.00) ($280.00) ($500.00)
+Sharpe ratio 5.46 5.18 4.84
+Sortino ratio 1,00 1,00 1,00
+Ulcer index 0.00 0.00 0.00
+Probability 0.00% 0.01% 0.31%
+Start date 11/30/2024
+End date 12/6/2024
+Total # of trades a4 42 42
+Percent profitable 73.81% 78.57% 69.05%
+# of winning trades 62 33 2g
+# of losing trades 2] 9 12
+# of even trades 1 0 1
+Avg, trade $120.18 $168.57 $71.79
+Avg. winning trade $206.13 $243.03 $164.14
+Avg, losing trade ($127.86) ($104.44) ($145.42)
+Ratio avg. win / avg. loss 1.61 2.33 1.13
+Max. consec. winners 20 15 am
+Max. consec. losers 3 a 4
+Largest winning trade $1,400.00 $1,400.00 $370.00
+Largest losing trade ($355.00) ($225.00) ($355.00)
+Avg. = of trades per day 60.83 30.42 30.42
+Avg, time in market 13.97 min 13.10 min 14.84 min
+Profit per month $153,948.75 $107,970.00 $45,978.75
+Max. time to recover 0.45 days 0.43 days 0.59 days
+Longest flat period 0.07 min 178.38 min 73,35 min
+Avg. MAE $139.11 $166.19 $112.02
+Avg. MFE $235.54 §294,52 $176.55
+Avg, ETD $115.36 $125.95 $104.76

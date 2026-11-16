@@ -1,0 +1,159 @@
+Strategy,Account display name,Data series,Instrument,Parameters
+Strategy83c,SimAccount83c_YM73min_14141,73 Minute,YM 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_YM59min_14141,59 Minute,YM 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_YM78min_14141,78 Minute,YM 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_RTY_63min_14141,63 Minute,RTY 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_RTY77min_14141,77 Minute,RTY 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_NQ39min_14141,39 Minute,NQ 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_NQ20min_14141,20 Minute,NQ 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_NQ87min_14141,87 Minute,NQ 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_ES52min_14141,52 Minute,ES 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_68min_14141,68 Minute,ES 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83c,SimAccount83c_ES86min_14141,86 Minute,ES 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83b,SimAccount83b_YM53min_,53 Minute,YM 09-24
+Strategy83b,SimAccount83b_RTY88min,88 Minute,RTY 09-24
+Strategy83b,SimAccount83b_RTY77min,77 Minute,RTY 09-24
+Strategy83b,SimAccount83b_NQ82min,82 Minute,NQ 09-24
+Strategy83b,SimAccount83b_NQ_79min,79 Minute,NQ 09-24
+Strategy83b,SimAccount83b_ES73min,73 Minute,ES 09-24
+Strategy83b,SimAccount83b_ES87min,87 Minute,ES 09-24
+Strategy83a,SimAccount83a_YM58min_14141,58 Minute,YM 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83a,SimAccount83a_YM73min_14141,73 Minute,YM 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83a,SimAccount83a_YM80min_14141,80 Minute,YM 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83a,SimAccount83aRTY_88min_14141,88 Minute,RTY 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83a,SimAccount83a_RTY77min_14141,77 Minute,RTY 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83a,SimAccount83a_RTY75min_14141,75 Minute,RTY 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83a,SimAccount83a_ES46min_14141,46 Minute,ES 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy83a,SimAccount83a_ES50min_14141,50 Minute,ES 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy80long,SimAccount80,42 Minute,ZW 09-24,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5)
+,SimAccount80,,NQ 09-24
+Strategy80long,SimAccount80,6 Minute,ZS 11-24,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5)
+,SimAccount80,,NQ 09-24
+Strategy80long,SimAccount80,54 Minute,CL 08-24,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5)
+,SimAccount80,,NQ 09-24
+Strategy80long,SimAccount80,83 Minute,ZN 09-24,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5)
+,SimAccount80,,NQ 09-24
+Strategy80long,SimAccount80,84 Minute,ZB 09-24,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5)
+,SimAccount80,,NQ 09-24
+Strategy80long,SimAccount80,85 Minute,GC 08-24,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5)
+,SimAccount80,,NQ 09-24
+Strategy80long,SimAccount80,46 Minute,6E 09-24,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5)
+,SimAccount80,,NQ 09-24
+Strategy77c,SimAccount77_NQ29min_5.95-103.151.05,29 Minute,NQ 09-24,5/0.95/-10/3.15/1.05 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)
+,SimAccount77_NQ29min_5.95-103.151.05,,NQ 12-23
+Strategy77c,SimAccount77_NQ74min_31-113,74 Minute,NQ 09-24,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)
+,SimAccount77_NQ74min_31-113,,NQ 12-23
+Strategy77c,SimAccount77_NQ70min_31-113,70 Minute,NQ 09-24,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)
+,SimAccount77_NQ70min_31-113,,NQ 12-23
+Strategy77c,SimAccount77_NQ43min_31-113,43 Minute,NQ 09-24,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)
+,SimAccount77_NQ43min_31-113,,NQ 12-23
+Strategy7202122,SimAccount7_NQ48min,48 Minute,NQ 09-24
+Strategy7202122,SimAccount7_NQ73min,73 Minute,NQ 09-24
+Strategy7202122,SimAccount7_NQ18min,18 Minute,NQ 09-24
+Strategy71Metals,SimAccount71Metals_SI71min_5000002500000,71 Minute,SI 09-24,5000000/2500000 (SL/TP)
+,SimAccount71Metals_SI71min_5000002500000,,GC 08-24
+Strategy71Metals,SimAccount71Metals_QI57min_5000025000,57 Minute,QI 09-24,5000000/2500000 (SL/TP)
+,SimAccount71Metals_QI57min_5000025000,,GC 08-24
+Strategy71Equities,SimAccount71Equites_NQ85min_0500025000,85 Minute,NQ 09-24,0/500000/250000 (Limit/SL/TP)
+Strategy71Equities,SimAccount71equities_NG82min_050000250000,82 Minute,NG 08-24,0/500000/250000 (Limit/SL/TP)
+,SimAccount71equities_NG82min_050000250000,,NQ 09-24
+Strategy71Equities,SimAccount71equities_ES85min_0500025000,85 Minute,ES 09-24,0/500000/250000 (Limit/SL/TP)
+,SimAccount71equities_ES85min_0500025000,,NQ 09-24
+Strategy71Equities,SimAccount71equities_RTY60min_05000025000,60 Minute,RTY 09-24,0/500000/250000 (Limit/SL/TP)
+,SimAccount71equities_RTY60min_05000025000,,NQ 09-24
+Strategy71Equities,SimAccount71equities_MNQ85min_050000250000,85 Minute,MNQ 09-24,0/500000/250000 (Limit/SL/TP)
+,SimAccount71equities_MNQ85min_050000250000,,NQ 09-24
+Strategy71Equities,SimAccount71equities_MES85min_05000025000,85 Minute,MES 09-24,0/500000/250000 (Limit/SL/TP)
+,SimAccount71equities_MES85min_05000025000,,NQ 09-24
+Strategy44,SimAccount44b_NQ70min_00-303850020,70 Minute,NQ 09-24,0/0/-30/38/500/20 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)
+Strategy44,SimAccount44b_NQ70min_00-27650020,70 Minute,NQ 09-24,0/0/-27/6/500/20 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)
+Strategy44,SimAccount44bNQ4min_00292750020,4 Minute,NQ 09-24,0/0/29/27/500/20 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)
+Strategy44,SimAccount44_NQ16min_00-224,16 Minute,NQ 09-24,0/0/-2/24/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)
+Strategy44,SimAccount44_NQ20min_00-12510001000,20 Minute,NQ 09-24,0/0/-1/25/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)
+Strategy44,SimAccount44b_NQ30min_00-266550020,30 Minute,NQ 09-24,0/0/-26/6/500/20 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)
+Strategy4,SimAccount4_ES72min_49,72 Minute,ES 09-24,49 (ADXbottom)
+Strategy4,SimAccount4_NQ82min_43,82 Minute,NQ 09-24,43 (ADXbottom)
+Strategy4,SimAccount4_ES46_26,46 Minute,ES 09-24,26 (ADXbottom)
+Strategy4,SimAccount4_ES76min_39,76 Minute,ES 09-24,39 (ADXbottom)
+Strategy4,SimAccount4_NQ76min_29,76 Minute,NQ 09-24,29 (ADXbottom)
+Strategy32,SimAccount32_MES65min_14141,65 Minute,MES 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_NG43min_14141,43 Minute,NG 08-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_MES65min_14141,65 Minute,MES 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_QI44min_14141,44 Minute,QI 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_QO38min_14141,38 Minute,QO 08-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_GC88min_14141,88 Minute,GC 08-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_RTY200tick_14141,200 Tick,RTY 09-24,14/14/1 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_SI71min_48112,71 Minute,SI 09-24,4/81/12 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_SI29min_297657,29 Minute,SI 09-24,29/76/57 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_NQ72min_95444,72 Minute,NQ 09-24,9/54/44 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_NQ38min_835544,38 Minute,NQ 09-24,83/55/44 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_NQ79min_324243,79 Minute,NQ 09-24,32/42/43 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_NQ88min_30375,88 Minute,NQ 09-24,30/37/5 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_NQ_86_444324,86 Minute,NQ 09-24,44/43/2 (LinRegres/VMARes/Volume8)
+Strategy32,SimAccount32_NQ_86_444324,86 Minute,NQ 09-24,44/43/24 (LinRegres/VMARes/Volume8)
+Strategy25,SimAccount25_SI300tick_45180,300 Tick,SI 09-24,45/180 (VMA1period/VMA2period)
+,SimAccount25_SI300tick_45180,,NQ 09-24
+Strategy25,SimAccount25_ES61min_45180,61 Minute,ES 09-24,45/180 (VMA1period/VMA2period)
+,SimAccount25_ES61min_45180,,NQ 09-24
+Strategy25,SimAccount25_NG13min45180,13 Minute,NG 08-24,45/180 (VMA1period/VMA2period)
+,SimAccount25_NG13min45180,,NQ 09-24
+Strategy25,SimAccount25_HG13min_45180,13 Minute,HG 09-24,45/180 (VMA1period/VMA2period)
+,SimAccount25_HG13min_45180,,NQ 09-24
+Strategy25,SimAccount25_NQ15min_45180,15 Minute,NQ 09-24,45/180 (VMA1period/VMA2period)
+Strategy25,SimAccount25_NQ66min45180,66 Minute,NQ 09-24,45/180 (VMA1period/VMA2period)
+Strategy16171819,SimAccount16_GC77min,77 Minute,GC 08-24
+Strategy16171819,SimAccount16_ES52min,52 Minute,ES 09-24
+Strategy16171819,SimAccount16_NQ53min,52 Minute,NQ 09-24
+Strategy16171819,SimAccount16_NQ53min,53 Minute,NQ 09-24
+Strategy16171819,SimAccount16_NQ81min,81 Minute,NQ 09-24
+Strategy15c,SimAccount15_SI300tick_1090,300 Tick,SI 09-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_ZS70min_1090,70 Minute,ZS 11-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_SI3min_1090,3 Minute,SI 09-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_SI59min_1090,59 Minute,SI 09-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_ZN51min_1090,51 Minute,ZN 09-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_ES54min_1090,54 Minute,ES 09-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_YM30min_1090,30 Minute,YM 09-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_ZW58min_1090,58 Minute,ZW 09-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_NG46min_1090,46 Minute,NG 08-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_NQ82min_70100,82 Minute,NQ 09-24,70/100 (DSbottom/DStop)
+Strategy15c,SimAccount15_NQ57min_1090,57 Minute,NQ 09-24,10/90 (DSbottom/DStop)
+Strategy15c,SimAccount15_NQ57min_811,57 Minute,NQ 09-24,8/11 (DSbottom/DStop)
+Strategy15c,SimAccount15_NQ57min_311,57 Minute,NQ 09-24,3/11 (DSbottom/DStop)
+AutoStrategy97,SimAccountAIStrategy18_NQ57min,57 Minute,NQ 09-24
+AutoStrategy97,SimAccountAIStrategy18_NQ51min,51 Minute,NQ 09-24
+AutoStrategy94,SimAccountAIStrategy21_NQ75min,75 Minute,NQ 09-24
+AutoStrategy94,SimAccountAIStrategy21_NQ81min,81 Minute,NQ 09-24
+AutoStrategy94,SimAccountAIStrategy21_NQ750tick,750 Tick,NQ 09-24
+AutoStrategy92,SimAccountAIStrategy22_NQ100tick,100 Tick,NQ 09-24
+AutoStrategy92,SimAccountAIStrategy22_NQ14min,14 Minute,NQ 09-24
+AutoStrategy92,SimAccountAIStrategy22_NQ900tick,900 Tick,NQ 09-24
+AutoStrategy92,SimAccountAIStrategy22_NQ20min,20 Minute,NQ 09-24
+AutoStrategy92,SimAccountAIStrategy22_NQ4min,4 Minute,NQ 09-24
+AutoStrategy90,SimAccountAIStrategy14_MNQ14min,14 Minute,MNQ 09-24
+AutoStrategy90,SimAccountAIStrategy14_MNQ11min,11 Minute,MNQ 09-24
+AutoStrategy90,SimAccountAIStrategy14_NQ2min,2 Minute,NQ 09-24
+AutoStrategy90,SimAccountAIStrategy14_NQ44min,44 Minute,NQ 09-24
+AutoStrategy90,SimAccountAIStrategy14_NQ46min,46 Minute,NQ 09-24
+AutoStrategy88,SimAccountAIStrategy13_NQ1min,1 Minute,NQ 09-24
+AutoStrategy88,SimAccountAIStrategy13_NQ9min,9 Minute,NQ 09-24
+AutoStrategy83,SimAccountAIStrategy12_NQ16min,16 Minute,NQ 09-24
+AutoStrategy83,SimAccountAIStrategy12_NQ95min,95 Minute,NQ 09-24
+AutoStrategy81,SimAccountAIStrategy26_NQ67min,67 Minute,NQ 09-24
+AutoStrategy81,SimAccountAIStrategy26_NQ85min,85 Minute,NQ 09-24
+AutoStrategy81,SimAccountAIStrategy26_NQ88min,88 Minute,NQ 09-24
+AutoStrategy78,SimAccountAIStrategy10_MNQ55min,55 Minute,MNQ 09-24
+AutoStrategy78,SimAccountAIStrategy10_MNQ10min,10 Minute,MNQ 09-24
+AutoStrategy78,SimAccountAIStrategy10_NQ55min,55 Minute,NQ 09-24
+AutoStrategy78,SimAccountAIStrategy10_NQ45min,45 Minute,NQ 09-24
+AutoStrategy76,SimAccountAIStrategy8_NQ60min,60 Minute,NQ 09-24
+AutoStrategy76,SimAccountAIStrategy8_NQ66min,66 Minute,NQ 09-24
+AutoStrategy76,SimAccountAIStrategy8_NQ63min,63 Minute,NQ 09-24
+AutoStrategy67,SimAccountAIStrategy6_NQ7min,7 Minute,NQ 09-24
+AutoStrategy67,SimAccountAIStrategy6_NQ21min,21 Minute,NQ 09-24
+AutoStrategy67,SimAccountAIStrategy6_NQ12min,12 Minute,NQ 09-24
+AutoStrategy47,SimAccountAIStrategy3_MNQ72min,72 Minute,MNQ 09-24
+AutoStrategy47,SimAccountAIStrategy3_MNQ10min,10 Minute,MNQ 09-24
+AutoStrategy47,SimAccountAIStrategy3_MNQ87min,87 Minute,MNQ 09-24
+AutoStrategy47,SimAccountAIStrategy3_NQ79min,79 Minute,NQ 09-24
+AutoStrategy47,SimAccountAIStrategy3_NQ90min,90 Minute,NQ 09-24
+AutoStrategy,SimAccountAIStrategy1,58 Minute,NQ 09-24

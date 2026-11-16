@@ -1,0 +1,14 @@
+‘Strategy Builder eal I=h 3
+Welcome: Conditions and Actions
+are Enter signal conditions and actions for your strategy here.
+Default Properties IfAll ofthe following conditions are met
+Adkmonal Data CrossBelow(DoubleStochasticsinput(MACD(Close, 12, 26, 9).Default, 9), DStop, 1)
+Inputs and Variables
+Conditions andActions
+Stops and Targets
+Finish
+add group edit remove
+Do the following
+ExitLong(DefaultQuantity, ™, ™);
+Set 1 Set 2 Set 3 Set 4 | +
+View Code Unlock Code Compile < Back Cancel

@@ -1,0 +1,3 @@
+If I have learned one thing over the past years in algorithmic trading it’s this: If
+your backtests aren't realistic, strategies won't perform well when you put them
+to the test.

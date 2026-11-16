@@ -1,0 +1,13 @@
+12Minute = HG-12 400 (SL)
+
+Minute E812. 400(SL)
+
+4106 Minute ZN 12. 14/44/4 (LinRegresiVMARes/Volumes)
+99 Minute 6B 12-_ 14/44/4 (LinRegresiVMARes/Volumes)
+14Minute NIU 4. 14/44/4 (LinRegresivMARes/Volumes)
+82Minute ZR 11-
+
+96 Minute CC-12_ 0 (Variable)
+
+68 Minute YM 12 150/3 (Bolingerpar/Standev)
+109Minute 6E12- 14/14/1 (LinRegres/VMARes/olumes)

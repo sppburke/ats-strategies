@@ -1,0 +1,749 @@
+A U T O M A T E D   T R A D I N G        S T R A T E G I E S
+
+
+
+Wave 3 Experiment
+  Operating Automated Portfolio Managers
+
+
+  Start Date        Sunday evening, May 17, 2026
+
+  End Date          Sunday evening, June 7, 2026
+
+  Duration          Three weeks
+
+  Cohort            5 APMs, 12 child strategy slots
+
+  Instruments       NQ, ES, GC, HG, NG, 6B
+
+  Document          Subscriber Setup Guide
+       This is a living document. The setup procedures are stable. Corrections and clarifications will be issued as I find them
+       during the run. Check back for updates.
+
+
+
+
+What This Is
+
+Wave 3 is a live forward-test experiment: 12 child strategies feeding 5 APMs concurrently, run head-to-head on the same signal
+stream to see which signal-filtering approach holds up.
+
+It also works as an advanced course in operating APMs. Followed start to finish, it walks you through:
+
+   • Standing up a 12-strategy forward test in NinjaTrader. How to start, monitor, and roll it.
+
+   • Running 5 APMs concurrently, each applying a different theory of which signals to trust.
+
+   • Reading each APM's decision stream and judging which filtering approach holds up.
+
+Whether you treat it as an experiment to analyze or a course to learn from, the setup is identical, and it is a real live-sim run, not a
+toy.
+
+
+
+
+What is New in Wave 3
+
+   • The APM field is 5 strategies. Wave 2 compared three Hadiya HMM variants. Wave 3 keeps those three and adds two more
+       APMs, APM Contrarian and APM Sentinel, each with a different theory of how to filter live signals.
+
+   • 12 child strategy slots across 6 instruments (NQ, ES, GC, HG, NG, 6B) and four asset groups, including a new strategy, Strategy
+       115.
+
+   • Connection-resilience settings are now mandatory. A 300-second disconnect delay (up from NinjaTrader's 10-second
+       default), plus matching per-strategy settings. This eliminates the drift-correction storms that polluted the Wave 2 audit.
+
+   • v26 calibration pause. Hadiya v26 now waits for each asset group to observe 20 losses before it copies any signal in that
+       group.
+
+
+
+
+Setup Time
+
+Budget about 50 to 75 minutes for a first-time setup:
+
+
+  Step                                                                                               Approx. time
+
+
+  Create 17 sim accounts (12 child + 5 APM)                                                          12 min
+
+
+  Apply NinjaTrader platform connection settings                                                     5 min
+
+
+  Load and configure 12 child strategies                                                             20 min
+
+
+  Load and configure 5 APMs                                                                          12 min
+
+
+  Enter license keys, enable in order, verify the Output window                                      15 min
+This is an estimate. It goes faster once you have done it once, and slower if you hit a contract-month or account-name
+mismatch. Work through the Setup Instructions section in order and verify each step before moving to the next.
+
+
+
+
+The Experiment
+
+Wave 2 took three Hadiya HMM variants (v24/v25/v26) head-to-head over four weeks. The result was a clear separation between
+portfolio-wide HMM (v24) and group-aware HMM (v25/v26), and validated the contamination filters carried over from Wave 1.
+
+Wave 3 broadens the field to five structurally different APMs, each with its own theory of how to filter live signals:
+
+
+  #       APM                               Theory of edge
+
+
+  1       APM Hadiya v24                    Portfolio-wide HMM loss queue
+
+
+  2       APM Hadiya v25                    Per-asset-group HMM loss queues
+
+
+  3       APM Hadiya v26                    Per-group HMM with auto-calibrated clustering threshold
+
+
+  4       APM Contrarian                    Z-score mean-reversion of recent loss streaks
+
+
+  5       APM Sentinel                      Three circuit breakers (cell consec-loss, cell day floor, portfolio day floor)
+
+
+
+The experiment runs Sunday evening, May 17, 2026 through Sunday evening, June 7, 2026.
+
+
+  Parameter                                              Value
+
+
+  APMs                                                   5 (see table above)
+
+
+  Child Strategies                                       Strategy 1, 2, 3, 6, 12, 89, 115 (7 distinct strategies across 12 slots)
+
+
+  Strategy Slots                                         12
+
+
+  Instruments                                            NQ, ES, GC, HG, NG, 6B
+
+
+  Asset Groups                                           EquityIndex | Metals | Energy | FX
+
+
+  Child Account Prefix                                    SimAccount*
+
+
+  APM Account Prefix                                      SimPM*
+
+
+  Start Date                                             Sunday evening, May 17, 2026
+
+
+  End Date                                               Sunday evening, June 7, 2026
+
+
+  Duration                                               Three weeks
+
+
+
+
+The Five APMs
+
+All five APMs receive the same stream of child executions and decide what to do.
+APM Hadiya family (HMM-based)
+APM Hadiya is a Hidden Markov Model with four hidden states: Steady Stream (normal operation), Isolated Losses (healthy, rare),
+Clustering (losses bunching together as a warning), and Loss Trap (self-reinforcing spiral; trades are filtered).
+
+
+                                 v24                       v25                          v26
+
+
+  HMM scope                      Portfolio-wide            Per asset group              Per asset group
+
+
+  Loss queue                     One shared queue          Separate per group           Separate per group
+
+
+  Clustering threshold           Fixed (0.5 hr default)    Fixed (0.5 hr default)       Auto-learned per group
+
+
+  Pre-calibration behavior       Trades immediately        Trades immediately           Pauses per group until calibration completes
+                                                                                        (new in W3)
+
+
+  Cross-asset bleed              Yes. NG loss filters NQ   No. Groups are               No. Groups are independent
+                                                           independent
+
+
+  Calibration                    None                      None                         Learns from live data
+
+
+  APM Account                        SimPMHadiya_v24_W3     SimPMHadiya_v25_W3           SimPMHadiya_v26_W3
+
+
+
+The W3 v26 calibration pause is the key behavior change from W2. Each asset group now waits until it has observed
+ CalibrationLosses (default 20) actual losses before v26 will copy any signal in that group. v25 will trade through the warmup
+using the fixed default, so v25 vs v26 divergence shows up during the warmup window as well as after it.
+
+
+
+APM Contrarian: z-score mean-reversion
+APM Contrarian tracks recent loss streaks per cell (root × direction) and computes a z-score against a rolling window. When a cell
+is more lossy than its history, Contrarian assumes mean reversion and copies more aggressively. When a cell is winning hot,
+Contrarian fades. It is the one APM in the course that increases exposure into weakness rather than cutting it. The opposite
+instinct from the Hadiya HMM.
+
+
+
+APM Sentinel: three circuit breakers
+APM Sentinel does not gate on signal quality at all. It copies every signal that passes the contamination filters until one of three
+circuit breakers trips:
+
+ 1. Cell consecutive losses. MaxConsecLosses (default 5) consecutive losers in a single cell freeze that cell for the rest of the day.
+
+ 2. Cell day floor. Once a cell's daily P&L drops below −$|CellDayFloor| (default −$1,000), that cell is dead for the rest of the day.
+
+ 3. Portfolio day floor. Once the APM's total daily P&L drops below −$|PortfolioDayFloor| (default −$5,000), the APM flattens and
+    halts for the rest of the day.
+
+APM Sentinel exists as the experiment's "minimum viable risk APM". It makes no edge claims, only damage caps. It is the control
+case. If a pure damage-cap APM keeps pace with the HMM-gated ones, the gates are not earning their complexity.
+Experiment Design
+
+Why this instrument mix
+The forward test trades 6 instruments (NQ, ES, GC, HG, NG, 6B) across four asset groups (EquityIndex, Metals, Energy, FX).
+EquityIndex and Metals carry multiple slots each. Energy and FX carry one slot each. The multi-slot groups are what differentiate
+the Hadiya family. The per-group HMM (v25/v26) only has something to do when a group contains more than one instrument.
+
+
+
+The strategy slots
+
+  Slot       Strategy            Instrument           Bar Interval        Asset Group           Size     Child Account
+
+
+  1          Strategy 1          HG                   33 min              Metals                1         SimAccount_S1_HG
+
+
+  2          Strategy 1          6B                   33 min              FX                    5         SimAccount_S1_6B
+
+
+  3          Strategy 89         GC                   1000 tick           Metals                1         SimAccount_S89_GC
+
+
+  4          Strategy 1          ES                   33 min              EquityIndex           1         SimAccount_S1_ES
+
+
+  5          Strategy 89         HG                   1000 tick           Metals                1         SimAccount_S89_HG
+
+
+  6          Strategy 2          NG                   33 min              Energy                5         SimAccount_S2_NG
+
+
+  7          Strategy 12         NQ                   32 min              EquityIndex           1         SimAccount_S12_NQ
+
+
+  8          Strategy 3          NQ                   32 min              EquityIndex           1         SimAccount_S3_NQ
+
+
+  9          Strategy 3          ES                   33 min              EquityIndex           1         SimAccount_S3_ES
+
+
+  10         Strategy 3          GC                   3333 tick           Metals                1         SimAccount_S3_GC
+
+
+  11         Strategy 6          NQ                   33 min              EquityIndex           1         SimAccount_S6_NQ
+
+
+  12         Strategy 115        NQ                   73 min              EquityIndex           1         SimAccount_S115_NQ
+
+
+
+
+The child strategies
+Strategies 1, 2, 3, 6, 12, and 89 are the existing forward-tested strategies, assigned to the instruments and intervals where they
+performed best in the F2026 forward test.
+
+Strategy 115 is new to the experiment in Wave 3 and has not been published anywhere until now. It has been running live on the
+fundedtraderlive account and is up year to date.
+
+
+       USE THE PLAIN STRATEGIES, NOT ENHANCED
+
+       Strategies 1, 2, and 3 run as the plain versions, not the Enhanced versions. The Enhanced builds carry heavier logic, and the
+       whole point of this cohort is to test the APM filtering against simple, well understood child signals. Mixing in the Enhanced
+       logic muddies that read. If you want to run the Enhanced versions for your own curiosity that is fine, but it is not what this
+       experiment is set up to measure.
+   STRATEGY 115 PARAMETER OVERRIDE
+
+   Strategy 115 is the one child that needs parameters moved off the defaults. Set MaxPnL to 50000000 and MinPnL to
+   -50000000. Both are deliberately set far wide so the child-level P&L caps stay out of the way. These caps do not reset per
+   session, so a tighter floor would latch and stop S115 for the rest of the run the first time the account reached it. Risk in this
+   experiment is managed at the APM layer, not at the child. Every other child runs on its defaults, with only the symbol and
+   bar interval set per the slot table above.
+
+
+
+
+Research questions
+
+  Question                                                 What to watch
+
+
+  Does per-group HMM (v25/v26) beat the portfolio-wide     Cross-APM divergence on the same signals. Per-group P&L attribution
+  HMM (v24)?
+
+
+  Does v26's auto-calibration pause produce meaningful     First two weeks: how often v26's per-group calibration completes. v25 vs v26
+  v25-vs-v26 divergence?                                   trade-count gap during the warmup
+
+
+  Does Contrarian's mean-reversion logic diverge from      Signals where Contrarian copies but a Hadiya variant filters, and vice versa
+  the Hadiya HMM decisions?
+
+
+  Does Sentinel (pure damage caps, no edge gate) keep      If Sentinel finishes near the top, the HMM gates are filtering too aggressively
+  pace with the gated APMs?
+
+
+  Which APMs survive a real loss day intact?               Cell-level circuit breaker activations on the worst day of the run
+
+
+
+
+Before You Start: Data Feed
+
+Wave 3 runs on live market data into simulated accounts. In NinjaTrader that means the Simulation connection, Sim101 or
+another sim account, with a real data feed behind it. The trades are paper, the prices are real.
+
+Do not use the Simulated Data Feed connection. Despite the name, it generates random internal data with no relationship to
+the real market, and it would make the entire audit meaningless. Use the Simulation connection with a real feed.
+
+You do need real market data. A fresh NinjaTrader account gives you real data for the 14 day trial. After the trial, if you have not
+signed up for paid market data, the connection quietly falls back to that same random data, which corrupts the test the same
+way. Confirm you are inside the trial window or on a paid data subscription before you start. The trades stay simulated either way,
+you are only paying for the data.
+
+
+   A CLOSED MARKET IS NOT AN ERROR
+
+   Futures do not trade Saturday night. A strategy that fires then and reports no data to drive the simulation engine is not
+   broken, that is just the weekend with no feed to act on. The market reopens Sunday at 5pm Central, 6pm Eastern. The
+   trading week runs Sunday 5pm Central to Friday 4pm Central, so have everything enabled and connected before the
+   Sunday open.
+Before You Start: Contract Months
+
+The active contracts as of the May 17, 2026 start. Verify these in NT8's instrument panel before loading.
+
+
+  Instrument       Asset Group     Starting Contract         Notes
+
+
+  NQ               EquityIndex     NQ 06-26 (June 2026)      Quarterly. Roll falls just past experiment end
+
+
+  ES               EquityIndex     ES 06-26 (June 2026)      Quarterly. Roll falls just past experiment end
+
+
+  GC               Metals          GC 06-26 (June 2026)      First Notice Day care. Volume migration to August likely inside window
+
+
+  HG               Metals          HG 07-26 (July 2026)      Already on the July contract. No roll in window
+
+
+  NG               Energy          NG 06-26 (June 2026)      Monthly. Roll to July contract expected late May
+
+
+  6B               FX              6B 06-26 (June 2026)      Quarterly. Roll falls just past experiment end
+
+
+
+
+How each APM handles rolls
+  • v26, v25. Track exposure by root symbol. Roll-resilient on the position-tracking side. v25 still requires updating the
+    Instruments field on roll. v26 does not.
+
+  • v24. Fully manual on rolls. Both the chart data series and the Instruments field need updating.
+
+  • Contrarian. Tracks per-cell state by root symbol. Roll-resilient on the gate side. Update the chart data series only.
+
+  • Sentinel. Root-symbol cell tracking. Chart data series update only.
+
+
+
+Rolls within the experiment window
+Two rolls are expected during the May 17 to June 7 window:
+
+
+  Date (approx.)                    Instrument     Action                         APMs requiring attention
+
+
+  Late May (around May 26 to 28)    GC             Volume migrates from           All. Chart data series + Instruments field on v24;
+                                                   June (06-26) to August         Instruments field on v25; chart series only on v26,
+                                                   (08-26)                        Contrarian, Sentinel
+
+
+  Around May 27                     NG             Front-month switch from        All. Same handling as GC above
+                                                   June (06-26) to July
+                                                   (07-26)
+
+
+
+The NQ, ES, and 6B quarterly rolls fall just past the experiment end (second week of June) and do not require attention during
+the run.
+
+
+
+
+Migrating from Wave 2
+
+If you have a Wave 2 setup running, the Wave 2 APMs can stay enabled. They sit on different sim accounts from the Wave 3
+cohort and will not interfere directly with the Wave 3 APMs.
+The Wave 2 child strategies are a different story. They share the SimAccount* prefix that the Wave 3 APMs use to find their source
+signals, so any Wave 2 child still running would be picked up by the Wave 3 APMs and contaminate the audit. Disable the Wave 2
+child strategies (or remove their sim accounts) before starting the Wave 3 run.
+
+With the Wave 2 children disabled, the Wave 2 APMs will have nothing to copy and will sit idle. Leave them enabled for reference,
+or disable them for tidiness.
+
+
+
+
+Downloads
+
+Download the full Wave 3 cohort from the link below. The package includes all five APMs and the new Strategy 115.
+
+Download all five APMs and Strategy 115
+
+The existing forward-tested child strategies (Strategy 1, 2, 3, 6, 12, and 89) are available separately:
+
+Strategy Descriptions: download all other strategies used in the experiment
+
+Import each NinjaScript file in NinjaTrader through Control Center → Tools → Import → NinjaScript Add-On before working through
+the Setup Instructions below. If you are migrating from Wave 2, remove the prior _LIC assemblies first (Control Center → Tools →
+Remove NinjaScript Assembly). NinjaTrader can hold onto compiled versions of prior imports and silently skip what it thinks is a
+duplicate.
+
+
+
+
+Setup Instructions
+
+Step 1: Create child strategy accounts
+Create one sim account per strategy slot using the exact names from the slot table. These names drive the SimAccount*
+wildcard matching each APM uses to find its source signals.
+
+In NinjaTrader: Control Center → Accounts tab → right-click → New Sim Account. Account names are case-sensitive. Remove all
+other child strategy accounts.
+
+
+
+Step 2: Create APM accounts
+Create five additional sim accounts, one per APM:
+
+   • SimPMHadiya_v24_W3
+
+   • SimPMHadiya_v25_W3
+
+   • SimPMHadiya_v26_W3
+
+   • SimPMContrarian_W3
+
+   • SimPMSentinel_W3
+
+Important: set PMAccountName to match. Some APMs ship with a different PMAccountName default in their NinjaScript than
+the name above. After loading each APM (Step 5), set its PMAccountName property to exactly the name listed here. Every name
+starts with SimPM . That prefix is what makes the Exclude Accounts = SimPM* wildcard work. If any APM account does not start
+with SimPM , the APMs will copy each other.
+Step 3: Apply the connection-resilience and start-behavior settings
+These settings are mandatory. There are three layers to configure. Do not skip any layer. The W3 cohort will drift on the first feed
+blip if you do.
+
+
+3a. NT8 platform-level settings
+From the NinjaTrader Control Center, navigate to Tools → Options → Strategies. Apply these values, then click Apply and OK:
+
+
+  Setting                                                         NT8 Default                Wave 3 Value
+
+
+  Disconnect delay seconds                                        10                         300
+
+
+  On connection loss handling                                     Recalculate                Recalculate (verify)
+
+
+  Number of restart attempts                                      40                         40 (leave as-is)
+
+
+  Restarts within x minutes                                       1                          5
+
+
+  Cancel entry orders when disabled                               unchecked                  unchecked (leave as-is)
+
+
+  Cancel exit orders when disabled                                unchecked                  unchecked (leave as-is)
+
+
+
+These platform settings cascade to every strategy that loads after this point. Apply them before loading any child or APM.
+
+
+3b. Start Behavior: the critical distinction
+This is the single setting most people get wrong. Child strategies and APMs need opposite Start Behavior values:
+
+   • Child strategies → WaitUntilFlatSynchronizeAccount . Each child waits until its account is flat before submitting its first order.
+    This prevents duplicate orders on enable.
+
+   • APMs → ImmediatelySubmit . Each APM starts watching child execution events the moment it is enabled. APMs do not place
+    trades on their own. They only mirror children. They must be active from the second they go live.
+
+Both values are baked into the W3 NinjaScript defaults, so Start Behavior is already set to what you need. It is also the only
+setting you check inside the strategy's own settings. You are confirming it, not changing it, unless a stray override swapped it.
+
+To check a child strategy:
+
+ 1. Control Center → Strategies tab.
+
+ 2. Click the loaded child strategy to edit it.
+
+ 3. Find Start Behavior in the settings.
+
+ 4. Confirm it reads WaitUntilFlatSynchronizeAccount . If it shows anything else, click the dropdown and change it.
+
+Repeat for all 12 child strategies.
+
+To check an APM:
+
+ 1. Control Center → Strategies tab.
+
+ 2. Click the loaded APM to edit it.
+
+ 3. Find Start Behavior in the settings.
+
+ 4. Confirm it reads ImmediatelySubmit . If it shows anything else, click the dropdown and change it.
+
+Repeat for all 5 APMs.
+If you swap these by accident, the symptoms are immediate:
+
+   • A child with ImmediatelySubmit will submit a duplicate order the moment you enable it.
+
+   • An APM with WaitUntilFlatSynchronizeAccount will sit idle and never start watching.
+
+
+3c. Per-strategy and per-APM connection settings
+These three settings are not per-strategy. They are set once for the platform at Control Center → Tools → Options → Strategies, the
+same dialog as Step 3a, and they then apply to every strategy and APM you load after:
+
+
+  Setting                                                            Required Value
+
+
+  Disconnect Delay Seconds                                           300
+
+
+  Connection Loss Handling                                           Recalculate
+
+
+  Realtime Error Handling                                            IgnoreAllErrors
+
+
+
+Set these in that one dialog before you load any child or APM. There is no per-strategy copy of these to chase, the platform
+setting governs the run. NinjaTrader's field reference for this page is here: Options → Strategies help guide.
+
+Why this matters. The 300-second Disconnect Delay Seconds is what survives a normal disconnect without killing positions. The
+Recalculate handling resyncs state on reconnect instead of flattening. The IgnoreAllErrors value keeps a single rejection from
+killing the strategy entirely. In W2, the wrong values here produced 80 to 140 drift corrections per session and polluted the audit.
+With the right values, you should see zero or one per session.
+
+
+
+Step 4: Load the child strategies
+There are two ways to load child strategies. The Strategies-tab method is preferred. It works the same way you created accounts
+in Step 1.
+
+Option A: From the Strategies tab (preferred)
+
+ 1. Control Center → Strategies tab.
+
+ 2. Right-click → New Strategy.
+
+ 3. Select the child strategy, set the instrument and bar interval to match the slot table (using the correct active contract
+    month), and assign it to the corresponding SimAccount .
+
+ 4. Repeat for all slots in the slot table.
+
+ 5. Load all instances but do not enable them yet.
+
+Option B: From a chart
+
+ 1. Open a chart for each instrument at the bar interval shown in the slot table, using the active contract month.
+
+ 2. Add the corresponding child strategy to each chart and assign the matching SimAccount .
+
+ 3. Load all instances but do not enable them yet.
+
+The child strategies have StartBehavior = WaitUntilFlatSynchronizeAccount baked in. They will wait until their account is flat
+before submitting their first order. This is the new W3 behavior. Do not override it. Verification was covered in Step 3b.
+
+
+
+Step 5: Configure and load the APMs
+APMs are added through the Strategies tab, not on a chart. New → Strategy, select the APM, choose any instrument (NQ is fine),
+set the data series to 1-minute. Running from the Strategies tab keeps the APM alive regardless of any chart state. APMs watch
+account execution events, not price data. The 1-minute bar is scaffolding to keep the strategy instance active.
+Apply the settings below to all five APMs unless otherwise noted.
+
+
+  Setting                           Value                         Notes
+
+
+  License Key                       (your key)                    Required. The APM disables itself in real time without a valid key
+
+
+  PM Account Name                   (per Step 2)                  Must start with SimPM
+
+
+  Source Account Patterns            SimAccount*                  Matches all child accounts
+
+
+  Exclude Accounts                   SimPM*                       Wildcard excludes all APM accounts. Prevents APMs copying each
+                                                                  other
+
+
+  Instruments                       (per slot table)              Update contract months on roll
+
+
+  Instrument Groups                 Default config                EquityIndex, Metals, Energy, FX
+
+
+  Copy Size                         Match strategy                Match the contract size each child trades
+
+
+  Max Gross Exposure                20                            Per-instrument cap
+
+
+  Filter Trap State                 True (Hadiya family)          Block trades during loss spiral
+
+
+  Filter Clustering State           True                          Changed from W2. Was False, now blocks during clustering as well
+
+
+  Enable Risk Modulator             True                          HMM dynamically tightens exposure
+
+
+  Pre-Close Flatten (min)           5                             Flatten 5 min before session end
+
+
+  Auto-Calibrate                    True (v26 only)               The W3 calibration-pause behavior depends on this
+
+
+  Calibration Losses                20 (v26 only)                 Losses per group before v26 starts copying that group
+
+
+  Warmup Trades                     50                            Per-APM internal warmup
+
+
+  Disconnect Delay Seconds          300                           Survives feed blips (set in Step 3c)
+
+
+  Connection Loss Handling          Recalculate                   Resync, do not kill (set in Step 3c)
+
+
+  Realtime Error Handling           IgnoreAllErrors               Single rejection is not death (set in Step 3c)
+
+
+  Start Behavior                    ImmediatelySubmit             APMs begin watching the moment they are enabled (verified in Step
+                                                                  3b)
+
+
+
+Order of enabling matters:
+
+ 1. Enable all five APMs first. Confirm each starts cleanly in the Output window. No children are running yet at this stage.
+
+ 2. Once all APMs show clean startup, enable the child strategies. Each child will wait until its account is flat, then begin
+    submitting. The APMs will detect the executions and begin recording their decisions.
+
+
+
+Step 6: Open the Output window
+Open the Output window in NinjaTrader: top menu → New → Output Window. Keep it visible during the run. The APMs log all
+decisions there in real time.
+Dashboards
+
+Live dashboards for the Wave 3 cohort are available from the link in each APM's settings, under the Output Files section. They
+show cumulative P&L per APM, per-strategy contribution, and decision-stream summaries across the run.
+
+
+   WHERE THE LINK IS
+
+   Open the settings for the APM itself, not a child strategy, and scroll to the Output Files section. The links to the files tied to
+   that APM live there, including the live dashboard.
+
+
+
+The dashboards are under active development. Expect existing views to improve and new ones to appear as the run progresses.
+If you spot a number that does not match what you are seeing in NinjaTrader, send it in. Discrepancies are how the audit
+improves.
+
+
+
+
+Common Issues
+
+APM is not picking up any child accounts
+The Source Account Patterns field on the APM does not match any active accounts. Confirm SimAccount* is entered exactly with
+no whitespace and that all child accounts exist with at least one strategy enabled.
+
+
+APM disables itself immediately on enable
+The License Key is missing, malformed, or revoked. Enter the key issued to you exactly, in USERNAME-HASH form.
+
+
+Signals appear but no trades fire on APM account
+Check that the APM account is not listed in Exclude Accounts by mistake. For Hadiya-family APMs, also confirm the APM is not
+starting in a Trap state from saved HMM state. Delete the APM state file from its log folder to reset.
+
+
+v26 is not copying anything for one of the asset groups
+This is the new W3 behavior. v26 pauses per group until that group has observed CalibrationLosses (default 20) losses. Give it
+time. If a group does not lose enough to calibrate within the experiment window, that group will stay paused for the duration.
+
+
+Sentinel flattens the whole APM mid-day
+The PortfolioDayFloor was breached. The APM is dead until the next session reset. This is by design. If it is tripping too easily,
+raise PortfolioDayFloor (default 5000 = −$5,000 floor).
+
+
+Child strategy does not enable cleanly on restart
+The child strategy is set to WaitUntilFlatSynchronizeAccount . It will not submit until the account is flat. If a child will not trade
+after enable, check the account position. This is expected behavior, not a bug.
+
+
+Strategy Analyzer shows only two or three trades
+This is a Strategy Analyzer quirk, not a strategy fault. The usual cause is the data series not loading enough history, so the
+Analyzer only has a couple of days of bars available wherever the date window starts, and you see two or three trades no matter
+how you move the dates. Check the data series load settings in the Analyzer and make sure the range covers the full period you
+want rather than a small bar count, and use a custom From and To date range rather than a fixed number of bars. Forward tests
+take precedence over backtests for this cohort regardless. Strategy 115 in particular has been forward tested for five months. If a
+strategy takes no trades in live sim during the run, that is worth reporting. A thin backtest in the Analyzer on its own is not.
+
+
+Contract roll
+When futures contracts roll, update the Instruments field in APM settings to the new contract month. v24 requires this manually.
+v25, v26, and Contrarian track exposure by root symbol so they are roll-resilient on the position side, but the data series still needs
+to point to a live contract.
+
+
+
+Celan Bryant
+Automated Trading Strategies on Substack
+AutomatedTradingStrategies@protonmail.com
+

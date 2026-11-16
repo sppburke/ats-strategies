@@ -1,0 +1,24 @@
+{
+ "post_id": 149676280,
+ "slug": "greetings-from-west-north-carolina",
+ "listed_comment_count": 1,
+ "total": 1,
+ "fetched_at": "2026-11-16T19:55:26Z",
+ "comments": [
+  {
+   "id": 71005061,
+   "date": "2024-10-01T18:13:57.697Z",
+   "edited_at": null,
+   "name": "Larry Kann",
+   "body": "Glad to hear you are ok!",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

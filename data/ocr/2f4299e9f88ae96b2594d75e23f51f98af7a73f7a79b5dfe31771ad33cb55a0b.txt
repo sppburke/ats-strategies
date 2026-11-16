@@ -1,0 +1,3 @@
+SUM of Profit Instrument Week over Week
+Account CL02-23 CL03-23 ES 03-23 GC 02-23 HG 03-23 MNQ03-23 NGO2-23, NG 03-23 NQ 03-23 QO 02-23 RTY 03-23 ‘$1. 03-23 YM 03-23 ZB 03-23 ZS 01-23 ZS 03-23 ZW 03-23 Grand Total Change
+*Strategy 29 was removed on 2/10/23 for poor performance

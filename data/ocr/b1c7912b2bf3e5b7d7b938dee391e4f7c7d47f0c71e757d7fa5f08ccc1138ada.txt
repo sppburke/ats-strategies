@@ -1,0 +1,15 @@
+‘Strategy Builder Healei=ih
+Ta Conditions and Actions
+— Enter signal conditions and actions for your strategy here.
+Default Properties ‘ofthe following conditions are met
+Adcitional Data GetCurrentAsk(Default input) < Bollinger(Standey, Bolingerpar).Lower(0]
+Inputs and Variables Bollinger(Standev, Bolingerpar).Middle{1] > Bollinger(Standev, Bolingerpar).Middle[0]
++ Conditions andActions
+‘Stops and Targets
+Finish
+26d group
+Do the following
+EnterShort(OrderQuantity, ~);
+20d
+4d Set 2 Set 3 Set4 Set 5 Set 6 Set 7 Sets +>
+View Code Unlock Code Compile <Back Next > Cancel

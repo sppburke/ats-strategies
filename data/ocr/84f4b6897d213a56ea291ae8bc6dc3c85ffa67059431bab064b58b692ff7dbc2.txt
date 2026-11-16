@@ -1,0 +1,6 @@
+Backtest Results NT8 (1 tick data series added as secondary)
+Max Drawdown Max Drawdown Return onMax Percent # trades per Lowest Daily Highest Dally Lowest Daily Highest Daily ‘Avg Time in
+Trades % $ Drawdown Profitable Profit Gross Prot _ Gross Loss day™* Proft/Day** __Proft/ Trade ___Net Profit Net Profit Cum Profit Cum Profit. Profit Factor" Market___Backtest Risk
+Sirategy 02 | Sine (Q) [1708 | team | -sa7.a10 | 257% | a0 0% [SQUIB] seeaes0 | —sroxa7s [ers | sa | so] st2as0_| s1a.5 | -s1o.005 | stan10 [aig] 108 [ 528
+Siategy 09
+Strategy 39

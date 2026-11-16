@@ -1,0 +1,13 @@
+) S80 NQ +$5, 425
+Signal $5,425 - 144 trades - W21
+(2) S106 Barbell MNQ +$4,162
+Signal $4,162 - 239 trades - W21
+
+| {8) Si Enhanced +$3, 945
+Signal $3,945 - 102 trades - W21
+
+| S89 HG +$3,762
+Signal $3,762 - 66 trades - W212
+
+| [5) S106 MES +$1, 962
+Signal $1,962 - 218 trades - W21

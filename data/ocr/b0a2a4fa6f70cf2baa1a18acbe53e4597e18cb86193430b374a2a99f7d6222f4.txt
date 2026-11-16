@@ -1,0 +1,14 @@
+Account wi w2 W3 Total Trades
+‘CHILDREN (10 source accounts)
+
+SimAccount_S1_NQ —$1,925 +$22,695 +$9,780 +$30,550 47
+SimAccount_S2_CL -$3,320 +$15,330 +$2,030 +$14,040 12
+SimAccount_S3_NQ +$215 +$20,595 — - $12,305 +$8,505 130
+SimAccount_S1_ES ~$2,162 +$8,138 +$1,650 +$7,625 60
+SimAccount_S1_6B +$238 +$694 —$225 +$706 48
+SimAccount_S3_ES —$3,525 +$8,825 -$4,688 +$612 129
+SimAccount_S2_6E +$806 -$438 +$200 +$569 19
+SimAccount_S1_HG +$6,638 -$1,975 -$4,725 -$62 45
+SimAccount_S2_NG -$2,460 —$2,290 +$190 -$4,560 7
+SimAccount_S3_GC -$6,630 -$11,380  -$11,050 —$29,060 142
+Children TOTAL -$12,126  +$60,194 -$19142 —+$28,925 649

@@ -1,0 +1,5 @@
+Strategy Record: Net / Profit Factor
+Strategy 204 $2,675 / 1.35
+Strategy 169 $2,231 / 1.25
+Strategy 47 A $2,960 / no losing trades
+Strategy 149 $2,225 / 3.25

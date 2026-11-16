@@ -1,0 +1,40 @@
+{
+ "post_id": 156320513,
+ "slug": "ai-and-agentic-workflows-in-algorithmic-ddf",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:55:14Z",
+ "comments": [
+  {
+   "id": 91118790,
+   "date": "2025-02-05T00:41:26.462Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Great write up!  It has me thinking again. You always give me new ideas and things to research. Thanks for the laughs also. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 91218278,
+     "date": "2025-02-05T13:40:30.407Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks for the feedback! ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "91118790",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

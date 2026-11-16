@@ -1,0 +1,8 @@
+THE BOOK AGAINST FOUR VOLUME FILTERS
+
+DESIGN FULL TEST NET FULL TEST PF WEEK 13 NET WEEK 13 PF
+The Book, No Rules -$6,366 0.99 -$2,416 0.97
+1 + Prior-Day Gate Only $111,574 1.19 $13,972 1.56
+2 + Hour vs Flat Average $29,225 1.08 $2,327 1.08
+3 + Hour vs Its Own Hour $23,899 1.05 $6,484 1.18
+4 + The Three Rules $86,092 1.42 $8, 603 1.48

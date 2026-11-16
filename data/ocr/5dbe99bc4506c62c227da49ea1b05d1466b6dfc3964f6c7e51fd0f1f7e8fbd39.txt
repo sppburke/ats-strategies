@@ -1,0 +1,10 @@
+Micro Full-size Asset
+
+MNQ NQ Nasdaq-100
+MES ES S&P 500
+M2K RTY Russell 2000
+MYM YM Dow Jones
+MGC GC Gold
+
+MCL CL Crude Oil
+MHG HG Copper

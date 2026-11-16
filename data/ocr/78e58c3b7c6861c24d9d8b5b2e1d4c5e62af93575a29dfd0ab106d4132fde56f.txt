@@ -1,0 +1,34 @@
+eee NinjaTrader.NinjaScript.Strategies :
+{
+a public class AutoStrategy67 : Strategy
+| {
+a protected override void OnStateChange()
+{
+base.OnStateChange();
+if (State == State.SetDefaults)
+{
+IncludeTradeHistoryInBacktest = false;
+IsInstantiatedOnEachOptimizationIteration = true;
+MaximumBarsLookBack = MaximumBarsLookBack. TwoHundredFiftySix;
+Name = "AutoStrategy67";
+SupportsOptimizationGraph = false;
+}
+else if (State == State.Configure)
+{
+SetParabolicStop(CalculationMode.Percent, 0.005);
+}
+else if (State == State.DataLoaded)
+{
+AddChartIndicator(Range());
+}
+}
+a protected override void OnBarUpdate()
+{
+base.OnBarUpdate() ;
+if (CurrentBars[@] < BarsRequiredToTrade)
+return;
+if (CrossAbove(Range(), 148.000000000026, 1))
+EnterLong() ;
+}
+}
+}

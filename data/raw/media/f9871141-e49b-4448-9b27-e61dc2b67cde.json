@@ -1,0 +1,35 @@
+{
+ "id": "f9871141-e49b-4448-9b27-e61dc2b67cde",
+ "name": "ATS #1.wav",
+ "created_at": "2024-09-26T05:23:49.468Z",
+ "uploaded_at": "2024-09-26T05:24:02.903Z",
+ "publication_id": 259909,
+ "state": "transcoded",
+ "post_id": 149208472,
+ "duration": 891.84656,
+ "height": null,
+ "width": null,
+ "thumbnail_id": 1,
+ "preview_start": null,
+ "preview_duration": null,
+ "media_type": "audio",
+ "primary_file_size": 10702516,
+ "is_mux": false,
+ "mux_asset_id": null,
+ "mux_playback_id": null,
+ "mux_preview_asset_id": null,
+ "mux_preview_playback_id": null,
+ "mux_rendition_quality": null,
+ "mux_preview_rendition_quality": null,
+ "explicit": false,
+ "copyright_infringement": null,
+ "src_media_upload_id": null,
+ "live_stream_id": null,
+ "_archive": {
+  "posts": [
+   "automated-trading-strategy-86-the"
+  ],
+  "role": "embed",
+  "fetched_at": "2026-11-16T20:02:04Z"
+ }
+}

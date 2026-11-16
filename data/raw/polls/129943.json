@@ -1,0 +1,30 @@
+{
+ "id": 129943,
+ "question": "Do You Think Sharing Strategies Hurts Or Helps Our Mission?",
+ "description": null,
+ "audience": "all_subscribers",
+ "options": [
+  {
+   "id": 433438,
+   "label": "Hurts"
+  },
+  {
+   "id": 433439,
+   "label": "Helps"
+  },
+  {
+   "id": 433440,
+   "label": "Both, but helps more than hurts."
+  },
+  {
+   "id": 433441,
+   "label": "Both, but hurts more than helps."
+  }
+ ],
+ "published_at": "2023-12-26T17:26:25.479Z",
+ "total_votes": 20,
+ "votes_hidden": true,
+ "posts": [
+  "the-last-mudder-report-of-2023-ats"
+ ]
+}

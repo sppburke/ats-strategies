@@ -1,0 +1,150 @@
+{
+ "post_id": 147679211,
+ "slug": "automated-trading-strategy-85-a-spread",
+ "listed_comment_count": 9,
+ "total": 9,
+ "fetched_at": "2026-11-16T19:55:28Z",
+ "comments": [
+  {
+   "id": 74052925,
+   "date": "2024-10-25T15:15:23.197Z",
+   "edited_at": "2024-10-25T15:18:15.066Z",
+   "name": "Ashley hedges",
+   "body": "how do you enter a position with this strategy, are you legging in mnq against nq, i.e. when you see the spread at an entry level, you would go long nq against going sht mnq, with separate orders? what about slippage? re parameters what does period determine in the strategy?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 2,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 74419900,
+     "date": "2024-10-28T12:23:15.153Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Spread = (NQ price * 20) - (MNQ price * 2 * 10)\n\nIf the spread is greater than EntrySpreadThreshold, it goes short NQ and long MNQ. If the spread is less than -EntrySpreadThreshold, it goes long NQ and short MNQ.\n\nIt exits the position when:\n\n    For short positions: the spread falls below ExitSpreadThreshold\n\n    For long positions: the spread rises above -ExitSpreadThreshold\n\nNote, the strategy only enters a position when the market is flat and uses a 1:10 ratio between NQ and MNQ contracts.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "74052925",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    },
+    {
+     "id": 74420429,
+     "date": "2024-10-28T12:28:12.915Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "I've just sent out a general inquiry to the group to see if anyone else is forward testing this strategy. It's a funky strategy with some wild results. *Fingerscrossed*",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "74052925",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 74053473,
+   "date": "2024-10-25T15:18:41.734Z",
+   "edited_at": null,
+   "name": "Ashley hedges",
+   "body": "what does period determine as a parameter in the strategy?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 74419473,
+     "date": "2024-10-28T12:18:56.744Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Ashley, period is the time series which is in minutes. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "74053473",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 74605596,
+       "date": "2024-10-29T16:38:05.520Z",
+       "edited_at": null,
+       "name": "Ashley hedges",
+       "body": "very interesting, the code is referencing the prior bars close for mnq in calculating the spread between nq and mnq, and your input value for period, which is the number of minutes for the mnq bar ranges from 20 to 100 (minutes). None of the results on the performance table represent a 1 minute bar for mnq? How come the spread is not calculated as the difference between the current tick for nq minus mnq?",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "74053473.74419473",
+       "reaction_count": 1,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 74616220,
+         "date": "2024-10-29T17:42:23.968Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "Hi Ashley, That's an interesting observation. Have you tried changing it and running both forward tests concurrently? Since this calculates on each tick instead of on each bar, I'm not sure if it would make a difference. It also presents some very unique challenges in terms of trying to duplicate results in a live test. I do remember conducting 1 week of forward tests on this. It performed so well ($40 to 80K per day) that I tried running it live and got completely different results. That's the first time that's happened between a forward test and a live test. Perhaps your change will help to align? I also noticed a real time tick filter feature on NT8 that Im pretty sure is new, but will likely help with strategy like this. I hope that helps.  https://ninjatrader.com/support/helpGuides/nt8/NT%20HelpGuide%20English.html?options_marketdata.htm\n\nIf you don't mind, can we follow this up in chat. We can share files/images:  https://substack.com/chat/259909/post/a708a408-4486-433f-b807-0942f5b3c201",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "74053473.74419473.74605596",
+         "reaction_count": 0,
+         "children_count": 1,
+         "is_author": true,
+         "pinned": false,
+         "children": [
+          {
+           "id": 74808384,
+           "date": "2024-10-30T22:58:42.537Z",
+           "edited_at": null,
+           "name": "Ashley hedges",
+           "body": "can I ask what the difference is between a forward test and a live test..e.g. a forward test would wait a period of time in this case maybe 2 weeks of data to be accumulated then apply the strategy to the now new data for the system, right? in contrast, live test would be running the strategy in real time day  to day with incoming live data, right?  You said, \"you were not sure  calculating on each tick would make a difference\"... but I beg the question, comparing the current tick to prior bars close makes a big difference in spread values.  And if you got 40 to 80 k per day, that's an enormous difference with relation to the performance in the strategy description...   Only difference between live and the 40k per day results must be due to the fact of  latency in live data, vs historical tick data after session is over... am I correct?  The spread values on a tick basis are very consistent within range bound values, only problem would be execution, and the fact that if you are selling nq and buy mnq at a spread of +1( 1 handle spread of nq  over mnq), the spread would change quickly and slippage would garner a poor execution... does this sound about right?",
+           "deleted": false,
+           "type": "comment",
+           "ancestor_path": "74053473.74419473.74605596.74616220",
+           "reaction_count": 0,
+           "children_count": 1,
+           "is_author": false,
+           "pinned": false,
+           "children": [
+            {
+             "id": 74864005,
+             "date": "2024-10-31T11:39:20.368Z",
+             "edited_at": null,
+             "name": "Celan Bryant (CB)",
+             "body": "it does.",
+             "deleted": false,
+             "type": "comment",
+             "ancestor_path": "74053473.74419473.74605596.74616220.74808384",
+             "reaction_count": 0,
+             "children_count": 0,
+             "is_author": true,
+             "pinned": false,
+             "children": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

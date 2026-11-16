@@ -1,0 +1,18 @@
+Strategy B PER
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ofthe following conditions are met
+Adational Data SmoothedRsilnverseFisherTransform(NQ 03-23 (30 Minute), 4, 4(0] < 10
+Inputs and Variables CrossBelow(SmoothedRsilnverseFisherTransform(4, 4), 10, 1)
+Conditions andActions
+
+‘tops and Targets
+Finish
+
+285, roup
+
+Do the following
+EnterShort(DefaultQuantity, ™);,
+ads
+Set 1 Set2 Set 3 Set 4 +
+View Code UnlockCode ~~ Compile <Back Cancel

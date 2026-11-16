@@ -1,0 +1,20 @@
+Variation | SUM of Q4 Profit SUM of Q4 Net Profit of Q4 Profit SUM of Q4 Net Profit
+SimAccount83b_NQ82min 17005.00 $17,005.00
+SimAccount83b_NQ_79min 15750.00 $15,750.00
+SimAccount44b_NQ30min_00-266550020 8500.00 $8,500.00
+SimAccount83b_ES87min 1062.50 $1,062.50
+SimAccountAlIStrategy9_NQ31min 570.00 $570.00
+SimAccountAlIStrategy6LongandShort_NQ7min 365.00 $365.00
+SimAccount83c_YM78min_14141 176.00 $875.00
+SimAccountA|Strategy9LongandShort_NQ31min 40.55 $14,635.00
+SimAccount4c_HG82min_39 26.80 $1,612.50
+SimAccount83c_68min_14141 8.00 $11,812.50
+SimAccount15_ZS70min_1090 8.00 $175.00
+SimAccount83c_YM73min_14141 6.04 $580.00
+SimAccountA|Strategy9LongandShort_NQ36min 5.16 $16,845.00
+SimAccount84_RTY87min_TTFT 4.45 $14,110.00
+SimAccount40_rev MNQ84min 2.78 $1,166.50
+SimAccount83c_ES52min_14141 2.38 $550.00
+SimAccount40_reve_YM33min 2.25 $6,550.00
+SimAccount16_NQ81min 2.20 $1,735.00
+SimAccount84_MES37min_TFFT 2.05 $370.00

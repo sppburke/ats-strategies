@@ -1,0 +1,15 @@
+{
+ "title": "About - Automated Trading Strategies",
+ "url": "https://automatedtradingstrategies.substack.com/about",
+ "body_html": "<p>I am a trader, not a coder. My primary goal is to find the <em>holy grail of automated trading strategies</em>. My secondary goal is to demystify the process of creating automated trading strategies for programmers and traders alike.</p><p>We have yet to find this elusive automated trade strategy, but we’re on the hunt!</p><p>ATS is a Reference Library with over 100 strategies. Sign up for the mail list for regular updates.</p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/subscribe?&quot;,&quot;text&quot;:&quot;Subscribe now&quot;,&quot;action&quot;:null,&quot;class&quot;:null}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary\" href=\"https://automatedtradingstrategies.substack.com/subscribe?\"><span>Subscribe now</span></a></p><p><strong>Click <a href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\">here</a> for links to all strategy descriptions and here for a list of <a href=\"https://automatedtradingstrategies.substack.com/p/frequently-asked-questions?s=w\">FAQs</a>.</strong></p><div><hr></div><p></p>",
+ "people": [
+  {
+   "id": 21721441,
+   "name": "Celan Bryant (CB)",
+   "bio": "Trader, Dog Lover, Sci-fi Comedy fan, MBA ('01), Harvard Fellow ('07-'09). Fascinated in nature, animal behavior, alt-investments, economic systems, ancient text, social entrepreneurship, and direct democracy. Married to my soul mate. ",
+   "handle": "automatedtradingstrategies",
+   "photo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/c7e08400-d617-4e4b-bd28-c1bdd4766bee_682x912.jpeg",
+   "role": null
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+Performance by Configuration
+
+Rank Account Trades Net Income Profit Factor Max MAE
+1 SimAccount94_Scenario4_30min_tick 171 $22,200.00 0 $7,860.00
+2 SimAccount94_Scenario1_38min_tick 209 $16,210.00 2.62 $5,040.00
+3 SimAccount94_Scenario3_18min_tick 214 $15,270.00 1.80 $5,040.00
+4 SimAccount94_Scenario1_62min_tick 96 $12,290.00 0 $2,590.00
+5 SimAccount94_Scenario2_62min_tick 285 $12,245.00 1.54 $5,295.00
+6 SimAccount94_Scenario4_62_eachtick 81 $10,505.00 0 $5,140.00
+7 SimAccount94_Scenario1_18min 59 $8,305.00 0 $1,910.00
+8 SimAccount94_Scenario3_62min_tick 65 $7,525.00 0 $1,420.00
+9 SimAccount94_Scenario1_18min_tick 384 $6,515.00 1.12 $15,120.00
+10 SimAccount94_Scenario3_18min 40 $5,000.00 0 $380.00
+1 SimAccount94_Scenario1_62min 111 $3,800.00 1.37 $8,785.00
+12 SimAccount94_Scenario3_30min_tick 125 $2,280.00 1.19 $8,145.00
+13 SimAccount94_Scenario3_62min 36 -$6,010.00 0.38 $9,610.00
+14 SimAccount94_Scenario1_38min 49 -$6,500.00 0.36 $5,600.00
+15 SimAccount94_Scenario4_62min 41 -$7,015.00 0.39 $11,255.00
+16 SimAccount94_Scenario2_44min 90 -$8,390.00 0.60 $4,695.00
+7 SimAccount94_Scenario4_31min_tick 175 -$10,740.00 0.70 $46,970.00
+18 SimAccount94_Scenario2_62min 241 -$18,200.00 0.61 $16,640.00
+19 SimAccount94_Scenario2_31min_tick 749 -$20,180.00 0.83 $14,120.00
+20 SimAccount94_Scenario2_31min 168 -$28,005.00 0.46 $9,685.00
+21 SimAccount94_Scenario2_30min_tick 713 -$31,640.00 0.74 $8,975.00
+22 SimAccount94_Scenario4_31min 40 -$48,260.00 0.08 $16,885.00
+23 SimAccount94_Scenario2_44min_tick 381 -$51,335.00 0.53 $16,200.00

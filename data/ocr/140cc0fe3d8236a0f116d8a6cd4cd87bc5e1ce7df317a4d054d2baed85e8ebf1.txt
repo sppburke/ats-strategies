@@ -1,0 +1,51 @@
+K L
+Strategy > Profit Factor =
+SimAccountAlStrategy8 10.28
+SimAccountAlIStrategy 13 5.67
+SimAccount28 3.48
+SimAccountAlStrategy3 2.54
+SimAccountAl|Strategy6 2.37
+SimAccountAlStrategy 11 2.07
+SimAccount36 1.72
+SimAccount25 1.70
+SimAccountAlIStrategy7 1.52
+SimAccountAlIStrategy 10 1.52
+SimAccount4 1.47
+SimAccount44 1.29
+SimAccountAl|Strategy 14 1.29
+SimAccount53 1.23
+SimAccount68 1.19
+SimAccount44b 1.18
+SimAccount56 1.16
+SimAccount49 1.15
+SimAccountX 1.13
+SimAccount69A, 1.07
+SimAccount43 1.05
+SimAccountAlStrategy5 0.99
+SimAccount16 0.97
+SimAccount56c 0.95
+SimAccount41a 0.93
+SimAccount26 0.93
+SimAccount57 0.89
+SimAccount77 0.85
+SimAccount62 0.84
+SimAccount54 0.83
+SimAccount7 0.82
+SimAccountAlIStrategy2 0.79
+SimAccount32 0.78
+SimAccount2 0.77
+SimAccount56c180 0.75
+SimAccountAl|Strategy1 0.74
+SimAccount47 0.70
+SimAccount65 0.69
+SimAccount59 0.68
+SimAccount15 0.68
+SimAccount72 0.65
+SimAccount41 0.64
+SimAccount30 0.48
+SimAccount65rev2 0.46
+SimAccount65rev3 0.40
+SimAccountAlIStrategy12 0.36
+SimAccountAl|Strategy4 0.33
+SimAccount63 0.20
+SimAccount71 0.15

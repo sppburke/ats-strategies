@@ -1,0 +1,27 @@
+Strategy Profit Factor Trade Count
+SimAccountAl|Strategy8 10.28 12
+SimAccountAlStrategy3 2.54 15
+SimAccountAlStrategy 13 5.67 6
+SimAccount44 2.77 6
+SimAccountAlStrategy10 1.52 10
+SimAccountAlStrategy 14 1.29 9
+SimAccount40 99.00 6
+SimAccountAlStrategy 11 2.07 6
+SimAccountAlStrategy2 3.04 2
+SimAccountX 1.16 31
+SimAccount77 0.85 3
+SimAccountAlStrategy7 99.00 1
+SimAccountAlStrategy12 0.36 3
+SimAccountAlStrategy1 0.74 2
+SimAccount32 99.00 1
+SimAccount4 0.60 1
+SimAccountAlStrategy9 99.00 2
+SimAccount68 0.67 2
+SimAccount44b 99.00 12
+SimAccount78v1 99.00 4
+SimAccountAlStrategy4 99.00 1
+SimAccount57 0.08 18
+SimAccount7 0.15 1
+SimAccount62 0.07 4
+SimAccount5éc 0.09 1
+Grand Total 159

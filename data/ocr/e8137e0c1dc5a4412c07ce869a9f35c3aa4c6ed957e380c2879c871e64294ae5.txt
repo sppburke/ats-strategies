@@ -1,0 +1,8 @@
+A deck remembers its order until the mixing time, then it does not
+Shade is the card's starting position: dark was on top, light was on the bottom
+Shuffle 0: sorted A few shuffles: partly mixed Mixing time: random
+Every card's position is known. Cards have moved, but each is still Any card is equally likely anywhere.
+The deck remembers everything. more likely near where it started. Nothing of the start is left.
+Odds: certain ‘Odds: lean your way. Thorp bets here. Odds: coin flip. Thorp walks.
+Mixing time grows with the log of the deck size: doubling the deck adds about one shuffle
+On NQ: the 8:30 number sorts the deck, and about ten minutes later it is shuffled

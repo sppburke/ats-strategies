@@ -1,0 +1,3 @@
+Strategy44 60 Minute SI 09-23 0/0/-40/40/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)
+Strategy44 52 Minute ES 09-23 0/0/-40/40/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)
+Strategy44 52 Minute NQ 09-23 0/0/-40/40/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP)

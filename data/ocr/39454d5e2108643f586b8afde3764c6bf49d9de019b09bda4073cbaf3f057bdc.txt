@@ -1,0 +1,12 @@
+# PICK SIGNAL $ CALL $ TRADES RESULT
+
+1 Strategy3 ES +$7,925 $0 0
+
+2 FundedTrader NQ +$7,100 -$25,690 26 = Miss
+
+3 Strategy3 GC +$5,930 +$3,070 39° Hit
+
+4 Strategy14 GC +$5,470 $0 0
+
+5 Strategy89 HG +$4,575 +$700 7 Hit
+Note: Strategy3 ES was disabled last week, so it is listed as $0. My apologies for the oversight.

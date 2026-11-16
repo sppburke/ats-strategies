@@ -1,0 +1,15 @@
+| Strategy Builder PoE
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+Default Properties AI ¥- ofthe following conaitions are met
+(CUP UTEI RES) CrossAbove(MACD(ROC(Close, 14), 12, 26, 9). Default, MACD(ROC(Close, 14), 12, 26, 9).Ava, 1)
+Inputs and Variables
++ Conditions andActions
+Stops and Targets
+Finish
+285 oroup
+Do the following
+ExitShort(DefaultQuantity, =, ™);
+aad
+Set 1 Set 2 Set 3 Set4 +
+View Code Unlock Code ~~ Compile <Back Cancel

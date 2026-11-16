@@ -1,0 +1,22 @@
+{
+ "id": 223768,
+ "question": " Should I remove the new variation of Strategy 32 and QO or leave them in?",
+ "description": null,
+ "audience": "all_subscribers",
+ "options": [
+  {
+   "id": 810652,
+   "label": "No, keep both."
+  },
+  {
+   "id": 810653,
+   "label": "Yes, remove both."
+  }
+ ],
+ "published_at": "2024-10-14T19:38:43.238Z",
+ "total_votes": 3,
+ "votes_hidden": true,
+ "posts": [
+  "mudder-report-2024-q4-forward-test"
+ ]
+}

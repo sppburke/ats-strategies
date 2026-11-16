@@ -1,0 +1,18 @@
+These strategies are from the Q2 Forward Test and Incubator. The selection model pulls from this
+universe each week.
+61 _Strategy3 ES-+$7, 925-164 trades
+In-band winner.
+62 StrategyFundedTrader NQ:+$7,100-15 trades
+Repeats from last week
+03 Strategy3 GC-+$5,930-36 trades
+04 Strategy94 NQ-+$5,545-129 trades
+Model pick at #4. See discretionary note above.
+05 Strategy14 GC-+$5,470-6 trades
+06 Strategy NodeScalper NO: +$4, 735-128 trades
+Just below the cut.
+87 Strategy89HG- +$4,575-45 trades
+Swap-in for Strategy94,
+08 Strategy SupportResistance NQ-+$3, 780-3 trades
+Below the V1.5-B floor
+09 Strategy5 Enhanced -+$2,465-64 trades
+10 Strategy104 DualHMM - +$2, 200-18 trades

@@ -1,0 +1,24 @@
+Settings 4
+v General
+v Parameters
+1
+x
+~v Data Series
+Price based on
+v Time frame
+Trading hours
+Break at EOD
+v Setup
+Include commission oO
+Maximum bars look back
+Bars required to trade
+v Historical fill processing
+Order fill resolution
+Fill limit orders on touch oO
+~ Order handling
+Entries per direction
+Exit on session close
+~ Order properties
+Set order quantity
+Time in force
+template

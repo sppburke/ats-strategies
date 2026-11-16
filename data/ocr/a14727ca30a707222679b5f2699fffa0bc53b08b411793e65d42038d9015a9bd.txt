@@ -1,0 +1,31 @@
+ol OversHooT Strategy107 NQ +$53,585 362 trades
+More than five times the band ceiling on 362 trades. The lucky-week outlier the magnitude filter is built
+to exclude, which is exactly why it is not a V1.5 pick.
+
+o2 OversHooT Strategy9 NQ +$11,280 7 trades
+Just over the $10,000 band ceiling on only seven trades. Outside V1.5 by the same rule.
+
+03 overshoot FundedTrader NQ +$11,040 12 trades
+Over the band on twelve trades, so it sits outside the recommendation as well.
+
+O4 Strategy6 +$9,240 10 trades
+This week's number one V1.5 pick, and a W20 hit. In band, top of the list.
+
+05 Strategy1 Enhanced +$9,025 88 trades
+Number two V1.5 pick this week, with 88 trades of activity behind the figure.
+
+06 Strategy3 +$8,575 11 trades
+Number three V1.5 pick this week.
+
+07 OptimalLegs MaxTrades NQ +$8,000 9 trades
+Number four V1.5 pick this week.
+
+o8 Strategy3 Enhanced +$7,725 50 trades
+Number five V1.5 pick, the name that rounds out this week's recommendation.
+
+09 IN BAND Strategy2 Enhanced +$6,385 132 trades
+Inside the $500 to $10,000 band but below the top-five cut this week, on heavy turnover.
+
+10 IN BAND Strategy89 GC +$6,290 173 trades
+Inside the band, below the cut. The only GC name in the top ten and the lone non-NQ in the group,
+worth a glance given this week's concentration note.

@@ -1,0 +1,14 @@
+PER
+Welcome Inputs and Variables
+General Create input parameters foryour Strategy here
+Default Properties TELE
+Additional Data Name ‘Type Default ‘Min Description
++ Inputs andVariables Dstop int 90 1
+Cconaitions andActons _Dsbattom int 10 1
+a SL int 500 1
+Finish i int 20 1
+ads
+Variables
+Name ‘Type Default
+ads
+View Code Unlock Code ~~ Compile <Back Cancel

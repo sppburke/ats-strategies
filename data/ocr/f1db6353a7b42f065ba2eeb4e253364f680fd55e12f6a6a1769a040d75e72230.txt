@@ -1,0 +1,5 @@
+Account SUM of Qty SUM of Profit MAX of MAE
+| SimAccount44b_NQ30min_00-266550020 55 $5,500.00 $1,155.00)
+| SimAccount44b_NQ70min_00-27650020 40 $4,000.00 $2,250.00
+a Tie
+JGrandTotal = = 440 $14,010.00 —~—~—~—_—«$2, 310.00)

@@ -1,0 +1,12 @@
+05-13-2019, 08:16 AM #8
+Dear Jesse,
+sorry to bother with the same issue.
+But I've been doing some strategy tests and | get the following results:
+A) The strategy behaves the same using the replay and live data
+B) The strategy behaves the same using the strategy analyzer and the F5 in a chart.
+C) However, the results vary significantly from points A) and B)
+The whole purpose of the backtesting is that the results are the quite similar using live data.
+Nevertheless | would expect the backtest to be IDENTICAL to a replay, since historical data is being used.
+The images I'm attaching are using a Replay (point A) and then Pressing F5 (point B).
+7A eg | [Rpm | BEB
+———— al

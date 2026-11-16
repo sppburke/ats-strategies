@@ -1,0 +1,25 @@
+Strategy Builder PIRI)
+Welcome Inputs and Variables
+Genaral Create input parameters for your Strategy here.
+Default Properties Inputs
+Additional Data INEaat Type Default Min Description
+* Inputs and Variables Two_Contract_Minimum int 1500 1
+Conditions and Actions Three_Contract_Minimum int 2000 1
+Stops and Targets Four_Contract_Minimum int 4000 1
+Finish Five_Contract_Minimum int 8000 1
+TradeonSunday bool false
+TradeonMonday bool false
+TradeonTuesday bool false
+TradeonWednesday bool false
+TradeonThursday bool false
+TradeonFriday bool false
+SIL int 500 1
+TP int 20 1
+Start_Time time 18:15
+End_Time time 16:10
+add
+Variables
+Name Type Default
+OrderQuantity int 1
+add
+View Code — Unlock Code Compile < Back Next > Cancel

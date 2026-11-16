@@ -1,0 +1,13 @@
+Welcome Inputs and Variables
+Seneral Create input parameters for your Strategy here.
+Default Properties Inputs
+Additional Data Name Type Default Min Description
+“ Inputs and Variables SL int 500 1
+Conditions and Actions TP int 20 1
+Stops and Targets Coretop double 1 -10
+Finish ExitCor double 1 -10
+add
+Variables
+Name Type Default
+add
+View Code — Unlock Code Compile < Back Next > Cancel

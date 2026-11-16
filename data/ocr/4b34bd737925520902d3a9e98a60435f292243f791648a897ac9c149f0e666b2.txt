@@ -1,0 +1,53 @@
+| Trade number| Instrument | ____Account_____|_Marketpos. | ___Qty__| Entryprice | _Exitprice | __Entrytime | _Exittime | Entryname | Exitname | Profit. | MAE | MFE_ | ETD | Bas |
+683 NQ 03-25 SimStrategy41_NQ_59min_default Short 1 22161.5 22168 2/20/2025 5:59:07 PN 2/20/2025 6:08:C Sell short Stop loss -$130.00 $130.00 $160.00 $290.00 1
+1282 NQ 03-25 SimStrategy41_NQ_59min_default Short 1 21192.5 21199.75 2/25/2025 3:37:00 PN 2/25/2025 3:44:£ Sell short Stop loss -$145.00 $145.00 $125.00 $270.00 1
+1614 NQ 03-25 SimStrategy41_NQ_59min_default Short 1 21258.25 21264.5 2/26/2025 11:53:00 P| 2/26/2025 11:53: Sell short Stop loss -$125.00 $160.00 $5.00 $130.00 1
+2964 NQ 03-25 SimStrategy41_NQ_59min_default Long 1 20943 20936.75 3/3/2025 9:43:00 AM 3/3/2025 9:46:27 Buy Stop loss -$125.00 $130.00 $795.00 $920.00 1
+3803 NQ 03-25 SimStrategy41_NQ_59min_default Short 1 20483.25 20489.5 3/4/2025 5:47:00 AM 3/4/2025 5:48:0€ Sell short Stop loss -$125.00 $125.00 $70.00 $195.00 1
+4453 NQ 03-25 SimStrategy41_NQ_59min_default Short 1 20438.25 20444.5 3/4/2025 12:40:02 PN 3/4/2025 12:40:£ Sell short Stop loss -$125.00 $150.00 $160.00 $285.00 1
+5273 NQ 03-25 SimStrategy41_NQ_59min_default Long 1 20476.75 20469 3/6/2025 2:50:00 AM 3/6/2025 2:50:2: Buy Stop loss -$155.00 $155.00 $15.00 $170.00 1
+5481 NQ 03-25 SimStrategy41_NQ_59min_default Short 1 20195.75 20202 3/6/2025 8:56:00 PM 3/7/2025 3:05:17 Sell short Stop loss -$125.00 $125.00 $1,685.00 $1,810.00 7
+5879 NQ 03-25 SimStrategy41_NQ_59min_default Short 1 19462.25 19468.75 3/10/2025 11:53:03 P| 3/10/2025 11:55: Sell short Stop loss -$130.00 $130.00 $25.00 $155.00 1
+6487 NQ 03-25 SimStrategy41_NQ_59min_default Long 1 19597.5 19591 3/12/2025 9:55:06 PN 3/12/2025 9:55:C Buy Stop loss -$130.00 $170.00 $25.00 $155.00 1
+6551 NQ 03-25 SimStrategy41_NQ_59min_default Short 1 19410.5 19417 3/13/2025 7:57:01 PN 3/13/2025 8:42:C Sell short Stop loss -$130.00 $130.00 $460.00 $590.00 1
+6604 NQ 03-25 SimStrategy41_NQ_59min_default Long 1 19620.5 19613.5 3/16/2025 8:56:01 PN 3/16/2025 8:58:C Buy Stop loss -$140.00 $160.00 $5.00 $145.00 1
+7173 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19957 19950.5 3/17/2025 8:56:00 PN 3/17/2025 10:06 Buy Stop loss -$130.00 $150.00 $410.00 $540.00 2
+7960 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 19760.25 19766.5 3/18/2025 9:55:01 PN 3/18/2025 10:04 Sell short Stop loss -$125.00 $135.00 $145.00 $270.00 1
+8052 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19972.75 19965.75 3/20/2025 4:48:00 AN 3/20/2025 4:48:C Buy Stop loss -$140.00 $140.00 $10.00 $150.00 1
+8233 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 20347.75 20341.5 3/24/2025 5:59:09 PN 3/24/2025 7:16:£ Buy Stop loss -$125.00 $180.00 $400.00 $525.00 2
+8269 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 20432 20425.75 3/25/2025 11:41:00 Al 3/25/2025 12:25 Buy Stop loss -$125.00 $130.00 $960.00 $1,085.00 1
+8312 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 20491.75 20485.5 3/25/2025 9:55:04 PN 3/25/2025 10:12 Buy Stop loss -$125.00 $125.00 $70.00 $195.00 1
+8386 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 20131.5 20137.75 3/26/2025 11:53:00 P| 3/27/2025 12:37 Sell short Stop loss -$125.00 $125.00 $250.00 $375.00 1
+8466 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 19979 19985.25 3/27/2025 10:54:10 P 3/27/2025 10:56 Sell short Stop loss -$125.00 $125.00 $10.00 $135.00 1
+8522 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 19254.5 19261 3/31/2025 2:50:00 AN 3/31/2025 2:50:1 Sell short Stop loss -$130.00 $130.00 $15.00 $145.00 1
+8671 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19573.75 19567.5 4/2/2025 12:52:00 AN 4/2/2025 12:53:( Buy Stop loss -$125.00 $125.00 $10.00 $135.00 1
+8719 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19277.5 19271.25 4/2/2025 3:37:00 PM 4/2/2025 3:37:0C Buy Stop loss -$125.00 $155.00 $5.00 $130.00 1
+8951 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 16903.75 16911.75 4/7/2025 3:49:00 AM 4/7/2025 3:49:0£ Sell short Stop loss -$160.00 $160.00 $85.00 $245.00 1
+9054 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 17604.75 17598 4/8/2025 12:40:00 PN 4/8/2025 12:50:C Buy Stop loss -$135.00 $145.00 $3,135.00 $3,270.00 1
+9111 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 17308 17316 4/9/2025 3:49:00 AM 4/9/2025 3:49:04 Sell short Stop loss -$160.00 $160.00 $0.00 $160.00 1
+9187 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19083.75 19076.25 4/10/2025 1:51:00 AN 4/10/2025 2:26:2 Buy Stop loss -$150.00 $175.00 $2,055.00 $2,205.00 1
+9345 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19123.25 19116.5 4/14/2025 6:46:01 AN 4/14/2025 6:49:2 Buy Stop loss -$135.00 $135.00 $100.00 $235.00 1
+9445 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 18929.75 18923.5 4/15/2025 1:39:00 PN 4/15/2025 2:47:1Buy Stop loss -$125.00 $125.00 $1,420.00 $1,545.00 2
+9491 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 18713 18719.25 4/16/2025 6:46:00 AN 4/16/2025 6:47:4 Sell short Stop loss -$125.00 $125.00 $5.00 $130.00 1
+9551 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 18476.25 18482.5 4/16/2025 8:56:00 PN 4/16/2025 8:56:< Sell short Stop loss -$125.00 $140.00 $10.00 $135.00 1
+9859. NQ.06-25 —SimStrategy41_NQ_S9min_defaut Shot 1 18504.75 17914 4/17/2028 1:39:00 PVAI2112025 4:40:ESell shot Close. = 811,815.00 $100.00 $11,815.00 $0.00
+9664 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 17998 18004.25 4/21/2025 6:58:00 PN 4/21/2025 6:58:2 Sell short Stop loss -$125.00 $125.00 $125.00 $250.00 1
+9889 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 18878.25 18872 4/23/2025 11:41:00 Al 4/23/2025 11:41: Buy Stop loss -$125.00 $140.00 $55.00 $180.00 1
+10308 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19518.75 19512 4/28/2025 9:43:00 AN 4/28/2025 9:43:1Buy Stop loss -$135.00 $145.00 $60.00 $195.00 1
+10426 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19501 19494.75 4/29/2025 5:47:00 AN 4/29/2025 5:47:2 Buy Stop loss -$125.00 $140.00 $60.00 $185.00 1
+10573 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19560.75 19554.25 4/29/2025 6:58:11 PM 4/29/2025 7:01:1Buy Stop loss -$130.00 $130.00 $90.00 $220.00 1
+10712 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 19505.75 19512 4/30/2025 2:38:00 PN 4/30/2025 2:38:C Sell short Stop loss -$125.00 $140.00 $0.00 $125.00 1
+10831 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 19913.5 19907.25 5/1/2025 8:44:00 AM 5/1/2025 8:58:0¢ Buy Stop loss -$125.00 $125.00 $1,655.00 $1,780.00 1
+11061 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 20084.75 20079 5/4/2025 6:58:01 PM 5/4/2025 7:03:1€ Buy Stop loss -$115.00 $125.00 $255.00 $370.00 1
+11292 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 19933 19939.25 5/6/2025 11:41:00 AM 5/6/2025 1:41:4( Sell short Stop loss -$125.00 $125.00 $1,910.00 $2,035.00 3
+11556 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 20067.75 20062 5/8/2025 9:43:00 AM 5/8/2025 9:43:31 Buy Stop loss -$115.00 $135.00 $125.00 $240.00 1
+12287 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 21329.25 21335.5 5/19/2025 8:44:00 AN 5/19/2025 8:45: Sell short Stop loss -$125.00 $250.00 $190.00 $315.00 1
+12394 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 21435 21428.5 5/19/2025 11:53:03 P| 5/20/2025 12:57 Buy Stop loss -$130.00 $130.00 $1,040.00 $1,170.00 2
+12551 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 21404.5 21410.75 5/21/2025 9:43:00 AN 5/21/2025 9:50:1 Sell short Stop loss -$125.00 $135.00 $585.00 $710.00 1
+12677 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 21198.5 21204.75 5/22/2025 1:51:00 AN 5/22/2025 2:01: Sell short Stop loss -$125.00 $125.00 $240.00 $365.00 1
+12838 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 21171.5 21177.75 5/25/2025 5:59:01 PN 5/25/2025 6:02:C Sell short Stop loss -$125.00 $130.00 $190.00 $315.00 1
+12912 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 21230.5 21224 5/26/2025 5:59:05 PN 5/26/2025 5:59:2 Buy Stop loss -$130.00 $130.00 $30.00 $160.00 1
+13073 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 21725.75 21718.75 5/29/2025 5:47:01 AN 5/29/2025 5:54:2 Buy Stop loss -$140.00 $150.00 $255.00 $395.00 1
+13286 NQ 06-25 SimStrategy41_NQ_59min_default Short 1 21243.25 21249.5 6/2/2025 5:47:00 AM 6/2/2025 5:53:0C Sell short Stop loss -$125.00 $145.00 $110.00 $235.00 1
+13618 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 21452 21445.5 6/2/2025 11:53:02 PM6/2/2025 11:53:5 Buy Stop loss -$130.00 $130.00 $15.00 $145.00 1
+14025 NQ 06-25 SimStrategy41_NQ_59min_default Long 1 21678.25 21671.5 6/3/2025 8:56:01 PM 6/3/2025 9:05:4£ Buy Stop loss -$135.00 $135.00 $150.00 $285.00 1

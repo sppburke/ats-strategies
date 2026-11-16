@@ -1,0 +1,34 @@
+                                                                                       https://automatedtradingstrategies.substack.com
+
+
+
+
+      12 Advanced LLM Prompts for Intraday Futures Traders
+
+              10 Top Trading Patterns
+      (Script & platform agnostic; ideal for short timeframes and high-volume markets.)
+ 1.     Microstructure Scalping
+        “Outline a scalping strategy that leverages sudden order book imbalances in index futures, detailing how to detect and exploit microstructure shifts intraday.”
+ 2.     Dynamic Volatility Bands
+        “Propose a framework for intraday volatility bands that adjust in real time based on volume surges and evolving liquidity pockets.”
+ 3.     Volume Profiling Tactics
+        “Describe how to combine volume profile rotation points with short-term momentum signals for more precise trade entries and exits in futures markets.”
+ 4.     Intraday Market Regimes
+        “Explain how to classify real-time regime shifts—ranging, trending, explosive volatility—and map each regime to a distinct futures trading plan.”
+ 5.     Order Flow Confirmation
+        “Suggest methods to confirm momentum trades using tape reading, large lot detection, and sudden liquidity voids on a 1-minute chart.”
+ 6.     Advanced Risk Throttling
+        “Develop an approach for rapidly adjusting max position size and stop-loss thresholds when intraday volatility spikes across multiple futures instruments.”
+ 7.     Session-Based Strategy Adaptation
+        “Outline a system that recalibrates for pre-market, RTH (regular trading hours), and post-market shifts in liquidity, focusing on index futures.”
+ 8.     Adaptive Breakout Logic
+        “Describe how to refine breakout entries in commodity futures using time-of-day volatility windows and dynamic pivot calculations.”
+ 9.     Trend-Pullback Hybrid
+        “Combine a short-term trend filter with rapid pullback entries triggered by mean reversion signals, ensuring minimal overlap in correlated markets.”
+10.     High-Frequency Event Impact
+        “Explain how to handle sudden event-driven moves (economic data, global headlines) to capture intraday swings while limiting exposure to extreme slippage.”
+11.     Multi-Market Correlation Hunts
+        “Propose a quick-detection method for correlated surges across equity, bond, and commodity futures, highlighting real-time spreads as trade triggers.”
+12.     Volatility Arbitrage Twist
+        “Design an intraday volatility arbitrage approach that exploits rapid implied vs. realized volatility shifts in futures markets, ensuring dynamic position adjustments.
+

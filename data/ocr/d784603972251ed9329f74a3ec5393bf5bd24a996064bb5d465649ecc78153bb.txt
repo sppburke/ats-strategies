@@ -1,0 +1,20 @@
+Account Analytics last updated: 09-21-2021 09:19 PM CST
+Balance Lat Profit target © Trailling drawdown $F Trading days @ Consistency &
+Drawdown limit Target days Days traded Days remaining Highest daily profit ‘Sum (3 best days) Target value
+ee
+353,145.00 = — s 50,000.00 15 10 5 $900.00 2,255.00: 720.00
+‘Starting balance $ 50,000.00 Actual profit $ 3,145.00
+Lo. DateRange From _—_oa/oa/2021
+Statistics
+To 09/21/2021
+Total Gain / Loss: $3,145.00 Largest Gain: $ 1,090.00
+Average Daily Gain / Loss: $314.50 Largest Loss: - $680.00
+Average Winning Trade: $125.17 Average Trade Gain / Loss: $24.57
+Average Losing Trade: -$188.90 Trade P&L Standard Deviation: $244.62
+Total Number of Trades: 128 Number of Winning Trades: 64
+Profit Factor 1.49 Number of Losing Trades: 41
+Average Hold Time (winning trades): 21min 40sec — Number of Scratch Trades: 23
+Average Hold Time (losing trades): 19min 7 sec Long Trades: 47
+Average Hold Time (scratch trades): 33min 53sec Short Trades: 81
+Max Consecutive Wins: 17 Max Consecutive Losses: 6
+Total Commissions & Fees: $665.00

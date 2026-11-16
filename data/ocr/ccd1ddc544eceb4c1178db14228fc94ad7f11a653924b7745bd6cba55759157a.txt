@@ -1,0 +1,17 @@
+24: Portfolio-Wide Logi quent nec AM 2 l G Logi
+V24: FOrtrollo-Wide LOGIC Architectures v25: Per-Instrument- roup Logic
+Uses a single state machine to filter Tracks groups independently; Metals can be
+signals across the entire portfolio. filtered while Equity Indices continue trading.
+v26: Adaptive Auto-Calibration
+Leams clustering thresholds from historical
+data rather than using fixed rules.
+Performance & Risk Efficiency
+Child Strategies (Raw) APM Hadiya v25 oO Reduction in Max Drawdown
+: 4% APM v25 achieved higher profits with
+Raw Child Strategies Portfolio APM Hadiya v25 significantly less "pain" than child strategies.
+_ Max Drawdown: phe : es
+apetod $65,099 Better Capital Efficiency
+Max Drawdown: 2 1X v25 produced $2.70 in profit for every
+$27,258 e dollar of maximum drawdown.
+Conducted over a two-week experiment
+Net/DD Ratio: 0.85 Net/DD Ratio: 2.70 using a portfolio of ten child strategies.

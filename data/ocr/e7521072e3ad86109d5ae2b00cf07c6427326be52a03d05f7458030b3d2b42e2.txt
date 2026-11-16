@@ -1,0 +1,6 @@
+1? }— 10x!
+— Cds a os
+Default Properties IfAll__¥| of the following conditions are met
+adhere ae ‘CrossAbove(LinRegSlope(14), 0, 1)
+o@ami ane Tirmes[0][0].DayOfWeek != DayOfWeek.Tuesday
+sm *

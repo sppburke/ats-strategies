@@ -1,0 +1,6 @@
+Initialize Strategy
+LinReg(14) and VWMA(14)
+| On Bar Update |
+Check Indicator Crossover
+Enter Long Position Enter Short Position
+LinReg crosses above VWMA LinReg crosses below VWMA

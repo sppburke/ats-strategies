@@ -1,0 +1,7 @@
+$25,000 $50,000 $75,000 $100,000
+$145 / Monthly $160 / Monthly $245 / Monthly $315 / Monthly
+Target $1500 $2500 $4250 $6000
+Max Position/Contracts 3 6 8 12
+Daily Loss Limit $500 $1100 $1600 $2200
+Pro Drawdown $1250 $2000 $2500 $3000
+Minimum Trading Days 10 10 10 10

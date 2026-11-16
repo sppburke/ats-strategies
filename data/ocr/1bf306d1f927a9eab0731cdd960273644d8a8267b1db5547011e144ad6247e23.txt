@@ -1,0 +1,2 @@
+Strategy62 46 Minute NQ 09-23 10000/10000 (Stoploss/Takeprofit)
+Strategy62 53 Minute ES 09-23 10000/10000 (Stoploss/Takeprofit)

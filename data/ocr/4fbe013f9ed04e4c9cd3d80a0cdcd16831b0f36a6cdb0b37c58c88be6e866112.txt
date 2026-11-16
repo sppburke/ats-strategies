@@ -1,0 +1,6 @@
+Conditions and Actions
+Enter signal conditions and actions for your strategy here.
+IfAll_¥_ ofthe following conditions are met
+SystemPerformance AllTrades TradesPerformance. Currency. CumProfit> Two_Contract_Minimum.
+Do the following
+Order_Quantity = 2;

@@ -1,0 +1,17 @@
+Strategy Builder | Builder [7 \ JIE) fx)
+)
+a ; |
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties If Any | of the following conditions are met
+Additional Data 7 Condition group 4
+Inputs and Variables i Condition group 2
+“+ Conditions and Actions i Condition group 3
+1 Condition group 4
+Stops and Targets
+Finish
+add group edit remove
+Do the following
+TimeFilter = true;
+’
+add edit remove

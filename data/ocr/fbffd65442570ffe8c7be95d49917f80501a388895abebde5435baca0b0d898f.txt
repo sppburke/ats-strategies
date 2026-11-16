@@ -1,0 +1,21 @@
+Top 15 Strategies by Return Improvement (%) - Actual Data
+SimStrategy42_NQ_ 55min_default
+SimStrategy2_GC_81min
+SimStrategy42_NQ 86min_Olimits : : :
+SimStrategy14_ES 62min
+SimStrategy7_GC_88min 7 1 i
+SimStrategy11_GC_62min ; ; ;
+SimNQMNQDualTrend_502170302020142008080_233ticks
+3
+‘© SimStrategy6_NQ 33min ; : :
+Ww
+19)
+SimStrategy1_141450100000FFTFFFF_75min
+SimStrategy2_NQ 84min + 7 t
+SimStrategy5_ES_ 34min
+SimStrategy43_ES_76min_Olimit
+SimWyckoff_1.5_ 30min ; H :
+SimStrategy2_CL_64min
+SimStrategy1_1414501000000FFFFFFT_0to24 10min :
+0 1000 2000 3000 4000 5000 6000
+Return Improvement (%)

@@ -1,0 +1,16 @@
+# Group What It Controls
+
+0 Core Strategy Linear Regression Period, VWMA Period
+
+1 Direction Allow Longs, Allow Shorts
+
+2 HMM Regime Filter mode, Min score threshold, Adaptive direction
+3 Week of Month Week 1-5 toggles
+
+4 Session Start time, End time
+
+5 Risk — Per Trade Stop Loss, Take Profit
+
+6 Trailing Stop Activation ticks, Step ticks
+
+7 Account Limits Daily P&L limits, Max trades, Drawdown protection

@@ -1,0 +1,21 @@
+Autoclose at 5:00pm (EST) 7/1/2021 - 7/1/2022 Backtest Results NT8 (1 tick data series added as secondary)
+Max Drawdown Max Dravcown Retum on Max Percent # trades per “se Viale het ate seas vay Fett le Ag Tinein
+
+‘Trades % $ Drawdown Profitable Profit Gross Profit Gross Loss day* Profit /Day** Profit / Trade. ‘Net Profit ‘Net Profit Cum Profit Cum Profit Profit Factor**** Market Backtest Risk
+Javerage [| | tee | tee | 810.574 $32,144 s1osaze | srzze7 | 096 | star__—| $160 $3,116 $1497 sree | 150 | | 85 |
+be LE ee Pe ee Te axa nos snso | soos | ow | [| |
+Strategy 11 60 minute ZN) 2.13% 53.16% $10,801 $28,250 $17,369 $1,156 $10,890
+Strategy 11 60 minute 2B) 4.90% $7,312 227% 54.45% $16,504 $60,625 soar [075 | se Tsar 82.375 $2,031 $16,468
+Strateoy 14 46 minute (ES) 10.00% $20,112 41.99% $30,650 $225,975 [$195,325 st | sa5 86,025 $8,025 seea7 [tte | aero
+Strategy 15 Sminuie@s) [383 | 6.87% $3,925 34.20% $10,575 $38,012 $27 437 $937 $2,212 $2,875 $10,575
+sratey 15 Sminute DAM | 300 | 254% “$9,250 a7 26.00% | $43,875 | 136,900 | $02,005 3173 3137 2975 [sti roo | -st.sa5 | 351.975
+30 minute ZB) 7.13% $10,375 $20,312 $58,437 se125 [ova [sao [sto sas | 3600 | sa7.o00 [153 [ea Tt
+30 minute (YM) 3.30% $5,700 46.93% $25,020 $76,260 si2a0 [om [seo | sta 3510 sereso [tao [sae ts |
+45 minute DAN [96 | 5.1586 $19,625; 227% $44,475 $100,875 356,400 [038 | S176 $6,075 $10,850 $3,975 sigs [7a | awe Te
+strategy 40 45 minute (NO) 73% | 516.305 so20% [see00 | s2ia.o20 | siz7.740 s3165 [sige70 | si00 | s103.205
+
+Trades: Max Drawdown Max Drawdown Retum on Max Percent Profit Gross Profit Gross Loss # trades per Profit /Day** Proft/ Trade Lowest Daily Highest Daily Lowest Daily —_ Highest Daily Profit Factor Avg Time in Backtest Risk
+
+% $ Drawdown Prottable day" Ne Proft Net Prot. Gum Prott. Gum Prot Make
+
+a ns to

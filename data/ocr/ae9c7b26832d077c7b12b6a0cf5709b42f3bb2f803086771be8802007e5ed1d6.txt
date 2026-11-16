@@ -1,0 +1,27 @@
+Strategy Profit MAE DD Req* Rec** RReq% RRec%
+SimAcct83\n_YM80 10.7K 04K (0) 1K 1K 1072 1011
+SimAcct15\n_NQ57 95.9K 5.3K 3.2K 4.2K 16.9K 2306 569
+SimAcct83\n_NQ82 40.4K 8.3K 3.7K 4.7K 20.8K 855 194
+SimAcct15\n_ES54 20.6K 6.7K 12.3K 13.3K 39.3K 154 by
+SimAcct83\n_ES86 35.8K 8.4K 29.6K 30.6K 87.6K 117 41
+SimAcct44\n_NQ30 16.9K 1.9K 21.8K 22.8K 57.2K 74 30
+SimAcct83\n_ES87 30.6K 6.7K 44.1K 45.1K 121.3K 68 25
+SimAcctAl\n_NQ31 10.1K 6.8K 15.5K 16.5K 48.9K 61 21
+SimAcctAl\n_NQ36 13.5K 7AK 62.2K 63.2K 167.2K 21 8
+SimAcct83\n_68ES 8.9K 14.8K 61.4K 62.4K 176.6K 14 5
+Req = Required Account = Day Trading Margin ($1,000) + Max DD
+*Rec = Recommended Account = (1.5 x MAE) + (2.5 x DD) + Day Trading Margin
+feturn Calculations:
+
+e RReq% = (Profit + Required Account) x 100
+
+e RRec% = (Profit + Recommended Account) x 100
+Notes:
+
+e MAE = Maximum Adverse Excursion
+
+e DD = Maximum Drawdown
+
+e All amounts in thousands (K)
+
+e Profit shown in thousands (e.g., 10.7K = $10,700)

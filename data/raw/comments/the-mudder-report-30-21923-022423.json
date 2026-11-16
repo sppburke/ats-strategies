@@ -1,0 +1,40 @@
+{
+ "post_id": 105096726,
+ "slug": "the-mudder-report-30-21923-022423",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:56:20Z",
+ "comments": [
+  {
+   "id": 13133704,
+   "date": "2023-02-27T03:16:00.904Z",
+   "edited_at": null,
+   "name": "SteveW",
+   "body": "Best wishes in advance of your procedure.  Take care if yourself.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 13141988,
+     "date": "2023-02-27T13:08:44.768Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks, Steve. I really appreciate that.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "13133704",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "post_id": 87343067,
+ "slug": "the-mudder-report-20-112022-112522",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:56:32Z",
+ "comments": [
+  {
+   "id": 10791527,
+   "date": "2022-11-29T15:11:33.950Z",
+   "edited_at": null,
+   "name": "Noe Perrin",
+   "body": "Hello Mr Bryant, \n\nExtraordinary work you are doing here! I'm trying to replicate backtesting but can't seem to find data for NQ for example. Where did you get your historical data? I'm using TD Ameritrade.\n\nBest regards,\n",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 10793919,
+     "date": "2022-11-29T16:44:46.536Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Noe, \n\nThanks for the feedback! \n\nLet's take this off line. Contacting you now via the email associated with your subscription. \n\n-Celan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "10791527",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

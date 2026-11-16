@@ -1,0 +1,13 @@
+Nees ieee 1 PAMMS: MMP! Sth YE LEAN MM: EES A AEA 1 Mahe 2S 1 St
+Strategies E
+v Misc
+Data Series
+v Time frame
+Break at EOD
+v Setup
+v Historical fill processing
+Fill limit orders on touch [a]
+v Order handling
+Exit on session close
+vy Order nronerties
+template

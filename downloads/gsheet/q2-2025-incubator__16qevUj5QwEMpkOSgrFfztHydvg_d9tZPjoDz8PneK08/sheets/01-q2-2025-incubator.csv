@@ -1,0 +1,72 @@
+Strategy,Instrument,Data series,Account display name,Parameters,Enabled
+Strategy6,NQ 03-25,33 Minute,SimStrategy6_NQ_33min,10/90/14 (Dsbottom/DStop/Period),True
+Strategy14,GC 04-25,50 Minute,SimStrategy14_GC_50min,90/10 (DShigh/Dslow),True
+Strategy10,NQ 03-25,52 Minute,SimStrategy10_NQ_52min,0 (Variable),True
+Strategy2,ZB 03-25,88 Minute,SimStrategy2_ZB_88min,,True
+VWAPROCStrategy,NQ 03-25,30 Minute,SimVWAPROC_30minute,,True
+Strategy41,ES 03-25,22 Minute,SimStrategy41_ES_22min_default,2/12/-18/-2/25/100000 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit/SL/TP),True
+Strategy9,NQ 03-25,73 Minute,SimStrategy9_NQ_73min,0 (Middle),True
+Strategy7vol,GC 04-25,88 Minute,SimStrategy7_GC_88min,25/10000 (Adx1/Vol1),True
+Strategy5,YM 03-25,71 Minute,SimStrategy5_YM_71min,10/90/14 (Dsbottom/DStop/Period),True
+Strategy5,NQ 03-25,44 Minute,SimStrategy5_NQ_44min,10/90/14 (Dsbottom/DStop/Period),True
+Strategy5,GC 04-25,88 Minute,SimStrategy5_GC_88min,10/90/14 (Dsbottom/DStop/Period),True
+Strategy5,ES 03-25,34 Minute,SimStrategy5_ES_34min,10/90/14 (Dsbottom/DStop/Period),True
+Strategy49,ZB 03-25,90 Minute,SimStrategy49_ZB_90min_50SL,50 (SL),True
+Strategy49,ZB 03-25,42 Minute,SimStrategy49_ZB_42min_100SL,100 (SL),True
+Strategy47,6B 03-25,7 Minute,SimStrategy47_6B_7min_100SL,100 (SL),True
+Strategy47,ES 03-25,16 Minute,SimStrategy47_ES_16min_100SL,100 (SL),True
+Strategy47,6B 03-25,16 Minute,SimStrategy47_NQ_16min_100SL,100 (SL),True
+Strategy47,RTY 03-25,5 Minute,SimStrategy47_RTY_5min_100SL,100 (SL),True
+Strategy47,YM 03-25,14 Minute,SimStrategy47_YM_14min_100SL,100 (SL),True
+Strategy47,ZB 03-25,9 Minute,SimStrategy47_zb_9min_100SL,100 (SL),True
+Strategy43,YM 03-25,26 Minute,SimStrategy43_YM_26min_0limit,0/0/-20/20/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),True
+Strategy43,NQ 03-25,55 Minute,SimStrategy43_NQ_55min_0limit,0/0/-20/20/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),True
+Strategy43,NQ 03-25,86 Minute,SimStrategy43_NQ_86min_default,-10/10/-20/20/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),True
+Strategy43,NQ 03-25,81 Minute,SimStrategy43_NQ_81min_default,-10/10/-20/20/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),True
+Strategy43,ES 03-25,83 Minute,SimStrategy43_ES_83min_default,-10/10/-20/20/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),True
+Strategy42,NQ 03-25,31 Minute,SimStrategy42_YM_31min_default,-10/10/1000/1000 (Limitlong/Limitshort/SL/TP),True
+Strategy43,ES 03-25,76 Minute,SimStrategy43_ES_76min_0limit,0/0/-20/20/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),True
+Strategy42,NQ 03-25,55 Minute,SimStrategy42_NQ_55min_default,-10/10/1000/1000 (Limitlong/Limitshort/SL/TP),True
+Strategy42,ES 03-25,83 Minute,SimStrategy42_ES_83min_default,-10/10/1000/1000 (Limitlong/Limitshort/SL/TP),True
+Strategy42,GC 04-25,81 Minute,SimStrategy42_GC_81min_default,-10/10/1000/1000 (Limitlong/Limitshort/SL/TP),True
+Strategy42,NQ 03-25,86 Minute,SimStrategy42_NQ_86min_0limits,0/0/1000/1000 (Limitlong/Limitshort/SL/TP),True
+Strategy42,GC 04-25,76 Minute,SimStrategy42GC_76min_0limit,0/0/1000/1000 (Limitlong/Limitshort/SL/TP),True
+Strategy41,NQ 03-25,59 Minute,SimStrategy41_NQ_59min_default,2/12/-18/-2/25/100000 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit/SL/TP),True
+Strategy39,RTY 03-25,60 Minute,SimStrategy39_RTY_60min_default,0/12/-18/0 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit),True
+Strategy39,ES 03-25,20 Minute,SimStrategy39_ES_20min_default,0/12/-18/0 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit),True
+Strategy31,NQ 03-25,78 Minute,SimStrategy31_NQ_78min_default,14/14/1 (LinRegres/VMARes/Volume8),True
+Strategy31,GC 04-25,86 Minute,SimStrategy31_GC_86min,14/14/1 (LinRegres/VMARes/Volume8),True
+Strategy2,RTY 03-25,78 Minute,SimStrategy2_RTY_78min,,True
+Strategy2,NQ 03-25,84 Minute,SimStrategy2_NQ_84min,,True
+Strategy2,GC 04-25,81 Minute,SimStrategy2_GC_81min,,True
+Strategy2,CL 04-25,64 Minute,SimStrategy2_CL_64min,,True
+Strategy1,GC 04-25,88 Minute,SimStrategy1_GC_88min,14/14 (LinRegres/VMARes),True
+Strategy1,NQ 03-25,54 Minute,SimStrategy1_54,14/14 (LinRegres/VMARes),True
+Strategy14,ES 03-25,62 Minute,SimStrategy14_ES_62min,90/10 (DShigh/Dslow),True
+Strategy13,GC 04-25,88 Minute,SimStrategy13_GC_88min,32 (Period),True
+Strategy13,ES 03-25,26 Minute,SimStrategy13_ES_26min,32 (Period),True
+Strategy12,NQ 03-25,32 Minute,SimStrategy12_NQ_32min,,True
+Strategy11,GC 04-25,62 Minute,SimStrategy11_GC_62min,0 (Variable0),True
+Strategy11,6B 03-25,86 Minute,SimStrategy11_6B_86min,0 (Variable0),True
+Strategy10,NQ 03-25,88 Minute,SimStrategy10_6B_88min,0 (Variable),True
+Strategy3updated,NQ 03-25,75 Minute,SimStrategy3updated_8amto2pm_1410501000FFFTFFF_72min,14/0/10/14/100000/8/30/50/False/False/False/False/True/True/True (EndHour/EndMinute/PFEMAPeriod/PFEPeriod/ProfitTargetTicks/StartHour/StartMinute/StopLossTicks/TradeFriday/TradeMonday/TradeSaturday/TradeSunday/TradeThursday/TradeTuesday/TradeWednesday),True
+Strategy3updated,NQ 03-25,75 Minute,SimStrategy3updated_8amto2pm_1410501000FFFFTFF_75min,23/0/10/14/100000/0/30/50/False/False/False/False/True/True/True (EndHour/EndMinute/PFEMAPeriod/PFEPeriod/ProfitTargetTicks/StartHour/StartMinute/StopLossTicks/TradeFriday/TradeMonday/TradeSaturday/TradeSunday/TradeThursday/TradeTuesday/TradeWednesday),True
+Strategy3updated,NQ 03-25,79 Minute,SimStrategy3updated_12:30to6am_141050100000FFFTFFT_79,23/0/10/14/100000/0/30/50/False/False/False/False/False/True/True (EndHour/EndMinute/PFEMAPeriod/PFEPeriod/ProfitTargetTicks/StartHour/StartMinute/StopLossTicks/TradeFriday/TradeMonday/TradeSaturday/TradeSunday/TradeThursday/TradeTuesday/TradeWednesday),True
+Strategy2updated,NQ 03-25,73 Minute,SimStrategy2_12269141050100000FFTTFFT030230_73min,14/10/16/0/12/9/26/20/9/30/10/True/False/False/False/False/True/True (ADXPeriod/ADXRPeriod/EndHour/EndMinute/MACDFast/MACDSignal/MACDSlow/ProfitTargetTicks/StartHour/StartMinute/StopLossTicks/TradeFriday/TradeMonday/TradeSaturday/TradeSunday/TradeThursday/TradeTuesday/TradeWednesday),True
+Strategy2updated,NQ 03-25,75 Minute,SimStrategy2_12269141050100000FFFTFFT030230_75min,14/10/16/0/12/9/26/20/9/30/10/True/False/False/False/False/True/False (ADXPeriod/ADXRPeriod/EndHour/EndMinute/MACDFast/MACDSignal/MACDSlow/ProfitTargetTicks/StartHour/StartMinute/StopLossTicks/TradeFriday/TradeMonday/TradeSaturday/TradeSunday/TradeThursday/TradeTuesday/TradeWednesday),True
+Strategy1updated,NQ 03-25,75 Minute,SimStrategy1_141450100000FFTFFFF_75min,24/14/100/0/50/False/False/False/False/False/False/True/14 (EndHour/LinRegres/ProfitTargetTicks/StartHour/StopLossTicks/TradeOnFriday/TradeOnMonday/TradeOnSaturday/TradeOnSunday/TradeOnThursday/TradeOnTuesday/TradeOnWednesday/VMAmmRe),True
+Strategy1updated,NQ 03-25,10 Minute,SimStrategy1_1414501000000FFFFFFT_0to24_10min,24/14/100/0/50/False/False/False/True/False/False/False/14 (EndHour/LinRegres/ProfitTargetTicks/StartHour/StopLossTicks/TradeOnFriday/TradeOnMonday/TradeOnSaturday/TradeOnSunday/TradeOnThursday/TradeOnTuesday/TradeOnWednesday/VMAmmRe),True
+Strategy1updated,NQ 03-25,21 Minute,SimStrategy1_1414501000000FFFFFFT_0_24_21min,24/14/100/0/50/False/False/False/True/False/False/False/14 (EndHour/LinRegres/ProfitTargetTicks/StartHour/StopLossTicks/TradeOnFriday/TradeOnMonday/TradeOnSaturday/TradeOnSunday/TradeOnThursday/TradeOnTuesday/TradeOnWednesday/VMAmmRe),True
+WyckoffStrategy,NQ 03-25,30 Minute,SimWyckoff_1.5_30min,1.5 (VolumeMultiplier),True
+Strategy90_Scenario1_HighVolatility_HighTradeCount,NQ 03-25,233 Tick,Sim90ScenarioTrendingUp_1411.5114231010037030.5_233tick,14/1/1.5/1/14/2/3/10/100/3/70/30/0.5/0.5/0.05/9/True/30/10 (ATRPeriod/ATRStopMultiplierRange/ATRStopMultiplierTrend/BasePositionSize/BBPeriod/BBStdDev/BreakoutLookbackBars/FastEMAPeriod/LookbackPeriodForPerformance/MaxPositionSize/OverboughtLevel/OversoldLevel/PositionSizingAdjustmentFactor/PredictiveFactor/RegimeSlopeThreshold/RSIPeriod/ShowOutputPanel/SlowEMAPeriod/VolatilityThreshold),True
+Strategy90_Scenario1_HighVolatility_HighTradeCount,NQ 03-25,30 Minute,Sim90ScenarioTrendingUp_1411.5120252010037030.5.5_30min,14/5/1.5/1/20/2/3/10/10/3/70/30/0.5/0.5/0.05/9/True/30/20 (ATRPeriod/ATRStopMultiplierRange/ATRStopMultiplierTrend/BasePositionSize/BBPeriod/BBStdDev/BreakoutLookbackBars/FastEMAPeriod/LookbackPeriodForPerformance/MaxPositionSize/OverboughtLevel/OversoldLevel/PositionSizingAdjustmentFactor/PredictiveFactor/RegimeSlopeThreshold/RSIPeriod/ShowOutputPanel/SlowEMAPeriod/VolatilityThreshold),True
+NQ MNQ Dual Trend Strategy (Example),NQ 03-25,233 Tick,SimNQMNQDualTrend_5021703012080142008040_233ticks,50/2/1/70/30/120/80/14/200/80/40 (FastEMALength/MNQFadeQuantity/NQTrendQuantity/Overbought/Oversold/ProfitTargetTicksMNQ/ProfitTargetTicksNQ/RsiPeriod/SlowEMALength/StopLossTicksMNQ/StopLossTicksNQ),True
+,MNQ 03-25,,SimNQMNQDualTrend_5021703012080142008040_233ticks
+NQ MNQ Dual Trend Strategy (Example),NQ 03-25,233 Tick,SimNQMNQDualTrend_502170308080142002020_233ticks,50/2/1/70/30/80/80/14/200/20/20 (FastEMALength/MNQFadeQuantity/NQTrendQuantity/Overbought/Oversold/ProfitTargetTicksMNQ/ProfitTargetTicksNQ/RsiPeriod/SlowEMALength/StopLossTicksMNQ/StopLossTicksNQ),True
+,MNQ 03-25,,SimNQMNQDualTrend_502170308080142002020_233ticks
+NQ MNQ Dual Trend Strategy (Example),NQ 03-25,233 Tick,SimNQMNQDualTrend_502170302020142008080_233ticks,50/2/1/70/30/20/20/14/200/80/40 (FastEMALength/MNQFadeQuantity/NQTrendQuantity/Overbought/Oversold/ProfitTargetTicksMNQ/ProfitTargetTicksNQ/RsiPeriod/SlowEMALength/StopLossTicksMNQ/StopLossTicksNQ),True
+,MNQ 03-25,,SimNQMNQDualTrend_502170302020142008080_233ticks
+Strategy47,6B 03-25,1 Minute,SimStrategy47_6B_1min_100SL,100 (SL),True
+Strategy47,GC 04-25,4 Minute,SimStrategy47__GC_4min_100SL,100 (SL),True
+Strategy47,CL 04-25,3 Minute,SimStrategy47_CL_3min_100SL,100 (SL),True
+Strategy3,NQ 03-25,59 Minute,SimStrategy3_NQ_59min,,True

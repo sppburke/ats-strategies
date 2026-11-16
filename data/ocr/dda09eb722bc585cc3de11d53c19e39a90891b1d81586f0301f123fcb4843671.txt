@@ -1,0 +1,10 @@
+Rank Filter Persistence Why It Persists
+1 Market Regime Very High Volatility clustering is a fundamental market property
+(HMM)
+2 Time of Day / High Tied to institutional trading hours and global liquidity
+Session
+3 Direction Bias High Some strategies have asymmetric edge (momentum often
+favors one direction)
+4 Week of Month Moderate Options expiration, fund flows, and rebalancing create
+monthly cycles
+5 Day of Week Low Not included — no structural persistence

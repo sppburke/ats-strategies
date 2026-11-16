@@ -1,0 +1,134 @@
+{
+ "post_id": 135596999,
+ "slug": "the-mudder-report-30-7923-72823-week",
+ "listed_comment_count": 8,
+ "total": 8,
+ "fetched_at": "2026-11-16T19:56:00Z",
+ "comments": [
+  {
+   "id": 21749992,
+   "date": "2023-08-02T15:30:52.101Z",
+   "edited_at": null,
+   "name": "Bob Forbes",
+   "body": "Thanks Celan! July crushed me, then finished strong. Now August is starting out the same as July!? I believe in my strategy but also believe that tweaks need to be made depending on larger time frame trends weekly. My 1 cent, can’t afford 2 cents!",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 2,
+   "children_count": 2,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 21759138,
+     "date": "2023-08-02T17:56:41.485Z",
+     "edited_at": null,
+     "name": "Kevin Lytle",
+     "body": "Hi Bob,\nAre you using the LSTM strategy?",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "21749992",
+     "reaction_count": 0,
+     "children_count": 2,
+     "is_author": false,
+     "pinned": false,
+     "children": [
+      {
+       "id": 21760444,
+       "date": "2023-08-02T18:17:57.123Z",
+       "edited_at": null,
+       "name": "Bob Forbes",
+       "body": "No, I built that to see if I could do it. I like the thought of it and will incorporate into my existing strategy once I work on the flaws with it. I’m using a momentum strategy off of the delta of price and I believe my entries are good but my exit strategy is horrible. I am going to blame the corporate world for making us come back to the office on that! I have it fully automated right now and it is and it isn’t working! Last week I crushed it and if I was home I know I would have exited a lot of trades too soon. This week’s fast volatility is keeping me in the trade too long!",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "21749992.21759138",
+       "reaction_count": 0,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 21776365,
+         "date": "2023-08-02T23:27:03.919Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "Have you tried using volume as the data series? It's the only thing that's working for me in these markets -- manually that is.",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "21749992.21759138.21760444",
+         "reaction_count": 1,
+         "children_count": 1,
+         "is_author": true,
+         "pinned": false,
+         "children": [
+          {
+           "id": 21802425,
+           "date": "2023-08-03T14:45:17.345Z",
+           "edited_at": null,
+           "name": "Bob Forbes",
+           "body": "I will see what tweaks volume will provide for me! Thank you!",
+           "deleted": false,
+           "type": "comment",
+           "ancestor_path": "21749992.21759138.21760444.21776365",
+           "reaction_count": 0,
+           "children_count": 0,
+           "is_author": false,
+           "pinned": false,
+           "children": []
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": 21776242,
+       "date": "2023-08-02T23:24:21.794Z",
+       "edited_at": null,
+       "name": "Celan Bryant (CB)",
+       "body": "Kevin/Bob, \n\nDid you all see the post by B/O Trading Blog? Using the K-Nearest Neighbor Machine Learning Algorithm for Trading (Python Tutorial): https://algorithmictrading.substack.com/p/using-the-k-nearest-neighbor-machine?publication_id=871720&post_id=135650851&isFreemail=true&utm_source=substack&utm_medium=email\n\nBased on his own assessment, seems like KNN is inferior to RNN (LSTM) for training on pricing data since each data point is treated independently rather than in order. ",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "21749992.21759138",
+       "reaction_count": 1,
+       "children_count": 1,
+       "is_author": true,
+       "pinned": false,
+       "children": [
+        {
+         "id": 21776470,
+         "date": "2023-08-02T23:29:19.695Z",
+         "edited_at": null,
+         "name": "Kevin Lytle",
+         "body": "I haven’t seen it yet but I am subscribed to his substack.  I think he has good intentions but he doesn’t do a lot of things correctly, especially in his data prep that could be really skewing his results.  I will give it a look later.  \n\nThanks for the heads up. ",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "21749992.21759138.21776242",
+         "reaction_count": 1,
+         "children_count": 0,
+         "is_author": false,
+         "pinned": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": 21775884,
+     "date": "2023-08-02T23:14:52.574Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Tweaks, tweaks and more tweaks;) I hear you. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "21749992",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

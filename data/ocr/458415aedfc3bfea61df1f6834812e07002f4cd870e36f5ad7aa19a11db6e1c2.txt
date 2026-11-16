@@ -1,0 +1,26 @@
+Strategy Builder _ PILE)
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+Default Properties IfAll ofthe following conditions are met
+Gore CrossAt CD(NG 12-22 (30 Minute), 12, 26, 9).Ava, 1)
+Inputs and Variables ero ica
++ Conditions andActions .
+‘Stops and Targets Eitndicator
+Finish Epprce
+Ask
+Askvolume
+Bid
+Bid volume
+Close
+High
+Low 234 group
+Dothe follow Median =
+PreviousCro a Change to the
+Series 1 Na 06-22 G0minute) Most Current front
+‘operties month.
+vo
+oftset
+Arithmetic v
+adi. elt remove
+OK Cancel
+Set1 Set 2 & 7 Set 8 Set 9 +>

@@ -1,0 +1,35 @@
+NQ (ES, RTY & GC where noted)
+Autoclose at 5:00pm (EST) 2 20: Backtest Results NT8 (1 tick data series added as secondary)
+Lowest Highest Lowest —_ Highest
+Max Drawdown Max Drawdown Retum on Max: Percent # trades per Proft/ Daily Net Daily Net Daily Cum Daily Cum Profit
+Trades: % $s ‘Drawdown Profitable Profit Gross Profit Gross Loss day** Profit / Day** Trade Profit Profit Profit Profit Factor
+Javerpe fT emo tnsoe | soazer | orem | ao | sors60 | so0z.056 | ssoacer | 1295 | $230 | szor | saave | sranes | -So10e | seater | 1.27
+fs | sno | ase ||| sata | ssczcort [reser] rez | same | rcv | srss| sens | sis [sete] 110
+[sirateay 01 [38 range, botntegs [tea [20.5% | -s65,370 [eae [ase | ssae0 | sa.se7.s55 [52,403,105 [soe [sora sa] si2.455 | S1a.205 | so.205 [sence [02
+[surategy 02 [38 range, botn tegs [erat | to.9e% | sia,a05 [25 | snooe [sista siaoasts | 51,475.05 [Tze [ser [sa] sa.sr0 | ste420 | s1.005 | seee5 [101
+[suateoy 03 [36 range, both iegs [| aoaaz_ | san | s26e00 | sao [Tans [  ssonees | satooso0 | saroosrs | 14405 | si.s45 TSH] sit.305 | sovzo0 [ss | saea.15 |
+[strategy 04 [38 range, botn fegs (TRA 12.36% [535000 [Fes] s0.20% | s22ie00 | seas | setosas ses seo | sea] sisio1o [sivas | ss.cc5 [Tesazsou[ 108
+[siateay 05 [38 range, botniegs [aoa | z0g6% | ser.s20 [ame [saz | sia.2t6 [si.1oa4e0 | $1,126,705 [ane [TT sra | sa] 30.205 _[ "sees | 25.000 | s40030 [098
+[srateay 06 [38 range, both iegs [40205 | 12.62% | -seoaas [arom [aaa | s10a.190_ | s2.40o,s35_| s2.20n05 [aes | saz [Fst] -siaso0 | siz.0s5 | -s2.s10 | sto0.t00 [4.05
+[strategy 07 [38 range, both teas e907 23.26% | sraa0s [50% | as.sex | sav.o50 | sseniea0 | sose.s00 [asa siae [sa] siz,s00 | ste05 [so | sezss [107
+[strategy oo [38 range, both teas aiae TT te.27% | s51205 [ae [soe | searao | srevc2s0 | sveasio [gaa so0 [sin] sit.0o5 [7sares | 05.105 [sse205° [4.03
+[suatesy 09 [3b range, botniegs [to9g2_ | ti tone [ssa | aooxe [330%] stsne05 | sa,7oares_| s2,s57.900[ ea17 | sos6_ [Tso] -saszo | Sizi605 | -s5.005 | s16a.205 [4.06
+[suatewy 10 [GC 9range, botniegs [aor | 2es% | -sasro | sesae [aor | s0ai620 | issodeon serosal Taoor | sao [ so] s1.700 [Tsrio50 | s250 | Tseajeaoy | 423
+[suatesy io [36 range, both legs [aoga_ 2.00% | -sr.seo | asst [asa | szzases_ | sisai.e55 | s1,20000 | ors2 | sooo [sisi] sar [Fsia4a5 | -s5.560_| soa0.s75 [418
+[stateay 1 [38 range, botn eas [ana z0.s0% | s67.065 [sie [seo [saeta0 | s1.772,400 51,206,530 [ana eas] sa] -s1a000 | s12.270 | -seasao [Teirsa5i| 058
+[suatesy 14 [38 range, botn tegs [40608 -a.t5% | -sz7.085 | sree [ a5.90% | sion7o0 | si.ser.3e5_| s1,7ec.e05 | aiez [sass [7 so] sai [s1i145 | -s1.900 | S100,700 [4.065
+[suateoy 15 [35 range, both legs (36-4 owe -s1t.s60 [eee] 34.sane FG sr65 Ty is205 25 S205 3601S ass st s5.200 saeao | ss.215 [isiaess | 4.00
+[suatesy 23 [38 range, botn teas 2] 270% | -se.s00 [are TT aese%e | sates | sess Texas rs sis si] sasi0 savas] sso [saves 106
+[strategy 24° [5 min oth iegs), no ext 336, 7.05% SsaRST| ae [ats | s5,050 | s3aarao0 | saas.sao [aaa -s20 | sis] sors | staszo [96.240 | s100.005 [0.50
+[sirategy 25° [min both egs), no ext aa saz | set.ezs [a9 aa.20% | sia2i0 | s20ni605 | sovaare [oe see | ser | se0i0s21 | sta.e20 | 30.060 |Tsigioas| 094
+[strategy 20° [30 min both eas). no ext ava 13.55% | -se5,0a0 [5a [aso | seaoro | s2anoao | Tso0b.s7o [oes [ses | siso | -s2a607[ state | si.c5 | soars [112
+[sratesy 2e=° [60min botniegs) Ot] 73% | sza.sa5 [Taare s0.son [T s5:535 | sersa0 | Fsotess | oso sesso] s7.200 [Fsrcos | s6.165_[Tsreee0g| 406
+[srategy 29° [30 min bot eas) no exe aa 15.12% | -s5305 [aa [aoe [stag | sassioa0 | saaz.sao [aaa [sao | sae] -sia605 | sit.005 | -sae.se6 | saz.2s0 [108
+[strategy 20 [min both egs), no ext 69 aaa | s70z05 [tae [aoe | sae5 | sienas0 | ste0.025 [oer saves] si37a5 | Sta0s0 | s7.ss0 | sezeis [105
+[suateoy 31 [30min otniegs) S20] 10.23% | s2s,065__ | Figo [30.00% | s20,005 | sse4ae0 | sosases [205 | sise [Fs] sin 710 [Fees s10235 | Tssaea0 [14
+[stateay 32 [30 min wot iegs) no eat 480 [20% | -soe,c00 [eo | aa.o0e | isee.65 | sionaa5 | ste6.s70 [os ease | sar] s7.000 | soas [Pees] sais [061
+[strategy 33° [GC, 9 range, no ext ono ar 13.07% | sears [ase [aan | sitig00 | seaaro | st0aar0 [Faso | sar | 803] s2.300 | Tseae07] st0.010 [Tsass0 [080
+[sateoy 33° [TY 36 range, no ext on (Ba s.6% [30,000 [7 303% [S220 | s1eze0 | seats | Teareras | oss srs | Fsir | s.005_[Tsawes | ses [Teeazso [138
+[strategy 33° [36 range, (eranges) [503 sesa% | -soi.c80 [ea [avon | sor.s05 | saanzs0 | savose5 [Ties] se2s | sits] sass | svis00 | s3.145 | stoa.300 [116
+[sirategy a4 [1000 tick. no ext on ciosel 480) | asom | -snac20 [aa [sore saaras | sataoa5 | sasaza0 [os | sisr | stea | searaoi| sts.105 | s105 | storass [112
+[strateoy v= es, 1000 ick (onangec) [ae] 210% | -s20,062_ [77 aie [soz | sas.s80 | sivear | siantay [ae sit Fs105 | sa205 [srrer[ s3.225 [ssa [125

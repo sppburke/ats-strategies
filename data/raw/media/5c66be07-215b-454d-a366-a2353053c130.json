@@ -1,0 +1,35 @@
+{
+ "id": "5c66be07-215b-454d-a366-a2353053c130",
+ "name": "ATS_ Emergence.wav",
+ "created_at": "2024-11-02T12:53:15.873Z",
+ "uploaded_at": "2024-11-02T12:54:38.126Z",
+ "publication_id": 259909,
+ "state": "transcoded",
+ "post_id": 151045480,
+ "duration": 774.1649,
+ "height": null,
+ "width": null,
+ "thumbnail_id": 1,
+ "preview_start": null,
+ "preview_duration": null,
+ "media_type": "audio",
+ "primary_file_size": 9290337,
+ "is_mux": false,
+ "mux_asset_id": null,
+ "mux_playback_id": null,
+ "mux_preview_asset_id": null,
+ "mux_preview_playback_id": null,
+ "mux_rendition_quality": null,
+ "mux_preview_rendition_quality": null,
+ "explicit": false,
+ "copyright_infringement": null,
+ "src_media_upload_id": null,
+ "live_stream_id": null,
+ "_archive": {
+  "posts": [
+   "beyond-binary-rethinking-trading"
+  ],
+  "role": "embed",
+  "fetched_at": "2026-11-16T20:02:00Z"
+ }
+}

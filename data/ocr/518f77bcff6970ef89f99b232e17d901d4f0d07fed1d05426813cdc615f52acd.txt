@@ -1,0 +1,30 @@
+Strategy Data series: Instrument Parameters Ene
+‘AutoStrategy47 78 Minute MING 06-24 a
+‘AutoStrategy@3 2 Minute MNO 06-24 a
+AutoStrategy83 5 Minute MNQ 06-24 a
+‘AutoStrategy67 1 Minute MNO 06-24 a
+‘AutoStrategy67 2 Minute MNQ 06-24 a
+‘AutoStrategy76 68 Minute MNO 06-24 a
+AutoStrategy76 70 Minute MNQ 06-24 a
+‘AutoStrategy67 3 Minute MNO 06-24 a
+‘AutoStrategy90 10 Minute MNQ 06-24 a
+‘AutoStrategy90 60 Minute MNO 06-24 a
+‘AutoStrategy90 14 Minute MNQ 06-24 a
+‘AutoStrategy78 8 Minute MNO 06-24 a
+‘AutoStrategy78 18 Minute MNO 06-24 a
+‘AutoStrategy78 76 Minute MNO 06-24 a
+‘AutoStrategy88 70 Minute MNQ 06-24 a
+‘AutoStrategy@8 15 Minute MNO 06-24 a
+‘AutoStrategy88 60 Minute MNQ 06-24 a
+‘AutoStrategy67 21 Minute MNO 06-24 a
+‘AutoStrategy67 T Minute MNa 06-24 a
+‘AutoStrategy@3 1 Minute MNO 06-24 a
+Strategy76 40 Minute Na 06-24 (0.1969/0,06/100/100 (NetChangemaxNetchanget | (7)
+Strategy77¢ 43 Minute Na 06-24 3/1/-1/13 (FOSCPeriod/NetChangemavNetchang |Z]
+‘AutoStrategy47 AT Minute MNQ 06-24 ic
+‘AutoStrategy47 58 Minute MNQ 06-24 a
+Strategy71Equites 27 Minute Na 06-24 (0'500000/250000 (LimivSLITP) a
+Strategy59 35 Minute Na 06-24 10190/14 (Dsbotton/DStop/Period) a
+Strategy32 86 Minute Na 06-24 44/4312 (Linegres/VMARes/Volume8) a
+Strategy32 86 Minute Na 06-24 44/43/24 (LinRegres/VMAResVolume8) a
+Strategy32 88 Minute Na 06-24 30/3715 (LinRegres/VMARes/Volume8) a

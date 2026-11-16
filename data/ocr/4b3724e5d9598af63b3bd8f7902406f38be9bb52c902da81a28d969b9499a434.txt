@@ -1,0 +1,15 @@
+| Strategy Builder _ Poa
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties of the following conditions are met
+Adcitional Data MACD(ROC(VOL(Close), 14), 12, 26, 2 MACDIO] > MACD(ROCWVOL (Close), 14), 12, 26, 9 Avo(O]
+Inputs and Variables CrossAbove(MACD(ROC(Close, 14), 12, 26, 9) Defaull, MACD(ROC(Close, 14), 12, 26, 2).Avg, 1)
++ Conditions andActions
+‘Stops and Targets
+Finish
+244 group
+Do the following
+Enter ong(Defaultauantiy,™);
+208
+Seti |Set2  Set3.— Seta +
+View Code Unlock Code Compile <Back Next > Cancel

@@ -1,0 +1,18 @@
+Display [Summary (8) Vv Settings a7
+Teil net prof 5490000 s4p0000 $000 Bacltst ype
+Commission $0.00 $0.00 $0.00 ‘arameters
+ease 9900 9900 100 st
+Max. drawdown $0.00 $0.00 $0.00 Pp
+Sharpe ratio 1.08 1.08 1.00 NetChangemar
+squared 079 079 0.00 FOSCPeriod
+Total #of trades 3 3 ° Value
+Total slippage 0 0 ° Tading hours
+Sco erate 10000 10000 00 Maximum bar oc
+Bars required to trade
+Max. consec losers 0 0 0 Historical fil process...
+‘Avg, # of trades per day oar oar 0.00 Siippage |
+Avg, time in market. 401.97 min 401.97 min 0.00 min y Order handling
+‘Avg, bars in trade 467 467 0.00 Entries per direction
+Max. time to recover 0.29 days 0.29 days 0.00 days Entry handling allen v
+Longest flat period 13.45 days 13.45 days 0.00 min Exit on session close
+‘Avg. ETD $7,003.33 $7,003.33 $0.00 Time in force

@@ -1,0 +1,22 @@
+{
+ "id": 546216,
+ "question": "Should we continue with the weekly alert models or just use the top performing strategies over the last 6 months?",
+ "description": null,
+ "audience": "all_subscribers",
+ "options": [
+  {
+   "id": 1970308,
+   "label": "Use Models for strategy selection "
+  },
+  {
+   "id": 1970309,
+   "label": "Use 6 month top performers"
+  }
+ ],
+ "published_at": "2026-06-07T20:46:26.263Z",
+ "total_votes": 8,
+ "votes_hidden": true,
+ "posts": [
+  "wave-3-and-selection-model-update"
+ ]
+}

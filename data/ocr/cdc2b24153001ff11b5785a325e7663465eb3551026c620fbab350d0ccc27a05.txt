@@ -1,0 +1,17 @@
+' Strategy Builder feafes|i=fe 3
+Ss Conditions and Actions
+a Enter signal conditions and actions for your strategy here.
+Default Properties. of the following conditions are met
+Adcitional Data StdDev(14)(3] < StdDev(14)21
+Inputs and Variables, StdDev(14)2]> StaDev(14)1
+CrossBelow(MACD(12, 26, 9).Default, MACD(12, 26, 9).Avg, 3)
++
+‘Concitions and Actions Times[Default inpu[0] TimeOmDay > new TimeSpan(@, 0,0)
+‘Stops and Targets Times{Defaultinpui0] TimeOfDay <new TimeSpan(16, 0, 0)
+Finish Times{O][0]. DayOtWeek = DayOWeek Thursday
+2d group
+Do the folowing
+Enter ong(Defaultauantiy,™);
+ead
+Set 1 Set 2 Set3 Set4 Set 5 +
+View Code Unlock Code Compile <Back Next > Cancel

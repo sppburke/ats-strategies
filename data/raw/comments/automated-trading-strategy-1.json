@@ -1,0 +1,102 @@
+{
+ "post_id": 31265648,
+ "slug": "automated-trading-strategy-1",
+ "listed_comment_count": 6,
+ "total": 6,
+ "fetched_at": "2026-11-16T20:01:45Z",
+ "comments": [
+  {
+   "id": 10121497,
+   "date": "2022-10-31T16:24:59.455Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "Hi Jack, I understand the confusion. I should have used the same axis for both indicators, but I'm not hiding anything and/or leaving anything out of the description. You'll find the visual alignment you're looking for if you put both indicators on the same axis. I think NT8 allows for 4 indicators on the same axis. Hope that helps, Celan",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 12764507,
+   "date": "2023-02-13T22:35:26.999Z",
+   "edited_at": null,
+   "name": "nemo",
+   "body": "do we have to manually close the trade? I'm a little confused with it. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 12764805,
+     "date": "2023-02-13T22:48:04.797Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "No. This is a fluid strategy with no pure \"exits\". When LinReg crosses above VWMA, the strategy both exits the short and enters the long; when it crosses below VWMA, it both 1) exits the long and 2) enters the short. Make sense?\n\n",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "12764507",
+     "reaction_count": 1,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 47210072,
+       "date": "2024-01-13T07:41:17.790Z",
+       "edited_at": "2024-01-13T07:41:27.790Z",
+       "name": "Joshua Murlin",
+       "body": "to confirm, there will always be a trade running, unless an error occurs, correct?",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "12764507.12764805",
+       "reaction_count": 0,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 47479581,
+         "date": "2024-01-17T05:37:48.580Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "Yes.",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "12764507.12764805.47210072",
+         "reaction_count": 0,
+         "children_count": 0,
+         "is_author": true,
+         "pinned": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48396314,
+   "date": "2024-01-29T20:29:35.775Z",
+   "edited_at": null,
+   "name": "Eloise",
+   "body": "See my backtest results for this strategy here https://medium.com/@eloisecha/i-test-you-trade-with-confidence-1-c405832bb414",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+. Settings 4 a
+v General
+Backtest type Optimization Vv
+Strategy Strategy2v2 Vv
+v Parameters
+> Two_Contract_Min... 1500;1500;1 (1500)
+» Three_Contract_Mi... . 2000;2000;1 (2000)
+> Four_Contract_Mi... 4000;4000;1 (4000)
+>» Five_Contract_Min... 8000;8000;1 (8000)
+TradeonSunday Optimize Vv
+TradeonMonday Optimize Vv
+TradeonTuesday Optimize Vv
+TradeonWednesd... Optimize Vv
+TradeonThursday Optimize Vv
+TradeonFriday Optimize Vv
+vy SL 20;500;1 (237)
+Min 20
+Max 500
+Increment 1
+vy TP 20;500;1 (450)
+Min 20
+Max 500
+Increment 1
+Start_Time © 01:15 AM :
+End_Time © 02:10 PM :
+v Data Series
+Instrument NQ 12-23 Vv
+Price based on Last Vv
+Type Minute v
+vy Value 1;60;1 (44)
+Min 1
+Max 60
+Increment 1
+v Time frame
+Start date TIN'7/2022 v
+End date TIM6/2023 v
+Trading hours <Use instrument... VW
+Break at EOD v
+v Setup
+Include commissi...
+\ Maximum bars lo... 256 Vv
+é, Bars required totr.. 20
+v Historical fill pro...
+Order fill resolution | Standard (Fastest) Vv
+Fill limit orders on...
+Slippage (0)
+v Optimize
+Keep best # results 60
+Optimize Data Se.. ¥v
+Optimize on Max. net profit Vv
+Optimizer Genetic Vv
+v GO properties
+Convergence thr... 20
+Crossover rate (%) 80
+Generation size 100
+Generations 100
+Minimum perfor... O
+Mutation rate (%) 5
+Mutation streng.... 100
+Name Genetic
+Reset size (%) 100
+Stability size (%) 10
+v Order handling

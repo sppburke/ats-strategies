@@ -1,0 +1,21 @@
+"Strategy Builder FEE
+Ten Conditions and Actions
+ens Enter signal conditions and actions for your strategy here.
+Default Properties HAI ¥_ ofthe following conaitions are met
+‘Additional Data
+‘opus sndvanbles CrossAt Actions [PIR CDING 12-22 (20 Minute), 12, 26, 9).Avg, 1)
+Conditions andActions ies 2
+‘Stops and Targets Eimise
+Finish Alert
+Log
+Play sound
+‘Send mail
+Print
+‘Share
+‘Set PreviousCrossupBid
+‘Set PreviouscrossdownBid- ~ add group
+Do the followi
+Prevousco ~ MB
+PreviousCrossu GetCurrentBid(N set
+for Cancel edd edit remove
+Set1 Set 2 Set 3 Set 4 Set 5 Set 6 Set 7 Set 8 Set 9 +>

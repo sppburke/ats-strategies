@@ -1,0 +1,12 @@
+Strategy Builder SO
+Welcome: Additional Data
+General Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Price based on Type Value
+* Additional Data NQ 06-23 Last Volume 1000
+Inputs and Variables
+Conditions andActions
+Stops and Targets
+Finish
+add edit remove
+> Custom Series
+View Code Unlock Code Compile < Back Next > Cancel

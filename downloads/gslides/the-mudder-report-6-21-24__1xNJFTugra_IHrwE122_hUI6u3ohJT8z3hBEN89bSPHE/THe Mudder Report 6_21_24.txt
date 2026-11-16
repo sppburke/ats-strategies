@@ -1,0 +1,94 @@
+The Mudder Report Q2
+AutomatedTradingStrategies@Substack.com
+January 2023 to June 2024 Forward Test -- Net Proﬁt & Proﬁt Per Trade
+
+                                       ●   Net Proﬁt & Proﬁt Per Trade For All
+                                           Strategies/Instruments With Proﬁt >
+                                           $0
+                                       ●   Most important metric is proﬁt per
+                                           trade since some strategies are
+                                           traded on more than one contract
+                                       ●   Note: some strategies may have a
+                                           total net proﬁt greater than $0 for
+                                           all instruments, but less than $0 for
+                                           any one instrument. Likewise, a
+                                           strategy may have a total net proﬁt
+                                           less than $0, but greater than $0 for
+                                           any one instrument. We’ll look at
+                                           performance by instrument in a
+                                           moment.
+January 2023 to June 2024 - Forward Test Key Takeaways
+
+    ● Performance of the portfolio tanked in Q2 2024, but there are
+      still some shining stars.
+    ● AI Strategy 14 has the highest total net proﬁt of $65K on 344
+      trades, which puts proﬁt per trade at $189.
+    ● Strategy 4 continues to perform well with $58K on 184 trades.
+      Note: this is Strategy 4a for download
+    ● AI Strategies 3, 6, 21, 12, 10, 13, 22 and 18 all performed well.
+    ● Strategy 32 continues to perform well with 255 trades and
+      $21K in net proﬁt.
+YTD 2024 By Strategy
+                       ●   Now let’s look at which strategies
+                           were proﬁtable over the last six
+                           months. I’m starting to see some
+                           trends.
+                       ●   AI Strategy 14 has the highest net
+                           proﬁt at $65K on 344 trades,
+                           followed by AI Strategy 3 at $50K
+                           on 302 trades.
+                       ●   Strategy 32 is doing better over the
+                           last six months, up $40K on 122
+                           trades.
+                       ●   AI Strategies 21, 12, 10, 13 and 6
+                           are also performing well.
+                       ●   Note: Not all strategies were started
+                           at the same time. Strategies 80,
+                           83a/b/c were just started in May
+YTD 2024 By Instrument
+   ● The YTD analysis by instrument is one of my favorite slides.
+   ● It’s good to see that MNQ performs as well as NQ for AI
+     Strategies 14 and 3, also the two highest performing strategies. It
+     is important to note that this is not always the case, so when it
+     does happen, it helps to conﬁrm the strength of the strategy.
+   ● For Strategy 32, SI performed well, but ES and MNQ did not.
+   ● Strategy 4 performed well for both ES and NQ.
+   ● Strategies 71, 80, 83 a,b and c were all tested on multiple
+     instruments starting in May.
+      ○ ES, MES, MNQ, NG, MQ, RTY and SI performed well on
+          Strategy 71.
+      ○ 6E, ZB, and ZW performed well on Strategy 80.
+      ○ ES, RTY, and YM performed well for 83c; and,
+      ○ ES performed well for 83b and 83a.
+YTD 2024 By Instrument
+First Two Weeks In June By Instrument
+
+  ● AI Strategies 14 and 3 continued to perform well on both NQ
+    and MNQ.
+  ● AI Strategies 22, 21, 13, 26, 18, 3, 10, 6 and 8 also
+    performed well over the ﬁrst two weeks in June. This tends to
+    happen when markets are rising.
+  ● Strategy 32 did not perform well on any instrument except SI.
+  ● Strategy 71 only performed well on NQ and SI.
+  ● Strategy 83c performed well on NQ and RTY, but not ES or
+    YM.
+First Two Weeks In June By Instrument
+Q3 Forward Test Focus List
+●   Q3 forward test will be based on strategy performance over the last 18 months, with a focus on the last 6 months.
+●   Based on this data, the Q3 forward test will include variations on the following strategies on multiple instruments:
+      ○   Strategy 44 - Highest performing over the longest period of time. Slightly higher proﬁt per trade over
+          the last 6 months compared to last 18 months.
+     ○    Strategy 4 - High performer, but errors in strategy complicate results. See latest update for full
+          explanation.
+     ○    AI Strategy 6 - Consistent results. Slightly lower net proﬁt per trade in June, but does not trade
+          often. Still one of my favorite strategies.
+     ○    Strategy 32 - One of my favorite strategies, but somewhat erratic.
+     ○    Strategies 71, 80, 83a/b/c all performing well given May start date. Looking forward to continued
+          testing.
+     ○    Strategies 77, 28, 83b, AI6, 80, and 83a all had a proﬁt factor greater than 2.0.
+     ○    AI Strategies 14, 13, 12 and 6 all performed well by net proﬁt per trade as well as proﬁt factor.These
+          strategies tend to perform well during periods of growth.
+
+
+            Look for the Q3 2024 Forward Test Portfolio by end of week
+

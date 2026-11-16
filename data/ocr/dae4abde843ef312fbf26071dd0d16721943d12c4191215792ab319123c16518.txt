@@ -1,0 +1,14 @@
+[=|[E)[x)
+Conditions and Actions
+Enter signal conditions and actions for your strategy here.
+IfAll VY ofthe following conditions are met
+CandlestickPattern(NQ 12-23 (9999 Tick), ChartPattern.Doji, 4)[O] =1
+CandlestickPattern(NQ 12-23 (1111 Tick), ChartPattern.BullishEngulfing, 4)[O] =1
+tions
+add group
+Do the following
+Draw.VerticalLine(this, @"Candlesticks20 Vertical line_1", 0, Brushes.Lime, DashStyleHelper.Solid, 2);
+EnterLong(DefaultQuantity, "");
+add
+Set1 Set 2 Set 3 Set 4 +
+View Code — Unlock Code Compile < Back Next > Cancel

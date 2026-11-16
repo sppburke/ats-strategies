@@ -1,0 +1,22 @@
+Micro-
+trend
+Volatility (EMA3- VWAP Liquidity
+Regime (ATR14) EMA7) drift (rel vol) Personality (what tape “feels” like)
+0 Ultra- Slightly Flat / Thin Night-time “dead air.” Price wiggles inside 1—2 points;
+low (= 4 down J MACD crosses whipsaw.
+ticks)
+1 Low (= 7 Gentle +0.03 Normal Quiet drift up—typical early Globex session before
+ticks) up- ticks/ Europe.
+bias min
+2 Medium Down- 0.05 Normal Choppy counter-trend pullbacks; our longs lose money.
+(= 13) bias
+3 Strong +4 pts +0.08 Slightly Energetic, orderly trend days (post-news rally, FOMC
+up- gap high continuation).
+trend (=
+20)
+4 High-vol -6 pts -0.11 High Fast down swing, volatility peak—often sets up vicious
+squeeze gap short-cover rallies. Our MACD longs do well once
+(= 28) momentum turns.
+5 Blow-off +10 +0.22 Very Climactic face-rip: breakout spikes, large bars, stops get
+up (= pts high hit both sides. Small sample but profitable so far.
+43) gap

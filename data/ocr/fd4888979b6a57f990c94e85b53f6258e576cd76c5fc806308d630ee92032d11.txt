@@ -1,0 +1,8 @@
+Strategy Overview
+SimAccount83c is a family of strategies trading ES, YM, and RTY futures with trade durations ranging from 1 hour to over
+20 hours. Unlike the short-term SimAccount44b strategy, these are primarily medium to long-duration strategies that
+hold positions for significant portions of the trading day.
+
+Win Rate Avg Duration Avg Profit Best Hour
+
+61.8% 6.5 hours $639.71 10:00 AM

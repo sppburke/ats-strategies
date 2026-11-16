@@ -1,0 +1,30 @@
+A4 (all strategies)
+WEEKLY MODEL - PICKS FROM ALL STRATEGIES
+Looks at every strategy in the forward test that has run at least 20 days and has at least four weeks of record,
+keeps those that have won half their weeks or more, and takes the 6 with the lowest profit factor. A fixed rule,
+scored forward from the week of Oct 26.
+Net profit: total net, all picks (this window) +210,514
+Hit rate 67% (33/49)
+Weeks up 100%
+Net per pick +4,296
+Average win + average loss 3.1x
+Top pick Strategy 82 Long (off the shelf now) (14%)
+Worst week +185
+Max weekly drawdown 0
+Income + drawdown no drawdown yet
+Strategies a week 49
+Best week +71,770
+Profit factor (weekly) no losing week
+Beats the front page Yes
+Scored over 10 weeks, ending Aug 28 to Oct 30
+Declared forward, scored 40% (2/5)
+Hide strategies T
+Model page >
+WEEK ENDING NOV 6
+STRATEGY STATUS
+Strategy 238 (off the shelf now) declared Oct 30
+Strategy 211 (off the shelf now) declared Oct 30
+Strategy 82 Long (off the shelf now) declared Oct 30
+Strategy 161 (off the shelf now) declared Oct 30
+Strategy 0 B (off the shelf now) declared Oct 30
+Strategy 157 (off the shelf now) declared Oct 30

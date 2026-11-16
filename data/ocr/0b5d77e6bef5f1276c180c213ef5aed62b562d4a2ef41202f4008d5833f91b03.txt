@@ -1,0 +1,6 @@
+Running optimization on NQ 12-23...
+
+Elapsed 00:01:08 / Remaining 530280:18:28 (22095...
+Iteration 33 / 888426240
+
+Cn

@@ -1,0 +1,6 @@
+# PICK SIGNAL $ (W20) CALL $ (W21) TRADES RESULT
+1 $6 +$9,240 - $14,500 15 | rss |
+2. $1 Enhanced +$9,025 +$3,945 102
+3 S3 NW +$8,575 -$29, 080 2 [eS
+4  OptimalLegs MaxTrades NQ +$8, 000 - $12,985 11 | rss |
+5 $3 Enhanced +$7,725 +$1,700 68

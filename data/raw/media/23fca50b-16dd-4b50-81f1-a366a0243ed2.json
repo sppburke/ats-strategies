@@ -1,0 +1,35 @@
+{
+ "id": "23fca50b-16dd-4b50-81f1-a366a0243ed2",
+ "name": "Self-Organized Criticality in Trading Strategies.wav",
+ "created_at": "2025-01-26T19:55:29.938Z",
+ "uploaded_at": "2025-01-26T19:56:09.675Z",
+ "publication_id": 259909,
+ "state": "transcoded",
+ "post_id": 154083847,
+ "duration": 771.0302,
+ "height": null,
+ "width": null,
+ "thumbnail_id": 1,
+ "preview_start": null,
+ "preview_duration": null,
+ "media_type": "audio",
+ "primary_file_size": 9252720,
+ "is_mux": false,
+ "mux_asset_id": null,
+ "mux_playback_id": null,
+ "mux_preview_asset_id": null,
+ "mux_preview_playback_id": null,
+ "mux_rendition_quality": null,
+ "mux_preview_rendition_quality": null,
+ "explicit": false,
+ "copyright_infringement": null,
+ "src_media_upload_id": null,
+ "live_stream_id": null,
+ "_archive": {
+  "posts": [
+   "from-sand-piles-to-trading-piles"
+  ],
+  "role": "embed",
+  "fetched_at": "2026-11-16T20:01:59Z"
+ }
+}

@@ -1,0 +1,118 @@
+{
+ "post_id": 54900709,
+ "slug": "automated-trading-strategy-48",
+ "listed_comment_count": 7,
+ "total": 7,
+ "fetched_at": "2026-11-16T19:56:54Z",
+ "comments": [
+  {
+   "id": 6645151,
+   "date": "2022-05-18T19:14:09.869Z",
+   "edited_at": null,
+   "name": "B/O Trading Blog",
+   "body": "Hi ATS team,\nI have a question in regards to the Strategy 48 implementation in NT8.\nI noticed that there are two SMA variables both set to a period of 90 and was wondering if that's a typo.\nSMA1\t\t\t\t= SMA(Close, 90);\nSMA2\t\t\t\t= SMA(Close, 90);\n\nThanks!",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 2,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 6645294,
+     "date": "2022-05-18T19:22:10.591Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Chris,  I enjoy your work. Thanks for the question. Where are you seeing this?",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "6645151",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 6645660,
+       "date": "2022-05-18T19:44:19.882Z",
+       "edited_at": null,
+       "name": "B/O Trading Blog",
+       "body": "Hi Celan, \nThanks, and I'm fascinated by your hunt for the holy grail as well. :)\nI'm looking at the Strategy48.cs, lines 72 and 73.",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "6645151.6645294",
+       "reaction_count": 0,
+       "children_count": 0,
+       "is_author": false,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": 6647976,
+     "date": "2022-05-18T22:18:21.137Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Ah, we're traders, not coders. We use the strategy builder in NT8 to create the code. The code is then exported and made available here so I can't answer your question. Are you able to duplicate performance results?  ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "6645151",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 6648288,
+       "date": "2022-05-18T22:39:17.116Z",
+       "edited_at": null,
+       "name": "B/O Trading Blog",
+       "body": "Thanks for the quick response. Ok, makes sense. I'm still working on the implementation. I'll let you know soon.",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "6645151.6647976",
+       "reaction_count": 1,
+       "children_count": 0,
+       "is_author": false,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6645764,
+   "date": "2022-05-18T19:50:13.959Z",
+   "edited_at": null,
+   "name": "B/O Trading Blog",
+   "body": "One more question, for clarification. Not trying to be nit-picky.\nIn the post, it states:\nEnter Long when:\nClose price is less than the entry price (“position.Averageprice” in NT8)\nI assume that should be 'Exit Long', correct?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 6647994,
+     "date": "2022-05-18T22:19:23.604Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "You assume right. It should be corrected now. Thanks for the spot. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "6645764",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

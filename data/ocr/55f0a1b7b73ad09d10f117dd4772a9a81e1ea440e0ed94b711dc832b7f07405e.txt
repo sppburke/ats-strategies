@@ -1,0 +1,43 @@
+ATS Strategy 87 Decision Matrix
+P , F P , . High Opportunity
+Factor Technical Indicators Weight Low Opportunity (1) Medium Opportunity (2) (3) Score
+Volume(current) vs Volume < 0.8 x 0.8 x AvgVolume < Volume < 1.2 x Volume > 1.2 x
+Liquidity SMA(Volume, 14) 481 © AvgVolume OR ATR < 0.8 AvgVolume AND 0.8 x AvgATR < AvgVolume ORATR> 1.2 2 v
+ATR(14) vs SMA(ATR, 14) x AvgATR ATR ¢ 1.2 x AvgATR x AvgATR
+MAX(High, 50), MIN(Low,
+. 5@) A Distance to support > Distance to support <
+Price Level ATR(14) for support/ 2.56 ¥ ATR N/A ATR 2 Y
+resistance
+SMA(2@) vs SMA(5®) SMA(20) < SMA(50) & SMA(20) > SMA(50) &
+< >
+Market Phase Volume vs SMA(Volume, 5.38 © Mixed conditions 2 v
+58) Volume > AvgVolume Volume > AvgVolume
+Double Bottom Pattern: Conti d doub
+Pattern MIN(Low, 20)[+20] vs 7 Double bottom forming, onrirme: ou ©
+a 1.51 © No pattern detected ; bottom & price > recent 3 v
+Recognition MIN(Low, 20)[@] unconfirmed high
+MAX(High, 20)[+10] 9
+Higher Timeframe
+Technical (6amin): MACD bullish AND Stoch
+A a. . . ullis ‘oc
+MACD(12, 26,9) 5.35 o No indicators aligned MACD bullish OR Stoch < 20 3 v
+Confluence Double < 20
+Stochastic(14,3,3)
+Dynamic ATR
++ Multipli 4
+Risk-Reward peep enens 7
+. ATR(14) vs ATR(10@) 6.14 So RR < 1:1 1:1.< RR < 2:1 R:R > 2:1 3 v
+Ratio SL: 2-4x ATR
+TP: 4-8x ATR
+Time windows: Outsid ti
+External Factors 8:30 + 15min 7.25 © Within news time window N/A urside news time 3 v
+. windows
+10:00 + 15min
+10@ bar lookback
+Historical 1@ bar forward test 7
+1.19 © Success rate < 50% 50% < Success rate < 70% Success rate > 70% 1 v
+Performance Success rate
+calculation
+Competitive VWAP »~ Distance to VWAP > 2 x . .
+Landscape ATR(14) for proximity 8.75 Y ATR ATR < Distance to VWWAP <2 x ATR Distance to VWAP < ATR) 2 v
+TOTAL: 104.94

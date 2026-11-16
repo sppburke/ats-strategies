@@ -1,0 +1,230 @@
+#region Using declarations
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Xml.Serialization;
+using NinjaTrader.Cbi;
+using NinjaTrader.Gui;
+using NinjaTrader.Gui.Chart;
+using NinjaTrader.Gui.SuperDom;
+using NinjaTrader.Gui.Tools;
+using NinjaTrader.Data;
+using NinjaTrader.NinjaScript;
+using NinjaTrader.Core.FloatingPoint;
+using NinjaTrader.NinjaScript.Indicators;
+using NinjaTrader.NinjaScript.DrawingTools;
+#endregion
+
+// This namespace holds Strategies in this folder and is required. Do not change it.
+namespace NinjaTrader.NinjaScript.Strategies
+{
+    // Ensure Class Name matches the File Name (e.g., Strategy93.cs)
+    public class Strategy93 : Strategy
+    {
+        #region Variables
+        private PFE PFE1;
+
+        // State variables for filters and sizing
+        private int consecutiveWins = 0;
+        private int consecutiveLosses = 0;
+        private bool skipNextTradeLoss = false;
+        private MarketPosition previousPosition = MarketPosition.Flat; // Tracks position state from previous bar
+        private int lastTradeCount = 0; // Tracks trade count to detect new closed trade
+
+        // Default parameter values based on analysis (can be changed in UI)
+        private double maeStopThreshold = 2392.00;
+        private int skipLossThreshold = 3;
+        private int sizeMultiplierWin2 = 3;
+        private int sizeMultiplierWin3 = 2;
+
+        // Time Filter Parameters (hardcoded based on analysis)
+        private List<int> hoursToExclude = new List<int> { 13, 14 };
+        private List<DayOfWeek> daysToExclude = new List<DayOfWeek> { DayOfWeek.Thursday };
+
+        #endregion
+
+        protected override void OnStateChange()
+        {
+            if (State == State.SetDefaults)
+            {
+                Description                                     = @"Strategy incorporating Time Filter, Skip after 3 Losses, MAE 70% Stop, No MFE Target, and Multi-level Sizing.";
+                Name                                            = "Strategy93"; // Make sure this matches File Name
+                Calculate                                       = Calculate.OnBarClose;
+                EntriesPerDirection                             = 1;
+                EntryHandling                                   = EntryHandling.AllEntries;
+                IsExitOnSessionCloseStrategy                    = true; // Kept from original - will exit before stop if EOD occurs
+                ExitOnSessionCloseSeconds                       = 30;
+                IsFillLimitOnTouch                              = false;
+                MaximumBarsLookBack                             = MaximumBarsLookBack.TwoHundredFiftySix;
+                OrderFillResolution                             = OrderFillResolution.Standard;
+                Slippage                                        = 0;
+                StartBehavior                                   = StartBehavior.WaitUntilFlat;
+                TimeInForce                                     = TimeInForce.Gtc;
+                TraceOrders                                     = false; // Enable for detailed logging if needed
+                RealtimeErrorHandling                           = RealtimeErrorHandling.StopCancelClose;
+                StopTargetHandling                              = StopTargetHandling.PerEntryExecution;
+                BarsRequiredToTrade                             = 20;
+                IsInstantiatedOnEachOptimizationIteration       = true; // Default behavior
+
+                // Set default parameter values from variables defined above
+                MaeStopThreshold = maeStopThreshold;
+                SkipLossThreshold = skipLossThreshold;
+                SizeMultiplierWin2 = sizeMultiplierWin2;
+                SizeMultiplierWin3 = sizeMultiplierWin3;
+            }
+            else if (State == State.Configure)
+            {
+                // Stops are set dynamically on entry via OnExecutionUpdate
+            }
+            else if (State == State.DataLoaded)
+            {
+                PFE1 = PFE(Close, 14, 10);
+                // Reset state variables
+                consecutiveWins = 0;
+                consecutiveLosses = 0;
+                skipNextTradeLoss = false;
+                previousPosition = MarketPosition.Flat; // Initialize previous position state
+                lastTradeCount = SystemPerformance.AllTrades.Count; // Initialize trade count
+                Print($"DataLoaded: State variables reset. Wins={consecutiveWins}, Losses={consecutiveLosses}, SkipNext={skipNextTradeLoss}");
+            }
+        }
+
+        protected override void OnBarUpdate()
+        {
+            if (BarsInProgress != 0) return;
+            if (CurrentBars[0] < BarsRequiredToTrade) return;
+
+            // --- Update Streaks IF position just went flat SINCE LAST BAR UPDATE ---
+            // Check if position is flat NOW and trade count increased (indicating a trade just closed)
+            if (Position.MarketPosition == MarketPosition.Flat && SystemPerformance.AllTrades.Count > lastTradeCount)
+            {
+                 Print($"OnBarUpdate - Bar: {CurrentBar} - Position became flat. Updating streaks.");
+                 Trade lastTrade = SystemPerformance.AllTrades[SystemPerformance.AllTrades.Count - 1];
+                 double closedTradePnL = lastTrade.ProfitCurrency;
+
+                 Print($"OnBarUpdate - Last Trade P/L for streak: {closedTradePnL:C}. Wins before: {consecutiveWins}, Losses before: {consecutiveLosses}");
+
+                 if (closedTradePnL > 0) { consecutiveWins++; consecutiveLosses = 0; }
+                 else { consecutiveLosses++; consecutiveWins = 0; }
+
+                 Print($"OnBarUpdate - Streaks updated. Wins: {consecutiveWins}, Losses: {consecutiveLosses}");
+
+                 // Update skip flag based on new loss count
+                 skipNextTradeLoss = (consecutiveLosses >= SkipLossThreshold);
+                 Print($"OnBarUpdate - SkipNextTradeLoss set to: {skipNextTradeLoss}");
+
+                 lastTradeCount = SystemPerformance.AllTrades.Count; // Update last trade count
+            }
+
+             // --- Combined Filter Logic ---
+             // 1. Time Filter Check
+             int currentHour = Time[0].Hour;
+             DayOfWeek currentDay = Time[0].DayOfWeek;
+             bool timeFilterActive = (hoursToExclude.Contains(currentHour) || daysToExclude.Contains(currentDay));
+
+             if (timeFilterActive)
+             {
+                 Print($"OnBarUpdate - Bar: {CurrentBar} - Time filter active (Hour={currentHour}, Day={currentDay}), skipping.");
+                 previousPosition = Position.MarketPosition; // Store current position before returning
+                 return;
+             }
+
+            // 2. Sequential Loss Filter Check
+            if (skipNextTradeLoss)
+            {
+                Print($"OnBarUpdate - Bar: {CurrentBar} - Sequential loss filter active, skipping trade. Resetting flag for next bar.");
+                skipNextTradeLoss = false; // Reset flag AFTER skipping the logic for this bar
+                previousPosition = Position.MarketPosition; // Store current position before returning
+                return;
+            }
+
+            // --- Entry Logic (Only if filters passed and flat) ---
+            if (Position.MarketPosition == MarketPosition.Flat)
+            {
+                 // 5. Position Sizing
+                 int quantity = DefaultQuantity;
+                 if (consecutiveWins == 2) quantity = DefaultQuantity * SizeMultiplierWin2;
+                 else if (consecutiveWins == 3) quantity = DefaultQuantity * SizeMultiplierWin3;
+
+                 Print($"OnBarUpdate - Bar: {CurrentBar} - Flat. Wins={consecutiveWins}. Calculated Quantity: {quantity}");
+
+                // Entry Signal Logic
+                if (IsRising(PFE1) == true)
+                {
+                    Print($"OnBarUpdate - Bar: {CurrentBar} - Entering Long with Quantity: {quantity}");
+                    EnterLong(Convert.ToInt32(quantity), "Long Entry");
+                }
+                else if (IsRising(PFE1) == false)
+                {
+                    Print($"OnBarUpdate - Bar: {CurrentBar} - Entering Short with Quantity: {quantity}");
+                    EnterShort(Convert.ToInt32(quantity), "Short Entry");
+                }
+            }
+
+            // Store current position state for the next bar's comparison
+            previousPosition = Position.MarketPosition;
+        }
+
+
+        // --- OnExecutionUpdate: Primarily for setting stops ---
+        protected override void OnExecutionUpdate(Execution execution, string executionId, double price, int quantity, MarketPosition marketPosition, string orderId, DateTime time)
+        {
+             // Set stop loss when an entry order is filled
+             if (execution.Order != null && execution.IsEntry && execution.Order.OrderState == OrderState.Filled)
+             {
+                  Print($"OnExecutionUpdate - Entry filled ({execution.Order.Name}). Setting Stop Loss for {execution.Order.Name + "_Stop"} at ${MaeStopThreshold}");
+                 // Use the parameter value for the stop threshold
+                 SetStopLoss(execution.Order.Name + "_Stop", CalculationMode.Currency, MaeStopThreshold, false);
+             }
+
+             // Note: Streak counting is now primarily handled in OnBarUpdate
+        }
+
+
+        #region Properties
+        // Define parameters for easier adjustment/optimization in NinjaTrader UI
+        [NinjaScriptProperty]
+        [Range(0, double.MaxValue)]
+        [Display(Name="MAE Stop Threshold ($)", Description="Stop Loss based on 70th percentile MAE from analysis", Order=1, GroupName="Parameters")]
+        public double MaeStopThreshold
+        {
+            get { return maeStopThreshold; }
+            set { maeStopThreshold = Math.Max(0, value); } // Ensure non-negative
+        }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name="Skip Trade After N Losses", Description="Pause trading for one bar after N consecutive losses", Order=2, GroupName="Parameters")]
+        public int SkipLossThreshold
+        {
+            get { return skipLossThreshold; }
+            set { skipLossThreshold = Math.Max(1, value); } // Ensure at least 1
+        }
+
+         [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name="Size Multiplier After 2 Wins", Description="Position size multiplier after exactly 2 wins (e.g., 3 for 3x)", Order=3, GroupName="Parameters")]
+        public int SizeMultiplierWin2
+        {
+            get { return sizeMultiplierWin2; }
+            set { sizeMultiplierWin2 = Math.Max(1, value); } // Ensure at least 1x
+        }
+
+         [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name="Size Multiplier After 3 Wins", Description="Position size multiplier after exactly 3 wins (e.g., 2 for 2x)", Order=4, GroupName="Parameters")]
+        public int SizeMultiplierWin3
+        {
+            get { return sizeMultiplierWin3; }
+            set { sizeMultiplierWin3 = Math.Max(1, value); } // Ensure at least 1x
+        }
+        #endregion
+    }
+}

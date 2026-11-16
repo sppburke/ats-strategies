@@ -1,0 +1,6 @@
+Autoclose at 5:00pm (EST) Backtest Results NT8 (1 tick data series added as secondary)
+# of Days Max Lowest Highest Lowest —_Highest
+trading Max Drawdown Drawdown Retumon Max Percent #trades Proft/ Profit/ DailyNet DailyNet Daily Cum Daily Cum
+Strategy Trades days % $ Drawdown Profitable Profit perday Day Trade _ Profit Profit Profit Profit
+Average w/ Optimized Strategies 4204 253 8% -$20,763 471% 43% $89,938 16.70 355 16  -$7,966 $11,001 $3,540 $96,712
+Average w/o Optimized Strategies 5270 253 9% $23,125 579% 43% $110,427 20.94 436 155 $8,792 $12,455 $2,584 $116,771

@@ -1,0 +1,7 @@
+FEATURE WHAT IT MEASURES
+
+life_max The strategy's single best week ever. A capacity proxy.
+mae_max_w1 Worst trade drawdown last week. A recent health signal.
+avg_bars_w1 Average trade duration last week. A regime proxy.
+mae_mfe_ratio The risk and reward shape of last week's trades.
+life_std_pnl Lifetime week to week volatility.

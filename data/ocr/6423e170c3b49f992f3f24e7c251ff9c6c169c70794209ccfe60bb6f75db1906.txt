@@ -1,0 +1,31 @@
+Starting Account Value $10,000 Total Value
+Day1 no trades
+
+Day 2 no trades
+
+Day 3 no trades
+
+Day 4 no trades
+
+Day 5 $1,360
+
+Day 6 $7,205
+
+Day7 $2,120 $20,685
+Day 8 -$2,525
+
+Day 9 $5,400 $23,560
+Day 10 $6,000 $29,560
+Day 11 $1,016 $30,576
+Day 12 $461 $31,037
+Day 13 $1,607 $32,644
+Day 14 -$8,500 $24,144
+Day 15 -$800 $23,344
+Day 16 -$500 $22,844
+Day 17 -$1,200 $21,644
+Day 18 $3,345 $24,989
+Day 19 so $24,989
+Day 20 -$2,500 $22,489
+Total $12,489
+
+Total Account Value $22,489

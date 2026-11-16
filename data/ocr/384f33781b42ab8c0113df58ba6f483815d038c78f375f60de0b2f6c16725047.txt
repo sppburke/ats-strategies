@@ -1,0 +1,16 @@
+‘Strategy Builder | Builder [7 \ JIE) fx)
+
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties If All | of the following conditions are met
+Additional Data CrossAbove(MACD(12, 26, 9) Default, MACD(12, 26, 9) Avg, 1)
+Inputs and Variables TimeFilter = TimePeriod1
+* Conditions and Actions
+Stops and Targets
+Finish
+
+add group edit remove
+
+Do the following
+EnterLong(DefaultQuantity, "");
+add edit remove

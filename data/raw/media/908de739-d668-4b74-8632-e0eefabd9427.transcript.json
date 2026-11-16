@@ -1,0 +1,3095 @@
+{
+ "media_upload_id": "908de739-d668-4b74-8632-e0eefabd9427",
+ "segments": [
+  {
+   "start": 0.05,
+   "end": 0.31,
+   "speaker": "SPEAKER_01",
+   "text": "All right."
+  },
+  {
+   "start": 0.37,
+   "end": 4.25,
+   "speaker": "SPEAKER_01",
+   "text": "So you're back again, still trying to find that ultimate automated trading strategy."
+  },
+  {
+   "start": 4.85,
+   "end": 9.26,
+   "speaker": "SPEAKER_01",
+   "text": "And today we're going to take a deep dive into whether large language models or LLMs,"
+  },
+  {
+   "start": 9.94,
+   "end": 10.54,
+   "speaker": "SPEAKER_01",
+   "text": "machine learning,"
+  },
+  {
+   "start": 10.82,
+   "end": 11.08,
+   "speaker": "SPEAKER_01",
+   "text": "ML,"
+  },
+  {
+   "start": 11.38,
+   "end": 11.98,
+   "speaker": "SPEAKER_01",
+   "text": "hold the key,"
+  },
+  {
+   "start": 12.62,
+   "end": 15.26,
+   "speaker": "SPEAKER_01",
+   "text": "particularly for platforms like NinjaTrader and T8."
+  },
+  {
+   "start": 15.62,
+   "end": 16.0,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 16.24,
+   "end": 19.4,
+   "speaker": "SPEAKER_01",
+   "text": "This is part three in our series, all about AI and trading."
+  },
+  {
+   "start": 20.03,
+   "end": 25.24,
+   "speaker": "SPEAKER_00",
+   "text": "It really is fascinating to think about how LLMs could bring a more human-like"
+  },
+  {
+   "start": 25.6,
+   "end": 26.5,
+   "speaker": "SPEAKER_00",
+   "text": "reasoning to trading,"
+  },
+  {
+   "start": 27.14,
+   "end": 29.7,
+   "speaker": "SPEAKER_00",
+   "text": "going beyond the rigid if-then rules."
+  },
+  {
+   "start": 30.42,
+   "end": 35.41,
+   "speaker": "SPEAKER_00",
+   "text": "Imagine a system that can adapt and learn to market sentiment and news, not just numbers."
+  },
+  {
+   "start": 35.77,
+   "end": 36.17,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 36.21,
+   "end": 38.85,
+   "speaker": "SPEAKER_01",
+   "text": "And we have a whole stack of research on AI agent platforms,"
+  },
+  {
+   "start": 38.87,
+   "end": 40.13,
+   "speaker": "SPEAKER_01",
+   "text": "algorithmic training techniques,"
+  },
+  {
+   "start": 40.19,
+   "end": 41.71,
+   "speaker": "SPEAKER_01",
+   "text": "and even agent-based models,"
+  },
+  {
+   "start": 41.81,
+   "end": 42.17,
+   "speaker": "SPEAKER_01",
+   "text": "ABMs,"
+  },
+  {
+   "start": 42.27,
+   "end": 42.77,
+   "speaker": "SPEAKER_00",
+   "text": "and PAC."
+  },
+  {
+   "start": 42.81,
+   "end": 43.43,
+   "speaker": "SPEAKER_00",
+   "text": "I leave you fine."
+  },
+  {
+   "start": 43.45,
+   "end": 47.01,
+   "speaker": "SPEAKER_01",
+   "text": "So get ready for some aha moments as we explore how these advancements could really"
+  },
+  {
+   "start": 47.07,
+   "end": 48.25,
+   "speaker": "SPEAKER_01",
+   "text": "change your approach to trading."
+  },
+  {
+   "start": 48.29,
+   "end": 48.49,
+   "speaker": "SPEAKER_00",
+   "text": "You know,"
+  },
+  {
+   "start": 48.55,
+   "end": 52.76,
+   "speaker": "SPEAKER_00",
+   "text": "one thing that I think is really important to understand is that the lines between"
+  },
+  {
+   "start": 52.77,
+   "end": 56.7,
+   "speaker": "SPEAKER_00",
+   "text": "AI agents and complex trading strategies are becoming increasingly blurred."
+  },
+  {
+   "start": 56.94,
+   "end": 57.26,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 57.44,
+   "end": 61.28,
+   "speaker": "SPEAKER_00",
+   "text": "Those if-then statements that form the foundation of many algorithmic trading"
+  },
+  {
+   "start": 61.32,
+   "end": 64.4,
+   "speaker": "SPEAKER_00",
+   "text": "systems are being challenged by the nuanced reasoning of LLMs."
+  },
+  {
+   "start": 64.8,
+   "end": 67.6,
+   "speaker": "SPEAKER_01",
+   "text": "So instead of just reacting to pre-programmed rules,"
+  },
+  {
+   "start": 68.02,
+   "end": 71.64,
+   "speaker": "SPEAKER_01",
+   "text": "these LLMs are bringing a level of understanding and adaptability that was"
+  },
+  {
+   "start": 71.72,
+   "end": 72.5,
+   "speaker": "SPEAKER_01",
+   "text": "previously missing."
+  },
+  {
+   "start": 72.82,
+   "end": 73.36,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 73.82,
+   "end": 74.52,
+   "speaker": "SPEAKER_00",
+   "text": "Instead of saying,"
+  },
+  {
+   "start": 74.64,
+   "end": 76.24,
+   "speaker": "SPEAKER_00",
+   "text": "if the price drops by X percent,"
+  },
+  {
+   "start": 76.38,
+   "end": 77.06,
+   "speaker": "SPEAKER_00",
+   "text": "then sell,"
+  },
+  {
+   "start": 78.04,
+   "end": 80.11,
+   "speaker": "SPEAKER_00",
+   "text": "an LLM can analyze news headlines,"
+  },
+  {
+   "start": 80.47,
+   "end": 81.63,
+   "speaker": "SPEAKER_00",
+   "text": "social media trends,"
+  },
+  {
+   "start": 81.91,
+   "end": 85.43,
+   "speaker": "SPEAKER_00",
+   "text": "and even economic indicators to make a much more informed decision."
+  },
+  {
+   "start": 86.31,
+   "end": 90.13,
+   "speaker": "SPEAKER_00",
+   "text": "It's about incorporating context and reasoning into the trading process."
+  },
+  {
+   "start": 90.77,
+   "end": 91.29,
+   "speaker": "SPEAKER_01",
+   "text": "Wow."
+  },
+  {
+   "start": 91.57,
+   "end": 91.89,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 92.17,
+   "end": 93.19,
+   "speaker": "SPEAKER_01",
+   "text": "That's a game changer."
+  },
+  {
+   "start": 93.59,
+   "end": 96.95,
+   "speaker": "SPEAKER_01",
+   "text": "It's like having a trading assistant who can read the room, so to speak."
+  },
+  {
+   "start": 97.01,
+   "end": 97.41,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 97.51,
+   "end": 101.05,
+   "speaker": "SPEAKER_01",
+   "text": "And make decisions based on a much more holistic understanding of the market."
+  },
+  {
+   "start": 101.23,
+   "end": 101.85,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 102.05,
+   "end": 104.37,
+   "speaker": "SPEAKER_00",
+   "text": "And the implications of this shift are profound."
+  },
+  {
+   "start": 104.53,
+   "end": 107.7,
+   "speaker": "SPEAKER_00",
+   "text": "It opens up a whole new world of possibilities for traders who are looking to"
+  },
+  {
+   "start": 107.88,
+   "end": 109.98,
+   "speaker": "SPEAKER_00",
+   "text": "automate their strategies and gain an edge in the market."
+  },
+  {
+   "start": 110.16,
+   "end": 112.5,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, I'm starting to see why this is so exciting."
+  },
+  {
+   "start": 112.58,
+   "end": 112.86,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 112.98,
+   "end": 116.24,
+   "speaker": "SPEAKER_01",
+   "text": "But let's step back for a second to make sure we're all on the same page."
+  },
+  {
+   "start": 116.36,
+   "end": 116.58,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 116.76,
+   "end": 119.13,
+   "speaker": "SPEAKER_01",
+   "text": "Can you explain the difference between LLMs and machine learning?"
+  },
+  {
+   "start": 119.25,
+   "end": 119.61,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 119.83,
+   "end": 123.63,
+   "speaker": "SPEAKER_01",
+   "text": "They both seem to involve analyzing data to find patterns and make predictions."
+  },
+  {
+   "start": 123.93,
+   "end": 124.65,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah, you're right."
+  },
+  {
+   "start": 124.93,
+   "end": 128.0,
+   "speaker": "SPEAKER_00",
+   "text": "They both leverage data, but their approaches differ."
+  },
+  {
+   "start": 129.08,
+   "end": 133.5,
+   "speaker": "SPEAKER_00",
+   "text": "Machine learning, or ML, focuses on identifying patterns in historical data."
+  },
+  {
+   "start": 134.28,
+   "end": 137.28,
+   "speaker": "SPEAKER_00",
+   "text": "Think of it as training an algorithm on past market behavior."
+  },
+  {
+   "start": 138.04,
+   "end": 139.31,
+   "speaker": "SPEAKER_00",
+   "text": "You feed it tons of data,"
+  },
+  {
+   "start": 139.63,
+   "end": 143.29,
+   "speaker": "SPEAKER_00",
+   "text": "and it learns to recognize patterns that might predict future price movements."
+  },
+  {
+   "start": 143.47,
+   "end": 147.41,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like teaching a computer to spot trends and correlations that humans might"
+  },
+  {
+   "start": 147.45,
+   "end": 149.39,
+   "speaker": "SPEAKER_01",
+   "text": "miss because they're buried in a mountain of data."
+  },
+  {
+   "start": 149.59,
+   "end": 150.15,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 150.71,
+   "end": 154.72,
+   "speaker": "SPEAKER_00",
+   "text": "ML algorithms can sift through vast amounts of information and uncover subtle"
+  },
+  {
+   "start": 154.8,
+   "end": 158.04,
+   "speaker": "SPEAKER_00",
+   "text": "signals that would take a human analyst hours,"
+  },
+  {
+   "start": 158.34,
+   "end": 158.7,
+   "speaker": "SPEAKER_00",
+   "text": "days,"
+  },
+  {
+   "start": 158.76,
+   "end": 159.78,
+   "speaker": "SPEAKER_00",
+   "text": "or even weeks to find."
+  },
+  {
+   "start": 159.82,
+   "end": 160.16,
+   "speaker": "SPEAKER_00",
+   "text": "Wow."
+  },
+  {
+   "start": 160.68,
+   "end": 164.26,
+   "speaker": "SPEAKER_00",
+   "text": "But it's important to remember that these patterns found in historical data don't"
+  },
+  {
+   "start": 164.38,
+   "end": 165.58,
+   "speaker": "SPEAKER_00",
+   "text": "always repeat in the future."
+  },
+  {
+   "start": 166.06,
+   "end": 167.82,
+   "speaker": "SPEAKER_00",
+   "text": "The market is constantly evolving."
+  },
+  {
+   "start": 168.02,
+   "end": 168.18,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 168.2,
+   "end": 168.92,
+   "speaker": "SPEAKER_01",
+   "text": "That's the challenge."
+  },
+  {
+   "start": 168.96,
+   "end": 169.14,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 169.2,
+   "end": 169.68,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 169.8,
+   "end": 171.76,
+   "speaker": "SPEAKER_01",
+   "text": "Past performance doesn't guarantee future results."
+  },
+  {
+   "start": 171.88,
+   "end": 172.08,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 172.2,
+   "end": 175.42,
+   "speaker": "SPEAKER_01",
+   "text": "So how do we know if these ML-based strategies are reliable?"
+  },
+  {
+   "start": 175.52,
+   "end": 176.84,
+   "speaker": "SPEAKER_00",
+   "text": "That's where backtesting comes in."
+  },
+  {
+   "start": 177.04,
+   "end": 177.28,
+   "speaker": "SPEAKER_01",
+   "text": "Okay."
+  },
+  {
+   "start": 177.34,
+   "end": 180.12,
+   "speaker": "SPEAKER_00",
+   "text": "Before deploying any ML-based trading strategy,"
+  },
+  {
+   "start": 180.16,
+   "end": 184.09,
+   "speaker": "SPEAKER_00",
+   "text": "you need to test it rigorously on historical data to see how it would have"
+  },
+  {
+   "start": 184.13,
+   "end": 185.87,
+   "speaker": "SPEAKER_00",
+   "text": "performed in different market conditions."
+  },
+  {
+   "start": 186.21,
+   "end": 186.35,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 186.37,
+   "end": 189.77,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like running a simulation to see if your strategy would have made money in the past."
+  },
+  {
+   "start": 190.15,
+   "end": 190.77,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 191.17,
+   "end": 195.81,
+   "speaker": "SPEAKER_00",
+   "text": "Backtesting helps you validate your strategy and assess its potential risks and rewards."
+  },
+  {
+   "start": 196.07,
+   "end": 196.63,
+   "speaker": "SPEAKER_01",
+   "text": "That makes sense."
+  },
+  {
+   "start": 197.33,
+   "end": 199.07,
+   "speaker": "SPEAKER_01",
+   "text": "But let's go back to LLMs for a moment."
+  },
+  {
+   "start": 199.11,
+   "end": 201.67,
+   "speaker": "SPEAKER_01",
+   "text": "How do they compare to ML in terms of trading applications?"
+  },
+  {
+   "start": 202.24,
+   "end": 207.18,
+   "speaker": "SPEAKER_00",
+   "text": "LLMs excel at processing and understanding unstructured data like news articles,"
+  },
+  {
+   "start": 207.46,
+   "end": 208.5,
+   "speaker": "SPEAKER_00",
+   "text": "social media posts,"
+  },
+  {
+   "start": 208.86,
+   "end": 210.2,
+   "speaker": "SPEAKER_00",
+   "text": "and even company filings."
+  },
+  {
+   "start": 210.56,
+   "end": 215.87,
+   "speaker": "SPEAKER_00",
+   "text": "They can extract sentiment, identify key events, and even gauge the overall tone of the market."
+  },
+  {
+   "start": 216.49,
+   "end": 220.55,
+   "speaker": "SPEAKER_01",
+   "text": "So while ML is crunching numbers and looking for historical patterns,"
+  },
+  {
+   "start": 221.23,
+   "end": 224.27,
+   "speaker": "SPEAKER_01",
+   "text": "LLMs are reading the news and taking the market's pulse,"
+  },
+  {
+   "start": 224.97,
+   "end": 225.43,
+   "speaker": "SPEAKER_01",
+   "text": "so to speak."
+  },
+  {
+   "start": 225.61,
+   "end": 226.57,
+   "speaker": "SPEAKER_00",
+   "text": "That's a great way to put it."
+  },
+  {
+   "start": 227.11,
+   "end": 231.09,
+   "speaker": "SPEAKER_00",
+   "text": "And this ability to understand and interpret language opens up a whole new"
+  },
+  {
+   "start": 231.11,
+   "end": 232.89,
+   "speaker": "SPEAKER_00",
+   "text": "dimension for trading strategies."
+  },
+  {
+   "start": 233.13,
+   "end": 233.33,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah,"
+  },
+  {
+   "start": 233.39,
+   "end": 236.94,
+   "speaker": "SPEAKER_01",
+   "text": "it's like having a research assistant who can read every news article and social"
+  },
+  {
+   "start": 236.96,
+   "end": 239.76,
+   "speaker": "SPEAKER_01",
+   "text": "media post and then summarize the key takeaways for you."
+  },
+  {
+   "start": 240.26,
+   "end": 240.88,
+   "speaker": "SPEAKER_00",
+   "text": "It's incredible."
+  },
+  {
+   "start": 241.23,
+   "end": 241.73,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 242.21,
+   "end": 244.35,
+   "speaker": "SPEAKER_00",
+   "text": "And it's not just about sentiment analysis."
+  },
+  {
+   "start": 245.11,
+   "end": 247.99,
+   "speaker": "SPEAKER_00",
+   "text": "LLMs can also be used to generate trading ideas,"
+  },
+  {
+   "start": 248.21,
+   "end": 249.73,
+   "speaker": "SPEAKER_00",
+   "text": "identify emerging trends,"
+  },
+  {
+   "start": 250.31,
+   "end": 255.17,
+   "speaker": "SPEAKER_00",
+   "text": "and even craft custom trading strategies based on real-time market information."
+  },
+  {
+   "start": 255.19,
+   "end": 256.59,
+   "speaker": "SPEAKER_01",
+   "text": "This is blowing my mind."
+  },
+  {
+   "start": 256.75,
+   "end": 257.11,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 257.33,
+   "end": 259.54,
+   "speaker": "SPEAKER_01",
+   "text": "So with LLMs and ML at our disposal,"
+  },
+  {
+   "start": 259.8,
+   "end": 262.88,
+   "speaker": "SPEAKER_01",
+   "text": "it seems like the possibilities for automated trading are endless."
+  },
+  {
+   "start": 263.16,
+   "end": 265.06,
+   "speaker": "SPEAKER_00",
+   "text": "They certainly are expanding rapidly."
+  },
+  {
+   "start": 265.2,
+   "end": 267.06,
+   "speaker": "SPEAKER_00",
+   "text": "And this brings us to another key question."
+  },
+  {
+   "start": 267.22,
+   "end": 272.5,
+   "speaker": "SPEAKER_00",
+   "text": "Where does a platform like NinjaTrader fit into this AI-powered trading landscape?"
+  },
+  {
+   "start": 272.52,
+   "end": 273.32,
+   "speaker": "SPEAKER_01",
+   "text": "That's what I was just thinking."
+  },
+  {
+   "start": 273.34,
+   "end": 276.02,
+   "speaker": "SPEAKER_01",
+   "text": "NinjaTrader is a popular platform, especially for retail traders."
+  },
+  {
+   "start": 276.61,
+   "end": 280.07,
+   "speaker": "SPEAKER_01",
+   "text": "But can it handle these advanced AI techniques like LLMs and ML?"
+  },
+  {
+   "start": 280.29,
+   "end": 284.25,
+   "speaker": "SPEAKER_00",
+   "text": "While NinjaTrader doesn't have built-in machine learning or LLM capabilities,"
+  },
+  {
+   "start": 284.45,
+   "end": 287.49,
+   "speaker": "SPEAKER_00",
+   "text": "it allows for integration with external libraries and tools."
+  },
+  {
+   "start": 288.09,
+   "end": 292.09,
+   "speaker": "SPEAKER_00",
+   "text": "Traders can use Python or other programming languages to develop their AI models"
+  },
+  {
+   "start": 292.47,
+   "end": 295.97,
+   "speaker": "SPEAKER_00",
+   "text": "and then connect them to NinjaTrader to generate trading signals or automate"
+  },
+  {
+   "start": 295.99,
+   "end": 296.75,
+   "speaker": "SPEAKER_00",
+   "text": "trading decisions."
+  },
+  {
+   "start": 296.79,
+   "end": 299.63,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like adding a turbocharged engine to an already powerful car."
+  },
+  {
+   "start": 299.83,
+   "end": 300.77,
+   "speaker": "SPEAKER_00",
+   "text": "That's a great analogy."
+  },
+  {
+   "start": 300.88,
+   "end": 302.66,
+   "speaker": "SPEAKER_00",
+   "text": "NinjaTrader provides the framework."
+  },
+  {
+   "start": 302.96,
+   "end": 305.86,
+   "speaker": "SPEAKER_00",
+   "text": "And you can enhance it with AI to take your trading to the next level."
+  },
+  {
+   "start": 306.26,
+   "end": 307.08,
+   "speaker": "SPEAKER_01",
+   "text": "That's fantastic."
+  },
+  {
+   "start": 307.12,
+   "end": 312.08,
+   "speaker": "SPEAKER_01",
+   "text": "So even if you're not a coding wizard, you can still tap into the power of AI with NinjaTrader."
+  },
+  {
+   "start": 312.38,
+   "end": 312.92,
+   "speaker": "SPEAKER_00",
+   "text": "Absolutely."
+  },
+  {
+   "start": 313.24,
+   "end": 317.75,
+   "speaker": "SPEAKER_00",
+   "text": "There are plenty of resources and tutorials available to help traders of all skill"
+  },
+  {
+   "start": 317.77,
+   "end": 320.63,
+   "speaker": "SPEAKER_00",
+   "text": "levels integrate AI into their NinjaTrader strategies."
+  },
+  {
+   "start": 321.13,
+   "end": 325.92,
+   "speaker": "SPEAKER_01",
+   "text": "This is really exciting news for anyone who wants to explore the world of AI-driven trading."
+  },
+  {
+   "start": 327.13,
+   "end": 331.1,
+   "speaker": "SPEAKER_01",
+   "text": "But before we get too far ahead of ourselves, let's talk about the practical side of things."
+  },
+  {
+   "start": 331.78,
+   "end": 335.46,
+   "speaker": "SPEAKER_01",
+   "text": "We've got LLMs, ML, and good old if-then statements."
+  },
+  {
+   "start": 336.35,
+   "end": 338.33,
+   "speaker": "SPEAKER_01",
+   "text": "How do we choose the right tool for the job?"
+  },
+  {
+   "start": 338.68,
+   "end": 340.2,
+   "speaker": "SPEAKER_00",
+   "text": "That's where things get really interesting."
+  },
+  {
+   "start": 340.26,
+   "end": 342.99,
+   "speaker": "SPEAKER_00",
+   "text": "It's not necessarily about choosing one over the other."
+  },
+  {
+   "start": 343.41,
+   "end": 346.55,
+   "speaker": "SPEAKER_00",
+   "text": "The real power comes from combining these approaches strategically."
+  },
+  {
+   "start": 346.71,
+   "end": 350.97,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like creating a multi-layered system with each component playing a specific role."
+  },
+  {
+   "start": 351.19,
+   "end": 351.71,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 351.97,
+   "end": 353.09,
+   "speaker": "SPEAKER_00",
+   "text": "Think of it like building a house."
+  },
+  {
+   "start": 353.49,
+   "end": 356.7,
+   "speaker": "SPEAKER_00",
+   "text": "You need a strong foundation, sturdy walls, and a well-designed roof."
+  },
+  {
+   "start": 357.32,
+   "end": 360.44,
+   "speaker": "SPEAKER_00",
+   "text": "Each element plays a crucial role in creating a solid structure."
+  },
+  {
+   "start": 360.98,
+   "end": 361.26,
+   "speaker": "SPEAKER_01",
+   "text": "Okay."
+  },
+  {
+   "start": 361.32,
+   "end": 361.5,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 361.9,
+   "end": 362.72,
+   "speaker": "SPEAKER_01",
+   "text": "That's a great way to put it."
+  },
+  {
+   "start": 362.74,
+   "end": 365.5,
+   "speaker": "SPEAKER_01",
+   "text": "So it's not about finding the one perfect AI tool."
+  },
+  {
+   "start": 365.64,
+   "end": 365.9,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 365.98,
+   "end": 369.52,
+   "speaker": "SPEAKER_01",
+   "text": "But about orchestrating a system that leverages the strengths of each approach."
+  },
+  {
+   "start": 369.88,
+   "end": 370.43,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 371.01,
+   "end": 375.09,
+   "speaker": "SPEAKER_00",
+   "text": "And that's what we're going to explore in more depth as we continue this deep dive."
+  },
+  {
+   "start": 375.65,
+   "end": 380.81,
+   "speaker": "SPEAKER_00",
+   "text": "We'll look at specific examples of how traders are combining LLMs, ML, and if-then statements,"
+  },
+  {
+   "start": 381.18,
+   "end": 383.9,
+   "speaker": "SPEAKER_00",
+   "text": "to create powerful and profitable trading strategies."
+  },
+  {
+   "start": 384.04,
+   "end": 385.02,
+   "speaker": "SPEAKER_01",
+   "text": "I can't wait to hear more."
+  },
+  {
+   "start": 385.14,
+   "end": 387.64,
+   "speaker": "SPEAKER_01",
+   "text": "This is already changing the way I think about automated trading."
+  },
+  {
+   "start": 388.1,
+   "end": 389.95,
+   "speaker": "SPEAKER_01",
+   "text": "But before we move on, I have one more question."
+  },
+  {
+   "start": 390.41,
+   "end": 392.29,
+   "speaker": "SPEAKER_01",
+   "text": "You mentioned AI agents earlier."
+  },
+  {
+   "start": 392.79,
+   "end": 393.99,
+   "speaker": "SPEAKER_01",
+   "text": "What exactly are they?"
+  },
+  {
+   "start": 394.21,
+   "end": 394.47,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 394.51,
+   "end": 397.52,
+   "speaker": "SPEAKER_01",
+   "text": "And how do they differ from these other AI tools we've been discussing?"
+  },
+  {
+   "start": 398.09,
+   "end": 402.31,
+   "speaker": "SPEAKER_00",
+   "text": "An AI agent is essentially a software program that can perceive its environment,"
+  },
+  {
+   "start": 402.37,
+   "end": 405.77,
+   "speaker": "SPEAKER_00",
+   "text": "make decisions and take actions to achieve specific goals."
+  },
+  {
+   "start": 406.36,
+   "end": 410.26,
+   "speaker": "SPEAKER_00",
+   "text": "It's like a mini Wall Street hotshot working tirelessly in the digital world to"
+  },
+  {
+   "start": 410.32,
+   "end": 411.56,
+   "speaker": "SPEAKER_00",
+   "text": "make those winning trades."
+  },
+  {
+   "start": 411.82,
+   "end": 414.46,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like having an automated trading assistant that never sleeps."
+  },
+  {
+   "start": 414.64,
+   "end": 415.18,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 415.8,
+   "end": 417.72,
+   "speaker": "SPEAKER_00",
+   "text": "But what sets AI agents apart from,"
+  },
+  {
+   "start": 417.82,
+   "end": 418.16,
+   "speaker": "SPEAKER_00",
+   "text": "say,"
+  },
+  {
+   "start": 418.18,
+   "end": 421.56,
+   "speaker": "SPEAKER_00",
+   "text": "a machine learning algorithm is their level of autonomy and adaptability."
+  },
+  {
+   "start": 422.14,
+   "end": 425.28,
+   "speaker": "SPEAKER_00",
+   "text": "While a machine learning algorithm typically follows a predefined set of rules,"
+  },
+  {
+   "start": 425.7,
+   "end": 429.55,
+   "speaker": "SPEAKER_00",
+   "text": "an AI agent can learn from its experiences and adjust its strategy on the fly."
+  },
+  {
+   "start": 429.79,
+   "end": 432.73,
+   "speaker": "SPEAKER_01",
+   "text": "So it's more dynamic and responsive to changing market conditions."
+  },
+  {
+   "start": 433.12,
+   "end": 433.6,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 434.36,
+   "end": 439.04,
+   "speaker": "SPEAKER_00",
+   "text": "And that makes AI agents particularly well suited for the fast paced world of trading."
+  },
+  {
+   "start": 439.22,
+   "end": 440.5,
+   "speaker": "SPEAKER_01",
+   "text": "This is all so fascinating."
+  },
+  {
+   "start": 440.64,
+   "end": 444.57,
+   "speaker": "SPEAKER_01",
+   "text": "I'm eager to learn more about these AI agents and how they're being used in real"
+  },
+  {
+   "start": 444.61,
+   "end": 445.83,
+   "speaker": "SPEAKER_01",
+   "text": "world trading strategies."
+  },
+  {
+   "start": 445.95,
+   "end": 449.09,
+   "speaker": "SPEAKER_00",
+   "text": "And that's exactly what we'll delve into in the next part of our deep dive."
+  },
+  {
+   "start": 449.37,
+   "end": 451.75,
+   "speaker": "SPEAKER_00",
+   "text": "We'll explore the different types of AI agents,"
+  },
+  {
+   "start": 451.85,
+   "end": 455.8,
+   "speaker": "SPEAKER_00",
+   "text": "how they're being used in real world trading and the challenges and opportunities"
+  },
+  {
+   "start": 455.88,
+   "end": 456.52,
+   "speaker": "SPEAKER_00",
+   "text": "they present."
+  },
+  {
+   "start": 456.8,
+   "end": 457.34,
+   "speaker": "SPEAKER_00",
+   "text": "Stay tuned."
+  },
+  {
+   "start": 457.5,
+   "end": 457.8,
+   "speaker": "SPEAKER_01",
+   "text": "All right."
+  },
+  {
+   "start": 457.84,
+   "end": 458.18,
+   "speaker": "SPEAKER_01",
+   "text": "Sounds good."
+  },
+  {
+   "start": 458.56,
+   "end": 462.3,
+   "speaker": "SPEAKER_00",
+   "text": "Welcome back to our deep dive into the world of AI driven trading."
+  },
+  {
+   "start": 463.02,
+   "end": 463.7,
+   "speaker": "SPEAKER_00",
+   "text": "In the last part,"
+  },
+  {
+   "start": 463.74,
+   "end": 468.61,
+   "speaker": "SPEAKER_00",
+   "text": "we started unpacking the key differences between LLM's machine learning and those"
+  },
+  {
+   "start": 468.67,
+   "end": 472.21,
+   "speaker": "SPEAKER_00",
+   "text": "traditional if then statements that are common in algorithmic trading."
+  },
+  {
+   "start": 472.37,
+   "end": 472.59,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 472.63,
+   "end": 476.59,
+   "speaker": "SPEAKER_01",
+   "text": "And we touched on how AI agents are bringing a whole new level of autonomy and"
+  },
+  {
+   "start": 476.61,
+   "end": 478.99,
+   "speaker": "SPEAKER_01",
+   "text": "adaptability to trading strategies."
+  },
+  {
+   "start": 479.07,
+   "end": 482.92,
+   "speaker": "SPEAKER_01",
+   "text": "It's like they're taking the best aspects of human intuition and combining them"
+  },
+  {
+   "start": 482.94,
+   "end": 484.7,
+   "speaker": "SPEAKER_01",
+   "text": "with the speed and precision of computers."
+  },
+  {
+   "start": 484.98,
+   "end": 485.42,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 485.46,
+   "end": 487.7,
+   "speaker": "SPEAKER_00",
+   "text": "And that's one of the most exciting aspects of this field,"
+  },
+  {
+   "start": 487.92,
+   "end": 490.37,
+   "speaker": "SPEAKER_00",
+   "text": "the potential for AI to not just replicate,"
+  },
+  {
+   "start": 490.39,
+   "end": 492.77,
+   "speaker": "SPEAKER_00",
+   "text": "but actually enhance human trading capabilities."
+  },
+  {
+   "start": 493.18,
+   "end": 495.38,
+   "speaker": "SPEAKER_01",
+   "text": "But before we get carried away with the possibilities,"
+  },
+  {
+   "start": 495.8,
+   "end": 499.6,
+   "speaker": "SPEAKER_01",
+   "text": "I'm curious to know how traders are actually using these AI agents in the real world."
+  },
+  {
+   "start": 499.96,
+   "end": 501.54,
+   "speaker": "SPEAKER_01",
+   "text": "Can you give us some concrete examples?"
+  },
+  {
+   "start": 501.76,
+   "end": 502.26,
+   "speaker": "SPEAKER_00",
+   "text": "Absolutely."
+  },
+  {
+   "start": 502.92,
+   "end": 505.18,
+   "speaker": "SPEAKER_00",
+   "text": "One fascinating application is in arbitrage,"
+  },
+  {
+   "start": 505.6,
+   "end": 509.57,
+   "speaker": "SPEAKER_00",
+   "text": "which involves exploiting price differences between different markets or exchanges."
+  },
+  {
+   "start": 510.21,
+   "end": 514.57,
+   "speaker": "SPEAKER_00",
+   "text": "Imagine buying a stock for a slightly lower price on one exchange and instantly"
+  },
+  {
+   "start": 514.63,
+   "end": 516.29,
+   "speaker": "SPEAKER_00",
+   "text": "selling it for a higher price on another."
+  },
+  {
+   "start": 516.97,
+   "end": 518.43,
+   "speaker": "SPEAKER_00",
+   "text": "That's the essence of arbitrage."
+  },
+  {
+   "start": 518.82,
+   "end": 521.46,
+   "speaker": "SPEAKER_01",
+   "text": "So the AI agent is acting like a super fast trader,"
+  },
+  {
+   "start": 522.04,
+   "end": 526.64,
+   "speaker": "SPEAKER_01",
+   "text": "constantly scanning multiple markets for those tiny price discrepancies that humans"
+  },
+  {
+   "start": 526.66,
+   "end": 527.11,
+   "speaker": "SPEAKER_01",
+   "text": "might miss."
+  },
+  {
+   "start": 527.33,
+   "end": 527.9,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 528.04,
+   "end": 533.01,
+   "speaker": "SPEAKER_00",
+   "text": "And because these price differences often disappear in a fraction of a second, speed is crucial."
+  },
+  {
+   "start": 533.59,
+   "end": 537.83,
+   "speaker": "SPEAKER_00",
+   "text": "AI agents can analyze data and execute trades far faster than any human,"
+  },
+  {
+   "start": 538.29,
+   "end": 540.99,
+   "speaker": "SPEAKER_00",
+   "text": "making them ideal for this type of high frequency trading."
+  },
+  {
+   "start": 541.05,
+   "end": 541.79,
+   "speaker": "SPEAKER_01",
+   "text": "That's incredible."
+  },
+  {
+   "start": 542.01,
+   "end": 542.25,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 542.45,
+   "end": 544.33,
+   "speaker": "SPEAKER_01",
+   "text": "But isn't arbitrage a risky strategy?"
+  },
+  {
+   "start": 544.67,
+   "end": 548.23,
+   "speaker": "SPEAKER_01",
+   "text": "What happens if the price moves against the AI agent before it can complete the trades?"
+  },
+  {
+   "start": 548.43,
+   "end": 549.43,
+   "speaker": "SPEAKER_00",
+   "text": "You raise a valid point."
+  },
+  {
+   "start": 549.89,
+   "end": 551.69,
+   "speaker": "SPEAKER_00",
+   "text": "Arbitrage does carry inherent risks,"
+  },
+  {
+   "start": 552.01,
+   "end": 554.78,
+   "speaker": "SPEAKER_00",
+   "text": "and that's where the sophistication of AI agents comes into play."
+  },
+  {
+   "start": 555.42,
+   "end": 556.7,
+   "speaker": "SPEAKER_00",
+   "text": "They can analyze market depth,"
+  },
+  {
+   "start": 557.12,
+   "end": 558.48,
+   "speaker": "SPEAKER_00",
+   "text": "assess order book liquidity,"
+  },
+  {
+   "start": 558.58,
+   "end": 561.79,
+   "speaker": "SPEAKER_00",
+   "text": "and even factor in transaction costs before making a trade."
+  },
+  {
+   "start": 562.33,
+   "end": 566.77,
+   "speaker": "SPEAKER_00",
+   "text": "Essentially, they're designed to minimize risk while maximizing profit potential."
+  },
+  {
+   "start": 567.09,
+   "end": 570.78,
+   "speaker": "SPEAKER_01",
+   "text": "So it's not just about blindly exploiting price differences."
+  },
+  {
+   "start": 571.3,
+   "end": 575.44,
+   "speaker": "SPEAKER_01",
+   "text": "These AI agents are making calculated decisions based on a range of factors."
+  },
+  {
+   "start": 575.58,
+   "end": 576.06,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 576.2,
+   "end": 580.8,
+   "speaker": "SPEAKER_00",
+   "text": "And that's what sets them apart from simpler trading algorithms that just follow rigid rules."
+  },
+  {
+   "start": 580.95,
+   "end": 583.69,
+   "speaker": "SPEAKER_00",
+   "text": "They're constantly learning and adapting to market conditions,"
+  },
+  {
+   "start": 584.09,
+   "end": 587.13,
+   "speaker": "SPEAKER_00",
+   "text": "which makes them more resilient and less prone to costly mistakes."
+  },
+  {
+   "start": 587.67,
+   "end": 591.11,
+   "speaker": "SPEAKER_01",
+   "text": "That makes me feel a bit better about handing over my trading decisions to a computer."
+  },
+  {
+   "start": 592.03,
+   "end": 593.81,
+   "speaker": "SPEAKER_01",
+   "text": "But speaking of different types of algorithms,"
+  },
+  {
+   "start": 593.97,
+   "end": 597.55,
+   "speaker": "SPEAKER_01",
+   "text": "we touched on the difference between reactive and deliberative AI agents earlier."
+  },
+  {
+   "start": 598.15,
+   "end": 600.2,
+   "speaker": "SPEAKER_01",
+   "text": "Can you explain that distinction in more detail?"
+  },
+  {
+   "start": 600.39,
+   "end": 600.65,
+   "speaker": "SPEAKER_00",
+   "text": "Sure."
+  },
+  {
+   "start": 600.74,
+   "end": 603.24,
+   "speaker": "SPEAKER_00",
+   "text": "Think of a reactive agent as a rule-based system."
+  },
+  {
+   "start": 603.66,
+   "end": 607.64,
+   "speaker": "SPEAKER_00",
+   "text": "It reacts to specific events in the market following a predefined set of instructions."
+  },
+  {
+   "start": 607.98,
+   "end": 608.4,
+   "speaker": "SPEAKER_00",
+   "text": "For example,"
+  },
+  {
+   "start": 608.42,
+   "end": 611.04,
+   "speaker": "SPEAKER_00",
+   "text": "if the price drops below a certain level of sell,"
+  },
+  {
+   "start": 611.57,
+   "end": 613.77,
+   "speaker": "SPEAKER_00",
+   "text": "it's a straightforward approach that's easy to implement,"
+  },
+  {
+   "start": 613.95,
+   "end": 614.95,
+   "speaker": "SPEAKER_00",
+   "text": "but it has limitations."
+  },
+  {
+   "start": 615.29,
+   "end": 619.08,
+   "speaker": "SPEAKER_01",
+   "text": "So reactive agents are like those old school trading robots that followed a rigid"
+  },
+  {
+   "start": 619.1,
+   "end": 621.68,
+   "speaker": "SPEAKER_01",
+   "text": "set of rules no matter what was happening in the market."
+  },
+  {
+   "start": 621.94,
+   "end": 622.54,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 623.2,
+   "end": 625.5,
+   "speaker": "SPEAKER_00",
+   "text": "Now contrast that with a deliberative agent."
+  },
+  {
+   "start": 626.2,
+   "end": 629.42,
+   "speaker": "SPEAKER_00",
+   "text": "A deliberative agent uses planning and reasoning to make decisions,"
+  },
+  {
+   "start": 630.04,
+   "end": 632.15,
+   "speaker": "SPEAKER_00",
+   "text": "considering not just current market conditions,"
+  },
+  {
+   "start": 632.21,
+   "end": 634.27,
+   "speaker": "SPEAKER_00",
+   "text": "but also potential future outcomes."
+  },
+  {
+   "start": 634.73,
+   "end": 637.55,
+   "speaker": "SPEAKER_00",
+   "text": "It's like it's thinking several steps ahead like a chess player."
+  },
+  {
+   "start": 637.92,
+   "end": 640.68,
+   "speaker": "SPEAKER_01",
+   "text": "So instead of just reacting to the immediate situation,"
+  },
+  {
+   "start": 641.35,
+   "end": 644.99,
+   "speaker": "SPEAKER_01",
+   "text": "a deliberative agent is trying to anticipate what might happen next and make"
+  },
+  {
+   "start": 645.03,
+   "end": 645.93,
+   "speaker": "SPEAKER_01",
+   "text": "decisions accordingly."
+  },
+  {
+   "start": 646.13,
+   "end": 646.69,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 647.01,
+   "end": 648.75,
+   "speaker": "SPEAKER_00",
+   "text": "It takes into account its current state,"
+  },
+  {
+   "start": 649.05,
+   "end": 649.55,
+   "speaker": "SPEAKER_00",
+   "text": "its goals,"
+  },
+  {
+   "start": 649.81,
+   "end": 651.86,
+   "speaker": "SPEAKER_00",
+   "text": "and the potential consequences of its actions."
+  },
+  {
+   "start": 652.38,
+   "end": 657.2,
+   "speaker": "SPEAKER_00",
+   "text": "This allows it to handle more complex trading scenarios and adapt to unexpected market changes."
+  },
+  {
+   "start": 657.63,
+   "end": 659.39,
+   "speaker": "SPEAKER_01",
+   "text": "That sounds incredibly sophisticated."
+  },
+  {
+   "start": 660.11,
+   "end": 664.11,
+   "speaker": "SPEAKER_01",
+   "text": "But I imagine building a deliberative agent requires a lot more programming and"
+  },
+  {
+   "start": 664.17,
+   "end": 666.89,
+   "speaker": "SPEAKER_01",
+   "text": "expertise than creating a simple reactive agent."
+  },
+  {
+   "start": 667.01,
+   "end": 667.85,
+   "speaker": "SPEAKER_00",
+   "text": "You're absolutely right."
+  },
+  {
+   "start": 668.01,
+   "end": 671.89,
+   "speaker": "SPEAKER_00",
+   "text": "Deliberative agents require more advanced algorithms and often rely on techniques"
+  },
+  {
+   "start": 671.93,
+   "end": 673.46,
+   "speaker": "SPEAKER_00",
+   "text": "like reinforcement learning."
+  },
+  {
+   "start": 673.98,
+   "end": 675.8,
+   "speaker": "SPEAKER_00",
+   "text": "This is where things get really interesting."
+  },
+  {
+   "start": 675.86,
+   "end": 676.78,
+   "speaker": "SPEAKER_01",
+   "text": "Reinforcement learning."
+  },
+  {
+   "start": 677.16,
+   "end": 677.76,
+   "speaker": "SPEAKER_01",
+   "text": "That rings a bell."
+  },
+  {
+   "start": 677.78,
+   "end": 679.12,
+   "speaker": "SPEAKER_01",
+   "text": "Didn't we touch on that in the last part?"
+  },
+  {
+   "start": 679.4,
+   "end": 679.7,
+   "speaker": "SPEAKER_00",
+   "text": "Yes."
+  },
+  {
+   "start": 680.42,
+   "end": 683.96,
+   "speaker": "SPEAKER_00",
+   "text": "We briefly mentioned it when discussing how AI agents can learn and adapt."
+  },
+  {
+   "start": 685.02,
+   "end": 689.02,
+   "speaker": "SPEAKER_00",
+   "text": "Reinforcement learning is a powerful machine learning technique that allows AI"
+  },
+  {
+   "start": 689.12,
+   "end": 691.27,
+   "speaker": "SPEAKER_00",
+   "text": "agents to learn through trial and error."
+  },
+  {
+   "start": 691.59,
+   "end": 692.75,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like they're playing a game,"
+  },
+  {
+   "start": 693.09,
+   "end": 695.36,
+   "speaker": "SPEAKER_01",
+   "text": "trying different strategies and learning from their mistakes."
+  },
+  {
+   "start": 695.66,
+   "end": 696.58,
+   "speaker": "SPEAKER_00",
+   "text": "That's a great analogy."
+  },
+  {
+   "start": 697.16,
+   "end": 700.66,
+   "speaker": "SPEAKER_00",
+   "text": "Imagine an AI agent interacting with a simulated market environment."
+  },
+  {
+   "start": 701.2,
+   "end": 703.74,
+   "speaker": "SPEAKER_00",
+   "text": "If it makes a profitable trade, it gets a reward."
+  },
+  {
+   "start": 704.5,
+   "end": 706.91,
+   "speaker": "SPEAKER_00",
+   "text": "If it loses money, it receives a penalty."
+  },
+  {
+   "start": 706.93,
+   "end": 708.31,
+   "speaker": "SPEAKER_01",
+   "text": "So it was like training a dog."
+  },
+  {
+   "start": 708.83,
+   "end": 711.39,
+   "speaker": "SPEAKER_01",
+   "text": "Rewards for good behavior, penalties for bad behavior."
+  },
+  {
+   "start": 711.55,
+   "end": 712.13,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 712.77,
+   "end": 714.53,
+   "speaker": "SPEAKER_00",
+   "text": "Through this process of trial and error,"
+  },
+  {
+   "start": 715.03,
+   "end": 719.4,
+   "speaker": "SPEAKER_00",
+   "text": "the agent learns which actions lead to positive outcomes and gradually develops a"
+  },
+  {
+   "start": 719.44,
+   "end": 721.4,
+   "speaker": "SPEAKER_00",
+   "text": "strategy that maximizes its profits."
+  },
+  {
+   "start": 721.7,
+   "end": 723.28,
+   "speaker": "SPEAKER_01",
+   "text": "That sounds incredibly powerful."
+  },
+  {
+   "start": 723.83,
+   "end": 727.63,
+   "speaker": "SPEAKER_01",
+   "text": "But how do you actually create that simulated market environment where the AI agent"
+  },
+  {
+   "start": 727.67,
+   "end": 730.06,
+   "speaker": "SPEAKER_01",
+   "text": "can learn and experiment without risking real money?"
+  },
+  {
+   "start": 730.39,
+   "end": 731.91,
+   "speaker": "SPEAKER_00",
+   "text": "That's where things get really interesting."
+  },
+  {
+   "start": 732.07,
+   "end": 735.97,
+   "speaker": "SPEAKER_00",
+   "text": "You can use historical data to create a realistic simulation of past market conditions,"
+  },
+  {
+   "start": 736.53,
+   "end": 739.79,
+   "speaker": "SPEAKER_00",
+   "text": "or you can create entirely new environments based on theoretical models."
+  },
+  {
+   "start": 740.19,
+   "end": 744.31,
+   "speaker": "SPEAKER_01",
+   "text": "So you're basically building a virtual stock market where the AI agent can play and"
+  },
+  {
+   "start": 744.37,
+   "end": 746.82,
+   "speaker": "SPEAKER_01",
+   "text": "learn without any real-world consequences."
+  },
+  {
+   "start": 746.93,
+   "end": 747.63,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 747.98,
+   "end": 750.9,
+   "speaker": "SPEAKER_00",
+   "text": "And that's one of the most exciting aspects of AI-driven trading,"
+  },
+  {
+   "start": 751.48,
+   "end": 755.74,
+   "speaker": "SPEAKER_00",
+   "text": "the ability to test and refine strategies in a risk-free environment before"
+  },
+  {
+   "start": 755.78,
+   "end": 757.12,
+   "speaker": "SPEAKER_00",
+   "text": "deploying them in the real world."
+  },
+  {
+   "start": 757.59,
+   "end": 759.55,
+   "speaker": "SPEAKER_01",
+   "text": "That takes a lot of the guesswork out of trading."
+  },
+  {
+   "start": 760.11,
+   "end": 763.58,
+   "speaker": "SPEAKER_01",
+   "text": "It's like having a batting cage for traders where you can practice your swing"
+  },
+  {
+   "start": 763.62,
+   "end": 765.48,
+   "speaker": "SPEAKER_01",
+   "text": "before stepping up to the plate in a real game."
+  },
+  {
+   "start": 765.54,
+   "end": 766.64,
+   "speaker": "SPEAKER_00",
+   "text": "That's a great way to put it."
+  },
+  {
+   "start": 767.1,
+   "end": 769.66,
+   "speaker": "SPEAKER_00",
+   "text": "And these simulations are becoming increasingly sophisticated."
+  },
+  {
+   "start": 770.29,
+   "end": 775.61,
+   "speaker": "SPEAKER_00",
+   "text": "There are now platforms that use agent-based models or ABMs to create incredibly"
+  },
+  {
+   "start": 775.69,
+   "end": 777.84,
+   "speaker": "SPEAKER_00",
+   "text": "realistic market simulations."
+  },
+  {
+   "start": 778.2,
+   "end": 778.7,
+   "speaker": "SPEAKER_01",
+   "text": "ABMs."
+  },
+  {
+   "start": 778.84,
+   "end": 780.36,
+   "speaker": "SPEAKER_01",
+   "text": "Didn't we touch on those in the last part as well?"
+  },
+  {
+   "start": 780.38,
+   "end": 781.52,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah, you briefly mentioned them."
+  },
+  {
+   "start": 781.96,
+   "end": 786.06,
+   "speaker": "SPEAKER_00",
+   "text": "But it's a concept worth revisiting because ABMs represent a significant leap"
+  },
+  {
+   "start": 786.18,
+   "end": 787.78,
+   "speaker": "SPEAKER_00",
+   "text": "forward in market simulation."
+  },
+  {
+   "start": 788.18,
+   "end": 790.04,
+   "speaker": "SPEAKER_00",
+   "text": "Instead of relying on simplified models,"
+  },
+  {
+   "start": 790.4,
+   "end": 793.02,
+   "speaker": "SPEAKER_00",
+   "text": "ABMs simulate the behavior of individual agents,"
+  },
+  {
+   "start": 793.44,
+   "end": 795.76,
+   "speaker": "SPEAKER_00",
+   "text": "each with their own motivations and trading strategies."
+  },
+  {
+   "start": 796.19,
+   "end": 799.61,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like creating a virtual stock market populated by hundreds or even"
+  },
+  {
+   "start": 799.65,
+   "end": 800.97,
+   "speaker": "SPEAKER_01",
+   "text": "thousands of AI traders,"
+  },
+  {
+   "start": 801.46,
+   "end": 802.68,
+   "speaker": "SPEAKER_01",
+   "text": "each trying to outsmart the others."
+  },
+  {
+   "start": 803.1,
+   "end": 803.62,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 803.94,
+   "end": 809.02,
+   "speaker": "SPEAKER_00",
+   "text": "And because these ABMs can incorporate real-world data like historical price movements,"
+  },
+  {
+   "start": 809.18,
+   "end": 809.86,
+   "speaker": "SPEAKER_00",
+   "text": "news events,"
+  },
+  {
+   "start": 809.97,
+   "end": 811.59,
+   "speaker": "SPEAKER_00",
+   "text": "and even social media sentiment,"
+  },
+  {
+   "start": 811.97,
+   "end": 815.67,
+   "speaker": "SPEAKER_00",
+   "text": "they can generate incredibly realistic market dynamics."
+  },
+  {
+   "start": 815.79,
+   "end": 820.07,
+   "speaker": "SPEAKER_01",
+   "text": "That sounds like an incredibly powerful tool for both training AI agents and"
+  },
+  {
+   "start": 820.13,
+   "end": 821.43,
+   "speaker": "SPEAKER_01",
+   "text": "testing trading strategies."
+  },
+  {
+   "start": 821.9,
+   "end": 825.54,
+   "speaker": "SPEAKER_01",
+   "text": "It's like having a crystal ball that shows you how the market might react under"
+  },
+  {
+   "start": 825.56,
+   "end": 826.3,
+   "speaker": "SPEAKER_01",
+   "text": "different conditions."
+  },
+  {
+   "start": 826.6,
+   "end": 827.74,
+   "speaker": "SPEAKER_00",
+   "text": "It is a powerful tool,"
+  },
+  {
+   "start": 828.02,
+   "end": 830.88,
+   "speaker": "SPEAKER_00",
+   "text": "and ABMs are being used not just by individual traders,"
+  },
+  {
+   "start": 831.18,
+   "end": 832.32,
+   "speaker": "SPEAKER_00",
+   "text": "but also by hedge funds,"
+  },
+  {
+   "start": 832.38,
+   "end": 833.1,
+   "speaker": "SPEAKER_00",
+   "text": "investment banks,"
+  },
+  {
+   "start": 833.16,
+   "end": 837.85,
+   "speaker": "SPEAKER_00",
+   "text": "and even regulators to better understand market behavior and assess potential risks."
+  },
+  {
+   "start": 838.27,
+   "end": 839.39,
+   "speaker": "SPEAKER_01",
+   "text": "This is also fascinating."
+  },
+  {
+   "start": 839.63,
+   "end": 843.2,
+   "speaker": "SPEAKER_01",
+   "text": "It sounds like AI is revolutionizing not just the way we trade,"
+  },
+  {
+   "start": 843.72,
+   "end": 846.8,
+   "speaker": "SPEAKER_01",
+   "text": "but also the way we understand and analyze financial markets."
+  },
+  {
+   "start": 847.08,
+   "end": 850.96,
+   "speaker": "SPEAKER_00",
+   "text": "It's a true paradigm shift, and we're still in the early stages of this revolution."
+  },
+  {
+   "start": 851.16,
+   "end": 855.48,
+   "speaker": "SPEAKER_00",
+   "text": "As AI technology continues to evolve, the possibilities for trading are endless."
+  },
+  {
+   "start": 856.16,
+   "end": 857.96,
+   "speaker": "SPEAKER_01",
+   "text": "It's both exciting and a little bit intimidating."
+  },
+  {
+   "start": 858.56,
+   "end": 860.59,
+   "speaker": "SPEAKER_01",
+   "text": "But I'm curious to know where you see this all heading."
+  },
+  {
+   "start": 860.64,
+   "end": 863.35,
+   "speaker": "SPEAKER_01",
+   "text": "What does the future of trading look like in an AI-driven world?"
+  },
+  {
+   "start": 863.43,
+   "end": 865.13,
+   "speaker": "SPEAKER_01",
+   "text": "Are we all going to be replaced by robots?"
+  },
+  {
+   "start": 865.53,
+   "end": 867.39,
+   "speaker": "SPEAKER_00",
+   "text": "That's a question that's on a lot of people's minds."
+  },
+  {
+   "start": 867.99,
+   "end": 871.55,
+   "speaker": "SPEAKER_00",
+   "text": "And while it's true that AI is automating many aspects of trading,"
+  },
+  {
+   "start": 872.21,
+   "end": 874.71,
+   "speaker": "SPEAKER_00",
+   "text": "I don't believe it will completely replace human traders."
+  },
+  {
+   "start": 875.35,
+   "end": 879.17,
+   "speaker": "SPEAKER_00",
+   "text": "There are still certain qualities that humans bring to the table that are difficult,"
+  },
+  {
+   "start": 879.23,
+   "end": 880.25,
+   "speaker": "SPEAKER_00",
+   "text": "if not impossible,"
+  },
+  {
+   "start": 880.31,
+   "end": 881.41,
+   "speaker": "SPEAKER_00",
+   "text": "for AI to replicate."
+  },
+  {
+   "start": 881.62,
+   "end": 883.52,
+   "speaker": "SPEAKER_01",
+   "text": "So it's not about AI versus humans."
+  },
+  {
+   "start": 883.84,
+   "end": 886.12,
+   "speaker": "SPEAKER_01",
+   "text": "It's more about finding the right balance between the two."
+  },
+  {
+   "start": 886.69,
+   "end": 887.21,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 887.61,
+   "end": 891.33,
+   "speaker": "SPEAKER_00",
+   "text": "The most successful traders in the future will likely be those who can harness the"
+  },
+  {
+   "start": 891.37,
+   "end": 895.61,
+   "speaker": "SPEAKER_00",
+   "text": "power of AI while still leveraging their own human skills and insights."
+  },
+  {
+   "start": 896.23,
+   "end": 897.36,
+   "speaker": "SPEAKER_00",
+   "text": "Things like creativity,"
+  },
+  {
+   "start": 897.41,
+   "end": 897.96,
+   "speaker": "SPEAKER_00",
+   "text": "intuition,"
+  },
+  {
+   "start": 898.17,
+   "end": 898.94,
+   "speaker": "SPEAKER_00",
+   "text": "risk tolerance,"
+  },
+  {
+   "start": 899.58,
+   "end": 901.88,
+   "speaker": "SPEAKER_00",
+   "text": "and the ability to adapt to unexpected events."
+  },
+  {
+   "start": 902.04,
+   "end": 906.88,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like a partnership AI providing the data analysis and execution speed while"
+  },
+  {
+   "start": 906.96,
+   "end": 908.6,
+   "speaker": "SPEAKER_01",
+   "text": "humans provide the strategy oversight."
+  },
+  {
+   "start": 909.02,
+   "end": 910.94,
+   "speaker": "SPEAKER_01",
+   "text": "And that gut feeling that sometimes makes all the difference."
+  },
+  {
+   "start": 911.24,
+   "end": 911.65,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 911.7,
+   "end": 914.82,
+   "speaker": "SPEAKER_00",
+   "text": "It's about combining the best of both worlds to create a more informed,"
+  },
+  {
+   "start": 914.88,
+   "end": 915.4,
+   "speaker": "SPEAKER_00",
+   "text": "efficient,"
+  },
+  {
+   "start": 915.46,
+   "end": 917.42,
+   "speaker": "SPEAKER_00",
+   "text": "and ultimately more profitable trading approach."
+  },
+  {
+   "start": 918.0,
+   "end": 919.48,
+   "speaker": "SPEAKER_01",
+   "text": "That's a really encouraging perspective."
+  },
+  {
+   "start": 919.72,
+   "end": 921.42,
+   "speaker": "SPEAKER_01",
+   "text": "It's not about being replaced by machines,"
+  },
+  {
+   "start": 922.1,
+   "end": 925.52,
+   "speaker": "SPEAKER_01",
+   "text": "but about empowering ourselves with the tools and knowledge to navigate this"
+  },
+  {
+   "start": 925.56,
+   "end": 926.46,
+   "speaker": "SPEAKER_01",
+   "text": "evolving landscape."
+  },
+  {
+   "start": 926.8,
+   "end": 927.32,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 928.1,
+   "end": 930.14,
+   "speaker": "SPEAKER_00",
+   "text": "And that's what we've been exploring in this deep dive."
+  },
+  {
+   "start": 930.78,
+   "end": 935.28,
+   "speaker": "SPEAKER_00",
+   "text": "How to understand and leverage these powerful AI tools to enhance your trading"
+  },
+  {
+   "start": 935.32,
+   "end": 937.64,
+   "speaker": "SPEAKER_00",
+   "text": "strategies and achieve your financial goals."
+  },
+  {
+   "start": 938.34,
+   "end": 940.36,
+   "speaker": "SPEAKER_01",
+   "text": "This has been an incredibly enlightening conversation."
+  },
+  {
+   "start": 940.52,
+   "end": 940.66,
+   "speaker": "SPEAKER_01",
+   "text": "Oh."
+  },
+  {
+   "start": 941.25,
+   "end": 943.43,
+   "speaker": "SPEAKER_01",
+   "text": "But before we wrap up this part, I have one final question."
+  },
+  {
+   "start": 944.05,
+   "end": 946.71,
+   "speaker": "SPEAKER_01",
+   "text": "We've talked a lot about the theoretical aspects of AI trading."
+  },
+  {
+   "start": 946.77,
+   "end": 946.99,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 947.29,
+   "end": 951.25,
+   "speaker": "SPEAKER_01",
+   "text": "But for someone who's just starting out, it can all feel a bit overwhelming."
+  },
+  {
+   "start": 951.43,
+   "end": 951.69,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 952.15,
+   "end": 953.68,
+   "speaker": "SPEAKER_01",
+   "text": "What's the best way to get started?"
+  },
+  {
+   "start": 953.82,
+   "end": 957.0,
+   "speaker": "SPEAKER_01",
+   "text": "Where should someone who's new to AI trading begin their journey?"
+  },
+  {
+   "start": 957.42,
+   "end": 958.34,
+   "speaker": "SPEAKER_00",
+   "text": "That's a great question."
+  },
+  {
+   "start": 958.96,
+   "end": 961.4,
+   "speaker": "SPEAKER_00",
+   "text": "And it's one that we'll address in the final part of our deep dive."
+  },
+  {
+   "start": 961.73,
+   "end": 965.61,
+   "speaker": "SPEAKER_00",
+   "text": "We'll explore some practical steps you can take to start incorporating AI into your trading,"
+  },
+  {
+   "start": 966.09,
+   "end": 967.61,
+   "speaker": "SPEAKER_00",
+   "text": "regardless of your experience level."
+  },
+  {
+   "start": 967.87,
+   "end": 968.21,
+   "speaker": "SPEAKER_01",
+   "text": "Perfect."
+  },
+  {
+   "start": 968.23,
+   "end": 969.23,
+   "speaker": "SPEAKER_01",
+   "text": "I'm looking forward to that."
+  },
+  {
+   "start": 969.45,
+   "end": 969.65,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 969.69,
+   "end": 971.5,
+   "speaker": "SPEAKER_01",
+   "text": "This has been an incredible journey so far."
+  },
+  {
+   "start": 972.03,
+   "end": 975.68,
+   "speaker": "SPEAKER_01",
+   "text": "And I can't wait to see what practical insights you have in store for us in the final part."
+  },
+  {
+   "start": 976.75,
+   "end": 978.04,
+   "speaker": "SPEAKER_01",
+   "text": "Welcome back to our deep dive."
+  },
+  {
+   "start": 978.34,
+   "end": 980.2,
+   "speaker": "SPEAKER_01",
+   "text": "It feels like we've covered so much ground already."
+  },
+  {
+   "start": 980.4,
+   "end": 982.0,
+   "speaker": "SPEAKER_00",
+   "text": "It really has been a whirlwind tour."
+  },
+  {
+   "start": 982.14,
+   "end": 982.36,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 982.58,
+   "end": 986.28,
+   "speaker": "SPEAKER_01",
+   "text": "From regulations to the inner workings of AI agents and ABMs."
+  },
+  {
+   "start": 986.34,
+   "end": 986.56,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 986.96,
+   "end": 989.98,
+   "speaker": "SPEAKER_01",
+   "text": "But now for the part I think everyone's really waiting for."
+  },
+  {
+   "start": 990.26,
+   "end": 994.87,
+   "speaker": "SPEAKER_01",
+   "text": "How can traders actually use these AI tools to like boost their trading game?"
+  },
+  {
+   "start": 995.32,
+   "end": 997.38,
+   "speaker": "SPEAKER_00",
+   "text": "That's the million dollar question, isn't it?"
+  },
+  {
+   "start": 997.6,
+   "end": 999.18,
+   "speaker": "SPEAKER_00",
+   "text": "It's one thing to understand the theory,"
+  },
+  {
+   "start": 999.22,
+   "end": 1002.73,
+   "speaker": "SPEAKER_00",
+   "text": "but the real magic happens when you translate that knowledge into practical"
+  },
+  {
+   "start": 1002.77,
+   "end": 1004.51,
+   "speaker": "SPEAKER_00",
+   "text": "strategies that you can use."
+  },
+  {
+   "start": 1004.77,
+   "end": 1005.27,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 1005.77,
+   "end": 1007.05,
+   "speaker": "SPEAKER_01",
+   "text": "So let's get down to brass tacks."
+  },
+  {
+   "start": 1007.88,
+   "end": 1012.74,
+   "speaker": "SPEAKER_01",
+   "text": "What are some practical ways that traders can incorporate AI into their trading arsenal?"
+  },
+  {
+   "start": 1013.67,
+   "end": 1015.77,
+   "speaker": "SPEAKER_00",
+   "text": "One approach that's gaining a lot of traction,"
+  },
+  {
+   "start": 1015.87,
+   "end": 1018.99,
+   "speaker": "SPEAKER_00",
+   "text": "even among traders who are relatively new to AI,"
+  },
+  {
+   "start": 1019.19,
+   "end": 1020.67,
+   "speaker": "SPEAKER_00",
+   "text": "is sentiment analysis."
+  },
+  {
+   "start": 1021.39,
+   "end": 1023.09,
+   "speaker": "SPEAKER_00",
+   "text": "Remember those LLMs we talked about?"
+  },
+  {
+   "start": 1023.11,
+   "end": 1023.29,
+   "speaker": "SPEAKER_00",
+   "text": "Yes."
+  },
+  {
+   "start": 1023.67,
+   "end": 1027.95,
+   "speaker": "SPEAKER_00",
+   "text": "The ones that can analyze news articles and social media posts to gauge market sentiment?"
+  },
+  {
+   "start": 1028.11,
+   "end": 1028.27,
+   "speaker": "SPEAKER_01",
+   "text": "Right,"
+  },
+  {
+   "start": 1028.29,
+   "end": 1031.06,
+   "speaker": "SPEAKER_01",
+   "text": "like having a digital assistant that can kind of read the room and tell you if"
+  },
+  {
+   "start": 1031.1,
+   "end": 1033.98,
+   "speaker": "SPEAKER_01",
+   "text": "people are feeling bullish or bearish on a particular stock."
+  },
+  {
+   "start": 1034.06,
+   "end": 1034.58,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 1034.66,
+   "end": 1037.92,
+   "speaker": "SPEAKER_00",
+   "text": "And traders are using this sentiment data to inform their decisions."
+  },
+  {
+   "start": 1038.44,
+   "end": 1042.36,
+   "speaker": "SPEAKER_00",
+   "text": "For example, if the news surrounding a company is overwhelmingly positive,"
+  },
+  {
+   "start": 1042.88,
+   "end": 1045.91,
+   "speaker": "SPEAKER_00",
+   "text": "An AI-powered system might suggest a buy signal."
+  },
+  {
+   "start": 1046.49,
+   "end": 1050.74,
+   "speaker": "SPEAKER_00",
+   "text": "Conversely, if the sentiment starts to turn negative, it could trigger a cell alert."
+  },
+  {
+   "start": 1051.02,
+   "end": 1054.96,
+   "speaker": "SPEAKER_01",
+   "text": "So it's like having an extra layer of confirmation based on real-time market chatter."
+  },
+  {
+   "start": 1055.12,
+   "end": 1056.27,
+   "speaker": "SPEAKER_01",
+   "text": "To support your trading decision."
+  },
+  {
+   "start": 1056.38,
+   "end": 1056.9,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 1056.98,
+   "end": 1060.87,
+   "speaker": "SPEAKER_00",
+   "text": "And what's really cool is that platforms like NinjaTrader allow you to integrate"
+  },
+  {
+   "start": 1060.91,
+   "end": 1064.71,
+   "speaker": "SPEAKER_00",
+   "text": "these sentiment analysis tools directly into your trading system."
+  },
+  {
+   "start": 1064.91,
+   "end": 1065.25,
+   "speaker": "SPEAKER_01",
+   "text": "Oh, wow."
+  },
+  {
+   "start": 1065.53,
+   "end": 1068.93,
+   "speaker": "SPEAKER_00",
+   "text": "You can even automate trades based on specific sentiment thresholds."
+  },
+  {
+   "start": 1069.11,
+   "end": 1073.86,
+   "speaker": "SPEAKER_01",
+   "text": "So if the AI detects a surge in positive sentiment for a particular stock,"
+  },
+  {
+   "start": 1074.36,
+   "end": 1076.42,
+   "speaker": "SPEAKER_01",
+   "text": "it could automatically trigger a buy order."
+  },
+  {
+   "start": 1076.94,
+   "end": 1077.52,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 1077.54,
+   "end": 1078.6,
+   "speaker": "SPEAKER_01",
+   "text": "That's pretty amazing."
+  },
+  {
+   "start": 1078.8,
+   "end": 1080.78,
+   "speaker": "SPEAKER_00",
+   "text": "And it's not just about reacting to sentiment."
+  },
+  {
+   "start": 1081.2,
+   "end": 1085.22,
+   "speaker": "SPEAKER_00",
+   "text": "You can also use these tools to identify potential opportunities before they become"
+  },
+  {
+   "start": 1085.26,
+   "end": 1085.94,
+   "speaker": "SPEAKER_00",
+   "text": "widely known."
+  },
+  {
+   "start": 1086.72,
+   "end": 1091.35,
+   "speaker": "SPEAKER_00",
+   "text": "Imagine being able to spot a shift in sentiment early on and capitalize on it"
+  },
+  {
+   "start": 1091.41,
+   "end": 1093.03,
+   "speaker": "SPEAKER_00",
+   "text": "before the market fully reacts."
+  },
+  {
+   "start": 1093.17,
+   "end": 1093.37,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 1093.39,
+   "end": 1096.49,
+   "speaker": "SPEAKER_01",
+   "text": "That's like having a crystal ball that shows you where the market is heading before"
+  },
+  {
+   "start": 1096.57,
+   "end": 1097.47,
+   "speaker": "SPEAKER_01",
+   "text": "everyone else catches on."
+  },
+  {
+   "start": 1097.63,
+   "end": 1101.79,
+   "speaker": "SPEAKER_00",
+   "text": "Well, it's not quite a crystal ball, but it certainly gives you an edge."
+  },
+  {
+   "start": 1102.25,
+   "end": 1106.14,
+   "speaker": "SPEAKER_00",
+   "text": "And this is just one example of how AI is transforming the trading landscape."
+  },
+  {
+   "start": 1106.92,
+   "end": 1109.28,
+   "speaker": "SPEAKER_00",
+   "text": "Another powerful technique is pattern recognition."
+  },
+  {
+   "start": 1110.4,
+   "end": 1114.17,
+   "speaker": "SPEAKER_00",
+   "text": "Machine learning algorithms are particularly good at spotting subtle patterns in"
+  },
+  {
+   "start": 1114.19,
+   "end": 1115.99,
+   "speaker": "SPEAKER_00",
+   "text": "market data that humans might overlook."
+  },
+  {
+   "start": 1116.36,
+   "end": 1116.48,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 1116.5,
+   "end": 1121.45,
+   "speaker": "SPEAKER_01",
+   "text": "We talked about how ML algorithms can sift through mountains of data and identify trends,"
+  },
+  {
+   "start": 1121.93,
+   "end": 1122.71,
+   "speaker": "SPEAKER_01",
+   "text": "correlations,"
+  },
+  {
+   "start": 1123.27,
+   "end": 1126.39,
+   "speaker": "SPEAKER_01",
+   "text": "and even chart formations that could signal future price movements."
+  },
+  {
+   "start": 1126.55,
+   "end": 1127.05,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 1127.33,
+   "end": 1131.2,
+   "speaker": "SPEAKER_00",
+   "text": "And these algorithms can be applied to a wide range of trading strategies."
+  },
+  {
+   "start": 1131.42,
+   "end": 1132.0,
+   "speaker": "SPEAKER_00",
+   "text": "For example,"
+  },
+  {
+   "start": 1132.32,
+   "end": 1137.04,
+   "speaker": "SPEAKER_00",
+   "text": "some traders use pattern recognition to identify breakout points where a stock is"
+  },
+  {
+   "start": 1137.1,
+   "end": 1139.76,
+   "speaker": "SPEAKER_00",
+   "text": "likely to surge above a certain resistance level."
+  },
+  {
+   "start": 1140.55,
+   "end": 1144.91,
+   "speaker": "SPEAKER_01",
+   "text": "So if the algorithm detects a pattern that has historically preceded a price breakout,"
+  },
+  {
+   "start": 1145.57,
+   "end": 1146.87,
+   "speaker": "SPEAKER_01",
+   "text": "it could trigger a buy signal,"
+  },
+  {
+   "start": 1147.41,
+   "end": 1149.63,
+   "speaker": "SPEAKER_01",
+   "text": "allowing the trader to get in early and ride the wave."
+  },
+  {
+   "start": 1149.71,
+   "end": 1150.31,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 1150.59,
+   "end": 1154.91,
+   "speaker": "SPEAKER_00",
+   "text": "And the best part is you can actually test and refine these patterns on historical"
+  },
+  {
+   "start": 1154.97,
+   "end": 1157.71,
+   "speaker": "SPEAKER_00",
+   "text": "data before deploying them in the real market."
+  },
+  {
+   "start": 1157.95,
+   "end": 1159.59,
+   "speaker": "SPEAKER_01",
+   "text": "That's like backtesting on steroids."
+  },
+  {
+   "start": 1160.05,
+   "end": 1160.65,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 1160.67,
+   "end": 1164.01,
+   "speaker": "SPEAKER_01",
+   "text": "It gives you a level of confidence and precision that was simply not possible before."
+  },
+  {
+   "start": 1164.11,
+   "end": 1164.69,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 1164.97,
+   "end": 1168.53,
+   "speaker": "SPEAKER_00",
+   "text": "And the great thing is that there are so many different ways to implement these"
+  },
+  {
+   "start": 1168.63,
+   "end": 1169.95,
+   "speaker": "SPEAKER_00",
+   "text": "AI-driven strategies."
+  },
+  {
+   "start": 1170.28,
+   "end": 1171.63,
+   "speaker": "SPEAKER_00",
+   "text": "You can use pre-built algorithms,"
+  },
+  {
+   "start": 1171.69,
+   "end": 1172.97,
+   "speaker": "SPEAKER_00",
+   "text": "develop your own custom models,"
+  },
+  {
+   "start": 1173.04,
+   "end": 1176.72,
+   "speaker": "SPEAKER_00",
+   "text": "or even combine different approaches to create a truly unique trading system."
+  },
+  {
+   "start": 1176.86,
+   "end": 1179.82,
+   "speaker": "SPEAKER_01",
+   "text": "So there's a lot of flexibility and room for experimentation."
+  },
+  {
+   "start": 1181.25,
+   "end": 1183.93,
+   "speaker": "SPEAKER_01",
+   "text": "Which is great for traders who like to think outside the box."
+  },
+  {
+   "start": 1184.05,
+   "end": 1184.57,
+   "speaker": "SPEAKER_00",
+   "text": "Absolutely."
+  },
+  {
+   "start": 1184.87,
+   "end": 1188.83,
+   "speaker": "SPEAKER_00",
+   "text": "The key is to find what works best for you, your trading style and your risk tolerance."
+  },
+  {
+   "start": 1188.99,
+   "end": 1189.19,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 1189.41,
+   "end": 1190.93,
+   "speaker": "SPEAKER_00",
+   "text": "And don't be afraid to experiment."
+  },
+  {
+   "start": 1191.15,
+   "end": 1195.73,
+   "speaker": "SPEAKER_00",
+   "text": "The world of AI trading is constantly evolving and there are always new techniques"
+  },
+  {
+   "start": 1195.79,
+   "end": 1197.17,
+   "speaker": "SPEAKER_00",
+   "text": "and strategies to explore."
+  },
+  {
+   "start": 1197.33,
+   "end": 1199.08,
+   "speaker": "SPEAKER_01",
+   "text": "I'm getting really excited about the possibility."
+  },
+  {
+   "start": 1199.21,
+   "end": 1200.54,
+   "speaker": "SPEAKER_01",
+   "text": "But before we wrap up,"
+  },
+  {
+   "start": 1200.6,
+   "end": 1204.18,
+   "speaker": "SPEAKER_01",
+   "text": "I want to address those who might be feeling a bit overwhelmed by all this talk of AI."
+  },
+  {
+   "start": 1205.06,
+   "end": 1207.4,
+   "speaker": "SPEAKER_01",
+   "text": "Where should someone who's new to all this even begin?"
+  },
+  {
+   "start": 1207.81,
+   "end": 1208.63,
+   "speaker": "SPEAKER_00",
+   "text": "That's a great question,"
+  },
+  {
+   "start": 1208.67,
+   "end": 1212.2,
+   "speaker": "SPEAKER_00",
+   "text": "and it's important to remember that you don't have to be a coding wizard to get"
+  },
+  {
+   "start": 1212.26,
+   "end": 1213.56,
+   "speaker": "SPEAKER_00",
+   "text": "started with AI trading."
+  },
+  {
+   "start": 1213.68,
+   "end": 1216.1,
+   "speaker": "SPEAKER_00",
+   "text": "The first step is to just start educating yourself."
+  },
+  {
+   "start": 1216.62,
+   "end": 1218.92,
+   "speaker": "SPEAKER_00",
+   "text": "There are so many resources available online,"
+  },
+  {
+   "start": 1219.0,
+   "end": 1222.62,
+   "speaker": "SPEAKER_00",
+   "text": "from introductory courses to in-depth articles and tutorials."
+  },
+  {
+   "start": 1222.94,
+   "end": 1223.86,
+   "speaker": "SPEAKER_01",
+   "text": "So start with the basics,"
+  },
+  {
+   "start": 1224.24,
+   "end": 1225.34,
+   "speaker": "SPEAKER_01",
+   "text": "get a feel for the landscape,"
+  },
+  {
+   "start": 1225.64,
+   "end": 1227.14,
+   "speaker": "SPEAKER_01",
+   "text": "and gradually build your knowledge from there."
+  },
+  {
+   "start": 1227.37,
+   "end": 1227.91,
+   "speaker": "SPEAKER_00",
+   "text": "Precisely."
+  },
+  {
+   "start": 1228.15,
+   "end": 1230.87,
+   "speaker": "SPEAKER_00",
+   "text": "Don't be afraid to experiment with different platforms and tools."
+  },
+  {
+   "start": 1231.43,
+   "end": 1236.17,
+   "speaker": "SPEAKER_00",
+   "text": "There are many user-friendly AI trading platforms that are designed specifically for beginners,"
+  },
+  {
+   "start": 1236.48,
+   "end": 1238.11,
+   "speaker": "SPEAKER_01",
+   "text": "So even if you're not a tech expert,"
+  },
+  {
+   "start": 1239.17,
+   "end": 1244.79,
+   "speaker": "SPEAKER_01",
+   "text": "you can still tap into the power of AI and potentially transform your trading approach."
+  },
+  {
+   "start": 1244.95,
+   "end": 1245.55,
+   "speaker": "SPEAKER_00",
+   "text": "Absolutely."
+  },
+  {
+   "start": 1246.03,
+   "end": 1250.89,
+   "speaker": "SPEAKER_00",
+   "text": "The key is to start small, learn as you go, and don't be afraid to ask questions."
+  },
+  {
+   "start": 1251.37,
+   "end": 1256.36,
+   "speaker": "SPEAKER_00",
+   "text": "There's a really vibrant community of AI traders out there who are willing to share"
+  },
+  {
+   "start": 1256.38,
+   "end": 1257.52,
+   "speaker": "SPEAKER_00",
+   "text": "their knowledge and experience."
+  },
+  {
+   "start": 1257.54,
+   "end": 1258.04,
+   "speaker": "SPEAKER_01",
+   "text": "That's great."
+  },
+  {
+   "start": 1258.17,
+   "end": 1261.62,
+   "speaker": "SPEAKER_01",
+   "text": "So it's not like you're on your own, you actually have a whole community."
+  },
+  {
+   "start": 1261.66,
+   "end": 1263.3,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah, a very supportive community."
+  },
+  {
+   "start": 1263.32,
+   "end": 1264.6,
+   "speaker": "SPEAKER_01",
+   "text": "To help guide you along the way."
+  },
+  {
+   "start": 1264.8,
+   "end": 1265.52,
+   "speaker": "SPEAKER_00",
+   "text": "Exactly."
+  },
+  {
+   "start": 1265.78,
+   "end": 1267.44,
+   "speaker": "SPEAKER_01",
+   "text": "Well, this has been incredibly insightful."
+  },
+  {
+   "start": 1267.5,
+   "end": 1268.12,
+   "speaker": "SPEAKER_00",
+   "text": "It's been fun."
+  },
+  {
+   "start": 1268.24,
+   "end": 1270.74,
+   "speaker": "SPEAKER_01",
+   "text": "I think we've really demystified AI trading,"
+  },
+  {
+   "start": 1271.18,
+   "end": 1272.5,
+   "speaker": "SPEAKER_01",
+   "text": "explored its potential,"
+  },
+  {
+   "start": 1273.0,
+   "end": 1275.44,
+   "speaker": "SPEAKER_01",
+   "text": "and even provided some practical steps for getting started."
+  },
+  {
+   "start": 1275.52,
+   "end": 1277.24,
+   "speaker": "SPEAKER_01",
+   "text": "It's been a true deep dive."
+  },
+  {
+   "start": 1277.38,
+   "end": 1278.1,
+   "speaker": "SPEAKER_00",
+   "text": "I agree with you."
+  },
+  {
+   "start": 1278.76,
+   "end": 1283.06,
+   "speaker": "SPEAKER_00",
+   "text": "And I really do hope our listeners feel empowered and encouraged to explore this"
+  },
+  {
+   "start": 1283.12,
+   "end": 1285.04,
+   "speaker": "SPEAKER_00",
+   "text": "exciting new frontier of trading."
+  },
+  {
+   "start": 1285.32,
+   "end": 1285.96,
+   "speaker": "SPEAKER_01",
+   "text": "I think they do."
+  },
+  {
+   "start": 1285.98,
+   "end": 1286.4,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 1286.46,
+   "end": 1288.76,
+   "speaker": "SPEAKER_01",
+   "text": "So thank you again for sharing your expertise with us today."
+  },
+  {
+   "start": 1288.98,
+   "end": 1289.64,
+   "speaker": "SPEAKER_00",
+   "text": "It's been a pleasure."
+  },
+  {
+   "start": 1289.87,
+   "end": 1290.83,
+   "speaker": "SPEAKER_01",
+   "text": "Happy trading, everyone."
+  },
+  {
+   "start": 1290.87,
+   "end": 1291.7,
+   "speaker": "SPEAKER_00",
+   "text": "Happy trading."
+  }
+ ]
+}

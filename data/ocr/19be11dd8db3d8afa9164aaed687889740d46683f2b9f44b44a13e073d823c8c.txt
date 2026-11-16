@@ -1,0 +1,6 @@
+S1Million
+Non-CORE
+CORE sees
+0
+Drawdown/MAE 0 1000
+Profit Factor

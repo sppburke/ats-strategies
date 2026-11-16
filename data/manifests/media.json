@@ -1,0 +1,135 @@
+{
+ "media": {
+  "23fca50b-16dd-4b50-81f1-a366a0243ed2": {
+   "path": "content/strategy-descriptions/2025-01-27-from-sand-piles-to-trading-piles/media/self-organized-criticality-in-trading-strategies.mp3",
+   "bytes": 9252720,
+   "sha256": "288ab6d20b36e323a71735df6d5dc76ec78b57b2f88ebf74aefe302e84edf45f",
+   "media_type": "audio",
+   "role": "embed",
+   "posts": [
+    "from-sand-piles-to-trading-piles"
+   ],
+   "original_name": "Self-Organized Criticality in Trading Strategies.wav",
+   "duration": 771.0302,
+   "tracked_in_git": true
+  },
+  "5c66be07-215b-454d-a366-a2353053c130": {
+   "path": "content/ats-research/2024-11-02-beyond-binary-rethinking-trading/media/ats-emergence.mp3",
+   "bytes": 9290337,
+   "sha256": "451e08f6b8565cc3cea9f3a7e536d29f6a661b1712244fa98bb739d20a736dd0",
+   "media_type": "audio",
+   "role": "embed",
+   "posts": [
+    "beyond-binary-rethinking-trading"
+   ],
+   "original_name": "ATS_ Emergence.wav",
+   "duration": 774.1649,
+   "tracked_in_git": true
+  },
+  "603978fc-b04b-421a-a214-a65b7f80ee35": {
+   "path": "content/strategy-descriptions/2026-08-13-loop-development-tokenizing-market/media/auctiontranslator-v2-chart-659am-to-11am.mp4",
+   "bytes": 19489988,
+   "sha256": "737de04bf5f5c4a49ef41890f20c1719d6bb9a9b437fa44ee0416a6709793767",
+   "media_type": "video",
+   "role": "embed",
+   "posts": [
+    "loop-development-tokenizing-market"
+   ],
+   "original_name": "AuctionTranslator_v2_chart_659am_to_11am.mp4",
+   "duration": 225.45467,
+   "tracked_in_git": true
+  },
+  "67b80349-8fae-4522-a682-1a31b8ce93e1": {
+   "path": "content/newsletter/2025-09-27-automated-trading-strategy-103-the/media/ats-strategy-103-the-dog.mp4",
+   "bytes": 41785885,
+   "sha256": "cb1763eb9a1fefe1604dc8aeec22841bb02f3b7443e18cae78e41d834021c8ca",
+   "media_type": "video",
+   "role": "embed",
+   "posts": [
+    "automated-trading-strategy-103-the"
+   ],
+   "original_name": "ATS Strategy 103_The Dog.mp4",
+   "duration": 452.5,
+   "tracked_in_git": true
+  },
+  "b7a627b6-8460-4650-8de9-5aff6aeac72f": {
+   "path": "content/podcast/2025-01-24-ai-and-agentic-frameworks-in-algorithmic/media/ai-and-agentic-frameworks-in-algorithmic-trading.mp3",
+   "bytes": 12307480,
+   "sha256": "60b2c5834d5547cb18dfb5d7772de6345e7f593f1aeca5392afcf328a074dd29",
+   "media_type": "audio",
+   "role": "podcast",
+   "posts": [
+    "ai-and-agentic-frameworks-in-algorithmic"
+   ],
+   "original_name": "AI and Agentic Frameworks in Algorithmic Trading.wav",
+   "duration": 1025.5935,
+   "tracked_in_git": true
+  },
+  "f9871141-e49b-4448-9b27-e61dc2b67cde": {
+   "path": "content/strategy-descriptions/2024-10-06-automated-trading-strategy-86-the/media/ats-1.mp3",
+   "bytes": 10702516,
+   "sha256": "c6c61598ae7ac3dfb266eb17d76505a69415511b0aee3bd34d26b46db3e23b2d",
+   "media_type": "audio",
+   "role": "embed",
+   "posts": [
+    "automated-trading-strategy-86-the"
+   ],
+   "original_name": "ATS #1.wav",
+   "duration": 891.84656,
+   "tracked_in_git": true
+  },
+  "03fec214-95c0-4c86-b347-ac2403889ba5": {
+   "path": "content/podcast/2025-03-13-ai-and-agentic-trading-which-trading/media/quantconnect-vs.mp3",
+   "bytes": 17173778,
+   "sha256": "330f442cfdf7636b65bab5a6e7f7aef3bf6142256757ee1ebf7d82f031a4ea0c",
+   "media_type": "audio",
+   "role": "podcast",
+   "posts": [
+    "ai-and-agentic-trading-which-trading"
+   ],
+   "original_name": "QuantConnect vs.wav",
+   "duration": 1431.1184,
+   "tracked_in_git": true
+  },
+  "908de739-d668-4b74-8632-e0eefabd9427": {
+   "path": "content/podcast/2025-02-04-ai-and-agentic-workflows-in-algorithmic-ddf/media/llms-as-reasoning-agents-in-algorithmic-trading.mp3",
+   "bytes": 15506121,
+   "sha256": "b5fe76051dd6dd9cd6e65f628ef8b534130a36647d06e79d2026c84a0a1fb249",
+   "media_type": "audio",
+   "role": "podcast",
+   "posts": [
+    "ai-and-agentic-workflows-in-algorithmic-ddf"
+   ],
+   "original_name": "LLMs as Reasoning Agents in Algorithmic Trading.wav",
+   "duration": 1292.147,
+   "tracked_in_git": true
+  },
+  "bd9d19e0-0e0b-45de-aaa8-9b695e01ff44": {
+   "path": "content/podcast/2025-01-29-ai-and-agentic-workflows-in-algorithmic/media/building-effective-llms-agents-1.mp3",
+   "bytes": 12289925,
+   "sha256": "6c41046cd6de4c84262033d0f4cc6b43c3ff6ff9dee5d804f358f7cb4240b786",
+   "media_type": "audio",
+   "role": "podcast",
+   "posts": [
+    "ai-and-agentic-workflows-in-algorithmic"
+   ],
+   "original_name": "Building Effective LLMs Agents(1).wav",
+   "duration": 1024.1306,
+   "tracked_in_git": true
+  },
+  "c3ff880c-8261-427c-8429-a097d8aeb51c": {
+   "path": "content/podcast/2025-04-27-ai-and-agentic-trading-machine-learning/media/offline-lightweight-ml-for-trading-workflows.mp3",
+   "bytes": 12277700,
+   "sha256": "378b0d4ea7f65c4febc983b8207bb79933ff0af125f5653d8ac3fa55e047d294",
+   "media_type": "audio",
+   "role": "podcast",
+   "posts": [
+    "ai-and-agentic-trading-machine-learning"
+   ],
+   "original_name": "Offline & Lightweight ML for Trading Workflows.wav",
+   "duration": 1023.1118,
+   "tracked_in_git": true
+  }
+ },
+ "updated_at": "2026-11-16T23:24:29Z"
+}

@@ -1,0 +1,23 @@
+> Understanding Max % Profitable
+
+> Understanding Max Avg. Favorable Excursion
+> Understanding Max Avg. Profit
+
+» Understanding Max Net Profit
+
+> Understanding Max Profit Factor
+
+> Understanding Max R Squared (R“2)
+
+» Understanding Max Sharpe Ratio
+
+> Understanding Max Sortino Ratio
+
+» Understanding Max Ulcer Ratio
+
+» Understanding Max Win/Loss Ratio
+
+> Understanding Minimum Avg. Adverse Excursion
+> Understanding Min Drawdown
+
+> Understanding Max Strength

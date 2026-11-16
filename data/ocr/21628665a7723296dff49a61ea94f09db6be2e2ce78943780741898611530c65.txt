@@ -1,0 +1,10 @@
+Display Orders ($) v
+
+Instrument Action Quantity Avg.price = TIF = Account Time
+
+NQ06-22 Buy 1 15107.00 GTC —_SimAccount1 3/30/2022 7:12:01 PM
+Nene al imAccounl ODETEOTA
+
+NO06-22 Buy 1 1504575 GTC —_SimAccount1 3/8112022 2:08:11 PM
+NQ06-22 Sell 1 14908.50 GTC —_SimAccount1 3/31/2022 3:00:48 PM
+NQ06-22 Buy 1 7481875 GTC SimAccount1 “4/112022 2:52:35 PM

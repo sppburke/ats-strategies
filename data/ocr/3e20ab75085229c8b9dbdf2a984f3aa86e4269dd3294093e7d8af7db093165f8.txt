@@ -1,0 +1,17 @@
+soot SETI
+‘SimAccountS6c_ ‘$7,870
+‘SimAccount53 $4,963
+‘SimAccount44b ‘$3,200
+‘SimAccount56 ‘$2,985
+‘SimAccountS7 ‘$2,685
+‘SimPortfolioBQ12_ ‘$2,303
+‘SimAccount26 ‘$2,225
+‘SimAccount43 $1,101
+‘SimAccount7 ‘$888
+‘SimAccount59 -$210
+‘SimAccount41a -$2,075
+‘SimAccount62 -$2,115
+‘SimAccountS6c18 -$2,585
+‘SimAccount2 -$6,045
+SimAccount49 -$7,023
+Grand Total. ‘$8,166

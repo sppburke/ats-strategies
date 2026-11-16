@@ -1,0 +1,16 @@
+Symptom Fix
+
+account not Create the account exactly as shown; NinjaTrader stores it with the Sim
+found prefix.
+
+LICENSE Paste your Wave 4 key into License Key and re-enable. Needs outbound
+INVALID internet for the revocation check.
+
+Enabled, but Expected for the first 30 closed child trades (the warm-up), and whenever
+nothing the model is in its lower-win-rate state. Also check the children run in
+copies SimAccount* accounts and appear in Enabled children.
+
+Copies stop Check W4_BernoulliHmm State.csv is still in Documents\NinjaTrader 8\;
+after a without it he starts the warm-up again.
+
+restart

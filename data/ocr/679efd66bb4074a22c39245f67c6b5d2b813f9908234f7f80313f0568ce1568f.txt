@@ -1,0 +1,11 @@
+‘Strategy Builder eens
+Welcome Stops and Targets
+a Enter optional stop loss and proft targets for your strategy here.
+Default Properties SetProfitTarget(~, CalculationMode Ticks, Takeproft)
+EES SetStopLoss(~, CalculationMode.Ticks, Stoploss, false);
+Inputs and Variables
+Conaitions and Actions
+4 Stops and Targets
+Finish
+add
+View Code UnlockCode Compile <Back Cancel

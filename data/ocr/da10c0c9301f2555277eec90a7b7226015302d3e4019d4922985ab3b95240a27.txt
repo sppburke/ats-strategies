@@ -1,0 +1,9 @@
+Strategy Profit Factor Days Traded Days Enabled
+Strategy 3D 1.34 69 100
+Strategy 115 B 1.26 69 100
+Strategy 5Enhanced 1.62 54 100
+Strategy 14B 1.48 49 100
+Strategy 188 1.49 43 100
+Strategy 130 1.51 39 100
+Strategy 47 A Infinite (no losing trade yet) 23 100
+Strategy 4Enhanced 2.51 17 100

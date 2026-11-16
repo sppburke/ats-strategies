@@ -1,0 +1,11 @@
+You want to run... Source Bar type Verdict
+
+instrument
+...a Strategy on the other Either Minute, range, Just swap, signals carry
+instrument Renko
+...a Strategy on the other Either Tick or volume Scale the threshold by the
+instrument measured ratio, then test
+..the same strategy at the NQ-> MNQ Any Trade 10 MNQ for every 1NQ
+same dollar P&L
+..the same strategy at the ES -> MES Any Trade 10 MES for every 1 ES
+same dollar P&L

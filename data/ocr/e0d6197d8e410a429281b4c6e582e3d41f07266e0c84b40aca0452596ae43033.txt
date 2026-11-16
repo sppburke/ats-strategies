@@ -1,0 +1,8 @@
+SimAccountAlStrategy6_NQ12min 23 $29,590.00 $40,640.00 -§11,050.00 3.68
+SimAccountAlStrategy6_NQ7min 10 $12,780.00 $18,835.00 -$6,055.00 3.11
+SimAccountAlStrategy6_NQ21min 32 $3,540.00 $34,745.00 -§31,205.00 1.11
+Grand Total 65 $45,910.00
+
+SimAccountAlStrategy9_NQ31min 6 $2,680.00 $3,630.00 -$950.00 3.82
+SimAccountAlStrategy9_NQ36 2 $1,105.00 $1,105.00 -$1.00 1105.00
+Grand Total g $2725.00

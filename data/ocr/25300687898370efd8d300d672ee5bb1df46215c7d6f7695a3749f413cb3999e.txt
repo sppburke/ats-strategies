@@ -1,0 +1,12 @@
+Instrument Real $/pt Strategy assumes Halts at internal -$600, real loss is
+NQ $20 $20 -$600
+
+MNQ $2 $20 -$60
+
+ES $50 $20 -$1,500
+
+MES $5 $20 -$150
+
+GC $100 $20 -$3,000
+
+MGC $10 $20 -$300

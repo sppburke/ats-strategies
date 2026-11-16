@@ -1,0 +1,7 @@
+WINDOWED VS UNWINDOWED - SAME SIGNAL, DIFFERENT FENCE
+
+VERSION TRADES NET PF WIN
+Strategy 104, no window 125 - $33,155 0.48 36%
+Strategy 104, 00:30-01:00 CT window 75 +$22,760 2.36 65%
+Strategy 42, no window 24 -$2,230 0.95 58%
+Strategy 42, 07:00-11:00 CT window 11 +$4,060 1.42 55%

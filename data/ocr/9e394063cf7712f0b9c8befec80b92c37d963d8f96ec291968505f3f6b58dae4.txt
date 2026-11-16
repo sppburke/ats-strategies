@@ -1,0 +1,21 @@
+Autoclose at 5:00pm (EST) _ Backtest Results 1 year NT8 (1 tick data series added as secondary)
+trading Drawdown Max Max Percent # trades Profit/ Daily Net Daily Net
+
+Strategy Trades Start Date End Date days: % Drawdown $ Drawdown Profitable Profit perday Profit / Day Trade Profit Profit Profit Factor
+Average 5681 253 7.05% -$18,266 552.42% 43.25% $97,469 22.68 $385 S77 $7,300 ($10,157 1.18
+[satay Or [Oo Ta0| — BOD] asa | -e36% | -si4c00 [1276250 [BRAN] S175 .650_ [aes] 710 [SISTENT $5,165 [_s19,000_ [nNOS
+sag) 12 [ATS] —_rar0a0| — rons] 05a [T sages | -soa607 [i aeaae| eeo% | so5705 [tear | som | sei_| S670 | sio720 | 108 |
+[satay 0 | 30009 | —afnan| ramon] sa |_-S06% | _-s02620 | rete 2%] aROOR | S244 a0 | vzas0 | sic0 | SH | 7,010] $19.00 | at |
+sraecy 04 [GTS] —__ar0a0| rons] asa | 91% | soo 365 [EE aesa6%| 3.00% [T SOs 060 NBEO |= Save] _st09_[-Siae20] _svo125| 1.20]
+sraegy 05 |__s204__| roan] rns] asa [ vist | 851.405 [TS | NBSOONEN] Season | 2129 [seis SO 5.075 | sin.205 | 0 |
+[sratgy 6 |__@95 | aaoeo| romeo] 259 | nse | -s0a7es | e2e2m%| son | svensso | sare | sas 2 | Soass | sv7.100 | 10
+sratgy 08 |__1800__| 020] rane] — 259 [STS ESAROSS SBStG| 7.29% | SanatO | tae [SISO | SOB -S1 sos] $9065 [LOE |
+[srategy 09 | __ 12059 | vraoao| roo] asa | anes | 905,100 | 7a56a% [BSN] sve. rc0 | e269 | s7a2 | 916 _[SSI@@0] si4sos | 09 _|
+[sratgy 10 |__ wos _|__0e0| ramos] sa | am% | sees _| ane. co~]_ nei | s179.60 | see5 | s7oo | wi | 4200 | sine | 16 _|
+[satay 2 | _10959__| nao] rane] sa | 206% | -siaeas | ososr| aes | ste5.o0 | orn | s7a2_|_ wa | so60 | sisi | 09 _|
+sratgy 8 | 667e | aneo| rons] asa [sare | 505405 | Toeae%|_as36% | s179.a0 | aeer | s7oo | wai] 57.040 | siea2s | 100]
+satay 4 |__0540__| roan] rors] 25a | -s6m% | -si5000 | _ea7 24%] ans | Stanee5 | suse | soa | sie] Sees | si2725 | 09 _|
+[sratgy 7 [ee 20 | 020] — rons] —as9_| 370% | 7.605 —[OESS| 1.72% [SMS GO [uSoNe| S767_| $5.05 | sag95 [140 |
+[sratgy 19 [| nan] — roo] asa | 2.20% | 55265 [ mia| sass | Sie | O06 | Si [NEST 5,070 | stor [NOSE
+sratgy 22 | A | roan] — romeo] —2sa| a3 | 58,00 | aba] 20m | Sean | OMe | sir | so | 7055] soso | 12 |
+*all strategies marked in yellow have been optimized and are more prone to overfitting. As a result, actual results may differ widely from backtested results. All other strategies have not been optimized.

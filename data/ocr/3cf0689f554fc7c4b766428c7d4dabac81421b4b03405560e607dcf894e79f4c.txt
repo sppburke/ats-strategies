@@ -1,0 +1,13 @@
+-hasticsinput(MACD(NQ 12-23 (Dai 9).Default, 14), DoubleStochasticsinput(MACD(NQ 3 (Daily), 12,26,9).Default, 14) oF
+85
+75
+65
+55
+45
+25
+15
+5
+
+yaTrader, LL 5
+
+Mar Apr May Jun Jul Aug Sep Oct Nov Dec

@@ -1,0 +1,36 @@
+{
+ "id": "908de739-d668-4b74-8632-e0eefabd9427",
+ "name": "LLMs as Reasoning Agents in Algorithmic Trading.wav",
+ "created_at": "2025-02-03T19:46:35.994Z",
+ "uploaded_at": "2025-02-03T19:46:52.118Z",
+ "publication_id": 259909,
+ "state": "transcoded",
+ "post_id": 156320513,
+ "duration": 1292.147,
+ "height": null,
+ "width": null,
+ "thumbnail_id": 1738705925,
+ "preview_start": null,
+ "preview_duration": null,
+ "media_type": "audio",
+ "primary_file_size": 15506121,
+ "is_mux": false,
+ "mux_asset_id": null,
+ "mux_playback_id": null,
+ "mux_preview_asset_id": null,
+ "mux_preview_playback_id": null,
+ "mux_rendition_quality": null,
+ "mux_preview_rendition_quality": null,
+ "explicit": false,
+ "copyright_infringement": null,
+ "src_media_upload_id": null,
+ "live_stream_id": null,
+ "thumbnail_url": "https://substack-video.s3.amazonaws.com/video_upload/post/156320513/908de739-d668-4b74-8632-e0eefabd9427/transcoded-1738705925.png",
+ "_archive": {
+  "posts": [
+   "ai-and-agentic-workflows-in-algorithmic-ddf"
+  ],
+  "role": "podcast",
+  "fetched_at": "2026-11-16T20:11:37Z"
+ }
+}

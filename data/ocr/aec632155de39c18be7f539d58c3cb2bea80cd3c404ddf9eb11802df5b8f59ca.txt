@@ -1,0 +1,26 @@
+Filter taxonomy — the “family tree” we're using
+Group Sub-type(s) Typical parameter What it targets Example rule
+1. Time-of-day / calendar - Weekday skip Tuesday, 08-10 ET, Structural liquidity/ Skip trades placed
+*Hour-block skip first 15 min, Week 2 volatility pockets 10:00- 12:00 ET
++ First-N-minutes block
+«Calendar half (1-15 / 16-31)
++ Week-of-month skip
+2. Trade-sequence state * Sequential-loss lockout look-back = 2 losses “Tilt” loops and If last 2 trades lost > skip next
+* Sequential-win lockout over-confidence bursts
+3. Cool-down / idle time +Idle > N minutes after previous exit 5,10, 15 min Rapid re-entry into the Wait = 10 min before new
+same chop entry
+4. Risk-metric outliers + MAE cap (absolute) MAE < 2x median Single-trade blow-ups Abort trade if MAE
++MAE <kx median >2 x median MAE
++ High-ATR bar skip
+5. Directional filters +Long-only /Short-only keep long in trend, skip Asymmetric edge by side Run long-only on NQ during
++ Side-per-session contra US-morning
+6. Session buckets * OVERNIGHT drop worst session Regime mismatch No US_AFTERNOON trades
+*US_MORNING (08-12 ET)
+*US_AFTERNOON (12-16 ET)
++ EVENING (16-24 ET)
+7. Market-state filters (requires extra *High VIX day skip VIX >20, RSI>70 Vol-driven edge decay Skip longs when RSI>70
+columns) -RSl-regime filter
+8. Structural / contract filters Rollover week skip Rollover W-3 Exchange mechanics No trades in rollover week
+*Contract-expiry day skip
+9. Position-size guards + Max contracts per signal < 20 contracts Burst risk Size = min(Size,20)
++ Dynamic size cap

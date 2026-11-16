@@ -1,0 +1,13 @@
+STRATEGY LEADERS - NINE WEEKS COMBINED
+
+STRATEGY TRADES NET PF WIN MAX DD NET/DD
+Strategy 132 - NQ 342 +$38,555 1.46 54% $7,535 5.12
+Strategy 104 - NQ 44 +$24,220 2.25 64% $3,790 6.39
+Strategy 134 - NQ 12 +$15,995 3.06 67% $5,610 2.85
+Strategy 108v2 - NQ 97 +$14,755 1.78 11% $10,505 1.40
+Strategy 99 7 +$9,975 n/a 71% $70 142.5
+Strategy 3 + NQ (88min) 50 +$5,910 1.09 52% $28,980 0.20
+Strategy 14 - ES 10 +$5, 688 3.20 70% $2,262 2.51
+Strategy 3 + NQ (59min) 59 +$5,670 1.16 51% $5,850 0.97
+Strategy 130 - NQ 40 +$4,495 1.55 42% $3,430 1.31
+Strategy 120 - NQ 42 +$4,105 1.09 62% $19,015 0.22

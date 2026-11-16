@@ -1,0 +1,11 @@
+‘Strategy Builder — PSB
+Welcome Stops and Targets
+a Enter optional stop loss and proft targets for your strategy here.
+Default Properties SetStopLoss(~, CalculationMode.Ticks, SL, false);
+Additional Data
+Inputs and Variables
+Conaitions and Actions
+4 Stops and Targets
+Finish
+ad
+View Code UnlockCode ~~ Compile <Back Cancel

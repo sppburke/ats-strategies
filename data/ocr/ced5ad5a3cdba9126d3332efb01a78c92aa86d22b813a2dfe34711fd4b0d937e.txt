@@ -1,0 +1,5 @@
+Trades Net P&L
+Child aggregate (10 slots) 431 $55,725
+SimPM_Hadiya24 328 $56,021
+SimPM_Hadiya25 353 $72,628
+SimPM_Hadiya26 314 $36,746

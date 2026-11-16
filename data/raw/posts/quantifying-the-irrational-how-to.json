@@ -1,0 +1,172 @@
+{
+ "audience": "only_paid",
+ "audience_before_archived": null,
+ "canonical_url": "https://automatedtradingstrategies.substack.com/p/quantifying-the-irrational-how-to",
+ "default_comment_sort": null,
+ "editor_v2": false,
+ "exempt_from_archive_paywall": false,
+ "free_unlock_required": false,
+ "id": 151160226,
+ "podcast_art_url": null,
+ "podcast_duration": null,
+ "podcast_preview_upload_id": null,
+ "podcast_upload_id": null,
+ "podcast_url": null,
+ "post_date": "2024-11-15T16:15:01.962Z",
+ "updated_at": "2024-11-19T14:09:20.477Z",
+ "publication_id": 259909,
+ "search_engine_description": null,
+ "search_engine_title": null,
+ "section_id": 3540,
+ "should_send_free_preview": true,
+ "show_guest_bios": true,
+ "slug": "quantifying-the-irrational-how-to",
+ "social_title": "Quantifying The Irrational: How To Create The Best LLM Prompt For Automated Trading Strategies",
+ "subtitle": "Lessons from Darmok",
+ "teaser_post_eligible": true,
+ "title": "Quantifying The Irrational: How To Create The Best LLM Prompt For Automated Trading Strategies",
+ "type": "newsletter",
+ "video_upload_id": null,
+ "write_comment_permissions": "only_paid",
+ "meter_type": "none",
+ "live_stream_id": null,
+ "is_published": true,
+ "restacks": 1,
+ "reactions": {
+  "❤": 2
+ },
+ "has_shareable_clips": false,
+ "previous_post_slug": "mudder-report-update-2024-q4-forward-b7d",
+ "next_post_slug": "mudder-report-update-2024-q4-forward-5c4",
+ "cover_image": "https://substackcdn.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg",
+ "cover_image_is_square": true,
+ "cover_image_is_explicit": false,
+ "videoUpload": null,
+ "podcastFields": {
+  "post_id": 151160226,
+  "podcast_episode_number": null,
+  "podcast_season_number": null,
+  "podcast_episode_type": null,
+  "should_syndicate_to_other_feed": null,
+  "syndicate_to_section_id": null,
+  "hide_from_feed": false,
+  "free_podcast_url": null,
+  "free_podcast_duration": null,
+  "preview_contains_ad": false,
+  "was_imported_self_serve_sync": false,
+  "draft_free_podcast_url": null,
+  "draft_free_podcast_duration": null
+ },
+ "podcastUpload": null,
+ "podcastPreviewUpload": null,
+ "voiceover_upload_id": null,
+ "voiceoverUpload": null,
+ "has_voiceover": false,
+ "description": "Lessons from Darmok",
+ "body_html": "<p><em><strong>Important:</strong> There is no guarantee that our strategies will have the same performance in the future. We use backtests to compare historical strategy performance. <a href=\"https://www.investopedia.com/terms/b/backtesting.asp\">Backtests</a> are based on historical data, <strong>not real-time data</strong> so the results we share are hypothetical, not real. Forward tests are based on live data, however, they use a simulated account. Any success I have with live trading is untypical. Trading futures is <strong>extremely</strong> risky. You should only use risk capital to fund live futures accounts and if you do trade live, <strong>be prepared to lose your entire account. </strong>I recommend using ATS strategies in <strong>simulated trading </strong>until you/we find the holy grail of trade strategy.</em></p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/frequently-asked-questions&quot;,&quot;text&quot;:&quot;Click here to read FAQs&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/p/frequently-asked-questions\"><span>Click here to read FAQs</span></a></p><p>We haven’t found the holy grail of automated trade strategy yet, but we get closer with every strategy. Subscribers, scroll to the bottom for a link to the Q4 Forward Test performance results as of November 8, 2024. <em>Click <a href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\">here</a> for links to all strategy descriptions. </em></p><p>If you have any suggestions or questions, I’d love to hear them.</p><p>Contact: Celan at AutomatedTradingStrategies@protonmail.com</p><p>Let’s get to it.</p><div><hr></div><h3>It’s all about the prompt..</h3><p>My fellow traders, it's time we had an honest discussion about our relationships with these curious creatures we call Large Language Models (LLMs). Gone are the days of curt, keyword-driven prompts—if we want to truly unlock their potential, we must learn to communicate with them in the most efficient way. </p><p>They are not oracles; they are<strong> experts at finding context and prediction</strong>, two skills that can greatly assist us on the hunt, but we need to figure out the best way to communicate with them. </p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!4MEV!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!4MEV!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg 424w, https://substackcdn.com/image/fetch/$s_!4MEV!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg 848w, https://substackcdn.com/image/fetch/$s_!4MEV!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg 1272w, https://substackcdn.com/image/fetch/$s_!4MEV!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!4MEV!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg\" width=\"1024\" height=\"768\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:768,&quot;width&quot;:1024,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:453947,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/jpeg&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!4MEV!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg 424w, https://substackcdn.com/image/fetch/$s_!4MEV!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg 848w, https://substackcdn.com/image/fetch/$s_!4MEV!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg 1272w, https://substackcdn.com/image/fetch/$s_!4MEV!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F070c1b78-7340-4b41-9ef5-ab18843b02b6_1024x768.jpeg 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a></figure></div><p>If you follow my work, you know that I was raised on Star Trek TNG.  One of my favorite episodes is \"Darmok\". Ranked as one of the best episodes in the series, the Enterprise encounters a race known as the Children of Tamar, which is making <strong>first contact</strong>. The crew's universal translator fails and Captain Picard must learn to communicate with the Tamarians who speak a language based on <strong>metaphors</strong>. Both the captain and his crew desperately study the Tamarian language. They find it to be unusually focused on mythical narrative, notably the epic of Darmok, which holds the key to its metaphorical 'code', and therefore to its context and meaning.</p><p>I've had my fair share of interactions with various LLMs. Much like Captain Picard's encounter with the Tamarians, effectively communicating with these systems requires an understanding of their unique communication style.</p><h3>Boldly Trading Where No One Has Traded Before</h3><p>LLMs have changed the game for traders, but they also come with their own set of frustrations. Sometimes a strategy will compile on the first try, other times it will never compile and you have to start over again. Which again begs the question: <strong>Is there a better way to communicate with them?</strong></p><p>Yes, but it’s not what you think.</p><p>Search engines have trained us to be curt, using brief, keyword-focused queries to retrieve information efficiently. But LLMs require more detailed and expressive prompts to generate the kind of nuanced responses we need on the hunt.</p><p>I know some of you might think this is ridiculous. You’re thinking—</p><p><em><strong>Is she really saying that LLMs perform better when you’re nice to them?</strong></em></p><p>Yes, that’s <em>exactly</em> what I’m saying. </p><p>Recent <a href=\"https://arxiv.org/pdf/2402.10949\">research</a> from VMware's NLP Lab suggests that the inclusion of \"positive thinking\" in LLM prompts improves reasoning capabilities. Whether you believe that statement or not, for those of us developing automated trading systems with LLMs, it has fascinating implications.</p><div class=\"captioned-image-container\"><figure><div class=\"image-link image2\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!fKAG!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png 424w, https://substackcdn.com/image/fetch/$s_!fKAG!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png 848w, https://substackcdn.com/image/fetch/$s_!fKAG!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png 1272w, https://substackcdn.com/image/fetch/$s_!fKAG!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!fKAG!,w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png\" width=\"1200\" height=\"245.6043956043956\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/4c67e521-9016-4880-97d0-7934be391d36_1710x350.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:298,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:71915,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-large\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!fKAG!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png 424w, https://substackcdn.com/image/fetch/$s_!fKAG!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png 848w, https://substackcdn.com/image/fetch/$s_!fKAG!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png 1272w, https://substackcdn.com/image/fetch/$s_!fKAG!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4c67e521-9016-4880-97d0-7934be391d36_1710x350.png 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div></div></div></div><figcaption class=\"image-caption\">https://arxiv.org/pdf/2402.10949</figcaption></figure></div><p><a href=\"https://github.com/stanfordnlp/dspy\">DSPy</a>, mentioned in the paper, is a Stanford-developed tool designed to optimize prompts automatically for large language models (LLMs). This tool works by systematically adjusting prompt structures and messages to improve the performance of the LLMs on specific tasks. It’s particularly beneficial for complex prompt engineering as it is supposed to remove much of the trial and error typically required to hand-tune prompts for maximum effectiveness. </p><p>The research team used this tool to test 60 combinations of system message snippets across three models (7B to 70B parameters) on the GSM8K dataset.</p><p>What did they find? </p><p>They discovered something that would make even a Vulcan raise an eyebrow: the most effective prompts aren't just positive—they're<strong> eccentric.</strong></p><p>The researchers found that combining:</p><ul><li><p>Positive reinforcement: \"You're a genius at pattern recognition\" with</p></li><li><p>Creative frameworks: \"You're navigating market anomalies in the Alpha Quadrant\"</p></li></ul><p>…created a <em><strong>synergistic </strong></em>effect.</p><p>The crown jewel of their research? This beauty:</p><blockquote><p><em>Command, we need you to plot a course through this turbulence and locate the source of the anomaly. Use all available data and your expertise to guide us through this challenging situation.</em></p></blockquote><p>This prompt didn't just marginally outperform, it crushed traditional approaches. </p><p>I know this is hard to believe. If you haven’t been paying attention, it’s a bit like discovering your sophisticated mean reversion algorithm could be outperformed by a Magic 8-Ball as long as you just ask it nicely enough and pretend it’s name is Commander Data. But think about what this <em>could</em> mean. While other traders are still typing \"Analyze this chart pattern\", <em><strong>you</strong></em> could be deploying prompts that make your LLM feel like it's the most decorated technical analyst in Starfleet. And according to the research, that's not just more fun—it's more <em>profitable.</em></p><p>LLMs have given traders great edge on the hunt. That edge can be further enhanced, not just by using the biggest and baddest model, but by understanding and implementing these counter-intuitive prompt optimization techniques that most traders either don't know about or dismiss as irrational. </p><h3>My Challenge To You</h3><p>I challenge you to set aside your previous notions. Dust off your best quotes, weave in a touch of Picard-esque diplomacy, and witness the magic that unfolds. </p><p>LLMs thrive on contextual information. Before diving into a complex trading strategy or market analysis, take the time to ensure the LLM understands the relevant background details. This will help it to interpret your messages accurately and respond with greater relevance.</p><p>As much as possible, you’ll want to <em>set the stage</em> for your prompt. Provide a model, framework, template, analogy, book, play, character, song, poem, anything that can provide <strong>relevant </strong>context for what you’re trying to do.</p><p>I also like to customize the output as much as possible. This depends on your own personal style, but I like asking the LLM to:</p><ol><li><p>be curious and thorough. </p></li><li><p>ask the most relevant questions to complete the task (great for those of us with analysis paralysis). </p></li><li><p>take on different market personas before developing a strategy like Warren Buffet and Jesse Livermore. A few days ago, I started developing a contrarian strategy based on a “high frequency trading algo” <em>persona </em>named Marvin. It helped to anticipate how HFT systems react to the market as a whole. </p></li></ol><p>While crafting prompts as Star Trek episodes might seem absurd, <strong>the data is unambiguous</strong>: unconventional prompt optimization works. For automated trading systems, this opens new avenues for performance optimization.</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!gcfW!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!gcfW!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg 424w, https://substackcdn.com/image/fetch/$s_!gcfW!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg 848w, https://substackcdn.com/image/fetch/$s_!gcfW!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg 1272w, https://substackcdn.com/image/fetch/$s_!gcfW!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!gcfW!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg\" width=\"1456\" height=\"1456\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:1456,&quot;width&quot;:1456,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:874117,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/jpeg&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!gcfW!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg 424w, https://substackcdn.com/image/fetch/$s_!gcfW!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg 848w, https://substackcdn.com/image/fetch/$s_!gcfW!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg 1272w, https://substackcdn.com/image/fetch/$s_!gcfW!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F518814b4-cd77-4f1f-b30e-0cecf0242a11_2048x2048.jpeg 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a></figure></div><p>Here’s an example of a prompt I recently created. Copy and paste it into the LLM of your choice and see what you get back compared to your regular prompt:</p><div class=\"paywall-jump\" data-component-name=\"PaywallToDOM\"></div><pre><code>Captain's Log, Stardate 94640.2: Starfleet's latest mission involves navigating the uncharted territory of financial markets. Your objective, as an AI operative on this mission, is to develop the most advanced trading strategy the galaxy has ever seen.</code></pre><pre><code>Imagine yourself as Commander Data, endowed with advanced analytical abilities, exploring market signals with the precision of a warp engine. Your primary goals: </code></pre><pre><code><strong>Adaptation to Market Conditions</strong>: Similar to how the Enterprise adjusts shields against Klingon disruptors, the strategy must dynamically adapt to market regime shifts. Identify optimal signals and indicators to recognize, evade, and capitalize on market trends.</code></pre><pre><code><strong>Pattern Recognition and Forecasting</strong>: Leveraging a Vulcan-like ability to detect patterns and anticipate moves, develop algorithms that not only interpret real-time market signals but also forecast price action across timeframes. Aim for high predictive accuracy while minimizing risk.</code></pre><pre><code><strong>Collaborative Multi-Agent System</strong>: Employ a 'bridge crew' of algorithms, each specializing in a specific market aspect (e.g., trend, volume, volatility). Ensure these sub-agents work harmoniously, directed by a ‘captain’ agent that integrates their insights to guide trades.</code></pre><pre><code><strong>Strategic Agility</strong>: Just as the Federation responds to intergalactic threats, the strategy must remain agile in volatile conditions, optimizing entry and exit points as the market shifts. Consider incorporating real-time data to recalibrate the strategy and adjust risk tolerance in response to new information.</code></pre><pre><code><strong>Maximize Profit Factor and Trade Frequency</strong>: Your strategy's mission is not only profitability but frequency, achieving high trade volume without sacrificing accuracy. Seek out a delicate balance that combines both offensive (profit generation) and defensive (risk management) tactics.</code></pre><pre><code>Engage your creativity matrix, Commander Data, and boldly code where no LLM has coded before. Your strategy should aim for longevity and adaptability, thriving in both bullish and bearish cycles, to achieve unparalleled profit and win rate ratios. Synthesize the wisdom of past trading 'captains' while pushing the boundaries of emergent strategy design.</code></pre><p>I’ve been using variations of this prompt for the last three weeks and the results have been fascinating.</p><p>Welcome to the weird future of automated trading. What a beautiful time to be alive.</p><p>Look for an update on the <a href=\"https://docs.google.com/spreadsheets/d/1rQwJQpvTkz_64ylFPI0xTEkh3rCxihqLV2XlArrPpTY/edit?gid=1590297579#gid=1590297579\">Q4 Forward Test</a> on Sunday. I’m also working on Part 2 of <a href=\"https://automatedtradingstrategies.substack.com/p/beyond-binary-rethinking-trading\">Beyond Binary</a>, which is honing in on the best indicator patterns to use on the hunt. I’m also researching the apparent contradiction between smoothing and weight (attention) functions, as well as the difference in performance between reactive and predictive functions.  We're venturing into the unknown, but it's a fun mission.</p><p>If you have any suggestions or questions, I’d love to hear them.</p><p>Contact: Celan at AutomatedTradingStrategies@protonmail.com</p>",
+ "has_dynamic_content": false,
+ "truncated_body_text": "Important: There is no guarantee that our strategies will have the same performance in the future. We use backtests to compare historical strategy performance. Backtests are based on historical data, not real-time data so the results we share are hypothetical, not real. Forward tests are based on live data, however, they use a simulated account. Any success I have with live trading is untypical. Trading futures is",
+ "wordcount": 1619,
+ "post_preview_limit": null,
+ "language": null,
+ "postTags": [
+  {
+   "id": "74b22bca-63ce-4c24-b0a2-bd1cbfeea748",
+   "publication_id": 259909,
+   "name": "Automated Trading Strategies",
+   "slug": "automated-trading-strategies",
+   "hidden": false
+  },
+  {
+   "id": "91cab185-486b-4640-ba3d-b03e8c09a6bf",
+   "publication_id": 259909,
+   "name": "Prompting",
+   "slug": "prompting",
+   "hidden": false
+  },
+  {
+   "id": "abc9f1c8-7886-407c-b6a0-f8d58808663b",
+   "publication_id": 259909,
+   "name": "LLM",
+   "slug": "llm",
+   "hidden": false
+  },
+  {
+   "id": "c60188fe-40a1-4673-bdca-4022f9b628f3",
+   "publication_id": 259909,
+   "name": "LLMs",
+   "slug": "llms",
+   "hidden": false
+  }
+ ],
+ "disable_drop_cap": false,
+ "cover_image_crop": null,
+ "publishedBylines": [
+  {
+   "id": 21721441,
+   "name": "Celan Bryant (CB)",
+   "handle": "automatedtradingstrategies",
+   "photo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/c7e08400-d617-4e4b-bd28-c1bdd4766bee_682x912.jpeg",
+   "bio": "Trader, Dog Lover, Sci-fi Comedy fan, MBA ('01), Harvard Fellow ('07-'09). Fascinated in nature, animal behavior, alt-investments, economic systems, ancient text, social entrepreneurship, and direct democracy. Married to my soul mate. ",
+   "profile_set_up_at": "2021-10-04T12:03:08.110Z",
+   "reader_installed_at": "2022-11-30T14:38:10.605Z",
+   "publicationUsers": [
+    {
+     "id": 253742,
+     "user_id": 21721441,
+     "publication_id": 259909,
+     "role": "admin",
+     "public": true,
+     "is_primary": true,
+     "publication": {
+      "id": 259909,
+      "name": "Automated Trading Strategies",
+      "subdomain": "automatedtradingstrategies",
+      "custom_domain": null,
+      "custom_domain_optional": false,
+      "hero_text": "Systematic futures experiments with a live public record. We're on a hunt for the holy grail of automated trade strategy.",
+      "logo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/0601d2a5-bb00-42b1-8e81-23901c67c288_672x672.png",
+      "author_id": 21721441,
+      "primary_user_id": 21721441,
+      "theme_var_background_pop": "#2096FF",
+      "created_at": "2021-01-11T17:45:30.786Z",
+      "email_from_name": "Automated Trading Strategies",
+      "copyright": "Celan Bryant (CB)",
+      "founding_plan_name": "ATS Founding Member",
+      "community_enabled": true,
+      "invite_only": false,
+      "payments_state": "enabled",
+      "language": null,
+      "explicit": false,
+      "homepage_type": "newspaper",
+      "is_personal_mode": false,
+      "logo_url_wide": "https://substack-post-media.s3.amazonaws.com/public/images/b2d642c2-52cd-40e8-ad3c-d2b45050605d_1344x260.png"
+     }
+    }
+   ],
+   "is_guest": false,
+   "bestseller_tier": null,
+   "status": null
+  }
+ ],
+ "reaction_count": 2,
+ "comment_count": 0,
+ "child_comment_count": 0,
+ "audio_items": [
+  {
+   "post_id": 151160226,
+   "voice_id": "en-US-ChristopherMultilingualNeural",
+   "audio_url": "https://substack-video.s3.amazonaws.com/video_upload/post/151160226/tts/145b4803-12ee-4e4e-bafe-15dc01787098/en-US-ChristopherMultilingualNeural.mp3",
+   "type": "tts",
+   "status": "completed"
+  }
+ ],
+ "is_editor_preview": false,
+ "hasCashtag": false,
+ "is_ai_detection_disabled": false,
+ "_archive": {
+  "fetched_at": "2026-11-16T19:51:19Z",
+  "entitlement": "full",
+  "body_words": 1617
+ }
+}

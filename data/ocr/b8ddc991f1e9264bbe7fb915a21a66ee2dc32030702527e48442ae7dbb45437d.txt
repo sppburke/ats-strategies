@@ -1,0 +1,33 @@
+ATS Live Test
+
+Starting Account Value $10,000 Total Account Value
+Day 1 no trades $10,000
+Day 2 no trades $10,000
+Day 3 no trades $10,000
+Day 4 no trades $10,000
+Day 5 $1,360 $11,360
+Day 6 $7,205 $18,565
+Day 7 $2,120 $20,685
+Day 8 $2,525 $18,160
+Day 9 $5,400 $23,560
+Day 10 $6,000 $29,560
+Day 11 $1,016 $30,576
+Day 12 $461 $31,037
+Day 13 $1,606 $32,643
+Day 14 -$8,500 $24,143
+Day 15 -$800 $23,343
+Day 16 -$500 $22,843
+Day 17 -$1,200 $21,643
+Day 18 $3,345 $24,988
+Day 19 no trades $24,988
+Day 20 $2,500 $22,488
+Day 21 -$725 $21,763
+Day 22 $3,620 $25,383
+Day 23 no trades $25,383
+Day 24 $1,000 $26,383
+Day 25 -$600 $25,783
+Day 26 $1,056 $26,839
+Day 27 $1,808 $28,647
+Total Gain/Loss $18,647
+
+Total Account Value $28,647

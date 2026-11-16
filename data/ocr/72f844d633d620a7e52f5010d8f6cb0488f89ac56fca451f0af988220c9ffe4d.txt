@@ -1,0 +1,41 @@
+Strategy90 — Parameter Reference Table
+Parameter Default Impact on Performance Notes
+FastEMAPeriod 20 ‘Faster reaction to recent price data. More signals but potentially more whipsaw. A speedy “scout” EMA, good for quick signals.
+SlowEMAPeriod 50 Smoother trend confirmation. Fewer signals but more stable. A “veteran” EMA, confirming longer trends.
+ATRPeriod 14 Measures average volatility. Larger = slower to react, smaller = more sensitive. The “heartbeat” for volatility tracking.
+RegimeSlopeThreshold 0.2 Determines how steep EMAs must be for a trending regime. The “critical slope” for bull/bear detection.
+VolatilityThreshold 18 If ATR > threshold, can reduce position sizes (high volatility). Helps scale back risk in very volatile markets.
+BreakoutLookbackBars 9 The window used to detect breakouts for trend trades. “Memory window” for breakout highs/lows.
+ATRStopMultiplierTrend 5 Multiplier for ATR-based trend stop-loss distance. Bigger = looser stops, smaller = tighter.
+
+Range/Mean Reversion Parameters
+Parameter Default Impact on Performance Notes
+RSIPeriod 14 RSI smoothing length. Higher = fewer signals, lower = more. The “vital sign” for momentum extremes.
+OverboughtLevel 80 If RSI > Overbought, potential short signal. Helps short entries near RSI extremes.
+OversoldLevel 20 _ If RSI < Oversold, potential long signal. Helps long entries near RSI extremes.
+BBPeriod 73 Bollinger Band period for range detection. Higher = smoother bands, lower = more reactive.
+BBStdDev 20 Std. dev. multiplier for Bollinger Bands. Higher = wider bands, fewer signals.
+ATRStopMultiplierRange 5 Multiplier for ATR-based stops in range trades. Helps limit risk in sideways conditions.
+NoTradeZoneRatio 0.3. Creates a no-trade zone around BB midline to avoid chop. “Dead zone” to reduce whipsaws inside the range.
+RangePositionSizeFactor 0.5 Scales position size in range regime. Lower factor = more conservative in sideways markets.
+RangeTighterStopMultiplier 3 Used to tighten stops in range conditions. A tighter safety net for mean-reversion trades.
+RangeShorterTargetFactor 0.5 Targets a fraction of distance to Bollinger midline. Helps secure partial profits in range.
+Regime/Weighting Parameters
+Parameter Default Impact on Performance Notes
+LookbackPeriodForPerformance 36 Tracks the rolling performance for adjusting weights. “Memory window” for dynamic performance weighting.
+TrendWeight / RangeWeight variable Higher TrendWeight = more trend trades, higher RangeWeight = more mean reversion. Adjusted dynamically by code based on recent performance.
+TREND_THRESHOLD 0.6 Probability threshold for leaning bullish/bearish vs. range. The “coin toss” threshold for deciding major regime.
+RSI_BULLISH_THRESHOLD 65 If RSI > this in mixed regime, skew bullish. Minor tilt for bullish transitions.
+RSI_BEARISH_THRESHOLD 35 If RSI < this in mixed regime, skew bearish. Minor tilt for bearish transitions.
+Min_Score (or similar) N/A _ (If used) A minimal quality/confidence for signals. A “good enough’ filter. (Not explicitly in code.)
+Position Sizing & Risk Parameters
+Parameter Default Impact on Performance Notes
+BasePositionSize 1 Baseline position size. Starting point for all trades.
+MaxPositionSize 3 Maximum allowed position size. Your “all-in” limit for scaling in/out.
+PositionSizingAdjustmentFactor 0.5 Reduces size in Mixed regime. Helps scale back risk during uncertain markets.
+VolatilityAdaptiveFactor 1 Dynamically adjusts size if ATR is high/RSI is extreme. A “risk dimmer switch” for extreme conditions.
+Misc. General Parameters
+Parameter Default Impact on Performance Notes
+PredictiveFactor 13 Higher means more aggressive signals in Mixed regime if RSI is moderate. “Future vision” factor for uncertain contexts.
+ShowOutputPanel TRUE Whether to print condensed output & suggestions in the log. Turn off to reduce console clutter.
+PrintInterval 20 — Frequency (bars) for condensed output prints. Set higher to see fewer logs; set to 1 for debugging.

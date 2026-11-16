@@ -1,0 +1,10 @@
+10/23/22 -10/28/22) Real-time Results NT8 (1 tick data series added as secondary)
+Retum on
+Max Percent
+Trades Max Drawdown $ Drawdown Profitable Profit Gross Profit Gross Loss Profit / Trade Profit Factor**** Weekly Trend
+SS
+Svategy A1a(0) tine (WO) 15 | S20 [vex [razon | sisi [sims seas sr | ows)
+Trades Max Drawdown $ Retum on Percent Profit Gross Profit Gross Loss Profit / Trade Profit Factor Weekly Trend
+Max Profitable
+Drawdown
+Strategies 3 (CL), 12, 14, 32 (YM), 40, 49 removed. Actuals do not match backtest. If backtest results don't match, it does not follow that the strategy is unprofitable in real-time tests.

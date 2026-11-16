@@ -1,0 +1,7 @@
+Autoclose at 6:00pm (EST) || Backtest Results NT8 (1 tick data series added as secondary)
+‘Average Average
+Hof # Pro Lowest Highest Lowest —_ Highest MAE MFE Average
+Days Max Max Return on trades fit Daily Daily Daily Daily (Maximum — (Maximum ETD (End
+trading Drawdown Drawdown Max Percent per Profit / Tra Net Net Cum Cum Profit Adverse Favorable Trade
+Strategy = Trades = days > % = $ = Drawdown + Profitable = Profit day = Day = de = Profit = Profit = Profit = Profit = Factor =] Excursion) = Excursion) = Drawdown) =
+Strategy 03 29537 253 9% ~$22.820 1453% 38% $331,610} 116.89 $1311 $1 -$7,010 $19,490 ~$615 $331,700 41 0.06% 0.11% 0.11%

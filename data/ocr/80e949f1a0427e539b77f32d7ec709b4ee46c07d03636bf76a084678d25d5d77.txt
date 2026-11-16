@@ -1,0 +1,38 @@
+Display Summary ($) Vv
+Performance All trades Long trades Short trades
+Total net profit $54,000.00 $33,500.00 $20,500.00
+Gross profit $54,000.00 $33,500.00 $20,500.00
+Gross loss $0.00 $0.00 $0.00
+Commission $0.00 $0.00 $0.00
+Profit factor 99.00 99.00 99.00
+Max. drawdown $0.00 $0.00 $0.00
+Sharpe ratio 1.10 1.04 1.06
+Sortino ratio 1.00 1.00 1.00
+Ulcer index 0.00 0.00 0.00
+R squared 1.00 1.00 1.00
+Probability 0.00% 0.00% 0.00%
+Start date 6/15/2022
+End date 6/14/2023
+Total # of trades 102 66 36
+Percent profitable 100.00% 100.00% 100.00%
+# of winning trades 102 66 36
+# of losing trades (0) (0) (0)
+# of even trades (0) (0) (0)
+Total slippage (0) (0) (0)
+Avg. trade $529.41 $507.58 $569.44
+Avg. winning trade $529.41 $507.58 $569.44
+Avg. losing trade $0.00 $0.00 $0.00
+Ratio avg. win / avg. loss 529.41 507.58 569.44
+Max. consec. winners 102 66 36
+Max. consec. losers ie) ie) ie)
+Largest winning trade $625.00 $625.00 $625.00
+Largest losing trade $0.00 $0.00 $0.00
+Avg. # of trades per day 0.40 0.26 0.15
+Avg. time in market 6.67 min 4.85 min 10.00 min
+Avg. bars in trade 0.17 0.12 0.25
+Profit per month $4,512.33 $2,799.32 $1,746.51
+Max. time to recover 0.03 days 0.03 days 0.00 days
+Longest flat period 20.14 days 32.97 days 29.00 days
+Avg. MAE $434.85 $270.61 $735.97
+Avg. MFE $529.41 $507.58 $569.44
+Avg. ETD $0.00 $0.00 $0.00

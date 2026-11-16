@@ -1,0 +1,11 @@
+Plan Phases & contract ramp Target to clear Expected net / dayt Days / phase Total days
+50 K Combine @ 1x MCL until +$300 $3 000 $ 40 — $ 360 — $ 720 7d-4d-4d = 15 trading days
+(target $3 000, daily loss $1 000, @1x CLto +$1 500
+trailing $2 000) @ 2 x CL to target
+100 K Combine @ 1x CL until +$500 $6 000 $ 360 — $ 720 > $ 1050 2d-5d-4d = 11 trading days
+(target $6 000, daily loss $2 000, @ 2 x CL to +$3 000
+trailing $3 000) @ 3 x CL to target
+Micro path @ 4 x MCL until +$300 $3 000 $ 40 — $ 100 — $ 200 8d>-12d>15d = 35 trading days
+(all MCL — ultra-safe, no time limit) @ 10 x MCL to +$1 500
+
+® 20 x MCL to target

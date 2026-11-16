@@ -1,0 +1,16 @@
+a Se
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties IFAIl v_ of the following conditions are met
+Additi | Dat 5
+ttonala e Correlation(10, @"ES 06-23")[O] < Coretop
+Inputs and Variables MACD(I2, 26, 9).MACD[0] > MACD(ES 06-23 (17 Minute), 12, 26, 9). MACD[0]
+* Conditions and Actions
+Stops and Targets
+Finish
+add group
+Do the following
+EnterLong(DefaultQuantity, "");
+add
+Set] Set 2 Set 3 +
+View Code — Unlock Code Compile < Back Next > Cancel

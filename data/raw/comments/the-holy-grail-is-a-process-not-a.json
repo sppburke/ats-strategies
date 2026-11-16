@@ -1,0 +1,40 @@
+{
+ "post_id": 166896701,
+ "slug": "the-holy-grail-is-a-process-not-a",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:54:57Z",
+ "comments": [
+  {
+   "id": 130545271,
+   "date": "2025-06-29T21:18:52.436Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Hi Celan,  \nAs always a great post!  Lots of good information and plenty to think about. \n\nI’m a little surprised by the difference between shared and unshared strategies, but the data doesn’t lie. I’ve often wondered about this but now you have shown positive evidence that it does indeed degrade the effectiveness of a strategy. Great work. \n\nI really like the direction you have decided to take your service. By not just publishing strategies and letting all subscribers download and use them, you will be creating traders and researchers who in the long run will most likely have a better shot at success.\n\nCongratulations to you and thank you for all of the research and development you have done and your dedication and willingness to help your subscribers grow and achieve their goals. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 130843711,
+     "date": "2025-06-30T21:00:33.330Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks for that feedback, Kevin!! I was surprised as well--I really didn't want to believe it. \"you will be creating traders and researchers who in the long run will most likely have a better shot at success.\" That's the goal! ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "130545271",
+     "reaction_count": 1,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+Strategy Builder, Feo
+> Welcome TERT IERTENES
+»W oncrat ‘Sethe defaut properties for your custom Strategy here
+> — * Default Properties Calculate ‘On each tick _
+> Additional Data 'y More properties:
+Inputs andVariables nes per arecon 4
+> Conaitions andActions
+> stops and Targets Entry handling All entries v
+DW einen Ext on session close .
+Exit on session close seconds 30
+Fill imit orders on touch
+Maximum bars look back 256 v
+Minimum bars required 20
+Order fil resolution Standard Fastest) v
+Realtime error handling Stop strategy, cancel orders, close positions. ©
+Slippage °
+Start behavior Watt unt at v
+Stops and Targets Per entry execution v
+Time in force ct v
+Trace orders
+View Code Unlock Code Compile < Back Next > Cancel

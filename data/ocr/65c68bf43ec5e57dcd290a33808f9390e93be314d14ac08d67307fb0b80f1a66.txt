@@ -1,0 +1,13 @@
+Trending Breakout/Breakdown Clear trends emerging from consolidation Momentum-based strategies like moving averages or VWAP
+Trending Expanding Volatility Start of a new trend with increasing price ranges Breakout strategies
+
+Trending Reversing Transition between trends (e.g., up to down) Countertrend or early trend-entry strategies
+
+Range-Bound Mean-Reverting Oscillation between support and resistance levels Oscillators like RSI or Stochastics
+
+Range-Bound Overbought/Oversold Extremes Reversion from price extremes Countertrend strategies
+
+Range-Bound Low/Contracting Volatility Tight ranges before breakouts Avoid aggressive trades; prepare for breakout triggers
+Hybrid/Overlapping Volatile Markets (High Volatility) Momentum in trends or false breakouts in ranges Adapt based on context (trend-following or mean-reversion)
+Hybrid/Overlapping Seasonal/Event-Driven Driven by events or seasonality, varies by context Anticipate regime; tailor to event impacts
+Hybrid/Overlapping Choppy/Noisy Markets Erratic, hard-to-trade movements in both trends and ranges Reduce positions or move to higher timeframes

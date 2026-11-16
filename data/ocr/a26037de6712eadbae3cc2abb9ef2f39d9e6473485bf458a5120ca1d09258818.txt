@@ -1,0 +1,8 @@
+The front Page, in total since Jul 26, 2026 every strategy shown below, together
+$1,011,900
+Jul 26 Nov 5
+NET PROFIT PROFIT FACTOR WIN RATE CLOSED TRADES STRATEGIES DAYS RUNNING TYPICAL TRADE BEST DAY WORST DAY DEEPEST DRAWDOWN
++$1,011,900 1.46 59% 5,918 44 103 +$100 +$163,226 -$62,053 -$175,530
+Last 24 hours: 2 joined (Strategy 108 v2 B, Strategy 42 B), adding $36,950 of closed profit.
+Totals add up the closed trades of every strategy currently on the front page, each counted from the day it entered the book, so strategies with different start dates and sizes are combined. Simulated results on live market data, before commissions and slippage; live execution will differ. Past performance does not indicate future results. Nothing
+here is investment advice.

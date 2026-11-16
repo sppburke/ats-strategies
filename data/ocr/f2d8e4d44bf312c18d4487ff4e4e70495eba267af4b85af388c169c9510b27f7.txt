@@ -1,0 +1,8 @@
+Range-Bound Regime
+Strategy Description/Metrics Performance Success Rate Best Time
+Price contained within defined range
+« Low volatility
+Characteristics * Clear support/resistance
++ Failed breakouts
+SimAccount84_QO59min_TFTT Top Performer $6,125 54.7% Mid-day
+SimAccount84_ES37min_TFFT Runner-up $4,325 69.7% Full session

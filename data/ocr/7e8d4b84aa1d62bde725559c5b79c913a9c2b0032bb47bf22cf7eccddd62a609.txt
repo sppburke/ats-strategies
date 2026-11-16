@@ -1,0 +1,20 @@
+Strategies ix
+Y Parameters
+Votes
+¥ Data Series
+instrument
+¥ Time frame
+Break at EOD 4
+¥ Setup
+Maximum bars look back
+ocregurethitects 4
+sett &
+¥ Historical fill processing
+Order fil resolution
+Fill limit orders on touch Q
+Y Order handling
+Gnsypndineatan
+Exit on session close
+Stop & target submission
+¥ Order properties
+template

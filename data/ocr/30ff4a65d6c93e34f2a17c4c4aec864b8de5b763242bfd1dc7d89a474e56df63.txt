@@ -1,0 +1,15 @@
+| Strategy Builder Hea) ==} 3)
+Ta Conditions and Actions
+eas Enter signal conditions and actions for your strategy here.
+Default Properties ‘of the following conditions are met
+Roe MACD(ROC(VOL (Close), 14), 12, 26, 9). MACD[O] > MACD(ROC(VOL(Close), 14), 12, 26, 9) Aval0]
+Inputs and Variables CrossBelow(MACD(ROC(Close, 14), 12, 26, 8) Default, MACD(ROC(Close, 14), 12, 26, 9)Avg, 1)
++ Conditions andActions
+‘Stops and Targets
+Finish
+edd group
+Do the following
+EnterShori(DefaultQuantiy, -)
+ede
+Set 1 Set 2 Set? x|Set4 +
+View Code UnlockCode Compile <Back Next > Cancel

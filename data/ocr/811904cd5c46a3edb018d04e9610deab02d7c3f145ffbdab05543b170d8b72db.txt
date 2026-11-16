@@ -1,0 +1,61 @@
+Chart (i IXCKce aan 2 Sk MED ATS Strategy3 Enhanced | Body=Direction Outline = Regime Background = Session
+= = o,True,True,4.3,3) Evening session [
+Evening session. No trades allowed. | | US Close session. Shorts only. No trades are allowed. Strategy is fat. 25450.00
+Gray bars everywhere. Strategy flat. Red bodies. No warning outlines. ‘Volatility 's normal, No unusual market condition detected.
+= t 7 baie - No postion is open, Waiting fr a signal
+Price moves, system ignores it. Session + direction + normal regime. ‘Today: O trades. 3 wins in a row — stay disciplined, } 2540.00
+Correct pass -- not a missed trade Textbook clean short signal. BLOCKED: Session rules preven trading here. |
+7 }25350.00
+Evening starts. Blocked immediately. Green body + violet outline.
+Session flips mid-move. Bullish momentum. But thin air:
+Gray bars replace red bars. volume absent, move fragile.
+\ ‘ounter-trend entry prevented. Tighten targets. Reduce size.
+25150.00
+AN ‘ih Sf
+ii e en
+| f. | ha 1 Loon
+du | ait Has
+J we J i " }25000.00
+ea fies | elie {';
+hee q Noh? ss G
+dh aA q ls. ie i mi | | ear il ysesno0
+ic 1h eel poet oe “ty, Sue i a x |
+tA fs coh, i Z | d Mm | 4900.00
+i les ont atl sd adem mh of
+bia : sie MM i MH oie a oa baa
+E vet 0 4 id
+‘f 11 oven A wow ¢ oe ! 50 pa ae li o Pi 2221075
+el a0 felte: & a = c ciose {lI ic0000
+SESSION BACKGROUND ai a " I il a
+Blue Overnight Lonly ool se al fi &
+Purple European “Sonly || sano ba! |i! ie Asin Ba ll 2473000
+Green US Open L+8 ted et f “ae | di, |
+Teal Morning L+S. ood ore
+ae ood | |iyttethe " le I 8 |aar0000
+Gold US Close _S only fom | Ma Save é |
+Red Evening BLOCKED l i ee Es | aes0.00
+BAR BODY = Direction ‘ iW Al | |
+A | ae |
+Red = PFE faling (bearish) bi! eon0.n0
+Gray = Drecton Blocked va |
+BAR OUTLINE = Market Condition 2450.00
+‘Amber = Expanding volatility
+Yellow = Stop cascade warning
+Teal_= Trend compression esso0.no
+Violet = Thin air un 7
+Same = Normal conditions “An saison
+ENTRIES: Up arrow = Long Down arrow = Short
+EXITS: Dot = Closed (reversal or session end) | sas00.00
+) ry fos
+/ \ 7 joa
+= Lo a a jos
+/ ‘i IN —_ i y. \ /\ \ loa
+\ a \ 4 +4 7 \ f \ fo
+\ yr Ss J iN Vi SU" V / |
+’ VAs = a " \ }
+\ y, \V /
+\ e/
+Sa /
+[© 2026 NinjaTrader, Luc
+Feb 13 Feb 15 Feb 16 Feb 17 Feb 18 Feb 19 Feb 20 Feb 22 Feb 23
+= 7

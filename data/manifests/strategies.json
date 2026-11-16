@@ -1,0 +1,3304 @@
+{
+ "known_ids": [
+  "0",
+  "00",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "26",
+  "28",
+  "29",
+  "30",
+  "31",
+  "32",
+  "33",
+  "34",
+  "35",
+  "36",
+  "37",
+  "38",
+  "39",
+  "40",
+  "40_rev",
+  "41",
+  "41a",
+  "42",
+  "43",
+  "44",
+  "45",
+  "46",
+  "47",
+  "48",
+  "49",
+  "50",
+  "51",
+  "52",
+  "53",
+  "54",
+  "55",
+  "56",
+  "57",
+  "58",
+  "59",
+  "60",
+  "61",
+  "62",
+  "63",
+  "64",
+  "65",
+  "66",
+  "67",
+  "68",
+  "69",
+  "70",
+  "71",
+  "72",
+  "73",
+  "74",
+  "75",
+  "76",
+  "77",
+  "77c",
+  "78",
+  "79",
+  "81",
+  "82",
+  "83c",
+  "84",
+  "85",
+  "86",
+  "87",
+  "88",
+  "89",
+  "90",
+  "91",
+  "92",
+  "93",
+  "94",
+  "94v2",
+  "95",
+  "96",
+  "101",
+  "101v2",
+  "102",
+  "102a",
+  "102b",
+  "102c",
+  "103",
+  "104",
+  "105",
+  "106",
+  "108",
+  "112",
+  "115",
+  "120a",
+  "120b",
+  "120c",
+  "159",
+  "210a",
+  "210b",
+  "251",
+  "252",
+  "253",
+  "4455",
+  "x"
+ ],
+ "posts": {
+  "automated-trading-strategy-1": [
+   "1"
+  ],
+  "revisiting-automated-trading-strategy": [
+   "1"
+  ],
+  "automated-trading-strategy-2": [
+   "2"
+  ],
+  "automated-trading-strategy-2-updated": [
+   "2"
+  ],
+  "automated-trading-strategy-3": [
+   "3"
+  ],
+  "can-an-automated-trading-strategy": [
+   "3"
+  ],
+  "automated-trading-strategies-4-enhanced": [
+   "4",
+   "5",
+   "4455"
+  ],
+  "automated-trading-strategy-5": [
+   "5"
+  ],
+  "automated-trading-strategy-6": [
+   "6"
+  ],
+  "automated-trading-strategy-7": [
+   "7"
+  ],
+  "automated-trading-strategy-8": [
+   "8"
+  ],
+  "automated-trading-strategy-9": [
+   "9"
+  ],
+  "automated-trading-strategy-10": [
+   "10"
+  ],
+  "automated-trading-strategy-11": [
+   "11"
+  ],
+  "automated-trading-strategy-12": [
+   "12"
+  ],
+  "automated-trading-strategy-13": [
+   "13"
+  ],
+  "automated-trading-strategy-14": [
+   "14"
+  ],
+  "automated-trading-strategy-23": [
+   "23"
+  ],
+  "automated-trading-strategy-24": [
+   "24"
+  ],
+  "automated-trading-strategy-25": [
+   "25"
+  ],
+  "automated-trading-strategy-26": [
+   "26"
+  ],
+  "automated-trading-strategy-28": [
+   "28"
+  ],
+  "automated-trading-strategy-29": [
+   "29"
+  ],
+  "automated-trading-strategy-30-subscribers": [
+   "30"
+  ],
+  "automated-trading-strategy-31-subscribers": [
+   "31"
+  ],
+  "automated-trading-strategy-32-subscribers": [
+   "32"
+  ],
+  "automated-trading-strategy-33-subscriber": [
+   "33"
+  ],
+  "automated-trading-strategy-34": [
+   "34"
+  ],
+  "automated-trading-strategy-35": [
+   "35"
+  ],
+  "automated-trading-strategy-36": [
+   "36"
+  ],
+  "automated-trading-strategy-37": [
+   "37"
+  ],
+  "automated-trading-strategy-38": [
+   "38"
+  ],
+  "automated-trading-strategy-39": [
+   "39"
+  ],
+  "automated-trading-strategy-40": [
+   "40"
+  ],
+  "automated-trading-strategy-41-and": [
+   "41",
+   "41a"
+  ],
+  "strategy-42": [
+   "42"
+  ],
+  "automated-trading-strategy-43-and": [
+   "43"
+  ],
+  "automated-trading-strategy-45": [
+   "45"
+  ],
+  "automated-trading-strategy-46": [
+   "46"
+  ],
+  "automated-trading-strategy-47": [
+   "47"
+  ],
+  "automated-trading-strategy-48": [
+   "48"
+  ],
+  "automated-trading-strategy-49": [
+   "49"
+  ],
+  "automated-trading-strategy-0": [
+   "0"
+  ],
+  "automated-trading-strategy-50": [
+   "50"
+  ],
+  "automated-trading-strategy-51": [
+   "51"
+  ],
+  "automated-trading-strategy-52": [
+   "52"
+  ],
+  "automated-trading-strategy-53": [
+   "53"
+  ],
+  "automated-trading-strategy-54": [
+   "54"
+  ],
+  "automated-trading-strategy-55": [
+   "55"
+  ],
+  "automated-trading-strategy-56": [
+   "56"
+  ],
+  "automated-trading-strategy-57": [
+   "57"
+  ],
+  "automated-trading-strategy-58": [
+   "58"
+  ],
+  "automated-trading-strategy-59": [
+   "59"
+  ],
+  "automated-trading-strategy-60": [
+   "60"
+  ],
+  "automated-trading-strategy-61": [
+   "61"
+  ],
+  "automated-trading-strategy-62": [
+   "62"
+  ],
+  "automated-trading-strategy-63": [
+   "63"
+  ],
+  "automated-trading-strategy-64": [
+   "64"
+  ],
+  "automated-trading-strategy-65": [
+   "65"
+  ],
+  "strategy-66": [
+   "66"
+  ],
+  "automated-trading-strategy-67": [
+   "67"
+  ],
+  "automated-trading-strategy-68": [
+   "68"
+  ],
+  "automated-trading-strategy-00-the": [
+   "00"
+  ],
+  "automated-trading-strategy-69-ancient": [
+   "69"
+  ],
+  "automated-trading-strategy-70": [
+   "70"
+  ],
+  "automated-trading-strategy-71-equity": [
+   "71"
+  ],
+  "automated-trading-strategy-72": [
+   "72"
+  ],
+  "the-mudder-report-40-forward-test": [
+   "73"
+  ],
+  "automated-trading-strategy-74-hunting": [
+   "74"
+  ],
+  "automated-trading-strategy-x": [
+   "x"
+  ],
+  "automated-trading-strategy-75-development": [
+   "75"
+  ],
+  "automated-trading-strategy-75-the": [
+   "75"
+  ],
+  "automated-trading-strategy-76-part": [
+   "76"
+  ],
+  "automated-trading-strategy-76-irrational": [
+   "76"
+  ],
+  "automated-trading-strategy-78-two": [
+   "78"
+  ],
+  "automated-trading-strategy-79-cycles": [
+   "79"
+  ],
+  "automated-trading-strategy-81": [
+   "81"
+  ],
+  "automated-trading-strategy-82-gods": [
+   "82"
+  ],
+  "automated-trading-strategy-84-dormancy": [
+   "84"
+  ],
+  "is-this-the-one": [
+   "40_rev"
+  ],
+  "automated-trading-strategy-85-a-spread": [
+   "85"
+  ],
+  "automated-trading-strategy-86-the": [
+   "86"
+  ],
+  "automated-trading-strategy-87-machine": [
+   "87"
+  ],
+  "automated-trading-strategy-88-a-new": [
+   "88"
+  ],
+  "scalping-strategies-501-strategy": [
+   "89"
+  ],
+  "automated-trading-strategy-90-a-systematic": [
+   "90"
+  ],
+  "from-sand-piles-to-trading-piles": [
+   "91"
+  ],
+  "automated-trading-strategy-92-generating": [
+   "92"
+  ],
+  "automated-trading-strategy-93-set": [
+   "93"
+  ],
+  "q1-2025-forward-test-results-are": [
+   "94"
+  ],
+  "nasdaq-futures-violate-multi-year": [
+   "94v2"
+  ],
+  "automated-trading-strategy-95-hunting": [
+   "95"
+  ],
+  "automated-trading-strategy-96-smart": [
+   "96"
+  ],
+  "using-ai-to-develop-prop-firm-strategies-86f": [
+   "101"
+  ],
+  "strategy-101v2-using-ai-to-develop": [
+   "101v2"
+  ],
+  "automated-trading-strategy-102-honne": [
+   "102",
+   "102a",
+   "102b",
+   "102c"
+  ],
+  "automated-trading-strategy-103-the": [
+   "103"
+  ],
+  "automated-trading-strategy-104-hmm": [
+   "104"
+  ],
+  "automated-trading-strategy-105-the": [
+   "105"
+  ],
+  "betting-on-the-paradox-automated": [
+   "106"
+  ],
+  "automated-trading-strategy-210-the": [
+   "210a",
+   "210b"
+  ],
+  "automated-trading-strategy-108-detecting": [
+   "108"
+  ],
+  "automated-trading-strategy-112-108v2": [
+   "112"
+  ],
+  "wave-3-takes-the-seat-twelve-strategies": [
+   "115"
+  ],
+  "automated-trading-strategy-120-this": [
+   "120a",
+   "120b",
+   "120c"
+  ],
+  "automated-trading-strategy-159-the": [
+   "159"
+  ],
+  "the-thorp-shuffle-hunting-the-order": [
+   "251",
+   "252",
+   "253"
+  ],
+  "automated-trading-strategies-16-22": [
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22"
+  ],
+  "automated-trading-strategies-44": [
+   "44"
+  ],
+  "automated-trading-strategy-15": [
+   "15"
+  ],
+  "automated-trading-strategy-30-public": [
+   "30"
+  ],
+  "automated-trading-strategy-31-public": [
+   "31"
+  ],
+  "automated-trading-strategy-32": [
+   "32"
+  ],
+  "automated-trading-strategy-33": [
+   "33"
+  ],
+  "automated-trading-strategy-34-public": [
+   "34"
+  ],
+  "automated-trading-strategy-35-public": [
+   "35"
+  ],
+  "automated-trading-strategy-4": [
+   "4"
+  ],
+  "automated-trading-strategy-73-the": [
+   "73"
+  ],
+  "automated-trading-strategy-77-back": [
+   "77"
+  ],
+  "backtest-score-and-strategy-47": [
+   "47"
+  ],
+  "lets-talk-about-strategy-77c": [
+   "77c"
+  ],
+  "optimizing-strategy-1": [
+   "1"
+  ],
+  "optimizing-trading-strategy-2": [
+   "2"
+  ],
+  "strategies-77c-and-83c": [
+   "77c",
+   "83c"
+  ],
+  "strategy-50-postponed": [
+   "50"
+  ],
+  "strategy-72-follow-up-nasdaq-100": [
+   "72"
+  ],
+  "strategy-77c-update": [
+   "77c"
+  ],
+  "strategy-83c-is-up-18k-in-the-q1": [
+   "83c"
+  ]
+ },
+ "pages": {
+  "0": "strategies/strategy-0.md",
+  "00": "strategies/strategy-00.md",
+  "1": "strategies/strategy-1.md",
+  "2": "strategies/strategy-2.md",
+  "3": "strategies/strategy-3.md",
+  "4": "strategies/strategy-4.md",
+  "5": "strategies/strategy-5.md",
+  "6": "strategies/strategy-6.md",
+  "7": "strategies/strategy-7.md",
+  "8": "strategies/strategy-8.md",
+  "9": "strategies/strategy-9.md",
+  "10": "strategies/strategy-10.md",
+  "11": "strategies/strategy-11.md",
+  "12": "strategies/strategy-12.md",
+  "13": "strategies/strategy-13.md",
+  "14": "strategies/strategy-14.md",
+  "15": "strategies/strategy-15.md",
+  "16": "strategies/strategy-16.md",
+  "17": "strategies/strategy-17.md",
+  "18": "strategies/strategy-18.md",
+  "19": "strategies/strategy-19.md",
+  "20": "strategies/strategy-20.md",
+  "21": "strategies/strategy-21.md",
+  "22": "strategies/strategy-22.md",
+  "23": "strategies/strategy-23.md",
+  "24": "strategies/strategy-24.md",
+  "25": "strategies/strategy-25.md",
+  "26": "strategies/strategy-26.md",
+  "28": "strategies/strategy-28.md",
+  "29": "strategies/strategy-29.md",
+  "30": "strategies/strategy-30.md",
+  "31": "strategies/strategy-31.md",
+  "32": "strategies/strategy-32.md",
+  "33": "strategies/strategy-33.md",
+  "34": "strategies/strategy-34.md",
+  "35": "strategies/strategy-35.md",
+  "36": "strategies/strategy-36.md",
+  "37": "strategies/strategy-37.md",
+  "38": "strategies/strategy-38.md",
+  "39": "strategies/strategy-39.md",
+  "40": "strategies/strategy-40.md",
+  "40_rev": "strategies/strategy-40.md",
+  "41": "strategies/strategy-41.md",
+  "41a": "strategies/strategy-41.md",
+  "42": "strategies/strategy-42.md",
+  "43": "strategies/strategy-43.md",
+  "44": "strategies/strategy-44.md",
+  "45": "strategies/strategy-45.md",
+  "46": "strategies/strategy-46.md",
+  "47": "strategies/strategy-47.md",
+  "48": "strategies/strategy-48.md",
+  "49": "strategies/strategy-49.md",
+  "50": "strategies/strategy-50.md",
+  "51": "strategies/strategy-51.md",
+  "52": "strategies/strategy-52.md",
+  "53": "strategies/strategy-53.md",
+  "54": "strategies/strategy-54.md",
+  "55": "strategies/strategy-55.md",
+  "56": "strategies/strategy-56.md",
+  "57": "strategies/strategy-57.md",
+  "58": "strategies/strategy-58.md",
+  "59": "strategies/strategy-59.md",
+  "60": "strategies/strategy-60.md",
+  "61": "strategies/strategy-61.md",
+  "62": "strategies/strategy-62.md",
+  "63": "strategies/strategy-63.md",
+  "64": "strategies/strategy-64.md",
+  "65": "strategies/strategy-65.md",
+  "66": "strategies/strategy-66.md",
+  "67": "strategies/strategy-67.md",
+  "68": "strategies/strategy-68.md",
+  "69": "strategies/strategy-69.md",
+  "70": "strategies/strategy-70.md",
+  "71": "strategies/strategy-71.md",
+  "72": "strategies/strategy-72.md",
+  "73": "strategies/strategy-73.md",
+  "74": "strategies/strategy-74.md",
+  "75": "strategies/strategy-75.md",
+  "76": "strategies/strategy-76.md",
+  "77": "strategies/strategy-77.md",
+  "77c": "strategies/strategy-77.md",
+  "78": "strategies/strategy-78.md",
+  "79": "strategies/strategy-79.md",
+  "81": "strategies/strategy-81.md",
+  "82": "strategies/strategy-82.md",
+  "83c": "strategies/strategy-83.md",
+  "83": "strategies/strategy-83.md",
+  "84": "strategies/strategy-84.md",
+  "85": "strategies/strategy-85.md",
+  "86": "strategies/strategy-86.md",
+  "87": "strategies/strategy-87.md",
+  "88": "strategies/strategy-88.md",
+  "89": "strategies/strategy-89.md",
+  "90": "strategies/strategy-90.md",
+  "91": "strategies/strategy-91.md",
+  "92": "strategies/strategy-92.md",
+  "93": "strategies/strategy-93.md",
+  "94": "strategies/strategy-94.md",
+  "94v2": "strategies/strategy-94.md",
+  "95": "strategies/strategy-95.md",
+  "96": "strategies/strategy-96.md",
+  "101": "strategies/strategy-101.md",
+  "101v2": "strategies/strategy-101.md",
+  "102": "strategies/strategy-102.md",
+  "102a": "strategies/strategy-102.md",
+  "102b": "strategies/strategy-102.md",
+  "102c": "strategies/strategy-102.md",
+  "103": "strategies/strategy-103.md",
+  "104": "strategies/strategy-104.md",
+  "105": "strategies/strategy-105.md",
+  "106": "strategies/strategy-106.md",
+  "108": "strategies/strategy-108.md",
+  "112": "strategies/strategy-112.md",
+  "115": "strategies/strategy-115.md",
+  "120a": "strategies/strategy-120.md",
+  "120b": "strategies/strategy-120.md",
+  "120c": "strategies/strategy-120.md",
+  "120": "strategies/strategy-120.md",
+  "159": "strategies/strategy-159.md",
+  "210a": "strategies/strategy-210.md",
+  "210b": "strategies/strategy-210.md",
+  "210": "strategies/strategy-210.md",
+  "251": "strategies/strategy-251.md",
+  "252": "strategies/strategy-252.md",
+  "253": "strategies/strategy-253.md",
+  "4455": "strategies/strategy-4455.md",
+  "x": "strategies/strategy-x.md"
+ },
+ "strategies": {
+  "0": {
+   "ids": [
+    "0"
+   ],
+   "page": "strategies/strategy-0.md",
+   "first_post": "automated-trading-strategy-0",
+   "posts": [
+    "automated-trading-strategy-0"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-0__1bVMQfccmRv0dIcqe4V7ZVkB93MGxThLp/Copy of Strategy 0.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 6
+  },
+  "00": {
+   "ids": [
+    "00"
+   ],
+   "page": "strategies/strategy-00.md",
+   "first_post": "automated-trading-strategy-00-the",
+   "posts": [
+    "automated-trading-strategy-00-the"
+   ],
+   "files": [],
+   "mentions": 0
+  },
+  "1": {
+   "ids": [
+    "1"
+   ],
+   "page": "strategies/strategy-1.md",
+   "first_post": "automated-trading-strategy-1",
+   "posts": [
+    "automated-trading-strategy-1",
+    "optimizing-strategy-1",
+    "revisiting-automated-trading-strategy"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-1-nt8__1x2_A0mqrNZ-Ta7jbrvaR7ZgBOkkgJOBi/Copy of Strategy_1 (NT8).zip",
+    "downloads/gdrive/strategy1-enhanced-licn__1vqMs1bqe3wFtBqk8x8qBb05eZZbwaTht/Strategy1_Enhanced_LICN.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 50
+  },
+  "2": {
+   "ids": [
+    "2"
+   ],
+   "page": "strategies/strategy-2.md",
+   "first_post": "automated-trading-strategy-2",
+   "posts": [
+    "automated-trading-strategy-2",
+    "optimizing-trading-strategy-2",
+    "automated-trading-strategy-2-updated"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/Copy of Strategy_2 (NT8).zip",
+    "downloads/gdrive/strategy2-enhanced-licn__1WbXrVqtThN1g4eirdmxjTIepfjSUpWDA/Strategy2_Enhanced_LICN.zip",
+    "downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/Strategy2v2.zip"
+   ],
+   "mentions": 58
+  },
+  "3": {
+   "ids": [
+    "3"
+   ],
+   "page": "strategies/strategy-3.md",
+   "first_post": "automated-trading-strategy-3",
+   "posts": [
+    "automated-trading-strategy-3",
+    "can-an-automated-trading-strategy"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-3-nt8__1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX/Copy of Strategy_3_NT8.zip",
+    "downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/Strategy 3v2.zip",
+    "downloads/gdrive/strategy3-enhanced-licn__1Fc8IolJceR9ldQcxNyelazvjOFcYbvBG/Strategy3_Enhanced_LICN.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 90
+  },
+  "4": {
+   "ids": [
+    "4"
+   ],
+   "page": "strategies/strategy-4.md",
+   "first_post": "automated-trading-strategies-4-enhanced",
+   "posts": [
+    "automated-trading-strategy-4",
+    "automated-trading-strategies-4-enhanced"
+   ],
+   "files": [
+    "downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/S4_S5_4455_LIC.zip"
+   ],
+   "mentions": 36
+  },
+  "5": {
+   "ids": [
+    "5"
+   ],
+   "page": "strategies/strategy-5.md",
+   "first_post": "automated-trading-strategy-5",
+   "posts": [
+    "automated-trading-strategy-5",
+    "automated-trading-strategies-4-enhanced"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/Copy of Strategy_5_NT8.zip",
+    "downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/S4_S5_4455_LIC.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 23
+  },
+  "6": {
+   "ids": [
+    "6"
+   ],
+   "page": "strategies/strategy-6.md",
+   "first_post": "automated-trading-strategy-6",
+   "posts": [
+    "automated-trading-strategy-6"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-6-nt8__1-ZOxwomkGavBCZdLjWSbLkE_W4zJlm47/Copy of Strategy_6_NT8.zip",
+    "downloads/gdrive/doublestochasticsinput__1V8x9SHDnFn4wUYUDWHgEnfLCeiFTbvg8/DoubleStochasticsinput.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 53
+  },
+  "7": {
+   "ids": [
+    "7"
+   ],
+   "page": "strategies/strategy-7.md",
+   "first_post": "automated-trading-strategy-7",
+   "posts": [
+    "automated-trading-strategy-7"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/Copy of Strategy_7_NT8.zip"
+   ],
+   "mentions": 34
+  },
+  "8": {
+   "ids": [
+    "8"
+   ],
+   "page": "strategies/strategy-8.md",
+   "first_post": "automated-trading-strategy-8",
+   "posts": [
+    "automated-trading-strategy-8"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-8-nt8__1T2YjuWyEU34UPsLx9Sf3SVZJXnd-Ghhj/Copy of Strategy_8_NT8.zip",
+    "downloads/gdrive/doublestochasticsinput__1V8x9SHDnFn4wUYUDWHgEnfLCeiFTbvg8/DoubleStochasticsinput.zip"
+   ],
+   "mentions": 27
+  },
+  "9": {
+   "ids": [
+    "9"
+   ],
+   "page": "strategies/strategy-9.md",
+   "first_post": "automated-trading-strategy-9",
+   "posts": [
+    "automated-trading-strategy-9"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-9-nt8__17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4/Copy of Strategy_9_NT8.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 29
+  },
+  "10": {
+   "ids": [
+    "10"
+   ],
+   "page": "strategies/strategy-10.md",
+   "first_post": "automated-trading-strategy-10",
+   "posts": [
+    "automated-trading-strategy-10"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/Copy of Strategy_10_NT8.zip"
+   ],
+   "mentions": 47
+  },
+  "11": {
+   "ids": [
+    "11"
+   ],
+   "page": "strategies/strategy-11.md",
+   "first_post": "automated-trading-strategy-11",
+   "posts": [
+    "automated-trading-strategy-11"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/Copy of Strategy_11_NT8.zip"
+   ],
+   "mentions": 18
+  },
+  "12": {
+   "ids": [
+    "12"
+   ],
+   "page": "strategies/strategy-12.md",
+   "first_post": "automated-trading-strategy-12",
+   "posts": [
+    "automated-trading-strategy-12"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-12-nt8__1cPyIPfD9ac5and-BKPPguohMmTG2xJA5/Copy of Strategy_12_NT8.zip"
+   ],
+   "mentions": 25
+  },
+  "13": {
+   "ids": [
+    "13"
+   ],
+   "page": "strategies/strategy-13.md",
+   "first_post": "automated-trading-strategy-13",
+   "posts": [
+    "automated-trading-strategy-13"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-13-nt8__1FONF38KVPzbao7ULriuKpYOHEK49P-Ry/Copy of Strategy_13_NT8.zip"
+   ],
+   "mentions": 40
+  },
+  "14": {
+   "ids": [
+    "14"
+   ],
+   "page": "strategies/strategy-14.md",
+   "first_post": "automated-trading-strategy-14",
+   "posts": [
+    "automated-trading-strategy-14"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/Copy of Strategy_14_NT8.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 28
+  },
+  "15": {
+   "ids": [
+    "15"
+   ],
+   "page": "strategies/strategy-15.md",
+   "first_post": "automated-trading-strategy-15",
+   "posts": [
+    "automated-trading-strategy-15"
+   ],
+   "files": [
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 44
+  },
+  "16": {
+   "ids": [
+    "16"
+   ],
+   "page": "strategies/strategy-16.md",
+   "first_post": "automated-trading-strategies-16-22",
+   "posts": [
+    "automated-trading-strategies-16-22"
+   ],
+   "files": [],
+   "mentions": 11
+  },
+  "17": {
+   "ids": [
+    "17"
+   ],
+   "page": "strategies/strategy-17.md",
+   "first_post": "automated-trading-strategies-16-22",
+   "posts": [
+    "automated-trading-strategies-16-22"
+   ],
+   "files": [],
+   "mentions": 9
+  },
+  "18": {
+   "ids": [
+    "18"
+   ],
+   "page": "strategies/strategy-18.md",
+   "first_post": "automated-trading-strategies-16-22",
+   "posts": [
+    "automated-trading-strategies-16-22"
+   ],
+   "files": [],
+   "mentions": 4
+  },
+  "19": {
+   "ids": [
+    "19"
+   ],
+   "page": "strategies/strategy-19.md",
+   "first_post": "automated-trading-strategies-16-22",
+   "posts": [
+    "automated-trading-strategies-16-22"
+   ],
+   "files": [],
+   "mentions": 3
+  },
+  "20": {
+   "ids": [
+    "20"
+   ],
+   "page": "strategies/strategy-20.md",
+   "first_post": "automated-trading-strategies-16-22",
+   "posts": [
+    "automated-trading-strategies-16-22"
+   ],
+   "files": [],
+   "mentions": 5
+  },
+  "21": {
+   "ids": [
+    "21"
+   ],
+   "page": "strategies/strategy-21.md",
+   "first_post": "automated-trading-strategies-16-22",
+   "posts": [
+    "automated-trading-strategies-16-22"
+   ],
+   "files": [],
+   "mentions": 1
+  },
+  "22": {
+   "ids": [
+    "22"
+   ],
+   "page": "strategies/strategy-22.md",
+   "first_post": "automated-trading-strategies-16-22",
+   "posts": [
+    "automated-trading-strategies-16-22"
+   ],
+   "files": [],
+   "mentions": 4
+  },
+  "23": {
+   "ids": [
+    "23"
+   ],
+   "page": "strategies/strategy-23.md",
+   "first_post": "automated-trading-strategy-23",
+   "posts": [
+    "automated-trading-strategy-23"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-23__1llCGApwTkmML5pl3RtGCClmwDX3jV4nE/Copy of Strategy_23.zip"
+   ],
+   "mentions": 13
+  },
+  "24": {
+   "ids": [
+    "24"
+   ],
+   "page": "strategies/strategy-24.md",
+   "first_post": "automated-trading-strategy-24",
+   "posts": [
+    "automated-trading-strategy-24"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-24__1WmQDY6adJnxLWi4_5-iQMxpa5jfG8JDB/Copy of Strategy_24.zip"
+   ],
+   "mentions": 8
+  },
+  "25": {
+   "ids": [
+    "25"
+   ],
+   "page": "strategies/strategy-25.md",
+   "first_post": "automated-trading-strategy-25",
+   "posts": [
+    "automated-trading-strategy-25"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-25-nt8__1u1iK4laV28KcmeMuEOY5s6CaRBEhBTdQ/Copy of Strategy_25_NT8.zip"
+   ],
+   "mentions": 17
+  },
+  "26": {
+   "ids": [
+    "26"
+   ],
+   "page": "strategies/strategy-26.md",
+   "first_post": "automated-trading-strategy-26",
+   "posts": [
+    "automated-trading-strategy-26"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-26-nt8__1HRO82i5zy7zbGFAbDjRkTXbgZQwDO-Gs/Copy of Strategy_26_NT8.zip"
+   ],
+   "mentions": 16
+  },
+  "28": {
+   "ids": [
+    "28"
+   ],
+   "page": "strategies/strategy-28.md",
+   "first_post": "automated-trading-strategy-28",
+   "posts": [
+    "automated-trading-strategy-28"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-28-nt8__1z7cxxWrh0Sja1RWioSU2QQC-v7aVf9rQ/Copy of Strategy_28_NT8.zip"
+   ],
+   "mentions": 10
+  },
+  "29": {
+   "ids": [
+    "29"
+   ],
+   "page": "strategies/strategy-29.md",
+   "first_post": "automated-trading-strategy-29",
+   "posts": [
+    "automated-trading-strategy-29"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-29-nt8__166qKSHwBaGvIwhSbh2F0xV_z5Q5cE0sb/Copy of Strategy_29_NT8.zip"
+   ],
+   "mentions": 17
+  },
+  "30": {
+   "ids": [
+    "30"
+   ],
+   "page": "strategies/strategy-30.md",
+   "first_post": "automated-trading-strategy-30-subscribers",
+   "posts": [
+    "automated-trading-strategy-30-subscribers",
+    "automated-trading-strategy-30-public"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-30-nt8__16-_R1_v9oGIz7GEfpcwlyh4nQVnnxksW/Copy of Strategy_30_NT8.zip"
+   ],
+   "mentions": 9
+  },
+  "31": {
+   "ids": [
+    "31"
+   ],
+   "page": "strategies/strategy-31.md",
+   "first_post": "automated-trading-strategy-31-subscribers",
+   "posts": [
+    "automated-trading-strategy-31-subscribers",
+    "automated-trading-strategy-31-public"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-31-nt8__1akgVV76iUk7qadbcuC3hmIKfPhfpXkWT/Copy of Strategy_31_NT8.zip"
+   ],
+   "mentions": 26
+  },
+  "32": {
+   "ids": [
+    "32"
+   ],
+   "page": "strategies/strategy-32.md",
+   "first_post": "automated-trading-strategy-32-subscribers",
+   "posts": [
+    "automated-trading-strategy-32-subscribers",
+    "automated-trading-strategy-32"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/Copy of Strategy_32_NT8.zip"
+   ],
+   "mentions": 35
+  },
+  "33": {
+   "ids": [
+    "33"
+   ],
+   "page": "strategies/strategy-33.md",
+   "first_post": "automated-trading-strategy-33-subscriber",
+   "posts": [
+    "automated-trading-strategy-33-subscriber",
+    "automated-trading-strategy-33"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/Copy of Strategy_33_NT8.zip"
+   ],
+   "mentions": 24
+  },
+  "34": {
+   "ids": [
+    "34"
+   ],
+   "page": "strategies/strategy-34.md",
+   "first_post": "automated-trading-strategy-34",
+   "posts": [
+    "automated-trading-strategy-34",
+    "automated-trading-strategy-34-public"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/Copy of Strategy_34_NT8.zip"
+   ],
+   "mentions": 8
+  },
+  "35": {
+   "ids": [
+    "35"
+   ],
+   "page": "strategies/strategy-35.md",
+   "first_post": "automated-trading-strategy-35",
+   "posts": [
+    "automated-trading-strategy-35",
+    "automated-trading-strategy-35-public"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/Copy of Strategy_35_NT8.zip"
+   ],
+   "mentions": 6
+  },
+  "36": {
+   "ids": [
+    "36"
+   ],
+   "page": "strategies/strategy-36.md",
+   "first_post": "automated-trading-strategy-36",
+   "posts": [
+    "automated-trading-strategy-36"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-36-update__1tnivawn6H0hQG7Hg852F9bx3Ev7sBMN1/Copy of Strategy 36_update.zip"
+   ],
+   "mentions": 10
+  },
+  "37": {
+   "ids": [
+    "37"
+   ],
+   "page": "strategies/strategy-37.md",
+   "first_post": "automated-trading-strategy-37",
+   "posts": [
+    "automated-trading-strategy-37"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-37__1jT_3xiXyCy8szmgMbu157gJV58z0geih/Copy of Strategy 37.zip"
+   ],
+   "mentions": 10
+  },
+  "38": {
+   "ids": [
+    "38"
+   ],
+   "page": "strategies/strategy-38.md",
+   "first_post": "automated-trading-strategy-38",
+   "posts": [
+    "automated-trading-strategy-38"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-38__15wSVKD_794_jFszVjuUiLkYGd48eLZOl/Copy of Strategy 38.zip"
+   ],
+   "mentions": 5
+  },
+  "39": {
+   "ids": [
+    "39"
+   ],
+   "page": "strategies/strategy-39.md",
+   "first_post": "automated-trading-strategy-39",
+   "posts": [
+    "automated-trading-strategy-39"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-39__14EIVT3aj3aZ5i3beChpNBR1GVDLAGYxr/Copy of Strategy 39.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 13
+  },
+  "40": {
+   "ids": [
+    "40",
+    "40_rev"
+   ],
+   "page": "strategies/strategy-40.md",
+   "first_post": "automated-trading-strategy-40",
+   "posts": [
+    "automated-trading-strategy-40",
+    "is-this-the-one"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/Copy of Strategy 40.zip",
+    "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
+    "downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/Strategy40rev.zip"
+   ],
+   "mentions": 33
+  },
+  "41": {
+   "ids": [
+    "41",
+    "41a"
+   ],
+   "page": "strategies/strategy-41.md",
+   "first_post": "automated-trading-strategy-41-and",
+   "posts": [
+    "automated-trading-strategy-41-and"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-41__1VU0zQgD_RFq7dUo4zJq3jN9HdHsZWYL0/Copy of Strategy 41.zip",
+    "downloads/gdrive/copy-of-strategy-41a__1uKiRy6EW4p5JkxmU-6rvbDZ77HETw29J/Copy of Strategy 41a.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 27
+  },
+  "42": {
+   "ids": [
+    "42"
+   ],
+   "page": "strategies/strategy-42.md",
+   "first_post": "strategy-42",
+   "posts": [
+    "strategy-42"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-42__1ZIOt3R2FjBbP-3qZRgSx6dTBzj0qBhuO/Copy of Strategy 42.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 19
+  },
+  "43": {
+   "ids": [
+    "43"
+   ],
+   "page": "strategies/strategy-43.md",
+   "first_post": "automated-trading-strategy-43-and",
+   "posts": [
+    "automated-trading-strategy-43-and"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/Copy of Strategy 43.zip"
+   ],
+   "mentions": 15
+  },
+  "44": {
+   "ids": [
+    "44"
+   ],
+   "page": "strategies/strategy-44.md",
+   "first_post": "automated-trading-strategies-44",
+   "posts": [
+    "automated-trading-strategies-44"
+   ],
+   "files": [
+    "downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.pdf",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 52
+  },
+  "45": {
+   "ids": [
+    "45"
+   ],
+   "page": "strategies/strategy-45.md",
+   "first_post": "automated-trading-strategy-45",
+   "posts": [
+    "automated-trading-strategy-45"
+   ],
+   "files": [
+    "downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.pdf",
+    "downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/Copy of Strategy 45.zip"
+   ],
+   "mentions": 12
+  },
+  "46": {
+   "ids": [
+    "46"
+   ],
+   "page": "strategies/strategy-46.md",
+   "first_post": "automated-trading-strategy-46",
+   "posts": [
+    "automated-trading-strategy-46"
+   ],
+   "files": [
+    "downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.pdf",
+    "downloads/gdrive/copy-of-strategy-46__173BdXAPZ4E0dNhw51lrZbyA9cqr9aUbI/Copy of Strategy 46.zip",
+    "downloads/gdrive/copy-of-strategy-46c__1uFsu939wegWAR_m6ZOaRYit7WMYegKeE/Copy of Strategy 46c.zip",
+    "downloads/gdrive/copy-of-strategy-46e__1_zH3BYvzd-FNMYlGzUAfsZJTujtQjAx8/Copy of Strategy 46e.zip"
+   ],
+   "mentions": 6
+  },
+  "47": {
+   "ids": [
+    "47"
+   ],
+   "page": "strategies/strategy-47.md",
+   "first_post": "automated-trading-strategy-47",
+   "posts": [
+    "backtest-score-and-strategy-47",
+    "automated-trading-strategy-47"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-47__1P08YgW77MfSplspbGovA2_zX0L2AI3Bk/Copy of Strategy 47.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 20
+  },
+  "48": {
+   "ids": [
+    "48"
+   ],
+   "page": "strategies/strategy-48.md",
+   "first_post": "automated-trading-strategy-48",
+   "posts": [
+    "automated-trading-strategy-48"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-48__18tr2-xjlO7rOw9koUNQE2_Sffv0VYaOH/Copy of Strategy 48.zip",
+    "downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/Copy of Strategy 48a.zip",
+    "downloads/gdrive/copy-of-strategy-48c__1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU/Copy of Strategy 48c.zip",
+    "downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/Copy of Strategy 48d.zip"
+   ],
+   "mentions": 7
+  },
+  "49": {
+   "ids": [
+    "49"
+   ],
+   "page": "strategies/strategy-49.md",
+   "first_post": "automated-trading-strategy-49",
+   "posts": [
+    "automated-trading-strategy-49"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-49__1CSBGgX-AkzXUW_if8EdhDt8EVvQZTU1v/Copy of Strategy 49.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 24
+  },
+  "50": {
+   "ids": [
+    "50"
+   ],
+   "page": "strategies/strategy-50.md",
+   "first_post": "automated-trading-strategy-50",
+   "posts": [
+    "strategy-50-postponed",
+    "automated-trading-strategy-50"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-50__11BfN85l7WyM2_fHOVxkMNWUAVdZqWULN/Copy of Strategy 50.zip",
+    "downloads/gdrive/copy-of-strategy-50-original__1hgoVzpjTgwYbtuNtzrWd1zP0oj3zaM_D/Copy of Strategy 50_Original.zip",
+    "downloads/gdrive/copy-of-strategy-50a1__1edcro9Sz9AYNctfnUiIz_CiAIwLTZZXI/Copy of Strategy 50a1.zip",
+    "downloads/gdrive/copy-of-strategy-50c__1qa-Prfm4tEtv03KuXpgluMHPi8EuUFAy/Copy of Strategy 50c.zip",
+    "downloads/gdrive/copy-of-strategy-50d__1XDnwQxKtzQIUh-ECM1Q8lyvlCECCZ33Y/Copy of Strategy 50d.zip",
+    "downloads/gdrive/copy-of-strategy-50f1__1Jv0hLjMZmN637YA_DQ4LkrGFkdbJA5Sr/Copy of Strategy 50f1.zip",
+    "downloads/gdrive/copy-of-strategy-50g1__1bbsix9NQQZvMVttgrBou-In6MpTE3gRb/Copy of Strategy 50g1.zip",
+    "downloads/gdrive/copy-of-strategy-50i__11Fr72VANCeU8kirrgevzFxuMal62hBqw/Copy of Strategy 50i.zip",
+    "downloads/gdrive/copy-of-strategy50-reversed__1SBXCa7HRWWBHMf0CDJEMI3s8JqO6-IQ-/Copy of Strategy50_Reversed.zip"
+   ],
+   "mentions": 6
+  },
+  "51": {
+   "ids": [
+    "51"
+   ],
+   "page": "strategies/strategy-51.md",
+   "first_post": "automated-trading-strategy-51",
+   "posts": [
+    "automated-trading-strategy-51"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy51__1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA/Copy of Strategy51.zip"
+   ],
+   "mentions": 10
+  },
+  "52": {
+   "ids": [
+    "52"
+   ],
+   "page": "strategies/strategy-52.md",
+   "first_post": "automated-trading-strategy-52",
+   "posts": [
+    "automated-trading-strategy-52"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy52__1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w/Copy of Strategy52.zip"
+   ],
+   "mentions": 7
+  },
+  "53": {
+   "ids": [
+    "53"
+   ],
+   "page": "strategies/strategy-53.md",
+   "first_post": "automated-trading-strategy-53",
+   "posts": [
+    "automated-trading-strategy-53"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy53__18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5/Copy of Strategy53.zip"
+   ],
+   "mentions": 17
+  },
+  "54": {
+   "ids": [
+    "54"
+   ],
+   "page": "strategies/strategy-54.md",
+   "first_post": "automated-trading-strategy-54",
+   "posts": [
+    "automated-trading-strategy-54"
+   ],
+   "files": [
+    "downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 35
+  },
+  "55": {
+   "ids": [
+    "55"
+   ],
+   "page": "strategies/strategy-55.md",
+   "first_post": "automated-trading-strategy-55",
+   "posts": [
+    "automated-trading-strategy-55"
+   ],
+   "files": [],
+   "mentions": 17
+  },
+  "56": {
+   "ids": [
+    "56"
+   ],
+   "page": "strategies/strategy-56.md",
+   "first_post": "automated-trading-strategy-56",
+   "posts": [
+    "automated-trading-strategy-56"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/Copy of Strategy 56.zip",
+    "downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/Copy of Strategy 56c.zip"
+   ],
+   "mentions": 26
+  },
+  "57": {
+   "ids": [
+    "57"
+   ],
+   "page": "strategies/strategy-57.md",
+   "first_post": "automated-trading-strategy-57",
+   "posts": [
+    "automated-trading-strategy-57"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-57__1fV7lK8XfU3_HXGpLzbWydDUyYVgK3ZVA/Copy of Strategy 57.zip"
+   ],
+   "mentions": 17
+  },
+  "58": {
+   "ids": [
+    "58"
+   ],
+   "page": "strategies/strategy-58.md",
+   "first_post": "automated-trading-strategy-58",
+   "posts": [
+    "automated-trading-strategy-58"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-58__1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD/Copy of Strategy 58.zip"
+   ],
+   "mentions": 7
+  },
+  "59": {
+   "ids": [
+    "59"
+   ],
+   "page": "strategies/strategy-59.md",
+   "first_post": "automated-trading-strategy-59",
+   "posts": [
+    "automated-trading-strategy-59"
+   ],
+   "files": [
+    "downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.pdf",
+    "downloads/gdrive/copy-of-strategy-59__1XcV-OTd5UH3AyB7dAsIV9sf_8HRfB94P/Copy of Strategy 59.zip"
+   ],
+   "mentions": 9
+  },
+  "60": {
+   "ids": [
+    "60"
+   ],
+   "page": "strategies/strategy-60.md",
+   "first_post": "automated-trading-strategy-60",
+   "posts": [
+    "automated-trading-strategy-60"
+   ],
+   "files": [
+    "downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.pdf",
+    "downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/Copy of Strategy 60.zip",
+    "downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/ReverseRSI.zip",
+    "downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/Strategy 64a.zip"
+   ],
+   "mentions": 14
+  },
+  "61": {
+   "ids": [
+    "61"
+   ],
+   "page": "strategies/strategy-61.md",
+   "first_post": "automated-trading-strategy-61",
+   "posts": [
+    "automated-trading-strategy-61"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/Copy of Strategy 61a.zip",
+    "downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/Copy of Strategy 61b.zip",
+    "downloads/gdrive/copy-of-strategy-61d__1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8/Copy of Strategy 61d.zip"
+   ],
+   "mentions": 4
+  },
+  "62": {
+   "ids": [
+    "62"
+   ],
+   "page": "strategies/strategy-62.md",
+   "first_post": "automated-trading-strategy-62",
+   "posts": [
+    "automated-trading-strategy-62"
+   ],
+   "files": [
+    "downloads/gdrive/copy-of-strategy-62__1KN-z09k_PPw-aRd0leug1qUJZ1oANWa_/Copy of Strategy 62.zip",
+    "downloads/gdrive/copy-of-strategy-62a__1ZUAkyAiIsKbONG-Qj9E4HIfZRH3TzGVP/Copy of Strategy 62a.zip"
+   ],
+   "mentions": 11
+  },
+  "63": {
+   "ids": [
+    "63"
+   ],
+   "page": "strategies/strategy-63.md",
+   "first_post": "automated-trading-strategy-63",
+   "posts": [
+    "automated-trading-strategy-63"
+   ],
+   "files": [
+    "downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx",
+    "downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/Copy of Strategy 63a.zip",
+    "downloads/gdrive/copy-of-strategy-63b__1Zl0PGflMRyVgXgIkiPFxiGOxReXQD9pL/Copy of Strategy 63b.zip",
+    "downloads/gdrive/copy-of-strategy-63c__1i0Aa99D9qA5VbYVjur0DhL9MG4xM6yj2/Copy of Strategy 63c.zip",
+    "downloads/gdrive/copy-of-strategy-63d__1Rbd4-0yDqqIWbxDJylWouczWIPq9o3-9/Copy of Strategy 63d.zip",
+    "downloads/gdrive/copy-of-strategy-63e__1jH1I5Wkrl_tG4sGCA9tbIzyHith0FMUH/Copy of Strategy 63e.zip",
+    "downloads/gdrive/copy-of-strategy-63f__1_zDGGU1jbMEyMaOnpU6gGQZ_OBwNP845/Copy of Strategy 63f.zip",
+    "downloads/gdrive/copy-of-strategy-63g__1qgkhBanaSI-fF8EhV9dvIWDcrpR3Ru4h/Copy of Strategy 63g.zip",
+    "downloads/gdrive/copy-of-strategy-63h__1rNNky6syQ6_5O0hT_Z2V7YPz7ChpZ1u9/Copy of Strategy 63h.zip"
+   ],
+   "mentions": 17
+  },
+  "64": {
+   "ids": [
+    "64"
+   ],
+   "page": "strategies/strategy-64.md",
+   "first_post": "automated-trading-strategy-64",
+   "posts": [
+    "automated-trading-strategy-64"
+   ],
+   "files": [
+    "downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/Strategy 64a.zip",
+    "downloads/gdrive/strategy-64b__1WKNdQ5q0a3K3M6Jlx0_ThIxomSlNRW_d/Strategy 64b.zip",
+    "downloads/gdrive/strategy-64c__14GwsYY1s3EaiV3rwvgTNyGuLAwJZBAk1/Strategy 64c.zip"
+   ],
+   "mentions": 7
+  },
+  "65": {
+   "ids": [
+    "65"
+   ],
+   "page": "strategies/strategy-65.md",
+   "first_post": "automated-trading-strategy-65",
+   "posts": [
+    "automated-trading-strategy-65"
+   ],
+   "files": [
+    "downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/65rev.zip",
+    "downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/Strategy 65.zip"
+   ],
+   "mentions": 16
+  },
+  "66": {
+   "ids": [
+    "66"
+   ],
+   "page": "strategies/strategy-66.md",
+   "first_post": "strategy-66",
+   "posts": [
+    "strategy-66"
+   ],
+   "files": [
+    "downloads/gsheet/strategy-66-parameters-revised__15ZBrjRo-2biVVBN7ye1SQsnjTfX6RAn5s65J-9JVxeg/Strategy 66 Parameters_revised.xlsx",
+    "downloads/gdrive/strategy-66__1HKrFhFxjCNUCnWdZKTR6jHSorI62qdbC/Strategy 66.zip",
+    "downloads/gdrive/strategy-66a__1Mhn5h3HjvChitk1BaUHJ7FLBRVHGqxvB/Strategy 66a.zip",
+    "downloads/gdrive/strategy-66b__1TxUuxf7U3TTJXfb1wb7ViFQnz0oAlsf6/Strategy 66b.zip"
+   ],
+   "mentions": 1
+  },
+  "67": {
+   "ids": [
+    "67"
+   ],
+   "page": "strategies/strategy-67.md",
+   "first_post": "automated-trading-strategy-67",
+   "posts": [
+    "automated-trading-strategy-67"
+   ],
+   "files": [
+    "downloads/gdrive/strategy67__1kqWoCjwwaOkr_M41zGlpJc1I_WVgM8UX/Strategy67.zip"
+   ],
+   "mentions": 3
+  },
+  "68": {
+   "ids": [
+    "68"
+   ],
+   "page": "strategies/strategy-68.md",
+   "first_post": "automated-trading-strategy-68",
+   "posts": [
+    "automated-trading-strategy-68"
+   ],
+   "files": [
+    "downloads/gsheet/trades-on-hwr65-using-semi-automated-strategy__1vJkmXvZ6WgpNu1nbJsaK3icDuxKZjO7WThfd9x0quq4/Trades on HWR65 Using Semi-Automated Strategy.xlsx"
+   ],
+   "mentions": 7
+  },
+  "69": {
+   "ids": [
+    "69"
+   ],
+   "page": "strategies/strategy-69.md",
+   "first_post": "automated-trading-strategy-69-ancient",
+   "posts": [
+    "automated-trading-strategy-69-ancient"
+   ],
+   "files": [
+    "downloads/gdrive/strategy69-69a-69v2__1HoeMk4CZ9hsfiV8QayuQ5bgsJAnBGqaC/Strategy69_69a_69v2.zip"
+   ],
+   "mentions": 4
+  },
+  "70": {
+   "ids": [
+    "70"
+   ],
+   "page": "strategies/strategy-70.md",
+   "first_post": "automated-trading-strategy-70",
+   "posts": [
+    "automated-trading-strategy-70"
+   ],
+   "files": [
+    "downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/AI Generate.zip"
+   ],
+   "mentions": 4
+  },
+  "71": {
+   "ids": [
+    "71"
+   ],
+   "page": "strategies/strategy-71.md",
+   "first_post": "automated-trading-strategy-71-equity",
+   "posts": [
+    "automated-trading-strategy-71-equity"
+   ],
+   "files": [
+    "downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/Strategy71.zip"
+   ],
+   "mentions": 2
+  },
+  "72": {
+   "ids": [
+    "72"
+   ],
+   "page": "strategies/strategy-72.md",
+   "first_post": "automated-trading-strategy-72",
+   "posts": [
+    "automated-trading-strategy-72",
+    "strategy-72-follow-up-nasdaq-100"
+   ],
+   "files": [
+    "downloads/gsheet/72equities__1RjhBPmY7ZoFsRrLYXIHcJ_2dYHmrszKmfX65HIeg9rE/72equities.xlsx",
+    "downloads/gdrive/strategy72__1l8ExvdTa8O83aG8WBxzDfu-AHu1VmUBq/Strategy72.zip"
+   ],
+   "mentions": 1
+  },
+  "73": {
+   "ids": [
+    "73"
+   ],
+   "page": "strategies/strategy-73.md",
+   "first_post": "the-mudder-report-40-forward-test",
+   "posts": [
+    "automated-trading-strategy-73-the",
+    "the-mudder-report-40-forward-test"
+   ],
+   "files": [
+    "downloads/gsheet/ats-forward-test-ending-9-29__1JoYpoTSyp9cJ9kwzVs4YU3FB_uzY38q_RKKg3UfBmas/ATS Forward Test Ending 9_29.xlsx",
+    "downloads/gsheet/ats-stocks-73-martingale__1H8KwUeqKIDL6x_tajY_JOUODQ_WrNIpK8bK6MqrOUlU/ATS_Stocks_73_Martingale.xlsx",
+    "downloads/gsheet/ats-the-natural__1a2AKCKnPrxMiNIk0CNMQi89Z0-Gc-xRWHEY_EK1scuo/ATS_The Natural.xlsx",
+    "downloads/gdrive/strategy-73-v-3__1qLe3fWL-3orQ_LPgadUNfj4EulEs4avK/Strategy 73 v 3.zip",
+    "downloads/gdrive/strategy73__1Xqtdd3kVmR9qALasHOFtOPtigJOiK5hF/Strategy73.zip",
+    "downloads/gsheet/strategy73v3-trades__1-omK3Hl3TYEyH5GW274RI-F-qnWy54y2/Strategy73v3_Trades.xlsx"
+   ],
+   "mentions": 8
+  },
+  "74": {
+   "ids": [
+    "74"
+   ],
+   "page": "strategies/strategy-74.md",
+   "first_post": "automated-trading-strategy-74-hunting",
+   "posts": [
+    "automated-trading-strategy-74-hunting"
+   ],
+   "files": [
+    "downloads/gdrive/strategy74__1Sf-xEvxTooswodWWEhwfH4qnuCT06eQD/Strategy74.zip"
+   ],
+   "mentions": 0
+  },
+  "75": {
+   "ids": [
+    "75"
+   ],
+   "page": "strategies/strategy-75.md",
+   "first_post": "automated-trading-strategy-75-development",
+   "posts": [
+    "automated-trading-strategy-75-development",
+    "automated-trading-strategy-75-the"
+   ],
+   "files": [
+    "downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/AI Generate-Batch3.zip"
+   ],
+   "mentions": 2
+  },
+  "76": {
+   "ids": [
+    "76"
+   ],
+   "page": "strategies/strategy-76.md",
+   "first_post": "automated-trading-strategy-76-part",
+   "posts": [
+    "automated-trading-strategy-76-part",
+    "automated-trading-strategy-76-irrational"
+   ],
+   "files": [
+    "downloads/gdrive/netchangeindicator-3__16ofASfxTvjkydB0YF6zEuxZs4XoLbimA/NetChangeIndicator(3).zip",
+    "downloads/gdrive/strategy-76__1_Zr0vGNZZMBThL2VP6Qbfe6e2dUlK_MI/Strategy 76.zip"
+   ],
+   "mentions": 2
+  },
+  "77": {
+   "ids": [
+    "77",
+    "77c"
+   ],
+   "page": "strategies/strategy-77.md",
+   "first_post": "automated-trading-strategy-77-back",
+   "posts": [
+    "automated-trading-strategy-77-back",
+    "lets-talk-about-strategy-77c",
+    "strategies-77c-and-83c",
+    "strategy-77c-update"
+   ],
+   "files": [
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 23
+  },
+  "78": {
+   "ids": [
+    "78"
+   ],
+   "page": "strategies/strategy-78.md",
+   "first_post": "automated-trading-strategy-78-two",
+   "posts": [
+    "automated-trading-strategy-78-two"
+   ],
+   "files": [
+    "downloads/gdrive/dsinput__1zf2rdMeeoipggl6QRS8JSFBe05kHSVcW/DSInput.zip",
+    "downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/Strategy 78_v1.zip",
+    "downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/Strategy 78v2.zip",
+    "downloads/gsheet/subs-ats-strategy-78__1_IYgTM74CiliD1uRYQeGRTBxJhqAUQgvrfpStNQhUYg/Subs-ATS Strategy 78.xlsx"
+   ],
+   "mentions": 1
+  },
+  "79": {
+   "ids": [
+    "79"
+   ],
+   "page": "strategies/strategy-79.md",
+   "first_post": "automated-trading-strategy-79-cycles",
+   "posts": [
+    "automated-trading-strategy-79-cycles"
+   ],
+   "files": [
+    "downloads/gdrive/dsinput__1zf2rdMeeoipggl6QRS8JSFBe05kHSVcW/DSInput.zip",
+    "downloads/gdrive/strategy79__1Hh6PYGdqLX8pgq9dMfGa093BsrLFN12i/Strategy79.zip"
+   ],
+   "mentions": 1
+  },
+  "81": {
+   "ids": [
+    "81"
+   ],
+   "page": "strategies/strategy-81.md",
+   "first_post": "automated-trading-strategy-81",
+   "posts": [
+    "automated-trading-strategy-81"
+   ],
+   "files": [
+    "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
+    "downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/Strategy 81_AIBactch3.zip",
+    "downloads/gdrive/strategy81-long__1UYyto8la1i5EIERAfzPIKl0C123dQGNq/Strategy81_Long.zip"
+   ],
+   "mentions": 4
+  },
+  "82": {
+   "ids": [
+    "82"
+   ],
+   "page": "strategies/strategy-82.md",
+   "first_post": "automated-trading-strategy-82-gods",
+   "posts": [
+    "automated-trading-strategy-82-gods"
+   ],
+   "files": [
+    "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
+    "downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/Strategy82.zip"
+   ],
+   "mentions": 6
+  },
+  "83": {
+   "ids": [
+    "83c"
+   ],
+   "page": "strategies/strategy-83.md",
+   "first_post": "strategy-83c-is-up-18k-in-the-q1",
+   "posts": [
+    "strategy-83c-is-up-18k-in-the-q1",
+    "strategies-77c-and-83c"
+   ],
+   "files": [
+    "downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/Strategy 83b.zip"
+   ],
+   "mentions": 27
+  },
+  "84": {
+   "ids": [
+    "84"
+   ],
+   "page": "strategies/strategy-84.md",
+   "first_post": "automated-trading-strategy-84-dormancy",
+   "posts": [
+    "automated-trading-strategy-84-dormancy"
+   ],
+   "files": [
+    "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
+    "downloads/gdrive/strategy84filter__1IHDEPFXM-oDhu8YMBkeIcJz97VtfTPjf/Strategy84filter.zip"
+   ],
+   "mentions": 8
+  },
+  "85": {
+   "ids": [
+    "85"
+   ],
+   "page": "strategies/strategy-85.md",
+   "first_post": "automated-trading-strategy-85-a-spread",
+   "posts": [
+    "automated-trading-strategy-85-a-spread"
+   ],
+   "files": [
+    "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
+    "downloads/gdrive/strategy85__1PjRwC7BeAasGF0LDSzjNqD7cVs2ZBwzo/Strategy85.zip"
+   ],
+   "mentions": 1
+  },
+  "86": {
+   "ids": [
+    "86"
+   ],
+   "page": "strategies/strategy-86.md",
+   "first_post": "automated-trading-strategy-86-the",
+   "posts": [
+    "automated-trading-strategy-86-the"
+   ],
+   "files": [
+    "downloads/gdrive/continuationstrategies__1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR/ContinuationStrategies.zip",
+    "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf"
+   ],
+   "mentions": 0
+  },
+  "87": {
+   "ids": [
+    "87"
+   ],
+   "page": "strategies/strategy-87.md",
+   "first_post": "automated-trading-strategy-87-machine",
+   "posts": [
+    "automated-trading-strategy-87-machine"
+   ],
+   "files": [
+    "downloads/gdrive/strategy87__18hHXRh45Ezk28tJkCwvnH-WlquycvgnV/Strategy87.zip"
+   ],
+   "mentions": 2
+  },
+  "88": {
+   "ids": [
+    "88"
+   ],
+   "page": "strategies/strategy-88.md",
+   "first_post": "automated-trading-strategy-88-a-new",
+   "posts": [
+    "automated-trading-strategy-88-a-new"
+   ],
+   "files": [
+    "downloads/gdrive/strategy88__1fEIvnCHDaUexFm31PfNZ1bC-P0U3tFu9/Strategy88.zip"
+   ],
+   "mentions": 2
+  },
+  "89": {
+   "ids": [
+    "89"
+   ],
+   "page": "strategies/strategy-89.md",
+   "first_post": "scalping-strategies-501-strategy",
+   "posts": [
+    "scalping-strategies-501-strategy"
+   ],
+   "files": [
+    "downloads/gdrive/strategy89__1wE8-1Phz_hTlCsUxb8f2u-gmrLn7jpf0/Strategy89.zip",
+    "downloads/gdrive/strategy89-1000tick__1C-URDGKtl2vYnsxBR0FihFfnpaw01Xh1/Strategy89_1000tick.csv",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 11
+  },
+  "90": {
+   "ids": [
+    "90"
+   ],
+   "page": "strategies/strategy-90.md",
+   "first_post": "automated-trading-strategy-90-a-systematic",
+   "posts": [
+    "automated-trading-strategy-90-a-systematic"
+   ],
+   "files": [
+    "downloads/gdrive/strategy-90-txt__1vSeF-eJvRG5eeK8VNv6auur8nsQz2sHn/Strategy 90_txt.txt",
+    "downloads/gdrive/strategy90__16XiqYzp7Z1ioeXqj5JvGNHgC-rdsLHsd/Strategy90.txt",
+    "downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/Strategy90.zip"
+   ],
+   "mentions": 7
+  },
+  "91": {
+   "ids": [
+    "91"
+   ],
+   "page": "strategies/strategy-91.md",
+   "first_post": "from-sand-piles-to-trading-piles",
+   "posts": [
+    "from-sand-piles-to-trading-piles"
+   ],
+   "files": [
+    "downloads/gdrive/strategy91__1f9zJX87ZN0jfM9TRzTLiSB_7rT19J2ix/Strategy91.zip"
+   ],
+   "mentions": 2
+  },
+  "92": {
+   "ids": [
+    "92"
+   ],
+   "page": "strategies/strategy-92.md",
+   "first_post": "automated-trading-strategy-92-generating",
+   "posts": [
+    "automated-trading-strategy-92-generating"
+   ],
+   "files": [
+    "downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/Strategy92.zip"
+   ],
+   "mentions": 1
+  },
+  "93": {
+   "ids": [
+    "93"
+   ],
+   "page": "strategies/strategy-93.md",
+   "first_post": "automated-trading-strategy-93-set",
+   "posts": [
+    "automated-trading-strategy-93-set"
+   ],
+   "files": [
+    "downloads/gsheet/q2-2025-incubator__16qevUj5QwEMpkOSgrFfztHydvg_d9tZPjoDz8PneK08/Q2 2025 Incubator.xlsx",
+    "downloads/gdrive/strategy-93__19M8pZqkT3EpsuHKbfrWfcdUOns9Fru23/Strategy 93.txt",
+    "downloads/gdrive/strategy93__1jfkF4Ov3O9KNS01-poGXdELW2RBHiXCN/Strategy93.cs"
+   ],
+   "mentions": 6
+  },
+  "94": {
+   "ids": [
+    "94",
+    "94v2"
+   ],
+   "page": "strategies/strategy-94.md",
+   "first_post": "q1-2025-forward-test-results-are",
+   "posts": [
+    "q1-2025-forward-test-results-are",
+    "nasdaq-futures-violate-multi-year"
+   ],
+   "files": [
+    "downloads/gsheet/q2-2025-forward-test-portfolio-subscribers-week-3__1RlHWLj-uJw5WAM7eZtIS21MU69rjXwM3OsXXKVHQnaw/Q2 2025 Forward Test Portfolio (Subscribers) _ Week 3.xlsx",
+    "downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/Q4 2024 & Q1 2025 Forward Test_week10 (Subscribers).xlsx",
+    "downloads/gdrive/strategy-94__1WjpvGnw7NXQDmNywpUTklvSdnZzvmVXv/Strategy 94.zip",
+    "downloads/gdrive/strategy-94v3__1tgX9nrgsA0HYkOc--W4YxzYkAsDjcJxC/Strategy 94v3.zip",
+    "downloads/gdrive/strategy94__1byQY6_nj8NdNT51sM3EoHx-VXqgZPCw6/Strategy94.txt",
+    "downloads/gdrive/strategy94-optimization-30-to-90-min__1ybgLlbfXUMBwnQiCTQ-sNqNWtkm3Brf9/Strategy94_Optimization_30 to 90 min.csv",
+    "downloads/gdrive/strategy94-optimization-30-to-90-min-strength__1ijoIiozQqyyjaDvNiDjNIH6imBGSvRnt/Strategy94_Optimization_30 to 90 min_Strength.csv",
+    "downloads/gdrive/strategy94v2__1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/Strategy94v2.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 8
+  },
+  "95": {
+   "ids": [
+    "95"
+   ],
+   "page": "strategies/strategy-95.md",
+   "first_post": "automated-trading-strategy-95-hunting",
+   "posts": [
+    "automated-trading-strategy-95-hunting"
+   ],
+   "files": [
+    "downloads/gdrive/strategy95__1jH2XpwaLSwAg9dFkWT4YJqKPFF_ey4Bw/Strategy95.zip"
+   ],
+   "mentions": 3
+  },
+  "96": {
+   "ids": [
+    "96"
+   ],
+   "page": "strategies/strategy-96.md",
+   "first_post": "automated-trading-strategy-96-smart",
+   "posts": [
+    "automated-trading-strategy-96-smart"
+   ],
+   "files": [
+    "downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/Strategy96.zip"
+   ],
+   "mentions": 3
+  },
+  "101": {
+   "ids": [
+    "101",
+    "101v2"
+   ],
+   "page": "strategies/strategy-101.md",
+   "first_post": "using-ai-to-develop-prop-firm-strategies-86f",
+   "posts": [
+    "using-ai-to-develop-prop-firm-strategies-86f",
+    "strategy-101v2-using-ai-to-develop"
+   ],
+   "files": [
+    "downloads/gdrive/ai-created-strategies-grok-manus-openai3-4__1S0tJP7-ISmAKA5nY5H3rhwEvcpjWow1R/AI Created Strategies (Grok, Manus, OpenAI3,4).zip",
+    "downloads/gdrive/claude__1TNZtgrSXYiWHp3_VFnJhRxGLM-fZ4f7e/Claude.zip",
+    "downloads/gdrive/strategy-101__1OQy8Ddfd6BzGJFJMg11COX-vsM-TXNW0/Strategy 101.zip",
+    "downloads/gdrive/strategy101v2-lic__1EJuXBeW70zpEJagi0Ret_XWtmy4SdP3Y/Strategy101v2_LIC.zip"
+   ],
+   "mentions": 3
+  },
+  "102": {
+   "ids": [
+    "102",
+    "102a",
+    "102b",
+    "102c"
+   ],
+   "page": "strategies/strategy-102.md",
+   "first_post": "automated-trading-strategy-102-honne",
+   "posts": [
+    "automated-trading-strategy-102-honne"
+   ],
+   "files": [
+    "downloads/gdrive/strategy-102__1bvqMt9xsC0G_NqJ0fUbPw51Kcsl2b_8P/Strategy 102.zip"
+   ],
+   "mentions": 1
+  },
+  "103": {
+   "ids": [
+    "103"
+   ],
+   "page": "strategies/strategy-103.md",
+   "first_post": "automated-trading-strategy-103-the",
+   "posts": [
+    "automated-trading-strategy-103-the"
+   ],
+   "files": [
+    "downloads/gdrive/strategy103-the-dog__1gTETxvEf707V6V4zBS-Fq6Uelid8exui/Strategy103_The Dog.zip"
+   ],
+   "mentions": 1
+  },
+  "104": {
+   "ids": [
+    "104"
+   ],
+   "page": "strategies/strategy-104.md",
+   "first_post": "automated-trading-strategy-104-hmm",
+   "posts": [
+    "automated-trading-strategy-104-hmm"
+   ],
+   "files": [
+    "downloads/gdrive/strategy104__1AOaP9N8HFOwKdYzjLEmAjslZGHiR8DsA/Strategy104.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 9
+  },
+  "105": {
+   "ids": [
+    "105"
+   ],
+   "page": "strategies/strategy-105.md",
+   "first_post": "automated-trading-strategy-105-the",
+   "posts": [
+    "automated-trading-strategy-105-the"
+   ],
+   "files": [
+    "downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/Strategy105.zip"
+   ],
+   "mentions": 0
+  },
+  "106": {
+   "ids": [
+    "106"
+   ],
+   "page": "strategies/strategy-106.md",
+   "first_post": "betting-on-the-paradox-automated",
+   "posts": [
+    "betting-on-the-paradox-automated"
+   ],
+   "files": [
+    "downloads/gdrive/medianoptimization__1aYXFAKqxeELNejujjqUDe2BG4G6ddPzO/MedianOptimization.zip",
+    "downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/Strategy106.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 13
+  },
+  "108": {
+   "ids": [
+    "108"
+   ],
+   "page": "strategies/strategy-108.md",
+   "first_post": "automated-trading-strategy-108-detecting",
+   "posts": [
+    "automated-trading-strategy-108-detecting"
+   ],
+   "files": [
+    "downloads/gdrive/ats-strategy108zip__1eGTZACVW59XSDvpgfvsQkhwRVGmRBPmD/ATS_Strategy108zip.zip",
+    "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
+   ],
+   "mentions": 6
+  },
+  "112": {
+   "ids": [
+    "112"
+   ],
+   "page": "strategies/strategy-112.md",
+   "first_post": "automated-trading-strategy-112-108v2",
+   "posts": [
+    "automated-trading-strategy-112-108v2"
+   ],
+   "files": [
+    "downloads/gdrive/strategy112-licn__1MwJNaRlw5dwgQ9TvAG78G6HOSJXRoBJg/Strategy112_LICN.zip"
+   ],
+   "mentions": 0
+  },
+  "115": {
+   "ids": [
+    "115"
+   ],
+   "page": "strategies/strategy-115.md",
+   "first_post": "wave-3-takes-the-seat-twelve-strategies",
+   "posts": [
+    "wave-3-takes-the-seat-twelve-strategies"
+   ],
+   "files": [
+    "downloads/gdrive/w3-experiment-guide-4__1fIE8HIzzrtz8zPZiX9ZewtI_fxcVRGpK/W3_Experiment_Guide-4.pdf"
+   ],
+   "mentions": 7
+  },
+  "120": {
+   "ids": [
+    "120a",
+    "120b",
+    "120c"
+   ],
+   "page": "strategies/strategy-120.md",
+   "first_post": "automated-trading-strategy-120-this",
+   "posts": [
+    "automated-trading-strategy-120-this"
+   ],
+   "files": [
+    "downloads/gdrive/s120abc__1DT6AkbNQG7mTtrveb27J3nwAF4yp_KJc/S120abc.zip"
+   ],
+   "mentions": 2
+  },
+  "159": {
+   "ids": [
+    "159"
+   ],
+   "page": "strategies/strategy-159.md",
+   "first_post": "automated-trading-strategy-159-the",
+   "posts": [
+    "automated-trading-strategy-159-the"
+   ],
+   "files": [
+    "downloads/gdrive/ats159-lic__1CmnuIpqKeslcSTfVPZsZ7gwwUfj6tZFf/ATS159_LIC.zip"
+   ],
+   "mentions": 2
+  },
+  "210": {
+   "ids": [
+    "210a",
+    "210b"
+   ],
+   "page": "strategies/strategy-210.md",
+   "first_post": "automated-trading-strategy-210-the",
+   "posts": [
+    "automated-trading-strategy-210-the"
+   ],
+   "files": [
+    "downloads/gdrive/ats210ab__1pAzMxKZy2kZKqvnx-ocmOqsSRnX0oSs_/ATS210AB.zip"
+   ],
+   "mentions": 0
+  },
+  "251": {
+   "ids": [
+    "251"
+   ],
+   "page": "strategies/strategy-251.md",
+   "first_post": "the-thorp-shuffle-hunting-the-order",
+   "posts": [
+    "the-thorp-shuffle-hunting-the-order"
+   ],
+   "files": [
+    "downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/Strategies 251,252,253.zip"
+   ],
+   "mentions": 0
+  },
+  "252": {
+   "ids": [
+    "252"
+   ],
+   "page": "strategies/strategy-252.md",
+   "first_post": "the-thorp-shuffle-hunting-the-order",
+   "posts": [
+    "the-thorp-shuffle-hunting-the-order"
+   ],
+   "files": [
+    "downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/Strategies 251,252,253.zip"
+   ],
+   "mentions": 0
+  },
+  "253": {
+   "ids": [
+    "253"
+   ],
+   "page": "strategies/strategy-253.md",
+   "first_post": "the-thorp-shuffle-hunting-the-order",
+   "posts": [
+    "the-thorp-shuffle-hunting-the-order"
+   ],
+   "files": [
+    "downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/Strategies 251,252,253.zip"
+   ],
+   "mentions": 0
+  },
+  "4455": {
+   "ids": [
+    "4455"
+   ],
+   "page": "strategies/strategy-4455.md",
+   "first_post": "automated-trading-strategies-4-enhanced",
+   "posts": [
+    "automated-trading-strategies-4-enhanced"
+   ],
+   "files": [
+    "downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/S4_S5_4455_LIC.zip"
+   ],
+   "mentions": 0
+  },
+  "x": {
+   "ids": [
+    "x"
+   ],
+   "page": "strategies/strategy-x.md",
+   "first_post": "automated-trading-strategy-x",
+   "posts": [
+    "automated-trading-strategy-x"
+   ],
+   "files": [],
+   "mentions": 0
+  }
+ },
+ "index_entries": [
+  {
+   "label": "Automated Trading Strategies: Strategy #1",
+   "slug": "automated-trading-strategy-1",
+   "note": "(unlocked)",
+   "ids": [
+    "1"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #1 Enhanced (updated January 30, 2026)",
+   "slug": "revisiting-automated-trading-strategy",
+   "note": "",
+   "ids": [
+    "1"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #2",
+   "slug": "automated-trading-strategy-2",
+   "note": "",
+   "ids": [
+    "2"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #2 Enhanced (updated January 8, 2026)",
+   "slug": "automated-trading-strategy-2-updated",
+   "note": "",
+   "ids": [
+    "2"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #3",
+   "slug": "automated-trading-strategy-3",
+   "note": "",
+   "ids": [
+    "3"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #3 Enhanced (Updated Feb 26, 2026)",
+   "slug": "can-an-automated-trading-strategy",
+   "note": "",
+   "ids": [
+    "3"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455",
+   "slug": "automated-trading-strategies-4-enhanced",
+   "note": "(re-published on 6/22/26)",
+   "ids": [
+    "4",
+    "5",
+    "4455"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #5",
+   "slug": "automated-trading-strategy-5",
+   "note": "(unlocked)",
+   "ids": [
+    "5"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #6",
+   "slug": "automated-trading-strategy-6",
+   "note": "",
+   "ids": [
+    "6"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #7",
+   "slug": "automated-trading-strategy-7",
+   "note": "",
+   "ids": [
+    "7"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #8",
+   "slug": "automated-trading-strategy-8",
+   "note": "",
+   "ids": [
+    "8"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #9",
+   "slug": "automated-trading-strategy-9",
+   "note": "",
+   "ids": [
+    "9"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #10",
+   "slug": "automated-trading-strategy-10",
+   "note": "",
+   "ids": [
+    "10"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #11",
+   "slug": "automated-trading-strategy-11",
+   "note": "",
+   "ids": [
+    "11"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #12",
+   "slug": "automated-trading-strategy-12",
+   "note": "",
+   "ids": [
+    "12"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #13",
+   "slug": "automated-trading-strategy-13",
+   "note": "",
+   "ids": [
+    "13"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #14",
+   "slug": "automated-trading-strategy-14",
+   "note": "",
+   "ids": [
+    "14"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #23",
+   "slug": "automated-trading-strategy-23",
+   "note": "",
+   "ids": [
+    "23"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #24",
+   "slug": "automated-trading-strategy-24",
+   "note": "",
+   "ids": [
+    "24"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #25",
+   "slug": "automated-trading-strategy-25",
+   "note": "",
+   "ids": [
+    "25"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #26",
+   "slug": "automated-trading-strategy-26",
+   "note": "",
+   "ids": [
+    "26"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #28",
+   "slug": "automated-trading-strategy-28",
+   "note": "",
+   "ids": [
+    "28"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #29",
+   "slug": "automated-trading-strategy-29",
+   "note": "",
+   "ids": [
+    "29"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #30",
+   "slug": "automated-trading-strategy-30-subscribers",
+   "note": "",
+   "ids": [
+    "30"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #31",
+   "slug": "automated-trading-strategy-31-subscribers",
+   "note": "",
+   "ids": [
+    "31"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #32",
+   "slug": "automated-trading-strategy-32-subscribers",
+   "note": "",
+   "ids": [
+    "32"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #33",
+   "slug": "automated-trading-strategy-33-subscriber",
+   "note": "",
+   "ids": [
+    "33"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #34",
+   "slug": "automated-trading-strategy-34",
+   "note": "",
+   "ids": [
+    "34"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #35",
+   "slug": "automated-trading-strategy-35",
+   "note": "",
+   "ids": [
+    "35"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #36",
+   "slug": "automated-trading-strategy-36",
+   "note": "",
+   "ids": [
+    "36"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #37",
+   "slug": "automated-trading-strategy-37",
+   "note": "",
+   "ids": [
+    "37"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #38",
+   "slug": "automated-trading-strategy-38",
+   "note": "",
+   "ids": [
+    "38"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #39",
+   "slug": "automated-trading-strategy-39",
+   "note": "",
+   "ids": [
+    "39"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #40",
+   "slug": "automated-trading-strategy-40",
+   "note": "",
+   "ids": [
+    "40"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #41 and 41a",
+   "slug": "automated-trading-strategy-41-and",
+   "note": "",
+   "ids": [
+    "41",
+    "41a"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #42",
+   "slug": "strategy-42",
+   "note": "",
+   "ids": [
+    "42"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #43",
+   "slug": "automated-trading-strategy-43-and",
+   "note": "",
+   "ids": [
+    "43"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #45",
+   "slug": "automated-trading-strategy-45",
+   "note": "",
+   "ids": [
+    "45"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #46",
+   "slug": "automated-trading-strategy-46",
+   "note": "",
+   "ids": [
+    "46"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #47",
+   "slug": "automated-trading-strategy-47",
+   "note": "",
+   "ids": [
+    "47"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #48",
+   "slug": "automated-trading-strategy-48",
+   "note": "",
+   "ids": [
+    "48"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #49",
+   "slug": "automated-trading-strategy-49",
+   "note": "",
+   "ids": [
+    "49"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #0",
+   "slug": "automated-trading-strategy-0",
+   "note": "",
+   "ids": [
+    "0"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #50",
+   "slug": "automated-trading-strategy-50",
+   "note": "",
+   "ids": [
+    "50"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #51",
+   "slug": "automated-trading-strategy-51",
+   "note": "",
+   "ids": [
+    "51"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #52",
+   "slug": "automated-trading-strategy-52",
+   "note": "",
+   "ids": [
+    "52"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #53",
+   "slug": "automated-trading-strategy-53",
+   "note": "",
+   "ids": [
+    "53"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #54",
+   "slug": "automated-trading-strategy-54",
+   "note": "",
+   "ids": [
+    "54"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #55",
+   "slug": "automated-trading-strategy-55",
+   "note": "",
+   "ids": [
+    "55"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #56",
+   "slug": "automated-trading-strategy-56",
+   "note": "",
+   "ids": [
+    "56"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #57",
+   "slug": "automated-trading-strategy-57",
+   "note": "",
+   "ids": [
+    "57"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #58",
+   "slug": "automated-trading-strategy-58",
+   "note": "",
+   "ids": [
+    "58"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #59",
+   "slug": "automated-trading-strategy-59",
+   "note": "",
+   "ids": [
+    "59"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #60",
+   "slug": "automated-trading-strategy-60",
+   "note": "",
+   "ids": [
+    "60"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #61",
+   "slug": "automated-trading-strategy-61",
+   "note": "",
+   "ids": [
+    "61"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #62",
+   "slug": "automated-trading-strategy-62",
+   "note": "",
+   "ids": [
+    "62"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #63",
+   "slug": "automated-trading-strategy-63",
+   "note": "",
+   "ids": [
+    "63"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #64",
+   "slug": "automated-trading-strategy-64",
+   "note": "",
+   "ids": [
+    "64"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #65",
+   "slug": "automated-trading-strategy-65",
+   "note": "",
+   "ids": [
+    "65"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #66",
+   "slug": "strategy-66",
+   "note": "",
+   "ids": [
+    "66"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #67",
+   "slug": "automated-trading-strategy-67",
+   "note": "",
+   "ids": [
+    "67"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #68",
+   "slug": "automated-trading-strategy-68",
+   "note": "",
+   "ids": [
+    "68"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #00",
+   "slug": "automated-trading-strategy-00-the",
+   "note": "",
+   "ids": [
+    "00"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #69",
+   "slug": "automated-trading-strategy-69-ancient",
+   "note": "",
+   "ids": [
+    "69"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #70",
+   "slug": "automated-trading-strategy-70",
+   "note": "",
+   "ids": [
+    "70"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #71",
+   "slug": "automated-trading-strategy-71-equity",
+   "note": "",
+   "ids": [
+    "71"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #72",
+   "slug": "automated-trading-strategy-72",
+   "note": "",
+   "ids": [
+    "72"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #73",
+   "slug": "the-mudder-report-40-forward-test",
+   "note": "",
+   "ids": [
+    "73"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #74",
+   "slug": "automated-trading-strategy-74-hunting",
+   "note": "",
+   "ids": [
+    "74"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #X",
+   "slug": "automated-trading-strategy-x",
+   "note": "",
+   "ids": [
+    "x"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #75 (Part 1)",
+   "slug": "automated-trading-strategy-75-development",
+   "note": "",
+   "ids": [
+    "75"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #75 (Part 2)",
+   "slug": "automated-trading-strategy-75-the",
+   "note": "",
+   "ids": [
+    "75"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #76 (Part 1)",
+   "slug": "automated-trading-strategy-76-part",
+   "note": "",
+   "ids": [
+    "76"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #76 (Part 2)",
+   "slug": "automated-trading-strategy-76-irrational",
+   "note": "",
+   "ids": [
+    "76"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #78",
+   "slug": "automated-trading-strategy-78-two",
+   "note": "",
+   "ids": [
+    "78"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #79",
+   "slug": "automated-trading-strategy-79-cycles",
+   "note": "",
+   "ids": [
+    "79"
+   ]
+  },
+  {
+   "label": "Batch 3 AI Strategies",
+   "slug": "is-there-a-day-trading-escape-velocity",
+   "note": "",
+   "ids": []
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #81",
+   "slug": "automated-trading-strategy-81",
+   "note": "",
+   "ids": [
+    "81"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #82",
+   "slug": "automated-trading-strategy-82-gods",
+   "note": "",
+   "ids": [
+    "82"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #84",
+   "slug": "automated-trading-strategy-84-dormancy",
+   "note": "",
+   "ids": [
+    "84"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #40_rev",
+   "slug": "is-this-the-one",
+   "note": "",
+   "ids": [
+    "40_rev"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #85",
+   "slug": "automated-trading-strategy-85-a-spread",
+   "note": "",
+   "ids": [
+    "85"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #86",
+   "slug": "automated-trading-strategy-86-the",
+   "note": "",
+   "ids": [
+    "86"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #87",
+   "slug": "automated-trading-strategy-87-machine",
+   "note": "",
+   "ids": [
+    "87"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #88",
+   "slug": "automated-trading-strategy-88-a-new",
+   "note": "",
+   "ids": [
+    "88"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #89",
+   "slug": "scalping-strategies-501-strategy",
+   "note": "",
+   "ids": [
+    "89"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #90",
+   "slug": "automated-trading-strategy-90-a-systematic",
+   "note": "",
+   "ids": [
+    "90"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #91",
+   "slug": "from-sand-piles-to-trading-piles",
+   "note": "",
+   "ids": [
+    "91"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #92",
+   "slug": "automated-trading-strategy-92-generating",
+   "note": "",
+   "ids": [
+    "92"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #93",
+   "slug": "automated-trading-strategy-93-set",
+   "note": "",
+   "ids": [
+    "93"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #94",
+   "slug": "q1-2025-forward-test-results-are",
+   "note": "",
+   "ids": [
+    "94"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #94v2",
+   "slug": "nasdaq-futures-violate-multi-year",
+   "note": "",
+   "ids": [
+    "94v2"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #95",
+   "slug": "automated-trading-strategy-95-hunting",
+   "note": "",
+   "ids": [
+    "95"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #96",
+   "slug": "automated-trading-strategy-96-smart",
+   "note": "",
+   "ids": [
+    "96"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #101",
+   "slug": "using-ai-to-develop-prop-firm-strategies-86f",
+   "note": "",
+   "ids": [
+    "101"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #101v2",
+   "slug": "strategy-101v2-using-ai-to-develop",
+   "note": "",
+   "ids": [
+    "101v2"
+   ]
+  },
+  {
+   "label": "Dollar Volume and Adaptive Dollar Volume Bar Type",
+   "slug": "using-information-theory-to-determine",
+   "note": "",
+   "ids": []
+  },
+  {
+   "label": "LLM Generated Evaluation Strategies",
+   "slug": "using-ai-to-develop-prop-firm-strategies-86f",
+   "note": "",
+   "ids": []
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #102 (a, b, c)",
+   "slug": "automated-trading-strategy-102-honne",
+   "note": "",
+   "ids": [
+    "102",
+    "102a",
+    "102b",
+    "102c"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #103",
+   "slug": "automated-trading-strategy-103-the",
+   "note": "",
+   "ids": [
+    "103"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #104",
+   "slug": "automated-trading-strategy-104-hmm",
+   "note": "",
+   "ids": [
+    "104"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #105",
+   "slug": "automated-trading-strategy-105-the",
+   "note": "",
+   "ids": [
+    "105"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies:",
+   "slug": "betting-on-the-paradox-automated",
+   "note": "",
+   "ids": [
+    "106"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: 210 A & 210B",
+   "slug": "automated-trading-strategy-210-the",
+   "note": "",
+   "ids": [
+    "210a",
+    "210b"
+   ]
+  },
+  {
+   "label": "The Bar Frequency Curve Indicator",
+   "slug": "the-bar-frequency-curve",
+   "note": "",
+   "ids": []
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #108",
+   "slug": "automated-trading-strategy-108-detecting",
+   "note": "",
+   "ids": [
+    "108"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #112 (108v2)",
+   "slug": "automated-trading-strategy-112-108v2",
+   "note": "",
+   "ids": [
+    "112"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #115",
+   "slug": "wave-3-takes-the-seat-twelve-strategies",
+   "note": "(Includes 5 APMs)",
+   "ids": [
+    "115"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455",
+   "slug": "automated-trading-strategies-4-enhanced",
+   "note": "",
+   "ids": [
+    "4",
+    "5",
+    "4455"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: 120a, 120b and 120c",
+   "slug": "automated-trading-strategy-120-this",
+   "note": "",
+   "ids": [
+    "120a",
+    "120b",
+    "120c"
+   ]
+  },
+  {
+   "label": "Indicator: The Micro/Mini Swap Ratio",
+   "slug": "the-micromini-swap-ratio",
+   "note": "",
+   "ids": []
+  },
+  {
+   "label": "Auction Translator Indicator",
+   "slug": "the-auction-translator-reading-order",
+   "note": "",
+   "ids": []
+  },
+  {
+   "label": "9 Automated Portfolio Managers",
+   "slug": "wave-4-prep-automated-portfolio-managers",
+   "note": "",
+   "ids": []
+  },
+  {
+   "label": "Automated Trading Strategies: Strategy #159",
+   "slug": "automated-trading-strategy-159-the",
+   "note": "",
+   "ids": [
+    "159"
+   ]
+  },
+  {
+   "label": "Auction Translator Indicator v2",
+   "slug": "loop-development-tokenizing-market",
+   "note": "",
+   "ids": []
+  },
+  {
+   "label": "Automated Trading Strategies: 210 A & 210B",
+   "slug": "automated-trading-strategy-210-the",
+   "note": "",
+   "ids": [
+    "210a",
+    "210b"
+   ]
+  },
+  {
+   "label": "Automated Trading Strategies: 251, 252, 253",
+   "slug": "the-thorp-shuffle-hunting-the-order",
+   "note": "",
+   "ids": [
+    "251",
+    "252",
+    "253"
+   ]
+  },
+  {
+   "label": "Automated Portfolio Manager Bernie Bernoulli (HMM)",
+   "slug": "wave-4-17-weeks-into-a-24-week-test",
+   "note": "",
+   "ids": []
+  }
+ ]
+}

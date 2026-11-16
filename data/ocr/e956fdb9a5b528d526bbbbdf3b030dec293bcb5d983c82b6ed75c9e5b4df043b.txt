@@ -1,0 +1,25 @@
+V1.5 - Magnitude-Filtered Momentum
+
+Each week, rank every active strategy by last week's P&L. Keep only those in the $500 to $10,000
+band, which filters out dead strategies at the bottom and lucky-week outliers at the top. Take the
+top 5. Enable-only. This is the only model with a genuine live track record: six weeks, 60% hit rate,
+both cumulative paths at all-time highs.
+
+V1.6 - Meta-Sized V1.5 exeertuentar
+
+Takes V1.5's five picks and runs a machine-learning classifier (gradient-boosted trees) that scores
+each pick's probability of winning, then sizes it: skip, half, full, or oversize. The goal was to dodge
+V1.5's misses. Two scored weeks in, it trails V1.5 by a combined -$46,833. The backtest edge has
+not shown up live.
+
+V1.7 ° Dip-Buy EXPERIMENTAL
+
+The opposite instinct from V1.5. Instead of buying last week's winners, it buys quality strategies,
+lifetime profit factor above 1, that lost last week, betting they bounce back. Ranked by profit
+factor, capped at 2 per strategy family, top 5. Never traded live. W21 is its first forward-test week.
+V1.8 - Loser-Book | exeerinentar
+
+The unfiltered version of V1.7: every PF>1 strategy that lost last week, no family cap, no top-5 trim.
+V1.7 is a strict subset of V1.8. Where V1.7 tests whether the bounce survives being trimmed toa
+tradeable 5-pick list, V1.8 tests whether the bounce exists at all. Never traded live. First forward-
+test week is W21.

@@ -1,0 +1,12 @@
+Strategy Builder Pielele
+Welcome Additional Data
+Genaral Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Price based on Type Value
+* Additional Data GC 12-23 Last Tick 1000
+Inputs and Variables GC 12-23 Last Minute 60
+Conditions and Actions
+Stops and Targets
+Finish
+add
+>» Custom Series
+View Code — Unlock Code Compile < Back Next > Cancel

@@ -1,0 +1,40 @@
+{
+ "post_id": 48418096,
+ "slug": "automated-trading-strategy-43-and",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:57:03Z",
+ "comments": [
+  {
+   "id": 56684683,
+   "date": "2024-05-18T11:58:28.917Z",
+   "edited_at": null,
+   "name": "ianmackers",
+   "body": "Your link to the \"PDF version of the Performance Chart.\" is broken.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 56694416,
+     "date": "2024-05-18T14:28:44.473Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks again. Please let me know if you encounter any other broken links/issues.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "56684683",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+Account Sum of Profit Sum of Trades Avg Avg Max Start Date Max of MAE Average of Profit
+aty contracts contracts contracts MAE Factor
+per trade per signal per signal
+
+SimStrategy82TP S 359,280 12372 12372 1.000 7.796 230 Tuesday, July 1, 2025 S 4,490 $ 558.24 1.26
+SimAccount77 S 165,943 227 235 1.035 1.865 9 Sunday, January 12, 2025 S 17,180 S$ 2,231.65 1.86
+SimStrategy3 S 118,510 495 495 1.000 1.210 4 Wednesday, February 19,2025 $ 17,490 S$ 1,272.53 1.38
+SimOpenAl4 S 74,060 104 266 2.558 7.600 30 Wednesday, April 23, 2025 S 29,130 $ 3,087.69 1.53
+SimStrategy6 S 52,615 236 236 1.000 1.124 4 Thursday, February 20, 2025 S 19,500 S$ 2,248.83 1.20
+SimStrategy39 S 44,463 26 26 1.000 1.040 2. Thursday, February 27, 2025 S 18,475 S$ 2,291.35 2.59
+SimAccount146 S 44,395 149 149 1.000 1.173 4 Tuesday, April 8, 2025 S 8,360 S$ 980.27 1.85
+SimNQMultiStrategy S 44,270 59 112 1.898 4.308 12 Friday, April 11, 2025 S 29,575 S$ 5,386.10 1.37
+SimStrategy42 S 37,838 99 99 1.000 1.053 2. Thursday, February 20, 2025 S 6,488 S$ 1,686.49 1.56
+SimNQMNQDualTrend S 36,436 1170 1171 1.001 1.251 9 Monday, February 10, 2025 S 4,860 $ 491.29 1.20
+SimMomentum1 S 29,205 188 188 1.000 1.315 2 Monday, April 7, 2025 S 12,475 S$ 1,733.35 1.29
+SimStrategy1 S 27,440 112 112 1.000 1.109 3 Wednesday, February 19,2025 $ 7,330 S$ 1,632.23 1.29
+SimStrategy12 S 24,970 414 414 1.000 1.218 4 Wednesday, February 19,2025 $ 11,815 S$ 1,543.66 1.07
+SimStrategy13 S 24,740 62 62 1.000 1.033 2. Thursday, February 20, 2025 S 7,330 S$ 1,342.10 1.62
+SimStrategy31 S 24,385 74 74 1.000 1.072 3 Wednesday, February 26,2025 $ 14,790 S$ 2,276.42 1.28
+SimStrategy5 S 24,238 120 120 1.000 1.043 3 Wednesday, February 19,2025 $ 6,250 S$ 1,078.02 1.29
+SimStrategy41 S 23,875 27 27 1.000 1.000 1 Thursday, February 27, 2025 S 10,075 S$ 656.94 4.45
+SimStrategy10 S 21,615 172 172 1.000 1.030 2 Friday, February 21, 2025 S 8,995 S$ 1,249.94 1.18
+SimStrategy42 S 21,420 100 100 1.000 1.064 2. Thursday, February 20, 2025 S 5,080 S$ 2,477.95 1.17
+SimStrategy82TP S 18,275 241 241 1.000 1.418 4 Tuesday, April 8, 2025 S 6,735 S$ 415.98 2.32
+SimStrategy5 S 18,125 92 92 1.000 1.034 2 Wednesday, February 19,2025 $ 13,000 S$ 2,707.88 1.13
+SimStrategy94v2 S 16,090 363 508 1.399 6.272 24 Sunday, July 6, 2025 S 3,980 $ 230.76 1.35
+SimVWAPROC S 15,935 630 630 1.000 1.694 9 Tuesday, February 11, 2025 S 24,040 $ 236.49 1.22
+SimStrategy9 S 15,775 151 151 1.000 1.102 4 Wednesday, February 19,2025 $ 12,870 S$ 2,625.70 1.08
+SimStrategy2 S 14,350 51 51 1.000 1.063 2. Thursday, February 20, 2025 S 8,040 S$ 1,338.43 1.39
+SimStrategy5 S 13,385 64 64 1.000 1.067 2. Thursday, February 20, 2025 S 4,085 $ 974.77 1.47
+SimProbabilityMatrix S 12,950 2 2 1.000 2.000 2 Sunday, June 22, 2025 S 865 $ 862.50 inf
+SimStrategy2 S 11,360 42 42 1.000 1.105 3 Wednesday, February 19,2025 $ 1,780 $ 448.10 2.39
+SimManus S 10,440 60 60 1.000 1.071 2 Wednesday, April 23, 2025 S 2,935 $ 823.75 1.45
+SimStrategy49 iS} 10,313 65 138 2.123 3.209 6 Wednesday, February 26,2025 S$ 3,938 S$ 894.23 1.42

@@ -1,0 +1,71 @@
+{
+ "post_id": 144635284,
+ "slug": "strategies-with-the-best-entry-and",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:55:37Z",
+ "comments": [
+  {
+   "id": 56775400,
+   "date": "2024-05-19T17:14:27.458Z",
+   "edited_at": null,
+   "name": "KBJ",
+   "body": "Is 83c not shared?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 56775921,
+     "date": "2024-05-19T17:22:01.121Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Not at this time. Only 83a and 83b.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "56775400",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 72557967,
+   "date": "2024-10-14T13:04:07.033Z",
+   "edited_at": null,
+   "name": "Dante Salvati",
+   "body": "I noticed 83c was in the 2024 Q4 Forward Test so wanted to see if it was available?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 72687245,
+     "date": "2024-10-15T12:13:48.427Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Dante, Thanks for reaching out. You are correct. 83c is the only strategy in the portfolio that I have yet to make public. At the time I published this strategy I was having some concerns about the impact of sharing strategies on performance. I haven't decided how I'm going to handle 83c yet, but at the very least I'd like to use it as a control in the Live Test. What are your thoughts?",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "72557967",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+Account |SUM of Qty SUM of Profit | of Qty SUM of Profit
+SimAccount83b_NQ82min 10 $39,600.00
+SimAccount83b_ES87min. 10 $19,000.00
+SimAccount83c_ES86min_14141 5 $17,500.00
+SimAccount83b_NQ_79min 10 $15,750.00
+SimAccount84_RTY87min_TTFT 30 $14,110.00
+SimAccount83c_68min_14141 20 $11,812.50
+SimAccount44b_NQ30min_00-266550020 90 $9,000.00
+SimAccount77_NQ74min_31-113 5 $8,385.00
+SimAccountA!Strategy9LongandShort_NQ36min 12 $8,265.00
+SimAccount15_NQ57min_811 10 $8,240.00
+SimAccount77_NQ70min_31-113 5 $7,595.00
+SimAccountAIStrategy9LongandShort_NQ31min 10 $7,445.00
+SimAccount40_reve_YM33min 22 $7,430.00
+SimAccount84_ES37min_TFFT 17 $4,937.50
+SimAccount84_QO59min_TFTT 80 $4,912.50
+SimAccount16_NQ81min 2 $1,735.00
+SimAccount83c_YM78min_14141 3 $1,680.00
+SimAccount4c_HG82min_39 3 $1,612.50
+SimAccount80 120 $1,340.00
+SimAccount77_NQ43min_31-113 1 $1,245.00
+SimAccount15_ES54min_1090 30 $1,237.50
+SimAccount77_MNQ74min 5 $845.50
+SimAccount71equities_ MES85min_05000025000 60 $825.00
+SimAccount77_MNQ_70min 5 $764.00
+SimAccount84_MES37min_TFFT 17 $700.00
+SimAccount40_rev MNQ84min 13 $595.00
+SimAccountAIStrategy9_NQ31min 1 $570.00
+SimAccountAIStrategy6LongandShort_NQ7min 2 $365.00
+SimAccount84_M2K37min_TFTT 18 $253.00
+SimAccount15_ZS70min_1090 2 $175.00
+SimAccountAIStrategy6LongandShort_NQ12min 4 $110.00
+SimAccount83c_RTY_63min_14141 2 -$70.00
+SimAccount44_NQ16min_00-224 25 -$280.00
+SimAccount83b_YM53min_ 2 -$420.00
+SimAccount83c_ES52min_14141 3 -$437.50
+SimAccount32_MNQ38min_835544 8 $472.50
+SimAccount84_MNQ86min_TFTF 4 -$585.50
+SimAccount83c_YM73min_14141 3 -$635.00
+SimAccountAlStrategy6_NQ7min 1 -$925.00
+SimAccountAIStrategy6_NQ12min 2 -$985.00
+SimAccount83a_YM73min_14141 1 -$1,010.00
+SimAccount32_NQ79min_324243 3 -$2,065.00
+SimAccount83c_RTY77min_14141 8 $2,275.00
+SimAccount32_NQ86min_44432 25 $2,290.00
+SimAccount32_SI71min_48112 1 -$2,775.00
+SimAccount15_YM30min_1090 14 -$3,345.00
+SimAccount44b_NQ70min_00-303850020 90 -$3,935.00
+SimAccount16_GC77min 5 -$4,670.00
+SimAccountAIStrategy9_NQ36 2 -$5,505.00
+SimAccount40_rev NQ84min_42-43201 15 -$7,400.00
+SimAccount44b_NQ70min_00-27650020 55 -$7,500.00
+SimAccountAlStrategy1 4 -$8,550.00
+SimAccount32_NQ38min_835544 65 $63,645.00
+Grand Total 970 $78.259.50

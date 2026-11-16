@@ -1,0 +1,13 @@
+Strategy Comparison
+Win Total Avg. Profit/
+Strategy Trades Notes
+Rate Profit Trade
+Dominant variant with
+Strategy83c 25 64.0% $17,097.50 $683.90
+bidirectional capability
+Limited sample size but strong
+Strategy83a 2 50.0% $1,785.00 $892.50
+average
+Limited sample size with
+Strategy83b 2 0.0% -$680.00 -$340.00
+negative returns

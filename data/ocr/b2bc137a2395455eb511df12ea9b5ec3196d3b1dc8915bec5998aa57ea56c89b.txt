@@ -1,0 +1,10 @@
+V2.3 Combined, risk-weighted
+
+Same four names as V2.2, each sized by how steady it has been, the conviction-sizing idea from the portfolio-theory leg of the
+
+sprint. The smoothest version in testing.
+# STRATEGY INSTRUMENT WEIGHT W22 P&L
+1 Strategy 106 Micro S&P (MES) 1.9x -$2,298
+2 Strategy 89 Copper (HG) 1.0x $7,375
+3 Strategy 3 Enhanced NQ 0.8x $1,905
+4 Strategy 89 Gold (GC) 0.3x -$19,200

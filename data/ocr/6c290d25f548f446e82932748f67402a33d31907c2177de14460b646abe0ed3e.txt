@@ -1,0 +1,9 @@
+Total trades 884
+Gross P&L $124K
+Gross Loss -$61K
+Net P&L $62.9K
+Profit Factor 2.03
+Win-rate 62%
+Average $/trade $71
+Largest intra-portfolio draw-down -$14.4K
+% profit from top-3 strats 80%

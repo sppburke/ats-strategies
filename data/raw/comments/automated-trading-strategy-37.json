@@ -1,0 +1,39 @@
+{
+ "post_id": 44830365,
+ "slug": "automated-trading-strategy-37",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:57:17Z",
+ "comments": [
+  {
+   "id": 4477443,
+   "date": "2022-01-14T06:25:04.275Z",
+   "edited_at": "2022-01-14T07:33:03.007Z",
+   "name": "bt",
+   "body": "I can't download the code from proton. Can you publish it on google or email it? The same is for 38-41 strategies.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 4481460,
+   "date": "2022-01-14T15:04:58.562Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "Thanks for letting me know. Updates have been made and we've added a link for G-Drive for Strategies 37-41a. We will continue to do this going forward. Let me know if you have any other issues/requests.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

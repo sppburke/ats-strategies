@@ -1,0 +1,46 @@
+Performance Alltrades Long trades Short trades
+Total net profit $6,027.50 ($867.50) $6,895.00
+Gross profit $14,657.50 $6,522.50 $8,135.00
+Gross loss ($8,630.00) ($7,390.00) ($1,240.00)
+Commission $0.00 $0.00 $0.00
+Profitfactor 470 0.88 6.56
+
+Max. drawdown ($2,080.00) ($4,052.50) ($1,177.50)
+Sharpe ratio 4.01 -0.48 0.88
+Sortino ratio 4.00 wet 4.00
+
+Ulcer index. 0.00 0.01 or)
+Probability 459% 68.32% 0.00%
+Start date 3126/2023
+
+End date 6/11/2023
+
+Total # of trades 14 57 87
+Percent profitable 78.07 % 73.68% 82.48 %
+
+# of winning trades 89 42 47
+
+# of losing trades 24 15 9
+
+# of even trades 1 0 1
+
+Aug. trade $52.87 ($15.22) $120.95,
+Avg. winning trade $164.69 $155.30 $173.09
+‘Aug. losing trade ($359.58) ($492.67) ($137.78)
+Ratio avg. win /avg, loss 0.48 0.32 1.28
+
+Max. consec. winners 16 9 23
+
+Max. consec. losers 4 3 6
+
+Largest winning trade $580.00 $580.00 $500.00
+Largest losing trade ($1,662.50) ($1,662.50) ($300.00)
+Avg. # oftrades per day 337 1.68 1.68
+
+‘Aug. time in market 38.57 min 32.48 min 44.66 min
+Profit per month $3,751.81 ($539.97) $4,291.79
+Max. time to recover 10.88 days 16.26 days 16.88 days
+Longest at period 5.80 days 6.69 days 7.10 days
+Avg. MAE $271.54 $307.11 $235.95,
+Avg. MFE $171.16 $169.30 $173.03
+Avg. ETD $118.29 $184.52 $52.06

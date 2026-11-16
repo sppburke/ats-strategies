@@ -1,0 +1,15 @@
+‘Strategy Builder ~ PRE
+Ta Conditions and Actions
+— Enter signal conditions and actions for your strategy here.
+Default Properties ‘ofthe following conditions are met
+Gore ES CrossAbove(Close, ConstantLines(Close, Support, Resistance1, Support2, Resistance2).Line4, 1)
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+26d group
+Do the following
+EnterShort(DefaultQuantity, ~);
+2d
+Set 1 Set 2 Set3 x] Set4 +
+View Code Unlock Code Compile <Back Next > Cancel

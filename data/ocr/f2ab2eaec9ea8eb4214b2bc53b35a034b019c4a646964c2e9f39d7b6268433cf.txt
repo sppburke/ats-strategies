@@ -1,0 +1,5 @@
+Metric Fresh value on 8-week test slice
+Hit-rate 78%
+Profit-factor 1.87
+Net P/L $ 662000
+Max session draw-down -$41000

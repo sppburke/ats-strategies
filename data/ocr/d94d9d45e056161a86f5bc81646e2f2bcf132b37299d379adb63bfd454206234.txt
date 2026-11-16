@@ -1,0 +1,11 @@
+Filter P&L Trades $/Trade vs Baseline
+Momentum Only $696,410 1,685 $413 +118%
+HMM 4-State $682,845 1,573 $434 +114%
+Calendar + Momentum $550,227 921 $597 +73%
+Calendar + HMM $532,681 630 $846 +67%
+
+No Week 4+5 $419,508 1,798 RYEE} +32%
+Calendar Combo $413,843 1n2 $372 +30%
+
+No Globex Evening $405,593 1,758 $231 +27%
+Baseline $318,938 2,815 $13 =

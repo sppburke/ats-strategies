@@ -1,0 +1,37 @@
+ENABLE - MOMENTUM + MAGNITUDE
+
+Strategy12 NO
+
+Last week: +$7,590 Trades: 18 PF: 1.68
+
+Top of the in band list. New entry to the band this week.
+
+ENABLE - MOMENTUM + MAGNITUDE
+
+Strategy3 NO
+
+Last week: +$6,940 Trades: 58 PF: 1.28
+
+Strategy3 continues to deliver on NQ. Strong trade count gives confidence in the signal.
+ENABLE - MOMENTUM + MAGNITUDE
+
+Strategyo NO
+
+Last week: +$4,405 Trades: 6 PF: 1.46
+
+Repeat from last week, where it hit. Two consecutive in band weeks.
+ENABLE - MOMENTUM + MAGNITUDE
+
+Strategy42 NO
+
+Last week: +$4,180 Trades: 3 PF: 3.20
+
+Excellent risk adjusted return on a small sample. Watch the trade count.
+ENABLE - MOMENTUM + MAGNITUDE
+
+Strategy42 ES
+
+Last week: +$4,150 Trades: 4 PF: 2.70
+
+Strategy42 broke into the in band region this week with both NQ and ES variants. Cross instrument
+signal the model weights heavily.

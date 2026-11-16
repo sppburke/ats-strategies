@@ -1,0 +1,38 @@
+Settings 4%
+~ General
+Backtest type
+> 0. License
+wv 1. Direction
+Enable Long
+Enable Short
+wv 2. HMM Regime
+Use HMM Filter
+>» Min Regime Score
+Use Adaptive Direct...
+» Long Bias Threshold
+> 3. Week of Month
+» 4. Session
+» 5. Risk - Per Trade
+> 6. Trailing Stop
+> 7. Account Limits
+w~ Misc
+Name —=_——?
+~ Data Series
+Instrument
+Price based on
+Increment
+Tick Replay Oo
+~ Time frame
+Start date
+Trading hours
+Break at EOD
+wv Setup
+Include commission | []
+Commission template
+Maximum bars look...
+Bars required to trade
+vy Historical fill proce...
+Order fill resolution |
+Fill limit orders ont... 11]
+template
+Run

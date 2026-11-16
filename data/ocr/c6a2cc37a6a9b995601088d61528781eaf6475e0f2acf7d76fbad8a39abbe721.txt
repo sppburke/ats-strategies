@@ -1,0 +1,6 @@
+Bar type What closes the bar Interchangeable?
+Minute Time elapsed Yes
+Range Price travel Yes
+Renko Price travel (fixed brick) Yes
+Tick Number of trade events Ne)
+Volume Total contracts traded Ne)

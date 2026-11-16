@@ -1,0 +1,12 @@
+Strategy Builder HEE
+Welcome CEES
+— Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Price based on ‘Type Value
+‘ Additional Data NQ 03-23 Last Minute 30
+Inputs and Variables
+Conditions and Actions
+‘Stops and Targets
+Finish
+200
+> Custom Series.
+View Code Unlock Code Compile < Back Next > Cancel

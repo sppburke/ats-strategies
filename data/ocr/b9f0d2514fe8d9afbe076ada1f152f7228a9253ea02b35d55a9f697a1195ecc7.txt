@@ -1,0 +1,25 @@
+These are the research notes of a trader. For educational purposes only and not meant to be investment advice.
+THE ATS FORWARD TEST ATS RESEARCH LAB
+Aut ted Trading Strategi
+Automated Trading Strategies [ See the Full Forward Test } | FAQ }
+Continuous simulated forward testing on live market data from the date each listed strategy entered this book. Closed results come from the trading-
+platform database; current positions and floating P&L come from NinjaTrader account telemetry and are republished hourly. All positions are flattened
+daily between approximately 3:00 and 3:05 pm CST (4:00-4:05 pm ET), and strategies are re-enabled daily at approximately 5:01 pm CST (6:01 pm ET). Click
+any card for what it trades, what its worst day looked like, and the hours it earns in.
+Positions are paused because the market is closed for the weekend. Open positions and Floating PéL are a live snapshot and stand still whenever the
+market is shut. Everything else on this page — every closed trade, net result, profit factor and drawdown — is the complete record to date and is unaffected.
+NinjaTrader 8 only. Every strategy here is built for NinjaTrader 8 and requires it to run. © PAUSED.
+HYPOTHETICAL OR SIMULATED PERFORMANCE RESULTS HAVE CERTAIN LIMITATIONS. UNLIKE AN ACTUAL PERFORMANCE RECORD, SIMULATED RESULTS DO NOT
+REPRESENT ACTUAL TRADING. ALSO, SINCE THE TRADES HAVE NOT ACTUALLY BEEN EXECUTED, THE RESULTS MAY HAVE UNDER-OR-OVER COMPENSATED FOR THE
+IMPACT, IF ANY, OF CERTAIN MARKET FACTORS, SUCH AS LACK OF LIQUIDITY. SIMULATED TRADING PROGRAMS IN GENERAL ARE ALSO SUBJECT TO THE FACT THAT THEY
+(ARE DESIGNED WITH THE BENEFIT OF HINDSIGHT. NO REPRESENTATION IS BEING MADE THAT ANY ACCOUNT WILL OR IS LIKELY TO ACHIEVE PROFIT OR LOSSES SIMILAR
+TO THOSE SHOWN.
+The front page, in total since Jul 26, 2026 every strategy shown below, together
+$373,320
+sul26 Oct 23
+NET PROFIT PROFIT FACTOR WIN RATE CLOSED TRADES STRATEGIES DAYS RUNNING
++$373,320 1.42 36% 2,263 33 91
+TYPICAL TRADE BEST DAY WORST DAY DEEPEST DRAWDOWN
+-$100 +$80,900 $25,055 -$98,346
+Totals add up the closed trades of every strategy currently onthe front page, each counted from the day it entered the book, so strategies with different start dates and sizes are combined
+Simulated results on live market data, before commissions and slippage; ive execution will differ. Past performance does not indicate future results. Nothing here is investment advice

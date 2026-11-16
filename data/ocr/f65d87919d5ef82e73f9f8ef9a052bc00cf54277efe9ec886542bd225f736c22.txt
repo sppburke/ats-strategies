@@ -1,0 +1,35 @@
+Autoclose at 5:00pm (EST) Backtest Results (year NT8 (1 tick data series added as secondary)
+
+Average 4709 44014 44379 253 7.32% -$19,169 543.09% 44.13% $98,204 18.80 ‘$388 ‘$145 $7,888 $10,992 1.26
+
+[svsegy 01 —[Divangebomage [aoa [romano] rome] asa [a0 | -staso0 [1000.25] aBasn] 17,000 [ae a] o7s0 [NSIS 5,105 | s13000_[EAOona
+[sisepy 02 [95 rerge pom iegs [amg] rap0o0| ramet] aso | soa | sa7ooT [eae] samo | ssa7os | seer | so | sar so. si2720 | 108 _|
+[sisegy 04 —[a5range bom iegs [er] —rno0o0| mmo] asa | 7.90% | soo 65 [aosann| sco [Tsao |SSam sore o|_siwo_['srog0| siozas| _120_|
+[siseg/ 05 [a5 range paige | saa | rnn0o0| vomoi| aso [sae [sate [rae | Nason | sein | oie | sore | so s.r | svi205 | 105 |
+[siciegy 05 —[35rergepahiss |__| ran0e0| vant] 2s5 | rose | anes | onze] aso | stesso | oars | srs | saz [soos | si | 100]
+[sisegy 07 —[o5range pom egs [ease] rap0o0| remot] 250 | 090m | 37.005 | otoann| a6. | sess [mata] soe | siee | sosso | sioses | 10 |
+[srsepy 02 —[a6,enge, pon igs [0 | ran0e0| rernei| aso [sr [Seas [o3ee| sr. [Tsenaion| 796 | osteo [soa | sits | snes | so]
+[sisegy 02 [asrergepomiegs | wm0|-rimom0| 7ammi| am | 00% | 95100 | rasenx[laaromE serra | oso | sro | sw [esiagan| sis | 10}
+[svsegy 10 [osrenge pom iegs | 145 | ram0o0| rammpi| ass | a2% | seve | 20ers) anim | sivas | se00 | smo [osm] s12m [sie | 116 |
+[sisegy 11 [o5rarge po igs [essa | rao0o0| anor] aso | -a0% | -srases_ [portal asssm [soos | asco | so] so 7.05 | sis | 108]
+[sisegy 12 [a6range pom iegs | 50 | roo0o0| rami] aes | 000m | siasas | omasxieanesm| sso | acu | sm [si | soo | saa | 109 |
+[svsegy 12 —[o5range, pom eps [aera | ramooo| mmo] aso | arm | 295.05. | roszax| asam | sv7o.o0 | sssi | smo | sau 7.00 | sioa5 | 10}
+[sisegy 14 —[o5range pom iegs | e5t0_|rizono0| rari] 2s | 550m | -si5000 | oor 20%] sone | stones | mo | ssa9 | s16 | sos | si.75 | 100 |
+[sicegy 15 [95rerge,bahiess [ess ra020| eno] 255 | 308% | 38975 [sani] soe [esses [eae estos 526 | 2.00 sass 125 |
+[susepy 16 [arrange onsen | al |7np0o0| rormoi] aso | som | -sva05 | oven] enon | siorses | sen | soo | sas [orm | sya. | 157_|
+[sisepy 17 —[2pmin one [ja ranooo| rnp] asa | azo | 7605 [asa 51.705 [eras | Osa [Son S07 | 5.05 [sages | 140 |
+[svsepy 12 [o0min,oneieg [ug ram0o0| rormpt| ass | 205% | so 070 [game ore | soos [Oa soe] soo | so.070 | ssre | 100 |
+[sictegy 12 [ssmn.tongieg [tt] rinz0a0| rane] ass [220% | 25205 [ail sess | sts5 | 006 | st (EES 53.070 [st er0 [moos
+[sisepy 20 [2s min wom igs) [| ranoe0| rarnei| aso [ae | eras | eiras| asa | some | oso | si6 [ser | soars | sn0s | 093]
+[sisegy 21 [osmn eon igs) [egies 7on0e0| 7emmi| am | a0 | s0.05 ( aem| sism | sane | oe |e | sie | co | size | s_|
+[sisepy 22 [se min @om igs) [ea rnn0e0| rermes| aso | anes | -so.00 | aati| ares | seato | one | si | si | s7oss| sso | 112 |
+[sisepy 29 —[o5range, pam igs [eae 7omm0| rami] am | 1.05 | s.50 | scam] ome | siamo [ooo | sma | ste | si7s [ese] 120 |
+[sisegy 24 [smn tom eae, roecton cose | a 7nm0e0| rormoi| aes | 790m | -s711o0| _papn| aacon | som | tar | soa | sion [-soras| sio.0 | 100 |
+[sisegy 25. [5 min Go ge) ro extn dose [| 7m0m0| 7armpi| asa |=. ore [-snts50_ | aoeeen| avin | seoos | aso | soe | ssn _[-siaee5| vio | 145
+[siseg/ 25 [amin wom) ‘(|g | rnpoon| rami] aso | spare | -smaso0 | aasoen| ep20% | sss [aso | soos | sooo | srase5[7 soso] 150 |
+[sisieg/ 27 —|5min tom ego, roecton cose | ais | 7zo0o0| rormos| aes | 7.05% | -son005 | sosenx| aacom | soso | age | sss1_| sane [-stig70| seo | 1
+[siciegy 25 Joomeomiess) ‘(| Ta0o0| raemzt] ass | tars | siowo [mame] e517 | senio0 [OMS e| soe] so7o_| 5220 [Tsasoo] 125 |
+[siseg/ 22 [amin pom gs) [ara |7np0o0| ono] aso [TAS |NESAO SOO] erarme| —ass0m | sio5ess | as0_| sx sn0['srag0|_si.105 | 1
+[sisegy 20 [smn tom eae) roemoncose [s6@| 7io0m0| rormpi| asa | orm | suas | coven] aosom | soies [omer | soi | son [-sro3e0| sisies | 10 _|
+[sisegya1—[aomn omg) ‘(616 | 72m0e0| 7ammi| am | sa0m | -si.700 | osasnn| aacom | soos | oo | sars_| Tso | sno [sion | 12
+[sicegy 22 [30min 6 lps roan on cose [eee] 7az0e0| reas] 255 | ess | S17. 000 [aesrria| azsie | samo [emma] sos | soo | saz | siazm | 15 |

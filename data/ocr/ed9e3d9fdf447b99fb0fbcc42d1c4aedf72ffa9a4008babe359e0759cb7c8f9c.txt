@@ -1,0 +1,15 @@
+"Strategy Builder fea.)
+Welcome Conditions and Actions
+General Enter signal conditions and actions foryour strategy here
+DetauttProperties HAI ofthe following conditions are met
+Ror ‘SystemPerformance AllTrades. TradesPerformance.Currency.CumProfit > Three_Contract_Minimum
+Inputs and Variables SystemPertormance Alrades TradesPerformance Currency CumProft <= Four Contract Minimum
++ Conaitions and Actions
+Stops and Targets
+Finish
+etd group
+othe following
+OrderQuantiy= 3
+ad
+Set1  Set2 | Sot3._x/Set4 Set Set Set «= Seat
+View Code UnlockCode ~~ Compile <Back Cancel

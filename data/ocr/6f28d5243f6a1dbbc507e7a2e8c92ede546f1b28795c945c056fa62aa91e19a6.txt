@@ -1,0 +1,25 @@
+Key Features:
+
+e Tracks HMA slopes for trend reversals and validates with OBV divergence.
+
+Principle Incorporated? Notes
+
+Continuous @ Yes Tracks HMA slope and OBV divergence continuously for gradual shifts
+
+Movement in trend.
+
+Range-Based x No Entry logic depends on binary HMA slope changes and OBV
+
+Signals divergence, without transitional zones for scaling.
+
+Probabilistic x No Binary logic for entries. Could incorporate probabilistic thresholds for
+
+Trading OBV divergence strength or HMA slopes.
+
+Smart @ Yes HMA inherently smooths price movements, minimizing noise.
+
+Smoothing
+
+Market Structure @ Minimal OBV indirectly considers accumulation/distribution. Explicit integration
+of volume profiles or key levels would enhance market structure
+alignment.

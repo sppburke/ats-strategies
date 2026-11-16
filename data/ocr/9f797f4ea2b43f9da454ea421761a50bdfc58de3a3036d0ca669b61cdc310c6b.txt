@@ -1,0 +1,5 @@
+TRIVIA
+
+A language model doesn't read words, it reads tokens. As a rough rule of thumb, one token is
+about four characters, call it three-quarters of a word. Everything ChatGPT knows, it picked up by
+guessing the next token, over and over, then checking itself. Which is to say: another loop.

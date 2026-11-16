@@ -1,0 +1,14 @@
+Weleoane Conditions and Actions
+Ganall Enter signal conditions and actions for your strategy here.
+Default Properties If All v_ of the following conditions are met
+(Astehiitomel Data CrossAbove(DoubleStochasticsinput(MACD(Close, 12, 26, 9).Default, 10), DSTop, 2)
+Inputs and Variables CrossBelow(DoubleStochasticsinput(MACD (Close, 12, 26, 9).Default, 10), Dstop1, 2)
+“* Conditions and Actions
+Stops and Targets
+Finish
+add group
+Do the following
+EnterLong(DefaultQuantity, @"Long1");
+add
+Set 1 Set 2 +
+View Code Unlock Code Compile < Back Next > Cancel

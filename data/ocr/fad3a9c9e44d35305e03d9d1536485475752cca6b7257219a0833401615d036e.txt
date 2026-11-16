@@ -1,0 +1,9 @@
+SUM of Profit
+
+strategy Grand Total Coretop Parameter Strategy Parameters Win Rate
+strategy 67min12 §282000 12 mins-4 500/20/-1/1 100%
+strategy 67minta 110000 ta mine-a 500/20/-4/1 100%
+strategy 67mini5s $2,20000 15min 500/20/0/1 100%
+strategy 67mini6 §2,80000 —16minzo 500/20/0/1 100%
+strategy 67min17 §2.70000 47 mins-A 500/20/-/ 100%
+Grand Total

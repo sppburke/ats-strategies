@@ -1,0 +1,5 @@
+Strategy leaders
+Strategy 132 -NQ Strategy 104 -NQ AutoStrategy 99 -NQ
+window 09:45-11:45 CT - 378 trades window 00:30-01:00 CT - 96 trades window 11:30-15:00 CT - 22 trades
++$37,790 +$30,260 +$16,270
+PF1.40 Win 54% PF 2.42 Win 62% PF 5.03 Win 64%

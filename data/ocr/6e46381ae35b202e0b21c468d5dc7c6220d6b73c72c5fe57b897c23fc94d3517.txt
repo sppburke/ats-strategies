@@ -1,0 +1,17 @@
+‘Strategy Builder PEs
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+Default Properties AIL ofthe following conaitions are met
+eC EERED Dailylimitreached= false
+Inputs and Variables MACD(12, 26, 9) Avg(0]>= MACDbottom
+MACD(12, 26, 9) Avo[0] <= MACDtop
++
+Concitions and Actions MAGD(42, 26, 9 Diffo]>= MACDDittop
+Stops and Targets MAGD(12, 26, 9)Difit]> MACD(12, 26, 9) Dito]
+Finish
+285 roup
+Do the following
+EnterShortDefaultQuantty, “);
+ads
+Set1 *|Set2 Set3 Set
+View Code Unlock Code Compile <Back Next > Cancel

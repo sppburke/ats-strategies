@@ -1,0 +1,40 @@
+{
+ "post_id": 200922783,
+ "slug": "wave-3-and-selection-model-update",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:54:10Z",
+ "comments": [
+  {
+   "id": 272380290,
+   "date": "2026-06-07T23:25:22.784Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Still thinking about the poll.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 273204594,
+     "date": "2026-06-09T12:17:31.331Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "At present it’s 80/20 in favor of 6 month top 10.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "272380290",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

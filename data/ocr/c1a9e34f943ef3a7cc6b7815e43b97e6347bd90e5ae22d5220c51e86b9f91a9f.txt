@@ -1,0 +1,10 @@
+Metric Value” --
+Total trades 884
+Gross P&L $124K
+Gross Loss -S61K
+Net P&L
+Factor 2.03
+Win-rate 62%
+Average S/trade $71
+Largest intra-portfolio draw-down -$14.4K
+% profit from top-3 strats 80%

@@ -1,0 +1,29 @@
+Q1 2025 Forward Test Portfolio (Subscribers),,,,,,Q3 ,,,,, Q4: 9/19/2024 - 12/19/2024 *,,,,,, Q1 2025: 01/05/2025 - 03/19/2025
+ATS Strategy,Variation,Instrument,Position Size,Data series,Parameters,Q3 Net Profit,Q3 Gross Profit,Q3 Gross Loss,Q3 Profit Factor,,Q4 Net Profit,Q4 Gross Profit,Q4 Gross Loss,Q4 Profit Factor,Trades,,Q4 Net Profit,Q4 Gross Profit,Q4 Gross Loss,Q4 Profit Factor,Trades
+Strategy15c,SimAccount15_ES54min_1090,ES 03-25,5.0,54 Minute,10/90 (DSbottom/DStop),2012.5,2500.0,-487.5,5.128205128205129,,20550,30987.5,-10437.5,2.968862275,55,,11112.5,12550,-1437.5,8.730434783,11
+Strategy15c,SimAccount15_NQ57min_811,NQ 03-25,5.0,57 Minute,8/11 (DSbottom/DStop),6745.0,7380.0,-635.0,11.622047244094489,,95910,101710,-5800,17.5362069,35,,-2175,420,-2595,0.161849711,2
+Strategy16171819,SimAccount16_NQ81min,NQ 03-25,2.0,81 Minute,,3645.0,4580.0,-935.0,4.898395721925134,,3190,4630,-1440,3.215277778,3,,-220,0.0,-220,0,1
+Strategy44,SimAccount44b_NQ30min_00-266550020,NQ 03-25,5.0,30 Minute,0/0/-26/6/500/20 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),1205.0,2830.0,-1625.0,1.7415384615384615,,16915,17000,-85,200,175,,2400,2400,-1.0,2400,24
+Strategy4c,SimAccount4c_HG82min_39,HG 03-25,3.0,82 Minute,39 (ADXbottom),712.5,712.5,-1.0,712.5,,1612.5,1675,-62.5,26.8,3,,-800,0.0,-800,0,3
+Strategy77c,SimAccount77_NQ74min_31-113,NQ 03-25,based on strategy,74 Minute,3/-1/1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)*,14370.0,17435.0,-3065.0,5.688417618270799,,8385,8385,-1.0,8385,5,,15630,26700,-11070,2.411924119,12
+Strategy77c,SimAccount77_NQ70min_31-113,NQ 03-25,based on strategy,70 Minute,3/-1/1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)*,14145.0,18705.0,-4560.0,4.1019736842105265,,7595,7595,-1.0,7595,5,,19725,32645,-12920,2.526702786,13
+Strategy77c,SimAccount77_MNQ74min,MNQ 03-25,based on strategy,74 Minute,3/-1/1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)*,NEW,,,,,845.5,845.5,-1.0,845.5,5,,1560,2664.5,-1104.5,2.412403803,12
+Strategy77c,SimAccount77_MNQ_70min,MNQ 03-25,based on strategy,70 Minute,3/-1/1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)*,NEW,,,,,764,764,-1.0,764,5,,2155,3192.5,-1037.5,3.077108434,12
+Strategy77c,SimAccount77_NQ43min_31-113,NQ 03-25,based on strategy,43 Minute,3/-1/1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)*,9505.0,26330.0,-16825.0,1.5649331352154532,,1245,1245,-1.0,1245,1,,19280,37570,-18290,2.054127939,17
+Strategy80long,SimAccount80,ZB 03-25,based on strategy,84 Minute,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5),3031.0,5468.0,-2437.0,2.243742306,,4343.75,4781.25,-437.5,10.92857143,176,,-1093.75,0.0,-1093.75,0,7
+Strategy83a,SimAccount83a_YM80min_14141,YM 03-25,6.0,80 Minute,14/14/1 (LinRegres/VMARes/Volume8),3045.0,3045.0,-1.0,3045.0,,10720,10720,-1.0,10720,5,,1785,1815,-30,60.5,2
+Strategy83b,SimAccount83b_ES87min,ES 03-25,6.0,87 Minute,,3687.5,3687.5,-1.0,3687.5,,30562.5,30562.5,-1.0,30562.5,30,,    -,    -,    -,    -,0.0
+Strategy83b,SimAccount83b_YM53min_,YM 03-25,2.0,53 Minute,,1295.0,2230.0,-935.0,2.3850267379679146,,1070,2025,-955,2.120418848,5,,-115,0.0,-115,0,1
+Strategy83b,SimAccount83b_NQ82min,NQ 03-25,5.0,82 Minute,,10530.0,10530.0,-1.0,10530.0,,40410,46825,-6415,7.299298519,20,,    -,    -,    -,    -,0.0
+Strategy83c,SimAccount83c_ES52min_14141,ES 03-25,2.0,52 Minute,14/14/1 (LinRegres/VMARes/Volume8),2412.5,3800.0,-1387.5,2.7387387387387387,,3612.5,5375,-1762.5,3.04964539,8,,1350,1350,0.0, ,1
+Strategy83c,SimAccount83c_YM78min_14141,YM 03-25,4.0,78 Minute,14/14/1 (LinRegres/VMARes/Volume8),640.0,640.0,-1.0,640.0,,4195,4200,-5,840,5,,3385,3505,-120,29.20833333,4
+Strategy83c,SimAccount83c_RTY_63min_14141,RTY 03-25,2.0,63 Minute,14/14/1 (LinRegres/VMARes/Volume8),2475.0,2475.0,-1.0,2475.0,,1585,2575,-990,2.601010101,6,,845,845,-1.0,845,3
+Strategy83c,SimAccount83c_ES86min_14141,ES 03-25,5.0,86 Minute,14/14/1 (LinRegres/VMARes/Volume8),5250.0,5250.0,-1.0,5250.0,,35812.5,35937.5,-125,287.5,30,,9237.5,11750,-2512.5,4.676616915,7
+,,,,,,84706,117598,-32899,3.574515943,,289323.25,317838.25,-28522,11.14361721,577,,84061.25,137407,-53347.75,2.57568501,132
+,,,,,,,,,,,*Does not include 9/29 - 10/4
+*Parameters used for Q3 and Q4 of 2024 on Strategy 77c (Netchangemax and Netchangemin) are reversed
+Strategy77c,SimAccount77_NQ74min_31-113,NQ 03-25,based on strategy,74 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)
+Strategy77c,SimAccount77_NQ70min_31-113,NQ 03-25,based on strategy,70 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)
+Strategy77c,SimAccount77_MNQ74min,MNQ 03-25,based on strategy,74 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)
+Strategy77c,SimAccount77_MNQ_70min,MNQ 03-25,based on strategy,70 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)
+Strategy77c,SimAccount77_NQ43min_31-113,NQ 03-25,based on strategy,43 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP)

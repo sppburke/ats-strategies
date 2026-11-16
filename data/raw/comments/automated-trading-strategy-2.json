@@ -1,0 +1,40 @@
+{
+ "post_id": 31499914,
+ "slug": "automated-trading-strategy-2",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T20:01:45Z",
+ "comments": [
+  {
+   "id": 41467390,
+   "date": "2023-10-07T21:35:24.425Z",
+   "edited_at": null,
+   "name": "Larry Kann",
+   "body": "How do you get to 2v2 shown on the most recent mudder report?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 41468508,
+     "date": "2023-10-07T22:03:24.478Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Good evening Larry, \nGood question. Strategy 2v2 is actually Strategy 68. \nBest, \nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "41467390",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

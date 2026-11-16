@@ -1,0 +1,395 @@
+AUTOMATED TRADING STRATEGIES
+
+
+Wave 2 Reset
+Subscriber Guide | April 6 – April 24, 2026
+
+
+
+
+What Wave 2 Reset Is
+Wave 1 ran 46 APMs head-to-head for 33 days across 120,173 trades. The result was a 13% survival
+rate and a hard-earned lesson: 40 to 63 percent of all trades were contamination noise from
+NinjaTrader housekeeping events being misread as entry signals. Wave 2 started from a clean
+foundation with blocked entry tag filters, anti-cascade prefix filters, and exit signal filters in place across
+every APM.
+
+The Reset reruns Wave 2 from scratch with the same research questions, the same instrument mix,
+and the same three-version comparison — but with several changes: updated Hadiya APM builds (v24,
+v25, v26) with critical connection-resilience fixes, a 33-minute data series replacing the original
+29-minute series, and a starting account value of $999,999 for all PM accounts. Contract months have
+already been updated in the new APM builds. The experiment runs April 6 through April 24, 2026 —
+approximately three weeks of live data across three APM versions, ten strategy slots, and four asset
+class groups.
+
+
+Parameter                  Value
+
+APMs                       Hadiya v24 | Hadiya v25 | Hadiya v26
+
+Child Strategies           Strategy 1, Strategy 2, Strategy 3
+
+Strategy Slots             10 slots across 4 asset groups
+
+Instruments                NQ, ES, GC, HG, CL, NG, 6E, 6B
+
+Asset Groups               EquityIndex | Metals | Energy | FX
+
+Data Series                33-minute (all instruments)
+
+PM Starting Balance        $999,999
+
+Child Account Prefix       SimAccount*
+
+PM Account Prefix          SimPM*
+
+Start Date                 April 6, 2026
+
+End Date                   April 24, 2026 (~3 weeks)
+What Changed from the Original Wave 2
+  • APM builds: Updated Hadiya v24, v25, and v26 files with critical connection-resilience fixes. Install
+     the new builds before starting. The prior versions should be removed. See the next section for
+     details on what changed and why.
+  • Data series: 29-minute → 33-minute across all instruments and all APMs. The 33-minute bar has
+     been performing well and is now the standard for this experiment.
+  • PM starting balance: $999,999 for all three PM accounts (SimPM_Hadiya24, SimPM_Hadiya25,
+     SimPM_Hadiya26).
+  • Duration: Approximately three weeks (April 6 – April 24) instead of four.
+  • Contract months: Already set in the updated APM builds. You do not need to update them before
+     starting. If a roll occurs during the experiment window, see the Contract Rolls reference section
+     below.
+
+Everything else is identical: same research questions, same strategies, same instrument assignments,
+same account naming convention, same APM settings.
+
+
+
+
+Why the APMs Were Updated
+NinjaTrader 8 is a fragile system. Connections drop. The platform crashes. Data feeds disconnect and
+reconnect without warning. This is not unusual and it is not a bug — it is a known characteristic of the
+platform. The ultimate human-in-the-loop task in any NT8 automation workflow is making sure
+everything is working again after the system crashes or loses connection.
+
+During the original Wave 2 run, these disconnections were happening more often than expected. The
+consequence was duplicate trades. When a connection drops and reconnects, the APM can lose track
+of its current state — what positions are open, what signals have already been processed, what trades
+are pending. If the reconnection is not handled cleanly, the APM re-processes signals it has already
+acted on and opens duplicate positions. Over a multi-week experiment across ten strategy slots and
+three APMs, even occasional duplicates corrupt the data.
+
+The updated v24, v25, and v26 builds include a number of fixes specifically designed to guard against
+this. The core improvements focus on connection-state awareness, duplicate signal detection, and
+position reconciliation on reconnect. The goal is straightforward: when NT8 drops and comes back, the
+APM should pick up cleanly where it left off without duplicating anything.
+
+   This is the primary reason for the Reset. The research questions have not changed. The experiment
+   design has not changed. But the data from the original run was compromised by a problem that had
+   nothing to do with the HMM logic being tested. Clean data requires clean infrastructure, and that is what
+   the new builds provide.
+
+
+
+
+The Three APMs
+All three APMs are versions of Hadiya, a loss-pattern detection system built on a Hidden Markov Model
+with four hidden states: Steady Stream (normal operation), Isolated Losses (healthy, rare), Clustering
+(losses bunching together as a warning), and Loss Trap (self-reinforcing spiral — trades are filtered).
+They share the same core logic. They differ in scope and adaptability.
+
+                             v24                       v25                        v26
+
+HMM scope                    Portfolio-wide            Per asset group            Per asset group
+
+Loss queue                   One shared queue          Separate per group         Separate per group
+
+Clustering threshold         Fixed (0.5 hr default)    Fixed (0.5 hr default)     Auto-learned per group
+
+Contract roll                Manual                    Automatic                  Automatic
+
+Cross-asset bleed            Yes                       No                         No
+
+Calibration                  None                      None                       Learns from live data
+
+PM Account                   SimPM_Hadiya24            SimPM_Hadiya25             SimPM_Hadiya26
+
+
+The critical difference between v24 and v25 is what happens when an Energy or FX strategy has a bad
+run. In v24, the loss queue is portfolio-wide. A run of CL losses pushes the entire portfolio toward
+Clustering or Trap, and NQ and ES trades get filtered even though equities are behaving normally. In
+v25 and v26, CL losses only affect the Energy group. The EquityIndex group continues copying
+independently.
+
+v26 adds one more layer: rather than using a fixed 0.5-hour clustering threshold for every group, it
+learns each group's natural loss cadence from live data. After approximately 20 losses per group, v26
+replaces the default threshold with a percentile-based value derived from observed inter-loss gaps. If
+6E historically loses every three hours, v26 knows that two losses in four hours is not a cluster. v25
+would flag it. That distinction is what Wave 2 is designed to measure.
+Experiment Design
+
+Why This Instrument Mix
+The most important design decision in Wave 2 is running child strategies across four distinct asset
+class groups: EquityIndex (NQ, ES), Metals (GC, HG), Energy (CL, NG), and FX (6E, 6B). Without
+multi-group coverage all three APMs would filter near-identically because they would all be watching
+the same single loss queue. The four-group structure is the mechanism that differentiates v24 from v25
+and v26.
+
+Energy and FX are particularly valuable here because they trade on fundamentally different event
+drivers than equities. Natural gas moves on storage reports and weather. 6E and 6B move on central
+bank decisions and macro data. When those groups have bad sessions, v24 will bleed the effect
+across all instruments. v25 and v26 will not. That divergence is the signal.
+
+Strategy 1 gets the broadest instrument spread — Metals, FX, and EquityIndex — because its wider
+coverage across uncorrelated groups gives the HMM the most opportunities to show divergent
+behavior between v24 and v25. Strategy 3 anchors in the most familiar territory: equities and gold.
+Strategy 2 lives entirely in commodity and FX space, the most unconventional placement, and will
+generate the clearest cross-asset bleed signal in v24 when energy has a rough session.
+
+
+The 10 Strategy Slots
+Sl    Strategy          Instrum    Asset Group       Child Account
+ot                      ent
+
+1     Strategy 1        HG         Metals            SimAccount_S1_HG
+
+2     Strategy 1        6B         FX                SimAccount_S1_6B
+
+3     Strategy 1        NQ         EquityIndex       SimAccount_S1_NQ
+
+4     Strategy 1        ES         EquityIndex       SimAccount_S1_ES
+
+5     Strategy 2        CL         Energy            SimAccount_S2_CL
+
+6     Strategy 2        NG         Energy            SimAccount_S2_NG
+
+7     Strategy 2        6E         FX                SimAccount_S2_6E
+
+8     Strategy 3        NQ         EquityIndex       SimAccount_S3_NQ
+
+9     Strategy 3        ES         EquityIndex       SimAccount_S3_ES
+
+10    Strategy 3        GC         Metals            SimAccount_S3_GC
+Blue = EquityIndex. Yellow = Metals. Orange = Energy. Green = FX. Each color is an independent HMM loss
+queue in v25 and v26. In v24 all slots feed a single shared queue.
+
+
+Research Questions
+Question                                        What to Watch
+
+Does group-based HMM (v25) avoid                When CL or NG enters a loss cluster, does v24 also stop NQ and
+over-filtering compared to portfolio-level      ES trades? v25 should keep equities running.
+(v24)?
+
+Does auto-calibration (v26) outperform a        After 20 losses per group, does v26 use a tighter or looser
+fixed threshold (v25)?                          threshold? Does that improve its profit factor over v25?
+
+Which asset group pair produces the most        Energy and FX trade on completely different fundamentals than
+useful HMM signal contrast?                     equities. Do their loss patterns diverge enough to give v25/v26 a
+                                                meaningful edge over v24?
+
+Does selectivity beat volume as it did in       Compare trade count vs profit factor across all three APMs over the
+Wave 1?                                         run. Expect the APM that filters most aggressively to have the best
+                                                risk-adjusted return.
+
+
+
+
+Contract Rolls — Reference
+   Contract months have already been updated in the new APM builds. You do not need to change
+   anything before starting on April 6. This section is here as a reference in case a roll occurs during the
+   experiment window.
+
+
+How Each APM Handles Rolls
+  • v26 (Auto-Calibrating HMM) — tracks all exposure by root symbol (GC, CL, NQ, etc.) and maps
+     incoming executions to the correct group regardless of contract month. When a contract rolls, v26
+     continues tracking positions and loss history without any intervention. You still need to update the
+     33-minute chart data series for the child strategy so it points to the new contract, but the APM
+     itself requires nothing.
+  • v25 (Group-Based HMM) — also tracks by root symbol for position and exposure management,
+     so it is roll-resilient on the filtering side. However, the Instruments field in v25 settings lists specific
+     contract months. When a contract rolls, you must update that field and restart v25, or it will lose its
+     data series feed for that instrument. The loss queue history carries over.
+  • v24 (Portfolio HMM) — fully manual. Both the 33-minute chart data series and the Instruments
+     field need to be updated for every roll. The HMM state file persists between restarts so loss
+     history is not lost, but nothing automatic happens.
+Summary: v26 requires only a chart data series update on roll. v25 requires a chart update plus an
+Instruments field edit and restart. v24 requires both of those plus manual attention to every instrument
+that rolls.
+
+
+Potential Rolls Within the Experiment Window
+CL rolls from the May contract to June around April 14. If this occurs, update the 33-minute chart data
+series for CL and update the Instruments field in v24 and v25. Set a calendar reminder for April 13.
+
+NG rolls from May to June around April 25 — one day after the experiment ends. This should not
+require action, but if the experiment extends for any reason, treat it the same way as the CL roll.
+
+All other instruments (NQ, ES, GC, HG, 6E, 6B) are on contracts that do not roll until after the experiment ends on
+April 24.
+Setup Instructions
+
+Step 1 — Install the Updated APM Builds
+Install the updated Hadiya v24, v25, and v26 files included with this guide. Remove any prior versions
+of these APMs before installing. The new builds include updated contract months and are configured
+for the 33-minute data series.
+
+
+Step 2 — Create Child Strategy Accounts
+Create one sim account per strategy slot using the exact names below. These names drive the
+SimAccount* wildcard matching each APM uses to find its source signals.
+
+    SimAccount_S1_HG
+
+    SimAccount_S1_6B
+
+    SimAccount_S1_NQ
+
+    SimAccount_S1_ES
+
+    SimAccount_S2_CL
+
+    SimAccount_S2_NG
+
+    SimAccount_S2_6E
+
+    SimAccount_S3_NQ
+
+    SimAccount_S3_ES
+
+    SimAccount_S3_GC
+
+In NinjaTrader: Control Center > Accounts tab > right-click > New Sim Account. Account names are
+case-sensitive.
+
+
+Step 3 — Create PM Accounts
+Create three additional sim accounts, one per APM version. Set the starting balance to $999,999 for
+each.
+
+    SimPM_Hadiya24
+
+    SimPM_Hadiya25
+
+    SimPM_Hadiya26
+
+
+
+Step 4 — Load the Child Strategies
+There are two ways to load child strategies in NinjaTrader. You can open a 33-minute chart for each
+instrument and add the strategy there, or you can build them directly from the Strategies tab.
+
+Option A — From the Strategies Tab (preferred)
+  1. In the Control Center, go to the Strategies tab.
+  2. Right-click in the Strategies tab and select New Strategy.
+  3. Select the child strategy (Strategy 1, Strategy 2, or Strategy 3), set the instrument to a 33-minute
+     data series using the correct active contract month, and assign it to the corresponding
+     SimAccount.
+  4. Repeat for all 10 strategy slots listed in the slot table above.
+  5. Load all 10 strategy instances but do not enable them yet.
+
+Option B — From a Chart
+
+  1. Open a 33-minute chart for each of the 8 instruments: NQ, ES, GC, HG, CL, NG, 6E, 6B. Use the
+     current active contract month for each.
+  2. Add Strategy 1 to the HG, 6B, NQ, and ES charts. Assign each instance to its corresponding
+     SimAccount_S1_* account.
+  3. Add Strategy 2 to the CL, NG, and 6E charts. Assign each instance to its corresponding
+     SimAccount_S2_* account.
+  4. Add Strategy 3 to the NQ, ES, and GC charts. Assign each instance to its corresponding
+     SimAccount_S3_* account.
+  5. Load all 10 strategy instances but do not enable them yet.
+
+
+Step 5 — Configure and Load the APMs
+APMs are added through the Strategies tab, not on a chart. In NinjaTrader: New > Strategy, select the
+APM, choose any instrument (NQ is fine), and set the data series to 1-minute. Running from the
+Strategies tab means the APM stays alive regardless of whether any chart window is open or closed.
+
+APMs watch account execution events, not price data. The 1-minute bar is scaffolding to keep the
+strategy instance active. Apply the settings below to all three versions unless otherwise noted.
+
+Setting                      Value                 Notes
+
+Source Account Patterns      SimAccount*           Matches all 10 child accounts
+
+Exclude Accounts             SimPM*                Prevents APMs copying each other
+
+Instruments                  (see slot table)      Update contract months on roll
+
+Instrument Groups            Default config        EquityIndex, Metals, Energy, FX
+
+Copy Size                    Match strategy        Match the contract size the child strategy is trading
+
+Max Gross Exposure           20                    Hard cap per instrument
+
+Filter Trap State            True                  Block trades during loss spiral
+Setting                       Value                Notes
+
+Filter Clustering State       False                Reduce exposure but do not block
+
+Enable Risk Modulator         True                 HMM dynamically tightens exposure
+
+Pre-Close Flatten (min)       5                    Flatten 5 min before session end
+
+Auto-Calibrate                True (v26 only)      Leave enabled — this is what we test
+
+Calibration Losses            20 (v26 only)        Losses per group before calibration
+
+
+  6. Enable all three APMs first. In the Output window, confirm each one prints its startup log.
+  7. Once all three APMs show a clean startup log, enable the 10 child strategies. The APMs will begin
+     detecting accounts and printing COPY or FILTER decisions as trades fire.
+
+How to open the Output window: In NinjaTrader 8: go to New in the top menu and select Output Window. Dock
+it at the bottom of your workspace so you can monitor it alongside your charts. Every APM decision, state
+transition, and startup confirmation will print here in real time.
+
+
+Step 6 — Verify the Output Window
+When child strategies begin trading, each APM prints a decision for every signal it receives.
+
+  • COPY — signal accepted, trade opened on PM account
+  • FILTER — signal rejected due to current HMM state
+  • BLOCKED (EXPOSURE) — rejected because the max gross exposure cap is reached
+  • Trap entered / Trap exited — HMM state transition log
+
+For v25 and v26 the state log also shows which group entered the transition — for example [Energy]
+Trap entered vs [EquityIndex] Clustering. This is the key output to watch when CL or NG has a rough
+session.
+
+If the Output window shows Watching: 0 accounts, your Source Account Patterns field does not match any active
+accounts. Confirm SimAccount* is entered exactly as shown and that all child accounts are active.
+
+
+
+
+Common Issues
+APM shows Watching: 0 accounts
+
+The Source Account Patterns field does not match any active accounts. Confirm SimAccount* is
+entered with no leading or trailing spaces, and that all 10 child accounts exist in the Accounts tab with
+at least one strategy enabled on each.
+Signals appear but no trades fire on PM account
+
+Check that the PM account is not listed in the Exclude Accounts field by mistake. Also confirm the APM
+is not starting in a Trap state due to saved HMM state from a prior session. Delete the APM state file
+from its log folder to reset.
+
+v26 clustering threshold is not changing
+
+v26 requires approximately 20 losses per instrument group before auto-calibration activates. If a group
+such as Metals or FX has seen fewer than 20 losses in the first week, v26 will continue using the
+0.5-hour default for that group. This is expected.
+
+Contract roll
+
+The only roll expected during this window is CL around April 14. Update the 33-minute chart data
+series and the Instruments field in v24 and v25. See the Contract Rolls reference section for details.
+
+
+
+
+                                     AutomatedTradingStrategies@protonmail.com
+                     Wave 2 Reset — Hadiya v24 / v25 / v26 | Follow Celan Bryant on Substack or Twitter
+

@@ -1,0 +1,19 @@
+SE ESS ONS LSE!
+Welcome Additional Data
+Genaral Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Price based on Type Value
+“ Additional Data ES 06-23 Last Minute 5
+Inputs and Variables ES 06-23 Last Minute 1
+Conditions and Actions ES 06-23 Last Minute 15
+Stops and Targets ES 06-23 Last Minute 30
+Finish ES 06-23 Last Minute 60
+ES 06-23 Last Minute 45
+ES 06-23 Last Minute 12
+ES 06-23 Last Minute 13
+ES 06-23 Last Minute 14
+ES 06-23 Last Minute 16
+ES 06-23 Last Minute 17
+ES 06-23 Last Minute 18
+add
+>» Custom Series
+View Code — Unlock Code Compile < Back Next > Cancel

@@ -1,0 +1,15 @@
+Strategy Instrument
+> Strategy71Equities 60 Minute RTY 06-24
+> Strategy71Equities 55 Minute HG 07-24
+> Strategy71Equities 82 Minute NG 06-24
+Strategy4 72 Minute ES 06-24
+Strategy4 82 Minute NQ 06-24
+Strategy32Long 44 Minute MNQ 06-24
+Strategy32Long 54 Minute MNQ 06-24
+Strategy32Long 43 Minute MNQ 06-24
+Strategy32Long 74 Minute ES 06-24
+AutoStrategy78 55 Minute MNQ 06-24
+AutoStrategy78 10 Minute MNQ 06-24
+AutoStrategy47 87 Minute MNQ 06-24
+AutoStrategy47 10 Minute MNQ 06-24
+AutoStrategy47 72 Minute MNQ 06-24

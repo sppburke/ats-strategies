@@ -1,0 +1,23 @@
+‘Strategy Builder _ ==)
+
+Welcome Inputs and Variables
+
+General Create input parameters foryour Strategy here.
+
+Default Properties RS
+
+Additional Data Name ‘Type Default ‘Min Description
+
++ Inputs andVariables. Stop int 90 1
+
+Consitions andActons _Dsbattom int 10 1
+
+——— Period int 4 1
+
+Finish
+ad
+
+Variables
+Name ‘Type Default
+ad
+View Code UnlockCode Compile Next > Cancel

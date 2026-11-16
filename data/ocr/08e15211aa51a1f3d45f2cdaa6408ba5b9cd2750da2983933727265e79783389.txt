@@ -1,0 +1,15 @@
+‘Strategy Builder _ FEE
+Ta Conditions and Actions
+— Enter signal conditions and actions for your strateay here.
+Default Properties ‘ofthe following conditions are met
+Adcitional Data CrossBelow(MACD(Close, 12, 26, 9).Defaull, MACD(Close, 12, 26, 9).4vg, 1)
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+26d group
+Do the following
+PreviouscrossdownllACD = MACD(RTY 09-22 (60 Minute), 12, 26, 9) MACD[OI
+2d
+Set1  Set2_ Set3_ | Seid x SetS «Set +
+View Code Unlock Code Compile <Back Next > Cancel

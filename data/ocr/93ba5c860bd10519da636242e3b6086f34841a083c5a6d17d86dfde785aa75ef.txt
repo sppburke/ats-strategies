@@ -1,0 +1,9 @@
+10 Minute — ES.03-23—-2/12/-18/-2 (LongMACDexitMACDMaximum/MACDMinimum/ShortMACDexit)
+23Minute ES 03-23,
+49 Minute ES 03-23 O/0/-40/40/500/20 (Limitlong/LimitshorMACDbottom/MACDtop/SLITP)
+58 Minute RTY 03-23
+> Strategys G0 Minute RTY 03-23 25 (ADXbottom)
+54 Minute YM.03-23 1000/1000 (Stoploss/Takeproft)
+56 Minute NQ.03-23_0/0/40/40/500/20 (LimitlongiLimitshortMACDbottomiMACDIop/SLITP)
+45 Minute YM.03-23 _O/0/-40/40/500/20 (Limitlong/LimitshorMACDbottom/MACDtop/SLITP)
+> Strategqy4  58Minute  YM03-23 25 (ADXbottom)

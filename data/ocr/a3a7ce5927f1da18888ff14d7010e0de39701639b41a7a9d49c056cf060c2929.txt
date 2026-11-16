@@ -1,0 +1,22 @@
+Parameter Default Value
+LinRegPeriod 14
+VWM~Period 14
+AllowLongs true
+AllowShorts false
+UseHMMFilter true
+HMMFilterMode TimeAndVolatility (2)
+MinHMMScore 1
+UseAdaptiveDirection true
+UseWeeKFilter false
+TradeWeek1-5 all true
+UseSessionFilter true
+SessionStartTime 08:30
+SessionEndTime 15:00
+UseStopLoss false
+UseTakeProfit false
+UseTrailingStop false
+UseDailyProfitTarget false
+UseDailyStopLoss false
+UseMaxDailyTrades false
+UseDrawdownLimit true
+MaxDrawdownPercent 9

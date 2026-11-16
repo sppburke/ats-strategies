@@ -1,0 +1,10 @@
+MES (Micro E-mini S&P 500) MNQ (Micro E-mini NASDAQ-100)
+Position Limit: max. 3 Position Limit: max. 1
+
+RTY (E-Mini Russell 2000) MGC (E-Micro Gold)
+
+Position Limit: max. 1 Position Limit: max. 2
+
+MCL (Micro Crude Oil) 6E (Euro FX)
+
+Position Limit: max. 1 Position Limit: max. 2

@@ -1,0 +1,28 @@
+REQUIRED Minimum Balance To Request a Withdrawal (each period):
+
+$25k Account- $26,600
+
+$50k Account- $52.600
+
+$75k Account- $77,850
+
+$100k Account- $103,100
+
+$150k Account- $155,100 >
+
+$250k Account- $256,600
+
+$300k Account- $307,600
+
+$100k Static Account- $102,600
+
+You are NOT required to leave the “safety net” amount in the account, unlike most other companies!
+Example: In a $50k account if your balance reaches $52,000 you can not request a payout. Your balance must
+be at least $52,600 in order to request your first payout. If you have a $50k account and the balance reaches
+‘the minimum required balance of $52,600 to request a payout, you can request $2,000 payout, leaving your
+balance left of $50,600. Just keep in mind your balance can not go below $50,100 in this example without
+“failing” the account. So you ARE able to take out that amount, but you would leave yourself with only $500 in
+drawdown room. Most companies only allow you to withdrawal about the minimum amount, Apex does not.
+
+If your balance falls below the minimum payout balance, then the payment will not be processed until eligible
+the next month, when you must request it again.

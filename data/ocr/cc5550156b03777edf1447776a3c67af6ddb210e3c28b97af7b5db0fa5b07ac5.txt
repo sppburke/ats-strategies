@@ -1,0 +1,17 @@
+Strategy Builder fe=t=T4
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties. of the following conditions are met
+Adcitional Data CrossAbove(LinReg(14), VWMA(14), 1)
+Inputs and Variables Times{Ol{0] DayOtWeek = DayOnWeek Thursday
+Times{Defaut input} TimeOfDay > new TimeSpan(3, 0,0)
+*
+Concitions and Actions Times[Defautt input[0] TimeOmDay <new TimeSpan(6, 0, 0)
+‘Stops and Targets
+Finish
+234 group
+Do the following
+Enter ong(Defaultauantiy,™);
+20s
+sett |Set2  Set3._— Seta +
+View Code Unlock Code Compile <Back Next > Cancel

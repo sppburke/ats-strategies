@@ -1,0 +1,13 @@
+Data Sources
+Options Data RSS Feeds Analysis Data
+Market Data Collector 7 News Collector
+Analysis Engine
+Sentiment Analysis
+Signal Generator
+Output
+Trading Signals
+Buy Signals Sell Signals Hold Signals
+Q
+Q
+a
+“

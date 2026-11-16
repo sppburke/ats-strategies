@@ -1,0 +1,52 @@
+| Trade Performance | Performance BEE
+
+Display | Summary ($) vl ¥ El 06/30/2024 v || Ea 08/07/2024 v
+OO Accounts Instruments Templates
+SimAccount40NQ84min_42-43201 NQ 09-24 No template
+
+Total net profit $37,745.00 $8,695.00 $29,050.00
+Gross profit $49,545.00 $18,685.00 $30,860.00
+Gross loss ($11,800.00) ($9,990.00) ($1,810.00)
+Commission $0.00 $0.00 $0.00
+Profit factor 4.20 1.87 17.05
+
+Max. drawdown ($6,650.00) ($6,650.00) ($1,810.00)
+Sharpe ratio 0.96 0.97 1.05
+Sortino ratio 1.00 21.93 1.00
+
+Ulcer index 0.01 0.01 0.00
+Probability 6.05% 22.78% 7.85%
+Start date 6/30/2024
+
+End date 8/7/2024
+
+Total # of trades 11 7 4
+
+Percent profitable 63.64% 57.14% 75.00%
+
+# of winning trades 7 4 3
+
+# of losing trades 4 3 1
+
+# of even trades 0 0 0
+
+Avg. trade $3,431.36 $1,242.14 $7,262.50
+Avg. winning trade $7,077.86 $4,671.25 $10,286.67
+Avg. losing trade ($2,950.00) ($3,330.00) ($1,810.00)
+Ratio avg. win / avg. loss 2.40 1.40 5.68
+
+Max. consec. winners 3 2 3
+
+Max. consec. losers 1 1 1
+
+Largest winning trade $21,170.00 $9,390.00 $21,170.00
+Largest losing trade ($5,675.00) ($5,675.00) ($1,810.00)
+Avg. # of trades per day 0.55 0.41 0.22
+
+Avg. time in market 894.24 min 779.63 min 1094.80 min
+Profit per month $39,697.33 $10,607.90 $34,077.88
+Max. time to recover 14.03 days 14.32 days 1.65 days
+Longest flat period 5.41 days 5.41 days 20.59 days
+Avg. MAE $2,627.73 $3,130.00 $1,748.75
+Avg. MFE $6,095.45 $4,760.00 $8,432.50
+Avg. ETD $2,664.09 $3,517.86 $1,170.00

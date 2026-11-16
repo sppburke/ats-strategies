@@ -1,0 +1,18 @@
+‘Strategy Builder fe=t=t 4
+Welcome Inputs and Variables
+General Create input parameters for your Strategy here
+Default Properties CRS
+Additional Data Name ‘Type Default ‘Min Description
+‘ Inputs and Variables Bolingerpar int 140 1
+Cconsitions andcions _Standev double 2 0
+a Two Contract Minimut int 500 1
+Finish Three_Contract Minim int +000 1
+Four_Contract Minimu int +500 1
+Five_Contract Minimut int 2000 1
+ad
+Variables
+Name ‘Type Default
+OrderQuantiy int 4
+ad
+View Code Unlock Code ~~ Compile Next > Cancel |
+f

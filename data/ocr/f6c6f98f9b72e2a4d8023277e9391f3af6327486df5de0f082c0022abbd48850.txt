@@ -1,0 +1,22 @@
+Column-by-column cheat-sheet
+Column What it means How it's computed Why it matters
+Account Strategy / account ID (truncated to the base name). Taken directly from the NT8 export Tells you which algo the row refers to.
+after cleaning spaces & case.
+Sum of Profit Net profit or loss across all completed trades. 2 Profit (winners counted Primary performance number—bigger
+positive, losers negative). is better.
+Sum of Qty Total number of contracts (or shares) traded. > Qty for all fills. Quick proxy for turnover and
+commission exposure.
+Trades Count of completed trades. Row count after grouping by Sample size; you need “enough trades”
+Account . before trusting stats.
+Avg contracts pertrade Average position size of a single trade. (Sum of Qty ) + (Trades ). Helps compare leverage between
+strategies.
+Avg contracts per signal When one entry signal fires and splits into multiple fills, Total contracts + # distinct entry Shows typical exposure per idea rather
+this is the mean size of that signal, not each fill. timestamps. than per fill.
+Max contracts per signal Largest position size ever opened by a single signal. Max of contract sum for each Burst-risk indicator; use it to cap
+unique entry timestamp. runaway scaling.
+Start Date First time the strategy traded in the dataset. Min Entry time after grouping. Confirms the look-back window (e.g.,
+2 30 days gate).
+Max of MAE Worst single-trade heat (largest adverse excursion). Max MAE value. Stress metric—how much pain the
+strategy can inflict at its worst.
+Average of MAE Mean adverse excursion per trade. Avg MAE . Everyday draw-down expectation.
+Profit Factor Gross winners + gross losers. 2 Profit>0O + x Profit<0

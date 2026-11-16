@@ -1,0 +1,13 @@
+Calculate on Close (2 months) Calculate on Tick (one month)
+Account Trades Net Profit MAX of MAE Trades Net Profit MAX of MAE
+SimAccount94_Scenario1_18min 83 $8,305.00 $3,060.00 263 -$25,280.00 $15,120.00
+SimAccount94_Scenario3_18min 50 $5,000.00 $1,210.00 150 -$2,805.00 $5,040.00
+SimAccount94_Scenario2_62min 21 $2,100.00 $210.00 179 $2,355.00 $4,050.00
+SimAccount94_Scenario1_62min 1 $1,100.00 $135.00 74 $7,590.00 $2,590.00
+SimAccount94_Scenario4_62min 10 $1,000.00 $135.00 70 $7,005.00 $5,140.00
+SimAccount94_Scenario3_62min 9 $900.00 $130.00 53 $5,425.00 $1,420.00
+SimAccount94_Scenario1_38min 53 -$7,710.00 $5,130.00 109 $11,020.00 $3,400.00
+SimAccount94_Scenario2_44min 124 -$18,830.00 $8,400.00 247 -$34,960.00 $16,200.00
+SimAccount94_Scenario2_31min 262 -$29,105.00 $7,825.00 487 -$30,110.00 $14,120.00
+SimAccount94_Scenario4_31min 64 -$48,260.00 $12,750.00 487 -$30,110.00 $14,120.00
+Grand Total 687 -$85,500.00 $12,750.00 136 $3,695.00 $46,970.00

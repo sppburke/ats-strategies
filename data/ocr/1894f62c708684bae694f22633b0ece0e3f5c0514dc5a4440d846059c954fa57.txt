@@ -1,0 +1,13 @@
+Strategy 134 - NQ 34-min Strategy 3 - ZN 59-min
+Net +$12,385 +$1,516
+Trades 9 30
+Per trade $1,376 $51
+Weeks green 3 of 3 traded (dark W3) 4of 4
+Weekly P&L $3,550 / $8,150 / —/ $685 $469 / $672 / $188 / $188
+PF 6.75 2.17
+Win rate 67% 60%
+Max DD $2,155 $297
+Best trade $6,995 $391
+Worst trade -$930 -$203
+Share of net from best trade 56% 26%
+Instrument NQ, same as 93% of the book The only ZN in the book

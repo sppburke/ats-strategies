@@ -1,0 +1,30 @@
+THE ATS FORWARD TEST ATS RESEARCH
+oo . . . anaes Pa oon os . .
+Pert H H H H H . H H
+Se meee eee nme ee eee nee eee Some nee neee ome ee nee : tee moe mee) meee mee nem ne nee unas
+ee mee of eee ok ao" a ee een 0 deme eae “mae
+ene Meet Meee 2 SB “nee “ee “eee “amet Ce Saeee “aes eee BO TEMS see Tae Samet Tne eee MME atm "eee mee”
+‘a ‘—
+a
+Automated Trading Strategies ATS Research
+J
+Continuous simulated forward testing on live market data from the date each listed strategy entered this book. Closed results come from the trading-platform database; current positions and floating P&L come from NinjaTrader account telemetry and are republished hourly. Click any card for what it trades, what its worst day looked like, and the hours it earns in.
+NinjaTrader 8 only. Every strategy here is built for NinjaTrader 8 and requires it to run.
+HYPOTHETICAL OR SIMULATED PERFORMANCE RESULTS HAVE CERTAIN LIMITATIONS. Unlike an actual performance record, simulated results do not represent actual trading. Since the trades have not been executed, results may have under- or over-compensated for market factors such as lack of liquidity. Simulated programs are also designed with the benefit of hindsight. No representation is being made that any account will or is likely to achieve profits or losses similar to
+those shown.
+iN 4
+Strategy 169 NQ Strategy 90 V3 NQ Strategy 5 Enhanced NQ Strategy 134B NQ
++$69,245 1.76 150 32 +$22,545 2.17 21 32 +$6,825 2.23 46 34 +$18,140 1.41 39 32
+net profit factor trades days live net profit factor trades days live net profit factor trades days live net profit factor trades days live
+$125/mo lease only $95/mo lease only $95/mo lease only $69/mo or buy $1,125
+THE RECORD > THE RECORD + THE RECORD ~ THE RECORD +
+Strategy 159 NQ Strategy 108 v2 B NQ Strategy 14 B Es Strategy 115 NQ
++$23,585 © 6 30 +$14,130 1.40 303 34 +$12,238 1.85 25 34 +$14,810 1.39 43 34
+net profit factor trades days live net profit factor trades days live net profit factor trades days live net profit factor trades days live
+$49/mo lease only $69/mo or buy $1,125 $95/mo or buy $1,125 $69/mo or buy $1,125
+THE RECORD > THE RECORD + THE RECORD ~ THE RECORD +
+Strategy 134 NQ Auto Strategy 47 NQ Strategy 130 NQ Strategy 78 A NQ
++$11,615 10.68 9 34 +$21,365 1.38 25 32 +$4,000 1.86 26 33 +$1,025 © 35 32
+net profit factor trades days live net profit factor trades days live net profit factor trades days live net profit factor trades days live
+$49/mo lease only $69/mo lease only $95/mo or buy $525 $125/mo lease only
+THE RECORD > THE RECORD + THE RECORD ~ THE RECORD +

@@ -1,0 +1,31 @@
+Settings 4 ;
+v Parameters
+TimePeriod1
+TimePeriod2
+TimePeriod3
+TimePeriod4
+TimePeriod1 Start
+TimePeriod1End
+TimePeriod2Start
+TimePeriod2End
+Timeperiod3Start
+TimePeriod3End
+TimePeriod4Start
+TimePeriod4end
+~v Data Series
+Instrument
+Price based on
+v Time frame
+Start date
+Trading hours
+Break at EOD
+v Setup
+Include commissi... | []
+Maximum bars lo...
+Bars required to t...
+v Historical fill pr...
+Order fill resoluti...
+Fill limit orders o... |
+v Optimize
+Keep best # results
+template

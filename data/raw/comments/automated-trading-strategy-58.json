@@ -1,0 +1,54 @@
+{
+ "post_id": 88048616,
+ "slug": "automated-trading-strategy-58",
+ "listed_comment_count": 3,
+ "total": 3,
+ "fetched_at": "2026-11-16T19:56:31Z",
+ "comments": [
+  {
+   "id": 10906878,
+   "date": "2022-12-04T12:23:22.114Z",
+   "edited_at": null,
+   "name": "Damian",
+   "body": "Yes, please write a tutorial about finding price levels 🙏🤗",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 10934279,
+   "date": "2022-12-05T17:10:15.097Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "Will do!",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 11201502,
+   "date": "2022-12-16T17:35:21.638Z",
+   "edited_at": "2022-12-16T17:37:03.910Z",
+   "name": "Celan Bryant (CB)",
+   "body": "RE: support and resistance levels from a question in Substack chat\n\nQ: How much data do you use? \n\nCelan: I start out with 50 days of data on a 60 minute chart and then look for price levels that stand out. These are in the form of commonly used reversal points.\n\nQ: How often do you recalculate them? \n\nCelan: No more than once a day, but it's not unusual for me to use the same price levels for weeks if it warrants. For example, if you used the same price levels above for last week, you would have made ~$1,500 on a profit factor of 3.50 and 12 trades. If you go back to the prior week, we were in a different price range, but you would still come out positive. That's on a 280/200 TP/SL.\n\nQ: Do you use 24hr data or just the day session? \n\nCelan: I use 60 minute data, but the chart I trade on is 1 minute. Use the 60 minute to set your levels, use the 1 minute to trade.\n\nQ: And finally what time (morning before market open, after market close) do you calculate them? \n\nCelan: At the end of the market close.\n\nComment: I am considering automating the support/resistance levels in strategy 58 so that it would be possible to run a 1 year back test: \n\nCelan: what would be ideal is if we could use optimizations around price levels. You hard code R2 and S2 and optimize R1 and S1. I'll use this to make my final calculations. Also, I've noticed that out of all the pivot/price level indicators discussed in #58, the Fibonacci pivots jive best with my own. Then, there are also days where you want to loosen the reins. I'd say you want to use monthly price levels for big numbers (loosen) and weekly or even daily price levels for low volume days (tighten). It might also be interesting to see if average indicator \"levels\" could be used across equities.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

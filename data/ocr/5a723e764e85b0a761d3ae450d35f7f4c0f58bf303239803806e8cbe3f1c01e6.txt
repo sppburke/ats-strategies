@@ -1,0 +1,18 @@
+Strategy93 Flow Chart with FIRE Method Components
+Strategy Initialization
+FIRE Method Key
+FILTER
+Exclude Hours 13-14 Filter
+Exclude Thursdays I solate
+Refine
+Expand
+REFINE EXPAND
+Skip Next Trade After 3x Size After 2 Wins
+3 Consecutive Losses 2x Size After 3 Wins
+No Yes
+Is Position Flat? PFE Entry Signal ISOLATE
+MAE-Based Stop Loss $2392
+(70th Percentile of MAE)
+Update Win/Loss Streaks
+Trade Management
+Strategy93 with FIRE Method Components Highlighted in Color

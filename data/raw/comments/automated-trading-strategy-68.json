@@ -1,0 +1,103 @@
+{
+ "post_id": 127145291,
+ "slug": "automated-trading-strategy-68",
+ "listed_comment_count": 6,
+ "total": 6,
+ "fetched_at": "2026-11-16T19:56:05Z",
+ "comments": [
+  {
+   "id": 17371076,
+   "date": "2023-06-16T01:09:08.237Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Thanks for the update and new strategy.  Looks very interesting.  Also  the entire post was a fascinating and  entertaining read. Thanks for the time and efforts you put into educating us. \n\nI can only assume from the dedication to Bubba that you have recently lost a family member (pet).  I am genuinely sorry to here of your loss.  \n\n",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 17372078,
+     "date": "2023-06-16T01:53:05.245Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thank you Kevin. I truly appreciate the feedback and kind words. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "17371076",
+     "reaction_count": 1,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 58807340,
+   "date": "2024-06-11T20:17:08.912Z",
+   "edited_at": null,
+   "name": "ianmackers",
+   "body": "I have some concerns about strategies that are limited by trading days or trading times as trades could remain open during non tradings days/times.\n\nFor instance, if you are trading Fridays only, you could have a trade that opens on a Friday and we get to the end of the trading days, it then has to remain open (because we're not trading other days to be able to close it depending on market activities) until the next Friday. Same principle applies for trading times.\n\nWould it make more sense that if the next day is not a trading day, then close trades at the end of the day or trading time window?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 58813366,
+     "date": "2024-06-11T21:29:52.644Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Ian, \nThis is up to you, but certainly makes sense. I close all positions at the end of the day due to the risk. That risk increases over the weekend. It's a form of risk referred to as theta and it changes with the instrument, but most that trade futures do so on an intraday basis, which means all trades close by end of day. Hope that helps, Celan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "58807340",
+     "reaction_count": 1,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 58899378,
+       "date": "2024-06-12T20:19:28.216Z",
+       "edited_at": null,
+       "name": "ianmackers",
+       "body": "This does mean that you could have open trades after the end of your trading window until the close of the day. It would be better to close all trades at 13:00 in this instance?",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "58807340.58813366",
+       "reaction_count": 0,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 58974495,
+         "date": "2024-06-13T17:04:59.998Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "I've done that before too. What I haven't done is compare the performance between the two, which would be the best logical next step. I'm guessing it's going to lower net profit and increase profit factor. If you conduct your own test, could you share results here?",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "58807340.58813366.58899378",
+         "reaction_count": 0,
+         "children_count": 0,
+         "is_author": true,
+         "pinned": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

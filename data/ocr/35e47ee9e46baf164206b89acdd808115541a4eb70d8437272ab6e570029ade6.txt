@@ -1,0 +1,12 @@
+Gold futures (GC) 3 10 $ 45,700 Main P&L driver (74 % of profit)
+
+Nasdaq E-mini (NQ) 8 55 $ 8,100 Wide dispersion (best +22 k, worst —22 k)
+Nasdaq Micro (MNQ) 1 0.4 S$ 1,030 Pilot mirroring NQ parent
+
+S&P E-mini (ES) 2 35 12,900 Short-term breakout / pullback
+
+Treasury futures (ZN + ZB) 2 11 $ (3,100) Drag in low-vol regime
+
+Tick-series hybrids 3 18 $ (5,900) High hit-rate, poor R:R
+
+Total 20 100 $ 62,900

@@ -1,0 +1,70 @@
+{
+ "post_id": 179256453,
+ "slug": "i-finished-45th-in-ninjatraders-400k",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:54:43Z",
+ "comments": [
+  {
+   "id": 178682812,
+   "date": "2025-11-18T21:20:29.893Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Congratulations. 🎉🎉",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 3,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 178866141,
+     "date": "2025-11-19T11:42:52.950Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks Kevin!",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "178682812",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    },
+    {
+     "id": 178928115,
+     "date": "2025-11-19T15:03:21.417Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Nvidia earnings coming out today!",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "178682812",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    },
+    {
+     "id": 179105428,
+     "date": "2025-11-19T23:12:18.733Z",
+     "edited_at": null,
+     "name": "Kevin Lytle",
+     "body": "The earnings were good enough to keep the markets happy for now. Things are getting interesting to say the least. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "178682812",
+     "reaction_count": 1,
+     "children_count": 0,
+     "is_author": false,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

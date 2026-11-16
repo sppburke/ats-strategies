@@ -1,0 +1,16 @@
+Ss Conditions and Actions
+a Enter signal conditions and actions for your strategy here.
+Default Properties, All ¥- ofthe following conditions are met,
+Adcitional Data SystemPerformance AllTrades. TradesPerformance.Currency.CumProfit <= Two_Contract_ Minimum
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+
+24d group
+
+Do the following
+Orderuantiy = 1;
+eg
+seti |Set2  Set3._- Set4. = Set5 = SetG = Set? = Set C+
+View Code Unlock Code Compile <Back Next > Cancel

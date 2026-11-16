@@ -1,0 +1,4 @@
+METRIC THROUGH W19 AFTER W20
+Hit rate 16/25 (64%) 18/30 (60%)
+V-A net +$103 , 003 +$107,735
+V-B net +$106, 693 +$111, 425

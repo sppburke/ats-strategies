@@ -1,0 +1,18 @@
+01 Strategy2 EnhancedNQ +$16,865 143 trades | OVERSHOOT |
+Above the $10K cap. Overshoots get left alone.
+02 Strategy94NQ +$5,820 125 trades | ENABLED |
+Top of the pool.
+03 Strategy3 EnhancedNQ +$5,725 37 trades | ENABLED |
+04 Strategy3GC +$3,070 39 trades ENABLED |
+Repeats from last week.
+05 Strategyl106 MES +$774 219 trades ENABLED |
+Promoted to picks.
+06 Strategy89HG +$700 7 trades | ENABLED —
+Repeats from last week.
+07 Strategy54NQ +$625 9 trades
+Just below the cut.
+08 Strategyl06M2K +$382 194 trades
+Below the $500 floor.
+09 StrategysNQ +$195 14 trades
+10 Strategy49ZB +$156 2 trades
+Below the 5-trade floor.

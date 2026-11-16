@@ -1,0 +1,12 @@
+SENSE BUCS LI
+Waleomne Stops and Targets
+oneral Enter optional stop loss and profit targets for your strategy here.
+Default Properties
+Additional Data
+Inputs and Variables
+Conditions and Actions
++ Stops and Targets
+Finish
+add
+View Code Unlock Code Compile < Back Cancel
+Next >

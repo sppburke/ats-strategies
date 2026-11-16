@@ -1,0 +1,31 @@
+Anatomy of an Enhanced 1 rading Strategy
+THE CORE STRATEGY THE ENHANCEMENT FILTERS OPTIMIZATION RESULTS
+A Simple YS sCFilters Drastically a HMM Regime Filter: U Wy D Volatility-Based
+Crossover System: Improve Performance | RY j The “Secret Sauce” Filtering Dominates
+MACD/Signal + ADX/ADXR ' Decreases trade count while ry Scores current market conditions PAS Top two performing configurations
+Crossover \ increasing profit factor & win rate. from -2 (unfavorable) to +2 [— used “Volablity Only” HMM mode.
+' ) | | ( (favorable) to filter trades.
+se Lae (se) :
++ F = -_—— 2 A Clear Profit vs.
+= . HMM Modes Consistency Trade-off
+5 3 tong em iN © % a One te achieved 100% win rate :
+ong Entry / i HMM wy Vow with fewer trades and lower total profit.
+) Signal <aay | Tl 2 Ee ose
+] Enter LONG when MACO : = i CLL
+crosses ABOVE signal and | ——— @) @) ) (@) : : :
+\ ABOVE ADXR © SA a I \ Top 5 Performing Configurations
+2 ser = < A i é i \ ») ; »)
+= i . Mv) 36 min, © 32min,
+q \ — = yo Lo ——~ Volatility Only Volatility Only
+i di ill © hy ps CS Net Profit: $45,860 — NetProfit: $36,410
+' ' Win Rate: 85.71% Win Rate: 61.82%
+Short Entry Signal : : oon : 4 # Max Drawdown: ($4,610) Max Drawdown: ($4,485)
+Enter SHORT whenmacp ' | Multi-Layered Risk Controls Time Only Time + Volatility
+crosses BELOW signal and ' | Scores based on historically Combines both scores
+ADX crosses BELOW ADXR} ! favorable/unfavorable for a comprehensive ,
+} } hours. view. 36 min, 40 min,
+! © Time + Volatility >) Adaptive
+- paced Shea ' Net Profit; $25,835 Net Profit: $24,810
+ee ee Fegedi Mex redo: 62.489) | | Max Down 63.785)
+i Stops Targets Trade Limits Le combined Score:
+A) NotebookLM

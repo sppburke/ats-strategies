@@ -1,0 +1,25 @@
+Q3 2025 Forward Test
+Strategy12 $6,130.00
+Strategy14 $3,370.00
+Strategy3 ($26,815.00)
+Strategy3 $0.00
+Strategy39 $1,700.00
+Strategy5 $1,365.00
+Strategy6 $11,640.00
+Strategy77 $1,029.50
+Strategy77 ($895.00)
+Strategy77 $10,250.00
+Strategy77 $10,235.00
+Strategy77 $1,062.50
+Strategy77 $10,650.00
+Strategy77 $10,655.00
+Strategy1 ($4,600.00)
+Strategy13 $7,040.00
+Strategy42 $7,800.00
+Strategy82 $645.00
+Strategy82 $500.00
+Strategy94 $300.00
+Strategy94 $2,100.00
+Strategy99 $0.00
+Strategy49 $2,031.25
+Total $56,193.25

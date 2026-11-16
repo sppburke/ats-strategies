@@ -1,0 +1,6 @@
+Strategy Trend Opportunities Rank Range-Bound Opportunities Rank
+Keltner Channels + MACD 1 5
+VWAP + ROC 2 2
+MA + OBV 3 3
+ATR + Linear Momentum 4 4
+Smoothed RSI + CMF 5 1

@@ -1,0 +1,11 @@
+Account | SUM of Profit _
+SimAccountAlStrategy21_NQ81min $49,020.00
+SimAccount40_NQ84min_42-43201 $34,045.00
+SimAccountAlStrategy14_NQ46min $33,575.00
+SimAccountAlStrategy6_NQ12min $29,590.00
+SimAccountAlStrategy14_NQ44min $29,055.00
+SimAccountAlStrategy18_NQ57min $26,115.00
+SimAccountAlStrategy1 $21,355.00
+SimAccount32_NQ_86_444324 $17,875.00
+SimAccount25_NQ15min_45180 $15,165.00
+SimAccount84_ES37min_TFFT $15,112.50

@@ -1,0 +1,21 @@
+Strategy Builder, Pox
+Welcome Default Properties
+Genaral Set the default properties for your custom Strategy here.
+“ Default Properties Calculate On price change Vv
+Additional Data vy More properties
+Injpuis ame) Vai Stes Entries per direction 1
+Conditions and Actions ;
+Stops and Targets Entry handling All entries Vv
+Finish Exit on session close v
+Exit on session close seconds 30
+Fill limit orders on touch
+Maximum bars look back 256 Vv
+Minimum bars required 20
+Order fill resolution Standard (Fastest) Vv
+Real-time error handling Stop strategy, cancel orders, close positions Vv
+Slippage (0)
+Start behavior Wait until flat Vv
+Stops and Targets Per entry execution Vv
+Time in force GTC Vv
+Trace orders
+View Code — Unlock Code Compile < Back Next > Cancel

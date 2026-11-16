@@ -1,0 +1,15 @@
+‘Strategy Builder =I
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+Default Properties HAI ¥- ofthe following conaitions are met
+(CUP UTEI RES) CrossBelow(MACD(ROC(Close, 14), 12, 26, 9) Default, MACD(ROC(Close, 14), 12, 26, 9).Avg, 1)
+Inputs and Variables
++ Conditions andActions
+Stops and Targets
+Finish
+285 roup
+Do the following
+ExtLong(Defaultuantiy, ~~);
+ads
+sett |set2 x|set3 Seta +
+View Code UnlockCode ~~ Compile <Back Cancel

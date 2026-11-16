@@ -1,0 +1,127 @@
+Equity Curves - Profitable Incubator Strategies
+$3_32min supportresistancetrend_34min S3_NQ_88min sOCBasedintraday_6min
+307 trades | $89,555 47 trades | $78,355 143 trades | $61,195 115 trades | $54,490
+$80K $70K
+$100K $60K
+$60K
+$80K $60K $50K $50K
+$40K $40K
+60K
+s $40K
+$30K $30K
+$40K
+$20K $20K $20K
+$10K
+$20K $10K
+$0 - $0 —
+$0 + $0 -
+\ \ \
+Ss ss s s s Ss ss s s s Ss ss s s s Ss s ca s
+3_GC_31min fundedtraderlive_default_73min NQESReverseZscore_55min_False supportresistancetrend_80min
+373 trades | $51,990 99 trades | $51,005 64 trades | $48,915 22 trades | $46,530
+$60K $50K
+$60K $60K
+$50K
+$40K $40K
+$40K $40K
+$30K
+$20K $30K
+$20K $20K
+$0 _| $20K
+$0 -| $10K
+§-20K $10K
+$0 _
+$0 $-20K
+S . AN S be ? ‘
+s s # ” s s s »” s s s ” s s s s ”
+MACDVolumeS_10min_3_9_10_60_20_50_5 S12_NQ_32min 3_ES_34min LinRegint_68min_-15_-24 -45 011
+310 trades | $43,095 172 trades | $41,280 324 trades | $41,238 48 trades | $35,795
+$50K
+$60K
+$40K $50K
+$40K $50K
+$30K $40K
+$30K $40K
+$30K
+20K $30K
+$: $20K
+$20K $20K
+$10K $10K $10K $10K
+$0 | $0 | $0 $0 a
+s s s Ss s s s Ss s s s Ss s s s
+S42GC_76min_Olimit $42_GC_81min_default $14_GC_50min ChannelMeanReversionS_2min
+39 trades | $35,260 42 trades | $33,370 49 trades | $32,990 39 trades | $29,740
+$40K $40K $30K
+$30K $25K
+$30K
+$30K $20K $20K
+$20K $10K $15K
+$20K $0 _| $10K
+$10K
+$5K
+$10K $-10K
+$0 - $0 -
+$-20K
+$-5K
+0 _
+$-10K s $-30K
+\
+Ss s s s Ss s s s sv s s s s s s ”
+107_NQ_59 $13_GC_88min $3_59minlinebreakbars_ NQESReverseZscore_57min_
+86 trades | $29,670 28 trades | $29,300 92 trades | $27,720 62 trades | $26,905
+$40K $30K $30K $30K
+$25K $20K $20K
+$30K $20K $10K $10K
+0 _
+$20K $15K $0 J $!
+10K $-10K
+$10K § $-10K
+$5K $-20K
+$0 - $0 7 $-20K $-30K
+$-10K $-5K $-30K $-40K
+\ \
+s ° ” s & s ° ” s & s ° s s se ”
+NQMultiSs_NQ_73_44. 3.155111 S3_10000volume S6_NQ_33min S3_btc_usd
+21 trades | $26,720 917 trades | $26,375 112 trades | $25,800 118 trades | $25,356
+$30K $60K $40K $30K
+$50K $35K $25K
+$20K $30K
+$40K $20K
+$25K 15K
+$10K $30K $20K §
+10K
+$20K $15K $
+$0 -| $10K $5K
+$10K
+$5K $0 -
+$-10K $0
+$0 “| $-5K
+S > 9 be 9 be 2 ‘
+s s se ” s s se ” s s se ” s s & s °
+MACDVolumeS_15min_3_9_13_130_20_500 S1_GC_88min S3_OrderFlowVolumetric S2_GC_81min
+200 trades | $25,280 38 trades | $25,050 373 trades | $22,855 18 trades | $21,560
+$20K $30K $40K $20K
+$0 -| $20K $30K $15K
+20K
+$-20K $10K $ $10K
+$10K
+5K
+$-40K $0 4 $!
+$0 - $0
+$-60K $-10K
+$-10K
+$-5K
+s s s Ss s s s Ss s s s Ss s s s
+S3_MLv1_35 S3_NQ_59min
+275 trades | $21,465 219 trades | $19,025
+$40K
+$60K
+$50K $30K
+$40K
+$20K
+$30K
+$20K $10K
+$10K
+$0 _ $0 _
+S > 9 be
+Ss s s s Ss s s s

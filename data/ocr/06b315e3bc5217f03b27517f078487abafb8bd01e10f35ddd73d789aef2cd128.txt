@@ -1,0 +1,17 @@
+Strategy Builder NOx!
+Welcome Conditions and Actions
+Genaral Enter signal conditions and actions for your strategy here.
+Default Properties IFAIl of the following conditions are met
+Additi | Dat 5 ; 7
+ona e CandlestickPattern(NQ 12-23 (9999 Tick), ChartPattern.Doji, 4)[O] =1
+Inputs and Variables CandlestickPattern(NQ 12-23 (1111 Tick), ChartPattern.ThreeWhiteSoldiers, 4)[O] =1
+* Conditions and Actions
+Stops and Targets
+Finish
+add group
+Do the following
+Draw.VerticalLine(this, @"Candlesticks20 Vertical line_1", 0, Brushes.MediumBlue, DashStyleHelper.Sol
+EnterLong(DefaultQuantity, "");
+add
+Set] Set 2 Set 3 Set 4 +
+View Code — Unlock Code Compile < Back Next > Cancel

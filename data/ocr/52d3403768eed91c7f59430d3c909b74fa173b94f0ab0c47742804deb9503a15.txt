@@ -1,0 +1,15 @@
+"the dream" The ETD (End Trade Drawdown) tells you how
+MFE (Maximum Favorable effective your exit command is by measuring how
+Excursion) represents the run-up. much you give back the high of the trade. The best
+Some trades have no run-up, strategies have a low ETD.
+whereas others have a high run-up
+before pulling back. The best
+strategies have a high run-up. end trade run-down
+run-up (exit)
+$100
+The best strategy has no MAE, high MFE and no ETD.
+pullback
+Anything below the entry point ($100) is MAE
+(Maximum Adverse Excursion). Ideally you want no
+pullback -- so you want a strategy where this
+number is as low as possible.

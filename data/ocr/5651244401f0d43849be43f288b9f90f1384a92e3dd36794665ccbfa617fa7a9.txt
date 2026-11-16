@@ -1,0 +1,15 @@
+Exact Account Name
+SimAccount3_NQ_ 88min
+SimAccount42_NQ_86min
+SimAccount108v2_min5
+SimAccount99_1400tick
+SimAccount130_NQ_1000tick
+SimAccount14__ES_62min (note the double underscore)
+SimAccount14_GC_88min
+SimAccount44_NQ16min_00-224
+SimAccount121A_NQ_1000tick
+SimAccountStrategy49_ZB_90min_SOSL
+SimAccount42_ES_83min
+SimAccount47_CL_3min_100SL
+SimAccountStrategy41ES_22min
+SimAccount47_RTY_5min_100SL

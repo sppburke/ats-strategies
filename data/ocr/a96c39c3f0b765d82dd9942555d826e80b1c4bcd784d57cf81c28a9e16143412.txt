@@ -1,0 +1,50 @@
+Settings 4
+v General
+Backtest type Optimization Vv
+Strategy Strategy3v2 Vv
+v Parameters
+> Two_Contract_Mini... 1500;1500;1 (1500)
+>» Three_Contract_Min... | 2000;2000;]1 (2000)
+> Four_Contract_Mini... 4000;4000;1 (4000)
+> Five_Contract_Mini... 8000;8000;1 (8000)
+TradeonSunday Optimize Vv
+TradeonMonday Optimize Vv
+TradeonTuesday Optimize Vv
+TradeonWednesday Optimize Vv
+TradeonThursday Optimize Vv
+TradeonFriday Optimize Vv
+> SL 2:2:1 (2)
+> TP 52;52:1 (52)
+Start_Time © 06:15 AM :
+End_Time © 01:10 PM :
+v Data Series
+Instrument NQ 09-23 Vv
+Price based on Last Vv
+Type Minute v
+> Value 58:58; (58)
+v Time frame
+Start date 06/24/2022 Vv
+End date 06/23/2023 v
+Trading hours <Use instruments... Vv
+Break at EOD v
+v Setup
+Include commission
+Maximum bars loo... 256 Vv
+Bars required totra.. 20
+v Historical fill proc...
+Order fill resolution Standard (Fastest) Vv
+Fill limit orders on t...
+Slippage (0)
+v Optimize
+Keep best # results 50
+Name Default
+Optimize Data Seri... v
+Optimize on Max. profit factor Vv
+Optimizer Default Vv
+v Order handling
+Entries per direction 1
+Entry handling All entries Vv
+Exit on session close ¥
+v Order properties
+Set order quantity Strategy Vv
+Time in force GTC Vv

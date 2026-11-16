@@ -1,0 +1,12 @@
+Hybrid Workflow
+Market Data
+Price, LinReg, VWMA
+Feature Extraction
+ML Model Inference
+ML Score output Raw Context Generation
+Context Enrichment
+LLM Reasoning Agent
+LLM Final Recommendation
+Final Decision
+Long} short] Hold]
+Enter Long Position Enter Short Position Hold / No Action

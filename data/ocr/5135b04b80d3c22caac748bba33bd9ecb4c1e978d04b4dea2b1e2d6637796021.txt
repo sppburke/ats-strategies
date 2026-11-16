@@ -1,0 +1,27 @@
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Defauit Properties AI ¥_ ofthe following conditions are met
+Adcitional Data CrossAbove(MACD(Ciose, 12, 26, 9) Default, MACD(Close, 12, 26, 9).Ava, 1)
+Inputs and Variables
++ Cé Conditions ies
+Sto n :
+Fee HMA Hwa
+nis
+Kettner channel Kettner channel
+key reversal down cross 2 y _ Keyreversal down
+key reversal up key reversal up
+in teg Look back period in teg
+Lin. reg. intercept Lin. reg. intercept
+Lin.reg. slope Lin.reg. slope so ©
+MAenvelopes MAemvelopes °
+MACD . MACD .
++ Data series = + Data series
+input se(es NO 06-22 (30 Mi Input serie NO 06-22 (30 Mi
+¥ General ¥ General
+Bars ago 0 Bars ago o
+~ Parameters ~ Parameters
+Fast 2 Fast 2
+slow 26 slow 26
+smooth 9 smooth 9
+— - — - as
+OK Cancel iet8 = Set9 +

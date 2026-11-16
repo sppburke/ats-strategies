@@ -1,0 +1,21 @@
+{
+ "stats": {
+  "images_local": 4295,
+  "links_to_local_downloads": 354,
+  "links_to_local_posts": 2135,
+  "posts_rendered": 418,
+  "transcripts_rendered": 5,
+  "links_to_deleted_posts": 11,
+  "comment_threads_rendered": 87,
+  "comments_rendered": 298,
+  "posts_recovered_from_snapshot": 8,
+  "links_to_site_unresolved": 14,
+  "posts_unlisted": 7,
+  "links_to_remote_google": 3,
+  "posts_preview_only": 1,
+  "pages_rendered": 1,
+  "folders_relocated": 0,
+  "problems": 0
+ },
+ "problems": []
+}

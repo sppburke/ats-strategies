@@ -1,0 +1,11 @@
+The Comparison
+Tomas Tomas V5 Maryam Teodora V2 Nikolai
+Core Logic Rolling PF + Rolling PF + Loss pattern Rolling PF + Market
+HMM + sizing HMM, flat size detection advanced exits _ tokenization
+Question “Isthe portfolio “Isthe portfolio "Areweina “Isthe portfolio “Does this market
+Asked healthy enough healthyenough _loss spiral?" healthy + how _pattern favor this
+to scale up?" to copy?" to exit?" strategy?”
+Trades 19,242 2,084 475 3,244 1,166
+Profit 1.06 121 1.72 1.09 1.05
+Factor
+Selectivity Low Moderate Very High Moderate Moderate

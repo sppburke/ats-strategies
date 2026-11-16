@@ -1,0 +1,3 @@
+What is Strategy Robustness?
+Strategy Robustness is an indication of how sporadic the results of backtesting are. The more robust a
+strategy is, the more backtesting results and real trading results are correlated.

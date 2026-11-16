@@ -1,0 +1,49 @@
+Settings 9 *
+Instrument <strategyoo> v
+Price based on Last v
+Type Minute v
+
+y Value 1;60;1 (37)
+
+Min 1
+
+Max 60
+
+Increment 1
+Tick Replay
+
+» Time frame
+Start date & 04/01/2022 v
+End date E& 04/01/2023 Vv
+Trading hours <Use instrument... v
+Break at EOD Co
+
+~ Setup
+Include commission
+Maximum bars loo... 256 v
+Bars requiredtotra... 20
+
+~ Historical fill proce...
+
+Order fill resolution Standard (Fastest) v
+Fill limit orders ont...
+Slippage 0
+
+~ Optimize
+Keep best #results 60
+Name Default
+Aggregated
+Optimize DataSeries  ¥
+Optimize on Max. profit factor v
+Optimizer Default v
+
+y Order handling
+Entries per direction 1
+Entry handling All entries v
+Exitonsessionclose ¥
+
+~ Order properties
+Set order quantity Strategy v
+Time in force GTC v
+
+template

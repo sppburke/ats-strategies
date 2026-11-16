@@ -1,0 +1,14 @@
+Account Sum of Profit Sum of Trades Avg Avg Max Start Date Max of MAE Average of Profit
+aty contracts contracts contracts MAE Factor
+per trade per signal per signal
+
+SimStrategy82TP S 359,280 12372 12372 1.000 7.796 230 Tuesday, July 1, 2025 S 4,490 S$ 558.24 1.26
+SimAccount77 S 165,943 227 235 1.035 1.865 9 Sunday, January 12, 2025 S 17,180 $ 2,231.65 1.86
+SimStrategy3 S 118,510 495 495 1.000 1.210 4 Wednesday, February 19,2025 $ 17,490 $ 1,272.53 1.38
+SimAccount93Scenario1 S 83,400 23 63 2.739 4.500 15 Sunday, March 23, 2025 S 158,600 $15,797.17 1.36
+SimOpenAl4 S 74,060 104 266 2.558 7.600 30 Wednesday, April 23, 2025 S 29,130 S$ 3,087.69 1.53
+SimStrategy6 S 52,615 236 236 1.000 1.124 4 Thursday, February 20, 2025 S 19,500 S$ 2,248.83 1.20
+SimStrategy39 S 44,463 26 26 1.000 1.040 2 Thursday, February 27, 2025 S 18,475 S$ 2,291.35 2.59
+SimAccount146 S 44,395 149 149 1.000 1.173 4 Tuesday, April 8, 2025 S 8,360 S$ 980.27 1.85
+SimNQMultiStrategy $ 44,270 59 112 1.898 4.308 12 Friday, April 11, 2025 S 29,575 S$ 5,386.10 1.37
+SimStrategy42 S 37,838 99 99 1.000 1.053 2 Thursday, February 20, 2025 S 6,488 S$ 1,686.49 1.56

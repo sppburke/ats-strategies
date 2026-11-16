@@ -1,0 +1,12 @@
+Strategy2 Workflow
+Initialize Strategy
+MACD(12,26,9), ADX(14), ADXR(10,14)
+On Bar Update
+Check Indicator Conditions
+Enter Long Position Enter Short Position
+When MACD 2 Signal Line When MACD § Signal Line
+AND ADX crosses above ADXR AND ADX crosses below ADXR
+Indicator Roles:
+MACD: Direction signal | ADX & ADXR: Trend strength confirmation
+Q
+Q

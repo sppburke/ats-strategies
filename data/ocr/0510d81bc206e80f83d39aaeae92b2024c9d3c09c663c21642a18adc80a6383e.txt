@@ -1,0 +1,15 @@
+MARKOV CHAIN: Market State Transitions
+ vUpTREND C ) 60% stay
+Higher highs
+40% 30%
+Reverse Reverse
+\\ DOWNTREND ww
+70% Stay
+Lower lows
+Example: Market States
+State A = Uptrend
+State B = Downtrend
+If in Uptrend: 60% chance to stay, 40% to reverse
+If in Downtrend: 70% chance to stay, 30% to reverse
+Key Insight: Downtrends persist longer (70% vs 60%)
+This is why "catching falling knives" is dangerous!

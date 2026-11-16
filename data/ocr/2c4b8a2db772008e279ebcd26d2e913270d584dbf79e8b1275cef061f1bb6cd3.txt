@@ -1,0 +1,13 @@
+| Strategy Builder — PSO
+Welcome Additional Data
+a Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Type Value
++ Additonal Data
+Inputs and Variables
+Conaitions and Actions
+Stops and Targets
+Finish
+]
+ad
+| > custom Series
+View Code Unlock Code Compile <Back Cancel

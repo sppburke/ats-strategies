@@ -1,0 +1,7 @@
+Entry Session P&L Trades $/Trade
+Overnight (12-3am) +$176,274 423 $417
+Morning RTH (9-11am) +$157,808 423 $373
+Pre-Market (4-8am) +$40,071 574 $70
+Close RTH (3-4pm) +$16,877 113 $149
+Afternoon RTH (12-2pm) +$14,564 225 $65
+Globex Evening (5-Tpm) -$86,654. 4,057 -$82

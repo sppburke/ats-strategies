@@ -1,0 +1,10 @@
+Data Sources
+Yahoo Finance Options Data RSS Feeds ]
+Market Data Collector News Collector
+Analysis Engine
+Sentiment Analysis
+
+Signal Generator
+
+Trading Signals
+Buy Signals Sell Signals Hold Signals

@@ -1,0 +1,14 @@
+Strategy Builder PEER
+
+Welcome TERT ERTENEE
+
+‘Additional Data Y More properties:
+=e
+Order fill resolution ‘Standard (Fastest) v
+Realtime error handling ‘Stop strategy, cancel orders, close positions v
+‘Slippage 0
+- =
+‘Stops and Targets Per entry execution v
+==
+
+View Code Unlock Code Compile <Back Next > Cancel

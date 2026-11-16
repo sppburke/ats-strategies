@@ -1,0 +1,15 @@
+Strategy B PEE
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ofthe following conditions are met
+Adcitional Data StdDev(14)(3] < StdDev(14)21
+Inputs and Variables StaDev(14)2]> stdDevt14)(1
+OCr nnn CrossBelow(MACD(12, 26, 9} Default, MACD(12, 26, 9)Avg, 3)
+‘tops and Targets
+Finish
+285, roup
+Do the following
+EnterShort(DefaultQuantity, ™);,
+ads
+Set 1 Set2 Set 3 +
+View Code UnlockCode ~~ Compile <Back Cancel

@@ -1,0 +1,24 @@
+{
+ "post_id": 40889492,
+ "slug": "automated-trading-strategy-31-subscribers",
+ "listed_comment_count": 1,
+ "total": 1,
+ "fetched_at": "2026-11-16T20:01:25Z",
+ "comments": [
+  {
+   "id": 9278472,
+   "date": "2022-09-24T20:46:06.331Z",
+   "edited_at": null,
+   "name": "Jovana",
+   "body": "Hi question,\n\nIf you write \"Volume is 100% less than it was 1 period ago\". Is 1 period the same as 1 bar ago? \n\nI have not conclusive triggers on the same levels as the chart you posted. Like the one on 16 august 2021 around 10 am (utc time). Volume is 1802k and the volume of the previous bar is 2845k. So not sure how to calculate the 100% on this. So probably I don't figured out how to calculate the 100% less. \n\nI hope you can help me on this to understand what I doing wrong. Thx for helping me out.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

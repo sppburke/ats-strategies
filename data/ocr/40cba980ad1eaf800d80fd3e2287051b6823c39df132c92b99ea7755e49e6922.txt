@@ -1,0 +1,37 @@
+Total net profit $9,495.00 $9,495.00 $0.00
+Gross profit $32,475.00 $32,475.00 $0.00
+Gross loss ($22,980.00) ($22,980.00) $0.00
+Commission $0.00 $0.00 $0.00
+Profit factor 1.41 1.41 1.00
+Max. drawdown ($6,725.00) ($6,725.00) $0.00
+Sharpe ratio 1.30 1.30 1.00
+Sortino ratio 8.21 8.21 1.00
+Ulcer index 0.00 0.00 0.00
+Probability 6.66% 6.66% 0.00%
+Start date 3/30/2025
+
+End date 5/17/2025
+
+Total # of trades 326 326 0
+Percent profitable 13.19% 13.19% 0.00%
+# of winning trades 43 43 0
+
+# of losing trades 282 282 0
+
+# of even trades 1 1 0
+Avg. trade $29.13 $29.13 $0.00
+Avg. winning trade $755.23 $755.23 $0.00
+Avg. losing trade ($81.49) ($81.49) $0.00
+Ratio avg. win / avg. loss 9.27 9.27 0.00
+Max. consec. winners 8 8 0
+Max. consec. losers 49 49 0
+Largest winning trade $12,555.00 $12,555.00 $0.00
+Largest losing trade ($505.00) ($505.00) $0.00
+Avg. # of trades per day 27.78 27.78 0.00
+Avg. time in market 3.34 min 3.34 min 0.00 min
+Profit per month $17,035.15 $17,035.15 $0.00
+Max. time to recover 15.18 days 15.18 days 0.00 days
+Longest flat period 9.81 days 9.81 days 0.00 min
+Avg. MAE $217.50 $217.50 $0.00
+Avg. MFE $235.75 $235.75 $0.00
+Avg. ETD $206.63 $206.63 $0.00

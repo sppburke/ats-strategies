@@ -1,0 +1,32 @@
+EY
+' OFFLINE ZONE (Run Daily/Weekly) !
+I I
+I I
+I I
+I I
+Orchestrator Agent ML Agent ..
+I (Controls Workflow) (Trains & Selects Models) ‘. I
+I ‘ I
+‘Lightweight Outputs
+‘ * Coefficients
+‘+ Cluster IDs & Thresholds
+! Data Agent Code Agent F
+1 (Processes Market Data) (Generates C# Code) \ I
+I I
+!
+I ' I
+I 1 ay I
+I I
+. i y
+' ro)
+Data Transfer (CSV, JSON, C# Dictionary) : 3
+a a a ne a a a a a a a a a a a a a a a a a a a a a a a A a a a a a a a a a a tt a a ep a
+
+f ! i) \
+1 ONLINE ZONE (Trading Platform) a o
+I ud
+
+i &
+I 7 I
+; Trading Agent “7
+4 (Executes Strategies) ZA

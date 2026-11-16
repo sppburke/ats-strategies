@@ -1,0 +1,172 @@
+{
+ "audience": "everyone",
+ "audience_before_archived": null,
+ "canonical_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-q3-2023-6f7",
+ "default_comment_sort": null,
+ "editor_v2": false,
+ "exempt_from_archive_paywall": false,
+ "free_unlock_required": false,
+ "id": 137301740,
+ "podcast_art_url": null,
+ "podcast_duration": null,
+ "podcast_preview_upload_id": null,
+ "podcast_upload_id": null,
+ "podcast_url": null,
+ "post_date": "2023-09-27T19:43:10.072Z",
+ "updated_at": "2023-12-15T13:11:10.675Z",
+ "publication_id": 259909,
+ "search_engine_description": null,
+ "search_engine_title": null,
+ "section_id": null,
+ "should_send_free_preview": false,
+ "show_guest_bios": true,
+ "slug": "automated-trading-strategies-q3-2023-6f7",
+ "social_title": "Automated Trading Strategies: Q3 2023 Portfolio Update",
+ "subtitle": "Gaining clarity and focus on the forward test.",
+ "teaser_post_eligible": true,
+ "title": "Automated Trading Strategies: Q3 2023 Portfolio Update",
+ "type": "newsletter",
+ "video_upload_id": null,
+ "write_comment_permissions": "only_paid",
+ "meter_type": "none",
+ "live_stream_id": null,
+ "is_published": true,
+ "restacks": 1,
+ "reactions": {
+  "❤": 2
+ },
+ "has_shareable_clips": false,
+ "previous_post_slug": "automated-trading-strategies-q3-2023",
+ "next_post_slug": "strategy-72-follow-up-nasdaq-100",
+ "cover_image": "https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&ixlib=rb-4.0.3&q=80&w=1080",
+ "cover_image_is_square": false,
+ "cover_image_is_explicit": false,
+ "videoUpload": null,
+ "podcastFields": null,
+ "podcastUpload": null,
+ "podcastPreviewUpload": null,
+ "voiceover_upload_id": null,
+ "voiceoverUpload": null,
+ "has_voiceover": false,
+ "description": "Gaining clarity and focus on the forward test.",
+ "body_html": "<div class=\"pullquote\"><p><em><strong>Important:</strong> There is no guarantee that these strategies will have the same performance in the future. I use backtests to compare historical strategy performance. <a href=\"https://www.investopedia.com/terms/b/backtesting.asp\">Backtests</a> are based on historical data, <strong>not real-time data</strong> so the results we share are hypothetical, not real. There are no guarantees that this performance will continue in the future. Trading futures is extremely risky. If you trade futures live, <strong>be prepared to lose your entire account. </strong>I recommend using these strategies in simulated trading until you/we find the holy grail of trade strategy.</em></p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 424w, https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 848w, https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 1272w, https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 1456w\" sizes=\"100vw\"><img src=\"https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080\" width=\"3264\" height=\"2448\" data-attrs=\"{&quot;src&quot;:&quot;https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:2448,&quot;width&quot;:3264,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:null,&quot;alt&quot;:&quot;man under tree during daytime&quot;,&quot;title&quot;:null,&quot;type&quot;:&quot;image/jpg&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:false,&quot;topImage&quot;:true,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"man under tree during daytime\" title=\"man under tree during daytime\" srcset=\"https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 424w, https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 848w, https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 1272w, https://images.unsplash.com/photo-1437964706703-40b90bdf563b?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzMHx8YmlyZCUyMHBlcmNoZWQlMjB0b3AlMjBvZiUyMHRyZWV8ZW58MHx8fHwxNjk1OTE2ODYzfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 1456w\" sizes=\"100vw\" fetchpriority=\"high\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a></figure></div></div><p>We’re on the hunt for the holy grail of automated trade strategy. There are over 70 strategies here on ATS. Each one provides a technique or a tactic for a market set up that can be (and has been) automated. </p><p>There are many different types of strategies. Some include a risk management plan; some only make long trades; some should only be traded with metal futures; while others should only be traded with equities. Each strategy has its own universe of variation as well. You can either download the strategy or recreate it based on the steps provided in the strategy description.</p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/strategy-descriptions&quot;,&quot;text&quot;:&quot;For links to all strategies click here&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\"><span>For links to all strategies click here</span></a></p><p>Every few months I like to climb the highest tree in search of a broader view of the HUNT.  In particular, I like to review: </p><ul><li><p>where we’ve came from, </p></li><li><p>where we are now; and,</p></li><li><p>where we’re going from here. </p></li></ul><p>Then I’ll close with a bit about the economy and our next strategy: Strategy 73.</p><p>The goal of <em>this </em>review is to update you on any progress made since the last update. You can view past updates below:</p><ul><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-q2-2023\">Q2 2023 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-q1-2023\">Q1 2023 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-january-5bd\">January 2023 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-september-5fb\">September 2022 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-july\">July 2022 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/may-2022-update-volatility-is-king\">May 2022 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-march?s=w\">March 2022 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-january?s=w\">January 2022 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-november\">November 2021 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-september\">September 2021 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/july-update-our-automated-trading\">July 2021 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-may\">May 2021 Update</a></strong></p></li><li><p><strong><a href=\"https://automatedtradingstrategies.substack.com/p/march-6-update-highlights-and-key\">March 2021 Update</a></strong></p></li></ul><p><em><strong>When we first started, </strong></em>I published 10 strategies that barely had a profit factor greater than 1.05. Today, we have 70+ strategies, and the average profit factor is 2.19. </p><p><em><strong>When we first started</strong></em>, we optimized every parameter; today, after being impaled by a few over-fitted unicorns, we only optimize those elements that are known to change market structure based on volume.</p><p><em><strong>When we first started, </strong></em>I thought the simulation had no limitations. Today, we know that using the simulation as a tool to find viable strategies must carry with it an understanding that accuracy holds an inverse relationship with complexity, which requires additional resources in the form of time or computational power.</p><p><strong>Is the holy grail of automated trading strategies a real thing?</strong></p><p>I’m not sure, but we’re on the hunt. In hindsight, it was more of a ‘shoot for the moon’ kind of thing when we first started. What I’ve come to believe is that the holy grail <em>is</em> real, but it should be thought of as a moving target rather than a single strategy. So the true holy grail is in your ability to approach that moving target. It might take variations of the same strategy along a frequency wave or it might take multiple strategies at the same frequency. At the moment my vote is for a mix of the two; <strong>variations of several strategies along a frequency wave that changes based on historical volume levels</strong>.</p><div class=\"pullquote\"><p>There's no such thing as the goose that lays the golden egg forever. <br>Jim Simons, October 1996</p></div><h3>The Relationship Between Market Volume &amp; Frequency</h3><p>A few of you have contacted me regarding the framework for selecting strategy variations in the portfolio. I thought I’d share the response with everyone. </p><p>Like the number of trading opportunities available for those on the hunt for market based trades, the market is also abundant in its anomalies. Market fluctuations, like a wind, can shift volume out of one market and into another.  This has the effect of shifting market based trading opportunities into another ‘frequency’ (marked by indicator fail and divergence). In its wake, however, are a wave of anomalies. It follows that the number of strategies to catch this wave of anomalies is abundant as well. </p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/strategy-descriptions&quot;,&quot;text&quot;:&quot;For links to all strategies click here&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\"><span>For links to all strategies click here</span></a></p><p>So the challenge is coming up with a system to 1) identify market based trade opportunities, 2) identify anomalous activity, 3) identify the best frequency/dimension to take advantage of those opportunities. </p><p>In my mind, the ideal machine learning tool would have the ability to slide from one dimension to the other. Indeed, I believe the holy grail is a moving target along a frequency. From a market physics perspective that means frequency is a function of the amount of volume in the market.</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!1gu4!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!1gu4!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png 424w, https://substackcdn.com/image/fetch/$s_!1gu4!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png 848w, https://substackcdn.com/image/fetch/$s_!1gu4!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png 1272w, https://substackcdn.com/image/fetch/$s_!1gu4!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!1gu4!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png\" width=\"956\" height=\"821\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/5974e47f-b0b3-495b-8958-251046e92711_956x821.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:821,&quot;width&quot;:956,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:50479,&quot;alt&quot;:&quot;&quot;,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"\" title=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!1gu4!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png 424w, https://substackcdn.com/image/fetch/$s_!1gu4!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png 848w, https://substackcdn.com/image/fetch/$s_!1gu4!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png 1272w, https://substackcdn.com/image/fetch/$s_!1gu4!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5974e47f-b0b3-495b-8958-251046e92711_956x821.png 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a></figure></div><p>The relationship may seem apparent, but what does it mean from the context of trading strategies? It means that, in general, high volume markets provide more  profitable trading opportunities at higher frequencies than low volume markets. This is advantageous because higher frequencies tend to provide more accurate signals. As the market slides up and down a frequency scale, it finds a sweet spot. In general, the sweet spot for NQ is higher on the frequency scale than it is for RTY on the same strategy.</p><p>There <em>are</em> some strategies I’ve noticed that perform well across frequencies; that is, when optimized, the same data series provides the best solution across instruments. I believe this to be indicative of a ‘stronger’ strategy.</p><p>One way to tell you’re in the wrong frequency is when indicators stop working and/or diverge with price. In this way, the market is multi-dimensional and the indicators can be used to tell which dimension you’re on. </p><p>So, when we’re optimizing a strategy for the Q3 Performance Chart, we’re seeing which frequency was used to find the best trades over the last year. While the frequency may not stay there, it gives us a good place to start as an average.</p><h3>Q3 Performance Chart</h3><div class=\"pullquote\"><p>The system is always leaking, and we keep having to add water to keep it ahead of the game. <br>-Jim Simons</p></div><p>The current <a href=\"https://drive.google.com/file/d/1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/view?usp=drive_link\">Q3 Performance Chart</a> is based on optimizations from September 2022 to September 2023. <strong>Subscribers, click <a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-q3-2023\">here</a> for a link to the full version, which includes the instrument and data series to use along with any parameter notes.</strong></p><p>What’s happening? </p><p><em><strong>T</strong></em>he portfolio made ~$2.5 million, had a profit factor of 2.19 and a return on min starting value of 421%. Min starting value is calculated by adding 25% (as a cushion of protection) to the maximum draw-down. In total, the portfolio made:</p><ul><li><p>~9k trades (~34 trades per day and ~$290 per trade); compared to</p></li><li><p>~8k trades (~32 trades per day and ~$257 per trade) in Q2; compared to,</p></li><li><p>~24k trades (~94 trades per day and ~$219 per trade) in Q1. </p></li></ul><p>We’re getting leaner.</p><p>There <em>was</em> a time when I viewed strategy variations that produced under 100 trades as being unreliable—the logic being, the more trades you have, the more you know how a strategy performs. Over time however, I’ve noticed that there’s another side to this coin. It is also possible for low trade strategies to be indicative of higher quality as long as the backtest is accurate. </p><p>So what? So instead of a portfolio with a profit factor of 1.48, we had a portfolio with a profit factor of 1.96 for the <a href=\"https://drive.google.com/file/d/1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/view\">Q2 portfolio</a> and 2.19 for the <a href=\"https://drive.google.com/file/d/1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/view?usp=drive_link\">Q3 portfolio</a>. Instead of relying on a high trade count to push net income (which generally lowers profit factor), we can use scale. As a rough estimate, if we use 3 contracts to trade the portfolio instead of the 1 being used in the model, our trade count would go back to what it was in Q1, but net profit would be ~$7.5 million instead of $2.5 million.</p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/strategy-descriptions&quot;,&quot;text&quot;:&quot;For links to all strategies click here&quot;,&quot;action&quot;:null,&quot;class&quot;:null}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary\" href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\"><span>For links to all strategies click here</span></a></p><p><strong>Where do we go from here…</strong></p><p>It’s time to take the forward test to the next level. The forward test is tracked in the Mudder Report, which is generally published to paid subscribers every two weeks or so. The trades are being made on a simulated account, so the results are <strong>still hypothetical</strong>, but the <strong>data driving the simulation is live</strong>, which gets us closer to how these strategies will perform once traded on a live account.</p><p>This is usually where I tell you that I’ll be adding a few strategies to the forward test. However for Q3, instead of only looking at a handful of strategies, we’ll be conducting a forward test of the <strong><a href=\"https://drive.google.com/file/d/1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/view?usp=drive_link\">entire Q3 portfolio</a>, including a few stocks</strong>.</p><p>I want to thank Xa for the hard work in pulling this together—I know it hasn’t been easy. </p><h3>Next Steps &amp; A Few Words About The Economy</h3><p>I will publish the first Q3 Mudder Report (forward test) within the week to subscribers.  I’ve got about 50 strategies in the queue that are still in draft form so I’m working on fine tuning the most relevant and/or time sensitive. Like I said, I’ll be ending the strategy formulation portion of this experiment when we reach 100 strategies. </p><p>The next strategy to be published is Strategy 73. Strategy 73 will be an update to the election year event study (tbp Oct. 1-2). 2024 is an election year, which is historically bullish for the market. Strategy 73 will look at some ways to take advantage of this pattern.</p><p>As the Fed attempts to dig its heels into the economic quicksand of 2% inflation during a period of high spending and debt monetzation, the market is still begging for lower rates. In last week’s FOMC press conference, at least 75% of the questions went like this: “The economy is doing well. Isn’t it time to lower rates again?” No doubt there are still a few wide-eyed analysts out there pushing the apocryphal belief:<strong> ‘the Fed will increase rates by year end’</strong>. These are the same analysts that said the Fed was going to raise rates in May.  As I told you at the end of 2022, it’s not happening. The reality is that we’re on the precipice of what will likely be unprecedented rate <strong>inaction</strong>. </p><p>Another scenario, though admittedly left field, is that the Fed knows inflation will never normalize back to 2% and is using the situation as a way to attempt a massive consolidation of the banking sector. </p><p>Either way, election year spending is incoming and there’s a lot at stake. What will happen when that spending pushes the economy higher? Will the Fed acquiesce and raise the inflation benchmark to 3 or 4% or dig its heels in even more with higher rates? Either way, don’t be fooled by the pullback. </p><p>I’ll discuss this more in Strategy 73. I’ll also be publishing the backtest results for Strategy 72 on NASDAQ-100 stocks. </p><h3>Housekeeping &amp; Thank You</h3><div class=\"pullquote\"><p>The things we are doing will not go away. We may have bad years, we may have a terrible year sometimes. But the principles we've discovered are valid. <br>Jim Simons, November 2000</p></div><p>I’m happy to say that over 50% of subscribers have been with ATS for more than one year. There are a few of you that have been with ATS for over two years. I take great pride in that metric, so I want to take a moment to say thank you to those of you that have continued to support this effort over the years. If that’s you, please feel free to reach out to me. I’d like to know more about your experience.</p><p>I also want to say thank you to <strong>Salvino Sardo</strong> for sharing ATS with others. Those of us on the hunt tend to be a secretive bunch, but I’ve learned a lot from sharing these strategies with all of you, so I want to reward those of you with a predilection for sharing by having a quarterly contest. <strong>The top three “shares” will receive one month free—this pertains to both paid and unpaid subscribers.</strong></p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/?utm_source=substack&amp;utm_medium=email&amp;utm_content=share&amp;action=share&quot;,&quot;text&quot;:&quot;Share Automated Trading Strategies&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/?utm_source=substack&amp;utm_medium=email&amp;utm_content=share&amp;action=share\"><span>Share Automated Trading Strategies</span></a></p><p>I will announce the winners on the next quarterly update at the end of December. </p><p>I’d like to start the contest by giving a free month to <strong>Salvino Sardo</strong>—please contact me at AutomatedTradingStrategies@protonmail.com and I’ll upgrade your subscription. </p><div><hr></div><p>If you have any questions, comments or recommendations, please reach out by responding to this post or emailing at AutomatedTradingStrategies@protonmail.com</p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/strategy-descriptions&quot;,&quot;text&quot;:&quot;For links to all strategies click here&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\"><span>For links to all strategies click here</span></a></p><p><strong>Click <a href=\"https://automatedtradingstrategies.substack.com/p/frequently-asked-questions?s=w\">here</a> for FAQs.</strong></p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/subscribe?&quot;,&quot;text&quot;:&quot;Subscribe now&quot;,&quot;action&quot;:null,&quot;class&quot;:null}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary\" href=\"https://automatedtradingstrategies.substack.com/subscribe?\"><span>Subscribe now</span></a></p>",
+ "has_dynamic_content": false,
+ "truncated_body_text": "Important: There is no guarantee that these strategies will have the same performance in the future. I use backtests to compare historical strategy performance. Backtests are based on historical data, not real-time data so the results we share are hypothetical, not real. There are no guarantees that this performance will continue in the future. Trading …",
+ "wordcount": 2036,
+ "post_preview_limit": null,
+ "language": null,
+ "postTags": [
+  {
+   "id": "03fdddf2-8036-449d-a470-bf36d2ba9969",
+   "publication_id": 259909,
+   "name": "futures trading",
+   "slug": "futures-trading",
+   "hidden": false
+  },
+  {
+   "id": "0d597067-6fd3-483b-ba1d-67909f21a730",
+   "publication_id": 259909,
+   "name": "trading futures",
+   "slug": "trading-futures",
+   "hidden": false
+  },
+  {
+   "id": "977e37f8-e5f8-4575-87bc-666637cda7ab",
+   "publication_id": 259909,
+   "name": "nt8",
+   "slug": "nt8",
+   "hidden": false
+  },
+  {
+   "id": "b4123f56-4c2f-4217-aab4-0f1152de8996",
+   "publication_id": 259909,
+   "name": "trading strategies",
+   "slug": "trading-strategies",
+   "hidden": false
+  },
+  {
+   "id": "e6c37445-ee92-4994-aeed-281c51a52e0f",
+   "publication_id": 259909,
+   "name": "ninjatrader",
+   "slug": "ninjatrader",
+   "hidden": false
+  },
+  {
+   "id": "f2dbe507-ac25-4f51-a844-910214d291c4",
+   "publication_id": 259909,
+   "name": "automated trading",
+   "slug": "automated-trading",
+   "hidden": false
+  }
+ ],
+ "disable_drop_cap": false,
+ "cover_image_crop": null,
+ "publishedBylines": [
+  {
+   "id": 21721441,
+   "name": "Celan Bryant (CB)",
+   "handle": "automatedtradingstrategies",
+   "photo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/c7e08400-d617-4e4b-bd28-c1bdd4766bee_682x912.jpeg",
+   "bio": "Trader, Dog Lover, Sci-fi Comedy fan, MBA ('01), Harvard Fellow ('07-'09). Fascinated in nature, animal behavior, alt-investments, economic systems, ancient text, social entrepreneurship, and direct democracy. Married to my soul mate. ",
+   "profile_set_up_at": "2021-10-04T12:03:08.110Z",
+   "reader_installed_at": "2022-11-30T14:38:10.605Z",
+   "publicationUsers": [
+    {
+     "id": 253742,
+     "user_id": 21721441,
+     "publication_id": 259909,
+     "role": "admin",
+     "public": true,
+     "is_primary": true,
+     "publication": {
+      "id": 259909,
+      "name": "Automated Trading Strategies",
+      "subdomain": "automatedtradingstrategies",
+      "custom_domain": null,
+      "custom_domain_optional": false,
+      "hero_text": "Systematic futures experiments with a live public record. We're on a hunt for the holy grail of automated trade strategy.",
+      "logo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/0601d2a5-bb00-42b1-8e81-23901c67c288_672x672.png",
+      "author_id": 21721441,
+      "primary_user_id": 21721441,
+      "theme_var_background_pop": "#2096FF",
+      "created_at": "2021-01-11T17:45:30.786Z",
+      "email_from_name": "Automated Trading Strategies",
+      "copyright": "Celan Bryant (CB)",
+      "founding_plan_name": "ATS Founding Member",
+      "community_enabled": true,
+      "invite_only": false,
+      "payments_state": "enabled",
+      "language": null,
+      "explicit": false,
+      "homepage_type": "newspaper",
+      "is_personal_mode": false,
+      "logo_url_wide": "https://substack-post-media.s3.amazonaws.com/public/images/b2d642c2-52cd-40e8-ad3c-d2b45050605d_1344x260.png"
+     }
+    }
+   ],
+   "is_guest": false,
+   "bestseller_tier": null,
+   "status": null
+  }
+ ],
+ "reaction_count": 2,
+ "comment_count": 0,
+ "child_comment_count": 0,
+ "audio_items": [
+  {
+   "post_id": 137301740,
+   "voice_id": "en-US-JennyNeural",
+   "audio_url": "https://substack-video.s3.amazonaws.com/video_upload/post/137301740/tts/aa04db8a-4403-4c04-b511-0b3917c82b23/en-US-JennyNeural.mp3",
+   "type": "tts",
+   "status": "completed"
+  }
+ ],
+ "is_editor_preview": false,
+ "hasCashtag": false,
+ "is_ai_detection_disabled": false,
+ "_archive": {
+  "fetched_at": "2026-11-16T19:51:54Z",
+  "entitlement": "full",
+  "body_words": 2067
+ }
+}

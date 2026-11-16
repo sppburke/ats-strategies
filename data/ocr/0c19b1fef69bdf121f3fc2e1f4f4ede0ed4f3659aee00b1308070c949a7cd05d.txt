@@ -1,0 +1,12 @@
+TOP TEN STRATEGIES - THREE WEEKS COMBINED
+STRATEGY TRADES NET PF WIN MAX DD NET/DD
+Strategy 3 - NQ 88-min 19 +$28,165 2.26 63% $14,755 1.91
+Strategy 132 - NQ OF 5-min 111 +$20,905 1.64 51% $7,535 2.77
+Strategy 120a - NQ 60-min 14 +$13,085 1.93 71% $8,985 1.46
+Strategy 134 - NQ34-min 4  +$11,700 — 100% $0 =
+Strategy 108v2 - 5-min 38 +$10,350 1.85 11% $10,505 0.99
+Strategy 104 - NQ 33-min 29 «+$10,285 2.67 72% $2,280 4.51
+Strategy 3 Enhanced 15 +$8,630 1.20 47% $15,980 0.54
+Strategy 130 - NQ 1000-tick 19 +$5,350 3.32 53% $765 6.99
+Strategy 42 - NQ 86-min 2 +$3,930 4.67 50% $1,070 3.67
+Strategy 121A - NQ 1000-tick 30 +$2,080 1.60 27% $1,285 1.62

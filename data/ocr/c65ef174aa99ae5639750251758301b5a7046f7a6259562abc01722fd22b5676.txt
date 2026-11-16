@@ -1,0 +1,19 @@
+6/11 - 6/16
+
+SimAccount2 -§2,815 6/11/23 23:56
+SimAccount26 $350 6/12/23 17:41
+SimAccount41a -§2,033 6/12/23 1:30
+SimAccount43 $6,093 6/11/23 18:00
+SimAccount44 $3,113 6/12/23 3:00
+SimAccount44b $193 6/12/23 3:15
+SimAccount49 $11,951 6/12/23 6:06
+SimAccount53 $786 6/11/23 17:36
+SimAccount56 $1,180 6/11/23 21:30
+SimAccount56c -$4,085 6/11/23 21:30
+SimAccount59 -§3,055 6/16/23 7:15
+SimAccount62 $555 6/12/23 6:15
+SimAccount63 -$1,134 6/12/23 9:12
+SimAccount65Morning $400 6/16/23 8:53
+SimAccount7 -$4,779 6/12/23 5:50
+SimPortfolioBQ123 -$558 6/12/23 3:16
+Grand Total $6,164 6/11/23 17:36

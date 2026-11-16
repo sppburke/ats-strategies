@@ -1,0 +1,8 @@
+Strategy Overview
+This NQ30min strategy shows remarkable consistency (96.6% win rate) with highly predictable trade durations and profit
+targets. The analysis reveals strong correlations between time of day, trade duration, and profitability that can be
+leveraged for enhanced scaling in Q2.
+
+Win Rate Avg Duration Avg Profit Best Hours
+
+96.6% 7.1 min $100.17 06:00, 09:00

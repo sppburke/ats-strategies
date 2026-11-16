@@ -1,0 +1,9 @@
+sonae ome
+
+Strategy 60 7/1 daily optimization based on profit factor ZN (38), YM (14), RTY (24)
+Strategy 60 7/1 daily optimization based on profit factor ES (18), ZB (38)
+
+Strategy 60 7/1 daily optimiation based on MAE RTY (1), GC (1), ES (1)
+Strategy 60 7/1 daily optimiation based on MAE NQ (1)
+
+Strategy 60 MES (13), MNQ (60), M2K (18), MYM (17)

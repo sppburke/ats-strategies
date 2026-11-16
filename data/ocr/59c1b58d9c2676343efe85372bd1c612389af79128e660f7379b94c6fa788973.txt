@@ -1,0 +1,7 @@
+Before compression 22 trades - 45% win rate - 1.3 PF - -$2,400 max DD
+ania a a oe
+A
+22 signals. 10 wins, 12 losses. Clustered. Noisy. Hard to hold.
+After compression 7 trades - 86% win rate - 4.26 PF - -$1,200 max DD
+7 signals. 6 wins, 1 loss. Sparse. Clean. This is compression.
+Same market. Same bars. Fewer decisions. Better outcomes.

@@ -1,0 +1,21 @@
+Pot NIN | te LASLAVSY Ts Zot LOUIE AAS OE I ded Ls Ls I LAD
+| Strategy Builder | Builder [? |[—] [Bo] [x]
+Welcome Inputs and Variables
+General Create input parameters for your Strategy here.
+Default Properties Inputs
+Inputs and Variables | TimePeriod1 bool false
+Conditions and Actions TimePeriod2 bool false
+Stops and Targets TimePeriod3 bool false
+Finish TimePeriod4 bool false
+TimePeriod1Start time 07:00
+TimePeriod1End time 08:30
+TimePeriod2Start time 09:00
+TimePeriod2End time 10:45
+Timeperiod3Start time 12:30
+TimePeriod3End time 13:00
+TimePeriod4Start time 13:30
+TimePeriod4end time 14:00
+add edit remove
+Variables
+TimeFilter bool false
+add edit remove

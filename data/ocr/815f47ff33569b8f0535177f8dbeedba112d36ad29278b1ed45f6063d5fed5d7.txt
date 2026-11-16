@@ -1,0 +1,9 @@
+Overall Portfolio Performance (Excluding Outliers)
+Metric Current Value
+Total Trades 1,495
+Win Rate 72.5%
+
+Net Profit -$25,075.75
+Profit Factor 0.97
+Average Win $765.32
+Average Loss -$2,145.65

@@ -1,0 +1,21 @@
+SimAccount42 (ES) 153 $59,575.00
+SimAccount99 (NQ) 60 $31,695.00
+SimAccount3 (NQ) 650 $26,700.00
+SimAccount77 (NQ) 9 $22,367.50
+SimAccount77 (NQ) 12 $20,485.00
+SimAccount6 (NQ) 164 $19,575.00
+SimAccount39 ES) 5 $12,150.00
+SimAccount82 (NQ) 165 $11,330.00
+SimAccount77_(NQ) 9 $11,135.00
+SimAccount94 (NQ) 106 $6,775.00
+SimStrategy49 (ZB) 135 $1,843.75
+SimAccount12 (NQ) 261 $1,490.00
+SimAccount77 (MNQ) 6 $1,029.50
+SimAccount5 (NQ) 70 ($675.00)
+SimAccount3 (ZN) 229 ($2,593.91)
+SimAccount14 (GC) 219 ($6,180.00)
+SimAccount82 (NQ) 804 ($9,965.00)
+SimAccount1 (GC) 72 ($17,880.00)
+SimAccount13 GC) 171 ($34,430.00)
+
+3300 $154,426.84

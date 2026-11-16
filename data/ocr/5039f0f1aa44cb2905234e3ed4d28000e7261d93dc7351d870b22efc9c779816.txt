@@ -1,0 +1,15 @@
+Strategy Builder Heahei=i 5
+Ta Conditions and Actions
+— Enter signal conditions and actions for your strateay here.
+Default Properties ‘ofthe following conditions are met
+Gore ES CrossAbove(Close, ConstantLines(Close, Support, Resistance1, Support2, Resistance2).Line2, 1)
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+26d group
+Do the following
+EnterShort(DefaultQuantity, ~);
+20d
+Seti * Set2 Set3 Set 4 +
+View Code Unlock Code Compile <Back Next > Cancel

@@ -1,0 +1,5 @@
+Autoclose at 5:00pm (EST) Backtest Results 1 year
+Drawdown Percent ‘# trades: Profit/ Daily Net Daily Net
+‘Strategy Trades Start Date End Date #ofDays % Profitable Profit perday Profit / Day Trade Profit Profit Profit Factor
+Data Series: NQ
+Strategy 15 36 range, both legs 1111 5/3/2020 5/3/2021 365 421% 37.89% $34,355 3.00 $94 $31 $2,675 $3,250 1.21

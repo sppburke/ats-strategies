@@ -1,0 +1,17 @@
+Strategies E
+wv 1. License
+wv 2. Setup
+v 3. Strategy Filter
+w 4. Risk Management
+Max Daly Loss (3)
+~ Data Series
+Tick Replay oO
+~ Time frame
+Break at EOD
+wv Setup
+v Historical fill processing
+Fill limit orders on touch oO
+~ Order handling
+Exit on session close oO
+~ Order properties
+template

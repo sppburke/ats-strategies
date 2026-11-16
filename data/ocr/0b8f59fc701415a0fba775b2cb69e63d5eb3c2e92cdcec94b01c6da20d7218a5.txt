@@ -1,0 +1,16 @@
+‘Strategy Builder ~ pam ihe
+Welcome Inputs and Variables
+General Create input parameters foryour Strategy here.
+Default Properties Tus
+Additional Data Name Type Default Min Description
++ Inputs andVariables. TP int 200 1
+Conaitions andActons SL int 200 1
+——— Supporti int +000 1
+Finish Support2 int +000 1
+Resistancet int +000 1
+Resistance2 int +000 1
+ais ed
+Variables
+Name ‘Type Default
+ais ed
+View Code Unlock Code + Compile <Back Cancel

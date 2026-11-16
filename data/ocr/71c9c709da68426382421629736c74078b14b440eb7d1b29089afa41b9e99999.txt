@@ -1,0 +1,23 @@
+Sreiegiy BUS PIHIElx
+
+Welcome Inputs and Variables
+
+Ganerall Create input parameters for your Strategy here.
+
+Default Properties lnysutis
+
+Additional Data Name Type Default Min Description
+
++ Inputs and Variables Parameterlong int 12 1
+
+Conditions and Actions Parametershort int 12 1
+
+Stops and Targets
+
+Finish
+add
+
+Variables
+Name Type Default
+add
+View Code Unlock Code Compile < Back Next > Cancel

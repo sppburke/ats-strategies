@@ -1,0 +1,37 @@
+Settings 4 a
+v General
+Backtest type Optimization Vv
+Strategy Strategy78scalper2 Vv
+v Parameters
+> DSTop 90;100;1 (93)
+>» TP 20;20;1 (20)
+>» TP2 20;20;1 (20)
+>» Dstop1 90;100;1 (99)
+v Data Series
+Instrument NQ 03-24 Vv
+Price based on Last Vv
+Type Minute Vv
+> Value 1;90;1 (1)
+v Time frame
+Start date 01/07/2023 v
+End date 01/07/2024 v
+Trading hours <Use instrument se... V
+Break at EOD v
+v Setup
+Include commission
+Maximum bars look... 256 Vv
+Bars required to trade 20
+v Historical fill proce...
+Order fill resolution Standard (Fastest) Vv
+Fill limit orders on t...
+Slippage 0
+v Optimize
+Keep best # results 300
+Name Default
+Optimize Data Series ¥
+Optimize on Max. profit factor Vv
+Optimizer Default Vv
+v Order handling
+Entries per direction 50
+Entry handling All entries Vv
+Exit on session close v

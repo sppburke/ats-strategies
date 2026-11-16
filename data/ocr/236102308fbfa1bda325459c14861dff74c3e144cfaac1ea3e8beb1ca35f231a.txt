@@ -1,0 +1,8 @@
+What You're Measuring Why It Matters
+
+Exposure Duration Less time for black swans to find you
+
+Margin Utilization Lower effective leverage at any moment
+Opportunity Cost Freed capital can work elsewhere
+
+Correlation Risk Non-overlapping positions can't blow up together

@@ -1,0 +1,7 @@
+Instrument Performance Parameters Total net profit Gross profit Gross loss Profit factor ‘Max. drawdown Total # of trades Percent profitable
+> EMD 03-23 176 53/1 (Period,Volumespeet $46,140.00 $106,560.00 ($60,420.00) 176 ($6,080.00) 123 50.41%
+> =S 0323 1.58 51/1 (Period,Volumespeer $29,300.00 $79,462.50 ($50,162.50) 1.58 ($10,600.00) 126 49.21 %
+> NQ0323 1.87 43/1 (Period Volumespeec $50,685.00 $126,255.00 (875,570.00) 167 ($12,255.00) 169 51.48%
+> RIV 0323 227 53/1 (Period,Volumespeer $26,610.00 $47,485.00 ($20,875.00) 227 ($3,140.00) 113 53.98 %
+> yM03-23 1.69 58/1 (Period,Volumespeer $18,865.00 $46,040.00 ($27,175.00) 1.69 ($8,255.00) 118 56.78%
+Combined results 173 $171,600.00 $405,802.50 23420250) 173 GE Aa507) 649 52.23 %

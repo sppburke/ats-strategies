@@ -1,0 +1,2459 @@
+{
+ "media_upload_id": "bd9d19e0-0e0b-45de-aaa8-9b695e01ff44",
+ "segments": [
+  {
+   "start": 0.03,
+   "end": 0.53,
+   "speaker": "SPEAKER_00",
+   "text": "Welcome back."
+  },
+  {
+   "start": 1.27,
+   "end": 2.87,
+   "speaker": "SPEAKER_00",
+   "text": "In part one of this deep dive,"
+  },
+  {
+   "start": 2.97,
+   "end": 8.77,
+   "speaker": "SPEAKER_00",
+   "text": "we started exploring AI agents and their potential to revolutionize trading."
+  },
+  {
+   "start": 9.47,
+   "end": 12.87,
+   "speaker": "SPEAKER_00",
+   "text": "Now I think it's time to get down to the nitty gritty and figure out how these AI"
+  },
+  {
+   "start": 12.91,
+   "end": 14.93,
+   "speaker": "SPEAKER_00",
+   "text": "assistants are actually being used in the real world."
+  },
+  {
+   "start": 15.03,
+   "end": 15.71,
+   "speaker": "SPEAKER_01",
+   "text": "OK, sounds good."
+  },
+  {
+   "start": 15.99,
+   "end": 21.51,
+   "speaker": "SPEAKER_01",
+   "text": "So we're seeing hedge funds and institutional traders start to experiment with these AI agents."
+  },
+  {
+   "start": 21.55,
+   "end": 21.85,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 21.91,
+   "end": 25.7,
+   "speaker": "SPEAKER_01",
+   "text": "And they're really pushing the boundaries of what's possible in automated trading."
+  },
+  {
+   "start": 26.16,
+   "end": 29.08,
+   "speaker": "SPEAKER_00",
+   "text": "It's like the Wild West out there, but with algorithms, not cowboys."
+  },
+  {
+   "start": 29.16,
+   "end": 29.42,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 30.38,
+   "end": 34.58,
+   "speaker": "SPEAKER_00",
+   "text": "So one of the key things I've been wrestling with is the difference between agentic"
+  },
+  {
+   "start": 34.62,
+   "end": 37.74,
+   "speaker": "SPEAKER_00",
+   "text": "workflows and agentic goals."
+  },
+  {
+   "start": 38.38,
+   "end": 39.58,
+   "speaker": "SPEAKER_00",
+   "text": "Can you break that down for me?"
+  },
+  {
+   "start": 39.62,
+   "end": 40.08,
+   "speaker": "SPEAKER_01",
+   "text": "Absolutely."
+  },
+  {
+   "start": 40.24,
+   "end": 45.01,
+   "speaker": "SPEAKER_00",
+   "text": "And even more importantly, why does this even matter for traders building automated systems?"
+  },
+  {
+   "start": 45.35,
+   "end": 46.91,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah, I think it's really important."
+  },
+  {
+   "start": 46.95,
+   "end": 52.42,
+   "speaker": "SPEAKER_01",
+   "text": "So think of an agentic workflow as a highly specific set of instructions that an AI will follow."
+  },
+  {
+   "start": 52.9,
+   "end": 54.24,
+   "speaker": "SPEAKER_01",
+   "text": "And it does so meticulously."
+  },
+  {
+   "start": 54.28,
+   "end": 55.22,
+   "speaker": "SPEAKER_01",
+   "text": "It's like a recipe, right?"
+  },
+  {
+   "start": 55.58,
+   "end": 57.72,
+   "speaker": "SPEAKER_01",
+   "text": "Where you give the AI all the ingredients,"
+  },
+  {
+   "start": 57.74,
+   "end": 58.88,
+   "speaker": "SPEAKER_01",
+   "text": "you give it all the steps,"
+  },
+  {
+   "start": 59.24,
+   "end": 60.9,
+   "speaker": "SPEAKER_01",
+   "text": "and it produces a predictable dish."
+  },
+  {
+   "start": 61.06,
+   "end": 61.98,
+   "speaker": "SPEAKER_01",
+   "text": "That's your workflow."
+  },
+  {
+   "start": 62.24,
+   "end": 65.15,
+   "speaker": "SPEAKER_00",
+   "text": "So it's basically automating a predefined process."
+  },
+  {
+   "start": 65.25,
+   "end": 65.51,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 66.03,
+   "end": 70.11,
+   "speaker": "SPEAKER_00",
+   "text": "Would you say that's where most of the early applications of AI and trading are focused?"
+  },
+  {
+   "start": 70.43,
+   "end": 70.97,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 71.53,
+   "end": 71.95,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 71.97,
+   "end": 77.09,
+   "speaker": "SPEAKER_01",
+   "text": "A simple example would be pulling market data from an RSS feed."
+  },
+  {
+   "start": 77.39,
+   "end": 77.69,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 77.87,
+   "end": 82.47,
+   "speaker": "SPEAKER_01",
+   "text": "And then the AI would use, there's this thing called a large language model or an LLM."
+  },
+  {
+   "start": 82.69,
+   "end": 82.87,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 82.97,
+   "end": 85.83,
+   "speaker": "SPEAKER_01",
+   "text": "It would use that to analyze and rank articles."
+  },
+  {
+   "start": 86.21,
+   "end": 86.39,
+   "speaker": "SPEAKER_01",
+   "text": "Okay."
+  },
+  {
+   "start": 86.49,
+   "end": 87.73,
+   "speaker": "SPEAKER_01",
+   "text": "And maybe it's looking for sentiment."
+  },
+  {
+   "start": 87.81,
+   "end": 89.35,
+   "speaker": "SPEAKER_01",
+   "text": "Maybe it's looking for specific keywords."
+  },
+  {
+   "start": 89.81,
+   "end": 93.89,
+   "speaker": "SPEAKER_01",
+   "text": "And then it sends those nicely ranked articles to a Google sheet for your review."
+  },
+  {
+   "start": 94.47,
+   "end": 95.23,
+   "speaker": "SPEAKER_00",
+   "text": "Ah, got it."
+  },
+  {
+   "start": 95.39,
+   "end": 96.22,
+   "speaker": "SPEAKER_01",
+   "text": "That's a workflow."
+  },
+  {
+   "start": 96.52,
+   "end": 100.0,
+   "speaker": "SPEAKER_00",
+   "text": "So the AI is doing all that like grunt work, all that data gathering and processing."
+  },
+  {
+   "start": 100.08,
+   "end": 100.48,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 100.68,
+   "end": 103.88,
+   "speaker": "SPEAKER_00",
+   "text": "But it's still playing by our rules, you know, within that defined framework."
+  },
+  {
+   "start": 103.94,
+   "end": 104.62,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah, got it."
+  },
+  {
+   "start": 105.11,
+   "end": 107.95,
+   "speaker": "SPEAKER_01",
+   "text": "Now on the other side of that coin, we have agenticles."
+  },
+  {
+   "start": 108.37,
+   "end": 108.61,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 108.69,
+   "end": 112.19,
+   "speaker": "SPEAKER_01",
+   "text": "This is where things get really interesting, but it's also a little more complex."
+  },
+  {
+   "start": 112.31,
+   "end": 112.51,
+   "speaker": "SPEAKER_01",
+   "text": "Okay."
+  },
+  {
+   "start": 113.22,
+   "end": 119.4,
+   "speaker": "SPEAKER_01",
+   "text": "With agentic goals, what we're doing is we're giving the AI the outcome that we want."
+  },
+  {
+   "start": 119.48,
+   "end": 119.78,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 120.02,
+   "end": 120.52,
+   "speaker": "SPEAKER_01",
+   "text": "The what."
+  },
+  {
+   "start": 120.96,
+   "end": 123.91,
+   "speaker": "SPEAKER_01",
+   "text": "But we're giving it the freedom to figure out how to get there."
+  },
+  {
+   "start": 124.17,
+   "end": 127.69,
+   "speaker": "SPEAKER_00",
+   "text": "So instead of just following the recipe, it's more like saying, I want a delicious meal."
+  },
+  {
+   "start": 127.75,
+   "end": 128.05,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 128.93,
+   "end": 132.81,
+   "speaker": "SPEAKER_00",
+   "text": "And the AI chef can experiment with ingredients and techniques to achieve that."
+  },
+  {
+   "start": 133.14,
+   "end": 134.18,
+   "speaker": "SPEAKER_01",
+   "text": "That's a great analogy."
+  },
+  {
+   "start": 134.32,
+   "end": 140.8,
+   "speaker": "SPEAKER_01",
+   "text": "So it's about achieving an objective, even if the path to get there isn't clear at the outset."
+  },
+  {
+   "start": 141.26,
+   "end": 145.76,
+   "speaker": "SPEAKER_01",
+   "text": "So let's imagine an AI agent that has been tasked with pre-event detection."
+  },
+  {
+   "start": 147.09,
+   "end": 152.27,
+   "speaker": "SPEAKER_01",
+   "text": "Its goal is to identify market moving events before they become public knowledge."
+  },
+  {
+   "start": 153.05,
+   "end": 154.53,
+   "speaker": "SPEAKER_00",
+   "text": "That sounds amazing."
+  },
+  {
+   "start": 154.65,
+   "end": 154.89,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 154.93,
+   "end": 156.06,
+   "speaker": "SPEAKER_00",
+   "text": "But how would it even do that?"
+  },
+  {
+   "start": 156.09,
+   "end": 157.46,
+   "speaker": "SPEAKER_00",
+   "text": "What data would it analyze?"
+  },
+  {
+   "start": 157.98,
+   "end": 159.86,
+   "speaker": "SPEAKER_00",
+   "text": "Which signals should it prioritize?"
+  },
+  {
+   "start": 159.88,
+   "end": 160.24,
+   "speaker": "SPEAKER_01",
+   "text": "You got it."
+  },
+  {
+   "start": 160.26,
+   "end": 161.38,
+   "speaker": "SPEAKER_01",
+   "text": "That's the real key, right?"
+  },
+  {
+   "start": 161.46,
+   "end": 162.86,
+   "speaker": "SPEAKER_01",
+   "text": "That's how you figure this all out."
+  },
+  {
+   "start": 162.94,
+   "end": 163.16,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 163.54,
+   "end": 165.94,
+   "speaker": "SPEAKER_00",
+   "text": "And isn't that incredibly difficult?"
+  },
+  {
+   "start": 165.98,
+   "end": 171.31,
+   "speaker": "SPEAKER_00",
+   "text": "Like how do you even begin to define something as complex as pre-event detection in"
+  },
+  {
+   "start": 171.35,
+   "end": 175.29,
+   "speaker": "SPEAKER_00",
+   "text": "a way that an AI can actually understand and then go out and act on?"
+  },
+  {
+   "start": 175.53,
+   "end": 176.55,
+   "speaker": "SPEAKER_01",
+   "text": "You hit the nail on the head."
+  },
+  {
+   "start": 176.57,
+   "end": 181.14,
+   "speaker": "SPEAKER_01",
+   "text": "Defining these agentic goals is one of the biggest challenges in this field."
+  },
+  {
+   "start": 181.54,
+   "end": 184.34,
+   "speaker": "SPEAKER_01",
+   "text": "So let's stick with that example of pre-event detection."
+  },
+  {
+   "start": 185.04,
+   "end": 189.33,
+   "speaker": "SPEAKER_01",
+   "text": "How do you define an event in a way that is both broad enough to be useful,"
+  },
+  {
+   "start": 189.87,
+   "end": 194.09,
+   "speaker": "SPEAKER_01",
+   "text": "but specific enough that the AI isn't chasing every little blip in the market?"
+  },
+  {
+   "start": 194.6,
+   "end": 194.8,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 195.32,
+   "end": 196.9,
+   "speaker": "SPEAKER_00",
+   "text": "And it's not just prevent detection."
+  },
+  {
+   "start": 196.96,
+   "end": 197.08,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 197.12,
+   "end": 199.62,
+   "speaker": "SPEAKER_00",
+   "text": "There's other goals that traders might have."
+  },
+  {
+   "start": 199.88,
+   "end": 200.25,
+   "speaker": "SPEAKER_01",
+   "text": "Absolutely."
+  },
+  {
+   "start": 200.31,
+   "end": 206.69,
+   "speaker": "SPEAKER_00",
+   "text": "You know, finding hidden correlations in the market, identifying supply and demand imbalances."
+  },
+  {
+   "start": 207.09,
+   "end": 208.7,
+   "speaker": "SPEAKER_00",
+   "text": "Those seem even harder to define."
+  },
+  {
+   "start": 208.94,
+   "end": 209.42,
+   "speaker": "SPEAKER_01",
+   "text": "Absolutely."
+  },
+  {
+   "start": 209.52,
+   "end": 211.98,
+   "speaker": "SPEAKER_01",
+   "text": "Let's take supply and demand imbalances as an example."
+  },
+  {
+   "start": 212.52,
+   "end": 216.6,
+   "speaker": "SPEAKER_01",
+   "text": "So the AI needs to understand not just the raw numbers, but also the context."
+  },
+  {
+   "start": 216.78,
+   "end": 216.96,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 217.06,
+   "end": 219.88,
+   "speaker": "SPEAKER_01",
+   "text": "How much of an imbalance is truly significant?"
+  },
+  {
+   "start": 220.0,
+   "end": 220.17,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 220.27,
+   "end": 223.73,
+   "speaker": "SPEAKER_01",
+   "text": "How do you account for different market conditions or different asset classes?"
+  },
+  {
+   "start": 224.37,
+   "end": 230.09,
+   "speaker": "SPEAKER_01",
+   "text": "And then how do you even teach an AI to find something that's, you know, by definition hidden?"
+  },
+  {
+   "start": 230.55,
+   "end": 230.71,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 230.75,
+   "end": 232.87,
+   "speaker": "SPEAKER_01",
+   "text": "Like those correlations or market inefficiencies."
+  },
+  {
+   "start": 233.05,
+   "end": 234.41,
+   "speaker": "SPEAKER_00",
+   "text": "These are all really good questions."
+  },
+  {
+   "start": 234.51,
+   "end": 237.24,
+   "speaker": "SPEAKER_00",
+   "text": "And it highlights why, despite all the hype and the potential."
+  },
+  {
+   "start": 237.42,
+   "end": 237.66,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 237.84,
+   "end": 241.58,
+   "speaker": "SPEAKER_00",
+   "text": "We need to approach agentic goals with a healthy dose of caution."
+  },
+  {
+   "start": 241.97,
+   "end": 245.27,
+   "speaker": "SPEAKER_01",
+   "text": "It's not just about letting the AI loose and hoping for the best."
+  },
+  {
+   "start": 245.83,
+   "end": 247.49,
+   "speaker": "SPEAKER_01",
+   "text": "We need to define the problem well."
+  },
+  {
+   "start": 247.69,
+   "end": 249.63,
+   "speaker": "SPEAKER_01",
+   "text": "We need to feed the AI the right data."
+  },
+  {
+   "start": 249.91,
+   "end": 250.17,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 250.43,
+   "end": 254.59,
+   "speaker": "SPEAKER_01",
+   "text": "And we need to design the learning process in a way that is going to maximize our"
+  },
+  {
+   "start": 254.62,
+   "end": 255.57,
+   "speaker": "SPEAKER_01",
+   "text": "chances of success."
+  },
+  {
+   "start": 255.96,
+   "end": 261.68,
+   "speaker": "SPEAKER_00",
+   "text": "So choosing the right framework for building these AI agents is going to be absolutely critical."
+  },
+  {
+   "start": 261.9,
+   "end": 262.2,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 262.34,
+   "end": 264.84,
+   "speaker": "SPEAKER_00",
+   "text": "Whether we're talking about workflows or goals."
+  },
+  {
+   "start": 264.9,
+   "end": 265.36,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 265.84,
+   "end": 266.66,
+   "speaker": "SPEAKER_00",
+   "text": "Where do we even begin?"
+  },
+  {
+   "start": 267.16,
+   "end": 267.4,
+   "speaker": "SPEAKER_01",
+   "text": "Well,"
+  },
+  {
+   "start": 267.84,
+   "end": 270.44,
+   "speaker": "SPEAKER_01",
+   "text": "just like there are different types of trading strategies,"
+  },
+  {
+   "start": 270.5,
+   "end": 273.38,
+   "speaker": "SPEAKER_01",
+   "text": "there are different approaches to building AI agents."
+  },
+  {
+   "start": 273.52,
+   "end": 279.31,
+   "speaker": "SPEAKER_01",
+   "text": "And Anthropic, which is one of the leading AI labs, has done some fascinating work on this."
+  },
+  {
+   "start": 279.53,
+   "end": 279.75,
+   "speaker": "SPEAKER_01",
+   "text": "Okay."
+  },
+  {
+   "start": 279.99,
+   "end": 284.89,
+   "speaker": "SPEAKER_01",
+   "text": "And they break down these agentic systems into two core categories, workflows and agents."
+  },
+  {
+   "start": 285.57,
+   "end": 285.83,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 285.85,
+   "end": 290.22,
+   "speaker": "SPEAKER_00",
+   "text": "So we're back to workflows and agents again, but now we're talking about them as frameworks."
+  },
+  {
+   "start": 290.26,
+   "end": 290.54,
+   "speaker": "SPEAKER_00",
+   "text": "Yes."
+  },
+  {
+   "start": 290.64,
+   "end": 291.84,
+   "speaker": "SPEAKER_00",
+   "text": "Not just types of tasks."
+  },
+  {
+   "start": 291.86,
+   "end": 292.04,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 292.17,
+   "end": 292.63,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 292.83,
+   "end": 297.98,
+   "speaker": "SPEAKER_01",
+   "text": "So Anthropic argues that a workflow framework is ideal when you can break down the"
+  },
+  {
+   "start": 298.01,
+   "end": 300.42,
+   "speaker": "SPEAKER_01",
+   "text": "trading process into a clear series of steps."
+  },
+  {
+   "start": 300.58,
+   "end": 300.94,
+   "speaker": "SPEAKER_01",
+   "text": "Got it."
+  },
+  {
+   "start": 301.08,
+   "end": 303.32,
+   "speaker": "SPEAKER_01",
+   "text": "It's all about predictability and consistency."
+  },
+  {
+   "start": 303.66,
+   "end": 306.48,
+   "speaker": "SPEAKER_01",
+   "text": "Think of it like an assembly line or your trading strategy."
+  },
+  {
+   "start": 306.62,
+   "end": 306.96,
+   "speaker": "SPEAKER_01",
+   "text": "Got it."
+  },
+  {
+   "start": 307.56,
+   "end": 310.76,
+   "speaker": "SPEAKER_00",
+   "text": "So it's the natural choice for tasks that are well-defined."
+  },
+  {
+   "start": 310.82,
+   "end": 311.04,
+   "speaker": "SPEAKER_01",
+   "text": "Yes."
+  },
+  {
+   "start": 311.38,
+   "end": 315.46,
+   "speaker": "SPEAKER_00",
+   "text": "Even if they're, you know, complex like that RSS feed example we were talking about."
+  },
+  {
+   "start": 315.48,
+   "end": 316.04,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, perfect."
+  },
+  {
+   "start": 316.44,
+   "end": 316.56,
+   "speaker": "SPEAKER_00",
+   "text": "Now,"
+  },
+  {
+   "start": 316.58,
+   "end": 317.89,
+   "speaker": "SPEAKER_00",
+   "text": "their agent framework,"
+  },
+  {
+   "start": 318.41,
+   "end": 322.35,
+   "speaker": "SPEAKER_00",
+   "text": "that one is more suitable for situations where you need flexibility."
+  },
+  {
+   "start": 322.49,
+   "end": 323.53,
+   "speaker": "SPEAKER_00",
+   "text": "You need adaptability."
+  },
+  {
+   "start": 323.59,
+   "end": 323.87,
+   "speaker": "SPEAKER_00",
+   "text": "Got it."
+  },
+  {
+   "start": 324.13,
+   "end": 329.06,
+   "speaker": "SPEAKER_00",
+   "text": "It's for those more open-ended trading goals where the AI has to be able to think on its feet."
+  },
+  {
+   "start": 329.22,
+   "end": 329.62,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 329.76,
+   "end": 332.1,
+   "speaker": "SPEAKER_00",
+   "text": "Adjust to those changing market conditions."
+  },
+  {
+   "start": 332.42,
+   "end": 335.9,
+   "speaker": "SPEAKER_01",
+   "text": "So it sounds like these frameworks kind of align with the different types of"
+  },
+  {
+   "start": 335.99,
+   "end": 337.83,
+   "speaker": "SPEAKER_01",
+   "text": "trading goals that we were just talking about."
+  },
+  {
+   "start": 337.91,
+   "end": 338.07,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 338.41,
+   "end": 340.31,
+   "speaker": "SPEAKER_01",
+   "text": "But it's not always a clear-cut decision, right?"
+  },
+  {
+   "start": 340.53,
+   "end": 341.19,
+   "speaker": "SPEAKER_00",
+   "text": "Absolutely not."
+  },
+  {
+   "start": 341.59,
+   "end": 344.39,
+   "speaker": "SPEAKER_00",
+   "text": "The choice will depend on your trading objectives,"
+  },
+  {
+   "start": 344.55,
+   "end": 345.89,
+   "speaker": "SPEAKER_00",
+   "text": "the data you have access to,"
+  },
+  {
+   "start": 346.6,
+   "end": 349.5,
+   "speaker": "SPEAKER_00",
+   "text": "and your comfort level in giving the AI autonomy."
+  },
+  {
+   "start": 349.68,
+   "end": 349.86,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 350.02,
+   "end": 351.72,
+   "speaker": "SPEAKER_01",
+   "text": "Do you want a rule follower or a trailblazer?"
+  },
+  {
+   "start": 352.24,
+   "end": 352.66,
+   "speaker": "SPEAKER_00",
+   "text": "You got it."
+  },
+  {
+   "start": 353.44,
+   "end": 358.41,
+   "speaker": "SPEAKER_01",
+   "text": "And I'm assuming there are tons of different tools and platforms available for"
+  },
+  {
+   "start": 358.71,
+   "end": 359.83,
+   "speaker": "SPEAKER_01",
+   "text": "building these agents."
+  },
+  {
+   "start": 360.07,
+   "end": 360.29,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 360.51,
+   "end": 364.81,
+   "speaker": "SPEAKER_00",
+   "text": "Which probably adds another layer of complexity to this whole decision making process."
+  },
+  {
+   "start": 365.06,
+   "end": 365.68,
+   "speaker": "SPEAKER_01",
+   "text": "Absolutely."
+  },
+  {
+   "start": 366.24,
+   "end": 368.84,
+   "speaker": "SPEAKER_01",
+   "text": "There's quite a few frameworks out there like Langchain."
+  },
+  {
+   "start": 368.98,
+   "end": 372.8,
+   "speaker": "SPEAKER_01",
+   "text": "There's Amazon Bedrock's AI agent framework."
+  },
+  {
+   "start": 372.82,
+   "end": 373.48,
+   "speaker": "SPEAKER_01",
+   "text": "There's Rivet."
+  },
+  {
+   "start": 373.52,
+   "end": 374.22,
+   "speaker": "SPEAKER_01",
+   "text": "There's Vellum."
+  },
+  {
+   "start": 374.6,
+   "end": 375.73,
+   "speaker": "SPEAKER_01",
+   "text": "And that's just to name a few."
+  },
+  {
+   "start": 376.16,
+   "end": 377.56,
+   "speaker": "SPEAKER_00",
+   "text": "That is a lot to digest."
+  },
+  {
+   "start": 377.94,
+   "end": 379.78,
+   "speaker": "SPEAKER_00",
+   "text": "Any tips on how to navigate this landscape?"
+  },
+  {
+   "start": 380.16,
+   "end": 382.54,
+   "speaker": "SPEAKER_00",
+   "text": "I'm already feeling a little lost in the AI jungle here."
+  },
+  {
+   "start": 382.64,
+   "end": 383.08,
+   "speaker": "SPEAKER_01",
+   "text": "Don't worry."
+  },
+  {
+   "start": 383.14,
+   "end": 383.92,
+   "speaker": "SPEAKER_01",
+   "text": "It's understandable."
+  },
+  {
+   "start": 384.26,
+   "end": 388.6,
+   "speaker": "SPEAKER_01",
+   "text": "And Anthropic actually offers some great advice that I think is worth emphasizing."
+  },
+  {
+   "start": 388.95,
+   "end": 389.55,
+   "speaker": "SPEAKER_00",
+   "text": "I'm all ears."
+  },
+  {
+   "start": 390.15,
+   "end": 392.25,
+   "speaker": "SPEAKER_00",
+   "text": "Anything that can help simplify this process?"
+  },
+  {
+   "start": 392.29,
+   "end": 392.53,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 392.85,
+   "end": 395.25,
+   "speaker": "SPEAKER_01",
+   "text": "So first, they advocate for starting simple."
+  },
+  {
+   "start": 396.13,
+   "end": 399.39,
+   "speaker": "SPEAKER_01",
+   "text": "Don't jump into these complex frameworks unless you really need to."
+  },
+  {
+   "start": 399.61,
+   "end": 402.44,
+   "speaker": "SPEAKER_00",
+   "text": "So resist the urge to overcomplicate things right out of the gate."
+  },
+  {
+   "start": 402.65,
+   "end": 403.18,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 403.68,
+   "end": 407.18,
+   "speaker": "SPEAKER_01",
+   "text": "Second, they stress the importance of understanding that underlying code."
+  },
+  {
+   "start": 407.76,
+   "end": 410.74,
+   "speaker": "SPEAKER_01",
+   "text": "So frameworks can abstract away a lot of details,"
+  },
+  {
+   "start": 411.5,
+   "end": 413.86,
+   "speaker": "SPEAKER_01",
+   "text": "which can make things easier to use at first,"
+  },
+  {
+   "start": 414.4,
+   "end": 417.56,
+   "speaker": "SPEAKER_01",
+   "text": "but it can also make it harder to troubleshoot problems if you don't know what's"
+  },
+  {
+   "start": 417.58,
+   "end": 418.66,
+   "speaker": "SPEAKER_01",
+   "text": "happening behind the scenes."
+  },
+  {
+   "start": 419.02,
+   "end": 419.62,
+   "speaker": "SPEAKER_00",
+   "text": "That makes sense."
+  },
+  {
+   "start": 420.06,
+   "end": 423.26,
+   "speaker": "SPEAKER_00",
+   "text": "We need to be able to diagnose issues and understand those limitations."
+  },
+  {
+   "start": 423.52,
+   "end": 423.7,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 423.96,
+   "end": 424.9,
+   "speaker": "SPEAKER_00",
+   "text": "Of the systems we're building."
+  },
+  {
+   "start": 424.98,
+   "end": 425.18,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 425.84,
+   "end": 429.29,
+   "speaker": "SPEAKER_01",
+   "text": "And finally, they encourage experimentation and iteration."
+  },
+  {
+   "start": 429.73,
+   "end": 431.79,
+   "speaker": "SPEAKER_01",
+   "text": "There is no one size fits all solution."
+  },
+  {
+   "start": 432.07,
+   "end": 432.29,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 432.59,
+   "end": 436.53,
+   "speaker": "SPEAKER_01",
+   "text": "The best framework for you will depend on your trading goals and the data that's"
+  },
+  {
+   "start": 436.55,
+   "end": 437.27,
+   "speaker": "SPEAKER_01",
+   "text": "available to you."
+  },
+  {
+   "start": 437.39,
+   "end": 437.65,
+   "speaker": "SPEAKER_01",
+   "text": "Got it."
+  },
+  {
+   "start": 437.89,
+   "end": 442.76,
+   "speaker": "SPEAKER_01",
+   "text": "So be prepared to try things out, see what works and refine your approach along the way."
+  },
+  {
+   "start": 443.28,
+   "end": 448.56,
+   "speaker": "SPEAKER_00",
+   "text": "OK, so we've covered a lot of conceptual ground, workflows, goals, frameworks."
+  },
+  {
+   "start": 448.6,
+   "end": 448.82,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 449.12,
+   "end": 455.13,
+   "speaker": "SPEAKER_00",
+   "text": "But I'm curious to see how these concepts actually translate into real world applications."
+  },
+  {
+   "start": 455.35,
+   "end": 455.61,
+   "speaker": "SPEAKER_00",
+   "text": "Sure."
+  },
+  {
+   "start": 456.09,
+   "end": 458.36,
+   "speaker": "SPEAKER_00",
+   "text": "Are there any companies actually doing this?"
+  },
+  {
+   "start": 458.44,
+   "end": 458.74,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 459.08,
+   "end": 460.48,
+   "speaker": "SPEAKER_00",
+   "text": "Are there any hedge funds?"
+  },
+  {
+   "start": 461.47,
+   "end": 463.71,
+   "speaker": "SPEAKER_00",
+   "text": "using AI agents to make trading decisions?"
+  },
+  {
+   "start": 463.81,
+   "end": 464.79,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah, there are."
+  },
+  {
+   "start": 465.13,
+   "end": 467.6,
+   "speaker": "SPEAKER_01",
+   "text": "Some big players are already making moves in this space."
+  },
+  {
+   "start": 467.68,
+   "end": 468.62,
+   "speaker": "SPEAKER_01",
+   "text": "So Goldman Sachs,"
+  },
+  {
+   "start": 468.68,
+   "end": 469.26,
+   "speaker": "SPEAKER_01",
+   "text": "for example,"
+  },
+  {
+   "start": 469.66,
+   "end": 473.5,
+   "speaker": "SPEAKER_01",
+   "text": "they've been using AI agents to analyze trends and execute trades."
+  },
+  {
+   "start": 474.18,
+   "end": 476.81,
+   "speaker": "SPEAKER_01",
+   "text": "And they're reporting some pretty impressive gains in efficiency."
+  },
+  {
+   "start": 477.22,
+   "end": 478.14,
+   "speaker": "SPEAKER_00",
+   "text": "So the rumors are true."
+  },
+  {
+   "start": 478.5,
+   "end": 479.24,
+   "speaker": "SPEAKER_01",
+   "text": "It seems like it."
+  },
+  {
+   "start": 479.26,
+   "end": 481.24,
+   "speaker": "SPEAKER_00",
+   "text": "Wall Street's embracing the robot traders."
+  },
+  {
+   "start": 481.46,
+   "end": 482.1,
+   "speaker": "SPEAKER_01",
+   "text": "It seems so."
+  },
+  {
+   "start": 482.16,
+   "end": 482.4,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 482.82,
+   "end": 486.39,
+   "speaker": "SPEAKER_01",
+   "text": "And while it's not strictly trading, Netflix is another great example."
+  },
+  {
+   "start": 486.59,
+   "end": 490.65,
+   "speaker": "SPEAKER_01",
+   "text": "They've been using AI agents for years to personalize recommendations."
+  },
+  {
+   "start": 491.15,
+   "end": 493.95,
+   "speaker": "SPEAKER_01",
+   "text": "And it's estimated that it has saved them millions,"
+  },
+  {
+   "start": 494.01,
+   "end": 496.54,
+   "speaker": "SPEAKER_01",
+   "text": "if not billions of dollars by reducing churn."
+  },
+  {
+   "start": 496.88,
+   "end": 497.62,
+   "speaker": "SPEAKER_00",
+   "text": "That's incredible."
+  },
+  {
+   "start": 497.68,
+   "end": 499.5,
+   "speaker": "SPEAKER_00",
+   "text": "I knew their recommendation algorithm was good."
+  },
+  {
+   "start": 499.68,
+   "end": 499.92,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 500.08,
+   "end": 502.04,
+   "speaker": "SPEAKER_00",
+   "text": "But I had no idea it was that impactful."
+  },
+  {
+   "start": 502.06,
+   "end": 502.26,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 502.58,
+   "end": 506.37,
+   "speaker": "SPEAKER_00",
+   "text": "It really highlights the potential of these AI agents, even outside of finance."
+  },
+  {
+   "start": 506.5,
+   "end": 507.05,
+   "speaker": "SPEAKER_00",
+   "text": "Absolutely."
+  },
+  {
+   "start": 507.67,
+   "end": 507.95,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 507.99,
+   "end": 511.53,
+   "speaker": "SPEAKER_00",
+   "text": "So we're starting to get a clearer picture of this landscape."
+  },
+  {
+   "start": 511.61,
+   "end": 511.81,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 512.17,
+   "end": 513.67,
+   "speaker": "SPEAKER_00",
+   "text": "But there's still so much to explore."
+  },
+  {
+   "start": 513.95,
+   "end": 514.43,
+   "speaker": "SPEAKER_01",
+   "text": "Oh, there is."
+  },
+  {
+   "start": 514.95,
+   "end": 516.59,
+   "speaker": "SPEAKER_01",
+   "text": "So in the next part of this deep dive,"
+  },
+  {
+   "start": 516.61,
+   "end": 520.13,
+   "speaker": "SPEAKER_01",
+   "text": "what we'll do is we're going to take a closer look at how we can bridge the gap"
+  },
+  {
+   "start": 520.59,
+   "end": 526.17,
+   "speaker": "SPEAKER_01",
+   "text": "between conceptual trading goals and something that an AI agent can actually execute."
+  },
+  {
+   "start": 526.2,
+   "end": 526.74,
+   "speaker": "SPEAKER_01",
+   "text": "OK."
+  },
+  {
+   "start": 527.01,
+   "end": 532.06,
+   "speaker": "SPEAKER_01",
+   "text": "It'll be really interesting to see how we can translate our human trading wisdom"
+  },
+  {
+   "start": 532.58,
+   "end": 535.88,
+   "speaker": "SPEAKER_01",
+   "text": "into something these AI assistants can understand and act on."
+  },
+  {
+   "start": 536.2,
+   "end": 537.2,
+   "speaker": "SPEAKER_00",
+   "text": "Can't wait to dive back in."
+  },
+  {
+   "start": 537.78,
+   "end": 539.69,
+   "speaker": "SPEAKER_01",
+   "text": "So picking up where we left off last time,"
+  },
+  {
+   "start": 540.27,
+   "end": 544.57,
+   "speaker": "SPEAKER_01",
+   "text": "let's look at how to bridge that gap between a conceptual trading goal and"
+  },
+  {
+   "start": 544.63,
+   "end": 546.79,
+   "speaker": "SPEAKER_01",
+   "text": "something an AI agent can actually execute."
+  },
+  {
+   "start": 547.05,
+   "end": 547.65,
+   "speaker": "SPEAKER_00",
+   "text": "I have to admit,"
+  },
+  {
+   "start": 547.83,
+   "end": 553.6,
+   "speaker": "SPEAKER_00",
+   "text": "I'm still struggling to grasp how we translate something as complex as,"
+  },
+  {
+   "start": 553.72,
+   "end": 553.94,
+   "speaker": "SPEAKER_00",
+   "text": "you know,"
+  },
+  {
+   "start": 553.96,
+   "end": 554.1,
+   "speaker": "SPEAKER_00",
+   "text": "say,"
+  },
+  {
+   "start": 554.2,
+   "end": 557.54,
+   "speaker": "SPEAKER_00",
+   "text": "pre-event detection into a set of instructions for an AI agent."
+  },
+  {
+   "start": 557.88,
+   "end": 561.21,
+   "speaker": "SPEAKER_01",
+   "text": "It's definitely a leap, and it's not a one-size-fits-all process."
+  },
+  {
+   "start": 561.31,
+   "end": 564.49,
+   "speaker": "SPEAKER_01",
+   "text": "But let's break it down using that pre-event detection goal as an example."
+  },
+  {
+   "start": 565.03,
+   "end": 565.57,
+   "speaker": "SPEAKER_01",
+   "text": "So remember,"
+  },
+  {
+   "start": 566.19,
+   "end": 570.89,
+   "speaker": "SPEAKER_01",
+   "text": "the challenge lies in defining event for the AI in a way that's actually actionable."
+  },
+  {
+   "start": 571.17,
+   "end": 571.33,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 572.22,
+   "end": 577.66,
+   "speaker": "SPEAKER_00",
+   "text": "Telling an AI to go out and find anything that moves the market, that's way too broad."
+  },
+  {
+   "start": 577.7,
+   "end": 578.22,
+   "speaker": "SPEAKER_00",
+   "text": "Way too broad."
+  },
+  {
+   "start": 578.24,
+   "end": 579.83,
+   "speaker": "SPEAKER_00",
+   "text": "It needs something more specific, right?"
+  },
+  {
+   "start": 579.85,
+   "end": 581.83,
+   "speaker": "SPEAKER_00",
+   "text": "It needs a more specific target to aim for."
+  },
+  {
+   "start": 582.03,
+   "end": 582.69,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 583.25,
+   "end": 589.01,
+   "speaker": "SPEAKER_01",
+   "text": "We need to equip the AI with a framework for understanding what makes a relevant event."
+  },
+  {
+   "start": 589.23,
+   "end": 591.71,
+   "speaker": "SPEAKER_01",
+   "text": "And this is where your expertise as a trader comes in."
+  },
+  {
+   "start": 592.32,
+   "end": 596.62,
+   "speaker": "SPEAKER_01",
+   "text": "We need to leverage your knowledge of the markets to define the signals that the AI"
+  },
+  {
+   "start": 596.64,
+   "end": 597.38,
+   "speaker": "SPEAKER_01",
+   "text": "should be looking for."
+  },
+  {
+   "start": 598.04,
+   "end": 603.33,
+   "speaker": "SPEAKER_00",
+   "text": "So are we talking about things like specific keywords in news articles or maybe"
+  },
+  {
+   "start": 603.47,
+   "end": 605.53,
+   "speaker": "SPEAKER_00",
+   "text": "unusual spikes in trading volume?"
+  },
+  {
+   "start": 605.85,
+   "end": 606.17,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 606.65,
+   "end": 608.68,
+   "speaker": "SPEAKER_00",
+   "text": "Or shifts in social media sentiment?"
+  },
+  {
+   "start": 609.01,
+   "end": 612.97,
+   "speaker": "SPEAKER_01",
+   "text": "All of those could be relevant signals depending on what asset class you're trading"
+  },
+  {
+   "start": 613.27,
+   "end": 615.49,
+   "speaker": "SPEAKER_01",
+   "text": "and the types of events that you are interested in."
+  },
+  {
+   "start": 615.73,
+   "end": 618.74,
+   "speaker": "SPEAKER_01",
+   "text": "So let's say you're focused on earnings announcements for tech stocks."
+  },
+  {
+   "start": 619.43,
+   "end": 625.4,
+   "speaker": "SPEAKER_01",
+   "text": "You could train the AI on a data set of past earnings announcements along with the"
+  },
+  {
+   "start": 625.46,
+   "end": 627.36,
+   "speaker": "SPEAKER_01",
+   "text": "market's reaction to those announcements."
+  },
+  {
+   "start": 627.38,
+   "end": 630.98,
+   "speaker": "SPEAKER_00",
+   "text": "So we're essentially feeding it historical data to help it kind of learn the patterns."
+  },
+  {
+   "start": 631.16,
+   "end": 631.7,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 631.98,
+   "end": 636.0,
+   "speaker": "SPEAKER_00",
+   "text": "But how do we go beyond just replicating the past?"
+  },
+  {
+   "start": 636.74,
+   "end": 641.7,
+   "speaker": "SPEAKER_00",
+   "text": "What if we want the AI to find events that are truly unexpected,"
+  },
+  {
+   "start": 641.82,
+   "end": 643.12,
+   "speaker": "SPEAKER_00",
+   "text": "things that haven't happened before?"
+  },
+  {
+   "start": 643.66,
+   "end": 645.54,
+   "speaker": "SPEAKER_01",
+   "text": "That's where it gets really interesting."
+  },
+  {
+   "start": 645.92,
+   "end": 651.11,
+   "speaker": "SPEAKER_01",
+   "text": "One approach is to incorporate what's called anomaly detection into the AI's learning process."
+  },
+  {
+   "start": 651.97,
+   "end": 656.57,
+   "speaker": "SPEAKER_01",
+   "text": "And we can train it to recognize patterns that deviate significantly from the norm."
+  },
+  {
+   "start": 656.98,
+   "end": 659.02,
+   "speaker": "SPEAKER_00",
+   "text": "So instead of just looking for the known patterns,"
+  },
+  {
+   "start": 659.1,
+   "end": 661.52,
+   "speaker": "SPEAKER_00",
+   "text": "it's also on the lookout for things that kind of break the mold."
+  },
+  {
+   "start": 661.76,
+   "end": 662.4,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 662.56,
+   "end": 666.14,
+   "speaker": "SPEAKER_01",
+   "text": "It's like training a bloodhound to sniff out anything that smells off,"
+  },
+  {
+   "start": 666.34,
+   "end": 668.35,
+   "speaker": "SPEAKER_01",
+   "text": "even if it's a scent they've never encountered before."
+  },
+  {
+   "start": 668.67,
+   "end": 669.63,
+   "speaker": "SPEAKER_00",
+   "text": "I love that analogy."
+  },
+  {
+   "start": 670.41,
+   "end": 676.81,
+   "speaker": "SPEAKER_00",
+   "text": "But even if the AI flags something unusual, how do we know that it's not just a false alarm?"
+  },
+  {
+   "start": 676.83,
+   "end": 677.41,
+   "speaker": "SPEAKER_00",
+   "text": "Right."
+  },
+  {
+   "start": 677.47,
+   "end": 679.13,
+   "speaker": "SPEAKER_00",
+   "text": "You know, the market is full of noise."
+  },
+  {
+   "start": 679.23,
+   "end": 679.51,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 679.77,
+   "end": 682.19,
+   "speaker": "SPEAKER_00",
+   "text": "And I wouldn't want the AI chasing every random blip."
+  },
+  {
+   "start": 682.43,
+   "end": 682.99,
+   "speaker": "SPEAKER_01",
+   "text": "Absolutely."
+  },
+  {
+   "start": 683.09,
+   "end": 687.06,
+   "speaker": "SPEAKER_01",
+   "text": "We need to build in mechanisms for validation and risk management."
+  },
+  {
+   "start": 687.24,
+   "end": 687.44,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 687.84,
+   "end": 694.1,
+   "speaker": "SPEAKER_01",
+   "text": "One way to do this is to have the AI generate a confidence score for each potential"
+  },
+  {
+   "start": 694.16,
+   "end": 695.28,
+   "speaker": "SPEAKER_01",
+   "text": "event it identifies."
+  },
+  {
+   "start": 695.6,
+   "end": 697.21,
+   "speaker": "SPEAKER_00",
+   "text": "So the higher the confidence score,"
+  },
+  {
+   "start": 697.81,
+   "end": 701.97,
+   "speaker": "SPEAKER_00",
+   "text": "the more likely it is that the AI has stumbled onto like a genuine market moving event."
+  },
+  {
+   "start": 702.21,
+   "end": 702.71,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 703.17,
+   "end": 705.27,
+   "speaker": "SPEAKER_01",
+   "text": "And you can set thresholds for action."
+  },
+  {
+   "start": 705.35,
+   "end": 705.49,
+   "speaker": "SPEAKER_01",
+   "text": "So,"
+  },
+  {
+   "start": 705.53,
+   "end": 706.09,
+   "speaker": "SPEAKER_01",
+   "text": "for example,"
+  },
+  {
+   "start": 706.15,
+   "end": 710.31,
+   "speaker": "SPEAKER_01",
+   "text": "you might only want the AI to alert you to events with a confidence score above a"
+  },
+  {
+   "start": 710.35,
+   "end": 710.93,
+   "speaker": "SPEAKER_01",
+   "text": "certain level."
+  },
+  {
+   "start": 711.46,
+   "end": 715.32,
+   "speaker": "SPEAKER_01",
+   "text": "That way you're filtering out the noise and focusing on the signals that are most"
+  },
+  {
+   "start": 715.42,
+   "end": 716.56,
+   "speaker": "SPEAKER_01",
+   "text": "likely to be profitable."
+  },
+  {
+   "start": 717.04,
+   "end": 718.84,
+   "speaker": "SPEAKER_00",
+   "text": "This is starting to make a lot more sense now."
+  },
+  {
+   "start": 719.76,
+   "end": 723.94,
+   "speaker": "SPEAKER_00",
+   "text": "But I have to imagine that this whole process of defining agentic goals and"
+  },
+  {
+   "start": 723.98,
+   "end": 725.28,
+   "speaker": "SPEAKER_00",
+   "text": "building these AI agents,"
+  },
+  {
+   "start": 725.98,
+   "end": 727.9,
+   "speaker": "SPEAKER_00",
+   "text": "it's still very much in the experimental phase."
+  },
+  {
+   "start": 728.38,
+   "end": 729.36,
+   "speaker": "SPEAKER_01",
+   "text": "It is, absolutely."
+  },
+  {
+   "start": 729.48,
+   "end": 733.3,
+   "speaker": "SPEAKER_01",
+   "text": "Building AI agents for trading is kind of like navigating uncharted waters."
+  },
+  {
+   "start": 733.52,
+   "end": 735.26,
+   "speaker": "SPEAKER_01",
+   "text": "There are no guarantees of success."
+  },
+  {
+   "start": 735.95,
+   "end": 739.21,
+   "speaker": "SPEAKER_01",
+   "text": "And we're constantly learning and refining our approaches as we go."
+  },
+  {
+   "start": 739.23,
+   "end": 740.69,
+   "speaker": "SPEAKER_01",
+   "text": "It's a fascinating field,"
+  },
+  {
+   "start": 741.27,
+   "end": 742.93,
+   "speaker": "SPEAKER_01",
+   "text": "but it requires a lot of patience,"
+  },
+  {
+   "start": 743.07,
+   "end": 744.01,
+   "speaker": "SPEAKER_01",
+   "text": "experimentation,"
+  },
+  {
+   "start": 744.45,
+   "end": 746.63,
+   "speaker": "SPEAKER_01",
+   "text": "and a willingness to embrace the unknown."
+  },
+  {
+   "start": 747.08,
+   "end": 747.68,
+   "speaker": "SPEAKER_00",
+   "text": "That's a good point."
+  },
+  {
+   "start": 748.9,
+   "end": 753.36,
+   "speaker": "SPEAKER_00",
+   "text": "Welcome back for the final part of our exploration into AI agents for automated trading."
+  },
+  {
+   "start": 754.18,
+   "end": 755.64,
+   "speaker": "SPEAKER_00",
+   "text": "We've covered a lot of ground here,"
+  },
+  {
+   "start": 756.06,
+   "end": 761.89,
+   "speaker": "SPEAKER_00",
+   "text": "from the basic concepts of agentic workflows and goals to the challenges of"
+  },
+  {
+   "start": 761.91,
+   "end": 765.23,
+   "speaker": "SPEAKER_00",
+   "text": "actually defining those goals in a way that an AI can actually understand."
+  },
+  {
+   "start": 765.99,
+   "end": 766.25,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah,"
+  },
+  {
+   "start": 766.31,
+   "end": 769.89,
+   "speaker": "SPEAKER_01",
+   "text": "and we've even started to see how these concepts are being applied in the real"
+  },
+  {
+   "start": 769.93,
+   "end": 774.24,
+   "speaker": "SPEAKER_01",
+   "text": "world with companies like Goldman Sachs and Netflix leveraging these AI agents to"
+  },
+  {
+   "start": 774.4,
+   "end": 776.04,
+   "speaker": "SPEAKER_01",
+   "text": "achieve some pretty impressive results."
+  },
+  {
+   "start": 776.65,
+   "end": 779.24,
+   "speaker": "SPEAKER_00",
+   "text": "It's really exciting to see how this technology is evolving."
+  },
+  {
+   "start": 779.6,
+   "end": 783.46,
+   "speaker": "SPEAKER_00",
+   "text": "But I keep coming back to this question of how it will impact the way we think"
+  },
+  {
+   "start": 783.52,
+   "end": 785.06,
+   "speaker": "SPEAKER_00",
+   "text": "about trading strategy development."
+  },
+  {
+   "start": 785.14,
+   "end": 785.38,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 785.9,
+   "end": 789.28,
+   "speaker": "SPEAKER_00",
+   "text": "It's almost like we need to start thinking like AI agents ourselves."
+  },
+  {
+   "start": 789.34,
+   "end": 789.66,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 789.98,
+   "end": 792.97,
+   "speaker": "SPEAKER_00",
+   "text": "If we want to design effective systems."
+  },
+  {
+   "start": 793.29,
+   "end": 795.09,
+   "speaker": "SPEAKER_01",
+   "text": "I think that's a really insightful observation."
+  },
+  {
+   "start": 795.17,
+   "end": 799.84,
+   "speaker": "SPEAKER_01",
+   "text": "And remember, these AI agents don't have the same limitations that we do as humans."
+  },
+  {
+   "start": 800.25,
+   "end": 801.84,
+   "speaker": "SPEAKER_01",
+   "text": "They can process vast amounts of data."
+  },
+  {
+   "start": 801.86,
+   "end": 802.76,
+   "speaker": "SPEAKER_01",
+   "text": "They don't get tired."
+  },
+  {
+   "start": 803.02,
+   "end": 805.54,
+   "speaker": "SPEAKER_01",
+   "text": "They don't have emotional biases."
+  },
+  {
+   "start": 806.04,
+   "end": 809.9,
+   "speaker": "SPEAKER_01",
+   "text": "And they can execute trades with incredible speed and precision."
+  },
+  {
+   "start": 810.65,
+   "end": 813.83,
+   "speaker": "SPEAKER_00",
+   "text": "So if we're building trading strategies with AI in mind,"
+  },
+  {
+   "start": 814.53,
+   "end": 815.67,
+   "speaker": "SPEAKER_00",
+   "text": "we need to play to those strengths,"
+  },
+  {
+   "start": 815.74,
+   "end": 815.93,
+   "speaker": "SPEAKER_00",
+   "text": "right?"
+  },
+  {
+   "start": 816.0,
+   "end": 816.32,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 816.62,
+   "end": 822.44,
+   "speaker": "SPEAKER_00",
+   "text": "What kind of strategies might an AI agent excel at that would be really difficult,"
+  },
+  {
+   "start": 822.56,
+   "end": 825.95,
+   "speaker": "SPEAKER_00",
+   "text": "maybe even impossible for a human trader to execute?"
+  },
+  {
+   "start": 826.59,
+   "end": 830.61,
+   "speaker": "SPEAKER_01",
+   "text": "So one area where AI agents could really shine is in high frequency trading,"
+  },
+  {
+   "start": 831.11,
+   "end": 833.31,
+   "speaker": "SPEAKER_01",
+   "text": "where speed and precision are absolutely critical."
+  },
+  {
+   "start": 833.35,
+   "end": 837.33,
+   "speaker": "SPEAKER_01",
+   "text": "So we're talking about strategies that involve executing thousands,"
+  },
+  {
+   "start": 837.37,
+   "end": 839.11,
+   "speaker": "SPEAKER_01",
+   "text": "even millions of trades per second,"
+  },
+  {
+   "start": 839.41,
+   "end": 844.19,
+   "speaker": "SPEAKER_01",
+   "text": "exploiting tiny price discrepancies that would be impossible for a human to even perceive,"
+  },
+  {
+   "start": 844.51,
+   "end": 845.41,
+   "speaker": "SPEAKER_01",
+   "text": "let alone act on."
+  },
+  {
+   "start": 845.79,
+   "end": 846.98,
+   "speaker": "SPEAKER_00",
+   "text": "That's mind boggling."
+  },
+  {
+   "start": 847.06,
+   "end": 850.68,
+   "speaker": "SPEAKER_00",
+   "text": "I can barely keep up with my email inbox, let alone a market moving at that pace."
+  },
+  {
+   "start": 851.26,
+   "end": 855.14,
+   "speaker": "SPEAKER_00",
+   "text": "What other types of strategies might be well suited for these AI agents?"
+  },
+  {
+   "start": 855.41,
+   "end": 856.57,
+   "speaker": "SPEAKER_01",
+   "text": "Another area is arbitrage."
+  },
+  {
+   "start": 857.11,
+   "end": 857.33,
+   "speaker": "SPEAKER_00",
+   "text": "Okay."
+  },
+  {
+   "start": 857.35,
+   "end": 861.71,
+   "speaker": "SPEAKER_00",
+   "text": "Where the goal is to profit from price differences between different markets or exchanges."
+  },
+  {
+   "start": 862.57,
+   "end": 867.53,
+   "speaker": "SPEAKER_00",
+   "text": "And AI agents could be incredibly effective at identifying and exploiting those opportunities,"
+  },
+  {
+   "start": 868.1,
+   "end": 872.38,
+   "speaker": "SPEAKER_00",
+   "text": "especially as they become more sophisticated in their understanding of global"
+  },
+  {
+   "start": 872.42,
+   "end": 873.22,
+   "speaker": "SPEAKER_00",
+   "text": "market dynamics."
+  },
+  {
+   "start": 873.42,
+   "end": 879.24,
+   "speaker": "SPEAKER_01",
+   "text": "So we're talking about strategies that are very data intensive and require complex calculations."
+  },
+  {
+   "start": 879.3,
+   "end": 879.54,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 879.66,
+   "end": 880.44,
+   "speaker": "SPEAKER_01",
+   "text": "I guess that makes sense."
+  },
+  {
+   "start": 881.14,
+   "end": 885.2,
+   "speaker": "SPEAKER_01",
+   "text": "Could AI agents also play a role in something like sentiment analysis,"
+  },
+  {
+   "start": 885.22,
+   "end": 885.98,
+   "speaker": "SPEAKER_01",
+   "text": "you know,"
+  },
+  {
+   "start": 886.0,
+   "end": 888.08,
+   "speaker": "SPEAKER_01",
+   "text": "where they're analyzing news articles,"
+  },
+  {
+   "start": 888.22,
+   "end": 889.16,
+   "speaker": "SPEAKER_01",
+   "text": "social media posts,"
+  },
+  {
+   "start": 889.52,
+   "end": 893.44,
+   "speaker": "SPEAKER_01",
+   "text": "other sources of information to kind of gauge market sentiment?"
+  },
+  {
+   "start": 893.78,
+   "end": 894.24,
+   "speaker": "SPEAKER_00",
+   "text": "Absolutely."
+  },
+  {
+   "start": 894.58,
+   "end": 898.76,
+   "speaker": "SPEAKER_00",
+   "text": "Sentiment analysis is a notoriously difficult task for humans because it requires"
+  },
+  {
+   "start": 899.12,
+   "end": 901.62,
+   "speaker": "SPEAKER_00",
+   "text": "such a nuanced understanding of language and context."
+  },
+  {
+   "start": 902.23,
+   "end": 907.11,
+   "speaker": "SPEAKER_00",
+   "text": "But AI agents with their advanced natural language processing capabilities could be"
+  },
+  {
+   "start": 907.13,
+   "end": 908.41,
+   "speaker": "SPEAKER_00",
+   "text": "a game changer in this area."
+  },
+  {
+   "start": 908.75,
+   "end": 910.84,
+   "speaker": "SPEAKER_01",
+   "text": "It's fascinating to think about all these possibilities,"
+  },
+  {
+   "start": 910.88,
+   "end": 911.74,
+   "speaker": "SPEAKER_01",
+   "text": "but I got to admit,"
+  },
+  {
+   "start": 911.76,
+   "end": 912.9,
+   "speaker": "SPEAKER_01",
+   "text": "I'm still a little bit wary."
+  },
+  {
+   "start": 913.16,
+   "end": 913.38,
+   "speaker": "SPEAKER_00",
+   "text": "Yeah."
+  },
+  {
+   "start": 913.66,
+   "end": 913.88,
+   "speaker": "SPEAKER_00",
+   "text": "You know,"
+  },
+  {
+   "start": 913.96,
+   "end": 917.01,
+   "speaker": "SPEAKER_00",
+   "text": "if we're letting these AI agents loose in the markets,"
+  },
+  {
+   "start": 917.63,
+   "end": 920.01,
+   "speaker": "SPEAKER_00",
+   "text": "how do we make sure that you're acting in our best interests?"
+  },
+  {
+   "start": 920.39,
+   "end": 922.95,
+   "speaker": "SPEAKER_00",
+   "text": "It's almost like we're handing over the keys to our financial future."
+  },
+  {
+   "start": 923.64,
+   "end": 925.16,
+   "speaker": "SPEAKER_01",
+   "text": "I understand that apprehension."
+  },
+  {
+   "start": 925.28,
+   "end": 926.66,
+   "speaker": "SPEAKER_01",
+   "text": "It's a valid concern."
+  },
+  {
+   "start": 926.8,
+   "end": 930.8,
+   "speaker": "SPEAKER_01",
+   "text": "It all boils down to those ethical considerations that we've touched on throughout"
+  },
+  {
+   "start": 930.84,
+   "end": 931.54,
+   "speaker": "SPEAKER_01",
+   "text": "this deep dive."
+  },
+  {
+   "start": 932.12,
+   "end": 937.27,
+   "speaker": "SPEAKER_01",
+   "text": "We need to be extremely careful about how we define the goals and constraints for"
+  },
+  {
+   "start": 937.31,
+   "end": 938.19,
+   "speaker": "SPEAKER_01",
+   "text": "these AI agents."
+  },
+  {
+   "start": 938.29,
+   "end": 941.81,
+   "speaker": "SPEAKER_00",
+   "text": "We can't just tell them to maximize profits and hope for the best, right?"
+  },
+  {
+   "start": 941.91,
+   "end": 942.07,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 942.25,
+   "end": 946.36,
+   "speaker": "SPEAKER_00",
+   "text": "We need to establish some safeguards, right, to prevent unintended consequences."
+  },
+  {
+   "start": 946.5,
+   "end": 947.17,
+   "speaker": "SPEAKER_01",
+   "text": "Exactly."
+  },
+  {
+   "start": 947.29,
+   "end": 947.46,
+   "speaker": "SPEAKER_01",
+   "text": "So,"
+  },
+  {
+   "start": 947.53,
+   "end": 948.08,
+   "speaker": "SPEAKER_01",
+   "text": "for example,"
+  },
+  {
+   "start": 948.12,
+   "end": 954.14,
+   "speaker": "SPEAKER_01",
+   "text": "we might want to impose strict limits on the amount of risk that an AI agent is"
+  },
+  {
+   "start": 954.18,
+   "end": 954.92,
+   "speaker": "SPEAKER_01",
+   "text": "allowed to take."
+  },
+  {
+   "start": 955.86,
+   "end": 960.58,
+   "speaker": "SPEAKER_01",
+   "text": "Or we might restrict it from trading in certain markets or asset classes that we deem,"
+  },
+  {
+   "start": 960.76,
+   "end": 961.06,
+   "speaker": "SPEAKER_01",
+   "text": "you know,"
+  },
+  {
+   "start": 961.54,
+   "end": 963.26,
+   "speaker": "SPEAKER_01",
+   "text": "too volatile or unpredictable."
+  },
+  {
+   "start": 963.46,
+   "end": 966.96,
+   "speaker": "SPEAKER_00",
+   "text": "And we need to ensure transparency in how these systems work."
+  },
+  {
+   "start": 967.32,
+   "end": 969.23,
+   "speaker": "SPEAKER_00",
+   "text": "We can't just treat them like these black boxes."
+  },
+  {
+   "start": 969.33,
+   "end": 975.65,
+   "speaker": "SPEAKER_00",
+   "text": "We need to be able to understand their decision-making processes and intervene if necessary."
+  },
+  {
+   "start": 976.21,
+   "end": 979.07,
+   "speaker": "SPEAKER_01",
+   "text": "Transparency is absolutely crucial for building trust,"
+  },
+  {
+   "start": 979.27,
+   "end": 980.43,
+   "speaker": "SPEAKER_01",
+   "text": "not just among traders,"
+  },
+  {
+   "start": 980.49,
+   "end": 983.83,
+   "speaker": "SPEAKER_01",
+   "text": "but also among regulators and the public at large."
+  },
+  {
+   "start": 984.53,
+   "end": 987.29,
+   "speaker": "SPEAKER_01",
+   "text": "The more we understand about how these AI agents operate,"
+  },
+  {
+   "start": 987.31,
+   "end": 991.42,
+   "speaker": "SPEAKER_01",
+   "text": "the better equipped we'll be to manage those risks and harness their full potential."
+  },
+  {
+   "start": 992.37,
+   "end": 996.33,
+   "speaker": "SPEAKER_00",
+   "text": "So it sounds like we're standing on the precipice of a new era in trading,"
+  },
+  {
+   "start": 997.03,
+   "end": 1000.52,
+   "speaker": "SPEAKER_00",
+   "text": "one where these AI agents played an increasingly significant role."
+  },
+  {
+   "start": 1000.68,
+   "end": 1000.94,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 1001.26,
+   "end": 1004.5,
+   "speaker": "SPEAKER_00",
+   "text": "It's both exhilarating and a little bit daunting, to be honest."
+  },
+  {
+   "start": 1005.39,
+   "end": 1008.22,
+   "speaker": "SPEAKER_01",
+   "text": "It's a journey into uncharted territory for sure,"
+  },
+  {
+   "start": 1008.51,
+   "end": 1009.5,
+   "speaker": "SPEAKER_01",
+   "text": "but it's a journey that is,"
+  },
+  {
+   "start": 1009.86,
+   "end": 1010.16,
+   "speaker": "SPEAKER_01",
+   "text": "you know,"
+  },
+  {
+   "start": 1010.78,
+   "end": 1012.02,
+   "speaker": "SPEAKER_01",
+   "text": "brimming with possibilities."
+  },
+  {
+   "start": 1012.48,
+   "end": 1014.56,
+   "speaker": "SPEAKER_00",
+   "text": "I, for one, am excited to see where this all leads."
+  },
+  {
+   "start": 1015.06,
+   "end": 1019.72,
+   "speaker": "SPEAKER_00",
+   "text": "Thanks for joining us on this deep dive into the world of AI agents for automated trading."
+  },
+  {
+   "start": 1019.9,
+   "end": 1021.11,
+   "speaker": "SPEAKER_00",
+   "text": "It's been an incredible journey,"
+  },
+  {
+   "start": 1021.47,
+   "end": 1023.85,
+   "speaker": "SPEAKER_00",
+   "text": "and I'm sure we've only just scratched the surface of what's to come."
+  }
+ ]
+}

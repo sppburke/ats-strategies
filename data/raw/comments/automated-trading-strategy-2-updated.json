@@ -1,0 +1,71 @@
+{
+ "post_id": 183938774,
+ "slug": "automated-trading-strategy-2-updated",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:54:36Z",
+ "comments": [
+  {
+   "id": 198394297,
+   "date": "2026-01-11T18:18:23.686Z",
+   "edited_at": null,
+   "name": "Robert Rardon",
+   "body": "Hi Celan,\nThanks for sending out such a promising strategy.  I think if you are relaying to your subscribers that you have found such a nice specimen, why not send it out with the settings that reflect the back test as the default?\n\n",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 2,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 198416843,
+     "date": "2026-01-11T19:11:26.000Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Robert, There are several scenarios and variations presented here. I'm not sure which one I would default to. The default here is the original Strategy 2. The idea, as I said in the post, is for you to add each feature to the backtest to see how it impacts the original. Hope that helps and good luck. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "198394297",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 198908067,
+       "date": "2026-01-12T20:15:51.039Z",
+       "edited_at": null,
+       "name": "Robert Rardon",
+       "body": "Thank you Celan.  Very kind of you.",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "198394297.198416843",
+       "reaction_count": 1,
+       "children_count": 0,
+       "is_author": false,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": 198732845,
+     "date": "2026-01-12T13:48:33.671Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Robert, Just a quick follow-up to my response--I've added a screenshot of the Settings that produced the results at the bottom of the post. That will narrow your search. I would still encourage you to play around with the settings yourself. You might find something \"better\", ie, higher profit factor, more trades, higher net profit. Use the \"Strength\" Fitness Optimization to optimize on all three. For example, I did not optimize the Min Regime Score. Id be interested in knowing what you get when you set that to -2 to 2?! ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "198394297",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

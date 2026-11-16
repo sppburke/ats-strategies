@@ -1,0 +1,10 @@
+(d) Recent innovations have spurred not only an increase in AI use
+throughout society, but also a paradigm shift within the AI field — one that
+has occurred mostly outside of Government. This era of AI development and
+deployment rests atop unprecedented aggregations of specialized
+computational power, as well as deep scientific and engineering expertise,
+much of which is concentrated in the private sector. This trend is most
+evident with the rise of large language models, but it extends to a broader
+class of increasingly general-purpose and computationally intensive systems.
+The United States Government must urgently consider how this current AI
+paradigm specifically could transform the national security mission.

@@ -1,0 +1,9 @@
+Strategy Preset/Session Profit Factor Trades Net P&L Win % Max Drawdown
+
+Strategy 102 (b) Retest RetestB — AsiaOvernight (6:00 9.70 24 $19,930 54.2% -$990
+pm-8:30 am ET)
+
+Strategy 102 (c) Touch TouchA — RTH (9:30 am-4:00 pm 2.40 44 $14,675 61.4% -$3,080
+ET)
+
+Strategy 102 (a) Simple Authority (k=5, z=1.0) — RTH 2.36 30 $11,740 36.7% -$4,605

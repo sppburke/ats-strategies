@@ -1,0 +1,3 @@
+SED a a ———— —— aaa
+2 4 i j i | \ | | { \ 4 | | ! | i
+$0.00 t H t H t H t H t H t H t { t

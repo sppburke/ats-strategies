@@ -1,0 +1,56 @@
+{
+ "post_id": 46330832,
+ "slug": "automated-trading-strategy-40",
+ "listed_comment_count": 3,
+ "total": 3,
+ "fetched_at": "2026-11-16T19:57:11Z",
+ "comments": [
+  {
+   "id": 6664308,
+   "date": "2022-05-19T18:48:00.146Z",
+   "edited_at": "2022-05-19T18:56:28.127Z",
+   "name": "B/O Trading Blog",
+   "body": "Hi there, nice work! I'm trying to understand what you mean by 'MACD Average'. Is that the rolling average? If so, what's the window? Thanks!",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 6675430,
+     "date": "2022-05-20T13:33:52.545Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Chris, Thanks for the feedback. There are three different plots within the MACD indicator set: MACD, MACD average and the Differential. It actually uses 3 exponential moving averages (EMAs). I believe the average is actually the 9 day EMA, whereas the MACD line itself is calculated by subtracting the 26 day EMA from the 12 day EMA. Here are two additional resources to help explain: \n\n1) https://ninjatrader.com/blog/macd-moving-average-convergence-divergence-using-buysell-indicator/   \n\n2) https://ninjatrader.com/support/helpGuides/nt8/NT%20HelpGuide%20English.html?moving_average_convergence-divergence_macd.htm  \n\nHope that helps, \nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "6664308",
+     "reaction_count": 1,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 6681141,
+       "date": "2022-05-20T18:11:36.294Z",
+       "edited_at": null,
+       "name": "B/O Trading Blog",
+       "body": "Makes sense, thanks for the info!",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "6664308.6675430",
+       "reaction_count": 1,
+       "children_count": 0,
+       "is_author": false,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

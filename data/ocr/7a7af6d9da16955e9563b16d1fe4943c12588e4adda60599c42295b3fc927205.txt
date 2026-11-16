@@ -1,0 +1,17 @@
+Strategy Builder ea ES
+Welcome Conditions and Actions
+Genaral Enter signal conditions and actions for your strategy here.
+Default Properties IFAIl vv of the following conditions are met
+Additional Data TradeonWednesday = true
+Inputs and Variables Times[0][0]. DayOfWeek = DayOfWeek.Wednesday
+& Gondhtions ancl Actions Times[Default input] [0] TimeOfDay > Sta rt_Time.TimeOfDay
+Times[Default input] [0]. TimeOfDay < End_Time.TimeOfDay
+Stops and Targets IsRising(PFE(14, 10)) = true |
+Finish |
+|
+add group
+Do the following
+EnterLong(OrderQuantity, "");
+add
+Set] Set 2 Set 3 Set4 Set 5 Set 6 Set 7 Set 8 Set 9 Set 10 St>
+View Code — Unlock Code Compile < Back Next > Cancel

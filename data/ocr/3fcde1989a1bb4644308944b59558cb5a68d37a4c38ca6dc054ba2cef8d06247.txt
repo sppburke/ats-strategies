@@ -1,0 +1,14 @@
+‘Strategy Builder PIS
+Welcome Inputs and Variables
+General Create input parameters foryour Strategy here.
+Default Properties RS
+Additional Data Name Type Default Min Description
+Inputs and Variables —_Stoploss int 40000 1
+Cconaitions andActons Takeproft int +0000 1
+Stops and Targets
+Finish
+ad
+Variables
+Name. ‘Type Default
+ad
+View Code Unlock Code Compile Next > Cancel

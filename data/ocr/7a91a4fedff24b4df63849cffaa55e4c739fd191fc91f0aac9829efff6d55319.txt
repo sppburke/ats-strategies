@@ -1,0 +1,4 @@
+Scenario Net P&L Trades
+Current full book $30 448 1199
+Exclude all Strategy 94 variants $115 948 376
+Keep ONLY the _62 min variants of 94 (drop the rest) $121 048 420

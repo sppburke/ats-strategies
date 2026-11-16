@@ -1,0 +1,45 @@
+Settings at
+Y General
+Bacltst ype
+> Parameters
+Increment
+Increment
+Increment
+> Flooralue
+Increment
+> Data Series
+Instrument
+Price based on
+pe
+Increment
++ Time frame
+Ser dete
+End date
+Tading hous
+Break at EOD
+© Setup
+Include commission |
+Maximum bars ec
+Bars required to trade
+© Historical il proces.
+Order fil reslution
+Fill imit orders ont... |
+© Optinize
+Keep bes esis
+Aggregated oO
+Optimize Data Series
+Optimize on
+Optimizer
+~ 60 properties
+Convergence thres
+Crossoverate (2)
+Generations fed
+Minimum perfor [O]
+Mutation rate)
+Mutation strength
+Reset size
+Stability size (9
+¥ Order handing
+Entries per direction
+Entry handing
+tenplote

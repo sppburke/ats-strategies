@@ -1,0 +1,24 @@
+‘Strategy Builder | IEIelx!
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties IfAll ofthe following conditions are met
+Gore ES CrossAbove(MACD(Close, 12, 26, 9).Defaull, MACD(Close, 12, 26, 9).Avg, 1)
+Inputs and Variables
+Exod
+Stops
+Finist Input series PR
+Available Properties
+& Data Series + Misc
+WOCEZKS TEE) Price type Close v
+NQ 03-22 (36 Range)
+NQ 06-22 (30 Minute)
+NQ 06-22 (36 Range) add group edit remove
+Se You want to use the same
+Na 12-22 (36 Range) instrument and data series
+£5 indicator
+Rerian with the current front month
+that you just added to the
+Additional Data Series tab
+OK Cancel
+20s
+iet 8 Set 9 +>

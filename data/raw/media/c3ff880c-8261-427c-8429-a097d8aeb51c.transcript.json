@@ -1,0 +1,2645 @@
+{
+ "media_upload_id": "c3ff880c-8261-427c-8429-a097d8aeb51c",
+ "segments": [
+  {
+   "start": 0.13,
+   "end": 4.15,
+   "speaker": "SPEAKER_01",
+   "text": "welcome to the deep dive you and your trading group you're always hunting for that"
+  },
+  {
+   "start": 4.29,
+   "end": 10.03,
+   "speaker": "SPEAKER_01",
+   "text": "edge right like a clearer view of the market that faster reaction time well today"
+  },
+  {
+   "start": 10.05,
+   "end": 14.88,
+   "speaker": "SPEAKER_01",
+   "text": "we're talking about something that feels like genuine superpowers for traders using"
+  },
+  {
+   "start": 14.92,
+   "end": 19.0,
+   "speaker": "SPEAKER_01",
+   "text": "machine learning to really augment that intuition you've worked so hard for we've"
+  },
+  {
+   "start": 19.04,
+   "end": 23.4,
+   "speaker": "SPEAKER_01",
+   "text": "been looking into this whole offline and lightweight ml thing and honestly the"
+  },
+  {
+   "start": 23.44,
+   "end": 26.16,
+   "speaker": "SPEAKER_01",
+   "text": "potential seems well huge for boosting your trading game"
+  },
+  {
+   "start": 26.7,
+   "end": 27.22,
+   "speaker": "SPEAKER_03",
+   "text": "It really is."
+  },
+  {
+   "start": 27.34,
+   "end": 31.99,
+   "speaker": "SPEAKER_03",
+   "text": "And look, the idea isn't to replace that gut feel that experience your team has."
+  },
+  {
+   "start": 32.11,
+   "end": 32.67,
+   "speaker": "SPEAKER_03",
+   "text": "No way."
+  },
+  {
+   "start": 33.13,
+   "end": 34.35,
+   "speaker": "SPEAKER_03",
+   "text": "It's about adding layers,"
+  },
+  {
+   "start": 34.93,
+   "end": 35.81,
+   "speaker": "SPEAKER_03",
+   "text": "layers of insight that,"
+  },
+  {
+   "start": 35.93,
+   "end": 36.29,
+   "speaker": "SPEAKER_03",
+   "text": "frankly,"
+  },
+  {
+   "start": 36.71,
+   "end": 38.83,
+   "speaker": "SPEAKER_03",
+   "text": "no human could process in real time on their own."
+  },
+  {
+   "start": 38.85,
+   "end": 41.63,
+   "speaker": "SPEAKER_03",
+   "text": "We're talking about seeing patterns, maybe anticipating shifts."
+  },
+  {
+   "start": 41.77,
+   "end": 41.98,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 42.48,
+   "end": 44.62,
+   "speaker": "SPEAKER_03",
+   "text": "It really can feel like having an unfair advantage."
+  },
+  {
+   "start": 44.93,
+   "end": 45.19,
+   "speaker": "SPEAKER_01",
+   "text": "Yeah."
+  },
+  {
+   "start": 45.69,
+   "end": 47.25,
+   "speaker": "SPEAKER_01",
+   "text": "OK, offline and lightweight."
+  },
+  {
+   "start": 47.35,
+   "end": 48.69,
+   "speaker": "SPEAKER_01",
+   "text": "Let's nail this down for everyone listening,"
+  },
+  {
+   "start": 48.73,
+   "end": 50.37,
+   "speaker": "SPEAKER_01",
+   "text": "especially for a top trading group like yours,"
+  },
+  {
+   "start": 50.43,
+   "end": 53.35,
+   "speaker": "SPEAKER_01",
+   "text": "where speed and reliability are just non-negotiable."
+  },
+  {
+   "start": 53.37,
+   "end": 56.75,
+   "speaker": "SPEAKER_01",
+   "text": "You absolutely cannot have your platform sputtering when you need to act."
+  },
+  {
+   "start": 57.09,
+   "end": 59.85,
+   "speaker": "SPEAKER_01",
+   "text": "So break down offline and lightweight in trader terms."
+  },
+  {
+   "start": 60.26,
+   "end": 60.45,
+   "speaker": "SPEAKER_03",
+   "text": "Right."
+  },
+  {
+   "start": 60.77,
+   "end": 64.52,
+   "speaker": "SPEAKER_03",
+   "text": "OK, think of your trading platform like the cockpit of a fighter jet."
+  },
+  {
+   "start": 65.26,
+   "end": 68.38,
+   "speaker": "SPEAKER_03",
+   "text": "Needs to be super responsive, focused on what's happening right now."
+  },
+  {
+   "start": 69.63,
+   "end": 73.28,
+   "speaker": "SPEAKER_03",
+   "text": "So offline just means the really heavy computational work,"
+  },
+  {
+   "start": 73.33,
+   "end": 77.82,
+   "speaker": "SPEAKER_03",
+   "text": "training those complex ML models with Python and all that happens away from the"
+  },
+  {
+   "start": 77.86,
+   "end": 78.42,
+   "speaker": "SPEAKER_03",
+   "text": "live action,"
+  },
+  {
+   "start": 78.86,
+   "end": 79.46,
+   "speaker": "SPEAKER_03",
+   "text": "back at base,"
+  },
+  {
+   "start": 79.52,
+   "end": 79.96,
+   "speaker": "SPEAKER_03",
+   "text": "if you will."
+  },
+  {
+   "start": 80.42,
+   "end": 83.81,
+   "speaker": "SPEAKER_03",
+   "text": "Maybe once a day after the market closes, probably on a separate server."
+  },
+  {
+   "start": 84.39,
+   "end": 87.79,
+   "speaker": "SPEAKER_03",
+   "text": "That's where the deep thinking, the learning from the day's data happens."
+  },
+  {
+   "start": 88.39,
+   "end": 88.91,
+   "speaker": "SPEAKER_03",
+   "text": "Ah, okay."
+  },
+  {
+   "start": 88.95,
+   "end": 92.59,
+   "speaker": "SPEAKER_03",
+   "text": "So the market's closed, the machines are crunching numbers, figuring things out."
+  },
+  {
+   "start": 93.17,
+   "end": 95.3,
+   "speaker": "SPEAKER_03",
+   "text": "but totally separate from the live trading setup."
+  },
+  {
+   "start": 95.66,
+   "end": 96.04,
+   "speaker": "SPEAKER_03",
+   "text": "Makes sense."
+  },
+  {
+   "start": 96.36,
+   "end": 97.08,
+   "speaker": "SPEAKER_03",
+   "text": "No added lag."
+  },
+  {
+   "start": 97.44,
+   "end": 97.94,
+   "speaker": "SPEAKER_03",
+   "text": "Exactly."
+  },
+  {
+   "start": 98.24,
+   "end": 101.5,
+   "speaker": "SPEAKER_03",
+   "text": "No lag, no risk of freezing up your platform when things get busy."
+  },
+  {
+   "start": 101.64,
+   "end": 102.0,
+   "speaker": "SPEAKER_03",
+   "text": "Got it."
+  },
+  {
+   "start": 102.28,
+   "end": 103.28,
+   "speaker": "SPEAKER_03",
+   "text": "And the lightweight part."
+  },
+  {
+   "start": 103.56,
+   "end": 104.62,
+   "speaker": "SPEAKER_03",
+   "text": "That follows directly."
+  },
+  {
+   "start": 104.66,
+   "end": 108.48,
+   "speaker": "SPEAKER_03",
+   "text": "We're not trying to stuff these huge complex AI models into your live trading terminal."
+  },
+  {
+   "start": 108.84,
+   "end": 109.89,
+   "speaker": "SPEAKER_03",
+   "text": "That would defeat the purpose."
+  },
+  {
+   "start": 110.29,
+   "end": 110.55,
+   "speaker": "SPEAKER_03",
+   "text": "Instead,"
+  },
+  {
+   "start": 110.57,
+   "end": 111.79,
+   "speaker": "SPEAKER_03",
+   "text": "we take the key findings,"
+  },
+  {
+   "start": 111.97,
+   "end": 112.97,
+   "speaker": "SPEAKER_03",
+   "text": "the absolute essentials,"
+  },
+  {
+   "start": 113.29,
+   "end": 115.89,
+   "speaker": "SPEAKER_03",
+   "text": "and distill them down into something really small and easy to handle,"
+  },
+  {
+   "start": 116.23,
+   "end": 118.21,
+   "speaker": "SPEAKER_03",
+   "text": "like tiny arrays of numbers,"
+  },
+  {
+   "start": 118.37,
+   "end": 119.13,
+   "speaker": "SPEAKER_03",
+   "text": "a few coefficients,"
+  },
+  {
+   "start": 119.19,
+   "end": 120.65,
+   "speaker": "SPEAKER_03",
+   "text": "maybe just a simple set of rules."
+  },
+  {
+   "start": 120.97,
+   "end": 122.83,
+   "speaker": "SPEAKER_03",
+   "text": "Think of it like pre-computed targeting data."
+  },
+  {
+   "start": 123.21,
+   "end": 123.47,
+   "speaker": "SPEAKER_01",
+   "text": "Okay,"
+  },
+  {
+   "start": 123.49,
+   "end": 126.85,
+   "speaker": "SPEAKER_01",
+   "text": "so like those plug-in filters or signal generators people use,"
+  },
+  {
+   "start": 126.89,
+   "end": 128.74,
+   "speaker": "SPEAKER_01",
+   "text": "but the heavy calculation is already done."
+  },
+  {
+   "start": 129.07,
+   "end": 130.54,
+   "speaker": "SPEAKER_01",
+   "text": "It just gives you the result instantly."
+  },
+  {
+   "start": 130.6,
+   "end": 131.02,
+   "speaker": "SPEAKER_03",
+   "text": "Precisely."
+  },
+  {
+   "start": 131.62,
+   "end": 133.0,
+   "speaker": "SPEAKER_03",
+   "text": "Highly specialized instruments,"
+  },
+  {
+   "start": 133.52,
+   "end": 134.32,
+   "speaker": "SPEAKER_03",
+   "text": "already calibrated,"
+  },
+  {
+   "start": 134.68,
+   "end": 136.36,
+   "speaker": "SPEAKER_03",
+   "text": "and because these outputs are so minimal,"
+  },
+  {
+   "start": 136.68,
+   "end": 138.64,
+   "speaker": "SPEAKER_03",
+   "text": "your platform can evaluate them incredibly fast."
+  },
+  {
+   "start": 138.66,
+   "end": 141.0,
+   "speaker": "SPEAKER_03",
+   "text": "We're talking microseconds per bar."
+  },
+  {
+   "start": 141.48,
+   "end": 143.06,
+   "speaker": "SPEAKER_03",
+   "text": "They use hardly any resources,"
+  },
+  {
+   "start": 143.09,
+   "end": 145.19,
+   "speaker": "SPEAKER_03",
+   "text": "so your platform stays lightning fast,"
+  },
+  {
+   "start": 145.65,
+   "end": 146.39,
+   "speaker": "SPEAKER_03",
+   "text": "super stable,"
+  },
+  {
+   "start": 146.71,
+   "end": 148.03,
+   "speaker": "SPEAKER_03",
+   "text": "even when the market's going wild."
+  },
+  {
+   "start": 148.26,
+   "end": 151.82,
+   "speaker": "SPEAKER_01",
+   "text": "OK, this really does sound like what serious traders are looking for."
+  },
+  {
+   "start": 151.92,
+   "end": 155.88,
+   "speaker": "SPEAKER_01",
+   "text": "You get the smarts of ML without wrecking performance, a real edge."
+  },
+  {
+   "start": 156.3,
+   "end": 157.12,
+   "speaker": "SPEAKER_01",
+   "text": "So let's dig in."
+  },
+  {
+   "start": 157.32,
+   "end": 159.52,
+   "speaker": "SPEAKER_01",
+   "text": "What are these superpowers specifically?"
+  },
+  {
+   "start": 159.64,
+   "end": 164.21,
+   "speaker": "SPEAKER_01",
+   "text": "What can this offline and lightweight ML actually do for our strategies?"
+  },
+  {
+   "start": 164.37,
+   "end": 165.65,
+   "speaker": "SPEAKER_03",
+   "text": "Yeah, let's get to the good stuff."
+  },
+  {
+   "start": 165.85,
+   "end": 167.87,
+   "speaker": "SPEAKER_03",
+   "text": "We've kind of categorized them into these superpowers,"
+  },
+  {
+   "start": 167.95,
+   "end": 170.23,
+   "speaker": "SPEAKER_03",
+   "text": "each giving you a different powerful lens on the market."
+  },
+  {
+   "start": 170.55,
+   "end": 172.63,
+   "speaker": "SPEAKER_03",
+   "text": "First up, let's talk about market context vision."
+  },
+  {
+   "start": 172.91,
+   "end": 174.59,
+   "speaker": "SPEAKER_03",
+   "text": "The idea here is simple but powerful."
+  },
+  {
+   "start": 174.85,
+   "end": 178.34,
+   "speaker": "SPEAKER_03",
+   "text": "Stop just reacting to price wiggles and get the data to tell you what kind of"
+  },
+  {
+   "start": 178.42,
+   "end": 179.32,
+   "speaker": "SPEAKER_03",
+   "text": "market you're really in."
+  },
+  {
+   "start": 179.96,
+   "end": 180.72,
+   "speaker": "SPEAKER_03",
+   "text": "Is it trending hard?"
+  },
+  {
+   "start": 181.12,
+   "end": 181.5,
+   "speaker": "SPEAKER_03",
+   "text": "Joppy."
+  },
+  {
+   "start": 181.92,
+   "end": 182.68,
+   "speaker": "SPEAKER_03",
+   "text": "Just noise."
+  },
+  {
+   "start": 183.1,
+   "end": 184.56,
+   "speaker": "SPEAKER_01",
+   "text": "Market context vision."
+  },
+  {
+   "start": 184.58,
+   "end": 185.7,
+   "speaker": "SPEAKER_01",
+   "text": "I like the sound of that."
+  },
+  {
+   "start": 186.48,
+   "end": 190.48,
+   "speaker": "SPEAKER_01",
+   "text": "So ditching the gut feel about the market mood for something objective,"
+  },
+  {
+   "start": 190.54,
+   "end": 191.28,
+   "speaker": "SPEAKER_01",
+   "text": "data-driven,"
+  },
+  {
+   "start": 191.75,
+   "end": 192.83,
+   "speaker": "SPEAKER_01",
+   "text": "how do we get this vision?"
+  },
+  {
+   "start": 193.23,
+   "end": 196.81,
+   "speaker": "SPEAKER_03",
+   "text": "We use tools like clustering and anomaly filters."
+  },
+  {
+   "start": 196.85,
+   "end": 198.29,
+   "speaker": "SPEAKER_03",
+   "text": "Think of HDBS scan, for instance."
+  },
+  {
+   "start": 198.35,
+   "end": 199.66,
+   "speaker": "SPEAKER_03",
+   "text": "It's a pretty smart algorithm."
+  },
+  {
+   "start": 199.74,
+   "end": 203.4,
+   "speaker": "SPEAKER_03",
+   "text": "It looks at recent price action, volume, volatility, whatever features you feed it."
+  },
+  {
+   "start": 204.3,
+   "end": 207.1,
+   "speaker": "SPEAKER_03",
+   "text": "And it automatically groups similar periods."
+  },
+  {
+   "start": 207.54,
+   "end": 209.58,
+   "speaker": "SPEAKER_03",
+   "text": "It labels each bar with a cluster ID telling you,"
+  },
+  {
+   "start": 209.68,
+   "end": 209.86,
+   "speaker": "SPEAKER_03",
+   "text": "OK,"
+  },
+  {
+   "start": 209.88,
+   "end": 212.15,
+   "speaker": "SPEAKER_03",
+   "text": "this looks like regime A or this feels like regime B."
+  },
+  {
+   "start": 212.87,
+   "end": 217.15,
+   "speaker": "SPEAKER_03",
+   "text": "But what's really useful, especially for avoiding bad trades, is its ability to label noise."
+  },
+  {
+   "start": 217.65,
+   "end": 220.55,
+   "speaker": "SPEAKER_03",
+   "text": "It flags periods that don't fit any clear pattern with them."
+  },
+  {
+   "start": 220.59,
+   "end": 220.97,
+   "speaker": "SPEAKER_03",
+   "text": "It's one."
+  },
+  {
+   "start": 221.35,
+   "end": 223.89,
+   "speaker": "SPEAKER_03",
+   "text": "Basically, it's a data-driven don't trade in this fog switch."
+  },
+  {
+   "start": 224.47,
+   "end": 224.77,
+   "speaker": "SPEAKER_01",
+   "text": "Wow."
+  },
+  {
+   "start": 224.87,
+   "end": 229.13,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, so it identifies the market's personality and tells you when it's just chaotic randomness."
+  },
+  {
+   "start": 229.47,
+   "end": 231.57,
+   "speaker": "SPEAKER_01",
+   "text": "That noise filter alone sounds like gold."
+  },
+  {
+   "start": 231.67,
+   "end": 232.45,
+   "speaker": "SPEAKER_03",
+   "text": "It really can be."
+  },
+  {
+   "start": 232.93,
+   "end": 235.43,
+   "speaker": "SPEAKER_03",
+   "text": "The output you actually use in NinjaTrader is super simple."
+  },
+  {
+   "start": 236.11,
+   "end": 237.17,
+   "speaker": "SPEAKER_03",
+   "text": "Just a lookup table, basically."
+  },
+  {
+   "start": 237.33,
+   "end": 238.75,
+   "speaker": "SPEAKER_03",
+   "text": "Timestamp maps to cluster ID."
+  },
+  {
+   "start": 239.4,
+   "end": 239.72,
+   "speaker": "SPEAKER_03",
+   "text": "Lightweight."
+  },
+  {
+   "start": 239.97,
+   "end": 242.29,
+   "speaker": "SPEAKER_01",
+   "text": "And you mentioned Directly Process GMM."
+  },
+  {
+   "start": 242.59,
+   "end": 243.33,
+   "speaker": "SPEAKER_01",
+   "text": "How's that different?"
+  },
+  {
+   "start": 243.51,
+   "end": 247.09,
+   "speaker": "SPEAKER_03",
+   "text": "DPGMM is similar, yeah, but maybe a bit more sophisticated in one way."
+  },
+  {
+   "start": 247.33,
+   "end": 251.65,
+   "speaker": "SPEAKER_03",
+   "text": "It actually learns how many different market states or regimes seem to exist in your data."
+  },
+  {
+   "start": 252.29,
+   "end": 254.03,
+   "speaker": "SPEAKER_03",
+   "text": "So unlike HDBSCAN,"
+  },
+  {
+   "start": 254.21,
+   "end": 256.57,
+   "speaker": "SPEAKER_03",
+   "text": "where you might have some influence on the number of clusters,"
+  },
+  {
+   "start": 257.19,
+   "end": 259.21,
+   "speaker": "SPEAKER_03",
+   "text": "DPGMM figures it out on its own,"
+  },
+  {
+   "start": 259.69,
+   "end": 261.31,
+   "speaker": "SPEAKER_03",
+   "text": "discovers the personalities automatically."
+  },
+  {
+   "start": 261.61,
+   "end": 265.03,
+   "speaker": "SPEAKER_03",
+   "text": "Again, the output is lightweight, just a mapping timestamp to state ID."
+  },
+  {
+   "start": 265.55,
+   "end": 265.73,
+   "speaker": "SPEAKER_01",
+   "text": "Okay."
+  },
+  {
+   "start": 265.91,
+   "end": 269.52,
+   "speaker": "SPEAKER_01",
+   "text": "Knowing the objective state and filtering noise, definitely a superpower."
+  },
+  {
+   "start": 269.8,
+   "end": 270.22,
+   "speaker": "SPEAKER_01",
+   "text": "What's next?"
+  },
+  {
+   "start": 270.26,
+   "end": 271.34,
+   "speaker": "SPEAKER_01",
+   "text": "What's superpower number two?"
+  },
+  {
+   "start": 271.6,
+   "end": 271.78,
+   "speaker": "SPEAKER_03",
+   "text": "All right."
+  },
+  {
+   "start": 271.8,
+   "end": 273.3,
+   "speaker": "SPEAKER_03",
+   "text": "Number two is the market shift, Sentinel."
+  },
+  {
+   "start": 273.86,
+   "end": 277.8,
+   "speaker": "SPEAKER_03",
+   "text": "This is all about getting an early warning when the market's underlying character is changing."
+  },
+  {
+   "start": 278.38,
+   "end": 280.63,
+   "speaker": "SPEAKER_03",
+   "text": "You know, those crucial turning points or regime shifts."
+  },
+  {
+   "start": 281.03,
+   "end": 282.41,
+   "speaker": "SPEAKER_01",
+   "text": "Sentinel watching for big changes."
+  },
+  {
+   "start": 282.45,
+   "end": 284.25,
+   "speaker": "SPEAKER_01",
+   "text": "How does ML give us that kind of heads up?"
+  },
+  {
+   "start": 284.55,
+   "end": 287.65,
+   "speaker": "SPEAKER_03",
+   "text": "through algorithms specifically designed for change point detection."
+  },
+  {
+   "start": 288.49,
+   "end": 290.03,
+   "speaker": "SPEAKER_03",
+   "text": "Take something like the ruptures library."
+  },
+  {
+   "start": 290.19,
+   "end": 292.05,
+   "speaker": "SPEAKER_03",
+   "text": "It has methods like BINSEG, PELT."
+  },
+  {
+   "start": 292.99,
+   "end": 295.15,
+   "speaker": "SPEAKER_03",
+   "text": "These algorithms scan the data series,"
+  },
+  {
+   "start": 295.3,
+   "end": 295.62,
+   "speaker": "SPEAKER_03",
+   "text": "price,"
+  },
+  {
+   "start": 295.92,
+   "end": 296.5,
+   "speaker": "SPEAKER_03",
+   "text": "volatility,"
+  },
+  {
+   "start": 296.54,
+   "end": 296.9,
+   "speaker": "SPEAKER_03",
+   "text": "whatever,"
+  },
+  {
+   "start": 296.98,
+   "end": 300.6,
+   "speaker": "SPEAKER_03",
+   "text": "and try to pinpoint the exact moments where its statistical properties"
+  },
+  {
+   "start": 300.68,
+   "end": 301.62,
+   "speaker": "SPEAKER_03",
+   "text": "fundamentally change,"
+  },
+  {
+   "start": 302.26,
+   "end": 306.58,
+   "speaker": "SPEAKER_03",
+   "text": "like when volatility suddenly jumps and stays high or the average price level"
+  },
+  {
+   "start": 306.62,
+   "end": 307.52,
+   "speaker": "SPEAKER_03",
+   "text": "shifts significantly."
+  },
+  {
+   "start": 308.24,
+   "end": 310.44,
+   "speaker": "SPEAKER_03",
+   "text": "Ruptures will give you back a list of timestamps."
+  },
+  {
+   "start": 310.94,
+   "end": 314.6,
+   "speaker": "SPEAKER_03",
+   "text": "Here, here, and here are where we detected major structural breaks."
+  },
+  {
+   "start": 315.18,
+   "end": 320.2,
+   "speaker": "SPEAKER_01",
+   "text": "So you could see the exact bar where, say, volatility exploded or a trend really kicked in."
+  },
+  {
+   "start": 320.28,
+   "end": 321.68,
+   "speaker": "SPEAKER_01",
+   "text": "How would one of our traders use that?"
+  },
+  {
+   "start": 321.84,
+   "end": 326.52,
+   "speaker": "SPEAKER_03",
+   "text": "Well, imagine you're riding a nice trend and ruptures flags a sudden significant jump involved."
+  },
+  {
+   "start": 326.54,
+   "end": 329.52,
+   "speaker": "SPEAKER_03",
+   "text": "That could be your signal to maybe tighten up your stop loss, right?"
+  },
+  {
+   "start": 329.76,
+   "end": 331.5,
+   "speaker": "SPEAKER_03",
+   "text": "Protect those gains because the game might be changing."
+  },
+  {
+   "start": 331.96,
+   "end": 334.49,
+   "speaker": "SPEAKER_01",
+   "text": "Proactive risk management based on a detected shift."
+  },
+  {
+   "start": 335.07,
+   "end": 335.51,
+   "speaker": "SPEAKER_01",
+   "text": "Makes sense."
+  },
+  {
+   "start": 335.89,
+   "end": 337.05,
+   "speaker": "SPEAKER_01",
+   "text": "You also mentioned BOCPD."
+  },
+  {
+   "start": 337.54,
+   "end": 339.64,
+   "speaker": "SPEAKER_03",
+   "text": "Yeah, Bayesian Online Change Point Detection."
+  },
+  {
+   "start": 339.87,
+   "end": 340.43,
+   "speaker": "SPEAKER_03",
+   "text": "It's a bit different."
+  },
+  {
+   "start": 340.93,
+   "end": 343.29,
+   "speaker": "SPEAKER_03",
+   "text": "Instead of just giving you discrete points after the fact,"
+  },
+  {
+   "start": 343.73,
+   "end": 346.51,
+   "speaker": "SPEAKER_03",
+   "text": "it gives you a real-time probability score for each new bar."
+  },
+  {
+   "start": 346.97,
+   "end": 348.33,
+   "speaker": "SPEAKER_03",
+   "text": "It calculates a hazard score,"
+  },
+  {
+   "start": 348.41,
+   "end": 349.01,
+   "speaker": "SPEAKER_03",
+   "text": "basically saying,"
+  },
+  {
+   "start": 349.43,
+   "end": 352.21,
+   "speaker": "SPEAKER_03",
+   "text": "what's the probability that a change point just happened on this bar?"
+  },
+  {
+   "start": 352.77,
+   "end": 356.2,
+   "speaker": "SPEAKER_03",
+   "text": "This single number, timestamped to hazard prob, can be watched live."
+  },
+  {
+   "start": 356.92,
+   "end": 357.02,
+   "speaker": "SPEAKER_01",
+   "text": "Ah,"
+  },
+  {
+   "start": 357.08,
+   "end": 359.26,
+   "speaker": "SPEAKER_01",
+   "text": "so BOCPD is more like a live gauge,"
+  },
+  {
+   "start": 359.56,
+   "end": 362.26,
+   "speaker": "SPEAKER_01",
+   "text": "showing the rising or falling probability of a shift right now."
+  },
+  {
+   "start": 362.7,
+   "end": 365.17,
+   "speaker": "SPEAKER_01",
+   "text": "Both sound incredibly useful for adapting on the fly."
+  },
+  {
+   "start": 365.81,
+   "end": 366.71,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, superpower three."
+  },
+  {
+   "start": 367.07,
+   "end": 369.23,
+   "speaker": "SPEAKER_03",
+   "text": "Superpower number three, anomaly radar."
+  },
+  {
+   "start": 369.97,
+   "end": 372.05,
+   "speaker": "SPEAKER_03",
+   "text": "This is your tool for spotting the weird stuff,"
+  },
+  {
+   "start": 372.09,
+   "end": 373.31,
+   "speaker": "SPEAKER_03",
+   "text": "the statistical oddities,"
+  },
+  {
+   "start": 373.37,
+   "end": 376.4,
+   "speaker": "SPEAKER_03",
+   "text": "the market behavior that just doesn't fit the usual patterns."
+  },
+  {
+   "start": 377.04,
+   "end": 379.36,
+   "speaker": "SPEAKER_03",
+   "text": "Stuff that might signal a big opportunity or a hidden danger."
+  },
+  {
+   "start": 379.95,
+   "end": 383.73,
+   "speaker": "SPEAKER_01",
+   "text": "Anomaly radar, like scanning for market blips that shouldn't be there."
+  },
+  {
+   "start": 383.97,
+   "end": 385.41,
+   "speaker": "SPEAKER_01",
+   "text": "What are the ML tools for those?"
+  },
+  {
+   "start": 385.45,
+   "end": 388.21,
+   "speaker": "SPEAKER_03",
+   "text": "Two really good ones are isolation forest and auto encoders."
+  },
+  {
+   "start": 389.01,
+   "end": 391.4,
+   "speaker": "SPEAKER_03",
+   "text": "Isolation forest is kind of clever."
+  },
+  {
+   "start": 391.46,
+   "end": 396.02,
+   "speaker": "SPEAKER_03",
+   "text": "It tries to isolate each data point, each bar using random cuts."
+  },
+  {
+   "start": 396.74,
+   "end": 399.0,
+   "speaker": "SPEAKER_03",
+   "text": "The idea is if a bar is really unusual,"
+  },
+  {
+   "start": 399.44,
+   "end": 402.04,
+   "speaker": "SPEAKER_03",
+   "text": "it should be easy to isolate it quickly with just a few cuts."
+  },
+  {
+   "start": 402.7,
+   "end": 406.49,
+   "speaker": "SPEAKER_03",
+   "text": "If it's deep within a dense cluster of normal bars, it takes many more cuts."
+  },
+  {
+   "start": 406.99,
+   "end": 408.63,
+   "speaker": "SPEAKER_03",
+   "text": "So it assigns an outlier score."
+  },
+  {
+   "start": 409.13,
+   "end": 412.39,
+   "speaker": "SPEAKER_03",
+   "text": "A low score means easy to isolate, therefore likely an anomaly."
+  },
+  {
+   "start": 412.64,
+   "end": 416.87,
+   "speaker": "SPEAKER_01",
+   "text": "And that score, timestamp to ISA score, that can directly influence the strategy."
+  },
+  {
+   "start": 417.15,
+   "end": 419.59,
+   "speaker": "SPEAKER_01",
+   "text": "Our notes mention using it for position sizing."
+  },
+  {
+   "start": 419.81,
+   "end": 420.21,
+   "speaker": "SPEAKER_03",
+   "text": "Exactly."
+  },
+  {
+   "start": 420.41,
+   "end": 423.43,
+   "speaker": "SPEAKER_03",
+   "text": "You could have a rule like if ISA score drops below a certain threshold,"
+  },
+  {
+   "start": 423.77,
+   "end": 425.24,
+   "speaker": "SPEAKER_03",
+   "text": "maybe cut your position size by,"
+  },
+  {
+   "start": 425.3,
+   "end": 425.96,
+   "speaker": "SPEAKER_03",
+   "text": "say,"
+  },
+  {
+   "start": 425.96,
+   "end": 428.58,
+   "speaker": "SPEAKER_03",
+   "text": "70% because things just got statistically weird and unpredictable."
+  },
+  {
+   "start": 429.02,
+   "end": 430.66,
+   "speaker": "SPEAKER_03",
+   "text": "If the score is normal, use your standard size."
+  },
+  {
+   "start": 431.04,
+   "end": 435.54,
+   "speaker": "SPEAKER_03",
+   "text": "Double risk, AJDIJ, ISA score 0.05, 0.1.0, something simple like that."
+  },
+  {
+   "start": 435.78,
+   "end": 436.61,
+   "speaker": "SPEAKER_00",
+   "text": "Hmm, interesting."
+  },
+  {
+   "start": 436.88,
+   "end": 440.01,
+   "speaker": "SPEAKER_00",
+   "text": "Adjusting risk based on statistical unusualness and autoencoders."
+  },
+  {
+   "start": 440.45,
+   "end": 442.61,
+   "speaker": "SPEAKER_03",
+   "text": "Autoencoders are a type of neural network."
+  },
+  {
+   "start": 443.27,
+   "end": 447.19,
+   "speaker": "SPEAKER_03",
+   "text": "You train them to basically compress and then reconstruct the input data."
+  },
+  {
+   "start": 447.77,
+   "end": 449.35,
+   "speaker": "SPEAKER_03",
+   "text": "So you train it on loads of historical bars."
+  },
+  {
+   "start": 449.95,
+   "end": 452.09,
+   "speaker": "SPEAKER_03",
+   "text": "Then in live trading, you feed it the current bar."
+  },
+  {
+   "start": 452.71,
+   "end": 454.86,
+   "speaker": "SPEAKER_03",
+   "text": "If the network struggles to reconstruct it accurately,"
+  },
+  {
+   "start": 454.92,
+   "end": 457.12,
+   "speaker": "SPEAKER_03",
+   "text": "meaning the output looks quite different from the input,"
+  },
+  {
+   "start": 457.13,
+   "end": 461.8,
+   "speaker": "SPEAKER_03",
+   "text": "it suggests this bar's shape or pattern is something the model hasn't really seen before."
+  },
+  {
+   "start": 462.3,
+   "end": 463.78,
+   "speaker": "SPEAKER_03",
+   "text": "It's statistically unusual."
+  },
+  {
+   "start": 464.2,
+   "end": 468.06,
+   "speaker": "SPEAKER_03",
+   "text": "The output is a reconstruction error score, timestamp to an error."
+  },
+  {
+   "start": 468.56,
+   "end": 470.6,
+   "speaker": "SPEAKER_03",
+   "text": "A higher means this bar looks weird."
+  },
+  {
+   "start": 471.06,
+   "end": 471.34,
+   "speaker": "SPEAKER_01",
+   "text": "Okay,"
+  },
+  {
+   "start": 471.38,
+   "end": 475.0,
+   "speaker": "SPEAKER_01",
+   "text": "so Isolation Forest looks at how isolated a point is statistically,"
+  },
+  {
+   "start": 475.12,
+   "end": 479.19,
+   "speaker": "SPEAKER_01",
+   "text": "while the autoencoder flags bars whose actual shape is unusual based on history,"
+  },
+  {
+   "start": 479.77,
+   "end": 481.51,
+   "speaker": "SPEAKER_01",
+   "text": "both giving us a handle on market oddities."
+  },
+  {
+   "start": 482.33,
+   "end": 483.51,
+   "speaker": "SPEAKER_01",
+   "text": "With superpower number four."
+  },
+  {
+   "start": 483.79,
+   "end": 485.53,
+   "speaker": "SPEAKER_03",
+   "text": "Number four is the intermarket navigator."
+  },
+  {
+   "start": 485.55,
+   "end": 487.17,
+   "speaker": "SPEAKER_03",
+   "text": "This one helps you understand those complex,"
+  },
+  {
+   "start": 487.57,
+   "end": 490.01,
+   "speaker": "SPEAKER_03",
+   "text": "sometimes hidden relationships between different markets."
+  },
+  {
+   "start": 490.45,
+   "end": 491.87,
+   "speaker": "SPEAKER_03",
+   "text": "How does oil affect equities?"
+  },
+  {
+   "start": 491.89,
+   "end": 493.19,
+   "speaker": "SPEAKER_03",
+   "text": "Does gold leave the dollar?"
+  },
+  {
+   "start": 493.23,
+   "end": 493.75,
+   "speaker": "SPEAKER_03",
+   "text": "That kind of thing."
+  },
+  {
+   "start": 493.98,
+   "end": 495.04,
+   "speaker": "SPEAKER_01",
+   "text": "Intermarket Navigator."
+  },
+  {
+   "start": 495.68,
+   "end": 498.32,
+   "speaker": "SPEAKER_01",
+   "text": "Finally, maybe some clarity on that whole web of connections."
+  },
+  {
+   "start": 498.42,
+   "end": 500.18,
+   "speaker": "SPEAKER_01",
+   "text": "How does ML help chart these waters?"
+  },
+  {
+   "start": 500.56,
+   "end": 504.0,
+   "speaker": "SPEAKER_03",
+   "text": "We use techniques from causal inference and lead lag analysis."
+  },
+  {
+   "start": 504.52,
+   "end": 508.28,
+   "speaker": "SPEAKER_03",
+   "text": "There's a great library called Tigramite, which has an algorithm called PCMCI."
+  },
+  {
+   "start": 508.44,
+   "end": 509.86,
+   "speaker": "SPEAKER_03",
+   "text": "It's pretty powerful."
+  },
+  {
+   "start": 509.9,
+   "end": 511.38,
+   "speaker": "SPEAKER_03",
+   "text": "It can look at multiple time series,"
+  },
+  {
+   "start": 511.4,
+   "end": 512.0,
+   "speaker": "SPEAKER_03",
+   "text": "say gold,"
+  },
+  {
+   "start": 512.04,
+   "end": 513.28,
+   "speaker": "SPEAKER_03",
+   "text": "the S&P 500,"
+  },
+  {
+   "start": 513.28,
+   "end": 514.16,
+   "speaker": "SPEAKER_03",
+   "text": "maybe bond yields,"
+  },
+  {
+   "start": 514.48,
+   "end": 516.64,
+   "speaker": "SPEAKER_03",
+   "text": "and try to figure out lagged causal links."
+  },
+  {
+   "start": 517.06,
+   "end": 517.64,
+   "speaker": "SPEAKER_03",
+   "text": "For example,"
+  },
+  {
+   "start": 517.68,
+   "end": 518.7,
+   "speaker": "SPEAKER_03",
+   "text": "it might find evidence that,"
+  },
+  {
+   "start": 518.74,
+   "end": 518.94,
+   "speaker": "SPEAKER_03",
+   "text": "say,"
+  },
+  {
+   "start": 519.24,
+   "end": 524.37,
+   "speaker": "SPEAKER_03",
+   "text": "a move in gold tends to proceed or cause a move in the S&P 500 two bars later,"
+  },
+  {
+   "start": 524.49,
+   "end": 525.07,
+   "speaker": "SPEAKER_03",
+   "text": "like GC,"
+  },
+  {
+   "start": 525.21,
+   "end": 525.73,
+   "speaker": "SPEAKER_03",
+   "text": "ESE,"
+  },
+  {
+   "start": 525.83,
+   "end": 526.47,
+   "speaker": "SPEAKER_03",
+   "text": "plus two bars."
+  },
+  {
+   "start": 527.09,
+   "end": 531.15,
+   "speaker": "SPEAKER_03",
+   "text": "And crucially, it gives you a p-value, a measure of statistical confidence in that link."
+  },
+  {
+   "start": 531.57,
+   "end": 535.01,
+   "speaker": "SPEAKER_03",
+   "text": "You typically get this out as a JSON list of these potential causal edges."
+  },
+  {
+   "start": 535.43,
+   "end": 535.61,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 535.63,
+   "end": 537.23,
+   "speaker": "SPEAKER_01",
+   "text": "So you could build rules based on this,"
+  },
+  {
+   "start": 537.41,
+   "end": 538.03,
+   "speaker": "SPEAKER_01",
+   "text": "like the example,"
+  },
+  {
+   "start": 538.07,
+   "end": 539.61,
+   "speaker": "SPEAKER_01",
+   "text": "if a leading market makes a big move,"
+  },
+  {
+   "start": 539.65,
+   "end": 541.47,
+   "speaker": "SPEAKER_01",
+   "text": "maybe widen your stops on the lagging one."
+  },
+  {
+   "start": 541.69,
+   "end": 542.15,
+   "speaker": "SPEAKER_03",
+   "text": "Precisely."
+  },
+  {
+   "start": 542.95,
+   "end": 545.95,
+   "speaker": "SPEAKER_03",
+   "text": "If your offline PCMCI analysis finds a strong,"
+  },
+  {
+   "start": 546.03,
+   "end": 548.6,
+   "speaker": "SPEAKER_03",
+   "text": "statistically significant link with a particular lag,"
+  },
+  {
+   "start": 548.96,
+   "end": 550.28,
+   "speaker": "SPEAKER_03",
+   "text": "you watch the leader in real time."
+  },
+  {
+   "start": 551.18,
+   "end": 552.24,
+   "speaker": "SPEAKER_03",
+   "text": "If it makes a big move,"
+  },
+  {
+   "start": 552.58,
+   "end": 555.56,
+   "speaker": "SPEAKER_03",
+   "text": "you might proactively adjust something in the lagging mark it stops,"
+  },
+  {
+   "start": 555.82,
+   "end": 556.24,
+   "speaker": "SPEAKER_03",
+   "text": "entries,"
+  },
+  {
+   "start": 556.34,
+   "end": 556.68,
+   "speaker": "SPEAKER_03",
+   "text": "targets,"
+  },
+  {
+   "start": 556.82,
+   "end": 558.0,
+   "speaker": "SPEAKER_03",
+   "text": "whatever fits your strategy."
+  },
+  {
+   "start": 558.68,
+   "end": 562.81,
+   "speaker": "SPEAKER_03",
+   "text": "There's also Grainger causality tests, often done with bootstrapping for robustness."
+  },
+  {
+   "start": 563.43,
+   "end": 567.51,
+   "speaker": "SPEAKER_03",
+   "text": "They're a bit simpler, mainly looking for linear predictive relationships at fixed lags."
+  },
+  {
+   "start": 568.05,
+   "end": 572.67,
+   "speaker": "SPEAKER_03",
+   "text": "The output might be a simple CSV, Series A, Series B, lag, p-value."
+  },
+  {
+   "start": 573.17,
+   "end": 576.01,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, so PCMCI for potentially deeper causal insights."
+  },
+  {
+   "start": 576.51,
+   "end": 579.01,
+   "speaker": "SPEAKER_01",
+   "text": "Granger for more straightforward linear lead lag checks."
+  },
+  {
+   "start": 579.25,
+   "end": 581.84,
+   "speaker": "SPEAKER_01",
+   "text": "Both sound super valuable for using intermarket signals."
+  },
+  {
+   "start": 582.32,
+   "end": 583.48,
+   "speaker": "SPEAKER_01",
+   "text": "What's superpower five?"
+  },
+  {
+   "start": 583.78,
+   "end": 585.58,
+   "speaker": "SPEAKER_03",
+   "text": "Number five is the core factor extractor."
+  },
+  {
+   "start": 586.0,
+   "end": 589.7,
+   "speaker": "SPEAKER_03",
+   "text": "This is about taking a whole bunch of potentially overlapping information,"
+  },
+  {
+   "start": 589.76,
+   "end": 592.02,
+   "speaker": "SPEAKER_03",
+   "text": "like from dozens of technical indicators,"
+  },
+  {
+   "start": 592.42,
+   "end": 595.82,
+   "speaker": "SPEAKER_03",
+   "text": "and boiling it down to just a few key underlying drivers or factors."
+  },
+  {
+   "start": 596.1,
+   "end": 597.32,
+   "speaker": "SPEAKER_01",
+   "text": "Core factor extractor,"
+  },
+  {
+   "start": 597.44,
+   "end": 600.16,
+   "speaker": "SPEAKER_01",
+   "text": "cutting through the indicator noise to see what's really moving the market."
+  },
+  {
+   "start": 600.26,
+   "end": 601.12,
+   "speaker": "SPEAKER_01",
+   "text": "How does ML do that?"
+  },
+  {
+   "start": 601.51,
+   "end": 603.79,
+   "speaker": "SPEAKER_03",
+   "text": "primarily using dimensionality reduction techniques."
+  },
+  {
+   "start": 604.33,
+   "end": 607.11,
+   "speaker": "SPEAKER_03",
+   "text": "The classic is principal component analysis, PCA."
+  },
+  {
+   "start": 607.79,
+   "end": 611.34,
+   "speaker": "SPEAKER_03",
+   "text": "There's also incremental PCA for handling larger datasets more efficiently."
+  },
+  {
+   "start": 612.53,
+   "end": 615.61,
+   "speaker": "SPEAKER_03",
+   "text": "What PCA does is take a wide set of correlated variables,"
+  },
+  {
+   "start": 616.15,
+   "end": 619.01,
+   "speaker": "SPEAKER_03",
+   "text": "maybe the values of 20 different oscillators and moving averages,"
+  },
+  {
+   "start": 619.45,
+   "end": 623.86,
+   "speaker": "SPEAKER_03",
+   "text": "and transforms them into a new smaller set of uncorrelated variables called"
+  },
+  {
+   "start": 623.96,
+   "end": 624.88,
+   "speaker": "SPEAKER_03",
+   "text": "principal components."
+  },
+  {
+   "start": 625.66,
+   "end": 629.84,
+   "speaker": "SPEAKER_03",
+   "text": "The first few principal components usually capture the vast majority of the variance,"
+  },
+  {
+   "start": 630.2,
+   "end": 631.32,
+   "speaker": "SPEAKER_03",
+   "text": "the important information,"
+  },
+  {
+   "start": 631.72,
+   "end": 633.49,
+   "speaker": "SPEAKER_03",
+   "text": "from the original huge set of indicators."
+  },
+  {
+   "start": 634.0,
+   "end": 637.22,
+   "speaker": "SPEAKER_01",
+   "text": "So instead of staring at like 20 squiggly lines,"
+  },
+  {
+   "start": 637.36,
+   "end": 640.48,
+   "speaker": "SPEAKER_01",
+   "text": "we could just look at maybe the top two or three principal components and they tell"
+  },
+  {
+   "start": 640.52,
+   "end": 642.9,
+   "speaker": "SPEAKER_01",
+   "text": "us most of what those 20 indicators were collectively saying."
+  },
+  {
+   "start": 643.07,
+   "end": 643.97,
+   "speaker": "SPEAKER_03",
+   "text": "That's the idea, yes."
+  },
+  {
+   "start": 644.47,
+   "end": 646.45,
+   "speaker": "SPEAKER_03",
+   "text": "You could use just PC1 and PC2,"
+  },
+  {
+   "start": 646.49,
+   "end": 646.97,
+   "speaker": "SPEAKER_03",
+   "text": "for instance,"
+  },
+  {
+   "start": 647.45,
+   "end": 650.39,
+   "speaker": "SPEAKER_03",
+   "text": "as powerful features to identify market regimes or conditions."
+  },
+  {
+   "start": 650.93,
+   "end": 654.65,
+   "speaker": "SPEAKER_03",
+   "text": "It gives you a much cleaner, less noisy picture of the dominant market forces."
+  },
+  {
+   "start": 655.13,
+   "end": 658.36,
+   "speaker": "SPEAKER_03",
+   "text": "The lightweight output is just the values of those components for each timestamp."
+  },
+  {
+   "start": 658.8,
+   "end": 659.48,
+   "speaker": "SPEAKER_03",
+   "text": "Timestamp PC1, PC2."
+  },
+  {
+   "start": 660.48,
+   "end": 661.58,
+   "speaker": "SPEAKER_01",
+   "text": "That definitely sounds appealing."
+  },
+  {
+   "start": 661.92,
+   "end": 662.84,
+   "speaker": "SPEAKER_01",
+   "text": "Simplifying the picture."
+  },
+  {
+   "start": 663.2,
+   "end": 664.46,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, and the final superpower."
+  },
+  {
+   "start": 665.18,
+   "end": 665.6,
+   "speaker": "SPEAKER_01",
+   "text": "Number six."
+  },
+  {
+   "start": 665.98,
+   "end": 668.16,
+   "speaker": "SPEAKER_03",
+   "text": "The final one we'll cover today is the rule architect."
+  },
+  {
+   "start": 668.48,
+   "end": 673.0,
+   "speaker": "SPEAKER_03",
+   "text": "This is where ML doesn't just analyze, it actually helps you build the trading rules themselves."
+  },
+  {
+   "start": 673.5,
+   "end": 674.58,
+   "speaker": "SPEAKER_01",
+   "text": "Rule architect."
+  },
+  {
+   "start": 674.86,
+   "end": 675.11,
+   "speaker": "SPEAKER_01",
+   "text": "Whoa."
+  },
+  {
+   "start": 675.47,
+   "end": 677.47,
+   "speaker": "SPEAKER_01",
+   "text": "So the machine helps write the strategy."
+  },
+  {
+   "start": 677.53,
+   "end": 678.49,
+   "speaker": "SPEAKER_01",
+   "text": "That's pretty advanced."
+  },
+  {
+   "start": 678.59,
+   "end": 681.41,
+   "speaker": "SPEAKER_01",
+   "text": "How does that fit the offline and lightweight model?"
+  },
+  {
+   "start": 681.87,
+   "end": 682.01,
+   "speaker": "SPEAKER_03",
+   "text": "Well,"
+  },
+  {
+   "start": 682.03,
+   "end": 685.04,
+   "speaker": "SPEAKER_03",
+   "text": "you can train some really quite complex models offline,"
+  },
+  {
+   "start": 685.32,
+   "end": 688.92,
+   "speaker": "SPEAKER_03",
+   "text": "like gradient-boosted trees using libraries like scikit-learn."
+  },
+  {
+   "start": 689.48,
+   "end": 691.08,
+   "speaker": "SPEAKER_03",
+   "text": "These models can learn very subtle,"
+  },
+  {
+   "start": 691.36,
+   "end": 695.79,
+   "speaker": "SPEAKER_03",
+   "text": "nonlinear patterns from your historical data patterns that might lead to profitable trades."
+  },
+  {
+   "start": 696.09,
+   "end": 700.43,
+   "speaker": "SPEAKER_03",
+   "text": "Now, running a full gradient-boosted tree model live might be too heavy."
+  },
+  {
+   "start": 700.97,
+   "end": 704.55,
+   "speaker": "SPEAKER_03",
+   "text": "So the trick is something called tree surrogate compression or similar rule"
+  },
+  {
+   "start": 704.58,
+   "end": 705.46,
+   "speaker": "SPEAKER_03",
+   "text": "extraction techniques."
+  },
+  {
+   "start": 705.98,
+   "end": 709.32,
+   "speaker": "SPEAKER_03",
+   "text": "These techniques allow you to analyze the trained complex model and pull out the"
+  },
+  {
+   "start": 709.34,
+   "end": 710.56,
+   "speaker": "SPEAKER_03",
+   "text": "most important decision paths,"
+  },
+  {
+   "start": 710.92,
+   "end": 711.64,
+   "speaker": "SPEAKER_03",
+   "text": "the core logic,"
+  },
+  {
+   "start": 711.94,
+   "end": 715.12,
+   "speaker": "SPEAKER_03",
+   "text": "and represent them as a much simpler set of if-then rules."
+  },
+  {
+   "start": 715.48,
+   "end": 715.76,
+   "speaker": "SPEAKER_01",
+   "text": "I see."
+  },
+  {
+   "start": 715.82,
+   "end": 717.56,
+   "speaker": "SPEAKER_01",
+   "text": "So train the big brain offline,"
+  },
+  {
+   "start": 717.76,
+   "end": 719.34,
+   "speaker": "SPEAKER_01",
+   "text": "then extract the essential sheet sheet,"
+  },
+  {
+   "start": 719.48,
+   "end": 720.49,
+   "speaker": "SPEAKER_01",
+   "text": "the key rules it learned,"
+  },
+  {
+   "start": 720.68,
+   "end": 724.49,
+   "speaker": "SPEAKER_01",
+   "text": "as simple C-sharp if statements that are easy and fast to run in NinjaTrader."
+  },
+  {
+   "start": 724.9,
+   "end": 725.62,
+   "speaker": "SPEAKER_03",
+   "text": "Exactly that."
+  },
+  {
+   "start": 726.55,
+   "end": 728.09,
+   "speaker": "SPEAKER_03",
+   "text": "The output isn't the giant model."
+  },
+  {
+   "start": 728.41,
+   "end": 731.71,
+   "speaker": "SPEAKER_03",
+   "text": "It's a compact set of the most impactful rules derived from that model."
+  },
+  {
+   "start": 732.23,
+   "end": 736.27,
+   "speaker": "SPEAKER_03",
+   "text": "You get the benefit of the complex learning, but execute lightweight logic live."
+  },
+  {
+   "start": 736.54,
+   "end": 739.72,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, these are all genuinely powerful concepts, but let's get practical."
+  },
+  {
+   "start": 740.16,
+   "end": 743.24,
+   "speaker": "SPEAKER_01",
+   "text": "How does a busy trading group actually implement this stuff day to day?"
+  },
+  {
+   "start": 743.62,
+   "end": 744.72,
+   "speaker": "SPEAKER_01",
+   "text": "What's the workflow look like?"
+  },
+  {
+   "start": 745.0,
+   "end": 745.84,
+   "speaker": "SPEAKER_03",
+   "text": "Yeah, good question."
+  },
+  {
+   "start": 746.36,
+   "end": 747.14,
+   "speaker": "SPEAKER_03",
+   "text": "It needs to be smooth."
+  },
+  {
+   "start": 747.5,
+   "end": 751.88,
+   "speaker": "SPEAKER_03",
+   "text": "We see it as basically a four-step process designed to fit into a nightly routine."
+  },
+  {
+   "start": 752.6,
+   "end": 754.64,
+   "speaker": "SPEAKER_03",
+   "text": "Step one, the nightly Python script."
+  },
+  {
+   "start": 755.37,
+   "end": 757.67,
+   "speaker": "SPEAKER_03",
+   "text": "After market close, this script runs automatically."
+  },
+  {
+   "start": 758.07,
+   "end": 759.15,
+   "speaker": "SPEAKER_03",
+   "text": "It grabs the latest data,"
+  },
+  {
+   "start": 759.33,
+   "end": 761.59,
+   "speaker": "SPEAKER_03",
+   "text": "retrains or updates whichever ML model you're using,"
+  },
+  {
+   "start": 761.63,
+   "end": 762.21,
+   "speaker": "SPEAKER_03",
+   "text": "the plustering,"
+  },
+  {
+   "start": 762.25,
+   "end": 763.09,
+   "speaker": "SPEAKER_03",
+   "text": "the change point detector,"
+  },
+  {
+   "start": 763.11,
+   "end": 763.41,
+   "speaker": "SPEAKER_03",
+   "text": "whatever,"
+  },
+  {
+   "start": 763.99,
+   "end": 764.97,
+   "speaker": "SPEAKER_03",
+   "text": "and saves the key results."
+  },
+  {
+   "start": 765.85,
+   "end": 767.29,
+   "speaker": "SPEAKER_03",
+   "text": "Those results, remember, are small."
+  },
+  {
+   "start": 767.79,
+   "end": 768.75,
+   "speaker": "SPEAKER_03",
+   "text": "The cluster IDs,"
+  },
+  {
+   "start": 768.79,
+   "end": 769.83,
+   "speaker": "SPEAKER_03",
+   "text": "the anomaly scores,"
+  },
+  {
+   "start": 769.89,
+   "end": 770.65,
+   "speaker": "SPEAKER_03",
+   "text": "the causal links,"
+  },
+  {
+   "start": 770.67,
+   "end": 775.27,
+   "speaker": "SPEAKER_03",
+   "text": "the extracted rules may be saved to a simple CSV file with timestamps and scores labels."
+  },
+  {
+   "start": 775.55,
+   "end": 775.79,
+   "speaker": "SPEAKER_01",
+   "text": "Right."
+  },
+  {
+   "start": 775.89,
+   "end": 779.42,
+   "speaker": "SPEAKER_01",
+   "text": "So step one is the overnight computation getting the fresh insights ready."
+  },
+  {
+   "start": 779.84,
+   "end": 780.26,
+   "speaker": "SPEAKER_01",
+   "text": "Step two."
+  },
+  {
+   "start": 780.76,
+   "end": 783.26,
+   "speaker": "SPEAKER_03",
+   "text": "Step two is generating the C-sharp snippet."
+  },
+  {
+   "start": 783.3,
+   "end": 784.3,
+   "speaker": "SPEAKER_03",
+   "text": "You'd have another little script,"
+  },
+  {
+   "start": 784.4,
+   "end": 785.28,
+   "speaker": "SPEAKER_03",
+   "text": "maybe part of the first one,"
+  },
+  {
+   "start": 785.62,
+   "end": 789.5,
+   "speaker": "SPEAKER_03",
+   "text": "that takes that CSV output and formats it perfectly for NinjaTrader 8."
+  },
+  {
+   "start": 790.35,
+   "end": 795.13,
+   "speaker": "SPEAKER_03",
+   "text": "So it might convert the timestamp and cluster ID data into a C-sharp dictionary"
+  },
+  {
+   "start": 795.17,
+   "end": 800.79,
+   "speaker": "SPEAKER_03",
+   "text": "datetime int or translate those extracted if-then rules directly into C-sharp if blocks."
+  },
+  {
+   "start": 801.25,
+   "end": 803.43,
+   "speaker": "SPEAKER_03",
+   "text": "It spits out code ready to be pasted."
+  },
+  {
+   "start": 803.89,
+   "end": 804.62,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, very neat."
+  },
+  {
+   "start": 804.84,
+   "end": 805.9,
+   "speaker": "SPEAKER_01",
+   "text": "Automation is key there."
+  },
+  {
+   "start": 806.02,
+   "end": 808.02,
+   "speaker": "SPEAKER_01",
+   "text": "So you get this little block of C-sharp code."
+  },
+  {
+   "start": 808.38,
+   "end": 808.8,
+   "speaker": "SPEAKER_01",
+   "text": "Then what?"
+  },
+  {
+   "start": 809.2,
+   "end": 809.6,
+   "speaker": "SPEAKER_01",
+   "text": "Step three."
+  },
+  {
+   "start": 810.05,
+   "end": 811.09,
+   "speaker": "SPEAKER_03",
+   "text": "Step three is dead simple."
+  },
+  {
+   "start": 811.47,
+   "end": 812.35,
+   "speaker": "SPEAKER_03",
+   "text": "Copy, paste, compile."
+  },
+  {
+   "start": 812.71,
+   "end": 813.86,
+   "speaker": "SPEAKER_03",
+   "text": "You take that generated snippet,"
+  },
+  {
+   "start": 814.12,
+   "end": 816.48,
+   "speaker": "SPEAKER_03",
+   "text": "paste it into the right spot in your NinjaTrader strategy code,"
+  },
+  {
+   "start": 816.54,
+   "end": 817.14,
+   "speaker": "SPEAKER_03",
+   "text": "and hit compile."
+  },
+  {
+   "start": 817.52,
+   "end": 819.76,
+   "speaker": "SPEAKER_03",
+   "text": "Because it's just lightweight data structures or simple rules,"
+  },
+  {
+   "start": 820.16,
+   "end": 821.04,
+   "speaker": "SPEAKER_03",
+   "text": "it integrates easily,"
+  },
+  {
+   "start": 821.49,
+   "end": 823.79,
+   "speaker": "SPEAKER_03",
+   "text": "adds virtually no complexity to your main strategy code,"
+  },
+  {
+   "start": 824.01,
+   "end": 824.77,
+   "speaker": "SPEAKER_03",
+   "text": "and compiles fast."
+  },
+  {
+   "start": 824.97,
+   "end": 826.03,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, copy, paste job."
+  },
+  {
+   "start": 826.25,
+   "end": 826.63,
+   "speaker": "SPEAKER_01",
+   "text": "Easy enough."
+  },
+  {
+   "start": 827.07,
+   "end": 829.31,
+   "speaker": "SPEAKER_01",
+   "text": "And the final step, step four, using it live."
+  },
+  {
+   "start": 829.8,
+   "end": 834.25,
+   "speaker": "SPEAKER_03",
+   "text": "Step four is just referencing that data or logic within your strategies on bar"
+  },
+  {
+   "start": 834.29,
+   "end": 836.79,
+   "speaker": "SPEAKER_03",
+   "text": "update method or wherever your core logic lives."
+  },
+  {
+   "start": 837.07,
+   "end": 837.19,
+   "speaker": "SPEAKER_03",
+   "text": "Right."
+  },
+  {
+   "start": 837.41,
+   "end": 839.89,
+   "speaker": "SPEAKER_03",
+   "text": "Like we discussed, you might check the HDBS CAN dictionary."
+  },
+  {
+   "start": 840.33,
+   "end": 846.43,
+   "speaker": "SPEAKER_03",
+   "text": "If HDBS and clusters current timestamp, you just want to don't trade or use the anomaly score."
+  },
+  {
+   "start": 846.91,
+   "end": 849.46,
+   "speaker": "SPEAKER_03",
+   "text": "Double position size equals base size, get risk adjustment."
+  },
+  {
+   "start": 850.41,
+   "end": 851.96,
+   "speaker": "SPEAKER_03",
+   "text": "Isolation scores current timestamp."
+  },
+  {
+   "start": 852.44,
+   "end": 853.5,
+   "speaker": "SPEAKER_03",
+   "text": "The heavy lifting is done."
+  },
+  {
+   "start": 854.04,
+   "end": 857.44,
+   "speaker": "SPEAKER_03",
+   "text": "Live, you're just doing a quick lookup or evaluating a simple condition."
+  },
+  {
+   "start": 857.78,
+   "end": 858.5,
+   "speaker": "SPEAKER_03",
+   "text": "Fast and efficient."
+  },
+  {
+   "start": 858.82,
+   "end": 860.68,
+   "speaker": "SPEAKER_01",
+   "text": "That workflow seems very manageable."
+  },
+  {
+   "start": 860.9,
+   "end": 863.73,
+   "speaker": "SPEAKER_01",
+   "text": "Complexity offline, simplicity, and speed online."
+  },
+  {
+   "start": 863.81,
+   "end": 864.74,
+   "speaker": "SPEAKER_01",
+   "text": "That's the key takeaway."
+  },
+  {
+   "start": 865.55,
+   "end": 866.91,
+   "speaker": "SPEAKER_01",
+   "text": "So for a group listening right now,"
+  },
+  {
+   "start": 866.99,
+   "end": 868.23,
+   "speaker": "SPEAKER_01",
+   "text": "maybe feeling a bit overwhelmed,"
+  },
+  {
+   "start": 868.29,
+   "end": 869.29,
+   "speaker": "SPEAKER_01",
+   "text": "but definitely intrigued,"
+  },
+  {
+   "start": 869.87,
+   "end": 870.81,
+   "speaker": "SPEAKER_01",
+   "text": "where's a good place to start?"
+  },
+  {
+   "start": 870.83,
+   "end": 872.31,
+   "speaker": "SPEAKER_01",
+   "text": "Like, what's the first step they could take?"
+  },
+  {
+   "start": 872.47,
+   "end": 873.11,
+   "speaker": "SPEAKER_03",
+   "text": "Yeah, good point."
+  },
+  {
+   "start": 873.15,
+   "end": 874.09,
+   "speaker": "SPEAKER_03",
+   "text": "Don't try to boil the ocean."
+  },
+  {
+   "start": 874.63,
+   "end": 877.05,
+   "speaker": "SPEAKER_03",
+   "text": "Two fairly accessible starting points come to mind."
+  },
+  {
+   "start": 877.31,
+   "end": 877.45,
+   "speaker": "SPEAKER_03",
+   "text": "One,"
+  },
+  {
+   "start": 877.91,
+   "end": 880.25,
+   "speaker": "SPEAKER_03",
+   "text": "just implement that HDBS scan noise filter,"
+  },
+  {
+   "start": 880.61,
+   "end": 881.57,
+   "speaker": "SPEAKER_03",
+   "text": "create it offline nightly,"
+  },
+  {
+   "start": 881.75,
+   "end": 882.69,
+   "speaker": "SPEAKER_03",
+   "text": "generate the dictionary,"
+  },
+  {
+   "start": 882.73,
+   "end": 886.65,
+   "speaker": "SPEAKER_03",
+   "text": "and add a simple check in your strategy to maybe avoid entries when the cluster ID"
+  },
+  {
+   "start": 886.69,
+   "end": 888.07,
+   "speaker": "SPEAKER_03",
+   "text": "is Megas1 noise."
+  },
+  {
+   "start": 888.13,
+   "end": 889.19,
+   "speaker": "SPEAKER_03",
+   "text": "It's mostly a protective measure."
+  },
+  {
+   "start": 889.51,
+   "end": 890.49,
+   "speaker": "SPEAKER_03",
+   "text": "Relatively easy to add."
+  },
+  {
+   "start": 890.61,
+   "end": 891.77,
+   "speaker": "SPEAKER_01",
+   "text": "Okay, start with a safety filter."
+  },
+  {
+   "start": 891.98,
+   "end": 892.36,
+   "speaker": "SPEAKER_01",
+   "text": "Makes sense."
+  },
+  {
+   "start": 892.7,
+   "end": 893.41,
+   "speaker": "SPEAKER_01",
+   "text": "What's the other option?"
+  },
+  {
+   "start": 893.77,
+   "end": 897.6,
+   "speaker": "SPEAKER_03",
+   "text": "The other one would be doing some basic intermarket analysis with Grainger causality."
+  },
+  {
+   "start": 898.28,
+   "end": 899.98,
+   "speaker": "SPEAKER_03",
+   "text": "Pick a couple of highly relevant markets,"
+  },
+  {
+   "start": 900.0,
+   "end": 900.68,
+   "speaker": "SPEAKER_03",
+   "text": "maybe ES,"
+  },
+  {
+   "start": 900.9,
+   "end": 901.26,
+   "speaker": "SPEAKER_03",
+   "text": "NQ,"
+  },
+  {
+   "start": 901.32,
+   "end": 901.9,
+   "speaker": "SPEAKER_03",
+   "text": "and ZN,"
+  },
+  {
+   "start": 901.92,
+   "end": 903.06,
+   "speaker": "SPEAKER_03",
+   "text": "10-year treasury notes,"
+  },
+  {
+   "start": 903.3,
+   "end": 904.24,
+   "speaker": "SPEAKER_03",
+   "text": "if you trade indices."
+  },
+  {
+   "start": 905.04,
+   "end": 906.45,
+   "speaker": "SPEAKER_03",
+   "text": "Run the Grainger test offline."
+  },
+  {
+   "start": 906.78,
+   "end": 911.75,
+   "speaker": "SPEAKER_03",
+   "text": "See if you find any statistically significant lead lag relationships at, say, 1-5 bars lag."
+  },
+  {
+   "start": 913.11,
+   "end": 914.29,
+   "speaker": "SPEAKER_03",
+   "text": "If you find something solid,"
+  },
+  {
+   "start": 914.73,
+   "end": 917.69,
+   "speaker": "SPEAKER_03",
+   "text": "like NQ consistently leads ES by two bars,"
+  },
+  {
+   "start": 918.21,
+   "end": 919.97,
+   "speaker": "SPEAKER_03",
+   "text": "you can start thinking about how to incorporate that,"
+  },
+  {
+   "start": 919.99,
+   "end": 924.08,
+   "speaker": "SPEAKER_03",
+   "text": "maybe just as a confirmation or perhaps adjusting stops slightly based on what the"
+  },
+  {
+   "start": 924.12,
+   "end": 924.52,
+   "speaker": "SPEAKER_03",
+   "text": "leader does."
+  },
+  {
+   "start": 924.76,
+   "end": 925.12,
+   "speaker": "SPEAKER_02",
+   "text": "Got it."
+  },
+  {
+   "start": 925.34,
+   "end": 930.76,
+   "speaker": "SPEAKER_02",
+   "text": "So a noise filter or some basic lead lag analysis, practical first steps to dip your toes in."
+  },
+  {
+   "start": 931.22,
+   "end": 932.18,
+   "speaker": "SPEAKER_02",
+   "text": "Okay, to wrap this up then."
+  },
+  {
+   "start": 932.92,
+   "end": 936.84,
+   "speaker": "SPEAKER_02",
+   "text": "This offline and lightweight approach really does seem like a smart way for serious"
+  },
+  {
+   "start": 936.88,
+   "end": 939.72,
+   "speaker": "SPEAKER_02",
+   "text": "traders to get these ML superpowers without the performance headaches."
+  },
+  {
+   "start": 940.1,
+   "end": 940.68,
+   "speaker": "SPEAKER_03",
+   "text": "Absolutely."
+  },
+  {
+   "start": 940.92,
+   "end": 942.36,
+   "speaker": "SPEAKER_03",
+   "text": "You get the market context vision,"
+  },
+  {
+   "start": 942.38,
+   "end": 943.14,
+   "speaker": "SPEAKER_03",
+   "text": "the shift sentinel,"
+  },
+  {
+   "start": 943.52,
+   "end": 944.45,
+   "speaker": "SPEAKER_03",
+   "text": "the anomaly radar,"
+  },
+  {
+   "start": 944.49,
+   "end": 945.54,
+   "speaker": "SPEAKER_03",
+   "text": "the intermarket navigator,"
+  },
+  {
+   "start": 945.75,
+   "end": 946.97,
+   "speaker": "SPEAKER_03",
+   "text": "the core factor extractor,"
+  },
+  {
+   "start": 946.99,
+   "end": 947.67,
+   "speaker": "SPEAKER_03",
+   "text": "the rule architect,"
+  },
+  {
+   "start": 948.03,
+   "end": 949.71,
+   "speaker": "SPEAKER_03",
+   "text": "all these advanced analytical capabilities."
+  },
+  {
+   "start": 949.95,
+   "end": 953.45,
+   "speaker": "SPEAKER_03",
+   "text": "But implement it in a way that keeps your live platform fast and reliable."
+  },
+  {
+   "start": 953.57,
+   "end": 955.47,
+   "speaker": "SPEAKER_03",
+   "text": "No added latency, minimal resource use."
+  },
+  {
+   "start": 955.81,
+   "end": 958.45,
+   "speaker": "SPEAKER_03",
+   "text": "You're leveraging serious ML without the typical drawbacks."
+  },
+  {
+   "start": 958.73,
+   "end": 960.99,
+   "speaker": "SPEAKER_01",
+   "text": "But, and this is crucial, it's not magic, right?"
+  },
+  {
+   "start": 961.03,
+   "end": 961.75,
+   "speaker": "SPEAKER_01",
+   "text": "These are tools."
+  },
+  {
+   "start": 962.15,
+   "end": 965.85,
+   "speaker": "SPEAKER_01",
+   "text": "Sophisticated ways to analyze data, yes, but they augment."
+  },
+  {
+   "start": 966.21,
+   "end": 969.96,
+   "speaker": "SPEAKER_01",
+   "text": "They don't replace the trader's skill and judgment."
+  },
+  {
+   "start": 970.04,
+   "end": 970.64,
+   "speaker": "SPEAKER_03",
+   "text": "Couldn't agree more."
+  },
+  {
+   "start": 970.8,
+   "end": 975.68,
+   "speaker": "SPEAKER_03",
+   "text": "ML gives you insights, maybe confirms your intuition, maybe flags something you missed."
+  },
+  {
+   "start": 976.46,
+   "end": 977.44,
+   "speaker": "SPEAKER_03",
+   "text": "But risk management,"
+  },
+  {
+   "start": 977.66,
+   "end": 978.64,
+   "speaker": "SPEAKER_03",
+   "text": "strategy development,"
+  },
+  {
+   "start": 978.96,
+   "end": 980.44,
+   "speaker": "SPEAKER_03",
+   "text": "adapting to the unforeseen,"
+  },
+  {
+   "start": 980.5,
+   "end": 981.76,
+   "speaker": "SPEAKER_03",
+   "text": "that's still the human element."
+  },
+  {
+   "start": 982.08,
+   "end": 984.14,
+   "speaker": "SPEAKER_03",
+   "text": "That's still down to you and your team's expertise."
+  },
+  {
+   "start": 984.79,
+   "end": 987.69,
+   "speaker": "SPEAKER_01",
+   "text": "So the provocative thought to leave you with is this."
+  },
+  {
+   "start": 988.69,
+   "end": 991.23,
+   "speaker": "SPEAKER_01",
+   "text": "What happens when you start combining these superpowers?"
+  },
+  {
+   "start": 991.83,
+   "end": 995.41,
+   "speaker": "SPEAKER_01",
+   "text": "What if your strategy only takes trades when the market context vision says it's a"
+  },
+  {
+   "start": 995.51,
+   "end": 999.93,
+   "speaker": "SPEAKER_01",
+   "text": "clear trend and the anomaly radar shows nothing weird and a leading indicator from"
+  },
+  {
+   "start": 999.96,
+   "end": 1001.98,
+   "speaker": "SPEAKER_01",
+   "text": "the intermarket navigator confirms the direction?"
+  },
+  {
+   "start": 1002.06,
+   "end": 1002.24,
+   "speaker": "SPEAKER_03",
+   "text": "Yeah,"
+  },
+  {
+   "start": 1002.28,
+   "end": 1004.22,
+   "speaker": "SPEAKER_03",
+   "text": "the synthesis could be incredibly powerful,"
+  },
+  {
+   "start": 1004.62,
+   "end": 1006.22,
+   "speaker": "SPEAKER_03",
+   "text": "creating potentially more robust,"
+  },
+  {
+   "start": 1006.5,
+   "end": 1009.74,
+   "speaker": "SPEAKER_03",
+   "text": "more adaptable strategies by layering these different perspectives."
+  },
+  {
+   "start": 1010.11,
+   "end": 1012.19,
+   "speaker": "SPEAKER_01",
+   "text": "It's definitely an exciting area to explore."
+  },
+  {
+   "start": 1012.29,
+   "end": 1016.55,
+   "speaker": "SPEAKER_01",
+   "text": "We really encourage you and your group to maybe try one of those starting points we mentioned,"
+  },
+  {
+   "start": 1016.62,
+   "end": 1017.53,
+   "speaker": "SPEAKER_01",
+   "text": "start experimenting,"
+  },
+  {
+   "start": 1017.88,
+   "end": 1020.5,
+   "speaker": "SPEAKER_01",
+   "text": "and see what potential these ML enhancements unlock for you."
+  },
+  {
+   "start": 1021.08,
+   "end": 1022.76,
+   "speaker": "SPEAKER_01",
+   "text": "Thanks for taking this deep dive with us today."
+  }
+ ]
+}

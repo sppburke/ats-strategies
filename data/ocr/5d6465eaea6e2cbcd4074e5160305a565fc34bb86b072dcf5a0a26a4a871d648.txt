@@ -1,0 +1,16 @@
+Strategy Builder sea Shim ht
+Ta Conditions and Actions
+— Enter signal conditions and actions for your strategy here.
+Default Properties ‘ofthe following conditions are met
+Adcitional Data GetCurrentBid(Default input) > Bollinger(Standey, Bolingerpar).Upperi0]
+Inputs and Variables Bollinger(Standev, Bolingerpar).Middle{1] < Bollinger(Standev, Bolingerpar).Middle[0]
++ Conditions andActions
+‘Stops and Targets
+Finish
+26d group
+Do the following
+EnterLong(OrderQuantity, ~);
+2d
+Set1 Set 2 Set 3 Set4 Set 5 Set6  *) Set 7 Set8 + > |
+View Code Unlock Code Compile <Back Next > Cancel |
+RE RE WS ES Es

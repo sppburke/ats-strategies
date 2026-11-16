@@ -1,0 +1,9 @@
+# PICK SIGNAL $ CALL $ TRADES RESULT
+1 Strategy42 NQ 86min +$9,995 -$5,145 3 MISS
+
+2 Strategy77 NQ 74min +$9,475 $0 0 SCRATCH
+3 Strategy6 33min +$6,130 +$9, 240 10 HIT
+
+4 Strategy106 MES 33min +$5,225 +$2,782 147 HIT
+
+5 Strategy104 DualHMM NQ +$3,350 -$2,145 14 MISS

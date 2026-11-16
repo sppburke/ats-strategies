@@ -1,0 +1,15 @@
+Autoclose at 5:00pm (EST) _ Backtest Results 1 year NIT
+Drawdown Max Max Percent ‘# trades: Profit/ Daily Net Daily Net
+
+Strategy Trades Start Date End Date #ofDays % Drawdown $ Drawdown Profitable Profit perday Profit / Day Trade Profit Profit Profit Factor
+Average 8496 44014 44379 253 -11.38% +$29,637, 277.83% (38.93% $70,858 24.45 $280 $19 +$8,921 $11,896 1.07
+105
+18
+16
+sratgy 2 |__toase | varena0| rao] 5a | ara | 500050 | ar.or| aa | Sezai | 2616 | _s57 | $0 50.50 | 99405 |_ 105
+108
+198
+168
+sratecy 20 |_ 6 | vaa0e0] rons] 250 | -a.0% | -s7905 [On| ase |_ see _|_of | $8 [Sem 50000 | soos [EOE
+[sratecy 22 |__@6 | veo] —reanozi| 250 | am | sa500 | roare| soa | steers | ore | soo | sez | s5er0| soos | 180
+*all strategies marked in yellow have been optimized and are more prone to overfitting. As @ result, actual results may differ widely from backtested results. All other strategies have not been optimized.

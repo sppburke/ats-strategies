@@ -1,0 +1,17 @@
+SSS 2 1=|E 1)
+Welcome Conditions and Actions
+Genaral Enter signal conditions and actions for your strategy here.
+Default Properties IFAIl vv of the following conditions are met
+Additi | Dat 5 ;
+Honatmsts Correlation(10, @"ES 06-23") [0] >= ExitCor
+Inputs and Variables
+* Conditions and Actions
+Stops and Targets
+Finish
+add group
+Do the following
+ExitShort(DefaultQuantity, "","");
+ExitLong(DefaultQuantity, "","");
+add
+Set] Set 2 Set 3 +
+View Code — Unlock Code Compile < Back Next > Cancel

@@ -1,0 +1,15 @@
+“Sirategy Builder = pea} Shieh 3
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+DefauttProperties HAI ofthe following conditions are met
+RET GED CrossBelow(Close, ConstantLines(Close, Support1, Resistance1, Support2, Resistance2).Line1, 1)
+Inputs and Variables
++ Conaitions and Actions
+Stops and Targets
+Finish
+etd group
+Dothe folowing
+EnterLong(DefaultGuantty,~)
+ad
+sei |Set2 x|Set3 Seta
+View Code Unlock Code ~~ Compile <Back Cancel

@@ -1,0 +1,11 @@
+The strategy is the key. The market is the lock.
+Bar frequency is where the teeth are cut.
+The lock (market regime) The key (your strategy)
+Ha) BE MEE ALE Mean reversion strategy
+Key cut for bouncing markets
+(2) 30@t (crossover)
+MOM Seet 750t 1kt 1.5kt Momentum strategy
+Key cut for trending markets
+Pins set by market structure
+at each bar frequency Run MR on red frequencies
+(changes in real time) Run MOM on green frequencies

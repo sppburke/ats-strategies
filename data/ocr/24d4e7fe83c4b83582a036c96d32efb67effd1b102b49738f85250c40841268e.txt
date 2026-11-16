@@ -1,0 +1,11 @@
+Traditional ML Workflow
+Market Data
+Price, LinReg, VWMA
+Feature Extraction
+ML Model Inference
+ML Score output
+Score > +Threshold?
+ves No]
+Enter Long Position Score < -Threshold?
+Nes No]
+Enter Short Position Hold / No Action

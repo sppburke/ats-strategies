@@ -1,0 +1,61 @@
+50 (Compression Lookback)
+0.4 (Compression Threshold)
+14 (ATR Lookback)
+
+50 (ATR Average Lookback)
+20 (Volume Lookback)
+
+20 (ROC Period)
+
+100 (OBV SMA Period)
+
+5 (Bar Structure Lookback)
+0.3 (Magnitude Threshold)
+0.2 (Direction Threshold)
+False (Adaptive Threshold)
+20 (Adaptive Window)
+
+0.3 (Adaptive Min Win Rate)
+False (Enable Rotation)
+
+50 (Rotation Window)
+
+False (Error Correction Mode)
+30 (Error Buffer Size)
+
+5 (State Smooth Bars)
+
+True (Enable Longs)
+
+True (Enable Shorts)
+
+25 (Long Stop (ticks))
+
+50 (Short Stop (ticks))
+
+12 (Long Limit Offset (ticks))
+6 (Short Limit Offset (ticks))
+10 (Long Cancel Bars)
+
+3 (Short Cancel Bars)
+
+240 (Max Hold Minutes)
+
+0 (Breakeven Minutes)
+
+0 (Breakeven at MFE (ticks))
+10 (Cooldown Bars After Loss)
+1 (Contracts)
+
+100 (Max Daily Trades)
+
+330 (Profit Target (ticks))
+False (Enable Session Filter)
+13 (Session Start Hour)
+
+17 (Session End Hour)
+
+True (Enable Regime Filter)
+500 (Regime Period)
+
+False (Regime Trend-Follow)

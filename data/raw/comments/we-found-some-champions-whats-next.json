@@ -1,0 +1,40 @@
+{
+ "post_id": 154076132,
+ "slug": "we-found-some-champions-whats-next",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:55:18Z",
+ "comments": [
+  {
+   "id": 85706549,
+   "date": "2025-01-12T02:22:19.922Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Love reading your updates and strategy posts. Very informative. Great writing!  Informative and entertaining at the same time. Thanks for all you do. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 85750821,
+     "date": "2025-01-12T12:22:07.184Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thank you, Kevin! I deeply appreciate that you actively participate in making this work better. Thank you for being such an engaged member of the ATS community!",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "85706549",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

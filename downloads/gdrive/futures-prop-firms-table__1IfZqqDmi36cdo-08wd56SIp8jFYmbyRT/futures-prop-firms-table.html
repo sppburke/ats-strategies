@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Futures Prop Firms: Drawdown Rules and Payout Policies</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+        }
+        
+        .table-wrapper {
+            overflow-x: auto;
+            margin-bottom: 40px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        
+        th {
+            background-color: #34495e;
+            color: white;
+            padding: 12px 8px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .firm-name {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .recommended {
+            background-color: #e8f5e9;
+        }
+        
+        .recommended td:first-child::before {
+            content: "⭐ ";
+            color: #4caf50;
+        }
+        
+        .automation-yes {
+            color: #27ae60;
+            font-weight: 500;
+        }
+        
+        .automation-no {
+            color: #e74c3c;
+            font-weight: 500;
+        }
+        
+        .automation-partial {
+            color: #f39c12;
+            font-weight: 500;
+        }
+        
+        .section-header {
+            background-color: #ecf0f1;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        
+        .key-findings {
+            margin-top: 40px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .key-findings h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .legend {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .legend-item {
+            display: inline-block;
+            margin-right: 20px;
+            margin-bottom: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                margin: 10px;
+            }
+            .container {
+                padding: 15px;
+            }
+            table {
+                font-size: 12px;
+            }
+            th, td {
+                padding: 6px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Futures Prop Firms Comparison</h1>
+        <p class="subtitle">Drawdown Rules and Payout Policies for Automated Trading</p>
+        
+        <div class="legend">
+            <div class="legend-item">⭐ = Top Recommended</div>
+            <div class="legend-item"><span class="automation-yes">✓ Full</span> = Automation Allowed</div>
+            <div class="legend-item"><span class="automation-partial">⚡ Partial</span> = Semi-automated Only</div>
+            <div class="legend-item"><span class="automation-no">✗ No</span> = Automation Prohibited</div>
+        </div>
+        
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Firm Name</th>
+                        <th>Drawdown Type</th>
+                        <th>Trailing Lock</th>
+                        <th>Payout Frequency</th>
+                        <th>Min Payout</th>
+                        <th>Profit Split</th>
+                        <th>Automation</th>
+                        <th>Key Features</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="section-header">
+                        <td colspan="8">TOP RECOMMENDED FIRMS</td>
+                    </tr>
+                    <tr class="recommended">
+                        <td class="firm-name">TradeDay</td>
+                        <td>EOD/Intraday/Static (Choice)</td>
+                        <td>Locks at starting balance</td>
+                        <td>Daily</td>
+                        <td>$500</td>
+                        <td>100% first $10K, then 90-95%</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>No daily loss limits, multiple drawdown options</td>
+                    </tr>
+                    <tr class="recommended">
+                        <td class="firm-name">BluSky Trading</td>
+                        <td>EOD (eval), Static (funded)</td>
+                        <td>N/A (static in funded)</td>
+                        <td>Daily (Same-day ACH)</td>
+                        <td>$250</td>
+                        <td>90/10</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>Real brokerage accounts, static drawdown</td>
+                    </tr>
+                    <tr class="recommended">
+                        <td class="firm-name">FundedNext Futures</td>
+                        <td>EOD trailing only</td>
+                        <td>Locks at initial balance</td>
+                        <td>Daily (24hr, avg 5hr)</td>
+                        <td>$250</td>
+                        <td>50% → 100% after 30 days</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>Ultra-fast payout processing</td>
+                    </tr>
+                    <tr class="recommended">
+                        <td class="firm-name">OneUp Trader</td>
+                        <td>EOD trailing</td>
+                        <td>Stops at initial balance</td>
+                        <td>On-demand (Mon-Fri)</td>
+                        <td>$1,000</td>
+                        <td>100% first $10K, then 90%</td>
+                        <td class="automation-partial">⚡ Partial</td>
+                        <td>Same-day processing, funds in 1-2 days</td>
+                    </tr>
+                    
+                    <tr class="section-header">
+                        <td colspan="8">FIRMS EXPLICITLY ALLOWING AUTOMATION</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">Elite Trader Funding</td>
+                        <td>Intraday/EOD/Static</td>
+                        <td>Varies by type</td>
+                        <td>Weekly (Wed) or Daily (Live)</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>EAs allowed, 40% consistency rule</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">Earn2Trade</td>
+                        <td>EOD (eval), Intraday (live)</td>
+                        <td>Not specified</td>
+                        <td>Weekly (Tuesdays)</td>
+                        <td>$100 ($239 first)</td>
+                        <td>Not specified</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>30% consistency, 5-day absence rule</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">Leeloo Trading</td>
+                        <td>Intraday trailing (Rising Max)</td>
+                        <td>Not specified</td>
+                        <td>Monthly (last Monday)</td>
+                        <td>Not specified</td>
+                        <td>100% first $12.5K</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>No consistency rule, Accelerator has static</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">Tradeify</td>
+                        <td>EOD (Growth/S2S), Intraday (Adv)</td>
+                        <td>Not specified</td>
+                        <td>Anytime when qualified</td>
+                        <td>$1,000 ($250 live)</td>
+                        <td>Not specified</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>20-35% consistency by account</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">FXify Futures</td>
+                        <td>EOD only</td>
+                        <td>Locks at starting after payout</td>
+                        <td>Every 14 days</td>
+                        <td>Not specified</td>
+                        <td>60-100% tiered</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>Buffer zone system, 30-40% consistency</td>
+                    </tr>
+                    
+                    <tr class="section-header">
+                        <td colspan="8">LIKELY ALLOW AUTOMATION</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">FundingTicks</td>
+                        <td>EOD trailing (4%)</td>
+                        <td>Not specified</td>
+                        <td>Every 5 days</td>
+                        <td>Not specified</td>
+                        <td>90%</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>Copy trading up to 6 accounts, no consistency</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">Alpha Futures</td>
+                        <td>Balance-based trailing</td>
+                        <td>Not specified</td>
+                        <td>5 winning days (Adv) or 14 days</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td class="automation-partial">⚡ Partial</td>
+                        <td>Commission-free AlphaTicks platform</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">My Funded Futures</td>
+                        <td>EOD trailing (3-4%)</td>
+                        <td>Initial + $100</td>
+                        <td>Every 5 days (Starter Plus)</td>
+                        <td>Not specified</td>
+                        <td>100% first $10K</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>Expert accounts allow automation</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">Goat Funded Futures</td>
+                        <td>EOD (5%), Static, or Instant (6%)</td>
+                        <td>$100 + initial</td>
+                        <td>Bi-weekly (5-8th, 20-23rd)</td>
+                        <td>Not specified</td>
+                        <td>100% to $10K, then 90/10</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>Multiple options, no HFT</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">The Trading Pit</td>
+                        <td>EOD trailing (Prime)</td>
+                        <td>Not specified</td>
+                        <td>Weekly after initial</td>
+                        <td>Not specified</td>
+                        <td>80% (Prime)</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>EAs allowed, 40% consistency</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">TickTick Trader</td>
+                        <td>EOD</td>
+                        <td>Not specified</td>
+                        <td>Anytime after threshold</td>
+                        <td>Not specified</td>
+                        <td>100% first 3 months</td>
+                        <td class="automation-yes">✓ Full</td>
+                        <td>Copy trading, 20% consistency</td>
+                    </tr>
+                    
+                    <tr class="section-header">
+                        <td colspan="8">AVOID FOR AUTOMATION</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">Emerge Profit</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td class="automation-no">✗ No</td>
+                        <td>Strictly prohibits all automation</td>
+                    </tr>
+                    <tr>
+                        <td class="firm-name">Purdia Capital</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td>Not specified</td>
+                        <td class="automation-partial">⚡ Partial</td>
+                        <td>Only semi-automated allowed</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="key-findings">
+            <h3>Key Findings</h3>
+            <p><strong>Best for Frequent Payouts:</strong> BluSky Trading (Daily), TradeDay (Daily), FundedNext Futures (Daily 24hr), OneUp Trader (On-demand), FundingTicks (Every 5 days)</p>
+            <p><strong>Best Drawdown Options:</strong> TradeDay (3 options), Elite Trader Funding (Multiple), Goat Funded Futures (3 options), BluSky Trading (Static in funded)</p>
+            <p><strong>Most Automation-Friendly:</strong> TickTick Trader (Built-in copy), FundingTicks (Copy for 6 accounts), TradeDay (Full support), The Trading Pit (EAs on all)</p>
+            <p><strong>Important Notes:</strong> Most firms reset buffers after withdrawals. Consistency rules range from none to 50%. Processing times vary from same-day to weekly cycles.</p>
+        </div>
+    </div>
+</body>
+</html>

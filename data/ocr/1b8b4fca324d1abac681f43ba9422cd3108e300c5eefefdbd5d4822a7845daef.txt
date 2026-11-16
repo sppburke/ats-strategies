@@ -1,0 +1,2 @@
+Strategy26 38 Minute HG 09-23 40/45/180 (SL/VMA1 period/VMA2period)
+Strategy26 41 Minute RTY 09-23 40/45/180 (SL/VMA1 period/VMA2period)

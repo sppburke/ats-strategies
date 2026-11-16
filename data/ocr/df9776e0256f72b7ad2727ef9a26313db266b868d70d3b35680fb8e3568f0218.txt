@@ -1,0 +1,11 @@
+Welcome SRLEEULEE
+a Optionally select additional data series for your custom Strategy.
+Default Properties ‘Instrument Price based on ‘Type Value
+‘ Additional Data. NQ 06-23 Last Volume 5000
+Inputs and Variables NO.05-23 Last Volume +000
+Conaitions and Actions
+Stops and Targets
+Finish
+ads
+> Custom Series
+View Code Unlock Code ~~ Compile <Back Cancel

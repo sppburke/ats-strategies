@@ -1,0 +1,14 @@
+The Intelligence Layer
+Incubator
+J
+Data Quality Review
+J
+Filtering Engine
+J
+Promotion Gate
+J
+Forward Test
+J
+RL Analysis
+Train RL Model
+Forward-looking alerts

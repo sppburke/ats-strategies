@@ -1,0 +1,71 @@
+{
+ "post_id": 157407378,
+ "slug": "using-machine-learning-to-accelerate",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:55:11Z",
+ "comments": [
+  {
+   "id": 97510689,
+   "date": "2025-03-02T23:53:47.370Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "Exciting times!\n\nI clicked the link for the incubator but said I had to request access, which I just did. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 97513907,
+     "date": "2025-03-03T00:09:20.588Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks Cora! I forgot to share the file. You should be able to access now.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "97510689",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 106306353,
+   "date": "2025-04-05T20:30:27.737Z",
+   "edited_at": null,
+   "name": "Neil",
+   "body": "With regard to the time reference like 8am, is this UTC time or EST time? Excited in these ML optimized strategies. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 106485027,
+     "date": "2025-04-06T15:04:39.268Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Yes, I'm running the forward test on a VPS based in Chicago. Chicago follows Central Time, which is UTC-6 during standard time and UTC-5 during daylight saving time. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "106306353",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

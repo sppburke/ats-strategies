@@ -1,0 +1,7 @@
+FILTERED OUT - ABOVE $10K CEILING
+SimStrategy12 NQ (+$23, 690)
+
+SimStrategy3 GC (+$16, 470)
+
+SimStrategy3 NQ (+$15, 105)
+SupportResistance NQ (+$14, 665)

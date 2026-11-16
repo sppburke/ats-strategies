@@ -1,0 +1,7 @@
+Standard Backtest
+
+iEntry time Exittime Entryname Exitname — Prof
+8/1/2022 8:46:00 PM 8/1/2022 9:30:00 PM Buy Stop loss
+
+8/1/2022 9:30:00 AM 8/1/2022 10:15:00 AM Buy Sell $625.00
+8/1/2022 2:00:00 AM 8/4/2022 8:00:00 AM Buy Sell $540.00

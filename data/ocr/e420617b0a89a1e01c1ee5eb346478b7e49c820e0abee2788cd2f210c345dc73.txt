@@ -1,0 +1,35 @@
+Settings #
+General
+Backtest type Bacitest v
+Strategy Strategy45 v
+Parameters
+Limitiong 10
+Two_Contract_ Mini... | 4000
+Three_Contract_Mi.. | 1500
+Four_Contract_ Min... 4000
+Five_Contract Mini... 8000
+MACD_Max 50
+MACD_Min 60
+Stop_loss 4000000
+Take_profit 4000000
+Data Series
+Instrument NO 03-22 v
+Price based on Last v
+Type Minute v
+Value 1
+¥ Time frame
+Start date 03/01/2021 v
+End date 03012022 v
+Trading hours <Use instrument... ¥
+Break at EOD ¥
+¥ Setup
+Include commission
+Maximum bars loo... 256 v
+Bars requiredto tra... 20
+Historical fill proce...
+Orderfillresolution ‘Standard (Fastest) ¥
+Fill limit orders ont
+Slippage 0
+Y Order handling
+Entries per direction 4
+Entry handling All entries v

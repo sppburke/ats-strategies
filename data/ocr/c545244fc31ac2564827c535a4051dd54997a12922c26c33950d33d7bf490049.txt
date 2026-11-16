@@ -1,0 +1,24 @@
+Top 10 Strategies by Return on Recommended Account - Q4
+
+2024
+Strategy Profit MAE DD Req* Rec** Ret Req% Ret Rec%
+SimAccount_XXXX_YM 10,720 40 0 1,000 1,060 1,072 1,011
+SimAccount_XXXX_NQ 95,910 5,300 3,160 4,160 16,850 2,306 569
+SimAccount_XXXX_NQ 40,410 8,340 3,726 4,726 20,785 855 194
+SimAccount_XXXX_ES 20,550 6,650 12,315 13,315 39,348 154 52
+SimAccount_XXXX_ES 35,813 8,438 29,594 30,594 87,641 117 41
+SimAccount_XXXX_NQ_ 16,915 1,875 21,753 22,753 57,195 74 30
+SimAccount_XXXX_ES 30,563 6,688 44,102 45,02 121,287 68 25
+SimAccount_XXXX_NQ 10,060 6,770 15,505 16,505 48,918 61 21
+SimAccount_XXXX_NQ 13,500 7,110 62,214 63,214 167,199 21 8
+SimAccount_XXXX_ES 8,850 14,813 61,358 62,358 176,613 14 5
+
+*Req = Required Account = Day Trading Margin ($1,000) + Max DD
+
+**Rec = Recommended Account = (1.5 x MAE) + (2.5 x DD) + Day Margin
+
+Return Calculations:
+e Ret Req% = (Profit + Required Account) x 100
+e Ret Rec% = (Profit + Recommended Account) x 100
+
+Notes: MAE = Max Adverse Excursion, DD = Max Drawdown

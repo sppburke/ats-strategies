@@ -1,0 +1,6 @@
+# STRATEGY P_HIT VERDICT SIZE
+1 Strategy6 0.997 OVERSIZE 1.5x
+2 Strategy1 Enhanced 0.195 SKIP =
+3 Strategy3 NW 0.169 SKIP =
+4 OptimalLegs MaxTrades NQ! 0.053 SKIP =
+5 Strategy3 Enhanced 0.501 FULL 1.0x

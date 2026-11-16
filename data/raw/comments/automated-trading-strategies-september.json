@@ -1,0 +1,103 @@
+{
+ "post_id": 41038296,
+ "slug": "automated-trading-strategies-september",
+ "listed_comment_count": 6,
+ "total": 6,
+ "fetched_at": "2026-11-16T19:57:31Z",
+ "comments": [
+  {
+   "id": 3123652,
+   "date": "2021-10-04T08:16:07.240Z",
+   "edited_at": null,
+   "name": "Dmytro",
+   "body": "Hi! Very interested in a monthly subscription. Are all your strategies is open source in C # or do they have binary or dll files?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 3124568,
+     "date": "2021-10-04T12:02:31.981Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks, Dmytro. I couldn't tell you. I know very little about coding. We are just a small group of traders. I can tell you that Strategies 1 and 5 are available for free so you can see if those work for you first. Also, I did a quick search and found this thread on Ninjatratrader (https://ninjatrader.com/support/forum/forum/ninjatrader-8/platform-technical-support-aa/104930-including-opensource-files). Hope that helps.\n\nList of Strategies: \nhttps://automatedtradingstrategies.substack.com/p/automated-trading-strategy-1",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "3123652",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 3124784,
+       "date": "2021-10-04T12:30:39.928Z",
+       "edited_at": null,
+       "name": "Dmytro",
+       "body": "Yes, I've already looked at strategies 1 and 5, thanks. My question was, will your strategies work after my subscription ends? ",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "3123652.3124568",
+       "reaction_count": 0,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 3125039,
+         "date": "2021-10-04T13:03:03.939Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "Ah, okay.  What an interesting question/concept. But yes, the strategies will work after your subscription ends. That is, the strategies have no expiration.  ",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "3123652.3124568.3124784",
+         "reaction_count": 1,
+         "children_count": 0,
+         "is_author": true,
+         "pinned": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 3293306,
+   "date": "2021-10-19T19:14:35.764Z",
+   "edited_at": null,
+   "name": "Mark",
+   "body": "Are these trades for future option contracts?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 3293709,
+     "date": "2021-10-19T19:43:35.675Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "These trades are from a backtest based on 1 NQ futures contract.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "3293306",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

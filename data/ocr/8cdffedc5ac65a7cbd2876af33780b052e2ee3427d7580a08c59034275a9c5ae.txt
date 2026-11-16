@@ -1,0 +1,17 @@
+‘Strategy Builder” Hea) =
+Welcome Conditions and Actions
+a Enter signal conditions and actions for your strategy here.
+Default Properties ‘of the following conditions are met
+Adational Data DoubleStochasticsinput(PFE(14, 10), 10)[0]>=DStop
+Inputs and Variables IsRising(DoubleStochastics(10)K) = tue
+IsRising(PFE(Close, 14, 10)) = tue
++
+‘Concitions and Actions MACD(NG 03-23 (35 Minute), 12, 26, 9 MACDIO]>= MACD(NG 03-23 (35 Minute), 12, 26, 9)Avo{O]
+‘Stops and Targets CrossAbove(ADX(Close, 14), ADXR(Close, 10, 14), 1)
+Finish
+24d group
+Do the following
+EnterLong(DetauliQuantity ~);
+ead
+sett x|Set2 +
+View Code Unlock Code Compile <Back Next > Cancel

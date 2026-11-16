@@ -1,0 +1,7 @@
+Cell Children N Children $ Selene N Selene $ % copied
+NQ S (short) 87 -$46,095 0 $0 0%
+ES _S (short) 94 -$27,675 0 $0 0%
+GC S (short) val -$22,220 0 $0 0%
+HG 5S (short) 22 -$5,738 0 $0 0%
+NQ_L (long) 90 +$85,150 4 +$37,855 46%
+ES_L (long) 95 +$35,912 60 +$26,588 63%

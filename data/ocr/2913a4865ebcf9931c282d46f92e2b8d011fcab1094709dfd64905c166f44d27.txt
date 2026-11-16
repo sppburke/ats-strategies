@@ -1,0 +1,19 @@
+om CEI
+‘SimAccount2 ‘$5,584.73
+‘SimAccount26 $11,462.50
+‘SimAccount41a $12,140.11
+‘SimAccount43 -$2,305.43
+‘SimAccount44 $41,750.00
+‘SimAccount44b $6,140.00
+‘SimAccount49 ($3,888.12
+‘SimAccount53 $23,685.90
+‘SimAccount56 ‘$2,130.00
+‘SimAccountS6c_ $16,505.00
+‘SimAccountS6c18 -$5,750.00
+‘SimAccountS7 $12,355.00
+‘SimAccount59 ‘$3,614.34
+‘SimAccount62 ‘$7,667.03
+‘SimAccount63 $1,915.26
+‘SimAccount7 $925.00
+‘SimPortfolioBQ12_ $9,817.50
+Grand Total. $147,694.54

@@ -1,0 +1,65 @@
+ATS Strategy Instrument Data series Q3 Net Profit Q3 Gross Profit Q3GrossLoss Q3 Profit Factor
+AlStrategy6ShortandLong NQ 09-24 12 Minute NEW
+AlStrategy6ShortandLong NQ 09-24 7 Minute NEW
+AlStrategy9LongandShort NQ 09-24 31 Minute NEW
+AlStrategy9LongandShort NQ 09-24 36 Minute NEW
+AutoStrategy NQ 09-24 58 Minute $21,355.00 $33,270.00 -$11,915.00 2.79
+AutoStrategy67 NQ 09-24 7 Minute $12,780.00 $18,835.00 -$6,055.00 3.11
+AutoStrategy67 NQ 09-24 12 Minute $29,590.00 $40,640.00 -$11,050.00 3.68
+AutoStrategy77 NQ 09-24 36 Minute $1,105.00 $1,105.00 71 1105.00
+AutoStrategy77 NQ 09-24 31 Minute $2,680.00 $3,630.00 -$950.00 3.82
+Strategy15c ZS 11-24 70 Minute $437.50 $962.50 -$525.00 1.83
+Strategy15c ES 09-24 54 Minute $2,012.50 $2,500.00 -$487.50 5.13
+Strategy15c YM 09-24 30 Minute $2,585.00 $4,730.00 -$2,145.00 2.21
+Strategy15c NG 10-24 46 Minute $1,070.00 $1,780.00 -$710.00 2.51
+Strategy15c NQ 09-24 57 Minute $6,745.00 $7,380.00 -$635.00 11.62
+Strategy16171819 GC 12-24 77 Minute $2,230.00 $3,410.00 -$1,180.00 2.89
+Strategy16171819 NQ 09-24 81 Minute $3,645.00 $4,580.00 -$935.00 4.90
+Strategy32 NQ 09-24 38 Minute $13,960.00 $13,960.00 71 13960.00
+Strategy32 SI 12-24 71 Minute $3,125.00 $11,875.00 -$8,750.00 1.36
+Strategy32 QO 08-24 38 Minute $1,412.50 $2,375.00 -$962.50 2.47
+Strategy32 MNQ 09-24 38 Minute NEW
+Strategy32 NQ 09-24 79 Minute $7,390.00 $9,060.00 -$1,670.00 5.43
+Strategy32 NQ 09-24 86 Minute NEW
+Strategy40rev YM 09-24 33 Minute NEW
+Strategy40rev RTY 09-24 12 Minute NEW
+Strategy40rev NQ 09-24 46 Minute NEW
+Strategy40rev MNQ 09-24 84 Minute NEW
+Strategy40rev ES 09-24 46 Minute NEW
+Strategy40rev 6E 09-24 46 Minute NEW
+Strategy44 NQ 09-24 70 Minute $1,800.00 $1,800.00 71 1800.00
+Strategy44 NQ 09-24 70 Minute $400.00 $400.00 71 400.00
+Strategy44 NQ 09-24 16 Minute $13,370.00 $49,360.00 -$35,990.00 1.37
+Strategy44 NQ 09-24 30 Minute $1,205.00 $2,830.00 -$1,625.00 1.74
+Strategy4c HG 12-24 82 Minute $712.50 $712.50 71 712.50
+Strategy71Equities MES 09-24 85 Minute $3.75 $122.50 -$118.75 1.03
+Strategy77c NQ 09-24 74 Minute $14,370.00 $17,435.00 -$3,065.00 5.69
+Strategy77c NQ 09-24 70 Minute $14,145.00 $18,705.00 -$4,560.00 4.10
+Strategy77c MNQ 09-24 74 Minute NEW
+Strategy77c MNQ 09-24 70 Minute NEW
+Strategy77c NQ 09-24 43 Minute $9,505.00 $26,330.00 -$16,825.00 1.56
+Strategy80long ZW 12-24 42 Minute $3,012.00 $9,537.00 $6,525.00 1.46
+Strategy80long ZS 11-24 6 Minute $4,625.00 $5,950.00 $1,325.00 4.49
+Strategy80long ZB 12-24 84 Minute $3,031.00 $5,468.00 $2,437.00 -2.24
+Strategy80long GC 12-24 85 Minute $2,800.00 $960.00 -$1.00 960.00
+Strategy80long 6E 09-24 46 Minute $3,175.00 $3,481.00 -$306.00 11.38
+Strategy83a YM 09-24 73 Minute $490.00 $505.00 -$15.00 33.67
+Strategy83a YM 09-24 80 Minute $3,045.00 $3,045.00 71 3045.00
+Strategy83b ES 09-24 87 Minute $3,687.50 $3,687.50 71 3687.50
+Strategy83b NQ 09-24 79 Minute $6,145.00 $6,920.00 -$775.00 8.93
+Strategy83b YM 09-24 53 Minute $1,295.00 $2,230.00 -$935.00 2.39
+Strategy83b NQ 06-23 82 Minute $10,530.00 $10,530.00 1 10530.00
+Strategy83c ES 09-24 52 Minute $2,412.50 $3,800.00 -$1,387.50 2.74
+Strategy83c YM 09-24 73 Minute $1,220.00 $1,685.00 -$465.00 3.62
+Strategy83c YM 09-24 78 Minute $640.00 $640.00 71 640.00
+Strategy83c RTY 09-24 63 Minute $2,475.00 $2,475.00 71 2475.00
+Strategy83c RTY 09-24 77 Minute -$40.00 $1,630.00 -$1,670.00 0.98
+Strategy83c ES 09-24 86 Minute $5,250.00 $5,250.00 71 5250.00
+Strategy83c ES 09-24 68 Minute $3,050.00 $3,525.00 -$475.00 7.42
+Strategy84filter RTY 09-24 87 Minute $4,985.00 $5,205.00 -$220.00 23.66
+Strategy84filter QO 08-24 59 Minute $1,800.00 $2,112.50 -$312.50 6.76
+Strategy84filter MNQ 09-24 86 Minute $1,151.50 $1,982.50 -$831.00 2.39
+Strategy84filter MES 09-24 37 Minute $1,438.75 $2,071.25 -$632.50 3.27
+Strategy84filter M2K 09-24 37 Minute $372.50 $1,173.50 -$801.00 1.47
+Strategy84filter ES 09-24 37 Minute $15,112.50 $21,362.50 -$6,250.00 3.42
+$249,337 $383,013 -$114,954 3.33

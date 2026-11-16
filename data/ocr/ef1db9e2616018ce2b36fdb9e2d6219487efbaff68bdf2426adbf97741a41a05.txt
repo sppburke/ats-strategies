@@ -1,0 +1,1 @@
+State | Trades Avg P&L | ProfitFactor | WinRate | Sharpe | Label

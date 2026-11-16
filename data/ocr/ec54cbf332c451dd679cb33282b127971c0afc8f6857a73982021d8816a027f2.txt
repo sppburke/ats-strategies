@@ -1,0 +1,36 @@
+SUM of Total net profit Instrument
+
+Strategy Parameters MCL 04-23 MGC04-23 M2K06-23 MESO6-23  MYM06-23  MNQO06-23 _—_ Grand Total
+
+-E '35/500/20/0/0/40/-40 (Period, SL,TP,Limitlong, Limitshort, MACDtop, MACDbottom) $360
+37/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $350
+46/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $270
+49/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $250
+57/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $230 $575 $240 $230
+
+Bi cab 17/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop,MACDbottom) $490
+27/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $350 $360
+28/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $330
+29/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $350
+31/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $350 $310
+33/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $320 $320
+34/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $300 $310 $290
+35/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $280 $250
+37/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $310
+41/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $520 $230 $575 $240
+43/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $270
+44/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $270
+45/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $230
+47/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $220
+48/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $260
+51/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $230 $575 $240 $230
+'53/500/20/0/0/40/-40 (Period,SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $420
+'54/500/20/0/0/40/-40 (Period,SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $200 $500
+'57/500/20/0/0/40/-40 (Period,SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $210 $525
+59/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $220
+
+Bi cac '26/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $300
+34/500/20/0/0/40/-40 (Period, SL,TP,Limitlong,Limitshort, MACDtop, MACDbottom) $250 $240
+39/500/20/0/0/40/-40 (Period,SL,TP,Limitlong, Limitshort, MACDtop,MACDbottom) $210 $200
+
+Grand Total $420 $520 $2,560 $3,600 $4,090 $4,100 | $15,290 |

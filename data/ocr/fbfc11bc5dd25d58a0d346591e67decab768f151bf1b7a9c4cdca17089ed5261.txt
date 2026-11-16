@@ -1,0 +1,18 @@
+Account [SUM of Profit
+‘SimAccounta4 $33,740
+‘SimAccount53 $25,511
+‘SimAccount57 $16,721
+‘SimAccount56c $11,140
+‘SimAccount26 $9,313
+SimPortfolio8Q123 $8,168
+‘SimAccountaab $7,940
+‘SimAccounts9 $3,364
+SimAccounts6 $1,688
+‘SimAccount62 “$1,225
+‘SimAccount7 -$1,300
+‘SimAccount49 $2,213
+‘SimAccount43 $2,992
+‘SimAccount4la $5,416
+‘SimAccount56c10 $5,750
+‘SimAccount2 $6,410
+‘Grand Total $92,277

@@ -1,0 +1,55 @@
+{
+ "post_id": 138584443,
+ "slug": "automated-trading-strategy-x",
+ "listed_comment_count": 3,
+ "total": 3,
+ "fetched_at": "2026-11-16T19:55:53Z",
+ "comments": [
+  {
+   "id": 57808124,
+   "date": "2024-05-31T16:44:17.087Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "Did strategy X ever get shared with this group?  I see it in \"Strategy descriptions\" but there is no download available.  I also see that Larry/Hunt Gather Trade has a post about it here, but I'm not a subscriber over there:  https://newsletter.huntgathertrade.com/p/strategy-x-and-the-trials-of-development",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 57814141,
+     "date": "2024-05-31T17:38:31.638Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Cora, There's a lot of information I know. I use the publication's search field to find posts. Strategy X: https://automatedtradingstrategies.substack.com/p/the-last-mudder-report-of-2023-ats?utm_source=publication-search",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "57808124",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 73808816,
+   "date": "2024-10-23T19:25:55.803Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "Updated Strategy X can be found here: https://substack.com/chat/259909/post/abeaf712-6aa0-4f65-a856-b1b24b79d750",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

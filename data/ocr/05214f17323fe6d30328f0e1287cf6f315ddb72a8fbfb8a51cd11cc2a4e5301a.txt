@@ -1,0 +1,15 @@
+‘Strategy Builder PER
+Welcome Conditions and Actions
+General Enter signal conditions and actions foryour strategy here
+DetauttProperties HAI ofthe following conditions are met
+Ror GetCurrentBid(Default input) = Default input{(1]
+Inputs and Variables
++ Conaitions and Actions
+‘Stops and Targets
+Finish
+esd group
+Dothe following
+ExitShort(DefaultQuantity, =, ™);
+add
+Set 1 Set 2 Set 3 Set4 Set 5 Set 6 +
+View Code UnlockCode Compile <Back Cancel

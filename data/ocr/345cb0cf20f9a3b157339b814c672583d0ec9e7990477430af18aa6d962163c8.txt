@@ -1,0 +1,15 @@
+| Strategy Builder | Builder BEA
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties IfAll | of the following conditions are met
+CRG SEUBELE CrossAbove(MACD(12, 26, 9). Default, LongMACDexit, 1)
+Inputs and Variables
+“* Conditions and Actions
+Stops and Targets
+Finish
+:
+)
+add group edit remove
+! Do the following
+! ExitShort(DefaultQuantity, "", "");
+add edit remove

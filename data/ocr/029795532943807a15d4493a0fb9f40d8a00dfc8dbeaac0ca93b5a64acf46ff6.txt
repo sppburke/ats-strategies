@@ -1,0 +1,11 @@
+IIIb
+Tee ‘Stops and Targets
+eur Enter optional stop loss and profittargets for your strategy here.
+Default Properties SetProfifTarget(~, CalculationMode Ticks, TP);
+‘Additional Data SetStopLoss(~, CalculationMMode.Ticks, SL, false);
+Inputs and Variables
+Conditions and Actions
+Stops and Targets
+Finish
+ede
+View Code UnlockCode Compile <Back Next > Cancel

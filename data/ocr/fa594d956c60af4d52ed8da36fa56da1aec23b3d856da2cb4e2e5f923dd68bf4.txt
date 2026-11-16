@@ -1,0 +1,16 @@
+aE.
+Properties
+~ Parameters
+v Data Series
+v Time frame
+Break at EOD
+¥ Setup
+Calculate
+- = sd
+On price change
+Bars required to trade |
+v Historical fill processing
+Fill limit orders on touch oO
+v Order handling
+Exit on session close
+Order properties

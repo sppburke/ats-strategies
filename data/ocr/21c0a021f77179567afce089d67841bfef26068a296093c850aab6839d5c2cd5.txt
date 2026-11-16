@@ -1,0 +1,16 @@
+AutoStrategy90 46 Minute NQ 03-24
+
+AutoStrategy63 16 Minute Na 03.24
+
+Strategy32 86 Minute Na.03.24 | 44/4av2 (LinRegresVMARes/Volumes)
+Strategy32 86 Minute Na.03.24 | 44/4324 (LinRegres/VMARes/Volumes)
+Strategy15e 57 Minute Na03.24 —_| 8/11 (DSbottom/DStop)
+
+Strategy. 57 Minute na03.24 | 3/11 (DSbottomvDStop)
+
+Strategy77e 43 Minute Na03.24 | 3/4/1/173 (FOSCPeriod NetChangemavNetchangemin/SLITP)
+Strategy7202122 48 Minute Na 03.24
+
+Strategy62 63 Minute Na 03.24 798/93 (Stoploss/Takeproft)
+Strategy32 88 Minute na.03-28 | 30/9775 (LinRegres/VMARes/Volumes)
+Strategy 57 Minute Na.03.24 —_| 10190 (OSbottonvDStop)

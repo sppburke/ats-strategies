@@ -1,0 +1,8 @@
+# PICK LIFETIME PF W241 DIP $ W22 ACTUAL $
+1 Strategy3 NQ 3.83 -$17,275 -$7,585
+2 Strategy6 1.51 - $14,500 $8,255
+3 Strategy42 1.37 -$9,540 $2,490
+4 Strategy107 NQ 1.15 -$17,885 $12,180
+5 Strategy54 NQ 1.15 -$550 -$2,020
+6*  SupportResistance NQ 34min 1.11 -$17,310 -$1,240
+*V/1.8 only. V1.7 stops at top 5.

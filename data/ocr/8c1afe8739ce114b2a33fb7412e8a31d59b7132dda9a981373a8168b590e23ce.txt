@@ -1,0 +1,2 @@
+V1.5 upgrade: If the magnitude filter had been active last week, the model would have called 5 enables
+and gone 5 for 5.

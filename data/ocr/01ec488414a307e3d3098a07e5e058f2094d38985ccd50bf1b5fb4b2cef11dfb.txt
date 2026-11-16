@@ -1,0 +1,8 @@
+STRATEGY W20 P&L (THE DIP)
+Strategy42 -$5,145
+SupportResistance NQ -$4,265
+Strategy94 NQ -$2,430
+Strategy12 NQ -$4,995
+Strategy104 DualHMM -$2,145
+Strategy89 NQ -$17,850
+Strategy42 ES -$112

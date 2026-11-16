@@ -1,0 +1,19 @@
+Account | SUM of Profit
+SimAccount77_NQ70min_31-113 $19,725.00
+SimAccount77_NQ43min_31-113 $19,280.00
+SimAccount77_NQ74min_31-113 $15,630.00
+SimAccount15_ES54min_1090 $11,112.50
+SimAccount83c_ES86min_14141 $9,237.50
+SimAccount83c_YM78min_14141 $3,385.00
+SimAccount44b_NQ30min_00-266550020 $2,400.00
+SimAccount77_MNQ_70min $2,155.00
+SimAccount83a_YM80min_14141 $1,785.00
+SimAccount77_MNQ74min $1,560.00
+SimAccount83c_ES52min_14141 $1,350.00
+SimAccount83c_RTY_63min_14141 $845.00
+SimAccount83b_YM53min_ -$115.00
+SimAccount16_NQ81min -$220.00
+SimAccount4c_HG82min_39 -$800.00
+SimAccount80 -$1,093.75
+SimAccount15_NQ57min_811 -$2,175.00
+Grand Total $84,061.25

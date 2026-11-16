@@ -1,0 +1,11 @@
+Capital Efficiency: Baseline vs Overlay vs Selene
+Net P&L per dollar of max drawdown. Higher is better.
+Hadiya 26 baseline 0.21
+Children (raw) 0.45
+Hadiya 25 baseline 0.92
+Hadiya 26 + overlay || 1.06
+Hadiya 24 baseline 1.12
+Hadiya 24+ overlay I 302
+Hadiya 25 + overlay I s:
+0 2 4 6 8 10 12
+baseline (no overlay) Bl with rolling-wr overlay me Nishi Qunadara)

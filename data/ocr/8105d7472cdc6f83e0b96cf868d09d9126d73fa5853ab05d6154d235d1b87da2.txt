@@ -1,0 +1,12 @@
+Slot Strategy Instrument Group Trades Net P&L Win %
+1 Strategy 1 HG Metals 24 $5,888 41.7%
+2 Strategy 1 6B FX 27 $931 44.4%
+5) Strategy 1 NQ EquityIndex 32 $20,620 37.5%
+4 Strategy 1 ES EquityIndex on $6,238 48.6%
+15) Strategy 2 CL, Energy 10 $12,010 60.0%
+6 Strategy 2 NG Energy is) ($4,690) 15.4%
+7 Strategy 2 6E FX 17 $369 58.8%
+8 Strategy 3 XO) EquityIndex 86 $22,035 39.5%
+9 Strategy 3 ES EquityIndex 83 $6,075 36.1%
+10 Strategy 3 ele Metals 102 ($13,750) 35.3%
+Total 431 $55,725

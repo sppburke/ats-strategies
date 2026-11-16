@@ -1,0 +1,32 @@
+STRATEGY 2: THE COMPLIANCE TEST (VWAP Retest -- "Come Back & Go")
+Price
+
+a
+
+I @ Entry
+
+| /
+
+| _____ / (continuation)
+
+I / v
+
+| / pullback
+
+| ____/ (loyalty test)
+
+| /
+
+|=ss=/sssssssssssscsssss=== YWAP (authority holds)
+
+| /
+
+| / (initial cross)
+
+\/
+
+gesssssssssssssssssssssssh Tile
+The Test: After crossing, price returns to VWAP to test commitment.
+Hidden State: Weak hands exit, strong hands accumulate.
+Entry: When price respects VWAP on retest
+Exit: Stop at VWAP minus buffer or time-based

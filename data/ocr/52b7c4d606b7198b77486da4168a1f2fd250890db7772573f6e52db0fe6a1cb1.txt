@@ -1,0 +1,37 @@
+Autoclose at 5:00pm (EST) 1-60 Minute, Metal Futures | 12/21/2021 - 12/20/2022 |Backtest Results NTS8 (1 tick data series added as secondary)
+‘Max Drawdown Retumon Max Percent Hypothetical # trades per
+Trades $ Drawdown Proftable Profit Gross Profit Gross Loss day Profit / Day** __Profit/ Trade Profit Factors**
+[Average 364 $9,105 M5% 50% $37,955 $123,525 $85,570 1.44 $150 $140. 1.55
+Toral = Instrument = |other notes, parameters =| 918 =| -$245,830 = = =| $1,024,786 =| $3,335,183 =| $2,310,397 =| 38.81 =| $150 =| $3,782 =| 144 =
+Strategy 01 [0:57 minute rang a s.175 AS Ta 8652052505758 275 | os SS
+Strategy 04 429
+Strategy 02 [00:51 minute na nes 362 sane 5. 3%6 [T s2a200 | sas 2] ses0 0s ses si ss
+Strategy 02 [G0 mine nag 9 1.800 ase az. [$23,790 | $02,800 | ssa.t00 [07s sis [sire sz
+Strategy 02 [Si 3tminte ng a sr-760 ae aa.3e%6  s250[ sens00 | staniaso [a3 [tsa sits a
+Strategy 03 [00 49minute naar 5.605 sree | sae saris sears SF sireea | aes i265 saz
+strategy 06 134
+Strategy 10 [si 30minete ng a6 950 rie 2.87% s4e.a00 | si60.s00 | siraoo [246 [st05 [soe
+Strategy 10 [Go 0minte ng a0 7.200 ane aot saeg0 | si2a.s60 | sezaro [245 sist
+Strategy 1 [G0 8minte ng st4:860 ara site sa600 | st07-t00 fF s6-40 oer sie [sis at
+Strategy 14 [oo s4minte rag a s5.650 asa asso saaira0 | si7ao0 | sizezio0 [ve [sia | ssa 3
+Strategy 26 201
+Strategy 28 158
+Strategy 28 136
+strategy 29 148
+[Strategy 34 152
+strategy 43 143)
+strategy 43 136
+Strategy 44 2.04
+strategy 44 2.03
+Strategy 44> [Si 54 minute [500r20/orraongo ne s5.350 sone 76.92% T s3iis00 | se0.276 | sears [oer 15 sis 209
+strategy 49 [Go 28 minate ne a 5:250 arn so.re%e | sas,530 | s00.350 | seasa0 [toa sieo | sire
+Strategy 49 [Si se minote ft a 8.250 ose a 20%6  [ sae,e50 | siir.2s07 | ser-a00 [en ster serra
+strategy 53 127
+strategy 53 151
+strategy 54 130
+Strategy 56 HG, 19 minute oo-371000/1000 281 “$5,912 493% 58.00% $29,150 $77,650 $48,500 111 315 ‘$104 1.60
+Trades Max Drawdown RetumonMax Percent Profit Gross Proft Gross Loss. #trades per Proft/Day* Prof / Trade Profit Factor
+s Drawdown ——_Proftable day
+muti contract (up to 5), uses risk management system that levels up to 5 contracts:
+based on 253 trading days in the year
+‘Strategy must be updated with every contract expiration if marked in yellow

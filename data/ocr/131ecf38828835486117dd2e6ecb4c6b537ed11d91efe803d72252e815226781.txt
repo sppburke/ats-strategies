@@ -1,0 +1,57 @@
+ll lt SE
+y NQ03-26 4.47 74lTrue/True/1/3/1/-1 (Peri | $76,440.00 $98,455.00 ($22,015.00) 447 ($5,840.00) 28 64.29% General
+i rT 0
+3.60 41/True/True/1/3/1/-1 (Peri | $119,615.00 $165,615.00 ($46,000.00) 3.60 ($9,705.00) 50 54.00% Backtest type Optimization y
+3.00 90/True/True/1/3/1/-1 (Peri« | $74,460.00 $107,150.00 ($35,690.00) 3.00 ($8,830.00) 34 61.76%
+2.92 83/True/True/1/3/1/-1 (Peri: | $63,615.00 $96,720.00 ($33,105.00) 2.92 ($15,025.00) 34 52.94% Strategy Strategy77c_Clean Vv
+2.68 79/True/True/1/3/1/-1 (Peri« | $36,595.00 $58,335.00 ($21,740.00) 2.68 ($9,630.00) 32 62.50% y Direction
+2.60 80/True/True/1/3/1/-1 (Peri« | $54,290.00 $83,305.00 ($32,015.00) 2.60 ($11,680.00) 30 50.00% EnableLong
+241 84/True/True/1/3/1/-1 (Peri« | $55,625.00 $94,985.00 ($39,360.00) 241 ($13,010.00) 35 54.29%
+2.32 82/True/True/1/3/1/-1 (Peri | $52,605.00 $92,520.00 ($39,915.00) 2.32 ($12,875.00) 29 51.72% EnableShort
+2.30 68/True/True/1/3/1/-1 (Peri« | $31,960.00 $56,585.00 ($24,625.00) 2.30 ($8,860.00) 28 57.14% vy Misc
+2.25 89/True/True/1/3/1/-1 (Peri« | $50,510.00 $91,005.00 ($40,495.00) 2.25 ($18,170.00) 30 63.33% Name | DEEUI
+Display | Summary ($) v vy Parameters
+az} > Se 1:1:1 (1)
+*I}| > TP 3:3:1 (3)
+Total net profit $76,440.00 $50,400.00 $26,040.00 =
+Gross profit $98,455.00 $51,190.00 $47,265.00 » NetChangeMax 11,11)
+Gross loss ($22,015.00) ($790.00) ($21,225.00) » NetChangeMin =i sl i)
+Commission $0.00 $0.00 $0.00 ~ Data Series
+Profit factor 447 64.80 2.23 Instrument NQ 03.26
+Max. drawdown ($5,840.00) ($490.00) ($6,690.00)
+Sharpe ratio 0.32 0.41 0.28 Price based on
+Sortino ratio 7.03 44.15 2.16 Type
+Ulcer index 0.01 0.00 0.01 ~ Value 1.90:1 (74)
+R squared 0.80 0.80 0.72 ;
+Total Fees $0.00 $0.00 $0.00 Min
+Probability 3.21% 7.10% 9.44% Max
+Start dat 1/1/2025
+a 3 © Mv Tick Replay oO
+Start time 12:00 AM
+End date 12/28/2025 v Time frame
+End time 12:00 AM Start date f 01/01/2025 Vv
+End dat 12/28/2025 Vv
+Total # of trades 28 12 16 ne aare a
+Percent profitable 64.29% 66.67% 62.50% Trading hours
+# of winning trades 18 8 10 Break at EOD
+# of losing trades 10 4 6
+wv Setup
+# of even trades 0 0 0
+Include commission | []
+Total slippage 0 0 0 Commission template
+Maximum bars look...
+Avg. trade $2,730.00 $4,200.00 $1,627.50
+Avg. winning trade $5,469.72 $6,398.75 $4,726.50 Bars required to tra...
+Avg. losing trade ($2,201.50) ($197.50) ($3,537.50) y Historical fill proce...
+Radio ang, tin / eng) less 2.46 32.40 134 Order fill resolution Standard (Fastest) v
+Max. consec. winners 4 3 5 Fill limit orders ont... |]
+Max. consec. losers 3 1 2 Slippage fo |
+Largest winning trade $36,090.00 $36,090.00 $17,120.00 ~ Optimize
+Largest losing trade ($5,260.00) ($490.00) ($5,260.00)
+Avg. # of trades per day 0.12 0.06 0.08 Optimize Data Series
+Avg. time in market 322.21 min 360.67 min 293.38 min Optimize on Max. profit factor v
+Avg. bars in trade 4.64 5.17 4.25 _
+Profit per month $6,959.46 $4,895.54 $2,638.60 Optimizer peteui MM
+Max. time to recover 55.00 days 44.00 days 210.00 days v Order handling
+Longest flat period 56.92 days 111.40 days 77.76 days template
+Avg. MAE $2,076.43 $1,550.83 $2,470.63 Run |

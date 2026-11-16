@@ -1,0 +1,72 @@
+{
+ "post_id": 103546306,
+ "slug": "futures-vs-stocks",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:56:21Z",
+ "comments": [
+  {
+   "id": 12910607,
+   "date": "2023-02-19T05:44:15.127Z",
+   "edited_at": null,
+   "name": "Rogue",
+   "body": "New Subscriber here! Curious to know if you have applied any of these strategies to US Treasury Futures (e.g. 2s, 10s) and/or G10 FX?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 12942412,
+     "date": "2023-02-20T14:52:45.993Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Welcome to the hunt Rob! \n\nWe've looked at both US Treasury futures and FX futures, but not with the same diligence as equity futures. We've also added backtest results for those strategies that performed well with metals, ag, and BTC in the last update: https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-january-5bd\n\nCurrently, we're forward testing the 30 year (ZB) on Strategies 31 & 32. Backtests were promising enough to include in the forward test, but the the instrument hasn't performed well ytd (see the last Mudder Report). Hard to say if this is due to the instrument or the strategy. My instinct tells me there's a great deal of opportunity with all rate products if we isolate WHEN the most profitable trades are entered into, i.e., day of or day after a big rate, CPI or PPE announcement.\n\nHope that helps, \nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "12910607",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 12993634,
+       "date": "2023-02-22T04:36:50.324Z",
+       "edited_at": "2023-02-22T04:37:08.652Z",
+       "name": "Rogue",
+       "body": "Rates is my specialty and I can concur there is alot of opportunity, dare I say I have found it an 'easier' trade than major equity indexes over the past 12 months which have less obvious /more complex causal relationships. With rates, particulary the front-end (US 2s) or SOFR futures there is a strong correlation that is tied to the Fed Funds Rate (FFR). However touching on a point you made in one of your prior articles the relationship between the FFR and US2s is not a static one i.e. in an inflationary cycle bonds tend to rally well after a recession has started and the Fed has eased. This is unlike growth cycles where the bond traders more front run the Fed easing. But in the immediate time frame its very obvious that prints such as the NFP and CPI can be extremely volatile and market moving, as  has been the case recently. And of course given the interest rate differential component of FXs,  if can get your call on rates right you can leverage that via some USD crosses. ",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "12910607.12942412",
+       "reaction_count": 1,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 13033233,
+         "date": "2023-02-23T14:36:10.721Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "Fascinating observation. It was quite the birthday gift. I just sent you an email.",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "12910607.12942412.12993634",
+         "reaction_count": 0,
+         "children_count": 0,
+         "is_author": true,
+         "pinned": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

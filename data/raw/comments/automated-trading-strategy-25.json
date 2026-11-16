@@ -1,0 +1,55 @@
+{
+ "post_id": 39262917,
+ "slug": "automated-trading-strategy-25",
+ "listed_comment_count": 3,
+ "total": 3,
+ "fetched_at": "2026-11-16T20:01:30Z",
+ "comments": [
+  {
+   "id": 9085302,
+   "date": "2022-09-15T20:52:23.086Z",
+   "edited_at": null,
+   "name": "Jovana",
+   "body": "Hi, I have a question. I see only the enter long and enter short description for this strategy. But when do you take profit or setting a stop loss? I notice strategy #26 does have also the exit signals. So what do you suggest to have a tp? ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 9102648,
+     "date": "2022-09-16T17:04:52.119Z",
+     "edited_at": "2022-09-16T17:06:33.727Z",
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Jovana, \n\nWelcome to the hunt!\n\nEvery strategy is different. Some have a stop loss/take profit and others don't. \n\nWe started out using 36 range for most strategies so this wasn't as much of an issue as it is now that we're using a minute-based time series. \n\nOnce you download, you can always add a stop loss or take profit of your own using script or the strategy builder. Let me know if you need help with that.\n\nWhat do I suggest as the best tp for Strategy 26? That's hard to say. I think I would add a stop loss and then run an optimization for a stop loss between 20 to 200 ticks. You can also use the average maximum adverse excursion (MAE) after running the backtest for the last year as a standard measure of deviation. Hope that helps.\n\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "9085302",
+     "reaction_count": 1,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 9114899,
+   "date": "2022-09-17T08:34:36.233Z",
+   "edited_at": null,
+   "name": "Jovana",
+   "body": "Thanks for your reply! I go through the details of the strategies and will try to digest the information. \n\nI will recreate the strategies using pine-script so I can load them into TradingView. \n\nMany thx for sharing!!",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

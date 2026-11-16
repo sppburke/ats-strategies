@@ -1,0 +1,65 @@
+Incubator Strategies
+
+Strategy Trade Count _—Net Profit
+Stratey 3 391 $ 117,920
+Strategy 12 350 $ 49,685
+Strategy 6 194 $ 47,345
+Strategy 39 26 $ 44,463
+NEW Strategy 131 $ 42,405
+Strategy 5 73 $ 40,230
+NEW Strategy 1171 $ 36,436
+Strategy 42 7 $ 36,163
+New Strategy 74 $ 32,010
+Strategy 94 381 $ 24,675
+Strategy 13 48 $ 24,540
+Strategy 94 246 $ 24,495
+Strategy 41 27 $ 23,875
+Claude 3.7 624 $ 23,105
+Strategy 1 84 $ 22,800
+Strategy 39 289 $ 22,130
+Strategy 10 141 $ 21,785
+NEW Strategy 172 $ 20,395
+Strategy 9 118 $ 17,805
+Strategy 42 81 $ 17,800
+Strategy 2 40 $ 17,720
+Strategy 94 638 $ 17,555,
+Strategy 5 93 $ 17,550
+Strategy 94 279 $ 16,860
+NEW Strategy 618 $ 16,110
+Strategy 11 55 $ 15,420
+Strategy 94 396 $ 14,860
+Strategy 82 169 $ 14,225
+NEW Strategy 2 $ 12,950
+Strategy 94 126 $ 12,790
+Strategy 31 55 $ 11,190
+Strategy 94 110 $ 11,005
+Strategy 2 26 $ 10,810
+Claude Opus 4 62 $ 10,595
+Strategy 43 41 $ 10,025
+Claude Opus 4 62 $ 8,370
+Strategy 49 29 $ 8,094
+Strategy 94 7 $ 7,825
+Strategy 99 6 $ 7,385
+Strategy 5 50 $ 7,350
+Strategy 3 230 $ 6,750
+Strategy 99 17 $ 6,265
+Strategy 43 5 $ 6,005
+Strategy 49 36 $ 5,344
+Strategy 3 215 $ 5,300
+Strategy 43 8 $ 4,410
+NEW Strategy 10 $ 4,395
+Strategy 43 36 $ 3,838
+Strategy 3 148 $ 3,745
+Strategy 41 63 $ 3,725
+Manus 40 $ 3,585
+Strategy 100 29 $ 3,160
+Strategy 98 6 $ 3,085
+OpenAl 1 $ 3,005
+Strategy 94 160 $ 2,860
+Strategy 4 4 $ 2,640
+Strategy 31 49 $ 2,390
+Strategy 47 21 $ 2,145
+Strategy 82 18 $ 1,835,
+Strategy 4 3 $ 1,805
+Strategy 3 266 $ 1,395
+Startegy 3 260 $ 1,315

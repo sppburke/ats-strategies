@@ -1,0 +1,13 @@
+Welcome Inputs and Variables
+Gancrell Create input parameters for your Strategy here.
+Default Properties lnypwits
+Additional Data Name Type Default Min Description
+¢ Inputs and Variables DSTop int 90 1
+Conditions and Actions TP int 5 1
+Stops and Targets TP2 int 250 1
+inch Dstop1 int 90 1
+add
+Variables
+Name Type Default
+add
+View Code Unlock Code Compile < Back Next > Cancel

@@ -1,0 +1,39 @@
+{
+ "post_id": 121561179,
+ "slug": "automated-strategy-development-high",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:56:08Z",
+ "comments": [
+  {
+   "id": 16184263,
+   "date": "2023-05-16T16:54:47.779Z",
+   "edited_at": null,
+   "name": "CrunchingtheMarket",
+   "body": "A lot to unpack in this ML tradingview indicator. Machine learning:Lorentzian classification on trading view. Check that one out. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 16200665,
+   "date": "2023-05-17T01:05:34.840Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "I was reading an article this weekend on Medium and something that piqued my interest was the idea of probabilities.  As in what is the probability of the market moving a specified % (+\\_). It could potentially be used as a filter before taking a trade?  I’m currently working on this so I will let you know of any progress. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 2,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

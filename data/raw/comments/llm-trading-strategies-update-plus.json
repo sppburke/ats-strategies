@@ -1,0 +1,71 @@
+{
+ "post_id": 167727174,
+ "slug": "llm-trading-strategies-update-plus",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:54:56Z",
+ "comments": [
+  {
+   "id": 133682214,
+   "date": "2025-07-09T20:25:52.941Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "Tradeify is good overall, but they have major issues with data.  I've blown a few accounts recently due to things entirely out of my control- the system keeps hidden orders hanging in the background and triggered at a random time in the middle of the night, among others problems, like constant data disconnects, even if running on a solid VPS.  Unless you have a person monitoring the trades 24/5, I don't think it can be relied upon.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 133970801,
+     "date": "2025-07-10T17:40:05.426Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Yikes, that's unfortunate and good to know. Thanks, Cora. I've just been told about Take Profit Trader and FundedNext Futures. Apparently the latter gives a 15% sign on bonus (of what I don't know). This needs more investigation.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "133682214",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 133683086,
+   "date": "2025-07-09T20:28:38.802Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "Please don't even consider Apex.  That company is so poorly run and is scam city.  I left a negative review on Trustpilot, and got an immediate email from the founder Daryl to remove it immediately or have all of my accounts terminated and get permanently blocked.  I told him to F off.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 133969719,
+     "date": "2025-07-10T17:36:41.135Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "lol! Good to know. Thanks for the heads-up, Cora.\n\nThere you have it folks. Can't say you haven't been warned. Caveat emptor.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "133683086",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

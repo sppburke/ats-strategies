@@ -1,0 +1,23 @@
+Strategy Builder PILIelx
+Waleomne Default Properties
+oneral Set the default properties for your custom Strategy here.
+“ Default Properties Calculate On bar close Vv
+Additional Data v More properties
+Inputs and Variables Entries per direction 20
+Conditions and Actions . .
+Entry handling All entries Vv
+Stops and Targets
+_ Exit on session close v
+Finish
+Exit on session close seconds 30
+Fill limit orders on touch
+Maximum bars look back 256 Vv
+Minimum bars required 1
+Order fill resolution Standard (Fastest) Vv
+Real-time error handling Stop strategy, cancel orders, close positions Vv
+Slippage 0
+Start behavior Wait until flat Vv
+Stops and Targets Per entry execution Vv
+Time in force GTC Vv
+Trace orders vw
+View Code Unlock Code Compile < Back Next > Cancel

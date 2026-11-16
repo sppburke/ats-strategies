@@ -1,0 +1,59 @@
+*% > o—
+Ww Rb EQ fh a=
+NQ 12-23 (Daily), BigCyclesWeekly(14,14) 17000.00
+Exit on sess|
+1 @ 16§
+Close position i! 16530.25
+a 1 @ 16008.00 |
+Close position Sell short
+1 @ 15788.00 — l
+| short 1@ hl [:
+Close positio 5788. Close position i | ositir
+Close position @ 15551. i 1 } 1 @ 15483.50 | t ihe f fee 16000.00
+1 @ 15444.75 call short 1.00 Sell short ' Buy
+Sell short 4 @ 15551. vu , i *y tia a cf 1 @ 16240.(
+1@ 15444.75 | ft it i lose position
+aut i |Cibse|position tl iy | I 4 a wir © 15045:00 t 15500.00
+Close Postiph i | é siti fisess.o0 il | ‘f Be tia Sell short i
+1@ Macey 15528.25 Buy | | j : ie 4 it 045.00 |
+1 @ 15655.00
+Sell shit Buy 1@ 1 @ 14799,75 |
+1 it (ition 1 @ 15528,25 - | iti 15000.00
+4 ee Chee position i] ij
+a j Buy 1 @ 15530.25 fi | A
+Close pogiti 15307.50 Buy Ny E 7
+1@ 141027 ral iti lose|position
+self lc: 1 @ 15530.25 Clap PRE H 7 761.25 1450.00
+1 4989.50 f
+1 ait 75 @ he lL ieee -
+i art 1 G.¥4993,00 ;
+lage position 1 @ 14989.50
+Close position H @114351.50
+1 @ 13446.50 f Buy 14000.00
+Close postigchort vit 1 @ 14351.50
+1 @ 134 183446.50 4a vl
+Sell shBftiy + ot { i
+1@ 131)9.25)|"7] i i t i 13500.00
+t ! di josition
+; 1 Ar3588.75
+| iN position Buy
+@/13336.25 1 @ 13588.75
+| a short | fF 29 13000.00
+! 1 line, | 1 @ 13336.25
+tT
+| I ae |
+| 281 12500.00
+Buy
+1 @ 12810.
+12000.00
+DoubleStochasticsinput(MACD(NQ 12-23 (Dai 9).Default, 14), DoubleStochasticsinput(MACD(NQ 3 (Daily), 12,26,9).Default, 14) oF
+85
+75
+65
+55
+45
+25
+15
+5
+© 2024 NinjaTrader, LL 5
+Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec

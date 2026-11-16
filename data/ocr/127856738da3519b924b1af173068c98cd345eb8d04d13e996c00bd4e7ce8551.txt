@@ -1,0 +1,15 @@
+Strategy Builder Hea] ==
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ofthe following conditions are met
+Adational Data CrossAbove(MACD (Close, 12, 26, 9) Default, MACD(Close, 12, 26, 9).Ava, 1)
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+285, roup
+Do the following
+PreviouscrossaboveMACD = MACD(RTY 09-22 (60 Minute), 12, 26, 9).MACD[0];
+ads
+sett  Set2_ | set3. x|Set4 StS Set +
+View Code Unlock Code ~~ Compile <Back Cancel

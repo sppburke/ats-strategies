@@ -1,0 +1,7 @@
+V1.5, the lead experiment
+# STRATEGY SIGNAL $ (W22) TRADES W22
+1 Strategy9 NQ $9,925 3
+2 Strategy12 NQ $8,845 7
+3 Strategy6 $8,255 8
+4 Strategy89 HG $7,375 49
+5 NodeScalper NQ $3,740 96

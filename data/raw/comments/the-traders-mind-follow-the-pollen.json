@@ -1,0 +1,55 @@
+{
+ "post_id": 181340736,
+ "slug": "the-traders-mind-follow-the-pollen",
+ "listed_comment_count": 3,
+ "total": 3,
+ "fetched_at": "2026-11-16T19:54:34Z",
+ "comments": [
+  {
+   "id": 204120290,
+   "date": "2026-01-23T22:26:51.909Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "You have a kind soul…",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 2,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 205460232,
+     "date": "2026-01-26T17:25:11.533Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Ah, you say that because we've never played Uno.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "204120290",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    },
+    {
+     "id": 205463279,
+     "date": "2026-01-26T17:30:51.074Z",
+     "edited_at": null,
+     "name": "Kevin Lytle",
+     "body": "Apparently you have a competitive side too?😂😂",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "204120290",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": false,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

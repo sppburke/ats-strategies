@@ -1,0 +1,30 @@
+a
+a
+Strategy 106: The Barbell Approach to Trading
+fl , —y
+‘a ‘ y d N
+The Problem: The “Elon Musk” Trap The “Elon Musk” Analogy = mM y. :
+e If Elon Musk enters a bar, the average wealth becomes - \* Ky y ae You can t ba n k on
+Most strategies are billions, but the median wealth doesn't change. € cy, o. @ being the outlier.
+. : wy Sa
+secretly lotte ry tickets. Yj =) > ” ‘ a ey y ae S Trading based on the “average” _
+They are optimized for total net profit, often (st rst bey oS | ii = Spo FA, result wil ve etal ceamullle
+created by one massive, lucky outlier. vil : ry Pra ifn = _ a. 7 Ves 7 wailing tor: that one giant win;
+lim\ = | | He | SE
+: The Solution: A Two-Part Barbell System ae
+Zi QE Sec. The Barbell is a system of two opposing, complementary strategies. One strategy is KY SP 2) ks
+y ‘ designed for consistency (Shield), the other for explosive gains (Spear). X
+AL
+RATE ff Goal Income & Survival Wealth & “Black Swan” 5) RATE
+© Goal: Income & Survival | | (<= Growth Type Linear (Additive) Convex (Multiplicative) ——aih Wd he @ Goal: Wealth & “Black Swan” Events
+@ Growth Type: Linear (Additive) | 7 | | Method Mean Reversion / Scalping Trend Following / Breakout | oe | ~ — & Growth Type: Convex (Multiplicative)
+@ Method: Mean Reversion / Scalping | ne Cap the Upside : © Method: Trend Following / Breakout
+© Critical Rule: Cap the Upside y/ Sune al (Hard Profit Targets) are ys: \ © Critical Rule: Uncapped Upside
+(Hard Profit Targets) » (No Targets)
+Implementation Rules
+f Focus on the Median, 2 Use Anti-Martingale TV Demand Negative
+x Not the Mean = <> ‘Sizing Correlation
+i ' If the median trade profit is SHIELD Fund the risky Spear strategy (No) The two strategies must not
+! =, _ negative, discard the strategy. PROFITS | using only the profits from the JIN WY, lose money at the same time.
+Median eek Mean safe Shield strategy.
+A) NotebookLM

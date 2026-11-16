@@ -1,0 +1,21 @@
+The Routing Spread
+WHAT THE APM ACTUALLY DOES TO A STREAM OF SIGNALS
+SIX STRATEGY SIGNALS ARRIVE THIS WEEK
+$1 $2 $3 S4 $5 $6
+p_hit 0.22 p_hit 0.28 p_hit 0.42 p_hit 0.58 p_hit 0.64 p_hit 0.76
+SCENARIO ee THE APM
+
+Take every signal at full size Sized through the APM
+
+FULL FULL FULL FULL FULL FULL SKIP 7 SKIP ‘| HALF FULL FULL OVER
+
+-$320 || -$240 || -$180 || +$210 | | +$285 | | +$390 : $0 :: $0 :| -$90 +$210 | | +$285 | | +$585
+NET WEEK -$145 NET WEEK +$990
+Three losses ate three wins. Two losses skipped. One half-sized.
+User finishes the week down. High-conviction trade oversized. User wins.
+
+THE ROUTING SPREAD
+Scenario B - Scenario A = ($990) - (-$145)
++$1,135
+That is the spread the APM earns this week.
+Same six signals. Same six strategies. Different seat in the middle.

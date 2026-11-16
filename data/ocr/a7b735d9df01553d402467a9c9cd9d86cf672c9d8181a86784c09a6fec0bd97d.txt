@@ -1,0 +1,32 @@
+STRATEGY 1: THE AUTHORITY FLIP (VWAP Simple -- "Cross & Go")
+Price
+
+a
+
+|
+
+| @ Entry (momentum)
+
+| /
+
+| /
+
+| _--_/
+
+| /
+
+|=====/================== VWAP (authority line)
+
+| /
+
+| / (decisive cross)
+
+1 /
+
+\/
+
+gosssssssssssssssssssssssh Tile
+The Coup: Price breaks above VWAP with force.
+Hidden State: Institutions capitulate. New regime begins.
+Entry: On the cross when momentum confirms
+Exit: Stop below VWAP or time-based

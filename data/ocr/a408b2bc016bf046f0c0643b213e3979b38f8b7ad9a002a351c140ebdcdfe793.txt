@@ -1,0 +1,18 @@
+‘Strategy Builder — PRO
+
+——s Conditions and Actions
+a Enter signal conditions and actions for your strategy here.
+Default Properties ‘ofthe following conditions are met
+Adcitional Data CrossAbove(FisherTransform(VWMA(Close, 90), 10), EnterLongFischer2, 1)
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+
+24d group
+
+Do the following
+Enter ong(DefaultQuantty,™);
+ead
+Set1  Set2  Set3_- Setd_— | Set | Set6 «= Set7 = SetB +
+View Code Unlock Code Compile <Back Next > Cancel

@@ -1,0 +1,10 @@
+Rank Period HMM Mode Net Profit Max DD Trades Win Rate
+1 36 Vol Only $38,115 $3,900 18 72.2%
+
+2 30 Vol Only $31,070 $4,885 20 65.0%
+
+3 40 Adaptive $28,985 $0 7 100.0%
+
+4 40 Time+Vol $26,210 $2,595 7 85.7%
+
+5 36 Adaptive $25,450 $3,900 10 70.0%

@@ -1,0 +1,37 @@
+Settings 4°
+y General
+Backtest type Optimization v
+Strategy Strategy66 v
+~ Parameters
+y DStop 97;97;1 (97)
+Min 97
+Max 97
+Increment 1
+y DSbottom 3,31 (3)
+Min 3
+Max 3
+Increment 1
+» Rsquaredtop 0.97;0.97;1 (0.97)
+Min 0.97
+Max 0.97
+Increment 1
+» Data Series
+Instrument <Strategy66> v
+Price based on Last v
+Type Minute v
+» Value 1;60;1 (37)
+Min 1
+Max 60
+Increment 1
+Tick Replay
+vy Time frame
+Start date E& 04/01/2022 Vv
+End date & 04/01/2023 v
+Trading hours <Use instrument... v
+Break at EOD ¥
+~ Setup
+Include commission
+Maximum bars loo... 256 v
+Bars requiredtotra... 20
+y Historical fill proce...
+template

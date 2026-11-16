@@ -1,0 +1,16 @@
+Strategy Builder | Builder 1? |_joyx
+
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties IfAll | of the following conditions are met
+Additional Data MACD(12, 26, 9).Avg[0] > MACDMaximum
+Inputs and Variables CrossBelow(MACD(12, 26, 9).Default, MACD(12, 26, 9).Avg, 1)
+“* Conditions and Actions
+Stops and Targets
+Finish
+
+add group edit remove
+
+Do the following
+EnterShort(DefaultQuantity, "");
+add edit remove

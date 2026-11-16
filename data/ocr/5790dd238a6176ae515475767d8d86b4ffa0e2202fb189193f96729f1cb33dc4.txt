@@ -1,0 +1,18 @@
+Total Max
+
+Historical Total Win Profit Expectancy Last5Trades Current Consecutive
+
+Rank Strategy Name i> | Scored Profit i> | Tradl Ratdaal Facto) Per Trad Ave Wika Avg ir ~ | Profit Hwin strek Wins fi
+1 Sim78c1unlocked (NQ) 0.539 $ 775 29 100 100 $ 27 $ 27 $ - $ 150 29 29
+2 SimStrategy43 (NQ) 0.394 $ 19,385 18 61.1 2.78 $ 1,077 $ 2,752 $ (1,555) $ 11,580 2 2
+3 Sim78Scalper (NQ) 0.392 $ 3,630 5 80 10.07 $ 726 $ 1,008 $ (400) $ 3,630 2 2
+4 Sim78scalper (NQ) 0.392 $ 3,625 5 80 10.06 $ 725 $ 1,006 $ (400) $ 3,625 2 2
+5 SimStrategy43 (NQ) 0.387 $ 15,675 18 55.6 2.21 $ 871 $ 2,865 $ (1,622) $ 11,415 2 2
+6 SimStrategy47 (ES) 0.382 $ 1,175 10 90 1.94 $ 118 $ 269 $ (1,250) $ 700 7 7
+7 SimStrategy47 (RTY) 0.38 $ 2,745 32 84.4 1.98 $ sé $ 205 $ (559) $ 560 10 10
+8 SimStrategy13 (GC) 0.371 $ 28,130 90 58.9 1.44 $ 313 $ 1,736 $ (1,727) $ 8,340 3 5
+9 SimAccount62 (NQ) 0.37 $ 8,675 18 50 2.25 $ 482 $ 1,734 $ (771) $ 4,790 5 5
+10 SimAccount62 (NQ) 0.37 $ 8,670 18 50 2.25 $ 482 $ 1,734 $ (771) $ 4,785 5 5
+11 SimAutoStrategy137 (NQ) 0.365 $ 2,235 9 66.7 2$ 248 $ 743 $ (742) $ 1,770 4 4
+12 SimStrategy39 (ES) 0.363 $ 50,138 30 46.7 2.78 $ 1,671 $ 5,592 $ (1,759) $ 7,138 0 3
+13 SimAccount62 (NQ) 0.356 $ 5,550 7 42.9 1.98 $ 793 $ 3,732 $ (1,411) $ 6,740 0 2

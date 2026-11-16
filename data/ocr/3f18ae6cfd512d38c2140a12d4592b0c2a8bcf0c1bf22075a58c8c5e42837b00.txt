@@ -1,0 +1,17 @@
+THE REBALANCE - WEEK SIX CHANGES
+CHANGE MANAGER WHY
+Retire Contrary Carl Red three weeks running, worst net in the fleet, 0.86 daily correlation to Cary
+Conformal
+Retire Hadiya v24 Underwater for the test, 0.93 entry overlap with Cary Conformal in week 5
+Retire Hadiya v25 +$1,129 for the test, 0.86 to Cary, 0.92 to v26. One Hadiya is enough
+Retire Hadiya v27 Flat for the test, 1.00 entry overlap with Cary Conformal in week 5. Cary with a
+different name
+Promote CaryConformal Cary's brain on a netting engine. Explained below. Starts at zero
+Nettles
+Promote Charlie Chop Stops opening new copies while the book is being chopped, resumes when it
+stops. Starts at zero
+Promote Sydney Buckets the book by session, caps same-instrument same-direction overlap,
+Sessions stands aside from children that are bleeding. Live since Aug 17, green on the
+worst day. Starts at zero
+Promote Greta Guardrail Every child gets its own stop, set from its own adverse excursions, and only if
+the data earns it. Live since Aug 17, green on the worst day. Starts at zero

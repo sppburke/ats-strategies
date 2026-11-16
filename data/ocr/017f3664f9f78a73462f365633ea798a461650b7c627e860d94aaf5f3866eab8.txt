@@ -1,0 +1,15 @@
+‘Strategy Builder nn a=;
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ofthe following conditions are met
+Adational Data Default input(0] > Bollinger(Standey, Bolingerpar).Lower(0]
+Inputs and Variables
++ Conditions andActions
+Stops and Targets
+Finish
+285 roup
+Do the following
+ExitShort(OrderQuantity, ~~);
+ads
+43 Set 4 Set 5 Set 6 Set 7 Set 8 Set9 * Set 10 +
+View Code UnlockCode ~~ Compile <Back Cancel

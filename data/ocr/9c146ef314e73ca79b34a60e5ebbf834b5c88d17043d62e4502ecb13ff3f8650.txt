@@ -1,0 +1,6 @@
+CALL WO SIGNAL APR 13-17 ACTUAL VERDICT
+Strategy12 NQ +$7,590 +$21,505 (34 trades) HIT
+Strategy3 NQ +$6,940 +$19,815 (39 trades) HIT
+Strategy9 NQ +$4,405 +$5,560 (10 trades) HIT
+Strategy42 +$4,180 +$4,205 (5 trades) HIT
+Strategy42 ES +$4,150 -$1,438 (3 trades) MISS

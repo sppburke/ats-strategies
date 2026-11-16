@@ -1,0 +1,15 @@
+‘Strategy Builder” Heath
+Ss Conditions and Actions
+a Enter signal conditions and actions for your strategy here.
+Default Properties ‘of the following conditions are met
+Adcitional Data Low{0]> Hight1]
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+24d group
+Do the following
+Enter ong(DefaultQuantty,~)
+eg
+Set1 Set 2 Set3 Set 4 Set 5 Set 6 +
+View Code Unlock Code Compile <Back Next > Cancel

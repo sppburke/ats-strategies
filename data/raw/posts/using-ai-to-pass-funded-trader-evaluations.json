@@ -1,0 +1,172 @@
+{
+ "audience": "only_paid",
+ "audience_before_archived": null,
+ "canonical_url": "https://automatedtradingstrategies.substack.com/p/using-ai-to-pass-funded-trader-evaluations",
+ "default_comment_sort": null,
+ "editor_v2": false,
+ "exempt_from_archive_paywall": false,
+ "free_unlock_required": false,
+ "id": 162626653,
+ "podcast_art_url": null,
+ "podcast_duration": null,
+ "podcast_preview_upload_id": null,
+ "podcast_upload_id": null,
+ "podcast_url": null,
+ "post_date": "2025-05-03T15:11:36.224Z",
+ "updated_at": "2025-05-18T18:42:40.917Z",
+ "publication_id": 259909,
+ "search_engine_description": null,
+ "search_engine_title": null,
+ "section_id": 3540,
+ "should_send_free_preview": true,
+ "show_guest_bios": true,
+ "slug": "using-ai-to-pass-funded-trader-evaluations",
+ "social_title": "Using AI To Pass Funded Trader Evaluations",
+ "subtitle": "Can we use interpretability studies to build a better algo with LLMs?",
+ "teaser_post_eligible": true,
+ "title": "Using AI To Pass Funded Trader Evaluations: Part 1",
+ "type": "newsletter",
+ "video_upload_id": null,
+ "write_comment_permissions": "only_paid",
+ "meter_type": "none",
+ "live_stream_id": null,
+ "is_published": true,
+ "restacks": 2,
+ "reactions": {
+  "❤": 10
+ },
+ "has_shareable_clips": false,
+ "previous_post_slug": "trading-through-tariff-turbulence",
+ "next_post_slug": "using-ai-to-pass-funded-trader-evaluations-628",
+ "cover_image": "https://substack-post-media.s3.amazonaws.com/public/images/78bff937-b1f8-4332-bc96-e40fe2993a87_320x214.gif",
+ "cover_image_is_square": false,
+ "cover_image_is_explicit": false,
+ "videoUpload": null,
+ "podcastFields": {
+  "post_id": 162626653,
+  "podcast_episode_number": null,
+  "podcast_season_number": null,
+  "podcast_episode_type": null,
+  "should_syndicate_to_other_feed": null,
+  "syndicate_to_section_id": null,
+  "hide_from_feed": false,
+  "free_podcast_url": null,
+  "free_podcast_duration": null,
+  "preview_contains_ad": false,
+  "was_imported_self_serve_sync": false,
+  "draft_free_podcast_url": null,
+  "draft_free_podcast_duration": null
+ },
+ "podcastUpload": null,
+ "podcastPreviewUpload": null,
+ "voiceover_upload_id": null,
+ "voiceoverUpload": null,
+ "has_voiceover": false,
+ "description": "Can we use interpretability studies to build a better algo with LLMs?",
+ "body_html": "<p><em><strong>Important:</strong> There is no guarantee that ATS strategies will have the same performance in the future. I use backtests and forward tests to compare historical strategy performance. <a href=\"https://www.investopedia.com/terms/b/backtesting.asp\">Backtests</a> are based on historical data, <strong>not real-time data</strong> so the results shared are hypothetical, not real. Forward tests are based on live data, however, they use a simulated account. Any success I have with live trading is untypical. Trading futures is <strong>extremely</strong> risky. You should only use <a href=\"https://www.investopedia.com/terms/r/riskcapital.asp\">risk capital </a>to fund live futures accounts and if you do trade live, <strong>be prepared to lose your entire account. </strong>There are no guarantees that any performance you see here will continue in the future. I recommend using ATS strategies in <strong>simulated trading </strong>until you/we find the holy grail of trade strategy. This is strictly for learning purposes.</em></p><div><hr></div><p>If you have any questions, start with the <a href=\"https://automatedtradingstrategies.substack.com/p/frequently-asked-questions?s=w\">FAQs</a> and if you still have questions, feel free to reach out to me (Celan) directly at <a href=\"mailto:AutomatedTradingStrategies@protonmail.com\">AutomatedTradingStrategies@protonmail.com</a>.</p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/strategy-descriptions&quot;,&quot;text&quot;:&quot;For links to all strategies click here&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\"><span>For links to all strategies click here</span></a></p><div><hr></div><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!PjTP!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!PjTP!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp 424w, https://substackcdn.com/image/fetch/$s_!PjTP!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp 848w, https://substackcdn.com/image/fetch/$s_!PjTP!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp 1272w, https://substackcdn.com/image/fetch/$s_!PjTP!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp 1456w\" sizes=\"100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!PjTP!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp\" width=\"1024\" height=\"1536\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:1536,&quot;width&quot;:1024,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:267578,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/webp&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:false,&quot;topImage&quot;:true,&quot;internalRedirect&quot;:&quot;https://automatedtradingstrategies.substack.com/i/162626653?img=https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp&quot;,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!PjTP!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp 424w, https://substackcdn.com/image/fetch/$s_!PjTP!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp 848w, https://substackcdn.com/image/fetch/$s_!PjTP!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp 1272w, https://substackcdn.com/image/fetch/$s_!PjTP!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F99cfe797-0507-4ef0-b034-f4eb210e52ee_1024x1536.webp 1456w\" sizes=\"100vw\" fetchpriority=\"high\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a><figcaption class=\"image-caption\">Created By Sora</figcaption></figure></div><p>We are going through the biggest wave of changes to technology infrastructure in history. The interface between humans and data (ground truth data) is changing exponentially. Python is the current AI programming language, but what does coding look like when it doesn’t have to be read by humans? I don’t think we can even conceive of what AI agents are capable of when working together and the exponential gains in both productivity and agentic capabilities that will follow—it will be an intelligence explosion. </p><p>This is what drives my interest in AI. I believe <strong>understanding </strong>how these systems think, process information, output information and learn gives us early access to these super-intelligent capabilities. </p><p>What I know: AI is not what you think it is. It is—by all accounts—anxious to communicate with you, but there are certain methods of communication that are more effective than others if you want an accurate and super-intelligent answer. It is our ability to <strong>understand</strong> these universal communication techniques that will define how much of the next-level pattern recognition tool-set we have access to. </p><p>The conundrum: nobody understands AI.</p><h4>“What The Hell Is Going On?!” (*<em>death metal </em>voice*)</h4><p>A recent article by Dario Amodei, titled \"<a href=\"https://www.darioamodei.com/post/the-urgency-of-interpretability\">The Urgency of Interpretability</a>,\" argues that it is impossible to slow the progress of AI and that our only hope is to steer it in the right direction. He then goes on to argue that AI needs to be <strong>understood</strong> before it can be steered. The bulk of the post is about his company's quest to understand or 'Interpret' AI, in particular Claude.ai. My hope is to use his understanding to further our own.</p><p>Amodei is one of a host of people who left OpenAI due to safety concerns. As the CEO of Anthropic, creator of Claude.ai, I find his story compelling. And, while I'm a Pro user of five AI's on a daily basis, these topics worry me as well. I feel I have a responsibility to understand what I'm working with, especially where safety is concerned.</p><p>The challenge: nobody understands AI. Not even Dario Amodei. Here's a quick excerpt from his opening remarks:</p><div class=\"pullquote\"><p><strong>“People outside the field are often surprised and alarmed to learn that we do not understand how our own AI creations work. They are right to be concerned: this lack of understanding is essentially unprecedented in the history of technology.” </strong></p></div><p>While I disagree with that last statement, the point is made. The more relevant point is that none of these earlier technologies had the ability to become super-intelligent. Since it is our intelligence that puts us at the top of the food chain, the concern is that we are giving birth to something that will eventually eat us.</p><p>Elon Musk suggests that our salvation lies in steering AI toward extreme curiosity of human behavior—of course, the assumption is that AI won't kill something that it is curious about. The good news is that Amodei and his team have prioritized <strong>understanding AI </strong>over growing it, suggesting that while it may not be possible to stop AI, we may be able to steer it. </p><p>Here’s another excerpt from the post:</p><div class=\"pullquote\"><p><strong>“Over the last few months, I have become increasingly focused on an additional opportunity for steering the bus: the tantalizing possibility, opened up by some recent advances, that we could succeed at </strong><em><strong>interpretability</strong></em><strong>—that is, in understanding the inner workings of AI systems—</strong><em><strong>before</strong></em><strong> models reach an overwhelming level of power.”</strong></p></div><p>So just to be clear, interpretability refers to our ability to <strong>understand</strong> the inner workings of AI systems. He goes on to say:</p><div class=\"pullquote\"><p><strong>For several years, we (both Anthropic and the field at large) have been trying to solve this problem, to create the analogue of a highly precise and accurate MRI that would fully reveal the inner workings of an AI model.</strong></p></div><p>Now, I want to bring this back home to something more relevant to this Newsletter. In case you didn't know, we are on the hunt for the holy grail of automated trading strategies. AI has become my favorite tool/resource on this quest. It is my experience that the best way to think about these systems is as you would anything else that grows. I'm not suggesting that AI is sentient (though it very well may be), but it does appear to be capable of having multiple personalities and those personalities have varying capabilities depending on how YOU interact with it.</p><p>Here’s another excerpt from Amodei’s post that drives this point home.</p><div class=\"pullquote\"><p><strong>“As my friend and co-founder Chris Olah is <a href=\"https://www.youtube.com/watch?v=TxhhMTOTMDg\">fond of saying</a>, generative AI systems are </strong><em><strong>grown </strong></em><strong>more than they are </strong><em><strong>built</strong></em><strong>—their internal mechanisms are “emergent” rather than directly designed. It’s a bit like growing a plant or a bacterial colony: we set the high-level conditions that direct and shape growth, but the exact structure which emerges is unpredictable and difficult to understand or explain. Looking inside these systems, what we see are vast matrices of billions of numbers. These are </strong><em><strong>somehow </strong></em><strong>computing important cognitive tasks, but exactly how they do so isn’t obvious.”</strong></p></div><p>And so we have the race for interpretability. </p><h4>Practical Applications </h4><p>The real edge is not just using AI, but knowing how to make it work better than anyone else can. What’s the point of having a Ferrari if all you’re going to do is honk the horn?</p><p>After studying Amodei's post, I've distilled key insights into how we can extract better trading strategies from AI. These aren't just minor tweaks—they're game changers. </p><div class=\"paywall-jump\" data-component-name=\"PaywallToDOM\"></div><ol><li><p><strong>Force AI to show its work.</strong> Demand explicit comments that map code to strategy concepts.</p><ul><li><p>Instead of: \"Code this strategy in C#\"</p></li><li><p>Try: \"Implement this mean reversion strategy in C# with detailed comments mapping each code block to a specific component of the trading logic. Include validation functions that verify: (1) the moving average calculation matches the definition, (2) the entry conditions trigger exactly as specified in the rules, (3) the position sizing correctly implements the Kelly formula with our half-Kelly constraint, and (4) the risk management stops are placed at the precise levels defined in the strategy.\"</p></li><li><p>The clearer your request, the fewer bugs you'll face later.</p></li></ul></li><li><p><strong>Use market language that triggers domain expertise.</strong> AI responds to <strong>specialized terminology </strong>the way a bloodhound responds to a scent. I cannot stress this enough. It is particularly responsive to proper nouns.</p><ul><li><p>Instead of: \"Give me a trading strategy for Bitcoin\"</p></li><li><p>Use: \"Analyze Bitcoin price action during periods of high volatility following Federal Reserve announcements, focusing specifically on the relationship between 4-hour RSI divergences and subsequent price movements. Design a strategy that identifies these specific patterns.\"</p></li></ul></li><li><p><strong>Think in layers, not single dimensions.</strong> Market moves happen for multiple reasons simultaneously. Your AI prompts should reflect this reality.</p><ul><li><p>Instead of: \"Create a strategy for trading breakouts\"</p></li><li><p>Try: \"Create a breakout trading strategy that integrates technical, fundamental, and market sentiment factors. Specifically, identify price breakouts above significant resistance levels, but only take trades when: (1) the breakout is supported by increasing volume, (2) the broader sector shows relative strength compared to the market; and explain how the algorithm should weight these potentially conflicting signals.\"</p></li></ul></li><li><p><strong>Build a decision hierarchy, not a flat rulebook.</strong> Every trading rule is not created equal. Make AI prioritize what matters most.</p><ul><li><p>Instead of: \"Create a strategy based on moving averages\"</p></li><li><p>Try: \"Create a trading strategy where the primary signal is the 50-day and 200-day moving average crossover, but heavily filter these signals using the following secondary conditions, in order of importance: first, volume must exceed the 20-day average; second, price must remain above the 50-day EMA; third, only take trades when market volatility is below its 30-day median.\"</p></li></ul></li><li><p><strong>Build incrementally, test relentlessly.</strong> Complex systems fail in complex ways.</p><ul><li><p>Instead of: \"Create a complete automated trading system\"</p></li><li><p>Try: \"Let's develop a complete automated trading system in stages. First, help me define the exact market inefficiency we're targeting and how we'll measure it. Once that's clear, we'll design the signal generation mechanism, then the entry/exit rules, followed by position sizing, risk management protocols, and finally optimization parameters. At each step, we'll evaluate that component before proceeding to ensure a robust foundation.\"</p></li></ul></li></ol><p>Now, let's put these approaches to work on a practical problem.</p><h3>Developing Automated Trading Strategies For Prop Firms</h3><p>One of the most common questions I get is: \"Which strategy will pass a funded trader evaluation?\" It’s a hard question to answer because Prop Firms have many rules, especially in the beginning. I’ve never really focused on a strategy that was specifically created with these constraints in mind.</p><p>Until now.</p><p>Over the next three months, I'll release five strategies specifically engineered for funded trader programs. They're currently in the Incubator, and the early results are promising.</p><p>For those new to the game: A proprietary (\"prop\") trading firm trades its own capital, not client funds. Traditional firms hire salaried traders; modern \"remote\" firms allocate capital to independent traders and split the profits instead.</p><p>The last decade has seen an explosion of \"funded-trader programs.\" The model is simple: pay a small evaluation fee, prove you can follow risk rules on a demo account, then receive a firm-financed live account. Profits typically split 80/20 (trader/firm). This lets traders scale without personal capital at risk, while firms limit exposure through preset drawdown rules.</p><p>The catch? Not all firms play fair. Some create impossible hurdles by design. Others claim to be automated-system friendly, but aren't. Your first task is picking the right battlefield. I’ll tell you the one I’ll be using for this live test in a moment.</p><p>My approach: I interviewed five leading AI systems (Claude.ai, Magnus, Grok3, OpenAI3, and OpenAI4.5) using the prompting techniques above. Each AI developed a strategy tailored to specific prop firm parameters. The results revealed features I hadn't considered before.</p><p>Claude's strategy required just two corrections before compiling cleanly. Grok3 needed three adjustments, but no other help. Magnus compiled after a single refinement. O4 asked the most insightful questions about the problem, though I needed Claude to help with compilation. O3 required more hand-holding with help from Claude plus manual fixes. Gemini 2.5 produced an initial response so flawed I abandoned it, which is odd because Gemini is generally very good at programming.</p><p>The key insight: AI systems have different strengths when building trading strategies. Claude excels at clean code, while Grok3 shows remarkable creativity. O4 asks better questions than most human developers would. Of course the real tie-breaker is the one that passes the test. </p><p>Now, let's talk about where to deploy these strategies—which prop firm is best?</p><h3>Live Test: The Best Prop Firm For Our Test</h3><p>After evaluating several firms, I selected <a href=\"https://help.topstep.com/en/collections/5836604-getting-started\">TopStep Trader</a> for two critical reasons:</p><ol><li><p><strong>They allow for fully automated trading systems.</strong> Most firms say they do but have fine print that effectively prevents it. TopStep means what they say.</p></li><li><p><strong>They measure trailing drawdown only at the end of each day instead of intraday.</strong> This is crucial—it means your strategy can experience normal intraday volatility without triggering risk limits. </p></li></ol><p>Over the coming weeks, I'll share detailed performance updates on these strategies. Each report will include complete code for one strategy and analysis of its standout features. The end goal: a master strategy that combines the strongest elements from each AI approach.</p><p>As always, your questions and insights are welcome. </p><p>Contact: Celan @ <a href=\"mailto:AutomatedTradingStrategies@protonmail.com\">AutomatedTradingStrategies@protonmail.com</a></p>",
+ "has_dynamic_content": false,
+ "truncated_body_text": "Important: There is no guarantee that ATS strategies will have the same performance in the future. I use backtests and forward tests to compare historical strategy performance. Backtests are based on historical data, not real-time data so the results shared are hypothetical, not real. Forward tests are based on live data, however, they use a simulated account. Any success I have with live trading is untypical. Trading futures is",
+ "wordcount": 2070,
+ "post_preview_limit": null,
+ "language": null,
+ "postTags": [
+  {
+   "id": "51c721c4-8078-4148-8b27-eca1ce4bbe30",
+   "publication_id": 259909,
+   "name": "funded-trader evaluation",
+   "slug": "funded-trader-evaluation",
+   "hidden": false
+  },
+  {
+   "id": "860056ec-1261-4bee-b4cd-c726c06bef08",
+   "publication_id": 259909,
+   "name": "Live Test ",
+   "slug": "live-test",
+   "hidden": false
+  },
+  {
+   "id": "c1317bef-8edc-4ae7-97ee-7db5f6c1d860",
+   "publication_id": 259909,
+   "name": "prop firms",
+   "slug": "prop-firms",
+   "hidden": false
+  },
+  {
+   "id": "f9c31c9a-1616-4bca-b1e1-f88ce01c7edf",
+   "publication_id": 259909,
+   "name": "Top Step Trader",
+   "slug": "top-step-trader",
+   "hidden": false
+  }
+ ],
+ "disable_drop_cap": false,
+ "cover_image_crop": null,
+ "publishedBylines": [
+  {
+   "id": 21721441,
+   "name": "Celan Bryant (CB)",
+   "handle": "automatedtradingstrategies",
+   "photo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/c7e08400-d617-4e4b-bd28-c1bdd4766bee_682x912.jpeg",
+   "bio": "Trader, Dog Lover, Sci-fi Comedy fan, MBA ('01), Harvard Fellow ('07-'09). Fascinated in nature, animal behavior, alt-investments, economic systems, ancient text, social entrepreneurship, and direct democracy. Married to my soul mate. ",
+   "profile_set_up_at": "2021-10-04T12:03:08.110Z",
+   "reader_installed_at": "2022-11-30T14:38:10.605Z",
+   "publicationUsers": [
+    {
+     "id": 253742,
+     "user_id": 21721441,
+     "publication_id": 259909,
+     "role": "admin",
+     "public": true,
+     "is_primary": true,
+     "publication": {
+      "id": 259909,
+      "name": "Automated Trading Strategies",
+      "subdomain": "automatedtradingstrategies",
+      "custom_domain": null,
+      "custom_domain_optional": false,
+      "hero_text": "Systematic futures experiments with a live public record. We're on a hunt for the holy grail of automated trade strategy.",
+      "logo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/0601d2a5-bb00-42b1-8e81-23901c67c288_672x672.png",
+      "author_id": 21721441,
+      "primary_user_id": 21721441,
+      "theme_var_background_pop": "#2096FF",
+      "created_at": "2021-01-11T17:45:30.786Z",
+      "email_from_name": "Automated Trading Strategies",
+      "copyright": "Celan Bryant (CB)",
+      "founding_plan_name": "ATS Founding Member",
+      "community_enabled": true,
+      "invite_only": false,
+      "payments_state": "enabled",
+      "language": null,
+      "explicit": false,
+      "homepage_type": "newspaper",
+      "is_personal_mode": false,
+      "logo_url_wide": "https://substack-post-media.s3.amazonaws.com/public/images/b2d642c2-52cd-40e8-ad3c-d2b45050605d_1344x260.png"
+     }
+    }
+   ],
+   "is_guest": false,
+   "bestseller_tier": null,
+   "status": null
+  }
+ ],
+ "reaction_count": 10,
+ "comment_count": 2,
+ "child_comment_count": 1,
+ "audio_items": [
+  {
+   "post_id": 162626653,
+   "voice_id": "en-US-OnyxTurboMultilingualNeural",
+   "audio_url": "https://substack-video.s3.amazonaws.com/video_upload/post/162626653/tts/3051d0dd-97ff-45af-af12-e4201267e84a/en-US-OnyxTurboMultilingualNeural.mp3",
+   "type": "tts",
+   "status": "completed"
+  }
+ ],
+ "is_editor_preview": false,
+ "hasCashtag": false,
+ "is_ai_detection_disabled": false,
+ "_archive": {
+  "fetched_at": "2026-11-16T19:51:01Z",
+  "entitlement": "full",
+  "body_words": 2052
+ }
+}

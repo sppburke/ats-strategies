@@ -1,0 +1,36 @@
+1. Normal curve (rising left to right) 2. Inverted curve (all below zero)
+Yield curve equivalent: normal / upward sloping Yield curve equivalent: inverted
+The textbook case. Small bars show microstructure The market is bouncing at every scale. No trend
+bounce. Large bars show trend. The crossover is the structure anywhere. This is NQ on a choppy morning.
+structural boundary. This is the flag pattern made
+
+se Mean reversion has the tailwind. Trend strategies
+visible.
+
+are fighting the structure.
+
+Run mean reversion below the crossover, momentum
+
+above it.
+3. Steep curve (all above zero) 4. Flat curve (hugging zero)
+Yield curve equivalent: steep / bull Yield curve equivalent: flat
+The market is running. Momentum at every scale. The market is not resonating. Like a flat yield curve
+Appears during strong directional moves, breakouts, says there is no compensation for duration risk, this
+or trend days. says there is no compensation for committing to
+
+either logic type.
+Momentum has the edge at every frequency. Mean
+reversion is fighting the current. No structural confirmation. Reduce size or stand
+aside.
+5. Humped curve (positive in the middle) 6. Oscillating curve (multiple zero
+Yield curve equivalent: humped / bell crossings)
+No yield curve equivalent. Unique to price structure.
+
+Momentum lives in a specific frequency band. Small
+bars are noise, large bars are range-bound, but the The market is in transition. Momentum at some scales,
+middle frequencies show continuation. The hump tells mean reversion at others, no consistent pattern. The
+us exactly where to look. structure is unstable.
+
+Momentum strategies work at mid-range frequencies Mixed regime. Tighter sizing, shorter holding
+
+only. Avoid the extremes. periods, or stand aside.

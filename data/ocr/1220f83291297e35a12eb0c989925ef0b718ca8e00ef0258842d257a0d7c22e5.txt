@@ -1,0 +1,30 @@
+Real-time Results NTS (1 tick data series added as secondary)
+Retum on
+Max Percent
+Trades Max Drawdown $ Drawdown Profitable Profit Gross Profit Gross Loss___Profit/ Trade Profit Factor™** Weekly Trend
+postive ore
+Fa nn | i | | | ar || regi nd
+Sete 03 03
+Steg 03 2
+Stetegy 0438 te WY) [1 | 955 oon] — aco [89 [60 | 83 59 t —
+ST
+State [emits a) [3 | es ss nr
+ST
+Sst 13 7
+Sate 1 7
+Sate 1 30
+To
+Ststgy 3230 mite 8) [58 | snes [ao [eco [sie goss a
+Steg 3 a
+Syategy [int a) [9 | ea 00 05 5
+Ststegy 41a [inte WO) [9 | ate are ea | 8st
+Ststegy 4s Ot inte WO) [| sien 9 ce ate | soon | sta
+Sey 2 | meu) | | me | | |) 20
+State) B39 inte UGA) | at ae ato arte ee
+State) 43 [2 mite WM) 6 | 59 en | 15 00% | pips [5555 | 558 ag 5s a
+Stategy 48 [inte wo) [6 | a0 a0 [60st et ts 8
+Srey 5 an
+Trades Max Drawdown $ Retumon Percent Profit Gross Profit Gross Loss Profit/ Trade Profit Factor Weekly Trend
+Max Profitable
+Drawdown
+Strategies 3 (CL), 12, 14, 32 (YM), 40, 49 removed. Actuals do not match backtest. If backtest results dont match, it does not follow that the strategy is unprofitable in real-time tests.

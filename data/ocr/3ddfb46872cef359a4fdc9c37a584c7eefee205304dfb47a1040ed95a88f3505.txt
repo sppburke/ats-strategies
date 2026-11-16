@@ -1,0 +1,19 @@
+Net $<br>(same
+Badge Full name Core logic (plain words) What it really captures PF<br>(11 May > 13 Jul) window) Answers...
+WRA Win-Rate Acceleration Win-rate jumped > 15 pp Equity curve that’s 1.8 $46k “Is the curve still trending
+and stays > 65 %. steepening. up?”
+MPC Momentum + Profit + Co Same jump inside last 20 Short-term hot streaks 27 $310k “Who's on fire right now?”
+mpression trades plus PF > 2.2. that pay big.
+K-Kick k-Ratio Kick Slope-to-noise doubles; A smoothness pop— 1.5 $182k “Did something just break
+win-rate > 60%. often the trend start. out cleanly?”
+DD-C Draw-Down Compression Fresh DD < 60% prev & Mean-reversion dips that —_ = “Can | buy the dip?”
+PF > 1.8, only in low vol. stopped bleeding.
+WAT 2 0.25 Winner-Amplitude Trend Each winner > 25% Winners growing in size, 2.0 $97k “Who keeps ringing the cash
+bigger than the last. not just count. register louder?”
+LMP Low-MAE Profitable WAT 2 0.30, PF 2 2.2, tight Ultra-tight scalpers. 3.0 $62k “Show me trades that barely
+risk. draw down.”
+Turnaround Tue Monday loser > Tuesday Calendar flip edge. Capitulation-then-reversal 2.5 $83k “Does Tuesday undo
+winner flow. Monday's pain?”
+Week-1 Momentum First 5 sessions of month Early-month fund flows. New-money surge. 2.1 $44k “Is Week 1 the hot week?”
+SmoothGrind Smooth equity-cluster 20-trade curve fits Low-noise up-trend 2.3 $68k “Which curves just glide
+“grinder” centroid. algos. higher?”

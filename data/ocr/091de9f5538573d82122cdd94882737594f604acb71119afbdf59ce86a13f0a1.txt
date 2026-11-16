@@ -1,0 +1,14 @@
+(TN
+Forward Test Coverage
+Each strategy runs on all six instruments at 60 minutes - 18 slots total
+
+STANDARD + 1 CONTRACT MICRO - 10 CONTRACTS
+NQ ES HG GC MNQ MGC
+
+Strategy 1202 oo 9 82 8d 8 @
+strategy 1208 609698 6 @
+Strategy 120c iv) iv) iv) iv) LV) Vv)
+All eighteen slots run at 60 minutes. 120a alone, 120b sits out the bad days, 120c flips the trade.
+The micros, MNQ and MGC, run 10 contracts apiece to match the standard markets one for one.
+
+i‘ SS

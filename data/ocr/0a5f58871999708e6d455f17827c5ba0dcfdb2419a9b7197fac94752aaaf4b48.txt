@@ -1,0 +1,15 @@
+SIGNAL $ TRADES W-1
+
+1 Strategy6 +$9,240 10
+SIGNAL $ TRADES W-1
+
+| 2. Strategy1 Enhanced +$9,025 88
+SIGNAL $ TRADES W-1
+
+3 Strategy3 NW +$8,575 11
+SIGNAL $ TRADES W-1
+
+| 4 OptimalLegs MaxTrades NQ +$8,000 9
+SIGNAL $ TRADES W-1
+
+| 5 Strategy3 Enhanced +$7,725 50

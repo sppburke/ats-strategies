@@ -1,0 +1,36 @@
+6c
+Autoclose at 5:009m Backes: Results TB (1 tick data series added as secondary)
+Retum on Lowest Highes Lowest Highest
+Max Max Max Percent ‘#trades Profit Daily t Daily Daily Daily
+Trades Drawdown Drawdown Drawdown Profitable Gross Gross. per, Profit) = Net Net Cum Cum _Profit
+
+= = me ed % = $ = % me % = Proit$ = Proft$ = Loss$ = day* = Day* = Trade = Profit = Profit = Profit = Profit = Factor =
+{strateoy 01 __[9range,bothiegs | ttosa_| 15.90% | -sa0.440 | ta% [35.90% | s42.260 | 1.007.620 | so65.370 | 4363 _{ ster_| s4_| $7270 | sto-7e0 | -sieas0 | saaeso | 104 |
+[strategy 02 [orange botniegs aaa] -sa.60% [836705 [ate argon | sea.s00 | sseniea0 | sss6.20 [Taras [sia [so | sa5i0 [sizer [sss | saaz0 [109 |
+[sitesy 03 [orange bothiegs | 2035 | 500% | -siosz0 | 1120% (SSSR sizt.tao | sissesi0 | siza5a70 [sats | sao [S| -sasz0 | sis.270 | s5.040 | s123.500 [7440
+[Strategy 04 [9range.botmiegs BSS] sata | -s27.380 GRE] 51.20% | esaa00 | isiraaeoT sirresot as si s7 | sa770 | TeasroT Pearse sero] ose |
+[strategy 05 [range botniegs [aoa [9.20% [510,330 [Fave [sare se,000 | saaato0 | saze.t0o [teas [sz | s2|-sa.200 | saoro | -st6.760 | saso0 [402 |
+[sirateay 06 [range botmiegs [ota [saan | -s27.ie0 [forme | 3030% | seees0 | sasz.s00 | sez3.s20 | 2628 [sia | sa | -soe50 | sa1z0 | sesso | searoo [108 |
+[stateay 07 [range botniegs —BOSTE]-tt.s5%¢ | -s17.070 ase TG] 23.00% | ssiaa0 [sare 300 Tsar aio se sa] sto] s5.350 | Tsaze07 | “sie sso | ese] 056 |
+[strategy 0 [range bomiegs ave | se.a6% | -s3a.ee0 [7 see [sete | s2iseo 7] s2as.2007 | soe0.e50 [aes [see [sie [27.000 [soos [saseaoi| serzo [082 |
+[suatesy 10 [orange bothiegs [42053 | 25% | -saoro_| 205% abr] sionsso | Fesesaro | Teasassoy[ was | sacs [ss] soo [sion] sso _| stoo.sa0 [7 420 |
+[suateay 1 [orange botniegs e0ot | trea | -s2i.o10 [een sora] saare0[ srisies0 | sea0.s00 [Taare sir [se] -s400 | s7.c00 [7.150 _["sasien07 [7705 |
+[suateay 12 [9range,botmiegs [42050 _ | eirseane | -s3a600 | azine SIF ae.00% 7] s42,000 | s1,002,a80 [ soe0.s0 | aea2 | ste6 sa] -ss.570 | s1e.20 [Psieaaol] s4s.s40 [7108
+[stategy 13 [range botniegs [885 [13.40% [525.160 [ese | sate ] s2a320[ s292.000 | se6r.770 | a23 [sees sari0 [soso | -siv.t50 | Tsesize0 | 403 |
+[sateoy 14 [range botniegs 750 [sar | -s10.000 [50a (asm | s62.190_ | s7s2.100 | seao.sio | at0s | sexe [Tse] -s5,000 | stoze0 | -s3.560 | so2ea0 [7 100 |
+[Strateay 15 [orange bothiegs OBST] 3.20% [55.750 [are S| 3aras2e I sea50 | sasco sae ssa ss] s520 (ES sco se 10
+[statesy 16 [33 range, oneieg SM] 3.70% | -s0.s00 | tove% | as.a0% | sios.a10 | F sesnes0 |isiaeio [GAS] sais | s205_|s5,005 [ siaoa5 | s2.060 | stoszi0 [172 _|
+[suatesy 17 [1minoneieg aso 97m | -s27.s05 ae] aes | sos,s55_ | T szenars |" soiasz0 Sara] soso | so | sao s7.ago [soo | sosiess [131 |
+[stateay 23 [orange botniegs OBE] 200% | 56,080 (Aas S| Tat zoe Tsao soso eee Sos Ts s1300 aa sso0 ERT
+[Strategy 24 [1 min oth eos). no exit on cose [7 asi 7] -is.60% | -s30720 [aie] aoa [stato] starro0 | ssa o [a0 ser | sat] 29.380 | s5,250_[-s2i3601| seze0 [0507
+[Strategy 25 [11min woth legs) no exit on cose [a7] 12.40% | 523.500 [7 ease | aoa | sto.620 [7 s02690 7 | "si03.250" [oss [saa | sa | sige0| s.s20 | 13.140 | "s10160° [090 |
+[strategy 26 [15min boiniegsy [a0 [ieee | saz.c20 [ree] aoe | saaae0 | s06300 | sias.sio [Tse [site | sa [sige soass [sao | sens (Tom
+[Strategy 29 [30 min (both egs) no ent on cose [7328 | eaazane | seo200 | sere | at.c5 [sane] stzasto | stes.sa0 [728 [sian | se5] siojo00 | so430 | ss.se | sioe0 [082
+[sratesy 31 [30min botniegsy SOO 714% [513,200 ASS] 28.00% S540] T sian00 | si24360 (ies SG 120 Tea] 0 eae on
+[Strategy 32 [30 min (bot egs). no exit on cose [S206] st 04% [521.150 [5396 sara st t00 | ss 200 | sea seo | oes sess] s3,720 | so740 | -s12.360 [Tsao oa
+Strategy 33 [9 range, no exit on close [0s] 15.43% | -s20.310 [79% szaza0 | sioa250 [sexo [oa [se -$350_| $46;850
+Strategy 34 [250 ick no exit on close A. s35o70_|sivgss0_[ se4as0 [046 | s139 s220__ | $37.0
+[statesy 35 [333tick next onciose ANS] 7.40% | -s13,s50_ [ame] 50.13% | $32,850 | srosicao | Serato oss] sis0 | szes_| -ss,050 | siz.200 | sco |"saoz0 [146 |
+“al strategies marked in yellow have been optimized and are more prone fo overiting. As a result, actual results may dfer widely fom backtested results. All ther strategies have not been optimized.
+
+based on 253 trading days in the year

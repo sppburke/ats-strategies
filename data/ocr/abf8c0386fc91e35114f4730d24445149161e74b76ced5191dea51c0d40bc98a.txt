@@ -1,0 +1,7 @@
+State Trades Always-On PnL If Deployed Improvement
+High Edge 2,229 +$1,247, 668 +$1, 247, 668 (Deploy v)
+Neutral 31,014 +$1,375, 380 $0 (Skip x)
+
+Low Edge 48,118 -$1, 751,673 $0 (Skip x)
+Drawdown 4,376 -$1,772,859 $0 (Skip x)
+TOTAL 85,737 -$901, 484 +$1,247, 668 +238%

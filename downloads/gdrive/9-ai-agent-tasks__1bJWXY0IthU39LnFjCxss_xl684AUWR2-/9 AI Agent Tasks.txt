@@ -1,0 +1,27 @@
+                                                     https://automatedtradingstrategies.substack.com
+
+
+
+
+9 AI Agent Tasks
+
+ 1.   Market Pattern Identiﬁcation - Analyzing historical data to spot recurring setups. Uses machine
+      learning to identify complex multi-timeframe patterns human traders might miss.
+ 2.   Signal Generation - Creating entry/exit rules from technical/fundamental factors. Combines
+      traditional indicators with alternative data for more robust trading signals.
+ 3.   Risk Management Logic - Developing position sizing and stop-loss criteria. Adapts position sizes
+      dynamically based on volatility and correlation metrics.
+ 4.   Parameter Optimization - Fine-tuning strategy variables based on performance metrics. Prevents
+      overﬁtting by incorporating out-of-sample testing methodologies.
+ 5.   Market Regime Detection - Identifying conditions where strategy performs best. Uses clustering
+      algorithms to categorize market states and adjust strategy parameters accordingly.
+ 6.   Cross-Asset Correlation - Finding relationships between different markets/instruments. Discovers
+      lead-lag relationships and arbitrage opportunities across global markets.
+ 7.   Strategy Hybridization - Combining multiple strategies into cohesive systems. Weights different
+      strategies based on their historical performance in current market conditions.
+ 8.   Execution Logic - Optimizing order types and timing based on liquidity. Minimizes market impact by
+      analyzing order book depth and timing execution.
+ 9.   Alpha Factor Creation - Generating novel predictive signals from alternative data. Extracts trading
+      signals from unconventional sources like satellite imagery, credit card data, or social media
+      sentiment.
+

@@ -1,0 +1,9 @@
+SUM of Profit and Cumulative Profit
+== SUM of Profit == Cumulative Profit
+$1,000,000.00
+$500,000.00
+$0.00
+-$500,000.00
+-§1,000,000.00
+7/1/24 7/21/24 8/4/24 8/18/24
+Entry Date

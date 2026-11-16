@@ -1,0 +1,14 @@
+STRATEGY INSTRUMENT BAR INTERVAL ASSET GROUP TRADES NET $ WIN RATE
+Strategy 89 GC 1000 tick Metals 183 +$10,700 62%
+Strategy 1 HG 33 min Metals 12 +$5,500 58%
+Strategy 89 HG 1000 tick Metals 63 +$3,388 59%
+Strategy 3 GC 3333 tick Metals 25 +$3,080 44%
+Strategy 2 NG 33 min Energy 4 +$10 75%
+Strategy 1 6B 33 min FX 21 -$50 33%
+Strategy 115 NQ 73 min EquityIndex 1 -$655 0%
+Strategy 3 ES 33 min EquityIndex 43 -$6,888 37%
+Strategy 1 ES 33 min Equitylndex 13 -$8, 200 23%
+Strategy 6 NQ 33 min Equitylndex 15 -$14,230 33%
+Strategy 12 NQ 32 min EquityIndex 21 -$22,950 29%
+Strategy 3 NQ 32 min EquityIndex 48 -$25,505 29%
+TOTAL 449 -$55,800

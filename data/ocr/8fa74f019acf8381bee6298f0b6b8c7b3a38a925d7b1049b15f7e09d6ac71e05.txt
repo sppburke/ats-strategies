@@ -1,0 +1,21 @@
+Strategy [| Trade Count [| Net Profit [hg
+SimAccount42 (ES) 129 $50,875.00
+SimAccount77 (NQ) 9 $22,367.50
+SimAccount77 (NQ) 12 $20,485.00
+SimAccount3 (NQ) 548 $18,615.00
+SimAccounté6 (NQ) 140 $14,945.00
+SimAccount77 (NQ) 9 $11,135.00
+SimAccount82 (NQ) 125 $7,330.00
+SimAccount39 (ES) 4 $6,950.00
+SimAccount94v2 (NQ) 80 $4,175.00
+SimAccount5 (NQ) 61 $1,960.00
+SimAccount77 (MNQ) 6 $1,029.50
+SimStrategy49 (ZB) 130 $906.25
+SimAccount3 (ZN) 206 ($3,078.28)
+SimAccount14 (GC) 186 ($4,100.00)
+SimAccount12 (NQ) 218 ($7,960.00)
+SimAccount99 (NQ) 57 ($8,235.00)
+SimAccount82 (NQ) 666 ($11,095.00)
+SimAccount1 (NQ) 61 ($18,640.00)
+SimAccount13 (GC) 144 ($37,500.00)
+Grand Total 2791 $ 70,164.97 |

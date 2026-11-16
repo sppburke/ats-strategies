@@ -1,0 +1,11 @@
+Autoclose at 5:00pm (EST) Backtest Results 1 year NTS (1 tick data series added as secondary)
+
+# of Days Max Retum on Lowest Highest
+
+trading Drawdown Max Max Percent # trades Profit/ Daily Net Daily Net
+Strategy Trades Start Date End Date days: % Drawdown $ Drawdown Profitable Profit perday Profit / Day Trade Profit Profit Profit Factor
+Average 5681 (253 7.05% ~$18,266 §52.42% 43.25% $97,469 22.68 $385 $77 $7,300 ‘$10,157 1.18
+ag 19
+sl 125
+[satay 728 min, oneleg | ro] —rnea| 269 [3.29% | 7.95 (eB —st 72% [STS [092 [S| S267 | $5.05 [sages [140
+*all strategies marked in yellow have been optimized and are more prone to overfitting. As a result, actual results may differ widely from backtested results. All other strategies have not been optimized.

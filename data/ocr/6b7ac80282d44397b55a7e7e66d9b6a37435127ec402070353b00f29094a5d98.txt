@@ -1,0 +1,16 @@
+Strategy Builder ASoES
+Waleomne Conditions and Actions
+oneral Enter signal conditions and actions for your strategy here.
+Default Properties If All | of the following conditions are met
+(ActehiitomneL Data BlockVolume(100, CountType.Volume)[2] >= BlockVolumeLong
+Inputs and Variables IsRising(DoubleStochasticsinput(MACD(12, 26, 9).Default, 10).K) = true
+eo ang Fi DoubleStochasticsinput(MACD(12, 26, 9).MACD, 10)[0] < DSLong
+© Gomeliicons eine! Acitons Times[Default input][0].TimeOfDay < new TimeSpan(11, 30, 0)
+Stops and Targets
+Finish
+add group
+Do the following
+EnterLong(DefaultQuantity, @"Long2");
+add
+Set 1 Set 2 Set 3 Set 4 Set 5 Set 6 Set 7 Set8 + >
+View Code Unlock Code Compile < Back Next > Cancel

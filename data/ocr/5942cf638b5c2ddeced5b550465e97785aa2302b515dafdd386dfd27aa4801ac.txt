@@ -1,0 +1,9 @@
+Principle Practical Implication
+High idea throughput Keep onboarding new concepts quickly; failure is cheap here
+Low capital at risk Hard limits on per-signal size and margin usage
+Objective promotion ; , ,
+Clear, mechanical rules decide who moves on—no discretionary bias
+gates
+Metrics recalculated nightly; strategies know within days if they're
+Rapid feedback
+on track

@@ -1,0 +1,26 @@
+Conditions fical:.:]
+MacD 2 Cross above 2
+MAMA Cross below
+MAX Current bar
+McClellan oscillator a y Current state
+MEI Falling
+MIN False
+Momentum First bar of session
+Money Now oscillator Highest bar
+Moving average ribbon Lowest bar
+N bars down 2 Numericvalue 2
+
+geet 7 B > Mise
+Parameters Numeficvalue 4
+
+Bar count Barsdownexii@c
+
+Bar down .
+
+Lower high @
+
+wer iow @
+
+¥ Plots
+Trigger 3 crimson v
+OK Cancel

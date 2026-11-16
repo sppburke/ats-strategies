@@ -1,0 +1,30 @@
+Account SUM of Profit COUNTA of Qty MAX of MAE
+
+SimAccount32_NQ_86_444324 $15,060.00 4 $2,410.00
+SimAccount40_NQ84min_42-43201 $7,825.00 8 $7,195.00
+SimAccount25_NQ66min45180 $7,645.00 2 $770.00
+SimAccountAlStrategy12_NQ95min $6,480.00 10 $10,045.00
+SimAccount71equities_RTY60min_05000025000 $5,335.00 4 $205.00
+SimAccount44_NQ16min_00-224 $4,920.00 25 $3,985.00
+SimAccount83b_ES87min $3,687.50 3 $800.00
+SimAccount4c_ES46min_26 $3,500.00 6 $450.00
+SimAccount16_GC77min $3,410.00 1 $250.00
+SimAccount83c_ES86min_14141 $3,400.00 2 $750.00
+SimAccountAlStrategy14_NQ44min $3,115.00 24 $7,265.00
+SimAccount83b_NQ_79min $2,595.00 3 $1,575.00
+SimAccount84_ES37min_TFFT $2,450.00 7 $2,662.50
+SimAccount84_SI87min_TFTF $2,425.00 3 $1,525.00
+SimAccount83b_YM53min_ $2,225.00 2 $365.00
+SimAccount83a_ES46min_14141 $2,062.50 2 $1,512.50
+SimAccount84_RTY87min_TTFT $1,915.00 4 $1,015.00
+SimAccount83b_ES73min $1,912.50 1 $737.50
+SimAccountAlStrategy6_NQ12min $1,865.00 2 $2,650.00
+SimAccount71Equites_ NQ85min_0500025000 $1,820.00 2 $1,460.00
+SimAccount84_QO59min_TFTT $1,800.00 6 $775.00
+SimAccount83a_ES5Omin_14141 $1,562.50 1 $962.50
+SimAccount15_SI59min_1090 $1,525.00 4 $1,825.00
+SimAccount44b_NQ30min_00-266550020 $1,470.00 9 $2,195.00
+SimAccount83a_YM80min_14141 $1,265.00 2 $335.00
+SimAccount15_NG46min_1090 $1,220.00 3 $360.00
+SimAccount71equities_ES85min_0500025000 $1,200.00 2 $487.50
+SimAccount83c 68min 14141 $1,100.00 3 $437.50)

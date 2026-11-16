@@ -1,0 +1,16 @@
+Setting What to Enter
+
+License Key Your subscriber key
+
+PM Account The sim account name you created in step 1
+
+Source Account Commaz-separated patterns for the accounts running your child strategies. Wildcards
+Prefix supported: SimAccount*,Sim10*
+
+Exclude Accounts Any accounts to skip: Backtest , PLayback
+
+FilterTrap Bon
+
+FilterClustering > Off (unless single-instrument portfolio)
+
+Max Mirror Qty Max contracts per copied trade

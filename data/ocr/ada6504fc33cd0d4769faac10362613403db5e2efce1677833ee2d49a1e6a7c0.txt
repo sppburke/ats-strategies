@@ -1,0 +1,6 @@
+Entry Week P&L Trades $/Trade
+Week 2 (Days 8-14) +$269,482 15 $377
+Week 3 (Days 15-21) +$89,669 474 $189
+Week 1 (Days 1-7) +$60,357 609 $99
+Week 4 (Days 22-28) -$36,036 790 -$46
+Week 5 (Days 29-31) -$64,534 227 -$284

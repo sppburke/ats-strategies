@@ -1,0 +1,25 @@
+Strategy Builder FIR!
+
+Welcome Stops and Targets
+
+Genaral Enter optional stop loss and profit targets for your strategy here.
+
+Default Properties SetStopLoss("", CalculationMode.Ticks, SL, false);
+
+Additional Data SetProfitTarget("", CalculationMode.Ticks, TP);
+
+Inputs and Variables
+
+Conditions and Actions |
+
+“* Stops and Targets %
+
+ini y
+
+Finish 9
+v
+“
+'
+
+add
+View Code — Unlock Code Compile < Back Next > Cancel

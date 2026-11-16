@@ -1,0 +1,22 @@
+Weleoane Default Properties
+Ganall Set the default properties for your custom Strategy here.
++ Default Properties Calculate On each tick Vv
+Additional Data vy More properties
+Inputs and Variables Entries per direction 50
+Conditions and Actions . .
+Entry handling All entries Vv
+Stops and Targets
+_ Exit on session close v
+Finish
+Exit on session close seconds 30
+Fill limit orders on touch
+Maximum bars look back 256 Vv
+Minimum bars required 20
+Order fill resolution Standard (Fastest) Vv
+Real-time error handling Stop strategy, cancel orders, close positions Vv
+Slippage (0)
+Start behavior Wait until flat Vv
+Stops and Targets Per entry execution Vv
+Time in force GTC Vv
+Trace orders
+View Code Unlock Code Compile < Back Next > Cancel

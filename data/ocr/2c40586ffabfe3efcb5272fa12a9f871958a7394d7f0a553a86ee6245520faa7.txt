@@ -1,0 +1,46 @@
+Performance Alltrades Long trades Short trades
+Total net profit $7,235.00 $3,875.00 $3,360.00
+Gross profit $9,240.00 $5,880.00 $3,360.00
+Gross loss ($2,005.00) ($2,005.00) $0.00
+Commission $0.00 $0.00 $0.00
+Profitfactor 461 2.93 99.00
+Max. drawdown ($1,005.00) ($1,005.00) $0.00
+Sharpe ratio 4121 120 4.24
+Sortino ratio 4.00 4.00 4.00
+Ulcer index 0.00 0.00 0.00
+
+R squared 0.93 0.80 4.00
+Probability 0.01% 1.35% 0.00%
+Start date 1111112022
+
+End date 421212022
+
+Total # of trades 35 23 12
+Percent profitable 94.29% 91.20% 100.0%
+# of winning trades 33 2 12
+
+# of losing trades 2 2 0
+
+# of even trades 0 0 0
+
+Total slippage 0 0 0
+
+Aug. trade $206.71 $168.48 $280.00
+yg. winning trade $280.00 $280.00 $280.00
+‘Avg. losing trade ($1,002.50) ($1,002.50) $0.00
+Ratio avg. win / avg. loss 028 028 280.00
+Max. consec. winners 16 9 12
+
+Max. consec. losers 1 1 0
+Largest winning trade $280.00 $280.00 $280.00
+Largest losing trade ($1,005.00) ($1,005.00) $0.00
+Avg. # oftrades per day 220 1.45 079
+
+‘Aug. time in market 205.37 min 292.61 min 38.17 min
+‘Ayg. bars in trade 109.23 146.30 38.17
+Profit per month $9,594.24 $5,138.59 $4,658.18
+Max. time to recover 9.08 days 9.08 days 0.03 days
+Longest flat period 3.93 days 3.93 days 15.10 days
+Avg. MAE $253.29 $300.65 $162.50
+Avg. MFE $270.29 $265.22 $280.00
+Avg. ETD $63.57 $96.74 $0.00

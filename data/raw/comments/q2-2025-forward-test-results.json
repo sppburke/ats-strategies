@@ -1,0 +1,56 @@
+{
+ "post_id": 163482872,
+ "slug": "q2-2025-forward-test-results",
+ "listed_comment_count": 3,
+ "total": 3,
+ "fetched_at": "2026-11-16T19:55:03Z",
+ "comments": [
+  {
+   "id": 125198176,
+   "date": "2025-06-12T15:26:05.518Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "I wanted to drop a quick comment on your statement \"NOTE: In NT8, the backtest only calculates on bar close. From my understanding, the only way to test Calculate on Tick scenarios is market replay and live.\"\n\nYou can actually run a backtest with 1 tick resolution if you select Historical fill processing>High>1 tick at the bottom of the strategy inputs. However, the strategy has to be coded this way in the beginning, and it has to be a single data series strategy.  You can also load the strategy on your chart, select calculate on each tick, activate the strategy, then right click on the chart and choose strategy performance>historical and it will give you the \"on each tick\" results for the number of days you have loaded on your chart.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 125232449,
+     "date": "2025-06-12T17:10:22.806Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks for that info Cora! \n\nYou say: \"You can also load the strategy on your chart, select calculate on each tick, activate the strategy, then right click on the chart and choose strategy performance>historical and it will give you the \"on each tick\" results for the number of days you have loaded on your chart.\"\n\nAre you saying that the performance results match actuals?",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "125198176",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 125237183,
+       "date": "2025-06-12T17:25:41.741Z",
+       "edited_at": null,
+       "name": "Cora",
+       "body": "Yes, the on-chart method is by far the most accurate way to backtest.  Analyzer has its limitations, even with 1 tick historical fill processing.  \n\nWhat I do these days is load up the chart with backtest enabled, screenshot the performance summary, then run replay to verify.  They're close enought for optimization purposes.",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "125198176.125232449",
+       "reaction_count": 1,
+       "children_count": 0,
+       "is_author": false,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

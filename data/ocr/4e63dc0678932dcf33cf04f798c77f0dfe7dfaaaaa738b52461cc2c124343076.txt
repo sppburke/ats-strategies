@@ -1,0 +1,7 @@
+V1.6 (V1.5-B with meta sizing)
+# STRATEGY SIGNAL $ P_HIT VERDICT SIZE
+1 Strategy94 NQ +$5,820 0.006 SKIP -
+2 Strategy3 Enhanced +$5,725 0.037 SKIP -
+3 Strategy3 GC +$3,070 0.000 SKIP -
+4 Strategy106 MES +$774 0.129 SKIP -
+5 Strategy89 HG +$700 0.176 SKIP -

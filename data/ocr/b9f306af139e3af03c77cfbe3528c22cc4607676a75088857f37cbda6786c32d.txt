@@ -1,0 +1,25 @@
+DAY TIME ET EVENT
+
+Mon May 11 10:00 am Existing Home Sales, April
+
+Tue May 12 6:00 am NFIB Small Business Optimism, April
+Tue May 12 8:30 am CPI, April PRIMARY
+
+Wed May 13 8:30 am PPI, April PRIMARY
+
+Wed May 13 4:30 pm CSCO Q3 FY26 earnings, after close
+
+Thu May 14 8:30 am Initial Jobless Claims, weekly
+
+Thu May 14 8:30 am Retail Sales, April PRIMARY
+
+Thu May 14 8:30 am Import / Export Price Indexes, April
+
+Thu May 14 10:00 am Business Inventories, March
+
+Thu May 14 4:30 pm AMAT Q2 FY26 earnings, after close
+
+Fri May 15 8:30 am Empire State Manufacturing Survey, May
+Fri May 15 9:15 am Industrial Production, April
+
+Fri May 15 EOD Powell's term as Fed Chair ends PRIMARY

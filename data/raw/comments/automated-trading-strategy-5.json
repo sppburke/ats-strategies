@@ -1,0 +1,271 @@
+{
+ "post_id": 31499919,
+ "slug": "automated-trading-strategy-5",
+ "listed_comment_count": 16,
+ "total": 17,
+ "fetched_at": "2026-11-16T20:01:47Z",
+ "comments": [
+  {
+   "id": 10089562,
+   "date": "2022-10-30T02:48:41.277Z",
+   "edited_at": null,
+   "name": null,
+   "body": null,
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 10121143,
+     "date": "2022-10-31T16:10:45.460Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Check out ATS Mini. It's the lower cost version of ATS: https://atsmini.substack.com/\n\nAlso, if you can get together with a group of 4 or more, I will give you an 80% discount. https://automatedtradingstrategies.substack.com/subscribe?coupon=10cb1667&group=true",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "10089562",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 9987698,
+   "date": "2022-10-25T20:38:48.503Z",
+   "edited_at": null,
+   "name": "Maciej",
+   "body": "Dear Mr. Bryant, \nthank you very much for making freely available two of your trading strategies.\nAllow me to ask a few questions and a comment related to both Strategy 1 and Strategy 5 as you present them here.\n1) I think you use quite exotic technical indicators here. I have accounts at three brokers available in Poland and none of them offers VWMA or Double Stochastics, or RSS. Of course, I can calculate them on my own but this will inevitably lead to the delay in the trading since my brokers don't offer any API for algorithmic trading. This is not a criticism, just a statement of fact which you might want to comment about.\n2) Your strategies contain very specific value of parameters (like 10 or 40) that are to be hard-coded. They seem to be obtained by an optimization process. If so, aren't you afraid of overfitting?\n3) Are the above parameters independent of the trading time scale? Will they work for both 5-minutes and weekly data? \n4) You have performed a very remarkable work on backtesting. But have you also tried your strategies on synthetic (as opposed to historical) data?\n5) What exactly do you mean by \"Volume-Weighted Moving Average\" (refers to Strategy 1)? I can imagine at least several different definitions of what that might be. Is it the same as Volume-Weighted Average Price?\n6) I don't understand the sentence that begins with \"When MACD (MACD plot) crosses above MACD (Avg plot), with a look back period of 2 (...)\". Does that mean that instead of the standard signal line of MACD, a 2-period moving average of MACD is to be used? \nI thank you for your kind attention and remain\nyours sincerely,\nMaciej Janowicz",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 10000707,
+     "date": "2022-10-26T13:28:07.411Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Maciej, \n\n1) Can you use Ninjatrader 8 in Poland? \n\n 2) No, strategies are not hard-coded. We are also very concerned about overfitting. You should read our FAQs. Here's what I said about overfitting:\n\nWhat is overfitting and what are you doing about it?\nAnother commonly asked question is in regards to overfitting. You can read the following posts to learn more about overfitting and what we’ve done to reduce its impact: Overfitting: What is it and what can we do about it and What Are We Doing To Ensure Backtest Accuracy? A few months after writing these posts I received a question regarding strategy strength and what optimization tools we’re using to increase robustness. I answered that question in the post: How Can You Tell If An Automated Trading Strategy Will Perform Well Over Time?\nhttps://automatedtradingstrategies.substack.com/p/frequently-asked-questions?s=w\n\n3) The performance data is based on the data series listed on the performance chart. See the second column in the performance chart: https://automatedtradingstrategies.substack.com/p/strategy-descriptions\n\n4) Why would we use synthetic data over historical data?\n\n5) Here's an article by Ninjatrader on VWMA: https://ninjatrader.com/blog/what-is-a-volume-weighted-moving-average-vwma/\n\n6) A look back period of 2 means the strategy will look at the last two periods to see if the command has been triggered.\n\nHope that helps, \nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "9987698",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 42066648,
+   "date": "2023-10-18T14:47:14.134Z",
+   "edited_at": null,
+   "name": "devrsahai@gmail.com",
+   "body": "Hi Celan, I was thinking about subscribing to your service.  Before I do that 2 questions: 1  Are all the systems based on technicals and price action? 2 What level of strategy description does one get per strategy as a subscriber - can you share an example - anything other than Strategy 5 available?  Dev",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 42067343,
+     "date": "2023-10-18T14:58:01.357Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Dev,\n\nTake a look at #1 and I also recently unlocked #3, which I'm sending to you now.\n\nLet me know if you have any other questions,\n\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "42066648",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 42094307,
+   "date": "2023-10-18T21:37:14.182Z",
+   "edited_at": null,
+   "name": "devrsahai@gmail.com",
+   "body": "Thank you for posting this Celan very prompt and interesting work that you are doing.  \n1 The systems which you present are all based on prices and volumes as input?  do they consider any other input data - macro, sentiment, etc\n2 Can I get started on the mini subscription and if i find it useful upgrade to the full subscription by paying the difference in the price?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 42124195,
+     "date": "2023-10-19T12:54:21.914Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "It's interesting that you should bring up macro and sentiment inputs. I recently saw a video of two guys that started a quant fund and they said that their secret sauce was sentiment and macro analysis. I struggle with the best way to include this data . Can you give some examples of source data that might include this?",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "42094307",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 42124367,
+       "date": "2023-10-19T12:56:51.181Z",
+       "edited_at": null,
+       "name": "devrsahai@gmail.com",
+       "body": "Let me collate some material on sentiment and macro analysis, I had a large fund and we used it for slower trading and as inputs.  2 question - Can I get started on the mini subscription and if i find it useful upgrade to the full subscription by paying the difference in the price?  ",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "42094307.42124195",
+       "reaction_count": 1,
+       "children_count": 2,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 42126845,
+         "date": "2023-10-19T13:35:33.779Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "It's odd. I responded to both of your questions earlier but I don't see the response here. Sorry about that. Perhaps it will turn up. Meanwhile, I'll answer the question again below.\n\n1) The answer to your first question is: all systems are based on price.  Even volume indicators are used to weight price.\n2) The answer to your second question is: yes of course. It is a common request, but it must be done manually. That is, Substack will not handle this sort of thing so you'll need to contact me directly by email.",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "42094307.42124195.42124367",
+         "reaction_count": 0,
+         "children_count": 0,
+         "is_author": true,
+         "pinned": false,
+         "children": []
+        },
+        {
+         "id": 42289379,
+         "date": "2023-10-22T13:22:50.923Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "Any update on that material? ",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "42094307.42124195.42124367",
+         "reaction_count": 0,
+         "children_count": 0,
+         "is_author": true,
+         "pinned": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 42123522,
+   "date": "2023-10-19T12:42:32.637Z",
+   "edited_at": "2023-10-19T12:42:51.379Z",
+   "name": "Celan Bryant (CB)",
+   "body": "Hi Dev,\n1) I would say 100% of the strategies are based on price;)\n2) Yes of course, but I will have to do that manually. It is not handled by Substack. Just send me an email: AutomatedTradingStrategies@protonmail.com",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 42289499,
+   "date": "2023-10-22T13:25:49.121Z",
+   "edited_at": null,
+   "name": "devrsahai@gmail.com",
+   "body": "Hi Celan, I got a subscription to your site.  Will look through  some strategies and then post on macro inputs so that I know a bit of background on the type of work you are doing.\nWhat are your top 3 to 5 strategies I should look at?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 2,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 42289923,
+     "date": "2023-10-22T13:36:31.293Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Dev, \n\nWow--the timing was bizarre. I sent you the note regarding the macro before seeing that you'd signed up. Like minds...;) \n\nRE top 3 to 5 strategies. That's hard to say. It depends on what you're looking for. I would study the instrument based chart on the most recent Mudder Report, which is the forward test. In terms of macro data, I'd be interested in applying it to longer time frame data to spot trend reversals--maybe confirm a bear trap or a Wyckoff springboard? \n\nThere's a lot to digest. Let me know if you have any questions. \n\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "42289499",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    },
+    {
+     "id": 42290013,
+     "date": "2023-10-22T13:38:39.949Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Also, pls contact me directly or on a private strategy. This is a public strategy. \n\nAutomatedTradingStrategies@protonmail.com",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "42289499",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 42290097,
+   "date": "2023-10-22T13:40:23.211Z",
+   "edited_at": null,
+   "name": "devrsahai@gmail.com",
+   "body": "Nowcasted data from surveys has predictive power.   Surveys from Haver etc as a starting point.  Lots of nuiances on the macro data and hence not a simple time series which one can apply.   Let me spend some time on ur site and come back on macro series which may be helpful for your work.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 48030896,
+   "date": "2024-01-24T21:23:40.500Z",
+   "edited_at": null,
+   "name": "Eloise",
+   "body": "I tried testing this: https://medium.com/@eloisecha/i-test-you-profit-trading-strategy-2-522d7a2590a1",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+Important Changes to Topstep Supported Platforms:
+
+Starting July 7th, new Trading Combines will only be available on TopstepX. You
+can continue trading an active account on the platform that you have currently
+selected and will be able (if needed) to reset that account.
+
+Starting August 1st, the ability to reset will only be available on TopstepX. You can
+still trade your active existing account. However, if the account hits the Maximum
+Loss Limit on a platform that is not TopstepX, you will no longer be able to reset
+that account. |f that occurs, you will be able to activate a new account on TopstepX.

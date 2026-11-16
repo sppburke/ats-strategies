@@ -1,0 +1,53 @@
+Incremental Reduction in Average MAE by FIRE Stage Risk-Reward Ratio by FIRE Stage
+1.2
+800
+1.0
+im
+<
+=
+s 3
+2 0.8
+= 600 a
+2S 2
+5 3
+3 5
+a >
+w £06
+= 400 5
+oi a
+2 J
+g s
+<4 :
+g 0.4
+x
+2)
+3
+200
+0.2
+0 Baseline Filter Isolate Refine Expand Combined FIRE 0.0 Baseline Filter Isolate Refine Expand Combined FIRE
+Average Drawdown Duration by FIRE Stage (in trades) Maximum Drawdown Reduction Across FIRE Stages
+20000
+16
+17500
+14
+a
+Vv
+ne]
+© 15000
+£12 _
+. =
+é :
+3 12500
+& 10 3s
+6 s
+: eC 10000
+S 8 g
+fa E
+e Es
+ov 6 = 7500
+co)
+2
+SB
+ty 5000
+2 2500
+° Baseline Filter Isolate Refine Expand Combined FIRE 7 Baseline Filter Isolate Refine Expand Combined FIRE

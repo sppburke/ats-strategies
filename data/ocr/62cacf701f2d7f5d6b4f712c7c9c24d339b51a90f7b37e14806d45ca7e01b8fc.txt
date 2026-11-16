@@ -1,0 +1,15 @@
+‘Strategy Builder _ PEs
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+Default Properties HtAny ofthe following conditions are met
+Adational Data CrossBelow(MACD(Close, 12, 26, 9).Defaull, MACD(Close, 12, 26, 9).4vg, 1)
+Inputs and Variables
++ Conditions andActions
+Stops and Targets
+Finish
+285, roup
+Do the following
+ExtLong(Defaultuantiy, ~~);
+ads
+sett |Set2 x|set3  Set4 +
+View Code Unlock Code ~~ Compile <Back Cancel

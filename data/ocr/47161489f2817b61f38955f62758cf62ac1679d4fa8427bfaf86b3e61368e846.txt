@@ -1,0 +1,19 @@
+‘Strategy Builder PER
+Welcome Inputs and Variables
+General Create input parameters for your Strategy here.
+Default Properties RS
+Additional Data Name ‘Type Default ‘Min Description
+Inputs and Variables WAGDIop int 1 100
+Cconaitions andActons _MACDBottam int 4 100
+a Maxi int 0 1
+Finish MaxiossPnl int 1000 2000
+SL int 60 1
+i int 20 1
+WACDDiMtop int 1 10
+WACDDiotom —— int 4 10
+ad
+Variables
+Name ‘Type Default
+Dailvimitreached bool false
+ad
+View Code Unlock Code ~~ Compile Next > Cancel

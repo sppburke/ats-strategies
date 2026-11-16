@@ -1,0 +1,5 @@
+| HIT Strategy9 NQ - 6 trades, PF 1.46 +$4, 405
+| HIT Strategy3 NW - 18 trades, PF 1.22 +$3, 650
+| HIT Strategy106 MES - 194 trades, PF 1.03 +$221
+| MISS Strategy106 M2K - small miss for the Strategy106 family -$366
+| HIT Strategy89 GC - 240 trades, PF 1.36 - the standout, and the problem +$32,670

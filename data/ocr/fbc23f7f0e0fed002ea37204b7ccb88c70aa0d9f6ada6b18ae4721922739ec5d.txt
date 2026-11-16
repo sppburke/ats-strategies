@@ -1,0 +1,17 @@
+"Strategy Builder fae
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ofthe following conditions are met
+Adcitional Data StdDev(14)(3] < StdDev(14)21
+Inputs and Variables StaDev(14)2] > stdDevt14)(1
+CrossAbove(MACD(12, 26, 9).Default, MACD(12, 26, 9).Avg, 3)
+*
+‘Concitions and Actions Times[Default npul[0] TimeOfDay > new TimeSpan(@, 0,0)
+‘Stops and Targets Times[Default input)[0] TimeOfDay < new TimeSpan(16, 0, 0)
+me Times{0\[0] DayOnWeek = DayOfWeek Thursday
+285, roup
+Do the following
+EnterShort(DefaultQuantity, ™);,
+ads
+Set 1 Set 2 Set 3 Set4 Set 5 +
+View Code UnlockCode ~~ Compile <Back Cancel

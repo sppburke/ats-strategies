@@ -1,0 +1,10 @@
+lelcome Stops and Targets
+ancl Enter optional stop loss and profit targets for your strategy here.
+efault Properties SetStopLoss("", CalculationMode.Ticks, SL, false);
+‘siiiomall Data SetProfitTarget("", CalculationMode.Ticks, TP);
+puts and Variables
+onditions and Actions
+* Stops and Targets
+nish
+add
+View Code — Unlock Code Compile < Back Next > Cancel

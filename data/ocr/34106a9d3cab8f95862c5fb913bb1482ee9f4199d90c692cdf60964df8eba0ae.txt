@@ -1,0 +1,10 @@
+# PICK SIGNAL $ (W21) CALL $ (W22) TRADES RESULT
+1 Strategy89 NQ $5,425 -$15,255 97 Miss
+
+2 Strategy106 Barbell MNQ $4,162 -$3,943 175 Miss
+
+3. Strategy1 Enhanced $3,945 $765 97 Hit
+
+4 — Strategy89 HG $3,762 $7,375 49 Hit
+
+5 Strategy106 MES $1,962 - $2,298 143 Miss

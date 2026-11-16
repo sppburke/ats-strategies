@@ -1,0 +1,83 @@
+ The Q3/Q4 Forward Test
+ 46 strategy experiments · edge family, instrument, series, tier, and window · all times US-Central · compiled July
+ 2026
+
+   #   Strategy            Edge Type                       Bias        Inst        Series            Tier      Window (CT)     PF
+   1   Strategy 3          Trend & Momentum                 L/S        NQ         Minute 59         Core       01:45–04:45    2.47
+   2   Strategy 15c        MACD Cross                       L/S        NQ         Minute 57         Core       07:15–09:15   24.26
+   3   AutoStrategy 99 ¹   Time & Volatility            Long-only      NQ         Tick 1400         Core       11:30–15:00   16.42
+   4   Strategy 108        Composite                        L/S        NQ         Minute 5          Core       08:30–11:00    2.73
+   5   Strategy 42         MACD Cross                       L/S        NQ         Minute 86         Core       07:00–11:00    4.20
+   6   Strategy 115 *      Trend & Momentum                 L/S        NQ         Minute 73         Core       12:30–16:00    3.45
+   7   Strategy 14         MACD Cross                       L/S        GC         Minute 88         Core       17:00–20:00    2.26
+   8   Strategy 14         MACD Cross                       L/S        ES         Minute 62         Core       03:15–06:30    3.43
+   9   Strategy 5          MACD Cross                       L/S        NQ         Minute 44         Core       21:30–01:00    2.51
+ 10    Strategy 6          Trend & Momentum                 L/S        NQ         Minute 59         Core       14:30–16:00   12.46
+ 11    Strategy 44         MACD Cross                       L/S        NQ         Minute 16         Core       05:30–09:15    2.56
+ 12    Strategy 3Enh *     Trend & Momentum                 L/S        NQ         Minute 32         Core       01:00–01:30    4.84
+ 13    Strategy 104        Composite                        L/S        NQ         Minute 33         Core       00:30–01:00    2.50
+ 14    Strategy 108v2      Composite                        L/S        NQ         Tick 300          Core       17:00–18:15    7.99
+ 15    Strategy 41         Fade / Mean Reversion            L/S        ES         Minute 22         Core       17:15–18:30   10.72
+ 16    Strategy 54         MACD Cross                       L/S        NQ         Minute 28         Core       13:00–15:45    2.79
+ 17    Strategy 3          Trend & Momentum                 L/S        ZN         Minute 59         Core       05:45–09:45    2.06
+ 18    Strategy 77c        Trend & Momentum                 L/S        MNQ        Minute 70         Core       07:00–09:15   13.10
+ 19    Strategy 77c        Trend & Momentum                 L/S        MNQ        Minute 74         Core       09:00–11:30   12.52
+ 20    Strategy 49         Fade / Mean Reversion            L/S        ZB         Minute 90         Core       09:15–09:45    7.33
+                                                                                  Order Flow
+ 21    Strategy 121 *      Order-Flow                   Long-only      NQ        (Volumetric)       Core       01:45–05:30    2.11
+                                                                                  1000-Tick
+ 22    Strategy 49         Fade / Mean Reversion            L/S        ZB         Minute 42         Core       17:45–20:30    4.44
+ 23    Strategy 47         Trend & Momentum                 L/S        CL         Minute 3          Core       05:00–06:45   99.00
+ 24    Strategy 47         Trend & Momentum                 L/S        RTY        Minute 5          Core       00:15–03:15   99.00
+ 25    Strategy 130 *      MACD Cross                       L/S        NQ         Tick 1000         Core       12:00–13:30    4.77
+                                                                                 Order Flow
+ 26    Strategy 131 *      Order-Flow                       L/S        NQ                           Core       21:30–01:30    4.14
+                                                                              (Volumetric) 5-Min
+                                                                                 Order Flow
+ 27    Strategy 132 *      Order-Flow                  Always-in L/S   NQ                           Core       09:45–11:45    3.63
+                                                                              (Volumetric) 5-Min
+ 28    Strategy 133 *      Fade / Mean Reversion            L/S        MNQ        Tick 150          Core       21:45–00:00    2.63
+ 29    Strategy 134 *      Structure (S/R)                  L/S        NQ         Minute 34         Core       17:30–22:45    2.37
+ 30    Strategy 3          Trend & Momentum                 L/S        NQ         Minute 32        Satellite   01:00–05:45    1.92
+ 31    Strategy 3          Trend & Momentum                 L/S        NQ         Minute 88        Satellite   06:15–10:30    1.60
+ 32    Strategy 89         Fade / Mean Reversion            L/S        GC         Tick 1000        Satellite   17:00–21:45    1.47
+ 33    Strategy 6          Trend & Momentum                 L/S        NQ         Minute 33        Satellite   17:00–19:15    1.43
+ 34    Strategy 9          Trend & Momentum                 L/S        NQ         Minute 73        Satellite   07:30–11:15    1.85
+ 35    Strategy 106        Composite                        L/S        MGC        Minute 33        Satellite   06:45–10:30    1.31
+ 36    Strategy 42         MACD Cross                       L/S        ES         Minute 83        Satellite   17:00–21:15    1.68
+
+
+
+Automated Trading Strategies · Q3/Q4 Forward Test · July 2026                                                                Page 1
+   #   Strategy             Edge Type                           Bias          Inst           Series               Tier        Window (CT)        PF
+ 37    Strategy 94          Composite                           L/S           NQ            Tick 1000           Satellite      22:30–05:00      1.47
+ 38    Strategy 1           Trend & Momentum                    L/S           GC            Minute 88           Satellite      09:15–12:30      1.57
+ 39    Strategy 0           Fade / Mean Reversion               L/S           GC            Tick 1000           Satellite      02:00–06:15      1.59
+                                                                                          Order Flow
+ 40    Strategy 121 *       Order-Flow                        Long-only       NQ                                Satellite      09:45–12:15      1.61
+                                                                                       (Volumetric) 5-Min
+                                                                                          Order Flow
+ 41    Strategy 121 *       Order-Flow                        Long-only       NQ                                Satellite      22:00–01:45      1.84
+                                                                                       (Volumetric) 5-Min
+ 42    Strategy 0           Fade / Mean Reversion               L/S           NQ            Tick 1000           Satellite      23:30–06:15      1.43
+ 43    Strategy 106         Composite                           L/S          MHG            Minute 33           Satellite      17:00–22:00      1.35
+ 44    Strategy 39          Fade / Mean Reversion               L/S           ES            Minute 20           Tactical        all-session     5.17
+ 45    Strategy 120a *      Time & Volatility                 Long-only       NQ            Minute 60           Tactical        all-session    99.00
+ 46    Strategy 47          Trend & Momentum                    L/S           NQ            Minute 16           Tactical        all-session     8.65
+
+ ¹ AutoStrategy 99 was created by NT8's generative AI (Strategy Generator).
+ * Requires a license: nine strategies across eleven deployments (Strategy 115, Strategy 120a, Strategy 3Enh, Strategy 121 across all three
+ deployments, and Strategies 130–134). The remaining 35 deployments run open. One key covers all licensed strategies.
+ Tactical strategies run all-session by design.
+ PF 99.00 = no losing trades in the test window.
+ L/S = trades both directions.
+ The strategy-to-account map ships with the install add-in.
+
+ Profit factor is historical, from the Q3/Q4 forward-test window (window-only for Core and Satellite, all-session for Tactical). Figures are
+ forward-test results, not guarantees. All strategies are experiments running on simulated accounts against live market data.
+
+
+
+
+Automated Trading Strategies · Q3/Q4 Forward Test · July 2026                                                                                  Page 2
+

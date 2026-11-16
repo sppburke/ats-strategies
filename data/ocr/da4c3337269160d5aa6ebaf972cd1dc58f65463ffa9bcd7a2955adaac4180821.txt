@@ -1,0 +1,12 @@
+Strategy Builder "aR
+Welcome: Additional Data
+General Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Price based on Type Value
+Additional Data
+Inputs and Variables
+Conditions andActions
+Stops and Targets
+Finish
+add edit remove
+> Custom Series
+View Code Unlock Code Compile < Back Next > Cancel

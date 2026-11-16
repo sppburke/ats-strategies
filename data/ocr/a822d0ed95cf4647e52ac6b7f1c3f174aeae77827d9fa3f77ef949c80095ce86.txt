@@ -1,0 +1,18 @@
+Daily cycle begins at 17:00 ET market close
+@ Execute & Update
+Record P/L by desk Update bandit ledger
+® 17:00 ET Close
+©) Data Collection & Analysis
+- Calculate metrics:
+Import CSV data Collapse fills — trades Win rate, PF, MAE
+Strategy Qualification
+WRA « MPC « K-Kick
+Check Performance WAT 2 0.25 ¢ LMP
+Badges DD-Compression
+Turnaround Tue « Week-1
+© Position Sizing
+‘No
+Assign to desks Apply desk weights Risk adjust: Apply modifiers:
+AI, A2, B, C, L, T, W from bandit ledger Sharpe? + MaxDD *30% WAT + +20% LMP Gal inp
+» A2, B,C, 1, |, is pet + Cap 0.30 K-Kick
+es: Supersize 1.5x

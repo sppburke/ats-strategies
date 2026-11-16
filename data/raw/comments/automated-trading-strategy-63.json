@@ -1,0 +1,413 @@
+{
+ "post_id": 105612529,
+ "slug": "automated-trading-strategy-63",
+ "listed_comment_count": 26,
+ "total": 26,
+ "fetched_at": "2026-11-16T19:56:19Z",
+ "comments": [
+  {
+   "id": 13285868,
+   "date": "2023-03-03T21:24:16.670Z",
+   "edited_at": null,
+   "name": "Damian",
+   "body": "I am impressed 😲 I can’t wait to test all the variations by myself. Thank you for the hard work. Have a nice weekend.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 13287116,
+     "date": "2023-03-03T22:06:35.552Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "You are welcome. I’m looking forward to adding it to the forward test. Only time will tell…",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "13285868",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 13300825,
+   "date": "2023-03-04T14:05:21.081Z",
+   "edited_at": null,
+   "name": "Damian",
+   "body": "Hi,\n\nI am trying to recreate and set strategies. However, the parameters image is hard to read. Especially if there's no line break. The excel file or larger png would be needed. Thanks.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 13300874,
+   "date": "2023-03-04T14:07:46.562Z",
+   "edited_at": null,
+   "name": "Damian",
+   "body": "and... strategy 63g link provides strategy 63h and there's no link for actual strategy 63g.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 13301722,
+     "date": "2023-03-04T14:41:41.002Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Updates have been made.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "13300874",
+     "reaction_count": 1,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 13304487,
+       "date": "2023-03-04T16:28:54.901Z",
+       "edited_at": null,
+       "name": "Celan Bryant (CB)",
+       "body": "By the way, I think the light bulb finally went off RE using a copy trader on 20 accounts.",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "13300874.13301722",
+       "reaction_count": 0,
+       "children_count": 0,
+       "is_author": true,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 13301166,
+   "date": "2023-03-04T14:19:27.889Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "I’m on it. Thanks for letting me know.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 13307043,
+   "date": "2023-03-04T18:15:29.256Z",
+   "edited_at": null,
+   "name": "SteveW",
+   "body": "Likewise I'm really excited about putting this into sim. I usually use the max drawdown to determine whether not I'm over-leveraged. Given all trades are winners, I assume the max DD in backtesting is 0. Given that, is there an opinion on minimal balance required to actually trade this live?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 2,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 13341913,
+     "date": "2023-03-06T01:24:27.322Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "I wouldn’t trade this live until we get a better handle on drawdown, which could be severe at times. This is the reason I want to create a micro based version of 63. I’ll talk more about this in Strategy 64.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "13307043",
+     "reaction_count": 1,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    },
+    {
+     "id": 13341944,
+     "date": "2023-03-06T01:26:41.734Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "There’s a difference between intraday drawdown and end of day drawdown. For the former the drawdown is likely severe, for the latter the drawdown is 0.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "13307043",
+     "reaction_count": 1,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 13325335,
+   "date": "2023-03-05T14:41:11.147Z",
+   "edited_at": null,
+   "name": "Damian",
+   "body": "I wonder if we can add multi take profit steps for multi contracts and trailing stops in automatic strategies. Did anyone try this?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 13340688,
+     "date": "2023-03-06T00:21:26.827Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "I'm sure you can, but not sure how. I'll have to give it some thought.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "13325335",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 13433897,
+   "date": "2023-03-09T00:28:37.639Z",
+   "edited_at": "2023-03-09T01:11:30.922Z",
+   "name": "Willy",
+   "body": "What time frame chart is this strategy being run on in the parameters is it based on minute candles, volume or tick? You may consider watching this series of videos in youtube to add some complexity to the algos that are running with regards to dynamic profit targets and SL levels: https://www.youtube.com/watch?v=UKiMcRcGZlI&ab_channel=j2AlgoTrader",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 2,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 13454351,
+     "date": "2023-03-09T17:34:31.147Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "All strategies are minute based. The period in the parameters column is the data series for a minute chart. If period is 5, then you’ll want to use a 5 minute chart. Thanks for the video recommendation. Will review.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "13433897",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 13457074,
+       "date": "2023-03-09T18:36:54.904Z",
+       "edited_at": null,
+       "name": "Willy",
+       "body": "Gotcha. What I can't figure out is why when I use market replay to test this on a 5 minute chart it loses a ton of money if it's profitable live? What do you set slippage to / do you close positions EOD on backtests? Ive found backtests to be wildly different than actual performance if it is on strategy analyzer as opposed to market replay",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "13433897.13454351",
+       "reaction_count": 0,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 13460796,
+         "date": "2023-03-09T20:22:10.173Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "1) Why are you testing this on a 5 minute chart? 2) Market replay is better than the Strategy Analyzer. Forward testing on live data is better than Market replay.  3) We've spent a lot of time talking about backtest accuracy. I suggest you read the January update for an overview. ",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "13433897.13454351.13457074",
+         "reaction_count": 0,
+         "children_count": 1,
+         "is_author": true,
+         "pinned": false,
+         "children": [
+          {
+           "id": 13462606,
+           "date": "2023-03-09T21:24:48.988Z",
+           "edited_at": null,
+           "name": "Willy",
+           "body": "I was trying to replicate the results of the test with the time frames and couldn’t figure out why it was different results. Will review, thanks",
+           "deleted": false,
+           "type": "comment",
+           "ancestor_path": "13433897.13454351.13457074.13460796",
+           "reaction_count": 0,
+           "children_count": 2,
+           "is_author": false,
+           "pinned": false,
+           "children": [
+            {
+             "id": 13465079,
+             "date": "2023-03-09T22:51:04.621Z",
+             "edited_at": null,
+             "name": "Celan Bryant (CB)",
+             "body": "I understand. I don't see a 5 minute time frame for any of the 63 variations so didn't know which one you were trying to replicate. This is one of the more complex strategies we have in terms of implementation. Let me know if you need additional help. ",
+             "deleted": false,
+             "type": "comment",
+             "ancestor_path": "13433897.13454351.13457074.13460796.13462606",
+             "reaction_count": 0,
+             "children_count": 0,
+             "is_author": true,
+             "pinned": false,
+             "children": []
+            },
+            {
+             "id": 16441219,
+             "date": "2023-05-23T13:29:41.763Z",
+             "edited_at": null,
+             "name": "Celan Bryant (CB)",
+             "body": "Did you figure it out?",
+             "deleted": false,
+             "type": "comment",
+             "ancestor_path": "13433897.13454351.13457074.13460796.13462606",
+             "reaction_count": 0,
+             "children_count": 0,
+             "is_author": true,
+             "pinned": false,
+             "children": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": 16441142,
+     "date": "2023-05-23T13:28:10.230Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi William, I have some extra time on my hands so I've been reviewing these videos. They are great. Thanks for sharing. I highly recommend to anyone else looking for novel ways to use the Strategy Builder. I like to avoid complexity as much as possible as I think it adds to the likelihood that backtest results will be inaccurate, but complexity is in the eye of the beholder, which in this case is a simulation. In other words, I think these videos exposed some blind spots on my end. I look forward to testing some of these structures out. I've comped your subscription with 30 days. Thanks again, and please let me know if you have any other recommendations.\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "13433897",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 16608544,
+       "date": "2023-05-27T14:12:19.138Z",
+       "edited_at": null,
+       "name": "Willy",
+       "body": "Thanks CB. I am glad you found them as helpful as I have. The dynamic stops can be a game-changer. I have found that it’s hard to run all these time-based strategies constantly because the ninjatrader software goes offline when the computer sleeps or updates. How do you work around that? ",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "13433897.16441142",
+       "reaction_count": 0,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 16620755,
+         "date": "2023-05-27T20:51:11.432Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "Try a VPS provider. I talk about this in the FAQs.",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "13433897.16441142.16608544",
+         "reaction_count": 0,
+         "children_count": 0,
+         "is_author": true,
+         "pinned": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 14907038,
+   "date": "2023-04-18T22:11:49.374Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "As a quick note, if you're having difficulty duplicating results, you might try changing from EST to CST. If you're running a VPS, you might try toggling back and fourth between Chicago and NY.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 16412027,
+   "date": "2023-05-22T17:26:19.040Z",
+   "edited_at": null,
+   "name": "Lisa Sheehan",
+   "body": "I am unable to download 63a, b, c, d & e.  Please advise. Thanks, Lisa",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 16413390,
+     "date": "2023-05-22T17:57:40.192Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Lisa, Thanks for letting me know. I've updated these links personally. I can't even begin to speculate on how it happened in the first place. You should be able to download now. You can test by duplicating results from the Strategy Description. Also, be sure to update contracts to the most recent front month.  Please let me know if you need any help with implementation. This is a difficult one. -Celan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "16412027",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 16413480,
+       "date": "2023-05-22T17:59:58.733Z",
+       "edited_at": null,
+       "name": "Lisa Sheehan",
+       "body": "Thank you.",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "16412027.16413390",
+       "reaction_count": 1,
+       "children_count": 0,
+       "is_author": false,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

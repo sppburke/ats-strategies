@@ -1,0 +1,40 @@
+{
+ "post_id": 160595824,
+ "slug": "tariffs-the-trading-opportunity-of",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:55:07Z",
+ "comments": [
+  {
+   "id": 106761090,
+   "date": "2025-04-07T15:08:45.766Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "Wow, Celan, you really hit it out of the park with this one!  I'm constantly amazed by your insight into global macro-economic forces and how we traders can take advantage.  You should consider starting your own hedge fund!",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 106807292,
+     "date": "2025-04-07T17:41:40.210Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "I truly appreciate the kind words Cora! Let me know if you test any of the set-ups out.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "106761090",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+Event What it means
+
+Exhaustion Aggression dried up at a high or low: the push is failing
+
+Absorption / possible Aggressors keep hitting a level, but it won't break: hidden resting size
+
+iceberg
+
+Stacking One side is climbing the ladder with initiative
+
+Failed auction Price probed for new ground and found no acceptance
+
+Stop run A prior high/low got swept, then rejected: liquidity taken, no follow-
+through
+
+Buyer / seller trap Late aggressors got caught offside as price reversed
+
+Countertrend absorption Absorption against the bigger auction: a scalp, not a turn
+
+Value migration Where business is actually being accepted, up or down
+
+Unfinished auction An extreme that didn't cleanly reject: likely to be revisited

@@ -1,0 +1,6 @@
+Label What It Means Condition Action
+
+SDZ Structural Dead Zone Permanent — all 3 datasets Disable strategies
+TDZ Temporary Dead Zone Active only on event weeks: Disable during release
+SEW Structural Edge Window Permanent — all 3 datasets Let strategies run
+TEW Temporary Edge Window Requires identified catalyst Lean in this week

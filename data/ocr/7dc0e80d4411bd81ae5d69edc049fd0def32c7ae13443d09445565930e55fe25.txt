@@ -1,0 +1,23 @@
+Q4Net Q4Gross Q4Gross_ Qé4 Profit
+ATS Strategy Variation Profi Profi 0 acto Trades
+Strategy15c SimAccount15_ES54min_1090 -$10,525.00 $13,800.00  -$24,325.00 057 36
+Strategy15c SimAccount15_NQ57min_811 -$30,810.00 $510.00 — -$31,320.00 0.02 22
+Strategy16171819 SimAccount16_NQ81min -$2,025.00 $0.00 -$2,025.00 0.00 2
+Strategy44 SimAccount44b_NQ30min_00-266550020 $5,810.00 $7,400.00 -$1,590.00 465 79
+Strategy4c SimAccount4c_HG82min_39 -$612.50 $187.50 -$800.00 023° «4
+Strategy77c SimAccount77_NQ74min_31-113 -$9,115.00 $43,765.00 $52,880.00 0.83 29
+Strategy77c SimAccount77_NQ70min_31-113 -$2,160.00 $50,100.00 $52,260.00 0.96 30
+Strategy77c SimAccount77_MNQ74min -$926.50 $4,364.00 -$5,290.50 0.82 29
+Strategy77c SimAccount77_MNQ_70min -$127.00 $4,908.00 -$5,035.00 097 29
+Strategy77c SimAccount77_NQ43min_31-113 -$8,320.00 $56,620.00 $64,940.00 087 36
+Strategy80long SimAccount80 -$1,093.75 $0.00 -$1,093.75 0.00 7
+Strategy83a SimAccount83a_YM80min_14141 $735.00 $1,815.00 -$1,080.00 168 3
+Strategy83b SimAccount83b_ES87min -$1,875.00 $0.00 -$1,875.00 0.00 1
+Strategy83b SimAccount83b_YM53min_ -$840.00 $0.00 -$840.00 0.00 3
+Strategy83b SimAccount83b_NQ82min -$1,650.00 $0.00 -$1,650.00 0.00 2
+Strategy83c SimAccount83c_ES52min_14141 $7,725.00 $10,137.50 -$2,412.50 420 7
+Strategy83c SimAccount83c_YM78min_14141 $6,015.00 $8,095.00 -$2,080.00 389 9
+Strategy83c SimAccount83c_RTY_63min_14141 -$70.00 $1,900.00 -$1,970.00 096 «68
+Strategy83c SimAccount83c_ES86min_14141 | $8,150.00 $15,825.00 -$7,675.00 2.06 14
+
+$41,714.75 $219,427.00 -$261,141.75 0.84 350

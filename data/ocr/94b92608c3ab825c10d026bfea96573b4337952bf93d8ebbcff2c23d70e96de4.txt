@@ -1,0 +1,4 @@
+Actual With 50-trade warmup Difference
+Hadiya24 $12,850 (137 trades) $14,031 (135 trades) +$1,181
+Hadiya25 $29,628 (158 trades) $30,809 (156 trades) +$1,181
+Hadiya26 $22,238 (140 trades) $23,406 (138 trades) +$1,169

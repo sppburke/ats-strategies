@@ -1,0 +1,9 @@
+‘Strategy Analyzer
+Instrument Performance Parameters Total net profit Gross profit Gross loss Profitfactor Max drawdown Total #oftrades Percent profitable +
+» cL 1222 3.49 14/10000/10000 (Period.stoploss,Takeprofit) $14,170.00 $19,850.00 ($5,680.00) 3.49 (62,160.00) 39 61.54%
+» Es 1222 409 14/10000/10000 (Period Stoploss,Takeprofl) $18,112.50 $20,000.00 ($4,887.50) 409 ($2,212.50) 59 64.41%
+» cc 1222 5.10 42110000/10000 (Period,Stoploss,Takeprofi) $4,060.00 $5,050.00 ($990.00) 5.410 (910.00) 10 60.00%
+> no 1222 2.02 17/10000/10000 (Period Stoploss,Takeproft) $26,265.00 $51,970.00 ($25,70500) |202 a) 7 62.34%
+> RIV41222 321 60/10000/10000 (Period Stoploss,Takeproft) $8,655.00 $12,570.00 ($3,918.00) 321 ($2,840.00) 2 72.73%
+> ym 1222 9.03 54/10000/10000 (Period.Stoploss,Takeproft) $14,530.00 $16,240.00 ($1,810.00) 9.03 ($1,230.00) 26 73.08%
+Combined results 293 $82,792.50 $125,780.00 (PA ES) (REE) 233 64.81%

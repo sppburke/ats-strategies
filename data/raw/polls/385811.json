@@ -1,0 +1,26 @@
+{
+ "id": 385811,
+ "question": "What's happening?",
+ "description": null,
+ "audience": "all_subscribers",
+ "options": [
+  {
+   "id": 1438315,
+   "label": "Is the historical pattern breaking?"
+  },
+  {
+   "id": 1438316,
+   "label": "Is Week 2 of Q4 an anomoly?"
+  },
+  {
+   "id": 1438317,
+   "label": "Should we trade all days?"
+  }
+ ],
+ "published_at": "2025-10-05T15:05:41.242Z",
+ "total_votes": 5,
+ "votes_hidden": true,
+ "posts": [
+  "ats-strategy-alerts-october-5-october"
+ ]
+}

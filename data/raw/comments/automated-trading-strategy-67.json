@@ -1,0 +1,40 @@
+{
+ "post_id": 125045910,
+ "slug": "automated-trading-strategy-67",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:56:06Z",
+ "comments": [
+  {
+   "id": 16823922,
+   "date": "2023-06-02T06:37:59.124Z",
+   "edited_at": null,
+   "name": "Farmer",
+   "body": "Hi, due to some error, the drive link is downloading strategy 66",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 16827819,
+     "date": "2023-06-02T11:08:51.527Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi, it has been fixed now. Thank  you for the notification.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "16823922",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

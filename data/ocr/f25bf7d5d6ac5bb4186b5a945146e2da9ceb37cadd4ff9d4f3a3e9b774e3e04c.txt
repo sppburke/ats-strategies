@@ -1,0 +1,15 @@
+Strategy Builder PER
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Defauit Properties HAI ofthe folowing conaitions are met
+Adcitional Data Low{0} < MIN(14(0)
+Inputs and Variables isRising(VWMAC14) = true
+OCI IDET SMA(360)(1] < SMAC360)(0)
+‘Stops and Targets
+Finish
+244 group
+Do the following
+EnterLong(Defaultauantiy,~)
+20d
+Set1 Set 2 Set 3 Set 4 +
+View Code Unlock Code <Back Next > Cancel

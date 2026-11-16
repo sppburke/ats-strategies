@@ -1,0 +1,17 @@
+Strategy Builder PEes
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ofthe following conditions are met
+Adational Data CrossBelow(LinReg(14), VWMA(14), 1)
+Inputs and Variables Times[0J0} DayOnW/eek = DayOnWeek Thursday
+‘Times[Default input)[0] TimeOfDay > new TimeSpan(3, 0, 0)
+*
+‘Concitions and Actions Times[Defautt input[0] TimeOmDay <new TimeSpan(6, 0, 0)
+‘tops and Targets
+Finish
+285, roup
+Do the following
+EnterShort(DefaultQuantity, ™);,
+ads
+Set 1 Set2 Set 3 Set 4 +
+View Code UnlockCode ~~ Compile <Back Cancel

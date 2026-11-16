@@ -1,0 +1,71 @@
+{
+ "post_id": 137043719,
+ "slug": "automated-trading-strategy-72",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:55:58Z",
+ "comments": [
+  {
+   "id": 40207884,
+   "date": "2023-09-17T00:01:36.045Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Good evening Celan,  \n\nThis seems to be an interesting strategy. I am curious how the use of tick bars holds up in forward testing compared to backtesting?  Do they have any of the issues that are inherent in Range or Renko bars?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 40229146,
+     "date": "2023-09-17T15:17:10.636Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Kevin, It's a good question. It's hard to say, but definitely an added risk in terms of testing. Ultimately, it comes down to how the bar is calculated. The main thing to remember is that historical data only has the Open, High, Low, and Close. There is no intra-bar data.  If the strategy calls for anything other than these data points, the script will not use accurate data (price and time) to fill the order. This poses a problem for any strategy that uses Renko and/or calculates on anything other than 'On_bar_Close', which includes 'On_price_change' and 'On_each_tick'. I look forward to seeing how Strategy 72 performs in the forward test.\nBest,\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "40207884",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 40210318,
+   "date": "2023-09-17T01:19:53.909Z",
+   "edited_at": null,
+   "name": "Larry Kann",
+   "body": "Can't wait to dig into this strategy. But off topic, any good references on permaculture for beginners? I have an odd landscape/area and I don't think I'm using it as efficiently as I could be 😂 ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 40230445,
+     "date": "2023-09-17T15:44:40.393Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Larry, \nThere are many books on the subject. I like classes, but you don't have to take a course. I suggest finding someone to follow on Youtube, Rumble or even Substack. Anyone that's building a homestead is most likely using permaculture principles to do it. Watch a few videos and go with what speaks to you. You can do a lot in odd spaces.\nHope that helps and good luck with the strategy.\nBest,\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "40210318",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

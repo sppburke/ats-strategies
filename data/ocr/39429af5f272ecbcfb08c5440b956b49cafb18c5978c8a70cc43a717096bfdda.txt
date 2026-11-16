@@ -1,0 +1,54 @@
+Performance Alltrades Long trades Shorttrades
+Total net profit $209,186.25 $110,261.25 $98,895.00
+Gross profi $320,177.50 $148,788.75 $174,388.75
+Gross loss ($111,021.25) (635,527.50) ($75,493.75)
+Commission $0.00 $0.00 $0.00
+
+Profit factor 288 410 231
+
+Max. drawdown ($4,633.10) (62,690.77) ($4,049.14)
+Sharpe ratio 051 054 0.40
+Sortino ratio 1.7 233 41.06
+
+Ulcer index 0.00 0.00 0.00
+
+R squared 0.68 0.34 061
+Probability 0.00% 0.00% 0.53%
+
+Stat date i202
+
+End date 71112022
+
+Total # oftrades 359 431 228
+Percent profitable 42.62% 40.40% 43.86%
+
+# ofwinning trades 183 53 400
+
+# oflosing trades 185 68 417
+
+#of even trades 21 10 1"
+
+Total slippage 0 0 °
+
+Ag. trade $582.61 $241.69 $433.75
+Avg, winning trade $2,092.68 $2,750.73 $1,743.89
+‘Avg. losing trade ($600.11) ($522.48) ($845.25)
+Ratio avg, win /avg, loss 3.49 5.26 270
+
+Max. consec. winners 3 2 2
+
+Max. consec. losers 3 2 2
+
+Largest winning trade $19,800.00 $19,800.00 $17,475.00
+Largest losing trade ($7,781.25) ($7,781.25) ($7,450.00)
+‘vg. # of trades per day 0.19 on 0.13
+
+‘Avg. time in market 147.23 min 140.43 min 451.44 min
+‘Avg, bars in trade 374 361 382
+
+Profit per month $1,242.12 $1,263.18 $1,281.28
+Max. time to recover 126.85 days 183,24 days 183,64 days
+Longest fat period 50.45 days 82.29 days 62.38 days
+‘vg. MAE $762.41 $642.40 $831.36
+Avg. MFE $1,834.13 $1,989.93 $1,744.62
+Avg. ETD $1,251.53 $1,148.24 $1,310.87

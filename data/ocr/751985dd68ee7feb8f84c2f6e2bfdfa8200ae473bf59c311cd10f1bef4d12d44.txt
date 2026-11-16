@@ -1,0 +1,18 @@
+A5 NET PROFIT, ALL PICKS (CUMULATIVE)
+‘Weekly selection model - On the board - first scored week ending Aug 21 - scored here from Aug 21 + $ 51 ,876
+Looks at every strategy in the forward test that has run at least 20 days, leaving out the E-mini S&P and Dow, keeps those that have
+won half their weeks or more, and picks the 4 with the lowest profit factor. A fixed rule found in hindsight, scored forward from the
+week of Oct 26.
+sro965 ot
+2 Baa $51.876
+ee ee
+$53408 s
+$95,532 sits
+‘Week ending Aug 21 Week ending Oct 23
+—A5 — The front page, same weeks
+HIT RATE WEEKS UP INCOME + DRAWDOWN MAX WEEKLY WORST WEEK
+DRAWDOWN
+81% 90% 8.5 -$6,100
+$6,100
+BEST WEEK Weeks PICKS FROM
++$26,225 10 all strategies

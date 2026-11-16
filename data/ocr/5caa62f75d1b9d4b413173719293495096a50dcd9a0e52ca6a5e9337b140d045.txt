@@ -1,0 +1,33 @@
+public class AutoStrategy72 : Strategy
+{
+protected override void OnStateChange()
+{
+base.OnStateChange();
+if (State == State.SetDefaults)
+{
+IncludeTradeHistoryInBacktest = false;
+IsInstantiatedOnEachOptimizationIteration = true;
+MaximumBarsLookBack = MaximumBarsLookBack. TwoHundredFiftySix;
+Name = "AutoStrategy72";
+SupportsOptimizationGraph = false;
+}
+else if (State == State.Configure)
+{
+SetProfitTarget(CalculationMode.Percent, @.01);
+SetStopLoss(CalculationMode.Percent, 9.0075);
+}
+else if (State == State.DataLoaded)
+{
+AddChartIndicator(FisherTransform(9) ) ;
+AddChartIndicator(FisherTransform(10) );
+}
+}
+protected override void OnBarUpdate()
+{
+base.OnBarUpdate() ;
+if (CurrentBars[@] < BarsRequiredToTrade)
+return;
+if (FisherTransform(9)[1].ApproxCompare(-4.16) < @)
+EnterLong() ;
+}
+}

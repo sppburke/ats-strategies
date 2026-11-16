@@ -1,0 +1,7 @@
+Portfolio54a__1 Week 9/25 - 9/30
+Strategy Instrument Parameters Total net profit Gross profit Gross loss Profitfactor___ Max. drawdown Total # of trades Percent profitab
+6 31/90/10/14 (Period, Ds $1,275.00 $13,380.00 ($12,105.00) 1a. ($5,205.00) 14 42.86%
+3 41 (Period) ($1,513.00) $17,262.00 ($18,775.00) 0.92 ($11,675.00) a2 33.33%
+2 30 (Period) $2,130.00 $2,130.00 $0.00 99.00 $0.00 3 100.00%
+6 51/90/10/14 (Period,D$ __ ($6,220.00) $1,000.00 ($7,220.00) 0.14 ($4,070.00) 5 20.00%
+($4,328.00) ($33,772.00 ($38,100.00) 0.89

@@ -1,0 +1,41 @@
+Strategy Trade Profit Win
+Net Profit Avg MAE | Avg MFE Avg ETD
+Name Count Factor Rate
+The Overnight
+$236,965.00 | 5.37 $7,789.29 | $28,930.83 | $7,968.04 | 47.7%
+Oracle @
+The Momentum
+$75,134.00 | 7.61 $5,162.42 | $19,937.50 | $567.50 66.7%
+Whisperer - e
+The Trend
+@ |3 $13,415.00 3.88 $4,703.33 | $13,646.67 | $9,175.00 | 66.7%
+Surfer
+The Precision
+83 $8,305.00 1.88 $412.26 $162.62 $25.42 96.4%
+Sniper
+The Wave Ride? ls | $7,265.00 $1,163.75 | $2,991.25 $1,583.75 | 75.0%
+The Quick Draw [so | $5,000.00 $378.54 $159.28 $21.60 96.0%
+The Safe
+$3,093.75 1.29 $1,800.00 | $2,260.42 | $1,246.88 | 44.4%
+Harbor
+The Target
+21 $2,100.00 210 $91.19 $183.10 $17.14 100.0%
+Hunter
+The Swift
+$1,715.00 2.86 $177.50 $610.83 $171.67 100.0%
+Tactician
+The Micro (0)
+2 $1,482.50 47:10 $325.75 $1,523.50 $782.25 100.0%
+Maestro
+The Stealth
+$1,100.00 2.00 $78.64 $123.18 $21.82 100.0%
+Operator
+The Calculated
+et $1,000.00 3.33 $129.50 $122.50 $15.50 100.0%
+is
+The Steady
+$900.00 2.25 $115.00 $134.44 $18.33 100.0%
+Hand
+The Prudent
+3 $355.00 1.42 $28.33 $146.67 $28.33 100.0%
+Guardian ©

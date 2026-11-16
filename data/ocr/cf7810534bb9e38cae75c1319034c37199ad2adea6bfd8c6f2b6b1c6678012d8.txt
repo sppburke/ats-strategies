@@ -1,0 +1,21 @@
+Bo
+wv Optimize
+
+Keep best # results
+
+Aggregated oO
+
+Optimize Data Series
+Optimize on
+
+~ GO properties
+
+Convergence thre...
+Crossover rate (%)
+Generation size
+Generations
+Minimum perform... fo |
+Mutation rate (%)
+Mutation strength...
+Reset size (%)
+Stability size (%)

@@ -1,0 +1,6 @@
+# PICK P_HIT VERDICT SIZE ACTUAL $ SIZED $
+1 Strategy89 NQ 0.859 OVERSIZE 1.5x -$15,255 -$22,883
+2. Strategy106 Barbell MNQ 0.944 OVERSIZE 1.5x -$3,943 -$5,915
+3. Strategy1 Enhanced 0.003 SKIP n/a $765 $0
+4 — Strategy89 HG 0.031 SKIP n/a $7,375 $0
+5 Strategy106 MES 0.907 OVERSIZE 1.5x - $2,298 -$3,447

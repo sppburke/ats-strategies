@@ -1,0 +1,36 @@
+{
+ "id": "03fec214-95c0-4c86-b347-ac2403889ba5",
+ "name": "QuantConnect vs.wav",
+ "created_at": "2025-03-12T12:39:27.888Z",
+ "uploaded_at": "2025-03-12T12:40:32.032Z",
+ "publication_id": 259909,
+ "state": "transcoded",
+ "post_id": 158837650,
+ "duration": 1431.1184,
+ "height": null,
+ "width": null,
+ "thumbnail_id": 1742043692,
+ "preview_start": null,
+ "preview_duration": null,
+ "media_type": "audio",
+ "primary_file_size": 17173778,
+ "is_mux": false,
+ "mux_asset_id": null,
+ "mux_playback_id": null,
+ "mux_preview_asset_id": null,
+ "mux_preview_playback_id": null,
+ "mux_rendition_quality": null,
+ "mux_preview_rendition_quality": null,
+ "explicit": false,
+ "copyright_infringement": null,
+ "src_media_upload_id": null,
+ "live_stream_id": null,
+ "thumbnail_url": "https://substack-video.s3.amazonaws.com/video_upload/post/158837650/03fec214-95c0-4c86-b347-ac2403889ba5/transcoded-1742043692.png",
+ "_archive": {
+  "posts": [
+   "ai-and-agentic-trading-which-trading"
+  ],
+  "role": "podcast",
+  "fetched_at": "2026-11-16T20:11:36Z"
+ }
+}

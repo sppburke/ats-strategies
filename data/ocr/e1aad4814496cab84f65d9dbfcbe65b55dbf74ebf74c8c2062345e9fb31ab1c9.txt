@@ -1,0 +1,13 @@
+ONE TRADE, NINE LEDGERS - STRATEGY 1 - GC - FRI AUG 28
+
+ACCOUNT ENTERED EXITED HELD NET
+Strategy 1 - GC (child) 10:36 AM 1:32 PM 2h 56m - $10,560
+Tracy Trail 10:36 AM 10:40 AM 4m -$1,380
+Tessa Target 10:36 AM 10:40 AM 4m -$1,380
+Cary Conformal 10:36 AM 1:32 PM 2h 56m -$10,590
+Charlie Chop 10:36 AM 1:32 PM 2h 56m -$10,590
+Greta Guardrail 10:36 AM 1:32 PM 2h 56m -$10,590
+Sydney Sessions (x2) 10:36 AM 1:32 PM 2h 56m -$21,180
+Sentinel - - passed $0
+Hadiya v26 - - passed $0
+Nettles - - no GC in book $0

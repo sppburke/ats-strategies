@@ -1,0 +1,23 @@
+‘Strategy Builder fe =)=13)
+
+Welcome Inputs and Variables
+
+General Create input parameters for your Strategy here.
+
+Default Properties RS
+
+Additional Data Name Type Default Min Description
+
++ Inputs andVariables. SL int 50 1
+
+Conaitions and Actions
+
+Stops and Targets
+
+Finish
+add
+
+Variables
+Name. ‘Type Default
+add
+View Code UnlockCode Compile Next > Cancel

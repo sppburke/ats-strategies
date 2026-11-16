@@ -1,0 +1,133 @@
+{
+ "post_id": 166144276,
+ "slug": "the-prop-firm-paradox-win-too-much",
+ "listed_comment_count": 8,
+ "total": 8,
+ "fetched_at": "2026-11-16T19:54:59Z",
+ "comments": [
+  {
+   "id": 126917301,
+   "date": "2025-06-18T01:03:21.806Z",
+   "edited_at": null,
+   "name": "Fernando Parra",
+   "body": "Apex Could be a good option. but but but... something they are so weird for payout, I have around 2 years working with that company, and sometimes they are so annoying to accept the payout. moreeee flexible rules. (one day pass)",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 127037775,
+     "date": "2025-06-18T13:17:00.708Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks for the suggestion Fernando. Apex does have a looser rule set, but it is my understanding that they do not allow for fully automated strategies. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "126917301",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 127069545,
+       "date": "2025-06-18T14:57:17.662Z",
+       "edited_at": "2025-06-22T15:24:53.827Z",
+       "name": "Fernando Parra",
+       "body": "Partially true, I just running algo trading, never have a problem but to be honest I need to adjust a lot my strategies to fit with the rules. ",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "126917301.127037775",
+       "reaction_count": 2,
+       "children_count": 0,
+       "is_author": false,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 128288880,
+   "date": "2025-06-22T15:03:47.260Z",
+   "edited_at": null,
+   "name": "Ashley hedges",
+   "body": "If ninja has 2 million users, how many does Tradestation have? Why do don't u include TS code for ur systems?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 128324821,
+     "date": "2025-06-22T17:06:09.096Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Ashley, Based on the email you sent, you are assuming that I want more subscribers. I do, but it is not my primary goal. My primary goal with this is to find the holy grail of automated trading strategies. Translating strategies to TS would no doubt bring in more subscribers, but it would do little to put me closer to that goal. \n\nHave you tried GeminiAI or Claude? Both would be able to translate the code into TS for you. Provide a template and say \"Please convert this code to use on TS using the template attached\". It may take a few attempts to compile, but there you have it. \n\nI hope that helps. Best of luck, \n\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "128288880",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 128289740,
+   "date": "2025-06-22T15:06:26.842Z",
+   "edited_at": null,
+   "name": "Ashley hedges",
+   "body": "How many trades did u execute for the 11 days of evaluation?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 128320481,
+     "date": "2025-06-22T16:51:33.138Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "I'm not sure.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "128289740",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 374899897,
+   "date": "2026-10-31T09:41:34.126Z",
+   "edited_at": null,
+   "name": "RB Trading",
+   "body": "Consistency rules catch a lot of traders who think they're doing well. One outsized day can cost more in a payout window than a red day does. Good breakdown.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

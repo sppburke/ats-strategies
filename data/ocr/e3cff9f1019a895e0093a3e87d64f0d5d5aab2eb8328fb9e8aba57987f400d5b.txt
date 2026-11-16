@@ -1,0 +1,11 @@
+Strategy Builder _ Heed) iim 3h
+Welcome Stops and Targets
+a Enter optional stop loss and proft targets for your strategy here.
+Default Properties SetProfitTarget(™, CalculationMode.Currency, TP);
+SEA SetStopLoss(~, Calculationklode.Currency, SL, false);
+Inputs and Variables
+Conaitions and Actions
+4 Stops and Targets
+Finish
+ad
+View Code UnlockCode Compile <Back Cancel

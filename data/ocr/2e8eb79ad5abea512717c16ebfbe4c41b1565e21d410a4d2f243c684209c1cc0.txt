@@ -1,0 +1,21 @@
+96Minute  CC12 0 (Variable0)
+
+94 Minute $1122
+
+90 Minute ZW 12.
+
+88Minute ZN 12-
+
+28Minute GE 12 150/3 (Bolingerpar/Standev)
+
+75 Minute NQ12-_ 150/3 (Bolingerpar/Standev)
+82Minute ZR 11-
+
+99 Minute 6B 12-_ 14/44/4 (LinRegresiVMARes/Volumes)
+4109 Minute 6E12- 14/44/4 (LinRegresiVMARes/Volumes)
+80 Minute N14. 32(Period)
+
+86 Minute KC-12. 14/14/4 (LinRegresiVMARes/Volumes)
+42Minute HG 12 400(SL)
+
+QMinute ES 12-400 (SL)

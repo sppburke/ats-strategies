@@ -1,0 +1,7 @@
+Convex
+Lose Small, Win Big
+P&L
+7 ~
+capped
+Examples:
+Buying options, breakouts, high PF strategies

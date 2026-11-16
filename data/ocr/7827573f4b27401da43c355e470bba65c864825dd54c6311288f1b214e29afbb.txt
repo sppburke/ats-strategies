@@ -1,0 +1,64 @@
+Instrument Performance Parameters Total net profit Gross profit Gross loss Profit factor Max. drawdown Total # of trades Percent profitable ; Sailings Fo
+v
+w NQ 12-23 2.25 14/89 (Parameterlong, Parametershort) $65,185.00 $117,335.00 2.25 32 59.38% vy General
+Display Chart v Backtest type Optimization Vv
+4 5 o— Strategy BigCyclesWeekly Vv
+wa Rh EQ fh b=
+NQ 12-23 (Daily), BigCyclesWeekly(14,89) 7 Exiten sess-17000.00 | ~ Parameters
+Close position Close position 1 @ 165 y Parameterlong 1;99;1 (14)
+1 @ 16120.00 1 @ 16005.25 rf oa
+Sell short Close position Sell short ih 16530.25 Min 1
+_,. Clo pegitisition! @ 16120.00
+To Eee wasasso +) ei eine ail! Mex 99
+: | 1
+Sell short pobelistio’ I | all” 1 @ 15569.00 Laalfarets "Lee positic’ 1600.00 Increment 1
+ee a thay i Close position . ® 16240.(
+Close oooh . it i + af a (., i vf ele 713.75 Close position Bu ~ Parametershort 1;99;1 (89)
+1 @ 14689.79|Un4* grt . ( ay 7 “'> 4 @ 14850.00 , Y — +45500.00
+sell show "Ong [ts Gage position atl | Sell short if — yh 1 @ 16240.¢ Min 1
+it ORTH RR h5655.00 ( Li|.0 1 @ 14713975 lW °
+1 @ 146§9.75 @ 5528.25 4850.00
+" ‘f position f Buy 1 + ll. Lthhge fh 7 1500.00 Max 99
+7 @ 15655.00 a |
+a | (@ 1530750 4 @ paides 50 Close position 4 it ( 4 t Increment 1
+Close ,dsitéoposition | Bay —_ Clo 1 eaiion cl stresten 14500.00 _Y Data Series
+Close position 1 @CebRPSBIGRA7S a | 1 @ 15307.50 Buy oF aeyagss00 ue 14761.25
+1 @ 13537.00 Sell GnoBtahast | i hg '8520-25 ' i uy Buy Instrument NQ 12-23 v
+Sell short 1 @ 13%90:%3089.75 i 4 00 1 @ 14761.25 14000.00 .
+i @ 13537.00 1° Pe a 1d FAs8886) Price based on Last v
+ode uf!
+Close position I her poy to, [" i — 13500.00 Type Day v
+Closeepqsitionzs, | i' | Ly lose position vere ,
+1 @ bag (NTs es poe
+dl i a Buy ea > 25 teooo-e® Time frame
+iain i ¢ BiG E Te 1s Start date 01/24/2023 v
+Res! jf i 12500.00
+12810. 4 _ End date 01/24/2024 v
+Buy . position
+1280S Basition 12000.00 Trading hours <Use instrument se... V
+MACD(NQ 12-23 (Daily),12,26,9) ' —= Break at EOD v
+= = \ ot 00
+J —_|— a ~ / —
+—t \ = ae ~ - 7 100 Include commission
+veep ILL LL See ge LLL ll 2 Maximum bars look... || 256 v
+. N Y, NU So SS /
+~ — \ yA \ i! “ite Bars required to trade 20
+—s —— -200
+, . v Historical fill proce...
+Per) eee ee dL Em... -- - eee §sisitéiéCitC ee. Sd Cee, €ttstieCéCa
+Order fill resolution Standard (Fastest) Vv
+70 Fill limit orders on t
+0) ;
+Slippage 0
+v Optimize
+= eee eee ee =e ee eee eee eee =o =e a ) eee eee ee ee =a nl eee ee =o ™='10
+Keep best # results 10
+Dotti Bibi posticsinput(MACD(N te Sane le — ee ee Name Default
+~~ Optimize Data Series
+60
+Optimize on Max. profit factor Vv
+40
+Optimizer Default Vv
+20
+02. aTrader, LLC 0 template
+Apr May Jun Jul Aug Sep Oct Nov Dec Rua

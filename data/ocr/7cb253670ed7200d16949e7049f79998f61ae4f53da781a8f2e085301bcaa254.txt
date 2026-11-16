@@ -1,0 +1,22 @@
+Autoclose at 5:00pm (EST) Backtest Results 1 year NT8 (1 tick data series added as secondary)
+trading Drawdown Max Max Percent #trades Profit/ Daily Net Daily Net
+
+Strategy Trades Start Date End Date days: % Drawdown $ Drawdown Profitable Profit perday Profit / Day Trade Profit Profit Profit Factor
+Average 5681 253 7.05% ~$18,266 552.42% 43.25% $97,469 22.68 $385 $77 $7,300 ($10,157 1.18
+[sratgy Or [ange batage —____[one0s | oanea| nea] 953 | 5% | -siqea0_|_o20.27%[ S60] 179.600 [asa] S710 [NNSHSEE S565 [_s1,000_ [umNOOT
+sratgy 12 [96 ange bot ige [aT | ene0| rane] 953 [so 2a%e_ [828760 | eae] seco | s90,725| wer | so |_sei_| searo | s.700 | 108 _|
+satay 03 [95 range botnige | 30303 | araneo| ramnei| 953 _|90er | sezaz0 | s0o0re| sa00% | sxs.10 | 12300 | s1350 | sm_| src | si000 | am_|
+satay 05 [95 ange botvige | 6904 _| renzo] rrarnes| 953 | oinat% [S385 |_| SOOM) s54san | v29_ [seis [S| 575 | sri205 | 006 |
+satay 06 [96 range botnige _|_@485 | anao| vanes] 953 | nse | -S26765 | e2b2ee| s5o0% | sieaso0 |_a7s | sro _|_sma | saes5 | sv.100 | 100_|
+satay 7 [6 ange botniege [ean] enao|rarnei| 953 | o90% | -szxoss | p0oase| 46.4% | siaasss [aa] soba | stee_[ sesso | srases | 130_|
+satay [96 ange botviege | A800__|eneo| anes] 953 — [ESSA OSET| o3e| 57.20% [sao |r [StS Se | sr.c05 [7 ses "nO |
+satay 09 [6 range botniege | ¥2689_| ranao| vanes] 953 | oes | -sa5.e0 | A5636[ ESTO) ster 70 | sass | so | sie [SEO siases | 109 _|
+sratgy 10 [95 ange botnige | 385__| reno] ines] 953 | 2.32% | $8,705 | 2042606] an6mm | st794s0 | sees | smo [sia | 4200 [snes | 116 _|
+satay 12 [6 range botnige _|_19869_| arenzo| rnei| 953 | 06% | siee35 | _ovaasr| aaeem | stos.r0 |_srn | smo _|_ sia | sarc | sass | 109 _|
+satay [6 range bongs [696 | eno] rraenes| 953 |r| -se5a05 | ros2e%|_a6a6% | si79.420 | ssi | smo |_sau_| sro | seas | 100_|
+satay 14 [96 ange botviege _|_€540__| raaneo| rrnei| 953 | soe | -sieaso | _eer2ee| s60s% | sia3ee5 | sos | s0 | se | seo | sms | 109 _|
+sratgy 18 [0 min, neleg [BB] ene0| rnes| 953 | 235% | —se070 | aamome| 57. | simats | Ome | se | sore | seo | sser | 150 |
+satay 19 [55min ngieg [tes] naa] rarnes| 953 | 2.28% | $6255 | awl sass | 65 | 005 | St [ESTANN 53670 [Siero NOSE
+sratgy 22 [58 min at ege) [ed | ane0| rarnes| 953 | 430% | S000 | ass] 250% [saa |e | si | sno | sress | ses | 1m |
+59,50
+*all strategies marked in yellow have been optimized and are more prone to overfitting. As a result, actual results may differ widely from backtested results. Alll other strategies have not been optimized.

@@ -1,0 +1,31 @@
+77 (Period)
+
+4.81 (Weight Liquidity)
+
+2.56 (Weight Price Level)
+
+5.38 (Weight Market Phase)
+
+1.51 (Weight Pattern Recognition)
+5.35 (Weight Technical Confluence)
+6.14 (Weight Risk-Reward Ratio)
+7.25 (Weight External Factors)
+
+1.19 (Weight Historical Performance)
+8.75 (Weight Competitive Landscape)
+73 (Volume Period)
+
+14 (ATR Period)
+
+14 (ATR SMA Period)
+
+100 (Price Level Lookback Period)
+60 (Higher Timeframe Period)
+
+110 (Score Threshold)
+
+1.5 (Min Stop Loss ATR Multiplier)
+0.5 (Max Stop Loss ATR Multiplier)
+1.5 (Min Take Profit ATR Multiplier)
+2 (Max Take Profit ATR Multiplier)
+99 (Long Term ATR Period)

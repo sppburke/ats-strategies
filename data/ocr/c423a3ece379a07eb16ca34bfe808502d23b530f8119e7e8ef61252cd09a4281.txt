@@ -1,0 +1,8 @@
+Weekly Update
+Week of 12/12/2021 - 12/17/2021 Annual 11/01/2020 - 11/01/2021
+# of Weeks
+Profitable / Max Profit per Profit Max Drawdown Retum on Max # trades Profit / Profit
+Unprofitable # of trades drawdown trade Net Profit Gross Profit Gross Loss Factor ‘Strategy $ # of Trades Drawdown Net Profit per day Trade Factor
+Average 205 5,726 ($10,423 ($42,874 ($33,657
+Total 3896 -$108,800 $198,040 $837,530 $639,490
+*all strategies marked in yellow have been optimized and are more prone to overfitting. As a result, actual results may differ widely from backtested results. All other strategies have not been optimized.

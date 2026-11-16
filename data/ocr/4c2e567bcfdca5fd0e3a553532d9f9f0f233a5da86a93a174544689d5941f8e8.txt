@@ -1,0 +1,13 @@
+‘Strategy Builder fecaesti=|:
+ee Additional Data
+— Optionally select addtional PHOT UETOTTTEY
+Default Properties eaffment Price based on Type alae
+‘Additional Data NQ 03-22 Last Range 36
+Inputs andVariabifs -NQ03-22 Last iinute 20
+Conditions andAdibs _NQO6-22 Last Minute 20
+es Na 08-22 Last Range 25
+Finish
+os
+> Custom Series.
+Remove and Replace with
+the current front month

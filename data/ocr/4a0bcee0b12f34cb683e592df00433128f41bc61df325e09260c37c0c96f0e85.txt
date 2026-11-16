@@ -1,0 +1,19 @@
+Forward Test Portfolio Comparison
+FT1 vs FT2
+FORWARD TEST 1 SHARED FORWARD TEST 2
+FT1 Only In Both Portfolios FT2 Only
+Strategy 89 (NQ) Strategy 3 (NQ) Strategy 6
+554 trades | $29,190 | PF 1.14 137 trades | $51,390 | PF 1.72 48 trades | $49,320 | PF 2.17
+Strategy 106 Barbell (MNQ) Strategy 89 (GC) Strategy 12 (NQ)
+1,103 trades | $13,912 | PF 1.20 989 trades | $45,350 | PF 1.16 92 trades | $27,410 | PF 1.44
+Funded Trader (NQ) Strategy 89 (HG) Support/Resistance (NQ)
+54 trades | $9,105 | PF 1.15 407 trades | $10,088 | PF 1.09 18 trades | $25,010 | PF 2.66
+Strategy 0 (NQ) Strategy 77 (NQ 74m)
+158 trades | $265 | PF 1.02 2 trades | $6,590 | PF»
+Strategy 49 (ZB) Strategy 54 (NQ)
+18 trades | $-2,719 | PF 0.29 26 trades | $3,060 | PF 1.38
+Strategy 65 (GC) Strategy 77 (NQ 70m)
+199 trades | $-4,460 | PF 0.89 2 trades | $2,635 | PF 28.74
+Strategy 9 (NQ)
+35 trades | $-14,000 | PF 0.79
+FT1: 3,654 trades | $138,120 = FT2: 1,721 trades | $220,852

@@ -1,0 +1,18 @@
+Autoclose at 5:00pm (EST) _ Backtest Results 4 year NIT
+Max Retum on Lowest Highest
+Drawdown Max Max Percent # trades Profit) Daily Net Daily Net
+Strategy Trades Start Date End Date #ofDays % ——_Drawdown$ Drawdown Profitable Profit —_perday —Proft/Day Trade Profit’ Profit Profit Factor
+| 253 9.08% _-$23,551 _292.10% 42.56% $55,739 16.75 $220 $163 -S7,738 $9,988 1.40
+Tai] 053 [_77im | —stoses | ot9. 0% ROBa] ors] as S| secs [STO .505 | srz005_ OT
+ sicogy 02 [a6 | __raraoeo| —ranai| 258 | —s26% | sraano | asaate] seem | sraseo_ [ates] a0 [esta | 5.005 [sae | me
+sissy 05 | —_si64__ | _raaoea] rates] 258 | 05% | see 00 | see] asim | s1ioses | aoa] sacs [sta sri] st625 | 06
+sicegy 03 | toes | __raaoeo| rates] 250 | rim | ser 06 | antares |S] s1r4s60 | 50a | ssi | go DOB] sta 05 | 105
+sicogy 1646 | ——_—raaoeo| rates] — 258 | a0 | sam 210 | aieaas) sec | semro0_ [iro] soca [sa] 7.705 | sin.100 | od
+sicegy 12 | —_0s84__|_taaoeo| rates] 258 | se | sez0s0 | ext.0ra) sade] see66 | ans8 | sor [sa] sno | 90.6 | 05
+sitosy 16 [Oot] ————raroeo| rates] — 258 | 420% | s1,160 —o]_s606% | st60_ [e120 |e SE) ose] 27s [seam 16
+ stceey eas ran0c0| —reeaoi| —258_| 256% | sons | eras sao [steers [oor] sot_|_s4oo_| sa005 |_ sox 108
+ siceey 0m] ran0e0| —rereaet| — 258 | 050% | 1.200 | 1017 | exc (SStASOo [OO S58] 31.23 | 51200 [essa] 00
+ stcesy 2060] rac0| —reeaci| — 258 | 00% | sen 008 a oa) sees [070 So [STE 50300 |_so.5_TOA
+ sicesy2t [6 rara0| —reaeaci| 255 | 487 | sia.as0 | anon acco | steam0 | oo | so1_|_saso_| sacio | somes | 105
+sicesy 22 [86s vave0| —reeaes| 258 | ar | 530 | toners] as206 staete [ome $66 | sioa | sa15 | somo [tao
+“all strategies marked in yellow have been optimized and are more prone to overiiting. As a resulf, actual results may differ widely from backtested results. All other strategies have not been optimized.

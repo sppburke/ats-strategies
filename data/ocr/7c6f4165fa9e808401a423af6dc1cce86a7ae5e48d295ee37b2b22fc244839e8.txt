@@ -1,0 +1,28 @@
+Real-time Results NTS (1 tick data series added as secondary)
+Max Drawdown | Retum on Max Percent
+
+Trades $ Drawdown Profitable Profit Gross Profit Gross Loss __Proft/ Trade Profit Factor*"* Weekly Trend
+CC CT
+CO A
+SRT wine cc cea] 2 | —s1650 | 00m RODIN] — 3.00 | s5000 | 51.650 | 1000 TOO a
+Staley 2 | Srinte NO) [a | aries raw | asanx | —sis605 | saz | wren | sus | ous |
+SHRGGTEN| 20 inte wa) | nh | sees | 20m [ax | sro [so | 0 | sro 0
+Suatey 0 [CO ninse(l) | | se | rw | _arzm | sao | snow [sao | srw | 0x2 | 1
+Suategy Tt | eo minte ex) | —10_| —-sa765 | toon | —avwox | —sa7o0_[ sim | 2557 | sorr | 000 | on
+Stateyy Tt | eo ninse @s) | 6 | a5 | au [asx | soos war | woe | ssn | 028 | —on
+SSS] 20 ninse | | xo] ame [aan | sir | sos | suo | 100
+Stateyy | Sninse@s) | 2 | si | tox | owx [si |» | si@_| si] om) on
+Stategy 16 | 3 ninse @s) | 5 _| stro sou | ave | soa sos | sror_| ssa 007 |
+Stategy31| 30 minte @B) | 12 | sate | sou | arm | sora sso [sso | sant 000) on
+Stateyy 2 | 30ninse @B) | 6 | som | seu [asm | ssa | eo | stan | a | 078 |
+Stategy 8 | —tninate Wa) | 14@_| sto05 | —e6% [aren | 670 | aon [sion | sam [om | on
+Suategy #1 | tT minte W)| 19] —-st6s5 | toon [oan | —stoss_[ 0 | stess | smr_[ 000 | on
+Staley fa | minute Wa) | 19_| —-st.650 | toon | —oanx | steno | | —stes_| sr [000 | on
+Staley fia @| tT minte Wa) | 12 | S270 | 00% | —oax | —sa00_[ | sro | sar | 000 | on
+State | rinte W)—| 5 | — 25 | toon | — oo, | — 5 [a 125 | 35 | 000 | 07
+
+Trades Max Drawdown | Retum on Max Percent Profit Gross Profit GrossLoss Proft/Trade ProfitFactor Weekly Trend
+
+$ Drawdown Profitable
+
+Strategies 3, 12, 14, 32 (YM), 40, 49 removed. Actuals do not match backtest.

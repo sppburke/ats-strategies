@@ -1,0 +1,14 @@
+som STEIN
+‘SimAccount2 $264.50
+‘SimAccount41a ($6,313.93
+‘SimAccount43 -$3,236.68
+‘SimAccount49 -$5,021.76
+‘SimAccount53 ‘$3,721.71
+‘SimAccount56 -$1,880.00
+‘SimAccountS6c_ $1,020.00
+‘SimAccountS7 -$2,505.00
+‘SimAccount62 $2,640.00
+‘SimAccount63 $500.00
+‘SimAccount7 -$947.50
+‘SimPortfolioBQ12_ $102.50
+Grand Total. ‘$971.70

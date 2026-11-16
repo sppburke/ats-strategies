@@ -1,0 +1,15 @@
+_ Strategy Builder 2-08
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ofthe following conditions are met
+Adational Data CrossBelow(MACD(Close, 12, 26, 9).Defaull, MACD(Close, 12, 26, 9).4vg, 1)
+Inputs and Variables
+Conditions andActions
+Stops and Targets
+Finish
+285 roup
+Do the following
+ExitShort(DefaultQuantity, =, ™);
+ads
+1 Set 1 Set 2 Set 3 Set 4 Set 5 Set 6 +
+View Code Unlock Code ~~ Compile <Back Cancel

@@ -1,0 +1,18 @@
+Strategy Builder — pea Shit 3}
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties IfAIl_ Y- ofthe following conditions are met
+Adational Data CrossAbove(MACD(NA 12-22 (30 Minute), 12, 26, 9).Default, MACD(NQ 12-22 (30 Minute), 12, 26, 9) Avg, 1)
+Inputs and Variables
+Conditions andActions
+‘Stops and Targets
+Finish
+2944 group
+Bo the following
+PreviousCrossupBid = GetCurrentBid(NQ 06-22 (30 Minute));
+We also need to
+update the data
+series connected to
+the variable.
+ee > we
+Set1 Set 2 Set 3 Set 4 Set 5 Set 6 Set 7 Set 8 Set 9 +>

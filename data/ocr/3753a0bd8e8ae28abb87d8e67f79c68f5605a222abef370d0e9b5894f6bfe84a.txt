@@ -1,0 +1,17 @@
+‘Strategy Builder PEs
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+Default Properties HAI ofthe following conditions are met
+Adational Data DoubleStochasticsinput(PFE(14, 10), 10){0] <= Dsbottom
+Inputs and Variables IsRising(DoubleStochastics(10)k)= false
+IsRising(PFE(Close, 14, 10))=false
++
+‘Concitions and Actions MACD(NG 03-23 (35 Minute), 12, 26, 9) MACD[O] <= MACD(NG 03-23 (35 Minute), 12, 26, 9, Avo(0]
+‘Stops and Targets CrossBelow(ADX(Close, 14), ADXR(Close, 10, 14), 1)
+Finish
+285, roup
+Do the following
+EnterShort(DefaultQuantity, ™);,
+ads
+Set 1 Set2 *|+
+View Code Unlock Code ~~ Compile <Back Cancel

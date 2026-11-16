@@ -1,0 +1,172 @@
+{
+ "audience": "only_paid",
+ "audience_before_archived": null,
+ "canonical_url": "https://automatedtradingstrategies.substack.com/p/nasdaq-futures-violate-multi-year",
+ "default_comment_sort": null,
+ "editor_v2": false,
+ "exempt_from_archive_paywall": false,
+ "free_unlock_required": false,
+ "id": 160188418,
+ "podcast_art_url": null,
+ "podcast_duration": null,
+ "podcast_preview_upload_id": null,
+ "podcast_upload_id": null,
+ "podcast_url": null,
+ "post_date": "2025-03-30T19:30:41.244Z",
+ "updated_at": "2025-03-30T19:31:09.972Z",
+ "publication_id": 259909,
+ "search_engine_description": null,
+ "search_engine_title": null,
+ "section_id": 8338,
+ "should_send_free_preview": true,
+ "show_guest_bios": true,
+ "slug": "nasdaq-futures-violate-multi-year",
+ "social_title": null,
+ "subtitle": "Plus Q2 2025 Forward Test Results: Week 1",
+ "teaser_post_eligible": true,
+ "title": "Nasdaq Futures Violate Multi-Year Uptrend Channel: We May Be Entering A New Market Phase",
+ "type": "newsletter",
+ "video_upload_id": null,
+ "write_comment_permissions": "only_paid",
+ "meter_type": "none",
+ "live_stream_id": null,
+ "is_published": true,
+ "restacks": 1,
+ "reactions": {
+  "❤": 3
+ },
+ "has_shareable_clips": false,
+ "previous_post_slug": "breaking-q2-forward-test-launch",
+ "next_post_slug": "q2-2025-forward-test-results-week",
+ "cover_image": "https://substackcdn.com/image/fetch/$s_!3lRe!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png",
+ "cover_image_is_square": false,
+ "cover_image_is_explicit": false,
+ "videoUpload": null,
+ "podcastFields": {
+  "post_id": 160188418,
+  "podcast_episode_number": null,
+  "podcast_season_number": null,
+  "podcast_episode_type": null,
+  "should_syndicate_to_other_feed": null,
+  "syndicate_to_section_id": null,
+  "hide_from_feed": false,
+  "free_podcast_url": null,
+  "free_podcast_duration": null,
+  "preview_contains_ad": false,
+  "was_imported_self_serve_sync": false,
+  "draft_free_podcast_url": null,
+  "draft_free_podcast_duration": null
+ },
+ "podcastUpload": null,
+ "podcastPreviewUpload": null,
+ "voiceover_upload_id": null,
+ "voiceoverUpload": null,
+ "has_voiceover": false,
+ "description": "Plus Q2 2025 Forward Test Results: Week 1",
+ "body_html": "<p><em><strong>IMPORTANT DISCLAIMER:</strong> Past performance is no guarantee of future results. All <a href=\"https://www.investopedia.com/terms/b/backtesting.asp\">backtests</a> and forward tests represent hypothetical or simulated trading—not actual profits or losses. Trading futures carries extreme risk; only use capital you can afford to lose. Any success shown here is atypical. <strong>Be prepared for the possibility of losing your entire account.</strong> This content is strictly educational.</em></p><div><hr></div><p>We're not just developing strategies—we're on a quest for the holy grail of automated trading. Questions? Check the <a href=\"https://automatedtradingstrategies.substack.com/p/frequently-asked-questions?s=w\">FAQs</a> first, then feel free to reach out directly: <a href=\"mailto:AutomatedTradingStrategies@protonmail.com\">AutomatedTradingStrategies@protonmail.com</a>.</p><p><strong>*Not all strategies are included with the subscription. Click the button below for complete list of all strategies included with the subscription.</strong></p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/strategy-descriptions&quot;,&quot;text&quot;:&quot;For links to all strategies click here&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\"><span>For links to all strategies click here</span></a></p><div><hr></div><p>The recent price action in the Nasdaq-100 futures (NQ) deserves <strong>close attention</strong>. After nearly two years of steady climbing within a well-defined upward channel, we're seeing a <strong>significant</strong> technical breakdown that could signal a shift in market dynamics.  </p><p>Looking at the daily chart spanning from early 2023 through March 2025, the NQ had established a remarkably consistent uptrend, bounded by parallel trendlines that <em>contained</em> price action through multiple rallies and corrections. This channel acted as guardrails for traders navigating the index, but those guardrails were violated in early March. </p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!3lRe!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!3lRe!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png 424w, https://substackcdn.com/image/fetch/$s_!3lRe!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png 848w, https://substackcdn.com/image/fetch/$s_!3lRe!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png 1272w, https://substackcdn.com/image/fetch/$s_!3lRe!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png 1456w\" sizes=\"100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!3lRe!,w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png\" width=\"1200\" height=\"691.4835164835165\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:839,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:1759282,&quot;alt&quot;:&quot;&quot;,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:false,&quot;topImage&quot;:true,&quot;internalRedirect&quot;:&quot;https://automatedtradingstrategies.substack.com/i/160188418?img=https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png&quot;,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-large\" alt=\"\" title=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!3lRe!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png 424w, https://substackcdn.com/image/fetch/$s_!3lRe!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png 848w, https://substackcdn.com/image/fetch/$s_!3lRe!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png 1272w, https://substackcdn.com/image/fetch/$s_!3lRe!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6a093f3e-5923-4751-94dd-82974272683e_3818x2201.png 1456w\" sizes=\"100vw\" fetchpriority=\"high\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a><figcaption class=\"image-caption\">NQ Daily</figcaption></figure></div><p>It is worth noting that this correction began as a typical retracement from the upper boundary and <em>quickly</em> accelerated into a more substantial decline, eventually breaching the lower support trendline that held firm for nearly two years.</p><p>Most telling is what happened next: rather than immediately bouncing higher, price retraced upward just enough to test the underside of the broken trendline before selling resumed. This \"kiss goodbye\" pattern, where former support transforms into resistance, is a classic bear signal that often <strong>confirms</strong> a meaningful trend change rather than a temporary correction.</p><p>The technical indicators support this bearish narrative, with momentum oscillators showing pronounced weakness despite the brief retracement attempt. This suggests that selling pressure remains dominant even after the initial breakdown.</p><p>What does this mean for us traders? </p><p>The violation of such a long-standing uptrend channel indicates we may be entering a new market phase that requires adjusted strategies. The failed retest of the trendline provides a clear reference point for risk management, while also suggesting that <strong>the path of least resistance may now be downward</strong> rather than upward. I’ve added a green trendline to the chart below to show the downtrend. </p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!amzE!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!amzE!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png 424w, https://substackcdn.com/image/fetch/$s_!amzE!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png 848w, https://substackcdn.com/image/fetch/$s_!amzE!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png 1272w, https://substackcdn.com/image/fetch/$s_!amzE!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!amzE!,w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png\" width=\"1200\" height=\"693.1318681318681\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:841,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:1823018,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:&quot;https://automatedtradingstrategies.substack.com/i/160188418?img=https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png&quot;,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-large\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!amzE!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png 424w, https://substackcdn.com/image/fetch/$s_!amzE!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png 848w, https://substackcdn.com/image/fetch/$s_!amzE!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png 1272w, https://substackcdn.com/image/fetch/$s_!amzE!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F588479cd-c08f-4aa6-9261-4ff6141ef838_3805x2199.png 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a><figcaption class=\"image-caption\">NQ Daily</figcaption></figure></div><p>This technical breakdown doesn't necessarily signal doom, but rather a potential regime change that warrants closer attention to position sizing and sector exposure. After an extended uptrend of this sort, a period of consolidation or deeper correction would be historically consistent with healthy market behavior. Whether this breakdown marks the beginning of a more extended downtrend or merely sets the stage for a more complex bottoming process remains to be seen. What's clear is that the easy, channel-bound uptrend that defined the NQ for nearly two years now appears to be undergoing a <strong>significant test</strong>. </p><p>Why is this happening: tariffs, changes in political regimes, DOGE? I get all my news from comedians so what do I know, but one thing is certain—we’ve got major headwinds<em> and </em>tailwinds in focus.</p><h4><em>Market Headwinds</em></h4><ol><li><p><strong>Technical breakdown</strong>: As we just discussed with the NQ chart, the breach of a long-term uptrend channel suggests potential technical weakness ahead.</p></li><li><p><strong>Valuation concerns</strong>: Many tech stocks and market indices are trading at historically high multiples, creating vulnerability to earnings disappointments.</p></li><li><p><strong>Interest rate environment</strong>: While rates will eventually come down (fiscal policy leads monetary policy for once), current elevated rates create pressure on growth stocks and increase borrowing costs for companies and consumers.</p></li><li><p><strong>Geopolitical tensions</strong>: Ongoing conflicts and trade tensions create uncertainty that markets typically don't appreciate.</p></li><li><p><strong>Recession fears</strong>: Despite resilience so far, concerns about economic slowdown persist in some sectors.</p></li></ol><h4><em>Market Tailwinds</em></h4><ol><li><p><strong>AI and technological innovation</strong>: Continued advancements in AI, automation, and other technologies drive productivity and new business opportunities to new heights. I don’t think the world is ready for the unprecedented productivity gains we’re about to see over the next 2 years. </p></li><li><p><strong>Corporate profitability</strong>: Many companies continue to report solid earnings despite challenging conditions.</p></li><li><p><strong>Consumer strength</strong>: Employment remains robust and consumer spending has shown resilience.</p></li><li><p><strong>Potential monetary easing</strong>: Expectations for future rate cuts could provide support for risk assets.</p></li><li><p><strong>Institutional positioning</strong>: Dry powder is still at record levels. Many funds still have cash to deploy, potentially providing support on significant pullbacks.</p></li></ol><p>The interplay between these opposing forces will likely determine market direction in the near to medium term. </p><h3>Where are we on the Q2 Forward Test after last week?</h3><p>I know it’s only been one week, but I wanted to provide a quick update on the Q2 Forward Test (scroll to the bottom for a link to the portfolio). It is composed of 11 distinct automated trading strategies with 37 variations. Only 14 of those 37 variations were triggered last week.</p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/strategy-descriptions&quot;,&quot;text&quot;:&quot;For links to all strategies click here&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\"><span>For links to all strategies click here</span></a></p><p>I don’t normally like to make changes once the Forward Test has started, but I’ve created an agentic portfolio manager that provides recommendations/suggestions on changes to both composition and allocation so I’ll be implementing some of those changes this quarter. </p><p>For those of you just joining us, here’s a quick overview of the Q2 forward test composition which uses live data on simulated accounts:</p><ul><li><p><strong>Timeline:</strong> March 23, 2025, 6 PM EST through mid-June </p></li><li><p><strong>Legacy performers:</strong> Three strategies carried over from Q1 (4c, 44b, 77c) </p></li><li><p><strong>New blood:</strong> Eight strategies advanced based on stellar Q2 Incubator performance</p></li><li><p><strong>Instrument Diversity:</strong></p><ul><li><p>NQ (Nasdaq futures): 22 strategies</p></li><li><p>ES (S&amp;P 500 futures): 7 strategies</p></li><li><p>MNQ (Micro Nasdaq futures): 2 strategies</p></li><li><p>GC (Gold futures): 2 strategies</p></li><li><p>Specialized instruments: ZB (Treasury bonds), RTY (Russell 2000), CL (Crude oil), 6B (British Pound), YM (Dow Jones), and HG (Copper)</p></li></ul></li><li><p><strong>Timeframe Range:</strong> Multiple timeframes from 3 to 90 minutes</p></li><li><p><strong>Recommended account size: </strong>$100K </p></li></ul><p>Total<strong> net profit </strong>for the first week of the quarter was <strong>$28,802</strong> on 115 trades.</p><p>Several strategies tanked and I’m going to pause them for now, but several did quite well, including one that made $81K and another that continues to have a 100% win rate trading CL. Here’s a chart with strategy performance (trade count, total profit, win rate, avg profit, avg loss) for the first week in the quarter:</p><div class=\"paywall-jump\" data-component-name=\"PaywallToDOM\"></div><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!SxPw!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!SxPw!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png 424w, https://substackcdn.com/image/fetch/$s_!SxPw!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png 848w, https://substackcdn.com/image/fetch/$s_!SxPw!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png 1272w, https://substackcdn.com/image/fetch/$s_!SxPw!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!SxPw!,w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png\" width=\"1200\" height=\"491.2087912087912\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/b60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:596,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:184545,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:&quot;https://automatedtradingstrategies.substack.com/i/160188418?img=https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png&quot;,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-large\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!SxPw!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png 424w, https://substackcdn.com/image/fetch/$s_!SxPw!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png 848w, https://substackcdn.com/image/fetch/$s_!SxPw!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png 1272w, https://substackcdn.com/image/fetch/$s_!SxPw!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb60db6e2-7e72-44b3-8a3a-fe609bf1034b_2090x856.png 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a><figcaption class=\"image-caption\">14 of the 37 variations in the portfolio were triggered last week. </figcaption></figure></div><ul><li><p><strong>SimAccount93Scenario1 (not published yet):</strong></p><ul><li><p><strong>Total Profit:</strong> $80,965.00</p></li><li><p><strong>Win Rate:</strong> 62.5%</p></li><li><p><strong>Avg Profit:</strong> $21,353.00<br>Despite a relatively high average loss on losing trades ($8,600.00), the substantial winning trades make this strategy the standout performer.</p></li></ul></li><li><p><strong>SimAccount83c_ES52min_14141:</strong></p><ul><li><p><strong>Total Profit:</strong> $4,375.00</p></li><li><p><strong>Win Rate:</strong> 50.0%</p></li><li><p><strong>Avg Profit:</strong> $2,500.00</p></li><li><p><strong>Avg Loss:</strong> -$312.50<br>This strategy shows a very favorable risk-reward profile. The winners are quite strong relative to the losses. Default contract size increased to 5 from 1 for both instances.</p></li></ul></li><li><p><strong>SimAccount47_CL_3min_100SL:</strong></p><ul><li><p><strong>Total Profit:</strong> $1,170.00 (with a 100% win rate)<br>Although the absolute profit is smaller, a 100% win rate is promising. If the trade frequency can be maintained or improved. I’ll be increasing size from 3 to 8 contracts.</p></li></ul></li></ul><p>I will be increasing allocations for 83c and 47, but not 93 as the risk profile is scary enough already. Also <em>note</em>, of the three strategies listed above, only Strategy 47 is currently available within this subscription. Strategy 93 has not been published yet and 83c was emailed to all subscribers on February 28th.</p><p>Now let’s take a look at some <strong>strategies with weaker performance:</strong></p><ul><li><p><strong>SimAccount3_NQ_59:</strong></p><ul><li><p><strong>Total Profit:</strong> -$7,575.00</p></li><li><p><strong>Win Rate:</strong> 34.6%<br>Losses here are significant relative to the wins, suggesting that reducing position size may help limit risk.</p></li></ul></li><li><p><strong>SimAccount43_ES_83min_default:</strong></p><ul><li><p><strong>Total Profit:</strong> -$7,050.00<br>This strategy’s single trade resulted in a substantial loss, so caution is warranted.</p></li></ul></li><li><p><strong>SimAccount94_Scenario1_38min, SimAccount94_Scenario2_31min, SimAccount94_Scenario2_44min, and SimAccount94_Scenario4_31min:</strong></p><ul><li><p>These strategy variations show negative total profits with relatively high win rates (63.6% and 83.3% in some cases) but the average loss per trade is high. It suggests that while many trades might be winners, the losses are particularly severe when they occur. </p></li></ul></li></ul><p>I will be pausing all strategy variations in this group until further notice. </p><p>In total, that’s <strong>six </strong>variations <strong>disabled,</strong> and <strong>31</strong> variations <strong>enabled</strong> going into Week 2 of Q2. Look for another update next week. </p><p>For those of you running Strategy 94, I know the parameter set is tricky, so I've created four <em>scenarios</em> for Strategy 94. The strategy below (Strategy 94v2) has those scenarios as <strong>preset options</strong>. When you pull the strategy up to run, you will see a new parameter called \"Strategy Presets: Scenario\". The drop down has the parameter set for each of the four scenarios. This should help to ensure you've got the right parameter set. </p><p>I’m really excited about this quarter!</p><h2>Questions or Comments?</h2><p>This journey has many moving parts. Need clarification? Email me directly or leave a comment below.</p><p>Contact: Celan @ <a href=\"mailto:AutomatedTradingStrategies@protonmail.com\">AutomatedTradingStrategies@protonmail.com</a></p><div><hr></div><h3>Click <a href=\"https://docs.google.com/spreadsheets/d/1RlHWLj-uJw5WAM7eZtIS21MU69rjXwM3OsXXKVHQnaw/edit?usp=sharing\">here</a> for the Q2 2025 Forward Test </h3><h3>Click <a href=\"https://drive.google.com/file/d/1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/view?usp=sharing\">here</a> for the Strategy 94v2</h3>",
+ "has_dynamic_content": false,
+ "truncated_body_text": "IMPORTANT DISCLAIMER: Past performance is no guarantee of future results. All backtests and forward tests represent hypothetical or simulated trading—not actual profits or losses. Trading futures carries extreme risk; only use capital you can afford to lose. Any success shown here is atypical.",
+ "wordcount": 1460,
+ "post_preview_limit": null,
+ "language": null,
+ "postTags": [
+  {
+   "id": "03fdddf2-8036-449d-a470-bf36d2ba9969",
+   "publication_id": 259909,
+   "name": "futures trading",
+   "slug": "futures-trading",
+   "hidden": false
+  },
+  {
+   "id": "74b22bca-63ce-4c24-b0a2-bd1cbfeea748",
+   "publication_id": 259909,
+   "name": "Automated Trading Strategies",
+   "slug": "automated-trading-strategies",
+   "hidden": false
+  },
+  {
+   "id": "860056ec-1261-4bee-b4cd-c726c06bef08",
+   "publication_id": 259909,
+   "name": "Live Test ",
+   "slug": "live-test",
+   "hidden": false
+  },
+  {
+   "id": "b00d8cb3-3f4a-448b-93e6-28b2fb45de15",
+   "publication_id": 259909,
+   "name": "Forward test ",
+   "slug": "forward-test",
+   "hidden": false
+  }
+ ],
+ "disable_drop_cap": false,
+ "cover_image_crop": null,
+ "publishedBylines": [
+  {
+   "id": 21721441,
+   "name": "Celan Bryant (CB)",
+   "handle": "automatedtradingstrategies",
+   "photo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/c7e08400-d617-4e4b-bd28-c1bdd4766bee_682x912.jpeg",
+   "bio": "Trader, Dog Lover, Sci-fi Comedy fan, MBA ('01), Harvard Fellow ('07-'09). Fascinated in nature, animal behavior, alt-investments, economic systems, ancient text, social entrepreneurship, and direct democracy. Married to my soul mate. ",
+   "profile_set_up_at": "2021-10-04T12:03:08.110Z",
+   "reader_installed_at": "2022-11-30T14:38:10.605Z",
+   "publicationUsers": [
+    {
+     "id": 253742,
+     "user_id": 21721441,
+     "publication_id": 259909,
+     "role": "admin",
+     "public": true,
+     "is_primary": true,
+     "publication": {
+      "id": 259909,
+      "name": "Automated Trading Strategies",
+      "subdomain": "automatedtradingstrategies",
+      "custom_domain": null,
+      "custom_domain_optional": false,
+      "hero_text": "Systematic futures experiments with a live public record. We're on a hunt for the holy grail of automated trade strategy.",
+      "logo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/0601d2a5-bb00-42b1-8e81-23901c67c288_672x672.png",
+      "author_id": 21721441,
+      "primary_user_id": 21721441,
+      "theme_var_background_pop": "#2096FF",
+      "created_at": "2021-01-11T17:45:30.786Z",
+      "email_from_name": "Automated Trading Strategies",
+      "copyright": "Celan Bryant (CB)",
+      "founding_plan_name": "ATS Founding Member",
+      "community_enabled": true,
+      "invite_only": false,
+      "payments_state": "enabled",
+      "language": null,
+      "explicit": false,
+      "homepage_type": "newspaper",
+      "is_personal_mode": false,
+      "logo_url_wide": "https://substack-post-media.s3.amazonaws.com/public/images/b2d642c2-52cd-40e8-ad3c-d2b45050605d_1344x260.png"
+     }
+    }
+   ],
+   "is_guest": false,
+   "bestseller_tier": null,
+   "status": null
+  }
+ ],
+ "reaction_count": 3,
+ "comment_count": 0,
+ "child_comment_count": 0,
+ "audio_items": [
+  {
+   "post_id": 160188418,
+   "voice_id": "en-US-OnyxTurboMultilingualNeural",
+   "audio_url": "https://substack-video.s3.amazonaws.com/video_upload/post/160188418/tts/4df0cc49-9358-49e7-8aed-9f3d8167a12f/en-US-OnyxTurboMultilingualNeural.mp3",
+   "type": "tts",
+   "status": "completed"
+  }
+ ],
+ "is_editor_preview": false,
+ "hasCashtag": false,
+ "is_ai_detection_disabled": false,
+ "_archive": {
+  "fetched_at": "2026-11-16T19:51:04Z",
+  "entitlement": "full",
+  "body_words": 1492
+ }
+}

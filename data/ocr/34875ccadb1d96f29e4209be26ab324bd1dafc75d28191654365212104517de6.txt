@@ -1,0 +1,26 @@
+Key Features:
+
+e Uses RSI for overbought/oversold signals and validates with real-time CMF strength.
+
+Principle Incorporated? Notes
+
+Continuous @ Yes Smoothed RSI reduces signal noise, reflecting gradual shifts in market
+
+Movement conditions.
+
+Range-Based @ Yes Defines overbought/oversold ranges (e.g., RS! 30-70) and transitions
+
+Signals based on CMF strength.
+
+Probabilistic x No Entry logic is binary. Adding probabilities based on RSI proximity to
+
+Trading zones or CMF divergence strength would improve adaptability.
+
+Smart @ Yes RSI smoothing is explicitly implemented.
+
+Smoothing
+
+Market @ Minimal CMF indirectly considers volume flow, aligning trades with institutional
+
+Structure activity. Explicit volume profiles or key levels would enhance structure
+awareness.

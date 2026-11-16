@@ -1,0 +1,14 @@
+Strategy Instrument _ Parameters
+
+Strategy7 -M2K12-22__—_76 (Period)
+
+Strategy4  MYM12-22__ 58/25 (Period, ADXbottom)
+
+Strategy4  MCL11-22_85/25 (Period, ADXbottom)
+
+Strategy40  MES12-22—_53/12/-18/2/-2 (Period, MACDMaximum, MACDMinimum, LongMACDexit, hortMACDexit)
+Strategy2  M2K12-22_—79 (Period)
+
+Strategy7  MGC12-22_93 (Period)
+
+Strategy4  _M2K12-22 _—_90/25 (Period, ADXbottom)

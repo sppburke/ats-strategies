@@ -1,0 +1,12 @@
+Strategy Builder Hea) ==
+Welcome Additional Data
+a Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Price based on ‘Type Value
+Additional Data NQ 03-23 Last Minute a
+Inputs andVariables © NO.03-23 Last Winute 120
+Condtions andActions NO 03-23 Last Winute 5
+Stops and Targets
+Finish
+ad
+> Custom Series
+View Code Unlock Code Compile Next > Cancel

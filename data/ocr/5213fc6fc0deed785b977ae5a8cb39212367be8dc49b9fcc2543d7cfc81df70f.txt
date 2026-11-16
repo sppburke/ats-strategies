@@ -1,0 +1,23 @@
+Strategy Builder hel
+
+Welcome Inputs and Variables
+
+Ganerall Create input parameters for your Strategy here.
+
+Default Properties lnyeatis
+
+Additional Data Name Type Default Min Description
+
+¢ Inputs and Variables DSLong int 20 1
+
+Conditions and Actions BlockVolumeLong int 100 1
+
+Stops and Targets
+
+Finish
+add
+
+Variables
+Name Type Default
+add
+View Code Unlock Code Compile < Back Cancel

@@ -1,0 +1,4 @@
+METRIC THROUGH W20 AFTER W21
+V1.5 hit rate 18/38 (60%) 20/35 (57%)
+V1.5 V-A net +$107,735 +$56,815
+V1.5 V-B net +$111, 425 +$60,505

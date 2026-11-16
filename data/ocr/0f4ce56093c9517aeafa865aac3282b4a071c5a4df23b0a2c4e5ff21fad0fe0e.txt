@@ -1,0 +1,15 @@
+PER
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ofthe following conditions are met
+Adational Data DoubleStochastics(NO 06-23 (5000 Volume), 10){0] = DoubleStochastics(NO 06-23 (5000 Volume), 10){1]
+Inputs and Variables CrossAbove(DoubleStochastics(10), DoubleStochastics(Close, 10), 1)
++ Conditions andActions
+‘tops and Targets
+Finish
+285, roup
+Do the following
+EnterLong(DefaultGuantty,~)
+ads
+Set 1 Set 2 Set 3 Set4 +
+View Code Unlock Code ~~ Compile <Back Cancel

@@ -1,0 +1,12 @@
+A yctionTranslatorine OF PRS Mia Yelumetric).0.6,1 .5,true,3,3,5,true,20,5,true,true,true,true,80,3,300,6,5,true, 10)
+TRADE IDEA: Balanced / two-way — no auction edge. Fade the extremes, keep size small. Value is following price — trend intact.
+STATE: Two-way — a push one way was rejected; price is rotating back
+CONTEXT: 5® bars flat -38t - 20 bars DOWN -248t — no clear bigger trend (flat / two-sided)
+ACCEPT: ACCEPTED markdown — value is following price DOWN; buyers being absorbed as it goes
+STORY: Value falling > selling absorbed (price -148t / 5 bars)
+EVIDENCE: Price rose on net SELLING — selling absorbed by resting buyers (no aggressive buyers, but price held up) -+ two-sided ~- value drifting
+down (-112t / 5 bars)
+VOL AHEAD: last bar's |delta| is top-quintile (>=156) - such bars ran ~65% larger next-bar ranges on the 6/15-7/11 tape. Expect movement; direction
+is NOT implied.
+WATCH: Which side gives out. No edge until it picks a direction.
+KEY: t = price ticks - |delta| = contracts of net aggression - two-sided = neither side dominant - 50/20/5 bars = slow/medium/fast lens

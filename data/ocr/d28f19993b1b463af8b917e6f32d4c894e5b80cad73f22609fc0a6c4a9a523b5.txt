@@ -1,0 +1,32 @@
+STRATEGY 3: THE ELECTRIC FENCE (VWAP Touch -- "Touch & Reverse")
+Price
+
+a
+
+|
+
+| @ Entry (bounce)
+
+I a
+
+I * (rejection wick)
+
+| |
+
+| ___v___ (price stays above)
+
+|
+
+|sss==ssssssssss============ VWAP (electric fence)
+
+|
+
+| Hidden limit orders defend the line
+
+|
+
+gesssssssssssssssssssssssy Tile
+The Rejection: Price touches VWAP from above and bounces.
+Hidden State: Institutional orders absorb the probe.
+Entry: On rejection wick or confirmation bar
+Exit: Stop below VWAP or target hit

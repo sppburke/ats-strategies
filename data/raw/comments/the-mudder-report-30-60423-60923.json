@@ -1,0 +1,72 @@
+{
+ "post_id": 127147689,
+ "slug": "the-mudder-report-30-60423-60923",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:56:05Z",
+ "comments": [
+  {
+   "id": 17198048,
+   "date": "2023-06-11T23:12:26.896Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Thanks for the update. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 17198192,
+     "date": "2023-06-11T23:17:32.919Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "I appreciate the feedback.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "17198048",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 17198319,
+       "date": "2023-06-11T23:22:18.808Z",
+       "edited_at": null,
+       "name": "Kevin Lytle",
+       "body": "I’m working on a few things that I will share with you when I get it finished up.  \n\nHere is a link to an article I read on a friends website suggesting a better way to look for correlation.  There is python code at the end of the article but if you have someone who can code in C# they may be able to convert it into NinjaTrader. \n\nhttps://geekonomics.co.uk/spot-correlations-in-finance-with-dynamic-time-warping/\n\n",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "17198048.17198192",
+       "reaction_count": 1,
+       "children_count": 1,
+       "is_author": false,
+       "pinned": false,
+       "children": [
+        {
+         "id": 17198710,
+         "date": "2023-06-11T23:38:18.446Z",
+         "edited_at": null,
+         "name": "Celan Bryant (CB)",
+         "body": "Okay, thanks! I'll look into it. I have something to share with you as well.",
+         "deleted": false,
+         "type": "comment",
+         "ancestor_path": "17198048.17198192.17198319",
+         "reaction_count": 1,
+         "children_count": 0,
+         "is_author": true,
+         "pinned": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

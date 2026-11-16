@@ -1,0 +1,11 @@
+SUM of Total net profit,,,,Grand Total
+Strategy Variation,Parameters,ES 03-23,NQ 03-23,1 Contract,3 Contracts
+63a,"19/500/20 (Period,SL,TP)",,3800.0,3800.0,11400
+,"44/500/20 (Period,SL,TP)",4000.0,,4000.0,12000
+63c,"10/500/20 (Period,SL,TP)",,4300.0,4300.0,12900
+,"32/500/20 (Period,SL,TP)",5500.0,,5500.0,16500
+63e,"7/500/20/0/0/40/-40 (Period,SL,TP,Limitlong,Limitshort,MACDtop,MACDbottom)",,3500.0,3500.0,10500
+,"21/500/20/0/0/40/-40 (Period,SL,TP,Limitlong,Limitshort,MACDtop,MACDbottom)",3812.5,,3812.5,11437.5
+63f,"10/500/20/0/0/40/-40 (Period,SL,TP,Limitlong,Limitshort,MACDtop,MACDbottom)",,3400.0,3400.0,10200
+,"23/500/20/0/0/40/-40 (Period,SL,TP,Limitlong,Limitshort,MACDtop,MACDbottom)",4500.0,,4500,13500
+,,,,32812.5,98437.5

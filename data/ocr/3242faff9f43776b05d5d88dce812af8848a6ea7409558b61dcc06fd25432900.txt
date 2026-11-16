@@ -1,0 +1,4 @@
+Strategy Record: Net / Profit Factor
+Strategy 149 $2,225 / 3.25
+Strategy 169 $2,231 / 1.25
+Strategy 204 $2,675 / 1.35

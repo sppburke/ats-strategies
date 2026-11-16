@@ -1,0 +1,7 @@
+The Numbers
+
+Instrument Net Profit Profit Factor WinRate Trades Avg Trade Max Drawdown
+MNQ $13,912 1.20 50.9% 1,103 $12.61 $5,916
+MES $5,103 1.18 48.2% 546 $9.35 $4,585
+M2K -$2,792 0.86 49.3% 985 -$2.83 $3,798
+Combined $16,223 2,634

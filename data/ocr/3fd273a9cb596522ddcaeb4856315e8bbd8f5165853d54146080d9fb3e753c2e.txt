@@ -1,0 +1,10 @@
+Strategy43 79 Minute — MQ 1 0/0/0/0/1000000/1000000 (Limitlong/LimitshorvMACDbottom/MACDtop/SLITP)
+22Minute — MYM4: 0/0/0/0'1000000/1000000 (Limitlong/LimitshorvMACDbottom/MACDtop/SLITP)
+Strategy39 6 Minute — MNQ1_0/12/-18/0 (LongMACDexitMACDMaximumiMACDMinimumiShortMACDexit)
+33Minute — MCL1
+22Minute — MYM4: 0/0/1000000/1000000 (Limitlongi/Limitshor¥SLITP)
+39 Minute — MCL 0/0/10000000/10000000 (Limitiong/LimitshorvSLITP)
+39 Minute MCL. 0/0/0/0/100000000/100000000 (Limitlong/LimitshortiMACDbottom/MACDIop/SLITP)
+87 Minute MCL1
+41 Minute MES 4
+Strategy3 420 Minute MNQ4

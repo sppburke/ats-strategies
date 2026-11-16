@@ -1,0 +1,6 @@
+Account | SUM of Qty SUM of Profit of Qty SUM of Profit
+SimAccount84_RTY87min_TTFT 15 $16,205
+SimAccountAlStrategy9LongandShort_NQ36min 3 $7,420
+SimAccount44b_NQ30min_00-266550020 55 $5,500
+SimAccount44b_NQ70min_00-303850020 45 $4,510
+SimAccount44b_NQ70min_00-27650020 40 $4,000

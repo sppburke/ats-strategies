@@ -1,0 +1,20 @@
+V-A- V1.5 with my hand on the wheel
+
+The V1.5 algorithm picks the top five strategies by prior-week P&L in the $500 to
+$10,000 band. | review each pick and pull anything with red-flag intra-week
+concentration, like a single-day MAE outlier. When a pick is pulled, the next strategy in
+band takes the slot. This is the call subscribers actually receive.
+
+V-B - V1.5 with a different tiebreaker
+
+Same V1.5 selection rule, but at close calls near the bottom of the band, V-B prefers the
+strategy with broader trade activity (more trades over more days) over one with
+concentrated single-day P&L. V-A and V-B diverged at W17 and V-B has held a $3,690
+lead since. The A/B test runs through W20. One variant retires at the end.
+
+V1.6 - V1.5 picks plus an ML sizing overlay
+
+V1.6 does not change the picks. It adds a gradient boosted classifier trained on thirty
+five features per strategy per week. Each pick gets a hit probability and a sizing verdict:
+SKIP under 30 percent, HALF 30 to 50, FULL 50 to 70, OVERSIZE at 70 and above. The
+model decides whether to actually run each pick and how big.

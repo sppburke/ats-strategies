@@ -1,0 +1,29 @@
+Account,SUM of Profit,SUM of Qty,,Account,SUM of Profit,,Account,SUM of Profit
+SimStrategy49_ZB_90min_50SL,3093.75,18.0,,SimStrategy49_ZB_90min_50SL,5531.25,,SimStrategy49_ZB_90min_50SL,-2437.5
+SimAccount94_Scenario4_62min,1000.0,10.0,,SimAccount94_Scenario4_62min,1000.0,,SimAccount94_Scenario4_31min,-12505.0
+SimAccount94_Scenario4_31min,-12005.0,10.0,,SimAccount94_Scenario4_31min,500.0,,SimAccount94_Scenario2_44min,-10515.0
+SimAccount94_Scenario3_62min,900.0,9.0,,SimAccount94_Scenario3_62min,900.0,,SimAccount94_Scenario2_31min,-14020.0
+SimAccount94_Scenario3_18min,5000.0,50.0,,SimAccount94_Scenario3_18min,5000.0,,SimAccount94_Scenario1_38min,-12510.0
+SimAccount94_Scenario2_62min,2100.0,21.0,,SimAccount94_Scenario2_62min,2100.0,,SimAccount93Scenario1,-68240.0
+SimAccount94_Scenario2_44min,-9715.0,14.0,,SimAccount94_Scenario2_44min,800.0,,SimAccount83c_YM78min_14141,-1370.0
+SimAccount94_Scenario2_31min,-9420.0,53.0,,SimAccount94_Scenario2_31min,4600.0,,SimAccount83c_ES52min_14141,-217987.5
+SimAccount94_Scenario1_62min,1100.0,11.0,,SimAccount94_Scenario1_62min,1100.0,,SimAccount77_NQ74min_31-113,-504.0
+SimAccount94_Scenario1_38min,-11710.0,13.0,,SimAccount94_Scenario1_38min,800.0,,SimAccount77_NQ43min_31-113,-4705.0
+SimAccount94_Scenario1_18min,8305.0,83.0,,SimAccount94_Scenario1_18min,8305.0,,SimAccount47_GC_4min_100SL,-6260.0
+SimAccount93Scenario1,236965.0,44.0,,SimAccount93Scenario1,305205.0,,SimAccount47_CL_3min_100SL,-8110.0
+SimAccount83c_YM78min_14141,-1370.0,2.0,,SimAccount83c_ES52min_14141,5000.0,,SimAccount43_ES_83min_default,-7050.0
+SimAccount83c_ES52min_14141,-212987.5,24.0,,SimAccount77_NQ74min_31-113,75638.0,,SimAccount3_NQ_59,-52660.0
+SimAccount77_NQ74min_31-113,75134.0,6.0,,SimAccount77_NQ70min_31-113,7265.0,,SimAccount14_GC_88min,-14980.0
+SimAccount77_NQ70min_31-113,7265.0,4.0,,SimAccount77_NQ43min_31-113,18120.0,,SimAccount14__ES_62min,-26812.5
+SimAccount77_NQ43min_31-113,13415.0,3.0,,SimAccount77_MNQ_70min,1482.5,,Grand Total,-460666.5
+SimAccount77_MNQ_70min,1482.5,2.0,,SimAccount47_RTY_5min_100SL,1715.0
+SimAccount47_RTY_5min_100SL,1715.0,6.0,,SimAccount47_CL_3min_100SL,1230.0
+SimAccount47_GC_4min_100SL,-6260.0,3.0,,SimAccount44b_NQ30min_00-266550020,355.0
+SimAccount47_CL_3min_100SL,-6880.0,36.0,,SimAccount3_NQ_59,32640.0
+SimAccount44b_NQ30min_00-266550020,355.0,3.0,,SimAccount14_GC_88min,11430.0
+SimAccount43_ES_83min_default,-7050.0,1.0,,SimAccount14__ES_62min,19750.0
+SimAccount3_NQ_59,-20020.0,37.0,,Grand Total,510466.75
+SimAccount14_GC_88min,-3550.0,15.0
+SimAccount14__ES_62min,-7062.5,13.0
+,0.0,0.0
+Grand Total,49800.25,491.0

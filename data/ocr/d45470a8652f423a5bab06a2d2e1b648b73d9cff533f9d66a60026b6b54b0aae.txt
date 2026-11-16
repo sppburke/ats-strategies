@@ -1,0 +1,16 @@
+Strategy Builder ea EY
+Welcome Conditions and Actions
+Genaral Enter signal conditions and actions for your strategy here.
+Default Properties IFAIl of the following conditions are met
+Additi | Dat ;
+Honatmsts CrossAbove(MACD(High, 12, 26, 9).Default, MACD(Low, 12, 26, 9).Avg, 1)
+Inputs and Variables
+* Conditions and Actions
+Stops and Targets
+Finish
+add group
+Do the following
+ExitLong(DefaultQuantity, "","");
+add
+Set] Set 2 +
+View Code — Unlock Code Compile < Back Next > Cancel

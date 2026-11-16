@@ -1,0 +1,10 @@
+Forward Test Coverage
+Each strategy runs on two minute series and two tick series « 12 slots total
+MINUTE TICK
+33 Min 72 Min 1000 Tick 333 Tick
+
+Strategy 4 Enhanced (V) (V) (V) (V)
+Strategy 5 Enhanced (v) (v) (v) (v)
+Strategy 4455 (V) (V) (V) (V)
+
+All experiments run on NQ. Tick series trade more frequently than minute series; same logic, different sampling.

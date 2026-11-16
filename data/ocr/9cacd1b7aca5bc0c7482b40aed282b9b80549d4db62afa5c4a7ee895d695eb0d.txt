@@ -1,0 +1,23 @@
+‘Strategy Builder "OBR
+
+Welcome Inputs and Variables
+
+General Create input parameters for your Strategy here
+
+Default Properties Inputs
+
+Additional Data Name Type Default Min Description
+
+* Inputs and Variables DStop int 90 1
+
+Conditions andActions DSbottom int 10 1
+
+Stops and Targets Rsquaredtop double 0.9 0
+
+Finish
+add
+
+Variables
+Name Type Default
+add
+View Code Unlock Code Compile < Back Cancel

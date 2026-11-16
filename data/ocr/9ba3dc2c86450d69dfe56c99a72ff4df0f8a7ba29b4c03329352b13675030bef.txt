@@ -1,0 +1,12 @@
+Key Features:
+e Aligns trades with institutional zones (VWAP) and momentum (ROC divergence).
+Principle Incorporated? Notes
+Continuous @ Yes Tracks ROC as a momentum gauge, reflecting ongoing market
+Movement changes.
+Range-Based @ Yes Uses VWAP proximity as a range filter and validates with ROC
+Signals divergence.
+Probabilistic x No Binary entry logic. Could benefit from probabilistic thresholds based
+Trading on VWAP deviation or ROC magnitude.
+Smart Smoothing x No Does not apply smoothing to ROC. Adding smoothing would reduce
+noise during low-momentum periods.
+Market Structure @ Yes VWAP aligns trades with institutional trading zones.

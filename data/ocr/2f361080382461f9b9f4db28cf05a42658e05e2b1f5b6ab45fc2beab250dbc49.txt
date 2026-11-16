@@ -1,0 +1,7 @@
+Concave
+Win Small, Lose Big
+PL
+capped
+~*~
+Examples:
+Selling options, mean reversion without stops

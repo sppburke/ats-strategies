@@ -1,0 +1,12 @@
+Strategy Builder ea iE
+Welcome Additional Data
+Genaral Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Price based on Type Value
+* Additional Data NQ 12-23 Last Tick m
+Inputs and Variables NQ 12-23 Last Tick 9999
+Conditions and Actions
+Stops and Targets
+Finish
+add
+>» Custom Series
+View Code — Unlock Code Compile < Back Next > Cancel

@@ -1,0 +1,18 @@
+Parameter Priority Recommendations:
+For Maximum Stability (Conservative):
+UseAuxTickSeries = false
+ScaleLevels = 0
+
+EntryO0ffsetTicks = 4
+TpOffsetTicks = 4
+
+VerboseLogs = false
+
+For Balanced Approach (Moderate):
+UseAuxTickSeries = false
+ScaleLevels = 1
+
+EntryO0ffsetTicks = 2
+TpOffsetTicks = 2
+
+VerboseLogs = false

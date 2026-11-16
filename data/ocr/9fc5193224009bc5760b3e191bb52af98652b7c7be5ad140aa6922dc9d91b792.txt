@@ -1,0 +1,18 @@
+‘Strategy Builder PER
+
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties HAI ¥ ofthe following conditions are met
+Adational Data CrossBelow(FisherTransform(VWMA(Close, 180), 10), ExitShortFischer, 1)
+Inputs and Variables
++ Conditions andActions
+Stops and Targets
+Finish
+
+285, oroup
+
+Do the following
+ExitShort(DefaultQuantity, =, ™);
+ads
+Set 1 Set 2 Set 3 Set4 Set 5 Set 6 Set 7 Set 8 +
+View Code Unlock Code Compile <Back Cancel

@@ -1,0 +1,16 @@
+S B Hea) ==
+Welcome Conditions and Actions
+a Enter signal conditions and actions for your strategy here.
+Default Properties ofthe following conditions are met
+Gore ES StdDev(14)[3] < StdDev(14)(2]
+Inputs and Variables StdDev(14)(2]> StdDev(14)f1]
++ Conditions andActions
+‘Stops and Targets
+Finish
+200 group
+Do the folowing
+ExitLong(DetaultQuantty, ~,~)
+ExitShort(DefaultQuantity, =, ~);
+ead
+Set 1 Set 2 Set3 +
+View Code Unlock Code Compile <Back Next > Cancel

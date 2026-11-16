@@ -1,0 +1,15 @@
+‘Strategy Builder a-O08
+Ta Conditions and Actions
+— 5 conditions and actions for your strategy here.
+Default Properties g}tne following conditions are met
+Gore ES Performance. AllTrades. TradesPerformance.Currency.CumProfit >= MaxPni
+Inputs and Variables SystemPerformance Alrades, TradesPerformance. Currency GumProfit <= MaxlossPn
++ Conditions andActions
+‘Stops and Targets
+Finish
+26d group
+Do the following
+Dailyimitreached = tus;
+20d
+Set 1 Set 2 Set3 ® Set4 +
+View Code Unlock Code Compile <Back Next > Cancel

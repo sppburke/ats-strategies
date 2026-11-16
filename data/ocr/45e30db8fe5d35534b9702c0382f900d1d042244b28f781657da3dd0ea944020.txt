@@ -1,0 +1,6 @@
+H = Hits | P = Partials (weighted 0.5) | M = Misses | Score to beat: 61.8%
+
+Week Score H P M Regime vs 61.8%
+Feb 22-28 (Wk 8) 54.2% 6 1 5 Tariff Volatility Below
+Mar 1-7 (Wk 9) 58.3% 6 2 4 Geopolitical Shock Below
+Cumulative (2 wks) 56.25% 12 3 9 Below

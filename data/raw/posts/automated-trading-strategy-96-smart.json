@@ -1,0 +1,193 @@
+{
+ "audience": "only_paid",
+ "audience_before_archived": null,
+ "canonical_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-96-smart",
+ "default_comment_sort": null,
+ "editor_v2": false,
+ "exempt_from_archive_paywall": false,
+ "free_unlock_required": false,
+ "id": 160972047,
+ "podcast_art_url": null,
+ "podcast_duration": null,
+ "podcast_preview_upload_id": null,
+ "podcast_upload_id": null,
+ "podcast_url": null,
+ "post_date": "2025-05-12T02:13:10.802Z",
+ "updated_at": "2025-05-12T15:19:19.491Z",
+ "publication_id": 259909,
+ "search_engine_description": null,
+ "search_engine_title": null,
+ "section_id": 8338,
+ "should_send_free_preview": true,
+ "show_guest_bios": true,
+ "slug": "automated-trading-strategy-96-smart",
+ "social_title": "Automated Trading Strategy #96: Smart Position Sizing With ML",
+ "subtitle": "“Edge isn’t just where you trade; it’s when you trade the most.”— Linda Raschke",
+ "teaser_post_eligible": true,
+ "title": "Automated Trading Strategy #96: Smart Position Sizing With ML",
+ "type": "newsletter",
+ "video_upload_id": null,
+ "write_comment_permissions": "only_paid",
+ "meter_type": "none",
+ "live_stream_id": null,
+ "is_published": true,
+ "restacks": 0,
+ "reactions": {
+  "❤": 3
+ },
+ "has_shareable_clips": false,
+ "previous_post_slug": "q2-2025-forward-test-results-week",
+ "next_post_slug": "q2-2025-forward-test-results",
+ "cover_image": "https://substack-post-media.s3.amazonaws.com/public/images/c81e5f3f-99e2-44ed-aef5-8b3a83140d80_3104x2114.png",
+ "cover_image_is_square": false,
+ "cover_image_is_explicit": false,
+ "videoUpload": null,
+ "podcastFields": {
+  "post_id": 160972047,
+  "podcast_episode_number": null,
+  "podcast_season_number": null,
+  "podcast_episode_type": null,
+  "should_syndicate_to_other_feed": null,
+  "syndicate_to_section_id": null,
+  "hide_from_feed": false,
+  "free_podcast_url": null,
+  "free_podcast_duration": null,
+  "preview_contains_ad": false,
+  "was_imported_self_serve_sync": false,
+  "draft_free_podcast_url": null,
+  "draft_free_podcast_duration": null
+ },
+ "podcastUpload": null,
+ "podcastPreviewUpload": null,
+ "voiceover_upload_id": null,
+ "voiceoverUpload": null,
+ "has_voiceover": false,
+ "description": "“Edge isn’t just where you trade; it’s when you trade the most.”— Linda Raschke",
+ "body_html": "<p><em><strong>Important:</strong> There is no guarantee that ATS strategies will have the same performance in the future. I use backtests and forward tests to compare historical strategy performance. <a href=\"https://www.investopedia.com/terms/b/backtesting.asp\">Backtests</a> are based on historical data, <strong>not real-time data</strong> so the results shared are hypothetical, not real. Forward tests are based on live data, however, they use a simulated account. Any success I have with live trading is untypical. Trading futures is <strong>extremely</strong> risky. You should only use <a href=\"https://www.investopedia.com/terms/r/riskcapital.asp\">risk capital </a>to fund live futures accounts and if you do trade live, <strong>be prepared to lose your entire account. </strong>There are no guarantees that any performance you see here will continue in the future. I recommend using ATS strategies in <strong>simulated trading </strong>until you/we find the holy grail of trade strategy. This is strictly for learning purposes.</em></p><div><hr></div><p>We’re on <strong>the hunt for the holy grail of automated trading strategy</strong>. If you have any questions, start with the <a href=\"https://automatedtradingstrategies.substack.com/p/frequently-asked-questions?s=w\">FAQs</a> and if you still have questions, feel free to reach out to me (Celan) directly at <a href=\"mailto:AutomatedTradingStrategies@protonmail.com\">AutomatedTradingStrategies@protonmail.com</a>.</p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/p/strategy-descriptions&quot;,&quot;text&quot;:&quot;For links to all strategies click here&quot;,&quot;action&quot;:null,&quot;class&quot;:&quot;button-wrapper&quot;}\" data-component-name=\"ButtonCreateButton\"><a class=\"button primary button-wrapper\" href=\"https://automatedtradingstrategies.substack.com/p/strategy-descriptions\"><span>For links to all strategies click here</span></a></p><div><hr></div><blockquote><p><strong>“Markets are rarely random, they are just good at hiding their patterns.”</strong><br>— <em>Jim Simons</em> (2024 Bloomberg New Economy Forum)</p></blockquote><p>As we tap into the realm of machine learning to discover hidden market patterns, we are entering a new part of the forest. It may be uncomfortable at times, but the rewards are great.</p><p>Let’s go!</p><h3>From Finding the Watering Holes to Building an Oasis</h3><p>Strategy 96 is a continuation from <a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-95-hunting\">Strategy 95</a>. It is one of my favorite strategies because we use ML to find non-linear patterns that we always knew were there.</p><p> The goal of Strategy 95 was to see if we could improve upon a simple MACD cross strategy using market regimes identified via clustering. We found some really nice watering holes. Now it’s time to see <em><strong>how long they persist</strong></em>.</p><h4>Recap: What Strategy 95 Taught Us</h4><ul><li><p>Clustering is great, but not a crystal-ball, it’s a map showing which local terrains (regimes) have historically been lush.</p></li><li><p>We can create clusters based on any metric. Our focus is on high-win-rate clusters (Steady Oasis, Mr Precision, Dynamic Optimist). These clusters repeat across bar sizes and instruments.</p></li><li><p>Simply flipping, throttling, or sitting out the MACD in unfavorable clusters already improves the profit factor vs. vanilla MACD.</p></li></ul><h3>We Know <em>Where</em>—Now Let’s Ask <em>How Long: </em>Why Persistence Matters (and how to measure it)</h3><blockquote><p><strong>“Edge isn’t just where you trade; it’s </strong><em><strong>when</strong></em><strong> you trade the most.”</strong><br>— <em>Linda Raschke</em> (Traders’ Chat, May 2025)</p></blockquote><p>Strategy 96 is our first well-digging exercise. </p><ol><li><p>Identify a lush spot (cluster).</p></li><li><p>Measure how long it persists.</p></li><li><p>Size the trade accordingly.</p></li></ol><p>Clusters say <em>“this bar is green.”</em> They don’t say <em>“green will probably last another seven bars.” </em>In 96, this is the question we want to answer. We are looking for the probability that green will ‘<strong>persist</strong>’.</p><p>It’s important to distinguish between accuracy (win rate) and persistence. Just because a regime is persistent does not mean that it has a high win rate or vice versa. A regime may produce a high win rate for only one bar. Likewise, a regime can be persistent, lasting 7 or 8 bars, but have a low win rate. Best case scenario is a highly profitable regime with a high degree of persistence. That’s what we’re looking for in Strategy 96.</p><p>Strategy 96 uses six market regimes. The six regimes come from a <strong>k-means clustering run</strong> (k = 6) on the standardized 30-minute-bar feature matrix. They are as follows: </p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!hJFn!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!hJFn!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png 424w, https://substackcdn.com/image/fetch/$s_!hJFn!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png 848w, https://substackcdn.com/image/fetch/$s_!hJFn!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png 1272w, https://substackcdn.com/image/fetch/$s_!hJFn!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!hJFn!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png\" width=\"1456\" height=\"1288\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:1288,&quot;width&quot;:1456,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:149359,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:&quot;https://automatedtradingstrategies.substack.com/i/160972047?img=https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png&quot;,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!hJFn!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png 424w, https://substackcdn.com/image/fetch/$s_!hJFn!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png 848w, https://substackcdn.com/image/fetch/$s_!hJFn!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png 1272w, https://substackcdn.com/image/fetch/$s_!hJFn!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F837e8ca8-9154-4fc9-840e-4ba85119f8f9_1526x1350.png 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a></figure></div><p>I then measured the performance of each regime by profit factor. An <em><strong>extremely</strong></em> good argument can be made for using win rate given the nature of the command (MACD cross up) and I plan on adding a version of that strategy to the Incubator. Meanwhile, here’s the impact of toggling each regime by profit-factor. </p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!pwj7!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!pwj7!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png 424w, https://substackcdn.com/image/fetch/$s_!pwj7!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png 848w, https://substackcdn.com/image/fetch/$s_!pwj7!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png 1272w, https://substackcdn.com/image/fetch/$s_!pwj7!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!pwj7!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png\" width=\"1314\" height=\"601\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:601,&quot;width&quot;:1314,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:115301,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:&quot;https://automatedtradingstrategies.substack.com/i/160972047?img=https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png&quot;,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!pwj7!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png 424w, https://substackcdn.com/image/fetch/$s_!pwj7!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png 848w, https://substackcdn.com/image/fetch/$s_!pwj7!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png 1272w, https://substackcdn.com/image/fetch/$s_!pwj7!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4e74964f-923b-474d-91a5-ea6be95f7bf9_1314x601.png 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a></figure></div><p>Regimes 3 and 4 are the heavy lifters—turning them <strong>on</strong> boosts profit factor an order of magnitude compared with runs where they’re off. Regimes 0-2 act like noise filters—keeping them <strong>off</strong> correlates with much higher PF. </p><p>So we’re going to <strong>enable Regimes 3 and 4 </strong>because they have the highest profit factor.</p><p>Now let’s measure the persistence of Regimes 3 and 4.</p><p>To measure persistence, I quantified how long Regimes 3 &amp; 4 normally last (e.g., R3 holds 2 bars ≈ 100 %, 3 bars ≈ 78 %), and then converted those odds into rules. Here’s a transition matrix for Regimes 3 and 4:</p><div class=\"captioned-image-container\"><figure><div class=\"image-link image2\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!xj5c!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png 424w, https://substackcdn.com/image/fetch/$s_!xj5c!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png 848w, https://substackcdn.com/image/fetch/$s_!xj5c!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png 1272w, https://substackcdn.com/image/fetch/$s_!xj5c!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!xj5c!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png\" width=\"1456\" height=\"290\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/b57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:290,&quot;width&quot;:1456,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:25159,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:&quot;https://automatedtradingstrategies.substack.com/i/160972047?img=https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png&quot;,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!xj5c!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png 424w, https://substackcdn.com/image/fetch/$s_!xj5c!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png 848w, https://substackcdn.com/image/fetch/$s_!xj5c!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png 1272w, https://substackcdn.com/image/fetch/$s_!xj5c!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fb57091ca-85e1-4dd6-aa1e-ef3617149b70_1618x322.png 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div></div></div></div></figure></div><p>R3 is sticky (85% hold rate); when it flips, most often to R2 (8%). R4 is less stable—60% chance to stay, 25% chance it degrades into choppy R2.</p><p>How can we use this information to size?</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/$s_!xB__!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/$s_!xB__!,w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png 424w, https://substackcdn.com/image/fetch/$s_!xB__!,w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png 848w, https://substackcdn.com/image/fetch/$s_!xB__!,w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png 1272w, https://substackcdn.com/image/fetch/$s_!xB__!,w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png 1456w\" sizes=\"auto, 100vw\"><img src=\"https://substackcdn.com/image/fetch/$s_!xB__!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png\" width=\"1456\" height=\"712\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:712,&quot;width&quot;:1456,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:83350,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:&quot;https://automatedtradingstrategies.substack.com/i/160972047?img=https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png&quot;,&quot;isProcessing&quot;:false,&quot;align&quot;:null,&quot;offset&quot;:false}\" class=\"sizing-normal\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/$s_!xB__!,w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png 424w, https://substackcdn.com/image/fetch/$s_!xB__!,w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png 848w, https://substackcdn.com/image/fetch/$s_!xB__!,w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png 1272w, https://substackcdn.com/image/fetch/$s_!xB__!,w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F75421ce6-1874-4954-a29f-6bcbac9833fa_1518x742.png 1456w\" sizes=\"auto, 100vw\" loading=\"lazy\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><button class=\"pencraft pc-reset pencraft icon-container restack-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke-width=\"1.5\" stroke=\"var(--color-fg-primary)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-noB79L\"><g><path d=\"M2.53001 7.81595C3.49179 4.73911 6.43281 2.5 9.91173 2.5C13.1684 2.5 15.9537 4.46214 17.0852 7.23684L17.6179 8.67647M17.6179 8.67647L18.5002 4.26471M17.6179 8.67647L13.6473 6.91176M17.4995 12.1841C16.5378 15.2609 13.5967 17.5 10.1178 17.5C6.86118 17.5 4.07589 15.5379 2.94432 12.7632L2.41165 11.3235M2.41165 11.3235L1.5293 15.7353M2.41165 11.3235L6.38224 13.0882\"></path></g></svg></button><button class=\"pencraft pc-reset pencraft icon-container view-image buttonBase-GK1x3M\" tabindex=\"0\" type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2 lucide-maximize-2 icon-noB79L\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></button></div></div></div></a></figure></div><p>So the dynamic sizing is as follows:</p><ul><li><p>BaseQty input sets your normal size.</p></li><li><p>Regime 3 ups size by +1 after two bars and +2 after three.</p></li><li><p>Regime 4 ups size by +1 after two bars.</p></li><li><p>All other regimes revert to BaseQty.</p></li></ul><h4>How does Strategy 96 use this data? </h4><div class=\"paywall-jump\" data-component-name=\"PaywallToDOM\"></div><ol><li><p>MACD Cross up — the classic long trigger fires when the MACD line pops above its signal line.</p></li><li><p>Check the Regime — every new 30-min bar the strategy records five numbers: ATR-14, EMA (3-7) gap, 1.5 h VWAP slope, 5-bar range-compression, and relative volume. Each feature is z-scored, then the code measures the squared distance to six fixed k-means centroids stored in the script. The nearest centroid’s index (0-5) is the regime used to gate trades and drive position sizing.</p></li><li><p>Size the entry — First bar in a hot regime is the BaseQty. If the same regime survives:</p><ul><li><p>Regime 3:</p><ul><li><p>after 2 bars ⇒ +1 contract</p></li><li><p>after 3 bars ⇒ +2 contracts.</p></li></ul></li><li><p>Regime 4:</p><ul><li><p>after 2 bars ⇒ +1 contract.</p></li><li><p>Flip to a new regime → size snaps back to BaseQty.</p></li></ul></li></ul></li><li><p>Risk Management — ATR stop</p><ul><li><p>Immediately attaches a stop at 2.5 × ATR(14) ticks, capping loss if the regime call is wrong or the market jolts.</p></li></ul></li><li><p>MACD cross-down — Position is closed when MACD crosses back below its signal—or earlier if the ATR stop is hit.</p></li></ol><h3><em>Next steps</em></h3><p>This strategy’s primary weakness is in drawdown and trade count. Future installments will seek to remedy these issues. For example, we can add a short leg or see how it works in other instruments. We can connect more wells (ES ↔ NQ ↔ GC) into a cash-flow map. For example, when ES drops into its high-momentum state, NQ answers in kind 60% of the time. We can take advantage of this pattern. I’d also like to use a Gaussian Mixture or HMM to create a live transition-matrix model that updates position size or enables/disables trading based on the live probability that R3 or R4 will persist the next bar. </p><p>Because this strategy only uses the long version of an MACD cross it provides a good example of what can be done with any strategy. It may be that the entire portfolio runs better in Regime 3 and 4. </p><p>I’d also like to apply the concept of persistence to candlesticks in general.</p><p>As always, if you have any questions, please send an email or leave a comment below.</p><p>Contact: Celan @ <a href=\"mailto:AutomatedTradingStrategies@protonmail.com\">AutomatedTradingStrategies@protonmail.com</a></p><div><hr></div><h3>Download Strategy 96 for NinjaTrader 8 (C#):</h3><p><strong>Download &amp; compile</strong></p><p><strong>Run on SIM.</strong></p><h3>Click <a href=\"https://drive.google.com/file/d/1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/view?usp=sharing\">here</a> to download Strategy 96 for NT8</h3><p>For NT8, download strategies to your desktop; keep them in the compressed .zip file.</p><p>From the NinjaTrader Control Center window, select the menu Tools &gt; Import &gt; NinjaScript Add-On.</p><p>Select the downloaded file from your desktop.</p><p>If you've never used/run a strategy in NinjaTrader 8, NinjaTrader provides instructions <a href=\"https://ninjatrader.com/support/helpGuides/nt8/NT%20HelpGuide%20English.html?running_ninjascript_strategies.htm\">here</a>.</p>",
+ "has_dynamic_content": false,
+ "truncated_body_text": "Important: There is no guarantee that ATS strategies will have the same performance in the future. I use backtests and forward tests to compare historical strategy performance. Backtests are based on historical data, not real-time data so the results shared are hypothetical, not real. Forward tests are based on live data, however, they use a simulated account. Any success I have with live trading is untypical. Trading futures is",
+ "wordcount": 1259,
+ "post_preview_limit": null,
+ "language": null,
+ "postTags": [
+  {
+   "id": "03fdddf2-8036-449d-a470-bf36d2ba9969",
+   "publication_id": 259909,
+   "name": "futures trading",
+   "slug": "futures-trading",
+   "hidden": false
+  },
+  {
+   "id": "4d9476de-0131-491f-a6b3-929647aac4d3",
+   "publication_id": 259909,
+   "name": "ML",
+   "slug": "ml",
+   "hidden": false
+  },
+  {
+   "id": "5b561032-f19e-469b-a988-21a2d0158add",
+   "publication_id": 259909,
+   "name": "Strategy 96",
+   "slug": "strategy-96",
+   "hidden": false
+  },
+  {
+   "id": "5e0910e9-cda8-49c0-9ed3-814402b17768",
+   "publication_id": 259909,
+   "name": "Market Regimes",
+   "slug": "market-regimes",
+   "hidden": false
+  },
+  {
+   "id": "74b22bca-63ce-4c24-b0a2-bd1cbfeea748",
+   "publication_id": 259909,
+   "name": "Automated Trading Strategies",
+   "slug": "automated-trading-strategies",
+   "hidden": false
+  },
+  {
+   "id": "b00d8cb3-3f4a-448b-93e6-28b2fb45de15",
+   "publication_id": 259909,
+   "name": "Forward test ",
+   "slug": "forward-test",
+   "hidden": false
+  },
+  {
+   "id": "e77655cc-d78f-4316-aa4b-87934404a303",
+   "publication_id": 259909,
+   "name": "Persistance",
+   "slug": "persistance",
+   "hidden": false
+  }
+ ],
+ "disable_drop_cap": false,
+ "cover_image_crop": null,
+ "publishedBylines": [
+  {
+   "id": 21721441,
+   "name": "Celan Bryant (CB)",
+   "handle": "automatedtradingstrategies",
+   "photo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/c7e08400-d617-4e4b-bd28-c1bdd4766bee_682x912.jpeg",
+   "bio": "Trader, Dog Lover, Sci-fi Comedy fan, MBA ('01), Harvard Fellow ('07-'09). Fascinated in nature, animal behavior, alt-investments, economic systems, ancient text, social entrepreneurship, and direct democracy. Married to my soul mate. ",
+   "profile_set_up_at": "2021-10-04T12:03:08.110Z",
+   "reader_installed_at": "2022-11-30T14:38:10.605Z",
+   "publicationUsers": [
+    {
+     "id": 253742,
+     "user_id": 21721441,
+     "publication_id": 259909,
+     "role": "admin",
+     "public": true,
+     "is_primary": true,
+     "publication": {
+      "id": 259909,
+      "name": "Automated Trading Strategies",
+      "subdomain": "automatedtradingstrategies",
+      "custom_domain": null,
+      "custom_domain_optional": false,
+      "hero_text": "Systematic futures experiments with a live public record. We're on a hunt for the holy grail of automated trade strategy.",
+      "logo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/0601d2a5-bb00-42b1-8e81-23901c67c288_672x672.png",
+      "author_id": 21721441,
+      "primary_user_id": 21721441,
+      "theme_var_background_pop": "#2096FF",
+      "created_at": "2021-01-11T17:45:30.786Z",
+      "email_from_name": "Automated Trading Strategies",
+      "copyright": "Celan Bryant (CB)",
+      "founding_plan_name": "ATS Founding Member",
+      "community_enabled": true,
+      "invite_only": false,
+      "payments_state": "enabled",
+      "language": null,
+      "explicit": false,
+      "homepage_type": "newspaper",
+      "is_personal_mode": false,
+      "logo_url_wide": "https://substack-post-media.s3.amazonaws.com/public/images/b2d642c2-52cd-40e8-ad3c-d2b45050605d_1344x260.png"
+     }
+    }
+   ],
+   "is_guest": false,
+   "bestseller_tier": null,
+   "status": null
+  }
+ ],
+ "reaction_count": 3,
+ "comment_count": 0,
+ "child_comment_count": 0,
+ "audio_items": [
+  {
+   "post_id": 160972047,
+   "voice_id": "en-US-OnyxTurboMultilingualNeural",
+   "audio_url": "https://substack-video.s3.amazonaws.com/video_upload/post/160972047/tts/a0e4f820-8a6a-476f-9608-99b571011478/en-US-OnyxTurboMultilingualNeural.mp3",
+   "type": "tts",
+   "status": "completed"
+  }
+ ],
+ "is_editor_preview": false,
+ "hasCashtag": false,
+ "is_ai_detection_disabled": false,
+ "_archive": {
+  "fetched_at": "2026-11-16T19:51:00Z",
+  "entitlement": "full",
+  "body_words": 1263
+ }
+}

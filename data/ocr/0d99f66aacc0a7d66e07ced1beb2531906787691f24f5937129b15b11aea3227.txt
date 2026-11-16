@@ -1,0 +1,10 @@
+Line What it tells you
+
+TRADE IDEA The one-line bias for right now: trade with the auction, or stand down
+
+CONTEXT The bigger trend vs. the recent trend (and when they disagree)
+
+ACCEPT Is the move being accepted (value following price — trend) or rejected (reversal risk)?
+STORY The last several bars of order flow, as a sequence
+
+WATCH What to look for next

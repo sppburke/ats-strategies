@@ -1,0 +1,40 @@
+{
+ "post_id": 49405490,
+ "slug": "automated-trading-strategies-september-5fb",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:56:42Z",
+ "comments": [
+  {
+   "id": 9081754,
+   "date": "2022-09-15T17:46:30.043Z",
+   "edited_at": null,
+   "name": "Damian",
+   "body": "Hi, what platforms are you testing? I believe TradeStation has a lot of capabilities and 3d visualizations.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 9102408,
+     "date": "2022-09-16T16:53:17.843Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks for the recommendation. I'm currently looking at SmartQuant, Tickblaze, Allocate Smartly, StatMetrics. I just looked up Tradestation, and I think you're right...will be adding it to my list. The main thing I'm looking for is a portfolio strategy analyzer that runs tests in parallel rather than as separate instances. As of 9/12/22 Ninjatrader is still working on it: https://ninjatrader.com/support/forum/forum/ninjatrader-8/strategy-development/1101516-portfolio-back-testing-daily-portfolio-size/page2",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "9081754",
+     "reaction_count": 1,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

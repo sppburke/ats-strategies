@@ -1,0 +1,27 @@
+@ What Session Are We In?
+Overnight / European / US Close / etc.
+© What Performance State Am | In?
+Analyze Last 20 Trades: Rolling P&L, Sharpe, Win Rate
+¢ State 0: Low Edge
+° State 1: Neutral
+State 2: High Edge
+° State 3: Outlier
+State 4: Drawdown
+GATE 1: Is Expected PF = 1.5?
+~) EXIT ANY POSITIONS © What Loss State Am | In?
+STOP HERE Analyze Last 10 Losses: Magnitude, Time Gaps
+¢ State 0: Steady Loss
+¢ State 1: Severe Accumulation A.
+° State 2: Isolated Loss
+¢ State 3: Loss Trap Ay
+GATE 2: Is Loss State Dangerous?
+1. DANGEROUS STATE
+SKIP TRADE
+@ Check Market Direction
+PFE Indicator:
+Rising > Enter Long »~
+Falling > Enter Short \\
+@ EXECUTE TRADE
+‘al After Trade Closes — Update Layers
+Layer 1: Add P&L to rolling window (20 trades)
+Layer 2: If loss, add to loss sequence (10 losses)

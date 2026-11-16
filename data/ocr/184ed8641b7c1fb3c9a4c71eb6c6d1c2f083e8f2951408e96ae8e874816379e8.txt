@@ -1,0 +1,14 @@
+Strategy Builder PiElelx!
+Welcome Inputs and Variables
+Genaral Create input parameters for your Strategy here.
+Default Properties Inputs
+Additional Data INEaat Type Default Min Description
+“ Inputs and Variables TP int 1000 1
+Conditions and Actions SL int 1000 1
+Stops and Targets
+Finish
+add
+Variables
+Name Type Default
+add
+View Code — Unlock Code Compile < Back Next > Cancel

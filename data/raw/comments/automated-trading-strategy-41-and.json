@@ -1,0 +1,40 @@
+{
+ "post_id": 46330934,
+ "slug": "automated-trading-strategy-41-and",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:57:09Z",
+ "comments": [
+  {
+   "id": 4530585,
+   "date": "2022-01-17T13:17:04.359Z",
+   "edited_at": null,
+   "name": "Clive Squires",
+   "body": "Hi Celan, \nCan you share your Backtest : Trading Hours setting please?\n\nI get quite different results on 'Default 24 x 5' verses 'CME Commodities ETH' verses 'CME US Index Futures', I just want to make sure I get the correct hours the auto trader should be tested against and ultimately run.\n\nMany thanks ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 4534835,
+     "date": "2022-01-17T16:56:06.937Z",
+     "edited_at": "2022-01-17T16:57:07.272Z",
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Clive, \nIt's a good question.\nWe use the trading hours as specified by the instrument, aka the \"Use Instrument Settings\" option in Trading Hours. Within Instrument Settings, the trading hours are \"CME US Index Futures ETH\". \nI just sent you an email with additional screenshots. Let me know if you have any other questions.\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "4530585",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "post_id": 143466657,
+ "slug": "forward-test-update",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:55:40Z",
+ "comments": [
+  {
+   "id": 57906331,
+   "date": "2024-06-01T18:26:35.668Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "Am I interpreting this correctly:  sim account 68 is running strategy 2V2/HWR that went from being one of the best in the 2023 backtest to the worst in the forward test this year?  ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 58138972,
+     "date": "2024-06-04T12:01:14.866Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "HI Cora, If that's what the data shows, that's what it is. I don't change any of the numbers. -Celan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "57906331",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+RIY
+Autoclose at 6:00pm (EST) |] Backtes Results NTS (1 tick data series added as secondary)
+#oDas Lowest Highest Lowest _ Highest
+tradng) Max Drawdown Max Drawdown Return on Max Percent #trades per Profit) —Proft/ Daly Net_ Daly Net Daly Cum Daly Cum Prof
+Strategy Trades days % $ Drawdown Profitable Prot ay Day Trade Prof Prof Prof Proft Factor
+[strategy 02 [26 range, bothiegs [na] 253 | 7696 TT|NNES6 705-006] sass sro sS | ace se sto | ssisco | sr.a75_Eerees|seez10 | 086)
+|strateoy 04 [26 range, bothiegs (WON! 253 [77a | -sv.20_ [asa | sata | 934085 OSE] 138 | s205 | -ss'700 | s1o,680_| e5i7a0 | sa5;315 [158]
+|strteoy 05 [26 range, bothiegs [ore 253 [tose | -s12.725 [aes | sao] ss0,005 [aes sia see] s2205 [soa85 | sro [$30,160 (a7)
+|strteoy 06 [26 range, bothiegs [area | 253 | 10.50% (ESSOSOOTU a] as36% | sarae5 [ser | sion [Fete | sas | saso0 | sao | ss6.205 [a7]
+|strateoy 07 [36 range, bothiegs (BAN 25 [tater | -s16.040 rae] aac S120 | ss | sass [sseso| e005 sassy or)
+|strteoy 08 [36 range, botniegs (aaa [saree | -s14.900 [TF aame | s62m% | sasa5 (ar sis [sso] sas [Tsaess | s1440 | sa5205 (aia)
+|strteoy 10 [26 range, bothiegs [aor [253 | torso | -s12.630 [aoe | sazeren| TT sizzr20 [57 | Tso se s2205 [Fsieo07 | -sa00 | Fsesea5 | aca)
+|stiteoy 13 [26 range, bothiegs [rea] 253 [tata | -s6:730 [7 aa0% Rarer] ss0025 esr] s201_ [se] sss | s7.950 | -sica0 | sso.165 a)
+|strteoy 14 [26 range, bothiegs [ara | 253 | -e-aone | -st0.500 [aoe] assis | issss0 | sco sie sa] s420 Feaas | e500 seas 07)
+|strteoy 15 [36 range, bothiegs (BABIN 253 [acon | 5,070 | asi sree ss 40S Sosa s1 60 Siero] 51210 [een as)
+|suteoy 16 [37range oneleg NGO 258 [7 coms | -sa.770 SOE] so40% | seas se siz se sz (Tsao | sto [Feacss as)
+|stateoy 18 [30min neleo E25 [aan | -s040 GT o.67% | S550 NGOS see] sae ss 260 [SHERRI] “sos sse05 20)
+|stiteoy 19 [86min tongieg IMB 253 [zone | 0,205 eee ASIST] s205 S| si sie sis Esiesee| so [Esssso
+|swrteoy 2028 min(ootniegs) NBT 253 [arms | -sa.g00 | seam | seisem | soa20 Oa] ser_ | saz1 | -s2.65 | Fsazs00 | -s2.700 | seata0 | 216 |
+|strateoy 21 [86 min(botmiegsy (O25 [sre | 511.305 (ESS A010 | 10-7650 te Esa 53.405 | Esioos | Esi07e5 sso oz
+|strateoy 22 |s8 min(bothiegsy) (RB 258 [zor | 88.005 SS] 57.50% | 7 s2s00 as] 0 [sro] s2770 (Fseis07| -s2.200 [Fes 7055 | 0825)
+|strteoy 23 [36 range, bothiegs (INGE 253 [90% | 56,570 [see ae ese] 92 465 |S) S10 | ese | s3 370 |SiA90N| s5.570 || ors)
+|strteoy 26 [30 min (both legs) no ext onciose [UNABONE] 253 | -ta.ar%e | -s15;860 [6a86 | a7 00% | $10,040 ars 0 | ss sso Tsia20 | 25 Fsior0 |)
+|stiteoy 26 [60 min(both legs) no ext onciose [NAMB 253 | ara | 50,080 [62S] 472% Ts 170 ee Tes ses saz (Fev ss sissies)
+|strateoy 30 [Simin (oothiegs) noexit on cose [UNAS 253 | -a2m% | -s10.870_ re | aso | sr 730 S| set se] sas (Tesess | soso [Fsis705) |)
+|strteoy 32 [20 min(ootniegs) 253 | oon | -st0.7a5 aS saseee | ise00 oc We ses 10 [Tse | so [isorsy| oa)
+|strteoy 33 [36 range, no ext on ciose (NBA 253 [7a | -s7.sa0 | 003% | sao | sre570_ (OBS son | siave [Esaoesi] sizsos | s7.c45 | svesro | 329 |
+|strateoy 34 [1000tick, no ext on close (MBE 253 [ears | -si210 asa] csr | ss0285 OO sess | s.256 (ESAOBOON] st1,660 | sto.s10 | ses\se5 [7726307]
+|straeoy 35 [s69tick noext onciose (NBA 253 [eens | -s7.t35 [aa0%e cate | sar 110 as] T st07 | sa76 | -se800 [7 s7.0057 | s5.905 | sai 160 so)
+[suateoy 36 [Sminute, no ext onciose (NAOONN 253 [ose | -s11.300 vase Too sso oo sss se] 200 [Tsai | wo sie

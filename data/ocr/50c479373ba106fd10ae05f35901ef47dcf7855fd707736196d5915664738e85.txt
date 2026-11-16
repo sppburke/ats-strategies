@@ -1,0 +1,7 @@
+Strategy 63b _ Strategy 53, 12pm to 4pm (EST) on Thursday
+Strategy 63c Strategy 53, Sam to 11am (EST) on Tuesday
+Strategy 63d Strategy 53, 12pm to 4pm (EST) on Wednesday
+Strategy 63e Strategy 44, 8am to 11am (EST) on Monday
+Strategy 63f _—_Strategy 44, 8am to 11am (EST) on Tuesday
+Strategy 63g _ Strategy 44, 8am to 11am (EST) on Wednesday
+Strategy 63h Strategy 44, 8am to 11am (EST) on Thursday

@@ -1,0 +1,8 @@
+Transition Matrix
+To: Uptrend Downtrend
+From:
+Uptrend [ 0.68 e.40 |]
+Downtrend [ 0.30 @.70 J]
+Read as: From row state + To column state
+Example: From Uptrend = 60% stay Uptrend, 40% to Downtrend
+Note: Each row sums to 1.0 (100% probability)

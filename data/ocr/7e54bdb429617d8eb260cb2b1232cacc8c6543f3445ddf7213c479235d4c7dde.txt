@@ -1,0 +1,20 @@
+Strategy Builder - — : : PEER
+Welcome. TERT ERTENES
+ae Sette detault properties for your custom Strategy here.
+‘> Default Properties Calculate ‘On bar close -
+sition Data ¥ More properties,
+Inpus and Variables greg per grecion 7
+Gondtonsandactons. open — -
+Stops and Targets
+aed Bit on session dose =
+Bait on session cose seconds 8
+Flint orders. on fou
+onan bors odebock i ¥
+Minimum bars required 5
+Order il resolution ana estes ¥
+Real-time error handling ‘Stop strategy, cancel orders, close positions v
+‘Slippage a
+=
+‘Stops and Targets Pr TExecutio v
+Time in force ste ¥
+a

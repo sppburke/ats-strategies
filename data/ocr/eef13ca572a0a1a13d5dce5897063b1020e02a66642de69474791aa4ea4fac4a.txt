@@ -1,0 +1,6 @@
+Q4 Net Q4Gross Q4Gross_ Q4 Profit
+Profit Profit Loss Factor
+Scenario 1 Baseline - All Q4 Strategies $187,997.75 $773,155.75 -$586,365.00 1.32
+Scenario 2 Scenario 1, w/o new variations $166,826.75 $590,593.75 -$424,972.00 1.39
+Scenario 3 Scenario 1, w/o Strategy 32 $266,700.75 $685,647.25 — -$420,153.50 1.63
+Scenario 4 Scenario 2, w/o Strategy 32 $248,186.75 $561,603.75 —_-$314,622.00 1.79

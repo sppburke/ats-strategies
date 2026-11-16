@@ -1,0 +1,22 @@
+{
+ "id": 211282,
+ "question": "What should we do about those strategies that performed well, but had less than four trades? Should I include these in Q4?",
+ "description": null,
+ "audience": "all_subscribers",
+ "options": [
+  {
+   "id": 760950,
+   "label": "Yes"
+  },
+  {
+   "id": 760951,
+   "label": "No"
+  }
+ ],
+ "published_at": "2024-09-09T03:12:47.841Z",
+ "total_votes": 5,
+ "votes_hidden": true,
+ "posts": [
+  "mudder-report-ats-q4-forward-test"
+ ]
+}

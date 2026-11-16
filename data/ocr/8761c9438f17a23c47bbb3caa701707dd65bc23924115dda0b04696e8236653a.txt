@@ -1,0 +1,47 @@
+SEs)
+5ettings 4
+y General
+Backtest type Optimization Vv
+Strategy LongWick4 Vv
+y Parameters
+y SL 10000;10000;1 (10000)
+Min 10000
+Max 10000
+Increment 1
+y TP 10000;10000;1 (10000)
+Min 10000
+Max 10000
+Increment 1
+vy Data Series
+Instrument <Futures - Equity> Vv
+Price based on Last Vv
+Type Minute Vv
+> Value 1;60;1 (58)
+”y Time frame
+Start date 07/01/2022 v
+End date 07/02/2023 v
+Trading hours <Use instrument settings> Vv
+Break at EOD v
+y Setup
+Include commission
+Maximum bars look back 256 Vv
+Bars required to trade 20
+vy Historical fill processing
+Order fill resolution Standard (Fastest) Vv
+Fill limit orders on touch
+Slippage (0)
+y Optimize
+Keep best # results 2
+Name Default
+Aggregated
+Optimize Data Series v
+Optimize on Max. profit factor Vv
+Optimizer Default Vv
+y Order handling
+Entries per direction 1
+Entry handling All entries Vv
+Exit on session close v
+y Order properties
+Default quantity 5
+Set order quantity Default quantity Vv
+Time in force GTC Vv

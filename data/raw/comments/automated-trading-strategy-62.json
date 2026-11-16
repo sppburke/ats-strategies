@@ -1,0 +1,69 @@
+{
+ "post_id": 102849055,
+ "slug": "automated-trading-strategy-62",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:56:22Z",
+ "comments": [
+  {
+   "id": 12853031,
+   "date": "2023-02-16T23:56:24.650Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Hi Celan,\n\nI like the strategy 62, but am confused with the mechanics of it.  In the description you wrote\n \"the standard deviation 3 bars ago is LESS than the standard deviation 2 bars ago.\n\nthe standard deviation 2 bars ago is LESS than the standard deviation 1 bars ago.\"\n\nBut in the illustrated tabs you write the code as\n\" the standard deviation 3 bars ago is LESS than the standard deviation 2 bars ago.\n\nthe standard deviation 2 bars ago is GREATER than the standard deviation 1 bars ago.\"\n\nAre you looking for the Standard deviation to be rising and then the MACD cross above/below for direction?  \n\nThanks,\n\nKevin",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 12870809,
+   "date": "2023-02-17T17:01:28.509Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "Hi Kevin, Thanks for this. Yet another reason I'm glad we started using screenshots of the Strategy Builder with the description. When in doubt, always refer to the screenshot for confirmation. I've made the change in the description as well. \n\nThanks again for pointing this out and let me know if you have any other questions. \n\nBest\nCelan",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 64869633,
+   "date": "2024-08-09T01:11:04.091Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "\"Strategy 63 will be published on March 1. We’ve got several strategies in the pipeline including:\nour first hedge strategy\na spread strategy based on the divergence between mini and micro contracts\"\n\nDid these ever get published?  I don't recall seeing anything with those characteristics\n\n",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 65328975,
+   "date": "2024-08-13T13:49:48.587Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "Hi Cora, No, this never got published. There was an issue with writing a script that made a command on more than one instrument, but I think it's doable now. Thanks for the reminder! Let's talk more about this in the mastermind this fall. -Celan",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": true,
+   "pinned": false,
+   "children": []
+  }
+ ]
+}

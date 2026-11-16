@@ -1,0 +1,102 @@
+{
+ "post_id": 39420475,
+ "slug": "strategy-descriptions",
+ "listed_comment_count": 6,
+ "total": 6,
+ "fetched_at": "2026-11-16T20:01:29Z",
+ "comments": [
+  {
+   "id": 10470570,
+   "date": "2022-11-14T21:24:19.407Z",
+   "edited_at": null,
+   "name": "Darik",
+   "body": "Very good I would like to know if the strategies are published with take profits, stop loss, etc, and if they could be transferred to Python.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 10678575,
+     "date": "2022-11-23T21:03:22.193Z",
+     "edited_at": "2023-01-20T15:45:49.857Z",
+     "name": "Celan Bryant (CB)",
+     "body": "My apologies for the delay in response. \n\nSome strategies have a take profit / stop loss, and others don't. That said, you can always add a stop loss or take profit to any of the strategies that don't have one, but it will likely change the performance results. \n\nI'm sure they could be transferred to Python, but I have no idea how easy or hard it would be. I suspect it depends on your ability to recreate the description in Python. I've had a few people to ask for clarity on strategy descriptions because they are trying to do the same. What I suggest is starting with #1 and #5 -- both are free. Then you can try ATS Mini if you're looking for a less expensive next step. I'm also hoping to include a section for those trying to do this in our Substack Chat. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "10470570",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 12066189,
+   "date": "2023-01-20T14:57:22.244Z",
+   "edited_at": null,
+   "name": "Jeremy Malli",
+   "body": "Do you have a strategy specifically designed around intraday scalping strategies (take profits on the way up, adjust stop loss, etc)",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 0,
+   "is_author": false,
+   "pinned": false,
+   "children": []
+  },
+  {
+   "id": 12067892,
+   "date": "2023-01-20T15:42:41.280Z",
+   "edited_at": null,
+   "name": "Celan Bryant (CB)",
+   "body": "I suppose that depends on what you define as scalping. Strategy 10 was a scalping strategy. It was one of our best in backtests, but when tested live it failed. We've found that most scalping strategies fail in the live test, however, we're looking into optimizing MAE for all strategies based on a one minute chart, which should have the same effect.  I'll talk more about this in the Mudder Report on Sunday.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": true,
+   "pinned": false,
+   "children": [
+    {
+     "id": 15045959,
+     "date": "2023-04-21T18:13:13.955Z",
+     "edited_at": null,
+     "name": "Chris Bundick",
+     "body": "Do you plan to post any live results? And if so, when? I don’t see how paying a large sum of money for a subscription is reasonable without seeing some live results.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "12067892",
+     "reaction_count": 2,
+     "children_count": 1,
+     "is_author": false,
+     "pinned": false,
+     "children": [
+      {
+       "id": 16017342,
+       "date": "2023-05-15T13:07:18.445Z",
+       "edited_at": null,
+       "name": "Celan Bryant (CB)",
+       "body": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-q1-2023",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "12067892.15045959",
+       "reaction_count": 0,
+       "children_count": 0,
+       "is_author": true,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

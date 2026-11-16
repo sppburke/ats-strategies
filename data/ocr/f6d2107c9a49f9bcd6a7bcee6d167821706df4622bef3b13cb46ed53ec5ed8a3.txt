@@ -1,0 +1,16 @@
+Strategy Builder eT ES
+Welcome Conditions and Actions
+Genaral Enter signal conditions and actions for your strategy here.
+Default Properties IFAIl vv of the following conditions are met
+Additi | Dat 5 ; ; 5
+Honatmsts RegressionChannel(High of NQ 09-23 (60 Minute), 35, 2).Lower[]] < RegressionChannel(Low of N...
+Inputs and Variables
+* Conditions and Actions
+Stops and Targets
+Finish
+add group
+Do the following
+EnterShort(DefaultQuantity, "");
+add
+Setl Set 2 +
+View Code — Unlock Code Compile < Back Next > Cancel

@@ -1,0 +1,15 @@
+Strategy Builder — PSO
+Ta Conditions and Actions
+— Enter signal conditions and actions for your strateay here.
+Default Properties ‘ofthe following conditions are met
+Adcitional Data CrossAbove(MACD (Close, 12, 26, 9) Default, MACD(Close, 12, 26, 9).Ava, 1)
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+26d group
+Do the following
+ExitLong(DefaultQuantiy, ~, “)
+2d
+Set1  Set2_ Set3_ Set | Set Set +
+View Code Unlock Code Compile <Back Next > Cancel

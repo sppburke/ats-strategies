@@ -1,0 +1,34 @@
+{
+ "id": 129941,
+ "question": "How Should We Handle Updates To The Data Series (frequency of bar formation) For Each Strategy?",
+ "description": null,
+ "audience": "all_subscribers",
+ "options": [
+  {
+   "id": 433433,
+   "label": "Update every 3 months"
+  },
+  {
+   "id": 433434,
+   "label": "Never update after 1st optimization"
+  },
+  {
+   "id": 433435,
+   "label": "Update once a year"
+  },
+  {
+   "id": 433436,
+   "label": "Use 60 minutes for all strategies"
+  },
+  {
+   "id": 433437,
+   "label": "Use 45 minutes for all strategies"
+  }
+ ],
+ "published_at": "2023-12-26T17:26:25.479Z",
+ "total_votes": 16,
+ "votes_hidden": true,
+ "posts": [
+  "the-last-mudder-report-of-2023-ats"
+ ]
+}

@@ -1,0 +1,12 @@
+Important: ATS strategies, alerts, strategy licenses, research posts, backtests, forward tests, and downloadable
+materials are provided for educational, research, and simulated-trading purposes only. Nothing published by
+ATS is financial advice, investment advice, personalized trading advice, or a recommendation to buy or sell any
+futures contract live. Any ATS strategy license grants access to strategy research and educational materials for
+personal study, backtesting, and simulated trading. It does not authorize, instruct, or recommend live futures
+trading. Backtests are based on historical data and are hypothetical. Forward tests may use live market data,
+but they are run in simulated accounts unless explicitly stated otherwise. Simulated results do not involve real
+capital, real execution risk, real slippage, real commissions, emotional pressure, or the possibility of account
+liquidation. There is no guarantee that any ATS strategy will perform the same way in the future. Futures
+trading is extremely risky and can result in substantial losses. Anyone who chooses to trade futures live does so
+independently and should use only risk capital they can afford to lose. If you have any questions, comments or
+concerns, please contact me here: AutomatedTradingStrategies@protonmail.com

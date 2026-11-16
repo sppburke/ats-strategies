@@ -1,0 +1,16 @@
+‘Strategy Builder PILE!
+Welcome Conditions and Actions
+Genaral Enter signal conditions and actions for your strategy here.
+Default Properties IFAIl of the following conditions are met
+Additi | Dat 5
+Honatmsts CandlestickPattern(ChartPattern.InvertedHammer, 10) [0] =1
+Inputs and Variables
+* Conditions and Actions
+Stops and Targets
+Finish
+add group
+Do the following
+EnterShort(DefaultQuantity, "");
+add
+Set] Set 2 Set 3 Set 4 Set 5 Set 6 +
+View Code — Unlock Code Compile < Back Next > Cancel

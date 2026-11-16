@@ -1,0 +1,71 @@
+{
+ "post_id": 167471714,
+ "slug": "zuckerberg-just-paid-more-for-one-aef",
+ "listed_comment_count": 4,
+ "total": 4,
+ "fetched_at": "2026-11-16T19:54:57Z",
+ "comments": [
+  {
+   "id": 131855485,
+   "date": "2025-07-03T21:44:39.927Z",
+   "edited_at": null,
+   "name": "Cora",
+   "body": "Amazingly well written, as always!",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 132006113,
+     "date": "2025-07-04T12:28:25.102Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks Cora! ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "131855485",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 132006467,
+   "date": "2025-07-04T12:29:48.010Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Ditto from Cora’s comment. Not sure if I should be excited or scared. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 133329002,
+     "date": "2025-07-08T19:47:08.409Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks Kevin. I'm choosing excited;)",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "132006467",
+     "reaction_count": 1,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

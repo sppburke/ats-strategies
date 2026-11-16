@@ -1,0 +1,16 @@
+‘Strategy Builder bie} iim 3h
+Ss Conditions and Actions
+a Enter signal conditions and actions for your strategy here.
+Default Properties of the following conditions are met
+Roe ‘SystemPerformance.AllTrades. TradesPerformance.Currency.CumProfit > Four_Contract_Minimum
+Inputs and Variables systemPerformance AllTrades. TradesPerformance. Currency CumProft <= Five_Contracl Minimum
++ Conditions andActions
+‘Stops and Targets
+Finish
+24d roup
+Do the following
+Orderuantiy = 4;
+ead
+Set1  Set2  Set3_- | Set4 | SetS — Set6 = Set7_~—=Ss SetB Ot
+View Code Unlock Code Compile <Back Next > Cancel |
+a

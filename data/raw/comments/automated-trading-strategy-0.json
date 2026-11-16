@@ -1,0 +1,40 @@
+{
+ "post_id": 52828502,
+ "slug": "automated-trading-strategy-0",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:56:52Z",
+ "comments": [
+  {
+   "id": 56692907,
+   "date": "2024-05-18T14:07:27.052Z",
+   "edited_at": null,
+   "name": "ianmackers",
+   "body": "To mitigate the resetting of the strategy each day, could you not reset the \"Dailylimitreached\" automatically?\n\n// Reset the Dailylimitreachedvalue at the first tick of the first bar of each session.\nprotected override void OnBarUpdate()\n{\n\tif (Bars.IsFirstBarOfSession && IsFirstTickOfBar)\n\t{\n\t\tDailylimitreached= false;\t\n\t}\n}",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 56694248,
+     "date": "2024-05-18T14:26:32.967Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks, Ian!",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "56692907",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

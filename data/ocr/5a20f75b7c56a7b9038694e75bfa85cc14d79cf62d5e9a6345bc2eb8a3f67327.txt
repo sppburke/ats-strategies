@@ -1,0 +1,18 @@
+Strategy Builder Pees
+
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+Default Properties HAI ofthe following conditions are met
+Adational Data CrossAbove(FisherTransform(VWMA(Close, 90), 10), Ex ongFischer2, 1)
+Inputs and Variables
++ Conditions andActions
+Stops and Targets
+Finish
+
+285 roup
+
+Do the following
+ExtLong(Defaultuantiy, ~~);
+ads
+Set 1 Set 2 Set 3 Set 4 Set 5 Set 6 Set 7 Set 8 +
+View Code UnlockCode ~~ Compile <Back Cancel

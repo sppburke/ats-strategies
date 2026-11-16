@@ -1,0 +1,21 @@
+Strategy Builder es}== 3
+Welcome Default Properties
+General Set the default properties for your custom Strategy here.
+> Default Properties Calculate On bar close My
+Additional Data More properties
+Inputs and Variables Entries per direction 7
+Conditions and Actions Entry handling All entries ws
+Stops and Targets
+Finish Exit on session close C)
+Exit on session close seconds 30
+Fill limit orders on touch
+Maximum bars look back 256 v
+Minimum bars required 20
+Order fill resolution Standard (Fastest) v
+Real-time error handling Stop strategy, cancel orders, close positions v
+Slippage 0
+Start behavior Wait until flat v
+Stops and Targets Per entry execution v
+Time in force GTC v
+Trace orders
+View Code Unlock Code Compile < Back Next > Cancel

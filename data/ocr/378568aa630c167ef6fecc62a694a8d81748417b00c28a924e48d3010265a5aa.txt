@@ -1,0 +1,9 @@
+V1.6 sizing layer. Four bands by p_hit.
+P_HIT < 6.30 0.30 - 0.56 6.560 - 6.70 P_HIT = 8.70
+SKIP HALF FULL OVERSIZE
+Ox 0.5x 1.0% 1.5%
+
+HR tt
+0.600 8.30 0.50 8.70 1.06
+predicted probability that the V1.5 pick hits
+The classifier outputs a p_hit value. The size of the position follows from the band.

@@ -1,0 +1,46 @@
+Display Summary ($) v Settings 4
+Performance All trades Long trades Short trades v General
+Total net profit $38,475.00 $58,420.00 ($19,945.00) Backtest type Backtest v
+Gross profit $85,580.00 $64,870.00 $20,710.00 Sraieqy BigCyclesWeekly yy
+Gross loss ($47,105.00) ($6,450.00) ($40,655.00) B ,
+Vv
+Commission $0.00 $0.00 $0.00 arameters
+Profit factor 1.82 10.06 0.51 Parameterlong 14
+Max. drawdown ($12,905.00) ($6,450.00) ($32,230.00) Parametershort 14
+Sharpe ratio 0.38 0.78 -0.39 ~ Data Series
+Sortino ratio 2.73 7.11 -0.42
+Ulcer index 0.02 0.01 0.08 ne AeToTSa: ee Y
+R squared 0.46 0.75 0.26 Price based on Last Vv
+Probability 13.84% 1.37% 87.55% Tyee TAY S
+1
+Start date 1/24/2023 Value
+End date 1/24/2024 v Time frame
+Start date 01/24/2023 v
+Total # of trades 24 12 12 Sal diat FH 01/24/2024 y
+Percent profitable 54.17% 83.33% 25.00% naeare =
+# of winning trades 13 10 3 Trading hours <Use instrument sett... v
+# of losing trades 11 2 9 Break at EOD v
+# of even trades 0 0 0
+v Setup
+Total slippage 0 0 0 Include commission
+Maximum bars lookb... 256 Vv
+Avg. trad 1,603.13 4,868.33 1,662.08 .
+vg a © $ $ 6 ) Bars required to trade 20
+Avg. winning trade $6,583.08 $6,487.00 $6,903.33
+Avg. losing trade ($4,282.27) ($3,225.00) ($4,517.22) v Historical fill proces...
+Ratio avg. win / avg. loss 1.54 2.01 1.53 Order fill resolution Standard (Fastest) Vv
+Fill limit orders on tou...
+Max. consec. winners 3 7 2 ;
+Max. consec. losers 2 2 7 Siieeage 0
+Largest winning trade $24,935.00 $24,935.00 $9,880.00 y Order handling
+Largest losing trade ($12,355.00) ($5,515.00) ($12,355.00) Entries per direction 1
+Entry handli All entri v
+Avg. # of trades per day 0.12 0.06 0.06 ign IIe enc
+Avg. time in market 12.33 days 12.10 days 12.57 days Exit on session close
+Avg. bars in trade 8.83 8.75 8.92 Y Order properties
+Profit pa month $3,951.14 $6,251.96 C2 O39.112) Set order quantity Strategy v
+Max. time to recover 92.00 days 90.00 days 293.00 days
+Longest flat period 0.00 min 34.00 days 26.00 days Time in force GTC v
+Avg. MAE $4,557.71 $3,928.75 $5,186.67
+Avg. MFE $9,183.13 $10,610.83 $7,755.42
+Avg. ETD $7,580.00 $5,742.50 $9,417.50

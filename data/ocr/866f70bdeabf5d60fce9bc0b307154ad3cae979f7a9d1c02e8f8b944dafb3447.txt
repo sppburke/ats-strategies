@@ -1,0 +1,7 @@
+Avg Trade Earnings Per Trade Risk Adjusted Risk Adjusted Contract
+
+Strategy Trade Count Net Income Duration MAX MAE (EPT) Price Tag EPT Price Tag Value Rank Quantity
+SimAccountalstrategys
+mm 6 | | $18,780.00 |  es9:19 | $6980 | szgass | 24a | szz037_ | stem | |
+mmm || $4,735.00 | s2ias | ssa7s | saat | 2as7 | sasaer | 7a | to |
+SimAccountAlstrategy1

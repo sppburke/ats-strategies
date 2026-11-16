@@ -1,0 +1,8 @@
+V2.2 Combined (V2.0 + V2.1), the top backtest performer
+
+The union of the instrument-rotation and slope-ranking studies, and the strongest performer in the lockbox.
+# STRATEGY INSTRUMENT W22 P&L
+1 Strategy 89 Copper (HG) $7,375
+2 Strategy 89 Gold (GC) -$19,200
+3 Strategy 3 Enhanced NQ $1,905
+4 Strategy 106 Micro S&P (MES) -$2,298

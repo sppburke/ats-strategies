@@ -1,0 +1,6 @@
+09/18/2022 - 12/03/2022 2457 trades
+Portfolio Strategy Total net profit Gross profit Gross loss Profitfactor __% Profitable
+54a $19,132.00 $351,214.00 1.06 37.37
+54b $9,434.50 $28,583.50 1.49 68.97
+55b $414.00 $2,984.00 1.16 50.00
+$28,980.50 $382,781.50 1.08 42.01

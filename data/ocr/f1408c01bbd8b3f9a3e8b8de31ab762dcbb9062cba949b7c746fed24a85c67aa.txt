@@ -1,0 +1,15 @@
+‘Strategy Builder fe) =)
+Ss Conditions and Actions
+a Enter signal conditions and actions for your strategy here.
+Default Properties, All] ofthe following conditions are met
+Adcitional Data GetCurrentAsk(Default input) = Default input(1]
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+24d group
+Do the following
+ExitLong(DetaultQuantty, ~,-)
+ead
+Set1  Set2 | Set3 |Set4 = Set Set
+View Code Unlock Code Compile <Back Next > Cancel

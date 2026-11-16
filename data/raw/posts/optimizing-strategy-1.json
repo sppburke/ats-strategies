@@ -1,0 +1,53 @@
+{
+ "id": 31872461,
+ "uuid": "e25bda31-ceed-49d4-a550-c3cf4915cf21",
+ "publication_id": 259909,
+ "type": "newsletter",
+ "title": "Optimizing Trading Strategy #1",
+ "social_title": "Optimizing Trading Strategy #1",
+ "section_id": null,
+ "search_engine_title": null,
+ "search_engine_description": null,
+ "subtitle": "We were able to achieve an annual profit of $241,190 on one futures contract with an average of 18.38 trades per day.",
+ "slug": "optimizing-strategy-1",
+ "post_date": "2021-01-27T01:12:34.998Z",
+ "podcast_url": "",
+ "podcast_duration": null,
+ "audience": "everyone",
+ "write_comment_permissions": "everyone",
+ "default_comment_sort": null,
+ "canonical_url": "https://automatedtradingstrategies.substack.com/p/optimizing-strategy-1",
+ "latest_comment_id": null,
+ "comment_count": 0,
+ "reactions": {
+  "❤": 0
+ },
+ "next_slug": "optimizing-trading-strategy-2",
+ "prev_slug": "automated-trading-strategy-1",
+ "cover_image": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/aa3a81e3-4dea-4d71-8dac-34a2c03abe4b_1228x695.png",
+ "description": "We were able to achieve an annual profit of $241,190 on one futures contract with an average of 18.38 trades per day, and a lower risk profile.",
+ "body_html": "<p>If you’re a subscriber, you know that we published our first set of trading strategies a few weeks ago (to read the full article click <a href=\"https://automatedtradingstrategies.substack.com/p/coming-soon\">here</a>). Now we are starting the process of <strong>optimization.</strong></p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 image2-174-721\" target=\"_blank\" href=\"https://cdn.substack.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fbucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com%2Fpublic%2Fimages%2Ffc7e85f4-c1d2-4ed7-859b-30bd7005a5ef_721x174.png\"><img src=\"https://cdn.substack.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fbucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com%2Fpublic%2Fimages%2Ffc7e85f4-c1d2-4ed7-859b-30bd7005a5ef_721x174.png\" data-attrs=\"{&quot;src&quot;:&quot;https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/fc7e85f4-c1d2-4ed7-859b-30bd7005a5ef_721x174.png&quot;,&quot;height&quot;:174,&quot;width&quot;:721,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:19609,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null}\" alt=\"\"><style>\n          a.image2.image-link.image2-174-721 {\n            padding-bottom: 24.133148404993065%;\n            padding-bottom: min(24.133148404993065%, 174px);\n            width: 100%;\n            height: 0;\n          }\n          a.image2.image-link.image2-174-721 img {\n            max-width: 721px;\n            max-height: 174px;\n          }\n        </style></a></figure></div><p><strong>What is optimization?</strong></p><p>Optimizing is when you change the primary inputs of a strategy until you get the best results. You can also add additional actions to the strategy like a “take profit” or a “stop loss”.</p><p>Due to the nature of the optimization process, it can take many days to optimize one strategy so we’ll be sharing these one at a time.</p><p>Again, our goal is to find the holy grail of trade strategies that can be automated. </p><p><strong>What does the holy grail of trade strategy look like?</strong></p><p>The holy grail of trade strategy is a strategy that never loses any money and/or makes an unlimited amount of profit with no downside. In other words, our goal is to take our best strategies (out of 500+) and minimize the downside while maximizing the upside. </p><p>We’ve defined the holy grail of trade strategy to be the following (based on annual performance): </p><ol><li><p>Annual drawdown less than 3%</p></li><li><p>500%+ annual return</p></li><li><p>Lowest daily net profit = -$1,000</p></li><li><p>Less than 5,000 trades per year</p></li></ol><p><em>We have yet to find this illusive trade strategy, but this is the goal.</em></p><p><strong>What about percent of profitable trades?</strong></p><p>There are two ways to categorize trading strategies from a performance perspective: </p><ol><li><p>Highest profitability or overall return </p></li><li><p>Highest percentage of profitable trades</p></li></ol><p>For now, we are concentrating on #1. There are inherent trade-offs in each strategy.  </p><p>For example, the use of a stop loss tends to increase the number of trades, while increasing return. This is a good thing, but it can also cost more in brokerage fees if you don’t have a flat rate commission plan. <strong>If you don’t have a flat rate commission plan, you should focus on strategies with a high profit per trade.</strong> Another way to decrease the number of trades a strategy makes is to trade different assets and/or extend the data series. For example, you can change from NQ to ES, while also increasing the time series from 5 to 15 min.</p><p>We ARE working on a separate group of trade strategies that are primarily focused on the <strong>percent of profitable trades</strong>. Many of the goals will be the same, but we will limit the use of stop loss trades and increase the use of take profit trades. Look for more on these strategies <em>in the weeks and months to come</em>. For now, let’s take a deeper dive into what we found when trying to optimize Strategy #1.</p><p><strong>Optimizing Strategy #1: </strong></p><p>We optimized strategy #1 based on varying parameters and data series type. </p><p>We were able to achieve an <strong>annual profit</strong> of $241,190 on one futures contract with an average of 18.38 trades per day, a daily profit of $659, and a profit per trade of $36. Keep in mind, the number of trades is only a consideration for traders without a flat rate commission plan. </p><p>Perhaps the best improvement for this strategy is the annual drawdown, which improved from <strong>-17.10% to -12.90%</strong>. So, not only did we double the profit per trade, but we decreased the risk level while doing so.</p><p>We are currently in the process of optimizing Strategy #2 and will report out on that shortly. </p><p>If you aren’t a subscriber, please consider becoming a member of our newsletter. </p><p class=\"button-wrapper\" data-attrs=\"{&quot;url&quot;:&quot;https://automatedtradingstrategies.substack.com/subscribe?&quot;,&quot;text&quot;:&quot;Subscribe now&quot;,&quot;class&quot;:null}\"><a class=\"button primary\" href=\"https://automatedtradingstrategies.substack.com/subscribe?\"><span>Subscribe now</span></a></p><p></p><p></p><p></p>",
+ "publishedBylines": [
+  {
+   "id": 21721441,
+   "name": "Celan Bryant (CB)",
+   "photo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/c7e08400-d617-4e4b-bd28-c1bdd4766bee_682x912.jpeg",
+   "bio": "Trader, Dog Lover, Harvard Fellow (07-09), Scififan. Fascinated in nature, alt-investments, economic systems, ancient text, democracy & longevity techniques.  ",
+   "profile_set_up_at": null,
+   "tos_accepted_at": "2020-12-03T23:09:26.607Z"
+  }
+ ],
+ "truncated_description": null,
+ "truncated_body_html": null,
+ "_archive": {
+  "fetched_at": "2026-11-16T20:37:21Z",
+  "entitlement": "full",
+  "body_words": 599,
+  "source": "wayback",
+  "snapshot": {
+   "timestamp": "20210617230344",
+   "url": "https://web.archive.org/web/20210617230344/https://automatedtradingstrategies.substack.com/p/optimizing-strategy-1"
+  },
+  "referenced_from": []
+ }
+}

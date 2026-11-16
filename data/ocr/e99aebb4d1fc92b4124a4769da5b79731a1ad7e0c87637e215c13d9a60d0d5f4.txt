@@ -1,0 +1,12 @@
+Strategy Builder PI=Iolbe!
+Welcome Additional Data
+Genaral Optionally select additional data series for your custom Strategy.
+Default Properties Instrument Price based on Type Value
+“ Additional Data NQ 12-23 Last Tick 5000
+Inputs and Variables NQ 12-23 Last Minute 15
+Conditions and Actions
+Stops and Targets
+Finish
+add
+>» Custom Series
+View Code — Unlock Code Compile < Back Next > Cancel

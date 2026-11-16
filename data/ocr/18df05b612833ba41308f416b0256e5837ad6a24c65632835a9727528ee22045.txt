@@ -1,0 +1,37 @@
+4 >
+Information theory — Morse code Trading — your dashboard
+Assign shorter codes to what appears more often. Weight what carries unique information. Collapse
+Longer codes to what appears rarely. what repeats.
+FREQUENCY IN ENGLISH CODE UNIQUE
+INFORMATION WEIGHT
+
+E —EEEE 0
+
+Magnitude Ce ) full
+T — EEE =
+
+Direction Es full
+A EEE oo
+
+ATR am folded
+N Es =o
+
+Volume an folded
+Q ea S506
+
+fe):\V4 CT folded
+Zz « -
+
+Bar structure - folded
+E and T carry most of the message. They get one symbol each. Q a .
+
+- Magnitude and direction carry most of the signal. The other four
+
+and Z are rare — they earn their four symbols. :
+
+repeat what they already said — they get folded in, not read
+
+again.
+
+In both domains, compression is not prediction. It is knowing what to throw away.
+ey

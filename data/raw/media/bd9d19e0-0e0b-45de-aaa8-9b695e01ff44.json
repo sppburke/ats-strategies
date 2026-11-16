@@ -1,0 +1,36 @@
+{
+ "id": "bd9d19e0-0e0b-45de-aaa8-9b695e01ff44",
+ "name": "Building Effective LLMs Agents(1).wav",
+ "created_at": "2025-01-28T21:14:58.390Z",
+ "uploaded_at": "2025-01-28T21:15:28.903Z",
+ "publication_id": 259909,
+ "state": "transcoded",
+ "post_id": 155872437,
+ "duration": 1024.1306,
+ "height": null,
+ "width": null,
+ "thumbnail_id": 1738100289,
+ "preview_start": null,
+ "preview_duration": null,
+ "media_type": "audio",
+ "primary_file_size": 12289925,
+ "is_mux": false,
+ "mux_asset_id": null,
+ "mux_playback_id": null,
+ "mux_preview_asset_id": null,
+ "mux_preview_playback_id": null,
+ "mux_rendition_quality": null,
+ "mux_preview_rendition_quality": null,
+ "explicit": false,
+ "copyright_infringement": null,
+ "src_media_upload_id": null,
+ "live_stream_id": null,
+ "thumbnail_url": "https://substack-video.s3.amazonaws.com/video_upload/post/155872437/bd9d19e0-0e0b-45de-aaa8-9b695e01ff44/transcoded-1738100289.png",
+ "_archive": {
+  "posts": [
+   "ai-and-agentic-workflows-in-algorithmic"
+  ],
+  "role": "podcast",
+  "fetched_at": "2026-11-16T20:11:39Z"
+ }
+}

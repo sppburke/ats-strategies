@@ -1,0 +1,19 @@
+Autoclose at 5:00pm (EST) Backtest Results (year
+
+Drawdown Max Max Percent # trades Profit/ Daily Net Daily Net (5110 - 6/25) -
+Strategy Trades Start Date End Date # of Days % Drawdown $ Drawdown Profitable Profit perday Proft/Day Trade Profit Proft Profit Factor Profit
+Data Series: NQ
+[sratgy 1 [S5Renko [saa | _svauou] —saaomi[ os _[ som | sia770 | seoe0on| anon | smosoo | ove | ste | oe [wems[swow [iw] sar
+sratgy 12 [95Renko [1582 | sanz0| —saaoas] a5 | a6rm [S950 | onoason| as00% | steszes[ 420 | see | sie | sas ssa _| tar] sates
+srstgy 03 [95Renko [rar | saanzo| —saaoas] a5 | 2.60% [soso | Toon. ton| ssasn | seueos | 2165 | S207 | sios | sao | saaors | 17 | — sto70
+[sratgy 04 [95Renko [209 | samen] saaoas] ass | ~ia7ex | so1so0 | roeasn[ aacem | sao [00s | svig | suo | siaas0] store | 12 | $3060
+satay 05 [96Renko [1558 | sanzn| —saaoax| a5 | astm | -so,200 | Sazeson| aa rom | stoza00| 426 | ssae | sioe | 9.420 | sirsad_| 151 uKN
+sratgy 06 —[95Renko [2589 | samen] —saaoas| a5 | e7o | suiras_[ onaror| s23en | saorges [704 | sear | sie | $1705] s16.236 23920
+[sratgy 7 [95Renko [09 | sanza| —saaoas| a5 | roar | souais | 210%[ aeaa% | -smyewo [00s | so | se | sio2ss[ sess | os | s2.0
+sratgy 08 [95Renko [aan | sanzu| —saaoax| a5 | 20.20% | so2oa0 | a7. 26n[ srae | songos [225 | ses | sie | smars| sioqo | oor | s22 165
+sratgy 09 [95Renko [26a | sanza] —saaoas] a5 | avon [sors | Srarson| a9 | suaoss | toor | Suan | stor | sssa5[ stsass | ter] srs
+[sratgy 10 [95Renko [905 | sanzn| —saaoas| a5 | 00% | so.r0s | soeca res] Ga2rm | s1o5000 | 1070 | sizes | stor | igen | staas5 | 20 | s24s0
+[sratgy 1 [95Renko [082 | samen] —saaoas| a5 | rari | so40s | rea ton[ an3em | sieoos [ste | sas | ssi] saom | suas [in| s4aoo
+[sratgy 12 [96Renko | a08 | samen] —saaoas| a5 | 490% stosos_| seso.00%[ sears | sososes [902 | 61070 | S19 | soa5[ steor | 1a] stoos0
+[sratgy 8 [95Renko [2482 | sanzo|—saaoas] a5 | ast so200 | asceson| aaram | smoaio [era | suisa | sii | ssvo0 | sts | 150] 97,02
+sratgy 14 [95Renko [aor | sanza| —saaoas| a5 | 730% | sioy00_| rvoaon| ao rom | stez0es [see | sary [679 | sas sasoos | 120] ss

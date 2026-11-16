@@ -1,0 +1,25 @@
+‘Strategy Builder fea i=]-]
+
+ee Additional Data
+
+— Optionally select additional data series for your custom Strategy.
+
+Default Properties Instrument Price based on ‘Type Value
+
+Additional Data NQ 03-22 Last Range 36
+
+Inputs andVariables -NQ03-22 Last Minute 20
+
+Conditions andAdions  NQ06-22 Last Minute 20
+
+es Na 08-22 Last Range 25
+
+Finish
+
+> Custom Series
+
+Before we can
+remove, we need
+to add and replace
+within the strategy
+tabs.

@@ -1,0 +1,56 @@
+Sttings 4
+General
+Backtest type Optimization Vv
+Strategy Strategy2v2 Vv
+Parameters
+Two_Contract_Minimum 1500;1500;1 (1500)
+Three_Contract_Minimum 2000;2000;1 (2000)
+Four_Contract_Minimum 4000;4000;1 (4000)
+Five_Contract_Minimum 8000;8000;1 (8000)
+TradeonSunday Optimize Vv
+TradeonMonday Optimize Vv
+TradeonTuesday Optimize Vv
+TradeonWednesday Optimize Vv
+TradeonThursday Optimize Vv
+TradeonFriday Optimize Vv
+SL 500;500:1 (500)
+T 25;25:1 (25)
+Min 25
+Max 25
+Increment 1
+Start_Time © 04:15 AM :
+End_Time © 01:00 PM :
+Data Series
+Instrument NQ 09-23 Vv
+Price based on Last Vv
+Type Minute Vv
+Value 1;60;1 (40)
+Min 1
+Max 60
+Increment 1
+Time frame
+Start date 06/15/2022 v
+End date 06/14/2023 Vv
+Trading hours <Use instrument settings> Vv
+Break at EOD v
+Setup
+Include commission
+Maximum bars look back 256 Vv
+Bars required to trade 20
+Historical fill processing
+Order fill resolution Standard (Fastest) Vv
+Fill limit orders on touch
+Slippage (0)
+Optimize
+Keep best # results 50
+Name Default
+Optimize Data Series v
+Optimize on Max. strength Vv
+Optimizer Default Vv
+Order handling
+Entries per direction 1
+Entry handling All entries Vv
+Exit on session close v
+Order properties
+Set order quantity Strategy Vv
+Time in force GTC Vv

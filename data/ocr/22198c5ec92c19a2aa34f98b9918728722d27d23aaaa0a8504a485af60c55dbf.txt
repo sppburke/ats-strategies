@@ -1,0 +1,6 @@
+Portfolio Strategy Total net profit Gross profit Gross loss Profit factor
+54a $33,772.00 0.89
+54b $12,632.00 $11,851.00 15.17
+54d $1,119.00 $3,027.00 159
+S4e $0.00 0.00
+Saf $0.00 0.00

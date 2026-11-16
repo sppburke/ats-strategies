@@ -1,0 +1,9 @@
++ wv O
+Offset
+Arithmetic Vv
+v Parameters
+Bar count S)
+Bar down ¥
+Lower high v
+Lower low v
+v Plots

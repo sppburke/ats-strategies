@@ -1,0 +1,29 @@
+Variation Notes Trades Max Drawdown Max Drawdown Retum on Max Percent Profit Gross Proft Gross Loss #trades per Proft/ Profit? Lowest Highest Lowest Highest Profit
+% $ Drawdown Profitable day" Day* Trade Daily Net Daily Net Daily Cum Daily Cum Factor
+Profit Profit Profit Profit
+25 ticks SL, trade all
+[Strategy 41 days but friday 2.15% $5,690 476% 12.03% $27,065 $71,280 | $44,215 $107 $1,010 | $5,060 | -$1.520 | s27565 | 161
+25 ticks SL, trade al
+days but friday and
+[Strategy 41a c | sunday 2.00% $5,265 534% 12.34% $28,115 $70,135 | $42,020 1.51 $74__| $1,010 | $5,060 | -$1,520 1.67
+45 ticks (optimized on
+SL), trade all days but
+[Strategy 41a friday and sunday ATT% $5,785 15% 22.25% $44,805 | $107,145 si7 si26_| 81,130 | $5055 | -s2.345 | $45,705 | 172
+9 icks (optimized on
+SL), trade all days but
+[Strategy 41a [friday and sunday 0.89% $2,390 905% 6.03% $21,630 $40,175 170 $405 | $5,415 | $1,080 | $22035 | 217
+[no SL, trade all days
+sooey sto | + [evan Pee] 2e6% | sro [ome | eosin sisaees | e505 sose_| sis | 4s [e505 | sors | sssato | 15
+25 tick SL
+Longiac: 25,
+| Short MACD: -2
+(optimized on exit
+strategy) trade all
+days but friday and
+[Strategy 41a {sunday 280 1.85% $6,005 1158% 6.43% $69,510 | $102,435 | $32,925 $275 s2a8__| 51,130 | _s19.925 | -$2.125 | seos10 | 3.11
+[no SL, Long ACD:
+26, ShoriMACD:-3
+(optinized on exit
+strategy) trade all
+days but friday and
+[Strategy 41a [sunday -3.63% -$10,900 1192% 64.71% $129,885 | $197,605 | $67,720 0.34 $513 | $1,528 | -$7,815 | $29,670 | -87,575 | $129,885 | 2.92

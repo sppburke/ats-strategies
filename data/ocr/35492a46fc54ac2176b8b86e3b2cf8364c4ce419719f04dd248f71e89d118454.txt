@@ -1,0 +1,28 @@
+| Strategy Builder Pees
+
+Welcome Inputs and Variables
+General Create input parameters for your Strategy here.
+Default Properties RS
+Additional Data Name. ‘Type Default ‘Min Description
+‘ Inputs and Variables EnterLongFischer int i) -100
+Conditions andActions _ EnterShortFischer int 0 100
+——— ilLongFischer int 0 100
+Finish tShorFischer int 0 100
+
+StopLoss int +0000 1
+
+TakeProft int +0000 1
+
+EnterLongFischer2 int 0 100
+
+EnterShortFiscner2 int 0 100
+
+itrLongFischer2 int 0 100
+
+utShorFischer2 int 0 100
+
+ads
+Variables
+Name. ‘Type Default
+ads
+View Code UnlockCode Compile <Back Cancel

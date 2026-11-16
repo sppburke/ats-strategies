@@ -1,0 +1,18 @@
+Rule Rationale
+
+Base size when regime first enters 3 or 4. Confidence = 60-85 %.
+
+After 2 bars in R3 (100 % survival so far) > increase Hot regime likely persists (78 % chance of a 3rd bar).
+
+contracts by +1.
+
+Cap growth at 3 consecutive R3 bars. Persistence drops to 57 % beyond 6 bars; avoid
+compounding risk.
+
+For R4, wait until 2nd bar to scale (+1) since first-bar 75 % survival after bar-2 justifies size bump.
+
+survival is only 50 %.
+
+Immediate size reset back to base when regime flips out of Transition odds favour a reversion to less profitable
+
+3/4. regimes (esp. R2).

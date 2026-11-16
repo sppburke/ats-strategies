@@ -1,0 +1,12 @@
+Account | SUM of Qty SUM of Profit of Qty SUM of Profit
+SimAccount83b_NQ82min 5 $17,005.00
+SimAccountA|Strategy9LongandShort_NQ36min 9 $16,845.00
+SimAccount32_NQ86min_44432 20 $16,730.00
+SimAccount83b_NQ_79min 10 $15,750.00
+SimAccountA|Strategy9LongandShort_NQ31min 7 $14,635.00
+SimAccount84_RTY87min_TTFT 30 $14,110.00
+SimAccount83c_68min_14141 20 $11,812.50
+SimAccount44b_NQ30min_00-266550020 85 $8,500.00
+SimAccount40_reve_YM33min 20 $6,550.00
+SimAccount40_rev_ NQ84min_42-43201 12 $6,455.00
+SimAccount15_ES54min_1090 25 $4,512.50

@@ -1,0 +1,218 @@
+{
+ "audience": "only_paid",
+ "audience_before_archived": null,
+ "canonical_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-77-back",
+ "default_comment_sort": null,
+ "editor_v2": false,
+ "exempt_from_archive_paywall": false,
+ "free_unlock_required": false,
+ "id": 139838065,
+ "podcast_art_url": null,
+ "podcast_duration": null,
+ "podcast_preview_upload_id": null,
+ "podcast_upload_id": null,
+ "podcast_url": null,
+ "post_date": "2023-12-18T23:33:16.617Z",
+ "publication_id": 259909,
+ "search_engine_description": null,
+ "search_engine_title": null,
+ "section_id": 3539,
+ "should_send_free_preview": true,
+ "show_guest_bios": true,
+ "slug": "automated-trading-strategy-77-back",
+ "social_title": null,
+ "subtitle": "Part III ",
+ "teaser_post_eligible": true,
+ "title": "Automated Trading Strategy #77: Back To The Future",
+ "type": "newsletter",
+ "video_upload_id": null,
+ "write_comment_permissions": "none",
+ "is_metered": false,
+ "restacks": 0,
+ "reactions": {
+  "❤": 3
+ },
+ "previous_post_slug": "automated-trading-strategy-76-irrational",
+ "next_post_slug": "automated-trading-strategy-78-two",
+ "cover_image": "https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&ixlib=rb-4.0.3&q=80&w=1080",
+ "cover_image_is_square": false,
+ "cover_image_is_explicit": false,
+ "videoUpload": null,
+ "podcastFields": null,
+ "podcastUpload": null,
+ "podcastPreviewUpload": null,
+ "voiceover_upload_id": null,
+ "voiceoverUpload": null,
+ "has_voiceover": false,
+ "description": "Part III",
+ "body_html": "<p><em><strong>Important:</strong> There is no guarantee that these strategies will have the same performance in the future. I use backtests to compare historical strategy performance. <a href=\"https://www.investopedia.com/terms/b/backtesting.asp\">Backtests</a> are based on historical data, <strong>not real-time data</strong> so the results shared are hypothetical, not real. There are no guarantees that this performance will continue in the future. Trading futures is extremely risky. If you trade futures live, <strong>be prepared to lose your entire account. </strong>I recommend using these strategies in simulated trading until you/we find the holy grail of trade strategy.</em></p><blockquote><div><hr></div></blockquote><p>In Strategy 76 <a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-76-part\">Part I</a>, we looked at the type of trading behavior the quant fund Renaissance Technologies looks for to find opportunities in the market.</p><p>In Strategy 76 <a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-76-irrational\">Part II</a>, we looked at what causes irrational behavior, why it happens and how to spot it in yourself to improve your trading (both manual and automated). </p><p>In many ways Strategy 77 is part III. We’re going to build on Strategy 76 by adding a forecasting model. Then we’re going to take it one step further by applying mean reversion to the forecasting model, with the idea being that the model is better or worse depending on how well it forecasts the current price.  </p><p>Let’s get started…</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2 is-viewable-img\" target=\"_blank\" href=\"https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 424w, https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 848w, https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 1272w, https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 1456w\" sizes=\"100vw\"><img src=\"https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080\" width=\"3000\" height=\"3000\" data-attrs=\"{&quot;src&quot;:&quot;https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:null,&quot;imageSize&quot;:null,&quot;height&quot;:3000,&quot;width&quot;:3000,&quot;resizeWidth&quot;:null,&quot;bytes&quot;:null,&quot;alt&quot;:&quot;black and silver police car&quot;,&quot;title&quot;:null,&quot;type&quot;:&quot;image/jpg&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:false,&quot;topImage&quot;:true,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false}\" class=\"sizing-normal\" alt=\"black and silver police car\" title=\"black and silver police car\" srcset=\"https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 424w, https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 848w, https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 1272w, https://images.unsplash.com/photo-1596835383815-144ba32d06ca?crop=entropy&amp;cs=tinysrgb&amp;fit=max&amp;fm=jpg&amp;ixid=M3wzMDAzMzh8MHwxfHNlYXJjaHwzfHxiYWNrJTIwdG8lMjB0aGUlMjBmdXR1cmV8ZW58MHx8fHwxNzAyOTM2NzkxfDA&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080 1456w\" sizes=\"100vw\" fetchpriority=\"high\"></picture><div class=\"image-link-expand\"><div class=\"pencraft pc-display-flex pc-gap-8 pc-reset\"><div class=\"pencraft pc-reset icon-container restack-image\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-refresh-cw\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"></path><path d=\"M21 3v5h-5\"></path><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"></path><path d=\"M8 16H3v5\"></path></svg></div><div class=\"pencraft pc-reset icon-container view-image\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize2\"><polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line></svg></div></div></div></div></a><figcaption class=\"image-caption\">Photo by <a href=\"https://unsplash.com/@deloreanrental\">Delorean Rental</a> on <a href=\"https://unsplash.com\">Unsplash</a></figcaption></figure></div><p>Forecasting is the new black. Yesterday, it was zero latency, but what comes before zero in the measure of time? The future. Enter predictive analytics. Of course the conundrum is that the further you go into the future, the less accurate the prediction. </p><p>So, if I could create my very own <a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-70\">AI generated</a> pattern recognition tool, it might be a path to the holy grail, but what forecast algo do you use to train on?</p><p>We’ve gone down a rabbit hole trying to understand the answer to this question. Much of the work done on this is not my own so I’m not going to share it, but what has become obvious is that many of the algos aren’t any better than linear regression. While I continue to be on the look out for indicators that measure non-linear relationships, I’m finding that most time series forecasting models (from neural networks like LSTM to ARIMA) have measures of accuracy that are the same as, or worse than, a simple linear regression. So that’s what we’re going to do with Strategy 77—we’re going to add a linear regression forecasting model to Strategy 76. </p><p>What kind of results does this produce?</p><p>These were the performance results for Strategy 76:</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png 1456w\" sizes=\"100vw\"><img src=\"https://substackcdn.com/image/fetch/w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png\" width=\"1200\" height=\"235.71428571428572\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/ee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:286,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:85090,&quot;alt&quot;:&quot;&quot;,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false}\" class=\"sizing-large\" alt=\"\" title=\"\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fee6b5adc-b5d7-49f2-a975-9745f3f7195f_3046x598.png 1456w\" sizes=\"100vw\" loading=\"lazy\"></picture><div></div></div></a><figcaption class=\"image-caption\"></figcaption></figure></div><p>These are the performance results for Strategy 77:</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png 1456w\" sizes=\"100vw\"><img src=\"https://substackcdn.com/image/fetch/w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png\" width=\"1200\" height=\"235.71428571428572\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:286,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:96397,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false}\" class=\"sizing-large\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4926d9a5-9c96-4d3d-92da-2a5666c639c5_3033x596.png 1456w\" sizes=\"100vw\" loading=\"lazy\"></picture><div></div></div></a><figcaption class=\"image-caption\">Period or minutes is the first number in the parameters column.</figcaption></figure></div><p>What’s the difference between 76 and 77? <strong>I applied a forecasting model to price</strong>. </p><p>We get a higher number of profitable trades, and a much higher profit factor, 12.83 compared to 5.20, but a <strong>much lower trade count</strong>, and a lower net income, which probably means we need to loosen threshold parameters a bit. </p><p>Let’s pull back and <strong>focus in on just NQ</strong>. If we look at just NQ for 76, we get the following.</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png 1456w\" sizes=\"100vw\"><img src=\"https://substackcdn.com/image/fetch/w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png\" width=\"1200\" height=\"220.87912087912088\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/bd469485-f747-4e0b-9623-beabf66698f6_3033x558.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:268,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:129262,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false}\" class=\"sizing-large\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fbd469485-f747-4e0b-9623-beabf66698f6_3033x558.png 1456w\" sizes=\"100vw\" loading=\"lazy\"></picture><div></div></div></a><figcaption class=\"image-caption\">Period or minutes is the first number in the parameters column.</figcaption></figure></div><p>Here’s the same time series optimization on 77:</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png 1456w\" sizes=\"100vw\"><img src=\"https://substackcdn.com/image/fetch/w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png\" width=\"1200\" height=\"225\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:273,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:131407,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false}\" class=\"sizing-large\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F78346b51-77c0-4377-9ac6-700869a09eed_3026x567.png 1456w\" sizes=\"100vw\" loading=\"lazy\"></picture><div></div></div></a><figcaption class=\"image-caption\"></figcaption></figure></div><p>We get higher profit factor and percent profitability, without the drop off in trade count. What happens if we make a few other minor changes (which I’ll discuss below)?</p><div class=\"captioned-image-container\"><figure><a class=\"image-link image2\" target=\"_blank\" href=\"https://substackcdn.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png\" data-component-name=\"Image2ToDOM\"><div class=\"image2-inset\"><picture><source type=\"image/webp\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_webp,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png 1456w\" sizes=\"100vw\"><img src=\"https://substackcdn.com/image/fetch/w_2400,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png\" width=\"1200\" height=\"228.2967032967033\" data-attrs=\"{&quot;src&quot;:&quot;https://substack-post-media.s3.amazonaws.com/public/images/e449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png&quot;,&quot;srcNoWatermark&quot;:null,&quot;fullscreen&quot;:false,&quot;imageSize&quot;:&quot;large&quot;,&quot;height&quot;:277,&quot;width&quot;:1456,&quot;resizeWidth&quot;:1200,&quot;bytes&quot;:131233,&quot;alt&quot;:null,&quot;title&quot;:null,&quot;type&quot;:&quot;image/png&quot;,&quot;href&quot;:null,&quot;belowTheFold&quot;:true,&quot;topImage&quot;:false,&quot;internalRedirect&quot;:null,&quot;isProcessing&quot;:false}\" class=\"sizing-large\" alt=\"\" srcset=\"https://substackcdn.com/image/fetch/w_424,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png 424w, https://substackcdn.com/image/fetch/w_848,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png 848w, https://substackcdn.com/image/fetch/w_1272,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png 1272w, https://substackcdn.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fe449b135-eac3-4ad0-a30f-fef61872d4b5_3024x576.png 1456w\" sizes=\"100vw\" loading=\"lazy\"></picture><div></div></div></a></figure></div><p>Even better results and a comparable trade count. The total net profit is low, but we’re looking to follow the lead of Renaissance Technologies—<strong>high percentage trades that we can count on during highly predictable periods of high emotion</strong>. To read more about Ren Tech’s strategy, click <a href=\"https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-76-part\">here.</a> </p><p>So let’s follow the bread crumbs and build a portfolio of 10 low trade count, high percentage trades—it might not be the holy grail, but it’ll get us so close that we won’t care. </p><h3>Strategy 77 Description, Command Structure &amp; Download (C#)</h3>",
+ "truncated_body_text": "Important: There is no guarantee that these strategies will have the same performance in the future. I use backtests to compare historical strategy performance. Backtests are based on historical data, not real-time data so the results shared are hypothetical, not real. There are no guarantees that this performance will continue in the future. Trading futures is extremely risky. If you trade futures live,",
+ "wordcount": 1468,
+ "postTags": [
+  {
+   "id": "0ef252ea-46ff-4ba7-9d9c-b84e0de1db9b",
+   "publication_id": 259909,
+   "name": "76",
+   "slug": "76",
+   "hidden": false
+  },
+  {
+   "id": "ede58e00-54d4-47d2-9232-8c2c81efab12",
+   "publication_id": 259909,
+   "name": "human behavior",
+   "slug": "human-behavior",
+   "hidden": false
+  }
+ ],
+ "publishedBylines": [
+  {
+   "id": 21721441,
+   "name": "Celan Bryant (CB)",
+   "handle": "automatedtradingstrategies",
+   "previous_name": null,
+   "photo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/c7e08400-d617-4e4b-bd28-c1bdd4766bee_682x912.jpeg",
+   "bio": "Trader, Dog Lover, Sci-fi Comedy fan, MBA, Harvard Fellow. Fascinated in nature, animal behavior, alt-investments, economic systems, ancient text, social entrepreneurship, direct democracy and longevity techniques.  Married to my soul mate.",
+   "profile_set_up_at": "2021-10-04T12:03:08.110Z",
+   "publicationUsers": [
+    {
+     "id": 253742,
+     "user_id": 21721441,
+     "publication_id": 259909,
+     "role": "admin",
+     "public": true,
+     "is_primary": true,
+     "publication": {
+      "id": 259909,
+      "name": "Automated Trading Strategies",
+      "subdomain": "automatedtradingstrategies",
+      "custom_domain": null,
+      "custom_domain_optional": false,
+      "hero_text": "Automated Trading Strategies (for non-coders) - We're on a hunt for the holy grail of automated trade strategy.",
+      "logo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/0601d2a5-bb00-42b1-8e81-23901c67c288_672x672.png",
+      "author_id": 21721441,
+      "theme_var_background_pop": "#2096FF",
+      "created_at": "2021-01-11T17:45:30.786Z",
+      "rss_website_url": null,
+      "email_from_name": "Automated Trading Strategies",
+      "copyright": "Celan Bryant (CB)",
+      "founding_plan_name": null,
+      "community_enabled": true,
+      "invite_only": false,
+      "payments_state": "enabled",
+      "language": null,
+      "explicit": false,
+      "is_personal_mode": false
+     }
+    }
+   ],
+   "is_guest": false,
+   "bestseller_tier": null
+  }
+ ],
+ "reaction_count": 3,
+ "comment_count": 0,
+ "child_comment_count": 0,
+ "audio_items": [
+  {
+   "post_id": 139838065,
+   "voice_id": "en-US-JennyNeural",
+   "audio_url": null,
+   "type": "tts",
+   "status": "paywalled"
+  }
+ ],
+ "hidden": true,
+ "hasCashtag": false,
+ "section": {
+  "id": 3539,
+  "created_at": "2021-07-30T19:12:34.408Z",
+  "updated_at": "2021-07-30T19:12:34.408Z",
+  "publication_id": 259909,
+  "name": "Strategy Descriptions",
+  "description": "These are all strategies published by Automated Trading Strategies",
+  "slug": "strategy-descriptions",
+  "is_podcast": false,
+  "is_live": true,
+  "is_default_on": true,
+  "sibling_rank": 1,
+  "port_status": "success",
+  "logo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/4e9a6685-d2aa-4426-943b-46329c863e35_654x654.png",
+  "hide_from_navbar": false,
+  "email_from_name": null,
+  "hide_posts_from_pub_listings": false,
+  "email_banner_url": null,
+  "cover_photo_url": null,
+  "hide_intro_title": false,
+  "hide_intro_subtitle": false,
+  "ignore_publication_email_settings": false,
+  "podcastSettings": null,
+  "spotifyPodcastSettings": null,
+  "pageTheme": null,
+  "showLinks": [],
+  "podcastPalette": {
+   "DarkMuted": {
+    "population": 72,
+    "rgb": [
+     73,
+     153,
+     137
+    ]
+   },
+   "DarkVibrant": {
+    "population": 6013,
+    "rgb": [
+     4,
+     100,
+     84
+    ]
+   },
+   "LightMuted": {
+    "population": 7,
+    "rgb": [
+     142,
+     198,
+     186
+    ]
+   },
+   "LightVibrant": {
+    "population": 3,
+    "rgb": [
+     166,
+     214,
+     206
+    ]
+   },
+   "Muted": {
+    "population": 6,
+    "rgb": [
+     92,
+     164,
+     156
+    ]
+   },
+   "Vibrant": {
+    "population": 5,
+    "rgb": [
+     76,
+     164,
+     146
+    ]
+   }
+  },
+  "spotify_podcast_settings": null
+ },
+ "_archive": {
+  "fetched_at": "2026-11-16T20:37:16Z",
+  "entitlement": "preview",
+  "body_words": 653,
+  "source": "wayback",
+  "snapshot": {
+   "timestamp": "20250126194542",
+   "url": "https://web.archive.org/web/20250126194542/https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-77-back"
+  },
+  "referenced_from": [
+   "q1-2024-backtest-portfolio",
+   "the-twelve-days-of-ats-christmas"
+  ]
+ }
+}

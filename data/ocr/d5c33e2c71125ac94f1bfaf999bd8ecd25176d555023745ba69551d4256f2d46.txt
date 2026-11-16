@@ -1,0 +1,14 @@
+Indicators x]
+Available The Order Flow Volume profile indicator is used to plot singular static
+profiles containing a certain defined range of data or repeating profiles on a
+Order Flow Cumulative Delta per bar or per session basis.
+Order Flow Market Depth Map
+Order Flow Trade Detector - =
+Orde Flow Volume Profile
+Order Flow VWAP Data Series
+v Setup
+Configured file t v
+SMA(ES 06-25 (1 Minute), 14) t v
+SMA(ES 06-25 (1 Minute),21) f v
+VOL(ES 06-25 (1 Minute))
+add up down

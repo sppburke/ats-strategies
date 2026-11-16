@@ -1,0 +1,6 @@
+Run Net Profit
+Sttateny 12 [522,500]
+‘Subtotal 370.455
+Run Reversal Net Prof
+‘Subtotal 934.745
+Total $35,710

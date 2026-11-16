@@ -1,0 +1,19 @@
+06-13-2019, 08:36 AM #9
+(¢\) Hello Capablanca,
+NinjaTrader_Jesse ) However, the results vary significantly from points A) and B)
+NinjaTrader Customer Service
+HH Correct, you are comparing two different tests.
+Join Date: Mar 2014 In A you are using live data in both tests.
+Posts: 10434 In B you are using historical data in both tests, when you press F5 your script re processes all the historical data as a "backtest”, the same as it does in
+the analyzer.
+A and B should not be identical as you are comparing a historical test versus a realtime test, there are expected differences between these types of tests
+which you can find some information on here: https://ninjatrader.com/support/help...hlightsub=disc
+The whole purpose of the backtesting is that the results are the quite similar using live data.
+Backtesting can give you insight on how the script will perform in realtime, however you are using less granular data and also simulating fills so there will
+be differences because this is not the same as running in realtime. Using the market replay connection would be more similar to how the script will work in
+realtime as that is realtime data
+Nevertheless | would expect the backtest fo be IDENTICAL to a replay, since historical data is being used.
+This is not correct, replay is not using historical data to play back. You do see some historical data to populate the range you selected however itis using
+Playback data which is recorded live data. Historical data is much less granular, you only have 4 points of data versus building a bar with all data points,
+received
+| look forward to being of further assistance.

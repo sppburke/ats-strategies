@@ -1,0 +1,36 @@
+{
+ "id": "603978fc-b04b-421a-a214-a65b7f80ee35",
+ "name": "AuctionTranslator_v2_chart_659am_to_11am.mp4",
+ "created_at": "2026-08-13T16:23:13.120Z",
+ "uploaded_at": "2026-08-13T16:23:18.820Z",
+ "publication_id": 259909,
+ "state": "transcoded",
+ "post_id": 210351036,
+ "duration": 225.45467,
+ "height": 1196,
+ "width": 2048,
+ "thumbnail_id": 1,
+ "preview_start": null,
+ "preview_duration": null,
+ "media_type": "video",
+ "primary_file_size": 29927385,
+ "is_mux": true,
+ "mux_asset_id": "901ztEIxwrGtCtQLRfH1MRIOkUtQ46FSeGfOEKwzW4mE",
+ "mux_playback_id": "YYuQIqFhfXktnPIQBar02900UG4OMPQ8G4AmH4mUezSoA",
+ "mux_preview_asset_id": null,
+ "mux_preview_playback_id": null,
+ "mux_rendition_quality": "high",
+ "mux_preview_rendition_quality": null,
+ "explicit": false,
+ "copyright_infringement": null,
+ "src_media_upload_id": null,
+ "live_stream_id": null,
+ "thumbnail_url": "https://substack-video.s3.amazonaws.com/video_upload/post/210351036/603978fc-b04b-421a-a214-a65b7f80ee35/transcoded-00001.png",
+ "_archive": {
+  "posts": [
+   "loop-development-tokenizing-market"
+  ],
+  "role": "embed",
+  "fetched_at": "2026-11-16T20:02:00Z"
+ }
+}

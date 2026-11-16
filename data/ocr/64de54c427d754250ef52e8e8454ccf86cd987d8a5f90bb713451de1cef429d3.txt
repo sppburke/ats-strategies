@@ -1,0 +1,97 @@
+Strategy Primary Strategy Week 4
+Account Name
+Nickname Instrument | Type Recommendation
+The Overnight Increase allocation by
+Overnight SimAccount93Scenario1 NQ Futures | position 20%; implement
+Oracle holder tiered trailing stops
+Maintain current
+The
+Momentum | allocation; focus on
+Momentum SimAccount77_NQ74min_31-113 NQ Futures
+trader 9:30-11:00 AM ET
+Whisperer
+entries
+Reduce size by 30%
+The Trend Trend
+SimAccount77_NQ43min_31-113 NQ Futures during headline
+Surfer follower
+volatility
+Increase allocation by
+The Scalping
+15%; tighten stop
+Precision SimAccount94_Scenario1_18min NQ Futures | with
+from 500 to 250
+Sniper targets
+ticks
+Maintain allocation;
+The Scalping Short-term
+SimAccount94_Scenario2_31min NQ Futures add time-based exits
+Ninja scalper
+at 3 bars
+Momentum
+The Wave Reduce position hold
+SimAccount77_NQ70min_31-113 NQ Futures | swing
+Rider time by 25%
+trader
+Treasury Double allocation as
+The Safe
+mere SimStrategy49_ZB_90min_S5OSL | ZB Futures market hedge against equity
+jarbor
+specialist volatility
+Increase position size
+The Quick Ultra-short | by 10%; focus on
+SimAccount94_Scenario3_18min NQ Futures
+Draw term trader | 2:00-4:00 PM ET
+fades
+The Counter- Implement dynamic
+Contrarian SimAccount3_NQ_59 NQ Futures | trend position sizing based
+Commander trader on drawdowns
+Mean Add only after 15%
+The Resilient
+SimAccount14__ES_62min ES Futures reversion equity curve
+Recoverer
+trader retracement
+Precious Rehabilitate with
+The Bullion Gold
+SimAccount14_GC_88min metals hard stops at 80% of
+Baron Futures
+specialist 10-day ATR
+Energy Limit to 2 contracts
+The Oil Crude Oil
+SimAccount47_CL_3min_100SL market max; implement
+Tycoon Futures
+specialist strict position sizing
+Index
+The Index Reduce size by 75%
+SimAccount83c_ES52min_14141 ES Futures position
+Interceptor when VIX > 20%
+trader
+Maintain current
+Target-
+The Target targets; implement
+SimAccount94_Scenario2_62min | NQ Futures | based
+Hunter trailing exits after 1R
+trader
+profit
+Scale to 2 contracts;
+Precision
+The Micro Micro NQ use as pilot strategy
+SimAccount77_MNQ_70min position
+Maestro Futures for Wave Rider
+trader
+signals
+Focus on first 30
+Quick
+The Swift Russell minutes of session;
+SimAccount47_RTY_5min_100SL reversal
+Tactician Futures use 1:1 risk-reward
+trader
+minimum
+Maintain current
+The Stealth Low-profile | approach; add to
+SimAccount94_Scenario1_62min NQ Futures
+Operator scalper allocation on
+confirmed setups
+The Balanced Implement breakeven
+Calculated SimAccount94_Scenario4_62min | NQ Futures | approach stops after 0.5R
+Risk trader profit captured

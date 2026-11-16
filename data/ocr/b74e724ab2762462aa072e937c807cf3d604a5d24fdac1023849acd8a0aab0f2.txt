@@ -1,0 +1,16 @@
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Defauit Properties AI ¥_ ofthe following conditions are met
+Adcitional Data StdDev(14)(3] < StdDev(14)21
+Inputs and Variables, StdDev(14)2]> StaDev(14)1
+CrossAbave(MACD(12, 26, 9).Defaull, MACD(12, 26, 9) Avg, 3)
+*
+‘Concitions and Actions Times[Default npul[0] TimeOmDay > new TimeSpan(0, 0,0)
+‘Stops and Targets Times{Defaultinputfo}TimeOrDay <new TimeSpant6, 30, 0)
+aren Times{ol{0] DayOtWeek = DayOMWeek Thursday
+234 group
+Do the following
+Enter ong(Defaultauantiy,™);
+20s
+Seti |Set2  Set3._— Set4 Set +
+View Code Unlock Code Compile <Back Next > Cancel

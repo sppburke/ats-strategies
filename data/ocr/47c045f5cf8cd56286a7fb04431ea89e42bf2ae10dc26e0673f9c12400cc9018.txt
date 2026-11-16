@@ -1,0 +1,17 @@
+Fok
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+Default Properties IAI ¥_ ofthe following conditions are met
+Adcitional Data DoubleStochastics(NO 06-23 (5000 Volume), 10){0] > DoubleStochastics(NQ 06-23 (5000 Volume), 10){1]
+Inputs and Variables DoubleStochastics(Na 06-23 (5000 Volume), 10}(1] < DoubleStochastics(NO 06-23 (5000 Volume), 10)2]
+DoubleStochastics(NQ 06-23 (1000 Volume), 10)[1] <Dsbottom
++
+‘Concitions and Actions CrossAbave(DoubleStochastics(10), DoubleStochastics(Close, 10), 1)
+‘Stops and Targets
+Finish
+234 group
+Do the following
+Enter ong(Defaultauantiy,™);
+28
+Set1 Set 2 Set3 Set4 +
+View Code Unlock Code Compile <Back Next > Cancel

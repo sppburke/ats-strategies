@@ -1,0 +1,4 @@
+The Unreasonable Effectiveness of Eccentric Automatic Prompts
+Rick Battle Teja Gollapudi
+rick.battle@broadcom.com teja.gollapudi@broadcom.com
+VMware NLP Lab VMware NLP Lab

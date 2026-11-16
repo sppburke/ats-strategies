@@ -1,0 +1,23 @@
+Strategy Parameter Correct value
+Strategy 0_A MaxPnl / MaxlossPnl 50,000,000 / -50,000,000 (the old +50 / -1,000 defaults
+and 0_B latch on cumulative profit and never reset; + $50 lifetime
+would stop the strategy permanently)
+Strategy 115 Maxpnl / Minpnl 50,000,000 / -50,000,000 (same latch issue; its recorded
+(licensed) history ran uncapped)
+Strategy MinGatesRequired 3
+108v2_A and
+_B
+G1Threshold 0.15
+LongStopTicks / 20/20
+ShortStopTicks
+Strategy 94 MACDtopShort / 26 / -6 (the short side was inverted)
+MACDbottomShort
+EnableTimeExit / true/5
+TimeExitMinutes
+EnableTimeFiltering true
+EnableAdaptiveStops true
+MaxTradesPerHour 2
+EarlyExitProfitTicks 21
+Strategy 3Enh UseStopLoss / false / false (exits are managed by the strategy's own
+(licensed) UseTakeProfit logic)
+Strategy 42_A —Limitlong / Limitshort 0/0

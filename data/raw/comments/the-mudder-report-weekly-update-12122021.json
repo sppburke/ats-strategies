@@ -1,0 +1,40 @@
+{
+ "post_id": 45726849,
+ "slug": "the-mudder-report-weekly-update-12122021",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:57:14Z",
+ "comments": [
+  {
+   "id": 4103673,
+   "date": "2021-12-21T12:45:28.273Z",
+   "edited_at": null,
+   "name": "Clive Squires",
+   "body": "Hi I'm new to 'Automated Trading Strategies', so I hope my question / observation is not a stupid one.\nYou say your Strategy Selection process didn't do well, but overall the combination of strategies did very well. Would it not make more sense to try and trade all strategies simultaneously using Micro lots rather than trying to cherry pick strategy combinations?\nIs there a way to estimate what the possible account size required to trade all strategies using micro lots? ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 4106847,
+     "date": "2021-12-21T17:02:44.275Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Hi Clive, \n\nIt's not a stupid question at all. We're hunting something that isn't intuitive -- all questions are on the table.\n\nSo you are suggesting that the holy grail of trade strategy is a portfolio of all strategies. What you are suggesting is certainly an option and we'll add the estimation of account size to our research over the next two weeks, but you've hit the challenge on the head -- account size and more to the point, drawdown.  We're also working on correlation studies that would help to support your theory, but we're having a difficult time confirming the data. \n\nAt a high level, the Mudder Report is about weekly performance. We just started it in October. In the past, we only assessed portfolio performance every two months, and then only on an annual basis. The Mudder Report gives us an opportunity to do a deep dive on a weekly basis. It might be an effort in futility in the end, but we're learning a lot from the process. Personally, I'm beginning to think that the holy grail is one strategy that reverses itself based on market dynamics.\n\nThanks again for your input in the comment thread. We get a lot of direct email, but few comments. I look forward to your feedback in the coming weeks.\n\nWelcome to the hunt!\n\nCelan",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "4103673",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

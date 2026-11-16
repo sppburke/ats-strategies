@@ -1,0 +1,18 @@
+Strategy Instrument
+Dies M2K 06-23 $230.00
+MES 06-23 $975
+MNQ.06-23 $850
+MYM 06-23 $850
+64a Total $2,505
+Gi cab 2k 06-23 $2,120
+McL04-23 $420
+MES 06-23 $3,025
+Mac 04-23 $520
+INQ 06-23 $2,510
+MYM 06-23 $2,990
+64b Total $11,585
+Bi oac 2k 06-23 $210
+INQ 06-23 $740
+MYM 06-23 $250
+64c Total $1,200
+‘Grand Total $15,290

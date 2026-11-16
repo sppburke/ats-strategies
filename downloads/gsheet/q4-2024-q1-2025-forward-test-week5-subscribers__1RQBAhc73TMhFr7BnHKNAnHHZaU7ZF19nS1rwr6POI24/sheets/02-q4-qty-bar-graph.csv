@@ -1,0 +1,56 @@
+Account,SUM of Qty,SUM of Profit,,,Account,SUM of Qty,SUM of Profit,,Account,SUM of Qty,SUM of Profit
+SimAccount15_NQ57min_811,35.0,95910.0,,,SimAccount15_NQ57min_811,20.0,101710.0,,SimAccount83c_YM78min_14141,1.0,-5.0
+SimAccount83b_NQ82min,20.0,40410.0,,,SimAccount32_NQ86min_44432,20.0,57955.0,,SimAccount15_ZS70min_1090,1.0,-25.0,,,,,,,,,,,,,,Instrument,SUM of Qty,SUM of Profit
+SimAccount83c_ES86min_14141,30.0,35812.5,,,SimAccount44_NQ16min_00-224,25.0,54415.0,,SimAccount4c_HG82min_39,1.0,-62.5,,,,,,,,,,,,,,ES 12-24,209.0,103712.5
+SimAccount83b_ES87min,30.0,30562.5,,,SimAccount83b_NQ82min,15.0,46825.0,,SimAccount44b_NQ30min_00-266550020,5.0,-85.0,,,,,,,,,,,,,,NQ 12-24,798.0,67870.0
+SimAccount15_ES54min_1090,55.0,20550.0,,,SimAccount84_RTY87min_TTFT,50.0,36245.0,,SimAccount83c_ES86min_14141,5.0,-125.0,,,,,,,,,,,,,,YM 12-24,91.0,10670.0
+SimAccount44b_NQ30min_00-266550020,175.0,16915.0,,,SimAccount83c_ES86min_14141,25.0,35937.5,,SimAccountAIStrategy9_NQ31min,2.0,-375.0,,,,,,,,,,,,,,RTY 12-24,102.0,10040.0
+SimAccountAIStrategy9LongandShort_NQ36min,23.0,13500.0,,,SimAccount84_QO59min_TFTT,30.0,34875.0,,SimAccount84_M2K37min_TFTT,25.0,-618.5,,,,,,,,,,,,,,QO 12-24,115.0,6125.0
+SimAccount83a_YM80min_14141,5.0,10720.0,,,SimAccountAIStrategy9LongandShort_NQ36min,13.0,32930.0,,SimAccount84_MES37min_TFFT,13.0,-645.0,,,,,,,,,,,,,,ZB 12-24,16.0,4343.75
+SimAccountAIStrategy9LongandShort_NQ31min,19.0,10060.0,,,SimAccount83c_68min_14141,40.0,32225.0,,SimAccount84_MNQ86min_TFTF,5.0,-831.0,,,,,,,,,,,,,,MES 12-24,157.0,2953.75
+SimAccount83c_68min_14141,60.0,8850.0,,,SimAccount15_ES54min_1090,30.0,30987.5,,SimAccount83b_YM53min_,3.0,-955.0,,,,,,,,,,,,,,HG 12-24,3.0,1612.5
+SimAccount84_RTY87min_TTFT,85.0,8560.0,,,SimAccount83b_ES87min,25.0,30562.5,,SimAccount83c_RTY_63min_14141,2.0,-990.0,,,,,,,,,,,,,,MNQ 12-24,50.0,1332.0
+SimAccount77_NQ74min_31-113,5.0,8385.0,,,SimAccountAIStrategy9LongandShort_NQ31min,9.0,27475.0,,SimAccount16_NQ81min,1.0,-1440.0,,,,,,,,,,,,,,M2K 12-24,38.0,229.5
+SimAccount77_NQ70min_31-113,5.0,7595.0,,,SimAccount40_rev_NQ84min_42-43201,14.0,26855.0,,SimAccount40_rev_MNQ84min,8.0,-1459.5,,,,,,,,,,,,,,ZS 11-24,54.0,-875.0
+SimAccount84_QO59min_TFTT,115.0,6125.0,,,SimAccount32_NQ38min_835544,25.0,20835.0,,SimAccount32_MNQ38min_835544,7.0,-1471.5,,,,,,,,,,,,,,6E 12-24,41.0,-2218.75
+SimAccount84_ES37min_TFFT,26.0,4325.0,,,SimAccount83b_NQ_79min,15.0,18970.0,,SimAccount83a_YM73min_14141,2.0,-1565.0,,,,,,,,,,,,,,ZW 12-24,33.0,-3362.5
+SimAccount83c_YM78min_14141,5.0,4195.0,,,SimAccount44b_NQ30min_00-266550020,170.0,17000.0,,SimAccount83c_ES52min_14141,3.0,-1762.5,,,,,,,,,,,,,,SI 12-24,18.0,-4325.0
+SimAccountAIStrategy6LongandShort_NQ12min,12.0,3915.0,,,SimAccount40_reve_YM33min,16.0,16140.0,,SimAccount83c_YM73min_14141,3.0,-2325.0,,,,,,,,,,,,,,GC 12-24,40.0,-10110.0
+SimAccount83c_ES52min_14141,8.0,3612.5,,,SimAccount44b_NQ70min_00-303850020,145.0,15545.0,,SimAccount71equities_MES85min_05000025000,70.0,-4677.5,,,,,,,,,,,,,,Grand Total,1765.0,187997.75
+SimAccount32_NQ86min_44432,35.0,3565.0,,,SimAccount84_ES37min_TFFT,13.0,12200.0,,SimAccount83c_RTY77min_14141,4.0,-5475.0
+SimAccount16_NQ81min,3.0,3190.0,,,SimAccountAIStrategy6LongandShort_NQ12min,5.0,11565.0,,SimAccount15_NQ57min_811,15.0,-5800.0
+SimAccount71equities_MES85min_05000025000,130.0,2335.0,,,SimAccount83a_YM80min_14141,5.0,10720.0,,SimAccount83b_NQ82min,5.0,-6415.0
+SimAccount4c_HG82min_39,3.0,1612.5,,,SimAccount77_NQ74min_31-113,5.0,8385.0,,SimAccountAIStrategy6_NQ7min,4.0,-6515.0
+SimAccount83c_RTY_63min_14141,6.0,1585.0,,,SimAccount44b_NQ70min_00-27650020,70.0,8035.0,,SimAccount16_GC77min,5.0,-6800.0
+SimAccount77_NQ43min_31-113,1.0,1245.0,,,SimAccount80,40.0,7720.0,,SimAccountAIStrategy9_NQ36,4.0,-7110.0
+SimAccount83c_YM73min_14141,7.0,1145.0,,,SimAccount77_NQ70min_31-113,5.0,7595.0,,SimAccountAIStrategy6LongandShort_NQ12min,7.0,-7650.0
+SimAccount83b_YM53min_,5.0,1070.0,,,SimAccount71equities_MES85min_05000025000,60.0,7012.5,,SimAccount84_ES37min_TFFT,13.0,-7875.0
+SimAccount40_rev_MNQ84min,20.0,934.5,,,SimAccount83c_ES52min_14141,5.0,5375.0,,SimAccount32_SI71min_48112,11.0,-8100.0
+SimAccount77_MNQ74min,5.0,845.5,,,SimAccount83c_RTY77min_14141,7.0,5370.0,,SimAccountAIStrategy6LongandShort_NQ7min,6.0,-8550.0
+SimAccount77_MNQ_70min,5.0,764.0,,,SimAccountAIStrategy6LongandShort_NQ7min,5.0,5075.0,,SimAccountAIStrategy6_NQ12min,5.0,-9460.0
+SimAccount84_MES37min_TFFT,27.0,618.75,,,SimAccount16_NQ81min,2.0,4630.0,,SimAccount15_YM30min_1090,21.0,-9630.0
+SimAccount83a_YM73min_14141,3.0,420.0,,,SimAccount32_NQ79min_324243,2.0,4380.0,,SimAccount15_ES54min_1090,25.0,-10437.5
+SimAccountAIStrategy9_NQ31min,4.0,245.0,,,SimAccount83c_YM78min_14141,4.0,4200.0,,SimAccountAIStrategy1,5.0,-10830.0
+SimAccount84_M2K37min_TFTT,38.0,229.5,,,SimAccount32_SI71min_48112,7.0,3775.0,,SimAccount44b_NQ70min_00-27650020,10.0,-13035.0
+SimAccount15_ZS70min_1090,2.0,175.0,,,SimAccount15_YM30min_1090,4.0,3595.0,,SimAccount80,134.0,-14397.5
+SimAccount83c_RTY77min_14141,11.0,-105.0,,,SimAccount83c_YM73min_14141,4.0,3470.0,,SimAccount40_reve_YM33min,25.0,-16985.0
+SimAccount84_MNQ86min_TFTF,9.0,-304.0,,,SimAccount83c_RTY_63min_14141,4.0,2575.0,,SimAccountAIStrategy9LongandShort_NQ31min,10.0,-17415.0
+SimAccount40_reve_YM33min,41.0,-845.0,,,SimAccount40_rev_MNQ84min,12.0,2394.0,,SimAccount32_NQ79min_324243,8.0,-17770.0
+SimAccount32_MNQ38min_835544,11.0,-908.0,,,SimAccountAIStrategy9_NQ36,2.0,2265.0,,SimAccountAIStrategy9LongandShort_NQ36min,10.0,-19430.0
+SimAccount83b_NQ_79min,25.0,-1650.0,,,SimAccount83b_YM53min_,2.0,2025.0,,SimAccount83b_NQ_79min,10.0,-20620.0
+SimAccountAIStrategy6LongandShort_NQ7min,11.0,-3475.0,,,SimAccount83a_YM73min_14141,1.0,1985.0,,SimAccount83c_68min_14141,20.0,-23375.0
+SimAccount32_SI71min_48112,18.0,-4325.0,,,SimAccount4c_HG82min_39,2.0,1675.0,,SimAccount44b_NQ70min_00-303850020,20.0,-24985.0
+SimAccount44_NQ16min_00-224,58.0,-4520.0,,,SimAccountAIStrategy1,2.0,1325.0,,SimAccount84_RTY87min_TTFT,35.0,-27685.0
+SimAccountAIStrategy9_NQ36,6.0,-4845.0,,,SimAccount84_MES37min_TFFT,14.0,1263.75,,SimAccount84_QO59min_TFTT,85.0,-28750.0
+SimAccount44b_NQ70min_00-27650020,80.0,-5000.0,,,SimAccount77_NQ43min_31-113,1.0,1245.0,,SimAccount40_rev_NQ84min_42-43201,9.0,-34040.0
+SimAccountAIStrategy6_NQ7min,5.0,-5515.0,,,SimAccount16_GC77min,1.0,1080.0,,SimAccount32_NQ86min_44432,15.0,-54390.0
+SimAccount16_GC77min,6.0,-5720.0,,,SimAccountAIStrategy6_NQ7min,1.0,1000.0,,SimAccount44_NQ16min_00-224,33.0,-58935.0
+SimAccount15_YM30min_1090,25.0,-6035.0,,,SimAccount84_M2K37min_TFTT,13.0,848.0,,SimAccount32_NQ38min_835544,40.0,-84480.0
+SimAccount80,176.0,-6677.5,,,SimAccount77_MNQ74min,5.0,845.5,,Grand Total,751.0,-586358.0
+SimAccount40_rev_NQ84min_42-43201,23.0,-7185.0,,,SimAccount77_MNQ_70min,5.0,764.0
+SimAccountAIStrategy6_NQ12min,6.0,-8895.0,,,SimAccountAIStrategy9_NQ31min,2.0,620.0
+SimAccount44b_NQ70min_00-303850020,165.0,-9440.0,,,SimAccountAIStrategy6_NQ12min,1.0,565.0
+SimAccountAIStrategy1,7.0,-9505.0,,,SimAccount32_MNQ38min_835544,4.0,563.5
+SimAccount32_NQ79min_324243,10.0,-13390.0,,,SimAccount84_MNQ86min_TFTF,4.0,527.0
+SimAccount32_NQ38min_835544,65.0,-63645.0,,,SimAccount15_ZS70min_1090,1.0,200.0
+Grand Total,1765.0,187997.75,,,Grand Total,1007.0,774355.75

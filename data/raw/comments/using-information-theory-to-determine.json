@@ -1,0 +1,40 @@
+{
+ "post_id": 164827714,
+ "slug": "using-information-theory-to-determine",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:55:01Z",
+ "comments": [
+  {
+   "id": 122016551,
+   "date": "2025-06-01T19:02:38.263Z",
+   "edited_at": null,
+   "name": "ianmackers",
+   "body": "The download links to the \"AI Created Strategies (Grok, Manus, OpenAI3, 4)\". Is this correct as I can't find the relevant strategy in this download.",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 122022489,
+     "date": "2025-06-01T19:27:51.073Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks for letting me know. My apologies. The link has now been updated. ",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "122016551",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

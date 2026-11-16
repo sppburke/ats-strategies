@@ -1,0 +1,30 @@
+Strategy Forward Cash Flow Data ML Pattern Strategy
+Testing Collection Recognition Optimization
+Minute-Based Strategy-Specific Performance Conditions Parameter Refinement
+Timeframes Performance Correlation Analysis Timing Adjustments
+
+Multi-Instrument Focus Execution Metrics
+
+A ;
+
+1 1
+
+‘ 4
+
+x 4
+s ¢
+seo LLL LLL LLL LLL LLL LLL LLL LLL LLL ee’
+Continuous Improvement Cycle
+Forward Testing Methodology Key Metrics Collected
+e Focus on higher timeframes (30+ minutes) e P&L by time of day/day of week
+e Multi-instrument approach for diversification e MAE (Maximum Adverse Excursion)
+e Include both winning and losing trades e MFE (Maximum Favorable Excursion)
+e Real market conditions with real fills e ETD (Entry to Drawdown)
+e Trade execution metrics and slippage
+ML Pattern Identification Optimization Techniques
+e Market regime detection e Time-of-day filtering
+e Non-linear relationships to economic events e Day-of-week adjustments
+¢ Cyclical behavior analysis e Economic announcement filters
+e Strategy correlation mapping e Entry/exit point refinement
+e Underperformance condition identification e Position sizing optimization
+e Strategy stacking for enhanced performance

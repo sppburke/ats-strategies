@@ -1,0 +1,7 @@
+FIRE Stage Net Profit ($) Profit Factor
+1 Baseline $115,645.00 1.84
+2 Filter Only $119,240.00 245
+3 Isolate Only $113,655.00 4.25
+4 Refine Only $120,295.00 1.96
+5 Expand Only $206,585.00 2.34
+6 Combined FIRE $141,265.00 4.09

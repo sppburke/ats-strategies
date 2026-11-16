@@ -1,0 +1,13 @@
+# = STRATEGY N22 _ TRADES MODEL NOTES
+1 Strategy2 Enhanced $12,500 138 Above the $10K band, no model
+2 Strategy107 NQ $12,180 372 Above the $10K band; was a W22 V1.7 dip-buy hit
+3. Strategy9 NQ $9,925 3 V1.5 W23 pick
+4 — Strategy12 NQ $8,845 7 V1.5 W23 pick
+5 Strategy6 $8,255 8 V1.5 W23 pick; was a W22 V1.7 dip-buy hit
+6 Strategy89 HG $7,375 49 V1.5 W23 pick plus all four V2 models
+7 NodeScalper NQ $3,740 96 V1.5 W23 pick
+8 SupportResistance NQ $3,410 6 Inband, just below the V1.5 top-5 cut
+80min
+9 Strategy42 $2,490 4 Inband but below the cut; was a W22 V1.7 dip-
+buy hit
+10 Strategy106 MCL $2,217 200  Inband but below the cut

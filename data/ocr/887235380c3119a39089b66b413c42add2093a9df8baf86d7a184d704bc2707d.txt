@@ -1,0 +1,16 @@
+p22 21S )y EL IIe 2 | =I1E 1)
+Welcome Conditions and Actions
+Genaral Enter signal conditions and actions for your strategy here.
+Default Properties IFAIl ofthe following conditions are met
+Additi | Dat ; ; ;
+ona e Times[Default input][O] >= new DateTime(2020, 1], 1)
+Inputs and Variables Times[Default input][0] <= new DateTime(2020, 12, 31)
+& Gondhtions ancl Actions Times[O][O]. DayOfWeek = DayOfWeek.Monday
+Stops and Targets
+Finish
+add group
+Do the following
+EnterLong(3, "");
+add
+4) Set 5 Set 6 Set 7 Set 8 Set 9 Set 10 Set 11 +
+View Code — Unlock Code Compile < Back Next > Cancel

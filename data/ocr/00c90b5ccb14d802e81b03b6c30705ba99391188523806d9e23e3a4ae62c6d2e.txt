@@ -1,0 +1,17 @@
+‘Strategy Builder PER
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here.
+DetauttProperties IFA ofthe folowing conditions are met
+(CUE UTEI BES) Dailylimitreached = false
+Inputs and Variables WACD(42, 26, 9 Difo] = MACDDIMBotom
+MACD(12, 26, 9).Difff1] < MACD(12, 26, 9).Diff[0]
++
+‘Concitions and Actions MACD(12, 26, 9) Avg{0] >= MACDbottom
+‘Stops and Targets MACD(12, 26, 9).Avg[0] <= MACDtop
+Finish
+285, roup
+Do the following
+EnterLong(DefaultGuantty,~)
+ads
+Set 1 Set2 Set 3 Set 4 +
+View Code Unlock Code ~~ Compile <Back Cancel

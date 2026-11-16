@@ -1,0 +1,6 @@
+# STRATEGY W20 P&L (THE DIP) LIFETIME PF
+1 Strategy42 -$5,145 1.88
+2 SupportResistance NQ -$4,265 1.66
+3 Strategy94 NQ -$2,430 1.41
+4 Strategy12 NQ -$4,995 1.10
+5 Strategy104 DualHMM -$2,145 1.08

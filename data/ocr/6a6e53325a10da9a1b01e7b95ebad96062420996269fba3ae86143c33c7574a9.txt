@@ -1,0 +1,21 @@
+Properties
+Parameters
+AlertOnBreak
+Strength 8
+Linewidth 2
+DownTrendColor 15] Red v
+UpTrendColor HE LawnGreen v
+Data Series
+Input series NQ 09-21 (36 Range)
+¥ Setup
+Calculate (On bar close v
+Label ‘AutoTrendLine
+Maximum bars lookback 256 v
++ Visual
+Auto scale a
+Displacement 0
+Display in Data Box
+Panel Same asinputseries =v
+Price marker(s) ¥
+Scale justification Right v
+Visible .

@@ -1,0 +1,37 @@
+Settings ge
++ Data Series
+Instrument <Futures_Equiy> — ¥
+Price based on Last v
+Type Minute v
+> Value 480:1 657)
+Min 1
+Max 60
+Increment 1
+¥ Time frame
+Start date we oyova =v
+End date we oyovaw3 ov
+Trading hours Use instrument... ¥
+Break at EOD a
++ Setup
+Include commission
+Maximum bars look... | 256 v
+Bars required totrade 20
+> Historical fil proce...
+Orderfilresolution | Standard (Fastest)
+Fil imit orders ont
+slippage o
+~ Optimize
+Keep best # results 40
+Name Default
+Aggregated
+Optimize Data Series
+Optimize on Max profttacor —¥
+Optimizer Default v
+¥ Order handling
+Entries per direction 4
+Entry handling Allentries 7
+Exit onsession close
+¥ Order properties
+Setorder quantity | Strategy v
+Timein force cre v
+template

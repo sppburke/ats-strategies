@@ -1,0 +1,39 @@
+Autoctose at 5:00pm (EST) 0-8 J Backtest Results __NT8/(1 tick data series added as secondary)
+
+# ofDays Lovest Highest Lavest Highest
+
+trading Max Drawdown Max Drawdown — Retum on Max. Percent #trades Profit / Profit / Daily Net Daily Net Daily Cum Daily Cum Profit
+Strategy Trades days % $ Drawdown Profitable Profit per day Day Trade Profit Profit Profit Profit Factor
+Average 4204 8% $20,763 41% 43% ‘$89,938 16.70 355 116 $7,966 $11,001 $3,540 $96,712 1.246
+4.09
+4.08
+[strategy 03 [36 range, bothiegs | 20537 | 253 [SORT] -sa2ie20 | 14sa% [SBS] 331,610 | 620 | sian [sie] -s7.010 | sto.4o0 | -s616 | $331,700 [Fat
+427
+[Strategy 05 [36 range, bothiegs [6086] 253 |e] 51485 | sae seve 57,805 )| 2048 [seas] 87.255 | stoo10 | -s7,a40_[isaiiasoiy| 06
+4.09
+{Siratesy 07 [36 range, bothiegs BIN] 253 | ia8e 5534405 | 36556] aene [sia oi aA] ston sir | “soso | ste.ses | soos | stasaso | 131
+{Strategy 08 [36 range, bothiegs BAST] 253 ASSN SAsoS Aare sex | 854736 | ira | sere | s20 | sr665 | s0i065 | si0;s60 | | issaira5i|| 09
+{strategy 09 [36 range,bothiegs | t3077 | 253 | ae] 525.180 | 746% [BRANT] 107,750 | 4o79 | s7aa [sta Sia s14.585 | s10.4751| 104.060 [709
+[strategy 10 [36 range, bothiegs | naa | 253 | ae -se.7a5_ | 1958% (reas t72j000 | “sae6 | sea0 [sia] 4.200 [Tstiieis | -s2o15 | stvaae5 [76
+|Sirategy 11 [36 range, bothiegs mB] 253 | SoeeT] T-s25 565 | 27696 | aoe | 5641945 | oars y|ses7 | sto | -s7.405 | sts00 | “seas | isrijesoi§| 05
+[Strategy 12 [36 range, bothiegs | 43668 | 253 | Sai] -sta.6as | ser [aan stoz.170 | saer | soot [sia] -sateo | sia3is | “seis | 175.05 [7709
+[Strategy 13 [36 range, bothiegs [a6] 253 Soe] 825,405 | e087 [sere st74.s20 [Tass T| scot [ser] -sz.000 | st6.sa5 | s2.255 | si7a770 | 440
+[Strategy 14 [36 range, bothiegs eat | 253 | eae | 515.000 | 71586 | sone sor, 9550| Tastee | sis | “sess | s12,725 | -sa's60 | 7s1t6,8651 | 08
+[Strategy 15 [36 range, bothiegs BM] 253 | Tae 50.975 (50 sree | saa sco ASSN SSONE| TT sea] 52.400 | saaee|-ss.515 | iseara0N| a6
+[Strategy 16 [37 range, oneleg MOONE] 253 | Teese -st6.205 | sei | s0% | sooos0 [asa] saso | sezr | -s7.0a5_ | sr235 | sea | so0940,| 1.49
+[strategy 17 [28 min, oneieg 253 | Tate] 57.605 ATR See | ssieeo | ora ss.405 | GsaoroN| 57.025 | sien Hors
+[strategy 18 [30min oneleg e253 |e -s6.070 at] som sisioao TORTS] sic7__ | -s6.070 [Fs55757| 52.800 [isieosoy] 1.60
+[strategy 19 [58min iongieg | 253 | a6 50.475 roe Tare | sass | oor si SSN 5,270 | iero|-ss.475__|szst05 [or
+[strategy 20 [28 min toot iegsy) | 253 | GST 522 205 | 036 is | s221845 | 0:30 S| soon sa0s | 56.375 | 6.305 seal si405 | F069
+[Strategy 21 [58min (ooth legs) I] 253 | rae | -st0.150 sass [sesso | oar asec sisr | s3.270 [Tse205 7] -sesto [siozsoy | Tose
+[Strategy 22 [58min (ooth eos) MN] 253 | ae 58.530 ras sore | sero Mors sare] sis2 | -s4.230 [Fsesi07 | -s5.aa5 | isio0sy] 1.20
+[Strategy 23 [36 range, bothies aN] 253 | axe -s3.080 36a] are | Srarnas ISS ISSO NNITT s60 | -s1.575 saesoN| -se00 [isinsos | 137
+156
+{Strategy 25 [Sin both egs), no exit on close (RASA 253 | SSS 56] 551550 aire ave | sesoo | oe sarG] sass [eizes || sto.sis | s2215 | Teaeaooy| 747
+[Strategy 26 [30 min (both legs) SII] 253 |RSS] 855.500 zor six (sesso oem] sara] sos | siaees | Fseiso07 | -s1,620 | Fsaoei07] 150
+{Strategy 28 [60min oothiegs) IB] 253 | Toe | -st6.365 ara sas senses | Moma sea]s25 | -ss.e20 [Fs0600 | 0.500 [Teraoe5] 1.20
+{Strategy 29 [30 min (both legs) no extn close (SANNNI| 253 |S SAG GO| 8496 4506 | 585,720 as S239 | s29 siaeey] 13,105 -s3.216 | s942505 737
+{Strategy 30 [Sin both egs), no exit on ciose ABO] 253 | ee | -s13.385 | eae | 40m [isesnas [oer] sss] s504 | “sto.300 | $15,105 |sejo05 [isan i255] 1.79
+[Strategy 31 [30min ooth legs) BOGEN] 253 | See] -st3.515 | saree | ase | states aa] sero | ses0 | sitiezo stow | sei | st2i.ne5 | isa
+1.93
+Seal sifcesioa mci hod iy eiowthawe oon opliiized lard eroimoro irone to-oaa itis walt otal resitts way -thtee walely Tore beckasted teais-A other strategies have nol pobr orkintoed

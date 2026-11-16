@@ -1,0 +1,18 @@
+VERSION A + STRICT V1.5 VERSION B - 25 TRADE FLOOR
+
+Top 5, no trade floor Top 5, noise filtered
+
+1. Strategy3 NW - +$9,235 - 1. Strategy3 NW - +$9,235 -
+10t 10t
+
+2. Strategy89 NQ - +$7,330 - 2. Strategy89 NQ - +$7,330 -
+131t 131t
+
+3. Strategy77 NQ 70min - + 3. StrategyFTNQ - +$5,815 -
+$6,810 - 2t 20t
+
+4. StrategyFTNQ - +$5,815 - 4. Strategy? NQ - +$5,560 -
+20t 10t
+
+5. Strategy? NQ - +$5,560 - 5. Strategy42 - +$4,205 - 5t
+10t

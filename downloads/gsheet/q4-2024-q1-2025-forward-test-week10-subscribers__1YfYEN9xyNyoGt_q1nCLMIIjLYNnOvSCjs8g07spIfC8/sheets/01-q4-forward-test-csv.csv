@@ -1,0 +1,72 @@
+Q4 2024 Forward Test Portfolio (Subscribers),,,,Q3 ,,,,, Q4: 9/19/2024 - 12/19/2024 *
+ATS Strategy,Variation,Data series,Parameters,Q3 Net Profit,Q3 Gross Profit,Q3 Gross Loss,Q3 Profit Factor,,Q4 Net Profit,Q4 Gross Profit,Q4 Gross Loss,Q4 Profit Factor
+AIStrategy6ShortandLong,SimAccountAIStrategy6LongandShort_NQ12min,12 Minute,,NEW,,,,,3915,11565,-7650,1.511764706
+AIStrategy6ShortandLong,SimAccountAIStrategy6LongandShort_NQ7min,7 Minute,,NEW,,,,,-3475,5075,-8550,0.5935672515
+AIStrategy9LongandShort,SimAccountAIStrategy9LongandShort_NQ31min,31 Minute,,NEW,,,,,10060,27475,-17415,1.577662934
+AIStrategy9LongandShort,SimAccountAIStrategy9LongandShort_NQ36min,36 Minute,,NEW,,,,,13500,32930,-19430,1.694801853,, 
+AutoStrategy,SimAccountAIStrategy1,58 Minute,,21355.0,33270.0,-11915.0,2.7922786403692825,,-9505,1325,-10830,0.122345337
+AIStrategy67,SimAccountAIStrategy6_NQ7min,7 Minute,,12780.0,18835.0,-6055.0,3.1106523534269197,,-5515,0.0,-6515,0
+AIStrategy67,SimAccountAIStrategy6_NQ12min,12 Minute,,29590.0,40640.0,-11050.0,3.6778280542986423,,-8895,565,-9460,0.05972515856
+AIStrategy77,SimAccountAIStrategy9_NQ36,36 Minute,,1105.0,1105.0,-1.0,1105.0,,-4845,2265,-7110,0.3185654008
+AIStrategy77,SimAccountAIStrategy9_NQ31min,31 Minute,,2680.0,3630.0,-950.0,3.8210526315789473,,245,620,-375,1.653333333
+Strategy15c,SimAccount15_ZS70min_1090,70 Minute,10/90 (DSbottom/DStop),437.5,962.5,-525.0,1.8333333333333333,,175,0.0,-25,0
+Strategy15c,SimAccount15_ES54min_1090,54 Minute,10/90 (DSbottom/DStop),2012.5,2500.0,-487.5,5.128205128205129,,20550,30987.5,-10437.5,2.968862275
+Strategy15c,SimAccount15_YM30min_1090,30 Minute,10/90 (DSbottom/DStop),2585.0,4730.0,-2145.0,2.2051282051282053,,-6035,3595,-9630,0.3733125649
+Strategy15c,SimAccount15_NG46min_1090,46 Minute,10/90 (DSbottom/DStop),1070.0,1780.0,-710.0,2.507042253521127,,0.0,0.0,0.0,0.0
+Strategy15c,SimAccount15_NQ57min_811,57 Minute,8/11 (DSbottom/DStop),6745.0,7380.0,-635.0,11.622047244094489,,95910,101710,-5800,17.5362069
+Strategy16171819,SimAccount16_GC77min,77 Minute,,2230.0,3410.0,-1180.0,2.889830508474576,,-5720,1080,-6800,0.1588235294
+Strategy16171819,SimAccount16_NQ81min,81 Minute,,3645.0,4580.0,-935.0,4.898395721925134,,3190,4630,-1440,3.215277778
+Strategy32,SimAccount32_NQ38min_835544,38 Minute,83/55/44 (LinRegres/VMARes/Volume8),13960.0,13960.0,-1.0,13960.0,,-63645,20835,-84480,0.2466264205
+Strategy32,SimAccount32_SI71min_48112,71 Minute,4/81/12 (LinRegres/VMARes/Volume8),3125.0,11875.0,-8750.0,1.3571428571428572,,-4325,3775,-8100,0.4660493827
+Strategy32,SimAccount32_QO38min_14141,38 Minute,14/14/1 (LinRegres/VMARes/Volume8),1412.5,2375.0,-962.5,2.4675324675324677,,0.0,0.0,0.0,0.0
+Strategy32,SimAccount32_MNQ38min_835544,38 Minute,83/55/44 (LinRegres/VMARes/Volume8),NEW,,,,,-908,563.5,-1471.5,0.3829425756
+Strategy32,SimAccount32_NQ79min_324243,79 Minute,32/42/43 (LinRegres/VMARes/Volume8),7390.0,9060.0,-1670.0,5.425149700598802,,-13390,4380,-17770,0.2464828362
+Strategy32,SimAccount32_NQ86min_44432,86 Minute,44/43/2 (LinRegres/VMARes/Volume8),NEW,,,,,3565,57955,-54390,1.065545137
+Strategy40rev,SimAccount40_reve_YM33min,33 Minute,20/42/-43/1 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit),NEW,,,,,-845,16140,-16985,0.9502502208
+Strategy40rev,SimAccount40_rev_RTY_12min,12 Minute,20/42/-43/1 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit),NEW,,,,,0.0,0.0,0.0,0.0
+Strategy40rev,SimAccount40_rev_NQ84min_42-43201,46 Minute,20/42/-43/1 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit),NEW,,,,,-7185,26855,-34040,0.7889247944
+Strategy40rev,SimAccount40_rev_MNQ84min,84 Minute,20/42/-43/1 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit),NEW,,,,,934.5,2394,-1459.5,1.64028777
+Strategy40rev,SimAccount40_rev_ES46min,46 Minute,20/42/-43/1 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit),NEW,,,,,0.0,0.0,0.0,0.0
+Strategy40rev,SimAccount40_rev_6E46min,46 Minute,20/42/-43/1 (LongMACDexit/MACDMaximum/MACDMinimum/ShortMACDexit),NEW,,,,,0.0,0.0,0.0,0.0
+Strategy44,SimAccount44b_NQ70min_00-303850020,70 Minute,0/0/-30/38/500/20 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),1800.0,1800.0,-1.0,1800.0,,-9440,15545,-24985,0.622173304
+Strategy44,SimAccount44b_NQ70min_00-27650020,70 Minute,0/0/-27/6/500/20 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),400.0,400.0,-1.0,400.0,,-5000,8035,-13035,0.6164173379
+Strategy44,SimAccount44_NQ16min_00-224,16 Minute,0/0/-2/24/1000/1000 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),13370.0,49360.0,-35990.0,1.3714920811336482,,-4520,54415,-58935,0.9233053364
+Strategy44,SimAccount44b_NQ30min_00-266550020,30 Minute,0/0/-26/6/500/20 (Limitlong/Limitshort/MACDbottom/MACDtop/SL/TP),1205.0,2830.0,-1625.0,1.7415384615384615,,16915,17000,-85,200
+Strategy4c,SimAccount4c_HG82min_39,82 Minute,39 (ADXbottom),712.5,712.5,-1.0,712.5,,1612.5,1675,-62.5,26.8
+Strategy71Equities,SimAccount71equities_MES85min_05000025000,85 Minute,0/500000/250000 (Limit/SL/TP),3.75,122.5,-118.75,1.0315789473684212,,2335,7012.5,-4677.5,1.49919829
+Strategy77c,SimAccount77_NQ74min_31-113,74 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP),14370.0,17435.0,-3065.0,5.688417618270799,,8385,8385,-1.0,8385
+Strategy77c,SimAccount77_NQ70min_31-113,70 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP),14145.0,18705.0,-4560.0,4.1019736842105265,,7595,7595,-1.0,7595
+Strategy77c,SimAccount77_MNQ74min,74 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP),NEW,,,,,845.5,845.5,-1.0,845.5
+Strategy77c,SimAccount77_MNQ_70min,70 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP),NEW,,,,,764,764,-1.0,764
+Strategy77c,SimAccount77_NQ43min_31-113,43 Minute,3/1/-1/1/3 (FOSCPeriod/NetChangemax/Netchangemin/SL/TP),9505.0,26330.0,-16825.0,1.5649331352154532,,1245,1245,-1.0,1245
+Strategy80long,SimAccount80,42 Minute,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5),3012.0,9537.0,-6525.0,1.461609195,,-3362.5,1075.0,-4437.5,0.2422535211
+Strategy80long,SimAccount80,6 Minute,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5),4625.0,5950.0,-1325.0,4.490566038,,-1050.0,350.0,-1400.0,0.25
+Strategy80long,SimAccount80,84 Minute,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5),3031.0,5468.0,-2437.0,2.243742306,,4343.75,4781.25,-437.5,10.92857143
+Strategy80long,SimAccount80,85 Minute,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5),2800.0,960.0,-1.0,960.0,,-4390.0,1120.0,-5510.0,0.2032667877
+Strategy80long,SimAccount80,46 Minute,1/2/3/4/5/6 (Quantity_Long0/Quantity_Long1/Quantity_Long2/Quantity_Long3/Quantity_Long4/Quantity_Long5),3175.0,3481.0,-306.0,11.375816993464053,,-2218.75,393.75,-2612.5,0.1507177033
+Strategy83a,SimAccount83a_YM73min_14141,73 Minute,14/14/1 (LinRegres/VMARes/Volume8),490.0,505.0,-15.0,33.666666666666664,,420,1985,-1565,1.268370607
+Strategy83a,SimAccount83a_YM80min_14141,80 Minute,14/14/1 (LinRegres/VMARes/Volume8),3045.0,3045.0,-1.0,3045.0,,10720,10720,-1.0,10720
+Strategy83b,SimAccount83b_ES87min,87 Minute,,3687.5,3687.5,-1.0,3687.5,,30562.5,30562.5,-1.0,30562.5
+Strategy83b,SimAccount83b_NQ_79min,79 Minute,,6145.0,6920.0,-775.0,8.929032258064517,,-1650,18970,-20620,0.9199806014
+Strategy83b,SimAccount83b_YM53min_,53 Minute,,1295.0,2230.0,-935.0,2.3850267379679146,,1070,2025,-955,2.120418848
+Strategy83b,SimAccount83b_NQ82min,82 Minute,,10530.0,10530.0,-1.0,10530.0,,40410,46825,-6415,7.299298519
+Strategy83c,SimAccount83c_ES52min_14141,52 Minute,14/14/1 (LinRegres/VMARes/Volume8),2412.5,3800.0,-1387.5,2.7387387387387387,,3612.5,5375,-1762.5,3.04964539
+Strategy83c,SimAccount83c_YM73min_14141,73 Minute,14/14/1 (LinRegres/VMARes/Volume8),1220.0,1685.0,-465.0,3.6236559139784945,,1145,3470,-2325,1.492473118
+Strategy83c,SimAccount83c_YM78min_14141,78 Minute,14/14/1 (LinRegres/VMARes/Volume8),640.0,640.0,-1.0,640.0,,4195,4200,-5,840
+Strategy83c,SimAccount83c_RTY_63min_14141,63 Minute,14/14/1 (LinRegres/VMARes/Volume8),2475.0,2475.0,-1.0,2475.0,,1585,2575,-990,2.601010101
+Strategy83c,SimAccount83c_RTY77min_14141,77 Minute,14/14/1 (LinRegres/VMARes/Volume8),-40.0,1630.0,-1670.0,0.9760479041916168,,-105,5370,-5475,0.9808219178
+Strategy83c,SimAccount83c_ES86min_14141,86 Minute,14/14/1 (LinRegres/VMARes/Volume8),5250.0,5250.0,-1.0,5250.0,,35812.5,35937.5,-125,287.5
+Strategy83c,SimAccount83c_68min_14141,68 Minute,14/14/1 (LinRegres/VMARes/Volume8),3050.0,3525.0,-475.0,7.421052631578948,,8850,32225,-23375,1.378609626
+Strategy84filter,SimAccount84_RTY87min_TTFT,87 Minute,True/7/5/2024 10:30:00 PM/7/5/2024 5:00:00 PM/True/7/5/2024 6:59:00 AM/7/5/2024 3:10:00 AM/False/7/5/2024 10:35:00 AM/7/5/2024 8:45:00 AM/True/7/5/2024 3:45:00 PM/7/5/2024 12:30:00 PM (TimePeriod1/TimePeriod1End/TimePeriod1Start/TimePeriod2/TimePeriod2End/TimePeriod2Start/TimePeriod3/TimePeriod3End/Timeperiod3Start/TimePeriod4/TimePeriod4end/TimePeriod4Start),4985.0,5205.0,-220.0,23.65909090909091,,8560,36245,-27685,1.309192704
+Strategy84filter,SimAccount84_QO59min_TFTT,59 Minute,True/7/5/2024 10:30:00 PM/7/5/2024 5:00:00 PM/False/7/5/2024 6:59:00 AM/7/5/2024 3:10:00 AM/True/7/5/2024 10:35:00 AM/7/5/2024 8:45:00 AM/True/7/5/2024 3:45:00 PM/7/5/2024 12:30:00 PM (TimePeriod1/TimePeriod1End/TimePeriod1Start/TimePeriod2/TimePeriod2End/TimePeriod2Start/TimePeriod3/TimePeriod3End/Timeperiod3Start/TimePeriod4/TimePeriod4end/TimePeriod4Start),1800.0,2112.5,-312.5,6.76,,6125,34875,-28750,1.213043478
+Strategy84filter,SimAccount84_MNQ86min_TFTF,86 Minute,True/7/5/2024 10:30:00 PM/7/5/2024 5:00:00 PM/False/7/5/2024 6:59:00 AM/7/5/2024 3:10:00 AM/True/7/5/2024 10:35:00 AM/7/5/2024 8:45:00 AM/False/7/5/2024 3:45:00 PM/7/5/2024 12:30:00 PM (TimePeriod1/TimePeriod1End/TimePeriod1Start/TimePeriod2/TimePeriod2End/TimePeriod2Start/TimePeriod3/TimePeriod3End/Timeperiod3Start/TimePeriod4/TimePeriod4end/TimePeriod4Start),1151.5,1982.5,-831.0,2.3856799037304453,,-304,527,-831,0.6341756919
+Strategy84filter,SimAccount84_MES37min_TFFT,37 Minute,True/7/5/2024 10:30:00 PM/7/5/2024 5:00:00 PM/False/7/5/2024 6:59:00 AM/7/5/2024 3:10:00 AM/False/7/5/2024 10:35:00 AM/7/5/2024 8:45:00 AM/True/7/5/2024 3:45:00 PM/7/5/2024 12:30:00 PM (TimePeriod1/TimePeriod1End/TimePeriod1Start/TimePeriod2/TimePeriod2End/TimePeriod2Start/TimePeriod3/TimePeriod3End/Timeperiod3Start/TimePeriod4/TimePeriod4end/TimePeriod4Start),1438.75,2071.25,-632.5,3.274703557312253,,618.75,1263.75,-645,1.959302326
+Strategy84filter,SimAccount84_M2K37min_TFTT,37 Minute,True/7/5/2024 10:30:00 PM/7/5/2024 5:00:00 PM/True/7/5/2024 6:59:00 AM/7/5/2024 3:10:00 AM/False/7/5/2024 10:35:00 AM/7/5/2024 8:45:00 AM/True/7/5/2024 3:45:00 PM/7/5/2024 12:30:00 PM (TimePeriod1/TimePeriod1End/TimePeriod1Start/TimePeriod2/TimePeriod2End/TimePeriod2Start/TimePeriod3/TimePeriod3End/Timeperiod3Start/TimePeriod4/TimePeriod4end/TimePeriod4Start),372.5,1173.5,-801.0,1.465043695380774,,229.5,848,-618.5,1.371059014
+Strategy84filter,SimAccount84_ES37min_TFFT,37 Minute,True/7/5/2024 10:30:00 PM/7/5/2024 5:00:00 PM/False/7/5/2024 6:59:00 AM/7/5/2024 3:10:00 AM/False/7/5/2024 10:35:00 AM/7/5/2024 8:45:00 AM/True/7/5/2024 3:45:00 PM/7/5/2024 12:30:00 PM (TimePeriod1/TimePeriod1End/TimePeriod1Start/TimePeriod2/TimePeriod2End/TimePeriod2Start/TimePeriod3/TimePeriod3End/Timeperiod3Start/TimePeriod4/TimePeriod4end/TimePeriod4Start),15112.5,21362.5,-6250.0,3.418,,4325,12200,-7875,1.549206349
+,,,,249337.0,383013.25,-114954.25,3.331875506995174,,187997.75,773155.75,-586365,1.318557127
+,,,,,,,,,*Does not include 9/29 - 10/4
+,,,,,,,,,Q4 Net Profit,Q4 Gross Profit,Q4 Gross Loss,Q4 Profit Factor
+,,,,Scenario 1,Baseline - All Q4 Strategies,,,,187997.75,773155.75,-586365.0,1.3185571273865255
+,,,,Scenario 2,"Scenario 1, w/o new variations",,,,166826.75,590593.75,-424972,1.389723911
+,,,,Scenario 3,"Scenario 1, w/o Strategy 32",,,,266700.75,685647.25,-420153.5,1.631897033
+,,,,Scenario 4,"Scenario 2, w/o Strategy 32",,,,248186.75,561603.75,-314622,1.785011061

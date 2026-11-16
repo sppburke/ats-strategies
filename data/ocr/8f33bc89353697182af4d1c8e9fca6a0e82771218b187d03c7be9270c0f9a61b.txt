@@ -1,0 +1,15 @@
+| Strategy Builder PoOAR
+Welcome Conditions and Actions
+General Enter signal conditions and actions for your strategy here
+Default Properties HAI ofthe following conditions are met
+Adational Data Default input(0] < Bollinger(Standey, Bolingerpar). Upper(0]
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+285, oroup
+Do the following
+ExitLong(OrderQuantity, ~~);
+ads
+Set 1 Set 2 Set 3 Set 4 Set 5 Set 6 Set7 Set8 + >
+View Code UnlockCode ~~ Compile <Back Cancel

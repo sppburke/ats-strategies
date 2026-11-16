@@ -1,0 +1,19 @@
+com SEEN
+‘SimAccount2 $19,283.73
+‘SimAccount26 $11,462.50
+‘SimAccount41a $9,955.05
+‘SimAccount43 -$6,794.94
+‘SimAccount44 $38,970.00
+‘SimAccount44b ‘$8,252.93
+‘SimAccount49 ‘$3,733.80
+‘SimAccount53 $15,776.59
+‘SimAccount56 $12,610.00
+‘SimAccountS6c_ ‘$3,355.00
+‘SimAccountS6c18 -$5,750.00
+‘SimAccountS7 $14,860.00
+‘SimAccount59 ‘$3,614.34
+‘SimAccount62 ‘$8,279.53
+‘SimAccount63 -$2,015.26
+‘SimAccount7 $11,176.25
+‘SimPortfolioBQ12_ ‘$8,782.50
+Grand Total $133,199.52

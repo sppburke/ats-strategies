@@ -1,0 +1,12 @@
+Regime toggle Mean PF when enabled Mean PF when disabled
+Reg 0 1.05 19.08
+
+Reg 1 1.20 26.43
+
+Reg 2 1.90 27.84
+
+Reg 3 16.91 1.93
+
+Reg 4 16.59 9.77
+
+Reg 5* (not varied in this run — always True) =

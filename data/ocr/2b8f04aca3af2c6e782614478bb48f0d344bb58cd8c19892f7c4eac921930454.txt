@@ -1,0 +1,9 @@
+Your file Status What's wrong with it
+W4_ForwardTest_Package v3.zip Replace Missing the DoubleStochasticsinput.cs
+indicator (six strategies won't compile on a clean
+machine); daily-cap and parameter issues below
+..-_V3.1.zip (Jul 12) Replace Indicator included, but daily-cap and parameter
+issues remain
+..-_V3.2.zip (Jul 13) Replace Caps fixed, but several parameters still differ from
+the recorded instances
+..-_V4.zip (Jul 13) Current You're fully aligned; nothing to do

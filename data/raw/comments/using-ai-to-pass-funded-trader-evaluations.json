@@ -1,0 +1,40 @@
+{
+ "post_id": 162626653,
+ "slug": "using-ai-to-pass-funded-trader-evaluations",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:55:04Z",
+ "comments": [
+  {
+   "id": 114193790,
+   "date": "2025-05-03T17:19:48.376Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Great post!  I find it both interesting and concerning that no one knows how AI works!  \n\nThanks for the prompting tips. I always struggle with how to get the prompt right to get the results that I am looking for. \n\nExcited to see the strategies for the prop trading. I would guess that they would have great risk management criteria that would also be good for any trading strategy. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 115192304,
+     "date": "2025-05-07T13:10:55.514Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Wild right? It really is all about the prompt. I'm looking forward to this series as well. The feature set is quite interesting. More soon. Thanks for the feedback!",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "114193790",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

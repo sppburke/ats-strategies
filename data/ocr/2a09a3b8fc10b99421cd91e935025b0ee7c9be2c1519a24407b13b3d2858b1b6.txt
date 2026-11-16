@@ -1,0 +1,15 @@
+Strategy Builder fea) =f.
+Welcome Conditions and Actions
+General Enter signal conditions and actions foryour strategy here
+DetauttProperties HAI ofthe following conditions are met
+Roe ‘SystemPerformance AllTrades. TradesPerformance.Currency.CumProfit > Five_Contract_Minimum
+Inputs and Variables
++ Conaitions and Actions
+Stops and Targets
+Finish
+etd group
+othe folowing
+OrderQuantiy= 5;
+ad
+Set 1 Set 2 Set 3 Set 4 Set 5 Set 6 Set 7 Set8 + >
+View Code UnlockCode ~~ Compile <Back Cancel

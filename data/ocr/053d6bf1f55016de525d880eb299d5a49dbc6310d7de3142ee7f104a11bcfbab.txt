@@ -1,0 +1,26 @@
+Machine Learning
+a
+Supervised Learning Unsupervised Learning Reinforcement Learning
++ Classification * Clustering
+« Regression « Dimensionality Reduction
+* Decision Trees « Association Rules
+« Neural Networks « Autoencoders
+—_
+Model-Free Model-Based
+«MPC
+*MBRL
++ Dyna-Q
+« World Models
+i
+Value-Based Policy-Based  Actor-Critic
+«REINFORCE = * A2C/A3C
+«PPO * SAC
+*TRPO *TD3
+TO TT
+Q-Learning Explained
+¢ Model-Free: Learns directly from experience without needing to build a model of the environment's
+dynamics
+« Learns a Q-function that estimates value of each action in each state
+* Off-policy: Can learn from actions not taken by current policy
+¢ Perfect for trading: adapts to changing market conditions, balances exploration/exploitation, learns
+optimal decision policies

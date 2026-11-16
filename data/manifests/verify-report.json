@@ -1,0 +1,140 @@
+{
+ "posts": {
+  "total": 418,
+  "by_entitlement": {
+   "full": 412,
+   "preview": 6
+  },
+  "by_audience": {
+   "only_paid": 335,
+   "only_subscribers": 1,
+   "everyone": 74,
+   "founding": 1,
+   "only_free": 7
+  },
+  "by_folder": {
+   "newsletter": 82,
+   "strategy-descriptions": 124,
+   "ats-research": 109,
+   "the-mudder-report": 96,
+   "pages": 2,
+   "podcast": 5
+  },
+  "unlisted": [
+   "automated-trading-strategy-30-public",
+   "automated-trading-strategy-31-public",
+   "automated-trading-strategy-32",
+   "automated-trading-strategy-33",
+   "automated-trading-strategy-34-public",
+   "automated-trading-strategy-35-public",
+   "faqs-regarding-the-ats-subscription"
+  ],
+  "recovered_from_internet_archive": [
+   "automated-trading-strategies-16-22",
+   "automated-trading-strategies-44",
+   "automated-trading-strategy-15",
+   "automated-trading-strategy-4",
+   "automated-trading-strategy-77-back",
+   "coming-soon",
+   "if-ninjatrader-has-ever-eaten-your",
+   "optimizing-strategy-1"
+  ],
+  "preview_only": [
+   "if-ninjatrader-has-ever-eaten-your",
+   "strategy-83c-is-up-18k-in-the-q1",
+   "automated-trading-strategy-77-back",
+   "automated-trading-strategies-44",
+   "automated-trading-strategies-16-22",
+   "automated-trading-strategy-15"
+  ],
+  "removed_upstream": [],
+  "sitemap_posts_not_archived": [],
+  "not_rendered": [],
+  "raw_missing": [],
+  "empty_body": []
+ },
+ "linked_posts_gone_upstream": [
+  "ats-strategies",
+  "auction-mechanics",
+  "automated-trading-strategy-4-restoration",
+  "automated-trading-strategy-80-capital",
+  "backtest-accuracy",
+  "big-announcement",
+  "overfitting",
+  "rigged-market",
+  "subscription-price-going-up-on-782021",
+  "the-2026-q3q4-forward-test-the-tools",
+  "update-strategy-front-month"
+ ],
+ "comments": {
+  "threads": 87,
+  "comments": 298,
+  "posts_with_fewer_than_listed": [],
+  "lost_with_deleted_posts": [
+   {
+    "slug": "automated-trading-strategies-44",
+    "comments": 12
+   }
+  ]
+ },
+ "images": {
+  "unique": 2098,
+  "files_checked": 2450,
+  "download_errors": 0,
+  "missing_or_damaged": [],
+  "missing_or_damaged_count": 0,
+  "referenced_but_not_in_manifest": 0,
+  "bytes_unique": 922002303
+ },
+ "media": {
+  "files": 10,
+  "missing_or_damaged": [],
+  "transcripts": 5,
+  "outside_git": [],
+  "bytes": 160076450
+ },
+ "downloads": {
+  "total": 231,
+  "ok": 228,
+  "failed": {
+   "gsheet:1M4GjvkYZqWpAQLqByYuQYtl-Hb4jUVHI6q3Y3y8AjDk": "requires Google sign-in (file is not link-shared)",
+   "gsheet:1yL6r--DX3lYmuwx_Aqe6ito943gwAjsPiDbKZWLdxyI": "requires Google sign-in (file is not link-shared)",
+   "gdrive:1GIb3UvXXly84airT7nspQGQDpDz_3-Zl": "file no longer exists"
+  },
+  "missing_or_damaged": [],
+  "by_kind": {
+   "gdrive": 192,
+   "gsheet": 38,
+   "gslides": 1
+  },
+  "bytes": 94661218
+ },
+ "index": {
+  "built": true,
+  "docs": 1058,
+  "chunks": 6015,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "files_covered": 1464,
+  "changed": [],
+  "not_indexed": [],
+  "gone": [],
+  "no_passages": [],
+  "rechunked": [],
+  "citations_out_of_range": [],
+  "problems": []
+ },
+ "links": {
+  "relative_links_checked": 9376,
+  "broken": 0,
+  "examples": []
+ },
+ "files_too_large_for_git": [],
+ "secrets": {
+  "files_scanned": 6845,
+  "text_files_skipped_over_40MB": 0,
+  "reader_values_checked": true,
+  "findings": []
+ },
+ "problems": [],
+ "ok": true
+}

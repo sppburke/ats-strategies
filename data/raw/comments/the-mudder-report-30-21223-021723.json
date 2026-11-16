@@ -1,0 +1,56 @@
+{
+ "post_id": 103923077,
+ "slug": "the-mudder-report-30-21223-021723",
+ "listed_comment_count": 3,
+ "total": 3,
+ "fetched_at": "2026-11-16T19:56:21Z",
+ "comments": [
+  {
+   "id": 12937120,
+   "date": "2023-02-20T09:30:10.037Z",
+   "edited_at": null,
+   "name": "Damian",
+   "body": "Hi, what time series is the best for strategy 44 and 44b from the live test? What parameters is most profitable?",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 0,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 12948681,
+     "date": "2023-02-20T18:15:05.391Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "I can't paste anything in the comments section, so I'm going to add what I do have in the text above.\n",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "12937120",
+     "reaction_count": 0,
+     "children_count": 1,
+     "is_author": true,
+     "pinned": false,
+     "children": [
+      {
+       "id": 12950238,
+       "date": "2023-02-20T19:09:41.465Z",
+       "edited_at": null,
+       "name": "Damian",
+       "body": "Thank you! That will help a lot. I want to test some variations but also duplicate your results.",
+       "deleted": false,
+       "type": "comment",
+       "ancestor_path": "12937120.12948681",
+       "reaction_count": 0,
+       "children_count": 0,
+       "is_author": false,
+       "pinned": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

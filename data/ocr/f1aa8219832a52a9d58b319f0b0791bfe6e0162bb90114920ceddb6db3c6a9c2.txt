@@ -1,0 +1,50 @@
+y NQ03-25 12.94 alse/False/False False/False/False/20/21 (FdLook | $14,325.00 $15,525.00 ($1,200.00) 12.94 ($1,200.00) 15 20.00% Y General
+12.94 66/48/100/18.7/20/14/21/False/False/False/True/False/True/False/20/21 (FdLook | $14,325.00 $15,525.00 ($1,200.00) 12.94 ($1,200.00) 15 20.00% Backtest type
+10.26 66/48/100/18.7/20/14/21/False/False/True/False/False/False/False/19/20 (FdLook | $13,425.00 $14,875.00 ($1,450.00) 10.26 ($950.00) 13 15.38% Strategy SOCFlipstrategy3 y
+10.26 66/48/100/18.7/20/14/21/False/False/True/False/False/True/False/19/20 (FdLook | $13,425.00 $14,875.00 ($1,450.00) 10.26 ($950.00) 13 15.38%
+Mi
+8.63 66/48/100/18.7/20/14/21/False/False/False/True/False/False/False/20/22 (FdLook | $13,725.00 $15,525.00 ($1,800.00) 8.63 ($1,600.00) 21 14.29% vise
+8.63 66/48/100/18.7/20/14/21/False/False/False/True/False/True/False/20/22 (FdLook | $13,725.00 $15,525.00 ($1,800.00) 8.63 ($1,600.00) 21 14.29% Name
+7.18 66/48/100/18.7/20/14/21 /False/False/True/False/False/False/False/10/11 (FdLook | $8,645.00 $10,045.00 ($1,400.00) 7.18 ($800.00) 18 22.22% TradeOnFriday
+7.18 66/48/100/18.7/20/14/21/True/False/True/False/False/False/False/10/11 (FdLook | $8,645.00 $10,045.00 ($1,400.00) 7.18 ($800.00) 18 22.22% TradeOnMonday
+7.11 66/48/100/18.7/20/14/21/False/False/True/False/False/False/False/18/19 (FdLook | $13,720.00 $15,965.00 ($2,245.00) 7.11 ($1,640.00) 12 16.67%
+7.11 66/48/100/18.7/20/14/21/False/False/True/False/False/True/False/18/19 (FdLook | $13,720.00 $15,965.00 ($2,245.00) 7.11 ($1,640.00) 12 16.67%
+Total net profit $14,325.00 $6,605.00 $7,720.00 TradeOnWednesday
+Gross profit $15,525.00 $7,405.00 $8,120.00 ¥ Strategy parameters
+Gross loss ($1,200.00) ($800.00) ($400.00) ‘
+Commission $0.00 $0.00 $0.00 » AdxPeriod ese (04)
+Profit factor 12.94 9.26 20.30 y AdxThreshold 21;21;1 (21)
+Max. drawdown ($1,200.00) ($800.00) ($400.00) Min
+Sharpe ratio 0.78 0.53 0.61 M
+Sortino ratio 11.87 7.85 20.62 ~
+Ulcer index 0.00 0.00 0.00 Increment
+R squared 0.08 0.18 1.00 y AtrMult 18.7;18.7;0.1 (18.7)
+Probability 5.84% 10.93% 11.93% Min
+Start date 9/1/2024 Max
+End date 1/26/2025 Increment
++ EndHour 22a BN
+herent wroftab xe 0 ; Min aE
+Percent profitable 20.00% 20.00% 20.00%
+# of winning trades 3 2 1 Max a CidzCS:
+# of losing trades 12 8 4 Increment
+# of even trades 0 0 0 ¥ FdCriticalLower 48,48:1 (48)
+Total slippage 0 0 0 Min
+Avg. trade $955.00 $660.50 $1,544.00 Increment
+Avg. winning trade $5,175.00 $3,702.50 $8,120.00 ~ FdCriticalUpper 100;100;1 (100)
+Avg. losing trade ($100.00) ($100.00) ($100.00) ; ——
+Ratio avg. win / avg. loss 51.75 37.03 81.20 Min
+Max
+Max. consec. losers 12 8 4 Edlookback Baga Ga
+- 66:
+Largest winning trade $8,120.00 $6,480.00 $8,120.00 onc pocall(G6)
+Largest losing trade ($100.00) ($100.00) ($100.00) Min
+Avg. # of trades per day 0.26 0.20 0.09 Increment
+Avg. time in market 253.20 min 252.00 min 255.60 min
+Avg. bars in trade 6.93 6.60 7.60 > StartHour ti2ssil (2a)
+Profit per month $5,140.15 $2,837.36 $2,770.12 Min
+Max. time to recover 55.40 days 48.42 days 84.00 days Max
+Longest flat period 20.23 days 20.88 days 41.21 days hee 7
+template
+Avg. MAE $80.67 $81.00 $80.00 P
+Avg. MFE $1,319.67 $964.50 $2,030.00 | Run
+Ava D $364.6 $304.00 $486.00

@@ -1,0 +1,17 @@
+Strategy94v3 - Scenario Comparison Chart
+BarsRequiredToTrade 69 62 62 62 62 62
+EnableTimeExit False False False False True 4 True 4
+TimeExitMinutes 21 21 21 21 54 54
+ScaleOutPercentage 50 50 50 50 100 4 100 4
+EnableTimeFiltering False False True False True True
+EnableSignalQuality True True True False True True
+EnableAdaptiveStops False True False False False False
+EnableRangeFilter True True False False False False
+EnableTrendFilter True False True True True True
+EnableEarlyPartialExit True False True False True True
+EnableCycleOptimization True True True True True False 4
+Core SL/TP 500/20 500/20 500/20 500/20 500/20 500/20
+Best Performer eels $12,245 Sez70 $22,200 ‘potion ore
+erin) Gants) ceminkich) Omin tc) Performance Performance
+Key Features Range + Trend Adaptive Stops Time Filtering Trend Only 5-Min Exit No cycles
+Signal Quality Signal Quality + Trend (Minimal) + Best of S3 Ged Sz)

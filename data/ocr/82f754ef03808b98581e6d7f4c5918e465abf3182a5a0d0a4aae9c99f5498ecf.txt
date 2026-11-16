@@ -1,0 +1,43 @@
+Settings 4 3
+~ General
+Backtest type
+wv 0. License
+License Key | Lti‘COC‘CS@*
+wv 1. Direction
+Enable Long
+Enable Short
+wv 2. HMM Regime
+Use HMM Filter
+>» Min Regime Score
+Use Adaptive Direct...
+» Long Bias Threshold
+> 3. Week of Month
+wv 4. Session
+Use Session Filter
+Session Start
+Session End
+~w 5. Risk - Per Trade
+Use Stop Loss
+> Stop Loss (Ticks)
+Use Take Profit
+> Take Profit (Ticks)
+wv 6. Trailing Stop
+Use Trailing Stop
+> Trail Trigger (Ticks)
+> Trail Distance (Ticks)
+~ 7. Account Limits
+Use Daily Profit Targ...
+> Daily Profit Target ($)
+Use Daily Stop Loss
+» Daily Stop Loss ($)
+Use Max Daily Trades
+>» Max Daily Trades
+Use Drawdown Limit
+» Max Drawdown (%)
+w~ Misc
+Name —=——;
+~ Data Series
+Instrument |
+—_———
+template
+Run |

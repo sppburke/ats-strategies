@@ -1,0 +1,10 @@
+Strategy Data series Instrument Parameters Enabled
+Strategy32Long 44 Minute MING 06-24 74/4814 (LinRegresiVMARes/Volumes)
+Strategy32Long 54 Minute MING 06-24 8/74/72 (LinRegres/VMARes/Volume8)
+Strategy32Long 43 Minute MING 06-24 68/74/65 (LinRegres/VMARes/Volumes)
+Strategy32Long 74 Minute ES 06-24 74/70/55 (LinRegres/VMARes/Volume8)
+AutoStrategy78 55 Minute MING 06-24
+AutoStrategy78 410 Minute MING 06-24
+AutoStrategy47 87 Minute MING 06-24
+AutoStrategy47 410 Minute MING 06-24
+AutoStrategy47 72 Minute MNO 06-24

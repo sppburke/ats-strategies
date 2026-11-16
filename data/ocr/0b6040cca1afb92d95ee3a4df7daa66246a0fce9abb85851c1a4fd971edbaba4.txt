@@ -1,0 +1,9 @@
+Strategy Builder
+Welleonne General
+& General Enter a name and description for your custom Strategy.
+Default Properties Name Strategy67min17
+Additional Data Description ES
+Inputs and Variables
+Conditions and Actions
+Stops and Targets
+Finish

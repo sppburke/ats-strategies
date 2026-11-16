@@ -1,0 +1,21 @@
+Strategy Builder Hea) ==
+Welcome TeeLjnErEIe
+General ‘Set the default properties for your custom Strategy here.
++ DefauitProperiies Calculate On bar cose o
+Additional Data ¥ More properties
+Inputs andVariables ents per airection ;
+Conatons andAcons sn anaing a wes =
+‘Stops and Targets
+rnin Exit on session close .
+Exit on session close seconds 20
+Fill jim orders on touch
+Maximum bars look back 258 v
+Minimum bars required 20
+Order il resolution ‘Standard (Fastest) v
+Realtime error handling ‘Stop strategy, cancel orders, close positions
+Siippage 0
+Start behavior Wait until fat v
+‘Stops and Targets Per entry execution v
+Time in force ctc v
+Trace orders
+View Code Unlock Code Compile <Back Next > Cancel

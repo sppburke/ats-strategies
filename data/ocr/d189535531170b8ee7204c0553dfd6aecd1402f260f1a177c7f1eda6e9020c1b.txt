@@ -1,0 +1,11 @@
+Sees Pelee!
+Weleoane Stops and Targets
+Ganall Enter optional stop loss and profit targets for your strategy here.
+Default Properties SetStopLoss("", CalculationMode.Percent, SL, false);
+Additional Data SetProfitTarget("", CalculationMode.Percent, TP);
+Inputs and Variables
+Conditions and Actions
++ Stops and Targets
+Finish
+add
+View Code Unlock Code Compile < Back Next > Cancel

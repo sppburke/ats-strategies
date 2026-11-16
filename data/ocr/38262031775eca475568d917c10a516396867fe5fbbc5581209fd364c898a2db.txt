@@ -1,0 +1,15 @@
+‘y Optimize
+Keep best # results
+Optimize Data Series
+optimize on
+optimizer
+
+~ co Properties
+Convergence te,
+crossover rate (5
+Generations
+Uinimum perm... fo _]
+Mutation rate
+Mutation strenth
+Reset size
+stably size %

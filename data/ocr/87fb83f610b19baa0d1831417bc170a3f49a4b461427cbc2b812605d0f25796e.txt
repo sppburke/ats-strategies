@@ -1,0 +1,11 @@
+LLM Reasoning Agent Workflow
+Market Data
+Price, LinReg, VWMA
+Context Generation
+Convert data to text
+LLM Reasoning Agent
+API/Local inference
+LLM Recommendation
+Decision
+Long} shorty Hola]
+Enter Long Position Enter Short Position Hold / No Action

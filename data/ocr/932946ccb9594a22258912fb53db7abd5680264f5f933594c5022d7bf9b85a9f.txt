@@ -1,0 +1,16 @@
+‘Strategy Builder _ aaoe
+Welcome Conditions and Actions
+General Enter signal conditions and actions foryour strategy here
+DetauttProperties IFAIl¥_ ofthe folowing conditions are met
+Additional Data CrossBelow(Close, Constantines(Ciose, Support, Resistance1, Support, Resistance2).Line3, 1)
+Inputs and Variables
++ Conaitions and Actions
+Stops and Targets
+Finish
+a om
+Dothe folowing
+Enter ong(Defaullouantiy,~);
+ad
+Set 1 Set 2 Set 3 Set4 +
+View Code Unlock Code ~~ Compile <Back Cancel
+a

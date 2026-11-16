@@ -1,0 +1,11 @@
+Strategy Builder Rea SITS IES
+Welcome Stops and Targets
+Genaral Enter optional stop loss and profit targets for your strategy here.
+Default Properties SetProfitTarget("", CalculationMode.Currency, TP);
+Additional Data SetStopLoss("", CalculationMode.Currency, SL, false);
+Inputs and Variables
+Conditions and Actions
+“* Stops and Targets
+Finish
+add
+View Code — Unlock Code Compile < Back Next > Cancel

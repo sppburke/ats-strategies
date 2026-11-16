@@ -1,0 +1,25 @@
+                                                          https://automatedtradingstrategies.substack.com
+
+
+
+
+11 LLM Trading Tools & Use Cases + 3 Free/Open Source Tools:
+      10 Top Trading Patterns
+   ●   Alpaca x GPT - API-ﬁrst trading automation with LLM
+   ●   FinBERT - Sentiment analysis on ﬁnancial news
+   ●   TradeGPT - Custom trading strategy creation
+   ●   LLM Market Scanner - Pattern detection across markets
+   ●   ChartGPT - Technical analysis automation
+   ●   AgentFi - Autonomous trading agents
+   ●   PredictGPT - Market regime detection
+   ●   Cohere Trading - Document analysis for traders
+   ●   Bloomberg GPT - Terminal integration
+   ●   Claude Trading Assistant - Portfolio optimization
+   ●   MarketMind AI - Alternative data analysis
+
+ Free/Open Source LLM Trading Tools:
+
+   ●   FinBERT - Open source ﬁnancial sentiment model
+   ●   OpenBB - Free ﬁnancial data & analysis platform with LLM features
+   ●   Alpaca's Basic GPT Integration - Free tier available
+

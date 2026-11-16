@@ -1,0 +1,35 @@
+{
+ "id": "c3ff880c-8261-427c-8429-a097d8aeb51c",
+ "name": "Offline & Lightweight ML for Trading Workflows.wav",
+ "created_at": "2025-04-27T01:20:36.211Z",
+ "uploaded_at": "2025-04-27T01:22:55.421Z",
+ "publication_id": 259909,
+ "state": "transcoded",
+ "post_id": 162145999,
+ "duration": 1023.1118,
+ "height": null,
+ "width": null,
+ "thumbnail_id": 1,
+ "preview_start": null,
+ "preview_duration": null,
+ "media_type": "audio",
+ "primary_file_size": 12277700,
+ "is_mux": false,
+ "mux_asset_id": null,
+ "mux_playback_id": null,
+ "mux_preview_asset_id": null,
+ "mux_preview_playback_id": null,
+ "mux_rendition_quality": null,
+ "mux_preview_rendition_quality": null,
+ "explicit": false,
+ "copyright_infringement": null,
+ "src_media_upload_id": null,
+ "live_stream_id": null,
+ "_archive": {
+  "posts": [
+   "ai-and-agentic-trading-machine-learning"
+  ],
+  "role": "podcast",
+  "fetched_at": "2026-11-16T20:11:40Z"
+ }
+}

@@ -1,0 +1,3 @@
+= filtera
+RSS OpenAl (ChatGPT, Whisper, DALL-E) JSON 2°) Google Sheets
+Watch RSS feed items Create a Completion (Prompt) (GPT and 01 Models) Parse JSON Add a Row

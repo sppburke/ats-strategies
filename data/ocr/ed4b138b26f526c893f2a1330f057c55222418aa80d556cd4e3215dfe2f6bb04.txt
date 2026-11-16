@@ -1,0 +1,24 @@
+# Strategy Inst _— Series Tier Window PF Trades $/
+(CT) Trade
+6 Strategy NQ Minute 73 Core 12:30-16:00 3.45 233 $93
+115
+12 Strategy NQ Minute 32 Core 01:00-01:30 4.84 cy $158
+3Enh
+21 Strategy NQ Order Flow Core 01:45-05:30 2.11 89 $14
+121 (Volumetric) 1000-Tick
+35 Strategy NQ Order Flow Satellite | 22:00-01:45 1.61 76 $19
+121 (Volumetric) 5-Min
+36 Strategy NQ Order Flow Satellite 09:45-12:15 1.84 106 $14
+121 (Volumetric) 5-Min
+40 Strategy NQ Minute 60 Tactical _all-session 99.00 2 $4,178
+120a
+42 Strategy NQ Tick 1000 Core 12:00-13:30 477 295 $35
+130
+43 Strategy NQ Order Flow Core 21:30-01:30 4.14 338 $149
+131 (Volumetric) 5-Min
+44 Strategy NQ Order Flow Core 09:45-11:45 3.63 294 $35
+ey (Volumetric) 5-Min
+45 Strategy MNQ_ Tick 150 Core 21:45-00:00 2.63 297 $12
+133
+46 Strategy NQ Minute 34 Core 17:30-22:45 2.37 118 $222
+134

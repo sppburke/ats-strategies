@@ -1,0 +1,14 @@
+Weleoane Inputs and Variables
+Ganall Create input parameters for your Strategy here.
+Default Properties lnypwits
+Additional Data Name Type Default Min Description
+¢ Inputs and Variables SL double 0.02 0
+Conditions and Actions TP double 0.15 0)
+Stops and Targets NetChangemax double 0.05 -10
+Fini Netchangemin double 0.05 -10
+inish
+add
+Variables
+Name Type Default
+add
+View Code Unlock Code Compile < Back Next > Cancel

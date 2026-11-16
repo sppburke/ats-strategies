@@ -1,0 +1,18 @@
+vy Optimize
+Keep best # results
+Optimize Data Series
+Optimize on
+vy GO properties
+Convergence thre...
+Crossover rate (%)
+Generation size
+oO Generations
+Minimum perform... fo |
+Mutation rate (%)
+Mutation strength...
+Reset size (%)
+Stability size (%)
+v Order handling
+Entries per direction
+Entry handling
+Exit on session close

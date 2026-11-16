@@ -1,0 +1,8 @@
+Autoclose at 5:00pm (EST) 1-60 Minute, Agricultural Futures | 12/1/2021 - 12/1/2022 | Backtest Results NTS (1 tick data series added as secondary)
+Max Drawdown Retum on Max. Percent Hypothetical ‘# trades per
+‘Trades $ Drawdown Profitable Profit Gross Profit Gross Loss day* Profit / Day* Profit / Trade Profit Factor****
+frm | isionon ———forermtcs nsorsos | sare | sss | || snare | suarzorr | suomars | our _| son | sare _| 1
+‘Trades: Max Drawdown Retum on Max Percent Profit Gross Profit Gross Loss ‘# trades per Profit / Day* Profit / Trade Profit Factor
+$ Drawdown Profitable day
+/*multi contract (up to 5); uses risk management system that levels up to 5 contracts.
+based on 29 tang day te yar

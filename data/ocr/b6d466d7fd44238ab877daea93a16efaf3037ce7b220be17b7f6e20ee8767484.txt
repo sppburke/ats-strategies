@@ -1,0 +1,49 @@
+Settings 4
+v General
+Backtest type Optimization Vv
+Strategy Strategy7lEquities Vv
+v Parameters
+vy SL 5000;5000;1 (5000)
+Min 5000
+Max 5000
+Increment 1
+vy TP 5000;5000;1 (5000)
+Min 5000
+Max 5000
+Increment 1
+vy Limit 0;0;1 (0)
+Min (0)
+Max 10)
+Increment 1
+v Data Series
+Instrument <Futures - Equities> Vv
+Price based on Last Vv
+Type Minute v
+> Value 1;60;1 (33)
+v Time frame
+Start date 08/31/2022 v
+End date 08/30/2023 v
+Trading hours <Use instruments... Vv
+Break at EOD v
+v Setup
+Include commission
+Maximum bars loo... 256 Vv
+Bars required totra.. 20
+v Historical fill proc...
+Order fill resolution Standard (Fastest) Vv
+Fill limit orders on t...
+Slippage (0)
+v Optimize
+Keep best # results 10
+Name Default
+Aggregated
+Optimize Data Seri... v
+Optimize on Max. profit factor Vv
+Optimizer Default Vv
+v Order handling
+Entries per direction 1
+Entry handling All entries Vv
+Exit on session close ¥
+v Order properties
+Set order quantity Strategy Vv
+Time in force GTC Vv

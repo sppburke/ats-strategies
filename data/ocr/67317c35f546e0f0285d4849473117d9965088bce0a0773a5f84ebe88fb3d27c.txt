@@ -1,0 +1,18 @@
+Strategy Builder” Hea] nif
+
+Ta Conditions and Actions
+— Enter signal conditions and actions for your strateay here.
+Default Properties ofthe following conditions are met
+Adcitional Data CrossBelow(FisherTransform(VWMA(Close, 180), 10), EnterShortFischer, 1)
+Inputs and Variables
++ Conditions andActions
+‘Stops and Targets
+Finish
+
+26d group
+
+Do the following
+EnterShort(DefaultGuantity, “);
+2d
+Set1  Set2_ | Sets |Set4_ Set 5 Set Set?) Set8 +
+View Code Unlock Code Compile <Back Next > Cancel

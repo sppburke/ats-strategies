@@ -1,0 +1,8 @@
+Strategy Instrument YTD P&L
+Strategy77 NQ $161,847
+Strategy3 NQ $80,016
+Strategy42 ES $52,850
+Strategy6 NQ $14,088
+Strategy47 NQ $6,136
+Grok4v4ORB NQ $5,220
+Strategy43 ES $5,406

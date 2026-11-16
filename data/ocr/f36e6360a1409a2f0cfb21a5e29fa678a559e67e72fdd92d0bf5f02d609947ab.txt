@@ -1,0 +1,31 @@
+V2.7
+WEEKLY MODEL - PICKS FROM THE FRONT PAGE
+Among strategies with a profit factor above 2, takes the 3 with the smallest lifetime net. A fixed rule, scored
+forward from the week of Oct 26.
+Net profit: total net, all picks (this window) +14,641
+Hit rate 79% (22/28)
+Weeks up 100%
+Net per pick +523
+Average win + average loss 3.6x
+Top pick Strategy 47 A (21%)
+Worst week +85
+Max weekly drawdown 0
+Income + drawdown no drawdown yet
+Strategies a week 2.5
+Best week +3,375
+Profit factor (weekly) no losing week
+Beats the front page Yes
+Scored over 11 weeks, ending Aug 21 to Oct 30
+Declared forward, scored 67% (2/3)
+Hide strategies T
+Model page >
+
+WEEK ENDING NOV 6
+
+STRATEGY STATUS
+
+Strategy 242 declared Nov 1
+
+Strategy 81 declared Nov 1
+
+Strategy 149 declared Nov 1

@@ -1,0 +1,29 @@
+ENABLE
+
+SimAccountStrategy9 9
+
+Last week: +$7,050 Trades: 5
+ENABLE
+
+SimStrategy3 a
+
+Last week: +$5,795 Trades: 11
+ENABLE
+
+SimStrategy106 Es
+
+Last week: +$4,578 Trades: 145
+
+@ CROSS-INSTRUMENT SIGNAL WITH M2K
+ENABLE
+
+SimStrategy106 = 12
+
+Last week: +$3,366 Trades: 255
+
+@ CROSS-INSTRUMENT SIGNAL WITH MES
+ENABLE
+
+SimAccount89 __ cc
+
+Last week: +$3,150 Trades: 220

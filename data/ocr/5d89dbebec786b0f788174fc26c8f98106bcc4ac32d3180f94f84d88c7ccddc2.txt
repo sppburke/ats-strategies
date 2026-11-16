@@ -1,0 +1,11 @@
+STRATEGY TRADES NET AF WIN MAX DD NET/DD
+Strategy 132 -NQ OF 5-min 194 +$28,905 1.57 54% $7,535 3.84
+Strategy 3 Enhanced 25 +$22,095 1.43 52% $23,280 0.95
+Strategy 3 - NQ 88-min 31 +$16,265 1.39 52% $14,755 1.10
+Strategy 108v2 - 5-min 54 +$15,500 2.16 13% $10,505 1.48
+Strategy 104 - NQ 33-min 49 +$8,650 1.74 63% $3,655 2.37
+Strategy 134 - NQ 34-min 12 +$6,775 1.87 50% $5,610 1.21
+Strategy 42 - NQ 86-min 6 +$5,705 2.10 50% $4,295 1.33
+Strategy 130 - NQ 1000-tick 27 +§5,325 2.40 44% $1,250 4.26
+Strategy 120a - NQ 60-min 24 +$4,615 1.18 54% $18,145 0.25
+Strategy 44-NQ 16-min 2 +$3,090 4.72 50% $0 -

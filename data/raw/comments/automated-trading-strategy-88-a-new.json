@@ -1,0 +1,40 @@
+{
+ "post_id": 151625312,
+ "slug": "automated-trading-strategy-88-a-new",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-11-16T19:55:21Z",
+ "comments": [
+  {
+   "id": 78853921,
+   "date": "2024-11-25T23:39:59.677Z",
+   "edited_at": null,
+   "name": "Dante Salvati",
+   "body": "When I download the strategy and install, it doesn't seem to hae any of the parameters other than the standard Data Series parameters.\n",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 78859702,
+     "date": "2024-11-26T00:28:52.625Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Thanks for letting me know Dante. I've updated the download with the correct file. Please re-download and let me know if you encounter any issues.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "78853921",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}
