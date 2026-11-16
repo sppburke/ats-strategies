@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ats-archive": {
+      "command": "uv",
+      "args": ["run", "--quiet", "ats", "mcp"]
+    }
+  }
+}

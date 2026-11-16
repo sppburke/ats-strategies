@@ -1,0 +1,133 @@
+{
+ "questions": 110,
+ "with_passage_phrase": 110,
+ "k": 10,
+ "question_set_problems": [],
+ "index": "BAAI/bge-small-en-v1.5",
+ "modes": {
+  "bm25": {
+   "document": {
+    "recall@1": 0.682,
+    "recall@3": 0.818,
+    "recall@5": 0.845,
+    "recall@10": 0.882,
+    "mrr@10": 0.754
+   },
+   "passage": {
+    "recall@1": 0.6,
+    "recall@3": 0.755,
+    "recall@5": 0.8,
+    "recall@10": 0.855,
+    "mrr@10": 0.688
+   },
+   "seconds_per_query": 0.006
+  },
+  "dense": {
+   "document": {
+    "recall@1": 0.555,
+    "recall@3": 0.7,
+    "recall@5": 0.773,
+    "recall@10": 0.818,
+    "mrr@10": 0.646
+   },
+   "passage": {
+    "recall@1": 0.473,
+    "recall@3": 0.645,
+    "recall@5": 0.745,
+    "recall@10": 0.791,
+    "mrr@10": 0.578
+   },
+   "seconds_per_query": 0.066
+  },
+  "hybrid": {
+   "document": {
+    "recall@1": 0.782,
+    "recall@3": 0.909,
+    "recall@5": 0.927,
+    "recall@10": 0.955,
+    "mrr@10": 0.846
+   },
+   "passage": {
+    "recall@1": 0.709,
+    "recall@3": 0.864,
+    "recall@5": 0.891,
+    "recall@10": 0.918,
+    "mrr@10": 0.788
+   },
+   "seconds_per_query": 0.118
+  },
+  "hybrid+rerank": {
+   "document": {
+    "recall@1": 0.7,
+    "recall@3": 0.873,
+    "recall@5": 0.9,
+    "recall@10": 0.927,
+    "mrr@10": 0.79
+   },
+   "passage": {
+    "recall@1": 0.618,
+    "recall@3": 0.818,
+    "recall@5": 0.855,
+    "recall@10": 0.909,
+    "mrr@10": 0.723
+   },
+   "seconds_per_query": 2.147
+  }
+ },
+ "misses": {
+  "bm25": [
+   "sd-04",
+   "rs-03",
+   "rs-08",
+   "rs-09",
+   "rs-12",
+   "rs-16",
+   "rs-20",
+   "rs-22",
+   "rs-25",
+   "rs-29",
+   "rc-06",
+   "rc-16",
+   "rc-22"
+  ],
+  "dense": [
+   "sd-01",
+   "sd-03",
+   "sd-07",
+   "sd-10",
+   "sd-25",
+   "sd-29",
+   "rs-05",
+   "rs-07",
+   "rs-08",
+   "rs-11",
+   "rs-12",
+   "rs-16",
+   "rs-22",
+   "rs-25",
+   "rc-06",
+   "rc-10",
+   "rc-14",
+   "rc-19",
+   "rc-23",
+   "rc-25"
+  ],
+  "hybrid": [
+   "rs-08",
+   "rs-12",
+   "rs-16",
+   "rs-29",
+   "rc-06"
+  ],
+  "hybrid+rerank": [
+   "rs-07",
+   "rs-08",
+   "rs-12",
+   "rs-16",
+   "rs-29",
+   "rc-05",
+   "rc-06",
+   "cf-10"
+  ]
+ }
+}
