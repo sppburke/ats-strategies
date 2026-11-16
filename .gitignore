@@ -1,0 +1,28 @@
+# --- credentials: never commit a browser session ---
+*.har
+cookies*.json
+.secrets/
+.env
+.env.*
+
+# --- python ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# --- local caches / scratch ---
+.cache/
+*.tmp
+*.part
+rag/index/*.building*
+rag/index/*.db-wal
+rag/index/*.db-shm
+rag/index/*.db-journal
+
+# --- files over 95 MB, too large for a normal git host; the manifests record them with "tracked_in_git": false ---
+/large-media/
