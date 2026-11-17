@@ -40,6 +40,10 @@ class Layout:
     def strategies(self) -> Path:
         return self.root / "strategies"
 
+    @property
+    def forwardtest(self) -> Path:
+        return self.root / "forwardtest"
+
     # --- machine data ---
     @property
     def data(self) -> Path:
@@ -68,6 +72,10 @@ class Layout:
     @property
     def raw_polls(self) -> Path:
         return self.raw / "polls"
+
+    @property
+    def raw_forwardtest(self) -> Path:
+        return self.raw / "forwardtest"
 
     @property
     def manifests(self) -> Path:

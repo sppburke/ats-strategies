@@ -6,6 +6,7 @@ strategies:
 strategy: '2'
 date: '2021-01-14'
 section: Strategy catalog
+code: open source + needs license key
 posts:
 - content/strategy-descriptions/2021-01-14-automated-trading-strategy-2/index.md
 - content/ats-research/2021-02-09-optimizing-trading-strategy-2/index.md
@@ -20,6 +21,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #2; Automated Trading Strategies: Strategy #2 Enhanced (updated January 8, 2026).
 
+**Code in this archive:** open source + needs license key; see [files that need your license key](license-keys.md).
+
 ## Posts about this strategy
 
 - 2021-01-14 — [Automated Trading Strategy #2](../content/strategy-descriptions/2021-01-14-automated-trading-strategy-2/index.md) (paid; ids: 2)
@@ -31,18 +34,26 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_2 (NT8).zip](../downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/Copy%20of%20Strategy_2%20%28NT8%29.zip) — 9.9 KB; linked in “Automated Trading Strategy: #2 (Updated) ” and 1 more
+- [Copy of Strategy_2 (NT8).zip](../downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/Copy%20of%20Strategy_2%20%28NT8%29.zip) — 9.9 KB; linked in “Automated Trading Strategy: #2 (Updated)” and 1 more — **open source**
   - source: [src/Indicators/@ADX.cs](../downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/src/Indicators/%40ADX.cs)
   - source: [src/Indicators/@ADXR.cs](../downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/src/Indicators/%40ADXR.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy2.cs](../downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/src/Strategies/Strategy2.cs)
-- [Strategy2_Enhanced_LICN.zip](../downloads/gdrive/strategy2-enhanced-licn__1WbXrVqtThN1g4eirdmxjTIepfjSUpWDA/Strategy2_Enhanced_LICN.zip) — 3.1 MB; linked in “Automated Trading Strategy: #2 (Updated) ”
+- [Strategy2_Enhanced_LICN.zip](../downloads/gdrive/strategy2-enhanced-licn__1WbXrVqtThN1g4eirdmxjTIepfjSUpWDA/Strategy2_Enhanced_LICN.zip) — 3.1 MB; linked in “Automated Trading Strategy: #2 (Updated)” — **protected build (compiled, no source): needs your license key**
   - source: [src/Strategy2_Enhanced_LICN.cs](../downloads/gdrive/strategy2-enhanced-licn__1WbXrVqtThN1g4eirdmxjTIepfjSUpWDA/src/Strategy2_Enhanced_LICN.cs)
-- [Strategy2v2.zip](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/Strategy2v2.zip) — 28.3 KB; linked in “Automated Trading Strategy #68”
+- [Strategy2v2.zip](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/Strategy2v2.zip) — 28.3 KB; linked in “Automated Trading Strategy #68” — **open source**
   - source: [src/Indicators/@ADX.cs](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/%40ADX.cs)
   - source: [src/Indicators/@ADXR.cs](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/%40ADXR.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy2v2.cs](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 2 Enhanced | NQ | Core | 88 | 1820 | 38.5 % | 1.05 | $26,605 | −$49,990 |  |
 
 ## Also mentioned in (58 other posts)
 

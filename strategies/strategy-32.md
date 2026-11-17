@@ -6,6 +6,7 @@ strategies:
 strategy: '32'
 date: '2021-09-14'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-09-14-automated-trading-strategy-32-subscribers/index.md
 - content/strategy-descriptions/2021-09-14-automated-trading-strategy-32/index.md
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #32.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-09-14 — [Automated Trading Strategy #32](../content/strategy-descriptions/2021-09-14-automated-trading-strategy-32-subscribers/index.md) (paid; ids: 32)
@@ -26,12 +29,20 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_32_NT8.zip](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/Copy%20of%20Strategy_32_NT8.zip) — 12.5 KB; linked in “Automated Trading Strategy #32 ”
+- [Copy of Strategy_32_NT8.zip](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/Copy%20of%20Strategy_32_NT8.zip) — 12.5 KB; linked in “Automated Trading Strategy #32” — **open source**
   - source: [src/Indicators/@LinReg.cs](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/src/Indicators/%40LinReg.cs)
   - source: [src/Indicators/@SUM.cs](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/src/Indicators/%40SUM.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/src/Indicators/%40VOL.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy32.cs](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/src/Strategies/Strategy32.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 32 | NQ | Core | 49 | 347 | 34.3 % | 0.92 | −$11,770 | −$20,535 |  |
 
 ## Also mentioned in (35 other posts)
 

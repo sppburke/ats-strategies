@@ -6,6 +6,7 @@ strategies:
 strategy: '96'
 date: '2025-05-12'
 section: Strategy catalog
+code: open source
 posts:
 - content/the-mudder-report/2025-05-12-automated-trading-strategy-96-smart/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #96.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2025-05-12 — [Automated Trading Strategy #96: Smart Position Sizing With ML](../content/the-mudder-report/2025-05-12-automated-trading-strategy-96-smart/index.md) (paid; ids: 96)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Strategy96.zip](../downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/Strategy96.zip) — 11.9 KB; linked in “Automated Trading Strategy #96: Smart Position Sizing With ML”
+- [Strategy96.zip](../downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/Strategy96.zip) — 11.9 KB; linked in “Automated Trading Strategy #96: Smart Position Sizing With ML” — **open source**
   - source: [src/Indicators/@ATR.cs](../downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/src/Indicators/%40ATR.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/src/Indicators/%40MACD.cs)
@@ -31,6 +34,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/src/Indicators/%40VOL.cs)
   - source: [src/Indicators/VWAPx.cs](../downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/src/Indicators/VWAPx.cs)
   - source: [src/Strategies/Strategy96NQ.cs](../downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/src/Strategies/Strategy96NQ.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 96 | NQ | Incubator | 12 | 34 | 41.2 % | 1.88 | $18,690 | −$11,005 | [page](../forwardtest/strategy/strategy-96.md) |
 
 ## Also mentioned in (3 other posts)
 

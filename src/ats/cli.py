@@ -38,6 +38,24 @@ def _cmd_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_forwardtest(args: argparse.Namespace) -> int:
+    from .forwardtest import ForwardTestSync, session_from_har
+    from .http import HttpError, NetworkDown
+    from .session import SessionError
+
+    try:
+        report = ForwardTestSync(layout(), session_from_har(args.har)).run()
+    except SessionError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except (HttpError, NetworkDown) as exc:
+        print(f"error: {exc}\nStopped. What was downloaded so far is kept; run the same command again to continue.",
+              file=sys.stderr)
+        return 1
+    print(json.dumps({k: v for k, v in report.items() if k != "errors"} | {"errors": len(report["errors"])}, indent=1))
+    return 0
+
+
 def _cmd_render(args: argparse.Namespace) -> int:
     from .render import render_all
 
@@ -183,6 +201,11 @@ def build_parser() -> argparse.ArgumentParser:
                    help="also try the slug patterns used by unlisted strategy posts (a few hundred extra requests)")
     p.set_defaults(func=_cmd_sync)
 
+    p = sub.add_parser("forwardtest", help="download every page of atsforwardtest.com (needs a signed-in session)")
+    p.add_argument("--har", required=True, type=Path,
+                   help="HAR export from a tab signed in to atsforwardtest.com/members (holds the session)")
+    p.set_defaults(func=_cmd_forwardtest)
+
     p = sub.add_parser("render", help="rebuild Markdown under content/ from data/raw (offline)")
     p.add_argument("--slug", help="render a single post")
     p.set_defaults(func=_cmd_render)
@@ -196,11 +219,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=_cmd_ocr)
 
     p = sub.add_parser("verify", help="integrity + secret-leak checks over the archive")
-    p.add_argument("--har", type=Path, help="also scan the repo for this HAR's cookie and account values")
+    p.add_argument("--har", type=Path, action="append",
+                   help="also scan the repo for this HAR's cookie and account values (repeatable)")
     p.set_defaults(func=_cmd_verify)
 
     p = sub.add_parser("build", help="all offline steps in order: ocr, render, catalog, index, verify")
-    p.add_argument("--har", type=Path, help="also scan the repo for this HAR's cookie and account values")
+    p.add_argument("--har", type=Path, action="append",
+                   help="also scan the repo for this HAR's cookie and account values (repeatable)")
     p.add_argument("--no-ocr", action="store_true", help="skip OCR of new images")
     p.add_argument("--no-embed", action="store_true", help="keyword index only (skip embeddings)")
     p.add_argument("--workers", type=int, default=8, help="parallel OCR processes")

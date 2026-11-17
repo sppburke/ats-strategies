@@ -1,6 +1,6 @@
 # ATS strategies archive
 
-A complete, searchable, offline copy of the [Automated Trading Strategies](https://automatedtradingstrategies.substack.com) Substack: every post, comment thread and podcast, every NinjaTrader strategy file the posts link to, a catalog that ties strategy numbers to posts and files, and a retrieval index (RAG) over all of it.
+A complete, searchable, offline copy of the [Automated Trading Strategies](https://automatedtradingstrategies.substack.com) Substack: every post, comment thread and podcast, every NinjaTrader strategy file the posts link to, the author's forward-test site [atsforwardtest.com](https://atsforwardtest.com) with its members' area, a catalog that ties strategy numbers to posts, files and forward-test results and says which files need a license key, and a retrieval index (RAG) over all of it.
 
 > **Private archive.** Most of this is paid subscriber content and the publisher's copyright. It is here for the subscriber's own use. Keep the repository private and do not redistribute it.
 
@@ -10,7 +10,9 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 |---|---|
 | find a strategy by number | [`strategies/README.md`](strategies/README.md), one page per strategy: its posts, its files, where it is mentioned later |
 | read the posts | [`content/README.md`](content/README.md), one folder per post, grouped by section |
-| get the NinjaTrader files | [`downloads/README.md`](downloads/README.md), every linked file, with the source code unpacked next to each zip |
+| get the NinjaTrader files | [`downloads/README.md`](downloads/README.md), every linked file, with the source code unpacked next to each zip, each labelled open source or license-key build |
+| know which files need my license key | [`strategies/license-keys.md`](strategies/license-keys.md): every protected build, what it contains and why it is marked |
+| see how each strategy does in the forward test | [`forwardtest/README.md`](forwardtest/README.md): every deployment on atsforwardtest.com (simulated, on live data), best first, with what this archive holds for each |
 | search or ask a question | `uv run ats search "…"` / `uv run ats ask "…"` (below) |
 | let Claude Code use the archive | open this folder in Claude Code; the `ats-archive` MCP server in [`.mcp.json`](.mcp.json) gives it `search`, `read` and `strategy` tools |
 
@@ -27,12 +29,16 @@ Counts as of the last sync (2026-11-16); `uv run ats verify` prints the current 
 | Audio and video | 10 files, with Substack's transcripts for the 5 podcast episodes |
 | Linked files | 228 of 231 Google Drive / Sheets / Slides links downloaded: strategy zips, exports, spreadsheets (as `.xlsx` plus one `.csv` per tab), PDFs |
 | Strategy source | 745 NinjaScript `.cs` files unpacked from the zips (347 distinct) |
-| Strategy catalog | 113 strategy numbers (124 counting variants such as 83c or 101v2), 103 of them with files |
+| Strategy catalog | 216 strategy numbers (229 counting variants such as 83c or 101v2): 113 introduced in posts, 103 known only from the forward test; 110 with NinjaScript files |
+| Code labels | of the downloads, 137 are open source, 19 are protected builds that need your license key, 1 is source code that asks for one, 3 are compiled builds whose posts don't say; 68 hold no code (sheets, PDFs) |
+| Forward test | atsforwardtest.com as saved on 2026-11-17 (UTC): the members' table of 256 deployments of 182 strategy numbers, 56 strategy pages, 35 selection-model pages, the research lab, FAQ and terms |
 
 ### Layout
 
 ```
-strategies/           catalog: README.md (the index) + strategy-<n>.md per strategy
+strategies/           catalog: README.md (the index) + strategy-<n>.md per strategy + license-keys.md
+forwardtest/          atsforwardtest.com: README.md (overview), book.csv (every deployment), strategies.csv,
+                      members.md (research lab), strategy/<slug>.md, model/<slug>.md
 content/<section>/<date>-<slug>/
     index.md          the post (front matter: title, date, url, audience, strategies, downloads…)
     comments.md       the comment thread, if any
@@ -40,7 +46,8 @@ content/<section>/<date>-<slug>/
     media/            audio/video and transcripts
 downloads/gdrive/<name>__<id>/     the file as downloaded; zips also unpacked to src/
 downloads/gsheet/<name>__<id>/     .xlsx plus sheets/<tab>.csv
-data/raw/             the API payloads everything above is generated from
+data/raw/             the API payloads and saved pages everything above is generated from
+data/manual/          strategy-files.json: links a post states in words ("Strategy3v2 = Strategy 00"), edited by hand
 data/manifests/       what was fetched, from where, sizes and hashes; what failed and why
 data/ocr/             text recognised in images
 rag/index/ats.db      the search index (SQLite: full text + embeddings)
@@ -59,25 +66,26 @@ uv run ats search "which strategies trade crude oil"
 uv run ats search "stop loss" --strategy 83c            # only passages tagged with a strategy
 uv run ats search "SetProfitTarget" --kind code         # only source code
 uv run ats search "turtle soup" --section ats-research --full
+uv run ats search "strategy 188 worst stretch" --section forwardtest   # only the saved forward test
 uv run ats ask "How does Strategy 77c decide when to exit, and how did it do in the forward test?"
 ```
 
-`search` combines keyword search (SQLite FTS5 / BM25) with semantic search (local `bge-small` embeddings), fuses the two rankings, and prints passages with `file:start-end` line citations. Passages come from posts, comments, transcripts, the catalog, strategy source code and spreadsheets; text inside screenshots is included through OCR. A question that names a strategy number also brings up that strategy's own posts and files.
+`search` combines keyword search (SQLite FTS5 / BM25) with semantic search (local `bge-small` embeddings), fuses the two rankings, and prints passages with `file:start-end` line citations. Passages come from posts, comments, transcripts, the catalog, strategy source code, spreadsheets and the saved forward test; text inside screenshots is included through OCR. A question that names a strategy number also brings up that strategy's own posts and files.
 
 The embedding model ([`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5), about 65 MB) is downloaded once, on first use, into `.cache/models/` (git-ignored; set `FASTEMBED_CACHE_PATH` to keep it elsewhere) and loaded from there afterwards, also offline. Without the model and without a connection, `search` falls back to keyword search and says so in a `note:` line.
 
 `ask` retrieves passages the same way and has Claude answer from them with numbered citations. It uses the Anthropic API when `ANTHROPIC_API_KEY` is set, otherwise the `claude` CLI you are already logged into (`--backend api|claude-code` to force one). Only the question and the retrieved passages are sent.
 
-How well it finds things is measured, not assumed: [`rag/eval/questions.jsonl`](rag/eval/questions.jsonl) holds 110 questions, each with the file and the phrase that answer it, and `uv run ats eval` scores every search mode against them (latest scores in [`rag/eval/results.json`](rag/eval/results.json)):
+How well it finds things is measured, not assumed: [`rag/eval/questions.jsonl`](rag/eval/questions.jsonl) holds 121 questions (11 of them about the forward test and the license labels), each with the file and the phrase that answer it, and `uv run ats eval` scores every search mode against them (latest scores in [`rag/eval/results.json`](rag/eval/results.json)):
 
 | Mode | Right file first | Right file in top 5 | Answering passage first | Answering passage in top 5 | Per query |
 |---|---:|---:|---:|---:|---:|
-| hybrid (default) | 78 % | 93 % | 71 % | 89 % | 0.09 s |
-| keywords only (`--mode bm25`) | 68 % | 85 % | 60 % | 80 % | 0.01 s |
-| meaning only (`--mode dense`) | 56 % | 77 % | 47 % | 75 % | 0.07 s |
-| hybrid, reranked (`--rerank`) | 70 % | 90 % | 62 % | 85 % | 1.8 s |
+| hybrid (default) | 76 % | 93 % | 68 % | 90 % | 0.24 s |
+| keywords only (`--mode bm25`) | 69 % | 85 % | 61 % | 81 % | 0.02 s |
+| meaning only (`--mode dense`) | 57 % | 77 % | 50 % | 74 % | 0.16 s |
+| hybrid, reranked (`--rerank`) | 70 % | 90 % | 63 % | 86 % | 4.6 s |
 
-Reranking with a cross-encoder made the results worse on this set and is about 20 times slower, so it is off by default. A question asking for a complete list ("which strategies trade crude oil") gets the best-matching passages, not an exhaustive list; `ask` answers from those passages only.
+Adding the forward test (about 200 more documents) cost the original 110 questions one first place: the right file now comes first for 85 of them instead of 86, and within the top 5 for the same 102. Reranking with a cross-encoder made the results worse on this set and is about 20 times slower, so it is off by default. A question asking for a complete list ("which strategies trade crude oil") gets the best-matching passages, not an exhaustive list; `ask` answers from those passages only.
 
 In Claude Code the same search is available as tools (`search`, `read`, `strategy`, `list_strategies`, `archive_overview`) through the MCP server declared in `.mcp.json`; [`CLAUDE.md`](CLAUDE.md) tells the agent how to use them.
 
@@ -89,7 +97,9 @@ Everything the subscription can read was archived. What is missing, and why:
 - **Eleven posts were deleted by the publisher** and no copy exists anywhere: the links to them from other posts still point at Substack and are labelled as deleted. They are listed in [`data/manifests/missing-posts.json`](data/manifests/missing-posts.json).
 - **Eight more deleted posts were recovered from the Internet Archive**, marked as such at the top of each. Three are complete (the original *Strategy #4*, *Optimizing Trading Strategy #1* and the original welcome post, *Welcome to Automated Trading Strategies*). Five were paid posts, so only the public preview was ever saved: Strategies #15, #16–22, #44, #77 (back-test post) and one that was re-sent and exists in full under its new address. The 12 comments on #44 are lost.
 - **Three linked files could not be downloaded**: two Google Sheets that are not link-shared (they ask for a Google sign-in) and the Drive file from the deleted *Strategy #4* post, which no longer exists. See the "Not downloaded" table in [`downloads/README.md`](downloads/README.md).
-- **Not archived by design**: Substack's text-to-speech audio, Substack Chat, and third-party sites the posts link to (`atsforwardtest.com`, YouTube videos, other newsletters). Compiled NinjaTrader assemblies (`.dll`) stay inside their zips.
+- **Not archived by design**: Substack's text-to-speech audio, Substack Chat, and third-party sites the posts link to (YouTube videos, other newsletters). Compiled NinjaTrader assemblies (`.dll`) stay inside their zips and are never opened.
+- **Forward test.** atsforwardtest.com has a page only for the strategies on its front page; every other deployment is a row in the members' table (saved, with all its measures, in [`forwardtest/book.csv`](forwardtest/book.csv)). A strategy that leaves the front page loses its page on the site (it answers 404), so only pages saved earlier are kept. Per-purchase pages (orders and their setup guides) are not part of the site anyone can browse and are not archived.
+- **97 forward-tested strategy numbers have no code here**: no archived post or comment links a file for them (most of 141–250, plus 97–99). They are listed in [`forwardtest/README.md`](forwardtest/README.md#forward-tested-strategies-with-no-code-in-this-archive); the site's terms describe leases and purchases outside the Substack.
 
 Seven posts exist on the site but appear in no listing (free-tier "public" versions of early strategy posts and one FAQ). They were found by following links, by probing the address patterns they use, and through the Internet Archive's index, and are marked *unlisted*. Others of that kind may exist that nothing links to.
 
@@ -102,13 +112,16 @@ What the publisher changes later does not shrink the archive: a post deleted aft
 
 ```bash
 uv run ats sync --har ~/Downloads/automatedtradingstrategies.substack.com.har
-uv run ats build --har ~/Downloads/automatedtradingstrategies.substack.com.har
+uv run ats forwardtest --har ~/Downloads/atsforwardtest.com.har
+uv run ats build --har ~/Downloads/automatedtradingstrategies.substack.com.har --har ~/Downloads/atsforwardtest.com.har
 git add -A && git commit -m "Sync $(date +%F)"
 ```
 
+For `forwardtest`, save the HAR the same way from a tab signed in to [atsforwardtest.com/members](https://atsforwardtest.com/members). Its `ats_member` cookie is only ever sent, over HTTPS, to atsforwardtest.com. The download is GET requests only, one every 1.5 seconds, members' area first: when the session has expired the site shows its sign-in page there, and the command stops before anything stored is touched. A stored page is never replaced by a much smaller one without its tables, and pages the site drops are kept and marked. It saves the pages as served (minus the analytics script) under `data/raw/forwardtest/`; `ats catalog` (part of `build`) turns them into `forwardtest/`.
+
 `sync` is incremental: it fetches new and changed posts, new comments, and only the images and files it does not have yet (stored images are checked against their recorded SHA-256 and fetched again when damaged; `verify` checks the hashes of everything). It stops, keeping everything stored so far, when three requests in a row get no answer at all; run it again later. Add `--probe-hidden` occasionally to look for unlisted posts (a few hundred extra requests). `build` runs OCR on new images, re-renders the Markdown, rebuilds the catalog and the search index (passages whose text did not change keep their embeddings, so this takes seconds unless much changed), and finishes with `verify`, which checks every file against the manifests and every relative link, checks that the search index still matches the files (otherwise its line citations would be off), and scans the tree for anything from the HAR (cookie values, account id, e-mail) that must not be committed.
 
-Each step is also a command of its own: `ats ocr`, `ats render`, `ats catalog`, `ats index`, `ats verify`, `ats eval`. `uv run pytest` runs the test-suite.
+Each step is also a command of its own: `ats ocr`, `ats render`, `ats catalog`, `ats index`, `ats verify`, `ats eval`. `--har` can be given more than once; `verify` scans the tree for the secrets of each. `uv run pytest` runs the test-suite.
 
 OCR needs `tesseract` on the PATH (`apt install tesseract-ocr`); without it `build` skips that step and screenshots are simply not searchable by their text.
 
@@ -116,7 +129,8 @@ OCR needs `tesseract` on the PATH (`apt install tesseract-ocr`); without it `bui
 
 - **Download** (`src/ats/sync.py`): replays the logged-in session against the publication's own JSON API, the same calls the website makes, throttled to under two requests a second. The session cookie is only ever sent, over HTTPS, to the publication's host; images, Google files and Internet Archive lookups get no cookies. Reader-specific fields (read state, account ids, signed share and media tokens) are stripped before anything is written. Nothing stored is replaced by something worse: a complete post is never overwritten by a preview, a failed refresh keeps the file it was refreshing, and a re-downloaded zip replaces its folder only once the new copy is unpacked.
 - **Render** (`src/ats/render.py`): `body_html` → Markdown, with embeds, polls, galleries, audio/video and footnotes converted to readable Markdown and every link localised where a local copy exists.
-- **Catalog** (`src/ats/catalog.py`): the publisher's own *Strategy Links* index post is the authority for which post describes which strategy; titles, file names and zip contents fill in the rest.
+- **Catalog** (`src/ats/catalog.py`): the publisher's own *Strategy Links* index post is the authority for which post describes which strategy; titles, file names and zip contents fill in the rest, and [`data/manual/strategy-files.json`](data/manual/strategy-files.json) adds the links a post states only in words, each with the line that states it. Every download is labelled from text alone (its file name, the posts that link it, its unpacked source): a compiled add-on with no source is a protected build that needs the license key when its name, a linking post or its source says it is licensed. The forward test adds a page for every strategy number it runs.
+- **Forward test** (`src/ats/forwardtest.py`): reads the saved pages into numbers (the members' table row by row from its `data-*` attributes, each strategy page's measures) and writes the Markdown, the two CSV tables and the overview. *Auto Strategy* rows are NinjaTrader's AI Generate numbering and are kept apart from the ATS numbers.
 - **Index** (`src/ats/rag/`): Markdown-aware chunks of at most 1,900 characters (source files: windows of whole lines; spreadsheets: rows under their header) that remember their line ranges (code is cut at exact character offsets, never re-spaced), an FTS5 index weighting title, heading, text and tags 4 : 2 : 1 : 1, 384-dimension embeddings stored as float16 in the same SQLite file, reciprocal-rank fusion at query time. NinjaTrader's machine-written XML blocks are left out of the source code, and a file shipped in several zips is indexed once. Each vector is stored with a digest of the text it was made from, which is how a rebuild knows which ones it can keep.
 
 Performance figures quoted throughout the archive are the author's back-tests and simulated forward tests unless a post says otherwise. Nothing here is financial advice.

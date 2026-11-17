@@ -6,6 +6,7 @@ strategies:
 strategy: '24'
 date: '2021-07-27'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-07-27-automated-trading-strategy-24/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #24.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-07-27 — [Automated Trading Strategy #24](../content/strategy-descriptions/2021-07-27-automated-trading-strategy-24/index.md) (paid; ids: 24)
@@ -23,9 +26,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_24.zip](../downloads/gdrive/copy-of-strategy-24__1WmQDY6adJnxLWi4_5-iQMxpa5jfG8JDB/Copy%20of%20Strategy_24.zip) — 6.9 KB; linked in “Automated Trading Strategy #24”
+- [Copy of Strategy_24.zip](../downloads/gdrive/copy-of-strategy-24__1WmQDY6adJnxLWi4_5-iQMxpa5jfG8JDB/Copy%20of%20Strategy_24.zip) — 6.9 KB; linked in “Automated Trading Strategy #24” — **open source**
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-24__1WmQDY6adJnxLWi4_5-iQMxpa5jfG8JDB/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy24.cs](../downloads/gdrive/copy-of-strategy-24__1WmQDY6adJnxLWi4_5-iQMxpa5jfG8JDB/src/Strategies/Strategy24.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 24 | NQ | Observe | 5 | 5 | 20 % | 0.04 | −$22,855 | −$22,855 |  |
 
 ## Also mentioned in (8 other posts)
 

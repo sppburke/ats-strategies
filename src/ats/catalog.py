@@ -1,17 +1,25 @@
 """Build the strategy catalog: which posts describe which strategy, and which files go with it.
 
-Everything here is derived mechanically, with no model in the loop, from three things in the archive:
+Everything here is derived mechanically, with no model in the loop, from what is in the archive:
 
 1. the publisher's own index post ("Strategy Links …", slug ``strategy-descriptions``), whose link
    labels name the strategies each post releases;
 2. post titles ("Automated Trading Strategy #63", "Strategies 77c and 83c");
-3. the download manifest (file names such as ``Strategy 66a.zip``, link labels, archive members).
+3. the download manifest (file names such as ``Strategy 66a.zip``, link labels, archive members);
+4. ``data/manual/strategy-files.json``: links a post states in words ("Strategy3v2 = Strategy 00"),
+   edited by hand, each with the line that states it;
+5. the saved forward test (``data/raw/forwardtest/``): every deployment of every strategy number.
+
+Each download is also labelled by what it holds (open source, or a protected build that needs the
+reader's license key), from text only: its file name, the posts that link it, its source files.
 
 Outputs:
 
   strategies/README.md            the index table
   strategies/strategy-<n>.md      one page per strategy number (variants such as 83c live on 83's page)
-  downloads/README.md             every downloaded file and where it was linked
+  strategies/license-keys.md      the downloads that need a license key, and why each is marked
+  downloads/README.md             every downloaded file, its label, and where it was linked
+  forwardtest/                    the forward test as Markdown and CSV (``forwardtest.render_forwardtest``)
   data/manifests/strategies.json  the same mapping for programs (renderer, retrieval index, MCP server)
 """
 
@@ -28,6 +36,7 @@ from .paths import PUBLICATION_HOST, Layout
 from .mdutil import front_matter, md_path
 from .strategy_ids import base_id, find_strategy_ids, sort_ids, sort_key
 from .sync import read_json, resolve_alias, write_json
+from .forwardtest import load_forwardtest, money, render_forwardtest
 
 INDEX_POST_SLUG = "strategy-descriptions"
 MAX_MENTIONS_LISTED = 40
@@ -162,13 +171,119 @@ def _cell(text: str | None) -> str:
     return (text or "").replace("|", "\\|").replace("\n", " ").strip()
 
 
+# ---- what kind of code a download holds, from text alone ---------------------------------------
+NO_CODE = "none"
+CODE_SHORT = {"open": "open source", "licensed": "needs license key",
+              "licensed-source": "source; asks for license key", "compiled": "compiled; key not stated"}
+CODE_LONG = {"open": "open source",
+             "licensed": "protected build (compiled, no source): needs your license key",
+             "licensed-source": "source code that asks for your license key",
+             "compiled": "compiled build (no source); its posts don't say whether it needs a key"}
+_REAL_CODE = re.compile(r"\bOn(?:StateChange|BarUpdate|Render|MarketData|MarketDepth|ExecutionUpdate|OrderUpdate)\s*\(")
+_ASKS_FOR_KEY = re.compile(r"license\s*key", re.I)
+_LICENSE_IN_NAME = re.compile(r"(?<![a-z])lic", re.I)          # "_LIC", "-LICN", "Q4LICStrategies"; not "Public"
+_LICENSE_IN_POST = re.compile(r"licen[cs]e key|license field|licen[cs]e-gated|need a key|"
+                              r"licensed (?:build|version|strateg|add-on)|protected add-on", re.I)
+_KEY_SENTENCE = re.compile(r"[^.\n]*license key in each strategy[^.\n]*\.(?:\s*One key covers[^.\n]*\.)?", re.I)
+
+
+def file_code_kind(entry: dict, root: Path, post_mentions_key) -> tuple[str, list[str]]:
+    """What a download holds, judged from text only: its file name, the posts that link it and the
+    source files unpacked from it. The compiled files themselves are never opened.
+
+    'open' (NinjaScript source), 'licensed' (compiled, no source, and the name, a linking post or the
+    source says it is licensed), 'licensed-source' (source that asks for a license key), 'compiled'
+    (compiled, no source, nothing says either way) or '' (no NinjaScript at all: sheets, PDFs).
+    Also returns what the label rests on."""
+    name = entry.get("filename") or ""
+    members = [m.get("name", "") for m in entry.get("zip_members") or []]
+    has_dll = name.lower().endswith(".dll") or any(m.lower().endswith(".dll") for m in members)
+    texts: list[str] = []
+    folder = root / (entry.get("dir") or "")
+    for rel in entry.get("extracted") or []:
+        source = folder / rel
+        if rel.lower().endswith(".cs") and source.is_file():
+            texts.append(source.read_text(encoding="utf-8", errors="replace"))
+    if name.lower().endswith(".cs") and entry.get("path") and (root / entry["path"]).is_file():
+        texts.append((root / entry["path"]).read_text(encoding="utf-8", errors="replace"))
+    real = any(_REAL_CODE.search(t) for t in texts)
+    asks = any(_ASKS_FOR_KEY.search(t) for t in texts)
+    named = bool(_LICENSE_IN_NAME.search(name))
+    posted = any(post_mentions_key(link.get("slug")) for link in entry.get("linked_from") or [])
+    reasons = [why for why, hit in (("file name", named), ("a post that links it", posted), ("its source", asks)) if hit]
+    if has_dll and not real:
+        return ("licensed" if reasons else "compiled"), reasons
+    if real:
+        if asks or named:
+            return "licensed-source", [why for why in reasons if why != "a post that links it"]
+        return "open", []
+    return "", []
+
+
+def code_summary(kinds) -> str:
+    """What a strategy's files add up to: 'open source', 'needs license key', 'open source + needs license key'…"""
+    present = {k for k in kinds if k}
+    parts = []
+    if "open" in present:
+        parts.append("open source")
+    if present & {"licensed", "licensed-source"}:
+        parts.append("needs license key")
+    if "compiled" in present:
+        parts.append("compiled build")
+    return " + ".join(parts) or NO_CODE
+
+
+def load_manual(layout: Layout) -> dict:
+    """data/manual/strategy-files.json: files and posts that belong to a strategy although nothing in
+    their names says so. Edited by hand; each entry says where the archive states the link."""
+    data = read_json(layout.data / "manual" / "strategy-files.json", {}) or {}
+    return {"files": list(data.get("files") or []), "posts": list(data.get("posts") or [])}
+
+
+def _pct(value) -> str:
+    return "" if value is None else f"{value:g} %"
+
+
+def _num(value) -> str:
+    if value is None:
+        return ""
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
+
 def build_catalog(layout: Layout) -> dict:
     posts = {row["slug"]: row for row in read_json(layout.manifests / "posts.json", []) or []}
     downloads: dict[str, dict] = (read_json(layout.manifests / "downloads.json", {}) or {}).get("downloads", {})
     post_ids, entries = post_strategy_map(layout)
     post_ids = {slug: ids for slug, ids in post_ids.items() if slug in posts}
 
-    known_ids = sort_ids(i for ids in post_ids.values() for i in ids)
+    # ---- links stated in the archive but not derivable from names (data/manual/strategy-files.json)
+    manual = load_manual(layout)
+    manual_posts: dict[str, dict[str, str]] = defaultdict(dict)     # base -> {post slug: where it is stated}
+    for item in manual["posts"]:
+        sid, slug = str(item.get("strategy") or ""), item.get("post")
+        if sid and slug in posts:
+            post_ids[slug] = sort_ids(set(post_ids.get(slug, [])) | {sid})
+            manual_posts[base_id(sid)][slug] = item.get("why") or ""
+    manual_files: dict[str, dict[str, str]] = defaultdict(dict)     # base -> {download key: where it is stated}
+    for item in manual["files"]:
+        sid, key = str(item.get("strategy") or ""), item.get("download")
+        if sid and key in downloads and downloads[key].get("status") == "ok":
+            manual_files[base_id(sid)][key] = item.get("why") or ""
+
+    # ---- the saved forward test (atsforwardtest.com): every deployment of every strategy number
+    forward = load_forwardtest(layout)
+    ft_rows: dict[str, list[dict]] = defaultdict(list)
+    for row in forward["book"]:
+        if row["ats_id"]:
+            ft_rows[row["ats_id"]].append(row)
+    ft_pages: dict[str, list[dict]] = defaultdict(list)
+    for row in forward["pages"].values():
+        if row.get("ats_id"):
+            ft_pages[row["ats_id"]].append(row)
+    saved = (forward.get("book_fetched_at") or forward.get("updated_at") or "")[:10]
+
+    known_ids = sort_ids({i for ids in post_ids.values() for i in ids} | set(manual_files) | set(ft_rows) | set(ft_pages))
     bases = sort_ids({base_id(i) for i in known_ids})
     known_bases = set(bases)
 
@@ -196,10 +311,12 @@ def build_catalog(layout: Layout) -> dict:
             if slug not in primary.get(base, []):
                 mentions[base].append(slug)
 
-    # ---- files per base strategy
+    # ---- files per base strategy, and what kind of code each file is
     files_by_base: dict[str, list[str]] = defaultdict(list)
     for key, entry in sorted(downloads.items()):
         if entry.get("status") != "ok":
+            entry.pop("code", None)
+            entry.pop("code_reasons", None)
             continue
         named = file_strategy_ids(entry, known_bases)
         linked_slugs = [link.get("slug") for link in entry.get("linked_from") or []]
@@ -207,14 +324,30 @@ def build_catalog(layout: Layout) -> dict:
         if not named:
             for slug in linked_slugs:
                 targets.update(base_id(i) for i in post_ids.get(slug, []))
+        targets.update(base for base, keys in manual_files.items() if key in keys)
         entry["strategies"] = sort_ids(targets)
         for base in targets:
             files_by_base[base].append(key)
+
+    mentions_key: dict[str, bool] = {}
+
+    def post_mentions_key(slug: str | None) -> bool:
+        if slug not in mentions_key:
+            row = posts.get(slug or "")
+            path = layout.root / row["dir"] / "index.md" if row else None
+            mentions_key[slug] = bool(path and path.is_file()
+                                      and _LICENSE_IN_POST.search(path.read_text(encoding="utf-8")))
+        return mentions_key[slug]
+
+    for entry in downloads.values():
+        if entry.get("status") == "ok":
+            entry["code"], entry["code_reasons"] = file_code_kind(entry, layout.root, post_mentions_key)
     write_json(layout.manifests / "downloads.json",
                {**(read_json(layout.manifests / "downloads.json", {}) or {}), "downloads": downloads})
 
     out_dir = layout.strategies
     out_dir.mkdir(parents=True, exist_ok=True)
+    forward_dir = layout.forwardtest
     wanted_pages: set[str] = set()
     pages: dict[str, str] = {}
     summary: dict[str, dict] = {}
@@ -233,14 +366,18 @@ def build_catalog(layout: Layout) -> dict:
             label += " · unlisted"
         return label
 
-    def file_lines(key: str, start: Path) -> list[str]:
+    def file_lines(key: str, start: Path, why: str | None = None) -> list[str]:
         entry = downloads[key]
         target = layout.root / entry["path"]
         line = f"- [{entry['filename']}]({md_path(os.path.relpath(target, start))}) — {human_size(entry.get('bytes'))}"
-        linked = [posts[l["slug"]]["title"] for l in entry.get("linked_from") or [] if l.get("slug") in posts]
+        linked = [posts[l["slug"]]["title"].strip() for l in entry.get("linked_from") or [] if l.get("slug") in posts]
         if linked:
             line += f"; linked in “{linked[0]}”" + (f" and {len(set(linked)) - 1} more" if len(set(linked)) > 1 else "")
+        if entry.get("code"):
+            line += f" — **{CODE_LONG[entry['code']]}**"
         lines = [line]
+        if why:
+            lines.append(f"  - belongs to this strategy, as stated in {why}")
         folder = layout.root / entry["dir"]
         for rel in (entry.get("extracted") or [])[:40]:
             source = folder / rel
@@ -248,10 +385,19 @@ def build_catalog(layout: Layout) -> dict:
                 lines.append(f"  - source: [{rel}]({md_path(os.path.relpath(source, start))})")
         return lines
 
+    def forward_page(slug: str, start: Path) -> str:
+        row = forward["pages"].get(slug or "")
+        if not row:
+            return ""
+        return f"[page]({md_path(os.path.relpath(forward_dir / row['page'], start))})"
+
     for base in bases:
         ids = sort_ids(i for i in known_ids if base_id(i) == base)
         slugs = sorted(primary.get(base, []), key=lambda s: (posts[s]["post_date"] or "", s))
-        if not slugs:
+        deployments = ft_rows.get(base, [])
+        in_table = {r["page_slug"] for r in deployments if r["page_slug"]}
+        page_only = [p for p in ft_pages.get(base, []) if p["slug"] not in in_table]
+        if not slugs and not deployments and not page_only and base not in manual_files:
             continue
         name = f"strategy-{base}.md"
         page = out_dir / name
@@ -263,11 +409,13 @@ def build_catalog(layout: Layout) -> dict:
         # "Introduced" is the post the publisher's index points at when there is one: the earliest
         # post about a strategy can be an announcement ("Strategy 50 Postponed").
         indexed = {e["slug"] for e in labels.get(base, [])}
-        first_slug = next((s for s in slugs if s in indexed), slugs[0])
-        first = posts[first_slug]
+        first_slug = next((s for s in slugs if s in indexed), slugs[0]) if slugs else None
+        first = posts[first_slug] if first_slug else None
         title = f"Strategy {base}" + (f" (variants: {', '.join(variants)})" if variants else "")
         file_keys = sorted(dict.fromkeys(files_by_base.get(base, [])),
                            key=lambda k: (downloads[k].get("filename") or "").lower())
+        kinds = [downloads[k].get("code") or "" for k in file_keys]
+        code = code_summary(kinds)
         mention_slugs = sorted(set(mentions.get(base, [])), key=lambda s: (posts[s]["post_date"] or "", s), reverse=True)
 
         body = [f"# {title}", ""]
@@ -275,60 +423,122 @@ def build_catalog(layout: Layout) -> dict:
         if listed:
             names = "; ".join(dict.fromkeys(e["label"] + (f" {e['note']}" if e.get("note") else "") for e in listed))
             body += [f"Listed in the publisher's [Strategy Links]({md_path(os.path.relpath(layout.root / posts[INDEX_POST_SLUG]['dir'] / 'index.md', out_dir))}) index as: {names}.", ""]
-        else:
+        elif manual_posts.get(base):
+            body += ["Not listed in the publisher's Strategy Links index. The post about it is linked by hand in "
+                     "`data/manual/strategy-files.json`, as stated in "
+                     + "; ".join(why for why in manual_posts[base].values() if why) + ".", ""]
+        elif slugs:
             body += ["Not listed in the publisher's Strategy Links index; identified from post titles.", ""]
-        body += ["## Posts about this strategy", ""]
-        for slug in slugs:
-            row = posts[slug]
-            sids = ", ".join(i for i in post_ids.get(slug, []) if base_id(i) == base)
-            body.append(f"- {row['post_date'][:10]} — {post_link(slug, out_dir)} ({access(row)}; ids: {sids})")
-            blurb = _first_sentence(row.get("subtitle"))
-            if blurb:
-                body.append(f"  - {blurb}")
-        body += ["", "## Files", ""]
+        else:
+            body += ["No archived post introduces this strategy. It has a page here because it runs in the author's "
+                     f"forward test ([atsforwardtest.com]({md_path(os.path.relpath(forward_dir / 'README.md', out_dir))})).", ""]
+        body += [f"**Code in this archive:** {code}"
+                 + ("; see [files that need your license key](license-keys.md)." if "needs license key" in code else "."), ""]
+        if slugs:
+            body += ["## Posts about this strategy", ""]
+            for slug in slugs:
+                row = posts[slug]
+                sids = ", ".join(i for i in post_ids.get(slug, []) if base_id(i) == base)
+                body.append(f"- {row['post_date'][:10]} — {post_link(slug, out_dir)} ({access(row)}; ids: {sids})")
+                blurb = _first_sentence(row.get("subtitle"))
+                if blurb:
+                    body.append(f"  - {blurb}")
+            body.append("")
+        body += ["## Files", ""]
         if file_keys:
             for key in file_keys:
-                body += file_lines(key, out_dir)
-        else:
+                body += file_lines(key, out_dir, manual_files.get(base, {}).get(key))
+        elif slugs:
             body.append("No downloadable file was linked for this strategy in the archived posts "
                         "(early strategies are described as rules and screenshots inside the post).")
+        else:
+            body.append("No file for this strategy is in the archive: no archived post or comment links one.")
+        forward_info = None
+        if deployments or page_only:
+            nets = [r["net"] for r in deployments + page_only if r.get("net") is not None]
+            forward_info = {"deployments": len(deployments), "best_net": max(nets) if nets else None,
+                            "pages": sorted({r["page_slug"] for r in deployments if r["page_slug"]}
+                                            | {p["slug"] for p in page_only})}
+            body += ["", "## Forward test (atsforwardtest.com)", "",
+                     f"Every deployment of this number in the author's simulated forward test on live market data, as "
+                     f"saved on {saved} ([all strategies]({md_path(os.path.relpath(forward_dir / 'README.md', out_dir))})). "
+                     "Simulated, before costs; the stage says how much evidence there is, not how good it is.", "",
+                     "| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |",
+                     "|---|---|---|---:|---:|---:|---:|---:|---:|---|"]
+            for r in deployments:
+                body.append(f"| {_cell(r['name'])} | {_cell(r['instrument'])} | {r['stage']} | {_num(r['days_running'])} | "
+                            f"{_num(r['closed_trades'])} | {_pct(r['win_rate_pct'])} | {_num(r['profit_factor'])} | "
+                            f"{money(r['net'])} | {money(r['worst_stretch'])} | {forward_page(r['page_slug'], out_dir)} |")
+            for p in page_only:
+                gone = " (no longer on the site)" if p.get("removed_upstream") else ""
+                body.append(f"| {_cell(p['name'])}{gone} | {_cell(p['instrument'])} | {p['stage']} | "
+                            f"{_num(p['days_running'])} | {_num(p['closed_trades'])} | {_pct(p['win_rate_pct'])} | "
+                            f"{_num(p['profit_factor'])} | {money(p['net'])} | {money(p['worst_stretch'])} | "
+                            f"{forward_page(p['slug'], out_dir)} |")
         if mention_slugs:
-            body += ["", f"## Also mentioned in ({len(mention_slugs)} other posts)", ""]
+            body += ["", f"## Also mentioned in ({len(mention_slugs)} other post{'s' if len(mention_slugs) != 1 else ''})", ""]
             for slug in mention_slugs[:MAX_MENTIONS_LISTED]:
                 body.append(f"- {posts[slug]['post_date'][:10]} — {post_link(slug, out_dir)}")
             if len(mention_slugs) > MAX_MENTIONS_LISTED:
                 body.append(f"- … and {len(mention_slugs) - MAX_MENTIONS_LISTED} earlier posts "
                             f"(search the index with `ats search --strategy {base} …`).")
         meta = {"title": title, "kind": "catalog", "strategies": ids if ids else [base], "strategy": base,
-                "date": first["post_date"][:10], "section": "Strategy catalog",
-                "posts": [posts[s]["dir"] + "/index.md" for s in slugs],
+                "date": first["post_date"][:10] if first else None, "section": "Strategy catalog",
+                "code": code, "posts": [posts[s]["dir"] + "/index.md" for s in slugs],
                 "files": [downloads[k]["path"] for k in file_keys]}
         page.write_text(front_matter(meta) + "\n" + "\n".join(body) + "\n", encoding="utf-8")
         summary[base] = {"ids": ids, "page": rel_page, "first_post": first_slug, "posts": slugs,
-                         "files": [downloads[k]["path"] for k in file_keys], "mentions": len(mention_slugs)}
+                         "files": [downloads[k]["path"] for k in file_keys], "mentions": len(mention_slugs),
+                         "code": code, "has_code": any(kinds), "forwardtest": forward_info}
 
     for stale in out_dir.glob("strategy-*.md"):
         if stale.name not in wanted_pages:
             stale.unlink()
 
+    ok = {k: v for k, v in downloads.items() if v.get("status") == "ok"}
+    failed = {k: v for k, v in downloads.items() if v.get("status") != "ok"}
+    in_forward = [b for b, v in summary.items() if v["forwardtest"]]
+    needs_key = [b for b, v in summary.items() if "needs license key" in v["code"]]
+
     # ---- strategies/README.md
-    lines = ["# ATS strategy catalog", "",
-             "Every numbered strategy in the archive, with the post that introduced it and the files that came "
-             "with it. Built mechanically by `ats catalog` from the publisher's own "
-             f"[Strategy Links]({md_path(os.path.relpath(layout.root / posts[INDEX_POST_SLUG]['dir'] / 'index.md', out_dir))}) "
-             "index, post titles and the download manifest — see `src/ats/catalog.py` for the rules.", "",
-             f"{len(summary)} strategy numbers · {sum(len(v['ids']) for v in summary.values())} ids including variants · "
-             f"{sum(1 for v in summary.values() if v['files'])} with downloadable files.", "",
-             "| # | Variants | Introduced | Post | Access | Files | Other mentions |",
-             "|---|---|---|---|---|---:|---:|"] if INDEX_POST_SLUG in posts else ["# ATS strategy catalog", ""]
+    if INDEX_POST_SLUG in posts:
+        index_link = md_path(os.path.relpath(layout.root / posts[INDEX_POST_SLUG]['dir'] / 'index.md', out_dir))
+        lines = ["# ATS strategy catalog", "",
+                 "Every numbered strategy in the archived posts and in the author's forward test: the post that "
+                 "introduced it, the files that came with it and what kind of code they are, and how it is doing in "
+                 f"the forward test. Built mechanically by `ats catalog` from the publisher's own [Strategy Links]({index_link}) "
+                 "index, post titles, the download manifest, `data/manual/strategy-files.json` and the saved forward "
+                 "test — see `src/ats/catalog.py` for the rules.", "",
+                 f"{len(summary)} strategy numbers ({sum(1 for v in summary.values() if v['posts'])} introduced in "
+                 f"archived posts, {sum(1 for v in summary.values() if not v['posts'])} known only from the forward "
+                 f"test) · {sum(len(v['ids']) for v in summary.values())} ids including variants · "
+                 f"{sum(1 for v in summary.values() if v['files'])} with downloadable files · "
+                 f"{sum(1 for v in summary.values() if v['has_code'])} with NinjaScript code · {len(needs_key)} with a "
+                 "build that needs your license key ([which files](license-keys.md)).", ""]
+        if in_forward:
+            lines += [f"In the forward test: {len(in_forward)} strategy numbers, "
+                      f"{sum(1 for b in in_forward if summary[b]['has_code'])} of them with code in this archive "
+                      f"([the forward test]({md_path(os.path.relpath(forward_dir / 'README.md', out_dir))}), saved {saved}).", ""]
+        lines += ["**Code**: *open source* = NinjaScript source files, nothing to unlock; *needs license key* = a "
+                  "protected build (compiled, no source) that runs with your key; *compiled build* = compiled, and its "
+                  "posts don't say whether it needs a key; *none* = no NinjaScript file in this archive. "
+                  "**Forward test**: deployments · best simulated net result.", "",
+                  "| # | Variants | Introduced | Post | Access | Files | Code | Forward test | Other mentions |",
+                  "|---|---|---|---|---|---:|---|---|---:|"]
+    else:
+        lines = ["# ATS strategy catalog", ""]
     for base in sorted(summary, key=sort_key):
         info = summary[base]
-        row = posts[info["first_post"]]
+        row = posts[info["first_post"]] if info["first_post"] else None
         variants = ", ".join(i for i in info["ids"] if i != base)
         more = f" (+{len(info['posts']) - 1})" if len(info["posts"]) > 1 else ""
-        lines.append(f"| [{base}](strategy-{base}.md) | {variants} | {row['post_date'][:10]} | "
-                     f"{post_link(info['first_post'], out_dir)}{more} | {access(row)} | {len(info['files']) or ''} | "
-                     f"{info['mentions'] or ''} |")
+        ft = info["forwardtest"]
+        ft_cell = (f"{ft['deployments']} · best {money(ft['best_net'])}" if ft and ft["deployments"]
+                   else ("page only" if ft else ""))
+        lines.append(f"| [{base}](strategy-{base}.md) | {variants} | {row['post_date'][:10] if row else ''} | "
+                     f"{post_link(info['first_post'], out_dir) + more if row else 'forward test only'} | "
+                     f"{access(row) if row else ''} | {len(info['files']) or ''} | "
+                     f"{info['code'] if info['has_code'] else 'none'} | {ft_cell} | {info['mentions'] or ''} |")
 
     other = [e for e in entries if not e.get("ids")]
     if other:
@@ -341,21 +551,76 @@ def build_catalog(layout: Layout) -> dict:
                 continue
             seen_pairs.add((entry["label"], entry["slug"]))
             row = posts[entry["slug"]]
-            count = sum(1 for d in downloads.values() if d.get("status") == "ok"
-                        and any(l.get("slug") == entry["slug"] for l in d.get("linked_from") or []))
+            count = sum(1 for d in ok.values() if any(l.get("slug") == entry["slug"] for l in d.get("linked_from") or []))
             lines.append(f"| {_cell(entry['label'])} | {post_link(entry['slug'], out_dir)} | {row['post_date'][:10]} | {count or ''} |")
-    lines += ["", "See also [all downloaded files](../downloads/README.md)."]
+    lines += ["", "See also [all downloaded files](../downloads/README.md) and "
+                  "[the files that need your license key](license-keys.md)."]
     (out_dir / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    # ---- strategies/license-keys.md
+    def strategy_cell(entry: dict) -> str:
+        return ", ".join(f"[{b}](strategy-{b}.md)" if b in summary else b for b in entry.get("strategies") or []) or "—"
+
+    def linked_cell(entry: dict, start: Path) -> str:
+        found = list(dict.fromkeys(l["slug"] for l in entry.get("linked_from") or [] if l.get("slug") in posts))
+        return (post_link(found[0], start) + (f" and {len(found) - 1} more" if len(found) > 1 else "")) if found else ""
+
+    key_quote = None
+    for slug, row in sorted(posts.items(), key=lambda kv: (kv[1].get("post_date") or "", kv[0]), reverse=True):
+        path = layout.root / row["dir"] / "index.md"
+        if not path.is_file():
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+            found = _KEY_SENTENCE.search(re.sub(r"(\*\*|__|</?mark>)", "", line))
+            if found:
+                key_quote = (found.group(0).strip(), slug, number)
+                break
+        if key_quote:
+            break
+    by_kind: dict[str, list[str]] = defaultdict(list)
+    for key, entry in sorted(ok.items(), key=lambda kv: (kv[1].get("filename") or "").lower()):
+        by_kind[entry.get("code") or ""].append(key)
+    lk = ["# Files that need your license key", "",
+          "Built by `ats catalog` from the archive's own text. A download is marked as needing your key when it ships "
+          "compiled (a NinjaScript add-on with a .dll and no source code) and its file name, a post that links it or "
+          "its source says it is licensed. The compiled files themselves are never opened, so a compiled build whose "
+          "posts say nothing either way is listed on its own below.", ""]
+    if key_quote:
+        lk += [f"> “{key_quote[0]}” — {post_link(key_quote[1], out_dir)}, line {key_quote[2]}", ""]
+    lk += ["Each one is a NinjaTrader 8 add-on: import it in NinjaTrader (Control Center → Tools → Import → "
+           "NinjaScript Add-On), then enter your key where the strategy asks for it. Keep the key itself out of this "
+           "repository.", ""]
+    for kind, heading, intro in (
+            ("licensed", "Protected builds that need your key", ""),
+            ("licensed-source", "Source code that asks for a license key", ""),
+            ("compiled", "Compiled builds whose posts don't say",
+             "If NinjaTrader shows a License field for one of these after import, it needs your key.")):
+        keys = by_kind.get(kind, [])
+        if not keys:
+            continue
+        lk += [f"## {heading} ({len(keys)})", ""] + ([intro, ""] if intro else [])
+        lk += ["| File | Strategies | Linked in | Marked because |", "|---|---|---|---|"]
+        for key in keys:
+            entry = downloads[key]
+            target = md_path(os.path.relpath(layout.root / entry["path"], out_dir))
+            lk.append(f"| [{_cell(entry['filename'])}]({target}) | {strategy_cell(entry)} | {linked_cell(entry, out_dir)} | "
+                      f"{'; '.join(entry.get('code_reasons') or []) or 'compiled, no source'} |")
+        lk.append("")
+    lk += ["## Everything else", "",
+           f"{len(by_kind.get('open', []))} downloads are open source: NinjaScript source code with nothing to unlock. "
+           f"The other {len(by_kind.get('', []))} downloaded files hold no NinjaScript code (spreadsheets, PDFs, images, "
+           "text). Every file, with its label: [downloads/README.md](../downloads/README.md).", ""]
+    (out_dir / "license-keys.md").write_text("\n".join(lk), encoding="utf-8")
+
     # ---- downloads/README.md
-    ok = {k: v for k, v in downloads.items() if v.get("status") == "ok"}
-    failed = {k: v for k, v in downloads.items() if v.get("status") != "ok"}
     dl = ["# Downloaded files", "",
           f"{len(ok)} files linked from posts and comments (Google Drive files, Sheets, Slides and Docs), "
           f"{human_size(sum(v.get('bytes') or 0 for v in ok.values()))} in total. Each sits in its own folder "
           "`downloads/<kind>/<name>__<google id>/` next to what was unpacked from it: `src/` holds the text files "
-          "from archives (NinjaScript `.cs`, XML), `sheets/` holds one CSV per spreadsheet tab, `.txt` is the text of a PDF.", "",
-          "| File | Size | Strategies | Linked in | Contents |", "|---|---:|---|---|---|"]
+          "from archives (NinjaScript `.cs`, XML), `sheets/` holds one CSV per spreadsheet tab, `.txt` is the text of a PDF. "
+          "*Code* says whether a file is open source or needs your license key "
+          "([how that is decided](../strategies/license-keys.md)).", "",
+          "| File | Size | Strategies | Code | Linked in | Contents |", "|---|---:|---|---|---|---|"]
     downloads_dir = layout.downloads
     for key, entry in sorted(ok.items(), key=lambda kv: (kv[1].get("filename") or "").lower()):
         target = layout.root / entry["path"]
@@ -372,6 +637,7 @@ def build_catalog(layout: Layout) -> dict:
             contents = f"{len(entry['zip_members'])} files in archive" + (f", {len(extracted)} extracted" if extracted else "")
         dl.append(f"| [{_cell(entry['filename'])}]({md_path(os.path.relpath(target, downloads_dir))}) | "
                   f"{human_size(entry.get('bytes'))} | {', '.join(entry.get('strategies') or [])} | "
+                  f"{CODE_SHORT.get(entry.get('code') or '', '')} | "
                   f"{'<br>'.join(linked[:4])}{' …' if len(linked) > 4 else ''} | {contents} |")
     if failed:
         dl += ["", "## Not downloaded", "",
@@ -386,8 +652,16 @@ def build_catalog(layout: Layout) -> dict:
     write_json(layout.manifests / "strategies.json", {
         "known_ids": known_ids, "posts": post_ids, "pages": pages, "strategies": summary,
         "index_entries": entries,
+        "forwardtest": {"saved": saved, "numbers": sort_ids(set(ft_rows) | set(ft_pages))},
     })
+    forward_summary = render_forwardtest(
+        layout, catalog={b: {"page": v["page"], "code": v["code"], "has_code": v["has_code"]} for b, v in summary.items()},
+        data=forward)
     return {"strategy_numbers": len(summary), "ids_including_variants": len(known_ids),
             "with_files": sum(1 for v in summary.values() if v["files"]),
+            "with_code": sum(1 for v in summary.values() if v["has_code"]),
+            "needs_license_key": len(needs_key),
             "other_index_entries": len({(e['label'], e['slug']) for e in other}),
-            "files_ok": len(ok), "files_failed": len(failed)}
+            "files_ok": len(ok), "files_failed": len(failed),
+            "files_by_code": {CODE_SHORT.get(k, "no NinjaScript"): len(v) for k, v in sorted(by_kind.items())},
+            "forwardtest": forward_summary}

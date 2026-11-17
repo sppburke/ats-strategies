@@ -14,8 +14,9 @@ from urllib.parse import urlsplit
 
 from .paths import PUBLICATION_HOST
 
-# Only these cookies are ever replayed. Analytics/ads cookies in the HAR are ignored.
-SESSION_COOKIE_NAMES = ("substack.sid", "substack.lli", "cf_clearance", "__cf_bm")
+# Only these cookies are ever replayed. Analytics/ads cookies in the HAR are ignored. ``ats_member`` is
+# the atsforwardtest.com members' session; a session only ever holds cookies for its own hosts.
+SESSION_COOKIE_NAMES = ("substack.sid", "substack.lli", "cf_clearance", "__cf_bm", "ats_member")
 
 # Header names copied from the recorded browser request. Cloudflare's clearance cookie is
 # tied to the user agent that earned it, so the session must present the same one.

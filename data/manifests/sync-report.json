@@ -1,5 +1,5 @@
 {
- "started_at": "2026-11-16T23:23:40Z",
+ "started_at": "2026-11-17T01:54:56Z",
  "steps": {
   "site": {
    "sections": 3,
@@ -9,7 +9,7 @@
     "/about",
     "/podcast"
    ],
-   "ran_at": "2026-11-16T23:24:32Z"
+   "ran_at": "2026-11-17T01:55:55Z"
   },
   "posts": {
    "listed_by_api": 401,
@@ -17,17 +17,18 @@
     "revoked-licenses",
     "license-status"
    ],
-   "fetched": 2,
-   "skipped_unchanged": 401,
+   "fetched": 3,
+   "skipped_unchanged": 400,
    "failed": 0,
    "kept_complete_copy_over_preview": [],
    "unlisted_found_now": [],
    "unlisted_read_again": 7,
    "unlisted_changed": 0,
    "no_longer_listed": [],
+   "listing_trusted": true,
    "linked_but_missing": 11,
    "patterns_probed": 0,
-   "ran_at": "2026-11-16T23:24:32Z"
+   "ran_at": "2026-11-17T01:55:55Z"
   },
   "wayback": {
    "index_read": true,
@@ -36,13 +37,13 @@
    "deleted_recovered_now": [],
    "deleted_without_usable_copy": [],
    "deleted_not_recovered": 11,
-   "ran_at": "2026-11-16T23:24:32Z"
+   "ran_at": "2026-11-17T01:55:55Z"
   },
   "comments": {
    "threads_fetched": 0,
    "threads_unchanged": 87,
    "comments_total": 298,
-   "ran_at": "2026-11-16T23:24:32Z"
+   "ran_at": "2026-11-17T01:55:55Z"
   },
   "extras": {
    "polls_found": 8,
@@ -50,7 +51,7 @@
    "media_found": 10,
    "media_metadata_fetched": 0,
    "transcripts_fetched": 0,
-   "ran_at": "2026-11-16T23:24:32Z"
+   "ran_at": "2026-11-17T01:55:55Z"
   },
   "images": {
    "unique_images": 2098,
@@ -59,21 +60,21 @@
    "failed": 0,
    "stale_entries_pruned": 0,
    "orphan_files_removed": 0,
-   "ran_at": "2026-11-16T23:24:32Z"
+   "ran_at": "2026-11-17T01:55:55Z"
   },
   "media": {
    "found": 10,
    "downloaded": 0,
    "reused": 10,
    "failed": 0,
-   "ran_at": "2026-11-16T23:24:32Z"
+   "ran_at": "2026-11-17T01:55:55Z"
   },
   "downloads": {
    "unique_links": 231,
    "downloaded": 0,
    "reused": 228,
    "failed": 3,
-   "ran_at": "2026-11-16T23:24:32Z"
+   "ran_at": "2026-11-17T01:55:55Z"
   }
  },
  "errors": [
@@ -100,6 +101,6 @@
   "status": "active"
  },
  "rescrubbed_raw_files": 0,
- "finished_at": "2026-11-16T23:24:32Z",
- "http_requests": 43
+ "finished_at": "2026-11-17T01:55:55Z",
+ "http_requests": 45
 }

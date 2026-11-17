@@ -7,6 +7,7 @@ strategies:
 strategy: '77'
 date: '2023-12-18'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-12-18-automated-trading-strategy-77-back/index.md
 - content/newsletter/2025-02-26-lets-talk-about-strategy-77c/index.md
@@ -20,6 +21,8 @@ files:
 
 Not listed in the publisher's Strategy Links index; identified from post titles.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-12-18 — [Automated Trading Strategy #77: Back To The Future](../content/strategy-descriptions/2023-12-18-automated-trading-strategy-77-back/index.md) (paid (preview only) · deleted upstream, Internet Archive copy; ids: 77)
@@ -32,7 +35,7 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
 
 ## Files
 
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)

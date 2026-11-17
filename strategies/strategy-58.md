@@ -6,6 +6,7 @@ strategies:
 strategy: '58'
 date: '2022-12-03'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-12-03-automated-trading-strategy-58/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #58.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-12-03 — [Automated Trading Strategy #58](../content/strategy-descriptions/2022-12-03-automated-trading-strategy-58/index.md) (paid; ids: 58)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy 58.zip](../downloads/gdrive/copy-of-strategy-58__1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD/Copy%20of%20Strategy%2058.zip) — 8.0 KB; linked in “Automated Trading Strategy #58”
+- [Copy of Strategy 58.zip](../downloads/gdrive/copy-of-strategy-58__1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD/Copy%20of%20Strategy%2058.zip) — 8.0 KB; linked in “Automated Trading Strategy #58” — **open source**
   - source: [src/Indicators/@ConstantLines.cs](../downloads/gdrive/copy-of-strategy-58__1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD/src/Indicators/%40ConstantLines.cs)
   - source: [src/Strategies/Blockbaby2.cs](../downloads/gdrive/copy-of-strategy-58__1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD/src/Strategies/Blockbaby2.cs)
 

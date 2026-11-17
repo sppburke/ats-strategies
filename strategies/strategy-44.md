@@ -6,6 +6,7 @@ strategies:
 strategy: '44'
 date: '2022-03-01'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-03-01-automated-trading-strategies-44/index.md
 files:
@@ -17,6 +18,8 @@ files:
 
 Not listed in the publisher's Strategy Links index; identified from post titles.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-03-01 — [Automated Trading Strategy #44](../content/strategy-descriptions/2022-03-01-automated-trading-strategies-44/index.md) (paid (preview only) · deleted upstream, Internet Archive copy; ids: 44)
@@ -25,7 +28,7 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
 ## Files
 
 - [2022_ATS StrategyPerformance.pdf](../downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS%20StrategyPerformance.pdf) — 113.4 KB; linked in “Automated Trading Strategy #46” and 2 more
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -62,6 +65,14 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 44 | NQ | Qualified | 112 | 40 | 40 % | 0.66 | −$25,880 | −$36,275 |  |
 
 ## Also mentioned in (52 other posts)
 

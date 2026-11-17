@@ -6,6 +6,7 @@ strategies:
 strategy: '9'
 date: '2021-01-14'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-01-14-automated-trading-strategy-9/index.md
 files:
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #9.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-01-14 — [Automated Trading Strategy #9](../content/strategy-descriptions/2021-01-14-automated-trading-strategy-9/index.md) (paid; ids: 9)
@@ -24,12 +27,12 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_9_NT8.zip](../downloads/gdrive/copy-of-strategy-9-nt8__17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4/Copy%20of%20Strategy_9_NT8.zip) — 8.6 KB; linked in “Automated Trading Strategy #9”
+- [Copy of Strategy_9_NT8.zip](../downloads/gdrive/copy-of-strategy-9-nt8__17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4/Copy%20of%20Strategy_9_NT8.zip) — 8.6 KB; linked in “Automated Trading Strategy #9” — **open source**
   - source: [src/Indicators/@FisherTransform.cs](../downloads/gdrive/copy-of-strategy-9-nt8__17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4/src/Indicators/%40FisherTransform.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-9-nt8__17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4/src/Indicators/%40MAX.cs)
   - source: [src/Indicators/@MIN.cs](../downloads/gdrive/copy-of-strategy-9-nt8__17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4/src/Indicators/%40MIN.cs)
   - source: [src/Strategies/Strategy9.cs](../downloads/gdrive/copy-of-strategy-9-nt8__17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4/src/Strategies/Strategy9.cs)
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -66,6 +69,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 9 | NQ | Core | 114 | 102 | 47.1 % | 1.37 | $56,720 | −$38,510 | [page](../forwardtest/strategy/strategy-9.md) |
 
 ## Also mentioned in (29 other posts)
 

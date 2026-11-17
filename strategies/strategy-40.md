@@ -7,6 +7,7 @@ strategies:
 strategy: '40'
 date: '2022-01-04'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-01-04-automated-trading-strategy-40/index.md
 - content/newsletter/2024-08-08-is-this-the-one/index.md
@@ -20,6 +21,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #40; Automated Trading Strategies: Strategy #40_rev.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-01-04 — [Automated Trading Strategy: 40](../content/strategy-descriptions/2022-01-04-automated-trading-strategy-40/index.md) (paid; ids: 40)
@@ -29,13 +32,21 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy 40.zip](../downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/Copy%20of%20Strategy%2040.zip) — 7.6 KB; linked in “Automated Trading Strategy: 40”
+- [Copy of Strategy 40.zip](../downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/Copy%20of%20Strategy%2040.zip) — 7.6 KB; linked in “Automated Trading Strategy: 40” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy40.cs](../downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Strategies/Strategy40.cs)
 - [END-USER LICENSE AGREEMENT (EULA) .pdf](../downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER%20LICENSE%20AGREEMENT%20%28EULA%29%20.pdf) — 42.9 KB; linked in “Automated Trading Strategy #86: The Three Bar Play & Other Legendary Continuation Strategies” and 5 more
-- [Strategy40rev.zip](../downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/Strategy40rev.zip) — 7.7 KB; linked in “Is This The One? ”
+- [Strategy40rev.zip](../downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/Strategy40rev.zip) — 7.7 KB; linked in “Is This The One?” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy40rev.cs](../downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Strategies/Strategy40rev.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 40 | NQ | Core | 50 | 235 | 52.8 % | 1.13 | $22,115 | −$32,780 |  |
 
 ## Also mentioned in (33 other posts)
 

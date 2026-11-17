@@ -6,6 +6,7 @@ strategies:
 strategy: '5'
 date: '2021-01-14'
 section: Strategy catalog
+code: open source + needs license key
 posts:
 - content/strategy-descriptions/2021-01-14-automated-trading-strategy-5/index.md
 - content/strategy-descriptions/2026-06-11-automated-trading-strategies-4-enhanced/index.md
@@ -19,6 +20,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 (re-published on 6/22/26); Automated Trading Strategies: Strategy #5 (unlocked); Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455.
 
+**Code in this archive:** open source + needs license key; see [files that need your license key](license-keys.md).
+
 ## Posts about this strategy
 
 - 2021-01-14 — [Automated Trading Strategy #5](../content/strategy-descriptions/2021-01-14-automated-trading-strategy-5/index.md) (free; ids: 5)
@@ -28,7 +31,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_5_NT8.zip](../downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/Copy%20of%20Strategy_5_NT8.zip) — 18.4 KB; linked in “Automated Trading Strategy #5”
+- [Copy of Strategy_5_NT8.zip](../downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/Copy%20of%20Strategy_5_NT8.zip) — 18.4 KB; linked in “Automated Trading Strategy #5” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/src/Indicators/%40MAX.cs)
@@ -38,9 +41,9 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/DoubleStochasticsinput.cs](../downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/src/Indicators/DoubleStochasticsinput.cs)
   - source: [src/Strategies/Strategy5.cs](../downloads/gdrive/copy-of-strategy-5-nt8__1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB/src/Strategies/Strategy5.cs)
-- [S4_S5_4455_LIC.zip](../downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/S4_S5_4455_LIC.zip) — 3.1 MB; linked in “Automated Trading Strategies 4 Enhanced, 5 Enhanced and 4455: Conviction vs. Consensus”
+- [S4_S5_4455_LIC.zip](../downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/S4_S5_4455_LIC.zip) — 3.1 MB; linked in “Automated Trading Strategies 4 Enhanced, 5 Enhanced and 4455: Conviction vs. Consensus” — **protected build (compiled, no source): needs your license key**
   - source: [src/S4_S5_4455_LIC.cs](../downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/src/S4_S5_4455_LIC.cs)
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -77,6 +80,15 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 5 Enhanced | NQ | Core | 113 | 123 | 39 % | 1.56 | $8,590 | −$2,240 | [page](../forwardtest/strategy/strategy-5-enhanced.md) |
+| Strategy 5 A | NQ | Core | 113 | 85 | 32.9 % | 0.76 | −$32,220 | −$39,150 |  |
 
 ## Also mentioned in (23 other posts)
 

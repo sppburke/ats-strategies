@@ -6,6 +6,7 @@ strategies:
 strategy: '11'
 date: '2021-05-20'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-05-20-automated-trading-strategy-11/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #11.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-05-20 — [Automated Trading Strategy #11](../content/strategy-descriptions/2021-05-20-automated-trading-strategy-11/index.md) (paid; ids: 11)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_11_NT8.zip](../downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/Copy%20of%20Strategy_11_NT8.zip) — 13.1 KB; linked in “Automated Trading Strategy #11”
+- [Copy of Strategy_11_NT8.zip](../downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/Copy%20of%20Strategy_11_NT8.zip) — 13.1 KB; linked in “Automated Trading Strategy #11” — **open source**
   - source: [src/Indicators/@CMO.cs](../downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/src/Indicators/%40CMO.cs)
   - source: [src/Indicators/@FisherTransform.cs](../downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/src/Indicators/%40FisherTransform.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/src/Indicators/%40MAX.cs)
@@ -31,6 +34,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@SUM.cs](../downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/src/Indicators/%40SUM.cs)
   - source: [src/Indicators/@VMA.cs](../downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/src/Indicators/%40VMA.cs)
   - source: [src/Strategies/Strategy11.cs](../downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/src/Strategies/Strategy11.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 11 | NQ | Core | 49 | 797 | 34.6 % | 0.83 | −$72,110 | −$82,755 |  |
 
 ## Also mentioned in (18 other posts)
 

@@ -6,6 +6,7 @@ strategies:
 strategy: '65'
 date: '2023-04-15'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-04-15-automated-trading-strategy-65/index.md
 files:
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #65.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-04-15 — [Automated Trading Strategy #65](../content/strategy-descriptions/2023-04-15-automated-trading-strategy-65/index.md) (paid; ids: 65)
@@ -24,18 +27,26 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [65rev.zip](../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/65rev.zip) — 14.0 KB; linked in “The Last Mudder Report of 2023: ATS Forward Test (Simulated Live) Update ”
+- [65rev.zip](../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/65rev.zip) — 14.0 KB; linked in “The Last Mudder Report of 2023: ATS Forward Test (Simulated Live) Update” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/%40MAX.cs)
   - source: [src/Indicators/@MIN.cs](../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/%40MIN.cs)
   - source: [src/Strategies/Strategy65rev.cs](../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs)
-- [Strategy 65.zip](../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/Strategy%2065.zip) — 13.7 KB; linked in “Automated Trading Strategy #65”
+- [Strategy 65.zip](../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/Strategy%2065.zip) — 13.7 KB; linked in “Automated Trading Strategy #65” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/%40MAX.cs)
   - source: [src/Indicators/@MIN.cs](../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/%40MIN.cs)
   - source: [src/Strategies/Strategy65.cs](../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 65 | NQ | Observe | 4 | 14 | 100 % | 999 | $1,405 | $0 |  |
 
 ## Also mentioned in (16 other posts)
 

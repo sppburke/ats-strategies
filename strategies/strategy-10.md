@@ -6,6 +6,7 @@ strategies:
 strategy: '10'
 date: '2021-05-19'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-05-19-automated-trading-strategy-10/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #10.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-05-19 — [Automated Trading Strategy #10](../content/strategy-descriptions/2021-05-19-automated-trading-strategy-10/index.md) (paid; ids: 10)
@@ -23,11 +26,19 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_10_NT8.zip](../downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/Copy%20of%20Strategy_10_NT8.zip) — 9.7 KB; linked in “Automated Trading Strategy #10 ”
+- [Copy of Strategy_10_NT8.zip](../downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/Copy%20of%20Strategy_10_NT8.zip) — 9.7 KB; linked in “Automated Trading Strategy #10” — **open source**
   - source: [src/Indicators/@FisherTransform.cs](../downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/src/Indicators/%40FisherTransform.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/src/Indicators/%40MAX.cs)
   - source: [src/Indicators/@MIN.cs](../downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/src/Indicators/%40MIN.cs)
   - source: [src/Strategies/Strategy10.cs](../downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/src/Strategies/Strategy10.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 10 | NQ | Core | 50 | 1518 | 34.8 % | 0.79 | −$67,160 | −$72,550 |  |
 
 ## Also mentioned in (47 other posts)
 

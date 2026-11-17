@@ -6,6 +6,7 @@ strategies:
 strategy: '1'
 date: '2021-01-14'
 section: Strategy catalog
+code: open source + needs license key
 posts:
 - content/strategy-descriptions/2021-01-14-automated-trading-strategy-1/index.md
 - content/newsletter/2021-01-27-optimizing-strategy-1/index.md
@@ -20,6 +21,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #1 (unlocked); Automated Trading Strategies: Strategy #1 Enhanced (updated January 30, 2026).
 
+**Code in this archive:** open source + needs license key; see [files that need your license key](license-keys.md).
+
 ## Posts about this strategy
 
 - 2021-01-14 — [Automated Trading Strategy #1](../content/strategy-descriptions/2021-01-14-automated-trading-strategy-1/index.md) (free; ids: 1)
@@ -31,14 +34,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_1 (NT8).zip](../downloads/gdrive/copy-of-strategy-1-nt8__1x2_A0mqrNZ-Ta7jbrvaR7ZgBOkkgJOBi/Copy%20of%20Strategy_1%20%28NT8%29.zip) — 9.4 KB; linked in “Automated Trading Strategy #1”
+- [Copy of Strategy_1 (NT8).zip](../downloads/gdrive/copy-of-strategy-1-nt8__1x2_A0mqrNZ-Ta7jbrvaR7ZgBOkkgJOBi/Copy%20of%20Strategy_1%20%28NT8%29.zip) — 9.4 KB; linked in “Automated Trading Strategy #1” — **open source**
   - source: [src/Indicators/@LinReg.cs](../downloads/gdrive/copy-of-strategy-1-nt8__1x2_A0mqrNZ-Ta7jbrvaR7ZgBOkkgJOBi/src/Indicators/%40LinReg.cs)
   - source: [src/Indicators/@SUM.cs](../downloads/gdrive/copy-of-strategy-1-nt8__1x2_A0mqrNZ-Ta7jbrvaR7ZgBOkkgJOBi/src/Indicators/%40SUM.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-1-nt8__1x2_A0mqrNZ-Ta7jbrvaR7ZgBOkkgJOBi/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy1.cs](../downloads/gdrive/copy-of-strategy-1-nt8__1x2_A0mqrNZ-Ta7jbrvaR7ZgBOkkgJOBi/src/Strategies/Strategy1.cs)
-- [Strategy1_Enhanced_LICN.zip](../downloads/gdrive/strategy1-enhanced-licn__1vqMs1bqe3wFtBqk8x8qBb05eZZbwaTht/Strategy1_Enhanced_LICN.zip) — 3.1 MB; linked in “Revisiting Automated Trading Strategy 1: Capital Efficiency With Persistent Filters”
+- [Strategy1_Enhanced_LICN.zip](../downloads/gdrive/strategy1-enhanced-licn__1vqMs1bqe3wFtBqk8x8qBb05eZZbwaTht/Strategy1_Enhanced_LICN.zip) — 3.1 MB; linked in “Revisiting Automated Trading Strategy 1: Capital Efficiency With Persistent Filters” — **protected build (compiled, no source): needs your license key**
   - source: [src/Strategy1_Enhanced_LICN.cs](../downloads/gdrive/strategy1-enhanced-licn__1vqMs1bqe3wFtBqk8x8qBb05eZZbwaTht/src/Strategy1_Enhanced_LICN.cs)
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -75,6 +78,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 1 | GC | Qualified | 113 | 60 | 48.3 % | 0.96 | −$3,020 | −$37,750 |  |
 
 ## Also mentioned in (50 other posts)
 

@@ -6,6 +6,7 @@ strategies:
 strategy: '21'
 date: '2021-06-17'
 section: Strategy catalog
+code: none
 posts:
 - content/strategy-descriptions/2021-06-17-automated-trading-strategies-16-22/index.md
 ---
@@ -13,6 +14,8 @@ posts:
 # Strategy 21
 
 Not listed in the publisher's Strategy Links index; identified from post titles.
+
+**Code in this archive:** none.
 
 ## Posts about this strategy
 
@@ -23,6 +26,6 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
 
 No downloadable file was linked for this strategy in the archived posts (early strategies are described as rules and screenshots inside the post).
 
-## Also mentioned in (1 other posts)
+## Also mentioned in (1 other post)
 
 - 2021-06-13 — [Trading Is A Dark And Scary Forest](../content/newsletter/2021-06-13-trading-is-a-dark-and-scary-forest/index.md)

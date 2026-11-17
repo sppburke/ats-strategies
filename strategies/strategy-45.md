@@ -6,6 +6,7 @@ strategies:
 strategy: '45'
 date: '2022-03-16'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-03-16-automated-trading-strategy-45/index.md
 files:
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #45.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-03-16 — [Automated Trading Strategy #45](../content/strategy-descriptions/2022-03-16-automated-trading-strategy-45/index.md) (paid; ids: 45)
@@ -25,7 +28,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 ## Files
 
 - [2022_ATS StrategyPerformance.pdf](../downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS%20StrategyPerformance.pdf) — 113.4 KB; linked in “Automated Trading Strategy #46” and 2 more
-- [Copy of Strategy 45.zip](../downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/Copy%20of%20Strategy%2045.zip) — 22.3 KB; linked in “Automated Trading Strategy #45”
+- [Copy of Strategy 45.zip](../downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/Copy%20of%20Strategy%2045.zip) — 22.3 KB; linked in “Automated Trading Strategy #45” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy45.cs](../downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/src/Strategies/Strategy45.cs)
 

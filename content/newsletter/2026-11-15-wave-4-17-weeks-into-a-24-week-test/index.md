@@ -17,7 +17,7 @@ tags:
 - APMs
 wordcount: 1272
 comments: 0
-reactions: 4
+reactions: 5
 description: 'Second Week of Live Selection: The Selected Book Up $7,925, the Bench Down $2,294'
 cover_image: images/b4172d71-8bc0-4c67-971a-1e65f753b2dc_1672x941.png
 downloads:

@@ -1,0 +1,41 @@
+{
+ "about": "Links the archive states in words but that no file name, title or index label carries, so the catalog cannot work them out. Edited by hand. Every entry gives the file and line that states it (line numbers of the rendered Markdown under content/); `ats catalog` applies them. files: a download that belongs to a strategy. posts: a post that introduces a strategy.",
+ "files": [
+  {"strategy": "00", "download": "gdrive:1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ",
+   "why": "content/strategy-descriptions/2023-06-29-automated-trading-strategy-00-the/index.md:184 (“Note: Strategy3v2 = Strategy 00”); the file is Strategy 3v2.zip"},
+  {"strategy": "68", "download": "gdrive:1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq",
+   "why": "content/strategy-descriptions/2023-06-15-automated-trading-strategy-68/index.md:236 (the heading “Click Here for Strategy 68 (G-Drive)”, whose “Here” links Strategy2v2.zip)"},
+  {"strategy": "115", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:101 (“The licensed fixes, 115 and 3Enh, can't be edited by hand since that code comes compiled; those two require the re-downloaded add-on”); line 106 links the “Licensed add-on” as ATSQ3Q4LICStrategies.zip"},
+  {"strategy": "3", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:101 (“The licensed fixes, 115 and 3Enh, … require the re-downloaded add-on”: Strategy 3Enh); line 106 links the “Licensed add-on” as ATSQ3Q4LICStrategies.zip"},
+  {"strategy": "120", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:97 (“Strategy 115, Strategy 3Enh, and Strategy 120a round out the eleven”) and line 51 (“a protected add-on containing all 11 licensed deployments”), linked as “Licensed add-on” (ATSQ3Q4LICStrategies.zip) in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:106"},
+  {"strategy": "121", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:71 (“Strategy 121.”), under the heading at line 62 (“The Six Debuts”), and line 51 (“a protected add-on containing all 11 licensed deployments”), linked as “Licensed add-on” (ATSQ3Q4LICStrategies.zip) in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:106"},
+  {"strategy": "130", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:66 (“Strategy 130.”), under the heading at line 62 (“The Six Debuts”), and line 51 (“a protected add-on containing all 11 licensed deployments”), linked as “Licensed add-on” (ATSQ3Q4LICStrategies.zip) in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:106"},
+  {"strategy": "131", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:67 (“Strategy 131.”), under the heading at line 62 (“The Six Debuts”), and line 51 (“a protected add-on containing all 11 licensed deployments”), linked as “Licensed add-on” (ATSQ3Q4LICStrategies.zip) in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:106"},
+  {"strategy": "132", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:68 (“Strategy 132.”), under the heading at line 62 (“The Six Debuts”), and line 51 (“a protected add-on containing all 11 licensed deployments”), linked as “Licensed add-on” (ATSQ3Q4LICStrategies.zip) in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:106"},
+  {"strategy": "133", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:69 (“Strategy 133.”), under the heading at line 62 (“The Six Debuts”), and line 51 (“a protected add-on containing all 11 licensed deployments”), linked as “Licensed add-on” (ATSQ3Q4LICStrategies.zip) in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:106"},
+  {"strategy": "134", "download": "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:70 (“Strategy 134.”), under the heading at line 62 (“The Six Debuts”), and line 51 (“a protected add-on containing all 11 licensed deployments”), linked as “Licensed add-on” (ATSQ3Q4LICStrategies.zip) in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:106"}
+ ],
+ "posts": [
+  {"strategy": "121", "post": "the-best-of-the-best-the-licensed",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:71 (“Strategy 121.”), under the heading at line 62 (“The Six Debuts”)"},
+  {"strategy": "130", "post": "the-best-of-the-best-the-licensed",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:66 (“Strategy 130.”), under the heading at line 62 (“The Six Debuts”)"},
+  {"strategy": "131", "post": "the-best-of-the-best-the-licensed",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:67 (“Strategy 131.”), under the heading at line 62 (“The Six Debuts”)"},
+  {"strategy": "132", "post": "the-best-of-the-best-the-licensed",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:68 (“Strategy 132.”), under the heading at line 62 (“The Six Debuts”)"},
+  {"strategy": "133", "post": "the-best-of-the-best-the-licensed",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:69 (“Strategy 133.”), under the heading at line 62 (“The Six Debuts”)"},
+  {"strategy": "134", "post": "the-best-of-the-best-the-licensed",
+   "why": "content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:70 (“Strategy 134.”), under the heading at line 62 (“The Six Debuts”)"}
+ ]
+}

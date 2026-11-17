@@ -6,6 +6,7 @@ strategies:
 strategy: '73'
 date: '2023-10-03'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-10-02-automated-trading-strategy-73-the/index.md
 - content/the-mudder-report/2023-10-03-the-mudder-report-40-forward-test/index.md
@@ -22,6 +23,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #73.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-10-02 — [Automated Trading Strategy #73: The 2024 Election Year Strategy](../content/strategy-descriptions/2023-10-02-automated-trading-strategy-73-the/index.md) (paid; ids: 73)
@@ -34,9 +37,9 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 - [ATS Forward Test Ending 9_29.xlsx](../downloads/gsheet/ats-forward-test-ending-9-29__1JoYpoTSyp9cJ9kwzVs4YU3FB_uzY38q_RKKg3UfBmas/ATS%20Forward%20Test%20Ending%209_29.xlsx) — 16.7 KB; linked in “The Mudder Report 4.0: Forward Test Update & The Challenges of Working With Market Simulators?”
 - [ATS_Stocks_73_Martingale.xlsx](../downloads/gsheet/ats-stocks-73-martingale__1H8KwUeqKIDL6x_tajY_JOUODQ_WrNIpK8bK6MqrOUlU/ATS_Stocks_73_Martingale.xlsx) — 17.8 KB; linked in “Automated Trading Strategy #73: The 2024 Election Year Strategy”
 - [ATS_The Natural.xlsx](../downloads/gsheet/ats-the-natural__1a2AKCKnPrxMiNIk0CNMQi89Z0-Gc-xRWHEY_EK1scuo/ATS_The%20Natural.xlsx) — 14.0 KB; linked in “Automated Trading Strategy #73: The 2024 Election Year Strategy”
-- [Strategy 73 v 3.zip](../downloads/gdrive/strategy-73-v-3__1qLe3fWL-3orQ_LPgadUNfj4EulEs4avK/Strategy%2073%20v%203.zip) — 8.6 KB; linked in “The Presidential Election Cycle Strategy Is Up $1.7M” and 1 more
+- [Strategy 73 v 3.zip](../downloads/gdrive/strategy-73-v-3__1qLe3fWL-3orQ_LPgadUNfj4EulEs4avK/Strategy%2073%20v%203.zip) — 8.6 KB; linked in “The Presidential Election Cycle Strategy Is Up $1.7M” and 1 more — **open source**
   - source: [src/Strategies/Strategy732023to2024v3.cs](../downloads/gdrive/strategy-73-v-3__1qLe3fWL-3orQ_LPgadUNfj4EulEs4avK/src/Strategies/Strategy732023to2024v3.cs)
-- [Strategy73.zip](../downloads/gdrive/strategy73__1Xqtdd3kVmR9qALasHOFtOPtigJOiK5hF/Strategy73.zip) — 12.4 KB; linked in “The Presidential Election Cycle Strategy Is Up $1.7M” and 1 more
+- [Strategy73.zip](../downloads/gdrive/strategy73__1Xqtdd3kVmR9qALasHOFtOPtigJOiK5hF/Strategy73.zip) — 12.4 KB; linked in “The Presidential Election Cycle Strategy Is Up $1.7M” and 1 more — **open source**
   - source: [src/Strategies/Strategy732019to2020.cs](../downloads/gdrive/strategy73__1Xqtdd3kVmR9qALasHOFtOPtigJOiK5hF/src/Strategies/Strategy732019to2020.cs)
   - source: [src/Strategies/Strategy732023to2024.cs](../downloads/gdrive/strategy73__1Xqtdd3kVmR9qALasHOFtOPtigJOiK5hF/src/Strategies/Strategy732023to2024.cs)
 - [Strategy73v3_Trades.xlsx](../downloads/gsheet/strategy73v3-trades__1-omK3Hl3TYEyH5GW274RI-F-qnWy54y2/Strategy73v3_Trades.xlsx) — 17.4 KB; linked in “The Presidential Election Cycle Strategy Is Up $1.7M”

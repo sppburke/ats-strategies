@@ -6,6 +6,7 @@ strategies:
 strategy: '47'
 date: '2022-04-30'
 section: Strategy catalog
+code: open source
 posts:
 - content/newsletter/2022-04-22-backtest-score-and-strategy-47/index.md
 - content/strategy-descriptions/2022-04-30-automated-trading-strategy-47/index.md
@@ -18,6 +19,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #47.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-04-22 — [Backtest Score & Strategy 47](../content/newsletter/2022-04-22-backtest-score-and-strategy-47/index.md) (paid; ids: 47)
@@ -26,12 +29,12 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy 47.zip](../downloads/gdrive/copy-of-strategy-47__1P08YgW77MfSplspbGovA2_zX0L2AI3Bk/Copy%20of%20Strategy%2047.zip) — 13.5 KB; linked in “Automated Trading Strategy #47”
+- [Copy of Strategy 47.zip](../downloads/gdrive/copy-of-strategy-47__1P08YgW77MfSplspbGovA2_zX0L2AI3Bk/Copy%20of%20Strategy%2047.zip) — 13.5 KB; linked in “Automated Trading Strategy #47” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-47__1P08YgW77MfSplspbGovA2_zX0L2AI3Bk/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-47__1P08YgW77MfSplspbGovA2_zX0L2AI3Bk/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-47__1P08YgW77MfSplspbGovA2_zX0L2AI3Bk/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy47.cs](../downloads/gdrive/copy-of-strategy-47__1P08YgW77MfSplspbGovA2_zX0L2AI3Bk/src/Strategies/Strategy47.cs)
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -68,6 +71,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 47 A | CL | Qualified | 113 | 37 | 94.6 % | 999 | $3,470 | $0 | [page](../forwardtest/strategy/strategy-47-a.md) |
+| Strategy 47 B Event Gate | RTY | Observe | 5 | 2 | 50 % | 10 | $45 | −$5 |  |
+| Strategy 47 B | RTY | Incubator | 104 | 14 | 71.4 % | 0.55 | −$450 | −$700 |  |
+| Strategy 47 C | NQ | Observe | 114 | 5 | 40 % | 0.15 | −$5,100 | −$5,100 |  |
 
 ## Also mentioned in (20 other posts)
 

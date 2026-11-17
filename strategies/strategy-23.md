@@ -6,6 +6,7 @@ strategies:
 strategy: '23'
 date: '2021-07-23'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-07-23-automated-trading-strategy-23/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #23.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-07-23 — [Automated Trading Strategy #23](../content/strategy-descriptions/2021-07-23-automated-trading-strategy-23/index.md) (paid; ids: 23)
@@ -23,10 +26,18 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_23.zip](../downloads/gdrive/copy-of-strategy-23__1llCGApwTkmML5pl3RtGCClmwDX3jV4nE/Copy%20of%20Strategy_23.zip) — 8.7 KB; linked in “Automated Trading Strategy #23”
+- [Copy of Strategy_23.zip](../downloads/gdrive/copy-of-strategy-23__1llCGApwTkmML5pl3RtGCClmwDX3jV4nE/Copy%20of%20Strategy_23.zip) — 8.7 KB; linked in “Automated Trading Strategy #23” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-23__1llCGApwTkmML5pl3RtGCClmwDX3jV4nE/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-23__1llCGApwTkmML5pl3RtGCClmwDX3jV4nE/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy23.cs](../downloads/gdrive/copy-of-strategy-23__1llCGApwTkmML5pl3RtGCClmwDX3jV4nE/src/Strategies/Strategy23.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 23 | NQ | Qualified | 48 | 32 | 40.6 % | 1.16 | $1,890 | −$5,115 |  |
 
 ## Also mentioned in (13 other posts)
 

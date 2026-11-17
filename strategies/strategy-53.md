@@ -6,6 +6,7 @@ strategies:
 strategy: '53'
 date: '2022-09-01'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-09-01-automated-trading-strategy-53/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #53.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-09-01 — [Automated Trading Strategy #53](../content/strategy-descriptions/2022-09-01-automated-trading-strategy-53/index.md) (paid; ids: 53)
@@ -23,11 +26,19 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy53.zip](../downloads/gdrive/copy-of-strategy53__18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5/Copy%20of%20Strategy53.zip) — 13.4 KB; linked in “Automated Trading Strategy #53”
+- [Copy of Strategy53.zip](../downloads/gdrive/copy-of-strategy53__18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5/Copy%20of%20Strategy53.zip) — 13.4 KB; linked in “Automated Trading Strategy #53” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy53__18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@ROC.cs](../downloads/gdrive/copy-of-strategy53__18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5/src/Indicators/%40ROC.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy53__18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5/src/Indicators/%40VOL.cs)
   - source: [src/Strategies/Strategy53.cs](../downloads/gdrive/copy-of-strategy53__18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5/src/Strategies/Strategy53.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 53 | NQ | Core | 50 | 907 | 31.2 % | 0.89 | −$29,555 | −$49,475 |  |
 
 ## Also mentioned in (17 other posts)
 

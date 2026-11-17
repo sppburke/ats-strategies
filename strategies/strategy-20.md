@@ -6,6 +6,7 @@ strategies:
 strategy: '20'
 date: '2021-06-17'
 section: Strategy catalog
+code: none
 posts:
 - content/strategy-descriptions/2021-06-17-automated-trading-strategies-16-22/index.md
 ---
@@ -13,6 +14,8 @@ posts:
 # Strategy 20
 
 Not listed in the publisher's Strategy Links index; identified from post titles.
+
+**Code in this archive:** none.
 
 ## Posts about this strategy
 

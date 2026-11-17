@@ -1,77 +1,77 @@
 {
- "questions": 110,
- "with_passage_phrase": 110,
+ "questions": 121,
+ "with_passage_phrase": 121,
  "k": 10,
  "question_set_problems": [],
  "index": "BAAI/bge-small-en-v1.5",
  "modes": {
   "bm25": {
    "document": {
-    "recall@1": 0.682,
-    "recall@3": 0.818,
-    "recall@5": 0.845,
-    "recall@10": 0.882,
-    "mrr@10": 0.754
+    "recall@1": 0.694,
+    "recall@3": 0.826,
+    "recall@5": 0.851,
+    "recall@10": 0.901,
+    "mrr@10": 0.768
    },
    "passage": {
-    "recall@1": 0.6,
-    "recall@3": 0.755,
-    "recall@5": 0.8,
-    "recall@10": 0.855,
-    "mrr@10": 0.688
+    "recall@1": 0.612,
+    "recall@3": 0.769,
+    "recall@5": 0.81,
+    "recall@10": 0.868,
+    "mrr@10": 0.695
    },
-   "seconds_per_query": 0.006
+   "seconds_per_query": 0.018
   },
   "dense": {
    "document": {
-    "recall@1": 0.555,
-    "recall@3": 0.7,
-    "recall@5": 0.773,
-    "recall@10": 0.818,
-    "mrr@10": 0.646
+    "recall@1": 0.57,
+    "recall@3": 0.711,
+    "recall@5": 0.769,
+    "recall@10": 0.826,
+    "mrr@10": 0.656
    },
    "passage": {
-    "recall@1": 0.473,
-    "recall@3": 0.645,
-    "recall@5": 0.745,
-    "recall@10": 0.791,
-    "mrr@10": 0.578
+    "recall@1": 0.496,
+    "recall@3": 0.653,
+    "recall@5": 0.736,
+    "recall@10": 0.793,
+    "mrr@10": 0.593
    },
-   "seconds_per_query": 0.066
+   "seconds_per_query": 0.158
   },
   "hybrid": {
    "document": {
-    "recall@1": 0.782,
-    "recall@3": 0.909,
-    "recall@5": 0.927,
-    "recall@10": 0.955,
-    "mrr@10": 0.846
+    "recall@1": 0.76,
+    "recall@3": 0.884,
+    "recall@5": 0.934,
+    "recall@10": 0.95,
+    "mrr@10": 0.828
    },
    "passage": {
-    "recall@1": 0.709,
-    "recall@3": 0.864,
-    "recall@5": 0.891,
-    "recall@10": 0.918,
-    "mrr@10": 0.788
+    "recall@1": 0.678,
+    "recall@3": 0.835,
+    "recall@5": 0.901,
+    "recall@10": 0.917,
+    "mrr@10": 0.765
    },
-   "seconds_per_query": 0.118
+   "seconds_per_query": 0.237
   },
   "hybrid+rerank": {
    "document": {
-    "recall@1": 0.7,
-    "recall@3": 0.873,
-    "recall@5": 0.9,
-    "recall@10": 0.927,
-    "mrr@10": 0.79
+    "recall@1": 0.702,
+    "recall@3": 0.86,
+    "recall@5": 0.901,
+    "recall@10": 0.926,
+    "mrr@10": 0.789
    },
    "passage": {
-    "recall@1": 0.618,
-    "recall@3": 0.818,
-    "recall@5": 0.855,
+    "recall@1": 0.628,
+    "recall@3": 0.81,
+    "recall@5": 0.86,
     "recall@10": 0.909,
-    "mrr@10": 0.723
+    "mrr@10": 0.727
    },
-   "seconds_per_query": 2.147
+   "seconds_per_query": 4.602
   }
  },
  "misses": {
@@ -83,12 +83,11 @@
    "rs-12",
    "rs-16",
    "rs-20",
-   "rs-22",
    "rs-25",
    "rs-29",
    "rc-06",
-   "rc-16",
-   "rc-22"
+   "rc-22",
+   "ft-02"
   ],
   "dense": [
    "sd-01",
@@ -110,9 +109,11 @@
    "rc-14",
    "rc-19",
    "rc-23",
-   "rc-25"
+   "rc-25",
+   "ft-11"
   ],
   "hybrid": [
+   "rs-05",
    "rs-08",
    "rs-12",
    "rs-16",
@@ -127,7 +128,8 @@
    "rs-29",
    "rc-05",
    "rc-06",
-   "cf-10"
+   "cf-10",
+   "ft-01"
   ]
  }
 }

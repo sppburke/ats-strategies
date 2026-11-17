@@ -6,6 +6,7 @@ strategies:
 strategy: '14'
 date: '2021-06-04'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-06-04-automated-trading-strategy-14/index.md
 files:
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #14.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-06-04 — [Automated Trading Strategy #14](../content/strategy-descriptions/2021-06-04-automated-trading-strategy-14/index.md) (paid; ids: 14)
@@ -24,7 +27,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_14_NT8.zip](../downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/Copy%20of%20Strategy_14_NT8.zip) — 19.5 KB; linked in “Automated Trading Strategy #14”
+- [Copy of Strategy_14_NT8.zip](../downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/Copy%20of%20Strategy_14_NT8.zip) — 19.5 KB; linked in “Automated Trading Strategy #14” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/src/Indicators/%40MACD.cs)
@@ -34,7 +37,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@RSS.cs](../downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/src/Indicators/%40RSS.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/src/Indicators/%40SMA.cs)
   - source: [src/Strategies/Strategy14.cs](../downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/src/Strategies/Strategy14.cs)
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -71,6 +74,15 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 14 B | ES | Qualified | 113 | 73 | 53.4 % | 1.78 | $36,588 | −$8,725 | [page](../forwardtest/strategy/strategy-14-b.md) |
+| Strategy 14 A | GC | Qualified | 113 | 35 | 48.6 % | 1.36 | $16,270 | −$23,690 | [page](../forwardtest/strategy/strategy-14-a.md) |
 
 ## Also mentioned in (28 other posts)
 

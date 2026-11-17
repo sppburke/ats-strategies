@@ -6,6 +6,7 @@ strategies:
 strategy: '33'
 date: '2021-09-28'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-09-28-automated-trading-strategy-33-subscriber/index.md
 - content/strategy-descriptions/2021-09-28-automated-trading-strategy-33/index.md
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #33.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-09-28 — [Automated Trading Strategy #33](../content/strategy-descriptions/2021-09-28-automated-trading-strategy-33-subscriber/index.md) (paid; ids: 33)
@@ -26,7 +29,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_33_NT8.zip](../downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/Copy%20of%20Strategy_33_NT8.zip) — 20.7 KB; linked in “Automated Trading Strategy #33 ”
+- [Copy of Strategy_33_NT8.zip](../downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/Copy%20of%20Strategy_33_NT8.zip) — 20.7 KB; linked in “Automated Trading Strategy #33” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/src/Indicators/%40MACD.cs)
@@ -37,6 +40,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/src/Indicators/%40VOL.cs)
   - source: [src/Strategies/Strategy33.cs](../downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/src/Strategies/Strategy33.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 33 | NQ | Observe | 4 | 2 | 50 % | 0.84 | −$485 | −$3,115 |  |
 
 ## Also mentioned in (24 other posts)
 

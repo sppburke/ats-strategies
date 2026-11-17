@@ -6,6 +6,7 @@ strategies:
 strategy: '71'
 date: '2023-09-02'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-09-02-automated-trading-strategy-71-equity/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #71.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-09-02 — [Automated Trading Strategy #71: Equity, Energy & Metal Futures](../content/strategy-descriptions/2023-09-02-automated-trading-strategy-71-equity/index.md) (paid; ids: 71)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Strategy71.zip](../downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/Strategy71.zip) — 29.6 KB; linked in “Automated Trading Strategy #71: Equity, Energy & Metal Futures”
+- [Strategy71.zip](../downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/Strategy71.zip) — 29.6 KB; linked in “Automated Trading Strategy #71: Equity, Energy & Metal Futures” — **open source**
   - source: [src/DrawingTools/@RegressionChannel.cs](../downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/src/DrawingTools/%40RegressionChannel.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@RegressionChannel.cs](../downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/src/Indicators/%40RegressionChannel.cs)

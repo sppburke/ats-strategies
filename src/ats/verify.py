@@ -22,16 +22,16 @@ from urllib.parse import unquote, urlsplit
 from .paths import Layout
 from .sync import MAX_GIT_BYTES, post_image_refs, read_json, safe_filename, write_json
 
-SCAN_DIRS = ("content", "data", "strategies", "downloads", "rag", "src", "tests")
+SCAN_DIRS = ("content", "data", "strategies", "downloads", "forwardtest", "rag", "src", "tests")
 SCAN_ROOT_FILES = ("README.md", "CLAUDE.md", ".mcp.json", "pyproject.toml", "uv.lock", ".gitignore", ".python-version")
 TEXT_SUFFIXES = {".md", ".json", ".txt", ".csv", ".tsv", ".py", ".toml", ".yml", ".yaml", ".cs", ".xml", ".html",
                  ".htm", ".js", ".ts", ".ini", ".cfg", ".sql", ".log", ".vtt", ".pine", ".config", ".xaml", ""}
 MAX_TEXT_SCAN_BYTES = 40 * 1024 * 1024
 
 GENERIC_PATTERNS = {
-    "session cookie": re.compile(r"(?:substack\.sid|substack\.lli|cf_clearance|__cf_bm|connect\.sid)[\"']?\s*[=:]\s*[\"']?[A-Za-z0-9%._-]{16,}"),
+    "session cookie": re.compile(r"(?:substack\.sid|substack\.lli|cf_clearance|__cf_bm|connect\.sid|ats_member)[\"']?\s*[=:]\s*[\"']?[A-Za-z0-9%._-]{16,}"),
     "session cookie (name/value record)": re.compile(
-        r"[\"']name[\"']\s*:\s*[\"'](?:substack\.sid|substack\.lli|cf_clearance|__cf_bm|connect\.sid)[\"']\s*,\s*"
+        r"[\"']name[\"']\s*:\s*[\"'](?:substack\.sid|substack\.lli|cf_clearance|__cf_bm|connect\.sid|ats_member)[\"']\s*,\s*"
         r"[\"']value[\"']\s*:\s*[\"'][^\"']{16,}"),
     "per-reader token in URL": re.compile(r"[?&;]token=(?!REDACTED)[A-Za-z0-9._~%-]{40,}"),
     "signed URL (AWS)": re.compile(r"X-Amz-(?:Signature|Credential|Security-Token)=[A-Za-z0-9%/+=_-]{16,}", re.I),
@@ -112,6 +112,40 @@ def reader_secrets(har_path: Path) -> dict[str, list[str]]:
     return {label: sorted(values) for label, values in secrets.items() if values}
 
 
+def har_secrets(har_path: Path) -> dict[str, list[str]]:
+    """Values from one HAR export that must never appear in the repository: the Substack session's
+    cookies with the reader's account ids and e-mail, the atsforwardtest.com session's cookies, and
+    every other long cookie value the HAR records (one export can hold both sessions). Kept in memory."""
+    from .forwardtest import session_from_har as forwardtest_session
+    from .session import SessionError
+
+    found: dict[str, set[str]] = {}
+
+    def merge(more: dict) -> None:
+        for label, values in more.items():
+            found.setdefault(label, set()).update(values)
+
+    for extract in (reader_secrets, lambda path: {"cookie value": forwardtest_session(path).secret_values()}):
+        try:
+            merge(extract(har_path))
+        except SessionError:
+            pass
+    values: set[str] = set()
+    with Path(har_path).expanduser().open("r", encoding="utf-8") as fh:
+        entries = json.load(fh)["log"]["entries"]
+    for entry in entries:
+        recorded = list(entry["request"].get("cookies") or []) + list((entry.get("response") or {}).get("cookies") or [])
+        for header in entry["request"].get("headers") or []:
+            if str(header.get("name", "")).lower() == "cookie":
+                recorded += [{"value": pair.strip().partition("=")[2]} for pair in str(header.get("value", "")).split(";")]
+        for cookie in recorded:
+            value = str(cookie.get("value") or "")
+            if len(value) >= 16:
+                values.add(value)
+    merge({"cookie value": values})
+    return {label: sorted(values) for label, values in found.items() if values}
+
+
 def _iter_scan_files(layout: Layout):
     for name in SCAN_ROOT_FILES:
         path = layout.root / name
@@ -126,11 +160,12 @@ def _iter_scan_files(layout: Layout):
                 yield path
 
 
-def scan_for_secrets(layout: Layout, har: Path | None) -> dict:
+def scan_for_secrets(layout: Layout, har: Path | list[Path] | None) -> dict:
+    hars = [har] if isinstance(har, (str, Path)) else list(har or [])
     literal: dict[str, list[bytes]] = {}
     numeric: dict[str, list[re.Pattern[bytes]]] = {}
-    if har:
-        for label, values in reader_secrets(har).items():
+    for one in hars:
+        for label, values in har_secrets(one).items():
             for value in values:
                 if value.isdigit():
                     numeric.setdefault(label, []).append(re.compile(rb"(?<![0-9.])" + value.encode() + rb"(?![0-9])"))
@@ -174,7 +209,7 @@ def scan_for_secrets(layout: Layout, har: Path | None) -> dict:
                 if count:
                     findings.append({"file": rel, "kind": label, "count": count})
     return {"files_scanned": scanned, "text_files_skipped_over_40MB": skipped_large,
-            "reader_values_checked": bool(har), "findings": findings}
+            "reader_values_checked": bool(hars), "hars_checked": len(hars), "findings": findings}
 
 
 def _sha256(path: Path) -> str:
@@ -188,7 +223,8 @@ def _sha256(path: Path) -> str:
 def check_links(layout: Layout) -> dict:
     broken: list[dict] = []
     checked = 0
-    roots = [layout.content, layout.strategies, layout.downloads / "README.md", layout.root / "README.md"]
+    roots = [layout.content, layout.strategies, layout.forwardtest, layout.downloads / "README.md",
+             layout.root / "README.md"]
     files: list[Path] = []
     for root in roots:
         if root.is_dir():
@@ -215,7 +251,7 @@ def check_links(layout: Layout) -> dict:
     return {"relative_links_checked": checked, "broken": len(broken), "examples": broken[:25]}
 
 
-def verify(layout: Layout, har: Path | None = None, deep: bool = True) -> dict:
+def verify(layout: Layout, har: Path | list[Path] | None = None, deep: bool = True) -> dict:
     problems: list[str] = []
     report: dict = {}
 
@@ -338,6 +374,26 @@ def verify(layout: Layout, har: Path | None = None, deep: bool = True) -> dict:
                            "bytes": sum(v.get("bytes") or 0 for v in downloads.values())}
     if bad_downloads:
         problems.append("downloads: files missing or damaged")
+
+    # ---- atsforwardtest.com pages
+    from .forwardtest import local_name
+
+    forward = (read_json(layout.manifests / "forwardtest.json", {}) or {}).get("pages", {})
+    bad_pages: list[str] = []
+    for path, entry in forward.items():
+        target = layout.raw_forwardtest / (entry.get("file") or "")
+        if not entry.get("file") or not entry.get("sha256"):
+            bad_pages.append(f"{path} (manifest entry incomplete)")
+        elif entry["file"] != local_name(path):
+            bad_pages.append(f"{path} (manifest names an unexpected file)")
+        elif not target.is_file() or target.stat().st_size != entry.get("bytes"):
+            bad_pages.append(path)
+        elif deep and _sha256(target) != entry["sha256"]:
+            bad_pages.append(f"{path} (hash mismatch)")
+    report["forwardtest"] = {"pages": len(forward), "missing_or_damaged": bad_pages,
+                             "gone_upstream": sorted(p for p, e in forward.items() if e.get("gone_since"))}
+    if bad_pages:
+        problems.append("forwardtest: stored pages missing or damaged")
 
     # ---- retrieval index: does it describe the files as they are now?
     from .rag.check import check_index

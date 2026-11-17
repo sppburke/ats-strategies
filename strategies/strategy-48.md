@@ -6,6 +6,7 @@ strategies:
 strategy: '48'
 date: '2022-05-15'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md
 files:
@@ -19,6 +20,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #48.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-05-15 — [Automated Trading Strategy #48](../content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md) (paid; ids: 48)
@@ -26,26 +29,34 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy 48.zip](../downloads/gdrive/copy-of-strategy-48__18tr2-xjlO7rOw9koUNQE2_Sffv0VYaOH/Copy%20of%20Strategy%2048.zip) — 13.2 KB; linked in “Automated Trading Strategy #48 ”
+- [Copy of Strategy 48.zip](../downloads/gdrive/copy-of-strategy-48__18tr2-xjlO7rOw9koUNQE2_Sffv0VYaOH/Copy%20of%20Strategy%2048.zip) — 13.2 KB; linked in “Automated Trading Strategy #48” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-48__18tr2-xjlO7rOw9koUNQE2_Sffv0VYaOH/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-48__18tr2-xjlO7rOw9koUNQE2_Sffv0VYaOH/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-48__18tr2-xjlO7rOw9koUNQE2_Sffv0VYaOH/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy48.cs](../downloads/gdrive/copy-of-strategy-48__18tr2-xjlO7rOw9koUNQE2_Sffv0VYaOH/src/Strategies/Strategy48.cs)
-- [Copy of Strategy 48a.zip](../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/Copy%20of%20Strategy%2048a.zip) — 14.3 KB; linked in “Automated Trading Strategy #48 ”
+- [Copy of Strategy 48a.zip](../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/Copy%20of%20Strategy%2048a.zip) — 14.3 KB; linked in “Automated Trading Strategy #48” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy48a.cs](../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs)
-- [Copy of Strategy 48c.zip](../downloads/gdrive/copy-of-strategy-48c__1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU/Copy%20of%20Strategy%2048c.zip) — 14.1 KB; linked in “Automated Trading Strategy #48 ”
+- [Copy of Strategy 48c.zip](../downloads/gdrive/copy-of-strategy-48c__1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU/Copy%20of%20Strategy%2048c.zip) — 14.1 KB; linked in “Automated Trading Strategy #48” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-48c__1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-48c__1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-48c__1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy48c.cs](../downloads/gdrive/copy-of-strategy-48c__1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU/src/Strategies/Strategy48c.cs)
-- [Copy of Strategy 48d.zip](../downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/Copy%20of%20Strategy%2048d.zip) — 15.6 KB; linked in “Automated Trading Strategy #48 ”
+- [Copy of Strategy 48d.zip](../downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/Copy%20of%20Strategy%2048d.zip) — 15.6 KB; linked in “Automated Trading Strategy #48” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy48d.cs](../downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/src/Strategies/Strategy48d.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 48 | NQ | Incubator | 41 | 21 | 23.8 % | 4.51 | $16,265 | −$2,230 | [page](../forwardtest/strategy/strategy-48.md) |
 
 ## Also mentioned in (7 other posts)
 

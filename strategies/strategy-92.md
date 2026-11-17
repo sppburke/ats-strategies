@@ -6,6 +6,7 @@ strategies:
 strategy: '92'
 date: '2025-03-06'
 section: Strategy catalog
+code: open source
 posts:
 - content/newsletter/2025-03-06-automated-trading-strategy-92-generating/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #92.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2025-03-06 — [Automated Trading Strategy #92: Using The Q-learning Algorithm For Analysis](../content/newsletter/2025-03-06-automated-trading-strategy-92-generating/index.md) (paid; ids: 92)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Strategy92.zip](../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/Strategy92.zip) — 37.6 KB; linked in “Automated Trading Strategy #92: Using The Q-learning Algorithm For Analysis”
+- [Strategy92.zip](../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/Strategy92.zip) — 37.6 KB; linked in “Automated Trading Strategy #92: Using The Q-learning Algorithm For Analysis” — **open source**
   - source: [src/Indicators/@ATR.cs](../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/src/Indicators/%40ATR.cs)
   - source: [src/Indicators/@Bollinger.cs](../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/src/Indicators/%40Bollinger.cs)
   - source: [src/Indicators/@CCI.cs](../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/src/Indicators/%40CCI.cs)
@@ -43,6 +46,6 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategies/Stddev.cs](../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/src/Strategies/Stddev.cs)
   - source: [src/Strategies/Strategy92.cs](../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/src/Strategies/Strategy92.cs)
 
-## Also mentioned in (1 other posts)
+## Also mentioned in (1 other post)
 
 - 2025-06-29 — [The Holy Grail Is A Process Not A Strategy](../content/ats-research/2025-06-29-the-holy-grail-is-a-process-not-a/index.md)

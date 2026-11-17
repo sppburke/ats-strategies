@@ -6,6 +6,7 @@ strategies:
 strategy: '34'
 date: '2021-10-04'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-10-04-automated-trading-strategy-34/index.md
 - content/strategy-descriptions/2021-10-04-automated-trading-strategy-34-public/index.md
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #34.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-10-04 — [Automated Trading Strategy #34](../content/strategy-descriptions/2021-10-04-automated-trading-strategy-34/index.md) (paid; ids: 34)
@@ -26,7 +29,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_34_NT8.zip](../downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/Copy%20of%20Strategy_34_NT8.zip) — 20.7 KB; linked in “Automated Trading Strategy #34”
+- [Copy of Strategy_34_NT8.zip](../downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/Copy%20of%20Strategy_34_NT8.zip) — 20.7 KB; linked in “Automated Trading Strategy #34” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/src/Indicators/%40MACD.cs)
@@ -37,6 +40,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/src/Indicators/%40VOL.cs)
   - source: [src/Strategies/Strategy34.cs](../downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/src/Strategies/Strategy34.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 34 | NQ | Observe | 4 | 2 | 50 % | 0.84 | −$485 | −$3,115 |  |
 
 ## Also mentioned in (8 other posts)
 

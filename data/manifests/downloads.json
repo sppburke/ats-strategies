@@ -38,7 +38,12 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "file name",
+    "a post that links it"
+   ]
   },
   "gdrive:1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe": {
    "status": "ok",
@@ -88,7 +93,9 @@
     "251",
     "252",
     "253"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1-1uo4y0HDTX8eQY9GMmZYqAxMwWjqxeK": {
    "status": "ok",
@@ -110,7 +117,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1-ZOxwomkGavBCZdLjWSbLkE_W4zJlm47": {
    "status": "ok",
@@ -178,7 +187,9 @@
    ],
    "strategies": [
     "6"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:11BfN85l7WyM2_fHOVxkMNWUAVdZqWULN": {
    "status": "ok",
@@ -221,7 +232,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:11Fr72VANCeU8kirrgevzFxuMal62hBqw": {
    "status": "ok",
@@ -264,7 +277,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf": {
    "status": "ok",
@@ -327,7 +342,9 @@
    ],
    "strategies": [
     "78"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq": {
    "status": "ok",
@@ -370,7 +387,9 @@
    ],
    "strategies": [
     "43"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:12lpGKSYLJ4t2BiIX9Y5pMFsdWS_CiM1Y": {
    "status": "ok",
@@ -410,7 +429,11 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "a post that links it"
+   ]
   },
   "gdrive:13jL7cMp_JLCwXxejQka2hczKIUZqEvHU": {
    "status": "ok",
@@ -508,7 +531,9 @@
    ],
    "strategies": [
     "90"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:14EIVT3aj3aZ5i3beChpNBR1GVDLAGYxr": {
    "status": "ok",
@@ -551,7 +576,9 @@
    ],
    "strategies": [
     "39"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD": {
    "status": "ok",
@@ -591,7 +618,22 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [
+    "3",
+    "115",
+    "120",
+    "121",
+    "130",
+    "131",
+    "132",
+    "133",
+    "134"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "file name",
+    "a post that links it"
+   ]
   },
   "gdrive:14GwsYY1s3EaiV3rwvgTNyGuLAwJZBAk1": {
    "status": "ok",
@@ -634,7 +676,9 @@
    ],
    "strategies": [
     "64"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK": {
    "status": "ok",
@@ -687,7 +731,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:15wSVKD_794_jFszVjuUiLkYGd48eLZOl": {
    "status": "ok",
@@ -735,7 +781,9 @@
    ],
    "strategies": [
     "38"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:16-_R1_v9oGIz7GEfpcwlyh4nQVnnxksW": {
    "status": "ok",
@@ -783,7 +831,9 @@
    ],
    "strategies": [
     "30"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:166qKSHwBaGvIwhSbh2F0xV_z5Q5cE0sb": {
    "status": "ok",
@@ -826,7 +876,9 @@
    ],
    "strategies": [
     "29"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ": {
    "status": "ok",
@@ -954,7 +1006,9 @@
    ],
    "strategies": [
     "70"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:16XiqYzp7Z1ioeXqj5JvGNHgC-rdsLHsd": {
    "status": "ok",
@@ -978,7 +1032,9 @@
    ],
    "strategies": [
     "90"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:16ofASfxTvjkydB0YF6zEuxZs4XoLbimA": {
    "status": "ok",
@@ -1025,7 +1081,9 @@
    ],
    "strategies": [
     "76"
-   ]
+   ],
+   "code": "compiled",
+   "code_reasons": []
   },
   "gdrive:173BdXAPZ4E0dNhw51lrZbyA9cqr9aUbI": {
    "status": "ok",
@@ -1063,7 +1121,9 @@
    ],
    "strategies": [
     "46"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo": {
    "status": "ok",
@@ -1126,7 +1186,9 @@
    ],
    "strategies": [
     "71"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4": {
    "status": "ok",
@@ -1179,7 +1241,9 @@
    ],
    "strategies": [
     "9"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:18hHXRh45Ezk28tJkCwvnH-WlquycvgnV": {
    "status": "ok",
@@ -1257,7 +1321,9 @@
    ],
    "strategies": [
     "87"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5": {
    "status": "ok",
@@ -1310,7 +1376,9 @@
    ],
    "strategies": [
     "53"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:18tr2-xjlO7rOw9koUNQE2_Sffv0VYaOH": {
    "status": "ok",
@@ -1363,7 +1431,9 @@
    ],
    "strategies": [
     "48"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:19M8pZqkT3EpsuHKbfrWfcdUOns9Fru23": {
    "status": "ok",
@@ -1387,7 +1457,9 @@
    ],
    "strategies": [
     "93"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6": {
    "status": "ok",
@@ -1440,7 +1512,9 @@
    ],
    "strategies": [
     "48"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1AOaP9N8HFOwKdYzjLEmAjslZGHiR8DsA": {
    "status": "ok",
@@ -1493,7 +1567,9 @@
    ],
    "strategies": [
     "104"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w": {
    "status": "ok",
@@ -1546,7 +1622,9 @@
    ],
    "strategies": [
     "52"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY": {
    "status": "ok",
@@ -1634,7 +1712,9 @@
    "strategies": [
     "59",
     "60"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1B2VCNiA0LfTvwdwwF2wQ1jOP5DlHnoHu": {
    "status": "ok",
@@ -1659,7 +1739,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB": {
    "status": "ok",
@@ -1755,7 +1837,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1C-URDGKtl2vYnsxBR0FihFfnpaw01Xh1": {
    "status": "ok",
@@ -1779,7 +1863,9 @@
    ],
    "strategies": [
     "89"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1CSBGgX-AkzXUW_if8EdhDt8EVvQZTU1v": {
    "status": "ok",
@@ -1842,7 +1928,9 @@
    ],
    "strategies": [
     "49"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1CmnuIpqKeslcSTfVPZsZ7gwwUfj6tZFf": {
    "status": "ok",
@@ -1884,6 +1972,11 @@
    ],
    "strategies": [
     "159"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "file name",
+    "a post that links it"
    ]
   },
   "gdrive:1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or": {
@@ -2007,7 +2100,9 @@
    ],
    "strategies": [
     "92"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1DT6AkbNQG7mTtrveb27J3nwAF4yp_KJc": {
    "status": "ok",
@@ -2049,7 +2144,9 @@
    ],
    "strategies": [
     "120"
-   ]
+   ],
+   "code": "compiled",
+   "code_reasons": []
   },
   "gdrive:1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX": {
    "status": "ok",
@@ -2074,7 +2171,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1EJuXBeW70zpEJagi0Ret_XWtmy4SdP3Y": {
    "status": "ok",
@@ -2116,6 +2215,10 @@
    ],
    "strategies": [
     "101"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "file name"
    ]
   },
   "gdrive:1FONF38KVPzbao7ULriuKpYOHEK49P-Ry": {
@@ -2159,7 +2262,9 @@
    ],
    "strategies": [
     "13"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Fc8IolJceR9ldQcxNyelazvjOFcYbvBG": {
    "status": "ok",
@@ -2201,6 +2306,10 @@
    ],
    "strategies": [
     "3"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "file name"
    ]
   },
   "gdrive:1HKrFhFxjCNUCnWdZKTR6jHSorI62qdbC": {
@@ -2274,7 +2383,9 @@
    ],
    "strategies": [
     "66"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1HRO82i5zy7zbGFAbDjRkTXbgZQwDO-Gs": {
    "status": "ok",
@@ -2317,7 +2428,9 @@
    ],
    "strategies": [
     "26"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Hh6PYGdqLX8pgq9dMfGa093BsrLFN12i": {
    "status": "ok",
@@ -2380,7 +2493,9 @@
    ],
    "strategies": [
     "79"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1HoeMk4CZ9hsfiV8QayuQ5bgsJAnBGqaC": {
    "status": "ok",
@@ -2453,7 +2568,9 @@
    ],
    "strategies": [
     "69"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1IHDEPFXM-oDhu8YMBkeIcJz97VtfTPjf": {
    "status": "ok",
@@ -2496,7 +2613,9 @@
    ],
    "strategies": [
     "84"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1IfZqqDmi36cdo-08wd56SIp8jFYmbyRT": {
    "status": "ok",
@@ -2518,7 +2637,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR": {
    "status": "ok",
@@ -2581,7 +2702,9 @@
    ],
    "strategies": [
     "86"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Jv0hLjMZmN637YA_DQ4LkrGFkdbJA5Sr": {
    "status": "ok",
@@ -2624,7 +2747,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F": {
    "status": "ok",
@@ -2682,7 +2807,9 @@
    ],
    "strategies": [
     "56"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1K-2-VwSCRVYR9kF8T7SXpXdtoybrYkZn": {
    "status": "ok",
@@ -2707,7 +2834,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt": {
    "status": "ok",
@@ -2775,7 +2904,9 @@
    ],
    "strategies": [
     "96"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1KN-z09k_PPw-aRd0leug1qUJZ1oANWa_": {
    "status": "ok",
@@ -2823,7 +2954,9 @@
    ],
    "strategies": [
     "62"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u": {
    "status": "ok",
@@ -2868,7 +3001,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1MJcjIVWymGp39cDuMTX_NXey440ktuL9": {
    "status": "ok",
@@ -2926,7 +3061,9 @@
    ],
    "strategies": [
     "65"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Mhn5h3HjvChitk1BaUHJ7FLBRVHGqxvB": {
    "status": "ok",
@@ -2999,7 +3136,9 @@
    ],
    "strategies": [
     "66"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1MwJNaRlw5dwgQ9TvAG78G6HOSJXRoBJg": {
    "status": "ok",
@@ -3041,6 +3180,10 @@
    ],
    "strategies": [
     "112"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "file name"
    ]
   },
   "gdrive:1OQy8Ddfd6BzGJFJMg11COX-vsM-TXNW0": {
@@ -3114,7 +3257,9 @@
    ],
    "strategies": [
     "101"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ": {
    "status": "ok",
@@ -3161,8 +3306,11 @@
     }
    ],
    "strategies": [
+    "00",
     "3"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv": {
    "status": "ok",
@@ -3219,7 +3367,9 @@
     "84",
     "85",
     "86"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1P08YgW77MfSplspbGovA2_zX0L2AI3Bk": {
    "status": "ok",
@@ -3272,7 +3422,9 @@
    ],
    "strategies": [
     "47"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1PXYkntRsNR2HBa2KdMxPZjpJS4CSEiHV": {
    "status": "ok",
@@ -3297,7 +3449,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1PjRwC7BeAasGF0LDSzjNqD7cVs2ZBwzo": {
    "status": "ok",
@@ -3335,7 +3489,9 @@
    ],
    "strategies": [
     "85"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1R8NHMsQKjxSLZ-tPcdPo_NLekFkcznTN": {
    "status": "ok",
@@ -3375,7 +3531,11 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "file name"
+   ]
   },
   "gdrive:1Rbd4-0yDqqIWbxDJylWouczWIPq9o3-9": {
    "status": "ok",
@@ -3428,7 +3588,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1S0tJP7-ISmAKA5nY5H3rhwEvcpjWow1R": {
    "status": "ok",
@@ -3571,7 +3733,9 @@
    ],
    "strategies": [
     "101"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1SBXCa7HRWWBHMf0CDJEMI3s8JqO6-IQ-": {
    "status": "ok",
@@ -3614,7 +3778,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Sf-xEvxTooswodWWEhwfH4qnuCT06eQD": {
    "status": "ok",
@@ -3667,7 +3833,9 @@
    ],
    "strategies": [
     "74"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv": {
    "status": "ok",
@@ -3715,7 +3883,9 @@
    ],
    "strategies": [
     "82"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1T2YjuWyEU34UPsLx9Sf3SVZJXnd-Ghhj": {
    "status": "ok",
@@ -3798,7 +3968,9 @@
    ],
    "strategies": [
     "8"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1TNZtgrSXYiWHp3_VFnJhRxGLM-fZ4f7e": {
    "status": "ok",
@@ -3901,7 +4073,9 @@
    ],
    "strategies": [
     "101"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1TxUuxf7U3TTJXfb1wb7ViFQnz0oAlsf6": {
    "status": "ok",
@@ -3974,7 +4148,9 @@
    ],
    "strategies": [
     "66"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1U25XPk0HZ0PwO1MkIFkta4ecDKOA9OUb": {
    "status": "ok",
@@ -4014,7 +4190,12 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "a post that links it",
+    "its source"
+   ]
   },
   "gdrive:1UYyto8la1i5EIERAfzPIKl0C123dQGNq": {
    "status": "ok",
@@ -4097,7 +4278,9 @@
    ],
    "strategies": [
     "81"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Ux-vtodTwpsx0tUAo-NNEaFbkbZ587gt": {
    "status": "ok",
@@ -4138,7 +4321,12 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed-source",
+   "code_reasons": [
+    "file name",
+    "its source"
+   ]
   },
   "gdrive:1V59np3lXxgCFmZpdVqIgw3D8L-330pwE": {
    "status": "ok",
@@ -4178,7 +4366,12 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "file name",
+    "its source"
+   ]
   },
   "gdrive:1V7rQTqkdXOSwUGWYpsurvc-QI1aV0Qib": {
    "status": "ok",
@@ -4218,7 +4411,11 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "a post that links it"
+   ]
   },
   "gdrive:1V8x9SHDnFn4wUYUDWHgEnfLCeiFTbvg8": {
    "status": "ok",
@@ -4277,7 +4474,9 @@
    "strategies": [
     "6",
     "8"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1VGqGO7igehELrxzfKRZke1itWr1YHlGr": {
    "status": "ok",
@@ -4307,7 +4506,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1VU0zQgD_RFq7dUo4zJq3jN9HdHsZWYL0": {
    "status": "ok",
@@ -4350,7 +4551,9 @@
    ],
    "strategies": [
     "41"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b": {
    "status": "ok",
@@ -4433,7 +4636,9 @@
    ],
    "strategies": [
     "33"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1W4aRVGWsgwQKnAXjg3TqKHwa6r5r7ctk": {
    "status": "ok",
@@ -4458,7 +4663,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1WKNdQ5q0a3K3M6Jlx0_ThIxomSlNRW_d": {
    "status": "ok",
@@ -4501,7 +4708,9 @@
    ],
    "strategies": [
     "64"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1WbXrVqtThN1g4eirdmxjTIepfjSUpWDA": {
    "status": "ok",
@@ -4543,6 +4752,10 @@
    ],
    "strategies": [
     "2"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "file name"
    ]
   },
   "gdrive:1WjpvGnw7NXQDmNywpUTklvSdnZzvmVXv": {
@@ -4596,7 +4809,9 @@
    ],
    "strategies": [
     "94"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1WmQDY6adJnxLWi4_5-iQMxpa5jfG8JDB": {
    "status": "ok",
@@ -4639,7 +4854,9 @@
    ],
    "strategies": [
     "24"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA": {
    "status": "ok",
@@ -4682,7 +4899,9 @@
    ],
    "strategies": [
     "51"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw": {
    "status": "ok",
@@ -4760,7 +4979,9 @@
    ],
    "strategies": [
     "7"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1XDnwQxKtzQIUh-ECM1Q8lyvlCECCZ33Y": {
    "status": "ok",
@@ -4803,7 +5024,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1XcV-OTd5UH3AyB7dAsIV9sf_8HRfB94P": {
    "status": "ok",
@@ -4886,7 +5109,9 @@
    ],
    "strategies": [
     "59"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Xqtdd3kVmR9qALasHOFtOPtigJOiK5hF": {
    "status": "ok",
@@ -4934,7 +5159,9 @@
    ],
    "strategies": [
     "73"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1ZIOt3R2FjBbP-3qZRgSx6dTBzj0qBhuO": {
    "status": "ok",
@@ -4977,7 +5204,9 @@
    ],
    "strategies": [
     "42"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1ZUAkyAiIsKbONG-Qj9E4HIfZRH3TzGVP": {
    "status": "ok",
@@ -5025,7 +5254,9 @@
    ],
    "strategies": [
     "62"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1Zl0PGflMRyVgXgIkiPFxiGOxReXQD9pL": {
    "status": "ok",
@@ -5078,7 +5309,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1_Zr0vGNZZMBThL2VP6Qbfe6e2dUlK_MI": {
    "status": "ok",
@@ -5126,7 +5359,9 @@
    ],
    "strategies": [
     "76"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1_zDGGU1jbMEyMaOnpU6gGQZ_OBwNP845": {
    "status": "ok",
@@ -5169,7 +5404,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1_zH3BYvzd-FNMYlGzUAfsZJTujtQjAx8": {
    "status": "ok",
@@ -5207,7 +5444,9 @@
    ],
    "strategies": [
     "46"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1a-Dmsc80z8CNii0K4WqPUSIBAyETfAaq": {
    "status": "ok",
@@ -5389,7 +5628,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb": {
    "status": "ok",
@@ -5542,7 +5783,9 @@
    ],
    "strategies": [
     "75"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1aFnuekPUljthHXkEqtKyv3svKmKkkeiS": {
    "status": "ok",
@@ -5607,7 +5850,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1aYXFAKqxeELNejujjqUDe2BG4G6ddPzO": {
    "status": "ok",
@@ -5645,7 +5890,9 @@
    ],
    "strategies": [
     "106"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1akgVV76iUk7qadbcuC3hmIKfPhfpXkWT": {
    "status": "ok",
@@ -5703,7 +5950,9 @@
    ],
    "strategies": [
     "31"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1bJWXY0IthU39LnFjCxss_xl684AUWR2-": {
    "status": "ok",
@@ -5728,7 +5977,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1bVMQfccmRv0dIcqe4V7ZVkB93MGxThLp": {
    "status": "ok",
@@ -5771,7 +6022,9 @@
    ],
    "strategies": [
     "0"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1bbsix9NQQZvMVttgrBou-In6MpTE3gRb": {
    "status": "ok",
@@ -5814,7 +6067,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1bvqMt9xsC0G_NqJ0fUbPw51Kcsl2b_8P": {
    "status": "ok",
@@ -5867,7 +6122,9 @@
    ],
    "strategies": [
     "102"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1byQY6_nj8NdNT51sM3EoHx-VXqgZPCw6": {
    "status": "ok",
@@ -5891,7 +6148,9 @@
    ],
    "strategies": [
     "94"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY": {
    "status": "ok",
@@ -5949,7 +6208,9 @@
    ],
    "strategies": [
     "65"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1cPyIPfD9ac5and-BKPPguohMmTG2xJA5": {
    "status": "ok",
@@ -6017,7 +6278,9 @@
    ],
    "strategies": [
     "12"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F": {
    "status": "ok",
@@ -6042,7 +6305,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1cZWvgLu8TQ5U0RtE_-n6UOSHnJz-Xc0x": {
    "status": "ok",
@@ -6082,7 +6347,12 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "a post that links it",
+    "its source"
+   ]
   },
   "gdrive:1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD": {
    "status": "ok",
@@ -6125,7 +6395,9 @@
    ],
    "strategies": [
     "58"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1cnli54VduppcRnuln-OWBOpkOrxx6UI5": {
    "status": "ok",
@@ -6208,7 +6480,9 @@
    ],
    "strategies": [
     "35"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1cxlWmMXGqajv0cez9lPuO96pXKtZ4Pcy": {
    "status": "ok",
@@ -6233,7 +6507,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN": {
    "status": "ok",
@@ -6381,7 +6657,9 @@
    ],
    "strategies": [
     "81"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1eGTZACVW59XSDvpgfvsQkhwRVGmRBPmD": {
    "status": "ok",
@@ -6419,7 +6697,9 @@
    ],
    "strategies": [
     "108"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1edcro9Sz9AYNctfnUiIz_CiAIwLTZZXI": {
    "status": "ok",
@@ -6462,7 +6742,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1euq81wkrhMPyg0SWdiabNifQbIr2kLpw": {
    "status": "ok",
@@ -6502,7 +6784,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "compiled",
+   "code_reasons": []
   },
   "gdrive:1f1zmoyajY-kp98AVB738OQPeuSZFjRky": {
    "status": "ok",
@@ -6527,7 +6811,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1f9zJX87ZN0jfM9TRzTLiSB_7rT19J2ix": {
    "status": "ok",
@@ -6580,7 +6866,9 @@
    ],
    "strategies": [
     "91"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1fEIvnCHDaUexFm31PfNZ1bC-P0U3tFu9": {
    "status": "ok",
@@ -6638,7 +6926,9 @@
    ],
    "strategies": [
     "88"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1fIE8HIzzrtz8zPZiX9ZewtI_fxcVRGpK": {
    "status": "ok",
@@ -6665,7 +6955,9 @@
    ],
    "strategies": [
     "115"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8": {
    "status": "ok",
@@ -6733,7 +7025,9 @@
    ],
    "strategies": [
     "61"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1fQ89-4r-g2lvYPVCEoDyDGbfMf3gkY8q": {
    "status": "ok",
@@ -6758,7 +7052,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1fV7lK8XfU3_HXGpLzbWydDUyYVgK3ZVA": {
    "status": "ok",
@@ -6801,7 +7097,9 @@
    ],
    "strategies": [
     "57"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS": {
    "status": "ok",
@@ -6904,7 +7202,9 @@
    ],
    "strategies": [
     "105"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5": {
    "status": "ok",
@@ -6982,7 +7282,9 @@
    ],
    "strategies": [
     "83"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1gTETxvEf707V6V4zBS-Fq6Uelid8exui": {
    "status": "ok",
@@ -7060,7 +7362,9 @@
    ],
    "strategies": [
     "103"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-": {
    "status": "ok",
@@ -7138,7 +7442,9 @@
    ],
    "strategies": [
     "60"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1hgoVzpjTgwYbtuNtzrWd1zP0oj3zaM_D": {
    "status": "ok",
@@ -7181,7 +7487,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1i0Aa99D9qA5VbYVjur0DhL9MG4xM6yj2": {
    "status": "ok",
@@ -7234,7 +7542,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r": {
    "status": "ok",
@@ -7277,7 +7587,9 @@
    ],
    "strategies": [
     "45"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1ijoIiozQqyyjaDvNiDjNIH6imBGSvRnt": {
    "status": "ok",
@@ -7301,7 +7613,9 @@
    ],
    "strategies": [
     "94"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1isx6xkXMVOafi7co_5o4CMd8NRNKUVp7": {
    "status": "ok",
@@ -7347,7 +7661,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1j398ojmet40_vRM0BMsdgHSTKYjTItO0": {
    "status": "ok",
@@ -7390,7 +7706,9 @@
    ],
    "strategies": [
     "40"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1jH1I5Wkrl_tG4sGCA9tbIzyHith0FMUH": {
    "status": "ok",
@@ -7433,7 +7751,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1jH2XpwaLSwAg9dFkWT4YJqKPFF_ey4Bw": {
    "status": "ok",
@@ -7476,7 +7796,9 @@
    ],
    "strategies": [
     "95"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1jT_3xiXyCy8szmgMbu157gJV58z0geih": {
    "status": "ok",
@@ -7524,7 +7846,9 @@
    ],
    "strategies": [
     "37"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP": {
    "status": "ok",
@@ -7582,7 +7906,9 @@
    ],
    "strategies": [
     "32"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1jfkF4Ov3O9KNS01-poGXdELW2RBHiXCN": {
    "status": "ok",
@@ -7606,7 +7932,9 @@
    ],
    "strategies": [
     "93"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1kqWoCjwwaOkr_M41zGlpJc1I_WVgM8UX": {
    "status": "ok",
@@ -7684,7 +8012,9 @@
    ],
    "strategies": [
     "67"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1l8ExvdTa8O83aG8WBxzDfu-AHu1VmUBq": {
    "status": "ok",
@@ -7742,7 +8072,9 @@
    ],
    "strategies": [
     "72"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1llCGApwTkmML5pl3RtGCClmwDX3jV4nE": {
    "status": "ok",
@@ -7790,7 +8122,9 @@
    ],
    "strategies": [
     "23"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH": {
    "status": "ok",
@@ -7858,7 +8192,9 @@
    ],
    "strategies": [
     "11"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL": {
    "status": "ok",
@@ -7893,7 +8229,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9": {
    "status": "ok",
@@ -7961,7 +8299,9 @@
    ],
    "strategies": [
     "106"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88": {
    "status": "ok",
@@ -8019,7 +8359,9 @@
    ],
    "strategies": [
     "60"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1pAzMxKZy2kZKqvnx-ocmOqsSRnX0oSs_": {
    "status": "ok",
@@ -8061,6 +8403,10 @@
    ],
    "strategies": [
     "210"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "a post that links it"
    ]
   },
   "gdrive:1pDSVVtDHP9LvUrMb2f5V8aMSTWSSN45h": {
@@ -8086,7 +8432,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO": {
    "status": "ok",
@@ -8144,7 +8492,9 @@
    ],
    "strategies": [
     "2"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8": {
    "status": "ok",
@@ -8227,7 +8577,9 @@
    ],
    "strategies": [
     "34"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1qLe3fWL-3orQ_LPgadUNfj4EulEs4avK": {
    "status": "ok",
@@ -8270,7 +8622,9 @@
    ],
    "strategies": [
     "73"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1qa-Prfm4tEtv03KuXpgluMHPi8EuUFAy": {
    "status": "ok",
@@ -8313,7 +8667,9 @@
    ],
    "strategies": [
     "50"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1qgkhBanaSI-fF8EhV9dvIWDcrpR3Ru4h": {
    "status": "ok",
@@ -8356,7 +8712,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1rNNky6syQ6_5O0hT_Z2V7YPz7ChpZ1u9": {
    "status": "ok",
@@ -8399,7 +8757,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1rjgCb69NDoDtXkiEX0_XqannitKi-UXo": {
    "status": "ok",
@@ -8435,7 +8795,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX": {
    "status": "ok",
@@ -8498,7 +8860,9 @@
    ],
    "strategies": [
     "78"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1scmXsyoqrYlgFRLsdZqmA2faILwXidyG": {
    "status": "ok",
@@ -8538,7 +8902,11 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "a post that links it"
+   ]
   },
   "gdrive:1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t": {
    "status": "ok",
@@ -8585,7 +8953,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1tgX9nrgsA0HYkOc--W4YxzYkAsDjcJxC": {
    "status": "ok",
@@ -8638,7 +9008,9 @@
    ],
    "strategies": [
     "94"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1tnivawn6H0hQG7Hg852F9bx3Ev7sBMN1": {
    "status": "ok",
@@ -8686,7 +9058,9 @@
    ],
    "strategies": [
     "36"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq": {
    "status": "ok",
@@ -8738,8 +9112,11 @@
     }
    ],
    "strategies": [
-    "2"
-   ]
+    "2",
+    "68"
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6": {
    "status": "ok",
@@ -8792,7 +9169,9 @@
    ],
    "strategies": [
     "10"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1u1iK4laV28KcmeMuEOY5s6CaRBEhBTdQ": {
    "status": "ok",
@@ -8835,7 +9214,9 @@
    ],
    "strategies": [
     "25"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL": {
    "status": "ok",
@@ -8888,7 +9269,9 @@
    ],
    "strategies": [
     "48"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8": {
    "status": "ok",
@@ -8931,7 +9314,9 @@
    ],
    "strategies": [
     "40"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1uFsu939wegWAR_m6ZOaRYit7WMYegKeE": {
    "status": "ok",
@@ -8969,7 +9354,9 @@
    ],
    "strategies": [
     "46"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1uKiRy6EW4p5JkxmU-6rvbDZ77HETw29J": {
    "status": "ok",
@@ -9012,7 +9399,9 @@
    ],
    "strategies": [
     "41"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi": {
    "status": "ok",
@@ -9070,7 +9459,9 @@
    ],
    "strategies": [
     "56"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8": {
    "status": "ok",
@@ -9123,7 +9514,9 @@
    ],
    "strategies": [
     "61"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1vSeF-eJvRG5eeK8VNv6auur8nsQz2sHn": {
    "status": "ok",
@@ -9147,7 +9540,9 @@
    ],
    "strategies": [
     "90"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX": {
    "status": "ok",
@@ -9195,7 +9590,9 @@
    ],
    "strategies": [
     "3"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1vaNlcqfwLLYwDUKFtUzJZoB6HKpV4_u-": {
    "status": "ok",
@@ -9235,7 +9632,11 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "a post that links it"
+   ]
   },
   "gdrive:1vqMs1bqe3wFtBqk8x8qBb05eZZbwaTht": {
    "status": "ok",
@@ -9277,6 +9678,10 @@
    ],
    "strategies": [
     "1"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "file name"
    ]
   },
   "gdrive:1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV": {
@@ -9316,7 +9721,9 @@
     "44",
     "45",
     "46"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1wE8-1Phz_hTlCsUxb8f2u-gmrLn7jpf0": {
    "status": "ok",
@@ -9364,7 +9771,9 @@
    ],
    "strategies": [
     "89"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU": {
    "status": "ok",
@@ -9417,7 +9826,9 @@
    ],
    "strategies": [
     "48"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1x2_A0mqrNZ-Ta7jbrvaR7ZgBOkkgJOBi": {
    "status": "ok",
@@ -9470,7 +9881,9 @@
    ],
    "strategies": [
     "1"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8": {
    "status": "ok",
@@ -9548,7 +9961,9 @@
    ],
    "strategies": [
     "14"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1xDzPqJqZ2y1h91weOUlu9sAd-niWJeUB": {
    "status": "ok",
@@ -9626,7 +10041,9 @@
    ],
    "strategies": [
     "5"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6": {
    "status": "ok",
@@ -9859,7 +10276,9 @@
     "104",
     "106",
     "108"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0": {
    "status": "ok",
@@ -9903,6 +10322,10 @@
     "4",
     "5",
     "4455"
+   ],
+   "code": "licensed",
+   "code_reasons": [
+    "file name"
    ]
   },
   "gdrive:1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD": {
@@ -9956,7 +10379,9 @@
    ],
    "strategies": [
     "61"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1ybgLlbfXUMBwnQiCTQ-sNqNWtkm3Brf9": {
    "status": "ok",
@@ -9980,7 +10405,9 @@
    ],
    "strategies": [
     "94"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1yiB3fJEi43gp9Yb1EHpQne9ajZ6JZ4EF": {
    "status": "ok",
@@ -10005,7 +10432,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt": {
    "status": "ok",
@@ -10084,7 +10513,9 @@
    "strategies": [
     "60",
     "64"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1z1XGYeIfBYm_pxOS908DqVd6ZWA-LAf1": {
    "status": "ok",
@@ -10124,7 +10555,11 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "licensed",
+   "code_reasons": [
+    "a post that links it"
+   ]
   },
   "gdrive:1z7cxxWrh0Sja1RWioSU2QQC-v7aVf9rQ": {
    "status": "ok",
@@ -10167,7 +10602,9 @@
    ],
    "strategies": [
     "28"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1zf2rdMeeoipggl6QRS8JSFBe05kHSVcW": {
    "status": "ok",
@@ -10226,7 +10663,9 @@
    "strategies": [
     "78",
     "79"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gdrive:1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH": {
    "status": "ok",
@@ -10289,7 +10728,9 @@
    ],
    "strategies": [
     "94"
-   ]
+   ],
+   "code": "open",
+   "code_reasons": []
   },
   "gsheet:1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw": {
    "status": "ok",
@@ -10317,7 +10758,9 @@
    ],
    "strategies": [
     "63"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1-omK3Hl3TYEyH5GW274RI-F-qnWy54y2": {
    "status": "ok",
@@ -10344,7 +10787,9 @@
    ],
    "strategies": [
     "73"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:15ZBrjRo-2biVVBN7ye1SQsnjTfX6RAn5s65J-9JVxeg": {
    "status": "ok",
@@ -10376,7 +10821,9 @@
    ],
    "strategies": [
     "66"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:16qevUj5QwEMpkOSgrFfztHydvg_d9tZPjoDz8PneK08": {
    "status": "ok",
@@ -10408,7 +10855,9 @@
    ],
    "strategies": [
     "93"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70": {
    "status": "ok",
@@ -10442,7 +10891,9 @@
    ],
    "strategies": [
     "54"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc": {
    "status": "ok",
@@ -10472,7 +10923,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1FLyATcq5iwCl_sDm4iwr2lzGOFWINnY1BFzd3aI5y04": {
    "status": "ok",
@@ -10497,7 +10950,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1H8KwUeqKIDL6x_tajY_JOUODQ_WrNIpK8bK6MqrOUlU": {
    "status": "ok",
@@ -10524,7 +10979,9 @@
    ],
    "strategies": [
     "73"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE": {
    "status": "ok",
@@ -10549,7 +11006,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1JXmM2fVTVyFpQkVSqwGf4qK6xoqF5KoKbXwOurQV7D4": {
    "status": "ok",
@@ -10575,7 +11034,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1JoYpoTSyp9cJ9kwzVs4YU3FB_uzY38q_RKKg3UfBmas": {
    "status": "ok",
@@ -10602,7 +11063,9 @@
    ],
    "strategies": [
     "73"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1KgztI4jSp_64GbN_EPsuarWHVyRu5X93sdRsAtwhO1I": {
    "status": "ok",
@@ -10645,7 +11108,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1M4GjvkYZqWpAQLqByYuQYtl-Hb4jUVHI6q3Y3y8AjDk": {
    "status": "error",
@@ -10709,7 +11174,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1RQBAhc73TMhFr7BnHKNAnHHZaU7ZF19nS1rwr6POI24": {
    "status": "ok",
@@ -10738,7 +11205,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1RjhBPmY7ZoFsRrLYXIHcJ_2dYHmrszKmfX65HIeg9rE": {
    "status": "ok",
@@ -10765,7 +11234,9 @@
    ],
    "strategies": [
     "72"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1RlHWLj-uJw5WAM7eZtIS21MU69rjXwM3OsXXKVHQnaw": {
    "status": "ok",
@@ -10798,7 +11269,9 @@
    ],
    "strategies": [
     "94"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1TH6zsM8gpFaLhxUAWUFaCy6ubFN-PXKNahNa0K8ItDY": {
    "status": "ok",
@@ -10823,7 +11296,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1Xifs_iVrJ6gzahLAqV1T0Rsk5SdZik7AYPJq_2qzo3c": {
    "status": "ok",
@@ -10848,7 +11323,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8": {
    "status": "ok",
@@ -10879,7 +11356,9 @@
    ],
    "strategies": [
     "94"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1_IYgTM74CiliD1uRYQeGRTBxJhqAUQgvrfpStNQhUYg": {
    "status": "ok",
@@ -10906,7 +11385,9 @@
    ],
    "strategies": [
     "78"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1a2AKCKnPrxMiNIk0CNMQi89Z0-Gc-xRWHEY_EK1scuo": {
    "status": "ok",
@@ -10933,7 +11414,9 @@
    ],
    "strategies": [
     "73"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1cWD4kultA2fHq3V27b2VE4LvYNYl9hhFeBLtjxoAJSM": {
    "status": "ok",
@@ -10988,7 +11471,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE": {
    "status": "ok",
@@ -11018,7 +11503,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1jSWk3LdPbtzOQM_hr3x1JfAoBvSg23i8KQJg7LwKpQ8": {
    "status": "ok",
@@ -11043,7 +11530,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1jUrDBdky73N2osysc7dNijDInU7cDjefyYcjI-3Xqbk": {
    "status": "ok",
@@ -11070,7 +11559,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1muwmb3gl2u0bvD9ww9oxmmWW2sLWtHwQAzl5fNdfs3M": {
    "status": "ok",
@@ -11095,7 +11586,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1n8lNQbBoe0FbLD-ixO29LIOsOihCvYG1-IVjX80wXjg": {
    "status": "ok",
@@ -11120,7 +11613,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1o5j7aZKD2Zg0W-3PxjwLVSIvXo4_PEA7OdDE54FMzSM": {
    "status": "ok",
@@ -11146,7 +11641,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1o8ObqNwP_T3IbeuP-i75OmCHsdtsguaV_-0HWKQfl84": {
    "status": "ok",
@@ -11171,7 +11668,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1rL0IuvsRXX9_N84C5XUmnCjDg4mHNdfnyErwZ-O9r_Y": {
    "status": "ok",
@@ -11196,7 +11695,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1rQwJQpvTkz_64ylFPI0xTEkh3rCxihqLV2XlArrPpTY": {
    "status": "ok",
@@ -11241,7 +11742,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k": {
    "status": "ok",
@@ -11271,7 +11774,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1sUzmvMWy60-rvHbB7O2kGLKehI_vsdz0B4EK502lHOk": {
    "status": "ok",
@@ -11296,7 +11801,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw": {
    "status": "ok",
@@ -11336,7 +11843,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1vJkmXvZ6WgpNu1nbJsaK3icDuxKZjO7WThfd9x0quq4": {
    "status": "ok",
@@ -11363,7 +11872,9 @@
    ],
    "strategies": [
     "68"
-   ]
+   ],
+   "code": "",
+   "code_reasons": []
   },
   "gsheet:1yL6r--DX3lYmuwx_Aqe6ito943gwAjsPiDbKZWLdxyI": {
    "status": "error",
@@ -11402,7 +11913,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gslides:1xNJFTugra_IHrwE122_hUI6u3ohJT8z3hBEN89bSPHE": {
    "status": "ok",
@@ -11432,7 +11945,9 @@
      "where": "post"
     }
    ],
-   "strategies": []
+   "strategies": [],
+   "code": "",
+   "code_reasons": []
   },
   "gdrive:1GIb3UvXXly84airT7nspQGQDpDz_3-Zl": {
    "status": "error",
@@ -11449,5 +11964,5 @@
    ]
   }
  },
- "updated_at": "2026-11-16T23:24:32Z"
+ "updated_at": "2026-11-17T01:55:55Z"
 }

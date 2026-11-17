@@ -6,6 +6,7 @@ strategies:
 strategy: '51'
 date: '2022-07-15'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-07-15-automated-trading-strategy-51/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #51.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-07-15 — [Automated Trading Strategy #51](../content/strategy-descriptions/2022-07-15-automated-trading-strategy-51/index.md) (paid; ids: 51)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy51.zip](../downloads/gdrive/copy-of-strategy51__1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA/Copy%20of%20Strategy51.zip) — 11.4 KB; linked in “Automated Trading Strategy #51”
+- [Copy of Strategy51.zip](../downloads/gdrive/copy-of-strategy51__1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA/Copy%20of%20Strategy51.zip) — 11.4 KB; linked in “Automated Trading Strategy #51” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy51__1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy51.cs](../downloads/gdrive/copy-of-strategy51__1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA/src/Strategies/Strategy51.cs)
 

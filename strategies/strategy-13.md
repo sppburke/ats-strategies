@@ -6,6 +6,7 @@ strategies:
 strategy: '13'
 date: '2021-05-31'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-05-31-automated-trading-strategy-13/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #13.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-05-31 — [Automated Trading Strategy #13 (Optimized)](../content/strategy-descriptions/2021-05-31-automated-trading-strategy-13/index.md) (paid; ids: 13)
@@ -23,9 +26,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_13_NT8.zip](../downloads/gdrive/copy-of-strategy-13-nt8__1FONF38KVPzbao7ULriuKpYOHEK49P-Ry/Copy%20of%20Strategy_13_NT8.zip) — 6.6 KB; linked in “Automated Trading Strategy #13 (Optimized)”
+- [Copy of Strategy_13_NT8.zip](../downloads/gdrive/copy-of-strategy-13-nt8__1FONF38KVPzbao7ULriuKpYOHEK49P-Ry/Copy%20of%20Strategy_13_NT8.zip) — 6.6 KB; linked in “Automated Trading Strategy #13 (Optimized)” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-13-nt8__1FONF38KVPzbao7ULriuKpYOHEK49P-Ry/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy13.cs](../downloads/gdrive/copy-of-strategy-13-nt8__1FONF38KVPzbao7ULriuKpYOHEK49P-Ry/src/Strategies/Strategy13.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 13 | NQ | Core | 49 | 993 | 35.2 % | 0.89 | −$52,065 | −$72,580 |  |
 
 ## Also mentioned in (40 other posts)
 

@@ -6,15 +6,19 @@ strategies:
 strategy: '115'
 date: '2026-05-16'
 section: Strategy catalog
+code: needs license key
 posts:
 - content/ats-research/2026-05-16-wave-3-takes-the-seat-twelve-strategies/index.md
 files:
+- downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip
 - downloads/gdrive/w3-experiment-guide-4__1fIE8HIzzrtz8zPZiX9ZewtI_fxcVRGpK/W3_Experiment_Guide-4.pdf
 ---
 
 # Strategy 115
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #115 (Includes 5 APMs).
+
+**Code in this archive:** needs license key; see [files that need your license key](license-keys.md).
 
 ## Posts about this strategy
 
@@ -23,7 +27,19 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
+- [ATSQ3Q4LICStrategies.zip](../downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip) — 3.1 MB; linked in “Wave 4: Who Watches the Strategies? (Part 3)” — **protected build (compiled, no source): needs your license key**
+  - belongs to this strategy, as stated in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:101 (“The licensed fixes, 115 and 3Enh, can't be edited by hand since that code comes compiled; those two require the re-downloaded add-on”); line 106 links the “Licensed add-on” as ATSQ3Q4LICStrategies.zip
+  - source: [src/ATSQ3Q4LICStrategies.cs](../downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/src/ATSQ3Q4LICStrategies.cs)
 - [W3_Experiment_Guide-4.pdf](../downloads/gdrive/w3-experiment-guide-4__1fIE8HIzzrtz8zPZiX9ZewtI_fxcVRGpK/W3_Experiment_Guide-4.pdf) — 142.0 KB; linked in “Wave 3 Takes The Seat: Twelve Strategies, Five APMs, Three Philosophies of Edge”
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 115 B | NQ | Core | 112 | 302 | 46.7 % | 1.33 | $90,500 | −$37,890 | [page](../forwardtest/strategy/strategy-115-b.md) |
+| Strategy 115 | NQ | Core | 114 | 118 | 43.2 % | 1.17 | $16,180 | −$19,520 |  |
 
 ## Also mentioned in (7 other posts)
 

@@ -6,6 +6,7 @@ strategies:
 strategy: '63'
 date: '2023-03-03'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-03-03-automated-trading-strategy-63/index.md
 files:
@@ -24,6 +25,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #63.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-03-03 — [Automated Trading Strategy #63](../content/strategy-descriptions/2023-03-03-automated-trading-strategy-63/index.md) (paid; ids: 63)
@@ -32,36 +35,36 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 ## Files
 
 - [63subs.xlsx](../downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx) — 19.8 KB; linked in “Automated Trading Strategy #63”
-- [Copy of Strategy 63a.zip](../downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/Copy%20of%20Strategy%2063a.zip) — 14.4 KB; linked in “Automated Trading Strategy #63”
+- [Copy of Strategy 63a.zip](../downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/Copy%20of%20Strategy%2063a.zip) — 14.4 KB; linked in “Automated Trading Strategy #63” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@ROC.cs](../downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/src/Indicators/%40ROC.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/src/Indicators/%40VOL.cs)
   - source: [src/Strategies/Strategy63a.cs](../downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/src/Strategies/Strategy63a.cs)
-- [Copy of Strategy 63b.zip](../downloads/gdrive/copy-of-strategy-63b__1Zl0PGflMRyVgXgIkiPFxiGOxReXQD9pL/Copy%20of%20Strategy%2063b.zip) — 14.4 KB; linked in “Automated Trading Strategy #63”
+- [Copy of Strategy 63b.zip](../downloads/gdrive/copy-of-strategy-63b__1Zl0PGflMRyVgXgIkiPFxiGOxReXQD9pL/Copy%20of%20Strategy%2063b.zip) — 14.4 KB; linked in “Automated Trading Strategy #63” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-63b__1Zl0PGflMRyVgXgIkiPFxiGOxReXQD9pL/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@ROC.cs](../downloads/gdrive/copy-of-strategy-63b__1Zl0PGflMRyVgXgIkiPFxiGOxReXQD9pL/src/Indicators/%40ROC.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy-63b__1Zl0PGflMRyVgXgIkiPFxiGOxReXQD9pL/src/Indicators/%40VOL.cs)
   - source: [src/Strategies/Strategy63b.cs](../downloads/gdrive/copy-of-strategy-63b__1Zl0PGflMRyVgXgIkiPFxiGOxReXQD9pL/src/Strategies/Strategy63b.cs)
-- [Copy of Strategy 63c.zip](../downloads/gdrive/copy-of-strategy-63c__1i0Aa99D9qA5VbYVjur0DhL9MG4xM6yj2/Copy%20of%20Strategy%2063c.zip) — 14.4 KB; linked in “Automated Trading Strategy #63”
+- [Copy of Strategy 63c.zip](../downloads/gdrive/copy-of-strategy-63c__1i0Aa99D9qA5VbYVjur0DhL9MG4xM6yj2/Copy%20of%20Strategy%2063c.zip) — 14.4 KB; linked in “Automated Trading Strategy #63” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-63c__1i0Aa99D9qA5VbYVjur0DhL9MG4xM6yj2/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@ROC.cs](../downloads/gdrive/copy-of-strategy-63c__1i0Aa99D9qA5VbYVjur0DhL9MG4xM6yj2/src/Indicators/%40ROC.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy-63c__1i0Aa99D9qA5VbYVjur0DhL9MG4xM6yj2/src/Indicators/%40VOL.cs)
   - source: [src/Strategies/Strategy63c.cs](../downloads/gdrive/copy-of-strategy-63c__1i0Aa99D9qA5VbYVjur0DhL9MG4xM6yj2/src/Strategies/Strategy63c.cs)
-- [Copy of Strategy 63d.zip](../downloads/gdrive/copy-of-strategy-63d__1Rbd4-0yDqqIWbxDJylWouczWIPq9o3-9/Copy%20of%20Strategy%2063d.zip) — 14.4 KB; linked in “Automated Trading Strategy #63”
+- [Copy of Strategy 63d.zip](../downloads/gdrive/copy-of-strategy-63d__1Rbd4-0yDqqIWbxDJylWouczWIPq9o3-9/Copy%20of%20Strategy%2063d.zip) — 14.4 KB; linked in “Automated Trading Strategy #63” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-63d__1Rbd4-0yDqqIWbxDJylWouczWIPq9o3-9/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@ROC.cs](../downloads/gdrive/copy-of-strategy-63d__1Rbd4-0yDqqIWbxDJylWouczWIPq9o3-9/src/Indicators/%40ROC.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy-63d__1Rbd4-0yDqqIWbxDJylWouczWIPq9o3-9/src/Indicators/%40VOL.cs)
   - source: [src/Strategies/Strategy63d.cs](../downloads/gdrive/copy-of-strategy-63d__1Rbd4-0yDqqIWbxDJylWouczWIPq9o3-9/src/Strategies/Strategy63d.cs)
-- [Copy of Strategy 63e.zip](../downloads/gdrive/copy-of-strategy-63e__1jH1I5Wkrl_tG4sGCA9tbIzyHith0FMUH/Copy%20of%20Strategy%2063e.zip) — 22.3 KB; linked in “Automated Trading Strategy #63”
+- [Copy of Strategy 63e.zip](../downloads/gdrive/copy-of-strategy-63e__1jH1I5Wkrl_tG4sGCA9tbIzyHith0FMUH/Copy%20of%20Strategy%2063e.zip) — 22.3 KB; linked in “Automated Trading Strategy #63” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-63e__1jH1I5Wkrl_tG4sGCA9tbIzyHith0FMUH/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy63e.cs](../downloads/gdrive/copy-of-strategy-63e__1jH1I5Wkrl_tG4sGCA9tbIzyHith0FMUH/src/Strategies/Strategy63e.cs)
-- [Copy of Strategy 63f.zip](../downloads/gdrive/copy-of-strategy-63f__1_zDGGU1jbMEyMaOnpU6gGQZ_OBwNP845/Copy%20of%20Strategy%2063f.zip) — 22.4 KB; linked in “Automated Trading Strategy #63”
+- [Copy of Strategy 63f.zip](../downloads/gdrive/copy-of-strategy-63f__1_zDGGU1jbMEyMaOnpU6gGQZ_OBwNP845/Copy%20of%20Strategy%2063f.zip) — 22.4 KB; linked in “Automated Trading Strategy #63” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-63f__1_zDGGU1jbMEyMaOnpU6gGQZ_OBwNP845/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy63f.cs](../downloads/gdrive/copy-of-strategy-63f__1_zDGGU1jbMEyMaOnpU6gGQZ_OBwNP845/src/Strategies/Strategy63f.cs)
-- [Copy of Strategy 63g.zip](../downloads/gdrive/copy-of-strategy-63g__1qgkhBanaSI-fF8EhV9dvIWDcrpR3Ru4h/Copy%20of%20Strategy%2063g.zip) — 22.4 KB; linked in “Automated Trading Strategy #63”
+- [Copy of Strategy 63g.zip](../downloads/gdrive/copy-of-strategy-63g__1qgkhBanaSI-fF8EhV9dvIWDcrpR3Ru4h/Copy%20of%20Strategy%2063g.zip) — 22.4 KB; linked in “Automated Trading Strategy #63” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-63g__1qgkhBanaSI-fF8EhV9dvIWDcrpR3Ru4h/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy63g.cs](../downloads/gdrive/copy-of-strategy-63g__1qgkhBanaSI-fF8EhV9dvIWDcrpR3Ru4h/src/Strategies/Strategy63g.cs)
-- [Copy of Strategy 63h.zip](../downloads/gdrive/copy-of-strategy-63h__1rNNky6syQ6_5O0hT_Z2V7YPz7ChpZ1u9/Copy%20of%20Strategy%2063h.zip) — 22.4 KB; linked in “Automated Trading Strategy #63”
+- [Copy of Strategy 63h.zip](../downloads/gdrive/copy-of-strategy-63h__1rNNky6syQ6_5O0hT_Z2V7YPz7ChpZ1u9/Copy%20of%20Strategy%2063h.zip) — 22.4 KB; linked in “Automated Trading Strategy #63” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-63h__1rNNky6syQ6_5O0hT_Z2V7YPz7ChpZ1u9/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy63h.cs](../downloads/gdrive/copy-of-strategy-63h__1rNNky6syQ6_5O0hT_Z2V7YPz7ChpZ1u9/src/Strategies/Strategy63h.cs)
 

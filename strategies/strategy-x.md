@@ -6,6 +6,7 @@ strategies:
 strategy: x
 date: '2023-11-08'
 section: Strategy catalog
+code: none
 posts:
 - content/strategy-descriptions/2023-11-08-automated-trading-strategy-x/index.md
 ---
@@ -13,6 +14,8 @@ posts:
 # Strategy x
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #X.
+
+**Code in this archive:** none.
 
 ## Posts about this strategy
 

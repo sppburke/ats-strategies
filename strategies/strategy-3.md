@@ -6,10 +6,12 @@ strategies:
 strategy: '3'
 date: '2021-01-14'
 section: Strategy catalog
+code: open source + needs license key
 posts:
 - content/strategy-descriptions/2021-01-14-automated-trading-strategy-3/index.md
 - content/strategy-descriptions/2026-02-26-can-an-automated-trading-strategy/index.md
 files:
+- downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip
 - downloads/gdrive/copy-of-strategy-3-nt8__1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX/Copy of Strategy_3_NT8.zip
 - downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/Strategy 3v2.zip
 - downloads/gdrive/strategy3-enhanced-licn__1Fc8IolJceR9ldQcxNyelazvjOFcYbvBG/Strategy3_Enhanced_LICN.zip
@@ -20,6 +22,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #3; Automated Trading Strategies: Strategy #3 Enhanced (Updated Feb 26, 2026).
 
+**Code in this archive:** open source + needs license key; see [files that need your license key](license-keys.md).
+
 ## Posts about this strategy
 
 - 2021-01-14 — [Automated Trading Strategy #3](../content/strategy-descriptions/2021-01-14-automated-trading-strategy-3/index.md) (paid; ids: 3)
@@ -29,17 +33,20 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_3_NT8.zip](../downloads/gdrive/copy-of-strategy-3-nt8__1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX/Copy%20of%20Strategy_3_NT8.zip) — 7.0 KB; linked in “Automated Trading Strategy #3”
+- [ATSQ3Q4LICStrategies.zip](../downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip) — 3.1 MB; linked in “Wave 4: Who Watches the Strategies? (Part 3)” — **protected build (compiled, no source): needs your license key**
+  - belongs to this strategy, as stated in content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:101 (“The licensed fixes, 115 and 3Enh, … require the re-downloaded add-on”: Strategy 3Enh); line 106 links the “Licensed add-on” as ATSQ3Q4LICStrategies.zip
+  - source: [src/ATSQ3Q4LICStrategies.cs](../downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/src/ATSQ3Q4LICStrategies.cs)
+- [Copy of Strategy_3_NT8.zip](../downloads/gdrive/copy-of-strategy-3-nt8__1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX/Copy%20of%20Strategy_3_NT8.zip) — 7.0 KB; linked in “Automated Trading Strategy #3” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-3-nt8__1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@PFE.cs](../downloads/gdrive/copy-of-strategy-3-nt8__1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX/src/Indicators/%40PFE.cs)
   - source: [src/Strategies/Strategy3.cs](../downloads/gdrive/copy-of-strategy-3-nt8__1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX/src/Strategies/Strategy3.cs)
-- [Strategy 3v2.zip](../downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/Strategy%203v2.zip) — 13.7 KB; linked in “Automated Trading Strategy #00: The Reverse Viking”
+- [Strategy 3v2.zip](../downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/Strategy%203v2.zip) — 13.7 KB; linked in “Automated Trading Strategy #00: The Reverse Viking” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@PFE.cs](../downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/src/Indicators/%40PFE.cs)
   - source: [src/Strategies/Strategy3v2.cs](../downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/src/Strategies/Strategy3v2.cs)
-- [Strategy3_Enhanced_LICN.zip](../downloads/gdrive/strategy3-enhanced-licn__1Fc8IolJceR9ldQcxNyelazvjOFcYbvBG/Strategy3_Enhanced_LICN.zip) — 3.1 MB; linked in “Automated Trading Strategy 3 Enhanced: Can An Automated Trading Strategy Teach You How To Trade? ”
+- [Strategy3_Enhanced_LICN.zip](../downloads/gdrive/strategy3-enhanced-licn__1Fc8IolJceR9ldQcxNyelazvjOFcYbvBG/Strategy3_Enhanced_LICN.zip) — 3.1 MB; linked in “Automated Trading Strategy 3 Enhanced: Can An Automated Trading Strategy Teach You How To Trade?” — **protected build (compiled, no source): needs your license key**
   - source: [src/Strategy3_Enhanced_LICN.cs](../downloads/gdrive/strategy3-enhanced-licn__1Fc8IolJceR9ldQcxNyelazvjOFcYbvBG/src/Strategy3_Enhanced_LICN.cs)
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -76,6 +83,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 3 C | NQ | Core | 68 | 363 | 37.5 % | 1.33 | $92,135 | −$23,525 | [page](../forwardtest/strategy/strategy-3-c.md) |
+| Strategy 3 D | NQ | Core | 113 | 183 | 44.8 % | 1.42 | $90,770 | −$49,140 | [page](../forwardtest/strategy/strategy-3-d.md) |
+| Strategy 3 A | NQ | Core | 114 | 387 | 37.2 % | 1.06 | $22,710 | −$50,540 |  |
+| Strategy 3 B | ZN | Core | 114 | 320 | 28.8 % | 0.56 | −$10,844 | −$11,281 |  |
 
 ## Also mentioned in (90 other posts)
 

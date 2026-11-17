@@ -6,6 +6,7 @@ strategies:
 strategy: '35'
 date: '2021-10-13'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-10-13-automated-trading-strategy-35/index.md
 - content/strategy-descriptions/2021-10-13-automated-trading-strategy-35-public/index.md
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #35.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-10-13 — [Automated Trading Strategy #35](../content/strategy-descriptions/2021-10-13-automated-trading-strategy-35/index.md) (paid; ids: 35)
@@ -26,7 +29,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_35_NT8.zip](../downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/Copy%20of%20Strategy_35_NT8.zip) — 20.7 KB; linked in “Automated Trading Strategy #35”
+- [Copy of Strategy_35_NT8.zip](../downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/Copy%20of%20Strategy_35_NT8.zip) — 20.7 KB; linked in “Automated Trading Strategy #35” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/src/Indicators/%40MACD.cs)
@@ -37,6 +40,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/src/Indicators/%40VOL.cs)
   - source: [src/Strategies/Strategy35.cs](../downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/src/Strategies/Strategy35.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 35 | NQ | Observe | 4 | 2 | 50 % | 0.84 | −$485 | −$3,115 |  |
 
 ## Also mentioned in (6 other posts)
 

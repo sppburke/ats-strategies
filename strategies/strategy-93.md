@@ -6,6 +6,7 @@ strategies:
 strategy: '93'
 date: '2025-04-20'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2025-04-20-automated-trading-strategy-93-set/index.md
 files:
@@ -18,6 +19,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #93.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2025-04-20 — [Automated Trading Strategy #93: Set Your Trading Strategies On FIRE](../content/strategy-descriptions/2025-04-20-automated-trading-strategy-93-set/index.md) (paid; ids: 93)
@@ -27,7 +30,15 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 - [Q2 2025 Incubator.xlsx](../downloads/gsheet/q2-2025-incubator__16qevUj5QwEMpkOSgrFfztHydvg_d9tZPjoDz8PneK08/Q2%202025%20Incubator.xlsx) — 9.1 KB; linked in “Automated Trading Strategy #93: Set Your Trading Strategies On FIRE” and 1 more
 - [Strategy 93.txt](../downloads/gdrive/strategy-93__19M8pZqkT3EpsuHKbfrWfcdUOns9Fru23/Strategy%2093.txt) — 11.3 KB; linked in “Automated Trading Strategy #93: Set Your Trading Strategies On FIRE”
-- [Strategy93.cs](../downloads/gdrive/strategy93__1jfkF4Ov3O9KNS01-poGXdELW2RBHiXCN/Strategy93.cs) — 6.1 KB; linked in “Automated Trading Strategy #93: Set Your Trading Strategies On FIRE”
+- [Strategy93.cs](../downloads/gdrive/strategy93__1jfkF4Ov3O9KNS01-poGXdELW2RBHiXCN/Strategy93.cs) — 6.1 KB; linked in “Automated Trading Strategy #93: Set Your Trading Strategies On FIRE” — **open source**
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 93 | NQ | Incubator | 44 | 25 | 56 % | 2.36 | $58,240 | −$14,675 | [page](../forwardtest/strategy/strategy-93.md) |
 
 ## Also mentioned in (6 other posts)
 

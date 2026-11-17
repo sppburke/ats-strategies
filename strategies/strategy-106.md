@@ -6,6 +6,7 @@ strategies:
 strategy: '106'
 date: '2025-12-01'
 section: Strategy catalog
+code: open source
 posts:
 - content/newsletter/2025-12-01-betting-on-the-paradox-automated/index.md
 files:
@@ -18,6 +19,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies:.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2025-12-01 — [Betting On The Paradox: Automated Trading Strategy 106](../content/newsletter/2025-12-01-betting-on-the-paradox-automated/index.md) (paid; ids: 106)
@@ -25,9 +28,9 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [MedianOptimization.zip](../downloads/gdrive/medianoptimization__1aYXFAKqxeELNejujjqUDe2BG4G6ddPzO/MedianOptimization.zip) — 1.2 KB; linked in “Betting On The Paradox: Automated Trading Strategy 106 ”
+- [MedianOptimization.zip](../downloads/gdrive/medianoptimization__1aYXFAKqxeELNejujjqUDe2BG4G6ddPzO/MedianOptimization.zip) — 1.2 KB; linked in “Betting On The Paradox: Automated Trading Strategy 106”
   - source: [src/OptimizationFitnesses/MedianTradeMetric.cs](../downloads/gdrive/medianoptimization__1aYXFAKqxeELNejujjqUDe2BG4G6ddPzO/src/OptimizationFitnesses/MedianTradeMetric.cs)
-- [Strategy106.zip](../downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/Strategy106.zip) — 11.5 KB; linked in “Betting On The Paradox: Automated Trading Strategy 106 ”
+- [Strategy106.zip](../downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/Strategy106.zip) — 11.5 KB; linked in “Betting On The Paradox: Automated Trading Strategy 106” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/src/Indicators/%40MAX.cs)
@@ -35,7 +38,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@PFE.cs](../downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/src/Indicators/%40PFE.cs)
   - source: [src/Indicators/DoubleStochasticsinput.cs](../downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/src/Indicators/DoubleStochasticsinput.cs)
   - source: [src/Strategies/Strategy106.cs](../downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/src/Strategies/Strategy106.cs)
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -72,6 +75,15 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 106 B | MHG | Core | 114 | 859 | 38 % | 0.94 | −$1,564 | −$3,369 |  |
+| Strategy 106 A | MGC | Core | 114 | 995 | 42.3 % | 0.85 | −$12,629 | −$13,231 |  |
 
 ## Also mentioned in (13 other posts)
 

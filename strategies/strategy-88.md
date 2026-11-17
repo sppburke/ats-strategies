@@ -6,6 +6,7 @@ strategies:
 strategy: '88'
 date: '2024-11-24'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2024-11-24-automated-trading-strategy-88-a-new/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #88.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2024-11-24 — [Automated Trading Strategy #88: A New Framework For Automated Trading Strategy Development](../content/strategy-descriptions/2024-11-24-automated-trading-strategy-88-a-new/index.md) (paid; ids: 88)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Strategy88.zip](../downloads/gdrive/strategy88__1fEIvnCHDaUexFm31PfNZ1bC-P0U3tFu9/Strategy88.zip) — 8.7 KB; linked in “Automated Trading Strategy #88: A New Framework For Automated Trading Strategy Development”
+- [Strategy88.zip](../downloads/gdrive/strategy88__1fEIvnCHDaUexFm31PfNZ1bC-P0U3tFu9/Strategy88.zip) — 8.7 KB; linked in “Automated Trading Strategy #88: A New Framework For Automated Trading Strategy Development” — **open source**
   - source: [src/Indicators/@ADX.cs](../downloads/gdrive/strategy88__1fEIvnCHDaUexFm31PfNZ1bC-P0U3tFu9/src/Indicators/%40ADX.cs)
   - source: [src/Indicators/@ROC.cs](../downloads/gdrive/strategy88__1fEIvnCHDaUexFm31PfNZ1bC-P0U3tFu9/src/Indicators/%40ROC.cs)
   - source: [src/Indicators/@VOL.cs](../downloads/gdrive/strategy88__1fEIvnCHDaUexFm31PfNZ1bC-P0U3tFu9/src/Indicators/%40VOL.cs)

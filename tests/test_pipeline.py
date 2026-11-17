@@ -301,3 +301,130 @@ def test_bare_addresses_in_embedded_notes_become_links():
     card = _card(soup, "Note by A", None, "2024-01-01", "See https://example.com/p/one. And https://example.com/two")
     assert [a["href"] for a in card.find_all("a")] == ["https://example.com/p/one", "https://example.com/two"]
     assert card.get_text() == "Note by A — 2024-01-01See https://example.com/p/one. And https://example.com/two"
+
+
+def _forward_test(layout, rows: list[tuple[str, str, float, str]]) -> None:
+    """A saved forward test: the members' table (name, instrument, net, page slug) and those strategy pages."""
+    import hashlib
+
+    raw = layout.raw_forwardtest
+    table = "".join(
+        f'<tr data-name="{name}" data-instrument="{inst}" data-stage="Core" data-status="live" data-position="flat" '
+        f'data-net="{net}" data-total="{net}" data-unreal="0" data-pf="1.5" data-wr="60" data-trades="80" '
+        f'data-days="100" data-perday="10" data-maxdd="900"><td><span class="sub2">running since Jul 27</span></td>'
+        f'<td><a class="badge" href="#stage-definitions" title="At least 30 days and 75 closed trades.">Core</a></td>'
+        f'<td>{f"<a href=/strategy/{slug}>Page</a>" if slug else ""}</td></tr>' for name, inst, net, slug in rows)
+    files = {"/members": ("members.html", f"<html><head><title>Members</title></head><body><table>{table}</table></body></html>")}
+    for name, inst, net, slug in rows:
+        if slug:
+            files[f"/strategy/{slug}"] = (f"strategy/{slug}.html", (
+                f"<html><head><title>{name}</title></head><body><h1>{name}</h1><div class='meta'>{inst} · Core · "
+                f"simulated forward test on live market data · running 100 days since Jul 27, 2026</div>"
+                f"<div class='netbig'>Net ${net:,.0f}</div></body></html>"))
+    pages = {}
+    for path, (name, html) in files.items():
+        data = html.encode()
+        (raw / name).parent.mkdir(parents=True, exist_ok=True)
+        (raw / name).write_bytes(data)
+        pages[path] = {"file": name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+                       "content_type": "text/html", "title": name, "fetched_at": "2026-11-17T01:43:00Z"}
+    (layout.manifests / "forwardtest.json").write_text(json.dumps(
+        {"host": "atsforwardtest.com", "updated_at": "2026-11-17T01:43:19Z", "pages": pages}))
+
+
+def _protected_build(layout, key: str, filename: str, linked_slug: str) -> None:
+    """A compiled NinjaScript add-on: a .dll and a stub .cs without strategy logic."""
+    folder = layout.downloads / "gdrive" / f"{filename.lower().replace('.zip', '')}__{key}"
+    stub = "namespace NinjaTrader.NinjaScript.Strategies { }  // compiled add-on stub\n"
+    (folder / "src").mkdir(parents=True, exist_ok=True)
+    (folder / "src" / filename.replace(".zip", ".cs")).write_text(stub)
+    (folder / filename).write_bytes(b"PK\x05\x06" + b"\0" * 18)
+    manifest = json.loads((layout.manifests / "downloads.json").read_text())
+    manifest["downloads"][f"gdrive:{key}"] = {
+        "status": "ok", "filename": filename, "path": layout.rel(folder / filename), "dir": layout.rel(folder),
+        "bytes": 22, "sha256": "0" * 64, "kind": "gdrive", "id": key,
+        "zip_members": [{"name": "Info.xml"}, {"name": filename.replace(".zip", ".cs")}, {"name": filename.replace(".zip", ".dll")}],
+        "extracted": [f"src/{filename.replace('.zip', '.cs')}"],
+        "linked_from": [{"slug": linked_slug, "text": "here", "where": "post"}]}
+    (layout.manifests / "downloads.json").write_text(json.dumps(manifest))
+
+
+def test_catalog_labels_code_and_joins_the_forward_test(mini):
+    render_all(mini)
+    _forward_test(mini, [("Strategy 7", "NQ", 4200.0, "strategy-7"), ("Strategy 188", "ES", -300.0, ""),
+                         ("Auto Strategy 47", "NQ", 900.0, "")])
+    _protected_build(mini, "LICKEY0000000000000000000000000001", "Strategy7_LIC.zip", "automated-trading-strategy-7")
+    _protected_build(mini, "PACKKEY000000000000000000000000002", "Pack.zip", "weekly-update")
+    (mini.data / "manual").mkdir(parents=True, exist_ok=True)
+    (mini.data / "manual" / "strategy-files.json").write_text(json.dumps({
+        "files": [{"strategy": "188", "download": "gdrive:PACKKEY000000000000000000000000002", "why": "a post, line 1"}],
+        "posts": [{"strategy": "12", "post": "weekly-update", "why": "content/x/index.md:3"}]}))
+    summary = build_catalog(mini)
+
+    downloads = json.loads((mini.manifests / "downloads.json").read_text())["downloads"]
+    assert downloads[f"gdrive:{DRIVE_ID}"]["code"] == "open"
+    assert downloads["gdrive:LICKEY0000000000000000000000000001"]["code"] == "licensed"     # "_LIC" in the name
+    assert downloads["gdrive:PACKKEY000000000000000000000000002"]["code"] == "compiled"     # nothing says either way
+    # linked from the post about 12 (by its link), and to 188 by hand
+    assert downloads["gdrive:PACKKEY000000000000000000000000002"]["strategies"] == ["12", "188"]
+
+    page7 = (mini.strategies / "strategy-7.md").read_text()
+    assert "**Code in this archive:** open source + needs license key" in page7
+    assert "Strategy7_LIC.zip" in page7 and "protected build (compiled, no source): needs your license key" in page7
+    assert "## Forward test (atsforwardtest.com)" in page7 and "[page](../forwardtest/strategy/strategy-7.md)" in page7
+    page188 = (mini.strategies / "strategy-188.md").read_text()
+    assert "No archived post introduces this strategy" in page188 and "**Code in this archive:** compiled build" in page188
+    assert "as stated in a post, line 1" in page188 and "| Strategy 188 | ES | Core |" in page188
+    page12 = (mini.strategies / "strategy-12.md").read_text()
+    assert "linked by hand" in page12 and "Weekly Update" in page12
+    assert not (mini.strategies / "strategy-47.md").exists()                              # AutoStrategy 47 is not ATS 47
+
+    keys = (mini.strategies / "license-keys.md").read_text()
+    assert "## Protected builds that need your key (1)" in keys and "| file name |" in keys
+    assert "## Compiled builds whose posts don't say (1)" in keys and "[188](strategy-188.md)" in keys
+    readme = (mini.strategies / "README.md").read_text()
+    assert "| [188](strategy-188.md) |" in readme and "forward test only" in readme and "1 · best −$300" in readme
+
+    overview = (mini.forwardtest / "README.md").read_text()
+    assert "[open source + needs license key](../strategies/strategy-7.md)" in overview
+    assert "AutoStrategy series (not an ATS number)" in overview
+    assert summary["forwardtest"]["book_numbers"] == 2 and summary["forwardtest"]["numbers_without_code"] == 0
+    data = json.loads((mini.manifests / "strategies.json").read_text())
+    assert {"7", "12", "188"} <= set(data["known_ids"]) and "47" not in data["known_ids"]
+    assert data["forwardtest"]["numbers"] == ["7", "188"]
+
+
+
+def test_a_bare_compiled_file_is_labelled_without_being_opened(tmp_path):
+    from ats.catalog import file_code_kind
+
+    entry = {"filename": "Strategy7_LIC.dll", "dir": "downloads/x", "path": "downloads/x/Strategy7_LIC.dll"}
+    assert file_code_kind(entry, tmp_path, lambda slug: False) == ("licensed", ["file name"])
+    assert file_code_kind({**entry, "filename": "Helper.dll"}, tmp_path, lambda slug: False) == ("compiled", [])
+
+
+def test_every_session_in_a_har_is_scanned_for(tmp_path):
+    from ats.paths import PUBLICATION_HOST
+    from ats.verify import har_secrets
+
+    def entry(url, cookies, headers=()):
+        return {"request": {"url": url, "cookies": [{"name": n, "value": v} for n, v in cookies],
+                            "headers": [{"name": "User-Agent", "value": "UA"}, *headers]}, "response": {"cookies": []}}
+
+    har = tmp_path / "both.har"
+    har.write_text(json.dumps({"log": {"entries": [
+        entry(f"https://{PUBLICATION_HOST}/api/v1/posts", [("substack.sid", "s" * 40)]),
+        entry("https://atsforwardtest.com/members", [], [{"name": "Cookie", "value": "ats_member=" + "m" * 40}]),
+    ]}}))
+    values = set(har_secrets(har)["cookie value"])
+    assert {"s" * 40, "m" * 40} <= values
+
+
+def test_the_mcp_reader_opens_forward_test_files(tmp_path):
+    from ats.paths import Layout
+    from ats.rag.mcp_server import _safe_path
+
+    layout = Layout(tmp_path)
+    assert _safe_path(layout, "forwardtest/README.md") == (tmp_path / "forwardtest" / "README.md").resolve()
+    with pytest.raises(ValueError):
+        _safe_path(layout, "../outside.md")

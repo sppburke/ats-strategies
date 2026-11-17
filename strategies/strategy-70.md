@@ -6,6 +6,7 @@ strategies:
 strategy: '70'
 date: '2023-07-28'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-07-28-automated-trading-strategy-70/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #70.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-07-28 — [Automated Trading Strategy #70](../content/strategy-descriptions/2023-07-28-automated-trading-strategy-70/index.md) (paid; ids: 70)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [AI Generate.zip](../downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/AI%20Generate.zip) — 28.0 KB; linked in “Automated Trading Strategy #70”
+- [AI Generate.zip](../downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/AI%20Generate.zip) — 28.0 KB; linked in “Automated Trading Strategy #70” — **open source**
   - source: [src/Indicators/@CurrentDayOHL.cs](../downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/src/Indicators/%40CurrentDayOHL.cs)
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/src/Indicators/%40EMA.cs)

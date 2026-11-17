@@ -6,6 +6,7 @@ strategies:
 strategy: '36'
 date: '2021-10-25'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-10-25-automated-trading-strategy-36/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #36.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-10-25 — [Automated Trading Strategy #36](../content/strategy-descriptions/2021-10-25-automated-trading-strategy-36/index.md) (paid; ids: 36)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy 36_update.zip](../downloads/gdrive/copy-of-strategy-36-update__1tnivawn6H0hQG7Hg852F9bx3Ev7sBMN1/Copy%20of%20Strategy%2036_update.zip) — 10.0 KB; linked in “Automated Trading Strategy #36”
+- [Copy of Strategy 36_update.zip](../downloads/gdrive/copy-of-strategy-36-update__1tnivawn6H0hQG7Hg852F9bx3Ev7sBMN1/Copy%20of%20Strategy%2036_update.zip) — 10.0 KB; linked in “Automated Trading Strategy #36” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-36-update__1tnivawn6H0hQG7Hg852F9bx3Ev7sBMN1/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-36-update__1tnivawn6H0hQG7Hg852F9bx3Ev7sBMN1/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy36.cs](../downloads/gdrive/copy-of-strategy-36-update__1tnivawn6H0hQG7Hg852F9bx3Ev7sBMN1/src/Strategies/Strategy36.cs)

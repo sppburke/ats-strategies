@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Start Here - ATS Forward Test</title><meta name="description" content="Four steps to using atsforwardtest.com: check the kind of day, find the strategies that fit it, read the record, and run it in NinjaTrader 8."><style>:root{--bg:#faf9f7;--card:#fff;--ink:#16191e;--muted:#5c646f;--faint:#8b939e;
+ --rule:#e2e0dc;--brass:#a8681f;--brass-soft:#f5e8d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0c0f14;--card:#151a21;
+ --ink:#e7eaef;--muted:#98a1ad;--faint:#6d7783;--rule:#252c36;--brass:#d99a4e;
+ --brass-soft:#32271a}}
+:root[data-theme="dark"]{--bg:#0c0f14;--card:#151a21;--ink:#e7eaef;
+ --muted:#98a1ad;--faint:#6d7783;--rule:#252c36;--brass:#d99a4e;--brass-soft:#32271a}
+:root[data-theme="light"]{--bg:#faf9f7;--card:#fff;--ink:#16191e;--muted:#5c646f;
+ --faint:#8b939e;--rule:#e2e0dc;--brass:#a8681f;--brass-soft:#f5e8d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:17px/1.7 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:44rem;margin:0 auto;padding:3rem 1.4rem 5rem}
+a{color:var(--brass)}
+.back{font-size:.9rem;margin:0 0 1.6rem}
+h1{font:600 2rem/1.2 Georgia,"Times New Roman",serif;margin:0 0 .3rem}
+.dateline{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:0 0 2.2rem}
+h2{font:600 1.3rem/1.3 Georgia,serif;margin:2.8rem 0 .4rem;padding-bottom:.4rem;border-bottom:1px solid var(--rule)}
+details{border-bottom:1px solid var(--rule);padding:.15rem 0}
+summary{cursor:pointer;font-weight:600;padding:.85rem 0;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--brass);font-weight:400;font-size:1.3rem;line-height:1}
+details[open] summary::after{content:"\2212"}
+.a{padding:0 0 1rem}.a p{margin:0 0 .8rem}.a ul{padding-left:1.2rem;margin:0 0 .8rem}.a li{margin:.35rem 0}
+footer{margin-top:3rem;padding-top:1.4rem;border-top:1px solid var(--rule);color:var(--faint);font-size:.82rem}
+footer .cftc{color:var(--muted);font-size:.78rem;line-height:1.55}
+
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;border-bottom:1px solid var(--rule);padding:1.2rem 0 1rem 3rem;position:relative}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:1.15rem;width:2rem;height:2rem;border-radius:50%;
+ background:var(--brass-soft);color:var(--brass);font:600 1.05rem/2rem Georgia,serif;text-align:center}
+ol.steps h2{margin:0 0 .4rem;padding:0;border:none;font-size:1.25rem}
+ol.steps p{margin:0 0 .6rem}
+.lede{color:var(--muted);margin:0 0 1.4rem}
+</style></head><body><div class="wrap"><p class="back"><a href="/">&larr; Back to the Front Page</a></p><h1>Start Here</h1><p class="dateline">Automated Trading Strategies &middot; atsforwardtest.com</p><p class="lede">The market decides which kind of edge pays each day. Four steps to using the forward test with that in mind.</p><ol class="steps"><li><h2>Check Today&rsquo;s Kind of Day</h2><p>Every session is one of two kinds. On a Trending Day price runs one way and keeps going; on a Snapback Day it stretches and comes back. Today&rsquo;s Call at the top of the strategy cards says which kind the last completed session was, and names that session. When the last session did not lean clearly either way, it says Mixed Day.</p><p><a href="/#todays-call">See Today&rsquo;s Call on the Front Page &rarr;</a></p></li><li><h2>Find the Strategies That Fit It</h2><p>Every card on the Front Page carries a Trending or Snapback tag when its own record shows which kind of day it has made more on. The cards that match Today&rsquo;s Call are outlined. A card with no tag has not traded on both kinds of day yet.</p><p><a href="/#strategies">Go to the strategy cards &rarr;</a></p></li><li><h2>Read the Strategy&rsquo;s Record</h2><p>Click a card to open its record: what it trades, its typical trade, its best and worst days, how much it has made a trade on trending and on snapback days (with the number of trades behind each figure), and what it takes to run it: its worst stretch, the contracts it has traded and whether a micro contract exists for the market. Each card links to the strategy&rsquo;s own page with its full equity curve.</p><p><a href="/#strategies">Open a card &rarr;</a> &middot; <a href="/faq">How to read a card (FAQ) &rarr;</a></p></li><li><h2>Run It in NinjaTrader 8</h2><p>Every strategy here is built for NinjaTrader 8. The store is being rebuilt so that getting a strategy running is simple, and it is closed until then. To follow the work and hear when it reopens, read Automated Trading Strategies on Substack.</p><p><a href="https://automatedtradingstrategies.substack.com" rel="noopener">Read Automated Trading Strategies on Substack &rarr;</a></p></li></ol><p style="margin-top:1.6rem"><b>These are the research notes of a trader. For educational purposes only and not meant to be investment advice.</b> Every result on atsforwardtest.com is simulated, on live market data. Times are Central (CT).</p><footer><p class="cftc">HYPOTHETICAL OR SIMULATED PERFORMANCE RESULTS HAVE CERTAIN LIMITATIONS. UNLIKE AN ACTUAL PERFORMANCE RECORD, SIMULATED RESULTS DO NOT REPRESENT ACTUAL TRADING. ALSO, SINCE THE TRADES HAVE NOT ACTUALLY BEEN EXECUTED, THE RESULTS MAY HAVE UNDER-OR-OVER COMPENSATED FOR THE IMPACT, IF ANY, OF CERTAIN MARKET FACTORS, SUCH AS LACK OF LIQUIDITY. SIMULATED TRADING PROGRAMS IN GENERAL ARE ALSO SUBJECT TO THE FACT THAT THEY ARE DESIGNED WITH THE BENEFIT OF HINDSIGHT. NO REPRESENTATION IS BEING MADE THAT ANY ACCOUNT WILL OR IS LIKELY TO ACHIEVE PROFIT OR LOSSES SIMILAR TO THOSE SHOWN.</p><p>Questions: <a href="mailto:AutomatedTradingStrategies@protonmail.com">AutomatedTradingStrategies@protonmail.com</a> &middot; <a href="/faq">FAQ</a></p></footer></div></body></html>

@@ -1,0 +1,802 @@
+{
+ "host": "atsforwardtest.com",
+ "updated_at": "2026-11-17T01:43:19Z",
+ "pages": {
+  "/": {
+   "file": "index.html",
+   "sha256": "8d33bbfac6ffb1cc9e9d8b51073c4441dd76674a99ae80912a2f73730b1a791f",
+   "bytes": 302137,
+   "content_type": "text/html",
+   "title": "NinjaTrader 8 strategies forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:40:55Z"
+  },
+  "/faq": {
+   "file": "faq.html",
+   "sha256": "710169ee6e70a9b70b8fb53de32f6783c603909c8620aa70d9e08a25573335eb",
+   "bytes": 24276,
+   "content_type": "text/html",
+   "title": "FAQ - ATS Forward Test",
+   "fetched_at": "2026-11-17T01:40:58Z"
+  },
+  "/members": {
+   "file": "members.html",
+   "sha256": "fefcef75fdc7cfe007dfe8369044fd506ea352fb395731b90210a934802b771b",
+   "bytes": 2166973,
+   "content_type": "text/html",
+   "title": "ATS Research Lab - Members",
+   "fetched_at": "2026-11-17T01:40:54Z"
+  },
+  "/model/m-a1": {
+   "file": "model/m-a1.html",
+   "sha256": "c13fda48c9f3494d2b563565159ea6d00c603e7c772cf012dd645f37a9ebc4bd",
+   "bytes": 11282,
+   "content_type": "text/html",
+   "title": "A1: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:04Z"
+  },
+  "/model/m-a2": {
+   "file": "model/m-a2.html",
+   "sha256": "9e60efad6776944af3169c672ae1c9ad4a7a8103a5fc2c2daa2e3717aefc8c18",
+   "bytes": 11238,
+   "content_type": "text/html",
+   "title": "A2: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:05Z"
+  },
+  "/model/m-a3": {
+   "file": "model/m-a3.html",
+   "sha256": "6993a87c47b3d50e08d991206b69607b22e0f14be324fffae77cda55e7de07af",
+   "bytes": 11001,
+   "content_type": "text/html",
+   "title": "A3: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:07Z"
+  },
+  "/model/m-a4": {
+   "file": "model/m-a4.html",
+   "sha256": "eb184473e62ac50f6c54309dd8e6e313db949f66007d9e1cd0bdd8d95ac36232",
+   "bytes": 11163,
+   "content_type": "text/html",
+   "title": "A4: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:08Z"
+  },
+  "/model/m-a5": {
+   "file": "model/m-a5.html",
+   "sha256": "7b2ce94bafd8157e948bd636819de9795630480a36c6d508d85ed13cec64694d",
+   "bytes": 11196,
+   "content_type": "text/html",
+   "title": "A5: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:10Z"
+  },
+  "/model/m-c1": {
+   "file": "model/m-c1.html",
+   "sha256": "35876cb9314e8548b9ea0fba027aad5a999a89cb18150c5a090648ddfbd68c4c",
+   "bytes": 10712,
+   "content_type": "text/html",
+   "title": "C1: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:11Z"
+  },
+  "/model/m-d3": {
+   "file": "model/m-d3.html",
+   "sha256": "53f4929708dae491e1e267cdcf8a60265581ad94f5549b3d9d97affafbc5edbf",
+   "bytes": 11192,
+   "content_type": "text/html",
+   "title": "D3: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:13Z"
+  },
+  "/model/m-df2": {
+   "file": "model/m-df2.html",
+   "sha256": "ea57e1f921ec4d59f47c67e4fba7e0beb4b367465d83a1a5c207c89ff50d44ee",
+   "bytes": 11174,
+   "content_type": "text/html",
+   "title": "DF2: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:14Z"
+  },
+  "/model/m-g1-fp": {
+   "file": "model/m-g1-fp.html",
+   "sha256": "cf6a18a3ab76166136b47546628daed64a48cd03bbefa1d62d4a3103d7d4ed60",
+   "bytes": 11007,
+   "content_type": "text/html",
+   "title": "G1 Bayesian reliability (front page): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:16Z"
+  },
+  "/model/m-g10-fp": {
+   "file": "model/m-g10-fp.html",
+   "sha256": "43634c8977baee35c2d3a2c57420140311567a5c30b06823fb0573ce0807de19",
+   "bytes": 10960,
+   "content_type": "text/html",
+   "title": "G10 Adaptive consensus (front page): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:17Z"
+  },
+  "/model/m-g2-all": {
+   "file": "model/m-g2-all.html",
+   "sha256": "df8df7a61996782809eef5900b0f1cb6a46182166e3416f26b8b2bf493d882d3",
+   "bytes": 10922,
+   "content_type": "text/html",
+   "title": "G2 Recent reliability (all strategies): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:19Z"
+  },
+  "/model/m-g2-fp": {
+   "file": "model/m-g2-fp.html",
+   "sha256": "7a52f9db6bfb7fce76125a592c8e9613958c7b9344b35003429d2f700af46d3f",
+   "bytes": 10888,
+   "content_type": "text/html",
+   "title": "G2 Recent reliability (front page): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:20Z"
+  },
+  "/model/m-g3-fp": {
+   "file": "model/m-g3-fp.html",
+   "sha256": "15bd03f262674ceecd1bd8bd7c8b9c3f5a8dfe0b2a7d046b10e20884891418b9",
+   "bytes": 10973,
+   "content_type": "text/html",
+   "title": "G3 Conservative reliability (front page): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:22Z"
+  },
+  "/model/m-g4-all": {
+   "file": "model/m-g4-all.html",
+   "sha256": "ac018573701fb1565b7125869ee71c0a1867f2cccc233559d4e8c9a68af7b3d2",
+   "bytes": 11099,
+   "content_type": "text/html",
+   "title": "G4 Conditional reliability (all strategies): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:23Z"
+  },
+  "/model/m-g4-fp": {
+   "file": "model/m-g4-fp.html",
+   "sha256": "42f24a93c2841e169c1c069ba91a11e7097df01163a6f94d65dde9f9ddf1c706",
+   "bytes": 10933,
+   "content_type": "text/html",
+   "title": "G4 Conditional reliability (front page): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:25Z"
+  },
+  "/model/m-g5-fp": {
+   "file": "model/m-g5-fp.html",
+   "sha256": "d956fe2b2044ceb84175835dd59ac989211f9f725e4661a8677fcb508d55d4f6",
+   "bytes": 10939,
+   "content_type": "text/html",
+   "title": "G5 Recovery specialist (front page): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:26Z"
+  },
+  "/model/m-g6-all": {
+   "file": "model/m-g6-all.html",
+   "sha256": "885bd36f97970008f83023c1c3adbb9e14379d2f48986af791abe6d400cd211d",
+   "bytes": 10724,
+   "content_type": "text/html",
+   "title": "G6 Small-win reliability (all strategies): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:28Z"
+  },
+  "/model/m-g6-fp": {
+   "file": "model/m-g6-fp.html",
+   "sha256": "6857a6e03df2ff0e2515a10a7968a99ad8237fb751cd02b90fc70a6fbcd5edce",
+   "bytes": 10933,
+   "content_type": "text/html",
+   "title": "G6 Small-win reliability (front page): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:29Z"
+  },
+  "/model/m-g9-fp": {
+   "file": "model/m-g9-fp.html",
+   "sha256": "08fd1d6c1f136093fef97a683ceef7ef6cd1f2cd95344ae1bd0c575374392697",
+   "bytes": 10879,
+   "content_type": "text/html",
+   "title": "G9 Equal consensus (front page): selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:31Z"
+  },
+  "/model/m-l1": {
+   "file": "model/m-l1.html",
+   "sha256": "e026def530e7bc06612c5edda8f35028c9b8540d5c97e2d39d7b84def95d5e88",
+   "bytes": 10632,
+   "content_type": "text/html",
+   "title": "L1: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:32Z"
+  },
+  "/model/m-m1": {
+   "file": "model/m-m1.html",
+   "sha256": "648178bef28b8e46d60f052ab4b7633ef2932582c67f748167b9ff2895c8cb52",
+   "bytes": 10871,
+   "content_type": "text/html",
+   "title": "M1: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:34Z"
+  },
+  "/model/m-nd1": {
+   "file": "model/m-nd1.html",
+   "sha256": "21c394aabb703df2407d94cc72838bec8f459ca6d456f14ad08ee42739170335",
+   "bytes": 11089,
+   "content_type": "text/html",
+   "title": "ND1 net-aware learner: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:35Z"
+  },
+  "/model/m-v2-1": {
+   "file": "model/m-v2-1.html",
+   "sha256": "d68c5671823f43c75eb15933af076666ab120718083e32877381aa8696b74f57",
+   "bytes": 10817,
+   "content_type": "text/html",
+   "title": "V2.1: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:37Z"
+  },
+  "/model/m-v2-2": {
+   "file": "model/m-v2-2.html",
+   "sha256": "005ff27b97ef73241c345cc239a889baa1627301f01aa05203efce53b3d1b4b5",
+   "bytes": 11087,
+   "content_type": "text/html",
+   "title": "V2.2: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:38Z"
+  },
+  "/model/m-v2-3": {
+   "file": "model/m-v2-3.html",
+   "sha256": "be7239a1fa3a1f4ad3af3f5b24b785e7d95db8a0ffed78f0f15c346aea8d0a69",
+   "bytes": 10812,
+   "content_type": "text/html",
+   "title": "V2.3: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:40Z"
+  },
+  "/model/m-v2-7": {
+   "file": "model/m-v2-7.html",
+   "sha256": "3c4d525d8e7885ddaf66db7d483d536abd8272c54b9b8a1919935778a821679b",
+   "bytes": 10923,
+   "content_type": "text/html",
+   "title": "V2.7: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:41Z"
+  },
+  "/model/m-v2-8": {
+   "file": "model/m-v2-8.html",
+   "sha256": "a98e3e9d6e41a9e223f2ec872f5244466aa0c8c36771dc954e6b81d88dd4344b",
+   "bytes": 10857,
+   "content_type": "text/html",
+   "title": "V2.8: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:43Z"
+  },
+  "/model/m-v2-9": {
+   "file": "model/m-v2-9.html",
+   "sha256": "4014272b7a6b367391fcc924a6e342cecb0c97810126f3c6fa433be10e2f8c06",
+   "bytes": 10862,
+   "content_type": "text/html",
+   "title": "V2.9: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:44Z"
+  },
+  "/model/m-v3-6": {
+   "file": "model/m-v3-6.html",
+   "sha256": "5b82a1d17bb2c736de5e4914a74a4ddb630428405cb078ca55b85655b2401fda",
+   "bytes": 11351,
+   "content_type": "text/html",
+   "title": "V3.6: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:46Z"
+  },
+  "/model/m-v3-7": {
+   "file": "model/m-v3-7.html",
+   "sha256": "f3c28ace4cf3aff4550d5dfde3139a87cf914b5d95846e3044dd4db7437aeed2",
+   "bytes": 10798,
+   "content_type": "text/html",
+   "title": "V3.7: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:47Z"
+  },
+  "/model/m-v3-8": {
+   "file": "model/m-v3-8.html",
+   "sha256": "d819c259518ac684f30ac77bd0cbf184aa3a818e7de8bb688cf13b89d56c8166",
+   "bytes": 10968,
+   "content_type": "text/html",
+   "title": "V3.8: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:49Z"
+  },
+  "/model/m-v3-9": {
+   "file": "model/m-v3-9.html",
+   "sha256": "eca799f75d8a55de347bea26cc67f9207783d88e46c68c91844d7dbdd868f63b",
+   "bytes": 11037,
+   "content_type": "text/html",
+   "title": "V3.9: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:50Z"
+  },
+  "/model/m-v4-1": {
+   "file": "model/m-v4-1.html",
+   "sha256": "d892f023c03c70a277aa11325a90023e4df6e05901283cb943e4ca12e7bb8352",
+   "bytes": 10732,
+   "content_type": "text/html",
+   "title": "V4.1: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:52Z"
+  },
+  "/model/m-v4-2": {
+   "file": "model/m-v4-2.html",
+   "sha256": "a8a75fde8406c26c8baa8e9b356aa3371f87d26f21391f94c962c70b21da3064",
+   "bytes": 10969,
+   "content_type": "text/html",
+   "title": "V4.2: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:53Z"
+  },
+  "/model/m-v4-3": {
+   "file": "model/m-v4-3.html",
+   "sha256": "91ffe34d449075a3618be33ba2a6c71188172ef4bbdab8171d1de5c9d7a5d0d2",
+   "bytes": 10952,
+   "content_type": "text/html",
+   "title": "V4.3: selection model record | ATS Research Lab",
+   "fetched_at": "2026-11-17T01:41:55Z"
+  },
+  "/robots.txt": {
+   "file": "robots.txt",
+   "sha256": "b05f5c83dab2ffb034e05055f2555ff94557bd21b9f5f51e8a08b24e7f4edf02",
+   "bytes": 2840,
+   "content_type": "text/plain",
+   "title": "",
+   "fetched_at": "2026-11-17T01:41:01Z"
+  },
+  "/sitemap.xml": {
+   "file": "sitemap.xml",
+   "sha256": "ee6a1d536f371569fc06351e0e39e4ca0f943ab7706f1bac7521b0dee09f89c4",
+   "bytes": 9007,
+   "content_type": "application/xml",
+   "title": "",
+   "fetched_at": "2026-11-17T01:41:02Z"
+  },
+  "/start": {
+   "file": "start.html",
+   "sha256": "f059c3c2479b79a23a9ac5bf4d21784cf52a2d490b864a7d0e47db5350b350fb",
+   "bytes": 5999,
+   "content_type": "text/html",
+   "title": "Start Here - ATS Forward Test",
+   "fetched_at": "2026-11-17T01:40:56Z"
+  },
+  "/strategy/strategy-102": {
+   "file": "strategy/strategy-102.html",
+   "sha256": "d957dc490079a823f04e8cf3fa1b9f213c56644f6f61a216b8ff9bc6a326d93e",
+   "bytes": 11801,
+   "content_type": "text/html",
+   "title": "Strategy 102: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:41:56Z"
+  },
+  "/strategy/strategy-108-v2-a": {
+   "file": "strategy/strategy-108-v2-a.html",
+   "sha256": "633020dd9c07cd9db3413bf9dfaf3c7ad6b35c0973df64cac063b335d012942e",
+   "bytes": 13259,
+   "content_type": "text/html",
+   "title": "Strategy 108 v2 A: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:41:58Z"
+  },
+  "/strategy/strategy-108-v2-b": {
+   "file": "strategy/strategy-108-v2-b.html",
+   "sha256": "f9511f20eac386428f603667a551e807c2ac0654a2117944124a79fb4e9badc7",
+   "bytes": 12714,
+   "content_type": "text/html",
+   "title": "Strategy 108 v2 B: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:41:59Z"
+  },
+  "/strategy/strategy-115-b": {
+   "file": "strategy/strategy-115-b.html",
+   "sha256": "209fc85c4e9c09700918200f3eb1951c53aa8ae8f8f7fe873d831fcdb0de6113",
+   "bytes": 13509,
+   "content_type": "text/html",
+   "title": "Strategy 115 B: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:01Z"
+  },
+  "/strategy/strategy-130": {
+   "file": "strategy/strategy-130.html",
+   "sha256": "fc2fe4bfc9ae6a9ea35a80612a706cc70c4d22e11d8da8ed7714b6993653022a",
+   "bytes": 12715,
+   "content_type": "text/html",
+   "title": "Strategy 130: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:02Z"
+  },
+  "/strategy/strategy-134": {
+   "file": "strategy/strategy-134.html",
+   "sha256": "d85be29a175d934e0f00d91f9f23cb7e1471e609300d4354e8e98589f8dfab76",
+   "bytes": 12167,
+   "content_type": "text/html",
+   "title": "Strategy 134: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:04Z"
+  },
+  "/strategy/strategy-134-b": {
+   "file": "strategy/strategy-134-b.html",
+   "sha256": "d23956e9c3e92ad94f5abc78594268449f9183be031f529f99d834b1bd7560f3",
+   "bytes": 13023,
+   "content_type": "text/html",
+   "title": "Strategy 134 B: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:05Z"
+  },
+  "/strategy/strategy-14-a": {
+   "file": "strategy/strategy-14-a.html",
+   "sha256": "e3b8d509c022c2b610760045ac51d7997751dacdeaf86081ac5737e643f19cf5",
+   "bytes": 11584,
+   "content_type": "text/html",
+   "title": "Strategy 14 A: GC strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:07Z"
+  },
+  "/strategy/strategy-14-b": {
+   "file": "strategy/strategy-14-b.html",
+   "sha256": "d883c7e9525fb3e714c23aa56be6ab733201ec5b60bc854ab4c689136049937d",
+   "bytes": 12969,
+   "content_type": "text/html",
+   "title": "Strategy 14 B: ES strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:08Z"
+  },
+  "/strategy/strategy-149": {
+   "file": "strategy/strategy-149.html",
+   "sha256": "827cf2e9380a08f02ac4a59da18891fa97be3c818b95a4d714662a9814773b5a",
+   "bytes": 11942,
+   "content_type": "text/html",
+   "title": "Strategy 149: YM strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:10Z"
+  },
+  "/strategy/strategy-152": {
+   "file": "strategy/strategy-152.html",
+   "sha256": "a3c96254013205b46959653de5677358697afd5d5a50260faeb6ee9e026004c0",
+   "bytes": 13529,
+   "content_type": "text/html",
+   "title": "Strategy 152: MNQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:11Z"
+  },
+  "/strategy/strategy-158-btc": {
+   "file": "strategy/strategy-158-btc.html",
+   "sha256": "a3ac3c1338e008a2852909b521691ab709dfd9799e3a13cb386d6a9ab6b12fc6",
+   "bytes": 11127,
+   "content_type": "text/html",
+   "title": "Strategy 158 — BTC: BTC strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:13Z"
+  },
+  "/strategy/strategy-159": {
+   "file": "strategy/strategy-159.html",
+   "sha256": "98324e1b9f1999e8410a3322c13aaee962470a7682fa6a12f4d197d8ebb83505",
+   "bytes": 11858,
+   "content_type": "text/html",
+   "title": "Strategy 159: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:14Z"
+  },
+  "/strategy/strategy-160": {
+   "file": "strategy/strategy-160.html",
+   "sha256": "6b5ad7d3d93e8d3597785ca6fadec6426ddd96a57297a1c0c4b22e5454000893",
+   "bytes": 11671,
+   "content_type": "text/html",
+   "title": "Strategy 160: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:16Z"
+  },
+  "/strategy/strategy-178": {
+   "file": "strategy/strategy-178.html",
+   "sha256": "f53825fe52572dc5aeae87631c58c6429595d9f0e651ce1d7b9528d1a7606031",
+   "bytes": 11630,
+   "content_type": "text/html",
+   "title": "Strategy 178: RTY strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:17Z"
+  },
+  "/strategy/strategy-179": {
+   "file": "strategy/strategy-179.html",
+   "sha256": "4bde31392317969100fdf97b80c887447701265bcaac70b493e9c46eabfb3363",
+   "bytes": 11774,
+   "content_type": "text/html",
+   "title": "Strategy 179: CL strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:19Z"
+  },
+  "/strategy/strategy-181": {
+   "file": "strategy/strategy-181.html",
+   "sha256": "967bdc9df19e1ead2dab9ee246256033daae78efc95a73e9c185156bae41663f",
+   "bytes": 12091,
+   "content_type": "text/html",
+   "title": "Strategy 181: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:20Z"
+  },
+  "/strategy/strategy-182": {
+   "file": "strategy/strategy-182.html",
+   "sha256": "11a570988d33322f2fe1a6696d12f139987c8f786fec1b41997d33b44eba1e55",
+   "bytes": 12657,
+   "content_type": "text/html",
+   "title": "Strategy 182: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:22Z"
+  },
+  "/strategy/strategy-184": {
+   "file": "strategy/strategy-184.html",
+   "sha256": "08557a52811aaad5e80f51fd2e96c1ab8cfcc9ea22c83447e30e927f52cac29c",
+   "bytes": 12621,
+   "content_type": "text/html",
+   "title": "Strategy 184: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:23Z"
+  },
+  "/strategy/strategy-185": {
+   "file": "strategy/strategy-185.html",
+   "sha256": "b29bf5fe4bb62080e4f83e823d4b7047f93ad25616a4839432af843206dc6aaa",
+   "bytes": 12563,
+   "content_type": "text/html",
+   "title": "Strategy 185: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:25Z"
+  },
+  "/strategy/strategy-188": {
+   "file": "strategy/strategy-188.html",
+   "sha256": "7935020131c7b805337c37f397c09e466fe48b8a0c85ae74620d083bc0a4c582",
+   "bytes": 12798,
+   "content_type": "text/html",
+   "title": "Strategy 188: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:26Z"
+  },
+  "/strategy/strategy-192": {
+   "file": "strategy/strategy-192.html",
+   "sha256": "4cdfeed52b79cbeaaeea0266e7d43a0d2cceedf934433abd70ac469abeb0e10e",
+   "bytes": 11778,
+   "content_type": "text/html",
+   "title": "Strategy 192: Multi-asset strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:28Z"
+  },
+  "/strategy/strategy-195": {
+   "file": "strategy/strategy-195.html",
+   "sha256": "ce8a93f9b5f6434cc296d0fb0095ed2d6c2c3a4b47f7d7467373ba684f19a44b",
+   "bytes": 11872,
+   "content_type": "text/html",
+   "title": "Strategy 195: Multi-asset strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:29Z"
+  },
+  "/strategy/strategy-196": {
+   "file": "strategy/strategy-196.html",
+   "sha256": "9b5f3f141cfa0b5d550a9016476a4c47b62453e14341d4ab7af67033b9eb092a",
+   "bytes": 11101,
+   "content_type": "text/html",
+   "title": "Strategy 196: MHG strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:31Z"
+  },
+  "/strategy/strategy-204": {
+   "file": "strategy/strategy-204.html",
+   "sha256": "5d8a2015ee0e3d30ad6198da25b528cf97c1ad0add4f7e56c5cb987010729771",
+   "bytes": 11888,
+   "content_type": "text/html",
+   "title": "Strategy 204: 6E strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:32Z"
+  },
+  "/strategy/strategy-206": {
+   "file": "strategy/strategy-206.html",
+   "sha256": "b0f2f3f8f8f88c77071c7e2815a1fbffcb55deb3d1cce6321a2695868c08d9c9",
+   "bytes": 12529,
+   "content_type": "text/html",
+   "title": "Strategy 206: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:34Z"
+  },
+  "/strategy/strategy-210-a": {
+   "file": "strategy/strategy-210-a.html",
+   "sha256": "164e29aa109a3f76c25a5f7fe11c2e315eead8c1a1f342c87e65ec5e79b76bcc",
+   "bytes": 12396,
+   "content_type": "text/html",
+   "title": "Strategy 210 A: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:35Z"
+  },
+  "/strategy/strategy-210-b": {
+   "file": "strategy/strategy-210-b.html",
+   "sha256": "d5974ac16ec0599f3f4a7b681c93300de0079207571867188370fc5744c60090",
+   "bytes": 12375,
+   "content_type": "text/html",
+   "title": "Strategy 210 B: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:37Z"
+  },
+  "/strategy/strategy-210-c": {
+   "file": "strategy/strategy-210-c.html",
+   "sha256": "cba8434b012eb96bf073c16bdb34eb1f140a159b8640bedcf0d43107cc3edf29",
+   "bytes": 12396,
+   "content_type": "text/html",
+   "title": "Strategy 210 C: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:38Z"
+  },
+  "/strategy/strategy-214": {
+   "file": "strategy/strategy-214.html",
+   "sha256": "f0227a320aeeb6c1333cafed5b5ba984b6fd07e80b7add56ed825b2ef33423c1",
+   "bytes": 12772,
+   "content_type": "text/html",
+   "title": "Strategy 214: MNQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:40Z"
+  },
+  "/strategy/strategy-223": {
+   "file": "strategy/strategy-223.html",
+   "sha256": "d9f1b1944a88422fcacc893d2bad9e1d9649888512ab56144ccbfa056759d7bb",
+   "bytes": 11156,
+   "content_type": "text/html",
+   "title": "Strategy 223: Multi-asset strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:41Z"
+  },
+  "/strategy/strategy-228": {
+   "file": "strategy/strategy-228.html",
+   "sha256": "df5c1baa0337338f47d09acb3015d1e8bea3b16767535e8197490756b3455dee",
+   "bytes": 11530,
+   "content_type": "text/html",
+   "title": "Strategy 228: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:43Z"
+  },
+  "/strategy/strategy-240": {
+   "file": "strategy/strategy-240.html",
+   "sha256": "d6b7e74b9d0354ccf8633aa71e18955e2d2d87c79420d461dfb4aca52001f53c",
+   "bytes": 12247,
+   "content_type": "text/html",
+   "title": "Strategy 240: MNQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:44Z"
+  },
+  "/strategy/strategy-242": {
+   "file": "strategy/strategy-242.html",
+   "sha256": "03b23748877ee99ee916aabde2724aaf578737c5c06e86c122a274011773c655",
+   "bytes": 11454,
+   "content_type": "text/html",
+   "title": "Strategy 242: MYM strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:46Z"
+  },
+  "/strategy/strategy-243": {
+   "file": "strategy/strategy-243.html",
+   "sha256": "b4e07978d4901e50ece62d59583d8ae168a2e7b1766a84ac1c8758a53e93715a",
+   "bytes": 12330,
+   "content_type": "text/html",
+   "title": "Strategy 243: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:47Z"
+  },
+  "/strategy/strategy-244": {
+   "file": "strategy/strategy-244.html",
+   "sha256": "d6daa5ca7fb5c91cae7c72e39fca26dfbe09124e6ae1308de642b9516a632800",
+   "bytes": 11583,
+   "content_type": "text/html",
+   "title": "Strategy 244: YM strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:49Z"
+  },
+  "/strategy/strategy-245": {
+   "file": "strategy/strategy-245.html",
+   "sha256": "efddf2aca60f9ccfb7407d77e3e715bfdb4300d36e11bf0c6d6ce047b192e61a",
+   "bytes": 12531,
+   "content_type": "text/html",
+   "title": "Strategy 245: ES strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:50Z"
+  },
+  "/strategy/strategy-246": {
+   "file": "strategy/strategy-246.html",
+   "sha256": "e3910dff2efa19f21c947383ed567765546e8616abe9a0cdd7cd052b0e6df732",
+   "bytes": 12531,
+   "content_type": "text/html",
+   "title": "Strategy 246: ES strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:52Z"
+  },
+  "/strategy/strategy-247": {
+   "file": "strategy/strategy-247.html",
+   "sha256": "9b87334a1ed635270ed4e38abe1116494cde62403ee6a197e8d8ae35c4f6c141",
+   "bytes": 12501,
+   "content_type": "text/html",
+   "title": "Strategy 247: MNQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:53Z"
+  },
+  "/strategy/strategy-29": {
+   "file": "strategy/strategy-29.html",
+   "sha256": "b742616220d670e27d77ee318ca7d18e939adb6cd7915fc54bf2635808c4a4e5",
+   "bytes": 11445,
+   "content_type": "text/html",
+   "title": "Strategy 29: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:55Z"
+  },
+  "/strategy/strategy-3-c": {
+   "file": "strategy/strategy-3-c.html",
+   "sha256": "2fa86ee943d899463d721184a50894421d0c09e9681f25bb8d17147d19f34a72",
+   "bytes": 12785,
+   "content_type": "text/html",
+   "title": "Strategy 3 C: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:56Z"
+  },
+  "/strategy/strategy-3-d": {
+   "file": "strategy/strategy-3-d.html",
+   "sha256": "0f4bf79c24252676abbc7264322ea930c07ce59c171b79f3d980f9d55c9a3ff0",
+   "bytes": 13495,
+   "content_type": "text/html",
+   "title": "Strategy 3 D: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:58Z"
+  },
+  "/strategy/strategy-4": {
+   "file": "strategy/strategy-4.html",
+   "sha256": "92a8e6ed3567ba705eb7403a7cc50b3b1d0cbaeff8fe4368b7981b6317211398",
+   "bytes": 11974,
+   "content_type": "text/html",
+   "title": "Strategy 4: ES strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:42:59Z"
+  },
+  "/strategy/strategy-4-enhanced": {
+   "file": "strategy/strategy-4-enhanced.html",
+   "sha256": "1aed5096f09832c80962902bd7fd8dded1fb1e6d30244eb55ca01abcde6272e9",
+   "bytes": 12152,
+   "content_type": "text/html",
+   "title": "Strategy 4 Enhanced: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:01Z"
+  },
+  "/strategy/strategy-47-a": {
+   "file": "strategy/strategy-47-a.html",
+   "sha256": "c25fd1ca69bd08d1d6644f8e29902d290fbf8271c9c4848a0b565da30c9e23ae",
+   "bytes": 11781,
+   "content_type": "text/html",
+   "title": "Strategy 47 A: CL strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:02Z"
+  },
+  "/strategy/strategy-48": {
+   "file": "strategy/strategy-48.html",
+   "sha256": "23317968b7e6ed2aa7c514d00d26096cb0cfca9ae2c9a0804210e58230b59000",
+   "bytes": 11938,
+   "content_type": "text/html",
+   "title": "Strategy 48: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:04Z"
+  },
+  "/strategy/strategy-5-enhanced": {
+   "file": "strategy/strategy-5-enhanced.html",
+   "sha256": "b67b9243908eb02224313e987d3030f5452247d035d626f882ca417a9477a5e6",
+   "bytes": 13054,
+   "content_type": "text/html",
+   "title": "Strategy 5 Enhanced: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:05Z"
+  },
+  "/strategy/strategy-81": {
+   "file": "strategy/strategy-81.html",
+   "sha256": "9e785fb35a05ecf036b92831482d356896945048cf76c6a5959f36c399e8dc3c",
+   "bytes": 11873,
+   "content_type": "text/html",
+   "title": "Strategy 81: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:07Z"
+  },
+  "/strategy/strategy-85": {
+   "file": "strategy/strategy-85.html",
+   "sha256": "efb82cd69adf8bb76a89cb1a68f03919f8626f94f7a94ee4986fd1fc256241df",
+   "bytes": 12194,
+   "content_type": "text/html",
+   "title": "Strategy 85: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:08Z"
+  },
+  "/strategy/strategy-87": {
+   "file": "strategy/strategy-87.html",
+   "sha256": "ebbbe44cd4d92d2b469ed3d0b7d2c4df4edbe10fb66d1f0d7177b73678b5d73a",
+   "bytes": 11413,
+   "content_type": "text/html",
+   "title": "Strategy 87: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:10Z"
+  },
+  "/strategy/strategy-9": {
+   "file": "strategy/strategy-9.html",
+   "sha256": "f5fd3f0c774f2596bbd9b35c345dab51812d7fbe947aaf0ab892a17f7a0eebdf",
+   "bytes": 13224,
+   "content_type": "text/html",
+   "title": "Strategy 9: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:11Z"
+  },
+  "/strategy/strategy-93": {
+   "file": "strategy/strategy-93.html",
+   "sha256": "932b1187a6abd587f41805c38a0987e2bdf00f89f7e43f0de8c1852721cea78b",
+   "bytes": 12205,
+   "content_type": "text/html",
+   "title": "Strategy 93: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:13Z"
+  },
+  "/strategy/strategy-95": {
+   "file": "strategy/strategy-95.html",
+   "sha256": "85665d99f00fe5127a10414780892943b8403a7e9cdbeb34e47c3a0acb5115c5",
+   "bytes": 12304,
+   "content_type": "text/html",
+   "title": "Strategy 95: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:14Z"
+  },
+  "/strategy/strategy-96": {
+   "file": "strategy/strategy-96.html",
+   "sha256": "13be9a4c9d48c37da0795a5fbf30710c3e15232493b174355c5c54ae8b52bcdf",
+   "bytes": 11437,
+   "content_type": "text/html",
+   "title": "Strategy 96: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:16Z"
+  },
+  "/strategy/strategy-98": {
+   "file": "strategy/strategy-98.html",
+   "sha256": "01e6b9932c6fa3bdee7aff29f6bcf006e1dceaa93b5cc077c957f5bce096bb1d",
+   "bytes": 11993,
+   "content_type": "text/html",
+   "title": "Strategy 98: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:17Z"
+  },
+  "/strategy/strategy-99": {
+   "file": "strategy/strategy-99.html",
+   "sha256": "78026ea584aeef4fd29d05d7a179abc0275ad97abacae1bcd240956849422861",
+   "bytes": 11965,
+   "content_type": "text/html",
+   "title": "Strategy 99: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
+   "fetched_at": "2026-11-17T01:43:19Z"
+  },
+  "/terms": {
+   "file": "terms.html",
+   "sha256": "1d2f6b3d3bdd138c9b964ccdb4cf977bd6cbabfe7040c720b8d56c4e613fc77d",
+   "bytes": 6149,
+   "content_type": "text/html",
+   "title": "Terms of sale - ATS Forward Test",
+   "fetched_at": "2026-11-17T01:40:59Z"
+  }
+ },
+ "last_run": {
+  "started_at": "2026-11-17T01:40:53Z",
+  "errors": [],
+  "finished_at": "2026-11-17T01:43:19Z",
+  "pages_seen": 98,
+  "stored": 98,
+  "unchanged": 0,
+  "not_found": 0,
+  "failed": 0,
+  "kept_over_worse": 0,
+  "http_requests": 98
+ }
+}

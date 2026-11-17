@@ -6,6 +6,7 @@ strategies:
 strategy: '26'
 date: '2021-08-06'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-08-06-automated-trading-strategy-26/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #26.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-08-06 — [Automated Trading Strategy #26](../content/strategy-descriptions/2021-08-06-automated-trading-strategy-26/index.md) (paid; ids: 26)
@@ -23,9 +26,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_26_NT8.zip](../downloads/gdrive/copy-of-strategy-26-nt8__1HRO82i5zy7zbGFAbDjRkTXbgZQwDO-Gs/Copy%20of%20Strategy_26_NT8.zip) — 7.6 KB; linked in “Automated Trading Strategy #26 ”
+- [Copy of Strategy_26_NT8.zip](../downloads/gdrive/copy-of-strategy-26-nt8__1HRO82i5zy7zbGFAbDjRkTXbgZQwDO-Gs/Copy%20of%20Strategy_26_NT8.zip) — 7.6 KB; linked in “Automated Trading Strategy #26” — **open source**
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-26-nt8__1HRO82i5zy7zbGFAbDjRkTXbgZQwDO-Gs/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy26.cs](../downloads/gdrive/copy-of-strategy-26-nt8__1HRO82i5zy7zbGFAbDjRkTXbgZQwDO-Gs/src/Strategies/Strategy26.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 26 | NQ | Observe | 4 | 6 | 33.3 % | 0.48 | −$8,780 | −$9,470 |  |
 
 ## Also mentioned in (16 other posts)
 

@@ -6,6 +6,7 @@ strategies:
 strategy: '46'
 date: '2022-04-01'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-04-01-automated-trading-strategy-46/index.md
 files:
@@ -19,6 +20,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #46.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-04-01 — [Automated Trading Strategy #46](../content/strategy-descriptions/2022-04-01-automated-trading-strategy-46/index.md) (paid; ids: 46)
@@ -27,11 +30,11 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 ## Files
 
 - [2022_ATS StrategyPerformance.pdf](../downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS%20StrategyPerformance.pdf) — 113.4 KB; linked in “Automated Trading Strategy #46” and 2 more
-- [Copy of Strategy 46.zip](../downloads/gdrive/copy-of-strategy-46__173BdXAPZ4E0dNhw51lrZbyA9cqr9aUbI/Copy%20of%20Strategy%2046.zip) — 4.0 KB; linked in “Automated Trading Strategy #46”
+- [Copy of Strategy 46.zip](../downloads/gdrive/copy-of-strategy-46__173BdXAPZ4E0dNhw51lrZbyA9cqr9aUbI/Copy%20of%20Strategy%2046.zip) — 4.0 KB; linked in “Automated Trading Strategy #46” — **open source**
   - source: [src/Strategies/Strategy46.cs](../downloads/gdrive/copy-of-strategy-46__173BdXAPZ4E0dNhw51lrZbyA9cqr9aUbI/src/Strategies/Strategy46.cs)
-- [Copy of Strategy 46c.zip](../downloads/gdrive/copy-of-strategy-46c__1uFsu939wegWAR_m6ZOaRYit7WMYegKeE/Copy%20of%20Strategy%2046c.zip) — 6.1 KB; linked in “Automated Trading Strategy #46”
+- [Copy of Strategy 46c.zip](../downloads/gdrive/copy-of-strategy-46c__1uFsu939wegWAR_m6ZOaRYit7WMYegKeE/Copy%20of%20Strategy%2046c.zip) — 6.1 KB; linked in “Automated Trading Strategy #46” — **open source**
   - source: [src/Strategies/Strategy46c.cs](../downloads/gdrive/copy-of-strategy-46c__1uFsu939wegWAR_m6ZOaRYit7WMYegKeE/src/Strategies/Strategy46c.cs)
-- [Copy of Strategy 46e.zip](../downloads/gdrive/copy-of-strategy-46e__1_zH3BYvzd-FNMYlGzUAfsZJTujtQjAx8/Copy%20of%20Strategy%2046e.zip) — 4.6 KB; linked in “Automated Trading Strategy #46”
+- [Copy of Strategy 46e.zip](../downloads/gdrive/copy-of-strategy-46e__1_zH3BYvzd-FNMYlGzUAfsZJTujtQjAx8/Copy%20of%20Strategy%2046e.zip) — 4.6 KB; linked in “Automated Trading Strategy #46” — **open source**
   - source: [src/Strategies/Strategy46e.cs](../downloads/gdrive/copy-of-strategy-46e__1_zH3BYvzd-FNMYlGzUAfsZJTujtQjAx8/src/Strategies/Strategy46e.cs)
 
 ## Also mentioned in (6 other posts)

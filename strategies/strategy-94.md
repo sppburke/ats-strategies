@@ -7,6 +7,7 @@ strategies:
 strategy: '94'
 date: '2025-03-20'
 section: Strategy catalog
+code: open source
 posts:
 - content/the-mudder-report/2025-03-20-q1-2025-forward-test-results-are/index.md
 - content/the-mudder-report/2025-03-30-nasdaq-futures-violate-multi-year/index.md
@@ -26,6 +27,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #94; Automated Trading Strategies: Strategy #94v2.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2025-03-20 — [Q1 2025 Forward Test Results Are In!](../content/the-mudder-report/2025-03-20-q1-2025-forward-test-results-are/index.md) (paid; ids: 94)
@@ -37,12 +40,12 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 - [Q2 2025 Forward Test Portfolio (Subscribers) _ Week 3.xlsx](../downloads/gsheet/q2-2025-forward-test-portfolio-subscribers-week-3__1RlHWLj-uJw5WAM7eZtIS21MU69rjXwM3OsXXKVHQnaw/Q2%202025%20Forward%20Test%20Portfolio%20%28Subscribers%29%20_%20Week%203.xlsx) — 45.3 KB; linked in “Nasdaq Futures Violate Multi-Year Uptrend Channel: We May Be Entering A New Market Phase” and 1 more
 - [Q4 2024 & Q1 2025 Forward Test_week10 (Subscribers).xlsx](../downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/Q4%202024%20%26%20Q1%202025%20Forward%20Test_week10%20%28Subscribers%29.xlsx) — 355.5 KB; linked in “Q1 2025 Forward Test Results Are In!”
-- [Strategy 94.zip](../downloads/gdrive/strategy-94__1WjpvGnw7NXQDmNywpUTklvSdnZzvmVXv/Strategy%2094.zip) — 13.3 KB; linked in “Q1 2025 Forward Test Results Are In!”
+- [Strategy 94.zip](../downloads/gdrive/strategy-94__1WjpvGnw7NXQDmNywpUTklvSdnZzvmVXv/Strategy%2094.zip) — 13.3 KB; linked in “Q1 2025 Forward Test Results Are In!” — **open source**
   - source: [src/Indicators/@ATR.cs](../downloads/gdrive/strategy-94__1WjpvGnw7NXQDmNywpUTklvSdnZzvmVXv/src/Indicators/%40ATR.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy-94__1WjpvGnw7NXQDmNywpUTklvSdnZzvmVXv/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/strategy-94__1WjpvGnw7NXQDmNywpUTklvSdnZzvmVXv/src/Indicators/%40SMA.cs)
   - source: [src/Strategies/Strategy94.cs](../downloads/gdrive/strategy-94__1WjpvGnw7NXQDmNywpUTklvSdnZzvmVXv/src/Strategies/Strategy94.cs)
-- [Strategy 94v3.zip](../downloads/gdrive/strategy-94v3__1tgX9nrgsA0HYkOc--W4YxzYkAsDjcJxC/Strategy%2094v3.zip) — 13.6 KB; linked in “Do Better”
+- [Strategy 94v3.zip](../downloads/gdrive/strategy-94v3__1tgX9nrgsA0HYkOc--W4YxzYkAsDjcJxC/Strategy%2094v3.zip) — 13.6 KB; linked in “Do Better” — **open source**
   - source: [src/Indicators/@ATR.cs](../downloads/gdrive/strategy-94v3__1tgX9nrgsA0HYkOc--W4YxzYkAsDjcJxC/src/Indicators/%40ATR.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy-94v3__1tgX9nrgsA0HYkOc--W4YxzYkAsDjcJxC/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/strategy-94v3__1tgX9nrgsA0HYkOc--W4YxzYkAsDjcJxC/src/Indicators/%40SMA.cs)
@@ -50,12 +53,12 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 - [Strategy94.txt](../downloads/gdrive/strategy94__1byQY6_nj8NdNT51sM3EoHx-VXqgZPCw6/Strategy94.txt) — 40.5 KB; linked in “Q1 2025 Forward Test Results Are In!”
 - [Strategy94_Optimization_30 to 90 min.csv](../downloads/gdrive/strategy94-optimization-30-to-90-min__1ybgLlbfXUMBwnQiCTQ-sNqNWtkm3Brf9/Strategy94_Optimization_30%20to%2090%20min.csv) — 17.4 KB; linked in “Q1 2025 Forward Test Results Are In!”
 - [Strategy94_Optimization_30 to 90 min_Strength.csv](../downloads/gdrive/strategy94-optimization-30-to-90-min-strength__1ijoIiozQqyyjaDvNiDjNIH6imBGSvRnt/Strategy94_Optimization_30%20to%2090%20min_Strength.csv) — 17.5 KB; linked in “Q1 2025 Forward Test Results Are In!”
-- [Strategy94v2.zip](../downloads/gdrive/strategy94v2__1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/Strategy94v2.zip) — 13.9 KB; linked in “Q2 2025 Forward Test Results (Week 7)” and 2 more
+- [Strategy94v2.zip](../downloads/gdrive/strategy94v2__1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/Strategy94v2.zip) — 13.9 KB; linked in “Q2 2025 Forward Test Results (Week 7)” and 2 more — **open source**
   - source: [src/Indicators/@ATR.cs](../downloads/gdrive/strategy94v2__1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/src/Indicators/%40ATR.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy94v2__1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/src/Indicators/%40MACD.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/strategy94v2__1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/src/Indicators/%40SMA.cs)
   - source: [src/Strategies/Strategy94v2.cs](../downloads/gdrive/strategy94v2__1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/src/Strategies/Strategy94v2.cs)
-- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more
+- [W4_ForwardTest_Package_v4.zip](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip) — 109.5 KB; linked in “Wave 4, Week 1 Results: Q3/Q4 Forward Test Lost Money, But The APMs Made $35,962 From The Same Signals” and 1 more — **open source**
   - source: [src/AutoStrategy99_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/AutoStrategy99_Enhanced.cs)
   - source: [src/DoubleStochasticsinput.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/DoubleStochasticsinput.cs)
   - source: [src/Strategy0_A_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_A_Enhanced.cs)
@@ -92,6 +95,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategy89_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy89_Enhanced.cs)
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 94 | NQ | Core | 114 | 1648 | 90.1 % | 0.9 | −$22,995 | −$38,255 |  |
 
 ## Also mentioned in (8 other posts)
 

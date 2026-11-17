@@ -33,7 +33,7 @@
  "is_published": true,
  "restacks": 1,
  "reactions": {
-  "❤": 4
+  "❤": 5
  },
  "has_shareable_clips": false,
  "previous_post_slug": "wave-4-16-weeks-into-a-24-week-test",
@@ -102,7 +102,7 @@
  "disable_drop_cap": false,
  "cover_image_crop": null,
  "publishedBylines": [],
- "reaction_count": 4,
+ "reaction_count": 5,
  "comment_count": 0,
  "child_comment_count": 0,
  "audio_items": [
@@ -118,7 +118,7 @@
  "hasCashtag": false,
  "is_ai_detection_disabled": true,
  "_archive": {
-  "fetched_at": "2026-11-16T23:23:54Z",
+  "fetched_at": "2026-11-17T01:55:10Z",
   "entitlement": "full",
   "body_words": 1268
  }

@@ -100,6 +100,9 @@
   "94v2",
   "95",
   "96",
+  "97",
+  "98",
+  "99",
   "101",
   "101v2",
   "102",
@@ -113,12 +116,114 @@
   "108",
   "112",
   "115",
+  "120",
   "120a",
   "120b",
   "120c",
+  "121",
+  "130",
+  "131",
+  "132",
+  "133",
+  "134",
+  "141",
+  "142",
+  "143",
+  "144",
+  "145",
+  "146",
+  "147",
+  "148",
+  "149",
+  "150",
+  "151",
+  "152",
+  "155",
+  "156",
+  "157",
+  "158",
   "159",
+  "160",
+  "161",
+  "162",
+  "163",
+  "164",
+  "167",
+  "169",
+  "170",
+  "171",
+  "172",
+  "173",
+  "174",
+  "175",
+  "176",
+  "178",
+  "179",
+  "180",
+  "181",
+  "182",
+  "183",
+  "184",
+  "185",
+  "186",
+  "187",
+  "188",
+  "189",
+  "190",
+  "191",
+  "192",
+  "193",
+  "194",
+  "195",
+  "196",
+  "197",
+  "198",
+  "199",
+  "200",
+  "201",
+  "202",
+  "203",
+  "204",
+  "205",
+  "206",
+  "207",
+  "208",
+  "210",
   "210a",
   "210b",
+  "211",
+  "212",
+  "213",
+  "214",
+  "218",
+  "221",
+  "223",
+  "224",
+  "225",
+  "227",
+  "228",
+  "229",
+  "230",
+  "231",
+  "232",
+  "233",
+  "234",
+  "235",
+  "236",
+  "237",
+  "238",
+  "239",
+  "240",
+  "241",
+  "242",
+  "243",
+  "244",
+  "245",
+  "246",
+  "247",
+  "248",
+  "249",
+  "250",
   "251",
   "252",
   "253",
@@ -527,6 +632,14 @@
   ],
   "strategy-83c-is-up-18k-in-the-q1": [
    "83c"
+  ],
+  "the-best-of-the-best-the-licensed": [
+   "121",
+   "130",
+   "131",
+   "132",
+   "133",
+   "134"
   ]
  },
  "pages": {
@@ -631,6 +744,9 @@
   "94v2": "strategies/strategy-94.md",
   "95": "strategies/strategy-95.md",
   "96": "strategies/strategy-96.md",
+  "97": "strategies/strategy-97.md",
+  "98": "strategies/strategy-98.md",
+  "99": "strategies/strategy-99.md",
   "101": "strategies/strategy-101.md",
   "101v2": "strategies/strategy-101.md",
   "102": "strategies/strategy-102.md",
@@ -644,14 +760,114 @@
   "108": "strategies/strategy-108.md",
   "112": "strategies/strategy-112.md",
   "115": "strategies/strategy-115.md",
+  "120": "strategies/strategy-120.md",
   "120a": "strategies/strategy-120.md",
   "120b": "strategies/strategy-120.md",
   "120c": "strategies/strategy-120.md",
-  "120": "strategies/strategy-120.md",
+  "121": "strategies/strategy-121.md",
+  "130": "strategies/strategy-130.md",
+  "131": "strategies/strategy-131.md",
+  "132": "strategies/strategy-132.md",
+  "133": "strategies/strategy-133.md",
+  "134": "strategies/strategy-134.md",
+  "141": "strategies/strategy-141.md",
+  "142": "strategies/strategy-142.md",
+  "143": "strategies/strategy-143.md",
+  "144": "strategies/strategy-144.md",
+  "145": "strategies/strategy-145.md",
+  "146": "strategies/strategy-146.md",
+  "147": "strategies/strategy-147.md",
+  "148": "strategies/strategy-148.md",
+  "149": "strategies/strategy-149.md",
+  "150": "strategies/strategy-150.md",
+  "151": "strategies/strategy-151.md",
+  "152": "strategies/strategy-152.md",
+  "155": "strategies/strategy-155.md",
+  "156": "strategies/strategy-156.md",
+  "157": "strategies/strategy-157.md",
+  "158": "strategies/strategy-158.md",
   "159": "strategies/strategy-159.md",
+  "160": "strategies/strategy-160.md",
+  "161": "strategies/strategy-161.md",
+  "162": "strategies/strategy-162.md",
+  "163": "strategies/strategy-163.md",
+  "164": "strategies/strategy-164.md",
+  "167": "strategies/strategy-167.md",
+  "169": "strategies/strategy-169.md",
+  "170": "strategies/strategy-170.md",
+  "171": "strategies/strategy-171.md",
+  "172": "strategies/strategy-172.md",
+  "173": "strategies/strategy-173.md",
+  "174": "strategies/strategy-174.md",
+  "175": "strategies/strategy-175.md",
+  "176": "strategies/strategy-176.md",
+  "178": "strategies/strategy-178.md",
+  "179": "strategies/strategy-179.md",
+  "180": "strategies/strategy-180.md",
+  "181": "strategies/strategy-181.md",
+  "182": "strategies/strategy-182.md",
+  "183": "strategies/strategy-183.md",
+  "184": "strategies/strategy-184.md",
+  "185": "strategies/strategy-185.md",
+  "186": "strategies/strategy-186.md",
+  "187": "strategies/strategy-187.md",
+  "188": "strategies/strategy-188.md",
+  "189": "strategies/strategy-189.md",
+  "190": "strategies/strategy-190.md",
+  "191": "strategies/strategy-191.md",
+  "192": "strategies/strategy-192.md",
+  "193": "strategies/strategy-193.md",
+  "194": "strategies/strategy-194.md",
+  "195": "strategies/strategy-195.md",
+  "196": "strategies/strategy-196.md",
+  "197": "strategies/strategy-197.md",
+  "198": "strategies/strategy-198.md",
+  "199": "strategies/strategy-199.md",
+  "200": "strategies/strategy-200.md",
+  "201": "strategies/strategy-201.md",
+  "202": "strategies/strategy-202.md",
+  "203": "strategies/strategy-203.md",
+  "204": "strategies/strategy-204.md",
+  "205": "strategies/strategy-205.md",
+  "206": "strategies/strategy-206.md",
+  "207": "strategies/strategy-207.md",
+  "208": "strategies/strategy-208.md",
+  "210": "strategies/strategy-210.md",
   "210a": "strategies/strategy-210.md",
   "210b": "strategies/strategy-210.md",
-  "210": "strategies/strategy-210.md",
+  "211": "strategies/strategy-211.md",
+  "212": "strategies/strategy-212.md",
+  "213": "strategies/strategy-213.md",
+  "214": "strategies/strategy-214.md",
+  "218": "strategies/strategy-218.md",
+  "221": "strategies/strategy-221.md",
+  "223": "strategies/strategy-223.md",
+  "224": "strategies/strategy-224.md",
+  "225": "strategies/strategy-225.md",
+  "227": "strategies/strategy-227.md",
+  "228": "strategies/strategy-228.md",
+  "229": "strategies/strategy-229.md",
+  "230": "strategies/strategy-230.md",
+  "231": "strategies/strategy-231.md",
+  "232": "strategies/strategy-232.md",
+  "233": "strategies/strategy-233.md",
+  "234": "strategies/strategy-234.md",
+  "235": "strategies/strategy-235.md",
+  "236": "strategies/strategy-236.md",
+  "237": "strategies/strategy-237.md",
+  "238": "strategies/strategy-238.md",
+  "239": "strategies/strategy-239.md",
+  "240": "strategies/strategy-240.md",
+  "241": "strategies/strategy-241.md",
+  "242": "strategies/strategy-242.md",
+  "243": "strategies/strategy-243.md",
+  "244": "strategies/strategy-244.md",
+  "245": "strategies/strategy-245.md",
+  "246": "strategies/strategy-246.md",
+  "247": "strategies/strategy-247.md",
+  "248": "strategies/strategy-248.md",
+  "249": "strategies/strategy-249.md",
+  "250": "strategies/strategy-250.md",
   "251": "strategies/strategy-251.md",
   "252": "strategies/strategy-252.md",
   "253": "strategies/strategy-253.md",
@@ -672,7 +888,14 @@
     "downloads/gdrive/copy-of-strategy-0__1bVMQfccmRv0dIcqe4V7ZVkB93MGxThLp/Copy of Strategy 0.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 6
+   "mentions": 6,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -1870,
+    "pages": []
+   }
   },
   "00": {
    "ids": [
@@ -683,8 +906,13 @@
    "posts": [
     "automated-trading-strategy-00-the"
    ],
-   "files": [],
-   "mentions": 0
+   "files": [
+    "downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/Strategy 3v2.zip"
+   ],
+   "mentions": 0,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "1": {
    "ids": [
@@ -702,7 +930,14 @@
     "downloads/gdrive/strategy1-enhanced-licn__1vqMs1bqe3wFtBqk8x8qBb05eZZbwaTht/Strategy1_Enhanced_LICN.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 50
+   "mentions": 50,
+   "code": "open source + needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -3020,
+    "pages": []
+   }
   },
   "2": {
    "ids": [
@@ -720,7 +955,14 @@
     "downloads/gdrive/strategy2-enhanced-licn__1WbXrVqtThN1g4eirdmxjTIepfjSUpWDA/Strategy2_Enhanced_LICN.zip",
     "downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/Strategy2v2.zip"
    ],
-   "mentions": 58
+   "mentions": 58,
+   "code": "open source + needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 26605,
+    "pages": []
+   }
   },
   "3": {
    "ids": [
@@ -733,12 +975,23 @@
     "can-an-automated-trading-strategy"
    ],
    "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip",
     "downloads/gdrive/copy-of-strategy-3-nt8__1vUfvfZA53IoK9kMC0rOesBmFYrhEpxaX/Copy of Strategy_3_NT8.zip",
     "downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/Strategy 3v2.zip",
     "downloads/gdrive/strategy3-enhanced-licn__1Fc8IolJceR9ldQcxNyelazvjOFcYbvBG/Strategy3_Enhanced_LICN.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 90
+   "mentions": 90,
+   "code": "open source + needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 4,
+    "best_net": 92135,
+    "pages": [
+     "strategy-3-c",
+     "strategy-3-d"
+    ]
+   }
   },
   "4": {
    "ids": [
@@ -753,7 +1006,17 @@
    "files": [
     "downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/S4_S5_4455_LIC.zip"
    ],
-   "mentions": 36
+   "mentions": 36,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 3,
+    "best_net": 13062.5,
+    "pages": [
+     "strategy-4",
+     "strategy-4-enhanced"
+    ]
+   }
   },
   "5": {
    "ids": [
@@ -770,7 +1033,16 @@
     "downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/S4_S5_4455_LIC.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 23
+   "mentions": 23,
+   "code": "open source + needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 8590,
+    "pages": [
+     "strategy-5-enhanced"
+    ]
+   }
   },
   "6": {
    "ids": [
@@ -786,7 +1058,14 @@
     "downloads/gdrive/doublestochasticsinput__1V8x9SHDnFn4wUYUDWHgEnfLCeiFTbvg8/DoubleStochasticsinput.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 53
+   "mentions": 53,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -11035,
+    "pages": []
+   }
   },
   "7": {
    "ids": [
@@ -800,7 +1079,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/Copy of Strategy_7_NT8.zip"
    ],
-   "mentions": 34
+   "mentions": 34,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 34630,
+    "pages": []
+   }
   },
   "8": {
    "ids": [
@@ -815,7 +1101,14 @@
     "downloads/gdrive/copy-of-strategy-8-nt8__1T2YjuWyEU34UPsLx9Sf3SVZJXnd-Ghhj/Copy of Strategy_8_NT8.zip",
     "downloads/gdrive/doublestochasticsinput__1V8x9SHDnFn4wUYUDWHgEnfLCeiFTbvg8/DoubleStochasticsinput.zip"
    ],
-   "mentions": 27
+   "mentions": 27,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -10840,
+    "pages": []
+   }
   },
   "9": {
    "ids": [
@@ -830,7 +1123,16 @@
     "downloads/gdrive/copy-of-strategy-9-nt8__17WnUzbxA9zvCvPslYj3qiq7kXDcFESh4/Copy of Strategy_9_NT8.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 29
+   "mentions": 29,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 56720,
+    "pages": [
+     "strategy-9"
+    ]
+   }
   },
   "10": {
    "ids": [
@@ -844,7 +1146,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/Copy of Strategy_10_NT8.zip"
    ],
-   "mentions": 47
+   "mentions": 47,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -67160,
+    "pages": []
+   }
   },
   "11": {
    "ids": [
@@ -858,7 +1167,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-11-nt8__1n6iYC0gzEBxr1o2k62M6XdTAw7_jeALH/Copy of Strategy_11_NT8.zip"
    ],
-   "mentions": 18
+   "mentions": 18,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -72110,
+    "pages": []
+   }
   },
   "12": {
    "ids": [
@@ -872,7 +1188,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-12-nt8__1cPyIPfD9ac5and-BKPPguohMmTG2xJA5/Copy of Strategy_12_NT8.zip"
    ],
-   "mentions": 25
+   "mentions": 25,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -78200,
+    "pages": []
+   }
   },
   "13": {
    "ids": [
@@ -886,7 +1209,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-13-nt8__1FONF38KVPzbao7ULriuKpYOHEK49P-Ry/Copy of Strategy_13_NT8.zip"
    ],
-   "mentions": 40
+   "mentions": 40,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -52065,
+    "pages": []
+   }
   },
   "14": {
    "ids": [
@@ -901,7 +1231,17 @@
     "downloads/gdrive/copy-of-strategy-14-nt8__1x9Le-cLB5UBpreinK_CaKcXyytcMPPQ8/Copy of Strategy_14_NT8.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 28
+   "mentions": 28,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 36587.5,
+    "pages": [
+     "strategy-14-a",
+     "strategy-14-b"
+    ]
+   }
   },
   "15": {
    "ids": [
@@ -915,7 +1255,14 @@
    "files": [
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 44
+   "mentions": 44,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -24695,
+    "pages": []
+   }
   },
   "16": {
    "ids": [
@@ -927,7 +1274,10 @@
     "automated-trading-strategies-16-22"
    ],
    "files": [],
-   "mentions": 11
+   "mentions": 11,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   },
   "17": {
    "ids": [
@@ -939,7 +1289,10 @@
     "automated-trading-strategies-16-22"
    ],
    "files": [],
-   "mentions": 9
+   "mentions": 9,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   },
   "18": {
    "ids": [
@@ -951,7 +1304,10 @@
     "automated-trading-strategies-16-22"
    ],
    "files": [],
-   "mentions": 4
+   "mentions": 4,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   },
   "19": {
    "ids": [
@@ -963,7 +1319,10 @@
     "automated-trading-strategies-16-22"
    ],
    "files": [],
-   "mentions": 3
+   "mentions": 3,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   },
   "20": {
    "ids": [
@@ -975,7 +1334,10 @@
     "automated-trading-strategies-16-22"
    ],
    "files": [],
-   "mentions": 5
+   "mentions": 5,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   },
   "21": {
    "ids": [
@@ -987,7 +1349,10 @@
     "automated-trading-strategies-16-22"
    ],
    "files": [],
-   "mentions": 1
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   },
   "22": {
    "ids": [
@@ -999,7 +1364,10 @@
     "automated-trading-strategies-16-22"
    ],
    "files": [],
-   "mentions": 4
+   "mentions": 4,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   },
   "23": {
    "ids": [
@@ -1013,7 +1381,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-23__1llCGApwTkmML5pl3RtGCClmwDX3jV4nE/Copy of Strategy_23.zip"
    ],
-   "mentions": 13
+   "mentions": 13,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 1890,
+    "pages": []
+   }
   },
   "24": {
    "ids": [
@@ -1027,7 +1402,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-24__1WmQDY6adJnxLWi4_5-iQMxpa5jfG8JDB/Copy of Strategy_24.zip"
    ],
-   "mentions": 8
+   "mentions": 8,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -22855,
+    "pages": []
+   }
   },
   "25": {
    "ids": [
@@ -1041,7 +1423,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-25-nt8__1u1iK4laV28KcmeMuEOY5s6CaRBEhBTdQ/Copy of Strategy_25_NT8.zip"
    ],
-   "mentions": 17
+   "mentions": 17,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 3140,
+    "pages": []
+   }
   },
   "26": {
    "ids": [
@@ -1055,7 +1444,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-26-nt8__1HRO82i5zy7zbGFAbDjRkTXbgZQwDO-Gs/Copy of Strategy_26_NT8.zip"
    ],
-   "mentions": 16
+   "mentions": 16,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -8780,
+    "pages": []
+   }
   },
   "28": {
    "ids": [
@@ -1069,7 +1465,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-28-nt8__1z7cxxWrh0Sja1RWioSU2QQC-v7aVf9rQ/Copy of Strategy_28_NT8.zip"
    ],
-   "mentions": 10
+   "mentions": 10,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 655,
+    "pages": []
+   }
   },
   "29": {
    "ids": [
@@ -1083,7 +1486,16 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-29-nt8__166qKSHwBaGvIwhSbh2F0xV_z5Q5cE0sb/Copy of Strategy_29_NT8.zip"
    ],
-   "mentions": 17
+   "mentions": 17,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 4700,
+    "pages": [
+     "strategy-29"
+    ]
+   }
   },
   "30": {
    "ids": [
@@ -1098,7 +1510,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-30-nt8__16-_R1_v9oGIz7GEfpcwlyh4nQVnnxksW/Copy of Strategy_30_NT8.zip"
    ],
-   "mentions": 9
+   "mentions": 9,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1740,
+    "pages": []
+   }
   },
   "31": {
    "ids": [
@@ -1113,7 +1532,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-31-nt8__1akgVV76iUk7qadbcuC3hmIKfPhfpXkWT/Copy of Strategy_31_NT8.zip"
    ],
-   "mentions": 26
+   "mentions": 26,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -31140,
+    "pages": []
+   }
   },
   "32": {
    "ids": [
@@ -1128,7 +1554,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/Copy of Strategy_32_NT8.zip"
    ],
-   "mentions": 35
+   "mentions": 35,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -11770,
+    "pages": []
+   }
   },
   "33": {
    "ids": [
@@ -1143,7 +1576,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-33-nt8__1W-mDsRejBKzZQSMhPTZlkmDwXgVHXY3b/Copy of Strategy_33_NT8.zip"
    ],
-   "mentions": 24
+   "mentions": 24,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -485,
+    "pages": []
+   }
   },
   "34": {
    "ids": [
@@ -1158,7 +1598,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-34-nt8__1pt19_yOC5WS8ioFAa4WSi9lo2WfofcL8/Copy of Strategy_34_NT8.zip"
    ],
-   "mentions": 8
+   "mentions": 8,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -485,
+    "pages": []
+   }
   },
   "35": {
    "ids": [
@@ -1173,7 +1620,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-35-nt8__1cnli54VduppcRnuln-OWBOpkOrxx6UI5/Copy of Strategy_35_NT8.zip"
    ],
-   "mentions": 6
+   "mentions": 6,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -485,
+    "pages": []
+   }
   },
   "36": {
    "ids": [
@@ -1187,7 +1641,10 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-36-update__1tnivawn6H0hQG7Hg852F9bx3Ev7sBMN1/Copy of Strategy 36_update.zip"
    ],
-   "mentions": 10
+   "mentions": 10,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "37": {
    "ids": [
@@ -1201,7 +1658,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-37__1jT_3xiXyCy8szmgMbu157gJV58z0geih/Copy of Strategy 37.zip"
    ],
-   "mentions": 10
+   "mentions": 10,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1535,
+    "pages": []
+   }
   },
   "38": {
    "ids": [
@@ -1215,7 +1679,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-38__15wSVKD_794_jFszVjuUiLkYGd48eLZOl/Copy of Strategy 38.zip"
    ],
-   "mentions": 5
+   "mentions": 5,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1530,
+    "pages": []
+   }
   },
   "39": {
    "ids": [
@@ -1230,7 +1701,14 @@
     "downloads/gdrive/copy-of-strategy-39__14EIVT3aj3aZ5i3beChpNBR1GVDLAGYxr/Copy of Strategy 39.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 13
+   "mentions": 13,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -7362.5,
+    "pages": []
+   }
   },
   "40": {
    "ids": [
@@ -1248,7 +1726,14 @@
     "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
     "downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/Strategy40rev.zip"
    ],
-   "mentions": 33
+   "mentions": 33,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 22115,
+    "pages": []
+   }
   },
   "41": {
    "ids": [
@@ -1265,7 +1750,14 @@
     "downloads/gdrive/copy-of-strategy-41a__1uKiRy6EW4p5JkxmU-6rvbDZ77HETw29J/Copy of Strategy 41a.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 27
+   "mentions": 27,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1562.5,
+    "pages": []
+   }
   },
   "42": {
    "ids": [
@@ -1280,7 +1772,14 @@
     "downloads/gdrive/copy-of-strategy-42__1ZIOt3R2FjBbP-3qZRgSx6dTBzj0qBhuO/Copy of Strategy 42.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 19
+   "mentions": 19,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 8570,
+    "pages": []
+   }
   },
   "43": {
    "ids": [
@@ -1294,7 +1793,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/Copy of Strategy 43.zip"
    ],
-   "mentions": 15
+   "mentions": 15,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 8205,
+    "pages": []
+   }
   },
   "44": {
    "ids": [
@@ -1309,7 +1815,14 @@
     "downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.pdf",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 52
+   "mentions": 52,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -25880,
+    "pages": []
+   }
   },
   "45": {
    "ids": [
@@ -1324,7 +1837,10 @@
     "downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.pdf",
     "downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/Copy of Strategy 45.zip"
    ],
-   "mentions": 12
+   "mentions": 12,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "46": {
    "ids": [
@@ -1341,7 +1857,10 @@
     "downloads/gdrive/copy-of-strategy-46c__1uFsu939wegWAR_m6ZOaRYit7WMYegKeE/Copy of Strategy 46c.zip",
     "downloads/gdrive/copy-of-strategy-46e__1_zH3BYvzd-FNMYlGzUAfsZJTujtQjAx8/Copy of Strategy 46e.zip"
    ],
-   "mentions": 6
+   "mentions": 6,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "47": {
    "ids": [
@@ -1357,7 +1876,16 @@
     "downloads/gdrive/copy-of-strategy-47__1P08YgW77MfSplspbGovA2_zX0L2AI3Bk/Copy of Strategy 47.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 20
+   "mentions": 20,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 4,
+    "best_net": 3470,
+    "pages": [
+     "strategy-47-a"
+    ]
+   }
   },
   "48": {
    "ids": [
@@ -1374,7 +1902,16 @@
     "downloads/gdrive/copy-of-strategy-48c__1wX5sHvdlT1m452qd27Ni9tpgj0Whe7GU/Copy of Strategy 48c.zip",
     "downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/Copy of Strategy 48d.zip"
    ],
-   "mentions": 7
+   "mentions": 7,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 16265,
+    "pages": [
+     "strategy-48"
+    ]
+   }
   },
   "49": {
    "ids": [
@@ -1389,7 +1926,14 @@
     "downloads/gdrive/copy-of-strategy-49__1CSBGgX-AkzXUW_if8EdhDt8EVvQZTU1v/Copy of Strategy 49.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 24
+   "mentions": 24,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -2437.5,
+    "pages": []
+   }
   },
   "50": {
    "ids": [
@@ -1412,7 +1956,10 @@
     "downloads/gdrive/copy-of-strategy-50i__11Fr72VANCeU8kirrgevzFxuMal62hBqw/Copy of Strategy 50i.zip",
     "downloads/gdrive/copy-of-strategy50-reversed__1SBXCa7HRWWBHMf0CDJEMI3s8JqO6-IQ-/Copy of Strategy50_Reversed.zip"
    ],
-   "mentions": 6
+   "mentions": 6,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "51": {
    "ids": [
@@ -1426,7 +1973,10 @@
    "files": [
     "downloads/gdrive/copy-of-strategy51__1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA/Copy of Strategy51.zip"
    ],
-   "mentions": 10
+   "mentions": 10,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "52": {
    "ids": [
@@ -1440,7 +1990,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy52__1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w/Copy of Strategy52.zip"
    ],
-   "mentions": 7
+   "mentions": 7,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -42175,
+    "pages": []
+   }
   },
   "53": {
    "ids": [
@@ -1454,7 +2011,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy53__18hPQQFPgHbmaecvL-nbgwEYmcpiVg_C5/Copy of Strategy53.zip"
    ],
-   "mentions": 17
+   "mentions": 17,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -29555,
+    "pages": []
+   }
   },
   "54": {
    "ids": [
@@ -1469,7 +2033,14 @@
     "downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 35
+   "mentions": 35,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -9255,
+    "pages": []
+   }
   },
   "55": {
    "ids": [
@@ -1481,7 +2052,10 @@
     "automated-trading-strategy-55"
    ],
    "files": [],
-   "mentions": 17
+   "mentions": 17,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   },
   "56": {
    "ids": [
@@ -1496,7 +2070,14 @@
     "downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/Copy of Strategy 56.zip",
     "downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/Copy of Strategy 56c.zip"
    ],
-   "mentions": 26
+   "mentions": 26,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -15310,
+    "pages": []
+   }
   },
   "57": {
    "ids": [
@@ -1510,7 +2091,14 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-57__1fV7lK8XfU3_HXGpLzbWydDUyYVgK3ZVA/Copy of Strategy 57.zip"
    ],
-   "mentions": 17
+   "mentions": 17,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -10375,
+    "pages": []
+   }
   },
   "58": {
    "ids": [
@@ -1524,7 +2112,10 @@
    "files": [
     "downloads/gdrive/copy-of-strategy-58__1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD/Copy of Strategy 58.zip"
    ],
-   "mentions": 7
+   "mentions": 7,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "59": {
    "ids": [
@@ -1539,7 +2130,14 @@
     "downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.pdf",
     "downloads/gdrive/copy-of-strategy-59__1XcV-OTd5UH3AyB7dAsIV9sf_8HRfB94P/Copy of Strategy 59.zip"
    ],
-   "mentions": 9
+   "mentions": 9,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 15170,
+    "pages": []
+   }
   },
   "60": {
    "ids": [
@@ -1556,7 +2154,10 @@
     "downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/ReverseRSI.zip",
     "downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/Strategy 64a.zip"
    ],
-   "mentions": 14
+   "mentions": 14,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "61": {
    "ids": [
@@ -1572,7 +2173,14 @@
     "downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/Copy of Strategy 61b.zip",
     "downloads/gdrive/copy-of-strategy-61d__1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8/Copy of Strategy 61d.zip"
    ],
-   "mentions": 4
+   "mentions": 4,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -4910,
+    "pages": []
+   }
   },
   "62": {
    "ids": [
@@ -1587,7 +2195,14 @@
     "downloads/gdrive/copy-of-strategy-62__1KN-z09k_PPw-aRd0leug1qUJZ1oANWa_/Copy of Strategy 62.zip",
     "downloads/gdrive/copy-of-strategy-62a__1ZUAkyAiIsKbONG-Qj9E4HIfZRH3TzGVP/Copy of Strategy 62a.zip"
    ],
-   "mentions": 11
+   "mentions": 11,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 19610,
+    "pages": []
+   }
   },
   "63": {
    "ids": [
@@ -1609,7 +2224,10 @@
     "downloads/gdrive/copy-of-strategy-63g__1qgkhBanaSI-fF8EhV9dvIWDcrpR3Ru4h/Copy of Strategy 63g.zip",
     "downloads/gdrive/copy-of-strategy-63h__1rNNky6syQ6_5O0hT_Z2V7YPz7ChpZ1u9/Copy of Strategy 63h.zip"
    ],
-   "mentions": 17
+   "mentions": 17,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "64": {
    "ids": [
@@ -1625,7 +2243,14 @@
     "downloads/gdrive/strategy-64b__1WKNdQ5q0a3K3M6Jlx0_ThIxomSlNRW_d/Strategy 64b.zip",
     "downloads/gdrive/strategy-64c__14GwsYY1s3EaiV3rwvgTNyGuLAwJZBAk1/Strategy 64c.zip"
    ],
-   "mentions": 7
+   "mentions": 7,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -14895,
+    "pages": []
+   }
   },
   "65": {
    "ids": [
@@ -1640,7 +2265,14 @@
     "downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/65rev.zip",
     "downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/Strategy 65.zip"
    ],
-   "mentions": 16
+   "mentions": 16,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 1405,
+    "pages": []
+   }
   },
   "66": {
    "ids": [
@@ -1657,7 +2289,10 @@
     "downloads/gdrive/strategy-66a__1Mhn5h3HjvChitk1BaUHJ7FLBRVHGqxvB/Strategy 66a.zip",
     "downloads/gdrive/strategy-66b__1TxUuxf7U3TTJXfb1wb7ViFQnz0oAlsf6/Strategy 66b.zip"
    ],
-   "mentions": 1
+   "mentions": 1,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "67": {
    "ids": [
@@ -1671,7 +2306,14 @@
    "files": [
     "downloads/gdrive/strategy67__1kqWoCjwwaOkr_M41zGlpJc1I_WVgM8UX/Strategy67.zip"
    ],
-   "mentions": 3
+   "mentions": 3,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -55140,
+    "pages": []
+   }
   },
   "68": {
    "ids": [
@@ -1683,9 +2325,13 @@
     "automated-trading-strategy-68"
    ],
    "files": [
+    "downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/Strategy2v2.zip",
     "downloads/gsheet/trades-on-hwr65-using-semi-automated-strategy__1vJkmXvZ6WgpNu1nbJsaK3icDuxKZjO7WThfd9x0quq4/Trades on HWR65 Using Semi-Automated Strategy.xlsx"
    ],
-   "mentions": 7
+   "mentions": 7,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "69": {
    "ids": [
@@ -1699,7 +2345,14 @@
    "files": [
     "downloads/gdrive/strategy69-69a-69v2__1HoeMk4CZ9hsfiV8QayuQ5bgsJAnBGqaC/Strategy69_69a_69v2.zip"
    ],
-   "mentions": 4
+   "mentions": 4,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -4845,
+    "pages": []
+   }
   },
   "70": {
    "ids": [
@@ -1713,7 +2366,10 @@
    "files": [
     "downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/AI Generate.zip"
    ],
-   "mentions": 4
+   "mentions": 4,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "71": {
    "ids": [
@@ -1727,7 +2383,10 @@
    "files": [
     "downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/Strategy71.zip"
    ],
-   "mentions": 2
+   "mentions": 2,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "72": {
    "ids": [
@@ -1743,7 +2402,14 @@
     "downloads/gsheet/72equities__1RjhBPmY7ZoFsRrLYXIHcJ_2dYHmrszKmfX65HIeg9rE/72equities.xlsx",
     "downloads/gdrive/strategy72__1l8ExvdTa8O83aG8WBxzDfu-AHu1VmUBq/Strategy72.zip"
    ],
-   "mentions": 1
+   "mentions": 1,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1837.5,
+    "pages": []
+   }
   },
   "73": {
    "ids": [
@@ -1763,7 +2429,10 @@
     "downloads/gdrive/strategy73__1Xqtdd3kVmR9qALasHOFtOPtigJOiK5hF/Strategy73.zip",
     "downloads/gsheet/strategy73v3-trades__1-omK3Hl3TYEyH5GW274RI-F-qnWy54y2/Strategy73v3_Trades.xlsx"
    ],
-   "mentions": 8
+   "mentions": 8,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "74": {
    "ids": [
@@ -1777,7 +2446,14 @@
    "files": [
     "downloads/gdrive/strategy74__1Sf-xEvxTooswodWWEhwfH4qnuCT06eQD/Strategy74.zip"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 640,
+    "pages": []
+   }
   },
   "75": {
    "ids": [
@@ -1792,7 +2468,14 @@
    "files": [
     "downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/AI Generate-Batch3.zip"
    ],
-   "mentions": 2
+   "mentions": 2,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -149335,
+    "pages": []
+   }
   },
   "76": {
    "ids": [
@@ -1808,7 +2491,10 @@
     "downloads/gdrive/netchangeindicator-3__16ofASfxTvjkydB0YF6zEuxZs4XoLbimA/NetChangeIndicator(3).zip",
     "downloads/gdrive/strategy-76__1_Zr0vGNZZMBThL2VP6Qbfe6e2dUlK_MI/Strategy 76.zip"
    ],
-   "mentions": 2
+   "mentions": 2,
+   "code": "open source + compiled build",
+   "has_code": true,
+   "forwardtest": null
   },
   "77": {
    "ids": [
@@ -1826,7 +2512,10 @@
    "files": [
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 23
+   "mentions": 23,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "78": {
    "ids": [
@@ -1843,7 +2532,14 @@
     "downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/Strategy 78v2.zip",
     "downloads/gsheet/subs-ats-strategy-78__1_IYgTM74CiliD1uRYQeGRTBxJhqAUQgvrfpStNQhUYg/Subs-ATS Strategy 78.xlsx"
    ],
-   "mentions": 1
+   "mentions": 1,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 5,
+    "best_net": 475,
+    "pages": []
+   }
   },
   "79": {
    "ids": [
@@ -1858,7 +2554,14 @@
     "downloads/gdrive/dsinput__1zf2rdMeeoipggl6QRS8JSFBe05kHSVcW/DSInput.zip",
     "downloads/gdrive/strategy79__1Hh6PYGdqLX8pgq9dMfGa093BsrLFN12i/Strategy79.zip"
    ],
-   "mentions": 1
+   "mentions": 1,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -15795,
+    "pages": []
+   }
   },
   "81": {
    "ids": [
@@ -1874,7 +2577,16 @@
     "downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/Strategy 81_AIBactch3.zip",
     "downloads/gdrive/strategy81-long__1UYyto8la1i5EIERAfzPIKl0C123dQGNq/Strategy81_Long.zip"
    ],
-   "mentions": 4
+   "mentions": 4,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 1495,
+    "pages": [
+     "strategy-81"
+    ]
+   }
   },
   "82": {
    "ids": [
@@ -1889,7 +2601,14 @@
     "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
     "downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/Strategy82.zip"
    ],
-   "mentions": 6
+   "mentions": 6,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -350,
+    "pages": []
+   }
   },
   "83": {
    "ids": [
@@ -1904,7 +2623,10 @@
    "files": [
     "downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/Strategy 83b.zip"
    ],
-   "mentions": 27
+   "mentions": 27,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "84": {
    "ids": [
@@ -1919,7 +2641,10 @@
     "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
     "downloads/gdrive/strategy84filter__1IHDEPFXM-oDhu8YMBkeIcJz97VtfTPjf/Strategy84filter.zip"
    ],
-   "mentions": 8
+   "mentions": 8,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "85": {
    "ids": [
@@ -1934,7 +2659,16 @@
     "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf",
     "downloads/gdrive/strategy85__1PjRwC7BeAasGF0LDSzjNqD7cVs2ZBwzo/Strategy85.zip"
    ],
-   "mentions": 1
+   "mentions": 1,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 34845,
+    "pages": [
+     "strategy-85"
+    ]
+   }
   },
   "86": {
    "ids": [
@@ -1949,7 +2683,10 @@
     "downloads/gdrive/continuationstrategies__1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR/ContinuationStrategies.zip",
     "downloads/gdrive/end-user-license-agreement-eula__1Ozgw2Ywm59SVeSuoxQ-wu85A1dZgPzQv/END-USER LICENSE AGREEMENT (EULA) .pdf"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "87": {
    "ids": [
@@ -1963,7 +2700,16 @@
    "files": [
     "downloads/gdrive/strategy87__18hHXRh45Ezk28tJkCwvnH-WlquycvgnV/Strategy87.zip"
    ],
-   "mentions": 2
+   "mentions": 2,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 540,
+    "pages": [
+     "strategy-87"
+    ]
+   }
   },
   "88": {
    "ids": [
@@ -1977,7 +2723,10 @@
    "files": [
     "downloads/gdrive/strategy88__1fEIvnCHDaUexFm31PfNZ1bC-P0U3tFu9/Strategy88.zip"
    ],
-   "mentions": 2
+   "mentions": 2,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "89": {
    "ids": [
@@ -1993,7 +2742,14 @@
     "downloads/gdrive/strategy89-1000tick__1C-URDGKtl2vYnsxBR0FihFfnpaw01Xh1/Strategy89_1000tick.csv",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 11
+   "mentions": 11,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -30770,
+    "pages": []
+   }
   },
   "90": {
    "ids": [
@@ -2009,7 +2765,14 @@
     "downloads/gdrive/strategy90__16XiqYzp7Z1ioeXqj5JvGNHgC-rdsLHsd/Strategy90.txt",
     "downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/Strategy90.zip"
    ],
-   "mentions": 7
+   "mentions": 7,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -27925,
+    "pages": []
+   }
   },
   "91": {
    "ids": [
@@ -2023,7 +2786,10 @@
    "files": [
     "downloads/gdrive/strategy91__1f9zJX87ZN0jfM9TRzTLiSB_7rT19J2ix/Strategy91.zip"
    ],
-   "mentions": 2
+   "mentions": 2,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "92": {
    "ids": [
@@ -2037,7 +2803,10 @@
    "files": [
     "downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/Strategy92.zip"
    ],
-   "mentions": 1
+   "mentions": 1,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "93": {
    "ids": [
@@ -2053,7 +2822,16 @@
     "downloads/gdrive/strategy-93__19M8pZqkT3EpsuHKbfrWfcdUOns9Fru23/Strategy 93.txt",
     "downloads/gdrive/strategy93__1jfkF4Ov3O9KNS01-poGXdELW2RBHiXCN/Strategy93.cs"
    ],
-   "mentions": 6
+   "mentions": 6,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 58240,
+    "pages": [
+     "strategy-93"
+    ]
+   }
   },
   "94": {
    "ids": [
@@ -2077,7 +2855,14 @@
     "downloads/gdrive/strategy94v2__1zv0qusDoQlF3eVx243m7YuHJMTrEbBUH/Strategy94v2.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 8
+   "mentions": 8,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -22995,
+    "pages": []
+   }
   },
   "95": {
    "ids": [
@@ -2091,7 +2876,16 @@
    "files": [
     "downloads/gdrive/strategy95__1jH2XpwaLSwAg9dFkWT4YJqKPFF_ey4Bw/Strategy95.zip"
    ],
-   "mentions": 3
+   "mentions": 3,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 19330,
+    "pages": [
+     "strategy-95"
+    ]
+   }
   },
   "96": {
    "ids": [
@@ -2105,7 +2899,71 @@
    "files": [
     "downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/Strategy96.zip"
    ],
-   "mentions": 3
+   "mentions": 3,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 18690,
+    "pages": [
+     "strategy-96"
+    ]
+   }
+  },
+  "97": {
+   "ids": [
+    "97"
+   ],
+   "page": "strategies/strategy-97.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 2,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -5595,
+    "pages": []
+   }
+  },
+  "98": {
+   "ids": [
+    "98"
+   ],
+   "page": "strategies/strategy-98.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 2,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 8885,
+    "pages": [
+     "strategy-98"
+    ]
+   }
+  },
+  "99": {
+   "ids": [
+    "99"
+   ],
+   "page": "strategies/strategy-99.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 8,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 4560,
+    "pages": [
+     "strategy-99"
+    ]
+   }
   },
   "101": {
    "ids": [
@@ -2124,7 +2982,14 @@
     "downloads/gdrive/strategy-101__1OQy8Ddfd6BzGJFJMg11COX-vsM-TXNW0/Strategy 101.zip",
     "downloads/gdrive/strategy101v2-lic__1EJuXBeW70zpEJagi0Ret_XWtmy4SdP3Y/Strategy101v2_LIC.zip"
    ],
-   "mentions": 3
+   "mentions": 3,
+   "code": "open source + needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 4,
+    "best_net": -1260,
+    "pages": []
+   }
   },
   "102": {
    "ids": [
@@ -2141,7 +3006,16 @@
    "files": [
     "downloads/gdrive/strategy-102__1bvqMt9xsC0G_NqJ0fUbPw51Kcsl2b_8P/Strategy 102.zip"
    ],
-   "mentions": 1
+   "mentions": 1,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 2805,
+    "pages": [
+     "strategy-102"
+    ]
+   }
   },
   "103": {
    "ids": [
@@ -2155,7 +3029,14 @@
    "files": [
     "downloads/gdrive/strategy103-the-dog__1gTETxvEf707V6V4zBS-Fq6Uelid8exui/Strategy103_The Dog.zip"
    ],
-   "mentions": 1
+   "mentions": 1,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 5060,
+    "pages": []
+   }
   },
   "104": {
    "ids": [
@@ -2170,7 +3051,14 @@
     "downloads/gdrive/strategy104__1AOaP9N8HFOwKdYzjLEmAjslZGHiR8DsA/Strategy104.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 9
+   "mentions": 9,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -30005,
+    "pages": []
+   }
   },
   "105": {
    "ids": [
@@ -2184,7 +3072,14 @@
    "files": [
     "downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/Strategy105.zip"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 36720,
+    "pages": []
+   }
   },
   "106": {
    "ids": [
@@ -2200,7 +3095,14 @@
     "downloads/gdrive/strategy106__1oRxoowgdxT1F00aW5Kby4nL-uPZRpHo9/Strategy106.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 13
+   "mentions": 13,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -1563.75,
+    "pages": []
+   }
   },
   "108": {
    "ids": [
@@ -2215,7 +3117,17 @@
     "downloads/gdrive/ats-strategy108zip__1eGTZACVW59XSDvpgfvsQkhwRVGmRBPmD/ATS_Strategy108zip.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 6
+   "mentions": 6,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 41080,
+    "pages": [
+     "strategy-108-v2-a",
+     "strategy-108-v2-b"
+    ]
+   }
   },
   "112": {
    "ids": [
@@ -2229,7 +3141,14 @@
    "files": [
     "downloads/gdrive/strategy112-licn__1MwJNaRlw5dwgQ9TvAG78G6HOSJXRoBJg/Strategy112_LICN.zip"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -11255,
+    "pages": []
+   }
   },
   "115": {
    "ids": [
@@ -2241,12 +3160,23 @@
     "wave-3-takes-the-seat-twelve-strategies"
    ],
    "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip",
     "downloads/gdrive/w3-experiment-guide-4__1fIE8HIzzrtz8zPZiX9ZewtI_fxcVRGpK/W3_Experiment_Guide-4.pdf"
    ],
-   "mentions": 7
+   "mentions": 7,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 90500,
+    "pages": [
+     "strategy-115-b"
+    ]
+   }
   },
   "120": {
    "ids": [
+    "120",
     "120a",
     "120b",
     "120c"
@@ -2257,9 +3187,422 @@
     "automated-trading-strategy-120-this"
    ],
    "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip",
     "downloads/gdrive/s120abc__1DT6AkbNQG7mTtrveb27J3nwAF4yp_KJc/S120abc.zip"
    ],
-   "mentions": 2
+   "mentions": 2,
+   "code": "needs license key + compiled build",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -2625,
+    "pages": []
+   }
+  },
+  "121": {
+   "ids": [
+    "121"
+   ],
+   "page": "strategies/strategy-121.md",
+   "first_post": "the-best-of-the-best-the-licensed",
+   "posts": [
+    "the-best-of-the-best-the-licensed"
+   ],
+   "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip"
+   ],
+   "mentions": 2,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 6,
+    "best_net": -550,
+    "pages": []
+   }
+  },
+  "130": {
+   "ids": [
+    "130"
+   ],
+   "page": "strategies/strategy-130.md",
+   "first_post": "the-best-of-the-best-the-licensed",
+   "posts": [
+    "the-best-of-the-best-the-licensed"
+   ],
+   "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip"
+   ],
+   "mentions": 6,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 4595,
+    "pages": [
+     "strategy-130"
+    ]
+   }
+  },
+  "131": {
+   "ids": [
+    "131"
+   ],
+   "page": "strategies/strategy-131.md",
+   "first_post": "the-best-of-the-best-the-licensed",
+   "posts": [
+    "the-best-of-the-best-the-licensed"
+   ],
+   "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip"
+   ],
+   "mentions": 0,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": null
+  },
+  "132": {
+   "ids": [
+    "132"
+   ],
+   "page": "strategies/strategy-132.md",
+   "first_post": "the-best-of-the-best-the-licensed",
+   "posts": [
+    "the-best-of-the-best-the-licensed"
+   ],
+   "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip"
+   ],
+   "mentions": 5,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 4,
+    "best_net": 23550,
+    "pages": []
+   }
+  },
+  "133": {
+   "ids": [
+    "133"
+   ],
+   "page": "strategies/strategy-133.md",
+   "first_post": "the-best-of-the-best-the-licensed",
+   "posts": [
+    "the-best-of-the-best-the-licensed"
+   ],
+   "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip"
+   ],
+   "mentions": 1,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 170,
+    "pages": []
+   }
+  },
+  "134": {
+   "ids": [
+    "134"
+   ],
+   "page": "strategies/strategy-134.md",
+   "first_post": "the-best-of-the-best-the-licensed",
+   "posts": [
+    "the-best-of-the-best-the-licensed"
+   ],
+   "files": [
+    "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip"
+   ],
+   "mentions": 4,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 62835,
+    "pages": [
+     "strategy-134",
+     "strategy-134-b"
+    ]
+   }
+  },
+  "141": {
+   "ids": [
+    "141"
+   ],
+   "page": "strategies/strategy-141.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -15740,
+    "pages": []
+   }
+  },
+  "142": {
+   "ids": [
+    "142"
+   ],
+   "page": "strategies/strategy-142.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -23860,
+    "pages": []
+   }
+  },
+  "143": {
+   "ids": [
+    "143"
+   ],
+   "page": "strategies/strategy-143.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1375,
+    "pages": []
+   }
+  },
+  "144": {
+   "ids": [
+    "144"
+   ],
+   "page": "strategies/strategy-144.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -5522,
+    "pages": []
+   }
+  },
+  "145": {
+   "ids": [
+    "145"
+   ],
+   "page": "strategies/strategy-145.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 36980,
+    "pages": []
+   }
+  },
+  "146": {
+   "ids": [
+    "146"
+   ],
+   "page": "strategies/strategy-146.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 3,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -15940,
+    "pages": []
+   }
+  },
+  "147": {
+   "ids": [
+    "147"
+   ],
+   "page": "strategies/strategy-147.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 7061.5,
+    "pages": []
+   }
+  },
+  "148": {
+   "ids": [
+    "148"
+   ],
+   "page": "strategies/strategy-148.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -570,
+    "pages": []
+   }
+  },
+  "149": {
+   "ids": [
+    "149"
+   ],
+   "page": "strategies/strategy-149.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 3605,
+    "pages": [
+     "strategy-149"
+    ]
+   }
+  },
+  "150": {
+   "ids": [
+    "150"
+   ],
+   "page": "strategies/strategy-150.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 6190.5,
+    "pages": []
+   }
+  },
+  "151": {
+   "ids": [
+    "151"
+   ],
+   "page": "strategies/strategy-151.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -18255,
+    "pages": []
+   }
+  },
+  "152": {
+   "ids": [
+    "152"
+   ],
+   "page": "strategies/strategy-152.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 7786.5,
+    "pages": [
+     "strategy-152"
+    ]
+   }
+  },
+  "155": {
+   "ids": [
+    "155"
+   ],
+   "page": "strategies/strategy-155.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -16640,
+    "pages": []
+   }
+  },
+  "156": {
+   "ids": [
+    "156"
+   ],
+   "page": "strategies/strategy-156.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 3240,
+    "pages": []
+   }
+  },
+  "157": {
+   "ids": [
+    "157"
+   ],
+   "page": "strategies/strategy-157.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -4085,
+    "pages": []
+   }
+  },
+  "158": {
+   "ids": [
+    "158"
+   ],
+   "page": "strategies/strategy-158.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 2475,
+    "pages": [
+     "strategy-158-btc"
+    ]
+   }
   },
   "159": {
    "ids": [
@@ -2273,10 +3616,811 @@
    "files": [
     "downloads/gdrive/ats159-lic__1CmnuIpqKeslcSTfVPZsZ7gwwUfj6tZFf/ATS159_LIC.zip"
    ],
-   "mentions": 2
+   "mentions": 2,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 3,
+    "best_net": 26240,
+    "pages": [
+     "strategy-159"
+    ]
+   }
+  },
+  "160": {
+   "ids": [
+    "160"
+   ],
+   "page": "strategies/strategy-160.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 11940,
+    "pages": [
+     "strategy-160"
+    ]
+   }
+  },
+  "161": {
+   "ids": [
+    "161"
+   ],
+   "page": "strategies/strategy-161.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -2200,
+    "pages": []
+   }
+  },
+  "162": {
+   "ids": [
+    "162"
+   ],
+   "page": "strategies/strategy-162.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 1865,
+    "pages": []
+   }
+  },
+  "163": {
+   "ids": [
+    "163"
+   ],
+   "page": "strategies/strategy-163.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 45,
+    "pages": []
+   }
+  },
+  "164": {
+   "ids": [
+    "164"
+   ],
+   "page": "strategies/strategy-164.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -5475,
+    "pages": []
+   }
+  },
+  "167": {
+   "ids": [
+    "167"
+   ],
+   "page": "strategies/strategy-167.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 130,
+    "pages": []
+   }
+  },
+  "169": {
+   "ids": [
+    "169"
+   ],
+   "page": "strategies/strategy-169.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 7,
+    "best_net": 79930,
+    "pages": []
+   }
+  },
+  "170": {
+   "ids": [
+    "170"
+   ],
+   "page": "strategies/strategy-170.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -480,
+    "pages": []
+   }
+  },
+  "171": {
+   "ids": [
+    "171"
+   ],
+   "page": "strategies/strategy-171.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -6115,
+    "pages": []
+   }
+  },
+  "172": {
+   "ids": [
+    "172"
+   ],
+   "page": "strategies/strategy-172.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -16312.5,
+    "pages": []
+   }
+  },
+  "173": {
+   "ids": [
+    "173"
+   ],
+   "page": "strategies/strategy-173.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -6075,
+    "pages": []
+   }
+  },
+  "174": {
+   "ids": [
+    "174"
+   ],
+   "page": "strategies/strategy-174.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -3025,
+    "pages": []
+   }
+  },
+  "175": {
+   "ids": [
+    "175"
+   ],
+   "page": "strategies/strategy-175.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 38090,
+    "pages": []
+   }
+  },
+  "176": {
+   "ids": [
+    "176"
+   ],
+   "page": "strategies/strategy-176.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -12130,
+    "pages": []
+   }
+  },
+  "178": {
+   "ids": [
+    "178"
+   ],
+   "page": "strategies/strategy-178.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 5,
+    "best_net": 4215,
+    "pages": [
+     "strategy-178"
+    ]
+   }
+  },
+  "179": {
+   "ids": [
+    "179"
+   ],
+   "page": "strategies/strategy-179.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 5,
+    "best_net": 6840,
+    "pages": [
+     "strategy-179"
+    ]
+   }
+  },
+  "180": {
+   "ids": [
+    "180"
+   ],
+   "page": "strategies/strategy-180.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 5,
+    "best_net": 775,
+    "pages": []
+   }
+  },
+  "181": {
+   "ids": [
+    "181"
+   ],
+   "page": "strategies/strategy-181.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 18045,
+    "pages": [
+     "strategy-181"
+    ]
+   }
+  },
+  "182": {
+   "ids": [
+    "182"
+   ],
+   "page": "strategies/strategy-182.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 28700,
+    "pages": [
+     "strategy-182"
+    ]
+   }
+  },
+  "183": {
+   "ids": [
+    "183"
+   ],
+   "page": "strategies/strategy-183.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -17580,
+    "pages": []
+   }
+  },
+  "184": {
+   "ids": [
+    "184"
+   ],
+   "page": "strategies/strategy-184.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 33075,
+    "pages": [
+     "strategy-184"
+    ]
+   }
+  },
+  "185": {
+   "ids": [
+    "185"
+   ],
+   "page": "strategies/strategy-185.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 36840,
+    "pages": [
+     "strategy-185"
+    ]
+   }
+  },
+  "186": {
+   "ids": [
+    "186"
+   ],
+   "page": "strategies/strategy-186.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -34205,
+    "pages": []
+   }
+  },
+  "187": {
+   "ids": [
+    "187"
+   ],
+   "page": "strategies/strategy-187.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -715,
+    "pages": []
+   }
+  },
+  "188": {
+   "ids": [
+    "188"
+   ],
+   "page": "strategies/strategy-188.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 353380,
+    "pages": [
+     "strategy-188"
+    ]
+   }
+  },
+  "189": {
+   "ids": [
+    "189"
+   ],
+   "page": "strategies/strategy-189.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -9650,
+    "pages": []
+   }
+  },
+  "190": {
+   "ids": [
+    "190"
+   ],
+   "page": "strategies/strategy-190.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -9537.5,
+    "pages": []
+   }
+  },
+  "191": {
+   "ids": [
+    "191"
+   ],
+   "page": "strategies/strategy-191.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -14650,
+    "pages": []
+   }
+  },
+  "192": {
+   "ids": [
+    "192"
+   ],
+   "page": "strategies/strategy-192.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 259785,
+    "pages": [
+     "strategy-192"
+    ]
+   }
+  },
+  "193": {
+   "ids": [
+    "193"
+   ],
+   "page": "strategies/strategy-193.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 76835,
+    "pages": []
+   }
+  },
+  "194": {
+   "ids": [
+    "194"
+   ],
+   "page": "strategies/strategy-194.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 18490,
+    "pages": []
+   }
+  },
+  "195": {
+   "ids": [
+    "195"
+   ],
+   "page": "strategies/strategy-195.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 324890,
+    "pages": [
+     "strategy-195"
+    ]
+   }
+  },
+  "196": {
+   "ids": [
+    "196"
+   ],
+   "page": "strategies/strategy-196.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 781.25,
+    "pages": [
+     "strategy-196"
+    ]
+   }
+  },
+  "197": {
+   "ids": [
+    "197"
+   ],
+   "page": "strategies/strategy-197.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -10026.25,
+    "pages": []
+   }
+  },
+  "198": {
+   "ids": [
+    "198"
+   ],
+   "page": "strategies/strategy-198.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 18540,
+    "pages": []
+   }
+  },
+  "199": {
+   "ids": [
+    "199"
+   ],
+   "page": "strategies/strategy-199.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -60790,
+    "pages": []
+   }
+  },
+  "200": {
+   "ids": [
+    "200"
+   ],
+   "page": "strategies/strategy-200.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 4640.62,
+    "pages": []
+   }
+  },
+  "201": {
+   "ids": [
+    "201"
+   ],
+   "page": "strategies/strategy-201.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -4905,
+    "pages": []
+   }
+  },
+  "202": {
+   "ids": [
+    "202"
+   ],
+   "page": "strategies/strategy-202.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -51170,
+    "pages": []
+   }
+  },
+  "203": {
+   "ids": [
+    "203"
+   ],
+   "page": "strategies/strategy-203.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -95620,
+    "pages": []
+   }
+  },
+  "204": {
+   "ids": [
+    "204"
+   ],
+   "page": "strategies/strategy-204.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 7512.5,
+    "pages": [
+     "strategy-204"
+    ]
+   }
+  },
+  "205": {
+   "ids": [
+    "205"
+   ],
+   "page": "strategies/strategy-205.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1520,
+    "pages": []
+   }
+  },
+  "206": {
+   "ids": [
+    "206"
+   ],
+   "page": "strategies/strategy-206.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 5965,
+    "pages": [
+     "strategy-206"
+    ]
+   }
+  },
+  "207": {
+   "ids": [
+    "207"
+   ],
+   "page": "strategies/strategy-207.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -790,
+    "pages": []
+   }
+  },
+  "208": {
+   "ids": [
+    "208"
+   ],
+   "page": "strategies/strategy-208.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -3250,
+    "pages": []
+   }
   },
   "210": {
    "ids": [
+    "210",
     "210a",
     "210b"
    ],
@@ -2288,7 +4432,599 @@
    "files": [
     "downloads/gdrive/ats210ab__1pAzMxKZy2kZKqvnx-ocmOqsSRnX0oSs_/ATS210AB.zip"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 3,
+    "best_net": 17295,
+    "pages": [
+     "strategy-210-a",
+     "strategy-210-b",
+     "strategy-210-c"
+    ]
+   }
+  },
+  "211": {
+   "ids": [
+    "211"
+   ],
+   "page": "strategies/strategy-211.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1195,
+    "pages": []
+   }
+  },
+  "212": {
+   "ids": [
+    "212"
+   ],
+   "page": "strategies/strategy-212.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -11570,
+    "pages": []
+   }
+  },
+  "213": {
+   "ids": [
+    "213"
+   ],
+   "page": "strategies/strategy-213.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 5640,
+    "pages": []
+   }
+  },
+  "214": {
+   "ids": [
+    "214"
+   ],
+   "page": "strategies/strategy-214.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 13677.5,
+    "pages": [
+     "strategy-214"
+    ]
+   }
+  },
+  "218": {
+   "ids": [
+    "218"
+   ],
+   "page": "strategies/strategy-218.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -929,
+    "pages": []
+   }
+  },
+  "221": {
+   "ids": [
+    "221"
+   ],
+   "page": "strategies/strategy-221.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -23140,
+    "pages": []
+   }
+  },
+  "223": {
+   "ids": [
+    "223"
+   ],
+   "page": "strategies/strategy-223.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 3085,
+    "pages": [
+     "strategy-223"
+    ]
+   }
+  },
+  "224": {
+   "ids": [
+    "224"
+   ],
+   "page": "strategies/strategy-224.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -3945,
+    "pages": []
+   }
+  },
+  "225": {
+   "ids": [
+    "225"
+   ],
+   "page": "strategies/strategy-225.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -7625,
+    "pages": []
+   }
+  },
+  "227": {
+   "ids": [
+    "227"
+   ],
+   "page": "strategies/strategy-227.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -60062.5,
+    "pages": []
+   }
+  },
+  "228": {
+   "ids": [
+    "228"
+   ],
+   "page": "strategies/strategy-228.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 3,
+    "best_net": 1445,
+    "pages": [
+     "strategy-228"
+    ]
+   }
+  },
+  "229": {
+   "ids": [
+    "229"
+   ],
+   "page": "strategies/strategy-229.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 4,
+    "best_net": 3025,
+    "pages": []
+   }
+  },
+  "230": {
+   "ids": [
+    "230"
+   ],
+   "page": "strategies/strategy-230.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -998.5,
+    "pages": []
+   }
+  },
+  "231": {
+   "ids": [
+    "231"
+   ],
+   "page": "strategies/strategy-231.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -2321.5,
+    "pages": []
+   }
+  },
+  "232": {
+   "ids": [
+    "232"
+   ],
+   "page": "strategies/strategy-232.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -255,
+    "pages": []
+   }
+  },
+  "233": {
+   "ids": [
+    "233"
+   ],
+   "page": "strategies/strategy-233.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -28.5,
+    "pages": []
+   }
+  },
+  "234": {
+   "ids": [
+    "234"
+   ],
+   "page": "strategies/strategy-234.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1601.5,
+    "pages": []
+   }
+  },
+  "235": {
+   "ids": [
+    "235"
+   ],
+   "page": "strategies/strategy-235.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -510,
+    "pages": []
+   }
+  },
+  "236": {
+   "ids": [
+    "236"
+   ],
+   "page": "strategies/strategy-236.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -210.5,
+    "pages": []
+   }
+  },
+  "237": {
+   "ids": [
+    "237"
+   ],
+   "page": "strategies/strategy-237.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 1437.5,
+    "pages": []
+   }
+  },
+  "238": {
+   "ids": [
+    "238"
+   ],
+   "page": "strategies/strategy-238.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -601.25,
+    "pages": []
+   }
+  },
+  "239": {
+   "ids": [
+    "239"
+   ],
+   "page": "strategies/strategy-239.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -105.5,
+    "pages": []
+   }
+  },
+  "240": {
+   "ids": [
+    "240"
+   ],
+   "page": "strategies/strategy-240.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 1124.5,
+    "pages": [
+     "strategy-240"
+    ]
+   }
+  },
+  "241": {
+   "ids": [
+    "241"
+   ],
+   "page": "strategies/strategy-241.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -5350,
+    "pages": []
+   }
+  },
+  "242": {
+   "ids": [
+    "242"
+   ],
+   "page": "strategies/strategy-242.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 1090,
+    "pages": [
+     "strategy-242"
+    ]
+   }
+  },
+  "243": {
+   "ids": [
+    "243"
+   ],
+   "page": "strategies/strategy-243.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 5420,
+    "pages": [
+     "strategy-243"
+    ]
+   }
+  },
+  "244": {
+   "ids": [
+    "244"
+   ],
+   "page": "strategies/strategy-244.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 5535,
+    "pages": [
+     "strategy-244"
+    ]
+   }
+  },
+  "245": {
+   "ids": [
+    "245"
+   ],
+   "page": "strategies/strategy-245.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 18650,
+    "pages": [
+     "strategy-245"
+    ]
+   }
+  },
+  "246": {
+   "ids": [
+    "246"
+   ],
+   "page": "strategies/strategy-246.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 18587.5,
+    "pages": [
+     "strategy-246"
+    ]
+   }
+  },
+  "247": {
+   "ids": [
+    "247"
+   ],
+   "page": "strategies/strategy-247.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 5985,
+    "pages": [
+     "strategy-247"
+    ]
+   }
+  },
+  "248": {
+   "ids": [
+    "248"
+   ],
+   "page": "strategies/strategy-248.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -770,
+    "pages": []
+   }
+  },
+  "249": {
+   "ids": [
+    "249"
+   ],
+   "page": "strategies/strategy-249.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 790,
+    "pages": []
+   }
+  },
+  "250": {
+   "ids": [
+    "250"
+   ],
+   "page": "strategies/strategy-250.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -332,
+    "pages": []
+   }
   },
   "251": {
    "ids": [
@@ -2302,7 +5038,14 @@
    "files": [
     "downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/Strategies 251,252,253.zip"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -6455,
+    "pages": []
+   }
   },
   "252": {
    "ids": [
@@ -2316,7 +5059,10 @@
    "files": [
     "downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/Strategies 251,252,253.zip"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "253": {
    "ids": [
@@ -2330,7 +5076,10 @@
    "files": [
     "downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/Strategies 251,252,253.zip"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": null
   },
   "4455": {
    "ids": [
@@ -2344,7 +5093,14 @@
    "files": [
     "downloads/gdrive/s4-s5-4455-lic__1y-iiXts4EV-pbVsDlx-velq1Vwm7JJN0/S4_S5_4455_LIC.zip"
    ],
-   "mentions": 0
+   "mentions": 0,
+   "code": "needs license key",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 820,
+    "pages": []
+   }
   },
   "x": {
    "ids": [
@@ -2356,7 +5112,10 @@
     "automated-trading-strategy-x"
    ],
    "files": [],
-   "mentions": 0
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null
   }
  },
  "index_entries": [
@@ -3300,5 +6059,192 @@
    "note": "",
    "ids": []
   }
- ]
+ ],
+ "forwardtest": {
+  "saved": "2026-11-17",
+  "numbers": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "23",
+   "24",
+   "25",
+   "26",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35",
+   "37",
+   "38",
+   "39",
+   "40",
+   "41",
+   "42",
+   "43",
+   "44",
+   "47",
+   "48",
+   "49",
+   "52",
+   "53",
+   "54",
+   "56",
+   "57",
+   "59",
+   "61",
+   "62",
+   "64",
+   "65",
+   "67",
+   "69",
+   "72",
+   "74",
+   "75",
+   "78",
+   "79",
+   "81",
+   "82",
+   "85",
+   "87",
+   "89",
+   "90",
+   "93",
+   "94",
+   "95",
+   "96",
+   "97",
+   "98",
+   "99",
+   "101",
+   "102",
+   "103",
+   "104",
+   "105",
+   "106",
+   "108",
+   "112",
+   "115",
+   "120",
+   "121",
+   "130",
+   "132",
+   "133",
+   "134",
+   "141",
+   "142",
+   "143",
+   "144",
+   "145",
+   "146",
+   "147",
+   "148",
+   "149",
+   "150",
+   "151",
+   "152",
+   "155",
+   "156",
+   "157",
+   "158",
+   "159",
+   "160",
+   "161",
+   "162",
+   "163",
+   "164",
+   "167",
+   "169",
+   "170",
+   "171",
+   "172",
+   "173",
+   "174",
+   "175",
+   "176",
+   "178",
+   "179",
+   "180",
+   "181",
+   "182",
+   "183",
+   "184",
+   "185",
+   "186",
+   "187",
+   "188",
+   "189",
+   "190",
+   "191",
+   "192",
+   "193",
+   "194",
+   "195",
+   "196",
+   "197",
+   "198",
+   "199",
+   "200",
+   "201",
+   "202",
+   "203",
+   "204",
+   "205",
+   "206",
+   "207",
+   "208",
+   "210",
+   "211",
+   "212",
+   "213",
+   "214",
+   "218",
+   "221",
+   "223",
+   "224",
+   "225",
+   "227",
+   "228",
+   "229",
+   "230",
+   "231",
+   "232",
+   "233",
+   "234",
+   "235",
+   "236",
+   "237",
+   "238",
+   "239",
+   "240",
+   "241",
+   "242",
+   "243",
+   "244",
+   "245",
+   "246",
+   "247",
+   "248",
+   "249",
+   "250",
+   "251",
+   "4455"
+  ]
+ }
 }

@@ -45,6 +45,8 @@ CONFIG_EXTS = {".xml", ".json", ".ini", ".cfg", ".yaml", ".yml", ".toml", ".conf
                ".properties", ".template", ".html", ".htm", ".css"}
 MAX_FILE_BYTES = 3 * 1024 * 1024
 MAX_CODE_CHUNKS_PER_FILE = 80
+# Every archived spreadsheet fits whole (the largest, a list of 72 equities, needs 71 chunks).
+MAX_SHEET_CHUNKS_PER_FILE = 100
 MAX_OCR_CHARS = 1500
 
 SCHEMA = """
@@ -346,7 +348,7 @@ class Corpus:
                 chunks = chunks[:MAX_CODE_CHUNKS_PER_FILE]
             title = f"{name} (source code)"
         elif kind == "sheet":
-            chunks, left_out = chunk_csv(text, heading=name)
+            chunks, left_out = chunk_csv(text, heading=name, max_chunks=MAX_SHEET_CHUNKS_PER_FILE)
             if left_out:
                 self.dropped.append({"path": rel, "reason": f"{left_out} spreadsheet rows beyond the first {len(chunks)} chunks"})
             title = f"{path.parent.parent.name.split('__')[0]} / {name} (spreadsheet)"
@@ -358,6 +360,23 @@ class Corpus:
         full_context = f"{title}" + (f" — {context}" if context else "")
         return Doc(path=rel, kind=kind, title=title, chunks=chunks, section="Downloads", date=date, slug=slug,
                    strategies=strategies, sha256=sha, context=full_context)
+
+    def _forward_table(self, path: Path) -> Doc | None:
+        """forwardtest/book.csv and strategies.csv: rows of measures under their header."""
+        read = _read_text(path)
+        if read is None:
+            return None
+        text, sha = read
+        chunks, left_out = chunk_csv(text, heading=path.name, max_chunks=MAX_SHEET_CHUNKS_PER_FILE)
+        if left_out:
+            self.dropped.append({"path": self.layout.rel(path), "reason": f"{left_out} rows beyond the first {len(chunks)} chunks"})
+        if not chunks:
+            return None
+        title = {"book.csv": "Every deployment in the forward test (members' table)",
+                 "strategies.csv": "Forward-test strategy pages, every measure"}.get(path.name, path.name)
+        return Doc(path=self.layout.rel(path), kind="forwardtest", title=f"{title} ({path.name})", chunks=chunks,
+                   section="Forward test", url="https://atsforwardtest.com/", strategies=[], sha256=sha,
+                   context=f"{title} — atsforwardtest.com, simulated forward test")
 
     # ------------------------------------------------------------------ walk
     def __iter__(self) -> Iterator[Doc]:
@@ -386,6 +405,19 @@ class Corpus:
                 if doc:
                     doc.section = "Strategy catalog"
                     self._count("catalog")
+                    yield doc
+        forward = self.layout.forwardtest
+        if forward.is_dir():
+            for path in sorted(forward.rglob("*.md")):
+                doc = self._markdown(path, "forwardtest")
+                if doc:
+                    doc.section = "Forward test"
+                    self._count("forwardtest")
+                    yield doc
+            for path in sorted(forward.glob("*.csv")):
+                doc = self._forward_table(path)
+                if doc:
+                    self._count("forwardtest")
                     yield doc
         downloads = self.layout.downloads
         if downloads.is_dir():

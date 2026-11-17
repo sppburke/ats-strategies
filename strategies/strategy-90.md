@@ -6,6 +6,7 @@ strategies:
 strategy: '90'
 date: '2024-12-23'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2024-12-23-automated-trading-strategy-90-a-systematic/index.md
 files:
@@ -18,6 +19,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #90.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2024-12-23 — [Automated Trading Strategy #90: A Systematic Approach To Solving The Market's Daily Riddles](../content/strategy-descriptions/2024-12-23-automated-trading-strategy-90-a-systematic/index.md) (paid; ids: 90)
@@ -27,7 +30,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 - [Strategy 90_txt.txt](../downloads/gdrive/strategy-90-txt__1vSeF-eJvRG5eeK8VNv6auur8nsQz2sHn/Strategy%2090_txt.txt) — 13.9 KB; linked in “From Sand Piles to Trading Piles: Applying Complex Systems Theory to Automated Trading (Automated Trading Strategy #91)”
 - [Strategy90.txt](../downloads/gdrive/strategy90__16XiqYzp7Z1ioeXqj5JvGNHgC-rdsLHsd/Strategy90.txt) — 21.9 KB; linked in “Automated Trading Strategy #90: A Systematic Approach To Solving The Market's Daily Riddles”
-- [Strategy90.zip](../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/Strategy90.zip) — 28.0 KB; linked in “Automated Trading Strategy #90: A Systematic Approach To Solving The Market's Daily Riddles”
+- [Strategy90.zip](../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/Strategy90.zip) — 28.0 KB; linked in “Automated Trading Strategy #90: A Systematic Approach To Solving The Market's Daily Riddles” — **open source**
   - source: [src/Indicators/@ATR.cs](../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/src/Indicators/%40ATR.cs)
   - source: [src/Indicators/@Bollinger.cs](../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/src/Indicators/%40Bollinger.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/src/Indicators/%40EMA.cs)
@@ -41,6 +44,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@StdDev.cs](../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/src/Indicators/%40StdDev.cs)
   - source: [src/Strategies/Stddev.cs](../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/src/Strategies/Stddev.cs)
   - source: [src/Strategies/Strategy90.cs](../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/src/Strategies/Strategy90.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 90 V3 | NQ | Core | 111 | 77 | 44.2 % | 0.76 | −$27,925 | −$59,530 |  |
 
 ## Also mentioned in (7 other posts)
 

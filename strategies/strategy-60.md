@@ -6,6 +6,7 @@ strategies:
 strategy: '60'
 date: '2023-01-15'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-01-15-automated-trading-strategy-60/index.md
 files:
@@ -19,6 +20,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #60.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-01-15 — [Automated Trading Strategy #60](../content/strategy-descriptions/2023-01-15-automated-trading-strategy-60/index.md) (paid; ids: 60)
@@ -27,7 +30,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 ## Files
 
 - [ATSMasterStrategyList_EquityFutures.pdf](../downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.pdf) — 124.9 KB; linked in “The Mudder Report 3.0: 3/05/23 - 03/10/23 (Week 10)” and 12 more
-- [Copy of Strategy 60.zip](../downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/Copy%20of%20Strategy%2060.zip) — 17.9 KB; linked in “Automated Trading Strategy #60”
+- [Copy of Strategy 60.zip](../downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/Copy%20of%20Strategy%2060.zip) — 17.9 KB; linked in “Automated Trading Strategy #60” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/src/Indicators/%40MAX.cs)
@@ -37,13 +40,13 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@WMA.cs](../downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/src/Indicators/%40WMA.cs)
   - source: [src/Indicators/SmoothedRsiInverseFisherTransform.cs](../downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/src/Indicators/SmoothedRsiInverseFisherTransform.cs)
   - source: [src/Strategies/Strategy60.cs](../downloads/gdrive/copy-of-strategy-60__1gpwEPB3oOoI1vDf__PFgZZEFQVHZ6eh-/src/Strategies/Strategy60.cs)
-- [ReverseRSI.zip](../downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/ReverseRSI.zip) — 8.2 KB; linked in “Automated Trading Strategy #60”
+- [ReverseRSI.zip](../downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/ReverseRSI.zip) — 8.2 KB; linked in “Automated Trading Strategy #60” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@RSI.cs](../downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/src/Indicators/%40RSI.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@WMA.cs](../downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/src/Indicators/%40WMA.cs)
   - source: [src/Indicators/SmoothedRsiInverseFisherTransform.cs](../downloads/gdrive/reversersi__1ocle5zBf8hJ7TluIJTajr2p3ESBLsp88/src/Indicators/SmoothedRsiInverseFisherTransform.cs)
-- [Strategy 64a.zip](../downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/Strategy%2064a.zip) — 17.9 KB; linked in “Automated Trading Strategy #64”
+- [Strategy 64a.zip](../downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/Strategy%2064a.zip) — 17.9 KB; linked in “Automated Trading Strategy #64” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/src/Indicators/%40MAX.cs)

@@ -109,12 +109,17 @@
   },
   "bytes": 94661218
  },
+ "forwardtest": {
+  "pages": 98,
+  "missing_or_damaged": [],
+  "gone_upstream": []
+ },
  "index": {
   "built": true,
-  "docs": 1058,
-  "chunks": 6015,
+  "docs": 1261,
+  "chunks": 6927,
   "embedding_model": "BAAI/bge-small-en-v1.5",
-  "files_covered": 1464,
+  "files_covered": 1667,
   "changed": [],
   "not_indexed": [],
   "gone": [],
@@ -124,15 +129,16 @@
   "problems": []
  },
  "links": {
-  "relative_links_checked": 9376,
+  "relative_links_checked": 12138,
   "broken": 0,
   "examples": []
  },
  "files_too_large_for_git": [],
  "secrets": {
-  "files_scanned": 6845,
+  "files_scanned": 7151,
   "text_files_skipped_over_40MB": 0,
   "reader_values_checked": true,
+  "hars_checked": 2,
   "findings": []
  },
  "problems": [],

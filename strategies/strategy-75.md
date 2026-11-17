@@ -6,6 +6,7 @@ strategies:
 strategy: '75'
 date: '2023-11-16'
 section: Strategy catalog
+code: open source
 posts:
 - content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md
 - content/newsletter/2023-11-18-automated-trading-strategy-75-the/index.md
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #75 (Part 1); Automated Trading Strategies: Strategy #75 (Part 2).
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-11-16 — [Automated Trading Strategy 75: Development Tips From The AI 'AG'](../content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md) (paid; ids: 75)
@@ -26,7 +29,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [AI Generate-Batch3.zip](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/AI%20Generate-Batch3.zip) — 36.7 KB; linked in “Automated Trading Strategy 75: Development Tips From The AI 'AG'”
+- [AI Generate-Batch3.zip](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/AI%20Generate-Batch3.zip) — 36.7 KB; linked in “Automated Trading Strategy 75: Development Tips From The AI 'AG'” — **open source**
   - source: [src/Indicators/@AroonOscillator.cs](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/%40AroonOscillator.cs)
   - source: [src/Indicators/@ChaikinMoneyFlow.cs](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/%40ChaikinMoneyFlow.cs)
   - source: [src/Indicators/@ChaikinOscillator.cs](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/%40ChaikinOscillator.cs)
@@ -51,6 +54,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategies/AutoStrategy90.cs](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy90.cs)
   - source: [src/Strategies/AutoStrategy92.cs](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy92.cs)
   - source: [src/Strategies/Stddev.cs](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/Stddev.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 75 | NQ | Core | 49 | 12455 | 70.1 % | 0.86 | −$149,335 | −$153,030 |  |
 
 ## Also mentioned in (2 other posts)
 

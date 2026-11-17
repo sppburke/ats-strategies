@@ -6,6 +6,7 @@ strategies:
 strategy: '86'
 date: '2024-10-06'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2024-10-06-automated-trading-strategy-86-the/index.md
 files:
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #86.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2024-10-06 — [Automated Trading Strategy #86: The Three Bar Play & Other Legendary Continuation Strategies](../content/strategy-descriptions/2024-10-06-automated-trading-strategy-86-the/index.md) (paid; ids: 86)
@@ -24,7 +27,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [ContinuationStrategies.zip](../downloads/gdrive/continuationstrategies__1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR/ContinuationStrategies.zip) — 9.9 KB; linked in “Automated Trading Strategy #86: The Three Bar Play & Other Legendary Continuation Strategies”
+- [ContinuationStrategies.zip](../downloads/gdrive/continuationstrategies__1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR/ContinuationStrategies.zip) — 9.9 KB; linked in “Automated Trading Strategy #86: The Three Bar Play & Other Legendary Continuation Strategies” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/continuationstrategies__1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/continuationstrategies__1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@Swing.cs](../downloads/gdrive/continuationstrategies__1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR/src/Indicators/%40Swing.cs)

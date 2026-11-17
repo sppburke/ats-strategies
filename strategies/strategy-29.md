@@ -6,6 +6,7 @@ strategies:
 strategy: '29'
 date: '2021-08-10'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-08-10-automated-trading-strategy-29/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #29.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-08-10 — [Automated Trading Strategy #29](../content/strategy-descriptions/2021-08-10-automated-trading-strategy-29/index.md) (paid; ids: 29)
@@ -23,9 +26,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_29_NT8.zip](../downloads/gdrive/copy-of-strategy-29-nt8__166qKSHwBaGvIwhSbh2F0xV_z5Q5cE0sb/Copy%20of%20Strategy_29_NT8.zip) — 7.4 KB; linked in “Automated Trading Strategy #29”
+- [Copy of Strategy_29_NT8.zip](../downloads/gdrive/copy-of-strategy-29-nt8__166qKSHwBaGvIwhSbh2F0xV_z5Q5cE0sb/Copy%20of%20Strategy_29_NT8.zip) — 7.4 KB; linked in “Automated Trading Strategy #29” — **open source**
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-29-nt8__166qKSHwBaGvIwhSbh2F0xV_z5Q5cE0sb/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy29.cs](../downloads/gdrive/copy-of-strategy-29-nt8__166qKSHwBaGvIwhSbh2F0xV_z5Q5cE0sb/src/Strategies/Strategy29.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 29 | NQ | Observe | 5 | 6 | 50 % | 1.29 | $4,700 | −$16,210 | [page](../forwardtest/strategy/strategy-29.md) |
 
 ## Also mentioned in (17 other posts)
 

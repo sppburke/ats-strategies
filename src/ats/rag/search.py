@@ -23,6 +23,8 @@ RERANK_POOL = 30
 MAX_PER_DOC = 3
 # BM25 column weights: title, heading, body, aux (strategy tags, split identifiers, kind, section, year).
 BM25_WEIGHTS = (4.0, 2.0, 1.0, 1.0)     # chosen on rag/eval/questions.jsonl (see the README)
+# Sections that are folders at the top of the repository rather than under content/.
+TOP_LEVEL_SECTIONS = ("forwardtest", "strategies", "downloads")
 STALE_NOTE = "this file has changed since the index was built, so the line numbers may be off; run `ats index`"
 KEYWORD_ONLY_NOTE = ("semantic search is unavailable (the embedding model could not be loaded: {reason}); "
                      "these are keyword results only")
@@ -192,7 +194,10 @@ class Retriever:
             return None
         wanted = normalize_id(strategy) if strategy else None
         kinds = {k.strip() for k in kind.split(",")} if kind else None
-        prefix = f"content/{section.strip('/')}/" if section else None
+        prefix = None
+        if section:
+            name = section.strip("/")
+            prefix = f"{name}/" if name in TOP_LEVEL_SECTIONS else f"content/{name}/"
         allowed: set[int] = set()
         for chunk_id, (chunk_kind, path, strategies) in self._chunk_filter_columns.items():
             if kinds and chunk_kind not in kinds:

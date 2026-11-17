@@ -6,6 +6,7 @@ strategies:
 strategy: '55'
 date: '2022-10-01'
 section: Strategy catalog
+code: none
 posts:
 - content/strategy-descriptions/2022-10-01-automated-trading-strategy-55/index.md
 ---
@@ -13,6 +14,8 @@ posts:
 # Strategy 55
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #55.
+
+**Code in this archive:** none.
 
 ## Posts about this strategy
 

@@ -6,6 +6,7 @@ strategies:
 strategy: '7'
 date: '2021-01-14'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-01-14-automated-trading-strategy-7/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #7.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-01-14 — [Automated Trading Strategy #7](../content/strategy-descriptions/2021-01-14-automated-trading-strategy-7/index.md) (paid; ids: 7)
@@ -23,7 +26,7 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_7_NT8.zip](../downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/Copy%20of%20Strategy_7_NT8.zip) — 17.1 KB; linked in “Automated Trading Strategy #7”
+- [Copy of Strategy_7_NT8.zip](../downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/Copy%20of%20Strategy_7_NT8.zip) — 17.1 KB; linked in “Automated Trading Strategy #7” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/src/Indicators/%40MACD.cs)
@@ -33,6 +36,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@RSS.cs](../downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/src/Indicators/%40RSS.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/src/Indicators/%40SMA.cs)
   - source: [src/Strategies/Strategy7202122.cs](../downloads/gdrive/copy-of-strategy-7-nt8__1X8Ei9fbsDpghH_7NY4T2yfgL-qX74VGw/src/Strategies/Strategy7202122.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 7 | NQ | Core | 50 | 200 | 36 % | 1.11 | $34,630 | −$64,750 |  |
 
 ## Also mentioned in (34 other posts)
 

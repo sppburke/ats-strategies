@@ -6,6 +6,7 @@ strategies:
 strategy: '30'
 date: '2021-08-27'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2021-08-27-automated-trading-strategy-30-subscribers/index.md
 - content/strategy-descriptions/2021-08-27-automated-trading-strategy-30-public/index.md
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #30.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2021-08-27 — [Automated Trading Strategy #30](../content/strategy-descriptions/2021-08-27-automated-trading-strategy-30-subscribers/index.md) (paid; ids: 30)
@@ -26,10 +29,18 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy_30_NT8.zip](../downloads/gdrive/copy-of-strategy-30-nt8__16-_R1_v9oGIz7GEfpcwlyh4nQVnnxksW/Copy%20of%20Strategy_30_NT8.zip) — 10.6 KB; linked in “Automated Trading Strategy #30 ”
+- [Copy of Strategy_30_NT8.zip](../downloads/gdrive/copy-of-strategy-30-nt8__16-_R1_v9oGIz7GEfpcwlyh4nQVnnxksW/Copy%20of%20Strategy_30_NT8.zip) — 10.6 KB; linked in “Automated Trading Strategy #30” — **open source**
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-30-nt8__16-_R1_v9oGIz7GEfpcwlyh4nQVnnxksW/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-30-nt8__16-_R1_v9oGIz7GEfpcwlyh4nQVnnxksW/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy30.cs](../downloads/gdrive/copy-of-strategy-30-nt8__16-_R1_v9oGIz7GEfpcwlyh4nQVnnxksW/src/Strategies/Strategy30.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 30 | NQ | Observe | 4 | 1 | 0 % | 0 | −$1,740 | −$1,740 |  |
 
 ## Also mentioned in (9 other posts)
 

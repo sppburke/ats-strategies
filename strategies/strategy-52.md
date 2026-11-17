@@ -6,6 +6,7 @@ strategies:
 strategy: '52'
 date: '2022-08-02'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-08-02-automated-trading-strategy-52/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #52.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-08-02 — [Automated Trading Strategy #52](../content/strategy-descriptions/2022-08-02-automated-trading-strategy-52/index.md) (paid; ids: 52)
@@ -23,11 +26,19 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy52.zip](../downloads/gdrive/copy-of-strategy52__1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w/Copy%20of%20Strategy52.zip) — 13.7 KB; linked in “Automated Trading Strategy #52”
+- [Copy of Strategy52.zip](../downloads/gdrive/copy-of-strategy52__1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w/Copy%20of%20Strategy52.zip) — 13.7 KB; linked in “Automated Trading Strategy #52” — **open source**
   - source: [src/Indicators/@Bollinger.cs](../downloads/gdrive/copy-of-strategy52__1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w/src/Indicators/%40Bollinger.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/copy-of-strategy52__1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w/src/Indicators/%40SMA.cs)
   - source: [src/Indicators/@StdDev.cs](../downloads/gdrive/copy-of-strategy52__1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w/src/Indicators/%40StdDev.cs)
   - source: [src/Strategies/Strategy52aRevised.cs](../downloads/gdrive/copy-of-strategy52__1AxXHmeM5uUHbtaNPbLzrJx_E9FGAwX9w/src/Strategies/Strategy52aRevised.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 52 | NQ | Core | 50 | 520 | 27.9 % | 0.67 | −$42,175 | −$42,955 |  |
 
 ## Also mentioned in (7 other posts)
 

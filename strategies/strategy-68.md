@@ -6,15 +6,19 @@ strategies:
 strategy: '68'
 date: '2023-06-15'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-06-15-automated-trading-strategy-68/index.md
 files:
+- downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/Strategy2v2.zip
 - downloads/gsheet/trades-on-hwr65-using-semi-automated-strategy__1vJkmXvZ6WgpNu1nbJsaK3icDuxKZjO7WThfd9x0quq4/Trades on HWR65 Using Semi-Automated Strategy.xlsx
 ---
 
 # Strategy 68
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #68.
+
+**Code in this archive:** open source.
 
 ## Posts about this strategy
 
@@ -23,6 +27,12 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
+- [Strategy2v2.zip](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/Strategy2v2.zip) — 28.3 KB; linked in “Automated Trading Strategy #68” — **open source**
+  - belongs to this strategy, as stated in content/strategy-descriptions/2023-06-15-automated-trading-strategy-68/index.md:236 (the heading “Click Here for Strategy 68 (G-Drive)”, whose “Here” links Strategy2v2.zip)
+  - source: [src/Indicators/@ADX.cs](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/%40ADX.cs)
+  - source: [src/Indicators/@ADXR.cs](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/%40ADXR.cs)
+  - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/%40MACD.cs)
+  - source: [src/Strategies/Strategy2v2.cs](../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs)
 - [Trades on HWR65 Using Semi-Automated Strategy.xlsx](../downloads/gsheet/trades-on-hwr65-using-semi-automated-strategy__1vJkmXvZ6WgpNu1nbJsaK3icDuxKZjO7WThfd9x0quq4/Trades%20on%20HWR65%20Using%20Semi-Automated%20Strategy.xlsx) — 43.5 KB; linked in “Automated Trading Strategy #68”
 
 ## Also mentioned in (7 other posts)

@@ -6,6 +6,7 @@ strategies:
 strategy: '43'
 date: '2022-02-15'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-02-15-automated-trading-strategy-43-and/index.md
 files:
@@ -16,6 +17,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #43.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-02-15 — [Automated Trading Strategy #43](../content/strategy-descriptions/2022-02-15-automated-trading-strategy-43-and/index.md) (paid; ids: 43)
@@ -23,9 +26,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy 43.zip](../downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/Copy%20of%20Strategy%2043.zip) — 18.6 KB; linked in “Automated Trading Strategy #43 ”
+- [Copy of Strategy 43.zip](../downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/Copy%20of%20Strategy%2043.zip) — 18.6 KB; linked in “Automated Trading Strategy #43” — **open source**
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy43.cs](../downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 43 | NQ | Core | 49 | 309 | 48.5 % | 1.04 | $8,205 | −$29,365 |  |
 
 ## Also mentioned in (15 other posts)
 

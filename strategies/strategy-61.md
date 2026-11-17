@@ -6,6 +6,7 @@ strategies:
 strategy: '61'
 date: '2023-02-02'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2023-02-02-automated-trading-strategy-61/index.md
 files:
@@ -18,6 +19,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #61.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2023-02-02 — [Automated Trading Strategy #61](../content/strategy-descriptions/2023-02-02-automated-trading-strategy-61/index.md) (paid; ids: 61)
@@ -25,12 +28,12 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy 61a.zip](../downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/Copy%20of%20Strategy%2061a.zip) — 10.6 KB; linked in “Automated Trading Strategy #61”
+- [Copy of Strategy 61a.zip](../downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/Copy%20of%20Strategy%2061a.zip) — 10.6 KB; linked in “Automated Trading Strategy #61” — **open source**
   - source: [src/Indicators/@LinReg.cs](../downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/src/Indicators/%40LinReg.cs)
   - source: [src/Indicators/@SUM.cs](../downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/src/Indicators/%40SUM.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy61a.cs](../downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/src/Strategies/Strategy61a.cs)
-- [Copy of Strategy 61b.zip](../downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/Copy%20of%20Strategy%2061b.zip) — 15.5 KB; linked in “Automated Trading Strategy #61”
+- [Copy of Strategy 61b.zip](../downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/Copy%20of%20Strategy%2061b.zip) — 15.5 KB; linked in “Automated Trading Strategy #61” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/src/Indicators/%40MAX.cs)
@@ -38,11 +41,19 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@PFE.cs](../downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/src/Indicators/%40PFE.cs)
   - source: [src/Indicators/DoubleStochasticsinput.cs](../downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/src/Indicators/DoubleStochasticsinput.cs)
   - source: [src/Strategies/Strategy61b.cs](../downloads/gdrive/copy-of-strategy-61b__1fO0-ThYTmUAEQ_XE7EfeqtzPJmTCfXm8/src/Strategies/Strategy61b.cs)
-- [Copy of Strategy 61d.zip](../downloads/gdrive/copy-of-strategy-61d__1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8/Copy%20of%20Strategy%2061d.zip) — 9.9 KB; linked in “Automated Trading Strategy #61”
+- [Copy of Strategy 61d.zip](../downloads/gdrive/copy-of-strategy-61d__1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8/Copy%20of%20Strategy%2061d.zip) — 9.9 KB; linked in “Automated Trading Strategy #61” — **open source**
   - source: [src/Indicators/@FisherTransform.cs](../downloads/gdrive/copy-of-strategy-61d__1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8/src/Indicators/%40FisherTransform.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-61d__1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8/src/Indicators/%40MAX.cs)
   - source: [src/Indicators/@MIN.cs](../downloads/gdrive/copy-of-strategy-61d__1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8/src/Indicators/%40MIN.cs)
   - source: [src/Strategies/Strategy61d.cs](../downloads/gdrive/copy-of-strategy-61d__1vGA7Yuu2obqaZeKbRz20OKG5E3yqy-M8/src/Strategies/Strategy61d.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 61 | NQ | Observe | 40 | 9 | 33.3 % | 0.29 | −$4,910 | −$6,350 |  |
 
 ## Also mentioned in (4 other posts)
 

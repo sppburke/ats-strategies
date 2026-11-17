@@ -6,6 +6,7 @@ strategies:
 strategy: '56'
 date: '2022-10-23'
 section: Strategy catalog
+code: open source
 posts:
 - content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md
 files:
@@ -17,6 +18,8 @@ files:
 
 Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #56.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2022-10-23 — [Automated Trading Strategy #56](../content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md) (paid; ids: 56)
@@ -24,18 +27,26 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Files
 
-- [Copy of Strategy 56.zip](../downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/Copy%20of%20Strategy%2056.zip) — 12.2 KB; linked in “Automated Trading Strategy #56”
+- [Copy of Strategy 56.zip](../downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/Copy%20of%20Strategy%2056.zip) — 12.2 KB; linked in “Automated Trading Strategy #56” — **open source**
   - source: [src/Indicators/@FisherTransform.cs](../downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/src/Indicators/%40FisherTransform.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/src/Indicators/%40MAX.cs)
   - source: [src/Indicators/@MIN.cs](../downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/src/Indicators/%40MIN.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy56.cs](../downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/src/Strategies/Strategy56.cs)
-- [Copy of Strategy 56c.zip](../downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/Copy%20of%20Strategy%2056c.zip) — 13.5 KB; linked in “Automated Trading Strategy #56”
+- [Copy of Strategy 56c.zip](../downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/Copy%20of%20Strategy%2056c.zip) — 13.5 KB; linked in “Automated Trading Strategy #56” — **open source**
   - source: [src/Indicators/@FisherTransform.cs](../downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/src/Indicators/%40FisherTransform.cs)
   - source: [src/Indicators/@MAX.cs](../downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/src/Indicators/%40MAX.cs)
   - source: [src/Indicators/@MIN.cs](../downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/src/Indicators/%40MIN.cs)
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy56c.cs](../downloads/gdrive/copy-of-strategy-56c__1Jw3ya0gU_-Fmoy8dmwZ4NCO5-vLRK-1F/src/Strategies/Strategy56c.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 56 | NQ | Core | 49 | 155 | 47.7 % | 0.88 | −$15,310 | −$43,260 |  |
 
 ## Also mentioned in (26 other posts)
 

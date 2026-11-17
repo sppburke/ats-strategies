@@ -23,7 +23,7 @@ MAX_READ_BYTES = 16 * 1024 * 1024
 TEXT_SUFFIXES = {".md", ".txt", ".cs", ".csv", ".tsv", ".json", ".xml", ".py", ".yml", ".yaml", ".toml", ".ini",
                  ".cfg", ".html", ".htm", ".js", ".ts", ".sql", ".log", ".pine", ".mq4", ".mq5", ".mqh", ".ps1",
                  ".bat", ".sh", ".config", ".xaml", ".template"}
-ALLOWED_TOP_LEVEL = ("content", "strategies", "downloads", "data", "README.md", "CLAUDE.md")
+ALLOWED_TOP_LEVEL = ("content", "strategies", "downloads", "forwardtest", "data", "README.md", "CLAUDE.md")
 
 INSTRUCTIONS = """Search tools over a local archive of the "Automated Trading Strategies" (ATS) Substack: \
 every post, reader comment and podcast transcript, plus the NinjaTrader strategy files (source code, \
@@ -145,8 +145,9 @@ def build_server(layout: Layout | None = None):
 
         query: a natural-language question or keywords ("strategy 83c stop loss", "what bar type does the Thorp strategy use").
         k: number of passages (1-25).
-        section: restrict to one section folder: strategy-descriptions, ats-research, the-mudder-report, newsletter, podcast, pages.
-        kind: restrict to passage kinds, comma separated: post, page, comments, transcript, catalog, code, sheet, document.
+        section: restrict to one section folder: strategy-descriptions, ats-research, the-mudder-report, newsletter, podcast, pages,
+            or forwardtest (the saved atsforwardtest.com results), strategies (the catalog), downloads.
+        kind: restrict to passage kinds, comma separated: post, page, comments, transcript, catalog, code, sheet, document, forwardtest.
         strategy: restrict to passages tagged with a strategy id such as "83c", "101v2" or "40_rev".
         mode: hybrid (default), bm25 (exact keywords) or dense (meaning only).
         brief: return 300-character snippets instead of full passages.
@@ -239,7 +240,13 @@ def build_server(layout: Layout | None = None):
             lines.append(f"Index: not built ({exc}).")
         data = catalog()
         if data:
-            lines.append(f"Strategy catalog: {len(data.get('pages', {}))} strategy pages (strategies/README.md).")
+            pages = {p for p in (data.get("pages") or {}).values()}
+            lines.append(f"Strategy catalog: {len(pages)} strategy pages (strategies/README.md); downloads that need "
+                         "a license key: strategies/license-keys.md.")
+            forward = data.get("forwardtest") or {}
+            if forward.get("numbers"):
+                lines.append(f"Forward test (atsforwardtest.com, simulated, saved {forward.get('saved')}): "
+                             f"{len(forward['numbers'])} strategy numbers (forwardtest/README.md, forwardtest/book.csv).")
         return "\n".join(lines)
 
     return server

@@ -6,6 +6,7 @@ strategies:
 strategy: '83'
 date: '2025-02-28'
 section: Strategy catalog
+code: open source
 posts:
 - content/newsletter/2025-02-28-strategy-83c-is-up-18k-in-the-q1/index.md
 - content/newsletter/2025-12-26-strategies-77c-and-83c/index.md
@@ -17,6 +18,8 @@ files:
 
 Not listed in the publisher's Strategy Links index; identified from post titles.
 
+**Code in this archive:** open source.
+
 ## Posts about this strategy
 
 - 2025-02-28 — [Strategy 83c Is Up $18K In The Q1 Forward Test](../content/newsletter/2025-02-28-strategy-83c-is-up-18k-in-the-q1/index.md) (founding only (preview only); ids: 83c)
@@ -26,7 +29,7 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
 
 ## Files
 
-- [Strategy 83b.zip](../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/Strategy%2083b.zip) — 17.7 KB; linked in “Automated Trading Strategy #7”
+- [Strategy 83b.zip](../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/Strategy%2083b.zip) — 17.7 KB; linked in “Automated Trading Strategy #7” — **open source**
   - source: [src/Indicators/@DoubleStochastics.cs](../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Indicators/%40DoubleStochastics.cs)
   - source: [src/Indicators/@EMA.cs](../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Indicators/%40EMA.cs)
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Indicators/%40MACD.cs)
