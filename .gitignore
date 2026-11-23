@@ -26,3 +26,8 @@ rag/index/*.db-journal
 
 # --- files over 95 MB, too large for a normal git host; the manifests record them with "tracked_in_git": false ---
 /large-media/
+
+# --- regenerable backtest/data artifacts (replay outputs, price data, generated surfaces); independent-strategies/replay/RESULTS.md is the committed record ---
+independent-strategies/replay/runs/
+independent-strategies/**/*.csv
+independent-strategies/replica/*_results.txt
