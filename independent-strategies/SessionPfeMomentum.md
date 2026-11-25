@@ -1,5 +1,12 @@
 # SessionPfeMomentum
 
+> **Superseded on 2026-11-24 for parity with the licensed editions.**
+> [Strategy3EnhancedIndep](Strategy3EnhancedIndep.md) reproduces the February `Strategy3_Enhanced_LIC`
+> on all 22 of its recorded runs across 17 markets (NG against the keyed build's re-run of 2026-11-24), and
+> [Strategy3EnhJulyIndep](Strategy3EnhJulyIndep.md) reproduces the July `Strategy3Enh_Enhanced_LIC` on all 6.
+> This class stays as the earlier approximation of the February session matrix; its replay against the
+> keyed builds is in [replay/RESULTS.md](replay/RESULTS.md).
+
 An independent NinjaTrader 8 strategy combining Polarized Fractal Efficiency (PFE) with the Strategy 3 directional schedule and a three-win entry pause. It uses the platform’s standard PFE indicator and has no ATS add-on dependency.
 
 The new source uses the [BSD Zero Clause license](LICENSE). A local C# harness compiled this file against a simulated NinjaTrader API and passed 62 checks covering time boundaries, order decisions and streak accounting. Native NinjaTrader compile and historical replay are now done (2026-11-23, a7-max): on NQ 12-26, 2023–2026, this class reproduces 86–96 % of its own entry-times against the keyed **Strategy 3 Enhanced (Feb)** `Strategy3_Enhanced_LIC` build, but takes only ~⅓ of its trades and diverges in P&L — a partial, signal-core reproduction, **not** a trade-for-trade match. It has **no** correspondence to the July `Strategy3Enh_Enhanced_LIC` build (0 shared entry-times). See [replay/RESULTS.md](replay/RESULTS.md).

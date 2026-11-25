@@ -1,0 +1,418 @@
+// Independent NinjaTrader 8 implementation of the June 2026 Strategy 4 Enhanced rule.
+//
+// Published and visible specification sources
+//   content/newsletter/2021-01-14-automated-trading-strategy-4/index.md:45-67
+//   content/strategy-descriptions/2026-06-11-automated-trading-strategies-4-enhanced/index.md:84-86,125-149,231-252
+//   The Strategy Analyzer's visible parameters and the three recorded trade exports.
+//
+// The signal comes from the posts and panel. Fixed readings of the signal and order
+// handling were measured against the exports. No build internals were opened.
+// See Strategy4EnhancedIndep.md and FINDINGS.md for the replay and optional-control semantics.
+
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using NinjaTrader.Cbi;
+using NinjaTrader.Data;
+using NinjaTrader.Gui;
+using NinjaTrader.Gui.Tools;
+using NinjaTrader.NinjaScript;
+using NinjaTrader.NinjaScript.Indicators;
+
+namespace NinjaTrader.NinjaScript.Strategies
+{
+    public class Strategy4EnhancedIndep : Strategy
+    {
+        private const string LongSignal = "Long";
+        private const string ShortSignal = "Short";
+        private const string TrailingExit = "Trail stop";
+
+        private MACD macd;
+        private ADX adx;
+        private SessionIterator sessions;
+        private string lastEntryOrder;
+        private double activeTrail;
+        private DateTime entryCountDay;
+        private readonly HashSet<string> entryOrdersToday = new HashSet<string>();
+        private DateTime pnlDay;
+        private double dailyPnl;
+        private double cumulativePnl;
+        private double peakPnl;
+        private int processedTrades;
+
+        protected override void OnStateChange()
+        {
+            if (State == State.SetDefaults)
+            {
+                Name = "Strategy4EnhancedIndep";
+                Description = "Strategy 4 Enhanced, using a MACD signal-line cross with rising ADX.";
+                Calculate = Calculate.OnBarClose;
+                BarsRequiredToTrade = 30;
+                MaximumBarsLookBack = MaximumBarsLookBack.TwoHundredFiftySix;
+                OrderFillResolution = OrderFillResolution.Standard;
+                IsFillLimitOnTouch = false;
+                Slippage = 2;
+                EntriesPerDirection = 1;
+                EntryHandling = EntryHandling.AllEntries;
+                IsExitOnSessionCloseStrategy = true;
+                ExitOnSessionCloseSeconds = 30;
+                DefaultQuantity = 1;
+                SetOrderQuantity = SetOrderQuantity.Strategy;
+                IncludeCommission = false;
+                TimeInForce = TimeInForce.Gtc;
+                StartBehavior = StartBehavior.WaitUntilFlat;
+                TraceOrders = false;
+                RealtimeErrorHandling = RealtimeErrorHandling.StopCancelClose;
+                StopTargetHandling = StopTargetHandling.PerEntryExecution;
+                IncludeTradeHistoryInBacktest = true;
+                IsInstantiatedOnEachOptimizationIteration = true;
+
+                MACDFast = 12;
+                MACDSlow = 26;
+                MACDSmooth = 9;
+                ADXPeriod = 14;
+                ADXThreshold = 25;
+                AllowLongs = true;
+                AllowShorts = true;
+                UseSessionFilter = false;
+                SessionStartTime = DateTime.Today.AddHours(8).AddMinutes(30);
+                SessionEndTime = DateTime.Today.AddHours(15);
+                UseWeekFilter = false;
+                TradeWeek1 = true;
+                TradeWeek2 = true;
+                TradeWeek3 = true;
+                TradeWeek4 = true;
+                TradeWeek5 = true;
+                UseStopLoss = true;
+                StopLossTicks = 40;
+                UseTakeProfit = true;
+                TakeProfitTicks = 80;
+                UseTrailingStop = false;
+                TrailActivationTicks = 30;
+                TrailStepTicks = 10;
+                UseDailyProfitTarget = false;
+                DailyProfitTarget = 2000;
+                UseDailyStopLoss = false;
+                DailyStopLoss = 1000;
+                UseMaxDailyTrades = false;
+                MaxDailyTrades = 10;
+                UseDrawdownLimit = false;
+                MaxDrawdownPercent = 5;
+            }
+            else if (State == State.Configure)
+            {
+                if (UseStopLoss)
+                {
+                    SetStopLoss(LongSignal, CalculationMode.Ticks, StopLossTicks, false);
+                    SetStopLoss(ShortSignal, CalculationMode.Ticks, StopLossTicks, false);
+                }
+                if (UseTakeProfit)
+                {
+                    SetProfitTarget(LongSignal, CalculationMode.Ticks, TakeProfitTicks);
+                    SetProfitTarget(ShortSignal, CalculationMode.Ticks, TakeProfitTicks);
+                }
+            }
+            else if (State == State.DataLoaded)
+            {
+                macd = MACD(Close, MACDFast, MACDSlow, MACDSmooth);
+                adx = ADX(ADXPeriod);
+                sessions = new SessionIterator(Bars);
+                lastEntryOrder = null;
+                activeTrail = double.NaN;
+                entryCountDay = DateTime.MinValue;
+                entryOrdersToday.Clear();
+                pnlDay = DateTime.MinValue;
+                dailyPnl = cumulativePnl = peakPnl = 0;
+                processedTrades = 0;
+            }
+        }
+
+        protected override void OnBarUpdate()
+        {
+            if (BarsInProgress != 0 || CurrentBar < Math.Max(BarsRequiredToTrade, 2))
+                return;
+
+            MarketPosition side = Position.MarketPosition;
+            if (UseTrailingStop && side != MarketPosition.Flat)
+                UpdateTrailingStop(side);
+
+            DateTime stamp = Time[0];
+            if (!CanEnterAt(stamp) || RiskLimitReached(stamp))
+                return;
+
+            if (adx[0] <= ADXThreshold || adx[0] <= adx[2])
+                return;
+
+            if (AllowLongs && side != MarketPosition.Long && CrossAbove(macd.Default, macd.Avg, 1))
+            {
+                if (UseStopLoss && UseTrailingStop)
+                    SetStopLoss(LongSignal, CalculationMode.Ticks, StopLossTicks, false);
+                EnterLong(DefaultQuantity, LongSignal);
+            }
+            else if (AllowShorts && side != MarketPosition.Short && CrossBelow(macd.Default, macd.Avg, 1))
+            {
+                if (UseStopLoss && UseTrailingStop)
+                    SetStopLoss(ShortSignal, CalculationMode.Ticks, StopLossTicks, false);
+                EnterShort(DefaultQuantity, ShortSignal);
+            }
+        }
+
+        private bool CanEnterAt(DateTime stamp)
+        {
+            if (UseSessionFilter)
+            {
+                TimeSpan now = stamp.TimeOfDay;
+                TimeSpan start = SessionStartTime.TimeOfDay;
+                TimeSpan end = SessionEndTime.TimeOfDay;
+                bool inWindow = start <= end ? now >= start && now < end : now >= start || now < end;
+                if (!inWindow)
+                    return false;
+            }
+
+            if (!UseWeekFilter)
+                return true;
+            switch ((stamp.Day - 1) / 7)
+            {
+                case 0: return TradeWeek1;
+                case 1: return TradeWeek2;
+                case 2: return TradeWeek3;
+                case 3: return TradeWeek4;
+                default: return TradeWeek5;
+            }
+        }
+
+        private bool RiskLimitReached(DateTime stamp)
+        {
+            bool useDailyPnl = UseDailyProfitTarget || UseDailyStopLoss;
+            if (!useDailyPnl && !UseMaxDailyTrades && !UseDrawdownLimit)
+                return false;
+
+            DateTime day = sessions.GetTradingDay(stamp).Date;
+            if (pnlDay != day)
+            {
+                pnlDay = day;
+                dailyPnl = 0;
+            }
+
+            while (processedTrades < SystemPerformance.AllTrades.Count)
+            {
+                Trade trade = SystemPerformance.AllTrades[processedTrades++];
+                if (useDailyPnl && sessions.GetTradingDay(trade.Exit.Time).Date == day)
+                    dailyPnl += trade.ProfitCurrency;
+                cumulativePnl += trade.ProfitCurrency;
+                peakPnl = Math.Max(peakPnl, cumulativePnl);
+            }
+
+            return (UseDailyProfitTarget && dailyPnl >= DailyProfitTarget)
+                || (UseDailyStopLoss && dailyPnl <= -DailyStopLoss)
+                || (UseMaxDailyTrades && entryCountDay == day && entryOrdersToday.Count >= MaxDailyTrades)
+                || (UseDrawdownLimit && peakPnl > 0
+                    && (peakPnl - cumulativePnl) / peakPnl * 100 >= MaxDrawdownPercent);
+        }
+
+        private void UpdateTrailingStop(MarketPosition side)
+        {
+            bool isLong = side == MarketPosition.Long;
+            int direction = isLong ? 1 : -1;
+            double entryPrice = Position.AveragePrice;
+            double favorableTicks = direction * (Close[0] - entryPrice) / TickSize;
+            string signal = isLong ? LongSignal : ShortSignal;
+            if (favorableTicks >= TrailActivationTicks)
+            {
+                double reachedStep = TrailActivationTicks
+                    + Math.Floor((favorableTicks - TrailActivationTicks) / TrailStepTicks) * TrailStepTicks;
+                double proposed = Instrument.MasterInstrument.RoundToTickSize(
+                    entryPrice + direction * (reachedStep - TrailStepTicks) * TickSize);
+
+                if (double.IsNaN(activeTrail) || direction * (proposed - activeTrail) > 0)
+                {
+                    double initialStop = entryPrice - direction * StopLossTicks * TickSize;
+                    if (!UseStopLoss || direction * (proposed - initialStop) > 0)
+                    {
+                        activeTrail = proposed;
+                        if (UseStopLoss)
+                            SetStopLoss(signal, CalculationMode.Price, activeTrail, false);
+                    }
+                }
+            }
+
+            if (!UseStopLoss && !double.IsNaN(activeTrail))
+            {
+                if (isLong)
+                    ExitLongStopMarket(0, true, Position.Quantity, activeTrail, TrailingExit, signal);
+                else
+                    ExitShortStopMarket(0, true, Position.Quantity, activeTrail, TrailingExit, signal);
+            }
+        }
+
+        protected override void OnExecutionUpdate(Execution execution, string executionId, double price,
+            int quantity, MarketPosition marketPosition, string orderId, DateTime time)
+        {
+            if (execution.Order == null)
+                return;
+
+            string name = execution.Order.Name;
+            if (name != LongSignal && name != ShortSignal)
+                return;
+
+            if (UseTrailingStop && lastEntryOrder != orderId)
+            {
+                lastEntryOrder = orderId;
+                activeTrail = double.NaN;
+            }
+
+            if (UseMaxDailyTrades)
+            {
+                DateTime day = sessions.GetTradingDay(time).Date;
+                if (day > entryCountDay)
+                {
+                    entryCountDay = day;
+                    entryOrdersToday.Clear();
+                }
+                if (day == entryCountDay)
+                    entryOrdersToday.Add(orderId);
+            }
+        }
+
+        #region Parameters
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "MACDFast", Order = 1, GroupName = "Signal")]
+        public int MACDFast { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "MACDSlow", Order = 2, GroupName = "Signal")]
+        public int MACDSlow { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "MACDSmooth", Order = 3, GroupName = "Signal")]
+        public int MACDSmooth { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "ADXPeriod", Order = 4, GroupName = "Signal")]
+        public int ADXPeriod { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0.0, 100.0)]
+        [Display(Name = "ADXThreshold", Order = 5, GroupName = "Signal")]
+        public double ADXThreshold { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "AllowLongs", Order = 6, GroupName = "Signal")]
+        public bool AllowLongs { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "AllowShorts", Order = 7, GroupName = "Signal")]
+        public bool AllowShorts { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseSessionFilter", Order = 1, GroupName = "Schedule")]
+        public bool UseSessionFilter { get; set; }
+
+        [NinjaScriptProperty]
+        [PropertyEditor("NinjaTrader.Gui.Tools.TimeEditorKey")]
+        [Display(Name = "SessionStartTime", Order = 2, GroupName = "Schedule")]
+        public DateTime SessionStartTime { get; set; }
+
+        [NinjaScriptProperty]
+        [PropertyEditor("NinjaTrader.Gui.Tools.TimeEditorKey")]
+        [Display(Name = "SessionEndTime", Order = 3, GroupName = "Schedule")]
+        public DateTime SessionEndTime { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseWeekFilter", Order = 4, GroupName = "Schedule")]
+        public bool UseWeekFilter { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "TradeWeek1", Order = 5, GroupName = "Schedule")]
+        public bool TradeWeek1 { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "TradeWeek2", Order = 6, GroupName = "Schedule")]
+        public bool TradeWeek2 { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "TradeWeek3", Order = 7, GroupName = "Schedule")]
+        public bool TradeWeek3 { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "TradeWeek4", Order = 8, GroupName = "Schedule")]
+        public bool TradeWeek4 { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "TradeWeek5", Order = 9, GroupName = "Schedule")]
+        public bool TradeWeek5 { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseStopLoss", Order = 1, GroupName = "Risk")]
+        public bool UseStopLoss { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "StopLossTicks", Order = 2, GroupName = "Risk")]
+        public int StopLossTicks { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseTakeProfit", Order = 3, GroupName = "Risk")]
+        public bool UseTakeProfit { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "TakeProfitTicks", Order = 4, GroupName = "Risk")]
+        public int TakeProfitTicks { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseTrailingStop", Order = 5, GroupName = "Risk")]
+        public bool UseTrailingStop { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "TrailActivationTicks", Order = 6, GroupName = "Risk")]
+        public int TrailActivationTicks { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "TrailStepTicks", Order = 7, GroupName = "Risk")]
+        public int TrailStepTicks { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseDailyProfitTarget", Order = 8, GroupName = "Risk")]
+        public bool UseDailyProfitTarget { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0.01, double.MaxValue)]
+        [Display(Name = "DailyProfitTarget", Order = 9, GroupName = "Risk")]
+        public double DailyProfitTarget { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseDailyStopLoss", Order = 10, GroupName = "Risk")]
+        public bool UseDailyStopLoss { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0.01, double.MaxValue)]
+        [Display(Name = "DailyStopLoss", Order = 11, GroupName = "Risk")]
+        public double DailyStopLoss { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseMaxDailyTrades", Order = 12, GroupName = "Risk")]
+        public bool UseMaxDailyTrades { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(Name = "MaxDailyTrades", Order = 13, GroupName = "Risk")]
+        public int MaxDailyTrades { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "UseDrawdownLimit", Order = 14, GroupName = "Risk")]
+        public bool UseDrawdownLimit { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0.01, 100.0)]
+        [Display(Name = "MaxDrawdownPercent", Order = 15, GroupName = "Risk")]
+        public double MaxDrawdownPercent { get; set; }
+        #endregion
+    }
+}

@@ -1,5 +1,12 @@
 # Strategy45Indep
 
+> **Superseded on 2026-11-24 for parity with the licensed editions.** Three exact clones now exist,
+> one per June build: [Strategy4EnhancedIndep](Strategy4EnhancedIndep.md),
+> [Strategy5EnhancedIndep](Strategy5EnhancedIndep.md) and [Strategy4455Indep](Strategy4455Indep.md).
+> Each reproduces its keyed build's `trades.csv` byte for byte in NinjaTrader on every recorded run
+> (3 of 3 each; for 4 and 5 Enhanced these include the Range 36 runs). This class stays as the earlier signal-core
+> approximation; its replay against the keyed builds is in [replay/RESULTS.md](replay/RESULTS.md).
+
 Independent NinjaTrader 8 source implementing the **documented signal modes** of the June 2026
 release (Strategy 4 Enhanced / Strategy 5 Enhanced / Strategy 4455, 2026-06-11 post). One
 class, four modes, distinct class name, no keyed dependency. The author's archived files are
@@ -97,8 +104,9 @@ Verification status: **source inspection + specification + native compile (N) + 
 (2026-11-23, a7-max). On NQ 15-min, 2023–2026: Mode5's entries are a near-exact subset of the keyed
 `Strategy5_Enhanced_LIC` build (2,042 of 2,043 entry-times shared), and Mode4 overlaps the keyed
 `Strategy4_Enhanced_LIC` build on 79 % of its entries — but each keyed build trades more (≈1.9× for Mode5)
-and the P&L diverges, because the June stop/target/trailing/daily controls ship with undocumented defaults
-this class leaves off. So these modes reproduce the **documented signal core**, not the keyed builds
+and the P&L diverges. The June builds ship stop loss and take profit switched on (the post says its
+backtests ran them off), while this class defaults them off, and the Analyzer's bars-required and slippage
+defaults also differed between the pairs. So these modes reproduce the **documented signal core**, not the keyed builds
 trade-for-trade; the keyed `Strategy4455_LIC` (740 trades) is more selective still and its intended
 counterpart is ModeAnd/ModeAny (not yet replayed). The byte-verified `Strategy5.cs` remains the strongest
 source-level check for Mode5. See [replay/RESULTS.md](replay/RESULTS.md).
