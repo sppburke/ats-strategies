@@ -6,7 +6,7 @@ Independent NinjaTrader 8 source for the July 2026 ATS Strategy 134, `Strategy13
 
 The local model matches all 164 primary NQ trades in the covered period. This worktree run is void under the task's hard rule because a replay-format reference inadvertently surfaced an unrelated license fingerprint in tool output. [FINDINGS.md](replica/Strategy134/FINDINGS.md)
 
-> **Orchestrator's note (2026-11-24).** The *void* or *blocked* status above is procedural, not a finding about the strategy. While reading an earlier revision of [replay/RESULTS.md](replay/RESULTS.md), the agent saw a 12-character prefix of the SHA-256 hash of the reader's license key, which that file then printed. The prefix is not the key and was not used. The class contains no license logic, and the line has since been removed from the document. The class was then compiled and run in NinjaTrader against the keyed build's own exports; the outcome is in the *Native verification* table below.
+> **Orchestrator's note (2026-11-24).** The *void* or *blocked* status above is procedural, not a finding about the strategy. While reading an earlier revision of [replay/RESULTS.md](replay/RESULTS.md), the agent saw a 12-character prefix of the SHA-256 hash of the reader's license key, which that file then printed. The prefix is not the key and was not used. The class contains no license logic, and the line has since been removed from the document and from the repository's history. The class was then compiled and run in NinjaTrader against the keyed build's own exports; the outcome is in the *Native verification* table below.
 
 ## The rule
 

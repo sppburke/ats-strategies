@@ -6,7 +6,7 @@ The free-running historical replay matches both saved trade exports byte for byt
 
 The requested archive replay-standard document returned a historical license-related fingerprint during a tool excerpt. It played no role in the replication or deliverables. The user-defined clean-room acceptance is consequently **blocked**. The technical measurement is an **exact candidate**.
 
-> **Orchestrator's note (2026-11-24).** The *void* or *blocked* status above is procedural, not a finding about the strategy. While reading an earlier revision of [replay/RESULTS.md](../../replay/RESULTS.md), the agent saw a 12-character prefix of the SHA-256 hash of the reader's license key, which that file then printed. The prefix is not the key and was not used. The class contains no license logic, and the line has since been removed from the document. The class was then compiled and run in NinjaTrader against the keyed build's own exports; the outcome is in the *Native verification* table of [Strategy133Indep.md](../../Strategy133Indep.md).
+> **Orchestrator's note (2026-11-24).** The *void* or *blocked* status above is procedural, not a finding about the strategy. While reading an earlier revision of [replay/RESULTS.md](../../replay/RESULTS.md), the agent saw a 12-character prefix of the SHA-256 hash of the reader's license key, which that file then printed. The prefix is not the key and was not used. The class contains no license logic, and the line has since been removed from the document and from the repository's history. The class was then compiled and run in NinjaTrader against the keyed build's own exports; the outcome is in the *Native verification* table of [Strategy133Indep.md](../../Strategy133Indep.md).
 
 ## Census
 
