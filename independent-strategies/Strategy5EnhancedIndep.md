@@ -48,7 +48,7 @@ Use **US Central** and the instrument trading hours template. CME ETH minute bar
 
 1. Copy [Strategy5EnhancedIndep.cs](Strategy5EnhancedIndep.cs) to `Documents\NinjaTrader 8\bin\Custom\Strategies\`.
 2. If the author's identical open indicator is absent from the install, copy [DoubleStochasticsinput.cs](DoubleStochasticsinput.cs) to `bin\Custom\Indicators\`. It is byte-identical to the open Strategy 5 archive member. Use the standard NT8 RSS indicator.
-3. Compile in the NinjaScript Editor. Select `Strategy5EnhancedIndep` in Strategy Analyzer and use a run from RESULT.json (see *Native verification*). Use Last data, instrument trading hours, break at EOD, strategy quantity, no commission, and the default strategy inputs for these oracle comparisons.
+3. Compile in the NinjaScript Editor. Select `Strategy5EnhancedIndep` in Strategy Analyzer and use a run from [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy5Enhanced/RESULT.json). Use Last data, instrument trading hours, break at EOD, strategy quantity, no commission, and the default strategy inputs for these oracle comparisons.
 
 ## Independent test cases
 

@@ -1,11 +1,5 @@
-// Strategy131Indep - independent Minute-series candidate for ATS Strategy 131 Enhanced.
-//
-// Specification from the July 2026 post, its deployment table (lines 56-67 and
-// 89), and the audit Strategy Analyzer parameter panel. Tested against the
-// recorded trades from both audit settings. No build internals were inspected.
-// The published deployment uses Volumetric bars. The two audit runs used
-// ordinary five-minute Minute bars. See Strategy131Indep.md and FINDINGS.md
-// for the measured Minute behavior and the unverified entry conditions.
+// Independent ATS Strategy 131 candidate for Minute and minute-based Volumetric bars.
+// FINDINGS_R3.md records the tested entry readings and the remaining extra trades.
 
 using System;
 using System.ComponentModel.DataAnnotations;
@@ -86,7 +80,7 @@ namespace NinjaTrader.NinjaScript.Strategies
                 force = EMA(rawForce, ForcePeriod);
                 macd = MACD(MacdFast, MacdSlow, MacdSignal);
                 adx = ADX(AdxPeriod);
-                volumetric = Bars.BarsType as VolumetricBarsType;
+                volumetric = Bars.BarsSeries.BarsType as VolumetricBarsType;
                 trackedPosition = MarketPosition.Flat;
             }
         }
@@ -143,12 +137,18 @@ namespace NinjaTrader.NinjaScript.Strategies
 
         private bool EntryWindowAllows()
         {
-            if (!EnableTimeFilter || StartTime == EndTime || BarsPeriod.BarsPeriodType != BarsPeriodType.Minute)
+            if (!EnableTimeFilter || StartTime == EndTime)
                 return true;
 
-            // The regular-Minute reading evaluates the opening transition and
-            // its carry bar. A missing bar cannot create a false transition.
-            TimeSpan period = TimeSpan.FromMinutes(BarsPeriod.Value);
+            bool minute = BarsPeriod.BarsPeriodType == BarsPeriodType.Minute;
+            bool volumetricMinute = volumetric != null
+                && BarsPeriod.BaseBarsPeriodType == BarsPeriodType.Minute;
+            if (!minute && !volumetricMinute)
+                return true;
+
+            // Use the base minute interval for Volumetric. Value is ticks per level there.
+            int minutes = volumetricMinute ? BarsPeriod.BaseBarsPeriodValue : BarsPeriod.Value;
+            TimeSpan period = TimeSpan.FromMinutes(minutes);
             if (Time[0] - Time[1] != period)
                 return false;
 
@@ -161,9 +161,16 @@ namespace NinjaTrader.NinjaScript.Strategies
             if (!RequireOppositeDelta || volumetric == null)
                 return true;
 
-            // Built-in volumetric delta of the completed setup bar.
-            long delta = volumetric.Volumes[CurrentBar - 1].BarDelta;
-            return side > 0 ? delta < 0 : delta > 0;
+            if (BarsPeriod.BaseBarsPeriodType != BarsPeriodType.Minute)
+            {
+                long setupDelta = volumetric.Volumes[CurrentBar - 1].BarDelta;
+                return side > 0 ? setupDelta < 0 : setupDelta > 0;
+            }
+
+            // A partial reading consistent with the observed entries. On the
+            // submission bar, require running delta to have reached the opposite sign.
+            var delta = volumetric.Volumes[CurrentBar];
+            return side > 0 ? delta.MinSeenDelta < 0 : delta.MaxSeenDelta > 0;
         }
 
         private void ManagePosition(bool inside, double forceSlope)

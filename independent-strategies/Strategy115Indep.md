@@ -50,7 +50,7 @@ On a regular NQ session, bars are anchored to 17:00 Central. The late-session ba
 
 1. Place [Strategy115Indep.cs](Strategy115Indep.cs) in `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile in the NinjaScript Editor. PFE ships with NinjaTrader.
 2. Use a US Central platform clock. In Strategy Analyzer select `Strategy115Indep`, Backtest, NQ DEC26 (NQ 12-26), Minute 73, Last, and `<Use instrument settings>`. Retain `IsStableSession=true`, quantity from Strategy, commission off, and the audit's merged back-adjusted data.
-3. Use 01/01/2019 through 11/13/2026 for the primary run. Compare native exports with the audit, retaining trade #0. RESULT.json (see *Native verification*) contains all 20 requested replay cases.
+3. Use 01/01/2019 through 11/13/2026 for the primary run. Compare native exports with the audit, retaining trade #0. [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy115/RESULT.json) contains all 20 requested replay cases.
 
 ## Independent test cases
 

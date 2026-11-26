@@ -3,9 +3,9 @@
 // Specification: author's Strategy 112 post (2026-04-22, lines 146-155, 169-187), Strategy 108
 // predecessor post (2026-03-27, lines 100-117) and open Strategy108.cs (execution and feature
 // definitions), and the UI-visible parameter panel. Comparison uses the two saved keyed Analyzer
-// trade exports and the primary NinjaTrader bar dump. No protected build internals were opened.
+// trade exports and both NinjaTrader bar dumps.
 //
-// Standard NT8 indicators only. FINDINGS_R2.md records the formulas and replay results.
+// Standard NT8 indicators only. FINDINGS_R3.md records the formulas and replay results.
 
 using System;
 using System.ComponentModel.DataAnnotations;
@@ -197,7 +197,8 @@ namespace NinjaTrader.NinjaScript.Strategies
                 return;
             if (relativeVolume <= 1.0 || energy <= MagnitudeThreshold || Math.Abs(signedDirection) <= DirectionThreshold)
                 return;
-            if (energy <= smoothMagnitude[prior])
+            // Treat a rise in either the raw magnitude or its weighted average as positive momentum.
+            if (energy <= smoothMagnitude[prior] && magnitude[0] <= magnitude[prior])
                 return;
 
             bool isLong = signedDirection > 0;

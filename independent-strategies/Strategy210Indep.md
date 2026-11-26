@@ -1,6 +1,6 @@
 # Strategy210AIndep and Strategy210BIndep
 
-> **Status (2026-11-24): exact clone, verified in NinjaTrader.** It matches the keyed build on all 4 recorded runs: byte-identical `trades.csv` exports. See *Native verification* at the end. Where the text below says native compilation or replay is pending, it describes the state before those runs. Parity is established for the recorded settings only; other parameter values and real-time order handling have not been compared.
+> **Status (2026-11-24): exact clones, verified in NinjaTrader.** Each class matches its keyed build on every recorded run (4 in all): byte-identical `trades.csv` exports. See *Native verification* at the end. Where the text below says native compilation or replay is pending, it describes the state before those runs. Parity is established for the recorded settings only; other parameter values and real-time order handling have not been compared.
 
 Independent NinjaTrader 8 strategies for the October 2026 ATS 210A Robust and 210B Ladder6 releases. The specification comes from the archived newsletter and the Analyzer settings visible to a licensee. Four historical trade exports were used to score fixed interpretations. The strategies use NinjaTrader's built-in `ATR(14)`. No build internals were opened and no archived indicator source is required.
 
@@ -44,7 +44,7 @@ activity = sum(abs(Close[j] - Close[j+1]), j = 0..Window-1) / (Window * ATR(14)[
 ## Compile and run
 
 1. Copy [Strategy210AIndep.cs](Strategy210AIndep.cs) and [Strategy210BIndep.cs](Strategy210BIndep.cs) into `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile in the NinjaScript Editor. Each class is standalone.
-2. In Strategy Analyzer, use Backtest, NQ 12-26, Minute 1, Last, `<Use instrument settings>`, stable session on, and commissions off. The four exact date ranges and default parameter assignments are in RESULT.json (see *Native verification*).
+2. In Strategy Analyzer, use Backtest, NQ 12-26, Minute 1, Last, `<Use instrument settings>`, stable session on, and commissions off. The four exact date ranges and default parameter assignments are in [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy210/RESULT.json).
 3. Both classes set OnBarClose, 40 required bars, 256 maximum indicator lookback, Standard fill resolution, false fill-on-touch, zero slippage, AllEntries, GTC, strategy quantity and session-close exits. A sets `EntriesPerDirection=1`. B sets `EntriesPerDirection=100` and its position cap defaults to one. The NinjaScript 30-second session-close setting follows the archived NT strategy template. The audit panels report the session-close enable flag.
 
 ## Independent test cases

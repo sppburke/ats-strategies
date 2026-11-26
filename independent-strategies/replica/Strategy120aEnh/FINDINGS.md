@@ -145,7 +145,7 @@ using Enhanced's visible ATR and multipliers. [Strategy120aIndep.cs:73](../../St
 ## Verification scope
 
 The files needed for a native compile and direct comparison are
-[Strategy120aEnhIndep.cs](../../Strategy120aEnhIndep.cs) and RESULT.json (see *Native verification*).
+[Strategy120aEnhIndep.cs](../../Strategy120aEnhIndep.cs) and [RESULT.json](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy120aEnh/RESULT.json).
 The matrix covers all 20 supplied oracle paths and preserves their contract,
 bar period, date range, hours and panel values. The primary and NQ fit use
 08:30. The short audit alone uses 09:30.

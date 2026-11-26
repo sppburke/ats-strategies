@@ -27,7 +27,7 @@ Evidence classes used throughout: **(S)** source inspection of ZIP-verified memb
 simulated-API tests on a harness; **(N)** native NT8 compilation; **(R)** historical
 replay in the Strategy Analyzer. What has been done: S, V, and T (SessionPfeMomentum,
 62 checks, existing); N and R for every class in §2 on a7-max (2026-11-22/23;
-`Strategy120aIndep` and the fan-out classes 2026-11-24).
+`Strategy120aIndep` and the fan-out classes 2026-11-24; the 121 classes 2026-11-25).
 
 ## 1. Part one — the seven deployments preserved from source (all already key-free)
 
@@ -116,6 +116,7 @@ tooling; R: the saved runs are the reference (258/307/126/1,711/2,047/1,538/600 
 | `Strategy130Indep`, `Strategy133Indep`, `Strategy134Indep` (2026-11-24) | 130, 133, 134 (July add-on; `Strategy130_Enhanced_LIC`, `Strategy133_Enhanced_LIC`, `Strategy134_Enhanced_LIC`) | Panels only (the post withholds the rules [July:62-70]); readings settled against the keyed trade lists, with NinjaTrader's own tick bars for 130 and 133 | `.cs` + `.md` each; research in `replica/Strategy130/`, `replica/Strategy133/`, `replica/Strategy134/` |
 | `Strategy159Indep` (2026-11-24) | 159 "Thick Skin" (Sep 2026; `Strategy159_LIC`) | Sep 16 post [post:90-140] + the panel + open Strategy 90 as a related specification | `Strategy159Indep.cs` + `.md`; research in `replica/Strategy159/` |
 | `Strategy210AIndep`, `Strategy210BIndep` (2026-11-24) | 210A Robust, 210B Ladder6 (Oct 2026; `Strategy210A_LIC`, `Strategy210B_LIC`) | Oct 8 post [post:114-134,160-171] + the two panels | `Strategy210AIndep.cs`, `Strategy210BIndep.cs` + `Strategy210Indep.md`; research in `replica/Strategy210/` |
+| `Strategy121AIndep`, `Strategy121BIndep`, `Strategy121CIndep` (2026-11-25) | 121 A/B/C (July add-on; `Strategy121_A_Enhanced_LIC`, `_B_`, `_C_`) | July post (windows) + the three panels + the keyed trade lists recorded on Order Flow Volumetric bars once Order Flow+ was active | `Strategy121IndepBase.cs` + `Strategy121AIndep.cs`, `Strategy121BIndep.cs`, `Strategy121CIndep.cs` + `Strategy121Indep.md`; research in `replica/Strategy121/` |
 
 Two more fan-out classes are research records, not replacements: `replica/Strategy131/Strategy131Indep.cs`
 and `replica/Strategy112/Strategy112Indep.cs` reproduce part of their keyed builds' trades (§4).
@@ -128,12 +129,13 @@ component. 101v2 uses standard EMA/RSI plus the author's open VWAP indicator (`V
 package; tested 2026-11-24 to give the same trades as the keyed package's VWAP); 45Indep, 5EnhancedIndep and 4455Indep add
 the author's open `DoubleStochasticsinput.cs` (in this directory) to standard MACD/ADX/RSS;
 every other fan-out class, and both research records, call only indicators that ship with
-NinjaTrader 8 (PFE, ATR, MACD, ADX, ADXR, SMA, EMA, WMA, RSI, Bollinger, Swing, OBV, MAX, MIN).
+NinjaTrader 8 (PFE, ATR, MACD, ADX, ADXR, SMA, EMA, WMA, RSI, Bollinger, Swing, OBV, MAX, MIN). The 121 classes, and the 131
+research record on Volumetric bars, also read NinjaTrader's Order Flow Volumetric bars, which need its Order Flow+ feature.
 
 **Status: S + V + T + N + R.** Native compile and historical replay were completed 2026-11-22/23 on a7-max
-(`Strategy120aIndep` and the fan-out classes: 2026-11-24).
-Outcome: `Strategy101v2Indep`, `Strategy120aIndep` and 14 fan-out classes match their keyed builds on every
-recorded run: byte-identical exports, or neither build trading; where the keyed build no longer reproduces its
+(`Strategy120aIndep` and the fan-out classes: 2026-11-24; the 121 classes: 2026-11-25).
+Outcome: `Strategy101v2Indep`, `Strategy120aIndep`, 14 fan-out classes and the three 121 classes match their keyed builds on every
+recorded run (for 121, the six keyed Order Flow Volumetric exports of 2026-11-25, all without Tick Replay): byte-identical exports, or neither build trading; where the keyed build no longer reproduces its
 own earlier export (NG; 101v2's 2025–2026 runs), against its re-run of 2026-11-24. `SessionPfeMomentum` and
 `Strategy45Indep` reproduce the documented signal core (79–100 % entry overlap) but **not** the keyed
 builds trade-for-trade, and are superseded for parity. Full tables and method:
@@ -156,17 +158,17 @@ family.
 | Enhanced 4 (June 2026) | Free 2021 post gives the full original signal [post 2021:45-81]; June enhanced controls listed [June:231-252] | **a:** `Strategy4EnhancedIndep.cs` (this dir); byte-identical on 3 of 3 runs, including Range 36. (`Strategy45Indep` Mode4 is the earlier approximation) | None at the recorded settings (panel defaults: 40-tick stop, 80-tick target, other controls off) | **Implemented — exact** (2026-11-24) |
 | Enhanced 5 (June 2026) | Subscriber; open `Strategy5.cs` is the original [strategy-5.md] | **a:** `Strategy5EnhancedIndep.cs` + `DoubleStochasticsinput.cs`; byte-identical on 3 of 3 runs, including Range 36. (`Strategy45Indep` Mode5 is the earlier approximation) | None at the recorded settings | **Implemented — exact** (2026-11-24) |
 | 4455 (June 2026) | Subscriber; strict-AND pseudocode published verbatim [June:125-151] | **a:** `Strategy4455Indep.cs` + `DoubleStochasticsinput.cs`; byte-identical on 3 of 3 runs. (`Strategy45Indep` ModeAnd/ModeAny are the earlier approximation) | None at the recorded settings | **Implemented — exact** (2026-11-24) |
-| Strategy 112 "108v2" (Apr 2026) | Subscriber; magnitude/direction design described [post:146-155,183-191]; settings screenshot is OCR [image c7cbb31f…] | **a, related:** open `Strategy108.cs` and W4 `Strategy108v2_{A,B}_Enhanced.cs` (four-gate family — a different design). Research record `Strategy112Indep` in `replica/Strategy112/` (partial: 57–61 % of the keyed trades, with extras) | The normalization, combination formulas and weights of Magnitude/Direction | **Evidence + partial research record** — no engine claimed |
+| Strategy 112 "108v2" (Apr 2026) | Subscriber; magnitude/direction design described [post:146-155,183-191]; settings screenshot is OCR [image c7cbb31f…] | **a, related:** open `Strategy108.cs` and W4 `Strategy108v2_{A,B}_Enhanced.cs` (four-gate family — a different design). Research record `Strategy112Indep` in `replica/Strategy112/` (partial: 60–68 % of the keyed trades after its third pass, 2026-11-25, with extras) | The normalization, combination formulas and weights of Magnitude/Direction | **Evidence + partial research record** — no engine claimed |
 | Enhanced 1 (Jan 30, 2026) | Free post (modes described, scoring model withheld) [post:102-116]; the download is subscriber-only | **a, related:** open `Strategy1.cs`, W4 `Strategy1_Enhanced.cs` (LinReg/VWMA + time/size/direction) | Trained regime scores, week/adaptive-direction mappings; and the keyed build makes no trades on any setup tried, so there is no trade list to reproduce [REPORT.md:50] | **Evidence only** |
 | Enhanced 2 (Jan 8, 2026) | Subscriber; learned regime score added [post:84-117] | **a:** `Strategy2EnhancedIndep.cs` (this dir): the keyed panel ships every enhancement off; byte-identical on 2 of 2 runs | The learned regime score and the other enhancements: the class refuses to start with the HMM, adaptive-direction, trailing-stop or drawdown options on | **Implemented — exact at the shipped configuration** (2026-11-24) |
 | Strategy 115 (July add-on; debuts Wave 3, May 16) | Subscriber; W3 guide gives NQ 73-minute bars + MaxPnL=50000000/MinPnL=−50000000 [W3_Guide-4:263-288] | **a:** `Strategy115Indep.cs` (this dir): the open Strategy 3 PFE rule inside the panel's 12:30–16:00 window; byte-identical on 20 of 20 runs (on NG against the keyed build re-run on 2026-11-24, because the keyed build's own NG output changed between the dates) | None at the recorded settings; the signal is recovered from the trade lists, not published | **Implemented — exact** (2026-11-24) |
 | 120a Enhanced (July) | Subscriber; one of three returning July engines [July:95-109] | **a:** `Strategy120aEnhIndep.cs` (this dir): the June 120a rule and panel with the entry fired by the clock crossing the entry time; byte-identical on 20 of 20 runs (on NG against the keyed re-run of 2026-11-24) | None at the recorded settings. The keyed build ships 9:30 (the author's Eastern time); the class defaults to 8:30 for a Central platform | **Implemented — exact** (2026-11-24) |
 | 120a (June, separate S120abc.zip — compiled; class `Strategy120a_LIC`) | Subscriber; 60-minute bars, 09:30 **ET** entry (set platform to Eastern, or 08:30 CT), "one trade per day" [post:3,121-147,175-185] | **a:** `Strategy120aIndep.cs` (this dir), built from the post's rule + the build's UI-visible parameter panel. No `.cs` for 120 exists in the archive; the ZIP's `.cs` is NinjaTrader's empty generated wrapper | None: the class reproduces the keyed build's trades byte for byte (2026-11-24) | **Implemented — exact** |
 | 120b / 120c (June, same ZIP) | Subscriber; b suppresses "bad days", c reverses on them [post:83-87] | none | **The bad-day classifier** (their panels add `EnableDStochFilter` / `EnableDStochFlip` with `DStochPeriod`); and NinjaTrader stops both keyed builds with a code error on every run it starts with the key, so there is no usable trade list [REPORT.md:43-44] | **Evidence only** |
-| 121 A/B/C (July; one engine, three windows) | Subscriber; long-only order-flow engine; windows named, mechanics withheld [July:62-71] | none | Entry mechanics, exit rules; documented for Order Flow Volumetric bars, which this NinjaTrader lacks — no trades on minute bars [REPORT.md:46-48] | **Evidence only** |
+| 121 A/B/C (July; one engine, three windows) | Subscriber; long-only order-flow engine; windows named, mechanics withheld [July:62-71] | **a:** `Strategy121AIndep.cs`, `Strategy121BIndep.cs`, `Strategy121CIndep.cs` (this dir, with `Strategy121IndepBase.cs`); byte-identical on 2 of 2 runs each, on Order Flow Volumetric bars without Tick Replay (needs Order Flow+) | None at the recorded settings | **Implemented — exact** (2026-11-25) |
 | 130 / 133 / 134 (July) | Subscriber; per-strategy results, windows, sample sizes given; rules withheld [July:62-70] | **a:** `Strategy130Indep.cs`, `Strategy133Indep.cs`, `Strategy134Indep.cs` (this dir), recovered from the panels and the keyed trade lists; byte-identical on 2 of 2, 2 of 2 and 20 of 20 runs | None at the recorded settings | **Implemented — exact** (2026-11-24) |
-| 131 (July) | Subscriber; rules withheld [July:62-70]; documented for Order Flow Volumetric 5-minute bars | Research record `Strategy131Indep` in `replica/Strategy131/` (partial: 92–100 % of the keyed trades, with about as many extras) | The entry filter that removes the extra trades on minute bars (the panel's `RequireOppositeDelta` is one candidate) | **Evidence + partial research record** — no engine claimed |
-| 132 (July) | Subscriber; rules withheld [July:62-70] | none | Entry mechanics; documented for Order Flow Volumetric bars — no trades on minute bars [REPORT.md:49] | **Evidence only** |
+| 131 (July) | Subscriber; rules withheld [July:62-70]; documented for Order Flow Volumetric 5-minute bars | Research record `Strategy131Indep` in `replica/Strategy131/` (partial: 92–100 % of the keyed trades on minute bars and, since 2026-11-25, on the documented Volumetric bars, each time with about as many extras) | The entry filter that removes the extra trades, on minute and Volumetric bars alike (the panel's `RequireOppositeDelta` is one candidate) | **Evidence + partial research record** — no engine claimed |
+| 132 (July) | Subscriber; rules withheld [July:62-70] | none | Entry mechanics; documented for Order Flow Volumetric bars — no trades on minute bars [REPORT.md:49], nor on Volumetric bars in any configuration tried (2026-11-25) [replay] | **Evidence only** |
 | Strategy 159 "Thick Skin" (Sep 16, 2026) | Subscriber; four protection layers + two playbooks described [post:90-140] | **a:** `Strategy159Indep.cs` (this dir); byte-identical on 2 of 2 runs (2019–2026, 2025–2026) | Position sizing above one contract is implemented but unmeasured: every keyed trade was one contract | **Implemented — exact** (2026-11-24) |
 | 210A Robust / 210B Ladder6 (Oct 8, 2026) | Subscriber; NQ 1-minute Reynolds-flow variants [post:114-134,160-171] | **a:** `Strategy210AIndep.cs`, `Strategy210BIndep.cs` (this dir); byte-identical on 2 of 2 runs each (11,697 and 11,555 trades over 2019–2026) | None at the recorded settings | **Implemented — exact** (2026-11-24) |
 
@@ -175,11 +177,12 @@ their keyed builds on NQ 12-26, 2023–2026: `Strategy101v2Indep` matches `Strat
 `SessionPfeMomentum` and `Strategy45Indep` (Mode4/Mode5) reproduce the documented signal core (79–100 % of
 their own entries land on keyed entries, 86–96 % for Feb 3Enh) but **not** the keyed builds' trade counts or
 P&L — so at that date their "Implemented / Approximation" labels meant *signal-core*, with only 101v2 a
-trade-for-trade match. The table above now carries the 2026-11-24 results. SessionPfe has 0 overlap with the July 3Enh build. Details:
+trade-for-trade match. The table above now carries the 2026-11-24 and 2026-11-25 results. SessionPfe has 0 overlap with the July 3Enh build. Details:
 [replay/RESULTS.md](replay/RESULTS.md). **2026-11-24:** `Strategy120aIndep` matches the June
 `Strategy120a_LIC` **byte-for-byte** over 2019–2026 (2,443 trades). The same day's fan-out to every other
 keyed strategy build with a usable trade list gave 14 more classes that match their keyed builds on
-every recorded run. 131 and 112 are partial research records. Enhanced 1, 120b/120c, 121 A/B/C and 132 left no usable keyed trade list, so there is nothing to
+every recorded run; on 2026-11-25, with Order Flow+ active, 121 A/B/C gained keyed trade lists and three exact classes.
+131 and 112 are partial research records. Enhanced 1, 120b/120c and 132 left no usable keyed trade list, so there is nothing to
 reproduce. The labels above follow those results.
 
 Auxiliary catalog (context, not dependencies): the three indicator ZIPs (Auction
@@ -202,8 +205,9 @@ in §2 (with the author's open `DoubleStochasticsinput.cs`), all free of keyed c
 | Strategy45Indep (new) | ✔ | ✔ (Strategy5.cs verified; Mode5 mirrors it) | spec only (T1–T12) | ✔ 2026-11-22 | ✔ **partial** — Mode4 79 % / Mode5 ~100 % entry overlap, keyed trades more [replay] |
 | Strategy120aIndep (new, 2026-11-24) | ✔ (post + UI parameter panel; no 120 source exists) | ✔ (S120abc.zip = generated wrapper + DLL only) | spec (T1–T10) + local replay harness: entry rule 1,218/1,218 [replica/entry_statemachine.py] | ✔ 2026-11-24 | ✔ **byte-for-byte** = keyed `Strategy120a_LIC` on all 20 audit exports (two NQ runs, 2019–2026 and 2025–2026 at 9:30, and one 17-market basket, run here market by market; NG against the keyed re-run of 2026-11-24) [replay] |
 | Fan-out exact clones (2026-11-24): 2Enh, 3Enh (Feb), 3Enh July, 4Enh, 5Enh, 4455, 115, 120a Enhanced, 130, 133, 134, 159, 210A, 210B | ✔ (posts + panels; no source exists for any of these editions) | n/a (protected builds: DLL + generated wrapper only, never opened) | local Python replays against the keyed trade lists, every reading scored (`replica/<base>/`) | ✔ 2026-11-24 (the class files in this folder are byte-identical to the compiled copies) | ✔ **match on every recorded run**, 109 runs: 107 byte-identical exports, 2 where neither build trades (NG for 115, 120a Enhanced and 3 Enhanced against the keyed re-run of 2026-11-24; 3 Enhanced's exports come 18 from a basket run and 4 from NQ runs; run one market at a time, the keyed build itself differs from its basket runs on 7 markets, while the class matches every export) [replay] |
-| Research records 131 and 112 (`replica/`) | ✔ | n/a | local replays + a second pass each | ✔ 2026-11-24 | ✘ **partial** — 131: 70/76 and 14/14 keyed trades with about as many extras; 112: 44/72 and 55/96 [replay] |
-| E1 / 120b / 120c / 121 A/B/C / 132 | ✔ (posts) | n/a | — | n/a | n/a — no usable keyed trade list (Enhanced 1, 121 A/B/C and 132 make no trades; the 120b/120c runs that start with the key stop on a code error), so there is no oracle |
+| Strategy 121 A/B/C clones (2026-11-25) | ✔ (posts + panels; no source exists) | n/a (protected builds, never opened) | local Python replay against the keyed trade lists, 69 readings scored (`replica/Strategy121/`) | ✔ 2026-11-25 | ✔ **match on every recorded run**: 6 of 6 byte-identical exports on Order Flow Volumetric bars, Tick Replay off (a keyed Tick Replay probe of 121C was not compared) [replay] |
+| Research records 131 and 112 (`replica/`) | ✔ | n/a | local replays + second and third passes each | ✔ 2026-11-24/25 | ✘ **partial** — 131: 70/76 and 14/14 keyed trades on minute bars, 12/12 and 3/3 on Volumetric bars, each with about as many extras; 112: 49/72 and 58/96 [replay] |
+| E1 / 120b / 120c / 132 | ✔ (posts) | n/a | — | n/a | n/a — no usable keyed trade list (Enhanced 1 and 132 make no trades, 132 also on Volumetric bars; the 120b/120c runs that start with the key stop on a code error), so there is no oracle |
 
 [replay]: replay/RESULTS.md
 
@@ -238,6 +242,7 @@ compare trades.csv fields before P&L.
     17 markets), `Strategy159Indep` (NQ 5 min), `Strategy210AIndep` and `Strategy210BIndep` (NQ 1 min). Use a
     Central platform clock; the 120a classes default to 8:30, where the keyed builds ship 9:30 (Eastern).
 12. **Strategy3EnhancedIndep** — Feb 3 Enhanced: identical to the keyed build on all 22 recorded runs (NG against its re-run of 2026-11-24), 17 markets, 88-minute (NQ also 30/60); see B for the keyed build's single-market runs.
+13. **The Strategy 121 clones (2026-11-25)** — `Strategy121AIndep` (NQ Order Flow Volumetric, Tick 1000 base, 01:45–05:30), `Strategy121BIndep` (Minute 5 base, 22:00–01:45) and `Strategy121CIndep` (Minute 5 base, 09:45–12:15), each compiled with `Strategy121IndepBase.cs`; BidAsk delta, 1 tick per level, Tick Replay off; they need NinjaTrader's Order Flow+.
 
 ### B. Approximations and caveats — material differences stated
 - **Strategy3EnhancedIndep vs the Feb 3 Enhanced build.** Identical on all 22 recorded runs (NG against the keyed
@@ -270,15 +275,15 @@ compare trades.csv fields before P&L.
 ### C. Exact editions that require a lease or author-supplied source
 No key-free reproduction exists in this archive for:
 - **Strategy 112 (108v2)** — the magnitude/direction normalization, combination and weights; the research
-  record `Strategy112Indep` in `replica/Strategy112/` reproduces 57–61 % of the keyed trades.
+  record `Strategy112Indep` in `replica/Strategy112/` reproduces 60–68 % of the keyed trades (third revision, 2026-11-25).
 - **Strategy 131** — the entry filter that removes the extra trades on minute bars (the panel's
   `RequireOppositeDelta` is one candidate); the research record
-  `Strategy131Indep` in `replica/Strategy131/` takes 92–100 % of the keyed trades with about as many extras.
+  `Strategy131Indep` in `replica/Strategy131/` takes 92–100 % of the keyed trades, on minute and on Volumetric bars, with about as many extras.
 - **Enhanced 1** — the keyed build made no trades on any setup tried, so there is nothing to reproduce.
 - **120b / 120c (June S120abc)** — NinjaTrader stops both keyed builds with a code error; the bad-day
   classifier is unpublished (120a itself is exact: §2).
-- **121 A/B/C** and **132** — documented for Order Flow Volumetric bars, which this NinjaTrader lacks; no
-  trades on minute bars, and the order-flow mechanics are withheld.
+- **132** — documented for Order Flow Volumetric bars; no trades on minute bars nor, with Order Flow+
+  (2026-11-25), on Volumetric bars in any configuration tried, and the order-flow mechanics are withheld.
 
 Legitimate routes: lease the protected build, or purchase the source outright (terms:
 source delivered on purchase, lease delivers a protected build only)

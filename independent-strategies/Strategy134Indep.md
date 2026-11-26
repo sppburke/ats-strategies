@@ -54,7 +54,7 @@ Direction filters entries. Both closes in each comparison use the **current** co
 
 1. Copy `Strategy134Indep.cs` to `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile with F5 in the NinjaScript Editor. It uses the standard NT8 Swing indicator.
 2. Set the platform clock to US Central. In Strategy Analyzer choose `Strategy134Indep`, NQ 12-26, Last, Minute 34, the recorded date range, and `<Use instrument settings>`. Use merge back-adjusted history, Break at EOD on, commission off and strategy order quantity. The strategy sets the code-level execution defaults from the panel.
-3. Use the replay dates and instruments in RESULT.json (see *Native verification*) for all saved oracles.
+3. Use the replay dates and instruments in [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy134/RESULT.json) for all saved oracles.
 
 ## Independent test cases
 

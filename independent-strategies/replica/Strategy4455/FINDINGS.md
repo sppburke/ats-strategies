@@ -2,7 +2,7 @@
 
 > **Native results (2026-11-24).** This is the research record as the research pass wrote it, before the NinjaTrader runs. The class was then compiled and run natively: see *Native verification* in [Strategy4455Indep.md](../../Strategy4455Indep.md). Where the text below calls native runs pending, or gives a verdict, it predates those results.
 
-**Partial replication on the primary oracle.** The independent replay recovered 1,958 of 1,958 primary oracle trades within local coverage, including entry and exit prices, time stamps, labels, quantity, MAE, MFE and P&L. It produced three extra longs, giving 100% recall and 99.847% precision. The complete 740-row 15-minute replay is byte-identical to its keyed oracle. Native NT8 verification remains pending. Machine-readable result (see *Native verification*)
+**Partial replication on the primary oracle.** The independent replay recovered 1,958 of 1,958 primary oracle trades within local coverage, including entry and exit prices, time stamps, labels, quantity, MAE, MFE and P&L. It produced three extra longs, giving 100% recall and 99.847% precision. The complete 740-row 15-minute replay is byte-identical to its keyed oracle. Native NT8 verification remains pending. [Machine-readable result](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy4455/RESULT.json)
 
 ## Oracle census
 
@@ -103,7 +103,7 @@ The October 19, 2026 trading session contains the only residual. Both keyed runs
 
 All 276 bars in the session have continuous 5-minute stamps. At 22:25, MACD diff rises through zero, ADX is 41.156947 versus 38.280679 two bars earlier, and DS is 97.788041. The 22:30 signal bar continues to pass on the second lookback bar. At 01:05, a separate upward cross has ADX 32.252839 versus 32.055019 and DS 91.338509. The keyed exports supply no fills in this interval to independently compare the decisive OHLC and indicator values. A platform data difference or an additional entry gate remains possible. The replica uses the same published rule throughout. Signal and continuity diagnostics (`replica/Strategy4455/analysis/excursions.txt`, regenerable, not committed), primary replay differences (`replica/Strategy4455/analysis/doc5_replay_diffs.csv`, regenerable, not committed)
 
-The local dump cannot establish trade parity for 2019 through the start of the scored window. The native box comparisons in RESULT.json (see *Native verification*) cover the full audits and can distinguish a local data difference from a native execution or signal difference. The optional risk and window controls were off in all three oracles, so their independent implementation has no keyed parity claim.
+The local dump cannot establish trade parity for 2019 through the start of the scored window. The native box comparisons in [RESULT.json](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy4455/RESULT.json) cover the full audits and can distinguish a local data difference from a native execution or signal difference. The optional risk and window controls were off in all three oracles, so their independent implementation has no keyed parity claim.
 
 ## Reproduce the local evidence
 

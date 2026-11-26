@@ -1,6 +1,6 @@
 # Strategy131Indep Round 2 findings
 
-> **Native results (2026-11-24).** This round-2 record analysed the native runs of the first version. Its revision changed comments only and was not run; the class kept here is the first version, measured in *Native verification* in [Strategy131Indep.md](Strategy131Indep.md).
+> **Native results.** This round-2 record analysed the native runs of the first version (2026-11-24). Its revision changed comments only and was not run. Round 3 (2026-11-25) then replaced the class: *Native verification* in [Strategy131Indep.md](Strategy131Indep.md) measures that revision, and [FINDINGS_R3.md](FINDINGS_R3.md) records it.
 
 **Round 2 is partial.** The native five-minute replay reproduces all 144 long-run and 28 short-run candidate rows. Starting the same replay from the keyed entries reproduces all 76 long-run and 14 short-run exits, including MAE and MFE. The entry gate remains unresolved. Across 195 entry readings, none improved the long run while retaining every shared keyed trade. The C# revision is comments only and retains the validated Force-slope reversal.
 
@@ -121,4 +121,4 @@ python3 -B analysis_r2/score_readings.py > analysis_r2/score_readings.txt
 python3 -B analysis_r2/write_result.py
 ```
 
-Only allowlisted, non-sensitive audit fields were used from the parameter panels. Archived sources were read as text. All runs and comparisons were local. Machine-readable result (see *Native verification*)
+Only allowlisted, non-sensitive audit fields were used from the parameter panels. Archived sources were read as text. All runs and comparisons were local. [Machine-readable result](../../../../ats-strategies-backtests/2026-11-24-replication/round2/R2_131/RESULT.json)

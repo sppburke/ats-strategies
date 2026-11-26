@@ -41,7 +41,7 @@ Archive source paths for the abbreviated file names are `downloads/gdrive/copy-o
 ## Compile and run
 
 1. Copy `Strategy3EnhJulyIndep.cs` into `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile with F5 in the NinjaScript Editor on NT 8.1.7.2.
-2. Use Strategy Analyzer with run-input instrument `NQ 12-26`, matching the audit contract that the populated trade exports label `NQ DEC26`. Use Last, Minute, `<Use instrument settings>` for CME US Index Futures ETH, the same merge/back-adjustment, and commission off. Set order quantity to Strategy. See RESULT.json (see *Native verification*) for the six run windows and bar sizes.
+2. Use Strategy Analyzer with run-input instrument `NQ 12-26`, matching the audit contract that the populated trade exports label `NQ DEC26`. Use Last, Minute, `<Use instrument settings>` for CME US Index Futures ETH, the same merge/back-adjustment, and commission off. Set order quantity to Strategy. See [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy3EnhJuly/RESULT.json) for the six run windows and bar sizes.
 3. Compare the headerless `trades.csv` files, including row 0, and compare SHA-256 if the counts and contents agree.
 
 ## Independent test cases

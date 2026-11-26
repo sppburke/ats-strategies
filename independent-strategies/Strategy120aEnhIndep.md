@@ -73,7 +73,7 @@ two ticks of slippage, and trade-through limit handling apply.
    commissions off. The source supplies Standard fills, two ticks of
    slippage, zero bars required, one entry per direction, AllEntries, GTC and
    the native session-close exit.
-3. Use the instrument, dates and panel settings in RESULT.json (see *Native verification*).
+3. Use the instrument, dates and panel settings in [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy120aEnh/RESULT.json).
    The primary run uses NQ December 2026 and 08:30. The short NQ run uses the
    same contract and 09:30.
 

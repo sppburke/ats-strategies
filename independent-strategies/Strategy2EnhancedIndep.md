@@ -44,7 +44,7 @@ An opposing managed entry reverses the held position, producing `Close position`
 
 1. Copy `Strategy2EnhancedIndep.cs` into `Documents\NinjaTrader 8\bin\Custom\Strategies\`.
 2. Compile in the NinjaScript Editor on NT 8.1.7.2. The class uses standard NT8 indicators.
-3. In Strategy Analyzer use Last, Minute 36, `<Use instrument settings>` trading hours, one contract and commission off. Compare both configurations in RESULT.json (see *Native verification*), preserving each From and To date.
+3. In Strategy Analyzer use Last, Minute 36, `<Use instrument settings>` trading hours, one contract and commission off. Compare both configurations in [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy2Enhanced/RESULT.json), preserving each From and To date.
 
 ## Independent test cases
 

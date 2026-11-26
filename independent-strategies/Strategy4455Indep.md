@@ -50,7 +50,7 @@ An entry can reverse an open opposite position. The native managed reversal reco
 
 1. Put `Strategy4455Indep.cs` into `Documents\NinjaTrader 8\bin\Custom\Strategies\`. Put the bundled `DoubleStochasticsinput.cs` into `bin\Custom\Indicators\` if the identical indicator is absent. The bundle's indicator is byte-identical to the archive's `independent-strategies/DoubleStochasticsinput.cs`. MACD, ADX and RSS are standard NT8 indicators.
 2. Compile with F5 in the NinjaScript Editor on NT 8.1.7.2.
-3. In Strategy Analyzer, use Backtest, Last, Minute, the instrument's trading hours, and US Central platform time. Use the dates and bar periods in RESULT.json (see *Native verification*). Preserve the recorded session break setting and leave commissions off. The strategy sets OnBarClose, Standard fills, 2 slippage ticks, 50 bars required, 256-bar maximum look-back, no fill on limit touch, one entry per direction, AllEntries, strategy quantity of one, GTC, and session-close exits. [Analyzer panel:80–98](../../ats-strategies-backtests/2026-11-17/runs/doc_Strategy4455_LIC/meta.json#L80)
+3. In Strategy Analyzer, use Backtest, Last, Minute, the instrument's trading hours, and US Central platform time. Use the dates and bar periods in [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy4455/RESULT.json). Preserve the recorded session break setting and leave commissions off. The strategy sets OnBarClose, Standard fills, 2 slippage ticks, 50 bars required, 256-bar maximum look-back, no fill on limit touch, one entry per direction, AllEntries, strategy quantity of one, GTC, and session-close exits. [Analyzer panel:80–98](../../ats-strategies-backtests/2026-11-17/runs/doc_Strategy4455_LIC/meta.json#L80)
 
 ## Independent test cases
 

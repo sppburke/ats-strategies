@@ -8,6 +8,8 @@ Independent NinjaScript source for the July 2026 Strategy 131 Enhanced audit. Th
 
 ## The rule
 
+> **Round 3 changed the Volumetric entry (2026-11-25).** The setup below is unchanged. On Order Flow Volumetric bars with a minute base the entry timing and the delta test changed; the paragraph after the code block gives the current behaviour.
+
 At each bar close, calculate `Force = EMA(Volume × (Close − previous Close), ForcePeriod)` and evaluate the directional setup using the preceding completed bar `[1]`.
 
 ```text
@@ -30,15 +32,15 @@ open position:
     also manage the initial stop, close-based trailing stop and window exit
 ```
 
-With the default time filter, regular Minute entries can be submitted at the first in-window bar close or on the next consecutive bar that carries that transition. For five-minute bars those submissions are at 21:30 and 21:35 Central. The default window is start-inclusive and end-exclusive. The position can stay open past the entry gate and is flattened when the bar clock leaves the full window if `FlattenAtWindowEnd` is on.
+With the default time filter, regular Minute entries can be submitted at the first in-window bar close or on the next consecutive bar that carries that transition. Both need the submission bar to come exactly one bar interval after the bar before it (on Volumetric bars, one base interval), and a carry submission also needs the opening bar to come one interval after its own predecessor, so after a gap in the bars neither submits. For five-minute bars those submissions are at 21:30 and 21:35 Central. The default window is start-inclusive and end-exclusive. The position can stay open past the entry gate and is flattened when the bar clock leaves the full window if `FlattenAtWindowEnd` is on.
 
-On ordinary Minute bars the candidate treats bar delta as unavailable and bypasses `RequireOppositeDelta`. On a Volumetric input the same switch requires a negative setup-bar delta for a long or a positive setup-bar delta for a short. The Volumetric branch scans the whole configured window. Its delta timing and window behavior are implementation choices pending comparison with a Volumetric oracle.
+On ordinary Minute bars the candidate treats bar delta as unavailable and bypasses `RequireOppositeDelta`. Since round 3, on Order Flow Volumetric bars with a minute base the class uses the same opening and carry bars, counted in the base interval, and the switch requires the submission bar's running delta to have reached the opposite sign: below zero for a long (`MinSeenDelta < 0`) or above zero for a short (`MaxSeenDelta > 0`). On Volumetric bars with a tick base the class keeps the first version's behaviour, scanning the whole window and requiring a negative setup-bar `BarDelta` for a long or a positive one for a short; no tick-based run has been made. These are replication choices: the keyed meaning of the switch and its Minute fallback are unresolved.
 
 ## Documented, panel and measured elements
 
 | Element | Source | Status |
 |---|---|---|
-| NQ, Order Flow Volumetric 5-Min deployment, 21:30–01:30 CT | [July post:56–60, table row 43](../../../content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md#L56) · [July post:67,89](../../../content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md#L67) | Published deployment. The two audit recipes use ordinary Minute 5. |
+| NQ, Order Flow Volumetric 5-Min deployment, 21:30–01:30 CT | [July post:56–60, table row 43](../../../content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md#L56) · [July post:67,89](../../../content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md#L67) | Published deployment. The two audit recipes use ordinary Minute 5; round 3 added two keyed runs on Order Flow Volumetric bars with a Minute 5 base. |
 | Window on, `StartTime=213000`, `EndTime=13000`, flatten on, quantity 1, both directions | Supplied primary panel, transcribed at [analysis/finalize.py:27](analysis/finalize.py#L27) | Panel defaults. The Minute transition and carry behavior is a tested interpretation. |
 | Force 14, MACD 12/26/9, ADX 14 and threshold 30 | Supplied panel at [analysis/finalize.py:30](analysis/finalize.py#L30). Stock indicator formulas from [MACD source:77–102](../../../downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/src/Indicators/@MACD.cs#L77) and [ADX source:69–119](../../../downloads/gdrive/copy-of-strategy-2-nt8__1pO2V4-fQY31E1UoEHkstJ76LuC7X_JoO/src/Indicators/@ADX.cs#L69). | Periods and threshold from panel. Indicator signs, slopes, and offset are tested readings of the withheld mechanics. |
 | Opposite delta on | Supplied panel at [analysis/finalize.py:31](analysis/finalize.py#L31) and Volumetric series in [July post:58](../../../content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md#L58) | Panel default. Tested OHLCV proxies all removed matching entries. Exact delta source, offset, and Minute fallback remain unresolved. |
@@ -56,7 +58,7 @@ On ordinary Minute bars the candidate treats bar delta as unavailable and bypass
 
 ## Clock and Analyzer run
 
-Run on a US Central NinjaTrader platform. Set Analyzer backtest, Last market data, Minute 5, instrument trading hours, strategy order quantity, and commission off. Preserve the recorded session-stability setting. The two exact instrument aliases and date windows are in RESULT.json (see *Native verification*). Both oracle trade exports identify the filled instrument as NQ DEC26.
+Run on a US Central NinjaTrader platform. Set Analyzer backtest, Last market data, Minute 5 (for the Volumetric runs, Order Flow Volumetric with a Minute 5 base, BidAsk delta and one tick per level, which needs Order Flow+), instrument trading hours, strategy order quantity, and commission off. Preserve the recorded session-stability setting. Each run's instrument and date window are in *Native verification* below; the first pass's two Minute recipes are also in [RESULT.json](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy131/RESULT.json). All four keyed exports identify the filled instrument as NQ DEC26.
 
 Copy `Strategy131Indep.cs` into `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile from the NinjaScript Editor. The strategy uses the platform's standard indicators and bars types.
 
@@ -72,7 +74,7 @@ Copy `Strategy131Indep.cs` into `Documents\NinjaTrader 8\bin\Custom\Strategies\`
 | Equal slope | Open position and `Force[1] == Force[2]` | The Force reversal condition stays false. |
 | Window boundary | Position survives across midnight and reaches the 01:30 close | Midnight remains inside the window and the 01:30 bar submits the configured flatten. |
 | Initial and trailing stop | Long fill at 20,000.00 in NQ with default stops | Initial stop 19,950.00. A close at 20,050.00 moves it to 20,000.00, and subsequent closes can only tighten it. |
-| Opposite delta | Aligned long setup on a Volumetric chart with the delta switch on | The setup needs negative `BarDelta`. A Minute chart bypasses the gate. |
+| Opposite delta | Aligned long setup on a minute-based Volumetric chart with the delta switch on | The submission bar needs `MinSeenDelta < 0` (round 3; on a tick-based Volumetric chart, a negative setup-bar `BarDelta`). A Minute chart bypasses the gate. |
 | Direction and quantity | Direction ShortOnly, Quantity 2, a qualifying setup | A short uses two contracts and a long setup produces no entry. |
 
 ## Local verification (before the native runs)
@@ -93,17 +95,29 @@ Natively the first candidate took nearly every keyed trade but about twice as ma
 - Replayed and verified all 172 native candidate rows, and verified the existing reversal on all 76 long-run and 14 short-run keyed fills.
 - Recorded both first divergences, the complete keyed and extra-trade ledgers, all six displaced fills, and all fixed reading scores.
 
-The revised source was not run in NinjaTrader, so the class kept here (`Strategy131Indep`) is the first version, the one the *Native verification* table measures.
+The revised source was not run in NinjaTrader; the first version stayed in use until round 3 replaced it.
 
 Evidence and every reading scored: [FINDINGS_R2.md](FINDINGS_R2.md).
 
-## Native verification (NinjaTrader 8.1.7.2, a7-max, 2026-11-24)
+## Round 3 revision (2026-11-25)
 
-Compiled in NinjaTrader and run in the Strategy Analyzer with each keyed run's own settings (same market, bars, window and parameters; Analyzer defaults from the class's SetDefaults). **0 of 2 runs match the keyed build**: 0 with a byte-identical `trades.csv` (SHA-256 of the export).
+A third pass (2026-11-25) used evidence that did not exist before: with NinjaTrader's Order Flow+ active, the keyed build was run on the Order Flow Volumetric 5-minute bars its deployment documents (12 and 3 trades), its two minute-bar exports were repeated and came back byte-identical, and NinjaTrader's own Volumetric bars with true bid/ask delta were exported. It changed:
+
+- On Order Flow Volumetric bars with a minute base, entries are now limited to the window-opening bar and its contiguous carry bar, counted in the base interval (five minutes here), as on minute bars. The earlier class scanned the whole window on those bars and tested the setup bar's delta; in the local replay that combination takes none of the keyed Volumetric trades (0 of 12 from 65 trades, 0 of 3 from 20). Each part fails on its own: the setup-bar delta test rejects all 12 keyed entries, and the whole-window scan keeps them but takes 516 trades over 2025–2026 and 163 over August–November.
+- `RequireOppositeDelta` on minute-based Volumetric bars: the submission bar must have reached negative running delta for a long (`MinSeenDelta < 0`) or positive running delta for a short (`MaxSeenDelta > 0`). In the local replay this ties the bypass on all four runs. On minute bars the test is bypassed, and on tick-based Volumetric bars the class still tests the setup bar's `BarDelta` (not run). Both are replication choices: the keyed meaning of the switch and its minute-bar fallback remain unresolved.
+- Found, not changed: within the requested 2025–2026 window the minute-bar run has two entries the Volumetric run lacks. 2025-11-04 precedes NinjaTrader's tick history (it starts 2025-11-21). For 2026-01-18 at 21:35, the local replay gives the 21:25 setup bar an ADX(14) of 28.47 on the Volumetric bars, below the panel's floor of 30, against 36.79 on the minute bars. That evening the Volumetric series starts twelve bars earlier (17:05) and its 18:05 bar differs; replacing that session's Volumetric bars with the minute bars restores 36.79. Why the keyed build skipped the entry is not observed.
+
+The class file in this folder is now this round's revision, and the *Native verification* table below measures it (the first version's native figures are in round 2's findings). Evidence and every reading scored: [FINDINGS_R3.md](FINDINGS_R3.md).
+
+## Native verification (NinjaTrader 8.1.7.2, a7-max, 2026-11-25)
+
+Compiled in NinjaTrader and run in the Strategy Analyzer with each keyed run's own settings (same market, bars, window and parameters; Analyzer defaults from the class's SetDefaults). **0 of 4 runs match the keyed build**: 0 with a byte-identical `trades.csv` (SHA-256 of the export).
 
 | Class | Keyed run (oracle) | Market | Bars | Window | Trades | Net (before costs, to the dollar) | Export |
 |---|---|---|---|---|--:|--:|---|
 | `Strategy131Indep` | `doc_Strategy131_Enhanced_LIC` | NQ 12-26 | Minute 5 | 01/01/2019–11/13/2026 | 144 vs 76 keyed | +$1,740 vs −$205 keyed | differs: 144 vs 76 trades, recall 92.11%, precision 48.61% |
 | `Strategy131Indep` | `key_Strategy131_Enhanced_LIC_key` | NQ 12-26 | Minute 5 | 11/01/2025–11/13/2026 | 28 vs 14 keyed | −$590 vs −$1,150 keyed | differs: 28 vs 14 trades, recall 100.00%, precision 50.00% |
+| `Strategy131Indep` | `vol_K131_2526` | NQ 12-26 | Volumetric (Minute 5 base) | 11/01/2025–11/13/2026 | 24 vs 12 keyed | −$680 vs −$1,430 keyed | differs: 24 vs 12 trades, recall 100.00%, precision 50.00% |
+| `Strategy131Indep` | `vol_K131_2608` | NQ 12-26 | Volumetric (Minute 5 base) | 08/13/2026–11/13/2026 | 6 vs 3 keyed | −$645 vs −$590 keyed | differs: 6 vs 3 trades, recall 100.00%, precision 50.00% |
 
 The independent's exports are regenerable from the class and these settings; they are not committed.

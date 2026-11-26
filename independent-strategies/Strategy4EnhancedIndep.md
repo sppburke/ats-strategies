@@ -44,7 +44,7 @@ The platform supplies the exit names `Close position`, `Stop loss`, `Profit targ
 
 ## Compile and run
 
-Copy the single `Strategy4EnhancedIndep.cs` file into `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile from NinjaScript Editor with F5 on NT 8.1.7.2. The primary Analyzer comparison uses NQ DEC26 Last, Range 36, 08/13/2026 through 11/13/2026. Use US Central platform time, instrument trading hours, Break at EOD enabled, and commissions disabled. The three exact saved-run inputs are in RESULT.json (see *Native verification*).
+Copy the single `Strategy4EnhancedIndep.cs` file into `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile from NinjaScript Editor with F5 on NT 8.1.7.2. The primary Analyzer comparison uses NQ DEC26 Last, Range 36, 08/13/2026 through 11/13/2026. Use US Central platform time, instrument trading hours, Break at EOD enabled, and commissions disabled. The three exact saved-run inputs are in [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy4Enhanced/RESULT.json).
 
 ## Independent test cases
 

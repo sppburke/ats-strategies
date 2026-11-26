@@ -34,7 +34,7 @@ The primary uses the supplied 245,732 native tick bars starting 2026-08-12 17:00
 
 Candidate parameters are taken from the supplied panel. Alternatives change interpretations of those settings and order semantics. The release post places Strategy 133 in the evening and explicitly withholds the order rules. The open archive source listed in the catalog is a generated wrapper without strategy logic. [Release post:62–69](../../../content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md#L62) · [Catalog:8–26](../../../strategies/strategy-133.md#L8)
 
-The conditional test starts each prediction from the preceding oracle exit. It checks the next fill time, direction and exact entry price. The first entry starts from the warm-up history. The table shows representative readings, with every scored variant in RESULT.json (see *Native verification*) and the raw logs below.
+The conditional test starts each prediction from the preceding oracle exit. It checks the next fill time, direction and exact entry price. The first entry starts from the warm-up history. The table shows representative readings, with every scored variant in [RESULT.json](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy133/RESULT.json) and the raw logs below.
 
 | Reading | Tick exact / 2,414 | Minute exact / 10,225 |
 |---|---:|---:|
@@ -93,6 +93,6 @@ for study in census study entries exits refine state conflicts overlap replay pa
 done
 ```
 
-`replay.py` compares the regenerated export bytes in memory and writes replay_metrics.json (`replica/Strategy133/analysis/replay_metrics.json`, regenerable, not committed). `package_result.py` records all 295 scored comparisons and validates panel/API defaults in the source text. The native candidate and exact replay settings are in [Strategy133Indep.cs](../../Strategy133Indep.cs), [Strategy133Indep.md](../../Strategy133Indep.md) and RESULT.json (see *Native verification*).
+`replay.py` compares the regenerated export bytes in memory and writes replay_metrics.json (`replica/Strategy133/analysis/replay_metrics.json`, regenerable, not committed). `package_result.py` records all 295 scored comparisons and validates panel/API defaults in the source text. The native candidate and exact replay settings are in [Strategy133Indep.cs](../../Strategy133Indep.cs), [Strategy133Indep.md](../../Strategy133Indep.md) and [RESULT.json](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy133/RESULT.json).
 
 The byte match covers the two recorded default configurations. Optional filters, runner settings, exact bandwidth formula below a threshold of 100%, and keyed live order routing remain unverified. The class uses native working brackets and flat re-entry checks, so the order callbacks, fills and excursion accounting should be compared again on NT 8.1.7.2.

@@ -55,7 +55,7 @@ The original file paths appear in [the archive catalog](../strategies/strategy-3
 ## Compile and run
 
 1. Copy [Strategy3EnhancedIndep.cs](Strategy3EnhancedIndep.cs) into `Documents\NinjaTrader 8\bin\Custom\Strategies\` and press F5 in the NinjaScript Editor. The class has no extra source dependency.
-2. Use US Central, NQ 12-26, Minute 88, Last, instrument trading hours and the 01/01/2019–11/13/2026 primary window. Preserve the audited session setting (`IsStableSession=true`) and data merge policy. RESULT.json (see *Native verification*) lists the exact instrument, bar and date settings for all 22 audit directories.
+2. Use US Central, NQ 12-26, Minute 88, Last, instrument trading hours and the 01/01/2019–11/13/2026 primary window. Preserve the audited session setting (`IsStableSession=true`) and data merge policy. [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy3Enhanced/RESULT.json) lists the exact instrument, bar and date settings for all 22 audit directories.
 3. Use Standard fills, no limit-on-touch, zero slippage, no commission, strategy quantity 1, one entry per direction, AllEntries, GTC, 20 bars required, 256 maximum lookback and exit on session close. The source sets the corresponding strategy defaults.
 
 ## Independent test cases
@@ -77,7 +77,7 @@ The original file paths appear in [the archive catalog](../strategies/strategy-3
 ## Local verification (before the native runs)
 **Independent Python replay complete. Native NT8.1.7.2 compile and strategy export pending.** The primary conditional entry and exit tests both score **5,283/5,283**. The free-running primary replay scores **100% recall, 100% precision** and **+$90,580** before costs on entries from 2023-01-09 13:32 through 2026-11-13 16:00 Central. All matching fields including MAE/MFE are checked independently.
 
-See [FINDINGS.md](replica/Strategy3Enhanced/FINDINGS.md) for full-oracle counts, run scores, the remaining non-NQ differences and the limits of the historical and live rules. The recorded configuration is in RESULT.json (see *Native verification*).
+See [FINDINGS.md](replica/Strategy3Enhanced/FINDINGS.md) for full-oracle counts, run scores, the remaining non-NQ differences and the limits of the historical and live rules. The recorded configuration is in [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy3Enhanced/RESULT.json).
 
 ## Round 2 revision (2026-11-24)
 

@@ -1,6 +1,6 @@
 # Strategy 131 Enhanced replication findings
 
-> **Native results (2026-11-24).** This is the research record as the research pass wrote it, before the NinjaTrader runs. The class was then compiled and run natively: see *Native verification* in [Strategy131Indep.md](Strategy131Indep.md). Where the text below calls native runs pending, or gives a verdict, it predates those results.
+> **Native results.** This is the first research pass's record, written before the NinjaTrader runs. NinjaTrader ran this first class on 2026-11-24: 144 trades taking 70 of the 76 keyed trades over 2019–2026, and 28 taking all 14 over 2025–2026; [FINDINGS_R2.md](FINDINGS_R2.md) analyses those runs. Round 3 (2026-11-25) revised the class, and *Native verification* in [Strategy131Indep.md](Strategy131Indep.md) measures that revision. Where the text below calls native runs pending, or gives a verdict, it predates those results.
 
 The best Minute candidate reproduced **39 of 40 covered oracle trades** from 71 simulated trades. It predicted **21 of 39** next entries when restarted from the oracle's own previous exits and reproduced **40 of 40** exits when started from the oracle's own entry fills. The extra entries are the main fidelity gap. The technical verdict is **partial**.
 
@@ -55,7 +55,7 @@ The following comparisons use the same forced-exit winner. Free-running exact co
 | Wilder Force with unqualified lagged trend setup | 36/40 | 13/39 | 31/75 |
 | SMA Force with unqualified lagged trend setup | 37/40 | 14/39 | 18/92 |
 
-The auditable scoring list contains 288 joint entry readings, 136 exit readings, and 84 refinements. Every combination has its own recorded result. The separate sign diagnostics show counts on the actual signal, preceding, holding, and exit bars. Entry grid (`replica/Strategy131/analysis/entry_readings.csv`, regenerable, not committed) · Exit grid (`replica/Strategy131/analysis/exit_readings.csv`, regenerable, not committed) · Refinements (`replica/Strategy131/analysis/refine_readings.csv`, regenerable, not committed) · Sign diagnostics (`replica/Strategy131/analysis/inspect_transitions.txt`, regenerable, not committed) · Result JSON (see *Native verification*)
+The auditable scoring list contains 288 joint entry readings, 136 exit readings, and 84 refinements. Every combination has its own recorded result. The separate sign diagnostics show counts on the actual signal, preceding, holding, and exit bars. Entry grid (`replica/Strategy131/analysis/entry_readings.csv`, regenerable, not committed) · Exit grid (`replica/Strategy131/analysis/exit_readings.csv`, regenerable, not committed) · Refinements (`replica/Strategy131/analysis/refine_readings.csv`, regenerable, not committed) · Sign diagnostics (`replica/Strategy131/analysis/inspect_transitions.txt`, regenerable, not committed) · [Result JSON](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy131/RESULT.json)
 
 ### Exit
 
@@ -90,7 +90,7 @@ The one missing oracle trade is a long stamped 2023-02-28 21:40. The candidate q
 
 - The exact entry trigger, including why entries are filtered within the two observed audit fill bars. The approximation's opening gate improves precision from 2.0% over the full window to 54.9%, retaining the same 39 shared complete trades.
 - The keyed meaning of `RequireOppositeDelta` on Minute bars. A Minute OHLCV aggregate lacks the aggressor classification required to recover bid/ask delta. The published series gives reason to test Volumetric data, and the two provided Minute oracles cannot identify whether delta accounts for the extras. The candidate's Volumetric branch and risk-order controls have no native comparison result.
-- The full primary range has 36 trades earlier than the local input. Native NinjaScript compilation, native historical replay against both full oracle windows, and file hash comparisons are pending. The two exact replay recipes are in RESULT.json (see *Native verification*).
+- The full primary range has 36 trades earlier than the local input. Native NinjaScript compilation, native historical replay against both full oracle windows, and file hash comparisons are pending. The two exact replay recipes are in [RESULT.json](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy131/RESULT.json).
 
 ## Reproduce the analysis
 

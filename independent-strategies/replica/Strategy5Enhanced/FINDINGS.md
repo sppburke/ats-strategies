@@ -2,7 +2,7 @@
 
 > **Native results (2026-11-24).** This is the research record as the research pass wrote it, before the NinjaTrader runs. The class was then compiled and run natively: see *Native verification* in [Strategy5EnhancedIndep.md](../../Strategy5EnhancedIndep.md). Where the text below calls native runs pending, or gives a verdict, it predates those results.
 
-The June 2026 entry and exit rule is pinned on both local minute windows. A free-running replay matches **3,818/3,818** 15-minute and **418/418** 44-minute executions. Conditional next-entry and oracle-entry exit replays also match every scored case. The primary Range 36 oracle still requires a native NT8 test. Replay (`replica/Strategy5Enhanced/analysis/replay.txt`, regenerable, not committed), Native run specifications (see *Native verification*)
+The June 2026 entry and exit rule is pinned on both local minute windows. A free-running replay matches **3,818/3,818** 15-minute and **418/418** 44-minute executions. Conditional next-entry and oracle-entry exit replays also match every scored case. The primary Range 36 oracle still requires a native NT8 test. Replay (`replica/Strategy5Enhanced/analysis/replay.txt`, regenerable, not committed), [Native run specifications](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy5Enhanced/RESULT.json)
 
 ## Oracle census
 
@@ -100,7 +100,7 @@ The oracle and final replay share these order-sensitive execution checksums.
 
 ## What remains to verify
 
-- Run native NT8 8.1.7.2 compile and all three backtests in RESULT.json (see *Native verification*). Compare native CSVs including MAE, MFE, export fields and row order.
+- Run native NT8 8.1.7.2 compile and all three backtests in [RESULT.json](../../../../ats-strategies-backtests/2026-11-24-replication/Strategy5Enhanced/RESULT.json). Compare native CSVs including MAE, MFE, export fields and row order.
 - The 5,451 Range 36 trades characterize the published rule's behavior but cannot be replayed with the supplied one-minute OHLC. Exact range construction, intrabar fill timing and native Range 36 trade parity remain open.
 - The inclusive and strict DS threshold readings tie in both minute windows. The implementation uses the open source's inclusive comparisons. Opening-market versus gap-bracket order priority also ties because no observed minute market exit opens through a bracket.
 - The optional filters and risk controls that are disabled in all three panels use the documented independent readings in [Strategy5EnhancedIndep.md](../../Strategy5EnhancedIndep.md#optional-controls).

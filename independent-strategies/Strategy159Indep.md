@@ -40,7 +40,7 @@ At a bar close after the warm-up, consume closed trade results and allow new sig
 
 ## Compile and replay
 
-Copy [Strategy159Indep.cs](Strategy159Indep.cs) into `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile in the NinjaScript Editor. There are no secondary source files. Replay the two Strategy Analyzer specifications in RESULT.json (see *Native verification*) with Last market data, Minute 5, instrument trading hours, stable session enabled, no commission, Standard fill resolution, fill limit on touch off, zero slippage, 20 bars required, 256-bar lookback, one entry per direction, AllEntries, exit on session close enabled, strategy-supplied quantity and GTC. The strategy submits explicit quantities. Contract, interval, date range and trading-hours template are Analyzer inputs.
+Copy [Strategy159Indep.cs](Strategy159Indep.cs) into `Documents\NinjaTrader 8\bin\Custom\Strategies\` and compile in the NinjaScript Editor. There are no secondary source files. Replay the two Strategy Analyzer specifications in [RESULT.json](../../ats-strategies-backtests/2026-11-24-replication/Strategy159/RESULT.json) with Last market data, Minute 5, instrument trading hours, stable session enabled, no commission, Standard fill resolution, fill limit on touch off, zero slippage, 20 bars required, 256-bar lookback, one entry per direction, AllEntries, exit on session close enabled, strategy-supplied quantity and GTC. The strategy submits explicit quantities. Contract, interval, date range and trading-hours template are Analyzer inputs.
 
 ## Independent test cases
 
