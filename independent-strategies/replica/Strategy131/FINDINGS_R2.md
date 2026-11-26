@@ -1,6 +1,8 @@
 # Strategy131Indep Round 2 findings
 
-> **Native results.** This round-2 record analysed the native runs of the first version (2026-11-24). Its revision changed comments only and was not run. Round 3 (2026-11-25) then replaced the class: *Native verification* in [Strategy131Indep.md](Strategy131Indep.md) measures that revision, and [FINDINGS_R3.md](FINDINGS_R3.md) records it.
+> **Superseded (2026-11-26).** Round 4 recovered the entry rule, and its class reproduces the keyed build at the recorded settings: [Strategy131Indep.md](../../Strategy131Indep.md). This record is kept as written; links to the class page now lead to the clone's page, and the earlier classes are in the repository history.
+
+> **Native results.** This round-2 record analysed the native runs of the first version (2026-11-24). Its revision changed comments only and was not run. Round 3 (2026-11-25) then replaced the class: *Native verification* in [Strategy131Indep.md](../../Strategy131Indep.md) measures that revision, and [FINDINGS_R3.md](FINDINGS_R3.md) records it.
 
 **Round 2 is partial.** The native five-minute replay reproduces all 144 long-run and 28 short-run candidate rows. Starting the same replay from the keyed entries reproduces all 76 long-run and 14 short-run exits, including MAE and MFE. The entry gate remains unresolved. Across 195 entry readings, none improved the long run while retaining every shared keyed trade. The C# revision is comments only and retains the validated Force-slope reversal.
 

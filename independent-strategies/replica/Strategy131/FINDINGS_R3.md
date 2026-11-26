@@ -1,5 +1,7 @@
 # Strategy 131 Round 3 findings
 
+> **Superseded (2026-11-26).** Round 4 recovered the entry rule, and its class reproduces the keyed build at the recorded settings: [Strategy131Indep.md](../../Strategy131Indep.md). This record is kept as written; links to the class page now lead to the clone's page, and the earlier classes are in the repository history.
+
 > **Native results (2026-11-25).** NinjaTrader ran this round's class on the runs below; none of the exports is byte-identical to the keyed build's.
 >
 > | Run | Keyed export | Trades (class / keyed) | Keyed trades taken | Precision |
@@ -31,7 +33,7 @@ The common timing rule evaluates the window-opening bar and its contiguous carry
 
 ## Expected native outcome of the revised class
 
-The delivered class retains the panel default `RequireOppositeDelta = true` and uses one fixed interpretation on minute-based Volumetric bars. The **submission bar** must have reached negative running delta for a long (`MinSeenDelta < 0`) or positive running delta for a short (`MaxSeenDelta > 0`). The March 2 and September 29 submission bars reached +25 and +14 respectively, so both shorts pass. This reading ties the bypass across these four runs. The Minute branch bypasses the test because the tested substitutions lose matches or fail to reduce the extras. These are replication choices. The evidence leaves the original switch semantics and its Minute fallback unresolved. [Revised class](Strategy131Indep.cs) · Predicted trade rows (`replica/Strategy131/analysis_r3/candidate_trades.csv`, regenerable, not committed)
+The delivered class retains the panel default `RequireOppositeDelta = true` and uses one fixed interpretation on minute-based Volumetric bars. The **submission bar** must have reached negative running delta for a long (`MinSeenDelta < 0`) or positive running delta for a short (`MaxSeenDelta > 0`). The March 2 and September 29 submission bars reached +25 and +14 respectively, so both shorts pass. This reading ties the bypass across these four runs. The Minute branch bypasses the test because the tested substitutions lose matches or fail to reduce the extras. These are replication choices. The evidence leaves the original switch semantics and its Minute fallback unresolved. Revised class (round 3; replaced on 2026-11-26 by round 4's) · Predicted trade rows (`replica/Strategy131/analysis_r3/candidate_trades.csv`, regenerable, not committed)
 
 | Keyed export | Keyed | Expected native trades | Exact keyed rows | Extra | Missing | Full match |
 |---|---:|---:|---:|---:|---:|---|

@@ -1,5 +1,7 @@
 # Strategy 112 round 3 findings
 
+> **Superseded (2026-11-26).** Rounds 4 and 5 ([FINDINGS_R4.md](FINDINGS_R4.md), [FINDINGS_R5.md](FINDINGS_R5.md)) revised the class again; the class in this folder is round 5's.
+
 > **Native results (2026-11-25).** NinjaTrader ran this round's class on the runs below; none of the exports is byte-identical to the keyed build's.
 >
 > | Run | Keyed export | Trades (class / keyed) | Keyed trades taken | Precision |

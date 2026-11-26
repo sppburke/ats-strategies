@@ -1,12 +1,11 @@
-// Independent ATS Strategy 131 candidate for Minute and minute-based Volumetric bars.
-// FINDINGS_R3.md records the tested entry readings and the remaining extra trades.
+// Independent ATS Strategy 131 candidate.
+// FINDINGS_R4.md records the matched probes and the residual delta-disabled entries.
 
 using System;
 using System.ComponentModel.DataAnnotations;
 using NinjaTrader.Cbi;
 using NinjaTrader.Data;
 using NinjaTrader.NinjaScript;
-using NinjaTrader.NinjaScript.BarsTypes;
 using NinjaTrader.NinjaScript.Indicators;
 
 namespace NinjaTrader.NinjaScript.Strategies
@@ -14,8 +13,8 @@ namespace NinjaTrader.NinjaScript.Strategies
     public enum Strategy131Direction
     {
         Both,
-        LongOnly,
-        ShortOnly
+        Long,
+        Short
     }
 
     public class Strategy131Indep : Strategy
@@ -24,14 +23,18 @@ namespace NinjaTrader.NinjaScript.Strategies
         private const string ShortEntry = "FMA_Short";
         private const string LongReversal = "FMA_RevExitLong";
         private const string ShortReversal = "FMA_RevExitShort";
+        private const string WindowExit = "FMA_WinClose";
 
         private Series<double> rawForce;
         private EMA force;
         private MACD macd;
         private ADX adx;
-        private VolumetricBarsType volumetric;
+        private bool hasWindowClose;
+        private double lastWindowClose;
+        private double windowDelta;
         private MarketPosition trackedPosition;
-        private double bestClose;
+        private bool trailArmed;
+        private double bestExtreme;
         private double stopPrice;
 
         protected override void OnStateChange()
@@ -80,7 +83,8 @@ namespace NinjaTrader.NinjaScript.Strategies
                 force = EMA(rawForce, ForcePeriod);
                 macd = MACD(MacdFast, MacdSlow, MacdSignal);
                 adx = ADX(AdxPeriod);
-                volumetric = Bars.BarsSeries.BarsType as VolumetricBarsType;
+                hasWindowClose = false;
+                windowDelta = 0;
                 trackedPosition = MarketPosition.Flat;
             }
         }
@@ -90,34 +94,45 @@ namespace NinjaTrader.NinjaScript.Strategies
             rawForce[0] = CurrentBar == 0 ? 0.0 : (Close[0] - Close[1]) * Volume[0];
             force.Update();
 
+            bool inside = InWindow(Time[0]);
+            double laggedWindowDelta = windowDelta;
+            if (inside)
+            {
+                // Only closes accepted by the clock feed this history. Keep
+                // the previous observations across closed windows and sessions.
+                if (hasWindowClose)
+                    windowDelta = Close[0] - lastWindowClose;
+                lastWindowClose = Close[0];
+                hasWindowClose = true;
+            }
+
             if (CurrentBar < Math.Max(BarsRequiredToTrade, 2))
                 return;
 
             double forceSlope = force[1] - force[2];
-            bool inside = InWindow(Time[0]);
+            double macdLevel = macd[1];
+            double macdSlope = macdLevel - macd[2];
             if (Position.MarketPosition != MarketPosition.Flat)
             {
-                ManagePosition(inside, forceSlope);
+                ManagePosition(inside, forceSlope, macdSlope);
                 return;
             }
 
             trackedPosition = MarketPosition.Flat;
-            if (!inside || !EntryWindowAllows() || adx[1] < AdxThreshold)
+            if (!inside || adx[1] < AdxThreshold)
                 return;
 
-            double macdLevel = macd[1];
-            double macdSlope = macdLevel - macd[2];
             double impulse = Close[1] - Close[2];
-            if (Direction != Strategy131Direction.ShortOnly
+            if (Direction != Strategy131Direction.Short
                 && force[1] > 0 && forceSlope > 0 && macdLevel > 0 && macdSlope > 0
-                && impulse > 0 && AllowsDelta(1))
+                && impulse > 0 && (!RequireOppositeDelta || laggedWindowDelta < 0))
             {
                 SetStopLoss(LongEntry, CalculationMode.Ticks, InitialStopTicks, false);
                 EnterLong(Quantity, LongEntry);
             }
-            else if (Direction != Strategy131Direction.LongOnly
+            else if (Direction != Strategy131Direction.Long
                 && force[1] < 0 && forceSlope < 0 && macdLevel < 0 && macdSlope < 0
-                && impulse < 0 && AllowsDelta(-1))
+                && impulse < 0 && (!RequireOppositeDelta || laggedWindowDelta > 0))
             {
                 SetStopLoss(ShortEntry, CalculationMode.Ticks, InitialStopTicks, false);
                 EnterShort(Quantity, ShortEntry);
@@ -135,56 +150,20 @@ namespace NinjaTrader.NinjaScript.Strategies
                 : now >= StartTime || now < EndTime;
         }
 
-        private bool EntryWindowAllows()
-        {
-            if (!EnableTimeFilter || StartTime == EndTime)
-                return true;
-
-            bool minute = BarsPeriod.BarsPeriodType == BarsPeriodType.Minute;
-            bool volumetricMinute = volumetric != null
-                && BarsPeriod.BaseBarsPeriodType == BarsPeriodType.Minute;
-            if (!minute && !volumetricMinute)
-                return true;
-
-            // Use the base minute interval for Volumetric. Value is ticks per level there.
-            int minutes = volumetricMinute ? BarsPeriod.BaseBarsPeriodValue : BarsPeriod.Value;
-            TimeSpan period = TimeSpan.FromMinutes(minutes);
-            if (Time[0] - Time[1] != period)
-                return false;
-
-            return !InWindow(Time[1])
-                || (Time[1] - Time[2] == period && !InWindow(Time[2]));
-        }
-
-        private bool AllowsDelta(int side)
-        {
-            if (!RequireOppositeDelta || volumetric == null)
-                return true;
-
-            if (BarsPeriod.BaseBarsPeriodType != BarsPeriodType.Minute)
-            {
-                long setupDelta = volumetric.Volumes[CurrentBar - 1].BarDelta;
-                return side > 0 ? setupDelta < 0 : setupDelta > 0;
-            }
-
-            // A partial reading consistent with the observed entries. On the
-            // submission bar, require running delta to have reached the opposite sign.
-            var delta = volumetric.Volumes[CurrentBar];
-            return side > 0 ? delta.MinSeenDelta < 0 : delta.MaxSeenDelta > 0;
-        }
-
-        private void ManagePosition(bool inside, double forceSlope)
+        private void ManagePosition(bool inside, double forceSlope, double macdSlope)
         {
             MarketPosition marketPosition = Position.MarketPosition;
             bool isLong = marketPosition == MarketPosition.Long;
             bool windowExit = FlattenAtWindowEnd && !inside && InWindow(Time[1]);
-            bool reversal = isLong ? forceSlope < 0 : forceSlope > 0;
+            bool reversal = isLong
+                ? forceSlope < 0 || macdSlope < 0
+                : forceSlope > 0 || macdSlope > 0;
             if (windowExit || reversal)
             {
                 if (isLong)
-                    ExitLong(windowExit ? "FMA_WindowExitLong" : LongReversal, LongEntry);
+                    ExitLong(windowExit ? WindowExit : LongReversal, LongEntry);
                 else
-                    ExitShort(windowExit ? "FMA_WindowExitShort" : ShortReversal, ShortEntry);
+                    ExitShort(windowExit ? WindowExit : ShortReversal, ShortEntry);
                 return;
             }
 
@@ -193,18 +172,22 @@ namespace NinjaTrader.NinjaScript.Strategies
             if (trackedPosition != marketPosition)
             {
                 trackedPosition = marketPosition;
-                bestClose = fillPrice;
+                trailArmed = false;
+                bestExtreme = fillPrice;
                 stopPrice = fillPrice - side * InitialStopTicks * TickSize;
             }
 
-            if ((Close[0] - bestClose) * side > 0)
-                bestClose = Close[0];
+            double favorableExtreme = isLong ? High[0] : Low[0];
+            if ((favorableExtreme - bestExtreme) * side > 0)
+                bestExtreme = favorableExtreme;
 
-            if ((bestClose - fillPrice) * side < TrailTriggerTicks * TickSize)
+            if (!trailArmed)
+                trailArmed = (Close[0] - fillPrice) * side >= TrailTriggerTicks * TickSize;
+            if (!trailArmed)
                 return;
 
             double proposed = Instrument.MasterInstrument.RoundToTickSize(
-                bestClose - side * TrailDistanceTicks * TickSize);
+                bestExtreme - side * TrailDistanceTicks * TickSize);
             if ((proposed - stopPrice) * side <= 0)
                 return;
 

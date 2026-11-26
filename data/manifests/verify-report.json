@@ -137,8 +137,8 @@
  "secrets": {
   "files_scanned": 7151,
   "text_files_skipped_over_40MB": 0,
-  "reader_values_checked": true,
-  "hars_checked": 2,
+  "reader_values_checked": false,
+  "hars_checked": 0,
   "findings": []
  },
  "problems": [],

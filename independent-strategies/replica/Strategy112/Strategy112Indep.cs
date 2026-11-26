@@ -3,9 +3,9 @@
 // Specification: author's Strategy 112 post (2026-04-22, lines 146-155, 169-187), Strategy 108
 // predecessor post (2026-03-27, lines 100-117) and open Strategy108.cs (execution and feature
 // definitions), and the UI-visible parameter panel. Comparison uses the two saved keyed Analyzer
-// trade exports and both NinjaTrader bar dumps.
+// trade exports, the changed panel probes and both NinjaTrader bar dumps.
 //
-// Standard NT8 indicators only. FINDINGS_R3.md records the formulas and replay results.
+// Standard NT8 indicators only. FINDINGS_R5.md records the formulas and replay results.
 
 using System;
 using System.ComponentModel.DataAnnotations;
@@ -23,10 +23,11 @@ namespace NinjaTrader.NinjaScript.Strategies
         private const string SessionCloseSignal = "Exit on session close";
 
         private Series<double> ranges;
+        private Series<double> trueRanges;
         private Series<double> bodySigns;
         private Series<double> magnitude;
         private Series<double> direction;
-        private ATR atr;
+        private SMA atr;
         private SMA averageAtr;
         private SMA averageRange;
         private SMA averageVolume;
@@ -34,7 +35,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         private SMA regime;
         private SMA barStructure;
         private EMA smoothDirection;
-        private WMA smoothMagnitude;
+        private EMA smoothMagnitude;
         private OBV obv;
         private int firstEligibleBar;
         private int processedTrades;
@@ -50,7 +51,7 @@ namespace NinjaTrader.NinjaScript.Strategies
             if (State == State.SetDefaults)
             {
                 Name = "Strategy112Indep";
-                Description = "Independent approximation of the April 2026 ATS Strategy 112 compression coordinates and managed limit execution.";
+                Description = "Independent approximation of the April 2026 ATS Strategy 112 compression coordinates and managed execution.";
                 Calculate = Calculate.OnBarClose;
                 EntriesPerDirection = 1;
                 EntryHandling = EntryHandling.AllEntries;
@@ -115,11 +116,12 @@ namespace NinjaTrader.NinjaScript.Strategies
             else if (State == State.DataLoaded)
             {
                 ranges = new Series<double>(this, MaximumBarsLookBack.Infinite);
+                trueRanges = new Series<double>(this, MaximumBarsLookBack.Infinite);
                 bodySigns = new Series<double>(this, MaximumBarsLookBack.Infinite);
                 magnitude = new Series<double>(this, MaximumBarsLookBack.Infinite);
                 direction = new Series<double>(this, MaximumBarsLookBack.Infinite);
 
-                atr = ATR(ATRLookback);
+                atr = SMA(trueRanges, ATRLookback);
                 averageAtr = SMA(atr, ATRAvgLookback);
                 averageRange = SMA(ranges, CompressionLookback);
                 averageVolume = SMA(Volume, VolumeLookback);
@@ -128,7 +130,7 @@ namespace NinjaTrader.NinjaScript.Strategies
                 regime = SMA(Close, RegimePeriod);
                 barStructure = SMA(bodySigns, BarStructureLookback);
                 smoothDirection = EMA(direction, StateSmoothBars);
-                smoothMagnitude = WMA(magnitude, StateSmoothBars);
+                smoothMagnitude = EMA(magnitude, StateSmoothBars);
 
                 int coordinateLookback = Math.Max(CompressionLookback, ATRLookback);
                 coordinateLookback = Math.Max(coordinateLookback, ATRAvgLookback);
@@ -157,26 +159,27 @@ namespace NinjaTrader.NinjaScript.Strategies
 
             // Advance custom series from bar zero even while entry is gated or a position is open.
             ranges[0] = High[0] - Low[0];
+            int prior = Math.Min(CurrentBar, 1);
+            double previousClose = CurrentBar == 0 ? Open[0] : Close[1];
+            trueRanges[0] = Math.Max(ranges[0], Math.Max(Math.Abs(High[0] - previousClose),
+                Math.Abs(Low[0] - previousClose)));
+
             double rangeMean = averageRange[0];
             double rangeRatio = rangeMean > 0 ? ranges[0] / rangeMean : 1.0;
-            double compression = rangeRatio < CompressionThreshold ? 1.0 : 0.0;
+            double compression = Math.Sqrt(Math.Max(0.0, 1.0 - rangeRatio / CompressionThreshold));
 
-            int prior = Math.Min(CurrentBar, 1);
-            double atrValue = atr[0];
-            double priorAtr = averageAtr[prior];
-            double atrExpansion = priorAtr > 0 ? Math.Max(0.0, atrValue / priorAtr - 1.0) : 0.0;
+            double atrMean = averageAtr[0];
+            double atrExpansion = atrMean > 0 ? Math.Sqrt(Math.Max(0.0, atr[0] / atrMean - 1.0)) : 0.0;
             double volumeMean = averageVolume[0];
-            double relativeVolume = volumeMean > 0 ? Volume[0] / volumeMean : 1.0;
-            double priorVolume = averageVolume[prior];
-            double volumeSurge = priorVolume > 0 ? Math.Max(0.0, Volume[0] / priorVolume - 1.0) : 0.0;
-            magnitude[0] = Math.Sqrt((compression * compression + atrExpansion * atrExpansion
-                + volumeSurge * volumeSurge) / 3.0);
+            double volumeSurge = volumeMean > 0 ? Math.Min(1.0, Math.Max(0.0, Volume[0] / volumeMean - 1.0)) : 0.0;
+            magnitude[0] = Math.Min(1.0, 0.1 * compression + 0.2 * atrExpansion + 0.7 * volumeSurge);
 
             double referenceClose = Close[Math.Min(CurrentBar, ROCPeriod)];
             double roc = referenceClose > 0 ? 100.0 * (Close[0] - referenceClose) / referenceClose : 0.0;
             roc = Math.Max(-1.0, Math.Min(1.0, roc));
             bodySigns[0] = Math.Sign(Close[0] - Open[0]);
-            direction[0] = (roc + Math.Sign(obv[0] - averageObv[0]) + barStructure[0]) / 3.0;
+            double flow = Math.Sign(obv[0] - averageObv[0]);
+            direction[0] = 0.5 * roc + 0.3 * flow + 0.2 * barStructure[0];
             double energy = smoothMagnitude[0];
             double signedDirection = smoothDirection[0];
 
@@ -195,10 +198,8 @@ namespace NinjaTrader.NinjaScript.Strategies
                 return;
             if (EnableSessionFilter && !InSessionWindow(Time[0].Hour))
                 return;
-            if (relativeVolume <= 1.0 || energy <= MagnitudeThreshold || Math.Abs(signedDirection) <= DirectionThreshold)
-                return;
-            // Treat a rise in either the raw magnitude or its weighted average as positive momentum.
-            if (energy <= smoothMagnitude[prior] && magnitude[0] <= magnitude[prior])
+            if (energy <= MagnitudeThreshold || energy <= smoothMagnitude[prior]
+                || Math.Abs(signedDirection) <= DirectionThreshold)
                 return;
 
             bool isLong = signedDirection > 0;
@@ -294,7 +295,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         public int CompressionLookback { get; set; }
 
         [NinjaScriptProperty]
-        [Range(0.0, double.MaxValue)]
+        [Range(0.05, 1.0)]
         [Display(Name = "CompressionThreshold", Order = 2, GroupName = "Parameters")]
         public double CompressionThreshold { get; set; }
 
@@ -329,12 +330,12 @@ namespace NinjaTrader.NinjaScript.Strategies
         public int BarStructureLookback { get; set; }
 
         [NinjaScriptProperty]
-        [Range(0.0, double.MaxValue)]
+        [Range(0.01, double.MaxValue)]
         [Display(Name = "MagnitudeThreshold", Order = 9, GroupName = "Parameters")]
         public double MagnitudeThreshold { get; set; }
 
         [NinjaScriptProperty]
-        [Range(0.0, 1.0)]
+        [Range(0.01, 1.0)]
         [Display(Name = "DirectionThreshold", Order = 10, GroupName = "Parameters")]
         public double DirectionThreshold { get; set; }
 
@@ -371,7 +372,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         public int ErrorBufferSize { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(2, int.MaxValue)]
         [Display(Name = "StateSmoothBars", Order = 18, GroupName = "Parameters")]
         public int StateSmoothBars { get; set; }
 
