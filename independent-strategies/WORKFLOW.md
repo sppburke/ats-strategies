@@ -10,9 +10,10 @@ governs how far that honestly goes, and the terms bound it [forwardtest/terms.md
 
 - **Leased protected builds** (compiled `.dll` + key) are licensed to run only with the key, and
   their licensing must not be removed or worked around. They are not decompiled, modified or
-  instrumented in this archive. They are run only in the Strategy Analyzer, with the reader's key
+  instrumented in this archive. The strategies are run in the Strategy Analyzer, with the reader's key
   (the 2026-11-17 audit also ran them with an invalid key as a control), and their trade lists are recorded to measure the independents against
-  them ([replay/RESULTS.md](replay/RESULTS.md)). No key is asked for, printed or stored.
+  them ([replay/RESULTS.md](replay/RESULTS.md)). On 2026-11-26 two of them, Enhanced 1 and 132, also ran on NinjaTrader's Playback
+  connection (Market Replay), where an add-on of ours logged the orders and executions on the Playback accounts. No key is asked for, printed or stored.
 - **Source-purchased strategies** run from source with no key at all. Every strategy class
   in §1 below is such a source build: it compiles, runs and trades without any ATS
   license. The classes in §2 are independent implementations written here; they need no key
@@ -126,7 +127,7 @@ tooling; R: the saved runs are the reference (258/307/126/1,711/2,047/1,538/600 
 One fan-out class remains a research record, not a replacement: `replica/Strategy112/Strategy112Indep.cs`
 reproduces part of its keyed build's trades (§4). The 131 research class was replaced on 2026-11-26 by the exact
 `Strategy131Indep.cs` above. Two specification replicas written on 2026-11-26, `replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs`
-and `replica/Strategy132/Strategy132Indep.cs`, are unverified: their keyed builds make no trades, so there is nothing to compare.
+and `replica/Strategy132/Strategy132Indep.cs`, are unverified: their keyed builds make no trades in the Strategy Analyzer, and this archive's first keyed trades for them come from a Playback run on 2026-11-26 (for Enhanced 1, the class, run in the Analyzer, has corresponding trades for three of the four).
 
 Compile instructions, bar/clock settings, behavioral assumptions and the independent test
 cases (window boundaries, DST/clock, flat indicators, opposing signals, reversals, partial
@@ -171,7 +172,7 @@ family.
 | Enhanced 5 (June 2026) | Subscriber; open `Strategy5.cs` is the original [strategy-5.md] | **a:** `Strategy5EnhancedIndep.cs` + `DoubleStochasticsinput.cs`; byte-identical on 3 of 3 runs, including Range 36. (`Strategy45Indep` Mode5 is the earlier approximation) | None at the recorded settings | **Implemented — exact** (2026-11-24) |
 | 4455 (June 2026) | Subscriber; strict-AND pseudocode published verbatim [June:125-151] | **a:** `Strategy4455Indep.cs` + `DoubleStochasticsinput.cs`; byte-identical on 3 of 3 runs. (`Strategy45Indep` ModeAnd/ModeAny are the earlier approximation) | None at the recorded settings | **Implemented — exact** (2026-11-24) |
 | Strategy 112 "108v2" (Apr 2026) | Subscriber; magnitude/direction design described [post:146-155,183-191]; settings screenshot is OCR [image c7cbb31f…] | **a, related:** open `Strategy108.cs` and W4 `Strategy108v2_{A,B}_Enhanced.cs` (four-gate family — a different design). Research record `Strategy112Indep` in `replica/Strategy112/` (round 5; natively 61 of 72 and 86 of 96 keyed trades) | The normalization, combination formulas and weights of Magnitude/Direction | **Evidence + partial research record** — no engine claimed |
-| Enhanced 1 (Jan 30, 2026) | Free post (modes described, scoring model withheld) [post:102-116]; the download is subscriber-only | **a, related:** open `Strategy1.cs`, W4 `Strategy1_Enhanced.cs` (LinReg/VWMA + time/size/direction). Specification replica `Strategy1EnhancedIndep` in `replica/Strategy1Enhanced/` (2026-11-26; unverified) | Trained regime scores, week/adaptive-direction mappings; and the keyed build makes no trades on any setup tried, so there is no trade list to reproduce [REPORT.md:50] | **Evidence + unverified specification replica** |
+| Enhanced 1 (Jan 30, 2026) | Free post (modes described, scoring model withheld) [post:102-116]; the download is subscriber-only | **a, related:** open `Strategy1.cs`, W4 `Strategy1_Enhanced.cs` (LinReg/VWMA + time/size/direction). Specification replica `Strategy1EnhancedIndep` in `replica/Strategy1Enhanced/` (2026-11-26; unverified) | Trained regime scores, week/adaptive-direction mappings; and the keyed build makes no trades in any Analyzer back-test tried [REPORT.md:50]; this archive's first keyed trades for it are 4 long round trips in Playback on 2026-11-26 with its gates off, and in the Analyzer the class has corresponding trades for three of them [replay] | **Evidence + unverified specification replica** |
 | Enhanced 2 (Jan 8, 2026) | Subscriber; learned regime score added [post:84-117] | **a:** `Strategy2EnhancedIndep.cs` (this dir): the keyed panel ships every enhancement off; byte-identical on 2 of 2 runs | The learned regime score and the other enhancements: the class refuses to start with the HMM, adaptive-direction, trailing-stop or drawdown options on | **Implemented — exact at the shipped configuration** (2026-11-24) |
 | Strategy 115 (July add-on; debuts Wave 3, May 16) | Subscriber; W3 guide gives NQ 73-minute bars + MaxPnL=50000000/MinPnL=−50000000 [W3_Guide-4:263-288] | **a:** `Strategy115Indep.cs` (this dir): the open Strategy 3 PFE rule inside the panel's 12:30–16:00 window; byte-identical on 20 of 20 runs (on NG against the keyed build re-run on 2026-11-24, because the keyed build's own NG output changed between the dates) | None at the recorded settings; the signal is recovered from the trade lists, not published | **Implemented — exact** (2026-11-24) |
 | 120a Enhanced (July) | Subscriber; one of three returning July engines [July:95-109] | **a:** `Strategy120aEnhIndep.cs` (this dir): the June 120a rule and panel with the entry fired by the clock crossing the entry time; byte-identical on 20 of 20 runs (on NG against the keyed re-run of 2026-11-24) | None at the recorded settings. The keyed build ships 9:30 (the author's Eastern time); the class defaults to 8:30 for a Central platform | **Implemented — exact** (2026-11-24) |
@@ -180,7 +181,7 @@ family.
 | 121 A/B/C (July; one engine, three windows) | Subscriber; long-only order-flow engine; windows named, mechanics withheld [July:62-71] | **a:** `Strategy121AIndep.cs`, `Strategy121BIndep.cs`, `Strategy121CIndep.cs` (this dir, with `Strategy121IndepBase.cs`); byte-identical on 2 of 2 runs each, on Order Flow Volumetric bars without Tick Replay (needs Order Flow+) | None at the recorded settings | **Implemented — exact** (2026-11-25) |
 | 130 / 133 / 134 (July) | Subscriber; per-strategy results, windows, sample sizes given; rules withheld [July:62-70] | **a:** `Strategy130Indep.cs`, `Strategy133Indep.cs`, `Strategy134Indep.cs` (this dir), recovered from the panels and the keyed trade lists; byte-identical on 2 of 2, 2 of 2 and 20 of 20 runs | None at the recorded settings | **Implemented — exact** (2026-11-24) |
 | 131 (July) | Subscriber; rules withheld [July:62-70]; documented for Order Flow Volumetric 5-minute bars | **a:** `Strategy131Indep.cs` (this dir); byte-identical on all 4 recorded runs (2 on minute bars, 2 on Volumetric bars); matches 16 probes of the keyed build (11 byte-identical, 3 of them at the recorded settings; 5 with no trades on either side) | None at the recorded settings; with `RequireOppositeDelta` off the class takes extra trades | **Implemented — exact** (2026-11-26) |
-| 132 (July) | Subscriber; rules withheld [July:62-70] | Specification shell `Strategy132Indep` in `replica/Strategy132/` (2026-11-26; submits no entries) | Entry mechanics; documented for Order Flow Volumetric bars — no trades on minute bars [REPORT.md:49], nor on Volumetric bars in any configuration tried (seven keyed runs on 8.1.7.2 on 2026-11-25) [replay] | **Evidence + specification shell** |
+| 132 (July) | Subscriber; rules withheld [July:62-70] | Specification shell `Strategy132Indep` in `replica/Strategy132/` (2026-11-26; submits no entries) | Entry mechanics; documented for Order Flow Volumetric bars — in the Analyzer no trades on minute bars [REPORT.md:49], nor on Volumetric bars in any configuration tried (seven keyed runs on 8.1.7.2 on 2026-11-25) [replay]; in Playback on 2026-11-26 it traded (16 round trips over three replayed days), and the Analyzer gave none with the settings entered in Playback, over a window that includes those days [replay] | **Evidence + specification shell** |
 | Strategy 159 "Thick Skin" (Sep 16, 2026) | Subscriber; four protection layers + two playbooks described [post:90-140] | **a:** `Strategy159Indep.cs` (this dir); byte-identical on 2 of 2 runs (2019–2026, 2025–2026) | Position sizing above one contract is implemented but unmeasured: every keyed trade was one contract | **Implemented — exact** (2026-11-24) |
 | 210A Robust / 210B Ladder6 (Oct 8, 2026) | Subscriber; NQ 1-minute Reynolds-flow variants [post:114-134,160-171] | **a:** `Strategy210AIndep.cs`, `Strategy210BIndep.cs` (this dir); byte-identical on 2 of 2 runs each (11,697 and 11,555 trades over 2019–2026) | None at the recorded settings | **Implemented — exact** (2026-11-24) |
 
@@ -195,8 +196,8 @@ trade-for-trade match. The table above now carries the 2026-11-24 and 2026-11-25
 keyed strategy build with a usable trade list gave 14 more classes that match their keyed builds on
 every recorded run; on 2026-11-25, with Order Flow+ active, 121 A/B/C gained keyed trade lists and three exact classes.
 112 is a partial research record. On 2026-11-26 131 gained an exact class, and 120b/120c classes that match everything their keyed
-builds record before a code error stops them. Enhanced 1 and 132 make no trades, so there is nothing to reproduce; their
-specification replicas are unverified. The labels above follow those results.
+builds record before a code error stops them. Enhanced 1 and 132 make no trades in the Strategy Analyzer; this archive's first keyed
+trades for them come from a Playback run on 2026-11-26 (for Enhanced 1, the class, run in the Analyzer, has corresponding trades for three of the four), and their specification replicas are unverified. The labels above follow those results.
 
 Auxiliary catalog (context, not dependencies): the three indicator ZIPs (Auction
 Translator, Auction Translator V2, Bar Frequency Curve) and seven manager ZIPs
@@ -225,7 +226,7 @@ in §2 (with the author's open `DoubleStochasticsinput.cs`), all free of keyed c
 | Strategy131Indep, round 4 (2026-11-26) | ✔ (panel + keyed trade lists + 22 probes of the keyed build) | n/a (protected build, never opened) | local replays on NinjaTrader's minute and Volumetric bars, four rounds (`replica/Strategy131/`) | ✔ 2026-11-26 (8.1.9.1) | ✔ **match on every recorded run**: 4 of 4 byte-identical (2 minute, 2 Volumetric) and 16 probes (11 byte-identical, 5 with no trades on either side); with `RequireOppositeDelta` off the class takes 506 extra trades over six probes [replay] |
 | Strategy120bIndep / Strategy120cIndep (2026-11-26) | ✔ (post + panels) | n/a (S120abc.zip = generated wrapper, DLL and Info.xml) | local replay: prefix and stop bar in 184 of the 187 windows with a logged stop (`replica/Strategy120bc/`) | ✔ 2026-11-26 (8.1.9.1) | ✔ **match every completed keyed trade and the stop bar**: rows before the keyed stop bar identical and the next fill on it, in all 188 windows (120c in July 2019 on a repeat run); 47 windows hold completed keyed trades, the other 141 only the stop bar [replay] |
 | Research record 112 (`replica/`) | ✔ | n/a | local replays, five passes | ✔ 2026-11-25 (round 3); ✔ 2026-11-26 (round 5, 8.1.9.1) | ✘ **partial** — round 5 natively: 61 of 72 and 86 of 96 keyed trades on the recorded runs, 4,729 of 5,950 over 68 traded probes, no trades on either side in the other 6; on all 76 comparisons the class's trade count and rows in common equal its local replay's predictions [replay] |
-| E1 / 132 specification replicas (2026-11-26, `replica/`) | ✔ (posts) | n/a | — | ✔ 2026-11-26 (8.1.9.1): Enhanced 1 with its HMM, adaptive-direction, session and drawdown gates off and both directions allowed takes the open `Strategy1`'s 880 trades (only the entry signal's name differs), and none at its defaults; 132 none, its signal hook giving no instruction; both unverified | n/a — no keyed trades to compare (Enhanced 1 and 132 make no trades on any setup tried, 132 also on Volumetric bars) |
+| E1 / 132 specification replicas (2026-11-26, `replica/`) | ✔ (posts) | n/a | — | ✔ 2026-11-26 (8.1.9.1): Enhanced 1 with its HMM, adaptive-direction, session and drawdown gates off and both directions allowed takes the open `Strategy1`'s 880 trades (only the entry signal's name differs), and none at its defaults; 132 none, its signal hook giving no instruction; both unverified | **unverified** — no keyed back-test trades (Enhanced 1 and 132 make no trades in any Analyzer back-test tried, 132 also on Volumetric bars); for three of the keyed Enhanced 1's four Playback trades of 2026-11-26 the Enhanced 1 class, run in the Analyzer, has corresponding trades; 132's shell has no entry rule [replay] |
 | Indicators (2026-11-26): `AuctionTranslatorIndep`, `AuctionTranslatorV2Indep`, `ATSBarFrequencyCurveIndep` | ✔ (posts + panels) | n/a (protected builds, never opened) | local replays of the keyed outputs (`replica/AuctionTranslator/`, `replica/BarFrequencyCurve/`) | ✔ 2026-11-26 (8.1.9.1) | ✔ Auction Translators: 17 of 17 CSV logs byte-identical to the keyed indicators' own; Bar Frequency Curve: 24 of 24 charts: the class's last-bar log row matches the keyed screenshots on all 192 three-decimal scores and labels and the 24 banner and footer texts (the drawing itself was not compared) [replay] |
 
 [replay]: replay/RESULTS.md
@@ -298,10 +299,11 @@ compare trades.csv fields before P&L.
 No key-free reproduction exists in this archive for:
 - **Strategy 112 (108v2)** — the magnitude/direction normalization, combination and weights; the research
   record `Strategy112Indep` in `replica/Strategy112/` shares 61 of 72 and 86 of 96 keyed trades natively (round 5, 2026-11-26).
-- **Enhanced 1** — the keyed build made no trades on any setup tried, so there is nothing to reproduce; the
-  specification replica in `replica/Strategy1Enhanced/` is unverified.
-- **132** — documented for Order Flow Volumetric bars; no trades on minute bars nor, with Order Flow+
-  (2026-11-25), on Volumetric bars in any configuration tried, and the order-flow mechanics are withheld; the
+- **Enhanced 1** — the keyed build made no trades in any Analyzer back-test tried; this archive's first keyed trades for it come from a Playback
+  run on 2026-11-26, and the specification replica in `replica/Strategy1Enhanced/`, run in the Analyzer, has corresponding trades for three of the four; it remains unverified.
+- **132** — documented for Order Flow Volumetric bars; in the Analyzer no trades on minute bars nor, with Order Flow+
+  (2026-11-25), on Volumetric bars in any configuration tried, and the order-flow mechanics are withheld; in Playback
+  on 2026-11-26 it traded (16 round trips over three replayed days), this archive's first keyed trade list for it; the
   specification shell in `replica/Strategy132/` submits no entries.
 - **120b / 120c (June S120abc)**, beyond what their keyed builds record: those builds stop on a code error at the first
   bar where a position stays open, so their trades after it, and the holding rules they would apply, are unobserved
@@ -310,6 +312,6 @@ No key-free reproduction exists in this archive for:
 Legitimate routes: lease the protected build, or purchase the source outright (terms:
 source delivered on purchase, lease delivers a protected build only)
 [forwardtest/terms.md:26-43]. No protected build in this archive has been opened,
-decompiled or modified. The keyed builds were run only in the Strategy Analyzer
+decompiled or modified. The keyed strategy builds were run in the Strategy Analyzer
 with the reader's key (the 2026-11-17 audit also ran them with an invalid key as a control), and only their exported trade lists and the Analyzer's readback of
-their parameter panels were recorded (§0); for the keyed indicators, also their own CSV logs and chart screenshots taken without the label line.
+their parameter panels were recorded (§0); for the keyed indicators, also their own CSV logs and chart screenshots taken without the label line. On 2026-11-26 the keyed Enhanced 1 and 132 also ran on the Playback connection; from that run the archive keeps the orders and executions on the Playback accounts, the setup notes and a log of the replay clock.
