@@ -224,8 +224,10 @@ namespace NinjaTrader.NinjaScript.Strategies
                 return;
             if (side != MarketPosition.Flat && OnOppositeCross != OppositeCrossAction.ReverseOnEligibleCross)
             {
+                // Named as the keyed build's exits on the opposite cross were in Playback on 2026-11-26 ("ExitLong");
+                // "ExitShort" is the symmetric reading (the keyed build ran longs only, so its short exits are unobserved).
                 if (OnOppositeCross == OppositeCrossAction.ExitOnOppositeCross)
-                    Flatten(side, "Opposite cross");
+                    Flatten(side, side == MarketPosition.Long ? "ExitLong" : "ExitShort");
                 return;
             }
 
