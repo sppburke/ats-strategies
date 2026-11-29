@@ -1,6 +1,6 @@
 # Strategy 102: the author's open-source classes
 
-Written 2026-11-29 14:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-102.md`](../../strategies/strategy-102.md).
+Written 2026-11-29 16:01 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-102.md`](../../strategies/strategy-102.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,7 +48,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 1-minute bars; `Mode=AuthorityA`, `ApplyPresetOnStart=true`, `UseMarketExitOnTouch=true`, `MinHoldBars=1`, `EnableLongs=true`, `EnableShorts=true`, `Session=AllHours`, `DebugReasons=false`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `AuthorityAMomentumBars=5`, `AuthorityBCMomentumBars=8`, `EntryDistanceAtr=1.0`, `AuthorityABVolumePercentile=0.9`, `AuthorityCVolumePercentile=0.7`, `StopDistanceAtr=0.8`, `TimeStopBars=60`, `AtrPeriod=14`, `VolumeRankLookback=120`, `RthStartHour=9`, `RthStartMinute=30`, `RthStartSecond=0`, `RthEndHour=16`, `RthEndMinute=0`, `RthEndSecond=0`, `PowerMorningStartHour=10`, `PowerMorningStartMinute=0`, `PowerMorningStartSecond=0`, `PowerMorningEndHour=12`, `PowerMorningEndMinute=0`, `PowerMorningEndSecond=0`, `PowerAfternoonStartHour=13`, `PowerAfternoonStartMinute=30`, `PowerAfternoonStartSecond=0`, `PowerAfternoonEndHour=15`, `PowerAfternoonEndMinute=30`, `PowerAfternoonEndSecond=0`, `EuropeStartHour=3`, `EuropeStartMinute=0`, `EuropeStartSecond=0`, `EuropeEndHour=6`, `EuropeEndMinute=0`, `EuropeEndSecond=0`, `AsiaStartHour=18`, `AsiaStartMinute=0`, `AsiaStartSecond=0`, `AsiaEndHour=8`, `AsiaEndMinute=30`, `AsiaEndSecond=0`.
 - **To know before running it:** study set-up differs from the comparison set-up: the study uses RTH from 08:30 to 15:00 Central. The comparison uses Session=AllHours because the original RTH profile has fixed platform-clock times. The five-minute NQ backtest assumed its bar interval. Select the 08:30–08:29 Central window with the default exit and signal settings to reproduce its AllHours entry gate on minute bars.
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `CHAuthorityVWAP_Retest_v2`
 

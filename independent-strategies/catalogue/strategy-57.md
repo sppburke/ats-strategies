@@ -1,6 +1,6 @@
 # Strategy 57: the author's open-source classes
 
-Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
+Written 2026-11-29 16:01 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,4 +59,35 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 17-minute bars; `Stoploss=10000`, `Takeprofit=10000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmooth=9`, `MacdCrossLookback=1`.
 - **To know before running it:** needs tick data: Calculate.OnEachTick evaluates the developing bar's gap and MACD, and the quote exits test the current ask or bid for exact equality with the preceding close. High order fill resolution alone does not replay intrabar signals.
-- **State:** a first decision is on hold while a second search runs (first decision (s1, score 0.79 against 0.63) on hold while the second grid runs (opt/ats/oStrategy57_s2_design.md): s1's optimum is on the grid's edge and s1 earns less a day than the reference set-up on all four markets; stage goes back to finals when the s2 finals are done).
+- **State:** decided.
+- **Result:** optimized settings delivered (candidate `s2`): score 1.18 against 0.63 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026. The settings were chosen on the same history the figures show, so they are not out-of-sample results.
+- **Delivered class:** [`Strategy57Optimized.cs`](../optimized-originals/Strategy57Optimized.cs), labeled `Strategy57Optimized`; its defaults are the settings for NQ and MNQ on 31-minute bars. ES and MES: 31-minute bars, the same settings.
+- **Variant: bar close.** The author's class acts inside the bar (`Calculate.OnEachTick`); a back-test on bars evaluates it once per bar close, and the tick history starts in late November 2025, so nothing before that can be tested tick by tick. This class therefore evaluates the same rules once per bar close (`Calculate.OnBarClose`), the mode every figure below was measured in. The each-tick variant (`Strategy57OptimizedEachTick`), tuned in Playback on the tick history only, is not delivered yet.
+- **Changed from the reference set-up, NQ and MNQ:** `MacdFastPeriod` 12 → 5, `MacdSlowPeriod` 26 → 10, `MacdSmooth` 9 → 5, bar period (minutes) 17 → 31.
+- **Changed from the reference set-up, ES and MES:** `MacdFastPeriod` 12 → 5, `MacdSlowPeriod` 26 → 10, `MacdSmooth` 9 → 5, bar period (minutes) 17 → 31.
+
+Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Reference set-up | NQ | 535 | $51 | 0.85 | 1.57 | 1.47 | $32,375 |
+| Optimized | NQ | 364 | $55 | 0.98 | 2.52 | 1.67 | $47,755 |
+| Reference set-up | MNQ | 475 | $4 | 0.61 | 1.42 | 1.33 | $2,955 |
+| Optimized | MNQ | 325 | $3 | 0.64 | 1.98 | 1.38 | $4,258 |
+| Reference set-up | ES | 449 | $8 | 0.31 | 0.71 | 1.16 | $12,063 |
+| Optimized | ES | 314 | $11 | 0.42 | 1.62 | 1.26 | $18,113 |
+| Reference set-up | MES | 245 | $1 | 0.39 | 0.59 | 1.21 | $782 |
+| Optimized | MES | 184 | $1 | 0.26 | 1.16 | 1.14 | $1,645 |
+
+- **Net result a day at one contract, reference set-up → delivered:** NQ $51 → $55 (Sharpe 0.85 → 0.98, since 2024 1.57 → 2.52); MNQ $4 → $3 (Sharpe 0.61 → 0.64, since 2024 1.42 → 1.98); ES $8 → $11 (Sharpe 0.31 → 0.42, since 2024 0.71 → 1.62); MES $1 → $1 (Sharpe 0.39 → 0.26, since 2024 0.59 → 1.16). **On MNQ, MES the delivered settings earn less a day than the reference set-up;** they were chosen because the risk-adjusted score (which counts 2024 to 2026 as heavily as the whole history) is higher. A risk-matched size makes up the difference where the Sharpe ratio is higher and does not where it is lower: it is lower over the whole history on MES.
+- **Size in the cost model:** contracts at which at most 10% of the orders exceed the model's participation limit: NQ 0 contracts, most profitable size searched 41; MNQ 0 contracts, most profitable size searched 27; ES 0 contracts, most profitable size searched 16; MES 0 contracts, most profitable size searched 6. These are outputs of the cost model of the study, not measurements of real fills; a profit figure at a size above the limit rests on orders larger than the model can vouch for.
+
+**Delivered: optimized settings (candidate `s2`).** On the final comparison it scores 1.18 against 0.63 for the reference set-up: on NQ 0.63 over the whole history and 2.51 for 2024-26 (reference set-up: 0.54 and 1.52), on ES 0.03 and 1.55 (−0.08 and 0.53). **On NQ the gain comes from the later years:** 2019 to 2022 net −$35,255 together and 2023 to 2026 net $146,915. **On MNQ the gain comes from the later years:** 2019 to 2022 net −$3,874 together and 2023 to 2026 net $10,034. **On ES the gain comes from the later years:** 2019 to 2022 net −$4,871 together and 2023 to 2026 net $26,888. **On MES the gain comes from the later years:** 2021 to 2023 net −$1,378 together and 2024 to 2026 net $2,220. In the walk-forward check of its study (the second grid), the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.72 on NQ and 0.10 on ES in the years that followed. The study's final choice, made with the whole history in view, scored 0.99 and 0.38 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give every walk-forward figure). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.67. In 67% of the half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.
+
+How the choice was made and tested:
+
+- Of candidate `s2`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `MacdSlowPeriod` 10 (the smallest value tested); `Stoploss` 10000 (the largest value tested).
+- Candidate `s1` scored 0.79. It is the study's choice over the whole grid.
+- Candidate `s1b` scored 0.67. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Candidate `s2` (delivered) scored 1.18. It is the choice of a second grid (the note written before its runs is quoted above).
+- Walk-forward inside the second grid (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.85 (the study's final choice on the same days 0.99); NQ, chosen from both instruments' earlier years: 0.72 (the study's final choice on the same days 0.99); ES, chosen from the instrument's own earlier years: 0.30 (the study's final choice on the same days 0.38); ES, chosen from both instruments' earlier years: 0.10 (the study's final choice on the same days 0.38). The reference set-up is not a set of this grid, so it has no figure here.
