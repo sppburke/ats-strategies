@@ -25,6 +25,7 @@ def reference(e):
     """The author's reference set-up as settings of the Optimized class (new settings at their defaults)."""
     d = dict(e["parity"])
     d.update(e["new_settings"])
+    d.update(e.get("one_contract") or {})     # the author's classes that size themselves: one base unit, as every candidate
     d["BarMinutes"] = e["bar_value"]
     return d
 
@@ -86,12 +87,26 @@ def run_id(e, name, inst):
     return f"aref1h_{t}_{inst}" if name == "reference" else f"afin1_{t}_{name}_{inst}"
 
 
-def specs(e, name, cand, instruments=INSTRUMENTS):
+def final_extra(e):
+    """Spec fields of a final run: one-minute fills, except for a class that adds a data series (NinjaTrader refuses High
+    fill resolution for multi-series strategies; such an entry says fill "Standard"), plus the entry's analyzer settings."""
+    import copy
+    x = {} if e.get("fill") == "Standard" else copy.deepcopy(grids.HIGH_1MIN)
+    if e.get("base_settings"):
+        x.setdefault("base_settings", {}).update(e["base_settings"])
+    return x
+
+
+def specs(e, name, cand, instruments=None):
     out = []
-    for inst in instruments:
+    for inst in instruments or e.get("instruments") or INSTRUMENTS:
         d = dict(cand[MINI[inst]])
         bar = int(d.pop("BarMinutes", e["bar_value"]))
-        out.append(mkqueue.backtest(run_id(e, name, inst), e["cls"], atsrun.src(e), inst, bar, d, extra=grids.HIGH_1MIN))
+        if inst != MINI[inst]:
+            for k in e.get("micro_scale") or []:      # the author's classes: currency settings, one tenth on a micro
+                if k in d:
+                    d[k] = float(d[k]) / 10
+        out.append(mkqueue.backtest(run_id(e, name, inst), e["cls"], atsrun.src(e), inst, bar, d, extra=final_extra(e)))
     return out
 
 
@@ -120,7 +135,8 @@ def add_finalists(ident, stage="s1", extra=None, after=None, upload=True, with_r
     cands = {name: settings_of(o, int(i)) for name, i in picks.items()}
     if with_reference:
         ref = reference(e)
-        cands["reference"] = {"NQ": dict(ref), "ES": dict(ref)}
+        per = e.get("per_instrument") or {}
+        cands["reference"] = {i: {**ref, **(per.get(i) or {})} for i in ("NQ", "ES")}
     save(e, cands)
     sp = [s for name, c in cands.items() for s in specs(e, name, c)]
     ids = [s["run_id"] for s in q.read()]

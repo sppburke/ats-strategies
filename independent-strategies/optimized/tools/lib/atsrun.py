@@ -35,7 +35,16 @@ def entry(ident):
     for e in ats_opt.ATS_OPT:
         if e["id"] == ident or tag(e) == ident:
             return e
+    import orig_opt   # the author's own open-source classes (opt/atsopt/orig_opt.py)
+    for e in orig_opt.ORIG_OPT:
+        if e["id"] == ident or tag(e) == ident:
+            return e
     raise KeyError(ident)
+
+
+def base_extra(e):
+    """Strategy Analyzer settings an entry fixes for every run (the author's classes may have some), as spec fields."""
+    return {"base_settings": dict(e["base_settings"])} if e.get("base_settings") else None
 
 
 def src(e):
@@ -107,7 +116,8 @@ def stage1_specs(e, instrument, trades_ref, safety=1.5, bars=None, max_ti=MAX_TI
         grid = ats_opt.stage1_grid(e, instrument)
         tpi = max(50.0, trades_ref * e["bar_value"] / bar * safety)
         for j, piece in enumerate(chunks(grid, max(1, int(min(max_ti / tpi, max_bi * bar / BARS_1MIN))))):
-            sp, n = mkqueue.specs(f"ats1_{tag(e)}_{instrument}_{bar}m_c{j + 1:02d}", e["cls"], src(e), instrument, bar, piece)
+            sp, n = mkqueue.specs(f"ats1_{tag(e)}_{instrument}_{bar}m_c{j + 1:02d}", e["cls"], src(e), instrument, bar, piece,
+                                  extra=base_extra(e))
             specs += sp
             total += n
     return specs, total

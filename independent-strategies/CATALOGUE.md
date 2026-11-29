@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-29 10:57 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-29 11:31 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source class of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. For each: its name, what it does, its versions, its figures and where to read more.
 
@@ -8,7 +8,7 @@ Written 2026-11-29 10:57 Central by `optimized/tools/catalogue_ats.py`, from the
 
 **How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
 
-**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced and 210B. In the queue: 130, 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June) and 131. Four groups of classes have no optimized version and three replicas are research records; their entries say why.
+**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June) and 131. Four groups of classes have no optimized version and three replicas are research records; their entries say why.
 
 ## Index
 
@@ -21,7 +21,7 @@ Written 2026-11-29 10:57 Central by `optimized/tools/catalogue_ats.py`, from the
 | [210A](#strategy-210a) | `Strategy210AIndep`, `Strategy210AOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210AOptimized`, label `s2` | −2.14, −$124 → 0.74, $96 | −5.22, −$159 → −0.08, −$6 |
 | [5 Enhanced](#strategy-5-enhanced) | `Strategy5EnhancedIndep`, `Strategy5EnhancedOptimized` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | `Strategy5EnhancedOptimized`, label `s1b` | −0.62, −$56 → −0.20, −$17 | −0.37, −$20 → 0.10, $5 |
 | [210B](#strategy-210b) | `Strategy210BIndep`, `Strategy210BOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210BOptimized`, label `s2` | −1.60, −$101 → 0.68, $112 | −4.24, −$143 → −0.03, −$3 |
-| [130](#strategy-130) | `Strategy130Indep` | 2026-11-24, 2/2 byte-identical NQ exports. | not delivered yet |  |  |
+| [130](#strategy-130) | `Strategy130Indep`, `Strategy130Optimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy130Optimized`, label `s1b` | −0.25, −$4 → −0.35, −$7 | −0.40, −$8 → −0.81, −$8 |
 | [4 Enhanced](#strategy-4-enhanced) | `Strategy4EnhancedIndep` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | not delivered yet |  |  |
 | [4455](#strategy-4455) | `Strategy4455Indep` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | not delivered yet |  |  |
 | [133](#strategy-133) | `Strategy133Indep` | 2026-11-24, 2/2 byte-identical NQ exports. | not delivered yet |  |  |
@@ -444,13 +444,38 @@ Trades midday MACD crossovers that clear a minimum MACD level and agree with the
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy130Indep` ([`Strategy130Indep.cs`](Strategy130Indep.cs), [`Strategy130Indep.md`](Strategy130Indep.md)) | Independent source written here for: July 2026 Strategy 130 add-on, Strategy130_Enhanced_LIC. Needs no key | 2026-11-24, 2/2 byte-identical NQ exports. Tick 1000 had 48 trades for 2026-08-13 through 2026-11-13. Minute 5 had 91 for 2025-11-01 through 2026-11-13. |
-| Optimized | `Strategy130Optimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized, label `s1b` | `Strategy130Optimized` ([`Strategy130Optimized.cs`](optimized/Strategy130Optimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score −0.29 against −0.38 for the reference set-up. [Section](optimized/README.md#strategy-130-strategy130optimized) |
 
-**Figures.** The runs with one-minute fills and modeled costs are made when the strategy's turn comes in the study; until then it has only the replica's own run below.
+**What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
 
+| Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
+|---|---|---|---|
+| `MACDThreshold` | 2 | 2 | 0.4 |
+| `StopLossTicks` | 50 | 75 | 15 |
+| `TrailActivationTicks` | 100 | 100 | 20 |
+| `TrailDistanceTicks` | 60 | 60 | 12 |
+| `DailyLossFloorTicks` | 50 | 50 | 10 |
+| `DailyProfitCeilingTicks` | 100 | 100 | 20 |
+| `CrossoverLookbackBars` | 1 | 2 | 2 |
+
+**Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Replica's recipe (reference set-up) | NQ | 728 | −$4 | −0.25 | −0.27 | 0.94 | $11,770 |
+| Replica's recipe (reference set-up) | MNQ | 705 | −$0.5 | −0.29 | −0.22 | 0.93 | $1,378 |
+| Replica's recipe (reference set-up) | ES | 376 | −$8 | −0.40 | −1.00 | 0.87 | $21,467 |
+| Replica's recipe (reference set-up) | MES | 276 | −$1 | −0.40 | −0.92 | 0.88 | $1,842 |
+| Optimized `s1b` | NQ | 834 | −$7 | −0.35 | −0.32 | 0.92 | $17,279 |
+| Optimized `s1b` | MNQ | 805 | −$1 | −0.44 | −0.50 | 0.90 | $1,984 |
+| Optimized `s1b` | ES | 819 | −$8 | −0.81 | −0.41 | 0.83 | $18,124 |
+| Optimized `s1b` | MES | 537 | −$1 | −1.34 | −0.91 | 0.74 | $1,995 |
+
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 2 / 1 / 9 / 5. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-02 to 2026-11-03): 732 trades, 35% winners, $10,920. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores −0.29 against −0.38 for the reference set-up: on NQ −0.09 over the whole history and −0.08 for 2024-26 (reference set-up: −0.03 and −0.09), on ES −0.58 and −0.39 (−0.50 and −0.89). **Its final score is not above zero.** The score is the average of four risk-adjusted figures (NQ and ES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$14,512 on NQ and −$16,712 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 130" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Core, running since Jul 28 2026, 75 closed trades, 43% winners, profit factor 1.38, $4,595 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
-- **Read more:** [`Strategy130Indep.md`](Strategy130Indep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-130.md) in the archive's catalog.
+- **Read more:** [`Strategy130Indep.md`](Strategy130Indep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-130-strategy130optimized); [the author's posts and files](../strategies/strategy-130.md) in the archive's catalog.
 
 ### Strategy 4 Enhanced
 

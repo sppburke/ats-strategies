@@ -538,6 +538,14 @@ def stage1_grid(entry, instrument):
     grid = deepcopy(entry["stage1"][mini])
     if instrument == mini:
         return grid
+    if entry.get("micro_scale"):     # the author's classes: settings in account currency, one tenth on a micro
+        for name in entry["micro_scale"]:
+            v = grid.get(name)
+            if isinstance(v, (list, tuple)):
+                grid[name] = [x / 10 for x in v]
+            elif v is not None:
+                grid[name] = v / 10
+        return grid
     # Only these strategies run with active dollar caps. The micro contract's
     # point value is one tenth of the mini's. 101v2 enforces both dollar minima.
     if entry["id"] == "3 Enhanced (February)":
