@@ -1,6 +1,6 @@
 # Strategy 7: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-7.md`](../../strategies/strategy-7.md).
+Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-7.md`](../../strategies/strategy-7.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,4 +59,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 48-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `DoubleStochasticsPeriod=10`, `RssFastEmaPeriod=10`, `RssSlowEmaPeriod=40`, `RssLength=5`, `MacdCrossLookbackBars=1`, `OscillatorCrossLookbackBars=1`.
 - **To know before running it:** needs tick data: reproducing the author's historical Strategy Analyzer tests with High, tick-based fill resolution requires tick history for fills. The signals use only primary minute bars.
-- **State:** set-up written and reviewed; waiting for the compile check.
+- **State:** compiles; waiting to be installed on the test machine.

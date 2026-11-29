@@ -1,6 +1,6 @@
 # Strategy 43: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-43.md`](../../strategies/strategy-43.md).
+Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-43.md`](../../strategies/strategy-43.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,4 +59,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 86-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`, `FirstSignalBarIndex=3`.
 - **To know before running it:** added series follows the primary instrument. needs tick data: historical ticks build the added 36-range series. Verify the primary-instrument AddDataSeries(BarsPeriodType, int, MarketDataType) overload on NT 8.1.9.1. The offline token check preserves the explicit Last argument. For trade-list parity, use NQ 12-26 as the primary with matching history and trading hours.
-- **State:** set-up written and reviewed; waiting for the compile check.
+- **State:** compiles; waiting to be installed on the test machine.

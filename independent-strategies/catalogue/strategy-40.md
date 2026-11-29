@@ -1,6 +1,6 @@
 # Strategy 40: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-40.md`](../../strategies/strategy-40.md).
+Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-40.md`](../../strategies/strategy-40.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -18,9 +18,18 @@ The author's simulation on live market data, before costs, as saved on 2026-11-1
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+Strategy 40 buys a downward MACD crossover when the signal line is above its upper threshold and sells short an upward crossover when the signal line is below its lower threshold. A cross of the MACD line through a separate level exits each side.
 
-**Files.** [`Strategy40.cs`](../../downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Strategies/Strategy40.cs).
+- **Entry rule:** At each primary bar close, calculate MACD(Close, 12, 26, 9). If the current signal line MACD1.Avg[0] is strictly below MACDMinimum and the MACD line crosses above that signal line within one bar, submit a short market order. If MACD1.Avg[0] is strictly above MACDMaximum and the MACD line crosses below the signal line within one bar, submit a long market order. The defaults are MACDMaximum=12 and MACDMinimum=-18.
+- **Exits:** On the primary bar close, submit ExitShort when the MACD line crosses below ShortMACDexit and ExitLong when it crosses above LongMACDexit. Both checks use a one-bar lookback and submit market orders. The defaults are LongMACDexit=2, ShortMACDexit=-2 and IsExitOnSessionCloseStrategy=false. The four independent checks run in the order short entry, short exit, long entry and long exit. The source defines no price stop or profit target.
+- **Filters and limits:** Calculate=Calculate.OnBarClose, EntriesPerDirection=1 and BarsRequiredToTrade=20. The update returns when BarsInProgress != 0 or CurrentBars[0] < 1. There are no weekday, clock or P&L filters.
+- **Size:** Every entry and exit passes Convert.ToInt32(DefaultQuantity). The platform supplies the quantity. The class has no separate quantity input or sizing formula.
+- **Documented set-up:** The January 2022 source specifies NQ 36-range bars with MACDMaximum=12, MACDMinimum=-18, LongMACDexit=2 and ShortMACDexit=-2, High order-fill resolution and session-close exit disabled. The master sheet ending December 1, 2022 gives ES 10-minute bars with those thresholds and a 17:00 Eastern (16:00 Central) autoclose. The August 2, 2023 update lists ES 13-minute bars and SI 1-minute bars. The Q3 2023 sheet lists ES and MES 14-minute bars with the original four thresholds. The Q1 2024 sheet covers December 22, 2022 through December 22, 2023 and lists three NQ 84-minute variants. In the same parameter order they are 42/-44/39/1, 42/-44/40/-2 and 42/-43/20/1. Those rows specify no clock window.
+- **Needs:** The source uses NinjaTrader's MACD on the primary Close and adds no data series. It requests OrderFillResolution=OrderFillResolution.High, OrderFillResolutionType=BarsPeriodType.Tick and OrderFillResolutionValue=1 for historical fills.
+- **Limits:** The original MACD crossover directions are intentional. The August 2024 retrospective describes the original rule and a later strategy that reverses it. The archived NQ forward-test listing does not identify the source class or parameter values used.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Strategies/Strategy40.cs:26-72`, `downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Strategies/Strategy40.cs:76-108`, `downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Strategies/Strategy40.cs:112-135`, `content/strategy-descriptions/2022-01-04-automated-trading-strategy-40/index.md:103-129`, `strategies/strategy-40.md:24-41`, `strategies/strategy-40.md:43-49`, `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.txt:72-73`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:2-3`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:34-36`, `content/newsletter/2024-08-08-is-this-the-one/index.md:93-119`, `content/newsletter/2024-08-08-is-this-the-one/index.md:127-169`, `downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Indicators/@MACD.cs:77-100`, `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:1-1`, `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:73-73`, `content/the-mudder-report/2023-08-02-the-mudder-report-30-7923-72823-week/index.md:165-168`.
+
+**Files.** [`Strategy40.cs`](../../downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Strategies/Strategy40.cs), [`@MACD.cs`](../../downloads/gdrive/copy-of-strategy-40__1j398ojmet40_vRM0BMsdgHSTKYjTItO0/src/Indicators/@MACD.cs).
 
 **The author's published back-tests and sheets.**
 
@@ -47,15 +56,27 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 84-minute bars; `MACDMaximum=42`, `MACDMinimum=-43`, `LongMACDexit=20`, `ShortMACDexit=1`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `EntryCrossLookback=1`, `ExitCrossLookback=1`.
+- **To know before running it:** needs tick data: reproducing the source's High/1-tick fill setting requires Last ticks. The entries and exits evaluate primary minute-bar closes.
+- **State:** compiles; waiting to be installed on the test machine.
 
 ### `Strategy40rev`
 
 *Version:* reversed version.
 
-*Description not written yet (the class's set-up is still being prepared).*
+Strategy 40_rev buys an upward MACD crossover from a low signal-line reading and sells short on a downward crossover from a high reading. Separate MACD levels determine when to close each side.
 
-**Files.** [`Strategy40rev.cs`](../../downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Strategies/Strategy40rev.cs).
+- **Entry rule:** At each primary bar close, MACD(Close, 12, 26, 9) supplies its main line and its signal line (Avg). A current Avg[0] strictly below MACDMinimum=-18 and a CrossAbove of the main line over Avg in the last bar trigger a market buy. A current Avg[0] strictly above MACDMaximum=12 and a CrossBelow of the main line under Avg in the last bar trigger a market short entry. Neither entry checks the current position.
+- **Exits:** A one-bar CrossBelow of the main MACD line through ShortMACDexit=-2 submits ExitLong at market. A one-bar CrossAbove through LongMACDexit=2 submits ExitShort at market. The four conditions run independently in long-entry, long-exit, short-entry, short-exit order. IsExitOnSessionCloseStrategy=false allows positions to carry across sessions. There is no price stop, target or time exit.
+- **Filters and limits:** Calculate=Calculate.OnBarClose, BarsRequiredToTrade=20, EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries. The update returns when BarsInProgress is nonzero or CurrentBars[0] is less than 1. Both directions are active. The code has no clock, weekday or profit-and-loss filter.
+- **Size:** Each entry and explicit exit requests Convert.ToInt32(DefaultQuantity). The strategy source leaves the platform’s default quantity in control.
+- **Documented set-up:** The August 8, 2024 release describes an 84-minute chart with entry thresholds -43 and 42, a long exit below 20 and a short exit above 1. The Q4 2024 workbook republished on March 20, 2025 lists 46-minute NQ and ES data series with values of 42, -43, 20 and 1 for MACDMaximum, MACDMinimum, LongMACDexit and ShortMACDexit, respectively. With those settings, a downward cross of 1 exits longs and an upward cross of 20 exits shorts. The workbook supplies no intraday trading window.
+- **Needs:** NinjaTrader MACD uses the primary close and plots its main line, signal line and histogram. The strategy adds no data series. OrderFillResolution=OrderFillResolution.High, OrderFillResolutionType=BarsPeriodType.Tick and OrderFillResolutionValue=1 request one-tick historical fill data.
+- **Limits:** The August release’s opening reverse-rule example uses 12 for the long entry gate, -18 for the short entry gate, 2 for the long exit and -2 for the short exit. The source defaults use -18, 12, -2 and 2 for those roles. The release’s subsequent 84-minute example specifies a long exit below 20 and a short exit above 1. The Q4 workbook assigns 20 to LongMACDexit, which closes shorts, and 1 to ShortMACDexit, which closes longs. Its NQ variation label and quantity-chart label imply 84-minute bars, while the NQ row’s data-series field says 46 minutes.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Strategies/Strategy40rev.cs:25-61`, `downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Strategies/Strategy40rev.cs:63-110`, `downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Strategies/Strategy40rev.cs:112-139`, `downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Indicators/@MACD.cs:31-58`, `downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Indicators/@MACD.cs:63-69`, `downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Indicators/@MACD.cs:77-117`, `content/newsletter/2024-08-08-is-this-the-one/index.md:1-5`, `content/newsletter/2024-08-08-is-this-the-one/index.md:49-63`, `content/newsletter/2024-08-08-is-this-the-one/index.md:129-147`, `content/newsletter/2024-08-08-is-this-the-one/index.md:149-169`, `content/newsletter/2024-08-08-is-this-the-one/index.md:207-211`, `strategies/strategy-40.md:35-49`, `content/the-mudder-report/2025-03-20-q1-2025-forward-test-results-are/index.md:2-4`, `content/the-mudder-report/2025-03-20-q1-2025-forward-test-results-are/index.md:36-36`, `downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/sheets/01-q4-forward-test-csv.csv:1-2`, `downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/sheets/01-q4-forward-test-csv.csv:27-29`, `downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/sheets/02-q4-qty-bar-graph.csv:50-50`.
+
+**Files.** [`Strategy40rev.cs`](../../downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Strategies/Strategy40rev.cs), [`@MACD.cs`](../../downloads/gdrive/strategy40rev__1uEig1P1Cy7EFcRECiv7HZl7jgJx9A6F8/src/Indicators/@MACD.cs).
 
 **The author's published back-tests and sheets.**
 
@@ -82,4 +103,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 46-minute bars; `MACDMaximum=42`, `MACDMinimum=-43`, `LongMACDexit=20`, `ShortMACDexit=1`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `EntryCrossLookback=1`, `ExitCrossLookback=1`.
+- **To know before running it:** needs tick data: reproducing the source's High/1-tick fill setting requires Last ticks. The entries and exits evaluate primary minute-bar closes.
+- **State:** compiles; waiting to be installed on the test machine.

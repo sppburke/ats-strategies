@@ -1,6 +1,6 @@
 # Strategy 59: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-59.md`](../../strategies/strategy-59.md).
+Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-59.md`](../../strategies/strategy-59.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,4 +59,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 56-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PrimaryPfePeriod=14`, `PrimaryPfeSmooth=10`, `PfeStochPeriod=10`, `PriceStochPeriod=10`, `TrendPfePeriod=14`, `TrendPfeSmooth=10`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `AdxPeriod=14`, `AdxrInterval=10`, `AdxrPeriod=14`, `AdxCrossLookback=1`.
 - **To know before running it:** added series follows the primary instrument. uses the author's indicator DoubleStochasticsinput. Verify the primary-instrument AddDataSeries(BarsPeriodType, int, MarketDataType) overload on NT 8.1.9.1. The offline token check preserves the explicit Last argument. For trade-list parity, use NQ 12-26 as the primary with matching history and trading hours.
-- **State:** set-up written and reviewed; waiting for the compile check.
+- **State:** compiles; waiting to be installed on the test machine.

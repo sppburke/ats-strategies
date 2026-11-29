@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -8,7 +8,7 @@ Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_ats.py`, from the
 
 **How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
 
-**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June) and 131. Four groups of classes have no optimized version and three replicas are research records; their entries say why. The author's own classes: 25 of 204 described, 0 with a decided optimized version; the others are in work, in the order of the author's forward-test ranking.
+**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June) and 131. Four groups of classes have no optimized version and three replicas are research records; their entries say why. The author's own classes: 30 of 204 described, 0 with a decided optimized version; the others are in work, in the order of the author's forward-test ranking.
 
 ## Index
 
@@ -978,7 +978,7 @@ Applies two stochastic normalizations with EMA smoothing and plots the resulting
 
 ## The author's open-source strategies
 
-The author published 204 strategy classes as open source. They are on 94 pages, one for each strategy number and one for the classes shipped inside several packages, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 25 of 204; optimized versions decided: 0. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings.
+The author published 204 strategy classes as open source. They are on 94 pages, one for each strategy number and one for the classes shipped inside several packages, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 30 of 204; optimized versions decided: 0. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
 
 | Strategy | Class | Version | The author's forward test (best matching deployment) | Optimized version | Page |
 |---|---|---|---|---|---|
@@ -1029,8 +1029,8 @@ The author published 204 strategy classes as open source. They are on 94 pages, 
 | 38 | `Strategy38` | the author's release | same number, deployment Strategy 38: -$1,530 in 4 days, Observe | set-up not written yet | [page](catalogue/strategy-38.md#strategy38) |
 | 39 | `Strategy39_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 39: -$7,362 in 113 days, Incubator | set-up not written yet | [page](catalogue/strategy-39.md#strategy39_enhanced) |
 | 39 | `Strategy39` | the author's release | same number, deployment Strategy 39: -$7,362 in 113 days, Incubator | set-up not written yet | [page](catalogue/strategy-39.md#strategy39) |
-| 40 | `Strategy40` | the author's release | same number, deployment Strategy 40: $22,115 in 50 days, Core | set-up not written yet | [page](catalogue/strategy-40.md#strategy40) |
-| 40 | `Strategy40rev` | reversed version | same number, deployment Strategy 40: $22,115 in 50 days, Core | set-up not written yet | [page](catalogue/strategy-40.md#strategy40rev) |
+| 40 | `Strategy40` | the author's release | same number, deployment Strategy 40: $22,115 in 50 days, Core | in preparation | [page](catalogue/strategy-40.md#strategy40) |
+| 40 | `Strategy40rev` | reversed version | same number, deployment Strategy 40: $22,115 in 50 days, Core | in preparation | [page](catalogue/strategy-40.md#strategy40rev) |
 | 41 | `Strategy41_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 41: -$1,562 in 113 days, Observe | set-up not written yet | [page](catalogue/strategy-41.md#strategy41_enhanced) |
 | 41 | `Strategy41` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | set-up not written yet | [page](catalogue/strategy-41.md#strategy41) |
 | 41 | `Strategy41a` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | set-up not written yet | [page](catalogue/strategy-41.md#strategy41a) |
@@ -1076,8 +1076,8 @@ The author published 204 strategy classes as open source. They are on 94 pages, 
 | 61 | `Strategy61a` | the author's release | same number, deployment Strategy 61: -$4,910 in 40 days, Observe | set-up not written yet | [page](catalogue/strategy-61.md#strategy61a) |
 | 61 | `Strategy61b` | the author's release | same number, deployment Strategy 61: -$4,910 in 40 days, Observe | set-up not written yet | [page](catalogue/strategy-61.md#strategy61b) |
 | 61 | `Strategy61d` | the author's release | same number, deployment Strategy 61: -$4,910 in 40 days, Observe | set-up not written yet | [page](catalogue/strategy-61.md#strategy61d) |
-| 62 | `Strategy62` | the author's release | same number, deployment Strategy 62: $19,610 in 50 days, Core | set-up not written yet | [page](catalogue/strategy-62.md#strategy62) |
-| 62 | `Strategy62a` | the author's release | same number, deployment Strategy 62: $19,610 in 50 days, Core | set-up not written yet | [page](catalogue/strategy-62.md#strategy62a) |
+| 62 | `Strategy62` | the author's release | same number, deployment Strategy 62: $19,610 in 50 days, Core | in preparation | [page](catalogue/strategy-62.md#strategy62) |
+| 62 | `Strategy62a` | the author's release | same number, deployment Strategy 62: $19,610 in 50 days, Core | in preparation | [page](catalogue/strategy-62.md#strategy62a) |
 | 63 | `Strategy63e` | the author's release | no deployment | set-up not written yet | [page](catalogue/strategy-63.md#strategy63e) |
 | 63 | `Strategy63b` | the author's release | no deployment | set-up not written yet | [page](catalogue/strategy-63.md#strategy63b) |
 | 63 | `Strategy63d` | the author's release | no deployment | set-up not written yet | [page](catalogue/strategy-63.md#strategy63d) |
@@ -1157,7 +1157,7 @@ The author published 204 strategy classes as open source. They are on 94 pages, 
 | 94 | `Strategy94v2` | version 2 | same number, deployment Strategy 94: -$22,995 in 114 days, Core | set-up not written yet | [page](catalogue/strategy-94.md#strategy94v2) |
 | 94 | `Strategy94v3` | version 3 | same number, deployment Strategy 94: -$22,995 in 114 days, Core | set-up not written yet | [page](catalogue/strategy-94.md#strategy94v3) |
 | 95 | `Strategy95` | the author's release | same number, deployment Strategy 95: $19,330 in 49 days, Incubator | in preparation | [page](catalogue/strategy-95.md#strategy95) |
-| 96 | `Strategy96NQ` | the author's release | same number, deployment Strategy 96: $18,690 in 12 days, Incubator | set-up not written yet | [page](catalogue/strategy-96.md#strategy96nq) |
+| 96 | `Strategy96NQ` | the author's release | same number, deployment Strategy 96: $18,690 in 12 days, Incubator | in preparation | [page](catalogue/strategy-96.md#strategy96nq) |
 | 99 | `AutoStrategy99_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | no deployment | set-up not written yet | [page](catalogue/strategy-99.md#autostrategy99_enhanced) |
 | 101 | `Claude37` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | set-up not written yet | [page](catalogue/strategy-101.md#claude37) |
 | 101 | `GROK3` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | set-up not written yet | [page](catalogue/strategy-101.md#grok3) |

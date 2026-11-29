@@ -1,6 +1,6 @@
 # Strategy 14: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-14.md`](../../strategies/strategy-14.md).
+Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-14.md`](../../strategies/strategy-14.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,7 +55,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): ES 62-minute bars; `DShigh=90`, `Dslow=10`, `EnableTimeFilter=true`, `StartTime=31500`, `EndTime=63000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `DoubleStochasticsPeriod=10`, `RssEma1Period=10`, `RssEma2Period=40`, `RssLength=5`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdCrossLookback=1`.
 - **To know before running it:** Use US Central platform time. Applying the strategy to any root other than ES prints an advisory during DataLoaded and continues. The source header identifies DoubleStochastics and RSS as vendor indicators. The strategy calls these installed types directly.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy14`
 
@@ -101,7 +101,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 62-minute bars; `DShigh=90`, `Dslow=10`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `DoubleStochasticsPeriod=10`, `RssEma1Period=10`, `RssEma2Period=40`, `RssLength=5`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdCrossLookback=1`.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy14_A_Enhanced`
 
@@ -143,4 +143,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): GC 88-minute bars; `DShigh=90`, `Dslow=10`, `EnableTimeFilter=true`, `StartTime=170000`, `EndTime=200000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `DoubleStochasticsPeriod=10`, `RssFastPeriod=10`, `RssSlowPeriod=40`, `RssLength=5`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmooth=9`, `EntryCrossLookback=1`, `ExitCrossLookback=1`.
 - **To know before running it:** documented on GC. The class prints an intended-market warning on NQ, ES, MNQ and MES and continues processing.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
