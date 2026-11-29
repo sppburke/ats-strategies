@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-29 16:01 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-29 16:10 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -1019,7 +1019,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 29 | `Strategy29` | the author's release | same number, deployment Strategy 29: $4,700 in 5 days, Observe | in preparation | [page](catalogue/strategy-29.md#strategy29) |
 | 30 | `Strategy30` | the author's release | same number, deployment Strategy 30: -$1,740 in 4 days, Observe | in preparation | [page](catalogue/strategy-30.md#strategy30) |
 | 31 | `Strategy31` | the author's release | same number, deployment Strategy 31: -$31,140 in 50 days, Core | in preparation | [page](catalogue/strategy-31.md#strategy31) |
-| 32 | `Strategy32` | the author's release | same number, deployment Strategy 32: -$11,770 in 49 days, Core | in preparation | [page](catalogue/strategy-32.md#strategy32) |
+| 32 | `Strategy32` | the author's release | same number, deployment Strategy 32: -$11,770 in 49 days, Core | search running | [page](catalogue/strategy-32.md#strategy32) |
 | 33 | `Strategy33` | the author's release | same number, deployment Strategy 33: -$485 in 4 days, Observe | in preparation | [page](catalogue/strategy-33.md#strategy33) |
 | 34 | `Strategy34` | the author's release | same number, deployment Strategy 34: -$485 in 4 days, Observe | in preparation | [page](catalogue/strategy-34.md#strategy34) |
 | 35 | `Strategy35` | the author's release | same number, deployment Strategy 35: -$485 in 4 days, Observe | in preparation | [page](catalogue/strategy-35.md#strategy35) |

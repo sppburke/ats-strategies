@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 16:01 Central by `optimized/tools/build_orig.py`.
+Written 2026-11-29 16:10 Central by `optimized/tools/build_orig.py`.
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -36,11 +36,9 @@ catalogue entry names under "Needs" where it has any, and compile in the NinjaSc
 settings for NQ and MNQ; the file's header and the table below give the bar period and what to set on ES and MES.
 Session times are on the US Central clock.
 
-## Delivered so far: 1 of 204 classes
+## Delivered so far: 0 of 204 classes
 
-| Strategy | Class file | Result | Score (reference) | Bars NQ / ES | On ES and MES set | Page |
-|---|---|---|---:|---|---|---|
-| 57 | [`Strategy57Optimized.cs`](Strategy57Optimized.cs) | optimized (`s2`); bar-close variant | 1.18 (0.63) | 31 / 31 min | the same | [page](../catalogue/strategy-57.md#strategy57) |
+None yet: the first classes are in the search.
 
 ## Choices made in this study without asking
 
