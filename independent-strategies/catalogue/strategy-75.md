@@ -1,6 +1,6 @@
 # Strategy 75: the author's open-source classes
 
-Written 2026-11-29 14:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
+Written 2026-11-29 17:22 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,7 +59,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 31-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `StdDevPeriod=14`, `StdDevThreshold=76.000000000062`, `EntryCrossLookback=1`, `StdErrorPeriod=13`, `ExitComparisonBarsAgo=1`.
 - **To know before running it:** reference is the Central-time copy. The 2026 NQ deployment bears the Strategy 75 number only. Its archived listing does not identify AutoStrategy77.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AIStrategy9LongandShort`
 

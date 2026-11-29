@@ -1,6 +1,6 @@
 # Strategy 13: the author's open-source classes
 
-Written 2026-11-29 13:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-13.md`](../../strategies/strategy-13.md).
+Written 2026-11-29 17:22 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-13.md`](../../strategies/strategy-13.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,4 +58,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 48-minute bars; `Period=32`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FastPeriod=12`, `SlowPeriod=26`, `LineSmoothPeriod=9`, `CrossLookback=1`.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.

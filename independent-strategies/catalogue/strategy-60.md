@@ -1,6 +1,6 @@
 # Strategy 60: the author's open-source classes
 
-Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-60.md`](../../strategies/strategy-60.md).
+Written 2026-11-29 17:22 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-60.md`](../../strategies/strategy-60.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,4 +55,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): EMD 31-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiPeriod=4`, `EmaPeriod=4`, `DoubleStochasticsPeriod=10`, `LongEntryLevel=90`, `ShortEntryLevel=10`, `EntryCrossLookback=1`, `LongExitLevel=90`, `ShortExitLevel=10`, `ExitCrossLookback=1`.
 - **To know before running it:** documented on EMD. adds another instrument: NQ 12-26. uses the author's indicator SmoothedRsiInverseFisherTransform.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.
