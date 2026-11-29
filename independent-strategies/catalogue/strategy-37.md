@@ -1,6 +1,6 @@
 # Strategy 37: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-37.md`](../../strategies/strategy-37.md).
+Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-37.md`](../../strategies/strategy-37.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -56,4 +56,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 3-minute bars (documented on Tick bars); `Barsuplong=7`, `BarsupexitGC=8`, `Barsdownshort=9`, `BarsdownexitGC=7`, `Stoploss=50`, `Takeprofit=550`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LongEntryRequiresUpBar=True`, `LongEntryRequiresHigherHigh=True`, `LongEntryRequiresHigherLow=True`, `LongExitRequiresUpBar=True`, `LongExitRequiresHigherHigh=True`, `LongExitRequiresHigherLow=True`, `ShortEntryRequiresDownBar=True`, `ShortEntryRequiresLowerHigh=True`, `ShortEntryRequiresLowerLow=True`, `ShortExitRequiresDownBar=True`, `ShortExitRequiresLowerHigh=True`, `ShortExitRequiresLowerLow=True`.
 - **To know before running it:** documented on Tick bars. added series follows the primary instrument. adds another instrument: 6B 12-26. adds another instrument: GC 12-26. needs tick data: the four added range series require historical Last ticks on the primary instrument, 6B and GC even when the primary chart uses minutes.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

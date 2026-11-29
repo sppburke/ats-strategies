@@ -1,13 +1,13 @@
 # The author's open-source ATS strategies, by number
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. The index with every class is in [the catalogue](../CATALOGUE.md#the-authors-open-source-strategies).
+Written 2026-11-29 14:45 Central by `optimized/tools/catalogue_orig.py`. The index with every class is in [the catalogue](../CATALOGUE.md#the-authors-open-source-strategies).
 
 | Page | Classes |
 |---|---|
 | [Strategy 0](strategy-0.md) | `Strategy0_A_Enhanced`, `Strategy0_B_Enhanced`, `Strategy0` |
 | [Strategy 00](strategy-00.md) | `Strategy3v2` |
 | [Strategy 1](strategy-1.md) | `Strategy1`, `Strategy1_Enhanced` |
-| [Strategy 2](strategy-2.md) | `Strategy2`, `Strategy2v2` |
+| [Strategy 2](strategy-2.md) | `Strategy2` |
 | [Strategy 3](strategy-3.md) | `Strategy3`, `Strategy3_D_Enhanced`, `Strategy3_C_Enhanced`, `Strategy3_A_Enhanced`, `Strategy3_B_Enhanced` |
 | [Strategy 5](strategy-5.md) | `Strategy5`, `Strategy5_A_Enhanced` |
 | [Strategy 6](strategy-6.md) | `Strategy6_B_Enhanced`, `Strategy6_A_Enhanced`, `Strategy6` |
@@ -55,21 +55,22 @@ Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. The ind
 | [Strategy 57](strategy-57.md) | `Strategy57` |
 | [Strategy 58](strategy-58.md) | `Blockbaby2` |
 | [Strategy 59](strategy-59.md) | `Strategy59` |
-| [Strategy 60](strategy-60.md) | `Strategy60`, `Strategy60a` |
+| [Strategy 60](strategy-60.md) | `Strategy60` |
 | [Strategy 61](strategy-61.md) | `Strategy61b`, `Strategy61a`, `Strategy61d` |
 | [Strategy 62](strategy-62.md) | `Strategy62`, `Strategy62a` |
 | [Strategy 63](strategy-63.md) | `Strategy63e`, `Strategy63a`, `Strategy63f`, `Strategy63b`, `Strategy63d`, `Strategy63g`, `Strategy63h`, `Strategy63c` |
-| [Strategy 64](strategy-64.md) | `Strategy64c`, `Strategy64b` |
+| [Strategy 64](strategy-64.md) | `Strategy64c`, `Strategy64b`, `Strategy60a` |
 | [Strategy 65](strategy-65.md) | `Strategy65rev`, `Strategy65` |
 | [Strategy 66](strategy-66.md) | `Strategy66a`, `Strategy66b`, `Strategy66` |
 | [Strategy 67](strategy-67.md) | `Strategy67min16`, `Strategy67min15`, `Strategy67min14`, `Strategy67min13`, `Strategy67min12`, `Strategy67min17` |
+| [Strategy 68](strategy-68.md) | `Strategy2v2` |
 | [Strategy 69](strategy-69.md) | `Strategy69`, `Strategy69a`, `Strategy69v2` |
 | [Strategy 70](strategy-70.md) | `AutoStrategy`, `AutoStrategy63`, `AutoStrategy67`, `AutoStrategy72`, `AutoStrategy33`, `AutoStrategy47`, `AutoStrategy55` |
 | [Strategy 71](strategy-71.md) | `Strategy71Energy`, `Strategy71Metals`, `Strategy71Equities` |
 | [Strategy 72](strategy-72.md) | `Strategy72Equities` |
 | [Strategy 73](strategy-73.md) | `Strategy732019to2020`, `Strategy732023to2024v3`, `Strategy732023to2024` |
 | [Strategy 74](strategy-74.md) | `Strategy74` |
-| [Strategy 75](strategy-75.md) | `AutoStrategy77`, `AutoStrategy83`, `AutoStrategy78`, `AutoStrategy81`, `AutoStrategy76`, `AutoStrategy88`, `AutoStrategy90`, `AutoStrategy92` |
+| [Strategy 75](strategy-75.md) | `AutoStrategy77`, `AIStrategy9LongandShort`, `AutoStrategy83`, `AutoStrategy78`, `AutoStrategy81`, `AutoStrategy76`, `AutoStrategy88`, `AutoStrategy90`, `AutoStrategy92` |
 | [Strategy 76](strategy-76.md) | `Strategy76` |
 | [Strategy 77c](strategy-77c.md) | `Strategy77c_B_Enhanced`, `Strategy77c_A_Enhanced` |
 | [Strategy 78](strategy-78.md) | `Strategy78scalper2`, `Strategy78c1unlocked` |
@@ -90,6 +91,7 @@ Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. The ind
 | [Strategy 95](strategy-95.md) | `Strategy95` |
 | [Strategy 96](strategy-96.md) | `Strategy96NQ` |
 | [Strategy 99](strategy-99.md) | `AutoStrategy99_Enhanced` |
+| [Strategy 100](strategy-100.md) | `Strategy100` |
 | [Strategy 101](strategy-101.md) | `Claude37`, `OpenAI04Reversed`, `Strategy101`, `GROK3`, `Manus`, `OpenAI03` |
 | [Strategy 102](strategy-102.md) | `CHAuthorityVWAP_Simple_Fixed`, `CHAuthorityVWAP_Retest_v2`, `CHAuthorityVWAP_Touch` |
 | [Strategy 103](strategy-103.md) | `Strategy103TheDog` |
@@ -97,4 +99,8 @@ Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. The ind
 | [Strategy 105](strategy-105.md) | `Strategy105TheCat` |
 | [Strategy 106](strategy-106.md) | `Strategy106_A_Enhanced`, `Strategy106_B_Enhanced`, `Strategy106` |
 | [Strategy 108](strategy-108.md) | `Strategy108v2_A_Enhanced`, `Strategy108v2_B_Enhanced`, `Strategy108` |
-| [Classes shipped inside several packages](strategy-other.md) | `AIStrategy9LongandShort`, `AIStrategy6ShortandLong`, `Strategy252`, `Strategy251`, `Strategy100`, `Stddev`, `Strategy253`, `ShowcaseFeed` |
+| [Strategy 251](strategy-251.md) | `Strategy251` |
+| [Strategy 252](strategy-252.md) | `Strategy252` |
+| [Strategy 253](strategy-253.md) | `Strategy253` |
+| [Strategy AI-6](strategy-AI-6.md) | `AIStrategy6ShortandLong` |
+| [Strategy unnumbered](strategy-unnumbered.md) | `Stddev`, `ShowcaseFeed` |

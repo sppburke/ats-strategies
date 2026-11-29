@@ -1,0 +1,58 @@
+# Strategy 68: the author's open-source classes
+
+Written 2026-11-29 14:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-68.md`](../../strategies/strategy-68.md).
+
+The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
+
+## The author's forward test of this strategy
+
+The forward-test table saved on 2026-11-17 has no deployment of this strategy number.
+
+## Classes
+
+### `Strategy2v2`
+
+*Version:* version 2.
+
+Strategy 68 combines the direction of an ADX/ADXR crossover with the current MACD relative to its signal average. Weekday and clock filters gate entries, fixed tick distances govern the protective orders, and cumulative realized profit determines entry quantity.
+
+- **Entry rule:** Calculate=Calculate.OnBarClose. On the primary bar close, all conditions for that weekday must hold. For a long, MACD(Close,12,26,9).Default[0] must be at or above its Avg[0] and CrossAbove(ADX(Close,14),ADXR(Close,10,14),1) must be true. For a short, the MACD line must be at or below its current average and CrossBelow on the same two series and one-bar lookback must be true. The matching branch submits an unnamed EnterLong or EnterShort market order for OrderQuantity. There is no flat-position condition.
+- **Exits:** At State.DataLoaded the strategy configures a stop-market order through SetStopLoss (SL=500) and a limit order through SetProfitTarget (TP=20). Both distances are in ticks, both use the empty entry signal and the stop is submitted with simulation disabled. StopTargetHandling=StopTargetHandling.PerEntryExecution. Managed opposite entries can reverse a position. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30. Passing End_Time blocks further entries and leaves an existing position to its other exits.
+- **Filters and limits:** TradeonSunday=false, TradeonMonday=false, TradeonTuesday=false, TradeonWednesday=false, TradeonThursday=false and TradeonFriday=false. There is no Saturday branch. The calendar day comes from Times[0][0].DayOfWeek. The same primary timestamp must be strictly after Start_Time and strictly before End_Time on the same day. The source parses 18:15 for Start_Time and 16:10 for End_Time, so no timestamp passes the default window. BarsInProgress must equal zero and CurrentBars[0] must be at least one. BarsRequiredToTrade=20, EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries.
+- **Size:** OrderQuantity starts at 1. On every primary-bar update the strategy checks SystemPerformance.AllTrades.TradesPerformance.Currency.CumProfit before the bar-count guard. Four independent strict-greater-than tests run in order. Two_Contract_Minimum=1500 assigns 2, Three_Contract_Minimum=2000 assigns 3, Four_Contract_Minimum=4000 assigns 4 and Five_Contract_Minimum=8000 assigns 5. The last satisfied test wins. If every test fails, the last quantity persists. Neither a new day nor a fall below the first threshold resets it to one.
+- **Documented set-up:** The June 2023 release lists NQ 40-minute bars, Monday through Friday, 04:15–13:00 Eastern (03:15–12:00 Central), a 500-tick stop and 25-tick target. Its parameter list gives tier floors of 1500/3000/4500/6000. The ensuing paragraph gives 1500/2000/4000/8000. The June Strategy Analyzer screenshot confirms the latter four thresholds and shows Standard fills and zero slippage. In August the author continued with NQ 40 minutes and two contracts. The Q3 2023 sheet lists NQ 49 and ES 43 minutes with no target or stop, and NQ 28 and ES 27 minutes with a 500-tick stop and 20-tick target. The Q1 2024 sheet lists NQ 50, 51 and 81 minutes at 01:00–11:00 Eastern with unlimited minimums. Its 50- and 81-minute rows use a 312-tick target and 134-tick stop, and its 51-minute rows use a 500-tick target and 476-tick stop. The Q2 2024 sheet retains that window and gives NQ 44, 50, 51 and 54 minutes with a 500-tick target, 200-tick stop and unlimited minimums. Its first 54-minute row enables Monday and Tuesday. The other rows add Sunday, Wednesday or both. The May 17 trade-statistics sheet repeats the five Q2 variants, and the September 15 update links to the same Q2 backtest.
+- **Needs:** The strategy calls the standard NinjaTrader MACD, ADX and ADXR on Close and adds all three to the chart. ADXR takes interval 10 and period 14. The download bundles the three platform indicator source files. There is one primary bar series and calculation is on bar close.
+- **Limits:** Both clock endpoints are excluded and the conjunction cannot span midnight. All six switches are off at the code defaults. The published sheets describe unlimited sizing thresholds without giving an integer value. The release’s sizing list and its following paragraph disagree on tiers three through five.
+- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-68.md:25-35`, `content/strategy-descriptions/2023-06-15-automated-trading-strategy-68/index.md:158-168`, `content/strategy-descriptions/2023-06-15-automated-trading-strategy-68/index.md:176-193`, `content/strategy-descriptions/2023-06-15-automated-trading-strategy-68/index.md:234-240`, `data/ocr/cfdc4d3f83cd2a573af96b1f1693a219c7175a0c40060c83beea7e4199ed56f8.txt:35-53`, `content/the-mudder-report/2023-08-02-the-mudder-report-30-7923-72823-week/index.md:150-152`, `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.txt:16-28`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:1-9`, `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/sheets/01-3-m.csv:1-9`, `content/newsletter/2024-05-06-q2-2024-backtest-portfolio/index.md:139-141`, `downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs:26-59`, `downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs:60-94`, `downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs:97-137`, `downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs:140-193`, `downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs:195-259`, `downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs:263-340`, `downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs:1847-1871`, `data/ocr/cfdc4d3f83cd2a573af96b1f1693a219c7175a0c40060c83beea7e4199ed56f8.txt:4-27`, `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/sheets/01-3-m.csv:5-9`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:134-134`, `content/ats-research/2024-09-15-2024-q4-forward-test-update/index.md:230-230`.
+
+**Files.** [`Strategy2v2.cs`](../../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs), [`@ADX.cs`](../../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/@ADX.cs), [`@ADXR.cs`](../../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/@ADXR.cs), [`@MACD.cs`](../../downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Indicators/@MACD.cs).
+
+**The author's published back-tests and sheets.**
+
+96 rows of the author's own result sheets and posts name this class (51 backtest, 45 forward test), in 14 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| backtest | NQ | 44 minute | 2024-01-01 to 2024-03-22 | $11,615 | 3.85 | -$2,000 | 12 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 10 |
+| backtest | NQ | 44 minute | 2024-01-01 to 2024-03-22 | $11,615 | 3.85 | -$2,000 | 12 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 10 |
+| backtest | NQ | 44 minute | 2024-01-01 to 2024-03-22 | $11,615 | 3.85 | -$2,000 | 12 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 10 |
+| backtest | NQ | 54 minute | 2024-01-01 to 2024-03-22 | $11,345 | 5.96 | -$1,285 | 10 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 6 |
+| backtest | NQ | 54 minute | 2024-01-01 to 2024-03-22 | $11,345 | 5.96 | -$1,285 | 10 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 6 |
+| backtest | NQ | 54 minute | 2024-01-01 to 2024-03-22 | $11,345 | 5.96 | -$1,285 | 10 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 6 |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 63).
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 36 | 2019-01-01 to 2026-11-13 |  |  |  | no_trades |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **Reference set-up** (the author's documented settings, the starting point): NQ 54-minute bars; `Two_Contract_Minimum=2147483640`, `Three_Contract_Minimum=2147483640`, `Four_Contract_Minimum=2147483640`, `Five_Contract_Minimum=2147483640`, `TradeonSunday=false`, `TradeonMonday=true`, `TradeonTuesday=true`, `TradeonWednesday=false`, `TradeonThursday=false`, `TradeonFriday=false`, `SL=200`, `TP=500`, `Start_Time=12:00 AM`, `End_Time=10:00 AM`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `AdxPeriod=14`, `AdxrInterval=10`, `AdxrPeriod=14`, `CrossLookbackBars=1`, `QuantityAboveTwoContractMinimum=2`, `QuantityAboveThreeContractMinimum=3`, `QuantityAboveFourContractMinimum=4`, `QuantityAboveFiveContractMinimum=5`.
+- **To know before running it:** sizes itself: four strict cumulative-profit thresholds set the tier quantity to two, three, four or five contracts. The study sets each tier to one. The source defaults disable all six weekdays and the strict clock window cannot wrap overnight. The comparison uses the published Monday/Tuesday daytime row.
+- **State:** compiles; waiting to be installed on the test machine.

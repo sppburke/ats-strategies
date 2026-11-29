@@ -1,6 +1,6 @@
 # Strategy 82: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-82.md`](../../strategies/strategy-82.md).
+Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-82.md`](../../strategies/strategy-82.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -49,4 +49,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 67-minute bars; `V1=0.8`, `V2=2.24`, `V3=0.58`, `FloorValue=58.0`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `SlopePeriod=14`, `SlopeThreshold=0`, `CrossLookbackBars=1`, `EntryStartHour=14`, `EntryStartMinute=2`, `EntryStartSecond=0`, `EntryEndHour=23`, `EntryEndMinute=2`, `EntryEndSecond=0`.
 - **To know before running it:** study set-up differs from the comparison set-up: the study uses the Eastern backtest window converted to 13:02–22:02 Central. The boxed comparison uses its hard-coded 14:02–23:02 on the Central platform. Both bounds are strict. A prior code-default run on 6B reported that the calculated parabolic stop price was at or below zero and that no trail stop was placed. Check the Analyzer log for stop placement.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

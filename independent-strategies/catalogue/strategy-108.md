@@ -1,6 +1,6 @@
 # Strategy 108: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-108.md`](../../strategies/strategy-108.md).
+Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-108.md`](../../strategies/strategy-108.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -97,7 +97,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars (documented on Tick bars); `EnableTimeFilter=true`, `StartTime=170000`, `EndTime=181500`, `FlattenAtWindowEnd=true`, `G1LongLookback=500`, `G1ShortLookback=50`, `G1Threshold=0.15`, `G2VolLookback=200`, `G2MaxPctile=50`, `G3LongRocPeriod=20`, `G3LongRocThreshold=0.2`, `G3ShortRsiPeriod=14`, `G3ShortRsiThreshold=40.0`, `G4ObvSmaPeriod=100`, `MinGatesRequired=3`, `EnableLongs=true`, `EnableShorts=true`, `LongStopTicks=20`, `ShortStopTicks=20`, `LongLimitOffsetTicks=12`, `ShortLimitOffsetTicks=6`, `LongCancelBars=10`, `ShortCancelBars=3`, `MaxHoldMinutes=960`, `BreakevenMinutes=20`, `Contracts=1`, `EnableDipScalp=false`, `DipNearLowPts=5.0`, `DipLimitOffset=8`, `DipCancelBars=3`, `DipStopTicks=40`, `DipTargetTicks=8`, `DipMaxHoldMinutes=5`, `ShowEntryArrows=true`, `ShowGateOnBars=true`, `ShowStatusOverlay=true`, `ShowColorLegend=true`, `ShowHourBackground=true`, `ShowGateLabels=true`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `DipBreakevenMinutes=0`.
 - **To know before running it:** documented on Tick bars. needs tick data: the documented NQ deployment builds each primary bar from 300 ticks. Use a US Central platform clock for the published trading window. Applying the strategy to a primary instrument other than NQ prints a warning and continues.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy108`
 

@@ -1,6 +1,6 @@
 # Strategy 29: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-29.md`](../../strategies/strategy-29.md).
+Written 2026-11-29 13:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-29.md`](../../strategies/strategy-29.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -56,7 +56,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **Reference set-up** (the author's documented settings, the starting point): ES 52-minute bars; `VMA1period=45`, `VMA2period=180`, `SL=40`.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 50-minute bars; `VMA1period=45`, `VMA2period=180`, `SL=40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FastVwmaPeriod=18`, `MiddleVwmaPeriod=36`, `SlowVwmaPeriod=72`, `CrossLookbackBars=1`.
-- **To know before running it:** adds another instrument: NQ 12-26. All signals use the fixed 15-minute NQ series, including ES, MES and MNQ runs. Orders go to the primary instrument only. Use Standard fill for both classes. Their native source default requests High. April sheet header mentions a secondary one-tick series. The class adds only the 15-minute NQ series.
-- **State:** compiles; waiting to be installed on the test machine.
+- **To know before running it:** added series follows the primary instrument. For a like-for-like trade-list comparison, use NQ 12-26 as primary with the same history and trading-hours settings on both sides. The replica always uses NQ 12-26 as its 15-minute input. Use Standard fill for both classes. Their native source default requests High. The ranked sheet header mentions an added one-tick series. The archived class adds only 15-minute NQ bars.
+- **State:** installed; the trade-list comparison with the author's class is queued.

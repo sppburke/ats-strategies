@@ -1,6 +1,6 @@
 # Strategy 78: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
+Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -62,7 +62,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 3-minute bars; `DSTop=96`, `TP=20`, `SL=20`, `SL2=1000`, `TP2=20`, `Dstop1=86`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `DoubleStochasticPeriod=10`, `EntryCrossLookback=2`, `ExitCrossLevel=90`, `ExitCrossLookback=1`.
 - **To know before running it:** added series follows the primary instrument. needs tick data: Calculate.OnEachTick can detect and submit multiple signals within a primary bar; historical parity for intrabar behavior requires matching tick-replay settings and data. uses the author's indicator DoubleStochasticsinput. allows up to 50 entries per direction; one contract per entry can produce a larger aggregate position. The Q2 portfolio's four-value tuple is mapped using the labeled control order in the January release's Strategy Analyzer screenshot.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy78c1unlocked`
 
@@ -107,4 +107,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 80-minute bars; `DSTop=27`, `TP=20`, `SL=1000`, `DStop1=91`, `TP2=10`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `EntryStochasticsPeriod=10`, `ExitStochasticsPeriod=9`, `CrossBelowLookback=1`, `CrossAboveLookback=2`, `EntryLevel27=27`, `EntryLevel28=28`, `EntryLevel29=29`, `EntryLevel30=30`, `EntryLevel31=31`, `EntryLevel32=32`, `EntryLevel33=33`, `EntryLevel34=34`, `EntryLevel35=35`, `EntryLevel36=36`, `EntryLevel37=37`, `EntryLevel38=38`, `EntryLevel39=39`, `EntryLevel40=40`, `EntryLevel41=41`, `EntryLevel42=42`, `EntryLevel43=43`, `EntryLevel44=44`, `EntryLevel45=45`, `EntryLevel46=46`, `EntryLevel47=47`, `EntryLevel48=48`, `EntryLevel49=49`, `EntryLevel50=50`, `EntryLevel51=51`, `EntryLevel52=52`, `EntryLevel53=53`, `EntryLevel54=54`, `EntryLevel55=55`, `EntryLevel56=56`, `EntryLevel57=57`, `EntryLevel58=58`, `EntryLevel59=59`, `EntryLevel60=60`, `EntryLevel61=61`, `EntryLevel62=62`, `EntryLevel63=63`, `EntryLevel64=64`, `EntryLevel65=65`, `EntryLevel66=66`, `EntryLevel67=67`, `EntryLevel68=68`, `EntryLevel69=69`, `EntryLevel70=70`, `EntryLevel71=71`, `EntryLevel72=72`, `EntryLevel73=73`, `EntryLevel74=74`, `EntryLevel75=75`, `EntryLevel76=76`, `EntryLevel77=77`, `EntryLevel78=78`, `EntryLevel79=79`, `EntryLevel80=80`, `EntryLevel81=81`, `EntryLevel82=82`, `EntryLevel83=83`, `EntryLevel84=84`, `EntryLevel85=85`, `EntryLevel86=86`, `EntryLevel87=87`, `EntryLevel88=88`, `EntryLevel89=89`, `EntryLevel90=90`, `EntryLevel91=91`, `EntryCrossBelowLevel597=597`.
 - **To know before running it:** uses the author's indicator DoubleStochasticsinput. independent short-entry tests can submit multiple one-contract orders on the same close.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

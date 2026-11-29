@@ -1,6 +1,6 @@
 # Strategy 81: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
+Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -25,11 +25,11 @@ AutoStrategy93 buys when the current Forecast Oscillator is below a fixed negati
 - **Filters and limits:** The weekday test reads Times[0][0].DayOfWeek on the platform clock. The class specifies no intraday window, daily limit or short entry. It sets IncludeTradeHistoryInBacktest=false, IsInstantiatedOnEachOptimizationIteration=true, MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix and SupportsOptimizationGraph=false.
 - **Size:** EnterLong() omits quantity and uses the strategy's default order quantity. The source does not say how many contracts the author selected in the platform. It has no sizing inputs or scale-in schedule.
 - **Documented set-up:** The March 19, 2024 release describes a one-year sweep over 1–90 minute bars. Its AutoStrategy 93 table identifies NQ 03-24 and includes 14 minutes. The earlier Q1 2024 subscriber sheet, published December 30, 2023, lists NQ 14-, 78- and 32-minute bars under “Strategy 75 (AI 16, 93)” for December 22, 2022 through December 22, 2023. The source fixes the FOSC length at 14, the threshold at -0.544, the target at 1% and the stop at 0.5%. Neither source specifies an intraday trading window for this class.
-- **Needs:** The strategy uses NinjaTrader's Forecast Oscillator (FOSC), shown on the chart and read on the primary series, and the NinjaTrader ApproxCompare extension. There is no secondary series, bundled custom indicator dependency or explicit tick-data requirement.
+- **Needs:** The strategy plots and reads the built-in Forecast Oscillator (FOSC) on the primary series and compares its current value with ApproxCompare. The bundled FOSC calls TSF with a zero-bar forecast, and TSF uses SUM. The class uses only the primary series and has no explicit tick-data requirement.
 - **Limits:** The day filter follows the bar's calendar date, which can change during an overnight futures session. The publisher also catalogues a separate block-trade strategy under number 81. The forward-test page does not establish which class ran.
-- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs:17-25`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs:29-53`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs:57-69`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:2-5`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:22-24`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:113-117`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:123-133`, `data/ocr/1a924ae89006468032d08622d0d98b8eae1305adfa4dcd700148f75c77c4b481.txt:1-12`, `data/manifests/images.json:9115-9118`, `content/newsletter/2023-12-30-q1-2024-backtest-portfolio/index.md:2-4`, `content/newsletter/2023-12-30-q1-2024-backtest-portfolio/index.md:30-30`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:2-3`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:84-86`, `strategies/strategy-81.md:24-32`, `strategies/strategy-81.md:49-56`, `strategies/strategy-81.md:65-74`, `forwardtest/strategy/strategy-81.md:14-22`, `content/the-mudder-report/2022-04-04-the-mudder-report-backtest-audit/index.md:105-105`, `independent-strategies/catalogue/strategy-81.md:41-47`, `content/strategy-descriptions/2022-08-02-automated-trading-strategy-52/comments.md:76-78`.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs:17-25`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs:29-53`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs:57-69`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Indicators/@FOSC.cs:63-72`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Indicators/@TSF.cs:70-73`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Indicators/@SUM.cs:48-51`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:2-5`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:22-24`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:113-117`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:123-133`, `data/ocr/1a924ae89006468032d08622d0d98b8eae1305adfa4dcd700148f75c77c4b481.txt:1-12`, `data/manifests/images.json:9115-9118`, `content/newsletter/2023-12-30-q1-2024-backtest-portfolio/index.md:2-4`, `content/newsletter/2023-12-30-q1-2024-backtest-portfolio/index.md:30-30`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:2-3`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:84-86`, `strategies/strategy-81.md:24-32`, `strategies/strategy-81.md:49-56`, `strategies/strategy-81.md:65-74`, `forwardtest/strategy/strategy-81.md:14-22`, `content/the-mudder-report/2022-04-04-the-mudder-report-backtest-audit/index.md:105-105`, `independent-strategies/catalogue/strategy-81.md:41-47`, `content/strategy-descriptions/2022-08-02-automated-trading-strategy-52/comments.md:76-78`.
 
-**Files.** [`AutoStrategy93.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs). A Central-time copy is used on the test machine.
+**Files.** [`AutoStrategy93.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs), [`@FOSC.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Indicators/@FOSC.cs), [`@TSF.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Indicators/@TSF.cs), [`@SUM.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Indicators/@SUM.cs). A Central-time copy is used on the test machine.
 
 **The author's published back-tests and sheets.**
 
@@ -57,7 +57,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 14-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.01`, `StopLossFraction=0.005`, `FoscPeriod=14`, `FoscThreshold=-0.544`.
 - **To know before running it:** reference is the Central-time copy.
-- **State:** hold.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy98`
 
@@ -65,14 +65,14 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 AutoStrategy98 buys an upward ADX crossing on Monday, Wednesday or Saturday. It manages the long position with a percentage-based parabolic stop.
 
-- **Entry rule:** On a bar update, CrossAbove(ADX(14), 40.800000000032, 1) must register a cross above the level within one bar, and Times[0][0].DayOfWeek must equal Monday, Wednesday or Saturday. EnterLong() then submits a managed long market entry. There is no short entry or explicit flat-position check. The class inherits the platform calculation schedule.
+- **Entry rule:** At the close of a primary bar, CrossAbove(ADX(14), 40.800000000032, 1) must register a cross above the level within one bar, and Times[0][0].DayOfWeek must equal Monday, Wednesday or Saturday. EnterLong() then submits a managed long market entry. There is no short entry or explicit flat-position check. The class inherits the platform’s default bar-close calculation.
 - **Exits:** State.Configure calls SetParabolicStop(CalculationMode.Percent, 0.0125), setting the initial parabolic stop distance to 1.25% of entry price. The class supplies no profit target, explicit market exit, time exit or custom session-close setting.
 - **Filters and limits:** CurrentBars[0] must be greater than or equal to BarsRequiredToTrade before the signal is evaluated. The weekday filter reads the current primary bar timestamp. No intraday start or end time is specified. The source sets IncludeTradeHistoryInBacktest=false, IsInstantiatedOnEachOptimizationIteration=true, MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix and SupportsOptimizationGraph=false.
 - **Size:** EnterLong() supplies no quantity argument. The strategy uses the platform default order quantity, with no position-sizing formula.
 - **Documented set-up:** On March 19, 2024 the author reported a one-year test of 1- through 90-minute bars. The AutoStrategy 98 table shows NQ 03-24 with a 90-minute first row and other intervals below it. The post does not specify a trading-hours template or intraday window for this class. The source supplies the ADX length, crossing level and lookback, weekday selection and parabolic stop directly.
 - **Needs:** NinjaTrader ADX(14) supplies the entry signal. The class adds both ADX(14) and ADL() to the chart, but the entry reads only ADX. It uses only the primary bars and declares no additional series or tick-data dependency.
 - **Limits:** The April 3, 2024 “Block Trades Rock” article and its Strategy81Long download describe a separate strategy under the same catalogue number. The March release presents several bar periods without designating a preferred one for this class. The class reads the platform weekday. From 23:00 up to midnight Central, the equivalent Eastern timestamp falls on the following weekday and can change entry eligibility.
-- **Written from** (file and lines, as they stood on 2026-11-29): `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:1-5`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:22-24`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:113-125`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:139-141`, `data/manifests/images.json:20363-20370`, `data/ocr/9dcf96f3877a541540670af0e88d189ef9a708b2d3d22f1a260bd4d41ca88e96.txt:2-13`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:175-179`, `strategies/strategy-81.md:24-32`, `strategies/strategy-81.md:49-56`, `strategies/strategy-81.md:65-74`, `forwardtest/strategy/strategy-81.md:20-22`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy98.cs:28-55`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy98.cs:57-69`, `content/the-mudder-report/2022-04-04-the-mudder-report-backtest-audit/index.md:101-105`, `strategies/strategy-81.md:33-34`.
+- **Written from** (file and lines, as they stood on 2026-11-29): `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:1-5`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:22-24`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:113-125`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:139-141`, `data/manifests/images.json:20363-20370`, `data/ocr/9dcf96f3877a541540670af0e88d189ef9a708b2d3d22f1a260bd4d41ca88e96.txt:2-13`, `content/newsletter/2024-03-19-is-there-a-day-trading-escape-velocity/index.md:175-179`, `strategies/strategy-81.md:24-32`, `strategies/strategy-81.md:49-56`, `strategies/strategy-81.md:65-74`, `forwardtest/strategy/strategy-81.md:20-22`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy98.cs:28-55`, `downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy98.cs:57-69`, `content/the-mudder-report/2022-04-04-the-mudder-report-backtest-audit/index.md:101-105`, `strategies/strategy-81.md:33-34`, `content/strategy-descriptions/2022-08-02-automated-trading-strategy-52/comments.md:76-78`.
 
 **Files.** [`AutoStrategy98.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy98.cs), [`@ADL.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Indicators/@ADL.cs), [`@ADX.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Indicators/@ADX.cs).
 
@@ -92,8 +92,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 90-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0125`, `AdxPeriod=14`, `AdxThreshold=40.800000000032`, `CrossLookbackBars=1`.
-- **To know before running it:** Both the replica and Optimized class read the Central platform weekday. From 23:00 up to midnight Central, an Eastern timestamp falls on the next weekday and can change entry eligibility. For Optimized backtests, pass AdxThreshold to mkqueue.backtest as its exact decimal string, including "40.800000000032" for parity and the final reference. mkqueue.fmt rounds that numeric default to 40.8. For each generated NQ or ES stage-1 spec, set params.AdxThreshold to "25.800000000032;55.95;15" before submission. mkqueue.specs rounds the minimum to 25.8, which changes the middle threshold from 40.800000000032 to 40.8.
-- **State:** hold.
+- **To know before running it:** Both the replica and Optimized class read the Central platform weekday. From 23:00 up to midnight Central, an Eastern timestamp falls on the next weekday and can change entry eligibility.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy79`
 
@@ -128,7 +128,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.0125`, `TrailStopFraction=0.01`, `FastPeriod=3`, `SlowPeriod=10`, `CrossBelowThreshold=17200`, `CrossLookbackBars=1`.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy97`
 
@@ -174,8 +174,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 57-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.035`, `TrailingStopFraction=0.0175`, `AdxPeriod=14`, `AdxThreshold=35.400000000041`, `AdxCrossLookback=1`, `BollingerStdDevs=2`, `BollingerPeriod=14`, `BollingerPivotCrossLookback=1`, `AdlThreshold=11980`, `AdlCrossLookback=1`.
-- **To know before running it:** reference is the Central-time copy. The Q3 portfolio template permits up to five entries per direction at one contract per entry. The queue helper formats the optimized parity AdxThreshold as 35.4 and the optimizer range as 23.8;47.116;11.6. For exact parity, preserve 35.400000000041 in the optimized run. To produce the specified three grid values, start the optimizer range at 23.800000000041 and keep its increment at 11.6.
-- **State:** compiles; waiting to be installed on the test machine.
+- **To know before running it:** reference is the Central-time copy. The Q3 portfolio template permits up to five entries per direction at one contract per entry.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy101`
 
@@ -210,7 +210,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 57-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0075`, `DemaPeriod=14`, `DayHighBarsAgo=1`, `DemaBarsAgo=2`.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy94`
 
@@ -254,7 +254,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 81-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ExitStartOffsetMinutes=-105`, `ExitWindowMinutes=60`, `ProfitTargetFraction=0.03`, `TrailStopFraction=0.015`, `FoscPeriod=14`, `FoscThreshold=0.016`.
 - **To know before running it:** Q3 2024 common template allows five entries per direction, one contract per entry. Timed exits use the active trading-hours template. The start is exclusive and the end is inclusive.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy81Long`
 
@@ -301,4 +301,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 26-minute bars; `DSLong=20`, `BlockVolumeLong=100`, `QuantityLong0=1`, `QuantityLong1=1`, `QuantityLong2=1`, `QuantityLong3=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryCutoffHour=11`, `EntryCutoffMinute=30`, `EntryCutoffSecond=0`, `ExitCrossLookback=1`, `ExitStochLevel=10`, `BlockTradeMinimumSize=100`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdDiffStochPeriod=10`, `MacdLineStochPeriod=10`, `LinRegPeriod=14`, `VwmaPeriod=14`, `Long0BlockBarsAgo=0`, `Long1BlockBarsAgo=1`, `Long2BlockBarsAgo=2`, `Long3BlockBarsAgo=3`.
 - **To know before running it:** added series follows the primary instrument. needs tick data: BlockVolume requires a same-instrument one-tick Last series. uses the author's indicator DoubleStochasticsinput. The replica uses 00:00–11:30 Central. The author's Eastern rule converts to 23:00–10:30 Central across midnight. Multiple one-contract entries can accumulate under EntriesPerDirection=20.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

@@ -1,6 +1,6 @@
 # Strategy 75: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
+Written 2026-11-29 14:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -18,7 +18,16 @@ The author's simulation on live market data, before costs, as saved on 2026-11-1
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+This long-only strategy buys when price volatility crosses below a fixed threshold on one of three entry weekdays. A standard-error comparison on designated exit weekdays or the platform’s session-close rule can close the position.
+
+- **Entry rule:** On a primary bar update, CrossBelow(StdDev(14), 76.000000000062, 1) must report a downward crossing within one bar. The current bar’s calendar date must fall on Sunday, Monday or Friday. The strategy then calls EnterLong() for a market entry. The source inherits the platform’s default bar-close calculation.
+- **Exits:** After the entry check, a separate condition compares StdError(13)[0], the current regression midline, with StdError(13).Values[1][1], the upper band one bar ago. The upper band is the fitted line plus the standard error. ApproxCompare must return exactly zero and the current bar must be Sunday, Tuesday or Saturday for the strategy to call ExitLong(), a market exit. IsExitOnSessionCloseStrategy=true also enables the native session-close exit. The class sets no price stop or profit target.
+- **Filters and limits:** The class skips both order checks while CurrentBars[0] < BarsRequiredToTrade. The first eligible bar has an index equal to BarsRequiredToTrade. Both weekday tests use the primary bar timestamp, and the class specifies no intraday window or daily P&L limit. The class sets IncludeTradeHistoryInBacktest=false.
+- **Size:** EnterLong() omits quantity, so NinjaTrader supplies the order size. ExitLong() requests the entire long position. The class supplies no sizing parameter.
+- **Documented set-up:** The Q1 2024 backtest sheet covers December 22, 2022 through December 22, 2023 and lists NQ 39-, 36- and 37-minute runs for AI 9. The final Q4 sheet, published December 31, 2024, lists the original class on NQ 36- and 31-minute bars for September 19 through December 19, 2024. The source fixes its signal values in code. The sheets give no class settings or intraday window for these rows.
+- **Needs:** Built-in StdDev(14) supplies the entry signal and built-in StdError(13) supplies the exit values. Both are also added to the chart. StdDev(15) is added only to the chart. The class uses the primary series without an added instrument, added tick series or custom indicator.
+- **Limits:** The Q4 sheet lists the original long-only class and the separate long-and-short version of AI Strategy 9 on their own rows. The January 2025 recommendation for NQ 36-minute bars names the long-and-short version. The source does not say why approximate equality between the current regression midline and the previous upper band is the exit.
+- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-75.md:23-32`, `strategies/strategy-75.md:47-48`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:128-135`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy77.cs:28-56`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy77.cs:58-74`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@StdError.cs:104-108`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@StdError.cs:140-143`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@StdError.cs:155-171`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:2-4`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:66-68`, `downloads/gsheet/q4-2024-complete-q1-2025-forward-test-subscribers__1KgztI4jSp_64GbN_EPsuarWHVyRu5X93sdRsAtwhO1I/sheets/01-q4-forward-test-csv.csv:1-2`, `downloads/gsheet/q4-2024-complete-q1-2025-forward-test-subscribers__1KgztI4jSp_64GbN_EPsuarWHVyRu5X93sdRsAtwhO1I/sheets/01-q4-forward-test-csv.csv:5-6`, `downloads/gsheet/q4-2024-complete-q1-2025-forward-test-subscribers__1KgztI4jSp_64GbN_EPsuarWHVyRu5X93sdRsAtwhO1I/sheets/01-q4-forward-test-csv.csv:10-11`, `content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md:319-319`, `strategies/strategy-75.md:58-64`, `content/the-mudder-report/2022-04-04-the-mudder-report-backtest-audit/index.md:105-105`, `content/ats-research/2024-12-31-the-last-mudder-report-of-2024/index.md:124-126`, `content/ats-research/2025-01-20-q4-automated-strategy-performance/index.md:273-285`.
 
 **Files.** [`AutoStrategy77.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy77.cs). A Central-time copy is used on the test machine.
 
@@ -47,15 +56,73 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 31-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `StdDevPeriod=14`, `StdDevThreshold=76.000000000062`, `EntryCrossLookback=1`, `StdErrorPeriod=13`, `ExitComparisonBarsAgo=1`.
+- **To know before running it:** reference is the Central-time copy. The 2026 NQ deployment bears the Strategy 75 number only. Its archived listing does not identify AutoStrategy77.
+- **State:** installed; the trade-list comparison with the author's class is queued.
+
+### `AIStrategy9LongandShort`
+
+*Version:* the author's release.
+
+The strategy buys when price dispersion crosses below a fixed level on specified weekdays and sells short when it crosses above that level on other weekdays. A separate weekday rule can close each side when the current and preceding bars have approximately equal fitted values from StdError.
+
+- **Entry rule:** On a primary bar update after the warm-up, CrossBelow(StdDev(14), 76.000000000062, 1) calls EnterLong() and then ExitShort() on Sunday, Monday or Friday. CrossAbove of the same series and level with a one-bar lookback calls EnterShort() and then ExitLong() on Tuesday, Wednesday or Thursday. These are market orders. The code uses the platform's default bar-close calculation and reads the weekday from the current primary bar timestamp.
+- **Exits:** After both entry branches, ExitLong() is called on Sunday, Tuesday or Saturday when the current StdError(13) value compares approximately equal to the preceding bar's value. ExitShort() uses the same comparison on Monday, Wednesday or Friday. These market exits read the indicator's default Middle plot, the fitted regression value. Each opposite entry also requests an exit. IsExitOnSessionCloseStrategy=true enables the native session-close exit. There is no stop or profit target.
+- **Filters and limits:** Evaluation starts when CurrentBars[0] is at least BarsRequiredToTrade. The four weekday rules use Times[0][0].DayOfWeek on the platform clock. A weekday can qualify for both an entry and a later exit evaluation in the same update. There is no separate intraday window or profit-and-loss limit.
+- **Size:** EnterLong() and EnterShort() use the strategy's default order quantity. The source specifies no quantity, scale-in schedule or position-based adjustment.
+- **Documented set-up:** The Q4 2024 report names NQ 31-minute and 36-minute bars for the long-and-short variant. The final Q4 sheet leaves the parameter fields blank. The January 20, 2025 post identifies the 36-minute version in its proposed pairing for the week of January 19. The source fixes the indicator periods, threshold and weekdays. The deployment descriptions give no separate session window or contract quantity for this variant.
+- **Needs:** The primary series supplies the data for NinjaTrader StdDev(14), StdDev(15) and StdError(13). StdDev(15) is plotted only. The strategy adds no secondary series or tick-data requirement.
+- **Limits:** The date filters use each bar's calendar weekday, which can differ from its futures session's trading date. ApproxCompare returns the equality result with floating-point tolerance. The rule can exit on an approximately unchanged regression value even when the upper and lower standard-error bands move.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:66-68`, `content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md:297-305`, `content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md:319-319`, `content/ats-research/2024-09-15-2024-q4-forward-test-update/index.md:2-5`, `content/ats-research/2024-09-15-2024-q4-forward-test-update/index.md:214-218`, `content/ats-research/2024-09-15-2024-q4-forward-test-update/index.md:236-236`, `content/ats-research/2024-11-03-mudder-report-update-2024-q4-forward/index.md:132-132`, `downloads/gsheet/q4-2024-complete-q1-2025-forward-test-subscribers__1KgztI4jSp_64GbN_EPsuarWHVyRu5X93sdRsAtwhO1I/sheets/01-q4-forward-test-csv.csv:1-6`, `content/ats-research/2025-01-20-q4-automated-strategy-performance/index.md:273-285`, `downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Strategies/AIStrategy9LongandShort.cs:22-50`, `downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Strategies/AIStrategy9LongandShort.cs:53-86`, `downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Indicators/@StdError.cs:60-63`, `downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Indicators/@StdError.cs:94-108`, `downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Indicators/@StdError.cs:141-143`, `downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Indicators/@StdError.cs:147-160`, `downloads/README.md:27-27`.
+
+**Files.** [`AIStrategy9LongandShort.cs`](../../downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Strategies/AIStrategy9LongandShort.cs).
+
+**The author's published back-tests and sheets.**
+
+24 rows of the author's own result sheets and posts name this class (24 forward test), in 3 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| forward test | NQ | 36 minute | 2024-09-19 to 2024-12-19 | $13,500 | 1.69 |  |  | `downloads/gsheet/q4-2024-complete-q1-2025-forward-test-subscribers__1KgztI4jSp_64GbN_EPsuarWHVyRu5X93sdRsAtwhO1I/Q4 2024 (Complete) & Q1 2025 Forward Test (Subscribers).xlsx`, sheet "Q4 Forward Test.csv", row 6 |
+| forward test | NQ | 36 minute | 2024-09-19 to 2024-12-19 | $13,500 | 1.69 |  |  | `downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/Q4 2024 & Q1 2025 Forward Test_week10 (Subscribers).xlsx`, sheet "Q4 Forward Test.csv", row 6 |
+| forward test | NQ | 36 minute | 2024-09-19 to 2024-12-19 | $13,500 | 1.69 |  |  | `downloads/gsheet/q4-2024-q1-2025-forward-test-week5-subscribers__1RQBAhc73TMhFr7BnHKNAnHHZaU7ZF19nS1rwr6POI24/Q4 2024 & Q1 2025 Forward Test_week5 (Subscribers).xlsx`, sheet "Q4 Forward Test.csv", row 6 |
+| forward test | NQ | 31 minute | 2024-09-19 to 2024-12-19 | $10,060 | 1.58 |  |  | `downloads/gsheet/q4-2024-complete-q1-2025-forward-test-subscribers__1KgztI4jSp_64GbN_EPsuarWHVyRu5X93sdRsAtwhO1I/Q4 2024 (Complete) & Q1 2025 Forward Test (Subscribers).xlsx`, sheet "Q4 Forward Test.csv", row 5 |
+| forward test | NQ | 31 minute | 2024-09-19 to 2024-12-19 | $10,060 | 1.58 |  |  | `downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/Q4 2024 & Q1 2025 Forward Test_week10 (Subscribers).xlsx`, sheet "Q4 Forward Test.csv", row 5 |
+| forward test | NQ | 31 minute | 2024-09-19 to 2024-12-19 | $10,060 | 1.58 |  |  | `downloads/gsheet/q4-2024-q1-2025-forward-test-week5-subscribers__1RQBAhc73TMhFr7BnHKNAnHHZaU7ZF19nS1rwr6POI24/Q4 2024 & Q1 2025 Forward Test_week5 (Subscribers).xlsx`, sheet "Q4 Forward Test.csv", row 5 |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 390 | $96,235 | 0.29 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **Reference set-up** (the author's documented settings, the starting point): NQ 36-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStdDevPeriod=14`, `EntryStdDevLevel=76.000000000062`, `EntryCrossLookback=1`, `ExitStdErrorPeriod=13`, `ExitComparisonBarsAgo=1`.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy83`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+AutoStrategy83 buys when Momentum crosses above a negative price-change threshold. A parabolic stop protects the long position.
 
-**Files.** [`AutoStrategy83.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy83.cs).
+- **Entry rule:** At the default bar close, the strategy checks CrossAbove(Momentum(14), -140, 1) on the primary series. Momentum is zero on the first bar. After that it subtracts the input 14 bars ago, or the first bar’s input when fewer than 14 bars are available, from the current input. A one-bar cross to strictly above −140 triggers EnterLong(), a managed market order. A value that simply stays above −140 supplies no new crossing.
+- **Exits:** In State.Configure the strategy calls SetParabolicStop(CalculationMode.Percent, 0.0375). A filled long entry receives a managed parabolic stop-market order with an initial distance of 3.75% of entry price. The source leaves the subsequent parabolic adjustment and session-close handling to NinjaTrader. It defines no profit target, signal exit or short entry.
+- **Filters and limits:** The strategy returns while CurrentBars[0] < BarsRequiredToTrade, so equality passes the warm-up check. It adds no clock, weekday or flat-position requirement. The source sets IncludeTradeHistoryInBacktest=false, IsInstantiatedOnEachOptimizationIteration=true, MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix and SupportsOptimizationGraph=false.
+- **Size:** EnterLong() uses the strategy order quantity and the class assigns no quantity or entry limit. The author specified one contract per order for the Q3 2024 portfolio and allowed additional signals to build the open position to five contracts.
+- **Documented set-up:** The Q1 2024 sheet lists NQ minute bars at 16, 95 and 92. The Q2 backtest lists NQ at 2, 7 and 5 minutes and MNQ at 2, 5 and 87 minutes. The author also showed AutoStrategy83 on five-minute MNQ in the portfolio revised March 20. The Q3 2024 forward-test sheet explicitly lists NQ 09-24 with 16- and 95-minute bars. The rows specify no session window or strategy-parameter override. The common Q3 properties template sets a one-bar warm-up, allows five entries per direction and enables the session-close exit with a lead of 1,800 seconds. It shows Standard historical fills. The July 29 report highlights the 95-minute variant, and the September 9 portfolio review reports both Q3 variants. The published class fixes the momentum period at 14, the threshold at −140, the crossing lookback at one bar and the parabolic stop fraction at 0.0375.
+- **Needs:** The strategy calls NinjaTrader Momentum on the primary input, adds the same Momentum(14) to the chart and uses the native CrossAbove and SetParabolicStop methods. It adds no secondary series and requests no tick data or custom indicator.
+- **Limits:** The Q3 sheet lists two periods without designating a preferred one. The later numbered forward-test record gives no class name or bar period.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy83.cs:24-53`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy83.cs:56-67`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@Momentum.cs:30-51`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@Momentum.cs:102-109`, `content/strategy-descriptions/2022-08-02-automated-trading-strategy-52/comments.md:76-78`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:2-5`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:128-139`, `strategies/strategy-75.md:19-32`, `strategies/strategy-75.md:47-55`, `strategies/strategy-75.md:58-64`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:75-77`, `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/sheets/01-3-m.csv:80-85`, `content/the-mudder-report/2024-07-15-mudder-report-live-test-strategies/index.md:55-59`, `data/manifests/images.json:14641-14649`, `data/ocr/518f77bcff6970ef89f99b232e17d901d4f0d07fed1d05426813cdc615f52acd.txt:1-4`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:1`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:139-140`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:53-55`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:59-67`, `content/the-mudder-report/2024-07-15-mudder-report-live-test-strategies/index.md:97-110`, `content/the-mudder-report/2024-07-29-the-mudder-report-28-mudder-strategies/index.md:109-117`, `data/manifests/images.json:17512-17519`, `data/ocr/8a8d6688b8d7159b40df37b9504f27f434b6b4ff20d0b376fd8a4743220904b6.txt:6`, `content/the-mudder-report/2024-09-09-mudder-report-ats-q4-forward-test/index.md:91-99`, `data/manifests/images.json:13055-13062`, `data/ocr/9a4a149125f9c371a4ad092a75675ab25733281311954816ea17eb5e16de114c.txt:94`, `data/ocr/9a4a149125f9c371a4ad092a75675ab25733281311954816ea17eb5e16de114c.txt:136`.
+
+**Files.** [`AutoStrategy83.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy83.cs), [`@Momentum.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@Momentum.cs).
 
 **The author's published back-tests and sheets.**
 
@@ -82,15 +149,27 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 16-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0375`, `MomentumPeriod=14`, `MomentumThreshold=-140`, `CrossLookbackBars=1`.
+- **To know before running it:** The Q3 portfolio template sets BarsRequiredToTrade to 1, EntriesPerDirection to 5 and ExitOnSessionCloseSeconds to 1800. Apply the Analyzer overrides to both classes. Each entry is one contract.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy78`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+AutoStrategy78 buys when the current Chaikin Oscillator is above a fixed threshold. It protects the position with a percentage-based parabolic stop.
 
-**Files.** [`AutoStrategy78.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy78.cs).
+- **Entry rule:** After the primary series reaches BarsRequiredToTrade, each OnBarUpdate reads ChaikinOscillator(3, 10)[0]. If ApproxCompare(8660) returns a positive result, EnterLong() submits a managed long market entry. Equality leaves the entry condition false. A qualifying level can call EnterLong() on successive updates without a fresh crossing or a flat-position check. The class inherits the platform calculation mode.
+- **Exits:** In State.Configure, SetParabolicStop(CalculationMode.Percent, 0.0175) configures a parabolic trailing stop with an initial distance of 1.75% of entry price. A reading at or below the threshold submits no exit. The class sets no profit target, short entry, timed exit or session-close override.
+- **Filters and limits:** The sole guard returns while CurrentBars[0] < BarsRequiredToTrade. There is no clock, weekday, position or P&L filter. The class sets MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix, IncludeTradeHistoryInBacktest=false, IsInstantiatedOnEachOptimizationIteration=true and SupportsOptimizationGraph=false.
+- **Size:** EnterLong() passes no quantity, so the platform supplies the strategy quantity. The author specifies one contract per strategy for the Q3 2024 forward test.
+- **Documented set-up:** The Q1 2024 sheet tests NQ on 55-, 45- and 47-minute bars for December 22, 2022 through December 22, 2023. The Q2 sheet tests NQ on 87-, 65- and 57-minute bars and MNQ on 8-, 55- and 65-minute bars for January 1 through March 22, 2024. The Q3 portfolio, scheduled to start July 7, 2024, lists NQ 09-24 on 55- and 45-minute bars and MNQ 09-24 on 55- and 10-minute bars. The deployment table gives no separate time window or parameter override. The source fixes the two Chaikin periods at 3 and 10, the threshold at 8660 and the parabolic stop fraction at 0.0175.
+- **Needs:** The NinjaTrader ChaikinOscillator is plotted and used for the signal. It accumulates volume weighted by the close’s location within the high-low range, then subtracts the slow EMA of that series from the fast EMA. The class uses the primary series and calls for no added instrument or tick series.
+- **Limits:** The source does not specify a chart interval, instrument, custom trading hours, fill timing or calculation frequency. The 2026 Strategy 75 deployment alone cannot establish settings for AutoStrategy78.
+- **Written from** (file and lines, as they stood on 2026-11-29): `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:2-5`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:130-136`, `strategies/strategy-75.md:30-36`, `strategies/strategy-75.md:47-49`, `strategies/strategy-75.md:58-64`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy78.cs:28-53`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy78.cs:56-67`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@ChaikinOscillator.cs:53-59`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@ChaikinOscillator.cs:70-79`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:1-3`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:69-71`, `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/sheets/01-3-m.csv:1-3`, `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/sheets/01-3-m.csv:68-73`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:63-67`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:1-1`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:144-147`.
+
+**Files.** [`AutoStrategy78.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy78.cs), [`@ChaikinOscillator.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@ChaikinOscillator.cs), [`@EMA.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@EMA.cs).
 
 **The author's published back-tests and sheets.**
 
@@ -117,13 +196,24 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 55-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0175`, `ChaikinFastPeriod=3`, `ChaikinSlowPeriod=10`, `ChaikinEntryThreshold=8660`.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy81`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+AutoStrategy81 buys when the Chaikin Oscillator crosses below a negative threshold. A percentage-based parabolic stop manages the long position.
+
+- **Entry rule:** At the default bar close, the strategy calls CrossBelow(ChaikinOscillator(3, 10), -5380, 1). A downward cross to strictly below -5380 within the one-bar lookback submits EnterLong() as a market order. Remaining below that level by itself produces no new cross.
+- **Exits:** SetParabolicStop(CalculationMode.Percent, 0.0125) configures a parabolic stop with an initial distance of 1.25% of the entry price. The class has no explicit profit target, short entry or signal-based exit. The Q3 template also enables the native session-close exit 1,800 seconds before the close.
+- **Filters and limits:** A primary bar with CurrentBars[0] below BarsRequiredToTrade is skipped. There is no separate weekday, session-window, position or P&L check in OnBarUpdate. The strategy sets MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix, IncludeTradeHistoryInBacktest=false, IsInstantiatedOnEachOptimizationIteration=true and SupportsOptimizationGraph=false.
+- **Size:** EnterLong() omits an explicit quantity. The Q3 portfolio used one contract per entry and allowed up to five entries in the same direction when fresh signals occurred.
+- **Documented set-up:** The Q1 2024 sheet tested NQ on 36-, 42- and 74-minute bars. The Q2 sheet lists NQ at 34, 8 and 25 minutes and MNQ at 90, 46 and 85 minutes. The Q3 sheet lists NQ 09-24 at 67, 85 and 88 minutes and gives no class-specific parameter values or clock window. On June 30 the author scheduled an official July 7 start. His July 15 report counted the July 4 holiday week as week one and listed the 67-minute NQ deployment under the AI Strategy 26 name. The shared template, illustrated for Strategy83c, uses instrument trading hours, bar-close calculation, a one-bar minimum, All entries handling and Standard historical fills.
+- **Needs:** The class uses the built-in ChaikinOscillator and charts both ChaikinOscillator(3, 10) and ChaikinMoneyFlow(20). Only the oscillator feeds an order condition. It uses the primary bar series and its volume, with no added instrument or tick series.
+- **Limits:** The three Q3 rows describe parallel deployments. The sheet does not identify a preferred interval or document individual departures from the portfolio template. The strategy leaves Calculate and its native session-close settings at their inherited values.
+- **Written from** (file and lines, as they stood on 2026-11-29): `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:2-5`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:128-139`, `content/ats-research/2024-07-26-the-future-of-automated-trading-is/index.md:201-215`, `strategies/strategy-75.md:30-32`, `strategies/strategy-75.md:47-55`, `strategies/strategy-75.md:58-64`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy81.cs:28-66`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@ChaikinOscillator.cs:54-59`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@ChaikinOscillator.cs:70-79`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:72-74`, `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/sheets/01-3-m.csv:74-79`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:141-143`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:53-55`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:63-67`, `content/the-mudder-report/2024-07-15-mudder-report-live-test-strategies/index.md:97-110`, `forwardtest/book.csv:257-257`, `data/ocr/952d3b307b8cd3fcc2a6bdc30065972fc369e94706a61b545c0d2b03c4f04f1e.txt:28-28`.
 
 **Files.** [`AutoStrategy81.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy81.cs).
 
@@ -152,13 +242,25 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 67-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0125`, `ChaikinFastPeriod=3`, `ChaikinSlowPeriod=10`, `ChaikinThreshold=-5380`, `CrossLookbackBars=1`.
+- **To know before running it:** Apply the Q3 portfolio native overrides to both classes. Each signal can enter one contract, with up to five entries in the same direction. The Q3 template used Standard fills. The single-series study uses High fill resolution with one-minute fills.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy76`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+The strategy buys an upward cross of the Aroon Oscillator above −100. It places a profit target and a stop loss at equal percentage distances from the entry.
+
+- **Entry rule:** The class inherits the platform's calculation mode. At the default bar-close update, CrossAbove(AroonOscillator(14), -100, 1) tests whether the oscillator crossed above -100 on the just-completed primary bar. A qualifying cross calls EnterLong() to submit a managed long market order.
+- **Exits:** During State.Configure, SetProfitTarget and SetStopLoss both use CalculationMode.Percent with 0.0075. For a long entry these set a profit-taking limit 0.75% above entry and a protective stop-market order 0.75% below entry. The class has no signal exit or short entry and leaves session-close handling to the platform.
+- **Filters and limits:** CurrentBars[0] must be at least BarsRequiredToTrade before a signal is evaluated. The class sets MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix and leaves Calculate and BarsRequiredToTrade at the inherited settings. It defines no clock, weekday or P&L filter.
+- **Size:** EnterLong() uses the platform's default order quantity. The source sets no quantity, and the class-specific setup rows give no contract count.
+- **Documented set-up:** The Q1 2024 backtest sheet lists NQ bars of 60, 66 and 63 minutes for December 22, 2022 through December 22, 2023. The Q2 sheet lists NQ 37, 68 and 62 minutes and MNQ 68, 70 and 62 minutes for January 1 through March 22, 2024. The Q3 2024 forward-test sheet lists NQ 09-24 at 60, 66 and 63 minutes. Those class-specific rows give no intraday window or parameter override. In his general backtest instructions the author specifies High tick-based fills for single-series strategies and describes a one-tick backtest separately from simulated live trading. The Q1 and Q2 rows give no individual fill setting.
+- **Needs:** The class calls NinjaTrader's built-in AroonOscillator(14) for both the chart and the signal and uses CrossAbove. It adds no data series and requests no tick data.
+- **Limits:** The 2026 deployment is identified only by strategy number. Several generated classes share that number, so its results cannot be attributed to AutoStrategy76 from the listing alone.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy76.cs:28-65`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:128-139`, `strategies/strategy-75.md:23-32`, `strategies/strategy-75.md:47-55`, `strategies/strategy-75.md:58-64`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:1-3`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:63-65`, `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/sheets/01-3-m.csv:1-3`, `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/sheets/01-3-m.csv:62-67`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:1-1`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:148-150`, `content/newsletter/2022-09-14-automated-trading-strategies-september-5fb/index.md:62-64`, `content/the-mudder-report/2023-09-10-the-mudder-report-30-weeks-1-30/index.md:38-46`.
 
 **Files.** [`AutoStrategy76.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy76.cs).
 
@@ -187,13 +289,25 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 60-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TargetFraction=0.0075`, `StopFraction=0.0075`, `AroonPeriod=14`, `CrossAboveLevel=-100`, `CrossLookbackBars=1`.
+- **To know before running it:** The author's single-series backtest method uses High tick-based fills (one-tick backtest). The study uses High one-minute fills. The Q3 deployment was a simulated forward test.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy88`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+AutoStrategy88 requests long entries when the current Williams %R is approximately at a single level or when the current VolumeUpDown value exceeds a threshold. It manages exits with a percentage profit target and a percentage trailing stop.
+
+- **Entry rule:** At each OnBarUpdate after the primary-series warm-up, the class compares WilliamsR(15)[0] with -47.999999999948 using ApproxCompare. A comparison result of zero, or a strictly positive result from VolumeUpDown()[0].ApproxCompare(24600), triggers the managed EnterLong() market order. The source inherits the platform calculation mode and sends no short order.
+- **Exits:** In State.Configure the class calls SetProfitTarget(CalculationMode.Percent, 0.04) for a 4% profit-target limit order and SetTrailStop(CalculationMode.Percent, 0.02) for a 2% trailing stop-market order. The source inherits session-close handling and contains no explicit timed or indicator exit.
+- **Filters and limits:** The strategy returns while CurrentBars[0] < BarsRequiredToTrade and can enter starting at equality. It has no clock, weekday or position-state test. Its native defaults include IncludeTradeHistoryInBacktest=false, IsInstantiatedOnEachOptimizationIteration=true, MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix and SupportsOptimizationGraph=false.
+- **Size:** EnterLong() uses the platform order quantity. The Q3 2024 portfolio used one contract per entry. The July 15 update says a strategy could take successive signals up to a total of five contracts.
+- **Documented set-up:** The Q1 2024 subscriber backtest sheet lists NQ on 4-, 9- and 1-minute bars. The Q2 sheet lists NQ on 4, 8 and 46 minutes and MNQ on 70, 15 and 10 minutes. The Q3 2024 forward-test sheet names AutoStrategy88 on 1- and 9-minute NQ September 2024 bars and leaves the parameter cells empty. The source does not say which session window to use.
+- **Needs:** The class uses NinjaTrader WilliamsR, VolumeUpDown and the ApproxCompare floating-point extension on its primary series. It adds WilliamsR(15), WilliamsR(14) and VolumeUpDown() to the chart. It adds no data series or custom indicator and requests no tick series.
+- **Limits:** The default output of VolumeUpDown is the value tested. The 14-period Williams %R is displayed only. A bar that passes the same condition again can request another entry because the source has no crossing test and no requirement to be flat. Native entry limits determine which requests are accepted.
+- **Written from** (file and lines, as they stood on 2026-11-29): `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:2-5`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:128-139`, `strategies/strategy-75.md:30-32`, `strategies/strategy-75.md:52-54`, `strategies/strategy-75.md:58-64`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy88.cs:17-26`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy88.cs:29-56`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy88.cs:59-71`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:78-80`, `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/sheets/01-3-m.csv:86-91`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:1-1`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:137-138`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:59-67`, `content/the-mudder-report/2024-07-15-mudder-report-live-test-strategies/index.md:95-97`, `content/the-mudder-report/2024-07-15-mudder-report-live-test-strategies/index.md:139-139`.
 
 **Files.** [`AutoStrategy88.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy88.cs).
 
@@ -222,13 +336,25 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 9-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.04`, `TrailStopFraction=0.02`, `WilliamsRPeriod=15`, `WilliamsRLevel=-47.999999999948`, `VolumeThreshold=24600`.
+- **To know before running it:** Q3 2024 portfolio used one contract per entry and permitted five successive entries in the same direction. Historical fills use High resolution on one-minute data in this study. The author’s general backtest convention used one-tick fills. The supplied batch run builder rounds WilliamsRLevel to -47.9999999999 in both backtest and optimizer inputs. Exact comparison with the source requires -47.999999999948.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy90`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+This long-only strategy reads the close’s position within the 14-bar high-low range and the preceding bar’s up volume. Either signal can enter long, and the strategy configures a percentage profit target and a percentage trailing stop.
+
+- **Entry rule:** On a primary bar update, after the native warm-up, call EnterLong() at market if WilliamsR(14)[0].ApproxCompare(-47.999999999948) == 0 or VolumeUpDown()[1].ApproxCompare(24600) > 0. Equality uses the platform comparison tolerance. The second branch reads the prior bar’s first indicator plot, which contains volume if that bar closed at or above its open and is reset on down bars. The Q3 template evaluates the signal at bar close. The resulting market order can fill on the next available price.
+- **Exits:** In State.Configure, SetProfitTarget(CalculationMode.Percent, 0.0375) sets a 3.75% profit-target limit and SetTrailStop(CalculationMode.Percent, 0.0175) sets a 1.75% trailing stop-market order. Managed exits follow entry execution. There is no separate signal exit. Session-close handling is inherited, and the Q3 common template enables it with a lead of 1,800 seconds.
+- **Filters and limits:** CurrentBars[0] < BarsRequiredToTrade skips the update, so the threshold bar itself qualifies. The class sets IncludeTradeHistoryInBacktest=false, IsInstantiatedOnEachOptimizationIteration=true, MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix and SupportsOptimizationGraph=false. It defines no clock filter or position check.
+- **Size:** EnterLong() supplies no explicit quantity. Under the Q3 strategy-quantity template each accepted entry trades one contract. The template allows up to five same-direction entries.
+- **Documented set-up:** The Q1 2024 sheet lists 2-, 44- and 46-minute NQ charts. Q2 lists NQ at 4, 11 and 10 minutes and MNQ at 10, 60 and 66 minutes. The Q3 2024 sheet lists NQ 09-24 at 2, 44 and 46 minutes and MNQ 09-24 at 14 and 11 minutes. The August 26 report singles out the 44- and 46-minute charts. The portfolio uses one contract per entry. The June 30 common template requires one bar before trading, allows up to five same-direction entries, and enables the session-close exit with a lead of 1,800 seconds. The template uses instrument trading hours with Break at EOD enabled. The class rows specify no clock window or parameter overrides. The template shows Standard historical fills.
+- **Needs:** Built-in WilliamsR and VolumeUpDown use the primary bars. Both are also added to the chart. The strategy adds no instrument, secondary series or tick-data dependency.
+- **Limits:** The Q3 Analyzer properties come from the portfolio-wide example. The class sheet gives no individual native overrides. The source does not set Calculate or specify a custom session.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy90.cs:29-55`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy90.cs:58-69`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@VolumeUpDown.cs:43-45`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@VolumeUpDown.cs:57-84`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@WilliamsR.cs:51-63`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:2-5`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:118-130`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:138-138`, `strategies/strategy-75.md:19-21`, `strategies/strategy-75.md:53-55`, `strategies/strategy-75.md:58-64`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:132-136`, `content/the-mudder-report/2024-08-26-the-mudder-report-q3-forward-test-cc2/index.md:67`, `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/sheets/01-3-m.csv:92-97`, `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/sheets/01-sheet1.csv:81-83`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:53-55`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:63-65`, `content/the-mudder-report/2024-07-15-mudder-report-live-test-strategies/index.md:95-97`, `content/ats-research/2024-09-15-2024-q4-forward-test-update/index.md:219-219`, `forwardtest/book.csv:257-257`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:108-109`.
 
 **Files.** [`AutoStrategy90.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy90.cs).
 
@@ -257,13 +383,25 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 44-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.0375`, `TrailingStopFraction=0.0175`, `WilliamsPeriod=14`, `WilliamsLevel=-47.999999999948`, `UpVolumeThreshold=24600`, `VolumeBarsAgo=1`.
+- **To know before running it:** Apply the shared Q3 template to the comparison and study runs. A one-contract entry can repeat up to five times in the same direction. The Q3 template uses Standard fills. The study uses High resolution with one-minute fills. The production queue preserves WilliamsLevel=-47.999999999948 in the parity parameters and at the fixed grid value. The batch validator’s copy of mkqueue emits -47.9999999999 in both places.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `AutoStrategy92`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+This long-only strategy reads the close’s position within the 14-bar high-low range and the preceding bar’s up volume. Either signal can enter long, and the strategy configures a percentage profit target and a percentage trailing stop.
+
+- **Entry rule:** On a primary bar update, after the native warm-up, call EnterLong() at market if WilliamsR(14)[0].ApproxCompare(-47.999999999948) == 0 or VolumeUpDown()[1].ApproxCompare(24600) > 0. Equality uses the platform comparison tolerance. The second branch reads the prior bar’s first indicator plot, which contains volume if that bar closed at or above its open and is reset on down bars. The Q3 template evaluates the signal at bar close. The resulting market order can fill on the next available price.
+- **Exits:** In State.Configure, SetProfitTarget(CalculationMode.Percent, 0.0375) sets a 3.75% profit-target limit and SetTrailStop(CalculationMode.Percent, 0.0175) sets a 1.75% trailing stop-market order. Managed exits follow entry execution. There is no separate signal exit. Session-close handling is inherited, and the Q3 common template enables it with a lead of 1,800 seconds.
+- **Filters and limits:** CurrentBars[0] < BarsRequiredToTrade skips the update, so the threshold bar itself qualifies. The class sets IncludeTradeHistoryInBacktest=false, IsInstantiatedOnEachOptimizationIteration=true, MaximumBarsLookBack=MaximumBarsLookBack.TwoHundredFiftySix and SupportsOptimizationGraph=false. It defines no clock filter or position check.
+- **Size:** EnterLong() supplies no explicit quantity. Under the Q3 strategy-quantity template each accepted entry trades one contract. The template permits up to five entries in the same direction.
+- **Documented set-up:** The Q3 2024 forward-test sheet lists AutoStrategy92 on NQ 09-24 at 14, 20 and 4 minutes and at 100 and 900 ticks. The class column identifies AutoStrategy92 even though the display labels use a different strategy number. The parameter cells for those five rows are blank. The portfolio uses one contract per entry and permits up to five same-direction entries. The June 30 common template evaluates at bar close, requires one bar before trading, and enables the session-close exit with a lead of 1,800 seconds. The class rows specify no clock window or parameter overrides. The template uses instrument trading hours with Break at EOD enabled and Standard historical fills.
+- **Needs:** Built-in WilliamsR and VolumeUpDown use the primary bars. Both are also added to the chart. The 14-minute setup needs only primary minute bars. The two tick-chart deployments need tick data to build their primary bars.
+- **Limits:** The Q3 Analyzer properties come from the portfolio-wide example. The class sheet gives no individual native overrides. The source does not set Calculate or specify a custom session.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy92.cs:29-55`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy92.cs:58-69`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@VolumeUpDown.cs:43-45`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@VolumeUpDown.cs:57-84`, `downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Indicators/@WilliamsR.cs:51-63`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:2-5`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:109-109`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:118-130`, `content/newsletter/2023-11-16-automated-trading-strategy-75-development/index.md:139-139`, `strategies/strategy-75.md:19-21`, `strategies/strategy-75.md:53-55`, `strategies/strategy-75.md:58-64`, `forwardtest/book.csv:257-257`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:127-131`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:53-55`, `content/the-mudder-report/2024-06-30-q3-2024-ats-forward-test-portfolio/index.md:63-65`, `content/the-mudder-report/2024-07-15-mudder-report-live-test-strategies/index.md:95-97`.
 
 **Files.** [`AutoStrategy92.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy92.cs).
 
@@ -289,4 +427,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 14-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.0375`, `TrailingStopFraction=0.0175`, `WilliamsPeriod=14`, `WilliamsLevel=-47.999999999948`, `UpVolumeThreshold=24600`, `VolumeBarsAgo=1`.
+- **To know before running it:** Apply the shared Q3 template to the comparison and study runs. A one-contract entry can repeat up to five times in the same direction. The Q3 template uses Standard fills. The study uses High resolution with one-minute fills. The production queue preserves WilliamsLevel=-47.999999999948 in the parity parameters and at the fixed grid value. The batch validator’s copy of mkqueue emits -47.9999999999 in both places. The published 100-tick and 900-tick variants need tick data to build their primary bars. The study uses minute bars.
+- **State:** installed; the trade-list comparison with the author's class is queued.

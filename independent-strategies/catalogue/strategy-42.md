@@ -1,6 +1,6 @@
 # Strategy 42: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-42.md`](../../strategies/strategy-42.md).
+Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-42.md`](../../strategies/strategy-42.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,7 +55,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 86-minute bars; `SL=1000`, `TP=1000`, `Limitlong=0`, `Limitshort=0`, `EnableTimeFilter=true`, `StartTime=70000`, `EndTime=110000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`, `BaseStartHour=0`, `BaseStartMinute=0`, `BaseStartSecond=0`, `BaseEndHour=22`, `BaseEndMinute=0`, `BaseEndSecond=0`.
 - **To know before running it:** needs tick data: OnEachTick MACD crosses, bid snapshots and orders can change within a primary bar. The strategy prints a diagnostic when applied to an instrument other than NQ and continues processing.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy42`
 
@@ -96,7 +96,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 86-minute bars; `SL=1000`, `TP=1000`, `Limitlong=0`, `Limitshort=0`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy42_B_Enhanced`
 
@@ -138,4 +138,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): ES 83-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `EnableTimeFilter=true`, `StartTime=170000`, `EndTime=211500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=1`, `BaseEntryStartHour=0`, `BaseEntryStartMinute=0`, `BaseEntryStartSecond=0`, `BaseEntryEndHour=22`, `BaseEntryEndMinute=0`, `BaseEntryEndSecond=0`.
 - **To know before running it:** needs tick data: Calculate.OnEachTick evaluates MACD crosses intrabar and GetCurrentBid(0) uses the prevailing bid in live trading. the reference prints an intended-instrument warning on instruments other than ES.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

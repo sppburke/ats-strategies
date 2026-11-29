@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 12:38 Central by `optimized/tools/build_orig.py`.
+Written 2026-11-29 14:40 Central by `optimized/tools/build_orig.py`.
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -17,6 +17,13 @@ contract, 2019 to 2026-11-13, and compared the best candidates with the author's
 set-up*) on runs with one-minute fills and modeled costs, on NQ, ES, MNQ and MES. The objective is the risk-adjusted
 return of the daily net result. The method, the score and the cost model are the ones of the replica study:
 [how the optimization was done](../optimized/README.md#how-the-optimization-was-done).
+
+**Classes the author wrote to act on every tick** (`Calculate.OnEachTick` or `OnPriceChange`) are delivered in two
+variants, each labeled. `<Class>Optimized` is the *bar-close variant*: the same rules evaluated once per bar close,
+which is how every back-test on bars runs, so its figures cover 2019 to 2026-11-13. `<Class>OptimizedEachTick` is the
+*each-tick variant*: the author's mode, tuned in NinjaTrader's Playback on the tick history, which starts in late
+November 2025; its evidence is that one year only. A back-test on bars says nothing about how an each-tick class
+behaves in real time.
 
 **How to read the figures.** They are back-tests, chosen on the same history they show; none is a live result and none
 is advice. Where no candidate beat the reference set-up, the delivered class has the author's settings and says so.
@@ -38,7 +45,10 @@ None yet: the first classes are in the search.
 - The unit of work is each of the author's open-source classes. They are worked in descending order of risk-adjusted profitability: the net Sharpe ratio after the strategy's publication in an earlier back-test study of this archive (best documented recipe of the class, at least 30 trades; the whole-window figure where the time since publication is too short). Strategy 57 is first. Classes that trade only on dates written into their code, and classes without a figure, come last.
 - The reference set-up is the recipe the class's rank rests on where that is one of the author's published recipe rows; otherwise the author's most recent documented set-up (for a class of the forward-test package, its 2026 deployment). It is applied unchanged to NQ and to ES; tick, point and currency distances on ES are scaled to about one fifth of NQ's in the search, as in the replica study. A recipe documented on another market is carried to NQ and ES at its bar period, and its entry says how distances were converted.
 - Where the author's published session can be expressed only through clock times that became settings here, the study uses that session (times converted to US Central) as its reference and searches around it; the comparison with the author's class is made at the class's own defaults.
-- The ten best-ranked classes get the largest search budget and the widest range of bar periods.
+- The ten best-ranked classes get the largest search budget and the widest range of bar periods. Strategy 57, the best-ranked class, got a wider first search set by hand: fifteen bar periods (its entries depend on the bar period more than on any setting) and stop and target distances that a position can reach before the session close, next to the author's 10000-tick values.
+- Every run fills on one-minute data or on the bars themselves. Where the author's published tests used one-tick fills, the class's page says so; the data source has tick history from late November 2025 only, and a tick-fill run makes no trades before that.
+- Every search, final and reference run has NinjaTrader's own slippage setting at 0; costs are charged afterwards by the study's cost model. A class's own slippage default (1 or 2 ticks in some of the author's classes) is left as it is in the class file but is not used in the study.
+- Two variants for each-tick classes was decided by the owner of this archive (2026-11-29). Chosen here without asking: the bar-close variant keeps the name `<Class>Optimized` and differs from the study copy in one line (`Calculate.OnBarClose`); the each-tick variant is named `<Class>OptimizedEachTick`; the Playback work for the each-tick variants is done in passes that carry several classes at once.
 - A class that sizes its own orders is studied with one base unit; the ratio between the legs of a pair, scale-in ladders and partial exits are not changed.
 - Classes that trade a mini against its micro are studied on NQ and ES only (the micro is their second leg).
 - Classes that add a data series are compared on Standard fills (NinjaTrader refuses the one-minute fill resolution for them).

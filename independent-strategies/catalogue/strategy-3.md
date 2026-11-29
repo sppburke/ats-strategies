@@ -1,6 +1,6 @@
 # Strategy 3: the author's open-source classes
 
-Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-3.md`](../../strategies/strategy-3.md).
+Written 2026-11-29 14:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-3.md`](../../strategies/strategy-3.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -61,7 +61,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 32-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`.
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy3_D_Enhanced`
 
@@ -187,13 +187,22 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 59-minute bars; `EnableTimeFilter=true`, `StartTime=14500`, `EndTime=44500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`.
 - **To know before running it:** Use a US Central platform clock for the published trading window. Applying the strategy to a primary instrument other than NQ prints a warning and continues.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy3_B_Enhanced`
 
 *Version:* "Enhanced" build of the author's 2026 forward-test package (v4), deployment B.
 
-*Description not written yet (the class's set-up is still being prepared).*
+Strategy 3 B uses the slope of Polarized Fractal Efficiency on closes to choose a long or short position during an early-morning Central window. A permitted opposite entry reverses the position, and the window and session close can each trigger an exit.
+
+- **Entry rule:** With Calculate=Calculate.OnBarClose, the bar handler requires the primary series and CurrentBars[0] >= 1. The separate platform order threshold is BarsRequiredToTrade=20. Inside the window it tests IsRising(PFE1) on PFE(Close,14,10). If the current PFE is rising against its previous bar and Direction differs from TradeDir.Short, it calls EnterLong(Quantity, ""). A second test calls EnterShort(Quantity, "") when IsRising is false and Direction differs from TradeDir.Long, so an unchanged or falling value is eligible. Both are managed market entry calls. They can reverse an opposite position.
+- **Exits:** Outside the window, FlattenAtWindowEnd=true calls ExitLong() on a long position or ExitShort() on a short position, then the bar handler returns. An open position can therefore receive a market exit on the first processed outside-window bar close. With flattening disabled, the handler simply returns outside the window. A permitted opposite signal reverses inside the window. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the native session-close exit. The class submits no stop or profit target.
+- **Filters and limits:** EnableTimeFilter=true compares ToTime(Time[0]) against StartTime=54500 inclusive and EndTime=94500 exclusive. When StartTime > EndTime, a timestamp qualifies at or above StartTime or strictly below EndTime. Equal boundaries admit no bars. Disabling the time filter treats every bar as inside the window. Direction=TradeDir.Both allows both signals. In a one-direction mode, a blocked opposite signal does not submit an exit. EntriesPerDirection=1 with EntryHandling=EntryHandling.AllEntries limits repeated same-side entries.
+- **Size:** Quantity=1 supplies the contract count to each entry call. The quantity property accepts integers of at least one.
+- **Documented set-up:** The 2026 Q3/Q4 roster lists ZN on 59-minute bars, both directions, 05:45–09:45 US Central. The archived members page identifies Strategy 3 B on ZN as running since July 26. The source uses these clock times directly, sets Quantity=1 and FlattenAtWindowEnd=true, and calls PFE with a 14-bar period and smoothing length 10. The source sets OrderFillResolution=OrderFillResolution.Standard.
+- **Needs:** Uses NinjaTrader PFE on primary Close data and the built-in IsRising test. It adds no data series, requests no tick history and requires no separate author indicator file.
+- **Limits:** The instrument and bar period are selected in the chart or Analyzer. Applying it to a market other than ZN prints a warning at State.DataLoaded and processing continues. Window checks occur on bar closes, so the first outside-window exit request may come after 09:45.
+- **Written from** (file and lines, as they stood on 2026-11-29): `content/strategy-descriptions/2021-01-14-automated-trading-strategy-3/index.md:2-5`, `content/strategy-descriptions/2021-01-14-automated-trading-strategy-3/index.md:62-76`, `content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:2-4`, `content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:44-44`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:2-5`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:87-97`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:103-105`, `strategies/strategy-3.md:49-50`, `strategies/strategy-3.md:64-66`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:2-5`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:22-22`, `forwardtest/members.md:1385-1385`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_B_Enhanced.cs:13-24`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_B_Enhanced.cs:26-57`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_B_Enhanced.cs:59-83`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_B_Enhanced.cs:85-115`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_B_Enhanced.cs:118-142`.
 
 **Files.** [`Strategy3_B_Enhanced.cs`](../../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_B_Enhanced.cs).
 
@@ -217,4 +226,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): ZN 59-minute bars; `EnableTimeFilter=true`, `StartTime=54500`, `EndTime=94500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`.
+- **To know before running it:** documented on ZN. The source prints an instrument warning on NQ, ES and their micros and continues processing bars.
+- **State:** installed; the trade-list comparison with the author's class is queued.

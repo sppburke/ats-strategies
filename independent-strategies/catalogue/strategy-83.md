@@ -1,6 +1,6 @@
 # Strategy 83: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-83.md`](../../strategies/strategy-83.md).
+Written 2026-11-29 14:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-83.md`](../../strategies/strategy-83.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -14,7 +14,16 @@ The forward-test table saved on 2026-11-17 has no deployment of this strategy nu
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+Strategy83b buys when two upward indicator crosses coincide inside a clock window. Two downward crosses can close the long at any time, and native session-close handling can also flatten the position.
+
+- **Entry rule:** On the current primary bar close, MACD(Close, 12, 26, 9).Default must cross above its Avg and DoubleStochastics(Close, 10) must cross above RSS(Close, 10, 40, 5). Both CrossAbove calls use a one-bar lookback. The primary bar timestamp must be strictly after 00:00:00 and strictly before 22:00:00. EnterLong submits a market order with the default strategy quantity and an empty signal name.
+- **Exits:** On any primary bar close, both MACD.Default crossing below MACD.Avg and Double Stochastics crossing below RSS must register with a one-bar lookback for ExitLong to submit a market exit. Both signal-name arguments are empty. The entry-window cutoff alone leaves an open position running. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 provide the session exit. The class places no stop or profit target.
+- **Filters and limits:** Calculate=Calculate.OnBarClose, EntriesPerDirection=1, EntryHandling=EntryHandling.AllEntries and BarsRequiredToTrade=20. OnBarUpdate returns for any secondary series or when the primary current-bar index is below 1. The clock filter uses the platform bar time and applies only to entries.
+- **Size:** Both EnterLong and ExitLong pass Convert.ToInt32(DefaultQuantity). The class defines no separate quantity setting. The Q1 2025 week-10 sheet lists position sizes of six for ES, two for YM and five for NQ.
+- **Documented set-up:** The May 2024 release describes a January 1 to May 14, 2024 data-series optimization on ES, NQ, RTY and YM, followed by a May 15 forward-test launch. The Q3 2024 sheet lists ES on 73- and 87-minute bars, NQ on 79- and 82-minute bars, YM on 53-minute bars and RTY on 77- and 88-minute bars. The Q4 sheet lists ES 87, NQ 79 and 82, and YM 53 minutes. The March 20, 2025 post links the January 5 to March 19 forward-test sheet. It lists ES 87, YM 53 and NQ 82 minutes and leaves the parameters column blank. The code uses its strict midnight-to-22:00 platform-time entry window. The author described the forward-test server as running on Chicago time in April 2025.
+- **Needs:** Uses the NinjaTrader MACD, DoubleStochastics and RSS indicators, all built from the primary close. The class adds no secondary series, custom indicator or tick-data subscription.
+- **Limits:** The Q1 sheet specifies the instrument, position size and bar interval. It gives no separate window, trading-hours template or fill-resolution override for 83b. The entry and exit crosses are independent tests in code order. The 83b source description credits Strategy 7 for entry and Strategy 16 for exit. The May 16 download note calls that combination 83a, so the rules here follow the 83b source.
+- **Written from** (file and lines, as they stood on 2026-11-29): `downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Strategies/Strategy83b.cs:25-67`, `downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Strategies/Strategy83b.cs:70-95`, `content/strategy-descriptions/2021-01-14-automated-trading-strategy-7/index.md:71-75`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:2-4`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:78-98`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:122-126`, `strategies/strategy-83.md:30-32`, `downloads/gsheet/ats-q3-2024-forward-test__1dCqpeiRSG014QdWqWfdqU5MN4tbOU4nUAZRTTVbV4HE/sheets/01-v1.csv:13-19`, `downloads/gsheet/q4-2024-complete-q1-2025-forward-test-subscribers__1KgztI4jSp_64GbN_EPsuarWHVyRu5X93sdRsAtwhO1I/sheets/01-q4-forward-test-csv.csv:49-52`, `content/the-mudder-report/2025-03-20-q1-2025-forward-test-results-are/index.md:2-4`, `content/the-mudder-report/2025-03-20-q1-2025-forward-test-results-are/index.md:36-37`, `downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/sheets/03-q1-2025-forward-test.csv:1-2`, `downloads/gsheet/q4-2024-q1-2025-forward-test-week10-subscribers__1YfYEN9xyNyoGt_q1nCLMIIjLYNnOvSCjs8g07spIfC8/sheets/03-q1-2025-forward-test.csv:15-17`, `content/the-mudder-report/2025-03-02-using-machine-learning-to-accelerate/comments.md:27-33`.
 
 **Files.** [`Strategy83b.cs`](../../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Strategies/Strategy83b.cs).
 
@@ -43,4 +52,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): ES 87-minute bars; no settings.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `DoubleStochasticsPeriod=10`, `RssFastPeriod=10`, `RssSlowPeriod=40`, `RssLength=5`, `EntryCrossLookback=1`, `ExitCrossLookback=1`, `EntryStartHour=0`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=22`, `EntryEndMinute=0`, `EntryEndSecond=0`.
+- **To know before running it:** The Q1 2025 forward-test sheet lists six contracts on ES and five on NQ. The study uses one contract per entry. The author describes High, one-tick fills for historical backtests. The Q1 sheet records a simulated forward test. This study uses High, one-minute fills.
+- **State:** installed; the trade-list comparison with the author's class is queued.
