@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 14:40 Central by `optimized/tools/build_orig.py`.
+Written 2026-11-29 15:40 Central by `optimized/tools/build_orig.py`.
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -47,6 +47,7 @@ None yet: the first classes are in the search.
 - Where the author's published session can be expressed only through clock times that became settings here, the study uses that session (times converted to US Central) as its reference and searches around it; the comparison with the author's class is made at the class's own defaults.
 - The ten best-ranked classes get the largest search budget and the widest range of bar periods. Strategy 57, the best-ranked class, got a wider first search set by hand: fifteen bar periods (its entries depend on the bar period more than on any setting) and stop and target distances that a position can reach before the session close, next to the author's 10000-tick values.
 - Every run fills on one-minute data or on the bars themselves. Where the author's published tests used one-tick fills, the class's page says so; the data source has tick history from late November 2025 only, and a tick-fill run makes no trades before that.
+- The twenty best-ranked classes get a second grid after their first: settings whose first choice sits on the edge of the first grid get values beyond it, settings chosen inside their list are refined around the choice, bar periods likewise; the first grid's sets count as earlier trials. Strategies 57 and 3 got theirs by hand, with a written design before any run. The decision is made on all candidates together.
 - Every search, final and reference run has NinjaTrader's own slippage setting at 0; costs are charged afterwards by the study's cost model. A class's own slippage default (1 or 2 ticks in some of the author's classes) is left as it is in the class file but is not used in the study.
 - Two variants for each-tick classes was decided by the owner of this archive (2026-11-29). Chosen here without asking: the bar-close variant keeps the name `<Class>Optimized` and differs from the study copy in one line (`Calculate.OnBarClose`); the each-tick variant is named `<Class>OptimizedEachTick`; the Playback work for the each-tick variants is done in passes that carry several classes at once.
 - A class that sizes its own orders is studied with one base unit; the ratio between the legs of a pair, scale-in ladders and partial exits are not changed.
