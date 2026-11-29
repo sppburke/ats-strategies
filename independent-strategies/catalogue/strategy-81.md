@@ -1,6 +1,6 @@
 # Strategy 81: the author's open-source classes
 
-Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
+Written 2026-11-29 17:02 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -57,7 +57,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 14-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.01`, `StopLossFraction=0.005`, `FoscPeriod=14`, `FoscThreshold=-0.544`.
 - **To know before running it:** reference is the Central-time copy.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy98`
 
@@ -93,7 +93,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 90-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0125`, `AdxPeriod=14`, `AdxThreshold=40.800000000032`, `CrossLookbackBars=1`.
 - **To know before running it:** Both the replica and Optimized class read the Central platform weekday. From 23:00 up to midnight Central, an Eastern timestamp falls on the next weekday and can change entry eligibility.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy79`
 

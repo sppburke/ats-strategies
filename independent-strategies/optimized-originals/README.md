@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 16:53 Central by `optimized/tools/build_orig.py`.
+Written 2026-11-29 17:02 Central by `optimized/tools/build_orig.py`.
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -36,12 +36,16 @@ catalogue entry names under "Needs" where it has any, and compile in the NinjaSc
 settings for NQ and MNQ; the file's header and the table below give the bar period and what to set on ES and MES.
 Session times are on the US Central clock.
 
-## Delivered so far: 2 of 204 classes
+## Delivered so far: 4 of 204 classes
 
-| Strategy | Class file | Result | Score (reference) | Bars NQ / ES | On ES and MES set | Page |
-|---|---|---|---:|---|---|---|
-| 57 | [`Strategy57Optimized.cs`](Strategy57Optimized.cs) | optimized (`s2`); bar-close variant | 1.18 (0.63) | 31 / 31 min | the same | [page](../catalogue/strategy-57.md#strategy57) |
-| 32 | [`Strategy32Optimized.cs`](Strategy32Optimized.cs) | optimized (`s1`) | 0.75 (0.67) | 95 / 95 min | the same | [page](../catalogue/strategy-32.md#strategy32) |
+Net result a day at one contract after modeled costs (whole history) and the Sharpe ratio, reference set-up → delivered settings.
+
+| Strategy | Class file | Result | Score (reference) | NQ a day (Sharpe) | ES a day (Sharpe) | Bars NQ / ES | On ES and MES set | Page |
+|---|---|---|---:|---|---|---|---|---|
+| 57 | [`Strategy57Optimized.cs`](Strategy57Optimized.cs) | optimized (`s2`); bar-close variant | 1.18 (0.63) | $51 → $55 (0.85 → 0.98) | $8 → $11 (0.31 → 0.42) | 31 / 31 min | the same | [page](../catalogue/strategy-57.md#strategy57) |
+| 102 | [`CHAuthorityVWAP_Simple_FixedOptimized.cs`](CHAuthorityVWAP_Simple_FixedOptimized.cs) | optimized (`s1`) | 0.86 (0.14) | $8 → $32 (0.18 → 0.54) | −$9 → $18 (−0.35 → 0.56) | 5 / 5 min | the same | [page](../catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
+| 32 | [`Strategy32Optimized.cs`](Strategy32Optimized.cs) | optimized (`s1`) | 0.75 (0.67) | $79 → $48 (0.82 → 0.76) | $10 → $12 (0.19 → 0.37) | 95 / 95 min | the same | [page](../catalogue/strategy-32.md#strategy32) |
+| 3 | [`Strategy3Optimized.cs`](Strategy3Optimized.cs) | optimized (`s1`) | 0.65 (-0.16) | −$14 → $285 (−0.05 → 1.06) | −$83 → −$15 (−0.52 → −0.10) | 60 / 60 min | the same | [page](../catalogue/strategy-3.md#strategy3) |
 
 ## Choices made in this study without asking
 

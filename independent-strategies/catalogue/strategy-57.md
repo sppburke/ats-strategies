@@ -1,6 +1,6 @@
 # Strategy 57: the author's open-source classes
 
-Written 2026-11-29 16:52 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
+Written 2026-11-29 17:02 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -94,5 +94,68 @@ How the choice was made and tested:
 - Of candidate `s2`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `MacdSlowPeriod` 10 (the smallest value tested); `Stoploss` 10000 (the largest value tested).
 - Candidate `s1` scored 0.79. It is the study's choice over the whole grid.
 - Candidate `s1b` scored 0.67. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
-- Candidate `s2` (delivered) scored 1.18. It is the choice of a second grid (the note written before its runs is quoted above).
+- Candidate `s2` (delivered) scored 1.18. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the second grid (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.85 (the study's final choice on the same days 0.99); NQ, chosen from both instruments' earlier years: 0.72 (the study's final choice on the same days 0.99); ES, chosen from the instrument's own earlier years: 0.30 (the study's final choice on the same days 0.38); ES, chosen from both instruments' earlier years: 0.10 (the study's final choice on the same days 0.38). The reference set-up is not a set of this grid, so it has no figure here.
+
+**Every candidate on every market** (net result a day at one contract after modeled costs; Sharpe ratio over the whole history / since 2024). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+
+| Candidate | NQ | MNQ | ES | MES |
+|---|---:|---:|---:|---:|
+| reference set-up | $51 (0.85 / 1.57) | $4 (0.61 / 1.42) | $8 (0.31 / 0.71) | $1 (0.39 / 0.59) |
+| `s1` | $39 (0.74 / 1.89) | $2 (0.48 / 1.40) | $7 (0.32 / 0.87) | $0.3 (0.13 / 0.27) |
+| `s1b` | $39 (0.73 / 1.95) | $1 (0.17 / 1.30) | −$2 (−0.11 / 0.65) | −$0.2 (−0.09 / 0.47) |
+| `s2` (delivered) | $55 (0.98 / 2.52) | $3 (0.64 / 1.98) | $11 (0.42 / 1.62) | $1 (0.26 / 1.16) |
+
+- Candidate `s1` from the delivered defaults: NQ and MNQ: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, `Stoploss` 10000 → 400, bar period (minutes) 31 → 29; ES and MES: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, `Stoploss` 10000 → 80, bar period (minutes) 31 → 29.
+- Candidate `s1b` from the delivered defaults: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, bar period (minutes) 31 → 23 (on every market).
+
+**Second grid.** The note written before its runs, unchanged:
+
+<details><summary>show the note</summary>
+
+
+Written 2026-11-29 14:50 Central, before any run of this grid.
+
+**What the first grid showed (2,430 sets per market, NQ and ES, 2019-01-02 to 2026-11-13, bar-close evaluation, modeled costs)**
+
+- Choice of the first grid: MACD 7/18/5, stop 400 ticks (ES 80), target off, 29-minute bars (set #1802, plateau score 0.72).
+  On the final runs (one-minute fills) it scores 0.79 against 0.63 for the reference set-up (MACD 12/26/9, stop and
+  target off, 17-minute bars), but it earns less a day than the reference set-up on all four markets (NQ $39 against
+  $51) and its whole-history Sharpe ratio on NQ is lower (0.74 against 0.85); its score is higher because 2024 to 2026
+  is better (NQ 1.89 against 1.57, ES 0.87 against 0.71). That is not a result to deliver without a closer look.
+- Bar period, mean plateau score: 11: -0.26, 13: -0.06, 14: -0.06, 15: 0.09, 16: -0.07, 17: 0.20, 18: 0.21, 19: 0.18,
+  20: 0.05, 21: 0.24, 23: 0.28, 29: 0.31, 41: 0.05, 60: -0.13, 86: 0.14. The best region is 17 to 29 minutes and the
+  first grid has nothing between 29 and 41.
+- MACD periods: the best value of each is the smallest one tested (fast 7, slow 18, smoothing 5), with a mild slope
+  (fast 0.09 / 0.08 / 0.06, slow 0.11 / 0.08 / 0.04, smoothing 0.09 / 0.08 / 0.06). The MACD cross is the class's exit,
+  so a faster MACD is an earlier exit.
+- Stop: off scores best on average (0.16; 400 ticks 0.07; 800 ticks 0.01), yet the single best neighbourhood has 400.
+- Target: no difference between 1,600 ticks and off (0.08 both).
+
+**The second grid**
+
+Purpose: find where a further step stops helping for the bar period (upward from 21) and the MACD periods (downward
+from 7/18/5), and settle the stop. The form of the entry rule is not touched.
+
+- Bar periods (18): 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 40.
+- MacdFastPeriod 3, 5, 7, 9; MacdSlowPeriod 10, 14, 18, 22; MacdSmooth 3, 5, 7 (48 combinations; the fast period is
+  always below the slow one).
+- Stoploss NQ 200, 400, 600 and 10000 (off); ES 40, 80, 120 and 10000.
+- Takeprofit 10000 (off) and MacdCrossLookback 1: fixed.
+- 192 sets per bar period, 3,456 per market.
+
+The reference set-up is not a set of this grid (17-minute bars); it stays in the comparison through its final runs.
+Earlier trials counted against this grid's choice: the first grid's 2,430 sets per market.
+
+**How the result will be used**
+
+The grid's choice (`s2`) goes to final runs with one-minute fills on NQ, ES, MNQ and MES and is compared with the
+reference set-up and with the first grid's candidates by the same score. Because the first choice earned less a day
+than the reference set-up, the comparison printed for the owner will show net result a day and whole-history Sharpe
+ratio beside the score, per market. If no candidate is better than the reference set-up on the score, the author's
+settings stand.
+
+Strategy 57 is written to act on every tick; this grid, like the first, measures the bar-close variant. The each-tick
+variant is studied separately in Playback (owner's decision of 2026-11-29).
+
+</details>
