@@ -1,0 +1,62 @@
+# Strategy 43: the author's open-source classes
+
+Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-43.md`](../../strategies/strategy-43.md).
+
+The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
+
+## The author's forward test of this strategy
+
+| Deployment | Market | Evidence stage | State | Days | Closed trades | Win % | Profit factor | Net | Net a day | Worst stretch |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Strategy 43 | NQ | Core | live | 49 | 309 | 48.5 | 1.04 | $8,205 | $167 | -$29,365 |
+
+The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 53). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering.
+
+## Classes
+
+### `Strategy43`
+
+*Version:* the author's release.
+
+This strategy uses crosses of the primary MACD and its average to compare the bid and MACD value with integer readings saved at crosses. It buys on qualifying upward crosses and sells short on qualifying downward crosses, with a tick stop, a tick target and a session-close exit.
+
+- **Entry rule:** At the primary bar close, MACD(Close, 12, 26, 9) supplies the current MACD and average. On a one-bar cross above or below, the strategy first records the current bid and MACD for that direction using Convert.ToInt32. Every entry requires the average strictly above MACDbottom and strictly below MACDtop. Each price comparison uses the current bid plus Limitlong times TickSize. On a cross above, four independent tests can each submit a long market order. Against the stored down-cross pair, a long requires the adjusted bid above its bid and MACD below its MACD, or the adjusted bid below its bid and MACD above its MACD. Against the up-cross pair just refreshed, a long requires the adjusted bid below its bid and MACD above its MACD, or the adjusted bid at or above its bid and MACD below its MACD. On a cross below, two independent conditions submit short market orders. Both require the adjusted bid strictly above the stored up-cross bid. One requires current MACD below the stored up-cross MACD and the other requires it above, so equality submits neither.
+- **Exits:** In State.DataLoaded, SetProfitTarget and SetStopLoss configure a limit target TP ticks from entry and a non-simulated stop-market order SL ticks from entry for each entry execution. Both use an empty entry signal name and StopTargetHandling=StopTargetHandling.PerEntryExecution. An opposite managed market entry can reverse the position. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the native session-close exit.
+- **Filters and limits:** Calculate=Calculate.OnBarClose. Updates on secondary bars and on primary bar indices below 3 return immediately. BarsRequiredToTrade=20, EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries. The defaults are SL=1000, TP=1000, Limitlong=-10, Limitshort=10, MACDtop=20 and MACDbottom=-20. There is no user-defined entry window or weekday test.
+- **Size:** Each managed market entry requests Convert.ToInt32(DefaultQuantity). The release describes its test on one NQ contract. The source assigns no separate contract count.
+- **Documented set-up:** The February 2022 release specifies NQ 30-minute bars, zero bid offsets and unlimited stops, targets and MACD bounds. Variation 43a sets the upper and lower MACD bounds to 40 and -40. The March 2021 to March 2022 results sheet lists NQ 30-minute bars, a one-tick secondary series for the backtest and an autoclose at 17:00 Eastern (16:00 Central). The October 2022 report added MCL 39-minute bars. The December 2022 master sheet lists NQ 60-minute and YM 22-minute bars, a 100,000-tick stop, a 10,000-tick target, zero bid offsets and upper and lower MACD bounds of 20,000 and -100. It also specifies the 16:00 Central autoclose. The year ending April 1, 2023 sheet lists ES 20-minute bars with those same six inputs. In the Q2 2025 Incubator, NQ 55, ES 76 and YM 26 minutes use zero bid offsets. NQ 81 and 86 and ES 83 minutes use the source-default offsets. All six use the source-default exits and MACD bounds. The Q2 Week 7 portfolio lists NQ 86-minute and ES 83-minute bars with all six source defaults and gives no entry window or weekday filter. The September 2025 report includes ES and YM in a Friday team, the October alert names NQ variants, and the December post discusses trading on Tuesdays. Those later mentions give no new bar period or six-input configuration.
+- **Needs:** The class uses NinjaTrader’s built-in MACD and GetCurrentBid(0). It adds NQ 03-22 Last data as a 36-range series and a 24-minute series. The range series needs historical ticks. Signals, stored values and order submissions use only the primary series.
+- **Limits:** The source description gives a 30-minute example with unlimited stops and targets, zero offsets and a ±40 MACD band. Its executable defaults use the six values listed under filters and limits. Limitlong drives both directions and Limitshort is never read by the entry code. Up-cross comparisons can use the current bar’s newly rounded bid and MACD. The four bid and MACD records start at 1, so an early entry can compare against that value before the first opposite cross. PreviouscrossaboveMACDbid also starts at 1 and is never read.
+- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-43.md:22-39`, `forwardtest/README.md:6-11`, `content/strategy-descriptions/2022-02-15-automated-trading-strategy-43-and/index.md:75-85`, `content/strategy-descriptions/2022-02-15-automated-trading-strategy-43-and/index.md:202-212`, `content/strategy-descriptions/2022-02-15-automated-trading-strategy-43-and/index.md:264-272`, `downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.txt:1-2`, `downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.txt:61-61`, `content/the-mudder-report/2022-10-24-the-mudder-report-20-101622-102122/index.md:34-34`, `downloads/gsheet/q2-2025-incubator__16qevUj5QwEMpkOSgrFfztHydvg_d9tZPjoDz8PneK08/sheets/01-q2-2025-incubator.csv:22-28`, `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:1-5`, `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:75-78`, `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:1-4`, `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:57-63`, `downloads/gsheet/q2-2025-forward-test-portfolio-week-7__1JXmM2fVTVyFpQkVSqwGf4qK6xoqF5KoKbXwOurQV7D4/sheets/01-q2-2025-forward-test.csv:1-2`, `downloads/gsheet/q2-2025-forward-test-portfolio-week-7__1JXmM2fVTVyFpQkVSqwGf4qK6xoqF5KoKbXwOurQV7D4/sheets/01-q2-2025-forward-test.csv:14-15`, `forwardtest/book.csv:52-54`, `content/the-mudder-report/2025-09-19-the-mudder-report-q3-ended-up-154k/index.md:178-205`, `content/ats-research/2025-10-05-ats-strategy-alerts-october-5-october/index.md:132-144`, `content/the-mudder-report/2025-12-07-the-mudder-report-and-eoy-project/index.md:219-225`, `downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Indicators/@MACD.cs:79-100`, `downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs:25-36`, `downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs:38-73`, `downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs:74-88`, `downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs:91-122`, `downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs:124-162`, `downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs:164-184`, `downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs:186-222`.
+
+**Files.** [`Strategy43.cs`](../../downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Strategies/Strategy43.cs), [`@MACD.cs`](../../downloads/gdrive/copy-of-strategy-43__12ZlJgNLJ4ro4cct6l-AcjJwplRye4oAq/src/Indicators/@MACD.cs).
+
+**The author's published back-tests and sheets.**
+
+81 rows of the author's own result sheets and posts name this class (62 forward test, 19 backtest), in 18 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| backtest | ES | 20 minute | 2022-04-01 to 2023-04-01 | $106,537 | 1.43 | -$14,975 | 502 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:57` |
+| backtest | ES | 20 minute | 2022-04-01 to 2023-04-01 | $106,537 | 1.43 | -$14,975 | 502 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 58 |
+| backtest | FDAX | 60 minute | 2022-04-01 to 2023-04-01 | $81,775 | 1.91 | -$17,700 | 131 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:58` |
+| backtest | FDAX | 60 minute | 2022-04-01 to 2023-04-01 | $81,775 | 1.91 | -$17,700 | 131 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 59 |
+| backtest | YM | 29 minute | 2022-04-01 to 2023-04-01 | $60,570 | 1.49 | -$15,485 | 337 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:60` |
+| backtest | YM | 29 minute | 2022-04-01 to 2023-04-01 | $60,570 | 1.49 | -$15,485 | 337 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 61 |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 38).
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 30 | 2019-01-01 to 2026-11-13 | 1,617 | $121,790 | 0.45 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **Reference set-up** (the author's documented settings, the starting point): NQ 86-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`, `FirstSignalBarIndex=3`.
+- **To know before running it:** added series follows the primary instrument. needs tick data: historical ticks build the added 36-range series. Verify the primary-instrument AddDataSeries(BarsPeriodType, int, MarketDataType) overload on NT 8.1.9.1. The offline token check preserves the explicit Last argument. For trade-list parity, use NQ 12-26 as the primary with matching history and trading hours.
+- **State:** set-up written and reviewed; waiting for the compile check.
