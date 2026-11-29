@@ -13,7 +13,7 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 | get the NinjaTrader files | [`downloads/README.md`](downloads/README.md), every linked file, with the source code unpacked next to each zip, each labelled open source or license-key build |
 | know which files need my license key | [`strategies/license-keys.md`](strategies/license-keys.md): every protected build, what it contains and why it is marked |
 | see how each strategy does in the forward test | [`forwardtest/README.md`](forwardtest/README.md): every deployment on atsforwardtest.com (simulated, on live data), best first, with what this archive holds for each |
-| see the open-source replicas of the license-key builds, and their optimized versions | [`independent-strategies/CATALOGUE.md`](independent-strategies/CATALOGUE.md): every open-source strategy class written here (not the author's files), with its versions, back-test figures and description |
+| see every open-source strategy: the replicas of the license-key builds, the author's own open-source classes, and their optimized versions | [`independent-strategies/CATALOGUE.md`](independent-strategies/CATALOGUE.md): every open-source strategy class, with its name, versions, figures and description; the author's own classes have one page for each strategy number under [`independent-strategies/catalogue/`](independent-strategies/catalogue/README.md) |
 | search or ask a question | `uv run ats search "…"` / `uv run ats ask "…"` (below) |
 | let Claude Code use the archive | open this folder in Claude Code; the `ats-archive` MCP server in [`.mcp.json`](.mcp.json) gives it `search`, `read` and `strategy` tools |
 
@@ -42,7 +42,8 @@ forwardtest/          atsforwardtest.com: README.md (overview), book.csv (every 
                       members.md (research lab), strategy/<slug>.md, model/<slug>.md
 independent-strategies/
                       open-source NinjaTrader classes written here. CATALOGUE.md: every strategy, its versions,
-                      figures and description; <class>.cs + .md: the replicas of the license-key builds;
+                      figures and description; catalogue/: one page per strategy number for the author's own
+                      open-source classes; <class>.cs + .md: the replicas of the license-key builds;
                       optimized/: their optimized versions and the study behind them; replay/RESULTS.md:
                       the record of every comparison with the license-key builds
 content/<section>/<date>-<slug>/
