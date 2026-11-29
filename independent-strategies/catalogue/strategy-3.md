@@ -1,6 +1,6 @@
 # Strategy 3: the author's open-source classes
 
-Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-3.md`](../../strategies/strategy-3.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-3.md`](../../strategies/strategy-3.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -16,48 +16,6 @@ The classes on this page were written and published by the author of Automated T
 The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, lines 5, 6, 28, 197). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering.
 
 ## Classes
-
-### `Strategy3_C_Enhanced`
-
-*Version:* "Enhanced" build of the author's 2026 forward-test package (v4), deployment C.
-
-Strategy 3 C follows the change in Polarized Fractal Efficiency (PFE) on closing prices during a configurable Central-time window. Rising PFE selects a long position, while flat or falling PFE selects a short position.
-
-- **Entry rule:** With Calculate=Calculate.OnBarClose, the strategy checks the primary series after the current bar index reaches 1. Inside the window, IsRising(PFE1) compares the current value of PFE(Close, 14, 10) with the preceding value. A strictly higher value calls EnterLong with Quantity and an empty signal name unless Direction is Short. An equal or lower value calls EnterShort with the same arguments unless Direction is Long. These are market entries. The source evaluates the two conditions independently on each eligible close.
-- **Exits:** A permitted opposite entry reverses the position. With FlattenAtWindowEnd=true, each outside-window bar close calls ExitLong or ExitShort for an open position. If that setting is false, the outside-window branch returns without a market exit. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the platform's separate session-close exit. There is no price stop or profit target.
-- **Filters and limits:** EnableTimeFilter=true reads the current primary bar timestamp. StartTime=10000 is inclusive and EndTime=54500 is exclusive. A start later than the end admits times on either side of midnight. Equal start and end times admit no bars while the filter is enabled. Disabling the filter admits all times. Direction=TradeDir.Both permits both sides. BarsRequiredToTrade=20, EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries are the native defaults set by the class.
-- **Size:** Both entry methods use Quantity=1 by default. The quantity property accepts positive integers.
-- **Documented set-up:** The July 2026 Q3/Q4 table lists row 30 as Satellite Strategy 3, without a letter, on NQ 32-minute bars from 01:00 to 05:45 US Central. The Strategy3_C_Enhanced header identifies the row by giving the same instrument, series and window. Its defaults also specify PFE(Close, 14, 10), EnableTimeFilter=true, FlattenAtWindowEnd=true, Quantity=1 and Direction=TradeDir.Both. The archived Strategy 3 C deployment page lists NQ and the Core stage and dates its tracked history from September 10, 2026.
-- **Needs:** The strategy uses NinjaTrader's PFE indicator on the primary Close series and the IsRising method. It adds no secondary series and has no tick-data dependency in its signal logic.
-- **Limits:** The time gate uses the bar timestamp, so the first outside-window bar close can occur after EndTime. A one-sided direction setting suppresses the opposite entry and can leave a position open through an opposing signal. Applying the strategy to an instrument other than NQ prints a warning and leaves the trading logic active.
-- **Written from** (file and lines, as they stood on 2026-11-29): `content/strategy-descriptions/2021-01-14-automated-trading-strategy-3/index.md:2-4`, `content/strategy-descriptions/2021-01-14-automated-trading-strategy-3/index.md:62-67`, `content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:2-4`, `content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:38-38`, `content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:60-60`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:2-5`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:103-105`, `strategies/strategy-3.md:49-49`, `strategies/strategy-3.md:66-66`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:1-5`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:41-41`, `forwardtest/strategy/strategy-3-c.md:20-22`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:1-8`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:13-24`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:26-57`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:59-73`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:75-91`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:93-115`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:118-142`.
-
-**Files.** [`Strategy3_C_Enhanced.cs`](../../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs).
-
-**The author's published back-tests and sheets.**
-
-2 rows of the author's own result sheets and posts name this class (2 forward test), in 2 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
-
-| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
-|---|---|---|---|---:|---:|---:|---:|---|
-| forward test | NQ | 32 minute | 2026-07-19 to 2026-07-24 | -$3,170 | 0.59 | $5,435 | 11 | `downloads/gdrive/live-strategy-book__1-1uo4y0HDTX8eQY9GMmZYqAxMwWjqxeK/Live Strategy Book.html:174` |
-
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 32 | 2019-01-01 to 2026-11-13 | 5,244 | $11,130 | 0.06 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **Reference set-up** (the author's documented settings, the starting point): NQ 32-minute bars; `EnableTimeFilter=true`, `StartTime=10000`, `EndTime=54500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
-- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`.
-- **To know before running it:** The source prints a warning on instruments other than NQ and continues trading. The session gate uses the platform clock in US Central time.
-- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy3`
 
@@ -103,7 +61,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 32-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy3_D_Enhanced`
 
@@ -146,6 +104,48 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`.
 - **To know before running it:** requires US Central platform time. prints an instrument warning on ES, MES and MNQ and continues trading.
 - **State:** installed; the trade-list comparison with the author's class is queued.
+
+### `Strategy3_C_Enhanced`
+
+*Version:* "Enhanced" build of the author's 2026 forward-test package (v4), deployment C.
+
+Strategy 3 C follows the change in Polarized Fractal Efficiency (PFE) on closing prices during a configurable Central-time window. Rising PFE selects a long position, while flat or falling PFE selects a short position.
+
+- **Entry rule:** With Calculate=Calculate.OnBarClose, the strategy checks the primary series after the current bar index reaches 1. Inside the window, IsRising(PFE1) compares the current value of PFE(Close, 14, 10) with the preceding value. A strictly higher value calls EnterLong with Quantity and an empty signal name unless Direction is Short. An equal or lower value calls EnterShort with the same arguments unless Direction is Long. These are market entries. The source evaluates the two conditions independently on each eligible close.
+- **Exits:** A permitted opposite entry reverses the position. With FlattenAtWindowEnd=true, each outside-window bar close calls ExitLong or ExitShort for an open position. If that setting is false, the outside-window branch returns without a market exit. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the platform's separate session-close exit. There is no price stop or profit target.
+- **Filters and limits:** EnableTimeFilter=true reads the current primary bar timestamp. StartTime=10000 is inclusive and EndTime=54500 is exclusive. A start later than the end admits times on either side of midnight. Equal start and end times admit no bars while the filter is enabled. Disabling the filter admits all times. Direction=TradeDir.Both permits both sides. BarsRequiredToTrade=20, EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries are the native defaults set by the class.
+- **Size:** Both entry methods use Quantity=1 by default. The quantity property accepts positive integers.
+- **Documented set-up:** The July 2026 Q3/Q4 table lists row 30 as Satellite Strategy 3, without a letter, on NQ 32-minute bars from 01:00 to 05:45 US Central. The Strategy3_C_Enhanced header identifies the row by giving the same instrument, series and window. Its defaults also specify PFE(Close, 14, 10), EnableTimeFilter=true, FlattenAtWindowEnd=true, Quantity=1 and Direction=TradeDir.Both. The archived Strategy 3 C deployment page lists NQ and the Core stage and dates its tracked history from September 10, 2026.
+- **Needs:** The strategy uses NinjaTrader's PFE indicator on the primary Close series and the IsRising method. It adds no secondary series and has no tick-data dependency in its signal logic.
+- **Limits:** The time gate uses the bar timestamp, so the first outside-window bar close can occur after EndTime. A one-sided direction setting suppresses the opposite entry and can leave a position open through an opposing signal. Applying the strategy to an instrument other than NQ prints a warning and leaves the trading logic active.
+- **Written from** (file and lines, as they stood on 2026-11-29): `content/strategy-descriptions/2021-01-14-automated-trading-strategy-3/index.md:2-4`, `content/strategy-descriptions/2021-01-14-automated-trading-strategy-3/index.md:62-67`, `content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:2-4`, `content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:38-38`, `content/strategy-descriptions/2026-07-11-the-best-of-the-best-the-licensed/index.md:60-60`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:2-5`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:103-105`, `strategies/strategy-3.md:49-49`, `strategies/strategy-3.md:66-66`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:1-5`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:41-41`, `forwardtest/strategy/strategy-3-c.md:20-22`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:1-8`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:13-24`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:26-57`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:59-73`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:75-91`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:93-115`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs:118-142`.
+
+**Files.** [`Strategy3_C_Enhanced.cs`](../../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy3_C_Enhanced.cs).
+
+**The author's published back-tests and sheets.**
+
+2 rows of the author's own result sheets and posts name this class (2 forward test), in 2 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| forward test | NQ | 32 minute | 2026-07-19 to 2026-07-24 | -$3,170 | 0.59 | $5,435 | 11 | `downloads/gdrive/live-strategy-book__1-1uo4y0HDTX8eQY9GMmZYqAxMwWjqxeK/Live Strategy Book.html:174` |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 32 | 2019-01-01 to 2026-11-13 | 5,244 | $11,130 | 0.06 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **Reference set-up** (the author's documented settings, the starting point): NQ 32-minute bars; `EnableTimeFilter=true`, `StartTime=10000`, `EndTime=54500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`.
+- **To know before running it:** The source prints a warning on instruments other than NQ and continues trading. The session gate uses the platform clock in US Central time.
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy3_A_Enhanced`
 

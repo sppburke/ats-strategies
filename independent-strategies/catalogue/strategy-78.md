@@ -1,6 +1,6 @@
 # Strategy 78: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -18,46 +18,22 @@ The author's simulation on live market data, before costs, as saved on 2026-11-1
 
 ## Classes
 
-### `Strategy78c1unlocked`
-
-*Version:* the author's release.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`Strategy78c1unlocked.cs`](../../downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Strategies/Strategy78c1unlocked.cs). Calls the author's indicator `DoubleStochasticsinput`.
-
-**The author's published back-tests and sheets.**
-
-4 rows of the author's own result sheets and posts name this class (3 backtest, 1 forward test), in 4 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
-
-| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
-|---|---|---|---|---:|---:|---:|---:|---|
-| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 109 |
-| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 109 |
-| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 109 |
-| forward test | NQ |  | 2023-01-01 to 2024-05-24 | $1,000 |  |  | 4 | `downloads/gsheet/24-subscribers__1TH6zsM8gpFaLhxUAWUFaCy6ubFN-PXKNahNa0K8ItDY/24_Subscribers.xlsx`, sheet "Sheet1", row 296 |
-
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 86 | 2019-01-01 to 2026-11-13 | 593 | -$9,590 | -0.60 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
-
 ### `Strategy78scalper2`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+This long-only scalper looks for both an upward and a downward crossing in the double stochastic of MACD on the primary bars. It can add to a long position, post a tick-based profit target for each entry execution and submit a market exit on a downward crossing.
 
-**Files.** [`Strategy78scalper2.cs`](../../downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Strategies/Strategy78scalper2.cs). Calls the author's indicator `DoubleStochasticsinput`.
+- **Entry rule:** Calculate=Calculate.OnEachTick. The input is the default output of MACD(Close, 12, 26, 9), passed to DoubleStochasticsinput with period 10. On the current primary update, CrossAbove must find a crossing strictly above DSTop and CrossBelow must find a crossing strictly below Dstop1, each within the last two bars. Both conditions must hold on the same evaluation. The code imposes no order on the two crossings. It then submits a Long1 market entry for Convert.ToInt32(DefaultQuantity). The source defaults are DSTop=90 and Dstop1=90.
+- **Exits:** On each eligible update, after the independent entry test, CrossBelow(DoubleStochasticsinput1, 90, 1) submits a market exit for Convert.ToInt32(DefaultQuantity) tied to Long1. The Long1 profit-target limit order uses TP2=250 ticks and StopTargetHandling=StopTargetHandling.PerEntryExecution. The strategy also registers TP=5 ticks for Short1, although it never enters short. SL=20 and SL2=1000 are declared without a stop-loss order. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the platform's session-close exit.
+- **Filters and limits:** BarsInProgress must equal zero and CurrentBars[0] must be at least 2. BarsRequiredToTrade=20 also applies. There is no explicit clock, weekday or flat-position requirement. EntryHandling=EntryHandling.AllEntries and EntriesPerDirection=50 allow repeated qualifying entries.
+- **Size:** Each Long1 entry and signal-driven market exit uses Convert.ToInt32(DefaultQuantity). The release discusses one-contract scenarios. The entry cap applies to entries in the same direction, so aggregate exposure can exceed one contract.
+- **Documented set-up:** At release on January 9, 2024, the author specified 32 NQ scenarios with different primary minute periods and stochastic thresholds. The release's Analyzer used Last prices, instrument sessions and a January 7, 2023 through January 7, 2024 test window. The first published scenario used 1 minute, DSTop=93, TP=20, SL=10000, SL2=1000, TP2=20 and Dstop1=99. The May 6 Q2 portfolio gives six NQ 3-minute rows for January 1 through March 22, 2024. Its first tuple is 96, 20, 20, 86. The January Analyzer lists the four controls in the order DSTop, TP, TP2, Dstop1. In that order the first Q2 tuple gives DSTop=96, TP=20, TP2=20 and Dstop1=86. The Q2 sheet leaves the tuple unlabeled and gives no intraday window for those rows. The backtest workbook linked on May 17 repeats the six 3-minute rows.
+- **Needs:** The class uses NinjaTrader MACD and the author's DoubleStochasticsinput indicator, which normalizes its input twice over the configured period with three-period EMA smoothing. The archived class adds 43 Last-price NQ 03-24 minute series. Its update logic returns on every secondary series. Historical reproduction of the intrabar signal sequence needs tick data and matching calculation settings. MACD smoothing changes its average and difference plots. Of the three MACD periods, only the fast and slow periods affect the main line read by the strategy.
+- **Limits:** The two crossing tests can look back to different bars. There is no position check or once-per-bar latch, and the exit test can run on the same update as the entry. The 86-minute instruction in the release applies to v1. The Q2 mapping uses the control order documented in the January Analyzer. The published source also exposes two unused stop inputs that the Analyzer screenshot omits.
+- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-78.md:23-28`, `strategies/strategy-78.md:44-50`, `strategies/strategy-78.md:53-63`, `content/strategy-descriptions/2024-01-09-automated-trading-strategy-78-two/index.md:149-155`, `content/strategy-descriptions/2024-01-09-automated-trading-strategy-78-two/index.md:169-175`, `content/strategy-descriptions/2024-01-09-automated-trading-strategy-78-two/index.md:193-203`, `content/strategy-descriptions/2024-01-09-automated-trading-strategy-78-two/index.md:217-225`, `data/ocr/de8a452a7565a38245af307297bfaa9f914f38680462a73f9e7a0fe193f23bca.txt:4-19`, `downloads/gsheet/subs-ats-strategy-78__1_IYgTM74CiliD1uRYQeGRTBxJhqAUQgvrfpStNQhUYg/sheets/01-sheet1.csv:1-33`, `content/newsletter/2024-05-06-q2-2024-backtest-portfolio/index.md:2-5`, `content/newsletter/2024-05-06-q2-2024-backtest-portfolio/index.md:33-36`, `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/sheets/01-3-m.csv:1-3`, `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/sheets/01-3-m.csv:109-114`, `downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Strategies/Strategy78scalper2.cs:28-62`, `downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Strategies/Strategy78scalper2.cs:64-108`, `downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Strategies/Strategy78scalper2.cs:110-146`, `downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Strategies/Strategy78scalper2.cs:148-184`, `downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/DoubleStochasticsinput.cs:58-95`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:2-5`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:134-136`, `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/sheets/01-3-m.csv:109-114`, `downloads/gsheet/24__1rL0IuvsRXX9_N84C5XUmnCjDg4mHNdfnyErwZ-O9r_Y/sheets/01-entry-exit-stats.csv:1-1`, `downloads/gsheet/24__1rL0IuvsRXX9_N84C5XUmnCjDg4mHNdfnyErwZ-O9r_Y/sheets/01-entry-exit-stats.csv:25-25`, `downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/@MACD.cs:61-68`, `downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/@MACD.cs:91-100`, `downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/@MACD.cs:112-117`.
+
+**Files.** [`Strategy78scalper2.cs`](../../downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Strategies/Strategy78scalper2.cs), [`DoubleStochasticsinput.cs`](../../downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/DoubleStochasticsinput.cs), [`@MACD.cs`](../../downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/@MACD.cs), [`@EMA.cs`](../../downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/@EMA.cs), [`@MAX.cs`](../../downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/@MAX.cs), [`@MIN.cs`](../../downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Indicators/@MIN.cs). Calls the author's indicator `DoubleStochasticsinput`.
 
 **The author's published back-tests and sheets.**
 
@@ -83,4 +59,52 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 3-minute bars; `DSTop=96`, `TP=20`, `SL=20`, `SL2=1000`, `TP2=20`, `Dstop1=86`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `DoubleStochasticPeriod=10`, `EntryCrossLookback=2`, `ExitCrossLevel=90`, `ExitCrossLookback=1`.
+- **To know before running it:** added series follows the primary instrument. needs tick data: Calculate.OnEachTick can detect and submit multiple signals within a primary bar; historical parity for intrabar behavior requires matching tick-replay settings and data. uses the author's indicator DoubleStochasticsinput. allows up to 50 entries per direction; one contract per entry can produce a larger aggregate position. The Q2 portfolio's four-value tuple is mapped using the labeled control order in the January release's Strategy Analyzer screenshot.
+- **State:** compiles; waiting to be installed on the test machine.
+
+### `Strategy78c1unlocked`
+
+*Version:* the author's release.
+
+Strategy 78v1 sells short when a double stochastic of MACD crosses down after a recent upward crossing. A tick profit target, a rise in a second double stochastic or the session-close rule can exit a short.
+
+- **Entry rule:** At each primary bar close, the strategy evaluates 66 independent pairs of CrossBelow and CrossAbove tests on the current and recent bars of DoubleStochasticsinput(MACD(Close, 12, 26, 9).Default, 10). It checks for a downward crossing within one bar and an upward crossing within two bars. The first pair uses 80, followed by one pair for each level from 27 through 91 inclusive. The level-59 pair crosses below 597 and above 59, and the level-80 pair appears twice. Each true pair submits its own unnamed short market entry.
+- **Exits:** SetProfitTarget specifies limit targets at TP=5 ticks for unnamed entries and Short1, and at TP2=250 ticks for Long1. The strategy submits only unnamed entries. At the primary bar close, the strategy submits a short market exit for DefaultQuantity when the current K of DoubleStochasticsinput(Close, 9) is strictly greater than the preceding bar’s K. The class places no stop-loss order. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30.
+- **Filters and limits:** Calculate=Calculate.OnBarClose and BarsRequiredToTrade=20. The handler returns when BarsInProgress differs from zero or CurrentBars[0] is less than two. There is no session window, weekday rule or flat-position test. EntriesPerDirection=50 and EntryHandling=EntryHandling.AllEntries.
+- **Size:** Each entry and the rising-K exit request Convert.ToInt32(DefaultQuantity). More than one entry test can pass on the same bar, so one contract per order can produce a position larger than one contract.
+- **Documented set-up:** The January 9, 2024 release specifies NQ 86-minute Last bars for v1. Its Analyzer screenshot shows DSTop=27, TP=20, SL=1000, DStop1=91 and TP2=10, using instrument trading hours, Standard fill resolution and ten contracts in Default quantity mode. The May 6 Q2 portfolio reports NQ 80-minute bars with DSTop=27, TP=20, SL=1000, DStop1=91 and TP2=10 for January 1 through March 22, 2024. The May 17 research sheet repeats this Q2 row. Neither sheet specifies a clock window. An October 5, 2025 alert names this class on NQ and gives no bar period or parameter values. The source defaults are DSTop=90, TP=5, SL=20, DStop1=91 and TP2=250.
+- **Needs:** The strategy uses the built-in MACD and the author’s DoubleStochasticsinput on the primary series. The entry oscillator uses MACD.Default as input. The exit oscillator uses Close and the indicator takes its extrema from High and Low for price-series input. The class adds no secondary series and makes its decisions on bar close.
+- **Limits:** The indicator bounds its oscillator inputs to 0 through 100 before final EMA smoothing, so the downward crossing of 597 cannot occur. The duplicated level-80 branch can submit a second order. DSTop, SL and DStop1 have no use beyond their defaults and property declarations. TP2 is attached only to Long1, which has no entry in this class. The MACD signal period affects Avg and Diff while this strategy uses Default.
+- **Written from** (file and lines, as they stood on 2026-11-29): `content/strategy-descriptions/2024-01-09-automated-trading-strategy-78-two/index.md:2-5`, `content/strategy-descriptions/2024-01-09-automated-trading-strategy-78-two/index.md:149-169`, `data/ocr/a5bbc4918f69757848f88d139d0d9e7aab2cca7c16c67fa8a75eb9df905ba7eb.txt:4-19`, `data/ocr/a5bbc4918f69757848f88d139d0d9e7aab2cca7c16c67fa8a75eb9df905ba7eb.txt:26-35`, `content/strategy-descriptions/2024-01-09-automated-trading-strategy-78-two/index.md:199-203`, `content/strategy-descriptions/2024-01-09-automated-trading-strategy-78-two/index.md:217-225`, `strategies/strategy-78.md:37-43`, `strategies/strategy-78.md:55-63`, `content/newsletter/2024-05-06-q2-2024-backtest-portfolio/index.md:2-5`, `content/newsletter/2024-05-06-q2-2024-backtest-portfolio/index.md:29-36`, `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/sheets/01-3-m.csv:1-3`, `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/sheets/01-3-m.csv:108-108`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:2-5`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:134-136`, `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/sheets/01-3-m.csv:108-108`, `content/ats-research/2025-10-05-ats-strategy-alerts-october-5-october/index.md:92-96`, `content/ats-research/2025-10-05-ats-strategy-alerts-october-5-october/index.md:114-118`, `data/ocr/a226fdcbdb4c439ec8db765ff1e9e40557985ce0c25ee12a83f812c34b6677b6.txt:1-5`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Strategies/Strategy78c1unlocked.cs:26-75`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Strategies/Strategy78c1unlocked.cs:78-253`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Strategies/Strategy78c1unlocked.cs:254-362`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Strategies/Strategy78c1unlocked.cs:364-431`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Strategies/Strategy78c1unlocked.cs:435-465`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/DoubleStochasticsinput.cs:51-68`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/DoubleStochasticsinput.cs:72-103`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/@MACD.cs:60-69`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/@MACD.cs:89-100`, `downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/@MACD.cs:112-117`.
+
+**Files.** [`Strategy78c1unlocked.cs`](../../downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Strategies/Strategy78c1unlocked.cs), [`DoubleStochasticsinput.cs`](../../downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/DoubleStochasticsinput.cs), [`@MACD.cs`](../../downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/@MACD.cs), [`@EMA.cs`](../../downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/@EMA.cs), [`@MAX.cs`](../../downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/@MAX.cs), [`@MIN.cs`](../../downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Indicators/@MIN.cs). Calls the author's indicator `DoubleStochasticsinput`.
+
+**The author's published back-tests and sheets.**
+
+4 rows of the author's own result sheets and posts name this class (3 backtest, 1 forward test), in 4 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 109 |
+| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 109 |
+| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 109 |
+| forward test | NQ |  | 2023-01-01 to 2024-05-24 | $1,000 |  |  | 4 | `downloads/gsheet/24-subscribers__1TH6zsM8gpFaLhxUAWUFaCy6ubFN-PXKNahNa0K8ItDY/24_Subscribers.xlsx`, sheet "Sheet1", row 296 |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 86 | 2019-01-01 to 2026-11-13 | 593 | -$9,590 | -0.60 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **Reference set-up** (the author's documented settings, the starting point): NQ 80-minute bars; `DSTop=27`, `TP=20`, `SL=1000`, `DStop1=91`, `TP2=10`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `EntryStochasticsPeriod=10`, `ExitStochasticsPeriod=9`, `CrossBelowLookback=1`, `CrossAboveLookback=2`, `EntryLevel27=27`, `EntryLevel28=28`, `EntryLevel29=29`, `EntryLevel30=30`, `EntryLevel31=31`, `EntryLevel32=32`, `EntryLevel33=33`, `EntryLevel34=34`, `EntryLevel35=35`, `EntryLevel36=36`, `EntryLevel37=37`, `EntryLevel38=38`, `EntryLevel39=39`, `EntryLevel40=40`, `EntryLevel41=41`, `EntryLevel42=42`, `EntryLevel43=43`, `EntryLevel44=44`, `EntryLevel45=45`, `EntryLevel46=46`, `EntryLevel47=47`, `EntryLevel48=48`, `EntryLevel49=49`, `EntryLevel50=50`, `EntryLevel51=51`, `EntryLevel52=52`, `EntryLevel53=53`, `EntryLevel54=54`, `EntryLevel55=55`, `EntryLevel56=56`, `EntryLevel57=57`, `EntryLevel58=58`, `EntryLevel59=59`, `EntryLevel60=60`, `EntryLevel61=61`, `EntryLevel62=62`, `EntryLevel63=63`, `EntryLevel64=64`, `EntryLevel65=65`, `EntryLevel66=66`, `EntryLevel67=67`, `EntryLevel68=68`, `EntryLevel69=69`, `EntryLevel70=70`, `EntryLevel71=71`, `EntryLevel72=72`, `EntryLevel73=73`, `EntryLevel74=74`, `EntryLevel75=75`, `EntryLevel76=76`, `EntryLevel77=77`, `EntryLevel78=78`, `EntryLevel79=79`, `EntryLevel80=80`, `EntryLevel81=81`, `EntryLevel82=82`, `EntryLevel83=83`, `EntryLevel84=84`, `EntryLevel85=85`, `EntryLevel86=86`, `EntryLevel87=87`, `EntryLevel88=88`, `EntryLevel89=89`, `EntryLevel90=90`, `EntryLevel91=91`, `EntryCrossBelowLevel597=597`.
+- **To know before running it:** uses the author's indicator DoubleStochasticsinput. independent short-entry tests can submit multiple one-contract orders on the same close.
+- **State:** compiles; waiting to be installed on the test machine.

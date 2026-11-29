@@ -1,6 +1,6 @@
 # Strategy 75: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -13,65 +13,6 @@ The classes on this page were written and published by the author of Automated T
 The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 257). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering.
 
 ## Classes
-
-### `AutoStrategy79`
-
-*Version:* the author's release.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`AutoStrategy79.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy79.cs), [`AutoStrategy79.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy79.cs).
-
-**The author's published back-tests and sheets.**
-
-No row of the author's result sheets or posts was matched to this class name.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 73 | $21,495 | 0.30 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
-
-### `AutoStrategy76`
-
-*Version:* the author's release.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`AutoStrategy76.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy76.cs).
-
-**The author's published back-tests and sheets.**
-
-32 rows of the author's own result sheets and posts name this class (24 backtest, 8 forward test), in 10 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
-
-| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
-|---|---|---|---|---:|---:|---:|---:|---|
-| backtest | NQ | 68 minute | 2024-01-01 to 2024-03-22 | $11,555 | 1.86 | -$2,765 | 20 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 64 |
-| backtest | NQ | 68 minute | 2024-01-01 to 2024-03-22 | $11,555 | 1.86 | -$2,765 | 20 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 64 |
-| backtest | NQ | 68 minute | 2024-01-01 to 2024-03-22 | $11,555 | 1.86 | -$2,765 | 20 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 64 |
-| backtest | NQ | 37 minute | 2024-01-01 to 2024-03-22 | $9,265 | 1.87 | -$5,570 | 17 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 63 |
-| backtest | NQ | 37 minute | 2024-01-01 to 2024-03-22 | $9,265 | 1.87 | -$5,570 | 17 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 63 |
-| backtest | NQ | 37 minute | 2024-01-01 to 2024-03-22 | $9,265 | 1.87 | -$5,570 | 17 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 63 |
-
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 24).
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 3,655 | $5,045 | 0.01 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
 
 ### `AutoStrategy77`
 
@@ -101,6 +42,41 @@ Shown: for each document, market and bar series the row with the highest net res
 | Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 151 | $127,670 | 0.64 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **State:** waiting for its set-up to be written.
+
+### `AutoStrategy83`
+
+*Version:* the author's release.
+
+*Description not written yet (the class's set-up is still being prepared).*
+
+**Files.** [`AutoStrategy83.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy83.cs).
+
+**The author's published back-tests and sheets.**
+
+34 rows of the author's own result sheets and posts name this class (24 backtest, 10 forward test), in 10 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| backtest | NQ | 5 minute | 2024-01-01 to 2024-03-22 | $7,470 | 3.92 | -$915 | 11 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 83 |
+| backtest | NQ | 5 minute | 2024-01-01 to 2024-03-22 | $7,470 | 3.92 | -$915 | 11 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 83 |
+| backtest | NQ | 5 minute | 2024-01-01 to 2024-03-22 | $7,470 | 3.92 | -$915 | 11 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 83 |
+| backtest | NQ | 7 minute | 2024-01-01 to 2024-03-22 | $6,825 | 4.52 | -$1,230 | 15 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 82 |
+| backtest | NQ | 7 minute | 2024-01-01 to 2024-03-22 | $6,825 | 4.52 | -$1,230 | 15 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 82 |
+| backtest | NQ | 7 minute | 2024-01-01 to 2024-03-22 | $6,825 | 4.52 | -$1,230 | 15 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 82 |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 25).
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 1,180 | $48,660 | 0.19 |  |
 
 The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
@@ -178,34 +154,34 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **State:** waiting for its set-up to be written.
 
-### `AutoStrategy83`
+### `AutoStrategy76`
 
 *Version:* the author's release.
 
 *Description not written yet (the class's set-up is still being prepared).*
 
-**Files.** [`AutoStrategy83.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy83.cs).
+**Files.** [`AutoStrategy76.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy76.cs).
 
 **The author's published back-tests and sheets.**
 
-34 rows of the author's own result sheets and posts name this class (24 backtest, 10 forward test), in 10 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+32 rows of the author's own result sheets and posts name this class (24 backtest, 8 forward test), in 10 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | NQ | 5 minute | 2024-01-01 to 2024-03-22 | $7,470 | 3.92 | -$915 | 11 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 83 |
-| backtest | NQ | 5 minute | 2024-01-01 to 2024-03-22 | $7,470 | 3.92 | -$915 | 11 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 83 |
-| backtest | NQ | 5 minute | 2024-01-01 to 2024-03-22 | $7,470 | 3.92 | -$915 | 11 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 83 |
-| backtest | NQ | 7 minute | 2024-01-01 to 2024-03-22 | $6,825 | 4.52 | -$1,230 | 15 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 82 |
-| backtest | NQ | 7 minute | 2024-01-01 to 2024-03-22 | $6,825 | 4.52 | -$1,230 | 15 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 82 |
-| backtest | NQ | 7 minute | 2024-01-01 to 2024-03-22 | $6,825 | 4.52 | -$1,230 | 15 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 82 |
+| backtest | NQ | 68 minute | 2024-01-01 to 2024-03-22 | $11,555 | 1.86 | -$2,765 | 20 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 64 |
+| backtest | NQ | 68 minute | 2024-01-01 to 2024-03-22 | $11,555 | 1.86 | -$2,765 | 20 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 64 |
+| backtest | NQ | 68 minute | 2024-01-01 to 2024-03-22 | $11,555 | 1.86 | -$2,765 | 20 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 64 |
+| backtest | NQ | 37 minute | 2024-01-01 to 2024-03-22 | $9,265 | 1.87 | -$5,570 | 17 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 63 |
+| backtest | NQ | 37 minute | 2024-01-01 to 2024-03-22 | $9,265 | 1.87 | -$5,570 | 17 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 63 |
+| backtest | NQ | 37 minute | 2024-01-01 to 2024-03-22 | $9,265 | 1.87 | -$5,570 | 17 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 63 |
 
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 25).
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 24).
 
 **Back-test here at the code defaults.**
 
 | Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
 |---|---|---|---:|---:|---:|---|
-| NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 1,180 | $48,660 | 0.19 |  |
+| NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 3,655 | $5,045 | 0.01 |  |
 
 The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 

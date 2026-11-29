@@ -1,6 +1,6 @@
 # Strategy 65: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-65.md`](../../strategies/strategy-65.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-65.md`](../../strategies/strategy-65.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -14,13 +14,58 @@ The author's simulation on live market data, before costs, as saved on 2026-11-1
 
 ## Classes
 
+### `Strategy65rev`
+
+*Version:* reversed version.
+
+Strategy65rev trades crosses between DoubleStochastics on the primary bars and on 5,000-volume bars. It buys the downward cross when the volume oscillator is falling and sells short the upward cross when it is rising.
+
+- **Entry rule:** On primary updates, the first long block requires the current 5,000-volume oscillator below its previous value, that previous value above its value two bars ago, the previous 1,000-volume oscillator strictly above Dstop, and CrossBelow of the primary oscillator against the 5,000-volume oscillator within one bar. A second long block tests just the falling 5,000-volume oscillator and the same CrossBelow. The first short block requires the current 5,000-volume oscillator above its previous value, that previous value below both its value two bars ago and Dsbottom, and the corresponding one-bar CrossAbove. A second short block tests just the rising 5,000-volume oscillator and the same CrossAbove. Each passing block calls the managed market-entry method with an empty signal name. The four blocks are independent.
+- **Exits:** SetProfitTarget places a limit target TP=20 ticks from entry. SetStopLoss places a stop-market order SL=500 ticks from entry with the simulated-stop flag set to false. Both use the empty from-entry signal. A permitted opposite market entry can reverse the position. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the platform's session-close exit.
+- **Filters and limits:** Calculate=Calculate.OnEachTick. Only BarsInProgress 0 reaches the entry logic. The primary and 1,000-volume series must have current bar indices of at least 1, and the 5,000-volume series at least 2. BarsRequiredToTrade=20. Dstop=90 is tested only by the first long block and Dsbottom=10 only by the first short block. ATRmax=3 is declared and never used. The source has no time-of-day or weekday input.
+- **Size:** Each EnterLong and EnterShort call uses Convert.ToInt32(DefaultQuantity). EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries limit accepted entries to one per direction across all signal names. The November 2023 forward-test report describes one contract on each of three instruments.
+- **Documented set-up:** The author began the Strategy X forward test on October 26, 2023. The November report withholds the recreation settings. The December source specifies NQ 12-23 Last series of 1,000 and 5,000 volume, three DoubleStochastics periods of 10, Dstop=90, Dsbottom=10, SL=500, TP=20 and ATRmax=3. The source does not say which market, bar type, interval or clock window was used for the primary series. The original Strategy 65 used NQ 57-minute bars in August and 49-minute bars in the Q3 backtest ending September 8, 2023. Both runs predate Strategy X. The Q3 49-minute row with four values gives the 90/10 thresholds and 500/20 bracket. The May 2024 reverse-class statistics give no primary bar interval or trading hours.
+- **Needs:** Uses NinjaTrader DoubleStochastics on the primary Close, Closes[1] for 1,000-volume bars and Closes[2] for 5,000-volume bars. Its standard indicator source calls EMA, MAX and MIN. Both secondary series use NQ Last trades even when the primary instrument differs. Tick-level data are needed to build the volume bars and reproduce live intrabar evaluation. OrderFillResolution=OrderFillResolution.Standard.
+- **Limits:** Any update satisfying a stricter branch also satisfies its broader same-direction branch, so the code calls the same entry method twice on that update. The December report says the Rithmic feed skipped trades the author observed on CQG. The 2026 NQ listing does not establish that it ran this reverse class.
+- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-65.md:25-35`, `content/strategy-descriptions/2023-11-08-automated-trading-strategy-x/index.md:2-4`, `content/strategy-descriptions/2023-11-08-automated-trading-strategy-x/index.md:74-78`, `content/strategy-descriptions/2023-11-08-automated-trading-strategy-x/index.md:92-114`, `content/the-mudder-report/2023-12-26-the-last-mudder-report-of-2023-ats/index.md:2-5`, `content/the-mudder-report/2023-12-26-the-last-mudder-report-of-2023-ats/index.md:224-228`, `content/the-mudder-report/2023-12-26-the-last-mudder-report-of-2023-ats/index.md:247-247`, `content/the-mudder-report/2023-12-26-the-last-mudder-report-of-2023-ats/index.md:263-265`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:102-104`, `content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md:134-136`, `downloads/gsheet/24__1rL0IuvsRXX9_N84C5XUmnCjDg4mHNdfnyErwZ-O9r_Y/sheets/01-entry-exit-stats.csv:1-1`, `downloads/gsheet/24__1rL0IuvsRXX9_N84C5XUmnCjDg4mHNdfnyErwZ-O9r_Y/sheets/01-entry-exit-stats.csv:17-17`, `strategies/strategy-65.md:43-49`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs:26-34`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs:37-64`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs:65-77`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs:80-97`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs:99-120`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs:124-156`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/@DoubleStochastics.cs:33-35`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/@DoubleStochastics.cs:60-72`, `content/the-mudder-report/2023-08-02-the-mudder-report-30-7923-72823-week/index.md:167-175`, `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.txt:2-2`, `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.txt:96-103`, `content/strategy-descriptions/2023-11-08-automated-trading-strategy-x/comments.md:27-29`, `downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs:2715-2729`.
+
+**Files.** [`Strategy65rev.cs`](../../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs), [`@DoubleStochastics.cs`](../../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/@DoubleStochastics.cs), [`@EMA.cs`](../../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/@EMA.cs), [`@MAX.cs`](../../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/@MAX.cs), [`@MIN.cs`](../../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Indicators/@MIN.cs).
+
+**The author's published back-tests and sheets.**
+
+1 row of the author's own result sheets and posts name this class (1 forward test), in 1 document. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 57 | 2019-01-01 to 2026-11-13 | 119 | -$2,290 | -0.14 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **Reference set-up** (the author's documented settings, the starting point): Unpublished 30-minute bars (documented on Unpublished bars); `Dstop=90`, `Dsbottom=10`, `SL=500`, `TP=20`, `ATRmax=3`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LargeVolumeStochPeriod=10`, `SmallVolumeStochPeriod=10`, `PrimaryStochPeriod=10`, `CrossLookbackBars=1`, `SmallVolumeThresholdBarsAgo=1`.
+- **To know before running it:** adds another instrument: NQ 12-26 (fixed volume series on ES, MNQ and MES). needs tick data: the primary OnEachTick entry conditions use forming bars and the two secondary series are volume bars. Strategy X primary markets, bars and session window absent from the archived setup: the study reference uses NQ 30-minute Last bars.
+- **State:** compiles; waiting to be installed on the test machine.
+
 ### `Strategy65`
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+Strategy65 trades crosses between DoubleStochastics on the primary chart and on 5,000-volume bars, in the direction of the volume oscillator’s slope. A second pair of entry conditions also checks the 1,000-volume oscillator, and the strategy manages each fill with a tick stop and profit target.
 
-**Files.** [`Strategy65.cs`](../../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs).
+- **Entry rule:** On a primary-series update, call EnterShort at market when the 5,000-volume oscillator is strictly lower than its preceding value and the primary oscillator crosses below it within one bar. An earlier, independent short branch requires those same conditions, the preceding 5,000-volume value strictly above the value two bars ago, and the prior 1,000-volume value strictly above Dstop. Call EnterLong at market when the 5,000-volume oscillator is strictly higher than its preceding value and the primary oscillator crosses above it within one bar. The earlier long branch also requires the preceding 5,000-volume value strictly below the value two bars ago and the prior 1,000-volume value strictly below Dsbottom. When a stricter branch matches, both blocks call the same entry method on that update.
+- **Exits:** SetProfitTarget attaches a profit-taking limit order TP=20 ticks from entry and SetStopLoss attaches a stop-market order SL=500 ticks from entry with the simulated-stop argument false. Both use an empty entry-signal name. StopTargetHandling=StopTargetHandling.PerEntryExecution. An accepted opposite managed entry can reverse the position. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the native session-close exit.
+- **Filters and limits:** Calculate=Calculate.OnEachTick. The handler returns on secondary-series updates. It requires CurrentBars[0] and CurrentBars[2] to be at least 1 and CurrentBars[1] to be at least 2. BarsRequiredToTrade=20. The stricter branches use Dstop=90 and Dsbottom=10. The broader branches permit entries without either threshold. The source sets no clock or weekday restriction.
+- **Size:** All four entry calls pass Convert.ToInt32(DefaultQuantity) and an empty signal name. EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries cap managed same-direction entries. The published Analyzer panel uses Strategy order quantity and the release describes a one-contract NQ run.
+- **Documented set-up:** The April 15, 2023 release covers April 1, 2022 through April 1, 2023. The unrestricted-exit results use 53-minute NQ and 49-minute ES bars. With SL=500 and TP=20, the results use 57-minute NQ and 59-minute ES bars. The Analyzer panel shows Last minute bars, instrument trading hours, Standard fills and exit on session close. The August 2 forward-test update lists NQ 57-minute, ES 59-minute and HG 44-minute bars. The Q3 results sheet covering September 8, 2022 through September 8, 2023 lists NQ 49-minute bars with Dstop=90, Dsbottom=10, SL=500 and TP=20. It separately lists unrestricted-exit runs on NQ 53-minute and ES 43-minute bars. The February 2, 2024 post links a public copy of the same 49-minute NQ row. The row gives no separate intraday window.
+- **Needs:** The strategy creates DoubleStochastics with period 10 on the 5,000-volume closes, the 1,000-volume closes and the primary close. The package includes NinjaTrader’s DoubleStochastics, EMA, MAX and MIN sources. Both auxiliary series use Last trades on NQ 06-23. Tick history supplies the trades needed to form the auxiliary volume bars.
+- **Limits:** The source reads the current 5,000-volume indicator during primary updates, so an unfinished volume bar can affect the signal. The release raises the question of how faithfully the backtest simulates volume bars. A forward-test entry labeled Strategy 65 gives no class name or executable settings.
+- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-65.md:7-14`, `strategies/strategy-65.md:36-49`, `downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs:26-34`, `downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs:39-62`, `downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs:64-75`, `downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs:79-103`, `downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs:105-119`, `downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs:123-146`, `downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/@DoubleStochastics.cs:33-68`, `content/strategy-descriptions/2023-04-15-automated-trading-strategy-65/index.md:77-85`, `content/strategy-descriptions/2023-04-15-automated-trading-strategy-65/index.md:113-125`, `content/strategy-descriptions/2023-04-15-automated-trading-strategy-65/index.md:141-155`, `content/strategy-descriptions/2023-04-15-automated-trading-strategy-65/index.md:163-165`, `content/the-mudder-report/2023-08-02-the-mudder-report-30-7923-72823-week/index.md:155-175`, `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.txt:1-6`, `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.txt:96-106`, `content/the-mudder-report/2024-02-02-first-mudder-report-of-2024-ats-forward/index.md:2-4`, `content/the-mudder-report/2024-02-02-first-mudder-report-of-2024-ats-forward/index.md:20-21`, `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.txt:119-121`, `forwardtest/book.csv:90-90`.
+
+**Files.** [`Strategy65.cs`](../../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Strategies/Strategy65.cs), [`@DoubleStochastics.cs`](../../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/@DoubleStochastics.cs), [`@EMA.cs`](../../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/@EMA.cs), [`@MAX.cs`](../../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/@MAX.cs), [`@MIN.cs`](../../downloads/gdrive/strategy-65__1MJcjIVWymGp39cDuMTX_NXey440ktuL9/src/Indicators/@MIN.cs).
 
 **The author's published back-tests and sheets.**
 
@@ -47,28 +92,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
-
-### `Strategy65rev`
-
-*Version:* reversed version.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`Strategy65rev.cs`](../../downloads/gdrive/65rev__1bycGqC5WdJzCxDw76E8UwoWV4sbfzmuY/src/Strategies/Strategy65rev.cs).
-
-**The author's published back-tests and sheets.**
-
-1 row of the author's own result sheets and posts name this class (1 forward test), in 1 document. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 57 | 2019-01-01 to 2026-11-13 | 119 | -$2,290 | -0.14 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 49-minute bars; `Dstop=90`, `Dsbottom=10`, `SL=500`, `TP=20`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LargeVolumeStochPeriod=10`, `SmallVolumeStochPeriod=10`, `PrimaryStochPeriod=10`, `CrossLookbackBars=1`, `SmallVolumeThresholdBarsAgo=1`.
+- **To know before running it:** added series follows the primary instrument. needs tick data: the two volume bars require individual trades, and Calculate.OnEachTick can see an intrabar crossover before the primary bar closes.
+- **State:** compiles; waiting to be installed on the test machine.

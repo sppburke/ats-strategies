@@ -1,6 +1,6 @@
 # Strategy 82: the author's open-source classes
 
-Written 2026-11-29 11:58 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-82.md`](../../strategies/strategy-82.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-82.md`](../../strategies/strategy-82.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -19,9 +19,18 @@ The author's simulation on live market data, before costs, as saved on 2026-11-1
 
 *Version:* the author's release.
 
-*Description not written yet (the class's set-up is still being prepared).*
+God's Touch trades crossings of zero by the slope of a linear regression on closing prices. It submits long and short entries during an afternoon and evening window and requests a parabolic trailing stop.
 
-**Files.** [`Strategy82.cs`](../../downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Strategies/Strategy82.cs).
+- **Entry rule:** Calculate=Calculate.OnBarClose. On a primary bar close, CrossAbove(LinRegSlope(Close, 14), 0, 1) triggers EnterLong and CrossBelow of the same series and level with the same one-bar lookback triggers EnterShort, subject to the time and weekday filters. Both are managed market entries with an empty signal name. The code does not require a flat position before submitting.
+- **Exits:** During State.DataLoaded SetParabolicStop configures a managed trailing stop-market order for all entry signals. The call uses CalculationMode.Percent with FloorValue=100, isSimulatedStop=false, initial acceleration V1=0.02, maximum acceleration V2=0.2 and acceleration step V3=0.02. StopTargetHandling=StopTargetHandling.PerEntryExecution. An opposing entry can reverse the position. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the native session-close exit. There is no explicit profit target or exit when the entry window closes.
+- **Filters and limits:** The strategy ignores secondary updates and returns while CurrentBars[0] < 1. BarsRequiredToTrade=1. The timestamp of the current primary bar must be strictly later than 14:02:00 and strictly earlier than 23:02:00. The code excludes Sunday, Monday and Tuesday. The author describes Wednesday through Friday trading, although the code also admits any available Saturday bar inside the window.
+- **Size:** Each entry submits Convert.ToInt32(DefaultQuantity) contracts. EntriesPerDirection=5 and EntryHandling=EntryHandling.AllEntries are the code defaults. The published Analyzer panel uses eight entries per direction. There is no position-size calculation in the entry rule.
+- **Documented set-up:** The May 2, 2024 release shows Last-price minute bars, instrument trading hours, break at end of day enabled, Standard historical fills, Slippage=0, commission disabled and EntriesPerDirection=8 for April 28, 2023 through April 28, 2024. Its NQ 06-24 row uses 67-minute bars, V1=0.8, V2=2.24, V3=0.58 and FloorValue=58. Its ES 06-24 row uses 59-minute bars, V1=0.22, V2=1.9, V3=1.8 and FloorValue=15. The release gives no timezone for its fixed 14:02–23:02 window. The author reported using an Eastern backtest clock in 2022. If that convention applied in 2024, the equivalent window was 13:02–22:02 Central. The June 2025 one-contract NQ chart identifies a six-minute TPv1 variant. The author does not identify it as the released Strategy82 class. The 2026 catalogue gives no updated bar period or stop parameters for its two NQ deployments.
+- **Needs:** The strategy uses NinjaTrader's LinRegSlope on primary closes. The download includes the platform LinRegSlope and SUM sources. It adds no secondary data series and makes all signal decisions on bar close.
+- **Limits:** The code passes FloorValue directly to CalculationMode.Percent. It contains no conversion from percentage points and no fallback protective order. On a Central platform, the reference still compares the local clock to 14:02 and 23:02. The source has no long-only or short-only switch to recreate the later direction-specific deployments.
+- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-82.md:19-34`, `strategies/strategy-82.md:36-43`, `content/strategy-descriptions/2024-05-02-automated-trading-strategy-82-gods/index.md:2-5`, `content/strategy-descriptions/2024-05-02-automated-trading-strategy-82-gods/index.md:105-112`, `content/strategy-descriptions/2024-05-02-automated-trading-strategy-82-gods/index.md:124-140`, `data/ocr/2179658d1efe0bc66d522d4fb0961812521de7e0d3584a1fc8ad1d8a8db6e799.txt:5-8`, `content/the-mudder-report/2022-04-04-the-mudder-report-backtest-audit/index.md:105-105`, `content/ats-research/2025-06-08-using-ai-to-develop-prop-firm-strategies-86f/index.md:128-139`, `data/ocr/97fd1fd3d9bfb12db61de92908d9bbbb25cdb06eeb0dedc074e4999d3ec6dbac.txt:1-1`, `downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Strategies/Strategy82.cs:25-70`, `downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Strategies/Strategy82.cs:73-103`, `downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Strategies/Strategy82.cs:105-129`, `downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Strategies/Strategy82.cs:1473-1481`, `downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Indicators/@LinRegSlope.cs:50-94`.
+
+**Files.** [`Strategy82.cs`](../../downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Strategies/Strategy82.cs), [`@LinRegSlope.cs`](../../downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Indicators/@LinRegSlope.cs), [`@SUM.cs`](../../downloads/gdrive/strategy82__1Svtxi9I9tHgdGXGRSEz5rCqdFvl2mikv/src/Indicators/@SUM.cs).
 
 **The author's published back-tests and sheets.**
 
@@ -37,4 +46,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 **Optimized version.**
 
-- **State:** waiting for its set-up to be written.
+- **Reference set-up** (the author's documented settings, the starting point): NQ 67-minute bars; `V1=0.8`, `V2=2.24`, `V3=0.58`, `FloorValue=58.0`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `SlopePeriod=14`, `SlopeThreshold=0`, `CrossLookbackBars=1`, `EntryStartHour=14`, `EntryStartMinute=2`, `EntryStartSecond=0`, `EntryEndHour=23`, `EntryEndMinute=2`, `EntryEndSecond=0`.
+- **To know before running it:** study set-up differs from the comparison set-up: the study uses the Eastern backtest window converted to 13:02–22:02 Central. The boxed comparison uses its hard-coded 14:02–23:02 on the Central platform. Both bounds are strict. A prior code-default run on 6B reported that the calculated parabolic stop price was at or below zero and that no trail stop was placed. Check the Analyzer log for stop placement.
+- **State:** compiles; waiting to be installed on the test machine.

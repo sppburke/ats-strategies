@@ -1,6 +1,6 @@
 # Strategy 48: the author's open-source classes
 
-Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-48.md`](../../strategies/strategy-48.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-48.md`](../../strategies/strategy-48.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,42 +48,6 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 1-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `PriceSmaPeriod=90`, `FilterSmaPeriod=90`, `FilterVwmaPeriod=90`, `PreviousBarsAgo=1`, `RecentBarsAgo=2`, `EarlierBarsAgo=5`.
 - **To know before running it:** needs tick data: reproducing the author's High fill resolution on one-tick data requires historical ticks. The strategy calculates its signals on minute-bar closes.
-- **State:** compiles; waiting to be installed on the test machine.
-
-### `Strategy48a`
-
-*Version:* the author's release.
-
-Strategy 48a uses limit orders to trade moves back across VWMA(180), comparing the current high or low and the previous close with that average after two earlier bars show the required ordering of three averages. A close on the losing side of the position’s average price triggers a limit exit, and the class enables the session-close exit by default.
-
-- **Entry rule:** All comparisons are strict and use the primary series at bar close. For a long, VWMA(180) must be below EMA(180) and EMA(180) below EMA(360) both two and five bars ago. The current high must exceed the current VWMA(180). The previous close must be below the current VWMA(180), current close, current VWMA(14) and current SMA(90). The high two bars ago must be below the previous bar's VWMA(180), and current SMA(90) must be below current VWMA(180). The buy limit is the current bid plus Bidlimit times TickSize. For a short, VWMA(180) must be above EMA(180) and EMA(180) above EMA(360) both two and five bars ago. The current low must be below the current VWMA(180). The previous close must exceed the current VWMA(180), current close, current VWMA(14) and current SMA(90). The low two bars ago must exceed the previous bar's VWMA(180), current SMA(90) must exceed current VWMA(90), and current EMA(180) must exceed its previous value. The sell-short limit is the current ask plus Asklimit times TickSize.
-- **Exits:** When the current close is strictly below Position.AveragePrice, the strategy calls ExitLongLimit at the current ask plus Asklimit times TickSize. When the current close is strictly above Position.AveragePrice, it calls ExitShortLimit at the current bid plus Bidlimit times TickSize. Equality triggers neither exit. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30. The source defines no price stop or profit target.
-- **Filters and limits:** Calculate=Calculate.OnBarClose and BarsRequiredToTrade=20. The method returns for secondary-series updates and while the primary bar index is below five. The source has no clock window, weekday gate or daily loss limit. EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries.
-- **Size:** Entries and explicit exits use DefaultQuantity converted to an integer. The release specifies one NQ contract.
-- **Documented set-up:** The May 15, 2022 release specifies one NQ contract on one-minute bars with the bid limit six ticks below the bid and the ask limit seven ticks above the ask. The release's command list calls for exiting on session close. Its separate 48a table row explicitly disables that exit. The September 14 and November 16 tables repeat the 48a row for September 1, 2021 through September 1, 2022. Their 5 p.m. Eastern session close is 4 p.m. Central. The source defaults are Bidlimit=0, Asklimit=0 and IsExitOnSessionCloseStrategy=true. The author specifies CME US Index Futures ETH trading hours and High order-fill resolution on tick data for single-series backtests. The class has no separate entry window.
-- **Needs:** The strategy uses built-in VWMA, EMA and SMA indicators on closing prices, and reads the primary series' current bid and ask for limit prices. The source adds no other data series or tick stream.
-- **Limits:** The release's command list describes comparing the high or low two bars ago with the current VWMA(180). The code compares it with the previous bar's VWMA(180). The published long filter compares SMA(90) with VWMA(90), whereas the class compares the current SMA(90) with VWMA(180) for longs and VWMA(90) for shorts. IsFillLimitOnTouch=false. A limit-order signal can go unfilled.
-- **Written from** (file and lines, as they stood on 2026-11-29): `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:2-5`, `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:159-189`, `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:190-206`, `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:259-265`, `strategies/strategy-48.md:37-41`, `forwardtest/strategy/strategy-48.md:20-22`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:25-36`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:38-66`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:68-89`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:92-119`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:122-145`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:147-159`, `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:45-49`, `content/newsletter/2022-09-14-automated-trading-strategies-september-5fb/index.md:78-84`, `content/strategy-descriptions/2022-11-16-automated-trading-strategy-57/index.md:4-4`, `content/strategy-descriptions/2022-11-16-automated-trading-strategy-57/index.md:37-41`, `content/newsletter/2022-09-14-automated-trading-strategies-september-5fb/index.md:62-64`, `content/newsletter/2022-09-14-automated-trading-strategies-september-5fb/index.md:82-84`, `content/newsletter/2022-05-26-frequently-asked-questions/index.md:86-89`.
-
-**Files.** [`Strategy48a.cs`](../../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs), [`@EMA.cs`](../../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/@EMA.cs), [`@SMA.cs`](../../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/@SMA.cs), [`@VWMA.cs`](../../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/@VWMA.cs).
-
-**The author's published back-tests and sheets.**
-
-No row of the author's result sheets or posts was matched to this class name.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 3,063 | -$58,050 | -0.59 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **Reference set-up** (the author's documented settings, the starting point): NQ 1-minute bars; `Bidlimit=-6`, `Asklimit=7`.
-- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `PriceSmaPeriod=90`, `FilterSmaPeriod=90`, `FilterVwmaPeriod=90`, `PreviousBarsAgo=1`, `RecentBarsAgo=2`, `EarlierBarsAgo=5`.
-- **To know before running it:** needs tick data: reproducing the author's High order-fill resolution on one-tick history. The strategy evaluates its signals on primary minute-bar closes.
 - **State:** compiles; waiting to be installed on the test machine.
 
 ### `Strategy48c`
@@ -156,4 +120,40 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 1-minute bars; `Two_Contract_Minimum=1000`, `Three_Contract_Minimum=1500`, `Four_Contract_Minimum=4000`, `Five_Contract_Minimum=8000`, `BidLimit=-6`, `AskLimit=7`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `PriceSmaPeriod=90`, `FilterSmaPeriod=90`, `FilterVwmaPeriod=90`, `PreviousBarsAgo=1`, `RecentBarsAgo=2`, `EarlierBarsAgo=5`, `QuantityAtTier1=2`, `QuantityAtTier2=3`, `QuantityAtTier3=4`, `QuantityAtTier4=5`.
 - **To know before running it:** sizes itself: realized cumulative strategy profit above each of four thresholds sets future order quantity; pin all four tier quantities to one in study runs. needs tick data: reproducing the author's High fill resolution requires historical one-tick data for limit fills.
+- **State:** compiles; waiting to be installed on the test machine.
+
+### `Strategy48a`
+
+*Version:* the author's release.
+
+Strategy 48a uses limit orders to trade moves back across VWMA(180), comparing the current high or low and the previous close with that average after two earlier bars show the required ordering of three averages. A close on the losing side of the position’s average price triggers a limit exit, and the class enables the session-close exit by default.
+
+- **Entry rule:** All comparisons are strict and use the primary series at bar close. For a long, VWMA(180) must be below EMA(180) and EMA(180) below EMA(360) both two and five bars ago. The current high must exceed the current VWMA(180). The previous close must be below the current VWMA(180), current close, current VWMA(14) and current SMA(90). The high two bars ago must be below the previous bar's VWMA(180), and current SMA(90) must be below current VWMA(180). The buy limit is the current bid plus Bidlimit times TickSize. For a short, VWMA(180) must be above EMA(180) and EMA(180) above EMA(360) both two and five bars ago. The current low must be below the current VWMA(180). The previous close must exceed the current VWMA(180), current close, current VWMA(14) and current SMA(90). The low two bars ago must exceed the previous bar's VWMA(180), current SMA(90) must exceed current VWMA(90), and current EMA(180) must exceed its previous value. The sell-short limit is the current ask plus Asklimit times TickSize.
+- **Exits:** When the current close is strictly below Position.AveragePrice, the strategy calls ExitLongLimit at the current ask plus Asklimit times TickSize. When the current close is strictly above Position.AveragePrice, it calls ExitShortLimit at the current bid plus Bidlimit times TickSize. Equality triggers neither exit. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30. The source defines no price stop or profit target.
+- **Filters and limits:** Calculate=Calculate.OnBarClose and BarsRequiredToTrade=20. The method returns for secondary-series updates and while the primary bar index is below five. The source has no clock window, weekday gate or daily loss limit. EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries.
+- **Size:** Entries and explicit exits use DefaultQuantity converted to an integer. The release specifies one NQ contract.
+- **Documented set-up:** The May 15, 2022 release specifies one NQ contract on one-minute bars with the bid limit six ticks below the bid and the ask limit seven ticks above the ask. The release's command list calls for exiting on session close. Its separate 48a table row explicitly disables that exit. The September 14 and November 16 tables repeat the 48a row for September 1, 2021 through September 1, 2022. Their 5 p.m. Eastern session close is 4 p.m. Central. The source defaults are Bidlimit=0, Asklimit=0 and IsExitOnSessionCloseStrategy=true. The author specifies CME US Index Futures ETH trading hours and High order-fill resolution on tick data for single-series backtests. The class has no separate entry window.
+- **Needs:** The strategy uses built-in VWMA, EMA and SMA indicators on closing prices, and reads the primary series' current bid and ask for limit prices. The source adds no other data series or tick stream.
+- **Limits:** The release's command list describes comparing the high or low two bars ago with the current VWMA(180). The code compares it with the previous bar's VWMA(180). The published long filter compares SMA(90) with VWMA(90), whereas the class compares the current SMA(90) with VWMA(180) for longs and VWMA(90) for shorts. IsFillLimitOnTouch=false. A limit-order signal can go unfilled.
+- **Written from** (file and lines, as they stood on 2026-11-29): `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:2-5`, `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:159-189`, `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:190-206`, `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:259-265`, `strategies/strategy-48.md:37-41`, `forwardtest/strategy/strategy-48.md:20-22`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:25-36`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:38-66`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:68-89`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:92-119`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:122-145`, `downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs:147-159`, `content/strategy-descriptions/2022-05-15-automated-trading-strategy-48/index.md:45-49`, `content/newsletter/2022-09-14-automated-trading-strategies-september-5fb/index.md:78-84`, `content/strategy-descriptions/2022-11-16-automated-trading-strategy-57/index.md:4-4`, `content/strategy-descriptions/2022-11-16-automated-trading-strategy-57/index.md:37-41`, `content/newsletter/2022-09-14-automated-trading-strategies-september-5fb/index.md:62-64`, `content/newsletter/2022-09-14-automated-trading-strategies-september-5fb/index.md:82-84`, `content/newsletter/2022-05-26-frequently-asked-questions/index.md:86-89`.
+
+**Files.** [`Strategy48a.cs`](../../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Strategies/Strategy48a.cs), [`@EMA.cs`](../../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/@EMA.cs), [`@SMA.cs`](../../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/@SMA.cs), [`@VWMA.cs`](../../downloads/gdrive/copy-of-strategy-48a__1uACNxsrm5CkbESCSiIVE9PwhSHGi7ZuL/src/Indicators/@VWMA.cs).
+
+**The author's published back-tests and sheets.**
+
+No row of the author's result sheets or posts was matched to this class name.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 3,063 | -$58,050 | -0.59 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **Reference set-up** (the author's documented settings, the starting point): NQ 1-minute bars; `Bidlimit=-6`, `Asklimit=7`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `PriceSmaPeriod=90`, `FilterSmaPeriod=90`, `FilterVwmaPeriod=90`, `PreviousBarsAgo=1`, `RecentBarsAgo=2`, `EarlierBarsAgo=5`.
+- **To know before running it:** needs tick data: reproducing the author's High order-fill resolution on one-tick history. The strategy evaluates its signals on primary minute-bar closes.
 - **State:** compiles; waiting to be installed on the test machine.

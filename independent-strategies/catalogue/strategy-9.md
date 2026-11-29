@@ -1,6 +1,6 @@
 # Strategy 9: the author's open-source classes
 
-Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-9.md`](../../strategies/strategy-9.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-9.md`](../../strategies/strategy-9.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -13,48 +13,6 @@ The classes on this page were written and published by the author of Automated T
 The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 12). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering.
 
 ## Classes
-
-### `Strategy9_Enhanced`
-
-*Version:* "Enhanced" build of the author's 2026 forward-test package (v4).
-
-At its defaults, the strategy trades crossings of a 10-bar Fisher Transform through zero during the configured window. With both directions enabled, a crossing against an open position reverses it, and an outside-window bar close can flatten it.
-
-- **Entry rule:** On a primary bar close inside the window, CrossAbove(FisherTransform(Close, 10), Middle, 1) and Direction != TradeDir.Short submit EnterLong(Quantity, ""). The separate check CrossBelow(FisherTransform(Close, 10), Middle, 1) and Direction != TradeDir.Long submits EnterShort(Quantity, ""). Middle=0. Each native cross looks back one bar, so remaining above or below the level alone supplies no new signal. Both entries are market orders. The code evaluates the long condition first.
-- **Exits:** A permitted opposite market entry reverses. On each outside-window bar close, FlattenAtWindowEnd=true and a non-flat position cause ExitLong() for a long or ExitShort() for a short, followed by a return. Turning off window flattening skips that exit request. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the separate native session exit. The class sets no price stop or profit target.
-- **Filters and limits:** Calculate=Calculate.OnBarClose, BarsRequiredToTrade=20, EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries. OnBarUpdate returns for BarsInProgress != 0 or CurrentBars[0] < 1. EnableTimeFilter=true reads ToTime(Time[0]). When StartTime <= EndTime, a bar is eligible when now >= StartTime and now < EndTime. For an overnight window it requires now >= StartTime or now < EndTime. Equal endpoints admit no bar. Turning off the time filter admits every bar time. Direction=TradeDir.Both permits both sides. TradeDir.Long suppresses shorts and TradeDir.Short suppresses longs.
-- **Size:** Quantity=1 is passed to both market entries. Its integer range starts at one.
-- **Documented set-up:** The Q3/Q4 2026 deployment uses NQ 73-minute bars, StartTime=73000 and EndTime=111500 on the US Central platform clock. The source sets Middle=0, EnableTimeFilter=true, FlattenAtWindowEnd=true, Quantity=1 and Direction=TradeDir.Both. The source also sets OrderFillResolution=OrderFillResolution.Standard and Slippage=0.
-- **Needs:** The class uses the native FisherTransform with Close and a period of 10. Its only input series is the primary series. The source adds no secondary series or tick-data dependency.
-- **Limits:** The platform clock determines window membership. With the time filter and window flattening enabled, the first 73-minute bar close outside the window triggers a flatten request if a position is still open. That close can fall after 11:15. Applying the class to a market other than NQ prints a warning and execution continues. The source specifies when to submit market orders and delegates fills to NinjaTrader.
-- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-9.md:25-25`, `strategies/strategy-9.md:35-35`, `strategies/strategy-9.md:71-71`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:2-5`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:115-115`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:105-105`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:23-24`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:1-5`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:45-45`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:13-20`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:22-54`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:56-79`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:81-108`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:110-139`.
-
-**Files.** [`Strategy9_Enhanced.cs`](../../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs).
-
-**The author's published back-tests and sheets.**
-
-2 rows of the author's own result sheets and posts name this class (2 forward test), in 2 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
-
-| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
-|---|---|---|---|---:|---:|---:|---:|---|
-| forward test | NQ | 73 minute | 2026-07-19 to 2026-07-24 | -$2,900 | 0.00 | $2,900 | 1 | `downloads/gdrive/live-strategy-book__1-1uo4y0HDTX8eQY9GMmZYqAxMwWjqxeK/Live Strategy Book.html:174` |
-
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 73 | 2019-01-01 to 2026-11-13 | 578 | -$40,530 | -0.30 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **Reference set-up** (the author's documented settings, the starting point): NQ 73-minute bars; `Middle=0`, `EnableTimeFilter=true`, `StartTime=73000`, `EndTime=111500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
-- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FisherPeriod=10`, `CrossLookback=1`.
-- **To know before running it:** The window uses the NinjaTrader platform clock in US Central. The source prints an advisory on instruments other than NQ, including ES and the micros.
-- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy9`
 
@@ -100,4 +58,46 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 73-minute bars; `Middle=0`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FisherPeriod=10`, `LongCrossLookback=1`, `ShortCrossLookback=1`.
+- **State:** installed; the trade-list comparison with the author's class is queued.
+
+### `Strategy9_Enhanced`
+
+*Version:* "Enhanced" build of the author's 2026 forward-test package (v4).
+
+At its defaults, the strategy trades crossings of a 10-bar Fisher Transform through zero during the configured window. With both directions enabled, a crossing against an open position reverses it, and an outside-window bar close can flatten it.
+
+- **Entry rule:** On a primary bar close inside the window, CrossAbove(FisherTransform(Close, 10), Middle, 1) and Direction != TradeDir.Short submit EnterLong(Quantity, ""). The separate check CrossBelow(FisherTransform(Close, 10), Middle, 1) and Direction != TradeDir.Long submits EnterShort(Quantity, ""). Middle=0. Each native cross looks back one bar, so remaining above or below the level alone supplies no new signal. Both entries are market orders. The code evaluates the long condition first.
+- **Exits:** A permitted opposite market entry reverses. On each outside-window bar close, FlattenAtWindowEnd=true and a non-flat position cause ExitLong() for a long or ExitShort() for a short, followed by a return. Turning off window flattening skips that exit request. IsExitOnSessionCloseStrategy=true and ExitOnSessionCloseSeconds=30 enable the separate native session exit. The class sets no price stop or profit target.
+- **Filters and limits:** Calculate=Calculate.OnBarClose, BarsRequiredToTrade=20, EntriesPerDirection=1 and EntryHandling=EntryHandling.AllEntries. OnBarUpdate returns for BarsInProgress != 0 or CurrentBars[0] < 1. EnableTimeFilter=true reads ToTime(Time[0]). When StartTime <= EndTime, a bar is eligible when now >= StartTime and now < EndTime. For an overnight window it requires now >= StartTime or now < EndTime. Equal endpoints admit no bar. Turning off the time filter admits every bar time. Direction=TradeDir.Both permits both sides. TradeDir.Long suppresses shorts and TradeDir.Short suppresses longs.
+- **Size:** Quantity=1 is passed to both market entries. Its integer range starts at one.
+- **Documented set-up:** The Q3/Q4 2026 deployment uses NQ 73-minute bars, StartTime=73000 and EndTime=111500 on the US Central platform clock. The source sets Middle=0, EnableTimeFilter=true, FlattenAtWindowEnd=true, Quantity=1 and Direction=TradeDir.Both. The source also sets OrderFillResolution=OrderFillResolution.Standard and Slippage=0.
+- **Needs:** The class uses the native FisherTransform with Close and a period of 10. Its only input series is the primary series. The source adds no secondary series or tick-data dependency.
+- **Limits:** The platform clock determines window membership. With the time filter and window flattening enabled, the first 73-minute bar close outside the window triggers a flatten request if a position is still open. That close can fall after 11:15. Applying the class to a market other than NQ prints a warning and execution continues. The source specifies when to submit market orders and delegates fills to NinjaTrader.
+- **Written from** (file and lines, as they stood on 2026-11-29): `strategies/strategy-9.md:25-25`, `strategies/strategy-9.md:35-35`, `strategies/strategy-9.md:71-71`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:2-5`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:115-115`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:105-105`, `content/ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md:23-24`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:1-5`, `downloads/gdrive/q3q4-forwardtest-full-table__1cVoFqenofyOQT9DX_JQJT3YXg9bc5b_F/Q3Q4_ForwardTest_Full_Table.txt:45-45`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:13-20`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:22-54`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:56-79`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:81-108`, `downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs:110-139`.
+
+**Files.** [`Strategy9_Enhanced.cs`](../../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs).
+
+**The author's published back-tests and sheets.**
+
+2 rows of the author's own result sheets and posts name this class (2 forward test), in 2 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| forward test | NQ | 73 minute | 2026-07-19 to 2026-07-24 | -$2,900 | 0.00 | $2,900 | 1 | `downloads/gdrive/live-strategy-book__1-1uo4y0HDTX8eQY9GMmZYqAxMwWjqxeK/Live Strategy Book.html:174` |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 73 | 2019-01-01 to 2026-11-13 | 578 | -$40,530 | -0.30 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **Reference set-up** (the author's documented settings, the starting point): NQ 73-minute bars; `Middle=0`, `EnableTimeFilter=true`, `StartTime=73000`, `EndTime=111500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
+- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FisherPeriod=10`, `CrossLookback=1`.
+- **To know before running it:** The window uses the NinjaTrader platform clock in US Central. The source prints an advisory on instruments other than NQ, including ES and the micros.
 - **State:** installed; the trade-list comparison with the author's class is queued.

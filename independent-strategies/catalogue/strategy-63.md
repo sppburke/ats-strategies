@@ -1,6 +1,6 @@
 # Strategy 63: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-63.md`](../../strategies/strategy-63.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-63.md`](../../strategies/strategy-63.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -38,6 +38,76 @@ Shown: for each document, market and bar series the row with the highest net res
 | Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 48 | 2019-01-01 to 2026-11-13 | 72 | $13,140 | 0.43 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **State:** waiting for its set-up to be written.
+
+### `Strategy63a`
+
+*Version:* the author's release.
+
+*Description not written yet (the class's set-up is still being prepared).*
+
+**Files.** [`Strategy63a.cs`](../../downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/src/Strategies/Strategy63a.cs).
+
+**The author's published back-tests and sheets.**
+
+12 rows of the author's own result sheets and posts name this class (12 optimization), in 1 document. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| optimization | BTC | 48 | 2022-03-01 to 2023-03-01 | $7,000 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 9 |
+| optimization | ES | 44 | 2022-03-01 to 2023-03-01 | $4,000 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 8 |
+| optimization | NQ | 19 | 2022-03-01 to 2023-03-01 | $3,800 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 4 |
+| optimization | NQ | 26 | 2022-03-01 to 2023-03-01 | $3,800 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 6 |
+| optimization | EMD | 50 | 2022-03-01 to 2023-03-01 | $3,800 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 10 |
+| optimization | ES | 48 | 2022-03-01 to 2023-03-01 | $3,750 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 9 |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 10).
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| ES | Minute 48 | 2019-01-01 to 2026-11-13 | 146 | -$5,880 | -0.17 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **State:** waiting for its set-up to be written.
+
+### `Strategy63f`
+
+*Version:* the author's release.
+
+*Description not written yet (the class's set-up is still being prepared).*
+
+**Files.** [`Strategy63f.cs`](../../downloads/gdrive/copy-of-strategy-63f__1_zDGGU1jbMEyMaOnpU6gGQZ_OBwNP845/src/Strategies/Strategy63f.cs).
+
+**The author's published back-tests and sheets.**
+
+12 rows of the author's own result sheets and posts name this class (12 optimization), in 1 document. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+
+| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
+|---|---|---|---|---:|---:|---:|---:|---|
+| optimization | BTC | 40 | 2022-03-01 to 2023-03-01 | $5,500 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 47 |
+| optimization | ES | 23 | 2022-03-01 to 2023-03-01 | $4,500 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 44 |
+| optimization | ES | 16 | 2022-03-01 to 2023-03-01 | $4,250 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 41 |
+| optimization | ES | 21 | 2022-03-01 to 2023-03-01 | $4,250 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 43 |
+| optimization | EMD | 17 | 2022-03-01 to 2023-03-01 | $3,600 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 42 |
+| optimization | NQ | 10 | 2022-03-01 to 2023-03-01 | $3,400 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 40 |
+
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 10).
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| ES | Minute 48 | 2019-01-01 to 2026-11-13 | 70 | $1,975 | 0.06 |  |
 
 The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
@@ -107,41 +177,6 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **State:** waiting for its set-up to be written.
 
-### `Strategy63f`
-
-*Version:* the author's release.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`Strategy63f.cs`](../../downloads/gdrive/copy-of-strategy-63f__1_zDGGU1jbMEyMaOnpU6gGQZ_OBwNP845/src/Strategies/Strategy63f.cs).
-
-**The author's published back-tests and sheets.**
-
-12 rows of the author's own result sheets and posts name this class (12 optimization), in 1 document. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
-
-| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
-|---|---|---|---|---:|---:|---:|---:|---|
-| optimization | BTC | 40 | 2022-03-01 to 2023-03-01 | $5,500 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 47 |
-| optimization | ES | 23 | 2022-03-01 to 2023-03-01 | $4,500 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 44 |
-| optimization | ES | 16 | 2022-03-01 to 2023-03-01 | $4,250 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 41 |
-| optimization | ES | 21 | 2022-03-01 to 2023-03-01 | $4,250 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 43 |
-| optimization | EMD | 17 | 2022-03-01 to 2023-03-01 | $3,600 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 42 |
-| optimization | NQ | 10 | 2022-03-01 to 2023-03-01 | $3,400 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 40 |
-
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 10).
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| ES | Minute 48 | 2019-01-01 to 2026-11-13 | 70 | $1,975 | 0.06 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
-
 ### `Strategy63g`
 
 *Version:* the author's release.
@@ -200,41 +235,6 @@ Shown: for each document, market and bar series the row with the highest net res
 | Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 48 | 2019-01-01 to 2026-11-13 | 68 | -$3,515 | -0.10 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
-
-### `Strategy63a`
-
-*Version:* the author's release.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`Strategy63a.cs`](../../downloads/gdrive/copy-of-strategy-63a__15ESykhCU9zMtHQ-a1wk70bcrsnwaS-pK/src/Strategies/Strategy63a.cs).
-
-**The author's published back-tests and sheets.**
-
-12 rows of the author's own result sheets and posts name this class (12 optimization), in 1 document. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
-
-| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
-|---|---|---|---|---:|---:|---:|---:|---|
-| optimization | BTC | 48 | 2022-03-01 to 2023-03-01 | $7,000 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 9 |
-| optimization | ES | 44 | 2022-03-01 to 2023-03-01 | $4,000 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 8 |
-| optimization | NQ | 19 | 2022-03-01 to 2023-03-01 | $3,800 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 4 |
-| optimization | NQ | 26 | 2022-03-01 to 2023-03-01 | $3,800 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 6 |
-| optimization | EMD | 50 | 2022-03-01 to 2023-03-01 | $3,800 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 10 |
-| optimization | ES | 48 | 2022-03-01 to 2023-03-01 | $3,750 |  |  |  | `downloads/gsheet/63subs__1-aanvloAQQ9X37LlVLZ9KSfxcFn2qEuIuirW0IYPBCw/63subs.xlsx`, sheet "Copy of Sheet3", row 9 |
-
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 10).
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| ES | Minute 48 | 2019-01-01 to 2026-11-13 | 146 | -$5,880 | -0.17 |  |
 
 The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 

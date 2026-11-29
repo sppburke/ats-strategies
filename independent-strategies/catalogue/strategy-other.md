@@ -1,6 +1,6 @@
 # Classes shipped inside several packages: the author's open-source classes
 
-Written 2026-11-29 11:59 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-29 12:38 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -9,78 +9,6 @@ The classes on this page were written and published by the author of Automated T
 The forward-test table saved on 2026-11-17 has no deployment of this strategy number.
 
 ## Classes
-
-### `Strategy251`
-
-*Version:* the author's release.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`Strategy251.cs`](../../downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/src/Strategies/Strategy251.cs).
-
-**The author's published back-tests and sheets.**
-
-No row of the author's result sheets or posts was matched to this class name.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 1,940 | -$24,865 | -0.61 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
-
-### `Strategy252`
-
-*Version:* the author's release.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`Strategy252.cs`](../../downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/src/Strategies/Strategy252.cs).
-
-**The author's published back-tests and sheets.**
-
-No row of the author's result sheets or posts was matched to this class name.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 2,019 | -$22,500 | -0.59 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
-
-### `Strategy253`
-
-*Version:* the author's release.
-
-*Description not written yet (the class's set-up is still being prepared).*
-
-**Files.** [`Strategy253.cs`](../../downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/src/Strategies/Strategy253.cs).
-
-**The author's published back-tests and sheets.**
-
-No row of the author's result sheets or posts was matched to this class name.
-
-**Back-test here at the code defaults.**
-
-| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
-|---|---|---|---:|---:|---:|---|
-| NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 22 | $7,885 | 0.12 |  |
-
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
-
-**Optimized version.**
-
-- **State:** waiting for its set-up to be written.
 
 ### `AIStrategy9LongandShort`
 
@@ -152,13 +80,13 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **State:** waiting for its set-up to be written.
 
-### `Stddev`
+### `Strategy252`
 
 *Version:* the author's release.
 
 *Description not written yet (the class's set-up is still being prepared).*
 
-**Files.** [`Stddev.cs`](../../downloads/gdrive/ai-created-strategies-grok-manus-openai3-4__1S0tJP7-ISmAKA5nY5H3rhwEvcpjWow1R/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/claude__1TNZtgrSXYiWHp3_VFnJhRxGLM-fZ4f7e/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy103-the-dog__1gTETxvEf707V6V4zBS-Fq6Uelid8exui/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/src/Strategies/Stddev.cs).
+**Files.** [`Strategy252.cs`](../../downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/src/Strategies/Strategy252.cs).
 
 **The author's published back-tests and sheets.**
 
@@ -168,7 +96,31 @@ No row of the author's result sheets or posts was matched to this class name.
 
 | Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
 |---|---|---|---:|---:|---:|---|
-| NQ | Minute 53 | 2019-01-01 to 2026-11-13 | 7,458 | -$46,945 | -0.96 |  |
+| NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 2,019 | -$22,500 | -0.59 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **State:** waiting for its set-up to be written.
+
+### `Strategy251`
+
+*Version:* the author's release.
+
+*Description not written yet (the class's set-up is still being prepared).*
+
+**Files.** [`Strategy251.cs`](../../downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/src/Strategies/Strategy251.cs).
+
+**The author's published back-tests and sheets.**
+
+No row of the author's result sheets or posts was matched to this class name.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 1,940 | -$24,865 | -0.61 |  |
 
 The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
@@ -193,6 +145,54 @@ No row of the author's result sheets or posts was matched to this class name.
 | Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 8,099 | -$190,865 | -2.36 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **State:** waiting for its set-up to be written.
+
+### `Stddev`
+
+*Version:* the author's release.
+
+*Description not written yet (the class's set-up is still being prepared).*
+
+**Files.** [`Stddev.cs`](../../downloads/gdrive/ai-created-strategies-grok-manus-openai3-4__1S0tJP7-ISmAKA5nY5H3rhwEvcpjWow1R/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/claude__1TNZtgrSXYiWHp3_VFnJhRxGLM-fZ4f7e/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy103-the-dog__1gTETxvEf707V6V4zBS-Fq6Uelid8exui/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy90__13jL7cMp_JLCwXxejQka2hczKIUZqEvHU/src/Strategies/Stddev.cs), [`Stddev.cs`](../../downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/src/Strategies/Stddev.cs).
+
+**The author's published back-tests and sheets.**
+
+No row of the author's result sheets or posts was matched to this class name.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 53 | 2019-01-01 to 2026-11-13 | 7,458 | -$46,945 | -0.96 |  |
+
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+
+**Optimized version.**
+
+- **State:** waiting for its set-up to be written.
+
+### `Strategy253`
+
+*Version:* the author's release.
+
+*Description not written yet (the class's set-up is still being prepared).*
+
+**Files.** [`Strategy253.cs`](../../downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/src/Strategies/Strategy253.cs).
+
+**The author's published back-tests and sheets.**
+
+No row of the author's result sheets or posts was matched to this class name.
+
+**Back-test here at the code defaults.**
+
+| Market | Bars | Period | Trades | Net after costs | Sharpe | Note |
+|---|---|---|---:|---:|---:|---|
+| NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 22 | $7,885 | 0.12 |  |
 
 The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
