@@ -1,0 +1,156 @@
+"""ATS finalists: the selection study of a strategy's stage-1 grids (NQ + ES, every bar period), candidate settings as
+ordinary runs at High (one-minute) fill resolution on NQ, ES, MNQ and MES, and their per-fill evaluation next to the
+author's reference set-up.
+
+A candidate is {root: {setting: value, "BarMinutes": n}}; the micros take their mini's settings."""
+import json
+import os
+import pickle
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import atsrun   # noqa: E402
+import grids    # noqa: E402
+import mkqueue  # noqa: E402
+import sel      # noqa: E402
+import study    # noqa: E402
+
+MINI = {"NQ": "NQ", "MNQ": "NQ", "ES": "ES", "MES": "ES"}
+INSTRUMENTS = ("NQ", "ES", "MNQ", "MES")
+OUT = sel.S + "/opt/final"
+_CACHE = {}
+
+
+def reference(e):
+    """The author's reference set-up as settings of the Optimized class (new settings at their defaults)."""
+    d = dict(e["parity"])
+    d.update(e["new_settings"])
+    d["BarMinutes"] = e["bar_value"]
+    return d
+
+
+def stage_ids(e, stage="s1"):
+    return {r: [i for ids in atsrun.spec_ids(e, r, stage).values() for i in ids] for r in ("NQ", "ES")}
+
+
+def ready(ident, stage="s1"):
+    """(runs here, runs expected) of the stage's grids."""
+    e = atsrun.entry(ident)
+    ids = [i for v in stage_ids(e, stage).values() for i in v]
+    return sum(os.path.exists(f"{sel.RUNS}/{i}/iterations.csv") for i in ids), len(ids)
+
+
+def stage_study(ident, stage="s1"):
+    e = atsrun.entry(ident)
+    t = atsrun.tag(e)
+    key = (t, stage)
+    if key in _CACHE:
+        return _CACHE[key]
+    ids = [i for v in stage_ids(e, stage).values() for i in v]
+    have = [f"{sel.RUNS}/{i}/iterations.csv" for i in ids if os.path.exists(f"{sel.RUNS}/{i}/iterations.csv")]
+    disk = f"{OUT}/cache/ats_{t}_{stage}.pkl"
+    if os.path.exists(disk) and have and os.path.getmtime(disk) > max(os.path.getmtime(p) for p in have):
+        _CACHE[key] = pickle.load(open(disk, "rb"))
+        return _CACHE[key]
+    g = {r: atsrun.load_stage1(e, r, stage) for r in ("NQ", "ES")}
+    g = study.align(g)
+    ref = reference(e)
+    base = {c: ref[c] for c in g["NQ"].params.columns if c in ref}
+    try:
+        if g["NQ"].find(**base) is None:
+            base = None
+    except Exception:
+        base = None
+    o = study.study(g, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False)
+    os.makedirs(os.path.dirname(disk), exist_ok=True)
+    pickle.dump(o, open(disk, "wb"))
+    with open(f"{sel.S}/opt/reports/ATS_{t}_{stage}.txt", "w") as fh:
+        fh.write(study.text(o) + "\n")
+    with open(f"{sel.S}/opt/reports/ATS_{t}_{stage}.json", "w") as fh:
+        json.dump({k: v for k, v in o.items() if not k.startswith("_")}, fh, indent=1, default=str)
+    _CACHE[key] = o
+    return o
+
+
+def settings_of(o, i):
+    out = {}
+    for r, g in o["_grids"].items():
+        d = {k: (v.item() if hasattr(v, "item") else v) for k, v in g.fixed.items()}
+        d.update(sel.describe(g, i))
+        out[r] = d
+    return out
+
+
+def run_id(e, name, inst):
+    t = atsrun.tag(e)
+    return f"aref1h_{t}_{inst}" if name == "reference" else f"afin1_{t}_{name}_{inst}"
+
+
+def specs(e, name, cand, instruments=INSTRUMENTS):
+    out = []
+    for inst in instruments:
+        d = dict(cand[MINI[inst]])
+        bar = int(d.pop("BarMinutes", e["bar_value"]))
+        out.append(mkqueue.backtest(run_id(e, name, inst), e["cls"], atsrun.src(e), inst, bar, d, extra=grids.HIGH_1MIN))
+    return out
+
+
+def save(e, cands):
+    os.makedirs(OUT, exist_ok=True)
+    p = f"{OUT}/ATS_{atsrun.tag(e)}_candidates.json"
+    old = json.load(open(p)) if os.path.exists(p) else {}
+    old.update(cands)
+    json.dump(old, open(p, "w"), indent=1, default=str)
+    return old
+
+
+def load(e):
+    p = f"{OUT}/ATS_{atsrun.tag(e)}_candidates.json"
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+def add_finalists(ident, stage="s1", extra=None, after=None, upload=True, with_reference=True):
+    """Queue the stage's chosen set (named after the stage), the sets in extra ({name: index}) and the author's
+    reference set-up as ordinary runs at High fill resolution on the four instruments."""
+    import q
+    e = atsrun.entry(ident)
+    o = stage_study(ident, stage)
+    picks = {stage: int(o["best"])}
+    picks.update(extra or {})
+    cands = {name: settings_of(o, int(i)) for name, i in picks.items()}
+    if with_reference:
+        ref = reference(e)
+        cands["reference"] = {"NQ": dict(ref), "ES": dict(ref)}
+    save(e, cands)
+    sp = [s for name, c in cands.items() for s in specs(e, name, c)]
+    ids = [s["run_id"] for s in q.read()]
+    if after is None:
+        fin = [i for i in ids if i.startswith(("fin1_", "afin1_", "aref1h_"))]
+        after = fin[-1] if fin else None
+    return picks, q.add(sp, after=after, upload=upload)
+
+
+def table(ident, names=None, instruments=INSTRUMENTS, scenarios=("sel", "stress_base", "stress_cons")):
+    import finals
+    import parity
+    e = atsrun.entry(ident)
+    rows = []
+    for name in (names or (["reference"] + [n for n in load(e) if n != "reference"])):
+        for inst in instruments:
+            rid = run_id(e, name, inst)
+            if parity.meta(rid) is None or parity.valid(rid):
+                continue
+            rows.append((name, inst, rid, finals.evaluate(rid, costs=scenarios)))
+    return rows
+
+
+def show(ident, names=None, instruments=INSTRUMENTS, scenario="sel"):
+    rows = table(ident, names, instruments, scenarios=(scenario, "stress_base", "stress_cons"))
+    L = [f"ATS {ident}: per-fill evaluation at High fill resolution, costs '{scenario}'",
+         f"{'candidate':10s} {'inst':4s} {'trades':>6s} {'gross':>6s} {'cost':>5s} {'net':>6s} {'$/day':>7s} {'sd':>6s} {'Sharpe':>6s} {'norm':>5s} {'rec.Sh':>6s} {'rec.$':>6s} {'maxDD':>8s} {'Calmar':>6s} {'stressB':>7s} {'stressC':>7s} {'unsup':>5s} {'apprx':>5s}"]
+    for name, inst, rid, e in rows:
+        s = e[scenario]
+        L.append(f"{name:10s} {inst:4s} {s['trades']:6d} {s['gross/trade']:6.1f} {s['cost/trade']:5.1f} {s['net/trade']:6.1f} {s['usd/day']:7.0f} {s['sd/day']:6.0f} "
+                 f"{s['sharpe']:6.2f} {s['sharpe_norm']:5.2f} {s['recent_sharpe']:6.2f} {s['recent_usd/day']:6.0f} {s['maxdd']:8.0f} {s['calmar']:6.2f} "
+                 f"{e['stress_base']['sharpe']:7.2f} {e['stress_cons']['sharpe']:7.2f} {s['unsupported_trades']:5d} {s['approx_fills']:5d}")
+    return "\n".join(L), rows

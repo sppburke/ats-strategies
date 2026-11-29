@@ -1,0 +1,9 @@
+Start-day test for Strategy 159, laid out on 2026-11-29 at 08:15 Central, after the second grid's candidates had been compared and before any run of this test.
+
+Why. The class gives its one contract to one of two playbooks by a weight it works out from its own closed trades, and the two playbooks can point in opposite directions on the same bar. The micro contracts' runs of candidate `s2` show how much that can matter. MNQ's history on the test machine starts on 2019-05-06, four months after NQ's. Of the 175 entry times the two runs share, 75 are on opposite sides, and over MNQ's history the MNQ run loses 695 points where the NQ run gains 1,857. On ES and MES, 23 of 102 common entry times are on opposite sides, and the runs make 487 and −190 points over MES's history. A micro's prices differ from its mini's by a tick here and there, so that comparison mixes two things: other prices and another first day. This test keeps the prices and moves only the first day.
+
+What is run. Candidates `s2c` and `s2`, on NQ and on ES, with one-minute fills and their own settings, started on 2019-04-01, 2019-07-01, 2019-10-01 and 2020-01-02, each to 2026-11-13: sixteen runs. With the runs of record, started on 2019-01-02, that is five first days for each candidate and instrument.
+
+What is read. Over the window all five share, 2020-01-02 to the end: each run's net result after costs, in dollars a day, and its Sharpe ratio. Between the run of record and each later start: the entry times in common in that window and how many of them are on the same side.
+
+What it decides. Nothing in the choice. The final comparison stays the rule's, made on the runs of record. If a candidate's net result over the common window changes sign between first days, its section and "In short" say that its figures are one draw of a process that depends on the day it starts, and give the range.

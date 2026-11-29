@@ -74,6 +74,33 @@ expected column before comparing P&L.
 | T11 | No reversal while in a position | Long open; a short setup forms (EMAs aligned down, close below VWAP, RSI in its short band, volume above 1.2× the prior bar, close down) | No short entry. While a position is open the class only manages it (breakeven, trail, stop and target); entries are checked only when flat. |
 | T12 | Flat instrument state | VWAP flat and Close == VWAP (aboveVWAP false) | No entry: `Close[0] > vwap[0]` is a strict comparison. |
 
+**Correction, 2026-11-29: four of the five halts do not act, here or in the keyed build's back-tests.** Row 6 of the
+table of changes and cases T1, T3, T7, T8 and T9 describe what the author's post says version 2 does. They were written
+as expectations and were never run as tests. Run on 2026-11-29, they fail:
+
+- The class updates its realized results (`dailyPnL`, `strategyCumPnL`, `strategyPeakPnL`, `consecutiveLosses`) in one
+  place only, the branch of `OnExecutionUpdate` at line 468, which runs when the method's `marketPosition` argument is
+  `MarketPosition.Flat`. NinjaTrader's help guide for version 8 gives that argument two possible values: "Possible values
+  are: MarketPosition.Long, MarketPosition.Short" (page `onexecutionupdate.htm`, read 2026-11-29). The author's open first
+  version has the same test (`Strategy101.cs`, line 448).
+- Two back-tests of this class's code on NQ, 90-minute bars, 2019-01-02 to 2026-11-13 (run through the optimization
+  phase's copy of the class, which reproduces this class's trade list on that run), one with `TrailingDrawdownLimit` at 500
+  and one with `DailyLossLimit` at 200, `MaxConsecutiveLosses` at 2 and `ConsistencyTarget` at 25, returned the
+  default run's 841 trades byte for byte. That list has 826 entries after its realized result is $500 under its peak, 65
+  entries after a day's realized loss of $200 and one entry after two straight losses on its day. About the consistency
+  test the list cannot speak; it reads the same numbers.
+- The keyed build's own lists show the same for the trailing drawdown: on the runs below it keeps entering with its
+  realized result $5,680 (90-minute bars) and $12,550 (30-minute bars) under its peak, more than the largest value the
+  post gives the limit, $10,000. The post says of the fix: "Works the same in backtest and live." For the keyed build's
+  other three halts those two lists have no entry that would show it either way.
+- The cap on entries a day (`MaxDailyTrades`) does act: the class counts an entry when it sends the order.
+
+So the match with the keyed build stands, and it includes this fault. Whether the halts act in real time is not tested;
+by the help guide's description the argument is the same there. Anyone who runs 101v2 on a funded account should not
+count on the daily loss limit, the losing-streak limit, the trailing drawdown or the consistency target. The note written
+before those two runs and the result are in the optimization phase's evidence (`optimized/evidence/studies/ATS_101v2_halt_design.md`
+and `ATS_101v2_halt_result.md`, once 101v2's section there is built).
+
 Verification status: **source inspection + specification + native compile (N) + historical replay (R).**
 Compiled on NinjaTrader 8.1.7.2 (a7-max) and replayed on NQ 12-26, 01/01/2023–11/13/2026: the `trades.csv`
 is **SHA-256-identical** to the keyed `Strategy101v2_LIC` at both Minute-30 (612 trades, −$9,485) and
