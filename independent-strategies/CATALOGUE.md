@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-29 10:45 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-29 10:57 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source class of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. For each: its name, what it does, its versions, its figures and where to read more.
 
@@ -20,7 +20,7 @@ Written 2026-11-29 10:45 Central by `optimized/tools/catalogue_ats.py`, from the
 | [159](#strategy-159) | `Strategy159Indep`, `Strategy159Optimized` | 2026-11-24, the revised class produced 2/2 byte-identical NQ exports. | `Strategy159Optimized`, label `s2c` (weak evidence); alternative `s2` | −0.25, −$2 → 0.69, $53 | −1.08, −$2 → −0.38, −$15 |
 | [210A](#strategy-210a) | `Strategy210AIndep`, `Strategy210AOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210AOptimized`, label `s2` | −2.14, −$124 → 0.74, $96 | −5.22, −$159 → −0.08, −$6 |
 | [5 Enhanced](#strategy-5-enhanced) | `Strategy5EnhancedIndep`, `Strategy5EnhancedOptimized` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | `Strategy5EnhancedOptimized`, label `s1b` | −0.62, −$56 → −0.20, −$17 | −0.37, −$20 → 0.10, $5 |
-| [210B](#strategy-210b) | `Strategy210BIndep`, `Strategy210BOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210BOptimized`, label `s1c` | −1.60, −$101 → −0.33, −$15 | −4.24, −$143 → −1.31, −$30 |
+| [210B](#strategy-210b) | `Strategy210BIndep`, `Strategy210BOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210BOptimized`, label `s2` | −1.60, −$101 → 0.68, $112 | −4.24, −$143 → −0.03, −$3 |
 | [130](#strategy-130) | `Strategy130Indep` | 2026-11-24, 2/2 byte-identical NQ exports. | not delivered yet |  |  |
 | [4 Enhanced](#strategy-4-enhanced) | `Strategy4EnhancedIndep` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | not delivered yet |  |  |
 | [4455](#strategy-4455) | `Strategy4455Indep` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | not delivered yet |  |  |
@@ -392,17 +392,19 @@ Trades the direction of net price movement inside an ATR activity band, with opt
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy210BIndep` ([`Strategy210BIndep.cs`](Strategy210BIndep.cs), [`Strategy210Indep.md`](Strategy210Indep.md)) | Independent source written here for: October 2026 Strategy 210B Ladder6, Strategy210B_LIC. Needs no key | 2026-11-24, 2/2 byte-identical NQ exports. The windows from 2019-01-01 and 2025-11-01 through 2026-11-13 had 11,555 and 1,342 trades. |
-| Optimized, label `s1c` | `Strategy210BOptimized` ([`Strategy210BOptimized.cs`](optimized/Strategy210BOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score −1.19 against −3.30 for the reference set-up. [Section](optimized/README.md#strategy-210b-strategy210boptimized) |
+| Optimized, label `s2` | `Strategy210BOptimized` ([`Strategy210BOptimized.cs`](optimized/Strategy210BOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.57 against −3.30 for the reference set-up. [Section](optimized/README.md#strategy-210b-strategy210boptimized) |
 
 **What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
 
 | Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
 |---|---|---|---|
+| Bar period (minutes; chosen on the chart or in the Analyzer, not a class setting) | 1 | 60 | 60 |
 | `AtrPeriod` | 14 | 20 | 20 |
 | `MinimumStopPoints` | 1 | 1 | 0.2 |
 | `StopAtrMult` | 1.5 | 2.25 | 2.25 |
+| `TargetAtrMult` | 6 | 9 | 9 |
 | `DailyLossLimit` | 1000 | 50000000 | 50000000 |
-| `MaxTradesPerDay` | 6 | 2 | 2 |
+| `StartTime` | 93500 | 20000 | 20000 |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
@@ -412,14 +414,14 @@ Trades the direction of net price movement inside an ATR activity band, with opt
 | Replica's recipe (reference set-up) | MNQ | 11,508 | −$19 | −2.77 | −2.34 | 0.61 | $37,445 |
 | Replica's recipe (reference set-up) | ES | 11,972 | −$143 | −4.24 | −3.70 | 0.48 | $293,253 |
 | Replica's recipe (reference set-up) | MES | 7,502 | −$23 | −6.20 | −5.76 | 0.35 | $29,973 |
-| Optimized `s1c` | NQ | 4,014 | −$15 | −0.33 | −0.40 | 0.94 | $60,917 |
-| Optimized `s1c` | MNQ | 3,842 | −$4 | −0.82 | −0.84 | 0.85 | $9,488 |
-| Optimized `s1c` | ES | 4,018 | −$30 | −1.31 | −1.19 | 0.78 | $69,377 |
-| Optimized `s1c` | MES | 2,502 | −$6 | −2.31 | −2.40 | 0.66 | $7,951 |
+| Optimized `s2` | NQ | 2,502 | $112 | 0.68 | 0.93 | 1.16 | $59,150 |
+| Optimized `s2` | MNQ | 2,375 | $10 | 0.61 | 0.78 | 1.14 | $6,335 |
+| Optimized `s2` | ES | 2,492 | −$3 | −0.03 | 0.73 | 0.99 | $78,703 |
+| Optimized `s2` | MES | 1,580 | −$1 | −0.10 | 0.53 | 0.98 | $7,683 |
 
-- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 4 / 1 / 14 / 7. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 11 ($506 a day) / 10 ($45 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 0 / 0 / 3 / 1. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-02 to 2026-11-13): 11,555 trades, 36% winners, −$6,940. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
-- **Verdict of the study:** **Delivered: optimized settings (candidate `s1c`).** On the final comparison it scores −1.19 against −3.30 for the reference set-up: on NQ −0.54 over the whole history and −0.78 for 2024-26 (reference set-up: −2.09 and −1.72), on ES −1.85 and −1.59 (−5.11 and −4.30). **Its final score is not above zero.** The score is the average of four risk-adjusted figures (NQ and ES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$29,546 on NQ and −$61,343 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). (The section has the whole verdict.)
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s2`).** On the final comparison it scores 0.57 against −3.30 for the reference set-up: on NQ 0.74 over the whole history and 0.97 for 2024-26 (reference set-up: −2.09 and −1.72), on ES 0.01 and 0.57 (−5.11 and −4.30). **It runs on 60-minute bars, where the reference set-up runs on one-minute bars.** Every count the rule makes in bars (its look-back, its indicator periods) then covers 60 times as much clock time, so the delivered version is the same rule on another clock and does not take the reference set-up's trades; "What changed against the reference set-up" below lists the bar period with the other settings. **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$5,490 on ES and −$1,313 on MES, against $228,802 on NQ and $19,816 on MNQ. **By the tests fixed before its grid ran, the evidence for this choice is weak.** The note written before this grid ran named three signs of weak evidence: a score above zero on NQ only, a score above zero only before 2024, and a choice at the 60-minute edge of the grid. (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 210 B" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Core, running since Oct 05 2026, 151 closed trades, 34% winners, profit factor 1.27, $8,475 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
 - **Read more:** [`Strategy210Indep.md`](Strategy210Indep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-210b-strategy210boptimized); [the author's posts and files](../strategies/strategy-210.md) in the archive's catalog.
 

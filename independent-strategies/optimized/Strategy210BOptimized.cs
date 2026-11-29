@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 1-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 1-minute bars, and set MinimumStopPoints = 0.2.
+// NQ and MNQ: 60-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 60-minute bars, and set MinimumStopPoints = 0.2.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the independent replica of ATS Strategy 210B (not the author's settings).
 // Replica source: Strategy210BIndep.cs
@@ -92,8 +92,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 MaxPyramidContracts = 1;
                 ReverseSignals = false;
                 CalendarCells = string.Empty;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 1-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                AtrPeriod = 20; StopAtrMult = 2.25; DailyLossLimit = 50000000; MaxTradesPerDay = 2;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 60-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                AtrPeriod = 20; StopAtrMult = 2.25; TargetAtrMult = 9; DailyLossLimit = 50000000; StartTime = 20000;
             }
             else if (State == State.Configure)
             {
