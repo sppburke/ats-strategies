@@ -1,6 +1,6 @@
 # Strategy 32: the author's open-source classes
 
-Written 2026-11-29 16:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-32.md`](../../strategies/strategy-32.md).
+Written 2026-11-29 16:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-32.md`](../../strategies/strategy-32.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,4 +59,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): YM 59-minute bars; `LinRegres=14`, `VMARes=14`, `Volume8=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=0`, `EntryStartMinute=1`, `EntryStartSecond=0`, `EntryEndHour=10`, `EntryEndMinute=0`, `EntryEndSecond=0`, `CrossLookbackBars=1`, `VolumeLookbackBars=1`.
 - **To know before running it:** documented on YM. reference is the Central-time copy.
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
