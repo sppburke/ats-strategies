@@ -1,6 +1,6 @@
 # Strategy 68: the author's open-source classes
 
-Written 2026-11-29 14:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-68.md`](../../strategies/strategy-68.md).
+Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-68.md`](../../strategies/strategy-68.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,4 +55,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 54-minute bars; `Two_Contract_Minimum=2147483640`, `Three_Contract_Minimum=2147483640`, `Four_Contract_Minimum=2147483640`, `Five_Contract_Minimum=2147483640`, `TradeonSunday=false`, `TradeonMonday=true`, `TradeonTuesday=true`, `TradeonWednesday=false`, `TradeonThursday=false`, `TradeonFriday=false`, `SL=200`, `TP=500`, `Start_Time=12:00 AM`, `End_Time=10:00 AM`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `AdxPeriod=14`, `AdxrInterval=10`, `AdxrPeriod=14`, `CrossLookbackBars=1`, `QuantityAboveTwoContractMinimum=2`, `QuantityAboveThreeContractMinimum=3`, `QuantityAboveFourContractMinimum=4`, `QuantityAboveFiveContractMinimum=5`.
 - **To know before running it:** sizes itself: four strict cumulative-profit thresholds set the tier quantity to two, three, four or five contracts. The study sets each tier to one. The source defaults disable all six weekdays and the strict clock window cannot wrap overnight. The comparison uses the published Monday/Tuesday daytime row.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

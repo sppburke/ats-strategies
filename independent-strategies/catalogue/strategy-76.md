@@ -1,6 +1,6 @@
 # Strategy 76: the author's open-source classes
 
-Written 2026-11-29 13:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-76.md`](../../strategies/strategy-76.md).
+Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-76.md`](../../strategies/strategy-76.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,4 +55,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 40-minute bars; `SL=100`, `TP=100`, `NetChangemax=0.1969`, `Netchangemin=-0.06`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`.
 - **To know before running it:** added series follows the primary instrument. needs tick data: the 150-tick Last series requires tick history for each tested primary contract. The earlier test machine had coverage from late November 2025. Earlier periods need additional tick history. uses the author's indicator NetChangeOnBarClose (written by Larry Kann and supplied separately with the release). For trade-list parity use NQ 12-26 with matching Last history and session settings. The reference always reads NQ 12-26. The optimized class reads the primary contract, including on other NQ expiries, ES, MNQ and MES. The published SL=100 and TP=100 pass distances of 100 times the entry price to CalculationMode.Percent. That implies a negative long stop price for a positive entry price. Check order acceptance and exits on the parity run.
-- **State:** the Optimized copy does not compile yet.
+- **State:** installed; the trade-list comparison with the author's class is queued (offline compile check bypassed by hand (2026-11-29): the class uses the third-party indicator NetChangeOnBarClose, which is a compiled DLL installed on the test machine (NetChangeIndicator.dll) and not referenced by the offline check; NinjaTrader compiles it at the install).

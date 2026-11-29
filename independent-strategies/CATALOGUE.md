@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-29 14:45 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -1067,7 +1067,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 54 | `Strategy54_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | same number, deployment Strategy 54 A: -$9,255 in 113 days, Core | in preparation | [page](catalogue/strategy-54.md#strategy54_enhanced) |
 | 56 | `Strategy56` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | in preparation | [page](catalogue/strategy-56.md#strategy56) |
 | 56 | `Strategy56c` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | in preparation | [page](catalogue/strategy-56.md#strategy56c) |
-| 57 | `Strategy57` | the author's release | same number, deployment Strategy 57: -$10,375 in 49 days, Incubator | in preparation | [page](catalogue/strategy-57.md#strategy57) |
+| 57 | `Strategy57` | the author's release | same number, deployment Strategy 57: -$10,375 in 49 days, Incubator | second search running | [page](catalogue/strategy-57.md#strategy57) |
 | 58 | `Blockbaby2` | the author's release | no deployment | in preparation | [page](catalogue/strategy-58.md#blockbaby2) |
 | 59 | `Strategy59` | the author's release | same number, deployment Strategy 59: $15,170 in 2 days, Observe | in preparation | [page](catalogue/strategy-59.md#strategy59) |
 | 60 | `Strategy60` | the author's release | no deployment | in preparation | [page](catalogue/strategy-60.md#strategy60) |

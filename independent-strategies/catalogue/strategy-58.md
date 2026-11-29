@@ -1,6 +1,6 @@
 # Strategy 58: the author's open-source classes
 
-Written 2026-11-29 14:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-58.md`](../../strategies/strategy-58.md).
+Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-58.md`](../../strategies/strategy-58.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -44,4 +44,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): RTY 1-minute bars; `TP=280`, `SL=200`, `Support1=1877`, `Support2=1833`, `Resistance1=1900`, `Resistance2=1911`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CrossLookbackBars=1`.
 - **To know before running it:** documented on RTY. needs tick data: Live Calculate.OnEachTick can enter on a crossing within the primary bar. The author generally recommended High tick fills. This release specifies tick calculation only. The study uses High one-minute fills and evaluates historical entry signals at bar close. Replaying intrabar updates requires historical ticks and a separate Tick Replay run with Standard fills. The four levels are absolute prices selected manually. Raw RTY parity is expected to give no NQ trades. For a study-market comparison, apply that market’s levels to both classes. Static NQ and ES levels are pre-window study approximations and can remain out of range for years. They cannot reproduce the author’s ongoing manual level selection.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

@@ -1,6 +1,6 @@
 # Strategy 57: the author's open-source classes
 
-Written 2026-11-29 14:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
+Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,4 +59,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 17-minute bars; `Stoploss=10000`, `Takeprofit=10000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmooth=9`, `MacdCrossLookback=1`.
 - **To know before running it:** needs tick data: Calculate.OnEachTick evaluates the developing bar's gap and MACD, and the quote exits test the current ask or bid for exact equality with the preceding close. High order fill resolution alone does not replay intrabar signals.
-- **State:** hold (first decision (s1, score 0.79 against 0.63) on hold while the second grid runs (opt/ats/oStrategy57_s2_design.md): s1's optimum is on the grid's edge and s1 earns less a day than the reference set-up on all four markets; stage goes back to finals when the s2 finals are done).
+- **State:** a first decision is on hold while a second search runs (first decision (s1, score 0.79 against 0.63) on hold while the second grid runs (opt/ats/oStrategy57_s2_design.md): s1's optimum is on the grid's edge and s1 earns less a day than the reference set-up on all four markets; stage goes back to finals when the s2 finals are done).

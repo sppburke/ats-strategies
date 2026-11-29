@@ -1,6 +1,6 @@
 # Strategy 46: the author's open-source classes
 
-Written 2026-11-29 14:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-46.md`](../../strategies/strategy-46.md).
+Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-46.md`](../../strategies/strategy-46.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -50,7 +50,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars (documented on Range bars); no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `SeasonStartMonth=3`, `SeasonStartDay=17`, `SeasonEndMonth=7`, `SeasonEndDay=21`.
 - **To know before running it:** documented on Range bars. needs tick data: the published 36-range chart and the author’s High one-tick fills require historical ticks. Local ticks start in late November 2025, after all five windows. The study uses minute bars and High one-minute fills. trades only on dates written into the code.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy46c`
 
@@ -92,7 +92,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars (documented on Range bars); no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MarchStartDay=17`, `JulyEndDay=21`, `OctoberStartDay=1`, `OctoberEndDay=31`.
 - **To know before running it:** documented on Range bars. trades only on dates written into the code. needs tick data: reconstructing the published NQ 36-range bars. author used one-tick fills; study uses one-minute fills. no entry dates after publication. MES excluded: available history begins after the last entry window. release describes October Fridays only, and the source also trades March–July Fridays. Friday and date filters read Central bar timestamps, with Eastern dates advancing at 23:00 Central.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy46e`
 
@@ -134,4 +134,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars (documented on Range bars); no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MarchStartDay=17`, `AprilStartDay=1`, `JuneEndDay=30`, `JulyEndDay=21`, `AugustStartDay=1`, `AugustEndDay=31`, `OctoberStartDay=1`, `OctoberEndDay=31`.
 - **To know before running it:** study set-up differs from the comparison set-up: the study implements the strict calendar-date bounds in the published 46e commands, including a final eligible date of July 11 in the 2021 spring window. Parity uses the inclusive dates in the source, including July 21. documented on Range bars. trades only on dates written into the code. needs tick data: reconstructing the published NQ 36-range bars. author used one-tick fills; study uses one-minute fills. MES history overlaps only the April–June and August 2022 entry windows. calendar dates use the Central platform clock: 23:00 through 23:59 Central is already the next Eastern date, and the class has no intraday offset for historical date boundaries.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

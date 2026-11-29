@@ -1,6 +1,6 @@
 # Strategy 88: the author's open-source classes
 
-Written 2026-11-29 14:45 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-88.md`](../../strategies/strategy-88.md).
+Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-88.md`](../../strategies/strategy-88.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -43,4 +43,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 11-minute bars; `AdxThreshold=25`, `NetPercentChangeThreshold=0`, `RocThreshold=0.6`, `VwapBuffer=0.01`, `RocPeriod=14`, `AdxPeriod=14`.
 - **To know before running it:** added series follows the primary instrument. uses the author's indicator VWAP (installed as VWAPx). needs tick data: the strategy adds a 1-tick series and shares the previous close across updates from both series under Calculate.OnEachTick. Test-machine tick history begins in late November 2025. The shared property reader must recognize range-first NinjaScriptProperty attributes to queue the six settings. The batch includes grouped-properties.patch.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.

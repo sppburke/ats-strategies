@@ -1,6 +1,6 @@
 # Strategy 106: the author's open-source classes
 
-Written 2026-11-29 14:45 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-106.md`](../../strategies/strategy-106.md).
+Written 2026-11-29 15:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-106.md`](../../strategies/strategy-106.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -125,4 +125,4 @@ No row of the author's result sheets or posts was matched to this class name.
 - **Reference set-up** (the author's documented settings, the starting point): MES 33-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`, `GrinderStopLoss=500`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `HunterPfePeriod=14`, `HunterPfeSmooth=10`, `GrinderPfePeriod=14`, `GrinderPfeSmooth=10`, `GrinderPfeStochPeriod=10`, `GrinderPriceStochPeriod=10`.
 - **To know before running it:** documented on MES. added series follows the primary instrument. uses the author's indicator DoubleStochasticsinput. sizes itself: two virtual one-contract legs can request a combined position of two. Each market entry requests the difference between desired and actual signed quantity. The Grinder uses secondary bar-close paper losses. Its virtual entry can persist across native session exits, and an opposite managed entry at a zero net target can reverse the actual position. Static validator reports the required display-name change from “Strategy 106: The Barbell” to “Strategy106Optimized”. Restoring the allowed edits reproduces the complete reference file.
-- **State:** compiles; waiting to be installed on the test machine.
+- **State:** installed; the trade-list comparison with the author's class is queued.
