@@ -1,6 +1,6 @@
 # The optimized ATS strategies as one book
 
-Written 2026-11-30 00:06 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
+Written 2026-11-30 05:02 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
 keyed strategies) decided so far, held side by side at sizes the study's cost model computes. It answers one question: how much capital could the set carry, in the model.
 
 How to read it:
@@ -39,6 +39,16 @@ The last row takes, for every class and market, the candidate of the final compa
 | two-thirds rule | $82,963,217 | $38,243 | 11.6% | 1.46 | $83,525 | 2.40 | 8.7% |
 
 The book reaches 50 million at the sizes "three quarters" (and passes it between "half way" and "three quarters").
+
+**Only where the evidence is strongest** (the class-markets of the author's classes whose walk-forward score in the first search and whose mean score over five neighbouring bar lengths are both at least 0.5, listed in the [README](README.md); chosen with those tests in view, so these figures are still in sample): AutoStrategy77 ES, AutoStrategy77 NQ, CHAuthorityVWAP_Simple_Fixed ES, Strategy1 NQ, Strategy13 NQ, Strategy3 NQ, Strategy57 ES, Strategy57 NQ.
+
+| Sizes | Class-markets | Capital at 0.5% a day | Net a day | a year, % of that capital | Sharpe | Net a day since 2024 | Sharpe since 2024 | Largest drawdown, % of the capital |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 90% rule | 8 | $10,114,855 | $4,470 | 11.1% | 1.40 | $8,502 | 2.02 | 9.2% |
+| a quarter of the way | 8 | $15,108,391 | $6,255 | 10.4% | 1.31 | $12,016 | 1.92 | 10.0% |
+| half way | 8 | $23,493,204 | $9,046 | 9.7% | 1.22 | $17,677 | 1.82 | 10.5% |
+| three quarters | 8 | $37,422,490 | $13,398 | 9.0% | 1.14 | $26,677 | 1.72 | 10.7% |
+| two-thirds rule | 8 | $59,263,181 | $18,989 | 8.1% | 1.02 | $38,700 | 1.58 | 11.1% |
 
 | Strategy | Market | Sharpe at one contract | Size (90%) | Net a day | Capital | Size (two thirds) | Net a day | Capital |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
