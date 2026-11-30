@@ -1,6 +1,6 @@
 # Strategy 50: the author's open-source classes
 
-Written 2026-11-30 15:49 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-50.md`](../../strategies/strategy-50.md).
+Written 2026-11-30 16:24 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-50.md`](../../strategies/strategy-50.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -188,7 +188,83 @@ The class at its code defaults with one change: the contract month written into 
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSmoothPeriod=9`, `PrimaryMacdFastPeriod=12`, `PrimaryMacdSlowPeriod=26`, `PrimaryMacdSmoothPeriod=9`, `RtyCrossLookback=1`, `ExitCrossLookback=1`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: two added 36-range Last series require historical ticks. The release table has a table-wide one-tick fill label. The author requires Standard order fills for an embedded multi-series strategy such as g1, and the g1 source contains no one-tick series.
 - **Comparison with the author's class:** 347 identical trades on NQ, 5-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** search finished; the final comparison runs are queued.
+- **State:** decided.
+- **Result:** optimized settings delivered (candidate `s2`): score 0.20 against -0.62 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.21 against -0.57). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
+- **Delivered class:** [`Strategy50g1Optimized.cs`](../optimized-originals/Strategy50g1Optimized.cs), labeled `Strategy50g1Optimized`; its defaults are the settings for NQ and MNQ on 14-minute bars. ES and MES: 14-minute bars, the same settings.
+- **Changed from the reference set-up, NQ and MNQ:** `PrimaryMacdFastPeriod` 12 → 16, `PrimaryMacdSlowPeriod` 26 → 17, `PrimaryMacdSmoothPeriod` 9 → 18, `RtyMacdFastPeriod` 12 → 16, bar period (minutes) 5 → 14.
+- **Changed from the reference set-up, ES and MES:** `PrimaryMacdFastPeriod` 12 → 16, `PrimaryMacdSlowPeriod` 26 → 17, `PrimaryMacdSmoothPeriod` 9 → 18, `RtyMacdFastPeriod` 12 → 16, bar period (minutes) 5 → 14.
+
+Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Reference set-up | NQ | 344 | −$13 | −0.43 | −0.58 | 0.75 | $30,230 |
+| Optimized (delivered) | NQ | 240 | −$2 | −0.04 | 0.18 | 0.98 | $26,475 |
+| Reference set-up | MNQ | 331 | −$1 | −0.43 | −0.65 | 0.76 | $3,182 |
+| Optimized (delivered) | MNQ | 235 | −$0.1 | −0.02 | 0.27 | 0.99 | $2,694 |
+| Reference set-up | ES | 354 | −$11 | −0.59 | −0.86 | 0.66 | $24,078 |
+| Optimized (delivered) | ES | 241 | $2 | 0.09 | 0.20 | 1.05 | $11,275 |
+| Reference set-up | MES | 210 | −$2 | −0.76 | −0.94 | 0.58 | $1,998 |
+| Optimized (delivered) | MES | 150 | $0.3 | 0.13 | 0.10 | 1.08 | $762 |
+
+Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
+
+**Fills: NinjaTrader's Standard resolution** in every run of this class, the comparison with the author's class included: the class adds a data series, and NinjaTrader refuses the one-minute resolution for such a class. A market order fills at the open of the next bar of the chart's period, and stops and targets are judged inside that bar by NinjaTrader's standard rule.
+
+- **Net result a day at one contract, reference set-up → delivered:** NQ −$13 → −$2 (Sharpe −0.43 → −0.04, since 2024 −0.58 → 0.18); MNQ −$1 → −$0.1 (Sharpe −0.43 → −0.02, since 2024 −0.65 → 0.27); ES −$11 → $2 (Sharpe −0.59 → 0.09, since 2024 −0.86 → 0.20); MES −$2 → $0.3 (Sharpe −0.76 → 0.13, since 2024 −0.94 → 0.10).
+- **With the costs doubled** (net result a day at one contract): NQ −$2 → −$5; MNQ −$0.1 → −$1; ES $2 → −$1; MES $0.3 → −$0.2.
+- **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ no profit; MNQ no profit; ES 915%; MES 610%.
+- **Net result by year** (one contract, after modeled costs): NQ 2019 $1,205, 2020 −$3,355, 2021 $3,250, 2022 −$13,790, 2023 $2,800, 2024 $12,410, 2025 −$8,085, 2026 $2,295; ES 2019 $1,434, 2020 −$3,052, 2021 $2,157, 2022 −$1,808, 2023 $1,929, 2024 $3,168, 2025 −$3,173, 2026 $3,242.
+- **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
+  - NQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (57.1% of the entries and 53.2% of those exits exceed it at one contract).
+  - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (40.9% of the entries and 38.3% of those exits exceed it at one contract).
+  - ES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $69,536, $2 a day); two thirds up to 2 ($139,145, $3 a day); most net result a day at 3 contracts ($208,804, $3 a day); participation limit: not met even by one contract (19.9% of the entries and 16.2% of those exits exceed it at one contract).
+  - MES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $7,103, $0.3 a day); two thirds up to 2 ($14,218, $0.5 a day); most net result a day at 4 contracts ($28,473, $1 a day); participation limit: not met even by one contract (42.0% of the entries and 35.2% of those exits exceed it at one contract).
+
+**Delivered: optimized settings (candidate `s2`).** On the final comparison it scores 0.20 against −0.62 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.21 and −0.57): on NQ 0.15 over the whole history and 0.39 for 2024-26 (reference set-up: −0.33 and −0.51), on ES 0.13 and 0.17 (−0.57 and −0.88), on MNQ 0.11 and 0.45 (−0.32 and −0.64), on MES 0.15 and 0.07 (−0.71 and −1.00). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$3,270 on NQ and −$192 on MNQ, against $3,897 on ES and $383 on MES. **On ES this candidate earned its result in the later years:** 2019 to 2022 net −$1,269 together and 2023 to 2026 net $5,166. In the walk-forward check of its study (the second grid), the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.45 on NQ and −0.32 on ES in the years that followed. The study's final choice, made with the whole history in view, scored 0.34 and 0.26 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.78. In 78% of the half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.
+
+How the choice was made and tested:
+
+- Of candidate `s2`'s settings, these are on the edge of the values both grids tested together (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `PrimaryMacdSlowPeriod` 17 (the smallest value tested); `PrimaryMacdSmoothPeriod` 18 (the largest value tested).
+- Candidate `s1` scored −0.10. It is the study's choice over the whole grid.
+- Candidate `s1b` scored 0.13. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Candidate `s2` (delivered) scored 0.20. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
+- Walk-forward inside the second grid against the reference set-up on the same days (its run of the final comparison on that market: Standard fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.50 (the study's final choice, `s2`, on the same days 0.34, the reference set-up −0.35); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.45 (the study's final choice, `s2`, on the same days 0.34, the reference set-up −0.35); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.18 (the study's final choice, `s2`, on the same days 0.26, the reference set-up −0.69); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.32 (the study's final choice, `s2`, on the same days 0.26, the reference set-up −0.69). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 2 and above it in 2.**
+
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+
+| Candidate (score) | NQ | MNQ | ES | MES |
+|---|---:|---:|---:|---:|
+| reference set-up (-0.62) | −$13 (−0.43 / −0.58; $30,230; −0.42) | −$1 (−0.43 / −0.65; $3,182; −0.48) | −$11 (−0.59 / −0.86; $24,078; −0.72) | −$2 (−0.76 / −0.94; $1,998; −0.86) |
+| `s1` (-0.10) | −$2 (−0.06 / 0.01; $20,670; 0.02) | −$0.3 (−0.10 / 0.01; $2,128; −0.04) | −$2 (−0.13 / −0.02; $11,284; −0.14) | −$0.3 (−0.17 / −0.18; $1,034; −0.24) |
+| `s1b` (0.13) | −$10 (−0.30 / 0.24; $38,905; −0.05) | −$1 (−0.32 / 0.24; $3,995; −0.10) | $1 (0.08 / 0.65; $12,656; 0.28) | **$1 (0.34 / 0.46; $773; 0.37)** |
+| `s2` (0.20), delivered | −$2 (−0.04 / 0.18; $26,475; 0.27) | −$0.1 (−0.02 / 0.27; $2,694; 0.28) | $2 (0.09 / 0.20; $11,275; 0.15) | $0.3 (0.13 / 0.10; $762; 0.11) |
+
+- Candidate `s1`, what differs from the delivered settings: `PrimaryMacdSlowPeriod` 17 → 18, `PrimaryMacdSmoothPeriod` 18 → 12, bar period (minutes) 14 → 10 (on every market).
+- Candidate `s1b`, what differs from the delivered settings: `PrimaryMacdSlowPeriod` 17 → 26, `PrimaryMacdSmoothPeriod` 18 → 12, `RtyMacdFastPeriod` 16 → 8, bar period (minutes) 14 → 10 (on every market).
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 486 sets per market.
+
+First-grid choice: ExitCrossLookback=1, PrimaryMacdFastPeriod=16, PrimaryMacdSlowPeriod=18, PrimaryMacdSmoothPeriod=12, RtyMacdFastPeriod=16, BarMinutes=10 (NQ); ExitCrossLookback=1, PrimaryMacdFastPeriod=16, PrimaryMacdSlowPeriod=18, PrimaryMacdSmoothPeriod=12, RtyMacdFastPeriod=16, BarMinutes=10 (ES).
+Bars: [5, 10] -> [5, 10, 12, 14] (upper edge, beyond it).
+
+- ExitCrossLookback: NQ [1], ES [1] (fixed at the chosen value: there is no valid value beyond the edge)
+- PrimaryMacdFastPeriod: NQ [16, 17], ES [16, 17] (upper edge, beyond it)
+- PrimaryMacdSlowPeriod: NQ [17, 18], ES [17, 18] (lower edge, beyond it)
+- PrimaryMacdSmoothPeriod: NQ [12, 15, 18], ES [12, 15, 18] (upper edge, beyond it)
+- RtyMacdFastPeriod: NQ [16, 20, 24], ES [16, 20, 24] (upper edge, beyond it)
+
+Sets per market per bar period: 36; per market: 144.
+
+Extension (2026-11-30 15:53 Central, after the study of the runs above and before any run of the extension): the choice sits on the longest bar period of both grids (14 minutes), so the bar periods [16, 19, 22, 28] are added with the same sets; the study and the choice are made again on the whole second grid (8 bar periods, 288 sets per market).
+
+</details>
+
 
 ### `Strategy50i`
 
@@ -225,7 +301,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFast=12`, `RtyMacdSlow=26`, `RtyMacdSmooth=9`, `PrimaryMacdFast=12`, `PrimaryMacdSlow=26`, `PrimaryMacdSmooth=9`, `RtyCrossLookback=1`, `PrimaryCrossLookback=1`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: the two added 36-range Last series require tick history even though the signal code does not read them. The down-cross RTY MACD threshold of 1 is a private SetDefaults seed. Check the trading-hours template for the documented 16:00 Central session close.
 - **Comparison with the author's class:** 199 identical trades on NQ, 18-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy50d`
 
@@ -262,7 +338,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFast=12`, `RtyMacdSlow=26`, `RtyMacdSmooth=9`, `PrimaryMacdFast=12`, `PrimaryMacdSlow=26`, `PrimaryMacdSmooth=9`, `RtyCrossLookback=1`, `PrimaryCrossLookback=1`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: the two added 36-range series require historical ticks for the primary instrument. The source registers the ZN series and both pairs of extra primary-market series without using their prices in the signal.
 - **Comparison with the author's class:** 416 identical trades on NQ, 13-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy50a1`
 
@@ -349,7 +425,8 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 52-minute bars; `SL=10000`, `TP=10000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyFastPeriod=12`, `RtySlowPeriod=26`, `RtySignalPeriod=9`, `ExitFastPeriod=12`, `ExitSlowPeriod=26`, `ExitSignalPeriod=9`, `RtyCrossLookback=1`, `ExitCrossLookback=1`.
 - **To know before running it:** Adds another instrument: RTY 12-26. The master sheet mentions one-tick data. The release specifies Standard fills because this strategy adds RTY.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 653 identical trades on NQ, 52-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy50c1rev`
 
@@ -385,7 +462,8 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 10-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`, `MACDtop2=20`, `MACDbottom2=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSignalPeriod=9`, `RtyCrossLookback=1`, `ExitMacdFastPeriod=12`, `ExitMacdSlowPeriod=26`, `ExitMacdSignalPeriod=9`, `ExitCrossLookback=1`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: building the two 36-range auxiliary series requires historical ticks, even though the order logic reads only primary and RTY data. Only the primary instrument receives orders. The four same-root subscriptions and the ZN subscription are unused by the signal, and all six secondary slots must keep their order.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 294 identical trades on NQ, 10-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy50f1`
 
@@ -421,4 +499,5 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 4-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`, `MACDtop2=20`, `MACDbottom2=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSmoothPeriod=9`, `PrimaryMacdFastPeriod=12`, `PrimaryMacdSlowPeriod=26`, `PrimaryMacdSmoothPeriod=9`, `RtyCrossLookback=1`, `PrimaryCrossLookback=1`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: the two 36-range Last series need ticks to build. The study feed has tick history only from late November 2025. The strategy checks CurrentBars only for primary and RTY data. The July table labels a one-tick secondary series. The released multi-series class uses Standard fills and declares only range and minute series.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 345 identical trades on NQ, 4-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

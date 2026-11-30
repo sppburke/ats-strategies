@@ -1,6 +1,6 @@
 # Strategy 75: the author's open-source classes
 
-Written 2026-11-30 15:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
+Written 2026-11-30 16:23 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -468,7 +468,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 60-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TargetFraction=0.0075`, `StopFraction=0.0075`, `AroonPeriod=14`, `CrossAboveLevel=-100`, `CrossLookbackBars=1`.
 - **To know before running it:** The author's single-series backtest method uses High tick-based fills (one-tick backtest). The study uses High one-minute fills. The Q3 deployment was a simulated forward test.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 652 identical trades on NQ, 60-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy88`
 
@@ -515,7 +516,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 9-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.04`, `TrailStopFraction=0.02`, `WilliamsRPeriod=15`, `WilliamsRLevel=-47.999999999948`, `VolumeThreshold=24600`.
 - **To know before running it:** Q3 2024 portfolio used one contract per entry and permitted five successive entries in the same direction. Historical fills use High resolution on one-minute data in this study. The author’s general backtest convention used one-tick fills. The supplied batch run builder rounds WilliamsRLevel to -47.9999999999 in both backtest and optimizer inputs. Exact comparison with the source requires -47.999999999948.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 1,297 identical trades on NQ, 9-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `EntriesPerDirection` 5 in the Analyzer).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy90`
 
@@ -562,7 +564,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 44-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.0375`, `TrailingStopFraction=0.0175`, `WilliamsPeriod=14`, `WilliamsLevel=-47.999999999948`, `UpVolumeThreshold=24600`, `VolumeBarsAgo=1`.
 - **To know before running it:** Apply the shared Q3 template to the comparison and study runs. A one-contract entry can repeat up to five times in the same direction. The Q3 template uses Standard fills. The study uses High resolution with one-minute fills. The production queue preserves WilliamsLevel=-47.999999999948 in the parity parameters and at the fixed grid value. The batch validator’s copy of mkqueue emits -47.9999999999 in both places.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 7,462 identical trades on NQ, 44-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `BarsRequiredToTrade` 1, `EntriesPerDirection` 5, `ExitOnSessionCloseSeconds` 1800 in the Analyzer).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy92`
 

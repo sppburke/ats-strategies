@@ -1,6 +1,6 @@
 # Strategy 0: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-0.md`](../../strategies/strategy-0.md).
+Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-0.md`](../../strategies/strategy-0.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,7 +55,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): GC 30-minute bars (documented on Tick bars); `MACDtop=1`, `MACDbottom=-1`, `MaxPnl=50000000`, `MaxlossPnl=-50000000`, `SL=60`, `TP=20`, `MACDDifftop=1`, `MACDDiffbottom=-1`, `EnableTimeFilter=true`, `StartTime=20000`, `EndTime=61500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FastPeriod=12`, `SlowPeriod=26`, `SignalPeriod=9`, `DiffLookbackBars=1`.
 - **To know before running it:** The author's recipe is for GC; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Documented on Tick bars. Needs tick data: the documented GC 1,000-tick chart requires trade ticks. The minute-bar study uses one-minute fill data. For Strategy Analyzer settings discovery, keep the reference text copy with this batch. One semicolon in the MaxlossPnl attribute-line comment is a comma there, allowing the settings reader to see all 14 properties. The compiled reference class is Strategy0_A_Enhanced.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 258 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy0_B_Enhanced`
 

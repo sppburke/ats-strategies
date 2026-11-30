@@ -1,6 +1,6 @@
 # Strategy 106: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-106.md`](../../strategies/strategy-106.md).
+Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-106.md`](../../strategies/strategy-106.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,7 +55,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): MGC 33-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`, `GrinderStopLoss=500`, `EnableTimeFilter=true`, `StartTime=64500`, `EndTime=103000`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `HunterPfePeriod=14`, `HunterPfeSmooth=10`, `GrinderPfePeriod=14`, `GrinderPfeSmooth=10`, `GrinderInputStochPeriod=10`, `GrinderPriceStochPeriod=10`.
 - **To know before running it:** The author's recipe is for MGC; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Uses the author's indicator DoubleStochasticsinput. The deployment table lists 33 minutes. The package header specifies a 32-minute primary with a 33-minute secondary. Both primary periods are in the grid. Sizes itself: Quantity is one per pod. Agreement targets two contracts and a nonzero adjustment uses the full signed position difference. The class prints a warning on instruments other than MGC and continues running.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 5,618 identical trades on NQ, 33-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy106_B_Enhanced`
 
@@ -97,7 +98,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): MHG 33-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`, `GrinderStopLoss=500`, `EnableTimeFilter=true`, `StartTime=170000`, `EndTime=220000`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `HunterPfePeriod=14`, `HunterPfeSmooth=10`, `GrinderPfePeriod=14`, `GrinderPfeSmooth=10`, `GrinderInputStochPeriod=10`, `GrinderPriceStochPeriod=10`.
 - **To know before running it:** Documented on MHG. Uses the author's indicator DoubleStochasticsinput. The added data series follows the market on the chart (the author's code fixes one contract). The deployment table lists 33-minute bars. The source header describes a 32-minute primary chart and the code always adds a 33-minute series. Sizes itself: one base contract per pod gives a net target of up to two contracts in either direction. A nonzero target uses a managed entry requesting the difference from the signed position.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 5,971 identical trades on NQ, 33-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy106`
 

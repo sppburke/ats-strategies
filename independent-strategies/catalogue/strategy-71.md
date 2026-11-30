@@ -1,6 +1,6 @@
 # Strategy 71: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-71.md`](../../strategies/strategy-71.md).
+Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-71.md`](../../strategies/strategy-71.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -53,7 +53,8 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): QM 43-minute bars; `SL=50000`, `TP=50000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ChannelPeriod=35`, `ChannelDeviations=2`, `HighChannelBarsAgo=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `MacdCrossLookback=1`.
 - **To know before running it:** Documented on QM. Adds another instrument: CL 12-26. Needs tick data: the 1,000-tick CL Last series supplies the MACD exit and must initialize before the class can enter. Study tick history starts in late November 2025.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 21 identical trades on NQ, 43-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy71Metals`
 

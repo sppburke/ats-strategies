@@ -1,6 +1,6 @@
 # Strategy 63: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-63.md`](../../strategies/strategy-63.md).
+Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-63.md`](../../strategies/strategy-63.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -89,6 +89,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 2 contracts (capital about $7,079, $1 a day); two thirds up to 6 ($21,190, $2 a day); most net result a day at 12 contracts ($42,502, $3 a day); participation limit: not met even by one contract (4.6% of the entries and 10.6% of those exits exceed it at one contract).
   - ES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $18,283, $2 a day); two thirds up to 4 ($72,889, $5 a day); most net result a day at 8 contracts ($145,314, $6 a day); participation limit: up to 3 contracts (1.5% of the entries and 4.0% of those exits exceed it at one contract).
   - MES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $2,106, $0.1 a day); two thirds up to 1 ($2,106, $0.1 a day); most net result a day at 1 contract ($2,106, $0.1 a day); participation limit: up to 2 contracts (0.7% of the entries and 3.5% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 5 contracts (the largest size of the tested ladder that still does; 8.8% late there); 90% of the one-contract Sharpe ratio up to 2 ($8 a day, Sharpe 0.45), two thirds up to 5 ($13 a day, Sharpe 0.31); ES: at least nine tenths of the executed exits on time up to 20 contracts (the largest size of the tested ladder that still does; 8.1% late there); 90% of the one-contract Sharpe ratio up to none, two thirds up to none.
 
 **Delivered: optimized settings (candidate `s2`).** On the final comparison it scores 0.67 against −0.20 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.73 and −0.24): on NQ 0.72 over the whole history and 1.41 for 2024-26 (reference set-up: −0.19 and −0.37), on ES 0.27 and 0.52 (−0.18 and −0.21), on MNQ 0.54 and 1.32 (−0.30 and −0.47), on MES 0.05 and 0.52 (0.36 and −0.26). **On MES the gain comes from the later years:** 2021 to 2023 net −$247 together and 2024 to 2026 net $317. In the walk-forward check of its study (the second grid), the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.03 on NQ and −0.14 on ES in the years that followed. The study's final choice, made with the whole history in view, scored 0.40 and 0.08 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.54. In 54% of the half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.
 
@@ -231,7 +232,8 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): ES 23-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=8`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=11`, `EntryEndMinute=0`, `EntryEndSecond=0`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=1`.
 - **To know before running it:** Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: the June portfolio and Tuesday class windows overlap at 07:00–09:00 Central. The parity comparison uses the source literals 08:00–11:00 on the Central clock. The June portfolio also selected shorts and three contracts. This class submits long and short orders, and the study uses one contract.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 125 identical trades on NQ, 23-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy63b`
 
@@ -275,7 +277,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): ES 50-minute bars; `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `WindowStartHour=12`, `WindowStartMinute=0`, `WindowStartSecond=0`, `WindowEndHour=16`, `WindowEndMinute=0`, `WindowEndSecond=0`, `VolumeRocPeriod=14`, `VolumeMacdFastPeriod=12`, `VolumeMacdSlowPeriod=26`, `VolumeMacdSmoothing=9`, `PriceRocPeriod=14`, `PriceMacdFastPeriod=12`, `PriceMacdSlowPeriod=26`, `PriceMacdSmoothing=9`, `CrossLookback=1`.
 - **To know before running it:** Study set-up differs from the comparison set-up: the documented 12:00–16:00 Eastern window is 11:00–15:00 Central, whereas the reference code checks 12:00–16:00 on the platform clock. The author gives general guidance for tick-based High fills. The 63b sheet omits fill resolution. The study uses one-minute fills.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 108 identical trades on NQ, 50-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy63d`
 
@@ -317,7 +320,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): ES 46-minute bars; `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `StartHour=12`, `StartMinute=0`, `StartSecond=0`, `EndHour=16`, `EndMinute=0`, `EndSecond=0`, `VolumeRocPeriod=14`, `VolumeMacdFast=12`, `VolumeMacdSlow=26`, `VolumeMacdSmooth=9`, `PriceRocPeriod=14`, `PriceMacdFast=12`, `PriceMacdSlow=26`, `PriceMacdSmooth=9`, `CrossLookback=1`.
 - **To know before running it:** Study set-up differs from the comparison set-up: the Wednesday price-signal window moves from 12:00–16:00 platform time to 11:00–15:00 Central to reproduce the documented Eastern hours.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 100 identical trades on NQ, 46-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy63g`
 
@@ -364,7 +368,8 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): ES 51-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`, `EntryStartHour=8`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=11`, `EntryEndMinute=0`, `EntryEndSecond=0`.
 - **To know before running it:** Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: Wednesday entries use 07:00–10:00 Central in the study and 08:00–11:00 on the Central platform clock in the comparison.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 77 identical trades on NQ, 51-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy63h`
 
@@ -406,7 +411,8 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): ES 25-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=8`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=11`, `EntryEndMinute=0`, `EntryEndSecond=0`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`.
 - **To know before running it:** Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: the published Thursday 08:00 to 11:00 Eastern window is 07:00 to 10:00 Central. Parity uses the original literal platform hours.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 115 identical trades on NQ, 25-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy63c`
 
@@ -453,4 +459,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): ES 32-minute bars; `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `WindowStartHour=8`, `WindowStartMinute=0`, `WindowStartSecond=0`, `WindowEndHour=11`, `WindowEndMinute=0`, `WindowEndSecond=0`, `VolumeRocPeriod=14`, `VolumeMacdFastPeriod=12`, `VolumeMacdSlowPeriod=26`, `VolumeMacdSignalPeriod=9`, `PriceRocPeriod=14`, `PriceMacdFastPeriod=12`, `PriceMacdSlowPeriod=26`, `PriceMacdSignalPeriod=9`, `CrossLookbackBars=1`.
 - **To know before running it:** Study set-up differs from the comparison set-up: the June portfolio window intersects 63c’s Tuesday window at 07:00–09:00 Central for entries and crossover exits. Trade-list comparison uses 08:00–11:00 on the Central machine. June specified short-only trading and three contracts per instrument. The released class supports both directions without a direction switch. The study uses one contract. The author generally used High one-tick historical fills. The 63c sheet gives no fill setting. The study uses High one-minute fills.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 247 identical trades on NQ, 32-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

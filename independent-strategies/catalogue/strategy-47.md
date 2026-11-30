@@ -1,6 +1,6 @@
 # Strategy 47: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-47.md`](../../strategies/strategy-47.md).
+Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-47.md`](../../strategies/strategy-47.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -100,7 +100,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): CL 3-minute bars; `SL=100`, `EnableTimeFilter=true`, `StartTime=50000`, `EndTime=64500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `PriceFilterSmaPeriod=90`, `AlignmentSmaPeriod=90`, `AlignmentVwmaPeriod=90`, `RecentAlignmentBarsAgo=2`, `OlderAlignmentBarsAgo=5`, `PriorCloseBarsAgo=1`, `PullbackExtremeBarsAgo=2`, `PullbackVwmaBarsAgo=1`, `EmaSlopeBarsAgo=1`.
 - **To know before running it:** The author's recipe is for CL; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). The source logs its intended CL instrument when applied to other markets and continues processing.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 144 identical trades on NQ, 3-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy47`
 
@@ -147,7 +148,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): MYM 6-minute bars; `SL=100000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `PriceFilterSmaPeriod=90`, `AlignmentSmaPeriod=90`, `AlignmentVwmaPeriod=90`, `RecentAlignmentBarsAgo=2`, `OlderAlignmentBarsAgo=5`, `PriorCloseBarsAgo=1`, `PullbackExtremeBarsAgo=2`, `PullbackVwmaBarsAgo=1`, `EmaSlopeBarsAgo=1`.
 - **To know before running it:** The author's recipe is for MYM; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). The master sheet reports secondary one-tick data. The archived class uses only its primary series.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 361 identical trades on NQ, 6-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy47_B_Enhanced`
 
@@ -189,4 +191,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): RTY 5-minute bars; `SL=100`, `EnableTimeFilter=true`, `StartTime=1500`, `EndTime=31500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `SmaPeriod=90`, `MiddleVwmaPeriod=90`, `ComparisonBarsAgo=1`, `RecentAlignmentBarsAgo=2`, `EarlierAlignmentBarsAgo=5`.
 - **To know before running it:** The author's recipe is for RTY; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). The class prints an instrument warning on NQ, ES and their micros and continues evaluating signals.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 42 identical trades on NQ, 5-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

@@ -1,6 +1,6 @@
 # Strategy 8: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-8.md`](../../strategies/strategy-8.md).
+Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-8.md`](../../strategies/strategy-8.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,4 +59,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 3-minute bars; `SL=400`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ShortStartHour=9`, `ShortStartMinute=30`, `ShortStartSecond=0`, `ShortEndHour=10`, `ShortEndMinute=30`, `ShortEndSecond=0`, `PriceStochasticsPeriod=10`, `RssFastPeriod=10`, `RssSlowPeriod=40`, `RssLength=5`, `RssStochasticsPeriod=10`, `PfePeriod=14`, `PfeSmooth=10`, `PfeStochasticsPeriod=10`.
 - **To know before running it:** The comparison below is made with the Central-time copy of the author's class (its clock times and weekday tests shifted by one hour to the clock of the machine that ran the tests). Uses the author's indicator DoubleStochasticsinput. SL is displayed but never read by the order logic. Author’s High one-tick fill convention; study uses High one-minute fills.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 6,113 identical trades on NQ, 3-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

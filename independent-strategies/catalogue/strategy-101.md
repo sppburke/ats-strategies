@@ -1,6 +1,6 @@
 # Strategy 101: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
+Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -124,7 +124,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 31-minute bars; `RiskPerTradePoints=10`, `RewardToRiskRatio=2.0`, `DailyLossLimit=600`, `MaxDailyTrades=4`, `ConsistencyTarget=40.0`, `MaxConsecutiveLosses=3`, `MinTimeBetweenTrades=15`, `TrailingStopTrigger=1.0`, `TrailingStopDistance=0.75`, `EMA8Period=8`, `EMA21Period=21`, `EMA55Period=55`, `RSIPeriod=14`, `VolumeThreshold=1.2`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiSmoothing=1`, `TrailingDrawdownDollars=2000`, `WindowStartHour=9`, `WindowStartMinute=30`, `WindowStartSecond=0`, `WindowEndHour=15`, `WindowEndMinute=50`, `WindowEndSecond=0`, `LongRsiLower=40`, `LongRsiUpper=70`, `ShortRsiUpper=60`, `ShortRsiLower=30`, `VolumeLookbackBars=1`, `MomentumLookbackBars=1`.
 - **To know before running it:** Study set-up differs from the comparison set-up: the study converts the inclusive Eastern window to 08:30–14:50 Central. The reference hard-codes 09:30–15:50 platform time. Uses the author's indicator VWAP (installed as VWAPx). RiskPerTradePoints operates in ticks. Internal closed-trade P&L uses $20 per point on all four contracts, and the original can misclassify short exits. The author reports that live cash-based drawdown and consistency checks do not work in a historical backtest.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 1,258 identical trades on NQ, 31-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (1 tick). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `GROK3`
 
