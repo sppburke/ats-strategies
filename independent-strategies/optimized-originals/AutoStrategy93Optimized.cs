@@ -1,0 +1,111 @@
+// ---- OPTIMIZED DEFAULTS (2026-11-29) ----
+// NQ and MNQ: 18-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 18-minute bars, the same settings.
+// How they were chosen, and the results: README.md beside this file.
+// OPTIMIZED version of the author's open-source ATS class AutoStrategy93 (Strategy 81; not the author's settings).
+// Reference: boxsrc/Strategies/ATS_CT/AutoStrategy93CT.cs
+// Archive: downloads/gdrive/strategy-81-aibactch3__1dHqzwpKC10AVYwh0oo6uJpTh2baJ-qEN/src/Strategies/AutoStrategy93.cs
+// ProfitTargetFraction replaces 0.01 in the percentage profit target.
+// StopLossFraction replaces 0.005 in the percentage stop loss.
+// FoscPeriod replaces 14 in both FOSC calls.
+// FoscThreshold replaces -0.544 in the approximate comparison for a long entry.
+//
+// AutoStrategy93CT: copy of the author's AutoStrategy93 whose weekday tests read the bar time one hour ahead, so that on a
+// NinjaTrader set to Central time they pick the same weekdays as the original on Eastern time (the author's
+// 2021-2024 backtests were on Eastern). Logic otherwise unchanged.
+//
+// Copyright (C) 2023, NinjaTrader LLC <www.ninjatrader.com>.
+// NinjaTrader reserves the right to modify or overwrite this NinjaScript component with each release.
+//
+#region Using declarations
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Xml.Serialization;
+using NinjaTrader.Cbi;
+using NinjaTrader.Gui;
+using NinjaTrader.Gui.Chart;
+using NinjaTrader.Gui.SuperDom;
+using NinjaTrader.Data;
+using NinjaTrader.NinjaScript;
+using NinjaTrader.Core.FloatingPoint;
+using NinjaTrader.NinjaScript.Indicators;
+using NinjaTrader.NinjaScript.DrawingTools;
+#endregion
+
+// This namespace holds strategies in this folder and is required. Do not change it.
+namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
+{
+	public class AutoStrategy93Optimized : Strategy
+	{
+		
+		protected override void OnStateChange()
+		{
+			base.OnStateChange();
+
+			if (State == State.SetDefaults)
+			{
+				IncludeTradeHistoryInBacktest             = false;
+				IsInstantiatedOnEachOptimizationIteration = true;
+				MaximumBarsLookBack                       = MaximumBarsLookBack.TwoHundredFiftySix;
+				Name                                      = "AutoStrategy93Optimized";
+				Description                               = "OPTIMIZED version of the author's open-source ATS class AutoStrategy93 (Strategy 81; not the author's settings).";
+				SupportsOptimizationGraph                 = false;
+				ProfitTargetFraction = 0.01;
+				StopLossFraction = 0.005;
+				FoscPeriod = 14;
+				FoscThreshold = -0.544;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 18-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				ProfitTargetFraction = 0.0115; StopLossFraction = 0.007; FoscPeriod = 20; FoscThreshold = -0.324;
+			}
+			else if (State == State.Configure)
+			{
+				SetProfitTarget(CalculationMode.Percent, ProfitTargetFraction);
+				SetStopLoss(CalculationMode.Percent, StopLossFraction);
+			}
+			else if (State == State.DataLoaded)
+			{
+				AddChartIndicator(FOSC(FoscPeriod));
+			}
+		}
+
+		protected override void OnBarUpdate()
+		{
+			base.OnBarUpdate();
+
+			if (CurrentBars[0] < BarsRequiredToTrade)
+				return;
+
+			if (FOSC(FoscPeriod)[0].ApproxCompare(FoscThreshold) < 0
+				&& (Times[0][0].AddHours(1).DayOfWeek == DayOfWeek.Sunday || Times[0][0].AddHours(1).DayOfWeek == DayOfWeek.Monday || Times[0][0].AddHours(1).DayOfWeek == DayOfWeek.Friday || Times[0][0].AddHours(1).DayOfWeek == DayOfWeek.Saturday))
+				EnterLong();
+		}
+
+		[NinjaScriptProperty]
+		[Range(double.Epsilon, 1.0)]
+		[Display(Name = "ProfitTargetFraction", Order = 1, GroupName = "0. Optimized version")]
+		public double ProfitTargetFraction { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(double.Epsilon, 1.0)]
+		[Display(Name = "StopLossFraction", Order = 2, GroupName = "0. Optimized version")]
+		public double StopLossFraction { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "FoscPeriod", Order = 3, GroupName = "0. Optimized version")]
+		public int FoscPeriod { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(double.MinValue, double.MaxValue)]
+		[Display(Name = "FoscThreshold", Order = 4, GroupName = "0. Optimized version")]
+		public double FoscThreshold { get; set; }
+	}
+}

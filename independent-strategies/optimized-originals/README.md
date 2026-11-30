@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 19:43 Central by the study's generator (`build_orig.py`).
+Written 2026-11-29 20:22 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -40,7 +40,7 @@ Session times are on the US Central clock. To reproduce the runs behind the figu
 merged back-adjusted data, order fill resolution High (1 minute), slippage 0, no commission, default trading hours; the study's
 costs are charged afterwards.
 
-## Delivered so far: 6 of 204 classes
+## Delivered so far: 8 of 204 classes
 
 Net result a day at one contract after modeled costs (whole history) and the Sharpe ratio, reference set-up → delivered settings.
 
@@ -52,6 +52,8 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 | 3 | [`Strategy3Optimized.cs`](Strategy3Optimized.cs) | optimized (`s1`) | 0.65 (-0.16) | −$14 → $285 (−0.05 → 1.06) | −$83 → −$15 (−0.52 → −0.10) | 60 / 60 min | the same; on ES `s1b` is better ($46 a day, Sharpe 0.31) | [page](../catalogue/strategy-3.md#strategy3) |
 | 66 | [`Strategy66aOptimized.cs`](Strategy66aOptimized.cs) | optimized (`s2`) | 1.16 (0.50) | $14 → $92 (0.47 → 0.92) | $6 → $51 (0.30 → 0.86) | 40 / 40 min | the same | [page](../catalogue/strategy-66.md#strategy66a) |
 | 1 | [`Strategy1Optimized.cs`](Strategy1Optimized.cs) | optimized (`s1b`) | 0.43 (-0.47) | $30 → $140 (0.13 → 0.73) | −$75 → −$13 (−0.57 → −0.12) | 102 / 102 min | the same | [page](../catalogue/strategy-1.md#strategy1) |
+| 81 | [`AutoStrategy93Optimized.cs`](AutoStrategy93Optimized.cs) | optimized (`s1`) | 1.03 (0.19) | $33 → $126 (0.64 → 1.10) | $12 → $59 (0.56 → 1.01) | 18 / 18 min | the same; on ES `s2` is better ($72 a day, Sharpe 1.16) | [page](../catalogue/strategy-81.md#autostrategy93) |
+| 81 | [`AutoStrategy98Optimized.cs`](AutoStrategy98Optimized.cs) | optimized (`s1b`) | 1.05 (-0.30) | −$12 → $64 (−0.33 → 0.96) | −$6 → $24 (−0.26 → 0.69) | 22 / 22 min | the same | [page](../catalogue/strategy-81.md#autostrategy98) |
 
 ## Choices made in this study without asking
 

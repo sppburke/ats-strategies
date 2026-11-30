@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-29 19:53 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-29 20:23 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -8,7 +8,7 @@ Written 2026-11-29 19:53 Central by `optimized/tools/catalogue_ats.py`, from the
 
 **How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
 
-**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June) and 131. Four groups of classes have no optimized version and three replicas are research records; their entries say why. The author's own classes: 204 of 204 described, 6 with a decided optimized version; the others are in work, in the order of the author's forward-test ranking.
+**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June) and 131. Four groups of classes have no optimized version and three replicas are research records; their entries say why. The author's own classes: 204 of 204 described, 8 with a decided optimized version; the others are in work, in the order of the author's forward-test ranking.
 
 ## Index
 
@@ -978,7 +978,7 @@ Applies two stochastic normalizations with EMA smoothing and plots the resulting
 
 ## The author's open-source strategies
 
-The author published 204 strategy classes as open source. They are on 100 pages, one for each strategy number, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 204 of 204; optimized versions decided: 6. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
+The author published 204 strategy classes as open source. They are on 100 pages, one for each strategy number, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 204 of 204; optimized versions decided: 8. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
 
 | Strategy | Class | Version | The author's forward test (best matching deployment) | Optimized version | Page |
 |---|---|---|---|---|---|
@@ -1132,8 +1132,8 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 78 | `Strategy78scalper2` | the author's release | same number, deployment Strategy 78 A: $475 in 111 days, Core | search running | [page](catalogue/strategy-78.md#strategy78scalper2) |
 | 78 | `Strategy78c1unlocked` | the author's release | same number, deployment Strategy 78 A: $475 in 111 days, Core | in preparation | [page](catalogue/strategy-78.md#strategy78c1unlocked) |
 | 79 | `Strategy79` | the author's release | same number, deployment Strategy 79 — Reversed: -$15,795 in 5 days, Incubator | in preparation | [page](catalogue/strategy-79.md#strategy79) |
-| 81 | `AutoStrategy93` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-81.md#autostrategy93) |
-| 81 | `AutoStrategy98` | the author's release | no deployment | search running | [page](catalogue/strategy-81.md#autostrategy98) |
+| 81 | `AutoStrategy93` | the author's release | no deployment | optimized settings, score 1.03 against 0.19 | [page](catalogue/strategy-81.md#autostrategy93) |
+| 81 | `AutoStrategy98` | the author's release | no deployment | optimized settings, score 1.05 against -0.30 | [page](catalogue/strategy-81.md#autostrategy98) |
 | 81 | `AutoStrategy79` | the author's release | no deployment | in preparation | [page](catalogue/strategy-81.md#autostrategy79) |
 | 81 | `AutoStrategy97` | the author's release | no deployment | in preparation | [page](catalogue/strategy-81.md#autostrategy97) |
 | 81 | `AutoStrategy101` | the author's release | no deployment | in preparation | [page](catalogue/strategy-81.md#autostrategy101) |
