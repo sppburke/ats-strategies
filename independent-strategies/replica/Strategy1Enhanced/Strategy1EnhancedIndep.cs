@@ -327,7 +327,7 @@ namespace NinjaTrader.NinjaScript.Strategies
             return scores;
         }
 
-        // Regime score of the keyed build as its Playback runs of 2026-11-30 show it (every one of 316 signals in 14 rows): the hour's
+        // Regime score of the keyed build as its Playback runs of 2026-11-30 show it (12 rows of 158 and 2 rows of 316 signals): the hour's
         // score (the hour of the signal bar's closing time on the platform clock), plus one when ATR(14) is above 1.2 times its 20-bar
         // average and minus one when it is below 0.8 times. An entry needs the minimum score; with adaptive direction a long needs 2.
         private bool RegimeAllowsEntry(int hour, bool isLong)
