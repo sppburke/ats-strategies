@@ -1,6 +1,6 @@
 # Strategy 38: the author's open-source classes
 
-Written 2026-11-30 17:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-38.md`](../../strategies/strategy-38.md).
+Written 2026-11-30 17:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-38.md`](../../strategies/strategy-38.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -54,4 +54,4 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars (documented on Range bars); `Barsuplong=7`, `Barsdownshort=9`, `Stoploss=50`, `Takeprofit=550`, `Barsupexitbond=7`, `Barsdownexitbond=3`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LongEntryRequiresUpBar=True`, `LongEntryRequiresHigherHigh=True`, `LongEntryRequiresHigherLow=True`, `ShortEntryRequiresDownBar=True`, `ShortEntryRequiresLowerHigh=True`, `ShortEntryRequiresLowerLow=True`, `LongExitRequiresUpBar=True`, `LongExitRequiresHigherHigh=True`, `LongExitRequiresHigherLow=True`, `ShortExitRequiresDownBar=True`, `ShortExitRequiresLowerHigh=True`, `ShortExitRequiresLowerLow=True`.
 - **To know before running it:** Documented on Range bars. The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: 6B 12-26. Adds another instrument: GC 12-26. Needs tick data: the 150-tick and range series require historical Last ticks, including 6B and GC. The November 2026 reproduction report dates the test machine’s available tick history to late November 2025. The 2019–2025 portion before that date requires additional history.
-- **State:** installed; the trade-list comparison is being repeated on ES.
+- **State:** installed; the trade-list comparison with the author's class is queued (hardly any trades at the reference set-up; parity on looser settings (2026-11-30 17:25)).

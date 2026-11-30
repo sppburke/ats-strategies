@@ -1,6 +1,6 @@
 # The optimized ATS strategies as one book
 
-Written 2026-11-30 15:58 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
+Written 2026-11-30 17:04 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
 keyed strategies) decided so far, held side by side at sizes the study's cost model computes. It answers one question: how much capital could the set carry, in the model.
 
 How to read it:
@@ -20,8 +20,8 @@ How to read it:
 
 | Size rule | Class-markets | Sum of the single capitals | Book: net a day | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Book: capital at 0.5% a day | Largest drawdown | Mean (largest) correlation of days | Most contracts at one moment, long plus short |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 90% of the Sharpe ratio kept | 79 | $77,944,676 | $18,401 | 2.28 | $7,737 (1.38) | $36,943 (3.34) | $25,668,220 | $1,437,171 | 0.07 (0.91) | NQ 75 (net 75), ES 109 (net 97) |
-| two thirds kept | 79 | $430,080,913 | $77,259 | 1.73 | $22,548 (0.71) | $172,395 (2.85) | $141,707,422 | $9,700,661 | 0.07 (0.91) | NQ 414 (net 414), ES 677 (net 624) |
+| 90% of the Sharpe ratio kept | 88 | $83,791,477 | $19,319 | 2.26 | $7,962 (1.35) | $39,067 (3.34) | $27,113,870 | $1,508,237 | 0.07 (0.91) | NQ 82 (net 82), ES 115 (net 103) |
+| two thirds kept | 88 | $456,556,060 | $80,408 | 1.73 | $22,452 (0.68) | $181,187 (2.87) | $147,580,032 | $10,010,140 | 0.07 (0.91) | NQ 449 (net 449), ES 704 (net 653) |
 | within the participation limit, each class-market at the smaller of its limit size and its most profitable size | 16 | $6,356,702 | $991 | 1.11 | $257 (0.37) | $2,267 (1.96) | $2,829,196 | $271,504 | 0.05 (0.53) | NQ 7 (net 7), ES 25 (net 23) |
 | two thirds kept, cut to the participation limit | 16 | $5,697,079 | $977 | 1.24 | $254 (0.43) | $2,234 (2.14) | $2,497,574 | $233,441 | 0.05 (0.53) | NQ 7 (net 7), ES 18 (net 17) |
 | within the participation limit, the best tested candidate of each class and market for that size | 25 | $15,302,843 | $2,552 | 0.91 | $1,084 (0.46) | $5,105 (1.50) | $8,868,600 | $943,449 | 0.05 (0.68) | NQ 15 (net 15), ES 46 (net 46) |
@@ -32,23 +32,23 @@ The last row takes, for every class and market, the candidate of the final compa
 
 | Sizes | Capital at 0.5% a day | Net a day | a year, % of that capital | Sharpe | Net a day since 2024 | Sharpe since 2024 | Largest drawdown, % of the capital |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 90% rule | $25,668,220 | $18,401 | 18.1% | 2.28 | $36,943 | 3.34 | 5.6% |
-| a quarter of the way | $35,188,599 | $24,758 | 17.7% | 2.23 | $50,453 | 3.35 | 6.4% |
-| half way | $56,570,880 | $37,419 | 16.7% | 2.10 | $77,731 | 3.21 | 6.4% |
-| three quarters | $88,921,649 | $54,312 | 15.4% | 1.94 | $115,964 | 3.05 | 6.6% |
-| two-thirds rule | $141,707,422 | $77,259 | 13.7% | 1.73 | $172,395 | 2.85 | 6.8% |
+| 90% rule | $27,113,870 | $19,319 | 18.0% | 2.26 | $39,067 | 3.34 | 5.6% |
+| a quarter of the way | $36,760,577 | $25,866 | 17.7% | 2.23 | $53,170 | 3.37 | 6.3% |
+| half way | $59,307,148 | $39,118 | 16.6% | 2.09 | $81,987 | 3.22 | 6.4% |
+| three quarters | $92,642,293 | $56,576 | 15.4% | 1.94 | $121,863 | 3.07 | 6.6% |
+| two-thirds rule | $147,580,032 | $80,408 | 13.7% | 1.73 | $181,187 | 2.87 | 6.8% |
 
 The book reaches 50 million at the sizes "half way" (and passes it between "a quarter of the way" and "half way").
 
-**Only where the evidence is strongest** (the class-markets of the author's classes whose walk-forward score in the first search and whose mean score over five neighbouring bar lengths are both at least 0.5, listed in the [README](README.md); chosen with those tests in view, so these figures are still in sample): AutoStrategy77 ES, AutoStrategy77 NQ, CHAuthorityVWAP_Simple_Fixed ES, Strategy1 NQ, Strategy13 NQ, Strategy3 NQ, Strategy57 ES, Strategy57 NQ.
+**Only where the evidence is strongest** (the class-markets of the author's classes whose walk-forward score in the first search and whose mean score over five neighbouring bar lengths are both at least 0.5, listed in the [README](README.md); chosen with those tests in view, so these figures are still in sample): AutoStrategy77 ES, AutoStrategy77 NQ, CHAuthorityVWAP_Simple_Fixed ES, Strategy1 NQ, Strategy13 NQ, Strategy3 NQ, Strategy40 NQ, Strategy57 ES, Strategy57 NQ.
 
 | Sizes | Class-markets | Capital at 0.5% a day | Net a day | a year, % of that capital | Sharpe | Net a day since 2024 | Sharpe since 2024 | Largest drawdown, % of the capital |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 90% rule | 8 | $10,114,855 | $4,470 | 11.1% | 1.40 | $8,502 | 2.02 | 9.2% |
-| a quarter of the way | 8 | $15,108,391 | $6,255 | 10.4% | 1.31 | $12,016 | 1.92 | 10.0% |
-| half way | 8 | $23,493,204 | $9,046 | 9.7% | 1.22 | $17,677 | 1.82 | 10.5% |
-| three quarters | 8 | $37,422,490 | $13,398 | 9.0% | 1.14 | $26,677 | 1.72 | 10.7% |
-| two-thirds rule | 8 | $59,263,181 | $18,989 | 8.1% | 1.02 | $38,700 | 1.58 | 11.1% |
+| 90% rule | 9 | $10,989,111 | $5,129 | 11.8% | 1.48 | $9,910 | 2.12 | 9.7% |
+| a quarter of the way | 9 | $16,377,349 | $7,202 | 11.1% | 1.40 | $14,035 | 2.02 | 10.5% |
+| half way | 9 | $25,612,373 | $10,517 | 10.3% | 1.30 | $20,795 | 1.91 | 11.0% |
+| three quarters | 9 | $40,798,780 | $15,549 | 9.6% | 1.21 | $31,204 | 1.80 | 11.2% |
+| two-thirds rule | 9 | $64,674,972 | $22,052 | 8.6% | 1.08 | $45,071 | 1.64 | 11.7% |
 
 | Strategy | Market | Sharpe at one contract | Size (90%) | Net a day | Capital | Size (two thirds) | Net a day | Capital |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -73,6 +73,7 @@ The book reaches 50 million at the sizes "half way" (and passes it between "a qu
 | Strategy1 | NQ | 0.93 | 3 | $455 | $1,715,824 | 12 | $1,367 | $6,885,818 |
 | Strategy24 | NQ | 0.70 | 3 | $313 | $1,527,650 | 18 | $1,363 | $9,168,528 |
 | Strategy32 | NQ | 0.82 | 4 | $288 | $1,222,387 | 24 | $1,257 | $7,320,013 |
+| Strategy30 | NQ | 0.70 | 4 | $300 | $1,497,383 | 22 | $1,218 | $8,225,074 |
 | AutoStrategy93 | NQ | 1.10 | 3 | $347 | $1,085,330 | 14 | $1,200 | $5,066,534 |
 | Strategy26 | ES | 0.67 | 6 | $270 | $1,418,570 | 35 | $1,169 | $8,285,466 |
 | Strategy50c1 | NQ | 0.69 | 6 | $247 | $1,262,505 | 38 | $1,145 | $7,939,714 |
@@ -83,6 +84,7 @@ The book reaches 50 million at the sizes "half way" (and passes it between "a qu
 | Strategy60 | NQ | 1.14 | 2 | $391 | $1,199,413 | 6 | $880 | $3,604,821 |
 | Strategy13 | NQ | 0.75 | 2 | $323 | $1,498,550 | 7 | $827 | $5,264,037 |
 | Strategy41a | ES | 0.37 | 7 | $161 | $1,530,237 | 45 | $764 | $9,849,755 |
+| Strategy29 | NQ | 0.66 | 2 | $243 | $1,258,873 | 8 | $714 | $5,041,819 |
 | Strategy49 | NQ | 0.83 | 3 | $199 | $832,716 | 14 | $682 | $3,884,372 |
 | Strategy31 | NQ | 1.03 | 1 | $195 | $603,844 | 4 | $557 | $2,420,606 |
 | Strategy28 | NQ | 0.59 | 2 | $191 | $1,107,008 | 8 | $556 | $4,431,008 |
@@ -91,6 +93,7 @@ The book reaches 50 million at the sizes "half way" (and passes it between "a qu
 | CHAuthorityVWAP_Simple_Fixed | NQ | 0.98 | 3 | $166 | $589,265 | 13 | $536 | $2,541,309 |
 | AutoStrategy98 | ES | 0.67 | 5 | $107 | $551,850 | 30 | $470 | $3,312,623 |
 | keyed 210A | NQ | 0.74 | 2 | $175 | $819,059 | 7 | $449 | $2,873,073 |
+| Strategy30 | ES | 0.49 | 4 | $112 | $792,742 | 21 | $436 | $4,161,172 |
 | Strategy3 | NQ | 0.74 | 1 | $203 | $873,820 | 3 | $423 | $2,629,374 |
 | keyed 115 | ES | 0.71 | 2 | $147 | $717,986 | 7 | $387 | $2,519,719 |
 | keyed 210B | NQ | 0.68 | 1 | $112 | $526,711 | 5 | $385 | $2,641,895 |
@@ -101,17 +104,22 @@ The book reaches 50 million at the sizes "half way" (and passes it between "a qu
 | Strategy15c_Enhanced | NQ | 0.35 | 3 | $86 | $866,598 | 12 | $256 | $3,465,245 |
 | Strategy42_A_Enhanced | NQ | 0.52 | 3 | $79 | $534,283 | 13 | $256 | $2,318,069 |
 | Strategy9 | NQ | 0.53 | 1 | $99 | $595,016 | 3 | $222 | $1,788,426 |
+| Strategy43 | NQ | 0.39 | 1 | $59 | $482,833 | 5 | $205 | $2,416,093 |
 | keyed 134 | NQ | 0.59 | 2 | $76 | $442,660 | 7 | $194 | $1,550,161 |
+| Strategy43 | ES | 0.37 | 2 | $64 | $585,579 | 8 | $188 | $2,344,626 |
 | Strategy28 | ES | 0.40 | 2 | $69 | $600,171 | 7 | $181 | $2,101,134 |
 | Strategy56 | NQ | 0.55 | 1 | $50 | $287,733 | 5 | $169 | $1,440,332 |
 | Strategy9 | ES | 0.49 | 1 | $50 | $321,385 | 5 | $169 | $1,609,981 |
 | Strategy13 | ES | 0.37 | 1 | $49 | $414,044 | 5 | $167 | $2,075,866 |
 | keyed 2 Enhanced | NQ | 1.21 | 2 | $46 | $129,542 | 9 | $150 | $584,386 |
 | keyed 159 | NQ | 0.69 | 1 | $53 | $240,742 | 4 | $149 | $954,702 |
+| Strategy50d | ES | 0.58 | 3 | $38 | $222,902 | 16 | $148 | $1,188,639 |
 | Strategy11 | ES | 0.36 | 1 | $42 | $365,197 | 5 | $143 | $1,829,014 |
+| Strategy29 | ES | 0.34 | 2 | $63 | $644,410 | 6 | $142 | $1,934,155 |
 | keyed 5 Enhanced | ES | 0.53 | 2 | $50 | $321,092 | 7 | $128 | $1,124,209 |
 | Strategy64c | NQ | 0.58 | 2 | $44 | $261,855 | 7 | $117 | $914,737 |
 | Strategy49 | ES | 0.41 | 2 | $34 | $286,942 | 9 | $111 | $1,293,929 |
+| Strategy50d | NQ | 0.45 | 2 | $38 | $292,543 | 7 | $96 | $1,024,424 |
 | Strategy45 | NQ | 0.23 | 2 | $32 | $485,140 | 6 | $71 | $1,455,369 |
 | Strategy3 | ES | 0.31 | 1 | $46 | $469,624 | 2 | $67 | $940,380 |
 | Strategy84filter | ES | 0.37 | 1 | $19 | $168,228 | 5 | $66 | $841,639 |
@@ -131,13 +139,14 @@ The book reaches 50 million at the sizes "half way" (and passes it between "a qu
 | Strategy41 | NQ | 0.18 | 1 | $6 | $99,340 | 1 | $6 | $99,340 |
 | Strategy63e | ES | 0.30 | 1 | $2 | $18,283 | 4 | $5 | $72,889 |
 | keyed 2 Enhanced | ES | 0.25 | 1 | $3 | $34,343 | 2 | $4 | $68,765 |
+| Strategy50g1 | ES | 0.09 | 1 | $2 | $69,536 | 2 | $3 | $139,145 |
 
 ## MNQ and MES
 
 | Size rule | Class-markets | Sum of the single capitals | Book: net a day | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Book: capital at 0.5% a day | Largest drawdown | Mean (largest) correlation of days | Most contracts at one moment, long plus short |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 90% of the Sharpe ratio kept | 77 | $7,954,598 | $1,630 | 2.03 | $522 (1.13) | $3,428 (2.97) | $2,555,672 | $141,558 | 0.07 (0.89) | MNQ 92 (net 88), MES 74 (net 70) |
-| two thirds kept | 77 | $45,625,966 | $7,181 | 1.52 | $1,022 (0.37) | $17,170 (2.54) | $15,046,909 | $1,049,024 | 0.07 (0.88) | MNQ 572 (net 552), MES 462 (net 450) |
+| 90% of the Sharpe ratio kept | 86 | $8,578,405 | $1,749 | 2.02 | $558 (1.12) | $3,681 (2.97) | $2,744,979 | $154,715 | 0.07 (0.89) | MNQ 99 (net 95), MES 83 (net 79) |
+| two thirds kept | 86 | $48,524,735 | $7,620 | 1.53 | $1,075 (0.37) | $18,234 (2.56) | $15,830,939 | $1,113,779 | 0.07 (0.88) | MNQ 606 (net 577), MES 506 (net 494) |
 | within the participation limit, each class-market at the smaller of its limit size and its most profitable size | 10 | $213,570 | $24 | 0.81 | −$0 (-0.02) | $65 (1.56) | $95,898 | $10,647 | 0.09 (0.50) | MNQ 3 (net 3), MES 6 (net 6) |
 | two thirds kept, cut to the participation limit | 10 | $201,855 | $24 | 0.83 | −$0 (-0.01) | $64 (1.60) | $92,852 | $9,914 | 0.09 (0.50) | MNQ 3 (net 3), MES 5 (net 5) |
 | within the participation limit, the best tested candidate of each class and market for that size | 18 | $646,975 | $99 | 1.04 | $7 (0.10) | $248 (1.97) | $301,183 | $38,967 | 0.08 (0.81) | MNQ 9 (net 9), MES 18 (net 17) |
@@ -148,8 +157,8 @@ The micro contracts start later than the minis: the table counts a day before a 
 
 | Size rule | Days | Net a day | Sharpe | Capital at 0.5% a day |
 |---|---:|---:|---:|---:|
-| 90% of the Sharpe ratio kept | 1,274 | $2,343 | 2.42 | $3,068,313 |
-| two thirds kept | 1,274 | $10,953 | 1.93 | $18,023,386 |
+| 90% of the Sharpe ratio kept | 1,274 | $2,512 | 2.42 | $3,294,692 |
+| two thirds kept | 1,274 | $11,624 | 1.95 | $18,967,900 |
 
 | Strategy | Market | Sharpe at one contract | Size (90%) | Net a day | Capital | Size (two thirds) | Net a day | Capital |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -158,6 +167,7 @@ The micro contracts start later than the minis: the table counts a day before a 
 | Strategy40 | MNQ | 0.95 | 14 | $120 | $444,041 | 97 | $594 | $2,983,170 |
 | AIStrategy9LongandShort | MNQ | 0.94 | 6 | $109 | $406,315 | 39 | $523 | $2,638,545 |
 | Strategy41a | MNQ | 0.65 | 14 | $86 | $466,296 | 106 | $485 | $3,540,687 |
+| Strategy43 | MNQ | 1.09 | 5 | $84 | $273,014 | 26 | $328 | $1,421,282 |
 | Strategy26 | MNQ | 0.91 | 6 | $66 | $255,558 | 35 | $285 | $1,492,201 |
 | Strategy50c1 | MES | 0.83 | 14 | $48 | $203,422 | 104 | $261 | $1,493,812 |
 | AutoStrategy93 | MNQ | 1.17 | 4 | $49 | $146,287 | 25 | $229 | $922,158 |
@@ -182,6 +192,7 @@ The micro contracts start later than the minis: the table counts a day before a 
 | Strategy60 | MNQ | 1.13 | 2 | $40 | $122,743 | 7 | $107 | $430,446 |
 | Strategy13 | MNQ | 0.64 | 2 | $28 | $152,546 | 7 | $72 | $535,529 |
 | AutoStrategy98 | MES | 0.87 | 5 | $15 | $59,515 | 29 | $63 | $345,763 |
+| Strategy30 | MES | 0.64 | 4 | $15 | $83,109 | 22 | $62 | $456,797 |
 | Strategy84filter | MNQ | 0.75 | 2 | $14 | $65,015 | 11 | $58 | $357,977 |
 | Strategy42_A_Enhanced | MES | 0.76 | 6 | $13 | $59,808 | 34 | $54 | $339,378 |
 | Strategy49 | MNQ | 0.66 | 3 | $15 | $81,070 | 13 | $49 | $350,922 |
@@ -197,10 +208,12 @@ The micro contracts start later than the minis: the table counts a day before a 
 | Strategy42_A_Enhanced | MNQ | 0.52 | 3 | $8 | $53,829 | 16 | $32 | $287,396 |
 | Strategy60 | MES | 0.72 | 1 | $9 | $37,825 | 5 | $29 | $189,451 |
 | Strategy28 | MNQ | 0.38 | 2 | $13 | $115,723 | 6 | $28 | $347,203 |
+| Strategy30 | MNQ | 0.38 | 2 | $8 | $70,830 | 9 | $26 | $318,769 |
 | Strategy6_B_Enhanced | MNQ | 0.62 | 1 | $8 | $42,841 | 4 | $24 | $171,390 |
 | Strategy41a | MES | 0.27 | 3 | $6 | $75,416 | 16 | $23 | $402,967 |
 | AutoStrategy63 | MNQ | 0.44 | 3 | $6 | $46,569 | 15 | $22 | $232,660 |
 | Strategy57 | MNQ | 0.64 | 2 | $6 | $31,500 | 10 | $22 | $157,292 |
+| Strategy50d | MES | 0.69 | 3 | $5 | $24,900 | 15 | $18 | $124,495 |
 | Strategy32 | MES | 0.43 | 2 | $5 | $38,706 | 10 | $18 | $193,511 |
 | keyed 159 | MNQ | 0.68 | 1 | $5 | $24,252 | 5 | $18 | $120,717 |
 | keyed 134 | MNQ | 0.52 | 2 | $7 | $44,935 | 7 | $18 | $157,326 |
@@ -211,12 +224,16 @@ The micro contracts start later than the minis: the table counts a day before a 
 | Strategy64c | MNQ | 0.54 | 2 | $4 | $26,525 | 9 | $14 | $119,150 |
 | Strategy2 | MES | 0.37 | 2 | $5 | $49,363 | 7 | $14 | $172,804 |
 | Strategy84filter | MES | 0.50 | 2 | $5 | $37,997 | 6 | $12 | $114,023 |
+| Strategy29 | MNQ | 0.26 | 1 | $5 | $63,254 | 3 | $11 | $189,871 |
+| Strategy50d | MNQ | 0.43 | 2 | $4 | $29,776 | 8 | $11 | $119,146 |
 | Strategy87 | MNQ | 0.59 | 3 | $3 | $14,502 | 17 | $10 | $81,957 |
 | keyed 2 Enhanced | MNQ | 0.95 | 2 | $4 | $13,236 | 7 | $9 | $46,516 |
+| Strategy29 | MES | 0.28 | 1 | $3 | $38,547 | 4 | $9 | $154,290 |
 | keyed 5 Enhanced | MES | 0.50 | 1 | $3 | $18,136 | 4 | $8 | $72,554 |
 | Strategy56 | MNQ | 0.36 | 1 | $3 | $28,787 | 3 | $7 | $86,404 |
 | keyed 115 | MES | 0.32 | 1 | $4 | $40,755 | 2 | $6 | $81,611 |
 | Strategy49 | MES | 0.33 | 1 | $2 | $16,467 | 5 | $6 | $82,436 |
+| Strategy43 | MES | 0.25 | 1 | $3 | $33,274 | 3 | $6 | $99,901 |
 | Strategy41 | MES | 0.70 | 2 | $2 | $11,884 | 5 | $4 | $29,884 |
 | Strategy11 | MES | 0.19 | 1 | $2 | $40,761 | 2 | $4 | $81,577 |
 | Strategy63e | MNQ | 0.55 | 2 | $1 | $7,079 | 6 | $2 | $21,190 |
@@ -225,6 +242,7 @@ The micro contracts start later than the minis: the table counts a day before a 
 | Strategy57 | MES | 0.26 | 1 | $1 | $8,194 | 3 | $1 | $24,566 |
 | Strategy87 | MES | 0.28 | 2 | $1 | $7,053 | 6 | $1 | $21,170 |
 | Strategy41 | MNQ | 0.18 | 1 | $1 | $9,973 | 2 | $1 | $19,990 |
+| Strategy50g1 | MES | 0.13 | 1 | $0 | $7,103 | 2 | $0 | $14,218 |
 | keyed 134 | MES | 0.09 | 1 | $0 | $11,711 | 1 | $0 | $11,711 |
 | Strategy6_B_Enhanced | MES | 0.03 | 1 | $0 | $21,205 | 1 | $0 | $21,205 |
 | Strategy28 | MES | 0.01 | 1 | $0 | $34,941 | 1 | $0 | $34,941 |
@@ -240,14 +258,14 @@ flatters the author's set-ups (and, less, the walk-forward) of the first classes
 
 | Classes | Market | Class-markets | Walk-forward: Sharpe ratio of the book (mean of the single ones) | The author's set-ups, where they are a set of the grid | Final choices (in sample) | Walk-forward book by year |
 |---|---|---:|---:|---:|---:|---|
-| author's classes | NQ | 36 | **0.83** (0.23) | 1.23 (0.47; 33 class-markets) | 2.09 (0.71) | 2021 1.61, 2022 0.72, 2023 0.90, 2024 1.04, 2025 0.76, 2026 −0.02 |
-| author's classes | ES | 36 | **−0.32** (−0.06) | −0.03 (0.02; 33 class-markets) | 1.13 (0.43) | 2021 0.23, 2022 −0.20, 2023 −1.06, 2024 0.39, 2025 −0.03, 2026 −1.44 |
-| author's classes | NQ and ES | 72 | **0.27** (0.08) | 0.66 (0.25; 66 class-markets) | 1.70 (0.57) | 2021 0.99, 2022 0.26, 2023 −0.06, 2024 0.74, 2025 0.39, 2026 −0.74 |
-| all delivered | NQ | 44 | **0.83** (0.18) | 1.00 (0.29; 40 class-markets) | 2.10 (0.66) | 2021 1.40, 2022 0.81, 2023 0.87, 2024 1.00, 2025 0.85, 2026 0.13 |
-| all delivered | ES | 44 | **−0.47** (−0.21) | −0.52 (−0.27; 40 class-markets) | 1.09 (0.29) | 2021 −0.13, 2022 −0.30, 2023 −1.41, 2024 0.17, 2025 −0.03, 2026 −1.26 |
-| all delivered | NQ and ES | 88 | **0.19** (−0.02) | 0.28 (0.01; 80 class-markets) | 1.69 (0.48) | 2021 0.66, 2022 0.26, 2023 −0.26, 2024 0.61, 2025 0.44, 2026 −0.56 |
+| author's classes | NQ | 41 | **0.77** (0.20) | 1.24 (0.45; 38 class-markets) | 2.12 (0.69) | 2021 1.73, 2022 0.54, 2023 0.82, 2024 0.77, 2025 0.56, 2026 0.24 |
+| author's classes | ES | 41 | **−0.37** (−0.08) | −0.06 (0.00; 38 class-markets) | 1.12 (0.42) | 2021 0.14, 2022 −0.28, 2023 −0.94, 2024 0.17, 2025 −0.03, 2026 −1.41 |
+| author's classes | NQ and ES | 82 | **0.21** (0.06) | 0.65 (0.23; 76 class-markets) | 1.71 (0.55) | 2021 1.01, 2022 0.12, 2023 −0.05, 2024 0.48, 2025 0.29, 2026 −0.58 |
+| all delivered | NQ | 49 | **0.78** (0.15) | 1.03 (0.29; 45 class-markets) | 2.13 (0.65) | 2021 1.53, 2022 0.63, 2023 0.80, 2024 0.76, 2025 0.67, 2026 0.36 |
+| all delivered | ES | 49 | **−0.51** (−0.21) | −0.50 (−0.26; 45 class-markets) | 1.09 (0.29) | 2021 −0.20, 2022 −0.37, 2023 −1.25, 2024 −0.01, 2025 −0.03, 2026 −1.23 |
+| all delivered | NQ and ES | 98 | **0.14** (−0.03) | 0.31 (0.02; 90 class-markets) | 1.70 (0.47) | 2021 0.71, 2022 0.13, 2023 −0.22, 2024 0.38, 2025 0.34, 2026 −0.43 |
 
-**Side by side.** The author's settings and the optimized ones of a class take partly different trades (mean correlation of their daily results in the walk-forward: NQ 0.30, ES 0.28). With every series scaled to the same risk, half of it in each, the walk-forward book of the author's classes has a Sharpe ratio of 1.35 on NQ (0.84 the walk-forward sets alone, 1.66 the author's set-ups alone); −0.09 on ES (−0.24 the walk-forward sets alone, 0.09 the author's set-ups alone). Running both versions side by side therefore adds contracts that do not all trade at the same time; where it also adds risk-adjusted return (NQ) it is worth doing.
+**Side by side.** The author's settings and the optimized ones of a class take partly different trades (mean correlation of their daily results in the walk-forward: NQ 0.31, ES 0.30). With every series scaled to the same risk, half of it in each, the walk-forward book of the author's classes has a Sharpe ratio of 1.30 on NQ (0.74 the walk-forward sets alone, 1.67 the author's set-ups alone); −0.17 on ES (−0.31 the walk-forward sets alone, 0.02 the author's set-ups alone). Running both versions side by side therefore adds contracts that do not all trade at the same time; where it also adds risk-adjusted return (NQ) it is worth doing.
 
 The step from the final choices to the walk-forward is the price of choosing with the whole history in view. On ES the walk-forward book earns nothing or loses, so the ES (and MES) figures of this folder rest on the in-sample choice far more than the NQ figures do.
 
@@ -265,15 +283,15 @@ orders could carry, in the model, on the same history the settings were chosen o
 
 | Orders worked over | Each position at the size that | Positions given a size above zero | Net a day | Sharpe | Since 2024: net a day, Sharpe | Largest drawdown | Capital at 0.5% a day | Share of $50 million |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 minute | keeps 90% of the one-contract Sharpe ratio | 70 of 88 | $6,759 | 1.90 | $13,391, 2.74 | $516,774 | $11.27 million | 23% |
-| 1 minute | keeps two thirds of it | 70 of 88 | $8,287 | 1.74 | $16,999, 2.61 | $893,201 | $15.09 million | 30% |
-| 1 minute | has the most net profit a day | 70 of 88 | $8,673 | 1.48 | $19,081, 2.40 | $1,301,043 | $18.55 million | 37% |
-| 3 minutes | keeps 90% of the one-contract Sharpe ratio | 73 of 88 | $16,861 | 1.73 | $34,998, 2.64 | $1,436,520 | $31.01 million | 62% |
-| 3 minutes | keeps two thirds of it | 73 of 88 | $22,787 | 1.52 | $47,500, 2.40 | $2,702,498 | $47.71 million | 95% |
-| 3 minutes | has the most net profit a day | 75 of 88 | $23,608 | 1.34 | $51,704, 2.24 | $3,036,862 | $55.79 million | 112% |
-| 10 minutes | keeps 90% of the one-contract Sharpe ratio | 74 of 88 | $29,677 | 2.01 | $59,556, 2.92 | $2,342,081 | $46.91 million | 94% |
-| 10 minutes | keeps two thirds of it | 74 of 88 | $46,097 | 1.43 | $97,662, 2.27 | $5,814,150 | $102.50 million | 205% |
-| 10 minutes | has the most net profit a day | 76 of 88 | $46,790 | 1.37 | $102,871, 2.26 | $5,901,425 | $108.07 million | 216% |
+| 1 minute | keeps 90% of the one-contract Sharpe ratio | 75 of 98 | $7,128 | 1.87 | $14,318, 2.72 | $512,718 | $12.13 million | 24% |
+| 1 minute | keeps two thirds of it | 75 of 98 | $8,656 | 1.73 | $17,927, 2.61 | $889,144 | $15.92 million | 32% |
+| 1 minute | has the most net profit a day | 75 of 98 | $9,042 | 1.48 | $20,008, 2.41 | $1,296,987 | $19.33 million | 39% |
+| 3 minutes | keeps 90% of the one-contract Sharpe ratio | 78 of 98 | $18,386 | 1.66 | $38,518, 2.59 | $2,046,529 | $35.17 million | 70% |
+| 3 minutes | keeps two thirds of it | 78 of 98 | $24,765 | 1.46 | $51,690, 2.32 | $2,971,717 | $53.73 million | 107% |
+| 3 minutes | has the most net profit a day | 80 of 98 | $25,585 | 1.32 | $55,894, 2.19 | $3,272,038 | $61.69 million | 123% |
+| 10 minutes | keeps 90% of the one-contract Sharpe ratio | 79 of 98 | $32,857 | 1.81 | $67,845, 2.77 | $3,195,115 | $57.60 million | 115% |
+| 10 minutes | keeps two thirds of it | 79 of 98 | $50,293 | 1.35 | $107,871, 2.18 | $6,768,699 | $118.12 million | 236% |
+| 10 minutes | has the most net profit a day | 81 of 98 | $51,028 | 1.31 | $113,126, 2.17 | $6,719,286 | $123.67 million | 247% |
 
 Per position, orders worked over 10 minutes (net result a day, the Sharpe ratio in brackets):
 
@@ -290,8 +308,10 @@ Per position, orders worked over 10 minutes (net result a day, the Sharpe ratio 
 | Strategy42_A_Enhanced | ES | `s2` | $34 (1.22; 0.0% late) | 50 (75: 35% late) | 40: $1,212 (1.11) | 50: $1,484 (1.09) | 50: $1,484 (1.09) |
 | Strategy13 | ES | `s2` | $46 (0.35; 0.1% late) | 50 (75: 18% late) | 6: $257 (0.33) | 50: $1,414 (0.24) | 50: $1,414 (0.24) |
 | AIStrategy9LongandShort | NQ | `s2` | $191 (0.92; 1.0% late) | 8 (10: 16% late) | 8: $1,372 (0.85) | 8: $1,372 (0.85) | 8: $1,372 (0.85) |
+| Strategy43 | ES | `s2` | $30 (0.33; 0.2% late) | 50 (75: 24% late) | 50: $1,314 (0.33) | 50: $1,314 (0.33) | 50: $1,314 (0.33) |
 | Strategy11 | ES | `s1` | $36 (0.32; 0.0% late) | 50 (75: 20% late) | 1: $36 (0.32) | 50: $1,214 (0.24) | 50: $1,214 (0.24) |
 | Strategy9 | ES | `s1` | $42 (0.42; 0.0% late) | 50 (75: 20% late) | 2: $78 (0.39) | 50: $1,185 (0.29) | 50: $1,185 (0.29) |
+| Strategy29 | ES | `s2` | $29 (0.29; 0.0% late) | 50 (75: 25% late) | 20: $563 (0.29) | 50: $1,182 (0.25) | 50: $1,182 (0.25) |
 | keyed 115 | NQ | `s1` | $257 (1.31; 0.6% late) | 6 (8 not priced) | 2: $489 (1.25) | 6: $1,174 (1.00) | 6: $1,174 (1.00) |
 | Strategy28 | ES | `s2` | $33 (0.35; 0.1% late) | 50 (75: 22% late) | 10: $298 (0.32) | 50: $1,172 (0.28) | 50: $1,172 (0.28) |
 | Strategy60 | NQ | `s2` | $198 (1.07; 2.2% late) | 6 (8: 13% late) | 6: $1,056 (0.97) | 6: $1,056 (0.97) | 6: $1,056 (0.97) |
@@ -304,9 +324,11 @@ Per position, orders worked over 10 minutes (net result a day, the Sharpe ratio 
 | Strategy13 | NQ | `s2` | $156 (0.68; 0.5% late) | 6 (8: 13% late) | 6: $841 (0.63) | 6: $841 (0.63) | 6: $841 (0.63) |
 | Strategy50c1 | ES | `s2` | $21 (0.56; 0.5% late) | 40 (50: 12% late) | 40: $811 (0.53) | 40: $811 (0.53) | 40: $811 (0.53) |
 | Strategy40 | NQ | `s2` | $90 (0.94; 0.9% late) | 10 (12: 10% late) | 10: $810 (0.87) | 10: $810 (0.87) | 10: $810 (0.87) |
+| Strategy30 | ES | `s2` | $27 (0.44; 0.3% late) | 50 (75: 24% late) | 20: $488 (0.41) | 40: $707 (0.33) | 50: $749 (0.29) |
 | Strategy1 | NQ | `s1` | $133 (0.75; 0.6% late) | 6 (8: 14% late) | 6: $712 (0.70) | 6: $712 (0.70) | 6: $712 (0.70) |
 | keyed 134 | NQ | `s1c` | $40 (0.58; 0.2% late) | 100 (end of the ladder) | 8: $284 (0.54) | 20: $539 (0.41) | 40: $703 (0.27) |
 | Strategy32 | NQ | author's settings | $84 (0.87; 0.6% late) | 8 (10: 14% late) | 8: $639 (0.86) | 8: $639 (0.86) | 8: $639 (0.86) |
+| Strategy29 | NQ | `s2` | $119 (0.61; 1.1% late) | 6 (8: 16% late) | 4: $437 (0.57) | 6: $617 (0.54) | 6: $617 (0.54) |
 | Strategy66a | NQ | `s2` | $86 (0.88; 0.5% late) | 6 (8: 13% late) | 6: $508 (0.90) | 6: $508 (0.90) | 6: $508 (0.90) |
 | Strategy28 | NQ | `s2` | $85 (0.50; 0.8% late) | 6 (8: 13% late) | 6: $493 (0.49) | 6: $493 (0.49) | 6: $493 (0.49) |
 | keyed 210B | NQ | `s2` | $99 (0.61; 0.6% late) | 6 (8: 13% late) | 3: $273 (0.56) | 6: $461 (0.47) | 6: $461 (0.47) |
@@ -317,6 +339,7 @@ Per position, orders worked over 10 minutes (net result a day, the Sharpe ratio 
 | AutoStrategy | NQ | `s1b` | $101 (0.67; 0.6% late) | 5 (6: 11% late) | 2: $191 (0.63) | 5: $420 (0.56) | 5: $420 (0.56) |
 | Strategy26 | NQ | `s1b` | $90 (0.70; 0.9% late) | 6 (8: 14% late) | 3: $243 (0.64) | 6: $404 (0.54) | 6: $404 (0.54) |
 | AutoStrategy93 | NQ | `s1` | $132 (1.17; 1.0% late) | 3 (4: 13% late) | 3: $379 (1.13) | 3: $379 (1.13) | 3: $379 (1.13) |
+| Strategy30 | NQ | `s2` | $80 (0.69; 1.7% late) | 5 (6: 12% late) | 5: $378 (0.67) | 5: $378 (0.67) | 5: $378 (0.67) |
 | Strategy6_B_Enhanced | NQ | `s1h` | $89 (0.67; 0.9% late) | 5 (6: 11% late) | 3: $241 (0.61) | 5: $359 (0.55) | 5: $359 (0.55) |
 | Strategy41a | ES | `s1` | $23 (0.34; 0.0% late) | 25 (30: 10% late) | 15: $346 (0.35) | 15: $346 (0.35) | 15: $346 (0.35) |
 | keyed 115 | ES | `s1` | $77 (0.69; 0.0% late) | 6 (8 not priced) | 2: $148 (0.67) | 6: $329 (0.50) | 6: $329 (0.50) |
@@ -357,6 +380,11 @@ Per position, orders worked over 10 minutes (net result a day, the Sharpe ratio 
 | Strategy63e | ES | `s2` | −$0 (-0.01; 0.6% late) | 20 (25: 11% late) | none | none | 4: $1 (0.03) |
 | AutoStrategy63 | ES | author's settings | −$8 (-0.13; 0.0% late) | 8 (10 not priced) | none | none | none |
 | Strategy1 | ES | `s1` | −$25 (-0.26; 0.1% late) | 8 (10 not priced) | none | none | none |
+| Strategy43 | NQ | `s2` | not priced | none (1 not priced) | none | none | none |
+| Strategy50d | NQ | `s2` | not priced | none (1 not priced) | none | none | none |
+| Strategy50d | ES | `s2` | not priced | none (1 not priced) | none | none | none |
+| Strategy50g1 | NQ | `s2` | not priced | none (1 not priced) | none | none | none |
+| Strategy50g1 | ES | `s2` | not priced | none (1 not priced) | none | none | none |
 | Strategy56c | NQ | `s1b` | not priced | none (1 not priced) | none | none | none |
 | Strategy56c | ES | `s1b` | −$9 (-0.14; 0.1% late) | 20 (25: 11% late) | none | none | none |
 | Strategy6_B_Enhanced | ES | `s1h` | not priced | none (1 not priced) | none | none | none |

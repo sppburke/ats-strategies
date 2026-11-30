@@ -1,6 +1,6 @@
 # Strategy 49: the author's open-source classes
 
-Written 2026-11-30 17:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-49.md`](../../strategies/strategy-49.md).
+Written 2026-11-30 17:36 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-49.md`](../../strategies/strategy-49.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -64,6 +64,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.43 against 0.11 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.51 against 0.11). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy49Optimized.cs`](../optimized-originals/Strategy49Optimized.cs), labeled `Strategy49Optimized`; its defaults are the settings for NQ and MNQ on 50-minute bars. ES and MES: 50-minute bars, and set `SL=46`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (636 trades), ES (658 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `CloseExtremaPeriod` 14 → 29, `MacdSignalPeriod` 9 → 15, `SL` 158 → 230, `VwmaPeriod` 14 → 16, bar period (minutes) 40 → 50.
 - **Changed from the reference set-up, ES and MES:** `CloseExtremaPeriod` 14 → 29, `MacdSignalPeriod` 9 → 15, `SL` 158 → 46, `VwmaPeriod` 14 → 16, bar period (minutes) 40 → 50.
 

@@ -1,6 +1,6 @@
 # Strategy 15c: the author's open-source classes
 
-Written 2026-11-30 15:49 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-30 17:36 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -54,6 +54,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 1.03 against 0.43 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 1.04 against 0.44). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy15c_EnhancedOptimized.cs`](../optimized-originals/Strategy15c_EnhancedOptimized.cs), labeled `Strategy15c_EnhancedOptimized`; its defaults are the settings for NQ and MNQ on 40-minute bars. ES and MES: 40-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (399 trades), ES (363 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `FlattenAtWindowEnd` true → false, `EndTime` 91500 → 131500, `MacdCrossLookback` 1 → 3, `MacdFastPeriod` 12 → 8, `MacdSlowPeriod` 26 → 42, `MacdSmoothPeriod` 9 → 6, bar period (minutes) 57 → 40.
 - **Changed from the reference set-up, ES and MES:** `FlattenAtWindowEnd` true → false, `EndTime` 91500 → 131500, `MacdCrossLookback` 1 → 3, `MacdFastPeriod` 12 → 8, `MacdSlowPeriod` 26 → 42, `MacdSmoothPeriod` 9 → 6, bar period (minutes) 57 → 40.
 
@@ -76,6 +77,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract): NQ $32 → $27; MNQ $3 → $3; ES $41 → $37; MES $4 → $4.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 281%; MNQ 263%; ES 117%; MES 134%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $7,660, 2020 −$16,335, 2021 −$13,610, 2022 −$24,375, 2023 $10,985, 2024 $54,165, 2025 $69,395, 2026 −$22,890; ES 2019 −$200, 2020 $15,260, 2021 $6,066, 2022 −$5,504, 2023 $7,485, 2024 $16,529, 2025 $43,472, 2026 $548.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 38: 0.71, 39: 1.27, **40: 0.98**, 41: 0.92, 42: 0.89 (mean 0.95; the five side by side 1.07, mean correlation of their daily results 0.66); ES 38: 1.31, 39: 0.66, **40: 1.10**, 41: 0.79, 42: 0.97 (mean 0.97; the five side by side 1.10, mean correlation of their daily results 0.66). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length. It is not a way to trade with less market impact: the five charts often enter together, and all leave at the session's close together.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 3 contracts (capital about $866,598, $86 a day); two thirds up to 12 ($3,465,245, $256 a day); most net result a day at 31 contracts ($8,950,389, $379 a day); participation limit: not met even by one contract (2.8% of the entries and 43.0% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 3 contracts (capital about $87,875, $9 a day); two thirds up to 15 ($438,896, $35 a day); most net result a day at 41 contracts ($1,198,405, $53 a day); participation limit: not met even by one contract (2.9% of the entries and 42.3% of those exits exceed it at one contract).
