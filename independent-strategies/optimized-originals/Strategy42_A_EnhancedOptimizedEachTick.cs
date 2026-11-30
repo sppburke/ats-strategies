@@ -4,7 +4,7 @@
 // Chart on NQ: 55-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 55-minute bars, and set SL = 200, TP = 200 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant (Strategy42_A_EnhancedOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
+// The bar-close variant is Strategy42_A_EnhancedOptimized.cs; how both were made: README.md beside this file.
 // Each-tick study variant with an optional per-primary-bar entry limit.
 // OPTIMIZED version of the author's open-source ATS class Strategy42_A_Enhanced (Strategy 42; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy42_A_Enhanced.cs

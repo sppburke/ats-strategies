@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-30 08:45 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-30 10:19 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -8,7 +8,7 @@ Written 2026-11-30 08:45 Central by `optimized/tools/catalogue_ats.py`, from the
 
 **How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
 
-**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131 and 1 Enhanced. Five groups of classes have no optimized version and one replica is a research record; their entries say why. The author's own classes: 204 of 204 described, 14 with a decided optimized version; the others are in work, in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first).
+**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131, 1 Enhanced and 112. Five groups of classes have no optimized version; their entries say why. The author's own classes: 204 of 204 described, 18 with a decided optimized version; the others are in work, in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first).
 
 ## Index
 
@@ -32,12 +32,12 @@ Written 2026-11-30 08:45 Central by `optimized/tools/catalogue_ats.py`, from the
 | [120a (June)](#strategy-120a-june) | `Strategy120aIndep` | 2026-11-24, 20 recorded comparisons across 17 markets. | not delivered yet |  |  |
 | [131](#strategy-131) | `Strategy131Indep` | 2026-11-26 on 8.1.9.1, all four NQ exports byte-identical, ending 2026-11-13. | not delivered yet |  |  |
 | [1 Enhanced](#strategy-1-enhanced) | `Strategy1EnhancedIndep` | Playback, two stages. Gates off (2026-11-27): 36 of 36 executions of the licensed build equal over 17 days after one start-up exit. | not delivered yet |  |  |
+| [112](#strategy-112) | `Strategy112Indep` | Exact on the archived comparisons (2026-11-30, NinjaTrader 8.1.9.1). | not delivered yet |  |  |
 | [120b and 120c](#120b-and-120c) | `Strategy120bIndep`, `Strategy120cIndep` | Partial. On NT8.1.9.1 on 2026-11-25/26, all 94 NQ windows matched the licensed trades completed before its error, 25 rows in total. | none | | |
 | [121 A, B and C](#121-a-b-and-c) | `Strategy121AIndep`, `Strategy121BIndep`, `Strategy121CIndep` | 2026-11-25, 2/2 byte-identical NQ exports. | none | | |
 | [Strategy45Indep (superseded)](#strategy45indep-superseded) | `Strategy45Indep` | Superseded, partial. For 2023-01-01 through 2026-11-13, Mode4 shared 796 of its 1,006 entry times with licensed 4's 1,238 trades. | none | | |
 | [SessionPfeMomentum (superseded)](#sessionpfemomentum-superseded) | `SessionPfeMomentum` | Superseded, partial. On 2026-11-23, over 2023-01-01 through 2026-11-13, the February build shared 3,948 of the class's 4,596 entry times on 30-minute bars and 2,721 of 2,824 on 60-minute bars. | none | | |
 | [132](#132) | `Strategy132Indep` | Execution parity in Market Replay (2026-11-22 23:00 to 11-25 22:59 CT, NQ 12-26): 2,505 of 2,505 executions equal the licensed build's in order, time, order name, action, price and quantity in seven set-ups (time filter on with and without the flatten, off, long only, short only, one-minute volumetric bars, plain five-minute bars). | none | | |
-| [112 (research record)](#112-research-record) | `Strategy112Indep` | Partial, round 5. On 2026-11-26, NT8.1.9.1, the 90-second run for 2026-08-13 through 2026-11-13 shared 61 of 72 licensed trades with 73 of its own. | none | | |
 
 The recipe is the replica's documented set-up (the *reference set-up*). The arrow goes from it to the delivered optimized version; both are after modeled costs with one contract. The micros and every other figure are in the entries.
 
@@ -747,6 +747,33 @@ Trades crosses of a 14-bar linear regression line and a 14-bar volume-weighted m
 - **Author's forward test:** atsforwardtest.com, as saved on 2026-11-17, has no row under this strategy's name.
 - **Read more:** [`Strategy1EnhancedIndep.md`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-1.md) in the archive's catalog.
 
+### Strategy 112
+
+Measures how much energy the market has (narrow bars against their average, rising ranges, rising volume) and in which direction it points (rate of change, OBV, candle bodies). When the energy is above its threshold and rising and the direction is clear, it quotes a limit away from the close; the position has a stop, a target and the session close.
+
+- **Entry rule:** With h = High - Low, SMA including the current bar and clip to 0..1, compression = clip(1 - (h/SMA(h,CompressionLookback))/CompressionThreshold), expansion = clip((SMA(h,min(ATRLookback,M))/SMA(h,ATRAvgLookback) - 0.8)/1.2), surge = clip((Volume/SMA(Volume,min(VolumeLookback,M)) - 0.8)/1.2). M is the largest of CompressionLookback (50), ATRAvgLookback (50) and OBVSmaPeriod (100). CompressionThreshold defaults to 0.4, ATRLookback to 14 and VolumeLookback to 20. The direction components are percent ROC (ROCPeriod=20) clipped to ±1, sign(OBV - SMA(OBV,OBVSmaPeriod)) and SMA(sign(Close - Open),BarStructureLookback=5) with its full lookback. ROC is zero when ROCPeriod ≥ M. The class also uses a ratio of 1 for a zero range or volume denominator and zero ROC for a nonpositive reference close. These last two fallbacks were unobserved. For components x and weights w, raw energy is sqrt(sum((w*x)²) / sum(w²)) and raw direction is sum(w*x) within their respective groups. Initial weights are (1, 1, 1) and (0.5, 0.3, 0.2). Both EMAs (StateSmoothBars=5) advance even on blocked bars. Entry requires a flat position, a bar other than the last of its session, energy above the current cutoff (initially MagnitudeThreshold=0.3) and above the previous bar, and |direction| ≥ DirectionThreshold=0.2. The side must be enabled. Quote Contracts (default 1) on the indicated side for the next bar, PolarLong at LongLimitOffsetTicks=12 below the close or PolarShort at ShortLimitOffsetTicks=6 above it. Zero offset gives a market order. Under Standard fills the price must strictly penetrate a limit, and the fill is clamped to the bar's range.
+- **Exits:** Fill-relative LongStopTicks=25, ShortStopTicks=50, ProfitTargetTicks=330 (zero: none). BreakevenAtMFETicks=0 (off): when a completed bar reaches the distance, the stop moves to the average entry from the next bar. IsExitOnSessionCloseStrategy=true, ExitOnSessionCloseSeconds=30. Varying MaxHoldMinutes (default 240) and BreakevenMinutes (default 0) had no observed effect. The class keeps them inactive.
+- **Filters and limits:** First decision at bar M + BarsRequiredToTrade (120 by default). With EnableRegimeFilter=true, RegimePeriod=500 and RegimeTrendFollow=false, from bar 519 longs require a close at or below the SMA of closes and shorts a close at or above it. CooldownBarsAfterLoss=10, MaxDailyTrades=100 filled entries per date of the decision. EnableSessionFilter=false (13 to 17, US Central in these runs). AdaptiveEnabled and ErrorCorrectionMode default to false. With adaptation on, update after each batch of AdaptiveWindow=20 trades. With error correction on, q is the average win divided by the average absolute loss over the available history up to ErrorBufferSize=30 trades, excluding flats from both averages. With losses only, or losses and flats, q is zero. Without losses, skip the q tests. Apply the first qualifying change in order. A q below 0.8 raises the cutoff 15%. A batch win rate below AdaptiveMinWinRate=0.3 raises it 10%. A q above 1.5 and a batch win rate above 40% lower it 10%. A batch win rate above 50% lowers it 5%. Keep the cutoff between half and three times its initial value. EnableRotation defaults to false. When enabled, it updates weights using the raw components from the decision that supplied each filled quote, retaining up to RotationWindow=50 closed trades. LongCancelBars and ShortCancelBars have no effect. Only in historical processing does the independent class block further entries after its first session-close exit.
+- **Documented set-up:** Select the NQ 90-second series in the Analyzer and use one contract and the panel defaults (the author's post of 2026-04-22). Compared on NQ 12-26 90-second, 2-minute and 10-minute bars, instrument hours, US Central, Standard fills, Slippage=2, commissions off.
+- **Needs:** NinjaTrader SMA and OBV, price and volume.
+- **Limits:** Both NQ 12-26 Analyzer runs for the published window reproduced the seven figures in the joint-best 24-trade row, including 24 trades and +$9,050. Their trades fell in four trading sessions ending January 2, 5, 6 and 7, 2026, with 6, 7, 6 and 5 trades respectively. Their last exit was the January 7 session close at 16:00 CT, with 74 sessions left. The post describes continuous NQ, the image labels NQ 06-26, and the author's fills, roll history and exact end date are unknown. The publisher's forward test recorded 811 simulated trades over 113 days running and lost $11,255 before costs. It gives no session-close executions or restart history to establish real-time behavior. Partial fills and energy exactly at the cutoff remain untested.
+- **Written from** (file and lines, as they stood when the entry was written, 2026-11-29 or 11-30): `Strategy112Indep.cs`, `Strategy112Indep.md`, `replay/RESULTS.md (Strategy 112's rule), 2026-11-30`.
+- **Entry rule in one line** (as the optimization study records it): Strategy 112 looks for a pullback entry as market activity builds in a clear direction. Its smoothed energy combines range compression, range expansion and a volume surge. Its smoothed direction combines clipped percentage rate of change, OBV relative to its average and signed bar bodies. Energy must rise above its previous value and clear its cutoff, and the absolute direction must clear its own cutoff. A qualifying close quotes a limit on the signaled side, subject to the regime filter and cooldown. HaltAfterSessionExit defaults to true for historical parity. The scored reference, grid and delivered settings use false so historical entries can resume after a session-close exit, as observed in live trading.
+- **The documented recipe** (the *reference set-up* every optimized version is measured against): 2-minute bars; `CompressionLookback` 50, `CompressionThreshold` 0.4, `ATRLookback` 14, `ATRAvgLookback` 50, `VolumeLookback` 20, `ROCPeriod` 20, `OBVSmaPeriod` 100, `BarStructureLookback` 5, `MagnitudeThreshold` 0.3, `DirectionThreshold` 0.2, `AdaptiveEnabled` false, `AdaptiveWindow` 20, `AdaptiveMinWinRate` 0.3, `EnableRotation` false, `RotationWindow` 50, `ErrorCorrectionMode` false, `ErrorBufferSize` 30, `StateSmoothBars` 5, `EnableLongs` true, `EnableShorts` true, `LongStopTicks` 25, `ShortStopTicks` 50, `LongLimitOffsetTicks` 12, `ShortLimitOffsetTicks` 6, `LongCancelBars` 10, `ShortCancelBars` 3, `MaxHoldMinutes` 240, `BreakevenMinutes` 0, `Contracts` 1, `MaxDailyTrades` 100, `ProfitTargetTicks` 330, `BreakevenAtMFETicks` 0, `CooldownBarsAfterLoss` 10, `EnableSessionFilter` false, `SessionStartHour` 13, `SessionEndHour` 17, `EnableRegimeFilter` true, `RegimePeriod` 500, `RegimeTrendFollow` false; every other setting at the replica's default.
+
+**Versions**
+
+| Version | Class and file | What it is | State |
+|---|---|---|---|
+| Replica | `Strategy112Indep` ([`Strategy112Indep.cs`](Strategy112Indep.cs), [`Strategy112Indep.md`](Strategy112Indep.md)) | Independent source written here for: April 2026 Strategy 112 (108v2), Analyzer display name Strategy 112 LIC (108v2). Needs no key | Exact on the archived comparisons (2026-11-30, NinjaTrader 8.1.9.1). All 171 native runs matched, with 168 byte-identical exports and 3 empty pairs, 89,814 trades in total. The two recorded runs (90-second 2026-08-13 to 11-13, 72 trades, and 2-minute 2025-11-01 to 2026-11-13, 96 trades) and 169 probes cover all 39 panel settings, each varied at least once across the probes. Offline, 278,253 of 278,253 trades matched in 425 licensed runs. |
+| Optimized | `Strategy112Optimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+
+**Figures.** The runs with one-minute fills and modeled costs are made when the strategy's turn comes in the study; until then it has only the replica's own run below.
+
+- **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-01 to 2019-01-07): 21 trades, 10% winners, −$785. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Author's forward test:** atsforwardtest.com, as saved on 2026-11-17, has no row under this strategy's name.
+- **Read more:** [`Strategy112Indep.md`](Strategy112Indep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-112.md) in the archive's catalog.
+
 ## Replicas without an optimized version
 
 ### 120b and 120c
@@ -892,30 +919,6 @@ At each bar close it compares the contracts shown at the best ask with those sho
 
 No optimized version: the rule reads quote sizes, which NinjaTrader's historical data does not have. This catalogue therefore has no table of figures for it; what was established against the licensed build is in the State column above.
 
-## Research records
-
-Classes that reproduce part of a licensed build's behaviour, or that could not be compared. They are in `replica/`.
-
-### 112 (research record)
-
-A research replica estimates signal strength from range compression, true-range expansion and volume, and direction from price momentum, OBV and bar bodies. It quotes a limit away from the signal close and manages a filled position with a stop, target and session-close exit.
-
-- **Entry rule:** Update the coordinates from bar zero using available history. Use the earliest loaded close until the full ROC lag is available. In the formulas below, use a range ratio of 1 for a nonpositive mean range, and zero expansion, surge or ROC for a nonpositive respective denominator. Let A = SMA(true range, ATRLookback=14), expansion = sqrt(max(0,A/SMA(A,ATRAvgLookback=50)−1)), and surge = volume/SMA(volume,VolumeLookback=20)−1 clipped to [0,1]. Strength is EMA of min(1,0.1×compression+0.2×expansion+0.7×surge). Direction is EMA of 0.5×percent ROC over ROCPeriod=20 clipped to [−1,1] before weighting, plus 0.3×sign(OBV−SMA(OBV,OBVSmaPeriod=100)) and 0.2×SMA(sign(Close−Open),BarStructureLookback=5). Both EMAs use StateSmoothBars=5. While flat require strength > MagnitudeThreshold=0.3 and rising, and direction > DirectionThreshold=0.2 long or < −0.2 short. Submit Contracts=1 PolarLong limit at Close − LongLimitOffsetTicks=12 ticks or PolarShort at Close + ShortLimitOffsetTicks=6 ticks for the next bar. A later qualifying decision can requote. Zero offset selects market.
-- **Exits:** Fill-relative LongStopTicks=25, ShortStopTicks=50 and ProfitTargetTicks=330, with zero disabling the target. BreakevenMinutes=0 disables the time-based BEExit. If enabled, once that many minutes have passed since the entry fill, a close at or worse than the average entry sends a market exit. IsExitOnSessionCloseStrategy=true, ExitOnSessionCloseSeconds=30. MaxHoldMinutes=240 and BreakevenAtMFETicks=0 are panel fields without exit logic.
-- **Filters and limits:** EnableLongs=true and EnableShorts=true. Live order handling uses StartBehavior=WaitUntilFlat and RealtimeErrorHandling=StopCancelClose. First eligible index is the longest coordinate lookback plus BarsRequiredToTrade=20, default 120. Skip the last session bar. The first historical session-close exit blocks all later historical entries. CooldownBarsAfterLoss=10, MaxDailyTrades=100 distinct entry orders per calendar fill date. EnableSessionFilter=false, SessionStartHour=13 inclusive, SessionEndHour=17 exclusive on the platform clock. EnableRegimeFilter=true applies from RegimePeriod=500: with RegimeTrendFollow=false require Close below SMA for long, above for short, excluding equality. True reverses this test. LongCancelBars=10 and ShortCancelBars=3 do not determine quote lifetime.
-- **Documented set-up:** NQ 12-26 Last, 90-second and two-minute bars, instrument hours, US Central, break at EOD, strategy quantity, Standard fills, Slippage=2, IsFillLimitOnTouch=false, commissions off. The probes used the same contract, series and date windows. Of the 74 completed probes, two repeated the base settings and 72 changed inputs.
-- **Needs:** NinjaTrader SMA, EMA and OBV, price and volume. The class calculates its own true range and takes its simple moving average.
-- **Limits:** The licensed coordinate mapping, weights, momentum test, quote lifetime and cause of the terminal session-close pattern remain unresolved. AdaptiveEnabled=false, AdaptiveWindow=20, AdaptiveMinWinRate=0.3, EnableRotation=false, RotationWindow=50, ErrorCorrectionMode=false and ErrorBufferSize=30 are exposed without corresponding algorithms. This is a research record.
-- **Written from** (file and lines, as they stood when the entry was written, 2026-11-29 or 11-30): `replica/Strategy112/Strategy112Indep.cs:55-110`, `replica/Strategy112/Strategy112Indep.cs:118-149`, `replica/Strategy112/Strategy112Indep.cs:153-234`, `replica/Strategy112/Strategy112Indep.cs:237-288`, `replica/Strategy112/Strategy112Indep.md:9-75`, `replica/Strategy112/FINDINGS_R5.md:3-19`, `WORKFLOW.md:127-130`, `replay/RESULTS.md:143`, `replay/RESULTS.md:210`.
-
-**Versions**
-
-| Version | Class and file | State |
-|---|---|---|
-| Replica | `Strategy112Indep` ([`Strategy112Indep.cs`](replica/Strategy112/Strategy112Indep.cs), [`Strategy112Indep.md`](replica/Strategy112/Strategy112Indep.md), [`FINDINGS.md`](replica/Strategy112/FINDINGS.md), [`FINDINGS_R2.md`](replica/Strategy112/FINDINGS_R2.md), [`FINDINGS_R3.md`](replica/Strategy112/FINDINGS_R3.md), [`FINDINGS_R4.md`](replica/Strategy112/FINDINGS_R4.md), [`FINDINGS_R5.md`](replica/Strategy112/FINDINGS_R5.md)) | Partial, round 5. On 2026-11-26, NT8.1.9.1, the 90-second run for 2026-08-13 through 2026-11-13 shared 61 of 72 licensed trades with 73 of its own. The two-minute run for 2025-11-01 through 2026-11-13 shared 86 of 96 with 93 of its own. Across 68 traded probes it shared 4,729 of 5,950 licensed trades. Six more probes were empty on both sides. Every nonempty export differed. Earlier work reproduced all 72 and 96 exits conditional on the licensed entries. |
-
-No optimized version: the entry signal of the licensed build is not recovered. This catalogue therefore has no table of figures for it; what was established against the licensed build is in the State column above.
-
 ## Indicators
 
 ### Auction Translator, versions 1 and 2
@@ -985,7 +988,7 @@ Applies two stochastic normalizations with EMA smoothing and plots the resulting
 
 ## The author's open-source strategies
 
-The author published 204 strategy classes as open source. They are on 100 pages, one for each strategy number, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 204 of 204; optimized versions decided: 14. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
+The author published 204 strategy classes as open source. They are on 100 pages, one for each strategy number, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 204 of 204; optimized versions decided: 18. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
 
 | Strategy | Class | Version | The author's forward test (best matching deployment) | Optimized version | Page |
 |---|---|---|---|---|---|
@@ -1019,7 +1022,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 14 | `Strategy14_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 14 A: $16,270 in 113 days, Qualified | in preparation | [page](catalogue/strategy-14.md#strategy14_a_enhanced) |
 | 15c | `Strategy15c_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | no deployment | in preparation | [page](catalogue/strategy-15c.md#strategy15c_enhanced) |
 | 23 | `Strategy23` | the author's release | same number, deployment Strategy 23: $1,890 in 48 days, Qualified | in preparation | [page](catalogue/strategy-23.md#strategy23) |
-| 24 | `Strategy24` | the author's release | same number, deployment Strategy 24: -$22,855 in 5 days, Observe | in preparation | [page](catalogue/strategy-24.md#strategy24) |
+| 24 | `Strategy24` | the author's release | same number, deployment Strategy 24: -$22,855 in 5 days, Observe | search running | [page](catalogue/strategy-24.md#strategy24) |
 | 25 | `Strategy25` | the author's release | same number, deployment Strategy 25: $3,140 in 4 days, Observe | in preparation | [page](catalogue/strategy-25.md#strategy25) |
 | 26 | `Strategy26` | the author's release | same number, deployment Strategy 26: -$8,780 in 4 days, Observe | in preparation | [page](catalogue/strategy-26.md#strategy26) |
 | 28 | `Strategy28` | the author's release | same number, deployment Strategy 28: $655 in 4 days, Observe | the author's settings stand (0.39) | [page](catalogue/strategy-28.md#strategy28) |
@@ -1037,15 +1040,15 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 39 | `Strategy39` | the author's release | same number, deployment Strategy 39: -$7,362 in 113 days, Incubator | in preparation | [page](catalogue/strategy-39.md#strategy39) |
 | 40 | `Strategy40` | the author's release | same number, deployment Strategy 40: $22,115 in 50 days, Core | optimized settings, score 0.88 against 0.14 | [page](catalogue/strategy-40.md#strategy40) |
 | 40 | `Strategy40rev` | reversed version | same number, deployment Strategy 40: $22,115 in 50 days, Core | in preparation | [page](catalogue/strategy-40.md#strategy40rev) |
-| 41 | `Strategy41a` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | in preparation | [page](catalogue/strategy-41.md#strategy41a) |
+| 41 | `Strategy41a` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | optimized settings, score 0.72 against -0.05 | [page](catalogue/strategy-41.md#strategy41a) |
 | 41 | `Strategy41` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | in preparation | [page](catalogue/strategy-41.md#strategy41) |
 | 41 | `Strategy41_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 41: -$1,562 in 113 days, Observe | in preparation | [page](catalogue/strategy-41.md#strategy41_enhanced) |
-| 42 | `Strategy42_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 42 A: $8,570 in 112 days, Qualified | search running | [page](catalogue/strategy-42.md#strategy42_a_enhanced) |
+| 42 | `Strategy42_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 42 A: $8,570 in 112 days, Qualified | optimized settings, score 0.93 against 0.01 | [page](catalogue/strategy-42.md#strategy42_a_enhanced) |
 | 42 | `Strategy42` | the author's release | same number, deployment Strategy 42 A: $8,570 in 112 days, Qualified | in preparation | [page](catalogue/strategy-42.md#strategy42) |
 | 42 | `Strategy42_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 42 B: $5,238 in 113 days, Qualified | search running | [page](catalogue/strategy-42.md#strategy42_b_enhanced) |
 | 43 | `Strategy43` | the author's release | same number, deployment Strategy 43: $8,205 in 49 days, Core | in preparation | [page](catalogue/strategy-43.md#strategy43) |
 | 44 | `Strategy44_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 44: -$25,880 in 112 days, Qualified | in preparation | [page](catalogue/strategy-44.md#strategy44_enhanced) |
-| 45 | `Strategy45` | the author's release | no deployment | in preparation | [page](catalogue/strategy-45.md#strategy45) |
+| 45 | `Strategy45` | the author's release | no deployment | optimized settings, score 0.78 against 0.65 | [page](catalogue/strategy-45.md#strategy45) |
 | 46 | `Strategy46` | the author's release | no deployment | in preparation | [page](catalogue/strategy-46.md#strategy46) |
 | 46 | `Strategy46c` | the author's release | no deployment | in preparation | [page](catalogue/strategy-46.md#strategy46c) |
 | 46 | `Strategy46e` | the author's release | no deployment | in preparation | [page](catalogue/strategy-46.md#strategy46e) |
@@ -1109,7 +1112,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 69 | `Strategy69` | the author's release | same number, deployment Strategy 69: -$4,845 in 50 days, Core | search running | [page](catalogue/strategy-69.md#strategy69) |
 | 69 | `Strategy69a` | the author's release | same number, deployment Strategy 69: -$4,845 in 50 days, Core | search running | [page](catalogue/strategy-69.md#strategy69a) |
 | 69 | `Strategy69v2` | version 2 | same number, deployment Strategy 69: -$4,845 in 50 days, Core | search running | [page](catalogue/strategy-69.md#strategy69v2) |
-| 70 | `AutoStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-70.md#autostrategy) |
+| 70 | `AutoStrategy` | the author's release | no deployment | search running | [page](catalogue/strategy-70.md#autostrategy) |
 | 70 | `AutoStrategy63` | the author's release | no deployment | in preparation | [page](catalogue/strategy-70.md#autostrategy63) |
 | 70 | `AutoStrategy67` | the author's release | no deployment | in preparation | [page](catalogue/strategy-70.md#autostrategy67) |
 | 70 | `AutoStrategy72` | the author's release | no deployment | in preparation | [page](catalogue/strategy-70.md#autostrategy72) |
@@ -1148,12 +1151,12 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 81 | `Strategy81Long` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | in preparation | [page](catalogue/strategy-81.md#strategy81long) |
 | 82 | `Strategy82` | the author's release | same number, deployment Strategy 82 Short: -$350 in 111 days, Incubator | in preparation | [page](catalogue/strategy-82.md#strategy82) |
 | 83 | `Strategy83b` | the author's release | no deployment | in preparation | [page](catalogue/strategy-83.md#strategy83b) |
-| 84 | `Strategy84filter` | the author's release | no deployment | in preparation | [page](catalogue/strategy-84.md#strategy84filter) |
+| 84 | `Strategy84filter` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-84.md#strategy84filter) |
 | 85 | `Strategy85v3` | version 3 | same number, deployment Strategy 85: $34,845 in 44 days, Incubator | search running | [page](catalogue/strategy-85.md#strategy85v3) |
 | 86 | `ContinuationStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-86.md#continuationstrategy) |
 | 86 | `WyckoffStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-86.md#wyckoffstrategy) |
 | 86 | `LivermoreStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-86.md#livermorestrategy) |
-| 87 | `Strategy87` | the author's release | same number, deployment Strategy 87: $540 in 49 days, Observe | final comparison queued | [page](catalogue/strategy-87.md#strategy87) |
+| 87 | `Strategy87` | the author's release | same number, deployment Strategy 87: $540 in 49 days, Observe | the author's settings stand (0.70) | [page](catalogue/strategy-87.md#strategy87) |
 | 88 | `VWAPROC_ADXStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-88.md#vwaproc_adxstrategy) |
 | 89 | `Strategy89` | the author's release | same number, deployment Strategy 89: -$30,770 in 114 days, Core | search running | [page](catalogue/strategy-89.md#strategy89) |
 | 89 | `Strategy89_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 89: -$30,770 in 114 days, Core | search running | [page](catalogue/strategy-89.md#strategy89_enhanced) |
