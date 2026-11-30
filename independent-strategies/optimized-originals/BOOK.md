@@ -1,6 +1,6 @@
 # The optimized ATS strategies as one book
 
-Written 2026-11-29 23:16 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
+Written 2026-11-29 23:55 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
 keyed strategies) decided so far, held side by side at sizes the study's cost model computes. It answers one question: how much capital could the set carry, in the model.
 
 How to read it:
@@ -127,6 +127,24 @@ The micro contracts start later than the minis: the table counts a day before a 
 | keyed 5 Enhanced | MES | 0.07 | 1 | $0 | $17,918 | 1 | $0 | $17,918 |
 | keyed 134 | MES | 0.09 | 1 | $0 | $11,711 | 1 | $0 | $11,711 |
 | keyed 2 Enhanced | MES | 0.11 | 1 | $0 | $3,474 | 1 | $0 | $3,474 |
+
+## What the method earned in years it had not seen
+
+Everything above and below uses settings chosen on the same history. This section does not: for every class the search of its first grid was repeated a year at a time, settings chosen from the earlier years of NQ and ES and read in the
+following year (2021 to 2026-11-13; optimizer runs with Standard fills and approximate costs). Each class-market's daily result is divided by the market's average daily range, so that every one counts the same in every year, and the series
+are added up with equal weights, one contract of each, no sizes. The author's set-ups and the final choices are read on the same days. The classes came into this folder in the order of an earlier back-test's Sharpe ratio after publication, which
+flatters the author's set-ups (and, less, the walk-forward) of the first classes delivered.
+
+| Classes | Market | Class-markets | Walk-forward: Sharpe ratio of the book (mean of the single ones) | The author's set-ups, where they are a set of the grid | Final choices (in sample) | Walk-forward book by year |
+|---|---|---:|---:|---:|---:|---|
+| author's classes | NQ | 12 | **1.19** (0.50) | 0.96 (0.45; 12 class-markets) | 1.84 (0.83) | 2021 2.12, 2022 0.82, 2023 0.65, 2024 1.52, 2025 0.94, 2026 1.23 |
+| author's classes | ES | 12 | **0.03** (0.11) | −0.18 (0.13; 12 class-markets) | 0.54 (0.39) | 2021 0.40, 2022 −0.39, 2023 −0.55, 2024 0.67, 2025 0.20, 2026 −0.06 |
+| author's classes | NQ and ES | 24 | **0.66** (0.30) | 0.43 (0.29; 24 class-markets) | 1.28 (0.61) | 2021 1.39, 2022 0.22, 2023 0.08, 2024 1.17, 2025 0.61, 2026 0.62 |
+| all delivered | NQ | 20 | **1.13** (0.27) | 0.51 (0.07; 19 class-markets) | 1.88 (0.67) | 2021 1.66, 2022 0.96, 2023 0.63, 2024 1.38, 2025 1.06, 2026 1.26 |
+| all delivered | ES | 20 | **−0.30** (−0.28) | −1.08 (−0.54; 19 class-markets) | 0.56 (0.10) | 2021 −0.32, 2022 −0.55, 2023 −1.21, 2024 0.19, 2025 0.15, 2026 0.03 |
+| all delivered | NQ and ES | 40 | **0.44** (−0.00) | −0.30 (−0.23; 38 class-markets) | 1.32 (0.39) | 2021 0.70, 2022 0.22, 2023 −0.29, 2024 0.84, 2025 0.64, 2026 0.68 |
+
+The step from the final choices to the walk-forward is the price of choosing with the whole history in view. On ES the walk-forward book earns nothing or loses, so the ES (and MES) figures of this folder rest on the in-sample choice far more than the NQ figures do.
 
 ## More contracts without larger orders
 

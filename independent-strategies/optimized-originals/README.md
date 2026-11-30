@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 22:59 Central by the study's generator (`build_orig.py`).
+Written 2026-11-30 00:00 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -43,6 +43,8 @@ merged back-adjusted data, order fill resolution High (1 minute), slippage 0, no
 costs are charged afterwards.
 
 ## Delivered so far: 12 of 204 classes
+
+**What to expect.** The figures of the table are those of settings chosen on the same history. Inside each class's search the same rule was also applied a year at a time, settings chosen from the earlier years of NQ and ES and read in the following year: over the 12 classes delivered so far (NQ and ES, 24 class-markets) that walk-forward score is 0.27 on average, against 0.73 for the final choices on the same days; where the author's set-up is a set of the grid (12 class-markets) the walk-forward scores 0.29 and the author's set-up 0.22 (range-normalized Sharpe ratios of the optimizer's runs, approximate costs; every page gives its own). The walk-forward figure is the better guide to what a chosen set earns on days it has not seen.
 
 How much capital the delivered versions could carry together, by the cost model: [BOOK.md](BOOK.md).
 

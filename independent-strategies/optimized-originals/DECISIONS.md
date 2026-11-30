@@ -106,3 +106,10 @@ publishing when the build reports a problem. The delivered file itself was uncha
 - The Playback of 2026-11-29 evening: the first set-up (22:08 to 22:21) used wrong property names, so the rows would have run at their class defaults; it was stopped, the first three accounts were left unused and the rows were set up again (22:28 on); the analyzer stands still until the Playback ends.
 - BOOK.md gets two sections on size (2026-11-29 23:20): the delivered versions with every order inside the model's volume limits (the replay of the replica study, orders worked over 1, 3 and 10 minutes; 30 minutes cannot be priced across the session break), and a walk-forward test of running the
   same settings on neighbouring bar periods side by side. The schedule lengths, the one-tenth tolerance for late exits and the size rules are the replica study's or mine.
+
+## 2026-11-29 23:45 CT, Strategy 57 each tick with a fill delay; the Playback session
+
+- The search with a delay of 0.25 s between signal and fill: 12% of the 4,480 sets score above zero (44% without a delay); the rule's choice is 108-minute bars, MACD 26/52/9, stop 200 ticks, no target, one entry a bar (score 0.76; NQ $54 a day, 57 trades; ES $4, 52 trades). It replaces the choice of the search
+  without a delay (138 minutes, 250/300), which earns $39 a day on NQ and loses on ES at that delay. 50 of the 57 NQ entries and 49 of the 52 ES entries come in the first minute after the 17:00 open.
+- The Playback stopped at 23:31 (an Enter meant for NinjaTrader's error box reached the Play button) and was started again at 23:39; while the lock was free for a moment the automatic identity check installed nine delivered files (compiled at 23:37) and was stopped before it could start the analyzer runner; the replay's rows were
+  still enabled afterwards. The row of Strategy 103 got order errors ("no market data available to drive the simulation engine") at the start.
