@@ -1,6 +1,6 @@
 # Strategy 81: the author's open-source classes
 
-Written 2026-11-30 13:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
+Written 2026-11-30 13:31 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -357,7 +357,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 57-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.035`, `TrailingStopFraction=0.0175`, `AdxPeriod=14`, `AdxThreshold=35.400000000041`, `AdxCrossLookback=1`, `BollingerStdDevs=2`, `BollingerPeriod=14`, `BollingerPivotCrossLookback=1`, `AdlThreshold=11980`, `AdlCrossLookback=1`.
 - **To know before running it:** The comparison below is made with the Central-time copy of the author's class (its clock times and weekday tests shifted by one hour to the clock of the machine that ran the tests). The Q3 portfolio template permits up to five entries per direction at one contract per entry.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** the comparison run could not be used; being repeated ([('par2_AutoStrategy97CT_NQ', "status error: RuntimeError: no editor with id ending 'StrategyBasePropertyGridEditorPDEX_ExitOnSessionCl"), ('par2_AutoStrategy97Optimized_NQ', "status error: RuntimeError: no editor with id ending 'StrategyBasePropertyGridEditorPDEX_ExitOnSessionCl")]).
 
 ### `AutoStrategy101`
 
