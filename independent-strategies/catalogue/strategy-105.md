@@ -1,6 +1,6 @@
 # Strategy 105: the author's open-source classes
 
-Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-105.md`](../../strategies/strategy-105.md).
+Written 2026-11-30 01:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-105.md`](../../strategies/strategy-105.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -50,3 +50,15 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **To know before running it:** Needs tick data: OnEachTick manages stops and targets intrabar and checks entries on the first tick of each primary bar. The optional 1-tick series is off in parity and stage 1. Standard fill resolution alone does not reconstruct the historical tick path. Sizes itself: one base contract and two additional limit orders of two contracts each at the published multiplier of 1.5. A fully filled ladder holds five contracts. The study pins BaseQuantity=1 and preserves the scale-in and partial-exit rules.
 - **Comparison with the author's class:** 3,422 identical trades on NQ, 1-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
+
+**Each-tick variant.** [`Strategy105TheCatOptimizedEachTick.cs`](../optimized-originals/Strategy105TheCatOptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; buys at the next tick's ask, sells at its bid, $2.50 a side and one more tick a fill). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
+
+- **Settings:** chosen by the rule written before the search (the smaller of the two half-period scores, averaged over the neighbouring settings; the holding rule); 8-minute bars on NQ and MNQ, 8 on ES and MES; `MaxEntriesPerBar` 0.
+- **NQ:** 42 trades, −$575 a day, Sharpe −0.97, largest drawdown $181,370; the author's settings each tick: without a limit on entries 280 trades, −$2,156 a day, Sharpe −4.23, largest drawdown $544,225; with one entry a bar 392 trades, −$1,741 a day, Sharpe −5.37, largest drawdown $436,940.
+- **ES:** 42 trades, −$310 a day, Sharpe −1.12, largest drawdown $84,630; the author's settings each tick: without a limit on entries 311 trades, −$946 a day, Sharpe −3.06, largest drawdown $231,265; with one entry a bar 414 trades, −$760 a day, Sharpe −4.56, largest drawdown $184,708.
+- **Port check:** 410 of 418 of NinjaTrader's trades in the comparison run (the author's settings, NQ, evaluated at bar closes, December 2025 to November 2026) are reproduced by the simulator in entry time, side and price, 404 also in the exit time.
+- **Half-period check:** the score (mean of the Sharpe ratios on NQ and ES) is −1.04 over the whole period, −0.41 in the first half and −1.41 in the second (split 2026-06-01); the author's settings score −3.64 without a limit on entries and −4.97 with one entry a bar.
+- **Doubled costs:** score −1.06; NQ −$579 a day, ES −$317 a day.
+- **Search:** 1,440 sets a market; 0.0% of them score above zero, 0.0% in both halves.
+- **Playback check:** NQ, 2026-10-19 to 2026-10-30: no trades in Playback and none in the simulation.
+- **No tested set earns money on both markets: the delivered settings lose less than the author's, and that is all.**

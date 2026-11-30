@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-30 00:00 Central by the study's generator (`build_orig.py`).
+Written 2026-11-30 01:10 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -27,7 +27,7 @@ their pages say.
 variants, each labeled. `<Class>Optimized` is the *bar-close variant*: the same rules evaluated once per bar close,
 which is how every back-test on bars runs, so its figures cover 2019 to 2026-11-13. `<Class>OptimizedEachTick` is the
 *each-tick variant*: the author's mode, its settings searched with a simulator on the tick history, which starts in late November 2025, and compared with NinjaTrader's Playback; its evidence is
-that one year only (none is delivered yet). A back-test on bars says nothing about how an each-tick class behaves in real time.
+that one year only (delivered so far: 19). A back-test on bars says nothing about how an each-tick class behaves in real time.
 
 **How to read the figures.** They are back-tests, chosen on the same history they show; none is a live result and none
 is advice. Where no candidate beat the reference set-up, the delivered class has the author's settings and says so.
@@ -64,6 +64,37 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 | 75 | [`AutoStrategy77Optimized.cs`](AutoStrategy77Optimized.cs) | optimized (`s1`) | 1.37 (0.69) | $89 → $128 (0.80 → 1.09) | $4 → $79 (0.35 → 1.26) | 18 / 18 min | `StdDevThreshold=13.2` | none | [page](../catalogue/strategy-75.md#autostrategy77) |
 | 13 | [`Strategy13Optimized.cs`](Strategy13Optimized.cs) | optimized (`s2`) | 0.77 (0.56) | $178 → $176 (0.78 → 0.75) | $16 → $49 (0.13 → 0.37) | 53 / 53 min | the same | none | [page](../catalogue/strategy-13.md#strategy13) |
 | 60 | [`Strategy60Optimized.cs`](Strategy60Optimized.cs) | optimized (`s2`) | 0.97 (-0.03) | $9 → $215 (0.06 → 1.14) | $15 → $75 (0.17 → 0.71) | 31 / 31 min | the same | none | [page](../catalogue/strategy-60.md#strategy60) |
+
+## Each-tick variants: 19
+
+The author's calculation mode, one contract, studied with a simulator on the exported ticks (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; buys at the next tick's ask, sells at its bid, $2.50 a side and one more
+tick a fill). The score is the mean of the Sharpe ratios of the daily net result on NQ and ES. About one year of one market regime: weak evidence whatever the figures say; a score below zero means that no
+tested setting earns money on both markets. *Author's* = the author's settings in the same simulation, without a limit on entries / with one entry a bar (some of the classes go in and out on nearly every tick
+of some bars when nothing limits them). The last column compares the simulator with NinjaTrader's own Playback (NQ, 2026-10-19 to 10-30, one contract, the settings of the search; Strategy 57: other set-ups with one entry a bar). Strategy 57's simulation reads every print; the others read a tape
+without the prints that change neither the last price nor the bid or the ask, so an order can fill one print earlier or later than in the market, and the author's settings without a limit go in and out even more often
+than shown.
+
+| Strategy | Class file | Bars NQ / ES | Entries a bar | Score (author's) | First / second half | Costs doubled | NQ a day (Sharpe; trades) | ES a day (Sharpe; trades) | Playback |
+|---|---|---|---:|---|---|---:|---|---|---|
+| 67 | [`Strategy67min13OptimizedEachTick.cs`](Strategy67min13OptimizedEachTick.cs) | 13 / 13 min | no limit | 2.25 (−5.85 / −3.16) | n/a / n/a | n/a | $46 (4.49; 126) | no trades | 1 of 2 trades, 1 with the same exit (5 simulated); **not confirmed** |
+| 42 | [`Strategy42_A_EnhancedOptimizedEachTick.cs`](Strategy42_A_EnhancedOptimizedEachTick.cs) | 55 / 55 min | 1 | 2.19 (0.18 / 0.14) | 2.29 / 1.94 | 2.05 | $373 (3.11; 105) | $59 (1.28; 96) | 3 of 4 trades, 3 with the same exit (4 simulated) |
+| 67 | [`Strategy67min17OptimizedEachTick.cs`](Strategy67min17OptimizedEachTick.cs) | 18 / 18 min | 1 | 1.59 (−0.95 / −1.14) | n/a / n/a | n/a | $28 (3.17; 66) | no trades | 1 of 7 trades, 1 with the same exit (10 simulated); **not confirmed** |
+| 67 | [`Strategy67min16OptimizedEachTick.cs`](Strategy67min16OptimizedEachTick.cs) | 18 / 18 min | 1 | 1.38 (−1.12 / −0.93) | n/a / n/a | n/a | $24 (2.76; 66) | no trades | 1 of 7 trades, 1 with the same exit (10 simulated); **not confirmed** |
+| 69 | [`Strategy69OptimizedEachTick.cs`](Strategy69OptimizedEachTick.cs) | 58 / 58 min | 1 | 1.18 (−6.93 / −0.12) | 1.58 / 0.80 | 0.74 | $58 (0.31; 479) | $146 (2.04; 419) | 18 of 18 trades, 18 with the same exit (18 simulated) |
+| 67 | [`Strategy67min14OptimizedEachTick.cs`](Strategy67min14OptimizedEachTick.cs) | 14 / 14 min | 1 | 1.16 (1.76 / 1.16) | n/a / n/a | n/a | $43 (2.32; 208) | no trades | 9 of 12 trades, 6 with the same exit (13 simulated) |
+| 89 | [`Strategy89_EnhancedOptimizedEachTick.cs`](Strategy89_EnhancedOptimizedEachTick.cs) | 36 / 36 min | 2 | 1.01 (−10.58 / −10.43) | 1.55 / 0.62 | 0.80 | $360 (1.42; 1,119) | $67 (0.60; 1,090) | 48 of 48 trades, 48 with the same exit (48 simulated) |
+| 67 | [`Strategy67min15OptimizedEachTick.cs`](Strategy67min15OptimizedEachTick.cs) | 17 / 17 min | no limit | 0.99 (−0.07 / −0.14) | n/a / n/a | n/a | $27 (1.98; 93) | no trades | 0 of 2 trades, 0 with the same exit (7 simulated); **not confirmed** |
+| 103 | [`Strategy103TheDogOptimizedEachTick.cs`](Strategy103TheDogOptimizedEachTick.cs) | 84 / 84 min | 2 | 0.98 (−2.30 / −4.33) | 0.16 / 1.50 | 0.74 | $235 (0.41; 851) | $347 (1.54; 829) | 22 of 22 contracts, 20 with the same exit (22 simulated) |
+| 69 | [`Strategy69aOptimizedEachTick.cs`](Strategy69aOptimizedEachTick.cs) | 49 / 49 min | 2 | 0.93 (−7.07 / 0.12) | 1.09 / 0.77 | 0.35 | $129 (0.77; 829) | $105 (1.10; 670) | 26 of 26 trades, 25 with the same exit (27 simulated) |
+| 42 | [`Strategy42_B_EnhancedOptimizedEachTick.cs`](Strategy42_B_EnhancedOptimizedEachTick.cs) | 51 / 51 min | no limit | 0.93 (0.48 / 0.48) | 1.06 / 0.77 | 0.65 | $44 (0.52; 117) | $34 (1.33; 101) | 3 of 4 trades, 3 with the same exit (4 simulated) |
+| 57 | [`Strategy57OptimizedEachTick.cs`](Strategy57OptimizedEachTick.cs) | 108 / 108 min | 1 | 0.76 (−3.62 / −1.75) | 0.86 / 0.69 | 0.56 | $54 (1.33; 57) | $4 (0.20; 52) | 37 of 37 trades of 8 set-ups; entries 21 ticks worse |
+| 67 | [`Strategy67min12OptimizedEachTick.cs`](Strategy67min12OptimizedEachTick.cs) | 15 / 15 min | no limit | 0.55 (−0.44 / −0.84) | n/a / n/a | n/a | $4 (1.10; 30) | no trades | 0 of 2 trades, 0 with the same exit (7 simulated); **not confirmed** |
+| 65 | [`Strategy65OptimizedEachTick.cs`](Strategy65OptimizedEachTick.cs) | 79 / 79 min | 1 | −0.71 (−5.42 / −3.01) | −1.13 / −0.23 | −1.57 | $79 (0.88; 835) | −$152 (−2.31; 1,171) | 40 of 40 trades, 28 with the same exit (41 simulated) |
+| 105 | [`Strategy105TheCatOptimizedEachTick.cs`](Strategy105TheCatOptimizedEachTick.cs) | 8 / 8 min | no limit | −1.04 (−3.64 / −4.97) | −0.41 / −1.41 | −1.06 | −$575 (−0.97; 42) | −$310 (−1.12; 42) | no trades in either |
+| 89 | [`Strategy89OptimizedEachTick.cs`](Strategy89OptimizedEachTick.cs) | 42 / 42 min | 2 | −1.47 (−29.66 / −29.61) | −2.23 / −0.93 | −1.81 | −$411 (−0.91; 4,223) | −$400 (−2.03; 4,105) | 148 of 164 trades, 136 with the same exit (164 simulated) |
+| 69 | [`Strategy69v2OptimizedEachTick.cs`](Strategy69v2OptimizedEachTick.cs) | 50 / 50 min | 1 | −1.62 (−4.74 / −3.08) | −1.05 / −1.96 | −2.62 | −$44 (−0.27; 965) | −$175 (−2.97; 780) | 9 of 9 trades, 7 with the same exit (9 simulated) |
+| 65 | [`Strategy65revOptimizedEachTick.cs`](Strategy65revOptimizedEachTick.cs) | 18 / 18 min | 1 | −1.68 (−5.35 / −3.66) | −1.49 / −1.86 | −3.15 | −$15 (−0.16; 1,654) | −$180 (−3.19; 1,634) | 62 of 69 trades, 40 with the same exit (74 simulated) |
+| 78 | [`Strategy78scalper2OptimizedEachTick.cs`](Strategy78scalper2OptimizedEachTick.cs) | 13 / 13 min | 2 | −2.23 (−6.59 / −14.65) | −2.24 / −2.48 | −2.27 | −$2,187 (−2.45; 19,153) | −$13,729 (−2.01; 70,762) | not compared |
 
 ## Choices made in this study without asking
 

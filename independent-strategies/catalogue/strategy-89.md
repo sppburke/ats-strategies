@@ -1,6 +1,6 @@
 # Strategy 89: the author's open-source classes
 
-Written 2026-11-29 23:29 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-89.md`](../../strategies/strategy-89.md).
+Written 2026-11-30 01:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-89.md`](../../strategies/strategy-89.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -57,6 +57,19 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Comparison with the author's class:** 15 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
+**Each-tick variant.** [`Strategy89OptimizedEachTick.cs`](../optimized-originals/Strategy89OptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; buys at the next tick's ask, sells at its bid, $2.50 a side and one more tick a fill). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
+
+- **Settings:** chosen by the rule written before the search (the smaller of the two half-period scores, averaged over the neighbouring settings; the holding rule); 42-minute bars on NQ and MNQ, 42 on ES and MES; `MaxEntriesPerBar` 2.
+- **NQ:** 4,223 trades, −$411 a day, Sharpe −0.91, largest drawdown $149,060; the author's settings each tick: without a limit on entries 48,806 trades, −$8,687 a day, Sharpe −15.04, largest drawdown $2,180,435; with one entry a bar 48,651 trades, −$8,484 a day, Sharpe −14.97, largest drawdown $2,129,410.
+- **ES:** 4,105 trades, −$400 a day, Sharpe −2.03, largest drawdown $135,330; the author's settings each tick: without a limit on entries 97,315 trades, −$27,676 a day, Sharpe −44.28, largest drawdown $6,725,288; with one entry a bar 97,308 trades, −$27,673 a day, Sharpe −44.26, largest drawdown $6,724,640.
+- **Port check:** 13 of 13 of NinjaTrader's trades in the comparison run (the author's settings, NQ, evaluated at bar closes, December 2025 to November 2026) are reproduced by the simulator in entry time, side and price, 13 also in the exit time.
+- **Half-period check:** the score (mean of the Sharpe ratios on NQ and ES) is −1.47 over the whole period, −2.23 in the first half and −0.93 in the second (split 2026-06-01); the author's settings score −29.66 without a limit on entries and −29.61 with one entry a bar. The same choice made on the first half alone scored −0.85 there and −2.07 in the second half, so the choice does not carry over by itself.
+- **Doubled costs:** score −1.81; NQ −$500 a day, ES −$497 a day.
+- **Fill delay:** estimate (the same trades, market fills moved to the quote a quarter of a second after the signal): NQ +$282, ES +$180 a day.
+- **Search:** 612 sets a market; 0.0% of them score above zero.
+- **Playback check:** NQ, 2026-10-19 to 2026-10-30, at the settings of the search: 148 of the 164 trades NinjaTrader's Playback made are in the simulation with the same side and an entry within 3 seconds (161 within a minute); the simulation makes 164; 136 of them leave within 3 seconds of it; gross result −$24,905 in Playback and −$26,700 simulated.
+- **No tested set earns money on both markets: the delivered settings lose less than the author's, and that is all.**
+
 ### `Strategy89_Enhanced`
 
 *Version:* "Enhanced" build of the author's 2026 forward-test package (v4).
@@ -99,3 +112,15 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **To know before running it:** Documented on Tick bars. The author's recipe is for GC; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Needs tick data: the EMA and secondary warm-up require 100-tick bars and the strategy processes intrabar updates with Calculate.OnEachTick. The 2019–November 2026 study has tick history only from late November 2025. Crossed exit calls: a long position invokes ExitShort methods linked to ShortEntry and a short position invokes ExitLong methods linked to LongEntry. All four calls pass zero quantity. The grid holds both ATR exit settings at their defaults. Study set-up differs from the comparison set-up: the comparison uses the fixed two-tick GC source literal. The study translates the entry offset to one ES/MES tick and four NQ/MNQ ticks.
 - **Comparison with the author's class:** 3 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
+
+**Each-tick variant.** [`Strategy89_EnhancedOptimizedEachTick.cs`](../optimized-originals/Strategy89_EnhancedOptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; buys at the next tick's ask, sells at its bid, $2.50 a side and one more tick a fill). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
+
+- **Settings:** chosen by the rule written before the search (the smaller of the two half-period scores, averaged over the neighbouring settings; the holding rule); 36-minute bars on NQ and MNQ, 36 on ES and MES; `MaxEntriesPerBar` 2.
+- **NQ:** 1,119 trades, $360 a day, Sharpe 1.42, largest drawdown $35,400; the author's settings each tick: without a limit on entries 3,540 trades, −$916 a day, Sharpe −5.59, largest drawdown $230,585; with one entry a bar 3,526 trades, −$870 a day, Sharpe −5.34, largest drawdown $219,035.
+- **ES:** 1,090 trades, $67 a day, Sharpe 0.60, largest drawdown $15,608; the author's settings each tick: without a limit on entries 4,084 trades, −$1,104 a day, Sharpe −15.57, largest drawdown $268,250; with one entry a bar 4,079 trades, −$1,103 a day, Sharpe −15.53, largest drawdown $268,088.
+- **Port check:** 3 of 3 of NinjaTrader's trades in the comparison run (the author's settings, NQ, evaluated at bar closes, December 2025 to November 2026) are reproduced by the simulator in entry time, side and price, 3 also in the exit time.
+- **Half-period check:** the score (mean of the Sharpe ratios on NQ and ES) is 1.01 over the whole period, 1.55 in the first half and 0.62 in the second (split 2026-06-01); the author's settings score −10.58 without a limit on entries and −10.43 with one entry a bar. The same choice made on the first half alone scored 1.51 there and −0.30 in the second half, so the choice does not carry over by itself.
+- **Doubled costs:** score 0.80; NQ $333 a day, ES $32 a day.
+- **Fill delay:** estimate (the same trades, market fills moved to the quote a quarter of a second after the signal): NQ −$6, ES +$2 a day.
+- **Search:** 1,500 sets a market; 4.7% of them score above zero.
+- **Playback check:** NQ, 2026-10-19 to 2026-10-30, at the settings of the search: 48 of the 48 trades NinjaTrader's Playback made are in the simulation with the same side and an entry within 3 seconds; the simulation makes 48; 48 of them leave within 3 seconds of it; gross result −$7,970 in Playback and −$8,955 simulated.
