@@ -133,3 +133,14 @@ publishing when the build reports a problem. The delivered file itself was uncha
 - Strategies 103 and 105 (each tick) get one safety setting, `ExitWhenStopIsPassed` (default on): a stop that the class would move past the market becomes a market exit. NinjaTrader refuses such a change, closes the position and stops the strategy (seen in Playback). Compile-checked; not run in Playback.
 - From now on the delivered bar-close settings are also run at four neighbouring bar lengths (3% and 6% either way) on NQ and ES, behind everything else in the queue; the pages show the five scores and the five run side by side. The delivered choice is not changed by it.
 - The automatic identity check now waits for eight classes or two and a half hours (it was five classes and 45 minutes): every install stops the search for about five minutes.
+
+## 2026-11-30 02:20 to 05:00 CT, the two open replicas (Enhanced 1, Strategy 132)
+
+- The box was taken from the search for Playback three times: 01:08 to 03:13 (25 rows of the keyed Enhanced 1 and of its class; then nine rows of the keyed 132 in Market Replay, the first of two tries in the wrong mode), and from 03:33 for the final checks of the two classes (about 70 minutes).
+- Strategy 132's rule is found: at the bar close it compares the sizes shown at the best ask and the best bid (more at the ask: long, more at the bid: short). The class replaces the specification shell in `independent-strategies/replica/Strategy132/`.
+- Strategy 132 gets no optimized version: quote sizes are not in NinjaTrader's historical data, only in downloaded Market Replay days. Over the three replay days at hand the signal shows no edge (1,676 closes: +2.9 ticks after five minutes, standard error 4.7, against 5.8 ticks for crossing the spread twice), and the author's forward test of it loses. A study
+  would need replay days downloaded one by one on the test machine (a few minutes a day each, with the search stopped). Ask the user whether they want it.
+- Enhanced 1 (solved) joins the keyed replicas' optimization behind the seventeen others (rank 18); its study class is being written.
+- A helper class without orders, `AtsReplayDump` (NinjaTrader's own `MarketReplay.DumpMarketData`), is installed on the test machine; it wrote the three replay days' Level 1 records to text for the analysis.
+- The offline compile check had not looked into method bodies since `Strategy76Optimized` and `Strategy101v2Optimized` lay beside the files under test (the compiler stops after their two declaration errors). Repaired 03:22: the two are left out, all 19 each-tick classes compile with no error in them. Every bar-close class is compiled by NinjaTrader itself before its runs.
+- The runs at neighbouring bar lengths are queued for the 12 decided classes (96 runs, behind everything).
