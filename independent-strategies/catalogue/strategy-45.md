@@ -1,6 +1,6 @@
 # Strategy 45: the author's open-source classes
 
-Written 2026-11-30 11:55 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-45.md`](../../strategies/strategy-45.md).
+Written 2026-11-30 12:28 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-45.md`](../../strategies/strategy-45.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,6 +59,7 @@ The class at its code defaults with one change: the contract month written into 
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.78 against 0.65 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.81 against 0.78). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy45Optimized.cs`](../optimized-originals/Strategy45Optimized.cs), labeled `Strategy45Optimized`; its defaults are the settings for NQ and MNQ on 55-minute bars. ES and MES: 55-minute bars, and set `Limitlong=-2`, `MACD_Max=10`, `MACD_Min=-10`, `Stop_loss=200000`, `Take_profit=200000`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (348 trades), ES (329 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `MacdSmoothPeriod` 9 → 8, bar period (minutes) 48 → 55.
 - **Changed from the reference set-up, ES and MES:** `Limitlong` -10 → -2, `MACD_Max` 50 → 10, `MACD_Min` -50 → -10, `Stop_loss` 1000000 → 200000, `Take_profit` 1000000 → 200000, `MacdSmoothPeriod` 9 → 8, bar period (minutes) 48 → 55.
 - **On the micros** these settings are in account currency and are divided by ten: `Two_Contract_Minimum`, `Three_Contract_Minimum`, `Four_Contract_Minimum`, `Five_Contract_Minimum`.

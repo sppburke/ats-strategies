@@ -1,6 +1,6 @@
 # Strategy 87: the author's open-source classes
 
-Written 2026-11-30 11:55 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-87.md`](../../strategies/strategy-87.md).
+Written 2026-11-30 12:28 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-87.md`](../../strategies/strategy-87.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -52,6 +52,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** no tested change beat the author's reference set-up (score 0.70; best candidate `s2` 0.36); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026.
 - **Delivered class:** [`Strategy87Optimized.cs`](../optimized-originals/Strategy87Optimized.cs), labeled `Strategy87Optimized`; its defaults are the settings for NQ and MNQ on 82-minute bars. ES and MES: 82-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (118 trades), ES (132 trades).
 - **Reference set-up of the study:** the author's published set-up, expressed through settings that this copy exposes (`FirstNewsHour=7`, `SecondNewsHour=9`; clock times in US Central). The author's class as downloaded cannot be set to it; the comparison of trade lists was made at the class's own defaults.
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:

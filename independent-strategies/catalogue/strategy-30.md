@@ -1,6 +1,6 @@
 # Strategy 30: the author's open-source classes
 
-Written 2026-11-30 05:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-30.md`](../../strategies/strategy-30.md).
+Written 2026-11-30 12:28 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-30.md`](../../strategies/strategy-30.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,4 +59,5 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 77-minute bars; `VMA1period=45`, `VMA2period=180`, `EMA365=365`, `EMA180=180`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PrimarySlowEmaPeriod=365`, `PrimaryFastEmaPeriod=180`, `PrimaryFastVwmaPeriod=45`, `PrimarySlowVwmaPeriod=90`, `SecondarySlowEmaPeriod=365`, `SecondaryFastEmaPeriod=180`, `SecondaryFastVwmaPeriod=40`, `SecondarySlowVwmaPeriod=90`, `PrimaryCrossLookback=1`, `SecondaryCrossLookback=1`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Multi-series strategy. Select Standard fill resolution even though the source defaults to High. The Q1 2024 sheet omits a close override. The source enables session-close exits by default, and the original 5-minute instructions disable them. For trade-list parity, use the NQ 12-26 primary with the same historical data and trading hours as the reference's named secondary. On ES, MNQ and MES the optimized secondary uses the primary market while the reference still reads NQ 12-26.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 214 identical trades on NQ, 77-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
