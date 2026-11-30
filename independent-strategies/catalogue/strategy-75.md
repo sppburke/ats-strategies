@@ -1,6 +1,6 @@
 # Strategy 75: the author's open-source classes
 
-Written 2026-11-30 13:32 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
+Written 2026-11-30 14:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -207,6 +207,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract): NQ $192 → $178; MNQ $20 → $18; ES $99 → $85; MES $11 → $8.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 149%; MNQ 149%; ES 159%; MES 184%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $5,500, 2020 $140, 2021 $8,535, 2022 $54,250, 2023 $16,735, 2024 −$5,135, 2025 $101,405, 2026 $209,110; ES 2019 $1,646, 2020 $50,902, 2021 $4,264, 2022 $13,186, 2023 $23,908, 2024 $2, 2025 $45,637, 2026 $62,725.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 3: 0.56, 4: 0.93, **5: 1.01**, 6: 0.64, 7: 0.86 (mean 0.80; the five side by side 0.85, mean correlation of their daily results 0.85); ES 3: 0.33, 4: 0.64, **5: 0.90**, 6: 0.16, 7: 0.43 (mean 0.49; the five side by side 0.52, mean correlation of their daily results 0.86). The mean says more about what to expect than the delivered length alone. Five charts with one contract each, side by side, send smaller orders at different moments than one chart with five.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 4 contracts (capital about $2,644,540, $705 a day); two thirds up to 26 ($17,174,266, $3,327 a day); most net result a day at 79 contracts ($52,161,572, $5,436 a day); participation limit: not met even by one contract (27.6% of the entries and 56.7% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 6 contracts (capital about $406,315, $109 a day); two thirds up to 39 ($2,638,545, $523 a day); most net result a day at 125 contracts ($8,452,086, $890 a day); participation limit: not met even by one contract (11.5% of the entries and 45.7% of those exits exceed it at one contract).
@@ -324,7 +325,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 16-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0375`, `MomentumPeriod=14`, `MomentumThreshold=-140`, `CrossLookbackBars=1`.
 - **To know before running it:** The Q3 portfolio template sets BarsRequiredToTrade to 1, EntriesPerDirection to 5 and ExitOnSessionCloseSeconds to 1800. Apply the Analyzer overrides to both classes. Each entry is one contract.
-- **State:** the comparison run could not be used; being repeated ([('par2_AutoStrategy83_NQ', "status error: RuntimeError: no editor with id ending 'StrategyBasePropertyGridEditorPDEX_ExitOnSessionCl"), ('par2_AutoStrategy83Optimized_NQ', "status error: RuntimeError: no editor with id ending 'StrategyBasePropertyGridEditorPDEX_ExitOnSessionCl")]).
+- **State:** installed; the trade-list comparison with the author's class is queued ([('par2_AutoStrategy83_NQ', "status error: RuntimeError: no editor with id ending 'StrategyBasePropertyGridEditorPDEX_ExitOnSessionCl"), ('par2_AutoStrategy83Optimized_NQ', "status error: RuntimeError: no editor with id ending 'StrategyBasePropertyGridEditorPDEX_ExitOnSessionCl")]).
 
 ### `AutoStrategy78`
 

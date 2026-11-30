@@ -1,6 +1,6 @@
 # Strategy 101: the author's open-source classes
 
-Written 2026-11-30 13:32 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
+Written 2026-11-30 14:06 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -51,7 +51,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; `FastEmaPeriod=10`, `MediumEmaPeriod=20`, `SlowEmaPeriod=50`, `RsiPeriod=14`, `BollingerPeriod=20`, `BollingerDeviation=2.0`, `StartTime=05:00`, `EndTime=15:00`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiSmoothing=1`, `LongRsiThreshold=40`, `ShortRsiThreshold=60`, `PriceMomentumLookback=1`, `VolumeLookback=1`, `StopLookback=1`, `TargetRiskMultiple=1.5`, `DailyLossCutoffFraction=0.75`, `LowerTierMaxContracts=5`, `MiddleTierMaxContracts=10`, `UpperTierMaxContracts=20`, `DollarsPerPoint=2`, `MiddleTierEquityThreshold=50000`, `UpperTierEquityThreshold=100000`.
 - **To know before running it:** Uses the author's indicator VWAP (installed as VWAPx). Sizes itself: divides 0.5% of simulated starting equity by stop risk at $2/point, floors at one and caps at 5/10/20 by simulated equity. The daily gate uses the source's approximate Buy/Sell execution P&L. Its synthetic conversion is $2 per point for the minis and $0.20 per point for the study micros. The simulated starting equity and its loss budget are fixed.
-- **State:** the comparison run could not be used; being repeated ([('par2_Claude37_NQ', 'status error: COMError: (-2146233083, None, (None, None, None, 0, None))'), ('par2_Claude37Optimized_NQ', 'status error: COMError: (-2146233083, None, (None, None, None, 0, None))')]).
+- **State:** a first decision is on hold while a second search runs (the Strategy Analyzer window hangs for minutes while this class's settings are written (13:16 and 13:21 on 2026-11-30: UI Automation timeouts); to be run alone at the end).
 
 ### `OpenAI04Reversed`
 

@@ -1,6 +1,6 @@
 # Strategy 15c: the author's open-source classes
 
-Written 2026-11-30 13:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-30 14:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -76,6 +76,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract): NQ $48 → $44; MNQ $5 → $5; ES $43 → $39; MES $6 → $5.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 186%; MNQ 168%; ES 118%; MES 112%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $2,295, 2020 $10,720, 2021 −$10,945, 2022 $13,350, 2023 $20,530, 2024 $12,405, 2025 $52,395, 2026 −$2,080; ES 2019 $3,576, 2020 −$1,463, 2021 −$2,138, 2022 $7,778, 2023 $4,875, 2024 $18,222, 2025 $49,767, 2026 $7,866.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 28: 0.54, 29: 0.66, **30: 0.64**, 31: 0.27, 32: 0.57 (mean 0.54; the five side by side 0.59, mean correlation of their daily results 0.73); ES 28: 1.04, 29: 1.28, **30: 1.22**, 31: 0.76, 32: 0.87 (mean 1.04; the five side by side 1.14, mean correlation of their daily results 0.74). The mean says more about what to expect than the delivered length alone. Five charts with one contract each, side by side, send smaller orders at different moments than one chart with five.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 4 contracts (capital about $1,201,281, $175 a day); two thirds up to 20 ($5,989,835, $645 a day); most net result a day at 58 contracts ($17,319,157, $1,020 a day); participation limit: not met even by one contract (1.8% of the entries and 45.1% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 5 contracts (capital about $153,145, $25 a day); two thirds up to 26 ($794,297, $95 a day); most net result a day at 81 contracts ($2,467,804, $159 a day); participation limit: not met even by one contract (2.9% of the entries and 42.3% of those exits exceed it at one contract).

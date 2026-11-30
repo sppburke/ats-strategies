@@ -1,6 +1,6 @@
 # Strategy 6: the author's open-source classes
 
-Written 2026-11-30 13:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-6.md`](../../strategies/strategy-6.md).
+Written 2026-11-30 14:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-6.md`](../../strategies/strategy-6.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -56,7 +56,109 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`, `PfeStochPeriod=10`, `PriceStochPeriod=10`.
 - **To know before running it:** Uses the author's indicator DoubleStochasticsinput.
 - **Comparison with the author's class:** 1,195 identical trades on NQ, 33-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** search finished; the final comparison runs are queued.
+- **State:** decided.
+- **Result:** optimized settings delivered (candidate `s1h`): score 0.44 against -0.27 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.54 against -0.16). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
+- **Delivered class:** [`Strategy6_B_EnhancedOptimized.cs`](../optimized-originals/Strategy6_B_EnhancedOptimized.cs), labeled `Strategy6_B_EnhancedOptimized`; its defaults are the settings for NQ and MNQ on 45-minute bars. ES and MES: 45-minute bars, and set `StopLossAmount=500`.
+- **Changed from the reference set-up, NQ and MNQ:** `EndTime` 191500 → 151500, `PriceStochPeriod` 10 → 16, `StartTime` 170000 → 90000, `StopLossAmount` 500 → 2500, bar period (minutes) 33 → 45.
+- **Changed from the reference set-up, ES and MES:** `EndTime` 191500 → 151500, `PriceStochPeriod` 10 → 16, `StartTime` 170000 → 90000, bar period (minutes) 33 → 45.
+- **On the micros** these settings are in account currency and are divided by ten: `StopLossAmount`.
+
+Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Reference set-up | NQ | 1,184 | $2 | 0.05 | 0.86 | 1.02 | $30,146 |
+| Optimized (delivered) | NQ | 1,860 | $95 | 0.71 | 0.53 | 1.16 | $69,146 |
+| Reference set-up | MNQ | 1,134 | −$0.4 | −0.12 | 0.59 | 0.97 | $3,283 |
+| Optimized (delivered) | MNQ | 1,785 | $8 | 0.62 | 0.43 | 1.14 | $7,674 |
+| Reference set-up | ES | 1,149 | −$19 | −1.09 | −0.75 | 0.77 | $40,068 |
+| Optimized (delivered) | ES | 2,281 | $16 | 0.26 | −0.02 | 1.05 | $27,864 |
+| Reference set-up | MES | 721 | −$3 | −1.32 | −0.71 | 0.71 | $3,947 |
+| Optimized (delivered) | MES | 1,507 | $0.2 | 0.03 | −0.37 | 1.01 | $3,547 |
+
+Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
+
+- **Net result a day at one contract, reference set-up → delivered:** NQ $2 → $95 (Sharpe 0.05 → 0.71, since 2024 0.86 → 0.53); MNQ −$0.4 → $8 (Sharpe −0.12 → 0.62, since 2024 0.59 → 0.43); ES −$19 → $16 (Sharpe −1.09 → 0.26, since 2024 −0.75 → −0.02); MES −$3 → $0.2 (Sharpe −1.32 → 0.03, since 2024 −0.71 → −0.37).
+- **With the costs doubled** (net result a day at one contract): NQ $95 → $71; MNQ $8 → $5; ES $16 → −$14; MES $0.2 → −$5.
+- **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 287%; MNQ 331%; ES 1006%; MES 8675%.
+- **Net result by year** (one contract, after modeled costs): NQ 2019 $4,898, 2020 $3,112, 2021 $40,070, 2022 $78,234, 2023 −$858, 2024 $42,569, 2025 $35,880, 2026 −$10,926; ES 2019 $1,297, 2020 $1,498, 2021 $604, 2022 $35,690, 2023 −$6,499, 2024 $8,192, 2025 $3,223, 2026 −$12,374.
+- **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
+  - NQ: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $422,191, $95 a day); two thirds up to 4 ($1,688,479, $271 a day); most net result a day at 9 contracts ($3,798,843, $367 a day); participation limit: not met even by one contract (1.9% of the entries and 71.8% of those exits exceed it at one contract).
+  - MNQ: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $42,841, $8 a day); two thirds up to 4 ($171,390, $24 a day); most net result a day at 9 contracts ($385,709, $33 a day); participation limit: not met even by one contract (3.1% of the entries and 51.7% of those exits exceed it at one contract).
+  - ES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $188,384, $16 a day); two thirds up to 2 ($376,915, $24 a day); most net result a day at 3 contracts ($565,548, $27 a day); participation limit: up to 2 contracts (0.3% of the entries and 0.9% of those exits exceed it at one contract).
+  - MES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $21,205, $0.2 a day); two thirds up to 1 ($21,205, $0.2 a day); most net result a day at 1 contract ($21,205, $0.2 a day); participation limit: up to 1 contract (0.6% of the entries and 7.0% of those exits exceed it at one contract).
+
+**Delivered: optimized settings (candidate `s1h`).** On the final comparison it scores 0.44 against −0.27 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.54 and −0.16): on NQ 0.82 over the whole history and 0.59 for 2024-26 (reference set-up: −0.08 and 1.15), on ES 0.40 and 0.34 (−1.09 and −0.62), on MNQ 0.68 and 0.51 (−0.28 and 0.81), on MES 0.17 and 0.02 (−1.37 and −0.70). **On ES the gain comes from the earlier years:** 2019 to 2022 net $39,089 together and 2023 to 2026 net −$7,459. **On MES the gain comes from the earlier years:** 2021 to 2023 net $2,186 together and 2024 to 2026 net −$1,924. In the walk-forward check of its study (the holding family of the grid), the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.58 on NQ and −0.09 on ES in the years that followed. The grid's own choice (candidate `s1`, not `s1h`), made with the whole history in view, scored 0.94 and 0.41 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **A candidate that scores higher is not the default, because it carries trades overnight and the reference set-up does not:** `s1b` scores 0.88, and 60% of its NQ trades and 23% of its ES trades are held more than ten hours (reference set-up: none and none), every one of them into the next calendar day. Its settings and results are under "Alternative" below.
+
+How the choice was made and tested:
+
+- Of candidate `s1h`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `StartTime` 90000 (the smallest value tested); `StopLossAmount` 2500 (the largest value tested); `BarMinutes` 45 (the largest value tested).
+- Candidate `s1` scored 0.67. It is the study's choice over the whole grid. It carries trades overnight where the reference set-up does not: 32% of its NQ trades and 15% of its ES trades are held more than ten hours (reference set-up: none and none), 1,384 of those 1,385 trades into the next calendar day, with `FlattenAtWindowEnd` off (reference set-up: on). So it cannot be the default ("The holding rule").
+- Candidate `s1b` (the alternative) scored 0.88. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings. It carries trades overnight where the reference set-up does not: 60% of its NQ trades and 23% of its ES trades are held more than ten hours (reference set-up: none and none), every one of them into the next calendar day, with `FlattenAtWindowEnd` off (reference set-up: on). So it cannot be the default ("The holding rule").
+- Candidate `s1h` (delivered) scored 0.44. It is the choice of a second study of the same grid, kept to the sets that leave `FlattenAtWindowEnd` at the reference set-up's value and have a trading window of at most 10 hours.
+- Candidate `s1c` scored 0.09. It is the choice of the grid's cash-hours sets: the sets with at least 95% of their entries and of their market and stop exits in the clock hours 08:00 to 15:59 Central, on NQ and on ES ("Capacity alternatives" in [how the optimization was done](../optimized/README.md#how-the-optimization-was-done)).
+- Candidate `s2` scored 0.68. It is the choice of a second grid (the note written before its runs is under "Second grid" below). It carries trades overnight where the reference set-up does not: 33% of its NQ trades and 19% of its ES trades are held more than ten hours (reference set-up: none and none), every one of them into the next calendar day, with `FlattenAtWindowEnd` off (reference set-up: on). So it cannot be the default ("The holding rule").
+- Walk-forward inside the holding family of the grid against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.63 (the grid's own choice, candidate `s1`, not `s1h`, on the same days 0.94, the reference set-up 0.45); NQ, chosen from both instruments' earlier years: 0.58 (the grid's own choice, candidate `s1`, not `s1h`, on the same days 0.94, the reference set-up 0.45); ES, chosen from the instrument's own earlier years: 0.10 (the grid's own choice, candidate `s1`, not `s1h`, on the same days 0.41, the reference set-up −2.12); ES, chosen from both instruments' earlier years: −0.09 (the grid's own choice, candidate `s1`, not `s1h`, on the same days 0.41, the reference set-up −2.12). Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored above the reference set-up in 4. On ES the set of the grid that stands for the reference has the values the grid scales for ES: `StopLossAmount` 100 (the reference run on ES uses 500), so the ES figures named reference in this paragraph are not those of the reference run on ES.
+
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+
+| Candidate (score) | NQ | MNQ | ES | MES |
+|---|---:|---:|---:|---:|
+| reference set-up (-0.27) | $2 (0.05 / 0.86; $30,146; 0.53) | −$0.4 (−0.12 / 0.59; $3,283; 0.27) | −$19 (−1.09 / −0.75; $40,068; −0.86) | −$3 (−1.32 / −0.71; $3,947; −1.03) |
+| `s1` (0.67) | **$166 (0.88 / 0.95; $69,193; 1.04)** | **$16 (0.82 / 0.82; $8,838; 0.91)** | **$28 (0.34 / 0.45; $32,776; 0.52)** | **$1 (0.09 / 0.08; $3,997; 0.21)** |
+| `s1b` (0.88) | $88 (0.66 / 1.55; $52,396; 1.02) | $8 (0.61 / 1.48; $6,483; 0.97) | **$17 (0.37 / 1.40; $49,782; 0.92)** | **$1 (0.16 / 0.83; $3,567; 0.59)** |
+| `s1c` (0.09) | $22 (0.16 / 0.07; $79,369; 0.27) | $1 (0.08 / 0.01; $7,692; 0.22) | −$6 (−0.10 / −0.22; $46,189; −0.02) | −$1 (−0.17 / −0.50; $6,314; −0.09) |
+| `s1h` (0.44), delivered | $95 (0.71 / 0.53; $69,146; 0.71) | $8 (0.62 / 0.43; $7,674; 0.60) | $16 (0.26 / −0.02; $27,864; 0.37) | $0.2 (0.03 / −0.37; $3,547; 0.10) |
+| `s2` (0.68) | **$153 (0.82 / 0.86; $67,389; 0.95)** | **$14 (0.73 / 0.78; $6,675; 0.80)** | **$46 (0.55 / 0.68; $36,350; 0.69)** | **$1 (0.09 / 0.18; $4,555; 0.27)** |
+
+- Candidate `s1`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `EndTime` 151500 → 191500, `FlattenAtWindowEnd` true → false (on every market).
+- Candidate `s1c`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `PriceStochPeriod` 16 → 10, bar period (minutes) 45 → 27 (on every market).
+- Candidate `s2`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `EndTime` 151500 → 191500, `FlattenAtWindowEnd` true → false, `PfePeriod` 14 → 22, `StopLossAmount` 2500 → 3125; ES and MES: `EndTime` 151500 → 191500, `FlattenAtWindowEnd` true → false, `PfePeriod` 14 → 22, `StopLossAmount` 500 → 625.
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 1920 sets per market.
+
+First-grid choice: EndTime=191500, FlattenAtWindowEnd=False, PfePeriod=14, PriceStochPeriod=16, StartTime=90000, StopLossAmount=2500, BarMinutes=45 (NQ); EndTime=191500, FlattenAtWindowEnd=False, PfePeriod=14, PriceStochPeriod=16, StartTime=90000, StopLossAmount=500, BarMinutes=45 (ES).
+Bars: [27, 33, 39, 45] -> [39, 45, 56, 67] (upper edge, beyond it).
+
+- EndTime: NQ [191500, 231500], ES [191500, 231500] (clock time, the list's step)
+- PfePeriod: NQ [14, 18, 22], ES [14, 18, 22] (upper edge, beyond it)
+- PriceStochPeriod: NQ [16, 20, 24], ES [16, 20, 24] (upper edge, beyond it)
+- StartTime: NQ [10000, 50000, 90000], ES [10000, 50000, 90000] (clock time, the list's step)
+- StopLossAmount: NQ [2500, 3125, 3750], ES [500, 625, 750] (upper edge, beyond it)
+
+Sets per market per bar period: 162; per market: 648.
+
+</details>
+
+**Alternative** (candidate `s1b`, score 0.88; not the class's defaults). It scores higher than the delivered version and is not the default because of the holding rule.
+
+- **To get it from the delivered settings, NQ and MNQ:** `EndTime` 151500 → 191500, `FlattenAtWindowEnd` true → false, `PfePeriod` 14 → 8, `PriceStochPeriod` 16 → 10, `StartTime` 90000 → 170000, `StopLossAmount` 2500 → 1000, bar period (minutes) 45 → 27.
+- **To get it from the delivered settings, ES and MES (after the ES settings of the class file's header are entered):** `EndTime` 151500 → 191500, `FlattenAtWindowEnd` true → false, `PfePeriod` 14 → 8, `PriceStochPeriod` 16 → 10, `StartTime` 90000 → 170000, `StopLossAmount` 500 → 200, bar period (minutes) 45 → 27.
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Delivered | NQ | 1,860 | $95 | 0.71 | 0.53 | 1.16 | $69,146 |
+| Alternative | NQ | 1,088 | $88 | 0.66 | 1.55 | 1.22 | $52,396 |
+| Delivered | MNQ | 1,785 | $8 | 0.62 | 0.43 | 1.14 | $7,674 |
+| Alternative | MNQ | 1,031 | $8 | 0.61 | 1.48 | 1.20 | $6,483 |
+| Delivered | ES | 2,281 | $16 | 0.26 | −0.02 | 1.05 | $27,864 |
+| Alternative | ES | 1,230 | $17 | 0.37 | 1.40 | 1.14 | $49,782 |
+| Delivered | MES | 1,507 | $0.2 | 0.03 | −0.37 | 1.01 | $3,547 |
+| Alternative | MES | 808 | $1 | 0.16 | 0.83 | 1.06 | $3,567 |
+
+- **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
+  - NQ: 90% of the one-contract Sharpe ratio kept up to 2 contracts (capital about $847,262, $162 a day); two thirds up to 7 ($2,966,209, $415 a day); most net result a day at 16 contracts ($6,783,342, $565 a day); participation limit: not met even by one contract (100.0% of the entries and 64.1% of those exits exceed it at one contract).
+  - MNQ: 90% of the one-contract Sharpe ratio kept up to 2 contracts (capital about $85,927, $15 a day); two thirds up to 8 ($343,751, $46 a day); most net result a day at 22 contracts ($945,670, $69 a day); participation limit: not met even by one contract (83.5% of the entries and 43.6% of those exits exceed it at one contract).
+  - ES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $147,906, $17 a day); two thirds up to 2 ($295,960, $27 a day); most net result a day at 4 contracts ($592,393, $34 a day); participation limit: not met even by one contract (84.5% of the entries and 38.4% of those exits exceed it at one contract).
+  - MES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $15,869, $1 a day); two thirds up to 1 ($15,869, $1 a day); most net result a day at 1 contract ($15,869, $1 a day); participation limit: not met even by one contract (81.9% of the entries and 51.0% of those exits exceed it at one contract).
+- Of the alternative's settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `StartTime` 170000 (the largest value tested); `BarMinutes` 27 (the smallest value tested).
+- Walk-forward inside the grid against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.78 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.95, the reference set-up 0.45); NQ, chosen from both instruments' earlier years: 1.01 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.95, the reference set-up 0.45); ES, chosen from the instrument's own earlier years: 0.49 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.34, the reference set-up −2.12); ES, chosen from both instruments' earlier years: 0.23 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.34, the reference set-up −2.12). Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored above the reference set-up in 4. On ES the set of the grid that stands for the reference has the values the grid scales for ES: `StopLossAmount` 100 (the reference run on ES uses 500), so the ES figures named reference in this paragraph are not those of the reference run on ES.
+
 
 ### `Strategy6_A_Enhanced`
 
