@@ -1,0 +1,81 @@
+# Strategy 112 (108v2), independent reimplementation
+
+**The class reproduces the keyed build's recorded historical trades (2026-11-30).** NinjaTrader 8.1.9.1's Strategy Analyzer ran `Strategy112Indep.cs` and the keyed `Strategy 112 LIC (108v2)` side by side. **171 of 171 native runs matched** (168 pairs of byte-identical exports, 3 pairs without trades or exports, 89,814 trades). The comparison covers the two recorded set-ups (NQ 90-second, 72 trades, and NQ 2-minute, 96 trades) and 169 probes that varied all 39 panel settings across the runs. [Comparison](../../ats-strategies-backtests/2026-11-30-strategy-112/native.json) · [Class runs](../../ats-strategies-backtests/2026-11-30-strategy-112/class_runs/)
+
+An offline replay reproduced all 278,253 trades in 425 keyed runs. The reviewer's independent replay matched the same trades and all 234 trades in the four successful captures outside that ledger. [Round 14](../../ats-strategies-backtests/2026-11-24-replication/round4/R14_112/FINDINGS_R14.md)
+
+The keyed build was never opened. What is known comes from the author's post, the build's own parameter panel and the trade lists it made in the Analyzer with the reader's key. These rules reproduce the recorded trades (see *What the records do not decide*).
+
+**What the build is worth is another question.** In the runs that reproduce the author's published figures, all 24 trades fall in four trading sessions. The author's forward-test snapshot of 2026-11-17 records 811 simulated trades over 113 days running. The publisher counts a running day even when there is no trade. The snapshot reports 10.4% winners, a profit factor of 0.92 and a loss of $11,255 before costs. [Catalog page](../strategies/strategy-112.md) · [Definition of days running](../forwardtest/faq.md#L76)
+
+## The rule
+
+At each bar close, with `SMA` including the current bar, `clip` confining a value to 0..1, `h = High − Low` and `M = max(CompressionLookback, ATRAvgLookback, OBVSmaPeriod)`:
+
+```text
+compression = clip(1 − (h / SMA(h, CompressionLookback)) / CompressionThreshold)
+expansion   = clip((SMA(h, min(ATRLookback, M)) / SMA(h, ATRAvgLookback) − 0.8) / 1.2)
+surge       = clip((Volume / SMA(Volume, min(VolumeLookback, M)) − 0.8) / 1.2)
+raw energy  = sqrt(sum((w*x)²) / sum(w²)) for x = (compression, expansion, surge), initial w = (1, 1, 1)
+
+roc         = 100 × (Close / Close[ROCPeriod] − 1), limited to −1..1; zero when ROCPeriod ≥ M
+flow        = sign(OBV − SMA(OBV, OBVSmaPeriod))
+body        = SMA(sign(Close − Open), BarStructureLookback)
+raw direction = sum(w*x) for x = (roc, flow, body), initial w = (0.5, 0.3, 0.2)
+
+energy, direction = EMAs of the raw values (alpha = 2 / (StateSmoothBars + 1)), started with the raw values of bar M + 19
+signal when energy > cutoff, energy > previous energy and |direction| ≥ DirectionThreshold
+submit Contracts on the signalled side only when flat, that side is enabled, the bar is not session-final and the other entry gates pass
+```
+
+With the default `BarsRequiredToTrade` of 20 the first eligible decision is at bar index `M + 20`. The body SMA uses its full lookback even when it exceeds `M`. Both EMAs advance on blocked bars, including bars with an open position. A positive direction signals long and a negative direction signals short. The cutoff starts at `MagnitudeThreshold`. For a zero mean range or volume the class uses a ratio of 1, and for a nonpositive reference close it uses zero ROC. Those fallback cases were unobserved.
+
+| Setting | Rule | Where it was measured |
+|---|---|---|
+| `LongLimitOffsetTicks`, `ShortLimitOffsetTicks` | Limit at the close minus / plus the offset for the next bar only. Under Standard fills the low must fall below a buy limit or the high rise above a sell limit. The fill is the quote clamped to that bar's range. A later signal quotes again. An opposite signal waits until the close after the unfilled order's bar. Zero selects a market order. | [round 10](../../ats-strategies-backtests/2026-11-24-replication/round4/R10_112/FINDINGS_R10.md), 1,363 of 1,363 limit trades |
+| `LongStopTicks`, `ShortStopTicks`, `ProfitTargetTicks` | Fill-relative stop and target; target 0: none. | all runs |
+| `BreakevenAtMFETicks` | When a completed bar of the position (the fill bar included) reaches the distance, the stop moves to the average entry from the next bar on. Not on a date whose entry cap is reached. | [round 10](../../ats-strategies-backtests/2026-11-24-replication/round4/R10_112/FINDINGS_R10.md) |
+| `CooldownBarsAfterLoss` | After a losing exit on bar j the next decision is at j + the setting. | [round 10](../../ats-strategies-backtests/2026-11-24-replication/round4/R10_112/FINDINGS_R10.md) |
+| `MaxDailyTrades` | Filled entries per calendar date of the *decision*. | [round 10](../../ats-strategies-backtests/2026-11-24-replication/round4/R10_112/FINDINGS_R10.md), `pr819n_112_M10_daily_midnight` |
+| `EnableRegimeFilter`, `RegimePeriod`, `RegimeTrendFollow` | By default `EnableRegimeFilter=true` and `RegimeTrendFollow=false`. From bar `RegimePeriod + 19` the enabled filter admits longs below and shorts above the SMA of closes. Trend following reverses those sides. A close exactly on the average passes either way. | `pr819q_112_M10_reg*`, the default run from 2025-12-01 and `pr819s_112_M2_reg*_tie21` |
+| `EnableSessionFilter`, hours | Hour of the bar's closing time (US Central), start included, end excluded, across midnight when the start is later; equal hours admit all. | [round 10](../../ats-strategies-backtests/2026-11-24-replication/round4/R10_112/FINDINGS_R10.md) |
+| `AdaptiveEnabled`, `AdaptiveWindow`, `AdaptiveMinWinRate` | When adaptation is on, the class updates the cutoff after every `AdaptiveWindow` closed trades. With error correction off, multiply by 1.10 if the share of winners is below the minimum, otherwise by 0.95 if the share exceeds one half. Otherwise keep the cutoff. With or without error correction, cap every increase at three times the initial cutoff and floor every decrease at half the initial cutoff. | rounds [11](../../ats-strategies-backtests/2026-11-24-replication/round4/R11_112/FINDINGS_R11.md), [12](../../ats-strategies-backtests/2026-11-24-replication/round4/R12_112/FINDINGS_R12.md) and [14](../../ats-strategies-backtests/2026-11-24-replication/round4/R14_112/FINDINGS_R14.md) |
+| `ErrorCorrectionMode`, `ErrorBufferSize` | Acts only with adaptation on. At each batch end, take up to the last `ErrorBufferSize` closed trades, including the available history before the buffer fills. The payoff ratio `q` is the average win divided by the average loss magnitude, excluding flats from both averages. With losses but no wins, `q = 0`. Without losses, skip the tests of `q`. Apply the first matching rule in order. If `q < 0.8`, multiply the cutoff by 1.15. If the batch win rate is below the minimum, multiply by 1.10. If `q > 1.5` and the win rate exceeds 40%, multiply by 0.90. If the win rate exceeds 50%, multiply by 0.95. Otherwise keep the cutoff. | [round 14](../../ats-strategies-backtests/2026-11-24-replication/round4/R14_112/FINDINGS_R14.md), 52 keyed runs with adaptation and error correction, 27,617 trades |
+| `EnableRotation`, `RotationWindow` | For each closed trade use the six raw components at the decision that supplied the filled quote. An energy component was active if it exceeded 0.1, a direction component if its sign agreed with the side. Retain up to `RotationWindow` trades. Update the weights when the retained count is a multiple of `AdaptiveWindow` (default 20) and includes at least three winners and three other trades. For each component, `pW` and `pN` are its active fractions among winners and among the other trades. Its score is `max(0.01, 0.5 + pW − pN)`. Within each group of three, divide by the score sum, raise each share below 0.05 to 0.05, then divide by the new sum. Use the resulting weights in the raw energy and direction formulas above. | rounds [11](../../ats-strategies-backtests/2026-11-24-replication/round4/R11_112/FINDINGS_R11.md), [13](../../ats-strategies-backtests/2026-11-24-replication/round4/R13_112/FINDINGS_R13.md) and [14](../../ats-strategies-backtests/2026-11-24-replication/round4/R14_112/FINDINGS_R14.md) |
+| `MaxHoldMinutes`, `BreakevenMinutes`, `LongCancelBars`, `ShortCancelBars` | No effect in any run with them changed; the class keeps the settings without effect. | [round 10](../../ats-strategies-backtests/2026-11-24-replication/round4/R10_112/FINDINGS_R10.md) |
+
+## The reproduced trades span four trading sessions
+
+The post describes "NQ continuous, 90-second bars, January through April 2026" at the defaults and says "Twenty-four trades in three and a half months; roughly one every four trading days". Its image labels the instrument NQ 06-26 and includes 25- and 4-trade rows alongside the joint-best 24-trade row. It gives no fill list. [Post, lines 72–76](../content/strategy-descriptions/2026-04-22-automated-trading-strategy-112-108v2/index.md#L72-L76)
+
+With NQ 12-26 selected, 90-second bars and an Analyzer window of 2026-01-01 through 2026-04-21, the keyed build and the class match the seven figures in that 24-trade row at the defaults. Both runs give +$9,050 net, $11,830 gross profit, −$2,780 gross loss, profit factor 4.26, closed-equity drawdown −$1,200, 24 trades and 8 winners (33.33%). The post's 8.5:1 payoff and 7.5:1 net-to-drawdown also agree after rounding. The author's actual fills, roll history and end date remain unknown. [Published-window run](../../ats-strategies-backtests/2026-11-30-strategy-112/class_runs/r14v_pr819p_112_S90_pub/)
+
+**In both exports, entries ran from January 1 at 20:18:00 to January 7 at 14:34:30 CT.** They fell on six calendar dates (January 1, 2, 4, 5, 6 and 7, 2026). The four sessions ending January 2, 5, 6 and 7 contained 6, 7, 6 and 5 trades respectively. The January 7 session-close exit at 16:00 CT was the last trade, with 74 later sessions in the window. With the Analyzer start set to 2026-01-15 the first entry was January 14 at 21:27 CT (121 trades through February 9, +$2,740 before costs). With the start set to 2025-12-01 the first entry was November 30 at 20:40:30 CT (19 trades through December 2, −$1,750 before costs).
+
+All 114 successful historical keyed captures with a session-close exit ended on it. Of these, 90 had later sessions available and 24 reached that exit in their last session. The independent class stops entering after its first session-close exit only in `State.Historical`. The forward-test snapshot gives no session-close execution or restart history. The keyed build's response to that exit in real time remains unknown. Playback has not tested it. [Class entry check](Strategy112Indep.cs#L227-L229) · [Class session-close check](Strategy112Indep.cs#L403-L404)
+
+## What the records do not decide
+
+The native and offline sets overlap on 167 run IDs. The 89,814 native trade rows contain 8,245 distinct instrument and entry-time pairs. Varying settings on overlapping history tests how the exported trades change. Agreement leaves the keyed build's exact internals and profitability after costs unresolved.
+
+- In round 9's A fitting sweep, varying one constant at a time allowed a common ramp floor of about 0.799961–0.800002 and a saturation point of 1.999936–2.000004 (the class uses 0.8 and 2.0, a width of 1.2). The RMS scale could be 0.999997–1.000052 and the two-bar EMA weight 0.666663–0.666703. With direction channels and smoothing fixed, the fitting bounds for the ROC, flow and body weights were 0.499563–0.500768, 0.299796–0.300270 and 0.199060–0.200831 respectively. [Round 9](../../ats-strategies-backtests/2026-11-24-replication/round4/R9_112/FINDINGS_R9.md)
+- With the observed trade histories fixed, changing the low payoff cutoff of 0.8 to 0.79 or 0.801 gave wrong decisions. Across 3,475 batch updates, 1.50 and 1.51 gave identical high-payoff branch choices, as did win-rate cutoffs of 0.40 and 0.41. The pin test rejected 1.499 and 1.52 for high payoff, and 0.39 and 0.42 for win rate. It also gives the tested neighbours of each of the four multipliers and the cutoff ceiling and floor. [Round 14 pin table](../../ats-strategies-backtests/2026-11-24-replication/round4/R14_112/FINDINGS_R14.md#error-correction)
+- Score floors of 0.009 and 0.010 both fit all six Z rotation captures. Floors of 0.0075 and 0.011 failed on that grid. In the earlier rotation captures, energy share floors of 0.045 and 0.05 fit, while 0.04 and 0.055 failed. Direction share floors from 0.044 to 0.07 fit, while 0.042 failed. [Rotation floor tests](../../ats-strategies-backtests/2026-11-24-replication/round4/R14_112/FINDINGS_R14.md#rotation-weights)
+- An energy exactly at its threshold never occurred (the class compares strictly), nor a buffer of the error correction with neither a winner nor a loser.
+- Partial fills and partial exits, the behaviour in real time, and unobserved combinations of the optional settings.
+- A changed `BarsRequiredToTrade` (the 20 in the start-up rule is NinjaTrader's default; the build was always run with it).
+- The upper limits of some settings. The class agrees with the observed panel limits across 16 numeric settings, including `ErrorBufferSize` from 5, `AdaptiveWindow` 5 to 100, `AdaptiveMinWinRate` from 0.1, `RegimePeriod` from 20 and `MaxDailyTrades` to 100.
+
+## How it was found
+
+Five passes in November 2026 reproduced the exits and part of the entries in 76 runs (74 probes plus the two recorded runs). Another 22 H captures, 29 I captures and then the 118 one-tick sweeps brought round 9's total to 245. [Early rounds](replica/Strategy112/FINDINGS.md)
+
+On 2026-11-29 the sweeps exposed every eligible signed decision. Each run had 9,056 bars, including 120 warm-up bars and 66 session-final bars, leaving 8,870 eligible bars per run or 1,046,660 decisions across the sweep. Round 9's other 922,944 decisions were conditional on the observed position and fillable opportunities. An unfilled order or cancellation leaves no trade row. Round 9 fitted the formulas and checked them on later sweep dates and the earlier captures. The separate free-running replay tests the resulting trade history. [Round 9](../../ats-strategies-backtests/2026-11-24-replication/round4/R9_112/FINDINGS_R9.md)
+
+The next five rounds added 184 valid probes across settings and windows, including three publication-window runs and tests combining optional modes. Short runs established the start-up rules, the daily count and the adaptive ceiling. Rounds 9 to 13 were delegated sessions that read the archive and run folders without network access. Round 14 was done here. No `.dll` was opened and no license value was read. Rounds [10](../../ats-strategies-backtests/2026-11-24-replication/round4/R10_112/FINDINGS_R10.md), [11](../../ats-strategies-backtests/2026-11-24-replication/round4/R11_112/FINDINGS_R11.md), [12](../../ats-strategies-backtests/2026-11-24-replication/round4/R12_112/FINDINGS_R12.md), [13](../../ats-strategies-backtests/2026-11-24-replication/round4/R13_112/FINDINGS_R13.md) and [14](../../ats-strategies-backtests/2026-11-24-replication/round4/R14_112/FINDINGS_R14.md)
+
+Round 12 inferred a full buffer of losses for the error correction and round 13 added a requirement that a majority of the losses be large. Among the 22 earlier adaptive error-correction runs, one used one-tick stops and 16 used 40-tick stops. In 915 of 2,082 completed batches more than 40% of the trades won. At the updates, no buffer containing both wins and losses had a payoff ratio below 0.8. That left the earlier runs unable to distinguish a low ratio in a mixed buffer from an all-loss rule. [Round 14](../../ats-strategies-backtests/2026-11-24-replication/round4/R14_112/FINDINGS_R14.md)
+
+## Running it
+
+One file, `Strategy112Indep.cs`, for `Documents\NinjaTrader 8\bin\Custom\Strategies\`. To reproduce the published-window runs, select NQ 12-26 and 90-second bars in the Analyzer. The class defaults follow the author's panel (one contract, limit entries 12 ticks below / 6 ticks above the close, stops 25 / 50 ticks, target 330 ticks, regime filter on, cooldown 10 bars), with two ticks of slippage, Standard fills and exit on session close. The platform clock here is US Central.

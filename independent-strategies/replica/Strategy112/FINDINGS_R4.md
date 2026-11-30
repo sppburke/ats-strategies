@@ -1,6 +1,8 @@
 # Strategy 112 Round 4 findings
 
-> **Superseded (2026-11-26).** Round 5 revised this round's class; the class in this folder is round 5's. Round 4's class was not run natively.
+> **Superseded (2026-11-30).** The [current class page](../../Strategy112Indep.md) reports the final comparison. This record describes the [round 4 archive](../../../../ats-strategies-backtests/2026-11-24-replication/round4/R4_112/).
+
+> **Superseded (2026-11-26).** Round 5 revised this round's class; the [round 5 source](../../../../ats-strategies-backtests/2026-11-24-replication/round4/R5_112/Strategy112Indep.cs) records that revision. Round 4's class was not run natively.
 
 **Partial replication.** The revised class shares **61 of 72** recorded Second 90 executions and **85 of 96** recorded Minute 2 executions in the local replay. Round 3 shared 49 and 58. Across the 18 raw exports, the revised rule shares **1,470 of 1,770** executions, including excursions, and predicts **1,462 of 1,770** next entries when given the preceding keyed position history. All 22 successful probes have at least one entry divergence. Both base probes are byte-identical to their November 17 keyed counterparts. [Revised class](../../../../ats-strategies-backtests/2026-11-24-replication/round4/R4_112/Strategy112Indep.cs) · [Per-run results](../../../../ats-strategies-backtests/2026-11-24-replication/round4/R4_112/RESULT.json) · [Export identity and execution audit](../../../../ats-strategies-backtests/2026-11-24-replication/round4/R4_112/analysis/census.txt)
 

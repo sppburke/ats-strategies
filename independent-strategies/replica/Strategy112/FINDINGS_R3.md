@@ -1,6 +1,8 @@
 # Strategy 112 round 3 findings
 
-> **Superseded (2026-11-26).** Rounds 4 and 5 ([FINDINGS_R4.md](FINDINGS_R4.md), [FINDINGS_R5.md](FINDINGS_R5.md)) revised the class again; the class in this folder is round 5's.
+> **Superseded (2026-11-30).** The [current class page](../../Strategy112Indep.md) reports the final comparison. This record describes the [round 3 archive](../../../../ats-strategies-backtests/2026-11-24-replication/round3/R3_112/).
+
+> **Superseded (2026-11-26).** Rounds 4 and 5 ([FINDINGS_R4.md](FINDINGS_R4.md), [FINDINGS_R5.md](FINDINGS_R5.md)) revised the class again; the [round 5 source](../../../../ats-strategies-backtests/2026-11-24-replication/round4/R5_112/Strategy112Indep.cs) records that revision.
 
 > **Native results (2026-11-25).** NinjaTrader ran this round's class on the runs below; none of the exports is byte-identical to the keyed build's.
 >
@@ -9,7 +11,7 @@
 > | `rep_Strategy112Indep_Sec90_r3v_0` | `doc_Strategy_112_LIC_108v2` | 87 / 72 | 68.06% | 56.32% |
 > | `rep_Strategy112Indep_Min2_r3v_1` | `key_Strategy_112_LIC_108v2_key` | 96 / 96 | 60.42% | 60.42% |
 
-**Partial replication.** The revised class reproduces **49 of 72** keyed executions on Second 90 and **58 of 96** on Minute 2 in local replay. It retains every execution Round 2 shared with the oracles and adds five and three, respectively. The two modeled exports still differ from their keyed CSVs. [Revised class](Strategy112Indep.cs) · [Result manifest](../../../../ats-strategies-backtests/2026-11-24-replication/round3/R3_112/RESULT.json) · Replay and source verification (`replica/Strategy112/analysis_r3/verification.txt`, regenerable, not committed)
+**Partial replication.** The revised class reproduces **49 of 72** keyed executions on Second 90 and **58 of 96** on Minute 2 in local replay. It retains every execution Round 2 shared with the oracles and adds five and three, respectively. The two modeled exports still differ from their keyed CSVs. [Revised class](../../../../ats-strategies-backtests/2026-11-24-replication/round3/R3_112/Strategy112Indep.cs) · [Result manifest](../../../../ats-strategies-backtests/2026-11-24-replication/round3/R3_112/RESULT.json) · Replay and source verification (`replica/Strategy112/analysis_r3/verification.txt`, regenerable, not committed)
 
 | Run | Keyed trades | Round 2 native, shared / total | Round 3 predicted, shared / total | Round 2 conditional | Round 3 conditional | Byte-exact opening rows, Round 3 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -42,7 +44,7 @@ A hard current compression prerequisite and a hard current ATR-expansion prerequ
 
 ## Revised entry reading
 
-The Round 2 magnitude is the root mean square of the hard range-compression vote, positive ATR excess over its prior SMA and positive volume excess over its prior SMA. The energy level is its WMA over StateSmoothBars. Direction is the EMA of the equal mean of clipped ROC percent, the signed OBV-versus-SMA vote and the average signed candle-body vote. The revision keeps those coordinates and accepts positive momentum when **either the raw magnitude or its WMA rises** from the previous bar. The WMA still has to exceed 0.30, direction has to clear ±0.20 and volume has to exceed its SMA. Native managed orders, brackets, cooldown, warm-up, regime check and the historical session-close stop condition retain their Round 2 behavior. [Entry implementation](Strategy112Indep.cs#L159)
+The Round 2 magnitude is the root mean square of the hard range-compression vote, positive ATR excess over its prior SMA and positive volume excess over its prior SMA. The energy level is its WMA over StateSmoothBars. Direction is the EMA of the equal mean of clipped ROC percent, the signed OBV-versus-SMA vote and the average signed candle-body vote. The revision keeps those coordinates and accepts positive momentum when **either the raw magnitude or its WMA rises** from the previous bar. The WMA still has to exceed 0.30, direction has to clear ±0.20 and volume has to exceed its SMA. Native managed orders, brackets, cooldown, warm-up, regime check and the historical session-close stop condition retain their Round 2 behavior. [Entry implementation](../../../../ats-strategies-backtests/2026-11-24-replication/round3/R3_112/Strategy112Indep.cs#L159)
 
 The change recovers the third Second 90 execution. At bar 247 on August 12 at 23:12:00 Central, raw energy rises from **0.346044** to **0.444844** even as its WMA falls from **0.372821** to **0.320417**. Direction is **+0.459263**, and volume is **1.647597** times its SMA. The close of 30186.75 sets a 30183.75 long limit. Bar 248 trades down to 30183.00, filling the long at 23:13:30. Round 2 residual trace (`replica/Strategy112/analysis_r3/diagnostics.txt`, regenerable, not committed)
 

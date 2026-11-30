@@ -1,13 +1,8 @@
-// Strategy112Indep - independent partial reconstruction of the April 2026 ATS Strategy 112 (108v2).
-//
-// Specification: author's Strategy 112 post (2026-04-22, lines 146-155, 169-187), Strategy 108
-// predecessor post (2026-03-27, lines 100-117) and open Strategy108.cs (execution and feature
-// definitions), and the UI-visible parameter panel. Comparison uses the two saved keyed Analyzer
-// trade exports, the changed panel probes and both NinjaTrader bar dumps.
-//
-// Standard NT8 indicators only. FINDINGS_R5.md records the formulas and replay results.
+// Strategy 112 (108v2): independent reimplementation from the author's post, the licensed build's parameter panel and the trade lists it made in the Strategy Analyzer.
+// Strategy112Indep.md beside this file says what was measured and what the records do not decide.
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using NinjaTrader.Cbi;
 using NinjaTrader.Data;
@@ -23,26 +18,42 @@ namespace NinjaTrader.NinjaScript.Strategies
         private const string SessionCloseSignal = "Exit on session close";
 
         private Series<double> ranges;
-        private Series<double> trueRanges;
         private Series<double> bodySigns;
         private Series<double> magnitude;
         private Series<double> direction;
-        private SMA atr;
-        private SMA averageAtr;
+        private SMA shortRangeMean;
+        private SMA referenceRangeMean;
         private SMA averageRange;
         private SMA averageVolume;
         private SMA averageObv;
         private SMA regime;
         private SMA barStructure;
-        private EMA smoothDirection;
-        private EMA smoothMagnitude;
         private OBV obv;
+        private int bufferBars;
         private int firstEligibleBar;
         private int processedTrades;
         private int lastLossBar;
         private bool historicalSessionExit;
         private DateTime entryDate;
-        private DateTime entryTime;
+        private bool stopAtBreakeven;
+        private double adaptiveMagnitude;
+        private int batchTrades;
+        private int batchWins;
+        private Queue<double> recentProfits;
+        private struct RotationSample
+        {
+            public int Features;
+            public bool Won;
+        }
+        private Queue<RotationSample> rotationHistory;
+        private int[] activeInWins;
+        private int[] activeInNonWins;
+        private int rotationWins;
+        private double[] rotationWeights;
+        private double energyWeightSquares;
+        private int longEntryFeatures;
+        private int shortEntryFeatures;
+        private int filledEntryFeatures;
         private Order lastEntryOrder;
         private int entriesToday;
 
@@ -51,7 +62,7 @@ namespace NinjaTrader.NinjaScript.Strategies
             if (State == State.SetDefaults)
             {
                 Name = "Strategy112Indep";
-                Description = "Independent approximation of the April 2026 ATS Strategy 112 compression coordinates and managed execution.";
+                Description = "Independent reconstruction of the April 2026 Strategy 112 entry gate and measured optional settings.";
                 Calculate = Calculate.OnBarClose;
                 EntriesPerDirection = 1;
                 EntryHandling = EntryHandling.AllEntries;
@@ -116,35 +127,38 @@ namespace NinjaTrader.NinjaScript.Strategies
             else if (State == State.DataLoaded)
             {
                 ranges = new Series<double>(this, MaximumBarsLookBack.Infinite);
-                trueRanges = new Series<double>(this, MaximumBarsLookBack.Infinite);
                 bodySigns = new Series<double>(this, MaximumBarsLookBack.Infinite);
                 magnitude = new Series<double>(this, MaximumBarsLookBack.Infinite);
                 direction = new Series<double>(this, MaximumBarsLookBack.Infinite);
 
-                atr = SMA(trueRanges, ATRLookback);
-                averageAtr = SMA(atr, ATRAvgLookback);
+                // The keyed build's windows live in buffers of `bufferBars` values that start at bar BarsRequiredToTrade:
+                // a longer range or volume window is cut to the buffer, and a rate of change that does not fit is zero.
+                bufferBars = Math.Max(CompressionLookback, Math.Max(ATRAvgLookback, OBVSmaPeriod));
+                shortRangeMean = SMA(ranges, Math.Min(ATRLookback, bufferBars));
+                referenceRangeMean = SMA(ranges, ATRAvgLookback);
                 averageRange = SMA(ranges, CompressionLookback);
-                averageVolume = SMA(Volume, VolumeLookback);
+                averageVolume = SMA(Volume, Math.Min(VolumeLookback, bufferBars));
                 obv = OBV();
                 averageObv = SMA(obv, OBVSmaPeriod);
                 regime = SMA(Close, RegimePeriod);
                 barStructure = SMA(bodySigns, BarStructureLookback);
-                smoothDirection = EMA(direction, StateSmoothBars);
-                smoothMagnitude = EMA(magnitude, StateSmoothBars);
 
-                int coordinateLookback = Math.Max(CompressionLookback, ATRLookback);
-                coordinateLookback = Math.Max(coordinateLookback, ATRAvgLookback);
-                coordinateLookback = Math.Max(coordinateLookback, VolumeLookback);
-                coordinateLookback = Math.Max(coordinateLookback, ROCPeriod);
-                coordinateLookback = Math.Max(coordinateLookback, OBVSmaPeriod);
-                coordinateLookback = Math.Max(coordinateLookback, BarStructureLookback);
-                coordinateLookback = Math.Max(coordinateLookback, StateSmoothBars);
-                firstEligibleBar = (int)Math.Min(int.MaxValue, (long)coordinateLookback + BarsRequiredToTrade);
+                firstEligibleBar = (int)Math.Min(int.MaxValue, (long)bufferBars + BarsRequiredToTrade);
                 processedTrades = 0;
                 lastLossBar = -1;
                 historicalSessionExit = false;
                 entryDate = DateTime.MinValue;
-                entryTime = DateTime.MinValue;
+                stopAtBreakeven = false;
+                adaptiveMagnitude = MagnitudeThreshold;
+                batchTrades = 0;
+                batchWins = 0;
+                recentProfits = new Queue<double>();
+                rotationHistory = new Queue<RotationSample>();
+                activeInWins = new int[6];
+                activeInNonWins = new int[6];
+                rotationWins = 0;
+                rotationWeights = new double[] { 1, 1, 1, 0.5, 0.3, 0.2 };
+                energyWeightSquares = 3.0;
                 lastEntryOrder = null;
                 entriesToday = 0;
             }
@@ -156,36 +170,57 @@ namespace NinjaTrader.NinjaScript.Strategies
                 return;
 
             UpdateClosedTrades();
+            // The daily count starts again on the first bar of a calendar date; an entry counts when it fills, so one decided
+            // on a date's last bar counts for that date.
+            if (Time[0].Date != entryDate)
+            {
+                entryDate = Time[0].Date;
+                entriesToday = 0;
+            }
 
             // Advance custom series from bar zero even while entry is gated or a position is open.
             ranges[0] = High[0] - Low[0];
-            int prior = Math.Min(CurrentBar, 1);
-            double previousClose = CurrentBar == 0 ? Open[0] : Close[1];
-            trueRanges[0] = Math.Max(ranges[0], Math.Max(Math.Abs(High[0] - previousClose),
-                Math.Abs(Low[0] - previousClose)));
-
             double rangeMean = averageRange[0];
             double rangeRatio = rangeMean > 0 ? ranges[0] / rangeMean : 1.0;
-            double compression = Math.Sqrt(Math.Max(0.0, 1.0 - rangeRatio / CompressionThreshold));
+            double compression = UnitInterval(1.0 - rangeRatio / CompressionThreshold);
 
-            double atrMean = averageAtr[0];
-            double atrExpansion = atrMean > 0 ? Math.Sqrt(Math.Max(0.0, atr[0] / atrMean - 1.0)) : 0.0;
+            // Both ATR panel windows are current-inclusive means of high minus low.
+            double referenceMean = referenceRangeMean[0];
+            double shortMean = shortRangeMean[0];
+            double rangeExpansion = referenceMean > 0 ? shortMean / referenceMean : 1.0;
             double volumeMean = averageVolume[0];
-            double volumeSurge = volumeMean > 0 ? Math.Min(1.0, Math.Max(0.0, Volume[0] / volumeMean - 1.0)) : 0.0;
-            magnitude[0] = Math.Min(1.0, 0.1 * compression + 0.2 * atrExpansion + 0.7 * volumeSurge);
+            double relativeVolume = volumeMean > 0 ? Volume[0] / volumeMean : 1.0;
+            double expansion = UnitInterval((rangeExpansion - 0.8) / 1.2);
+            double surge = UnitInterval((relativeVolume - 0.8) / 1.2);
+            double weightedCompression = compression * rotationWeights[0];
+            double weightedExpansion = expansion * rotationWeights[1];
+            double weightedSurge = surge * rotationWeights[2];
+            double rawMagnitude = Math.Sqrt((weightedCompression * weightedCompression
+                + weightedExpansion * weightedExpansion + weightedSurge * weightedSurge) / energyWeightSquares);
 
-            double referenceClose = Close[Math.Min(CurrentBar, ROCPeriod)];
+            // Both states start on the bar before the first eligible one, with that bar's raw value.
+            double alpha = 2.0 / (StateSmoothBars + 1.0);
+            magnitude[0] = CurrentBar < firstEligibleBar ? rawMagnitude
+                : alpha * rawMagnitude + (1.0 - alpha) * magnitude[1];
+
+            double referenceClose = ROCPeriod < bufferBars ? Close[Math.Min(CurrentBar, ROCPeriod)] : 0.0;
             double roc = referenceClose > 0 ? 100.0 * (Close[0] - referenceClose) / referenceClose : 0.0;
             roc = Math.Max(-1.0, Math.Min(1.0, roc));
             bodySigns[0] = Math.Sign(Close[0] - Open[0]);
             double flow = Math.Sign(obv[0] - averageObv[0]);
-            direction[0] = 0.5 * roc + 0.3 * flow + 0.2 * barStructure[0];
-            double energy = smoothMagnitude[0];
-            double signedDirection = smoothDirection[0];
+            double body = barStructure[0];
+            double rawDirection = rotationWeights[3] * roc + rotationWeights[4] * flow + rotationWeights[5] * body;
+            direction[0] = CurrentBar < firstEligibleBar ? rawDirection
+                : alpha * rawDirection + (1.0 - alpha) * direction[1];
+            double energy = magnitude[0];
+            double signedDirection = direction[0];
 
+            // A capped calendar date also suppresses a new MFE stop adjustment.
+            if (entriesToday >= MaxDailyTrades)
+                return;
             if (Position.MarketPosition != MarketPosition.Flat)
             {
-                CheckTimeBreakeven();
+                UpdateBreakevenStop();
                 return;
             }
 
@@ -194,26 +229,29 @@ namespace NinjaTrader.NinjaScript.Strategies
                 return;
             if (lastLossBar >= 0 && CurrentBar - lastLossBar < CooldownBarsAfterLoss)
                 return;
-            if (entryDate == Time[0].Date && entriesToday >= MaxDailyTrades)
-                return;
             if (EnableSessionFilter && !InSessionWindow(Time[0].Hour))
                 return;
-            if (energy <= MagnitudeThreshold || energy <= smoothMagnitude[prior]
-                || Math.Abs(signedDirection) <= DirectionThreshold)
+            double cutoff = AdaptiveEnabled ? adaptiveMagnitude : MagnitudeThreshold;
+            if (energy <= cutoff || energy <= magnitude[1]
+                || Math.Abs(signedDirection) < DirectionThreshold)
                 return;
 
             bool isLong = signedDirection > 0;
-            if (EnableRegimeFilter && CurrentBar >= RegimePeriod)
+            // The filter's window of closes starts at bar BarsRequiredToTrade and acts once it holds RegimePeriod of them.
+            if (EnableRegimeFilter && CurrentBar >= (long)RegimePeriod + BarsRequiredToTrade - 1)
             {
                 double gap = Close[0] - regime[0];
-                if (gap == 0 || (gap > 0) != (isLong == RegimeTrendFollow))
+                if (gap != 0 && (gap > 0) != (isLong == RegimeTrendFollow))
                     return;
             }
 
+            stopAtBreakeven = false;
             // The managed limit is called once for the current decision. It receives another bar of
             // life only when the next decision supplies a fresh quote, like the open predecessor.
             if (isLong && EnableLongs)
             {
+                if (EnableRotation)
+                    longEntryFeatures = FeatureMask(compression, expansion, surge, roc, flow, body, 1);
                 SetStopLoss(LongSignal, CalculationMode.Ticks, LongStopTicks, false);
                 if (ProfitTargetTicks > 0)
                     SetProfitTarget(LongSignal, CalculationMode.Ticks, ProfitTargetTicks);
@@ -224,6 +262,8 @@ namespace NinjaTrader.NinjaScript.Strategies
             }
             else if (!isLong && EnableShorts)
             {
+                if (EnableRotation)
+                    shortEntryFeatures = FeatureMask(compression, expansion, surge, roc, flow, body, -1);
                 SetStopLoss(ShortSignal, CalculationMode.Ticks, ShortStopTicks, false);
                 if (ProfitTargetTicks > 0)
                     SetProfitTarget(ShortSignal, CalculationMode.Ticks, ProfitTargetTicks);
@@ -234,12 +274,126 @@ namespace NinjaTrader.NinjaScript.Strategies
             }
         }
 
+        private static double UnitInterval(double value)
+        {
+            return Math.Max(0.0, Math.Min(1.0, value));
+        }
+
+        // Record the six unweighted components of the decision as binary observations.
+        private static int FeatureMask(double compression, double expansion, double surge,
+            double roc, double flow, double body, int side)
+        {
+            return (compression > 0.1 ? 1 : 0) | (expansion > 0.1 ? 2 : 0)
+                | (surge > 0.1 ? 4 : 0) | (side * roc > 0 ? 8 : 0)
+                | (side * flow > 0 ? 16 : 0) | (side * body > 0 ? 32 : 0);
+        }
+
+        private void CountRotationSample(RotationSample sample, int change)
+        {
+            int[] counts = sample.Won ? activeInWins : activeInNonWins;
+            if (sample.Won)
+                rotationWins += change;
+            for (int j = 0; j < counts.Length; j++)
+                if ((sample.Features & (1 << j)) != 0)
+                    counts[j] += change;
+        }
+
+        private void UpdateRotation(bool won)
+        {
+            if (rotationHistory.Count == RotationWindow)
+                CountRotationSample(rotationHistory.Dequeue(), -1);
+            RotationSample sample = new RotationSample { Features = filledEntryFeatures, Won = won };
+            rotationHistory.Enqueue(sample);
+            CountRotationSample(sample, 1);
+
+            // Rotation follows the retained count even when adaptation is disabled.
+            int count = rotationHistory.Count;
+            int nonWins = count - rotationWins;
+            if (count % AdaptiveWindow != 0 || rotationWins < 3 || nonWins < 3)
+                return;
+            for (int j = 0; j < rotationWeights.Length; j++)
+            {
+                double activeAmongWins = (double)activeInWins[j] / rotationWins;
+                double activeAmongNonWins = (double)activeInNonWins[j] / nonWins;
+                rotationWeights[j] = Math.Max(0.01, 0.5 + activeAmongWins - activeAmongNonWins);
+            }
+            ShareOut(0);
+            ShareOut(3);
+            energyWeightSquares = rotationWeights[0] * rotationWeights[0]
+                + rotationWeights[1] * rotationWeights[1] + rotationWeights[2] * rotationWeights[2];
+        }
+
+        // The three weights of a group become shares of their sum, at least five per cent each, and are brought back to a sum of one.
+        private void ShareOut(int first)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                double sum = rotationWeights[first] + rotationWeights[first + 1] + rotationWeights[first + 2];
+                for (int j = first; j < first + 3; j++)
+                {
+                    rotationWeights[j] /= sum;
+                    if (pass == 0)
+                        rotationWeights[j] = Math.Max(0.05, rotationWeights[j]);
+                }
+            }
+        }
+
+        // Average win over average loss of the last ErrorBufferSize closed trades; NaN (every comparison false) without a losing trade.
+        private double PayoffRatio()
+        {
+            double won = 0.0, lost = 0.0;
+            int wins = 0, losses = 0;
+            foreach (double profit in recentProfits)
+            {
+                if (profit > 0)
+                {
+                    won += profit;
+                    wins++;
+                }
+                else if (profit < 0)
+                {
+                    lost -= profit;
+                    losses++;
+                }
+            }
+            if (losses == 0)
+                return double.NaN;
+            return wins > 0 ? (won / wins) / (lost / losses) : 0.0;
+        }
+
         private void UpdateClosedTrades()
         {
             var trades = SystemPerformance.AllTrades;
             while (processedTrades < trades.Count)
             {
                 Trade trade = trades[processedTrades++];
+                if (EnableRotation)
+                    UpdateRotation(trade.ProfitCurrency > 0);
+                if (AdaptiveEnabled)
+                {
+                    if (recentProfits.Count == ErrorBufferSize)
+                        recentProfits.Dequeue();
+                    recentProfits.Enqueue(trade.ProfitCurrency);
+                    batchTrades++;
+                    if (trade.ProfitCurrency > 0)
+                        batchWins++;
+                    if (batchTrades == AdaptiveWindow)
+                    {
+                        double winFraction = (double)batchWins / batchTrades;
+                        double payoff = ErrorCorrectionMode ? PayoffRatio() : double.NaN;
+                        if (payoff < 0.8)
+                            adaptiveMagnitude = Math.Min(3.0 * MagnitudeThreshold, adaptiveMagnitude * 1.15);
+                        else if (winFraction < AdaptiveMinWinRate)
+                            adaptiveMagnitude = Math.Min(3.0 * MagnitudeThreshold, adaptiveMagnitude * 1.10);
+                        else if (payoff > 1.5 && winFraction > 0.4)
+                            adaptiveMagnitude = Math.Max(0.5 * MagnitudeThreshold, adaptiveMagnitude * 0.90);
+                        else if (winFraction > 0.50)
+                            adaptiveMagnitude = Math.Max(0.5 * MagnitudeThreshold, adaptiveMagnitude * 0.95);
+                        batchTrades = 0;
+                        batchWins = 0;
+                    }
+                }
+
                 if (trade.ProfitCurrency < 0)
                 {
                     int exitBar = Bars.GetBar(trade.Exit.Time);
@@ -258,16 +412,17 @@ namespace NinjaTrader.NinjaScript.Strategies
             return hour >= SessionStartHour || hour < SessionEndHour;
         }
 
-        private void CheckTimeBreakeven()
+        private void UpdateBreakevenStop()
         {
-            if (BreakevenMinutes == 0 || entryTime == DateTime.MinValue
-                || (Time[0] - entryTime).TotalMinutes < BreakevenMinutes)
+            if (BreakevenAtMFETicks <= 0 || stopAtBreakeven)
                 return;
-
-            if (Position.MarketPosition == MarketPosition.Long && Close[0] <= Position.AveragePrice)
-                ExitLong("BEExit", LongSignal);
-            else if (Position.MarketPosition == MarketPosition.Short && Close[0] >= Position.AveragePrice)
-                ExitShort("BEExit", ShortSignal);
+            bool isLong = Position.MarketPosition == MarketPosition.Long;
+            double entry = Position.AveragePrice;
+            double excursion = isLong ? High[0] - entry : entry - Low[0];
+            if (excursion < BreakevenAtMFETicks * TickSize)
+                return;
+            SetStopLoss(isLong ? LongSignal : ShortSignal, CalculationMode.Price, entry, false);
+            stopAtBreakeven = true;
         }
 
         protected override void OnExecutionUpdate(Execution execution, string executionId, double price, int quantity,
@@ -279,18 +434,14 @@ namespace NinjaTrader.NinjaScript.Strategies
                 return;
 
             lastEntryOrder = order;
-            entryTime = time;
-            if (entryDate != time.Date)
-            {
-                entryDate = time.Date;
-                entriesToday = 0;
-            }
+            if (EnableRotation)
+                filledEntryFeatures = order.Name == LongSignal ? longEntryFeatures : shortEntryFeatures;
             entriesToday++;
         }
 
         #region Parameters
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(5, 500)]
         [Display(Name = "CompressionLookback", Order = 1, GroupName = "Parameters")]
         public int CompressionLookback { get; set; }
 
@@ -300,37 +451,37 @@ namespace NinjaTrader.NinjaScript.Strategies
         public double CompressionThreshold { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(2, 100)]
         [Display(Name = "ATRLookback", Order = 3, GroupName = "Parameters")]
         public int ATRLookback { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(10, 500)]
         [Display(Name = "ATRAvgLookback", Order = 4, GroupName = "Parameters")]
         public int ATRAvgLookback { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(5, 100)]
         [Display(Name = "VolumeLookback", Order = 5, GroupName = "Parameters")]
         public int VolumeLookback { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(2, 100)]
         [Display(Name = "ROCPeriod", Order = 6, GroupName = "Parameters")]
         public int ROCPeriod { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(10, 500)]
         [Display(Name = "OBVSmaPeriod", Order = 7, GroupName = "Parameters")]
         public int OBVSmaPeriod { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(2, 20)]
         [Display(Name = "BarStructureLookback", Order = 8, GroupName = "Parameters")]
         public int BarStructureLookback { get; set; }
 
         [NinjaScriptProperty]
-        [Range(0.01, double.MaxValue)]
+        [Range(0.01, 10.0)]
         [Display(Name = "MagnitudeThreshold", Order = 9, GroupName = "Parameters")]
         public double MagnitudeThreshold { get; set; }
 
@@ -340,39 +491,39 @@ namespace NinjaTrader.NinjaScript.Strategies
         public double DirectionThreshold { get; set; }
 
         [NinjaScriptProperty]
-        [Display(Name = "AdaptiveEnabled", Description = "Panel field. The independent does not implement this option.", Order = 11, GroupName = "Parameters")]
+        [Display(Name = "AdaptiveEnabled", Description = "Adjust the magnitude cutoff after each complete batch of closed trades.", Order = 11, GroupName = "Parameters")]
         public bool AdaptiveEnabled { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
-        [Display(Name = "AdaptiveWindow", Description = "Panel field. The independent does not implement this option.", Order = 12, GroupName = "Parameters")]
+        [Range(5, 100)]
+        [Display(Name = "AdaptiveWindow", Description = "Closed trades in a batch; after each complete batch the magnitude cutoff is set again.", Order = 12, GroupName = "Parameters")]
         public int AdaptiveWindow { get; set; }
 
         [NinjaScriptProperty]
-        [Range(0.0, 1.0)]
-        [Display(Name = "AdaptiveMinWinRate", Description = "Panel field. The independent does not implement this option.", Order = 13, GroupName = "Parameters")]
+        [Range(0.1, 1.0)]
+        [Display(Name = "AdaptiveMinWinRate", Description = "Share of winners in the batch below which the cutoff is raised by a tenth (to at most three times MagnitudeThreshold). Above one half it is lowered by a twentieth (to at least half).", Order = 13, GroupName = "Parameters")]
         public double AdaptiveMinWinRate { get; set; }
 
         [NinjaScriptProperty]
-        [Display(Name = "EnableRotation", Description = "Panel field. The independent does not implement this option.", Order = 14, GroupName = "Parameters")]
+        [Display(Name = "EnableRotation", Description = "Weigh the three energy and the three direction components by how often they were active in winning and in other trades.", Order = 14, GroupName = "Parameters")]
         public bool EnableRotation { get; set; }
 
         [NinjaScriptProperty]
         [Range(1, int.MaxValue)]
-        [Display(Name = "RotationWindow", Description = "Panel field. The independent does not implement this option.", Order = 15, GroupName = "Parameters")]
+        [Display(Name = "RotationWindow", Description = "Closed trades the weights are taken from. They are set again when the number kept is a multiple of AdaptiveWindow and holds at least three winners and three others.", Order = 15, GroupName = "Parameters")]
         public int RotationWindow { get; set; }
 
         [NinjaScriptProperty]
-        [Display(Name = "ErrorCorrectionMode", Description = "Panel field. The independent does not implement this option.", Order = 16, GroupName = "Parameters")]
+        [Display(Name = "ErrorCorrectionMode", Description = "With AdaptiveEnabled: raise the cutoff by 15% when the average win of the buffer is below 0.8 average losses; lower it by a tenth when it is above 1.5 and more than 40% of the batch won.", Order = 16, GroupName = "Parameters")]
         public bool ErrorCorrectionMode { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
-        [Display(Name = "ErrorBufferSize", Description = "Panel field. The independent does not implement this option.", Order = 17, GroupName = "Parameters")]
+        [Range(5, int.MaxValue)]
+        [Display(Name = "ErrorBufferSize", Description = "Closed trades in the buffer of the error correction (fewer until it is full).", Order = 17, GroupName = "Parameters")]
         public int ErrorBufferSize { get; set; }
 
         [NinjaScriptProperty]
-        [Range(2, int.MaxValue)]
+        [Range(2, 50)]
         [Display(Name = "StateSmoothBars", Order = 18, GroupName = "Parameters")]
         public int StateSmoothBars { get; set; }
 
@@ -406,22 +557,22 @@ namespace NinjaTrader.NinjaScript.Strategies
 
         [NinjaScriptProperty]
         [Range(1, int.MaxValue)]
-        [Display(Name = "LongCancelBars", Description = "Panel field. The independent uses next-bar managed limits.", Order = 25, GroupName = "Parameters")]
+        [Display(Name = "LongCancelBars", Description = "Inactive. The historical managed long limit works for the next bar and can be requoted.", Order = 25, GroupName = "Parameters")]
         public int LongCancelBars { get; set; }
 
         [NinjaScriptProperty]
         [Range(1, int.MaxValue)]
-        [Display(Name = "ShortCancelBars", Description = "Panel field. The independent uses next-bar managed limits.", Order = 26, GroupName = "Parameters")]
+        [Display(Name = "ShortCancelBars", Description = "Inactive. The historical managed short limit works for the next bar and can be requoted.", Order = 26, GroupName = "Parameters")]
         public int ShortCancelBars { get; set; }
 
         [NinjaScriptProperty]
         [Range(0, int.MaxValue)]
-        [Display(Name = "MaxHoldMinutes", Description = "Panel field. Forced duration exit is inactive in the measured reading.", Order = 27, GroupName = "Parameters")]
+        [Display(Name = "MaxHoldMinutes", Description = "Inactive. The four-minute setting left the captured trades unchanged.", Order = 27, GroupName = "Parameters")]
         public int MaxHoldMinutes { get; set; }
 
         [NinjaScriptProperty]
         [Range(0, int.MaxValue)]
-        [Display(Name = "BreakevenMinutes", Order = 28, GroupName = "Parameters")]
+        [Display(Name = "BreakevenMinutes", Description = "Inactive. The six-minute setting left the captured trades unchanged.", Order = 28, GroupName = "Parameters")]
         public int BreakevenMinutes { get; set; }
 
         [NinjaScriptProperty]
@@ -430,7 +581,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         public int Contracts { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(1, 100)]
         [Display(Name = "MaxDailyTrades", Order = 30, GroupName = "Parameters")]
         public int MaxDailyTrades { get; set; }
 
@@ -441,7 +592,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 
         [NinjaScriptProperty]
         [Range(0, int.MaxValue)]
-        [Display(Name = "BreakevenAtMFETicks", Description = "Panel field. The independent does not implement this option.", Order = 32, GroupName = "Parameters")]
+        [Display(Name = "BreakevenAtMFETicks", Description = "After a completed bar reaches this favorable distance, move the protective stop to the average entry price. Zero disables.", Order = 32, GroupName = "Parameters")]
         public int BreakevenAtMFETicks { get; set; }
 
         [NinjaScriptProperty]
@@ -468,7 +619,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         public bool EnableRegimeFilter { get; set; }
 
         [NinjaScriptProperty]
-        [Range(1, int.MaxValue)]
+        [Range(20, int.MaxValue)]
         [Display(Name = "RegimePeriod", Order = 38, GroupName = "Parameters")]
         public int RegimePeriod { get; set; }
 
