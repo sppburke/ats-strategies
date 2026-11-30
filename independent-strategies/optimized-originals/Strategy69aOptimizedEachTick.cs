@@ -1,10 +1,10 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
 // The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// NQ and MNQ: 49-minute bars (the defaults of this class).
-// ES and MES: 49-minute bars, the same settings.
+// Chart on NQ: 61-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on ES: 61-minute bars, the same settings (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant is Strategy69aOptimized.cs; how both were made: README.md beside this file.
+// The bar-close variant (Strategy69aOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
 // Each-tick study copy of Strategy69aOptimized with an optional limit on entries per primary bar.
 // OPTIMIZED version of the author's open-source ATS class Strategy69a (Strategy 69; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy69_69a_69v2/Strategy69a.cs
@@ -87,7 +87,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				UpExitBars = 3;
 				DownExitBars = 3;
 				// ---- OPTIMIZED DEFAULTS (each-tick variant, chosen 2026-11-29 on the tick history). The lines above are the values this class started from. ----
-				MaxEntriesPerBar = 2; HammerTrendStrength = 18; SL = 50000; TP = 50000;
+				MaxEntriesPerBar = 1; HammerTrendStrength = 14; SL = 50000; TP = 60000;
 			}
 			else if (State == State.Configure)
 			{

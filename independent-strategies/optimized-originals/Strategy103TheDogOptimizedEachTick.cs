@@ -1,17 +1,20 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
 // The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// NQ and MNQ: 84-minute bars (the defaults of this class).
-// ES and MES: 84-minute bars, and set TpOffsetTicks = 2, ExitRepriceTicks = 1.
+// Chart on NQ: 84-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on ES: 84-minute bars, and set ExitRepriceTicks = 1 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant is Strategy103TheDogOptimized.cs; how both were made: README.md beside this file.
+// The bar-close variant (Strategy103TheDogOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
 // Each-tick study of Strategy103TheDog with an optional per-bar entry submission limit.
+// ExitWhenStopIsPassed closes every filled ladder rung at market if a new or revised stop reaches the quote.
 // OPTIMIZED version of the author's open-source ATS class Strategy103TheDog (Strategy 103; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy103_The_Dog/Strategy103TheDog.cs
 // Archive: downloads/gdrive/strategy103-the-dog__1gTETxvEf707V6V4zBS-Fq6Uelid8exui/src/Strategies/Strategy103TheDog.cs
 // ExitRepriceTicks replaces 2 in both tick-distance checks for refreshing the position exits.
 #region Using declarations
 using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.ComponentModel.DataAnnotations;
 using NinjaTrader.Cbi;
 using NinjaTrader.Data;
@@ -34,6 +37,10 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         [Range(0, int.MaxValue)]
         [Display(Name = "MaxEntriesPerBar", Order = 2, GroupName = "0. Optimized version")]
         public int MaxEntriesPerBar { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "ExitWhenStopIsPassed", Order = 3, GroupName = "0. Optimized version")]
+        public bool ExitWhenStopIsPassed { get; set; }
 
         [NinjaScriptProperty]
         [Range(1, int.MaxValue)]
@@ -93,6 +100,23 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         private Order slOrder;
         private double lastTp = double.NaN;
         private double lastSl = double.NaN;
+        private const string PassedStopSignal = "STOP_PASSED_ALL";
+
+        // A terminal order update can precede the execution that changes Position.Quantity.
+        private sealed class PendingOrder
+        {
+            public int TerminalFilled = -1;
+            public int Executed;
+            public bool CancelRequested;
+        }
+
+        private readonly Dictionary<Order, PendingOrder> pendingOrders = new Dictionary<Order, PendingOrder>();
+        private readonly ConditionalWeakTable<Order, PendingOrder> settledOrders = new ConditionalWeakTable<Order, PendingOrder>();
+        private bool waitingForStopQuote;
+        private volatile bool closingPassedStop;
+        private bool advanceAgain;
+        private bool advancingPassedStop;
+        private bool marketExitSubmitted;
         private DateTime lastMaintain = DateTime.MinValue;
         #endregion
 
@@ -112,11 +136,12 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 TraceOrders         = false;
                 ExitRepriceTicks    = 2;
                 MaxEntriesPerBar    = 0;
+                ExitWhenStopIsPassed = true;
 
                 // Critical: Aggregated stop/target
                 StopTargetHandling  = StopTargetHandling.ByStrategyPosition;
                 // ---- OPTIMIZED DEFAULTS (each-tick variant, chosen 2026-11-29 on the tick history). The lines above are the values this class started from. ----
-                MaxEntriesPerBar = 2; BbPeriod = 8; AtrPeriod = 8; StopAtrMult = 0.9; TpOffsetTicks = 10;
+                BbPeriod = 12; AtrPeriod = 8; StopAtrMult = 2.1;
             }
             else if (State == State.Configure)
             {
@@ -143,6 +168,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             }
             else if (State == State.Realtime)
             {
+                if (ExitWhenStopIsPassed)
+                    TransitionPassedStopOrders();
                 isRealtime = true;
             }
         }
@@ -152,6 +179,23 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         protected override void OnOrderUpdate(Order order, double limitPrice, double stopPrice, int quantity, int filled, double averageFillPrice, OrderState orderState, DateTime time, ErrorCode error, string nativeError)
         {
             if (order == null) return;
+
+            if (ExitWhenStopIsPassed)
+            {
+                bool terminal = orderState == OrderState.Filled || orderState == OrderState.Cancelled || orderState == OrderState.Rejected;
+                lock (pendingOrders)
+                {
+                    PendingOrder pending = GetPendingOrder(order);
+                    if (pending == null) return;
+                    if (terminal)
+                        pending.TerminalFilled = filled;
+                    if (error != ErrorCode.NoError)
+                        pending.CancelRequested = false;
+                    RetireSettledOrder(order, pending);
+                }
+                if (closingPassedStop)
+                    TriggerCustomEvent(AdvancePassedStop, null);
+            }
 
             if (order.Name == "TP_ALL")
                 tpOrder = order;
@@ -163,6 +207,179 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 tpOrder = null;
             if (slOrder != null && (slOrder.OrderState == OrderState.Filled || slOrder.OrderState == OrderState.Cancelled || slOrder.OrderState == OrderState.Rejected))
                 slOrder = null;
+        }
+        protected override void OnExecutionUpdate(Execution execution, string executionId, double price, int quantity,
+            MarketPosition marketPosition, string orderId, DateTime time)
+        {
+            if (!ExitWhenStopIsPassed) return;
+            lock (pendingOrders)
+            {
+                Order order = execution.Order;
+                if (order == null && !string.IsNullOrEmpty(orderId))
+                {
+                    // Platform-generated executions can supply an order ID without an Order reference.
+                    foreach (Order candidate in pendingOrders.Keys)
+                    {
+                        if (candidate.OrderId != orderId) continue;
+                        order = candidate;
+                        break;
+                    }
+                }
+                if (order == null) return;
+                PendingOrder pending = GetPendingOrder(order);
+                if (pending == null) return;
+                pending.Executed += quantity;
+                RetireSettledOrder(order, pending);
+            }
+            if (closingPassedStop)
+                TriggerCustomEvent(AdvancePassedStop, null);
+        }
+
+        private PendingOrder GetPendingOrder(Order order)
+        {
+            PendingOrder pending;
+            if (settledOrders.TryGetValue(order, out pending)) return null;
+            if (!pendingOrders.TryGetValue(order, out pending))
+            {
+                pending = new PendingOrder();
+                pendingOrders.Add(order, pending);
+            }
+            return pending;
+        }
+
+        private void RetireSettledOrder(Order order, PendingOrder pending)
+        {
+            if (pending.TerminalFilled < 0 || pending.Executed < pending.TerminalFilled) return;
+            pendingOrders.Remove(order);
+            // Ignore repeated terminal callbacks without retaining completed orders for the strategy lifetime.
+            settledOrders.Add(order, pending);
+            if (order.Name == PassedStopSignal)
+                marketExitSubmitted = false;
+        }
+
+        private void TransitionPassedStopOrders()
+        {
+            lock (pendingOrders)
+            {
+                foreach (Order previous in new List<Order>(pendingOrders.Keys))
+                {
+                    Order live = previous.IsBacktestOrder ? GetRealtimeOrder(previous) : previous;
+                    PendingOrder pending;
+                    if (!pendingOrders.TryGetValue(previous, out pending)) continue;
+                    if (!ReferenceEquals(live, previous))
+                    {
+                        pendingOrders.Remove(previous);
+                        settledOrders.Add(previous, pending);
+                        if (live == null)
+                        {
+                            if (previous.Name == PassedStopSignal) marketExitSubmitted = false;
+                            continue;
+                        }
+                        PendingOrder current = GetPendingOrder(live);
+                        if (current == null) continue;
+                        // Some adapters reissue just the remaining quantity. Carry only fills included in the live order.
+                        int carried = Math.Max(0, pending.Executed - Math.Max(0, previous.Quantity - live.Quantity));
+                        current.Executed += Math.Min(carried, Math.Max(0, live.Filled - current.Executed));
+                        if (pending.TerminalFilled >= 0 && current.TerminalFilled < 0 &&
+                            (live.OrderState == OrderState.Filled || live.OrderState == OrderState.Cancelled || live.OrderState == OrderState.Rejected))
+                            current.TerminalFilled = live.Filled;
+                        RetireSettledOrder(live, current);
+                    }
+                    if (!pendingOrders.ContainsKey(live)) continue;
+                    if (live.Name == "TP_ALL") tpOrder = live;
+                    if (live.Name == "SL_ALL") slOrder = live;
+                }
+            }
+        }
+
+        private bool CanCancelForPassedStop(Order order)
+        {
+            return order.OrderState == OrderState.Accepted || order.OrderState == OrderState.Working ||
+                order.OrderState == OrderState.PartFilled || order.OrderState == OrderState.TriggerPending;
+        }
+
+        private void AdvancePassedStop(object state)
+        {
+            List<Order> toCancel = new List<Order>();
+            lock (pendingOrders)
+            {
+                if (!closingPassedStop) return;
+                if (advancingPassedStop)
+                {
+                    advanceAgain = true;
+                    return;
+                }
+                advancingPassedStop = true;
+                foreach (var pair in pendingOrders)
+                {
+                    Order order = pair.Key;
+                    PendingOrder pending = pair.Value;
+                    // Leave market orders (including a session-close exit) to finish.
+                    if (order.OrderType == OrderType.Market || pending.CancelRequested || pending.TerminalFilled >= 0)
+                        continue;
+                    if (CanCancelForPassedStop(order))
+                    {
+                        pending.CancelRequested = true;
+                        toCancel.Add(order);
+                    }
+                }
+            }
+
+            try
+            {
+                foreach (Order order in toCancel)
+                {
+                    // The previous cancellation can deliver a fill or cancellation of another order inline.
+                    if (CanCancelForPassedStop(order))
+                        CancelOrder(order);
+                    else
+                    {
+                        lock (pendingOrders)
+                        {
+                            PendingOrder pending;
+                            if (pendingOrders.TryGetValue(order, out pending))
+                                pending.CancelRequested = false;
+                        }
+                    }
+                }
+
+                MarketPosition side;
+                int quantity;
+                lock (pendingOrders)
+                {
+                    if (pendingOrders.Count != 0 || marketExitSubmitted) return;
+                    side = Position.MarketPosition;
+                    quantity = Position.Quantity;
+                    if (side == MarketPosition.Flat || quantity == 0)
+                    {
+                        closingPassedStop = false;
+                        return;
+                    }
+                    marketExitSubmitted = true;
+                }
+
+                // Empty fromEntrySignal covers every rung. Latch before submission for inline Playback callbacks.
+                Order exit = side == MarketPosition.Long
+                    ? ExitLong(0, quantity, PassedStopSignal, string.Empty)
+                    : ExitShort(0, quantity, PassedStopSignal, string.Empty);
+                if (exit == null)
+                {
+                    lock (pendingOrders)
+                        marketExitSubmitted = false;
+                }
+            }
+            finally
+            {
+                bool recheck;
+                lock (pendingOrders)
+                {
+                    advancingPassedStop = false;
+                    recheck = advanceAgain && closingPassedStop;
+                    advanceAgain = false;
+                }
+                if (recheck)
+                    TriggerCustomEvent(AdvancePassedStop, null);
+            }
         }
         #endregion
 
@@ -201,6 +418,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         #region Core Logic
         private bool CanSubmitEntry(MarketPosition direction)
         {
+            if (ExitWhenStopIsPassed && closingPassedStop) return false;
             if (MaxEntriesPerBar == 0) return true;
             if (entriesThisBar >= MaxEntriesPerBar) return false;
             if (Position.MarketPosition != direction) entriesThisBar++;
@@ -275,9 +493,16 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
         private void MaintainStopsTargets(bool force)
         {
+            if (ExitWhenStopIsPassed && closingPassedStop)
+            {
+                AdvancePassedStop(null);
+                return;
+            }
+
             // Cancel when flat
             if (Position.MarketPosition == MarketPosition.Flat || Position.Quantity <= 0)
             {
+                if (ExitWhenStopIsPassed) waitingForStopQuote = false;
                 if (tpOrder != null && IsOrderActive(tpOrder))
                     CancelOrder(tpOrder);
                 if (slOrder != null && IsOrderActive(slOrder))
@@ -313,7 +538,10 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                                Math.Abs(tp - lastTp) >= ExitRepriceTicks * tickSize ||
                                Math.Abs(stop - lastSl) >= ExitRepriceTicks * tickSize;
                                
+            if (ExitWhenStopIsPassed && waitingForStopQuote) shouldUpdate = true;
             if (!shouldUpdate) return;
+
+            if (ExitWhenStopIsPassed && UseStopLoss && HoldStopRefresh(stop, false)) return;
 
             // Update or create target
             if (tpOrder == null)
@@ -331,6 +559,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             // Update or create stop
             if (UseStopLoss)
             {
+                // Updating the target above can invoke order/execution callbacks inline.
+                if (ExitWhenStopIsPassed && (Position.MarketPosition == MarketPosition.Flat || HoldStopRefresh(stop, true))) return;
                 if (slOrder == null)
                 {
                     if (Position.MarketPosition == MarketPosition.Long)
@@ -347,6 +577,27 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             lastTp = tp;
             lastSl = stop;
             lastMaintain = DateTime.UtcNow;
+        }
+
+        private bool HoldStopRefresh(double stop, bool aboutToSendStop)
+        {
+            if (closingPassedStop) return true;
+            waitingForStopQuote = false;
+            if (slOrder != null && slOrder.StopPrice == stop && slOrder.Quantity == Position.Quantity) return false;
+            bool isLong = Position.MarketPosition == MarketPosition.Long;
+            double quote = isLong ? GetCurrentBid(0) : GetCurrentAsk(0);
+            if (!(quote > 0) || double.IsInfinity(quote))
+            {
+                waitingForStopQuote = true;
+                return aboutToSendStop;
+            }
+            if (isLong ? stop >= quote : stop <= quote)
+            {
+                closingPassedStop = true;
+                AdvancePassedStop(null);
+                return true;
+            }
+            return false;
         }
 
         private bool IsOrderActive(Order order)

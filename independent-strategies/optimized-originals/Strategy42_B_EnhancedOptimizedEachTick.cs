@@ -1,10 +1,10 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
 // The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// NQ and MNQ: 51-minute bars (the defaults of this class).
-// ES and MES: 51-minute bars, and set SL = 1000, TP = 200, Limitlong = -10, Limitshort = 10.
+// Chart on NQ: 51-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on ES: 51-minute bars, and set SL = 1000, TP = 100, Limitlong = -10, Limitshort = 10 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant is Strategy42_B_EnhancedOptimized.cs; how both were made: README.md beside this file.
+// The bar-close variant (Strategy42_B_EnhancedOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
 // Each-tick study variant with an optional per-primary-bar entry limit.
 // OPTIMIZED version of the author's open-source ATS class Strategy42_B_Enhanced (Strategy 42; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy42_B_Enhanced.cs
@@ -92,7 +92,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Quantity			= 1;
 				Direction			= TradeDir.Both;
 				// ---- OPTIMIZED DEFAULTS (each-tick variant, chosen 2026-11-29 on the tick history). The lines above are the values this class started from. ----
-				MacdFastPeriod = 8; SL = 5000; Limitlong = -50; Limitshort = 50;
+				MacdSlowPeriod = 18; SL = 5000; TP = 500; Limitlong = -50; Limitshort = 50;
 			}
 			else if (State == State.DataLoaded)
 			{

@@ -1,11 +1,13 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
 // The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// NQ and MNQ: 8-minute bars (the defaults of this class).
-// ES and MES: 8-minute bars, and set EntryOffsetTicks = 1, TargetOffsetTicks = 1, MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1.
+// Chart on NQ: 8-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on ES: 8-minute bars, and set EntryOffsetTicks = 1, TargetOffsetTicks = 1, MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant is Strategy105TheCatOptimized.cs; how both were made: README.md beside this file.
+// The bar-close variant (Strategy105TheCatOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
 // Each-tick study variant of Strategy105TheCat with an optional limit on entry submissions per primary bar.
+// ExitWhenStopIsPassed (the author's literal: true) checks a new or amended stop against the current bid/ask.
+// A passed stop retires working ladder and exit orders, then closes the remaining position at market once.
 // Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; not the author's settings)."
 // Reference: boxsrc/Strategies/ATS/Strategy105/Strategy105TheCat.cs
 // Archive: downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/src/Strategies/Strategy105TheCat.cs
@@ -86,6 +88,10 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         [Range(0, int.MaxValue)]
         [Display(Name = "MaxEntriesPerBar", Order = 9, GroupName = "0. Optimized version")]
         public int MaxEntriesPerBar { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "ExitWhenStopIsPassed", Order = 10, GroupName = "0. Optimized version")]
+        public bool ExitWhenStopIsPassed { get; set; }
 
         // ============= CHANNEL SETTINGS =============
         [NinjaScriptProperty]
@@ -238,6 +244,19 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         private double currentTargetPrice = double.NaN;
         private bool trailingActive = false;
         
+        private const string PassedStopSignal = "PassedStop";
+        private sealed class TrackedOrder
+        {
+            public OrderState State = OrderState.Initialized;
+            public int Filled;
+            public int Executed;
+            public bool CancelRequested;
+        }
+        private readonly Dictionary<Order, TrackedOrder> passedStopOrders = new Dictionary<Order, TrackedOrder>();
+        private volatile bool passedStopPending;
+        private bool servicingPassedStop;
+        private bool passedStopMarketSubmitted;
+
         private int entriesThisBar;
 
         // Position tracking
@@ -334,6 +353,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 ThirdScaleDistanceMultiplier = 3;
                 TargetUpdateTicks = 2;
                 StopUpdateTicks = 2;
+                ExitWhenStopIsPassed = true;
                 MaxEntriesPerBar = 0;
                 // ---- OPTIMIZED DEFAULTS (each-tick variant, chosen 2026-11-29 on the tick history). The lines above are the values this class started from. ----
                 SelectedChannelType = ChannelType.LinearRegression; ChannelPeriod = 30; ChannelMultiplier = 5; MinDistanceToMiddlePct = 63;
@@ -366,6 +386,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             }
             else if (State == State.Realtime)
             {
+                if (ExitWhenStopIsPassed)
+                    MapPassedStopOrdersToRealtime();
                 isRealtime = true;
             }
         }
@@ -392,6 +414,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         {
             if (order == null) return;
             
+            if (ExitWhenStopIsPassed)
+                TrackPassedStopOrder(order, orderState, filled, 0, error != ErrorCode.NoError);
+
             // Track our managed orders
             if (order.Name == "PT1")
                 primaryTarget = order;
@@ -414,6 +439,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         {
             if (execution.Order == null) return;
             
+            if (ExitWhenStopIsPassed)
+                TrackPassedStopOrder(execution.Order, null, 0, quantity, false);
+
             // Track entry price
             if (execution.Order.Name.StartsWith("L") || execution.Order.Name.StartsWith("S"))
             {
@@ -436,6 +464,13 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         {
             if (BarsInProgress == 0 && IsFirstTickOfBar)
                 entriesThisBar = 0;
+
+            if (ExitWhenStopIsPassed && passedStopPending)
+            {
+                ServicePassedStopExit();
+                if (passedStopPending)
+                    return;
+            }
 
             // Handle auxiliary tick series
             if (BarsInProgress == 1)
@@ -557,6 +592,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         
         private bool TryCountEntry(MarketPosition direction)
         {
+            if (ExitWhenStopIsPassed && passedStopPending)
+                return false;
             if (MaxEntriesPerBar == 0)
                 return true;
             if (entriesThisBar >= MaxEntriesPerBar)
@@ -685,6 +722,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             
             if (!shouldUpdate) return;
             
+            if (ExitWhenStopIsPassed && BeginPassedStopExit(stopPrice))
+                return;
+
             // Update/create targets
             if (UsePartialTargets && ScaleLevels > 0)
             {
@@ -733,6 +773,10 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 }
             }
             
+            // Target submissions can produce synchronous executions or a new quote.
+            if (ExitWhenStopIsPassed && BeginPassedStopExit(stopPrice))
+                return;
+
             // Update/create stop loss
             if (stopLoss == null)
             {
@@ -750,6 +794,142 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             currentStopPrice = stopPrice;
         }
         
+        private bool BeginPassedStopExit(double stopPrice)
+        {
+            MarketPosition side = Position.MarketPosition;
+            if (passedStopPending || side == MarketPosition.Flat)
+                return true;
+            if (stopLoss != null && stopLoss.StopPrice == stopPrice && stopLoss.Quantity == Position.Quantity)
+                return false;
+
+            // CalculateStopPrice already rounded the proposed price to the instrument's tick.
+            double quote = side == MarketPosition.Long ? GetCurrentBid(0) : GetCurrentAsk(0);
+            bool passed = side == MarketPosition.Long ? stopPrice >= quote : stopPrice <= quote;
+            if (quote == 0 || !passed)
+                return false;
+
+            passedStopPending = true;
+            ServicePassedStopExit();
+            return true;
+        }
+
+        private void TrackPassedStopOrder(Order order, OrderState? state, int filled, int executionQty, bool orderError)
+        {
+            lock (passedStopOrders)
+            {
+                TrackedOrder tracked;
+                if (!passedStopOrders.TryGetValue(order, out tracked))
+                {
+                    tracked = new TrackedOrder();
+                    passedStopOrders.Add(order, tracked);
+                }
+                if (state.HasValue)
+                {
+                    tracked.State = state.Value;
+                    tracked.Filled = filled;
+                    if (orderError)
+                        tracked.CancelRequested = false;
+                }
+                tracked.Executed += executionQty;
+                // A terminal order update can precede the execution that changes Position.
+                if ((tracked.State == OrderState.Filled || tracked.State == OrderState.Cancelled ||
+                     tracked.State == OrderState.Rejected) && tracked.Executed >= tracked.Filled)
+                {
+                    passedStopOrders.Remove(order);
+                    if (order.Name == PassedStopSignal)
+                        passedStopMarketSubmitted = false;
+                }
+            }
+            if (passedStopPending)
+                TriggerCustomEvent(ignored => ServicePassedStopExit(), null);
+        }
+
+        private void MapPassedStopOrdersToRealtime()
+        {
+            lock (passedStopOrders)
+            {
+                foreach (var item in new List<KeyValuePair<Order, TrackedOrder>>(passedStopOrders))
+                {
+                    if (!item.Key.IsBacktestOrder)
+                        continue;
+                    Order live = GetRealtimeOrder(item.Key);
+                    passedStopOrders.Remove(item.Key);
+                    if (live != null && !passedStopOrders.ContainsKey(live))
+                        passedStopOrders.Add(live, item.Value);
+                    if (live == null && item.Key.Name == PassedStopSignal)
+                        passedStopMarketSubmitted = false;
+                }
+            }
+        }
+
+        private bool CanCancelForPassedStop(OrderState state)
+        {
+            return state == OrderState.Accepted || state == OrderState.Working ||
+                   state == OrderState.PartFilled || state == OrderState.TriggerPending;
+        }
+
+        private void ServicePassedStopExit()
+        {
+            lock (passedStopOrders)
+            {
+                if (!passedStopPending || servicingPassedStop)
+                    return;
+                servicingPassedStop = true;
+            }
+            try
+            {
+                // This strategy's non-market orders are its L/S rungs, PT1, PT2 and SL.
+                // Leave a working market exit (including a session close) to finish.
+                List<Order> orders;
+                lock (passedStopOrders)
+                    orders = new List<Order>(passedStopOrders.Keys);
+                foreach (Order order in orders)
+                {
+                    lock (passedStopOrders)
+                    {
+                        TrackedOrder tracked;
+                        if (!passedStopOrders.TryGetValue(order, out tracked) || tracked.CancelRequested ||
+                            order.OrderType == OrderType.Market || !CanCancelForPassedStop(tracked.State) ||
+                            !CanCancelForPassedStop(order.OrderState))
+                            continue;
+                        tracked.CancelRequested = true;
+                    }
+                    CancelOrder(order);
+                }
+
+                MarketPosition side;
+                int remaining;
+                lock (passedStopOrders)
+                {
+                    if (passedStopOrders.Count != 0 || passedStopMarketSubmitted)
+                        return;
+                    side = Position.MarketPosition;
+                    remaining = Position.Quantity;
+                    if (side == MarketPosition.Flat || remaining == 0)
+                    {
+                        passedStopPending = false;
+                        return;
+                    }
+                    passedStopMarketSubmitted = true;
+                }
+
+                // Empty fromEntrySignal covers all filled rungs, including fills during cancellation.
+                Order exit = side == MarketPosition.Long
+                    ? ExitLong(0, remaining, PassedStopSignal, string.Empty)
+                    : ExitShort(0, remaining, PassedStopSignal, string.Empty);
+                if (exit == null)
+                {
+                    lock (passedStopOrders)
+                        passedStopMarketSubmitted = false;
+                }
+            }
+            finally
+            {
+                lock (passedStopOrders)
+                    servicingPassedStop = false;
+            }
+        }
+
         private double CalculateTargetPrice()
         {
             double target = 0;

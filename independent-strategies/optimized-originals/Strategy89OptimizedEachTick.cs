@@ -1,10 +1,10 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
 // The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// NQ and MNQ: 42-minute bars (the defaults of this class).
-// ES and MES: 42-minute bars, the same settings.
+// Chart on NQ: 42-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on ES: 42-minute bars, the same settings (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant is Strategy89Optimized.cs; how both were made: README.md beside this file.
+// The bar-close variant (Strategy89Optimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
 // Each-tick study copy of Strategy89Optimized with an optional primary-bar entry limit (0 = unlimited).
 // OPTIMIZED version of the author's open-source ATS class Strategy89 (Strategy 89; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy89/Strategy89.cs

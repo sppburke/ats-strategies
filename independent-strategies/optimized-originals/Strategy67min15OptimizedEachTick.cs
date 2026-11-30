@@ -1,10 +1,10 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
 // The author's class acts inside the bar (Calculate.OnPriceChange); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// NQ and MNQ: 17-minute bars (the defaults of this class).
-// ES and MES: 17-minute bars, and set SL = 50, TP = 6.
+// Chart on NQ: 17-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on ES: 17-minute bars, and set SL = 50, TP = 6 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant is Strategy67min15Optimized.cs; how both were made: README.md beside this file.
+// The bar-close variant (Strategy67min15Optimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
 // Each-tick variant of Strategy67min15 using the author's OnPriceChange mode with an optional per-bar entry limit.
 // OPTIMIZED version of the author's open-source ATS class Strategy67min15 (Strategy 67; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy67/Strategy67min15.cs

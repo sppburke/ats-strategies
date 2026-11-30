@@ -1,6 +1,6 @@
 # Strategy 78: the author's open-source classes
 
-Written 2026-11-30 01:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
+Written 2026-11-30 01:55 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -63,17 +63,18 @@ The class at its code defaults with one change: the contract month written into 
 - **Comparison with the author's class:** 1,024 identical trades on NQ, 3-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
-**Each-tick variant.** [`Strategy78scalper2OptimizedEachTick.cs`](../optimized-originals/Strategy78scalper2OptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; buys at the next tick's ask, sells at its bid, $2.50 a side and one more tick a fill). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
+**Each-tick variant.** [`Strategy78scalper2OptimizedEachTick.cs`](../optimized-originals/Strategy78scalper2OptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; market and stop orders fill at the next quote plus one adverse tick, $2.50 a side). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
 
 - **Settings:** chosen by the rule written before the search (the smaller of the two half-period scores, averaged over the neighbouring settings; the holding rule); 13-minute bars on NQ and MNQ, 13 on ES and MES; `MaxEntriesPerBar` 2.
 - **NQ:** 19,153 trades, −$2,187 a day, Sharpe −2.45, largest drawdown $548,915; the author's settings each tick: without a limit on entries 111,596 trades, −$15,370 a day, Sharpe −6.22, largest drawdown $3,857,805; with one entry a bar 256 trades, −$39 a day, Sharpe −13.20, largest drawdown $9,665.
 - **ES:** 70,762 trades, −$13,729 a day, Sharpe −2.01, largest drawdown $3,336,172; the author's settings each tick: without a limit on entries 223,406 trades, −$40,518 a day, Sharpe −6.96, largest drawdown $9,845,868; with one entry a bar 240 trades, −$46 a day, Sharpe −16.09, largest drawdown $11,262.
-- **Port check:** 125 of 125 of NinjaTrader's trades in the comparison run (the author's settings, NQ, evaluated at bar closes, December 2025 to November 2026) are reproduced by the simulator in entry time, side and price, 125 also in the exit time.
 - **Half-period check:** the score (mean of the Sharpe ratios on NQ and ES) is −2.23 over the whole period, −2.24 in the first half and −2.48 in the second (split 2026-06-01); the author's settings score −6.59 without a limit on entries and −14.65 with one entry a bar. The same choice made on the first half alone scored −2.08 there and −2.46 in the second half, so the choice does not carry over by itself.
 - **Doubled costs:** score −2.27; NQ −$3,291 a day, ES −$22,341 a day.
 - **Search:** 1,440 sets a market; 0.0% of them score above zero, 0.0% in both halves.
+- **Port check:** 125 of 125 of NinjaTrader's trades in the comparison run (the author's settings, NQ, evaluated at bar closes, December 2025 to November 2026) are reproduced by the simulator in entry time, side and price, 125 also in the exit time.
 - **No tested set earns money on both markets: the delivered settings lose less than the author's, and that is all.**
 - At the author's settings the class goes in and out on nearly every tick for hours (111,596 round trips a year on NQ without a limit); no setting of the grid makes money.
+- It is far from one contract: at two entries a bar it held up to 50 contracts at once on each market in the simulation, with up to 6,222 (NQ) and 23,093 (ES) one-contract round trips in one bar and no protective stop. It also needs its own indicator and adds 43 data series.
 
 ### `Strategy78c1unlocked`
 

@@ -1,10 +1,10 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
 // The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// NQ and MNQ: 36-minute bars (the defaults of this class).
-// ES and MES: 36-minute bars, and set EntryOffsetTicks = 1.
+// Chart on NQ: 60-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on ES: 60-minute bars, and set EntryOffsetTicks = 1 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant is Strategy89_EnhancedOptimized.cs; how both were made: README.md beside this file.
+// The bar-close variant (Strategy89_EnhancedOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
 // Each-tick study copy of Strategy89_EnhancedOptimized with an optional primary-bar entry limit (0 = unlimited).
 // OPTIMIZED version of the author's open-source ATS class Strategy89_Enhanced (Strategy 89; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy89_Enhanced.cs
@@ -67,7 +67,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PrimaryWarmupBars = 20;
 				MaxEntriesPerBar = 0;
 				// ---- OPTIMIZED DEFAULTS (each-tick variant, chosen 2026-11-29 on the tick history). The lines above are the values this class started from. ----
-				StartTime = 110000; EndTime = 154500; FlattenAtWindowEnd = false; EntryOffsetTicks = 4; MaxEntriesPerBar = 2;
+				StartTime = 140000; EndTime = 154500; FlattenAtWindowEnd = false; EntryOffsetTicks = 4; MaxEntriesPerBar = 1;
 			}
 			else if (State == State.Configure)
 			{
