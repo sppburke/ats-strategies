@@ -1,6 +1,6 @@
 # Strategy 99: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-99.md`](../../strategies/strategy-99.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-99.md`](../../strategies/strategy-99.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -53,5 +53,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars (documented on Tick bars); `EnableTimeFilter=true`, `StartTime=113000`, `EndTime=150000`, `FlattenAtWindowEnd=true`, `Quantity=3`, `Direction=Long`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `AtrPeriod=14`, `AtrThresholdPoints=12.00000000004`, `ParabolicStopFraction=0.0025`.
-- **To know before running it:** documented on Tick bars. needs tick data: reproducing the documented NQ 1,400-tick deployment requires tick history. The study uses minute bars. The class prints an intended-instrument warning on ES, MNQ and MES and continues trading. Keep all digits of AtrThresholdPoints=12.00000000004 when reproducing the default manually. The deployment formatter preserves them.
+- **To know before running it:** Documented on Tick bars. Needs tick data: reproducing the documented NQ 1,400-tick deployment requires tick history. The study uses minute bars. The class prints an intended-instrument warning on ES, MNQ and MES and continues trading. Keep all digits of AtrThresholdPoints=12.00000000004 when reproducing the default manually. The deployment formatter preserves them.
 - **State:** installed; the trade-list comparison with the author's class is queued.

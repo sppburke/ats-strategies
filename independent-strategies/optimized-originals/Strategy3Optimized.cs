@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 60-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 88-minute bars, and set PfePeriod = 14.
+// NQ and MNQ: 88-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 88-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy3 (Strategy 3; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_3_NT8/Strategy3.cs
@@ -66,8 +66,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
 				PfePeriod = 14;
 				PfeSmooth = 10;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 60-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				PfePeriod = 20; PfeSmooth = 14;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 88-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				PfeSmooth = 14;
 			}
 			else if (State == State.Configure)
 			{

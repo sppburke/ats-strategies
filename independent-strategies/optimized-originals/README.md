@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 21:55 Central by the study's generator (`build_orig.py`).
+Written 2026-11-29 22:59 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -18,13 +18,15 @@ The study then searched the settings (exits, session window, indicator periods, 
 contract, 2019 to 2026-11-13, and compared the best candidates with the author's documented set-up (the *reference
 set-up*) on runs with one-minute fills and modeled costs, on NQ and ES (from 2019-01-02), MNQ (from 2019-05-06) and MES (from
 2021-12-01, where their data start here). A recipe the author documents for one market or bar period is used as the reference on all four. The objective is the risk-adjusted
-return of the daily net result. The method, the score and the cost model are the ones of the replica study:
-[how the optimization was done](../optimized/README.md#how-the-optimization-was-done).
+return of the daily net result. The method and the cost model are the ones of the replica study:
+[how the optimization was done](../optimized/README.md#how-the-optimization-was-done); the score of the choice is taken over the
+four markets here (below, above the table), over NQ and ES there. Classes that add a data series run with NinjaTrader's Standard fills, which
+their pages say.
 
 **Classes the author wrote to act on every tick** (`Calculate.OnEachTick` or `OnPriceChange`) are delivered in two
 variants, each labeled. `<Class>Optimized` is the *bar-close variant*: the same rules evaluated once per bar close,
 which is how every back-test on bars runs, so its figures cover 2019 to 2026-11-13. `<Class>OptimizedEachTick` is the
-*each-tick variant*: the author's mode, studied on the tick history, which starts in late November 2025; its evidence is
+*each-tick variant*: the author's mode, its settings searched with a simulator on the tick history, which starts in late November 2025, and compared with NinjaTrader's Playback; its evidence is
 that one year only (none is delivered yet). A back-test on bars says nothing about how an each-tick class behaves in real time.
 
 **How to read the figures.** They are back-tests, chosen on the same history they show; none is a live result and none
@@ -40,25 +42,26 @@ Session times are on the US Central clock. To reproduce the runs behind the figu
 merged back-adjusted data, order fill resolution High (1 minute), slippage 0, no commission, default trading hours; the study's
 costs are charged afterwards.
 
-## Delivered so far: 11 of 204 classes
+## Delivered so far: 12 of 204 classes
 
 How much capital the delivered versions could carry together, by the cost model: [BOOK.md](BOOK.md).
 
-Net result a day at one contract after modeled costs (whole history) and the Sharpe ratio, reference set-up → delivered settings.
+Net result a day at one contract after modeled costs (whole history) and the Sharpe ratio, reference set-up → delivered settings. The score is a range-normalized Sharpe ratio of the daily net result, the mean of the whole history's and of 2024 to 2026's, averaged over NQ, MNQ, ES and MES (a micro without a usable run is left out). "Better on ES" names the tested candidates (the author's reference settings included) whose net result and both Sharpe ratios on ES are higher than the delivered settings'; the class's page lists every candidate on every market.
 
-| Strategy | Class file | Result | Score (reference) | NQ a day (Sharpe) | ES a day (Sharpe) | Bars NQ / ES | On ES and MES set | Page |
-|---|---|---|---:|---|---|---|---|---|
-| 57 | [`Strategy57Optimized.cs`](Strategy57Optimized.cs) | optimized (`s2`); bar-close variant | 1.02 (0.57) | $51 → $55 (0.85 → 0.98) | $8 → $11 (0.31 → 0.42) | 31 / 31 min | the same | [page](../catalogue/strategy-57.md#strategy57) |
-| 102 | [`CHAuthorityVWAP_Simple_FixedOptimized.cs`](CHAuthorityVWAP_Simple_FixedOptimized.cs) | optimized (NQ `s2a`, ES `s1`) | 0.94 (0.10) | $8 → $61 (0.18 → 0.98) | −$9 → $18 (−0.35 → 0.56) | 7 / 5 min | the same | [page](../catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
-| 32 | [`Strategy32Optimized.cs`](Strategy32Optimized.cs) | optimized (NQ `s1b`, ES the author's) | 0.69 (0.60) | $79 → $68 (0.82 → 0.84) | $10 → $10 (0.19 → 0.19) | 35 / 59 min | `EntryStartHour=0`, `EntryEndHour=10`, `CrossLookbackBars=1`, `LinRegres=14`, `VMARes=14`; on ES `s1` is better ($12 a day, Sharpe 0.37) | [page](../catalogue/strategy-32.md#strategy32) |
-| 3 | [`Strategy3Optimized.cs`](Strategy3Optimized.cs) | optimized (NQ `s1`, ES `s1b`) | 0.72 (-0.44) | −$14 → $285 (−0.05 → 1.06) | −$83 → $46 (−0.52 → 0.31) | 60 / 88 min | `PfePeriod=14` | [page](../catalogue/strategy-3.md#strategy3) |
-| 66 | [`Strategy66aOptimized.cs`](Strategy66aOptimized.cs) | optimized (`s2`) | 1.07 (0.53) | $14 → $92 (0.47 → 0.92) | $6 → $51 (0.30 → 0.86) | 40 / 40 min | the same | [page](../catalogue/strategy-66.md#strategy66a) |
-| 1 | [`Strategy1Optimized.cs`](Strategy1Optimized.cs) | optimized (NQ `s1`, ES `s1b`) | 0.40 (-0.54) | $30 → $168 (0.13 → 0.93) | −$75 → −$13 (−0.57 → −0.12) | 102 / 102 min | `LinRegres=10`, `VMARes=14` | [page](../catalogue/strategy-1.md#strategy1) |
-| 81 | [`AutoStrategy93Optimized.cs`](AutoStrategy93Optimized.cs) | optimized (NQ `s1`, ES `s2`) | 1.12 (0.15) | $33 → $126 (0.64 → 1.10) | $12 → $72 (0.56 → 1.16) | 18 / 18 min | `ProfitTargetFraction=0.01075`, `FoscPeriod=25` | [page](../catalogue/strategy-81.md#autostrategy93) |
-| 81 | [`AutoStrategy98Optimized.cs`](AutoStrategy98Optimized.cs) | optimized (`s1b`) | 1.08 (-0.22) | −$12 → $63 (−0.34 → 0.94) | −$6 → $23 (−0.26 → 0.67) | 22 / 22 min | the same | [page](../catalogue/strategy-81.md#autostrategy98) |
-| 28 | [`Strategy28Optimized.cs`](Strategy28Optimized.cs) | optimized (NQ `s2`, ES the author's) | 0.41 (0.39) | $154 → $94 (0.95 → 0.57) | −$17 → −$17 (−0.22 → −0.22) | 30 / 45 min | `EntryFastPeriod=36`, `ExitFastPeriod=36`, `ExitSlowPeriod=72`, `ExitCrossLookback=1`; on ES `s1b` is better ($53 a day, Sharpe 0.69) | [page](../catalogue/strategy-28.md#strategy28) |
-| 75 | [`AutoStrategy77Optimized.cs`](AutoStrategy77Optimized.cs) | optimized (`s1`) | 1.37 (0.69) | $89 → $128 (0.80 → 1.09) | $4 → $79 (0.35 → 1.26) | 18 / 18 min | `StdDevThreshold=13.2` | [page](../catalogue/strategy-75.md#autostrategy77) |
-| 13 | [`Strategy13Optimized.cs`](Strategy13Optimized.cs) | optimized (NQ the author's, ES `s2`) | 0.80 (0.56) | $178 → $178 (0.78 → 0.78) | $16 → $49 (0.13 → 0.37) | 48 / 53 min | `Period=22`, `FastPeriod=13`, `SlowPeriod=22` | [page](../catalogue/strategy-13.md#strategy13) |
+| Strategy | Class file | Result | Score over the four markets (reference) | NQ a day (Sharpe) | ES a day (Sharpe) | Bars NQ / ES | On ES and MES set | Better on ES | Page |
+|---|---|---|---:|---|---|---|---|---|---|
+| 57 | [`Strategy57Optimized.cs`](Strategy57Optimized.cs) | optimized (`s2`); bar-close variant | 1.02 (0.57) | $51 → $55 (0.85 → 0.98) | $8 → $11 (0.31 → 0.42) | 31 / 31 min | the same | none | [page](../catalogue/strategy-57.md#strategy57) |
+| 102 | [`CHAuthorityVWAP_Simple_FixedOptimized.cs`](CHAuthorityVWAP_Simple_FixedOptimized.cs) | optimized (`s2a`) | 0.87 (0.10) | $8 → $61 (0.18 → 0.98) | −$9 → $11 (−0.35 → 0.34) | 7 / 7 min | the same | `s1` ($18 a day, Sharpe 0.56); `s1b` ($18 a day, Sharpe 0.53) | [page](../catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
+| 32 | [`Strategy32Optimized.cs`](Strategy32Optimized.cs) | the author's settings stand | 0.60 (0.60) | $79 → $79 (0.82 → 0.82) | $10 → $10 (0.19 → 0.19) | 59 / 59 min | the same | `s1` ($12 a day, Sharpe 0.37); `s1b` ($21 a day, Sharpe 0.48) | [page](../catalogue/strategy-32.md#strategy32) |
+| 3 | [`Strategy3Optimized.cs`](Strategy3Optimized.cs) | optimized (`s1b`) | 0.52 (-0.44) | −$14 → $203 (−0.05 → 0.74) | −$83 → $46 (−0.52 → 0.31) | 88 / 88 min | the same | none | [page](../catalogue/strategy-3.md#strategy3) |
+| 66 | [`Strategy66aOptimized.cs`](Strategy66aOptimized.cs) | optimized (`s2`) | 1.07 (0.53) | $14 → $92 (0.47 → 0.92) | $6 → $51 (0.30 → 0.86) | 40 / 40 min | the same | none | [page](../catalogue/strategy-66.md#strategy66a) |
+| 1 | [`Strategy1Optimized.cs`](Strategy1Optimized.cs) | optimized (`s1`) | 0.34 (-0.54) | $30 → $168 (0.13 → 0.93) | −$75 → −$21 (−0.57 → −0.21) | 102 / 102 min | the same | `s1b` (−$13 a day, Sharpe −0.12) | [page](../catalogue/strategy-1.md#strategy1) |
+| 81 | [`AutoStrategy93Optimized.cs`](AutoStrategy93Optimized.cs) | optimized (`s1`) | 1.05 (0.15) | $33 → $126 (0.64 → 1.10) | $12 → $59 (0.56 → 1.01) | 18 / 18 min | the same | `s2` ($72 a day, Sharpe 1.16) | [page](../catalogue/strategy-81.md#autostrategy93) |
+| 81 | [`AutoStrategy98Optimized.cs`](AutoStrategy98Optimized.cs) | optimized (`s1b`) | 1.08 (-0.22) | −$12 → $63 (−0.34 → 0.94) | −$6 → $23 (−0.26 → 0.67) | 22 / 22 min | the same | none | [page](../catalogue/strategy-81.md#autostrategy98) |
+| 28 | [`Strategy28Optimized.cs`](Strategy28Optimized.cs) | the author's settings stand | 0.39 (0.39) | $154 → $154 (0.95 → 0.95) | −$17 → −$17 (−0.22 → −0.22) | 45 / 45 min | the same | `s1b` ($53 a day, Sharpe 0.69); `s2` ($9 a day, Sharpe 0.11); `s1` ($15 a day, Sharpe 0.17) | [page](../catalogue/strategy-28.md#strategy28) |
+| 75 | [`AutoStrategy77Optimized.cs`](AutoStrategy77Optimized.cs) | optimized (`s1`) | 1.37 (0.69) | $89 → $128 (0.80 → 1.09) | $4 → $79 (0.35 → 1.26) | 18 / 18 min | `StdDevThreshold=13.2` | none | [page](../catalogue/strategy-75.md#autostrategy77) |
+| 13 | [`Strategy13Optimized.cs`](Strategy13Optimized.cs) | optimized (`s2`) | 0.77 (0.56) | $178 → $176 (0.78 → 0.75) | $16 → $49 (0.13 → 0.37) | 53 / 53 min | the same | none | [page](../catalogue/strategy-13.md#strategy13) |
+| 60 | [`Strategy60Optimized.cs`](Strategy60Optimized.cs) | optimized (`s2`) | 0.97 (-0.03) | $9 → $215 (0.06 → 1.14) | $15 → $75 (0.17 → 0.71) | 31 / 31 min | the same | none | [page](../catalogue/strategy-60.md#strategy60) |
 
 ## Choices made in this study without asking
 
@@ -70,7 +73,8 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 - The sixty best-ranked classes get a second grid after their first: settings whose first choice sits on the edge of the first grid get values beyond it, settings chosen inside their list are refined around the choice, bar periods likewise; the first grid's sets count as earlier trials. Strategies 57 and 3 got theirs by hand, with a written design before any run. The decision is made on all candidates together.
 - Every search, final and reference run has NinjaTrader's own slippage setting at 0; costs are charged afterwards by the study's cost model. A class's own slippage default (1 or 2 ticks in some of the author's classes) is left as it is in the class file but is not used in the study.
 - Two variants for each-tick classes was decided by the owner of this archive (2026-11-29). Chosen here without asking: the bar-close variant keeps the name `<Class>Optimized` and differs from the study copy in one line (`Calculate.OnBarClose`); the each-tick variant is named `<Class>OptimizedEachTick`, is searched on the exported tick history (bid, ask and last of every trade) with a simulator whose port of the class is checked against NinjaTrader's own trades, gets a setting for the number of entries a bar may have, and is checked in NinjaTrader's Playback.
-- The joint choice of a class is the candidate with the highest score over NQ and ES together. Since 2026-11-29 22:00 an index (NQ with MNQ, ES with MES) gets its own candidate, the author's reference settings included, when that one scores at least 0.10 more there than the joint choice, on the mean of the mini and the micro, and keeps the author's settings when the joint choice does not beat them there (before, the joint choice was delivered on every market). The score in the table is the mean over the four markets of what is delivered and, in parentheses, of the reference set-up (a range-normalized Sharpe ratio of daily results after modeled costs, the mean of the whole history's and of 2024 to 2026's). Where another tested candidate is still better on ES (net result and both Sharpe ratios), the table above says so, and the class's page lists every candidate on every market with its settings.
+- One candidate is delivered for all four markets: the one with the highest score over NQ, MNQ, ES and MES together among those the holding rule allows, when it beats the author's reference set-up on that score. Until 2026-11-29 23:00 the score of the choice was the mean over NQ and ES only; it was changed after the first twelve classes had been seen, because all four markets are to be traded (it changed four of the twelve: 32 and 28 now keep the author's settings, 3 and 1 get another candidate). For about an hour that evening each index got its own best candidate; that was withdrawn, because chosen on one half of the history it did no better on the other half than the one choice for all markets (mean score 0.33 to 0.38 against 0.37 for the twelve classes of this folder; switching candidates helped in fewer than half of the cases).
+- All decisions made without asking, with their dates: [DECISIONS.md](DECISIONS.md).
 - A class that sizes its own orders is studied with one base unit; the ratio between the legs of a pair, scale-in ladders and partial exits are not changed.
 - Classes that trade a mini against its micro are studied on NQ and ES only (the micro is their second leg).
 - Classes that add a data series are compared on Standard fills (NinjaTrader refuses the one-minute fill resolution for them).

@@ -1,6 +1,6 @@
 # Strategy 71: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-71.md`](../../strategies/strategy-71.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-71.md`](../../strategies/strategy-71.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -33,13 +33,12 @@ Strategy71Energy buys the primary instrument when the current lower band on hour
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $25,280 | 9.09 | -$3,124 | 28 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | HO | 27 minute | 2022-09-08 to 2023-09-08 | $25,280 | 9.09 | -$3,124 | 28 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | HO | 27 minute | 2022-09-08 to 2023-09-08 | $25,280 | 9.09 | -$3,124 | 28 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | RB | 43 minute | 2022-09-08 to 2023-09-08 | $17,333 | 8.83 | -$2,213 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | CL | 43 minute | 2022-09-08 to 2023-09-08 | $13,720 | 13.94 | -$1,060 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | QM | 43 minute | 2022-09-08 to 2023-09-08 | $6,925 | 16.39 | -$450 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (4 of 5).
 
 **Back-test here at the code defaults.**
 
@@ -47,13 +46,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 43 | 2019-01-01 to 2026-11-13 | 65 | -$562 | -0.28 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`CL 10-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): QM 43-minute bars; `SL=50000`, `TP=50000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ChannelPeriod=35`, `ChannelDeviations=2`, `HighChannelBarsAgo=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `MacdCrossLookback=1`.
-- **To know before running it:** documented on QM. adds another instrument: CL 12-26. needs tick data: the 1,000-tick CL Last series supplies the MACD exit and must initialize before the class can enter. Study tick history starts in late November 2025.
+- **To know before running it:** Documented on QM. Adds another instrument: CL 12-26. Needs tick data: the 1,000-tick CL Last series supplies the MACD exit and must initialize before the class can enter. Study tick history starts in late November 2025.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy71Metals`
@@ -83,8 +82,8 @@ The strategy buys the primary instrument when the current lower regression-chann
 | backtest | GC | 60 minute | 2024-01-01 to 2024-03-22 | $509 | 510.00 | -$1 | 20 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 62; the same result in `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 62, `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 62 |
 | backtest | HG | 63 minute | 2024-01-01 to 2024-03-22 | $449 | 450.00 | -$1 | 18 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 59; the same result in `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 59, `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 59 |
 | backtest | SI | 71 minute | 2024-01-01 to 2024-03-22 | $424 | 425.00 | -$1 | 17 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 61; the same result in `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 61, `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 61 |
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $16,850 | 6.76 | -$900 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | SI | 43 minute | 2022-09-08 to 2023-09-08 | $16,850 | 6.76 | -$900 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | SI | 43 minute | 2022-09-08 to 2023-09-08 | $16,850 | 6.76 | -$900 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | GC | 27 minute | 2022-09-08 to 2023-09-08 | $16,800 | 6.40 | -$1,030 | 28 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 18).
 
@@ -94,13 +93,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 43 | 2019-01-01 to 2026-11-13 | 56 | -$930 | -0.43 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`GC 12-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): SI 71-minute bars; `SL=5000000`, `TP=2500000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ChannelPeriod=35`, `ChannelWidth=2`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `HighChannelBarsAgo=1`, `ExitCrossLookback=1`.
-- **To know before running it:** documented on SI. adds another instrument: GC 12-26. needs tick data: GC 1,000-tick Last bars drive the MACD exit and are required by the entry readiness guard. Test-machine tick history starts in late November 2025.
+- **To know before running it:** Documented on SI. Adds another instrument: GC 12-26. Needs tick data: GC 1,000-tick Last bars drive the MACD exit and are required by the entry readiness guard. Test-machine tick history starts in late November 2025.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy71Equities`
@@ -141,11 +140,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 43 | 2019-01-01 to 2026-11-13 | 46 | -$14,155 | -1.15 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 09-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 85-minute bars; `SL=500000`, `TP=250000`, `Limit=0`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ChannelPeriod=35`, `ChannelWidth=2`, `HighChannelBarsAgo=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdCrossLookback=1`.
-- **To know before running it:** adds another instrument: NQ 12-26. day bars. needs tick data: NQ 1000-tick bars drive the MACD exit and the readiness check for entries, and the tick and volume series require historical trades. The published stop and target values function as off. All nine NQ series share a dated contract that needs the intended history and rollover mapping. The Q3 deployment allows up to five one-contract long entries from successive signals.
+- **To know before running it:** Adds another instrument: NQ 12-26. Day bars. Needs tick data: NQ 1000-tick bars drive the MACD exit and the readiness check for entries, and the tick and volume series require historical trades. The published stop and target values function as off. All nine NQ series share a dated contract that needs the intended history and rollover mapping. The Q3 deployment allows up to five one-contract long entries from successive signals.
 - **State:** installed; the trade-list comparison with the author's class is queued.

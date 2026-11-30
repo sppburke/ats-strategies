@@ -1,6 +1,6 @@
 # Strategy 51: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-51.md`](../../strategies/strategy-51.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-51.md`](../../strategies/strategy-51.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,11 +48,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | CL | Minute 11 | 2019-01-01 to 2026-11-13 | 433 | -$17,930 | -0.30 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`RTY 03-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 35-minute bars; `Limitlong=0`, `Limitshort=0`, `Two_Contract_Minimum=1500`, `Three_Contract_Minimum=2000`, `Four_Contract_Minimum=4000`, `Five_Contract_Minimum=8000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyFastPeriod=12`, `RtySlowPeriod=26`, `RtySignalPeriod=9`, `PrimaryFastPeriod=12`, `PrimarySlowPeriod=26`, `PrimarySignalPeriod=9`, `RtyCrossLookback=1`, `PrimaryExitCrossLookback=1`, `ContractsAboveTwoMinimum=2`, `ContractsAboveThreeMinimum=3`, `ContractsAboveFourMinimum=4`, `ContractsAboveFiveMinimum=5`.
-- **To know before running it:** adds another instrument: RTY 12-26. sizes itself: cumulative realized strategy profit selects one through five contracts in parity. The study pins all four higher tiers to one.
+- **To know before running it:** Adds another instrument: RTY 12-26. Sizes itself: cumulative realized strategy profit selects one through five contracts in parity. The study pins all four higher tiers to one.
 - **State:** installed; the trade-list comparison with the author's class is queued.

@@ -1,8 +1,8 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 35-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 59-minute bars, and set EntryStartHour = 0, EntryEndHour = 10, CrossLookbackBars = 1, LinRegres = 14, VMARes = 14.
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-29; no tested change beat them) ----
+// NQ and MNQ: 59-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 59-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class Strategy32 (Strategy 32; not the author's settings).
+// OPTIMIZED version of the author's open-source ATS class Strategy32 (Strategy 32; the author's reference settings are its defaults: no tested change beat them).
 // Reference: boxsrc/Strategies/ATS_CT/Strategy32CT.cs (US Central platform clock).
 // Download: downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/src/Strategies/Strategy32.cs
 // EntryStartHour = 0, EntryStartMinute = 1 and EntryStartSecond = 0 replace the components of TimeSpan(0, 1, 0).
@@ -46,7 +46,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= "OPTIMIZED version of the author's open-source ATS class Strategy32 (Strategy 32; not the author's settings).";
+				Description									= "OPTIMIZED version of the author's open-source ATS class Strategy32 (Strategy 32; the author's reference settings are its defaults: no tested change beat them).";
 				Name										= "Strategy32Optimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -79,8 +79,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				EntryEndSecond = 0;
 				CrossLookbackBars = 1;
 				VolumeLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 35-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				EntryStartHour = 6; EntryEndHour = 14; CrossLookbackBars = 2; LinRegres = 34; VMARes = 43;
+				// ---- OPTIMIZED DEFAULTS (2026-11-29: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
 			}
 			else if (State == State.Configure)
 			{

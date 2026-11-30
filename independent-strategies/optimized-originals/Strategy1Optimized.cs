@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
 // NQ and MNQ: 102-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 102-minute bars, and set LinRegres = 10, VMARes = 14.
+// ES and MES: 102-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy1 (Strategy 1; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_1_NT8/Strategy1.cs

@@ -1,6 +1,6 @@
 # Strategy 49: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-49.md`](../../strategies/strategy-49.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-49.md`](../../strategies/strategy-49.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -38,12 +38,12 @@ Strategy49 buys a pullback below the lowest close in an uptrend and sells short 
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $80,870 | 1.60 | -$12,700 | 217 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | EMD | 55 minute | 2022-09-08 to 2023-09-08 | $80,870 | 1.60 | -$12,700 | 217 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | EMD | 55 minute | 2022-09-08 to 2023-09-08 | $80,870 | 1.60 | -$12,700 | 217 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | NKD | 48 minute | 2022-09-08 to 2023-09-08 | $7,225 | 5.45 | -$575 | 28 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | NQ | 55 minute | 2022-07-01 to 2023-07-01 | $88,430 | 1.64 | -$12,935 | 253 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
 | backtest | ES | 42 minute | 2022-07-01 to 2023-07-01 | $57,000 | 1.57 | -$12,237 | 210 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
-| backtest | EMD | 33 minute | 2022-04-01 to 2023-04-01 | $100,380 | 1.67 | -$14,500 | 222 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:74` |
+| backtest | EMD | 33 minute | 2022-04-01 to 2023-04-01 | $100,380 | 1.67 | -$14,500 | 222 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:74`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 75 |
+| backtest | FDAX | 18 minute | 2022-04-01 to 2023-04-01 | $84,525 | 1.60 | -$17,225 | 252 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:76`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 77 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 87).
 
@@ -59,7 +59,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 40-minute bars; `SL=158`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CloseExtremaPeriod=14`, `VwmaPeriod=14`, `SmaPeriod=360`, `SmaSlopeLookback=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `MacdCrossLookback=1`.
-- **To know before running it:** needs tick data: the author specifies High resolution with tick data for historical fills. The strategy evaluates signals only on primary bar closes. The Q3/Q4 ZB deployments have time windows. The unlettered Strategy49 source has no entry-window setting.
+- **To know before running it:** Needs tick data: the author specifies High resolution with tick data for historical fills. The strategy evaluates signals only on primary bar closes. The Q3/Q4 ZB deployments have time windows. The unlettered Strategy49 source has no entry-window setting.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy49_A_Enhanced`
@@ -101,7 +101,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ZB 90-minute bars; `SL=50`, `EnableTimeFilter=true`, `StartTime=91500`, `EndTime=94500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CloseExtremePeriod=14`, `VwmaPeriod=14`, `SmaPeriod=360`, `SmaSlopeBars=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdCrossLookback=1`.
-- **To know before running it:** documented on ZB.
+- **To know before running it:** Documented on ZB.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy49_B_Enhanced`
@@ -143,5 +143,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ZB 42-minute bars; `SL=50`, `EnableTimeFilter=true`, `StartTime=174500`, `EndTime=203000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CloseExtremePeriod=14`, `VwmaPeriod=14`, `SmaPeriod=360`, `SmaSlopeBars=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdCrossLookback=1`.
-- **To know before running it:** documented on ZB. The source prints an instrument warning on NQ, ES and their micros and continues processing bars. The earlier base-strategy equity tables used one-tick fills. This minute-bar study uses High resolution with one-minute fills.
+- **To know before running it:** Documented on ZB. The source prints an instrument warning on NQ, ES and their micros and continues processing bars. The earlier base-strategy equity tables used one-tick fills. This minute-bar study uses High resolution with one-minute fills.
 - **State:** installed; the trade-list comparison with the author's class is queued.

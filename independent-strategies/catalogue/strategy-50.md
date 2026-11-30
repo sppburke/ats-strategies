@@ -1,6 +1,6 @@
 # Strategy 50: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-50.md`](../../strategies/strategy-50.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-50.md`](../../strategies/strategy-50.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -43,13 +43,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 10 | 2019-01-01 to 2026-11-13 | 294 | $4,175 | 0.05 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`RTY 03-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 15-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`, `MACDtop2=20`, `MACDbottom2=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSmoothPeriod=9`, `PrimaryMacdFastPeriod=12`, `PrimaryMacdSlowPeriod=26`, `PrimaryMacdSmoothPeriod=9`, `RtyCrossLookback=1`, `PrimaryExitCrossLookback=1`.
-- **To know before running it:** adds another instrument: RTY 12-26.
+- **To know before running it:** Adds another instrument: RTY 12-26.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy50g1`
@@ -79,13 +79,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 10 | 2019-01-01 to 2026-11-13 | 289 | $5,445 | 0.09 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-22`, `NQ 06-22`, `RTY 09-22`, `ZN 09-22`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`, `MACDtop2=20`, `MACDbottom2=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSmoothPeriod=9`, `PrimaryMacdFastPeriod=12`, `PrimaryMacdSlowPeriod=26`, `PrimaryMacdSmoothPeriod=9`, `RtyCrossLookback=1`, `ExitCrossLookback=1`.
-- **To know before running it:** added series follows the primary instrument. adds another instrument: RTY 12-26. adds another instrument: ZN 12-26. needs tick data: two added 36-range Last series require historical ticks. The release table has a table-wide one-tick fill label. The author requires Standard order fills for an embedded multi-series strategy such as g1, and the g1 source contains no one-tick series.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: two added 36-range Last series require historical ticks. The release table has a table-wide one-tick fill label. The author requires Standard order fills for an embedded multi-series strategy such as g1, and the g1 source contains no one-tick series.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy50i`
@@ -115,13 +115,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 10 | 2019-01-01 to 2026-11-13 | 222 | $14,000 | 0.20 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-22`, `NQ 06-22`, `RTY 09-22`, `ZN 09-22`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 18-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`, `MACDtop2=20`, `MACDbottom2=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFast=12`, `RtyMacdSlow=26`, `RtyMacdSmooth=9`, `PrimaryMacdFast=12`, `PrimaryMacdSlow=26`, `PrimaryMacdSmooth=9`, `RtyCrossLookback=1`, `PrimaryCrossLookback=1`.
-- **To know before running it:** added series follows the primary instrument. adds another instrument: RTY 12-26. adds another instrument: ZN 12-26. needs tick data: the two added 36-range Last series require tick history even though the signal code does not read them. The down-cross RTY MACD threshold of 1 is a private SetDefaults seed. Check the trading-hours template for the documented 16:00 Central session close.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: the two added 36-range Last series require tick history even though the signal code does not read them. The down-cross RTY MACD threshold of 1 is a private SetDefaults seed. Check the trading-hours template for the documented 16:00 Central session close.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy50d`
@@ -151,13 +151,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 10 | 2019-01-01 to 2026-11-13 | 433 | $13,145 | 0.12 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-22`, `NQ 06-22`, `RTY 09-22`, `ZN 09-22`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 13-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`, `MACDtop2=20`, `MACDbottom2=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFast=12`, `RtyMacdSlow=26`, `RtyMacdSmooth=9`, `PrimaryMacdFast=12`, `PrimaryMacdSlow=26`, `PrimaryMacdSmooth=9`, `RtyCrossLookback=1`, `PrimaryCrossLookback=1`.
-- **To know before running it:** added series follows the primary instrument. adds another instrument: RTY 12-26. adds another instrument: ZN 12-26. needs tick data: the two added 36-range series require historical ticks for the primary instrument. The source registers the ZN series and both pairs of extra primary-market series without using their prices in the signal.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: the two added 36-range series require historical ticks for the primary instrument. The source registers the ZN series and both pairs of extra primary-market series without using their prices in the signal.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy50a1`
@@ -193,13 +193,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 10 | 2019-01-01 to 2026-11-13 | 520 | $7,250 | 0.06 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`RTY 03-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 54-minute bars; `SL=10000`, `TP=10000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSmoothPeriod=9`, `PrimaryMacdFastPeriod=12`, `PrimaryMacdSlowPeriod=26`, `PrimaryMacdSmoothPeriod=9`, `RtyCrossLookback=1`, `ExitCrossLookback=1`.
-- **To know before running it:** adds another instrument: RTY 12-26. Use CME US Index Futures ETH for the documented session close. The master sheet lists a secondary one-tick series, but the class adds only hourly RTY Last bars and requires Standard fill resolution.
+- **To know before running it:** Adds another instrument: RTY 12-26. Use CME US Index Futures ETH for the documented session close. The master sheet lists a secondary one-tick series, but the class adds only hourly RTY Last bars and requires Standard fill resolution.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy50`
@@ -237,13 +237,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 10 | 2019-01-01 to 2026-11-13 | 745 | $23,630 | 0.16 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-22`, `NQ 06-22`, `RTY 03-23`, `RTY 09-22`, `ZN 09-22`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 52-minute bars; `SL=10000`, `TP=10000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyFastPeriod=12`, `RtySlowPeriod=26`, `RtySignalPeriod=9`, `ExitFastPeriod=12`, `ExitSlowPeriod=26`, `ExitSignalPeriod=9`, `RtyCrossLookback=1`, `ExitCrossLookback=1`.
-- **To know before running it:** adds another instrument: RTY 12-26. The master sheet mentions one-tick data. The release specifies Standard fills because this strategy adds RTY.
+- **To know before running it:** Adds another instrument: RTY 12-26. The master sheet mentions one-tick data. The release specifies Standard fills because this strategy adds RTY.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy50c1rev`
@@ -273,13 +273,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 10 | 2019-01-01 to 2026-11-13 | 294 | -$10,055 | -0.12 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-22`, `NQ 06-22`, `RTY 09-22`, `ZN 09-22`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 10-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`, `MACDtop2=20`, `MACDbottom2=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSignalPeriod=9`, `RtyCrossLookback=1`, `ExitMacdFastPeriod=12`, `ExitMacdSlowPeriod=26`, `ExitMacdSignalPeriod=9`, `ExitCrossLookback=1`.
-- **To know before running it:** added series follows the primary instrument. adds another instrument: RTY 12-26. adds another instrument: ZN 12-26. needs tick data: building the two 36-range auxiliary series requires historical ticks, even though the order logic reads only primary and RTY data. Only the primary instrument receives orders. The four same-root subscriptions and the ZN subscription are unused by the signal, and all six secondary slots must keep their order.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: building the two 36-range auxiliary series requires historical ticks, even though the order logic reads only primary and RTY data. Only the primary instrument receives orders. The four same-root subscriptions and the ZN subscription are unused by the signal, and all six secondary slots must keep their order.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy50f1`
@@ -309,11 +309,11 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 10 | 2019-01-01 to 2026-11-13 | 266 | -$43,315 | -0.58 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-22`, `NQ 06-22`, `RTY 09-22`, `ZN 09-22`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 4-minute bars; `SL=1000`, `TP=1000`, `Limitlong=-10`, `Limitshort=10`, `MACDtop=20`, `MACDbottom=-20`, `MACDtop2=20`, `MACDbottom2=-20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSmoothPeriod=9`, `PrimaryMacdFastPeriod=12`, `PrimaryMacdSlowPeriod=26`, `PrimaryMacdSmoothPeriod=9`, `RtyCrossLookback=1`, `PrimaryCrossLookback=1`.
-- **To know before running it:** added series follows the primary instrument. adds another instrument: RTY 12-26. adds another instrument: ZN 12-26. needs tick data: the two 36-range Last series need ticks to build. The study feed has tick history only from late November 2025. The strategy checks CurrentBars only for primary and RTY data. The July table labels a one-tick secondary series. The released multi-series class uses Standard fills and declares only range and minute series.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: RTY 12-26. Adds another instrument: ZN 12-26. Needs tick data: the two 36-range Last series need ticks to build. The study feed has tick history only from late November 2025. The strategy checks CurrentBars only for primary and RTY data. The July table labels a one-tick secondary series. The released multi-series class uses Standard fills and declares only range and minute series.
 - **State:** installed; the trade-list comparison with the author's class is queued.

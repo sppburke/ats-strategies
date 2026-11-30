@@ -1,6 +1,6 @@
 # Strategy 74: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-74.md`](../../strategies/strategy-74.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-74.md`](../../strategies/strategy-74.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -41,11 +41,11 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 41 | 2019-01-01 to 2026-11-13 | 22 | $11,925 | 0.18 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 12-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 0 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 41-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `DojiTrendStrength=4`, `BullishEngulfingTrendStrength=4`, `ThreeWhiteSoldiersTrendStrength=4`, `BearishEngulfingTrendStrength=4`, `ThreeBlackCrowsTrendStrength=4`.
-- **To know before running it:** added series follows the primary instrument. needs tick data: the 1,111-tick and 9,999-tick Last bars supply all five candlestick signals.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Needs tick data: the 1,111-tick and 9,999-tick Last bars supply all five candlestick signals.
 - **State:** installed; the trade-list comparison with the author's class is queued.

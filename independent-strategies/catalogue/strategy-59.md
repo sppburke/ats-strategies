@@ -1,6 +1,6 @@
 # Strategy 59: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-59.md`](../../strategies/strategy-59.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-59.md`](../../strategies/strategy-59.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -37,12 +37,12 @@ Strategy 59 combines the entry conditions of Strategies 2, 3 and 6 across three 
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $25,135 | 2.44 | -$8,124 | 25 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | NQ | 56 minute | 2022-09-08 to 2023-09-08 | $25,135 | 2.44 | -$8,124 | 25 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | NQ | 56 minute | 2022-09-08 to 2023-09-08 | $25,135 | 2.44 | -$8,124 | 25 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | YM | 52 minute | 2022-09-08 to 2023-09-08 | $10,345 | 2.31 | -$3,540 | 22 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | NQ | 52 minute | 2022-07-01 to 2023-07-01 | $37,465 | 7.16 | -$3,260 | 24 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
 | backtest | ES | 56 minute | 2022-07-01 to 2023-07-01 | $18,262 | 5.57 | -$2,275 | 21 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
 | backtest | NQ | 45 minute | 2021-12-01 to 2022-12-01 | $64,905 | 3.90 | -$10,045 | 35 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:113` |
+| backtest | RTY | 29 minute | 2021-12-01 to 2022-12-01 | $22,040 | 4.18 | -$2,680 | 36 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:114` |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 34).
 
@@ -52,11 +52,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 45 | 2019-01-01 to 2026-11-13 | 286 | $79,925 | 0.59 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 172 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 45-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PrimaryPfePeriod=14`, `PrimaryPfeSmooth=10`, `PfeStochPeriod=10`, `PriceStochPeriod=10`, `TrendPfePeriod=14`, `TrendPfeSmooth=10`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `AdxPeriod=14`, `AdxrInterval=10`, `AdxrPeriod=14`, `AdxCrossLookback=1`.
-- **To know before running it:** added series follows the primary instrument. uses the author's indicator DoubleStochasticsinput. For trade-list parity, use NQ 12-26 as the primary with matching Last history and trading hours for the two added series.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Uses the author's indicator DoubleStochasticsinput. For trade-list parity, use NQ 12-26 as the primary with matching Last history and trading hours for the two added series.
 - **State:** installed; the trade-list comparison with the author's class is queued.

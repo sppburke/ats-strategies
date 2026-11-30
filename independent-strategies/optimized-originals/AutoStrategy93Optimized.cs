@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
 // NQ and MNQ: 18-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 18-minute bars, and set ProfitTargetFraction = 0.01075, FoscPeriod = 25.
+// ES and MES: 18-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class AutoStrategy93 (Strategy 81; not the author's settings).
 // Reference: boxsrc/Strategies/ATS_CT/AutoStrategy93CT.cs

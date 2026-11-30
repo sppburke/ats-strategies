@@ -1,6 +1,6 @@
 # Strategy 36: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-36.md`](../../strategies/strategy-36.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-36.md`](../../strategies/strategy-36.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -33,12 +33,12 @@ A VWMA cross above on the primary bars can trigger a long limit order, and a VWM
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest |  |  | 2022-12-22 to 2023-12-22 | $24,570 | 2.15 | -$6,170 | 34 | `downloads/gsheet/ats-q1-2024-backtest-public__1cWD4kultA2fHq3V27b2VE4LvYNYl9hhFeBLtjxoAJSM/ATS Q1 2024 Backtest (Public).xlsx`, sheet "Sheet1", row 33 |
-| backtest | NQ | 55 minute | 2022-12-22 to 2023-12-22 | $24,570 | 2.15 | -$6,170 | 34 | `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/ATS Q1 2024 Backtest (Subscribers).xlsx`, sheet "Sheet1", row 33 |
+| backtest | NQ | 55 minute | 2022-12-22 to 2023-12-22 | $24,570 | 2.15 | -$6,170 | 34 | `downloads/gsheet/ats-q1-2024-backtest-public__1cWD4kultA2fHq3V27b2VE4LvYNYl9hhFeBLtjxoAJSM/ATS Q1 2024 Backtest (Public).xlsx`, sheet "Sheet1", row 33; the same result in `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/ATS Q1 2024 Backtest (Subscribers).xlsx`, sheet "Sheet1", row 33 |
 | backtest | NQ | 49 minute | 2022-12-22 to 2023-12-22 | $18,925 | 2.25 | -$8,250 | 33 | `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/ATS Q1 2024 Backtest (Subscribers).xlsx`, sheet "Sheet1", row 32 |
 | backtest | NQ | 84 minute | 2022-12-22 to 2023-12-22 | $13,775 | 2.66 | -$4,415 | 16 | `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/ATS Q1 2024 Backtest (Subscribers).xlsx`, sheet "Sheet1", row 31 |
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $16,935 | 1.96 | -$7,475 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | NQ | 48 minute | 2022-09-08 to 2023-09-08 | $16,935 | 1.96 | -$7,475 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | NQ | 48 minute | 2022-09-08 to 2023-09-08 | $16,935 | 1.96 | -$7,475 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | ES | 49 minute | 2022-09-08 to 2023-09-08 | $15,500 | 1.99 | -$3,525 | 38 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | HG | 59 minute | 2022-09-08 to 2023-09-08 | $8,725 | 1.98 | -$2,375 | 29 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 49).
 
@@ -48,11 +48,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 1,481 | -$55,975 | -0.19 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-22`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 55-minute bars; `VMA1period=45`, `VMA2period=180`, `EMA365=365`, `EMA180=180`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PrimarySlowEmaPeriod=365`, `PrimaryFastEmaPeriod=180`, `PrimaryFastVwmaPeriod=45`, `PrimarySlowVwmaPeriod=90`, `SecondarySlowEmaPeriod=365`, `SecondaryFastEmaPeriod=180`, `SecondaryFastVwmaPeriod=40`, `SecondarySlowVwmaPeriod=90`, `PrimaryCrossLookback=1`, `SecondaryCrossLookback=1`, `EntryLimitBarsAgo=1`.
-- **To know before running it:** added series follows the primary instrument. Q1 session-close behavior is inferred from the native default. The original 5-minute setup explicitly disabled it. Multi-series Analyzer runs require Standard fills although the source assigns OrderFillResolution.High. The four original panel settings are unused by the strategy logic. Compare trade lists on NQ 12-26 with matching histories. On ES, MNQ and MES the replica still reads NQ 12-26, while the Optimized class reads the primary instrument. The March 2022 sheet heading mentions a one-tick secondary series, and the release update mentions a 3,600-tick series. The distributed class adds only a 15-minute series.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Q1 session-close behavior is inferred from the native default. The original 5-minute setup explicitly disabled it. Multi-series Analyzer runs require Standard fills although the source assigns OrderFillResolution.High. The four original panel settings are unused by the strategy logic. Compare trade lists on NQ 12-26 with matching histories. On ES, MNQ and MES the replica still reads NQ 12-26, while the Optimized class reads the primary instrument. The March 2022 sheet heading mentions a one-tick secondary series, and the release update mentions a 3,600-tick series. The distributed class adds only a 15-minute series.
 - **State:** installed; the trade-list comparison with the author's class is queued.

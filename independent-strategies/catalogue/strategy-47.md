@@ -1,6 +1,6 @@
 # Strategy 47: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-47.md`](../../strategies/strategy-47.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-47.md`](../../strategies/strategy-47.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -98,7 +98,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): CL 3-minute bars; `SL=100`, `EnableTimeFilter=true`, `StartTime=50000`, `EndTime=64500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `PriceFilterSmaPeriod=90`, `AlignmentSmaPeriod=90`, `AlignmentVwmaPeriod=90`, `RecentAlignmentBarsAgo=2`, `OlderAlignmentBarsAgo=5`, `PriorCloseBarsAgo=1`, `PullbackExtremeBarsAgo=2`, `PullbackVwmaBarsAgo=1`, `EmaSlopeBarsAgo=1`.
-- **To know before running it:** documented on CL. The source logs its intended CL instrument when applied to other markets and continues processing.
+- **To know before running it:** The author's recipe is for CL; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). The source logs its intended CL instrument when applied to other markets and continues processing.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy47`
@@ -145,7 +145,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): MYM 6-minute bars; `SL=100000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `PriceFilterSmaPeriod=90`, `AlignmentSmaPeriod=90`, `AlignmentVwmaPeriod=90`, `RecentAlignmentBarsAgo=2`, `OlderAlignmentBarsAgo=5`, `PriorCloseBarsAgo=1`, `PullbackExtremeBarsAgo=2`, `PullbackVwmaBarsAgo=1`, `EmaSlopeBarsAgo=1`.
-- **To know before running it:** documented on MYM. The master sheet reports secondary one-tick data. The archived class uses only its primary series.
+- **To know before running it:** The author's recipe is for MYM; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). The master sheet reports secondary one-tick data. The archived class uses only its primary series.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy47_B_Enhanced`
@@ -187,5 +187,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): RTY 5-minute bars; `SL=100`, `EnableTimeFilter=true`, `StartTime=1500`, `EndTime=31500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `TrendVwmaPeriod=180`, `TrendEmaPeriod=180`, `SlowEmaPeriod=360`, `FastVwmaPeriod=14`, `SmaPeriod=90`, `MiddleVwmaPeriod=90`, `ComparisonBarsAgo=1`, `RecentAlignmentBarsAgo=2`, `EarlierAlignmentBarsAgo=5`.
-- **To know before running it:** documented on RTY. The class prints an instrument warning on NQ, ES and their micros and continues evaluating signals.
+- **To know before running it:** The author's recipe is for RTY; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). The class prints an instrument warning on NQ, ES and their micros and continues evaluating signals.
 - **State:** installed; the trade-list comparison with the author's class is queued.

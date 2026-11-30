@@ -1,6 +1,6 @@
 # Strategy 6: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-6.md`](../../strategies/strategy-6.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-6.md`](../../strategies/strategy-6.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -54,7 +54,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 33-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`, `StopLossAmount=500`, `EnableTimeFilter=true`, `StartTime=170000`, `EndTime=191500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`, `PfeStochPeriod=10`, `PriceStochPeriod=10`.
-- **To know before running it:** uses the author's indicator DoubleStochasticsinput.
+- **To know before running it:** Uses the author's indicator DoubleStochasticsinput.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy6_A_Enhanced`
@@ -96,7 +96,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 59-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`, `StopLossAmount=500`, `EnableTimeFilter=true`, `StartTime=143000`, `EndTime=160000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`, `PfeStochasticPeriod=10`, `PriceStochasticPeriod=10`.
-- **To know before running it:** uses the author's indicator DoubleStochasticsinput. ES, MNQ and MES print the intended-instrument warning at data load and continue trading.
+- **To know before running it:** Uses the author's indicator DoubleStochasticsinput. ES, MNQ and MES print the intended-instrument warning at data load and continue trading.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy6`
@@ -122,12 +122,12 @@ Strategy6 takes long and short market entries when double stochastics on Polariz
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | NKD | 36 minute | 2022-04-01 to 2023-04-01 | $16,700 | 1.32 | -$8,225 | 255 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:18` |
-| backtest | NKD | 36 minute | 2022-04-01 to 2023-04-01 | $16,700 | 1.32 | -$8,225 | 255 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 19 |
+| backtest | NKD | 36 minute | 2022-04-01 to 2023-04-01 | $16,700 | 1.32 | -$8,225 | 255 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:18`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 19 |
 | backtest | NQ | 31 minute | 2021-12-01 to 2022-12-01 | $252,865 | 1.45 | -$24,660 | 654 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:23` |
 | backtest | ES | 29 minute | 2021-12-01 to 2022-12-01 | $120,838 | 1.33 | -$18,700 | 710 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:24` |
 | backtest | MNQ | 30 minute | 2021-12-01 to 2022-12-01 | $21,769 | 1.48 | -$2,546 | 520 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:22` |
 | backtest | NQ | 36 range | 2021-03-01 to 2022-03-01 | $109,190 | 1.05 | -$40,435 | 10,295 | `downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.txt:15` |
+| optimization | NQ | 31 Minute | 2021-09-01 to 2022-09-02 | $253,505 | 1.47 | -$24,660 | 669 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 28 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 24).
 
@@ -143,5 +143,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): MNQ 30-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`, `PfeStochPeriod=10`, `PriceStochPeriod=10`.
-- **To know before running it:** documented on MNQ. uses the author's indicator DoubleStochasticsinput. needs tick data: reproducing the author’s one-tick fills requires tick history. The study uses High one-minute fills, and the single-series signal evaluates at bar close.
+- **To know before running it:** Documented on MNQ. Uses the author's indicator DoubleStochasticsinput. Needs tick data: reproducing the author’s one-tick fills requires tick history. The study uses High one-minute fills, and the single-series signal evaluates at bar close.
 - **State:** installed; the trade-list comparison with the author's class is queued.

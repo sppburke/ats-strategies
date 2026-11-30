@@ -1,6 +1,6 @@
 # Strategy 63: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-63.md`](../../strategies/strategy-63.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-63.md`](../../strategies/strategy-63.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,13 +48,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 48 | 2019-01-01 to 2026-11-13 | 72 | $13,140 | 0.43 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 21-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=8`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=11`, `EntryEndMinute=0`, `EntryEndSecond=0`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=1`.
-- **To know before running it:** adds another instrument: NQ 12-26. study set-up differs from the comparison set-up: June’s portfolio hours intersect the Monday entry rule at 07:00–09:00 Central. The trade-list comparison uses 08:00–11:00 Central. June’s external shorts-only filter and three-contract sizing are not study settings. All study runs use the source’s long and short signals at one contract.
+- **To know before running it:** Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: June’s portfolio hours intersect the Monday entry rule at 07:00–09:00 Central. The trade-list comparison uses 08:00–11:00 Central. June’s external shorts-only filter and three-contract sizing are not study settings. All study runs use the source’s long and short signals at one contract.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy63a`
@@ -101,7 +101,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 44-minute bars; `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `WindowStartHour=8`, `WindowStartMinute=0`, `WindowStartSecond=0`, `WindowEndHour=11`, `WindowEndMinute=0`, `WindowEndSecond=0`, `VolumeRocPeriod=14`, `VolumeMacdFastPeriod=12`, `VolumeMacdSlowPeriod=26`, `VolumeMacdSmoothPeriod=9`, `PriceRocPeriod=14`, `PriceMacdFastPeriod=12`, `PriceMacdSlowPeriod=26`, `PriceMacdSmoothPeriod=9`, `PriceCrossLookback=1`.
-- **To know before running it:** study set-up differs from the comparison set-up: parity runs the original strict Monday 08:00–11:00 platform-clock window. The study uses 07:00–09:00 Central, the overlap of the class window with the June portfolio window. The June 2023 portfolio plan called for shorts only and three contracts per market. The class has no direction switch and the study runs both directions at one contract. The author generally recommended High tick-based fills. The 63a sheet leaves the fill series unspecified. The study uses High one-minute fills.
+- **To know before running it:** Study set-up differs from the comparison set-up: parity runs the original strict Monday 08:00–11:00 platform-clock window. The study uses 07:00–09:00 Central, the overlap of the class window with the June portfolio window. The June 2023 portfolio plan called for shorts only and three contracts per market. The class has no direction switch and the study runs both directions at one contract. The author generally recommended High tick-based fills. The 63a sheet leaves the fill series unspecified. The study uses High one-minute fills.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy63f`
@@ -142,13 +142,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 48 | 2019-01-01 to 2026-11-13 | 70 | $1,975 | 0.06 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 23-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=8`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=11`, `EntryEndMinute=0`, `EntryEndSecond=0`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=1`.
-- **To know before running it:** adds another instrument: NQ 12-26. study set-up differs from the comparison set-up: the June portfolio and Tuesday class windows overlap at 07:00–09:00 Central. The parity comparison uses the source literals 08:00–11:00 on the Central clock. The June portfolio also selected shorts and three contracts. This class submits long and short orders, and the study uses one contract.
+- **To know before running it:** Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: the June portfolio and Tuesday class windows overlap at 07:00–09:00 Central. The parity comparison uses the source literals 08:00–11:00 on the Central clock. The June portfolio also selected shorts and three contracts. This class submits long and short orders, and the study uses one contract.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy63b`
@@ -192,7 +192,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 50-minute bars; `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `WindowStartHour=12`, `WindowStartMinute=0`, `WindowStartSecond=0`, `WindowEndHour=16`, `WindowEndMinute=0`, `WindowEndSecond=0`, `VolumeRocPeriod=14`, `VolumeMacdFastPeriod=12`, `VolumeMacdSlowPeriod=26`, `VolumeMacdSmoothing=9`, `PriceRocPeriod=14`, `PriceMacdFastPeriod=12`, `PriceMacdSlowPeriod=26`, `PriceMacdSmoothing=9`, `CrossLookback=1`.
-- **To know before running it:** study set-up differs from the comparison set-up: the documented 12:00–16:00 Eastern window is 11:00–15:00 Central, whereas the reference code checks 12:00–16:00 on the platform clock. The author gives general guidance for tick-based High fills. The 63b sheet omits fill resolution. The study uses one-minute fills.
+- **To know before running it:** Study set-up differs from the comparison set-up: the documented 12:00–16:00 Eastern window is 11:00–15:00 Central, whereas the reference code checks 12:00–16:00 on the platform clock. The author gives general guidance for tick-based High fills. The 63b sheet omits fill resolution. The study uses one-minute fills.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy63d`
@@ -234,7 +234,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 46-minute bars; `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `StartHour=12`, `StartMinute=0`, `StartSecond=0`, `EndHour=16`, `EndMinute=0`, `EndSecond=0`, `VolumeRocPeriod=14`, `VolumeMacdFast=12`, `VolumeMacdSlow=26`, `VolumeMacdSmooth=9`, `PriceRocPeriod=14`, `PriceMacdFast=12`, `PriceMacdSlow=26`, `PriceMacdSmooth=9`, `CrossLookback=1`.
-- **To know before running it:** study set-up differs from the comparison set-up: the Wednesday price-signal window moves from 12:00–16:00 platform time to 11:00–15:00 Central to reproduce the documented Eastern hours.
+- **To know before running it:** Study set-up differs from the comparison set-up: the Wednesday price-signal window moves from 12:00–16:00 platform time to 11:00–15:00 Central to reproduce the documented Eastern hours.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy63g`
@@ -275,13 +275,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 48 | 2019-01-01 to 2026-11-13 | 67 | -$4,360 | -0.10 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 51-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`, `EntryStartHour=8`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=11`, `EntryEndMinute=0`, `EntryEndSecond=0`.
-- **To know before running it:** adds another instrument: NQ 12-26. study set-up differs from the comparison set-up: Wednesday entries use 07:00–10:00 Central in the study and 08:00–11:00 on the Central platform clock in the comparison.
+- **To know before running it:** Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: Wednesday entries use 07:00–10:00 Central in the study and 08:00–11:00 on the Central platform clock in the comparison.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy63h`
@@ -317,13 +317,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | ES | Minute 48 | 2019-01-01 to 2026-11-13 | 68 | -$3,515 | -0.10 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 25-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=8`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=11`, `EntryEndMinute=0`, `EntryEndSecond=0`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`.
-- **To know before running it:** adds another instrument: NQ 12-26. study set-up differs from the comparison set-up: the published Thursday 08:00 to 11:00 Eastern window is 07:00 to 10:00 Central. Parity uses the original literal platform hours.
+- **To know before running it:** Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: the published Thursday 08:00 to 11:00 Eastern window is 07:00 to 10:00 Central. Parity uses the original literal platform hours.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy63c`
@@ -370,5 +370,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 32-minute bars; `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `WindowStartHour=8`, `WindowStartMinute=0`, `WindowStartSecond=0`, `WindowEndHour=11`, `WindowEndMinute=0`, `WindowEndSecond=0`, `VolumeRocPeriod=14`, `VolumeMacdFastPeriod=12`, `VolumeMacdSlowPeriod=26`, `VolumeMacdSignalPeriod=9`, `PriceRocPeriod=14`, `PriceMacdFastPeriod=12`, `PriceMacdSlowPeriod=26`, `PriceMacdSignalPeriod=9`, `CrossLookbackBars=1`.
-- **To know before running it:** study set-up differs from the comparison set-up: the June portfolio window intersects 63c’s Tuesday window at 07:00–09:00 Central for entries and crossover exits. Trade-list comparison uses 08:00–11:00 on the Central machine. June specified short-only trading and three contracts per instrument. The released class supports both directions without a direction switch. The study uses one contract. The author generally used High one-tick historical fills. The 63c sheet gives no fill setting. The study uses High one-minute fills.
+- **To know before running it:** Study set-up differs from the comparison set-up: the June portfolio window intersects 63c’s Tuesday window at 07:00–09:00 Central for entries and crossover exits. Trade-list comparison uses 08:00–11:00 on the Central machine. June specified short-only trading and three contracts per instrument. The released class supports both directions without a direction switch. The study uses one contract. The author generally used High one-tick historical fills. The 63c sheet gives no fill setting. The study uses High one-minute fills.
 - **State:** installed; the trade-list comparison with the author's class is queued.

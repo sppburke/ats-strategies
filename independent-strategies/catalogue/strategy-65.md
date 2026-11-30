@@ -1,6 +1,6 @@
 # Strategy 65: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-65.md`](../../strategies/strategy-65.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-65.md`](../../strategies/strategy-65.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -41,13 +41,13 @@ Strategy65rev trades crosses between DoubleStochastics on the primary bars and o
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 57 | 2019-01-01 to 2026-11-13 | 119 | -$2,290 | -0.14 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 12-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 0 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): Unpublished 30-minute bars (documented on Unpublished bars); `Dstop=90`, `Dsbottom=10`, `SL=500`, `TP=20`, `ATRmax=3`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LargeVolumeStochPeriod=10`, `SmallVolumeStochPeriod=10`, `PrimaryStochPeriod=10`, `CrossLookbackBars=1`, `SmallVolumeThresholdBarsAgo=1`.
-- **To know before running it:** adds another instrument: NQ 12-26 (fixed volume series on ES, MNQ and MES). needs tick data: the primary OnEachTick entry conditions use forming bars and the two secondary series are volume bars. Strategy X primary markets, bars and session window absent from the archived setup: the study reference uses NQ 30-minute Last bars.
+- **To know before running it:** Adds another instrument: NQ 12-26 (fixed volume series on ES, MNQ and MES). Needs tick data: the primary OnEachTick entry conditions use forming bars and the two secondary series are volume bars. Strategy X primary markets, bars and session window absent from the archived setup: the study reference uses NQ 30-minute Last bars.
 - **Comparison with the author's class:** 234 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
@@ -74,12 +74,12 @@ Strategy65 trades crosses between DoubleStochastics on the primary chart and on 
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $81,750 | 2.12 | -$35,010 | 119 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | NQ | 53 minute | 2022-09-08 to 2023-09-08 | $81,750 | 2.12 | -$35,010 | 119 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | NQ | 53 minute | 2022-09-08 to 2023-09-08 | $81,750 | 2.12 | -$35,010 | 119 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | ES | 43 minute | 2022-09-08 to 2023-09-08 | $59,775 | 1.98 | -$10,437 | 148 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | HG | 44 minute | 2022-09-08 to 2023-09-08 | $13,925 | 3.12 | -$1,937 | 102 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | NQ | 49 minute | 2022-09-08 to 2023-09-08 | $12,545 | 8.01 | -$950 | 146 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | NKD | 56 minute | 2022-09-08 to 2023-09-08 | $7,000 | 7.67 | -$500 | 24 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | MES | 53 minute | 2022-09-08 to 2023-09-08 | $5,748 | 2.19 | -$613 | 126 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 28).
 
@@ -89,12 +89,12 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 57 | 2019-01-01 to 2026-11-13 | 120 | -$5,865 | -0.33 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 0 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 49-minute bars; `Dstop=90`, `Dsbottom=10`, `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LargeVolumeStochPeriod=10`, `SmallVolumeStochPeriod=10`, `PrimaryStochPeriod=10`, `CrossLookbackBars=1`, `SmallVolumeThresholdBarsAgo=1`.
-- **To know before running it:** added series follows the primary instrument. needs tick data: the two volume bars require individual trades, and Calculate.OnEachTick can see an intrabar crossover before the primary bar closes.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Needs tick data: the two volume bars require individual trades, and Calculate.OnEachTick can see an intrabar crossover before the primary bar closes.
 - **Comparison with the author's class:** 129 identical trades on NQ, 49-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.

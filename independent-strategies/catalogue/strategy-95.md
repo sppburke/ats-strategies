@@ -1,6 +1,6 @@
 # Strategy 95: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-95.md`](../../strategies/strategy-95.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-95.md`](../../strategies/strategy-95.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -47,5 +47,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 36-minute bars; `RegimeThreshold=4`, `UnfavorableAction=2`, `ReducedPositionSize=0.1`, `Quantity=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `WarmupBars=26`, `CrossLookbackBars=1`.
-- **To know before running it:** sizes itself: reduced mode rounds Quantity times ReducedPositionSize and floors the result at one contract. Pinning Quantity to 1 keeps every entry at one.
+- **To know before running it:** Sizes itself: reduced mode rounds Quantity times ReducedPositionSize and floors the result at one contract. Pinning Quantity to 1 keeps every entry at one.
 - **State:** installed; the trade-list comparison with the author's class is queued.

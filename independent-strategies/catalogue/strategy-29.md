@@ -1,6 +1,6 @@
 # Strategy 29: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-29.md`](../../strategies/strategy-29.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-29.md`](../../strategies/strategy-29.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -38,11 +38,11 @@ Strategy 29 buys upward crosses and sells downward crosses between two pairs of 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
 | backtest | HG | 50 minute | 2022-07-01 to 2023-07-01 | $33,937 | 1.49 | -$6,987 | 272 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
-| backtest | NQ | 52 minute | 2022-04-01 to 2023-04-01 | $111,100 | 1.39 | -$30,650 | 301 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:42` |
-| backtest |  |  | 2022-04-01 to 2023-04-01 | $111,100 | 1.39 | -$30,650 | 301 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 43 |
-| backtest | FDAX | 43 minute | 2022-04-01 to 2023-04-01 | $85,950 | 1.44 | -$15,075 | 257 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:39` |
-| backtest | FDAX | 43 minute | 2022-04-01 to 2023-04-01 | $85,950 | 1.44 | -$15,075 | 257 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 40 |
-| backtest | EMD | 52 minute | 2022-04-01 to 2023-04-01 | $75,960 | 1.34 | -$37,310 | 270 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:40` |
+| backtest | NQ | 52 minute | 2022-04-01 to 2023-04-01 | $111,100 | 1.39 | -$30,650 | 301 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:42`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 43 |
+| backtest | FDAX | 43 minute | 2022-04-01 to 2023-04-01 | $85,950 | 1.44 | -$15,075 | 257 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:39`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 40 |
+| backtest | EMD | 52 minute | 2022-04-01 to 2023-04-01 | $75,960 | 1.34 | -$37,310 | 270 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:40`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 41 |
+| backtest | ES | 52 minute | 2022-04-01 to 2023-04-01 | $75,875 | 1.43 | -$22,887 | 301 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:41`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 42 |
+| backtest | YM | 52 minute | 2022-04-01 to 2023-04-01 | $44,795 | 1.36 | -$16,510 | 301 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:44`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 45 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 21).
 
@@ -52,11 +52,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 30 | 2019-01-01 to 2026-11-13 | 3,565 | $26,805 | 0.05 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 0 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 50-minute bars; `VMA1period=45`, `VMA2period=180`, `SL=40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FastVwmaPeriod=18`, `MiddleVwmaPeriod=36`, `SlowVwmaPeriod=72`, `CrossLookbackBars=1`.
-- **To know before running it:** added series follows the primary instrument. For a like-for-like trade-list comparison, use NQ 12-26 as primary with the same history and trading-hours settings on both sides. The replica always uses NQ 12-26 as its 15-minute input. Use Standard fill for both classes. Their native source default requests High. The ranked sheet header mentions an added one-tick series. The archived class adds only 15-minute NQ bars.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). For a like-for-like trade-list comparison, use NQ 12-26 as primary with the same history and trading-hours settings on both sides. The replica always uses NQ 12-26 as its 15-minute input. Use Standard fill for both classes. Their native source default requests High. The ranked sheet header mentions an added one-tick series. The archived class adds only 15-minute NQ bars.
 - **State:** installed; the trade-list comparison with the author's class is queued.

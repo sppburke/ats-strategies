@@ -1,6 +1,6 @@
 # Strategy 41: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-41.md`](../../strategies/strategy-41.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-41.md`](../../strategies/strategy-41.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -37,12 +37,12 @@ Strategy 41a buys a downward MACD crossover when the signal line is above its up
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $26,650 | 11.40 | -$2,362 | 24 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | ES | 14 minute | 2022-09-08 to 2023-09-08 | $26,650 | 11.40 | -$2,362 | 24 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | ES | 14 minute | 2022-09-08 to 2023-09-08 | $26,650 | 11.40 | -$2,362 | 24 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | ES | 14 minute | 2022-07-01 to 2023-07-01 | $28,000 | 8.35 | -$2,912 | 25 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
-| backtest | FDAX | 23 minute | 2022-04-01 to 2023-04-01 | $58,825 | 1.59 | -$18,475 | 180 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:54` |
-| backtest | FDAX | 23 minute | 2022-04-01 to 2023-04-01 | $58,825 | 1.59 | -$18,475 | 180 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 55 |
-| backtest | NQ | 19 minute | 2022-04-01 to 2023-04-01 | $44,990 | 2.08 | -$10,215 | 351 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:55` |
+| backtest | FDAX | 23 minute | 2022-04-01 to 2023-04-01 | $58,825 | 1.59 | -$18,475 | 180 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:54`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 55 |
+| backtest | NQ | 19 minute | 2022-04-01 to 2023-04-01 | $44,990 | 2.08 | -$10,215 | 351 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:55`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 56 |
+| backtest | YM | 13 minute | 2022-04-01 to 2023-04-01 | $22,695 | 1.42 | -$4,285 | 477 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:56`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 57 |
+| backtest | NQ | 44 minute | 2021-12-01 to 2022-12-01 | $31,595 | 2.20 | -$8,000 | 218 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:74` |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 38).
 
@@ -58,7 +58,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 14-minute bars; `MACDMaximum=12`, `MACDMinimum=-18`, `SL=1000000`, `TP=1000000`, `LongMACDexit=2`, `ShortMACDexit=-2`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MACDFastPeriod=12`, `MACDSlowPeriod=26`, `MACDSmoothPeriod=9`, `EntryCrossLookback=1`, `ExitCrossLookback=1`.
-- **To know before running it:** reference is the Central-time copy. needs tick data: High historical order fills use one-tick resolution. The original Description says Friday and Saturday. The code and release post exclude Friday and Sunday for entries.
+- **To know before running it:** The comparison below is made with the Central-time copy of the author's class (its clock times and weekday tests shifted by one hour to the clock of the machine that ran the tests). Needs tick data: High historical order fills use one-tick resolution. The original Description says Friday and Saturday. The code and release post exclude Friday and Sunday for entries.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy41`
@@ -84,12 +84,12 @@ Strategy 41 buys a downward MACD crossover when the signal line is above its upp
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $38,620 | 2.33 | -$6,670 | 234 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | NQ | 36 minute | 2022-09-08 to 2023-09-08 | $38,620 | 2.33 | -$6,670 | 234 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | NQ | 36 minute | 2022-09-08 to 2023-09-08 | $38,620 | 2.33 | -$6,670 | 234 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | MNQ | 40 minute | 2022-09-08 to 2023-09-08 | $2,958 | 2.16 | -$1,094 | 213 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | NQ | 30 minute | 2022-07-01 to 2023-07-01 | $31,235 | 1.95 | -$6,480 | 268 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
 | backtest | YM | 13 minute | 2022-07-01 to 2023-07-01 | $14,565 | 1.28 | -$6,520 | 470 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
 | backtest | NQ | 36 range | 2021-03-01 to 2022-03-01 | $25,615 | 1.42 | -$9,930 | 538 | `downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.txt:53` |
+| optimization | FDAX | 24 Minute | 2021-09-01 to 2022-09-02 | $62,625 | 1.66 | -$19,475 | 164 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 159 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 28).
 
@@ -105,7 +105,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 22-minute bars; `MACDMaximum=12`, `MACDMinimum=-18`, `SL=25`, `TP=100000`, `LongMACDexit=2`, `ShortMACDexit=-2`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MACDFastPeriod=12`, `MACDSlowPeriod=26`, `MACDSmoothPeriod=9`, `EntryCrossLookback=1`, `ExitCrossLookback=1`.
-- **To know before running it:** reference is the Central-time copy. needs tick data: High order fill resolution uses one-tick history.
+- **To know before running it:** The comparison below is made with the Central-time copy of the author's class (its clock times and weekday tests shifted by one hour to the clock of the machine that ran the tests). Needs tick data: High order fill resolution uses one-tick history.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy41_Enhanced`
@@ -147,5 +147,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 22-minute bars; `MACDMaximum=12`, `MACDMinimum=-18`, `SL=25`, `TP=100000`, `LongMACDexit=2`, `ShortMACDexit=-2`, `EnableTimeFilter=true`, `StartTime=171500`, `EndTime=183000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MACDFastPeriod=12`, `MACDSlowPeriod=26`, `MACDSmoothPeriod=9`, `EntryCrossLookback=1`, `ExitCrossLookback=1`.
-- **To know before running it:** needs tick data: the reference uses High historical fill resolution with a one-tick fill series. Non-ES instruments print the intended-market warning and continue processing the primary bars.
+- **To know before running it:** Needs tick data: the reference uses High historical fill resolution with a one-tick fill series. Non-ES instruments print the intended-market warning and continue processing the primary bars.
 - **State:** installed; the trade-list comparison with the author's class is queued.

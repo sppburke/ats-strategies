@@ -1,6 +1,6 @@
 # Strategy 14: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-14.md`](../../strategies/strategy-14.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-14.md`](../../strategies/strategy-14.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -80,12 +80,12 @@ Strategy14 enters on a MACD crossover when Double Stochastics and RSS confirm th
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | FDAX | 52 minute | 2022-04-01 to 2023-04-01 | $52,425 | 1.38 | -$16,775 | 193 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:25` |
-| backtest | FDAX | 52 minute | 2022-04-01 to 2023-04-01 | $52,425 | 1.38 | -$16,775 | 193 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 26 |
+| backtest | FDAX | 52 minute | 2022-04-01 to 2023-04-01 | $52,425 | 1.38 | -$16,775 | 193 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:25`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 26 |
 | backtest | NQ | 36 range | 2021-03-01 to 2022-03-01 | $100,700 | 1.06 | -$27,065 | 10,606 | `downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.txt:24` |
 | optimization | NQ | 80 Minute | 2021-09-01 to 2022-09-02 | $80,925 | 1.36 | -$30,460 | 220 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 131 |
 | optimization | ES | 42 Minute | 2021-09-01 to 2022-09-02 | $57,062 | 1.25 | -$20,962 | 410 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 52 |
 | optimization | FDAX | 86 Minute | 2021-09-01 to 2022-09-02 | $47,450 | 1.74 | -$8,975 | 97 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 236 |
+| optimization | YM | 12 Minute | 2021-09-01 to 2022-09-02 | $42,560 | 1.15 | -$14,275 | 1,417 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 9 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 30).
 
@@ -142,5 +142,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): GC 88-minute bars; `DShigh=90`, `Dslow=10`, `EnableTimeFilter=true`, `StartTime=170000`, `EndTime=200000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `DoubleStochasticsPeriod=10`, `RssFastPeriod=10`, `RssSlowPeriod=40`, `RssLength=5`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmooth=9`, `EntryCrossLookback=1`, `ExitCrossLookback=1`.
-- **To know before running it:** documented on GC. The class prints an intended-market warning on NQ, ES, MNQ and MES and continues processing.
+- **To know before running it:** The author's recipe is for GC; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). The class prints an intended-market warning on NQ, ES, MNQ and MES and continues processing.
 - **State:** installed; the trade-list comparison with the author's class is queued.

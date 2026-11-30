@@ -1,6 +1,6 @@
 # Strategy 62: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-62.md`](../../strategies/strategy-62.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-62.md`](../../strategies/strategy-62.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -37,12 +37,12 @@ Strategy 62 looks for a local peak in the standard deviation of closing prices a
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest |  |  | 2022-12-22 to 2023-12-22 | $7,850 | 6.03 | -$5,060 | 105 | `downloads/gsheet/ats-q1-2024-backtest-public__1cWD4kultA2fHq3V27b2VE4LvYNYl9hhFeBLtjxoAJSM/ATS Q1 2024 Backtest (Public).xlsx`, sheet "Sheet1", row 52 |
-| backtest | NQ | 63 minute | 2022-12-22 to 2023-12-22 | $7,850 | 6.03 | -$5,060 | 105 | `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/ATS Q1 2024 Backtest (Subscribers).xlsx`, sheet "Sheet1", row 52 |
-| backtest |  |  | 2022-09-08 to 2023-09-08 | $38,330 | 1.78 | -$7,330 | 119 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf` |
-| backtest | EMD | 52 minute | 2022-09-08 to 2023-09-08 | $38,330 | 1.78 | -$7,330 | 119 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
+| backtest | NQ | 63 minute | 2022-12-22 to 2023-12-22 | $7,850 | 6.03 | -$5,060 | 105 | `downloads/gsheet/ats-q1-2024-backtest-public__1cWD4kultA2fHq3V27b2VE4LvYNYl9hhFeBLtjxoAJSM/ATS Q1 2024 Backtest (Public).xlsx`, sheet "Sheet1", row 52; the same result in `downloads/gsheet/ats-q1-2024-backtest-subscribers__1tDAh1SRoR1FDTwUUm5_PzLb3nojRgRkpI9WvoRF0NBw/ATS Q1 2024 Backtest (Subscribers).xlsx`, sheet "Sheet1", row 52 |
+| backtest | EMD | 52 minute | 2022-09-08 to 2023-09-08 | $38,330 | 1.78 | -$7,330 | 119 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart-public-version__1KU_Q5AUl2omeytIEuGFYO5wjzdIPg24u/ATS Mudder Report, Q3 Backtest Performance Chart_Public Version.pdf`; the same result in `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | RTY | 55 minute | 2022-09-08 to 2023-09-08 | $23,790 | 2.56 | -$5,060 | 113 | `downloads/gdrive/ats-mudder-report-q3-backtest-performance-chart__1o5pZxehVi4Nus13EAGipxuz2Ks2BHNoL/ATS Mudder Report, Q3 Backtest Performance Chart.pdf` |
 | backtest | ES | 59 minute | 2022-07-01 to 2023-07-01 | $40,075 | 2.00 | -$8,212 | 125 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
+| backtest | RTY | 55 minute | 2022-07-01 to 2023-07-01 | $28,800 | 2.57 | -$4,845 | 124 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
+| backtest | NQ | 46 minute | 2022-04-01 to 2023-04-01 | $54,775 | 1.71 | -$14,045 | 144 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:97`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 99 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 45).
 
@@ -52,13 +52,13 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 43 | 2019-01-01 to 2026-11-13 | 1,299 | -$36,030 | -0.17 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 1,299 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): EMD 54-minute bars; `Stoploss=10000`, `Takeprofit=10000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `StdDevPeriod=14`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `MacdCrossLookback=3`.
-- **To know before running it:** documented on EMD. adds another instrument: NQ 12-26. needs tick data: every run loads the fixed NQ 12-26 one-tick Last series. Signals and orders use only the primary series. Stoploss is passed to SetProfitTarget before Takeprofit for the same signal. The reference defines no protective stop.
+- **To know before running it:** Documented on EMD. Adds another instrument: NQ 12-26. Needs tick data: every run loads the fixed NQ 12-26 one-tick Last series. Signals and orders use only the primary series. Stoploss is passed to SetProfitTarget before Takeprofit for the same signal. The reference defines no protective stop.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy62a`

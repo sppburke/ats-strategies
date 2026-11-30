@@ -1,6 +1,6 @@
 # Strategy 77c: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -49,7 +49,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): MNQ 74-minute bars; `FOSCPeriod=3`, `NetChangemax=1`, `Netchangemin=-1`, `SL=1`, `TP=3`, `EnableTimeFilter=true`, `StartTime=90000`, `EndTime=113000`, `FlattenAtWindowEnd=true`, `Quantity=10`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `FoscChangeLookback=1`, `MacdCrossLookback=1`.
-- **To know before running it:** documented on MNQ. The source defaults to long only. The L/S roster selection enables both directions for the comparison. The August 16 rebalance specifies Quantity=10 on MNQ for parity. The study pins Quantity=1 on every instrument. The source warns outside MNQ and continues trading. The author could not confirm which net-change implementation generated the historical window selection. At the L/S comparison settings, SL=1 implies a zero long stop and TP=3 implies a negative short target before platform order handling. The earlier NQ 74-minute run logged a non-positive stop price.
+- **To know before running it:** Documented on MNQ. The source defaults to long only. The L/S roster selection enables both directions for the comparison. The August 16 rebalance specifies Quantity=10 on MNQ for parity. The study pins Quantity=1 on every instrument. The source warns outside MNQ and continues trading. The author could not confirm which net-change implementation generated the historical window selection. At the L/S comparison settings, SL=1 implies a zero long stop and TP=3 implies a negative short target before platform order handling. The earlier NQ 74-minute run logged a non-positive stop price.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy77c_A_Enhanced`
@@ -91,5 +91,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): MNQ 70-minute bars; `FOSCPeriod=3`, `NetChangemax=1`, `Netchangemin=-1`, `SL=1`, `TP=3`, `EnableTimeFilter=true`, `StartTime=70000`, `EndTime=91500`, `FlattenAtWindowEnd=true`, `Quantity=10`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `FoscChangeLookback=1`, `MacdCrossLookback=1`.
-- **To know before running it:** documented on MNQ. The roster defines L/S as both directions. Parity uses Direction=Both, while the source defaults to Long. The August 16 deployment rebalance uses Quantity=10 on MNQ. The one-contract study uses Quantity=1 for each entry. The source says the historical signal version used to select the roster window is unconfirmed. Neither 77 deployment traded in its first four weeks, and the earlier long-only NQ defaults run also showed zero trades. A nonempty parity trade-list comparison remains unverified. FoscChangeLookback must be at most FOSCPeriod. The reference warm-up checks FOSCPeriod before indexing the older FOSC value.
+- **To know before running it:** Documented on MNQ. The roster defines L/S as both directions. Parity uses Direction=Both, while the source defaults to Long. The August 16 deployment rebalance uses Quantity=10 on MNQ. The one-contract study uses Quantity=1 for each entry. The source says the historical signal version used to select the roster window is unconfirmed. Neither 77 deployment traded in its first four weeks, and the earlier long-only NQ defaults run also showed zero trades. A nonempty parity trade-list comparison remains unverified. FoscChangeLookback must be at most FOSCPeriod. The reference warm-up checks FOSCPeriod before indexing the older FOSC value.
 - **State:** installed; the trade-list comparison with the author's class is queued.

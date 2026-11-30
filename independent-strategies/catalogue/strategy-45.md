@@ -1,6 +1,6 @@
 # Strategy 45: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-45.md`](../../strategies/strategy-45.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-45.md`](../../strategies/strategy-45.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,11 +48,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 1 | 2019-01-01 to 2026-11-13 | 638 | $998,105 | 0.91 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 48-minute bars; `Limitlong=-10`, `Two_Contract_Minimum=1500`, `Three_Contract_Minimum=2000`, `Four_Contract_Minimum=4000`, `Five_Contract_Minimum=8000`, `MACD_Max=50`, `MACD_Min=-50`, `Stop_loss=1000000`, `Take_profit=1000000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=1`, `TwoContractTierQuantity=2`, `ThreeContractTierQuantity=3`, `FourContractTierQuantity=4`, `FiveContractTierQuantity=5`.
-- **To know before running it:** reference is the Central-time copy. added series follows the primary instrument. sizes itself: cumulative realized strategy profit selects quantities 2 through 5 after entry checks; all four tiers are pinned to one for the study. The remote stop represents the published unlimited setting. The earlier one-minute NQ run logged a nonpositive stop price and skipped the stop order.
+- **To know before running it:** The comparison below is made with the Central-time copy of the author's class (its clock times and weekday tests shifted by one hour to the clock of the machine that ran the tests). The added data series follows the market on the chart (the author's code fixes one contract). Sizes itself: cumulative realized strategy profit selects quantities 2 through 5 after entry checks; all four tiers are pinned to one for the study. The remote stop represents the published unlimited setting. The earlier one-minute NQ run logged a nonpositive stop price and skipped the stop order.
 - **State:** installed; the trade-list comparison with the author's class is queued.

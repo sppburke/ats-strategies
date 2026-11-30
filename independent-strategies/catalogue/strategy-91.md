@@ -1,6 +1,6 @@
 # Strategy 91: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-91.md`](../../strategies/strategy-91.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-91.md`](../../strategies/strategy-91.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -43,5 +43,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 37-minute bars; `FdLookback=66`, `FdCriticalLower=48`, `FdCriticalUpper=100`, `AtrMult=18.7`, `StopLossTicks=20`, `AdxPeriod=14`, `AdxThreshold=21`, `TradeOnSunday=true`, `TradeOnMonday=true`, `TradeOnTuesday=true`, `TradeOnWednesday=true`, `TradeOnThursday=true`, `TradeOnFriday=true`, `TradeOnSaturday=false`, `StartHour=1`, `EndHour=24`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `AtrPeriod=14`, `SmaPeriod=20`, `FdExitMargin=0.1`, `FirstSegmentBars=2`, `SecondSegmentBars=4`, `ThirdSegmentBars=8`, `FourthSegmentBars=16`, `FifthSegmentBars=32`, `ZeroRangeFallback=1e-05`.
-- **To know before running it:** published clock zone unspecified; parity uses 01:00–24:00 Central as displayed, with the Eastern interpretation also in the grid. author used Standard fills; study uses High with one-minute fills. FD range indexing repeatedly samples bars at the beginning of the loaded history. signal exits name the initial entry tags even after a flip.
+- **To know before running it:** Published clock zone unspecified; parity uses 01:00–24:00 Central as displayed, with the Eastern interpretation also in the grid. Author used Standard fills; study uses High with one-minute fills. FD range indexing repeatedly samples bars at the beginning of the loaded history. Signal exits name the initial entry tags even after a flip.
 - **State:** installed; the trade-list comparison with the author's class is queued.

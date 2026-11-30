@@ -1,6 +1,6 @@
 # Strategy 43: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-43.md`](../../strategies/strategy-43.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-43.md`](../../strategies/strategy-43.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -37,12 +37,12 @@ This strategy uses crosses of the primary MACD and its average to compare the bi
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | ES | 20 minute | 2022-04-01 to 2023-04-01 | $106,537 | 1.43 | -$14,975 | 502 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:57` |
-| backtest | ES | 20 minute | 2022-04-01 to 2023-04-01 | $106,537 | 1.43 | -$14,975 | 502 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 58 |
-| backtest | FDAX | 60 minute | 2022-04-01 to 2023-04-01 | $81,775 | 1.91 | -$17,700 | 131 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:58` |
-| backtest | FDAX | 60 minute | 2022-04-01 to 2023-04-01 | $81,775 | 1.91 | -$17,700 | 131 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 59 |
-| backtest | YM | 29 minute | 2022-04-01 to 2023-04-01 | $60,570 | 1.49 | -$15,485 | 337 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:60` |
-| backtest | YM | 29 minute | 2022-04-01 to 2023-04-01 | $60,570 | 1.49 | -$15,485 | 337 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 61 |
+| backtest | ES | 20 minute | 2022-04-01 to 2023-04-01 | $106,537 | 1.43 | -$14,975 | 502 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:57`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 58 |
+| backtest | FDAX | 60 minute | 2022-04-01 to 2023-04-01 | $81,775 | 1.91 | -$17,700 | 131 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:58`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 59 |
+| backtest | YM | 29 minute | 2022-04-01 to 2023-04-01 | $60,570 | 1.49 | -$15,485 | 337 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:60`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 61 |
+| backtest | RTY | 57 minute | 2022-04-01 to 2023-04-01 | $28,330 | 1.35 | -$8,140 | 212 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:59`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 60 |
+| backtest | NQ | 60 minute | 2021-12-01 to 2022-12-01 | $103,155 | 1.39 | -$45,230 | 183 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:76` |
+| backtest | YM | 22 minute | 2021-12-01 to 2022-12-01 | $78,155 | 1.49 | -$12,915 | 452 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:75` |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 38).
 
@@ -52,11 +52,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 30 | 2019-01-01 to 2026-11-13 | 1,617 | $121,790 | 0.45 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-22`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 1,617 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): FDAX 60-minute bars; `SL=100000`, `TP=10000`, `Limitlong=0`, `Limitshort=0`, `MACDtop=20000`, `MACDbottom=-100`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`, `FirstSignalBarIndex=3`.
-- **To know before running it:** documented on FDAX. adds another instrument: NQ 12-26. needs tick data: historical NQ ticks build the added 36-range series. The April table lists a 16:00 Central autoclose and one-tick secondary data. The replica uses the instrument session close and loads the two NQ series in its source.
+- **To know before running it:** The author's recipe is for FDAX; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). Adds another instrument: NQ 12-26. Needs tick data: historical NQ ticks build the added 36-range series. The April table lists a 16:00 Central autoclose and one-tick secondary data. The replica uses the instrument session close and loads the two NQ series in its source.
 - **State:** installed; the trade-list comparison with the author's class is queued.

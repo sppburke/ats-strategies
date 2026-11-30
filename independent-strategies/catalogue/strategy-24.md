@@ -1,6 +1,6 @@
 # Strategy 24: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-24.md`](../../strategies/strategy-24.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-24.md`](../../strategies/strategy-24.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -41,8 +41,8 @@ Strategy 24 trades volume-weighted moving average crossovers. It evaluates long 
 | backtest | ES | 36 minute | 2022-07-01 to 2023-07-01 | $32,475 | 1.64 | -$9,087 | 108 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
 | backtest | RTY | 36 minute | 2022-07-01 to 2023-07-01 | $16,155 | 1.51 | -$4,675 | 108 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
 | backtest | HG | 60 minute | 2022-07-01 to 2023-07-01 | $10,188 | 1.51 | -$4,500 | 67 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
-| backtest | NQ | 44 minute | 2022-04-01 to 2023-04-01 | $54,410 | 1.50 | -$14,410 | 106 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:26` |
-| backtest | NQ | 44 minute | 2022-04-01 to 2023-04-01 | $54,410 | 1.50 | -$14,410 | 106 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 27 |
+| backtest | NQ | 44 minute | 2022-04-01 to 2023-04-01 | $54,410 | 1.50 | -$14,410 | 106 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:26`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 27 |
+| backtest | NQ | 44 minute | 2021-12-01 to 2022-12-01 | $83,885 | 1.79 | -$14,860 | 103 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:43` |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 9).
 
@@ -52,11 +52,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 30 | 2019-01-01 to 2026-11-13 | 1,181 | $78,155 | 0.22 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 0 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 44-minute bars; `VMA1period=45`, `VMA2period=180`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ShortFastPeriod=40`, `ShortSlowPeriod=90`, `LongFastPeriod=45`, `LongSlowPeriod=90`, `ShortCrossLookback=1`, `LongCrossLookback=1`.
-- **To know before running it:** added series follows the primary instrument. Use Standard fill for both classes. The source initializes OrderFillResolution.High and adds two secondary series. The published VMA1period and VMA2period inputs are unused by the compiled signal code. Use NQ 12-26 as the primary for trade-list parity so both classes read the same instrument on the 5- and 15-minute series.
+- **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Use Standard fill for both classes. The source initializes OrderFillResolution.High and adds two secondary series. The published VMA1period and VMA2period inputs are unused by the compiled signal code. Use NQ 12-26 as the primary for trade-list parity so both classes read the same instrument on the 5- and 15-minute series.
 - **State:** installed; the trade-list comparison with the author's class is queued.

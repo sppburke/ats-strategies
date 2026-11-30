@@ -1,6 +1,6 @@
 # Strategy 5: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-5.md`](../../strategies/strategy-5.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-5.md`](../../strategies/strategy-5.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -39,11 +39,11 @@ Strategy 5 trades MACD crossovers in either direction when double stochastics of
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
 | backtest | RTY | 59 minute | 2022-07-01 to 2023-07-01 | $21,855 | 1.41 | -$6,650 | 168 | `downloads/gdrive/q2-ats-performance-update__1tTC16OWJuhHAu0NDjK_7vedhUNvDbg3t/Q2 ATS Performance Update.png` |
-| backtest | FDAX | 51 minute | 2022-04-01 to 2023-04-01 | $38,175 | 1.44 | -$26,300 | 132 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:17` |
-| backtest | FDAX | 51 minute | 2022-04-01 to 2023-04-01 | $38,175 | 1.44 | -$26,300 | 132 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 18 |
+| backtest | FDAX | 51 minute | 2022-04-01 to 2023-04-01 | $38,175 | 1.44 | -$26,300 | 132 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:17`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 18 |
 | backtest | EMD | 25 minute | 2021-12-01 to 2022-12-01 | $69,430 | 1.30 | -$25,720 | 389 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:21` |
 | backtest | YM | 23 minute | 2021-12-01 to 2022-12-01 | $50,875 | 1.40 | -$14,295 | 416 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:19` |
 | backtest | RTY | 27 minute | 2021-12-01 to 2022-12-01 | $34,290 | 1.34 | -$8,830 | 390 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:20` |
+| backtest | NQ | 36 range | 2021-03-01 to 2022-03-01 | -$18,215 | 0.98 | -$67,920 | 6,304 | `downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.txt:14` |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 7).
 
@@ -59,7 +59,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): FDAX 51-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `RssFastEmaPeriod=10`, `RssSlowEmaPeriod=40`, `RssLength=5`, `DoubleStochasticsPeriod=10`, `EntryCrossLookback=2`, `ExitCrossLookback=1`.
-- **To know before running it:** documented on FDAX. uses the author's indicator DoubleStochasticsinput. Author used one-tick fills. The study uses High resolution with one-minute fills.
+- **To know before running it:** The author's recipe is for FDAX; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). Uses the author's indicator DoubleStochasticsinput. Author used one-tick fills. The study uses High resolution with one-minute fills.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy5_A_Enhanced`
@@ -101,5 +101,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 44-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`, `EnableTimeFilter=true`, `StartTime=213000`, `EndTime=10000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `RssFastEmaPeriod=10`, `RssSlowEmaPeriod=40`, `RssLength=5`, `StochasticPeriod=10`, `EntryCrossLookbackBars=2`, `ExitCrossLookbackBars=1`.
-- **To know before running it:** uses the author's indicator DoubleStochasticsinput. ES, MES and MNQ produce the intended-instrument warning at data load and continue trading. Use a trading-hours template with overnight data and a US Central platform clock. The time filter compares the primary bar timestamp directly.
+- **To know before running it:** Uses the author's indicator DoubleStochasticsinput. ES, MES and MNQ produce the intended-instrument warning at data load and continue trading. Use a trading-hours template with overnight data and a US Central platform clock. The time filter compares the primary bar timestamp directly.
 - **State:** installed; the trade-list comparison with the author's class is queued.

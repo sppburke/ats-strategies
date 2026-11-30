@@ -1,6 +1,6 @@
 # Strategy 34: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-34.md`](../../strategies/strategy-34.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-34.md`](../../strategies/strategy-34.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,11 +48,11 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Tick 1000 | 2026-08-13 to 2026-11-13 | 112 | -$12,815 | -0.54 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 09-21`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars (documented on Tick bars); `Vol7=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `DoubleStochasticsPeriod=10`, `RssFastPeriod=10`, `RssSlowPeriod=40`, `RssRsiPeriod=5`, `MacdCrossLookback=1`, `OscillatorCrossLookback=1`, `VolumeLookback=1`.
-- **To know before running it:** documented on Tick bars. added series follows the primary instrument. needs tick data: both classes require Last ticks for 36-range secondary bars even on minute primary bars. The earlier test-machine audit found coverage starting in late November 2025. the release post describes a 3,600-tick secondary series, while the downloadable class configures 36-range bars. Compare trade lists on NQ 12-26 with both classes using the same Last ticks and trading hours. The reference hard-codes that secondary contract.
+- **To know before running it:** Documented on Tick bars. The added data series follows the market on the chart (the author's code fixes one contract). Needs tick data: both classes require Last ticks for 36-range secondary bars even on minute primary bars. The earlier test-machine audit found coverage starting in late November 2025. The release post describes a 3,600-tick secondary series, while the downloadable class configures 36-range bars. Compare trade lists on NQ 12-26 with both classes using the same Last ticks and trading hours. The reference hard-codes that secondary contract.
 - **State:** installed; the trade-list comparison with the author's class is queued.

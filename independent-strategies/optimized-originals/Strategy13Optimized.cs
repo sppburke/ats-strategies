@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 48-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 53-minute bars, and set Period = 22, FastPeriod = 13, SlowPeriod = 22.
+// NQ and MNQ: 53-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 53-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy13 (Strategy 13; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/Copy_of_Strategy_13_NT8/Strategy13.cs
@@ -72,7 +72,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				SlowPeriod = 26;
 				LineSmoothPeriod = 9;
 				CrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (2026-11-29: the author's reference settings stand for NQ and MNQ, on 48-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 53-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				Period = 22; FastPeriod = 13; SlowPeriod = 22;
 			}
 			else if (State == State.Configure)
 			{

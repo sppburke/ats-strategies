@@ -1,6 +1,6 @@
 # Strategy 12: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-12.md`](../../strategies/strategy-12.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-12.md`](../../strategies/strategy-12.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -37,12 +37,12 @@ The strategy follows changes in a Fisher transform applied to a variable moving 
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | FDAX | 45 minute | 2022-04-01 to 2023-04-01 | $174,675 | 1.39 | -$41,775 | 587 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:23` |
-| backtest | FDAX | 45 minute | 2022-04-01 to 2023-04-01 | $174,675 | 1.39 | -$41,775 | 587 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 24 |
+| backtest | FDAX | 45 minute | 2022-04-01 to 2023-04-01 | $174,675 | 1.39 | -$41,775 | 587 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:23`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 24 |
 | backtest | MNQ | 45 minute | 2021-12-01 to 2022-12-01 | $11,516 | 1.21 | -$3,176 | 646 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:31` |
 | backtest | NQ | 36 range | 2021-03-01 to 2022-03-01 | $123,425 | 1.05 | $27,305 | 16,787 | `downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.txt:22` |
 | optimization | NQ | 59 Minute | 2021-09-01 to 2022-09-02 | $129,995 | 1.22 | -$47,085 | 696 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 25 |
 | optimization | FDAX | 77 Minute | 2021-09-01 to 2022-09-02 | $120,250 | 1.30 | -$33,500 | 406 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 55 |
+| optimization | ES | 70 Minute | 2021-09-01 to 2022-09-02 | $98,050 | 1.32 | -$15,512 | 591 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 36 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 25).
 
@@ -58,5 +58,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): MNQ 45-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `VmaPeriod=9`, `VmaVolatilityPeriod=9`, `FisherPeriod=10`, `FisherLookbackBars=1`.
-- **To know before running it:** documented on MNQ. The published backtest specifies one-tick secondary data. The distributed strategy uses only the primary series.
+- **To know before running it:** Documented on MNQ. The published backtest specifies one-tick secondary data. The distributed strategy uses only the primary series.
 - **State:** installed; the trade-list comparison with the author's class is queued.

@@ -1,6 +1,6 @@
 # Strategy 64: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-64.md`](../../strategies/strategy-64.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-64.md`](../../strategies/strategy-64.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -41,13 +41,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 184 | $45,115 | 0.49 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 119 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): MNQ 34-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=1`, `EntryStartHour=4`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=15`, `EntryEndMinute=0`, `EntryEndSecond=0`.
-- **To know before running it:** documented on MNQ. adds another instrument: NQ 12-26. study set-up differs from the comparison set-up: the study uses Thursday 03:00–14:00 Central for the published 04:00–15:00 Eastern window. Comparison uses the reference’s literal Thursday 04:00–15:00 platform time.
+- **To know before running it:** Documented on MNQ. Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: the study uses Thursday 03:00–14:00 Central for the published 04:00–15:00 Eastern window. Comparison uses the reference’s literal Thursday 04:00–15:00 platform time.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy64b`
@@ -77,13 +77,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 227 | -$35,000 | -0.33 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 148 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): MNQ 35-minute bars; `SL=500`, `TP=20`, `Limitlong=0`, `Limitshort=0`, `MACDtop=40`, `MACDbottom=-40`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=1`, `EntryStartHour=4`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=15`, `EntryEndMinute=0`, `EntryEndSecond=0`.
-- **To know before running it:** documented on MNQ. adds another instrument: NQ 12-26. study set-up differs from the comparison set-up: the published Wednesday 04:00–15:00 Eastern window is 03:00–14:00 Central. Parity uses the source literals of 04:00–15:00 on the platform clock. Requires the fixed 30-minute NQ 12-26 signal series on every market. Orders go only to the primary instrument. Limitshort is displayed but the order tests use Limitlong on both sides.
+- **To know before running it:** Documented on MNQ. Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: the published Wednesday 04:00–15:00 Eastern window is 03:00–14:00 Central. Parity uses the source literals of 04:00–15:00 on the platform clock. Requires the fixed 30-minute NQ 12-26 signal series on every market. Orders go only to the primary instrument. Limitshort is displayed but the order tests use Limitlong on both sides.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy60a`
@@ -113,11 +113,11 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | EMD | Minute 14 | 2019-01-01 to 2026-11-13 | 5,340 | -$31,710 | -0.14 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`NQ 03-23`) replaced by the current one, as the author tells subscribers to do, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): MNQ 57-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiPeriod=4`, `EmaPeriod=4`, `DoubleStochasticsPeriod=10`, `LongEntryLevel=90`, `ShortEntryLevel=10`, `EntryCrossLookback=1`, `ExitLevel=50`, `ExitCrossLookback=1`.
-- **To know before running it:** documented on MNQ. adds another instrument: NQ 12-26. uses the author's indicator SmoothedRsiInverseFisherTransform. The later NQ deployment gives no primary period, session or implementation. Strategy 64 A release window and MACD/bracket settings cannot be expressed by the distributed Strategy60a code.
+- **To know before running it:** Documented on MNQ. Adds another instrument: NQ 12-26. Uses the author's indicator SmoothedRsiInverseFisherTransform. The later NQ deployment gives no primary period, session or implementation. Strategy 64 A release window and MACD/bracket settings cannot be expressed by the distributed Strategy60a code.
 - **State:** installed; the trade-list comparison with the author's class is queued.

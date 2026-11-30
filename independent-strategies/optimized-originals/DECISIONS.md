@@ -1,0 +1,106 @@
+# Decisions made without asking
+
+The running list of the study, newest at the end; times are US Central. Paths such as `opt/...` are in the study's working folder, which is not part of this repository.
+
+2026-11-29 afternoon (13:00-15:05 CT):
+- Runner stopped at 13:02 when every run failed; the Strategy Analyzer's settings categories were collapsed after an install: the helper now opens
+  collapsed categories, and the install confirms classes by listing the strategy menu (not by selecting each class).
+- Seven failed runs cleared and repeated; two class states reset by hand (parity_unusable -> deployed).
+- NinjaTrader's own slippage forced to 0 for final and reference runs (as in every search run): costs come from the study's cost model alone.
+  The first 16 final runs of 5 Enhanced, which had used the class default of 2 ticks, are being run again at 0 and will be swapped in automatically.
+- DEPLOY_MAX raised from 36 to 120 classes per install.
+- Each-tick classes (Calculate.OnEachTick / OnPriceChange): the user chose "Both, as two variants" (asked). My choices: the bar-close variant keeps the
+  name `<Class>Optimized`, the each-tick variant is `<Class>OptimizedEachTick`; the bar-close variant differs from the study copy in one line.
+- Strategy 57's first decision (s1, 0.79 against 0.63) put on hold; a second grid designed and queued at the front of the queue; net-per-day comparison
+  line added to every delivered page; second grid for Strategy 3 designed and queued.
+- NO_PUBLISH set 14:34-14:39 and lifted; AI 6 class moved to page key AI-6 (its free-form key broke a link and blocked publishing).
+- The property reader (lib/props.py) replaced by a version that also reads "[Range(..), NinjaScriptProperty]" forms and string defaults with semicolons
+  (regression-tested on 930 files: 918 identical, 12 with added properties); the display-name rule of the token check widened to any reference name.
+- The four remaining classes accepted (Strategy106, 253, 90, VWAPROC_ADXStrategy): all 204 classes are now accepted; Strategy76 passed the compile
+  step by hand (its indicator is a DLL installed on the test machine, not visible to the offline compile check).
+- Test of whether the Strategy Analyzer works while Playback runs (stops the runner for about 15 minutes, after Strategy 57's second grid).
+- Helper speed-ups (UI lookups by native search, no scrolling when the class is already selected, per-step timing in the run records).
+
+2026-11-29 15:20 CT:
+- Classes ranked 1 to 20 get a second grid automatically after their first-grid study (opt/auto_s2.py): settings whose choice sits on the edge of
+  the first grid are extended beyond it (0.71x/0.5x or 1.41x/2x the chosen value), interior choices are refined with neighbours and midpoints, bar
+  periods likewise; the grid is capped at 2,000 sets per market; the first grid's sets count as earlier trials; the class's decision waits for the
+  second grid's finalists. Strategies 57 and 3 have hand-written second grids (opt/ats/oStrategy57_s2_design.md, oStrategy3_s2_design.md).
+
+2026-11-29 15:45 CT:
+- Test (15:41-15:44): a Strategy Analyzer run with the Playback connection active (historical data mode, clock in September) returned 0 trades on 2019-2026,
+  so the analyzer cannot work next to Playback; Playback passes therefore need the machine to themselves. Decision: the each-tick Playback passes (first the
+  Strategy 57 calibration, about 3 hours) are run when the best-ranked classes are decided, not before; my scheduling, not asked.
+
+2026-11-29 16:45 CT:
+- Strategy 57: decided on the second grid's choice (s2, 1.18 against 0.63; MACD 5/10/5, stop off, 31-minute bars), delivered as the bar-close variant; identity
+  check (delivered file with its own defaults equals the study's final runs, NQ 370 and ES 319 trades) passed; published b26aa06.
+- The capacity line of the pages now gives the sizes that keep 90% and two thirds of the one-contract Sharpe ratio, the capital they carry at 0.5% daily volatility
+  and the most profitable size, next to the participation limit of the model.
+- Automatic second grids respect [Range] limits and hour/minute limits (the first one asked for hour 34 and failed its runs; those were removed and re-planned);
+  the class selection, parameter and instrument steps of the test-machine runner were sped up (a run's overhead fell from about 40 s to about 10 s).
+- Identity checks of decided classes are automated (installed in batches of at least five classes, at most every 45 minutes, in front of the queue).
+
+Incident 2026-11-29 16:10-16:53 CT (for the final report): an edit of mine to the delivery builder (build_orig.py) dropped three helper functions; the next
+automatic catalogue pass built no class files, and its clean-up step removed Strategy57Optimized.cs from the delivered folder; the publish loop committed that
+deletion (a9e8f5e). Restored and pushed at 16:53 (658f52c). Guards added: a build problem never removes a delivered file, and the catalogue loop stops
+publishing when the build reports a problem. The delivered file itself was unchanged (it is the same as the one that passed the identity check).
+
+## 2026-11-29 17:45 CT, each-tick variants
+- The tick history (NQ 2025-11-21 to 2026-11-26, ES to 2026-11-13) was exported from the test machine by a small strategy (AtsTickDump, 26 runs of 15-30 s, no orders) and the each-tick variant of Strategy 57 is searched here on those ticks (bid, ask and last of every trade) instead of by long Playback passes; Playback is used to check the simulated trades and the final choice. Reason: a Playback pass stops every other run on the machine.
+- Strategy 57 each tick gets one new setting, MaxEntriesPerBar (default in the study copy 0 = the author's behaviour). Found in the simulation: at some session opens the entry condition (low of the bar above the prior high) and the MACD exit hold at the same time, and the class goes in and out on every tick (2,683 round trips in two Sunday opens on 17-minute bars, about -$155,000 gross at one contract). The delivered each-tick variant uses 1.
+- Cost of the simulated each-tick trades: the quote of the next tick (spread included), $2.50 a side, one more tick a fill.
+
+## 2026-11-29 18:20 CT, speed of the test machine
+- NinjaTrader was restarted (17:53-17:58) with garbage-collector settings in its own environment (COMPlus_gcConcurrent=0, COMPlus_GCgen0size=0x8000000); nothing on the machine was changed. Before: 80% of an optimizer run went to garbage collection.
+- My trade-export hook (PerformanceMetrics\AtsTradeDump.cs) was rewritten (folder looked up at most twice a second, buffered writes); two repeat runs gave byte-identical trade lists. Grids of trade-heavy classes run about 6 times faster.
+- The runner reads the settings list once and writes only what differs (with a read-back of every needed value right before each run), and final runs are ordered by market.
+- With the time saved, the automatic second grid is extended from the 20 to the 60 best-ranked classes.
+
+## 2026-11-29 19:55 CT, second grids, review, each-tick choice rule
+- An independent session (Codex, write access to its own folder only) reviewed the first five delivered classes. Found and fixed: the automatic second grid had run settings the first grid does not vary at the class's own defaults instead of the study's values (102 CHAuthority ran on all hours); 66a's second grid had gone past the 100 an oscillator can reach and its size cap had dropped the chosen value. Both second grids were thrown away and done again (102: 0.86 -> 0.87, 66a: 0.90 -> 1.16). Wording and figure labels on the pages were corrected (what "trades", "profit factor" and "drawdown" are, the thresholds of the holding rule, which candidate a walk-forward line belongs to, the state of the each-tick variants).
+- A second grid is extended once, to longer (or shorter) bar periods, when its choice sits on that edge. For 102 the extension came after the final runs of the first choice; both choices are candidates (`s2a` before, `s2` after), and the one before has the higher score (0.87 against 0.84), so it is delivered.
+- Pages show every candidate on every market, the concentration of the profit in the best 5% of the trades, the result with doubled costs and by year.
+- Strategy 89 and 89_Enhanced trade only since November 2025 (tick-based series), Blockbaby2 uses RTY price levels: they are studied although the comparison runs hold few trades (89: 4, 89_Enhanced: 1) or were made at the study's NQ levels (Blockbaby2: 362 identical trades).
+- The overfitting check (probability of backtest overfitting) of the study step is computed from block sums (opt/lib/fastpbo.py) instead of matrix copies; the numbers agree to 1e-15 with the old code (102: 0.0000, 66a: 0.6111).
+- Each-tick variants, choice rule (written into the port sessions' brief before their results): F on the whole period and on each half (split 2026-06-01), G = the smaller half, neighbourhood mean of G, at least 30 trades a year on NQ, holding rule as in the bar-close study, else the author's settings stand. Groups 42, 65, 69, 103, 89 and 105 were first searched with an earlier rule (neighbourhood mean of F) and are searched again; group 67 was restarted.
+- Strategy 57 each tick: the first three grids had their best sets at the slowest MACD of the list, so one slower MACD (26/52/9) was added (4,480 sets a market in all); the rule's choice is 138-minute bars, MACD 26/52/9, stop 250, target 300 ticks (ES one fifth), one entry a bar.
+- Strategy 85v3 each tick cannot be studied here: it needs the ticks of the micro contract next to the mini, and the archive of ticks holds NQ and ES only. Blockbaby2 never trades in the tick period (its price levels are far below the market).
+- The 22:00 Playback of 2026-11-29 runs 9 rows of Strategy 57 and one row each of the ported classes, 2026-10-18 to 2026-11-18, to compare the simulations with NinjaTrader; the analyzer stands still meanwhile (about two hours).
+
+## 2026-11-29 20:30 CT, speed of the test machine (second step)
+- NinjaTrader was restarted twice (20:00-20:05 and 20:10-20:15) with the parallel garbage collector in its own environment (COMPlus_BuildFlavor=svr, gcConcurrent=0, GCgen0size=0x3000000; nothing on the machine was changed). Grid runs 19 -> 35-40 sets a second on Strategy 28, final runs 6-8 s -> 5 s. The delivered files of 102, 66a and 1 were run afterwards and equal the study's final runs made before the restart, trade for trade.
+
+## 2026-11-29 21:20 CT, second review (independent session) and what was changed
+- Review of 102, 66a, 1, AutoStrategy93, AutoStrategy98, BOOK.md and Strategy 57 each tick: all five choices hold; every figure was reproduced; 14 findings. Fixed: parabolic stops were priced as market exits (AutoStrategy98: score 1.05 -> 1.03, reference -0.30 -> -0.31; NQ $63.9 -> $62.7 a day) and the catch-up exit of the replica of 130 as a stop (the cost model's exit classifier now has an explicit list, all evaluations were recomputed); the automatic second grid treated AutoStrategy93's negative entry threshold as an "off" value (grid redone); Strategy 57's tick search read a thinned tape and other fill rules than written (search redone on every print with the written rules, reference gate computed); wording of grid edges, bar counts, largest size searched, comparison runs, repeated result rows, missing author results (102, AutoStrategy93, AutoStrategy98) and the generator's name on the pages.
+- BOOK.md now also shows the book within the model's participation limit (much smaller: about $2.4M of capital), the result before and since 2024, the most contracts held at one moment, and the micros on their common days.
+- Not changed: the delivered 55.8 of AutoStrategy98 against 55.800000000032 in the runs (identical trades); the daily Sharpe of the tick studies uses the population standard deviation.
+- Keyed Strategy 112: 29 probe runs of round 7 and 118 runs of a threshold sweep (one-tick exits, so that every run shows at which bars the entry gate is open) are queued behind the twelve best-ranked classes; the research on them runs in separate sessions.
+- Keyed Enhanced 1: ten gate rows run in tonight's Playback next to the each-tick rows (no extra machine time).
+
+## 2026-11-29 22:00 CT
+
+- **Per index, not one candidate for everything.** Until 21:50 one candidate (the joint choice: highest score over NQ and ES) was delivered on every market. Now NQ with MNQ and ES with MES each get
+  (a) the joint choice, (b) another tested candidate, the author's reference settings included, when that one scores at least 0.10 more there, or (c) the author's settings where the joint choice does not beat them there.
+  The score of an index is the mean of the mini's and the micro's score (range-normalized Sharpe after costs, whole history and 2024 to 2026): the owner trades both, and the two are the same rule on almost
+  the same prices, so a gap between them is noise (Strategy 28's author's settings earn $154 a day on NQ and lose $3 on MNQ; judged on the mini alone they would have been delivered for NQ). Threshold and the mean were
+  chosen after seeing the first ten classes; the joint choice (the rule fixed before the runs) is still the starting point. Effect on those ten: 102 ES, 3 ES, 1 NQ and AutoStrategy93 ES get another tested candidate; 32 gets another candidate on NQ and the
+  author's settings on ES; 28 gets the author's settings on ES. The score column is now the mean over the four markets (57: 1.02, before 1.18 over NQ and ES). The identity runs of the five changed delivered files were archived and are run again.
+- The keyed replicas and the NinjaBot classes still use the joint choice on every market (not changed yet).
+
+## 2026-11-29 23:00 CT, third review (independent session), per-index rule withdrawn, score over the four markets
+
+- The third review recomputed 172 market runs and all choices of the eleven classes decided by then (every score and every choice reproduced) and raised 16 findings. The main one: the 0.10 threshold of the per-index rule was chosen after seeing ten
+  classes and fires often by chance (if all candidates were equally good, at least one index would switch in 25% to 60% of the cases). I tested the rule on halves of the history (candidate chosen on 2019 to 2022, read on 2023 to 2026, and the other way
+  round; 20 classes): for the twelve author's classes choosing per index scored 0.33 to 0.38 in the other half against 0.37 for one choice (switched cases better in 3 to 8 of 11 to 17); for the keyed replicas it was better, by a few large cases. No evidence for it in this
+  folder, so it is withdrawn one hour after it was introduced; the per-index files were published for that hour and not yet checked in NinjaTrader.
+- One choice for all four markets, now by the score over NQ, MNQ, ES and MES (mean of the two indices, an index being the mean of its mini and its micro) instead of NQ and ES only, and it must beat the author's reference set-up on that score. Reason: all
+  four markets are to be traded, and net result and score can differ between a mini and its micro. Changed after seeing twelve classes: 32 and 28 now keep the author's settings (0.60 against 0.58, 0.39 against 0.35), 3 gets `s1b` (0.52 against 0.50 for `s1`), 1 gets `s1` (0.34 against 0.31);
+  the other eight are unchanged. On halves of the history the two ways of scoring are equally good (0.37 and 0.40). The searches (grids) still score NQ and ES only, and so do the keyed replicas and the NinjaBot classes.
+- Corrected after the review: size lines and BOOK.md say when a size is the largest searched (150), the participation rows of BOOK.md use the smaller of the limit size and the most profitable size and count only trades the cost model prices, the walk-forward notes say when the set that stands
+  for the reference on ES has the grid's scaled values, Strategy 28's page says that its runs use Standard fills and how its second grid and its NQ and MNQ figures are to be read, the catalogue names the order of the classes (earlier back-test Sharpe ratio) and lists deployments of AI-numbered classes,
+  class files that keep the author's settings no longer say "not the author's settings".
+- Left as they are (listed): the delivered doubles 66.0000000001 (AutoStrategy77) and 55.8 (AutoStrategy98) against 66.000000000062 and 55.800000000032 in the runs (the trades are identical); the second grid of Strategy 28 keeps its 324 unusual sets (its choice would be the same without them).
+- Strategy 57 each tick: the corrected search (every print of the tape) confirmed the choice (138 minutes, MACD 26/52/9, stop 250, target 300, one entry a bar; score 1.65). A test of fill delays then showed that nearly all of its entries come at the session open and that a delay of 0.1 s to 0.5 s between signal and fill takes most of the result
+  (NQ $73 a day with no delay, $47 at 0.1 s, $39 at 0.25 s, $7 at 0.5 s; ES below zero at each of them). The search is therefore run again with a delay of 0.25 s, and the page shows the delays. The other each-tick classes get an estimate of the same effect (small except where their page says so).
+- The Playback of 2026-11-29 evening: the first set-up (22:08 to 22:21) used wrong property names, so the rows would have run at their class defaults; it was stopped, the first three accounts were left unused and the rows were set up again (22:28 on); the analyzer stands still until the Playback ends.

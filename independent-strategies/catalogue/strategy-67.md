@@ -1,6 +1,6 @@
 # Strategy 67: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-67.md`](../../strategies/strategy-67.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-67.md`](../../strategies/strategy-67.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -41,13 +41,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 12 | 2019-01-01 to 2026-11-13 | 94,341 | -$1,068,420 | -2.74 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`ES 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 92,608 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 16-minute bars; `SL=500`, `TP=20`, `Coretop=0`, `ExitCor=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CorrelationPeriod=10`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`.
-- **To know before running it:** adds another instrument: ES 12-26. needs tick data: Live OnPriceChange can evaluate either entry within a primary bar. The usual historical minute-bar run evaluates on primary bar closes. Reproducing the intrabar sequence requires historical price changes. The strategy loads minute series and uses Standard fills. The author matched the primary period to the fixed 16-minute ES MACD. The 12- and 17-minute study runs compare different MACD intervals. Every ES grid period compares ES with ES at the primary interval. Identical synchronized nonconstant histories produce a correlation of one and block both directions at every gridded Coretop. A zero denominator gives a reading of zero, which meets the entry threshold only at Coretop=0.2 in this grid. At 16 minutes, identical MACDs still block both directions. MES compares with the ES mini on the same index.
+- **To know before running it:** Adds another instrument: ES 12-26. Needs tick data: Live OnPriceChange can evaluate either entry within a primary bar. The usual historical minute-bar run evaluates on primary bar closes. Reproducing the intrabar sequence requires historical price changes. The strategy loads minute series and uses Standard fills. The author matched the primary period to the fixed 16-minute ES MACD. The 12- and 17-minute study runs compare different MACD intervals. Every ES grid period compares ES with ES at the primary interval. Identical synchronized nonconstant histories produce a correlation of one and block both directions at every gridded Coretop. A zero denominator gives a reading of zero, which meets the entry threshold only at Coretop=0.2 in this grid. At 16 minutes, identical MACDs still block both directions. MES compares with the ES mini on the same index.
 - **Comparison with the author's class:** 944 identical trades on NQ, 16-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
@@ -78,13 +78,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 12 | 2019-01-01 to 2026-11-13 | 93,958 | -$1,069,205 | -2.73 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`ES 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 92,244 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 15-minute bars; `SL=500`, `TP=20`, `Coretop=0`, `ExitCor=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CorrelationPeriod=10`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`.
-- **To know before running it:** adds another instrument: ES 12-26. needs tick data: replaying the live OnPriceChange signal intrabar requires historical ticks. Ordinary historical minute processing samples bar closes. The ES grid uses ES 12-26 as both primary and benchmark. At any primary period, aligned nonconstant closes with matching averages give correlation one and block entry at every gridded Coretop. On 15-minute bars matching MACD inputs can also tie. MES compares a separate contract with ES. The 12- and 17-minute study bars retain the fixed 15-minute ES MACD.
+- **To know before running it:** Adds another instrument: ES 12-26. Needs tick data: replaying the live OnPriceChange signal intrabar requires historical ticks. Ordinary historical minute processing samples bar closes. The ES grid uses ES 12-26 as both primary and benchmark. At any primary period, aligned nonconstant closes with matching averages give correlation one and block entry at every gridded Coretop. On 15-minute bars matching MACD inputs can also tie. MES compares a separate contract with ES. The 12- and 17-minute study bars retain the fixed 15-minute ES MACD.
 - **Comparison with the author's class:** 931 identical trades on NQ, 15-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
@@ -115,13 +115,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 12 | 2019-01-01 to 2026-11-13 | 93,538 | -$1,116,090 | -2.85 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`ES 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 92,188 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 14-minute bars; `SL=500`, `TP=20`, `Coretop=-0.4`, `ExitCor=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CorrelationPeriod=10`, `MacdFast=12`, `MacdSlow=26`, `MacdSmooth=9`.
-- **To know before running it:** adds another instrument: ES 12-26. needs tick data: historical ticks are needed to reconstruct intrabar OnPriceChange signals. An ordinary minute-bar backtest can evaluate the strategy at bar close. Only the 14-minute primary chart matches the author’s 14-minute ES MACD interval. When the primary is ES 12-26, synchronized observations of the same contract can keep correlation at one or the matched-period MACDs equal, so an ES run can have zero entries. MES compares the micro with the ES mini. Orders go only to the primary.
+- **To know before running it:** Adds another instrument: ES 12-26. Needs tick data: historical ticks are needed to reconstruct intrabar OnPriceChange signals. An ordinary minute-bar backtest can evaluate the strategy at bar close. Only the 14-minute primary chart matches the author’s 14-minute ES MACD interval. When the primary is ES 12-26, synchronized observations of the same contract can keep correlation at one or the matched-period MACDs equal, so an ES run can have zero entries. MES compares the micro with the ES mini. Orders go only to the primary.
 - **Comparison with the author's class:** 235 identical trades on NQ, 14-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
@@ -152,13 +152,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 12 | 2019-01-01 to 2026-11-13 | 93,032 | -$1,097,695 | -2.81 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`ES 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 91,744 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 13-minute bars; `SL=500`, `TP=20`, `Coretop=1`, `ExitCor=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CorrelationPeriod=10`, `MacdFast=12`, `MacdSlow=26`, `MacdSmooth=9`.
-- **To know before running it:** adds another instrument: ES 12-26. needs tick data: historical ticks are needed to reconstruct intrabar OnPriceChange signals. An ordinary minute-bar backtest can evaluate the strategy at bar close. Only the 13-minute primary chart matches the author’s 13-minute ES MACD interval. When the primary is ES 12-26, synchronized observations of the same contract can keep correlation at one or the matched-period MACDs equal, so an ES run can have zero entries. MES compares the micro with the ES mini. Orders go only to the primary.
+- **To know before running it:** Adds another instrument: ES 12-26. Needs tick data: historical ticks are needed to reconstruct intrabar OnPriceChange signals. An ordinary minute-bar backtest can evaluate the strategy at bar close. Only the 13-minute primary chart matches the author’s 13-minute ES MACD interval. When the primary is ES 12-26, synchronized observations of the same contract can keep correlation at one or the matched-period MACDs equal, so an ES run can have zero entries. MES compares the micro with the ES mini. Orders go only to the primary.
 - **Comparison with the author's class:** 87,435 identical trades on NQ, 13-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
@@ -189,13 +189,13 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 12 | 2019-01-01 to 2026-11-13 | 91,942 | -$1,082,890 | -2.78 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`ES 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 91,013 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 12-minute bars; `SL=500`, `TP=20`, `Coretop=-0.1`, `ExitCor=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CorrelationPeriod=10`, `MacdFast=12`, `MacdSlow=26`, `MacdSmooth=9`.
-- **To know before running it:** adds another instrument: ES 12-26. needs tick data: historical ticks are needed to reconstruct intrabar OnPriceChange signals. An ordinary minute-bar backtest can evaluate the strategy at bar close. Only the 12-minute primary chart matches the author’s 12-minute ES MACD interval. When the primary is ES 12-26, synchronized observations of the same contract can keep correlation at one or the matched-period MACDs equal, so an ES run can have zero entries. MES compares the micro with the ES mini. Orders go only to the primary.
+- **To know before running it:** Adds another instrument: ES 12-26. Needs tick data: historical ticks are needed to reconstruct intrabar OnPriceChange signals. An ordinary minute-bar backtest can evaluate the strategy at bar close. Only the 12-minute primary chart matches the author’s 12-minute ES MACD interval. When the primary is ES 12-26, synchronized observations of the same contract can keep correlation at one or the matched-period MACDs equal, so an ES run can have zero entries. MES compares the micro with the ES mini. Orders go only to the primary.
 - **Comparison with the author's class:** 816 identical trades on NQ, 12-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
@@ -226,12 +226,12 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 12 | 2019-01-01 to 2026-11-13 | 94,894 | -$1,096,310 | -2.83 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class at its code defaults with one change: the contract month written into its code (`ES 06-23`) replaced by the current one, as the author tells subscribers to do (the file as downloaded makes 93,053 trades there), on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 17-minute bars; `SL=500`, `TP=20`, `Coretop=-0.1`, `ExitCor=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CorrelationPeriod=10`, `MacdFast=12`, `MacdSlow=26`, `MacdSmooth=9`.
-- **To know before running it:** adds another instrument: ES 12-26. needs tick data: historical ticks are needed to reconstruct intrabar OnPriceChange signals. An ordinary minute-bar backtest can evaluate the strategy at bar close. Only the 17-minute primary chart matches the author’s 17-minute ES MACD interval. When the primary is ES 12-26, synchronized observations of the same contract can keep correlation at one or the matched-period MACDs equal, so an ES run can have zero entries. MES compares the micro with the ES mini. Orders go only to the primary.
+- **To know before running it:** Adds another instrument: ES 12-26. Needs tick data: historical ticks are needed to reconstruct intrabar OnPriceChange signals. An ordinary minute-bar backtest can evaluate the strategy at bar close. Only the 17-minute primary chart matches the author’s 17-minute ES MACD interval. When the primary is ES 12-26, synchronized observations of the same contract can keep correlation at one or the matched-period MACDs equal, so an ES run can have zero entries. MES compares the micro with the ES mini. Orders go only to the primary.
 - **Comparison with the author's class:** 595 identical trades on NQ, 17-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.

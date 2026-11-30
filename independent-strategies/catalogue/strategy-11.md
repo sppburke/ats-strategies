@@ -1,6 +1,6 @@
 # Strategy 11: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-11.md`](../../strategies/strategy-11.md).
+Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-11.md`](../../strategies/strategy-11.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -37,12 +37,12 @@ Strategy 11 trades crossings of a shared level by a Fisher transform calculated 
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | FDAX | 37 minute | 2022-04-01 to 2023-04-01 | $82,325 | 1.58 | -$11,175 | 224 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:22` |
-| backtest | FDAX | 37 minute | 2022-04-01 to 2023-04-01 | $82,325 | 1.58 | -$11,175 | 224 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 23 |
+| backtest | FDAX | 37 minute | 2022-04-01 to 2023-04-01 | $82,325 | 1.58 | -$11,175 | 224 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:22`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 23 |
 | backtest | NQ | 47 minute | 2021-12-01 to 2022-12-01 | $99,725 | 1.41 | -$24,480 | 241 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:30` |
 | backtest | NQ | 36 range | 2021-03-01 to 2022-03-01 | -$34,130 | 0.98 | -$67,055 | 7,923 | `downloads/gdrive/2022-ats-strategyperformance__1wB0zh4pdHBs8QQBzDOwUUgxNMqJF3VxV/2022_ATS StrategyPerformance.txt:21` |
 | optimization | NQ | 45 Minute | 2021-09-01 to 2022-09-02 | $75,710 | 1.28 | -$27,490 | 273 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 98 |
 | optimization | ES | 36 Minute | 2021-09-01 to 2022-09-02 | $63,062 | 1.36 | -$11,612 | 347 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 70 |
+| optimization | CL | 80 Minute | 2021-09-01 to 2022-09-02 | $58,570 | 1.73 | -$14,300 | 169 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 156 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 24).
 
@@ -58,5 +58,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): FDAX 37-minute bars; `Variable0=0`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `VmaPeriod=9`, `VmaVolatilityPeriod=9`, `FisherPeriod=10`, `CrossLookbackBars=1`.
-- **To know before running it:** documented on FDAX. Reproducing the published High one-tick order fills requires historical tick data. The strategy evaluates signals on primary bar closes and adds no data series.
+- **To know before running it:** The author's recipe is for FDAX; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). Reproducing the published High one-tick order fills requires historical tick data. The strategy evaluates signals on primary bar closes and adds no data series.
 - **State:** installed; the trade-list comparison with the author's class is queued.

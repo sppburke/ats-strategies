@@ -1,6 +1,6 @@
 # Strategy 52: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-52.md`](../../strategies/strategy-52.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-52.md`](../../strategies/strategy-52.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,5 +58,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 75-minute bars; `Bolingerpar=150`, `Standev=3`, `Two_Contract_Minimum=500`, `Three_Contract_Minimum=1000`, `Four_Contract_Minimum=1500`, `Five_Contract_Minimum=2000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MiddleBandLookback=1`, `SecondTierQuantity=2`, `ThirdTierQuantity=3`, `FourthTierQuantity=4`, `FifthTierQuantity=5`.
-- **To know before running it:** sizes itself: realized cumulative strategy profit selects one of five quantity tiers. The author describes tick-based High fills for single-series backtests. The study uses one-minute fills. study set-up differs from the comparison set-up: the September portfolio used one contract. The study pins each tier to one through one_contract. The parity comparison uses the reference class’s original tier sizes and default thresholds.
+- **To know before running it:** Sizes itself: realized cumulative strategy profit selects one of five quantity tiers. The author describes tick-based High fills for single-series backtests. The study uses one-minute fills. Study set-up differs from the comparison set-up: the September portfolio used one contract. The study pins each tier to one through one_contract. The parity comparison uses the reference class’s original tier sizes and default thresholds.
 - **State:** installed; the trade-list comparison with the author's class is queued.

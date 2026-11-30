@@ -1,6 +1,6 @@
 # Strategy 53: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-53.md`](../../strategies/strategy-53.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-53.md`](../../strategies/strategy-53.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -37,12 +37,12 @@ A crossover in the MACD of closing-price momentum selects direction, and a separ
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | NQ | 12 minute | 2022-04-01 to 2023-04-01 | $101,145 | 1.32 | -$9,255 | 1,298 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:81` |
-| backtest | NQ | 12 minute | 2022-04-01 to 2023-04-01 | $101,145 | 1.32 | -$9,255 | 1,298 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 82 |
-| backtest | FDAX | 59 minute | 2022-04-01 to 2023-04-01 | $27,975 | 1.43 | -$12,175 | 110 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:80` |
-| backtest | FDAX | 59 minute | 2022-04-01 to 2023-04-01 | $27,975 | 1.43 | -$12,175 | 110 | `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 81 |
+| backtest | NQ | 12 minute | 2022-04-01 to 2023-04-01 | $101,145 | 1.32 | -$9,255 | 1,298 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:81`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 82 |
+| backtest | FDAX | 59 minute | 2022-04-01 to 2023-04-01 | $27,975 | 1.43 | -$12,175 | 110 | `downloads/gdrive/ats-april-1-2022-april-1-2023-backtest__1E7PkW78hijgT2RQt1UrcZn-q9_YQGavX/ATS - April 1, 2022 - April 1, 2023_ Backtest.txt:80`; the same result in `downloads/gsheet/23__1R9BGYZ0ViObLU2tt7JF4GvYA4PROiiBuAeX_yZntwhw/23).xlsx`, sheet "Sheet30", row 81 |
 | backtest | NQ | 12 minute | 2021-12-01 to 2022-12-01 | $102,300 | 1.31 | -$9,785 | 1,245 | `downloads/gdrive/atsmasterstrategylist-equityfutures__1AzK24xztu6UxPp5pUHVZ-nHq4B7rG8AY/ATSMasterStrategyList_EquityFutures.txt:105` |
 | optimization | HG | 25 Minute | 2021-09-01 to 2022-09-02 | $39,500 | 1.31 | -$9,712 | 510 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 44 |
+| optimization | ES | 66 Minute | 2021-09-01 to 2022-09-02 | $27,400 | 1.76 | -$8,338 | 125 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 194 |
+| optimization | NQ | 75 Minute | 2021-09-01 to 2022-09-02 | $25,860 | 2.35 | -$4,340 | 106 | `downloads/gsheet/strategy-54-master-strategy-list__18XNrMXwHIs7EFbklpJkXyRRbJscK5LvR57jCw0PcQ70/Strategy 54 - Master Strategy List.xlsx`, sheet "Sheet1", row 218 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 52).
 
@@ -58,5 +58,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): FDAX 59-minute bars; `SL=100`, `TP=300`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `VolumeRocPeriod=14`, `VolumeMacdFastPeriod=12`, `VolumeMacdSlowPeriod=26`, `VolumeMacdSmoothPeriod=9`, `PriceRocPeriod=14`, `PriceMacdFastPeriod=12`, `PriceMacdSlowPeriod=26`, `PriceMacdSmoothPeriod=9`, `PriceCrossLookback=1`.
-- **To know before running it:** documented on FDAX. published backtest procedure mentions a secondary tick series and 4 p.m. Central autoclose; the released class uses one series and native session-close handling.
+- **To know before running it:** The author's recipe is for FDAX; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). Published backtest procedure mentions a secondary tick series and 4 p.m. Central autoclose; the released class uses one series and native session-close handling.
 - **State:** installed; the trade-list comparison with the author's class is queued.

@@ -1,8 +1,8 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 30-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 45-minute bars, and set EntryFastPeriod = 36, ExitFastPeriod = 36, ExitSlowPeriod = 72, ExitCrossLookback = 1.
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-29; no tested change beat them) ----
+// NQ and MNQ: 45-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 45-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class Strategy28 (Strategy 28; not the author's settings).
+// OPTIMIZED version of the author's open-source ATS class Strategy28 (Strategy 28; the author's reference settings are its defaults: no tested change beat them).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_28_NT8/Strategy28.cs
 // Archive: downloads/gdrive/copy-of-strategy-28-nt8__1z7cxxWrh0Sja1RWioSU2QQC-v7aVf9rQ/src/Strategies/Strategy28.cs
 // EntryFastPeriod = 36 and EntrySlowPeriod = 72 replace the 15-minute VWMA lengths.
@@ -49,7 +49,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy28 (Strategy 28; not the author's settings).";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy28 (Strategy 28; the author's reference settings are its defaults: no tested change beat them).";
 				Name										= "Strategy28Optimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -81,8 +81,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ExitSlowPeriod = 72;
 				EntryCrossLookback = 1;
 				ExitCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 30-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				EntryFastPeriod = 50; ExitFastPeriod = 33; ExitSlowPeriod = 60; ExitCrossLookback = 2;
+				// ---- OPTIMIZED DEFAULTS (2026-11-29: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
 			}
 			else if (State == State.Configure)
 			{

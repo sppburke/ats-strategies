@@ -1,6 +1,6 @@
 # Strategy 92: the author's open-source classes
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-92.md`](../../strategies/strategy-92.md).
+Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-92.md`](../../strategies/strategy-92.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -43,5 +43,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 65-minute bars; `RsiPeriod=7`, `RsiOversold=40`, `RsiOverbought=60`, `BollingerPeriod=12`, `BollingerStdDev=1`, `MinVwapDistance=0.5`, `MaxVwapDistance=1.4`, `VolumeMultiplier=1.2`, `CciPeriod=14`, `CciExitLong=124`, `CciExitShort=-169`, `StochKPeriod=8`, `StochDPeriod=7`, `StochOverbought=80`, `StochOversold=20`, `AtrMultiplier=2`, `EmaPeriod=14`, `EmaStrength=0.6`, `StopLossPercent=0.1`, `TakeProfitPercent=1.7`, `TimeBasedExitMinutes=60`, `TradesPerDay=14`, `EnableLong=true`, `EnableShort=true`, `TrackMfeMae=true`, `MfeTarget=0.31`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiSmoothing=1`, `PriceEmaPeriod=20`, `VolumeEmaPeriod=20`, `SarAcceleration=0.02`, `SarAccelerationMax=0.2`, `SarAccelerationStep=0.02`, `StochSmoothing=3`, `AtrPeriod=14`, `WarmupExtraBars=5`, `EmaSlopeBarsAgo=1`, `EmaTrendBarsAgo=2`.
-- **To know before running it:** uses the author's indicator VWAP (installed as VWAPx).
+- **To know before running it:** Uses the author's indicator VWAP (installed as VWAPx).
 - **State:** installed; the trade-list comparison with the author's class is queued.
