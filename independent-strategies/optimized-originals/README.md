@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 18:22 Central by `optimized/tools/build_orig.py`.
+Written 2026-11-29 19:15 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -11,30 +11,34 @@ chosen and when. The author's own files are not changed and are not in this fold
 **What "optimized" means here.** The alpha is the author's: the form of the entry rule is untouched. An Optimized copy
 is the author's code in which the numbers that were fixed in the code became settings. Each copy was accepted only
 after (1) a token-by-token comparison showed that, with every new setting at its default, it is the author's class, and
-(2) its trade list equalled the author's class at the author's documented settings in NinjaTrader's Strategy Analyzer.
+(2) its trade list equalled the author's class in NinjaTrader's Strategy Analyzer at the author's documented settings (where the
+author's session cannot be set on a Central clock, at the class's own defaults; the class's page says so). The author's Strategy
+Builder block, a comment at the end of some files, is not carried over: a copy cannot be opened in the Strategy Builder.
 The study then searched the settings (exits, session window, indicator periods, bar period) on NQ and ES, one
 contract, 2019 to 2026-11-13, and compared the best candidates with the author's documented set-up (the *reference
-set-up*) on runs with one-minute fills and modeled costs, on NQ, ES, MNQ and MES. The objective is the risk-adjusted
+set-up*) on runs with one-minute fills and modeled costs, on NQ and ES (from 2019-01-02), MNQ (from 2019-05-06) and MES (from
+2021-12-01, where their data start here). A recipe the author documents for one market or bar period is used as the reference on all four. The objective is the risk-adjusted
 return of the daily net result. The method, the score and the cost model are the ones of the replica study:
 [how the optimization was done](../optimized/README.md#how-the-optimization-was-done).
 
 **Classes the author wrote to act on every tick** (`Calculate.OnEachTick` or `OnPriceChange`) are delivered in two
 variants, each labeled. `<Class>Optimized` is the *bar-close variant*: the same rules evaluated once per bar close,
 which is how every back-test on bars runs, so its figures cover 2019 to 2026-11-13. `<Class>OptimizedEachTick` is the
-*each-tick variant*: the author's mode, tuned in NinjaTrader's Playback on the tick history, which starts in late
-November 2025; its evidence is that one year only. A back-test on bars says nothing about how an each-tick class
-behaves in real time.
+*each-tick variant*: the author's mode, studied on the tick history, which starts in late November 2025; its evidence is
+that one year only (none is delivered yet). A back-test on bars says nothing about how an each-tick class behaves in real time.
 
 **How to read the figures.** They are back-tests, chosen on the same history they show; none is a live result and none
 is advice. Where no candidate beat the reference set-up, the delivered class has the author's settings and says so.
-A class that holds positions overnight more often than its reference set-up is not delivered as the default (the
-holding rule of the study). The catalogue page of each strategy number has the figures of every class on NQ, MNQ, ES
+A candidate is not delivered as the default when more than 5% of its trades are held longer than ten hours on NQ or on ES
+and fewer than 1% of the reference set-up's trades on that market are (the holding rule of the study). The catalogue page of each strategy number has the figures of every class on NQ, MNQ, ES
 and MES, the settings that changed, the size the cost model supports and the tests of the choice.
 
 **To use one.** Copy the `.cs` file into `Documents\NinjaTrader 8\bin\Custom\Strategies`, with the indicator files its
 catalogue entry names under "Needs" where it has any, and compile in the NinjaScript Editor. The defaults are the
 settings for NQ and MNQ; the file's header and the table below give the bar period and what to set on ES and MES.
-Session times are on the US Central clock.
+Session times are on the US Central clock. To reproduce the runs behind the figures: Strategy Analyzer, the front contract with
+merged back-adjusted data, order fill resolution High (1 minute), slippage 0, no commission, default trading hours; the study's
+costs are charged afterwards.
 
 ## Delivered so far: 5 of 204 classes
 
@@ -43,10 +47,10 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 | Strategy | Class file | Result | Score (reference) | NQ a day (Sharpe) | ES a day (Sharpe) | Bars NQ / ES | On ES and MES set | Page |
 |---|---|---|---:|---|---|---|---|---|
 | 57 | [`Strategy57Optimized.cs`](Strategy57Optimized.cs) | optimized (`s2`); bar-close variant | 1.18 (0.63) | $51 → $55 (0.85 → 0.98) | $8 → $11 (0.31 → 0.42) | 31 / 31 min | the same | [page](../catalogue/strategy-57.md#strategy57) |
-| 102 | [`CHAuthorityVWAP_Simple_FixedOptimized.cs`](CHAuthorityVWAP_Simple_FixedOptimized.cs) | optimized (`s1`) | 0.86 (0.14) | $8 → $32 (0.18 → 0.54) | −$9 → $18 (−0.35 → 0.56) | 5 / 5 min | the same | [page](../catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
+| 102 | [`CHAuthorityVWAP_Simple_FixedOptimized.cs`](CHAuthorityVWAP_Simple_FixedOptimized.cs) | optimized (`s2`) | 0.87 (0.14) | $8 → $61 (0.18 → 0.98) | −$9 → $11 (−0.35 → 0.34) | 7 / 7 min | the same; on ES `s1` is better ($18 a day, Sharpe 0.56) | [page](../catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
 | 32 | [`Strategy32Optimized.cs`](Strategy32Optimized.cs) | optimized (`s1`) | 0.75 (0.67) | $79 → $48 (0.82 → 0.76) | $10 → $12 (0.19 → 0.37) | 95 / 95 min | the same | [page](../catalogue/strategy-32.md#strategy32) |
 | 3 | [`Strategy3Optimized.cs`](Strategy3Optimized.cs) | optimized (`s1`) | 0.65 (-0.16) | −$14 → $285 (−0.05 → 1.06) | −$83 → −$15 (−0.52 → −0.10) | 60 / 60 min | the same; on ES `s1b` is better ($46 a day, Sharpe 0.31) | [page](../catalogue/strategy-3.md#strategy3) |
-| 66 | [`Strategy66aOptimized.cs`](Strategy66aOptimized.cs) | optimized (`s1b`) | 0.90 (0.50) | $14 → $128 (0.47 → 0.59) | $6 → $53 (0.30 → 0.45) | 24 / 24 min | the same | [page](../catalogue/strategy-66.md#strategy66a) |
+| 66 | [`Strategy66aOptimized.cs`](Strategy66aOptimized.cs) | optimized (`s2`) | 1.16 (0.50) | $14 → $92 (0.47 → 0.92) | $6 → $51 (0.30 → 0.86) | 40 / 40 min | the same | [page](../catalogue/strategy-66.md#strategy66a) |
 
 ## Choices made in this study without asking
 
@@ -57,7 +61,7 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 - Every run fills on one-minute data or on the bars themselves. Where the author's published tests used one-tick fills, the class's page says so; the data source has tick history from late November 2025 only, and a tick-fill run makes no trades before that.
 - The sixty best-ranked classes get a second grid after their first: settings whose first choice sits on the edge of the first grid get values beyond it, settings chosen inside their list are refined around the choice, bar periods likewise; the first grid's sets count as earlier trials. Strategies 57 and 3 got theirs by hand, with a written design before any run. The decision is made on all candidates together.
 - Every search, final and reference run has NinjaTrader's own slippage setting at 0; costs are charged afterwards by the study's cost model. A class's own slippage default (1 or 2 ticks in some of the author's classes) is left as it is in the class file but is not used in the study.
-- Two variants for each-tick classes was decided by the owner of this archive (2026-11-29). Chosen here without asking: the bar-close variant keeps the name `<Class>Optimized` and differs from the study copy in one line (`Calculate.OnBarClose`); the each-tick variant is named `<Class>OptimizedEachTick`; the Playback work for the each-tick variants is done in passes that carry several classes at once.
+- Two variants for each-tick classes was decided by the owner of this archive (2026-11-29). Chosen here without asking: the bar-close variant keeps the name `<Class>Optimized` and differs from the study copy in one line (`Calculate.OnBarClose`); the each-tick variant is named `<Class>OptimizedEachTick`, is searched on the exported tick history (bid, ask and last of every trade) with a simulator whose port of the class is checked against NinjaTrader's own trades, gets a setting for the number of entries a bar may have, and is checked in NinjaTrader's Playback.
 - One candidate is delivered for all markets: the one with the highest score over NQ and ES together. Where another tested candidate is better on one market (net result and both Sharpe ratios), the table above says so for ES and the class's page lists every candidate on every market with its settings.
 - A class that sizes its own orders is studied with one base unit; the ratio between the legs of a pair, scale-in ladders and partial exits are not changed.
 - Classes that trade a mini against its micro are studied on NQ and ES only (the micro is their second leg).

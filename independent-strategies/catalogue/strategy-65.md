@@ -1,6 +1,6 @@
 # Strategy 65: the author's open-source classes
 
-Written 2026-11-29 13:40 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-65.md`](../../strategies/strategy-65.md).
+Written 2026-11-29 19:17 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-65.md`](../../strategies/strategy-65.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,7 +48,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): Unpublished 30-minute bars (documented on Unpublished bars); `Dstop=90`, `Dsbottom=10`, `SL=500`, `TP=20`, `ATRmax=3`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LargeVolumeStochPeriod=10`, `SmallVolumeStochPeriod=10`, `PrimaryStochPeriod=10`, `CrossLookbackBars=1`, `SmallVolumeThresholdBarsAgo=1`.
 - **To know before running it:** adds another instrument: NQ 12-26 (fixed volume series on ES, MNQ and MES). needs tick data: the primary OnEachTick entry conditions use forming bars and the two secondary series are volume bars. Strategy X primary markets, bars and session window absent from the archived setup: the study reference uses NQ 30-minute Last bars.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy65`
 
@@ -95,4 +95,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 49-minute bars; `Dstop=90`, `Dsbottom=10`, `SL=500`, `TP=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LargeVolumeStochPeriod=10`, `SmallVolumeStochPeriod=10`, `PrimaryStochPeriod=10`, `CrossLookbackBars=1`, `SmallVolumeThresholdBarsAgo=1`.
 - **To know before running it:** added series follows the primary instrument. needs tick data: the two volume bars require individual trades, and Calculate.OnEachTick can see an intrabar crossover before the primary bar closes.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.

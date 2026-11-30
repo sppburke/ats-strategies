@@ -1,6 +1,6 @@
 # Strategy 85: the author's open-source classes
 
-Written 2026-11-29 12:08 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-85.md`](../../strategies/strategy-85.md).
+Written 2026-11-29 19:17 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-85.md`](../../strategies/strategy-85.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,4 +48,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 55-minute bars; `EntrySpreadThreshold=30`, `ExitSpreadThreshold=40`, `MnqInstrumentName=MNQ 12-26`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PrimaryPointValue=20`, `SecondaryPointValue=2`, `SecondarySpreadContracts=10`, `SecondaryEntryQuantityMultiplier=10`, `SecondarySignalExitQuantity=1`.
 - **To know before running it:** adds another instrument: MNQ 12-26. adds another instrument: MES 12-26 on ES through MnqInstrumentName. needs tick data: Calculate.OnEachTick can detect a temporary divergence between primary bar closes. Historical minute-only processing can produce different orders. Secondary history limits the common test window. The supplied data store starts MNQ on 2019-05-06 and MES on 2021-12-01. Data availability is recorded in lib/mkqueue.py:9–12. The explicit exits naming MNQ Entry pass quantity one and lack a secondary series index. Verify secondary exits and leg-level fills in NinjaTrader. trades two instruments at once: one mini and ten matching micros on opposite sides (NQ/MNQ or ES/MES). no separate micro runs: the micro contract is the second leg of the trade.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** identical to the author's class at the reference set-up; the search is running.

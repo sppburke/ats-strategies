@@ -5,15 +5,15 @@
 // OPTIMIZED version of the author's open-source ATS class Strategy57 (Strategy 57; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/Copy_of_Strategy_57/Strategy57.cs
 // Archived source: downloads/gdrive/copy-of-strategy-57__1fV7lK8XfU3_HXGpLzbWydDUyYVgK3ZVA/src/Strategies/Strategy57.cs
-// New settings and reference defaults:
-//   MacdFastPeriod (default 12)
-//   MacdSlowPeriod (default 26)
-//   MacdSmooth (default 9)
-//   MacdCrossLookback (default 1)
+// New settings and the author's literals they replace:
+//   MacdFastPeriod (the author's literal: 12)
+//   MacdSlowPeriod (the author's literal: 26)
+//   MacdSmooth (the author's literal: 9)
+//   MacdCrossLookback (the author's literal: 1)
 // BAR-CLOSE VARIANT. The author's class acts inside the bar (Calculate.OnEachTick). This variant evaluates the same rules
 // once per bar close (Calculate.OnBarClose), which is how every back-test of the study ran: the tick history starts in
 // late November 2025, so an each-tick class cannot be back-tested before that. The each-tick variant is a separate,
-// separately labeled class (Strategy57OptimizedEachTick), tuned on that shorter tick history.
+// separately labeled class (Strategy57OptimizedEachTick), tuned on that shorter tick history (README.md says whether it is delivered yet).
 
 #region Using declarations
 using System;

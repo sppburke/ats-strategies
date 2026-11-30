@@ -1,50 +1,50 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 5-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 5-minute bars, the same settings.
+// NQ and MNQ: 7-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 7-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class CHAuthorityVWAP_Simple_Fixed (Strategy 102; not the author's settings).
 // Compiled reference: boxsrc/Strategies/ATS/Strategy_102/CHAuthorityVWAPSimple.cs
 // Archive source: downloads/gdrive/strategy-102__1bvqMt9xsC0G_NqJ0fUbPw51Kcsl2b_8P/src/Strategies/CHAuthorityVWAPSimple.cs
 // New settings and the literals they replace:
-//   AuthorityAMomentumBars (default 5): AuthorityA momentum lookback.
-//   AuthorityBCMomentumBars (default 8): AuthorityB and AuthorityC momentum lookback.
-//   EntryDistanceAtr (default 1.0): minimum close-to-VWAP distance in ATRs for each preset.
-//   AuthorityABVolumePercentile (default 0.90): minimum volume percentile for AuthorityA and AuthorityB.
-//   AuthorityCVolumePercentile (default 0.70): minimum volume percentile for AuthorityC.
-//   StopDistanceAtr (default 0.8): stop distance from VWAP in ATRs for each preset.
-//   TimeStopBars (default 60): held bars before a time exit for each preset.
-//   AtrPeriod (default 14): ATR period.
-//   VolumeRankLookback (default 120): maximum volume observations within the session.
-//   RthStartHour (default 9): RthStart hour.
-//   RthStartMinute (default 30): RthStart minute.
-//   RthStartSecond (default 0): RthStart second.
-//   RthEndHour (default 16): RthEnd hour.
-//   RthEndMinute (default 0): RthEnd minute.
-//   RthEndSecond (default 0): RthEnd second.
-//   PowerMorningStartHour (default 10): PowerMorningStart hour.
-//   PowerMorningStartMinute (default 0): PowerMorningStart minute.
-//   PowerMorningStartSecond (default 0): PowerMorningStart second.
-//   PowerMorningEndHour (default 12): PowerMorningEnd hour.
-//   PowerMorningEndMinute (default 0): PowerMorningEnd minute.
-//   PowerMorningEndSecond (default 0): PowerMorningEnd second.
-//   PowerAfternoonStartHour (default 13): PowerAfternoonStart hour.
-//   PowerAfternoonStartMinute (default 30): PowerAfternoonStart minute.
-//   PowerAfternoonStartSecond (default 0): PowerAfternoonStart second.
-//   PowerAfternoonEndHour (default 15): PowerAfternoonEnd hour.
-//   PowerAfternoonEndMinute (default 30): PowerAfternoonEnd minute.
-//   PowerAfternoonEndSecond (default 0): PowerAfternoonEnd second.
-//   EuropeStartHour (default 3): EuropeStart hour.
-//   EuropeStartMinute (default 0): EuropeStart minute.
-//   EuropeStartSecond (default 0): EuropeStart second.
-//   EuropeEndHour (default 6): EuropeEnd hour.
-//   EuropeEndMinute (default 0): EuropeEnd minute.
-//   EuropeEndSecond (default 0): EuropeEnd second.
-//   AsiaStartHour (default 18): AsiaStart hour.
-//   AsiaStartMinute (default 0): AsiaStart minute.
-//   AsiaStartSecond (default 0): AsiaStart second.
-//   AsiaEndHour (default 8): AsiaEnd hour.
-//   AsiaEndMinute (default 30): AsiaEnd minute.
-//   AsiaEndSecond (default 0): AsiaEnd second.
+//   AuthorityAMomentumBars (the author's literal: 5): AuthorityA momentum lookback.
+//   AuthorityBCMomentumBars (the author's literal: 8): AuthorityB and AuthorityC momentum lookback.
+//   EntryDistanceAtr (the author's literal: 1.0): minimum close-to-VWAP distance in ATRs for each preset.
+//   AuthorityABVolumePercentile (the author's literal: 0.90): minimum volume percentile for AuthorityA and AuthorityB.
+//   AuthorityCVolumePercentile (the author's literal: 0.70): minimum volume percentile for AuthorityC.
+//   StopDistanceAtr (the author's literal: 0.8): stop distance from VWAP in ATRs for each preset.
+//   TimeStopBars (the author's literal: 60): held bars before a time exit for each preset.
+//   AtrPeriod (the author's literal: 14): ATR period.
+//   VolumeRankLookback (the author's literal: 120): maximum volume observations within the session.
+//   RthStartHour (the author's literal: 9): RthStart hour.
+//   RthStartMinute (the author's literal: 30): RthStart minute.
+//   RthStartSecond (the author's literal: 0): RthStart second.
+//   RthEndHour (the author's literal: 16): RthEnd hour.
+//   RthEndMinute (the author's literal: 0): RthEnd minute.
+//   RthEndSecond (the author's literal: 0): RthEnd second.
+//   PowerMorningStartHour (the author's literal: 10): PowerMorningStart hour.
+//   PowerMorningStartMinute (the author's literal: 0): PowerMorningStart minute.
+//   PowerMorningStartSecond (the author's literal: 0): PowerMorningStart second.
+//   PowerMorningEndHour (the author's literal: 12): PowerMorningEnd hour.
+//   PowerMorningEndMinute (the author's literal: 0): PowerMorningEnd minute.
+//   PowerMorningEndSecond (the author's literal: 0): PowerMorningEnd second.
+//   PowerAfternoonStartHour (the author's literal: 13): PowerAfternoonStart hour.
+//   PowerAfternoonStartMinute (the author's literal: 30): PowerAfternoonStart minute.
+//   PowerAfternoonStartSecond (the author's literal: 0): PowerAfternoonStart second.
+//   PowerAfternoonEndHour (the author's literal: 15): PowerAfternoonEnd hour.
+//   PowerAfternoonEndMinute (the author's literal: 30): PowerAfternoonEnd minute.
+//   PowerAfternoonEndSecond (the author's literal: 0): PowerAfternoonEnd second.
+//   EuropeStartHour (the author's literal: 3): EuropeStart hour.
+//   EuropeStartMinute (the author's literal: 0): EuropeStart minute.
+//   EuropeStartSecond (the author's literal: 0): EuropeStart second.
+//   EuropeEndHour (the author's literal: 6): EuropeEnd hour.
+//   EuropeEndMinute (the author's literal: 0): EuropeEnd minute.
+//   EuropeEndSecond (the author's literal: 0): EuropeEnd second.
+//   AsiaStartHour (the author's literal: 18): AsiaStart hour.
+//   AsiaStartMinute (the author's literal: 0): AsiaStart minute.
+//   AsiaStartSecond (the author's literal: 0): AsiaStart second.
+//   AsiaEndHour (the author's literal: 8): AsiaEnd hour.
+//   AsiaEndMinute (the author's literal: 30): AsiaEnd minute.
+//   AsiaEndSecond (the author's literal: 0): AsiaEnd second.
 
 // -------------------------------------------------------------
 // NinjaTrader 8 Strategy: CHAuthorityVWAP_Simple (Fixed + Direction & Sessions)
@@ -384,7 +384,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 AsiaEndSecond = 0;
 
                 Slippage = 1; // 1 tick for market orders
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 5-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 7-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 Session = SessionProfile.RTH; EntryDistanceAtr = 1.4; RthStartHour = 8; RthEndHour = 22;
             }
             else if (State == State.Configure)
