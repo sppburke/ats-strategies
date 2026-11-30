@@ -1,6 +1,6 @@
 # Strategy 75: the author's open-source classes
 
-Written 2026-11-30 14:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
+Written 2026-11-30 14:38 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -325,7 +325,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 16-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0375`, `MomentumPeriod=14`, `MomentumThreshold=-140`, `CrossLookbackBars=1`.
 - **To know before running it:** The Q3 portfolio template sets BarsRequiredToTrade to 1, EntriesPerDirection to 5 and ExitOnSessionCloseSeconds to 1800. Apply the Analyzer overrides to both classes. Each entry is one contract.
-- **State:** installed; the trade-list comparison with the author's class is queued ([('par2_AutoStrategy83_NQ', "status error: RuntimeError: no editor with id ending 'StrategyBasePropertyGridEditorPDEX_ExitOnSessionCl"), ('par2_AutoStrategy83Optimized_NQ', "status error: RuntimeError: no editor with id ending 'StrategyBasePropertyGridEditorPDEX_ExitOnSessionCl")]).
+- **Comparison with the author's class:** 1,828 identical trades on NQ, 16-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy78`
 
@@ -371,7 +372,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 55-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0175`, `ChaikinFastPeriod=3`, `ChaikinSlowPeriod=10`, `ChaikinEntryThreshold=8660`.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 2,028 identical trades on NQ, 55-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy81`
 

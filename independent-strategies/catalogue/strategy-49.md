@@ -1,6 +1,6 @@
 # Strategy 49: the author's open-source classes
 
-Written 2026-11-30 12:28 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-49.md`](../../strategies/strategy-49.md).
+Written 2026-11-30 14:40 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-49.md`](../../strategies/strategy-49.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -61,7 +61,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CloseExtremaPeriod=14`, `VwmaPeriod=14`, `SmaPeriod=360`, `SmaSlopeLookback=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `MacdCrossLookback=1`.
 - **To know before running it:** Needs tick data: the author specifies High resolution with tick data for historical fills. The strategy evaluates signals only on primary bar closes. The Q3/Q4 ZB deployments have time windows. The unlettered Strategy49 source has no entry-window setting.
 - **Comparison with the author's class:** 2,079 identical trades on NQ, 40-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy49_A_Enhanced`
 
@@ -103,7 +103,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): ZB 90-minute bars; `SL=50`, `EnableTimeFilter=true`, `StartTime=91500`, `EndTime=94500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CloseExtremePeriod=14`, `VwmaPeriod=14`, `SmaPeriod=360`, `SmaSlopeBars=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdCrossLookback=1`.
 - **To know before running it:** Documented on ZB.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 232 identical trades on NQ, 90-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy49_B_Enhanced`
 

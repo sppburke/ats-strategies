@@ -1,6 +1,6 @@
 # Strategy 101: the author's open-source classes
 
-Written 2026-11-30 14:06 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
+Written 2026-11-30 14:40 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -51,7 +51,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; `FastEmaPeriod=10`, `MediumEmaPeriod=20`, `SlowEmaPeriod=50`, `RsiPeriod=14`, `BollingerPeriod=20`, `BollingerDeviation=2.0`, `StartTime=05:00`, `EndTime=15:00`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiSmoothing=1`, `LongRsiThreshold=40`, `ShortRsiThreshold=60`, `PriceMomentumLookback=1`, `VolumeLookback=1`, `StopLookback=1`, `TargetRiskMultiple=1.5`, `DailyLossCutoffFraction=0.75`, `LowerTierMaxContracts=5`, `MiddleTierMaxContracts=10`, `UpperTierMaxContracts=20`, `DollarsPerPoint=2`, `MiddleTierEquityThreshold=50000`, `UpperTierEquityThreshold=100000`.
 - **To know before running it:** Uses the author's indicator VWAP (installed as VWAPx). Sizes itself: divides 0.5% of simulated starting equity by stop risk at $2/point, floors at one and caps at 5/10/20 by simulated equity. The daily gate uses the source's approximate Buy/Sell execution P&L. Its synthetic conversion is $2 per point for the minis and $0.20 per point for the study micros. The simulated starting equity and its loss budget are fixed.
-- **State:** a first decision is on hold while a second search runs (the Strategy Analyzer window hangs for minutes while this class's settings are written (13:16 and 13:21 on 2026-11-30: UI Automation timeouts); to be run alone at the end).
+- **State:** a first decision is on hold while a second search runs (parity runs freeze the time editors of the Analyzer (2026-11-30 14:24); to be run alone).
 
 ### `OpenAI04Reversed`
 
@@ -87,7 +87,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 45-minute bars; `AtrPeriod=10`, `OrWindowMinutes=5`, `ProfitTargetMultiplier=1.5`, `StochKPeriod=14`, `StochDPeriod=3`, `StochSlowing=3`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `SessionStartTime=93000`, `SessionEndTime=160000`, `TradeWindowEndTime=113000`, `StochThreshold=50`, `EquitySizingMinAtr=0`, `EquityRiskFraction=0.005`, `FallbackQuantity=0`.
 - **To know before running it:** Uses the author's indicator VWAP (installed as VWAPx). The added data series follows the market on the chart (the author's code fixes one contract). Sizes itself: positive ATR divides 0.5% of USD cash value to determine quantity at the reference defaults. Opening range is set once per data load. 45-minute deployment is labelled OpenAI4 without an explicit C# class name or reversal label.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 1,497 identical trades on NQ, 45-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy101`
 

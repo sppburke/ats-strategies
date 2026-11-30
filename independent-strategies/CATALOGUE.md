@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-30 14:08 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-30 14:42 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -1011,23 +1011,23 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 6 | `Strategy6` | the author's release | same number, deployment Strategy 6 B: -$11,035 in 114 days, Core | in preparation | [page](catalogue/strategy-6.md#strategy6) |
 | 7 | `Strategy7202122` | the author's release | same number, deployment Strategy 7: $34,630 in 50 days, Core | search running | [page](catalogue/strategy-7.md#strategy7202122) |
 | 8 | `Strategy8` | the author's release | same number, deployment Strategy 8: -$10,840 in 49 days, Core | in preparation | [page](catalogue/strategy-8.md#strategy8) |
-| 9 | `Strategy9` | the author's release | same number, deployment Strategy 9: $56,720 in 114 days, Core | final comparison queued | [page](catalogue/strategy-9.md#strategy9) |
+| 9 | `Strategy9` | the author's release | same number, deployment Strategy 9: $56,720 in 114 days, Core | optimized settings, score 1.02 against 0.13 | [page](catalogue/strategy-9.md#strategy9) |
 | 9 | `Strategy9_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 9: $56,720 in 114 days, Core | in preparation | [page](catalogue/strategy-9.md#strategy9_enhanced) |
 | 10 | `Strategy10` | the author's release | same number, deployment Strategy 10: -$67,160 in 50 days, Core | in preparation | [page](catalogue/strategy-10.md#strategy10) |
 | 11 | `Strategy11` | the author's release | same number, deployment Strategy 11: -$72,110 in 49 days, Core | optimized settings, score 0.55 against 0.16 | [page](catalogue/strategy-11.md#strategy11) |
 | 12 | `Strategy12` | the author's release | same number, deployment Strategy 12: -$78,200 in 50 days, Core | search running | [page](catalogue/strategy-12.md#strategy12) |
 | 13 | `Strategy13` | the author's release | same number, deployment Strategy 13: -$52,065 in 49 days, Core | optimized settings, score 0.77 against 0.56 | [page](catalogue/strategy-13.md#strategy13) |
-| 14 | `Strategy14_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 14 B: $36,588 in 113 days, Qualified | in preparation | [page](catalogue/strategy-14.md#strategy14_b_enhanced) |
+| 14 | `Strategy14_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 14 B: $36,588 in 113 days, Qualified | search running | [page](catalogue/strategy-14.md#strategy14_b_enhanced) |
 | 14 | `Strategy14` | the author's release | same number, deployment Strategy 14 B: $36,588 in 113 days, Qualified | in preparation | [page](catalogue/strategy-14.md#strategy14) |
 | 14 | `Strategy14_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 14 A: $16,270 in 113 days, Qualified | in preparation | [page](catalogue/strategy-14.md#strategy14_a_enhanced) |
-| 15c | `Strategy15c_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | no deployment | optimized settings, score 0.94 against 0.43 | [page](catalogue/strategy-15c.md#strategy15c_enhanced) |
+| 15c | `Strategy15c_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | no deployment | final comparison queued | [page](catalogue/strategy-15c.md#strategy15c_enhanced) |
 | 23 | `Strategy23` | the author's release | same number, deployment Strategy 23: $1,890 in 48 days, Qualified | in preparation | [page](catalogue/strategy-23.md#strategy23) |
 | 24 | `Strategy24` | the author's release | same number, deployment Strategy 24: -$22,855 in 5 days, Observe | optimized settings, score 0.77 against 0.12 | [page](catalogue/strategy-24.md#strategy24) |
 | 25 | `Strategy25` | the author's release | same number, deployment Strategy 25: $3,140 in 4 days, Observe | search running | [page](catalogue/strategy-25.md#strategy25) |
 | 26 | `Strategy26` | the author's release | same number, deployment Strategy 26: -$8,780 in 4 days, Observe | final comparison queued | [page](catalogue/strategy-26.md#strategy26) |
-| 28 | `Strategy28` | the author's release | same number, deployment Strategy 28: $655 in 4 days, Observe | the author's settings stand (0.39) | [page](catalogue/strategy-28.md#strategy28) |
+| 28 | `Strategy28` | the author's release | same number, deployment Strategy 28: $655 in 4 days, Observe | final comparison queued | [page](catalogue/strategy-28.md#strategy28) |
 | 29 | `Strategy29` | the author's release | same number, deployment Strategy 29: $4,700 in 5 days, Observe | search running | [page](catalogue/strategy-29.md#strategy29) |
-| 30 | `Strategy30` | the author's release | same number, deployment Strategy 30: -$1,740 in 4 days, Observe | search running | [page](catalogue/strategy-30.md#strategy30) |
+| 30 | `Strategy30` | the author's release | same number, deployment Strategy 30: -$1,740 in 4 days, Observe | final comparison queued | [page](catalogue/strategy-30.md#strategy30) |
 | 31 | `Strategy31` | the author's release | same number, deployment Strategy 31: -$31,140 in 50 days, Core | optimized settings, score 0.38 against 0.09 | [page](catalogue/strategy-31.md#strategy31) |
 | 32 | `Strategy32` | the author's release | same number, deployment Strategy 32: -$11,770 in 49 days, Core | the author's settings stand (0.60) | [page](catalogue/strategy-32.md#strategy32) |
 | 33 | `Strategy33` | the author's release | same number, deployment Strategy 33: -$485 in 4 days, Observe | in preparation | [page](catalogue/strategy-33.md#strategy33) |
@@ -1038,15 +1038,15 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 38 | `Strategy38` | the author's release | same number, deployment Strategy 38: -$1,530 in 4 days, Observe | in preparation | [page](catalogue/strategy-38.md#strategy38) |
 | 39 | `Strategy39_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 39: -$7,362 in 113 days, Incubator | search running | [page](catalogue/strategy-39.md#strategy39_enhanced) |
 | 39 | `Strategy39` | the author's release | same number, deployment Strategy 39: -$7,362 in 113 days, Incubator | in preparation | [page](catalogue/strategy-39.md#strategy39) |
-| 40 | `Strategy40` | the author's release | same number, deployment Strategy 40: $22,115 in 50 days, Core | optimized settings, score 0.88 against 0.14 | [page](catalogue/strategy-40.md#strategy40) |
+| 40 | `Strategy40` | the author's release | same number, deployment Strategy 40: $22,115 in 50 days, Core | final comparison queued | [page](catalogue/strategy-40.md#strategy40) |
 | 40 | `Strategy40rev` | reversed version | same number, deployment Strategy 40: $22,115 in 50 days, Core | in preparation | [page](catalogue/strategy-40.md#strategy40rev) |
 | 41 | `Strategy41a` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | optimized settings, score 0.72 against -0.05 | [page](catalogue/strategy-41.md#strategy41a) |
 | 41 | `Strategy41` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | optimized settings, score 0.59 against -0.11 | [page](catalogue/strategy-41.md#strategy41) |
 | 41 | `Strategy41_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 41: -$1,562 in 113 days, Observe | in preparation | [page](catalogue/strategy-41.md#strategy41_enhanced) |
-| 42 | `Strategy42_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 42 A: $8,570 in 112 days, Qualified | optimized settings, score 0.93 against 0.01 | [page](catalogue/strategy-42.md#strategy42_a_enhanced) |
-| 42 | `Strategy42` | the author's release | same number, deployment Strategy 42 A: $8,570 in 112 days, Qualified | in preparation | [page](catalogue/strategy-42.md#strategy42) |
+| 42 | `Strategy42_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 42 A: $8,570 in 112 days, Qualified | final comparison queued | [page](catalogue/strategy-42.md#strategy42_a_enhanced) |
+| 42 | `Strategy42` | the author's release | same number, deployment Strategy 42 A: $8,570 in 112 days, Qualified | search running | [page](catalogue/strategy-42.md#strategy42) |
 | 42 | `Strategy42_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 42 B: $5,238 in 113 days, Qualified | search running | [page](catalogue/strategy-42.md#strategy42_b_enhanced) |
-| 43 | `Strategy43` | the author's release | same number, deployment Strategy 43: $8,205 in 49 days, Core | search running | [page](catalogue/strategy-43.md#strategy43) |
+| 43 | `Strategy43` | the author's release | same number, deployment Strategy 43: $8,205 in 49 days, Core | final comparison queued | [page](catalogue/strategy-43.md#strategy43) |
 | 44 | `Strategy44_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 44: -$25,880 in 112 days, Qualified | in preparation | [page](catalogue/strategy-44.md#strategy44_enhanced) |
 | 45 | `Strategy45` | the author's release | no deployment | optimized settings, score 0.78 against 0.65 | [page](catalogue/strategy-45.md#strategy45) |
 | 46 | `Strategy46` | the author's release | no deployment | in preparation | [page](catalogue/strategy-46.md#strategy46) |
@@ -1060,8 +1060,8 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 48 | `Strategy48c` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | in preparation | [page](catalogue/strategy-48.md#strategy48c) |
 | 48 | `Strategy48d` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | in preparation | [page](catalogue/strategy-48.md#strategy48d) |
 | 48 | `Strategy48a` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | in preparation | [page](catalogue/strategy-48.md#strategy48a) |
-| 49 | `Strategy49` | the author's release | same number, deployment Strategy 49 A: -$2,438 in 111 days, Observe | search running | [page](catalogue/strategy-49.md#strategy49) |
-| 49 | `Strategy49_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 49 A: -$2,438 in 111 days, Observe | in preparation | [page](catalogue/strategy-49.md#strategy49_a_enhanced) |
+| 49 | `Strategy49` | the author's release | same number, deployment Strategy 49 A: -$2,438 in 111 days, Observe | final comparison queued | [page](catalogue/strategy-49.md#strategy49) |
+| 49 | `Strategy49_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 49 A: -$2,438 in 111 days, Observe | search running | [page](catalogue/strategy-49.md#strategy49_a_enhanced) |
 | 49 | `Strategy49_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 49 B: -$2,969 in 113 days, Qualified | in preparation | [page](catalogue/strategy-49.md#strategy49_b_enhanced) |
 | 50 | `Strategy50c1` | the author's release | no deployment | optimized settings, score 1.02 against 0.35 | [page](catalogue/strategy-50.md#strategy50c1) |
 | 50 | `Strategy50g1` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-50.md#strategy50g1) |
@@ -1073,9 +1073,9 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 50 | `Strategy50f1` | the author's release | no deployment | in preparation | [page](catalogue/strategy-50.md#strategy50f1) |
 | 51 | `Strategy51` | the author's release | no deployment | in preparation | [page](catalogue/strategy-51.md#strategy51) |
 | 52 | `Strategy52aRevised` | the author's release | same number, deployment Strategy 52: -$42,175 in 50 days, Core | in preparation | [page](catalogue/strategy-52.md#strategy52arevised) |
-| 53 | `Strategy53` | the author's release | same number, deployment Strategy 53: -$29,555 in 50 days, Core | in preparation | [page](catalogue/strategy-53.md#strategy53) |
+| 53 | `Strategy53` | the author's release | same number, deployment Strategy 53: -$29,555 in 50 days, Core | search running | [page](catalogue/strategy-53.md#strategy53) |
 | 54 | `Strategy54_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | same number, deployment Strategy 54 A: -$9,255 in 113 days, Core | in preparation | [page](catalogue/strategy-54.md#strategy54_enhanced) |
-| 56 | `Strategy56` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | final comparison queued | [page](catalogue/strategy-56.md#strategy56) |
+| 56 | `Strategy56` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | optimized settings, score 0.76 against 0.13 | [page](catalogue/strategy-56.md#strategy56) |
 | 56 | `Strategy56c` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | optimized settings, score 0.32 against -0.41 | [page](catalogue/strategy-56.md#strategy56c) |
 | 57 | `Strategy57` | the author's release | same number, deployment Strategy 57: -$10,375 in 49 days, Incubator | optimized settings, score 1.02 against 0.57 | [page](catalogue/strategy-57.md#strategy57) |
 | 58 | `Blockbaby2` | the author's release | no deployment | search running | [page](catalogue/strategy-58.md#blockbaby2) |
@@ -1086,15 +1086,15 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 61 | `Strategy61d` | the author's release | same number, deployment Strategy 61: -$4,910 in 40 days, Observe | in preparation | [page](catalogue/strategy-61.md#strategy61d) |
 | 62 | `Strategy62` | the author's release | same number, deployment Strategy 62: $19,610 in 50 days, Core | in preparation | [page](catalogue/strategy-62.md#strategy62) |
 | 62 | `Strategy62a` | the author's release | same number, deployment Strategy 62: $19,610 in 50 days, Core | in preparation | [page](catalogue/strategy-62.md#strategy62a) |
-| 63 | `Strategy63e` | the author's release | no deployment | search running | [page](catalogue/strategy-63.md#strategy63e) |
-| 63 | `Strategy63a` | the author's release | no deployment | in preparation | [page](catalogue/strategy-63.md#strategy63a) |
+| 63 | `Strategy63e` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-63.md#strategy63e) |
+| 63 | `Strategy63a` | the author's release | no deployment | search running | [page](catalogue/strategy-63.md#strategy63a) |
 | 63 | `Strategy63f` | the author's release | no deployment | in preparation | [page](catalogue/strategy-63.md#strategy63f) |
 | 63 | `Strategy63b` | the author's release | no deployment | in preparation | [page](catalogue/strategy-63.md#strategy63b) |
 | 63 | `Strategy63d` | the author's release | no deployment | in preparation | [page](catalogue/strategy-63.md#strategy63d) |
 | 63 | `Strategy63g` | the author's release | no deployment | in preparation | [page](catalogue/strategy-63.md#strategy63g) |
 | 63 | `Strategy63h` | the author's release | no deployment | in preparation | [page](catalogue/strategy-63.md#strategy63h) |
 | 63 | `Strategy63c` | the author's release | no deployment | in preparation | [page](catalogue/strategy-63.md#strategy63c) |
-| 64 | `Strategy64c` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | final comparison queued | [page](catalogue/strategy-64.md#strategy64c) |
+| 64 | `Strategy64c` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | optimized settings, score 0.52 against -0.28 | [page](catalogue/strategy-64.md#strategy64c) |
 | 64 | `Strategy64b` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | in preparation | [page](catalogue/strategy-64.md#strategy64b) |
 | 64 | `Strategy60a` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | in preparation | [page](catalogue/strategy-64.md#strategy60a) |
 | 65 | `Strategy65rev` | reversed version | same number, deployment Strategy 65: $1,405 in 4 days, Observe | search running | [page](catalogue/strategy-65.md#strategy65rev) |
@@ -1113,7 +1113,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 69 | `Strategy69a` | the author's release | same number, deployment Strategy 69: -$4,845 in 50 days, Core | search running | [page](catalogue/strategy-69.md#strategy69a) |
 | 69 | `Strategy69v2` | version 2 | same number, deployment Strategy 69: -$4,845 in 50 days, Core | search running | [page](catalogue/strategy-69.md#strategy69v2) |
 | 70 | `AutoStrategy` | the author's release | no deployment | optimized settings, score 0.94 against 0.58 | [page](catalogue/strategy-70.md#autostrategy) |
-| 70 | `AutoStrategy63` | the author's release | no deployment | search running | [page](catalogue/strategy-70.md#autostrategy63) |
+| 70 | `AutoStrategy63` | the author's release | no deployment | the author's settings stand (-0.05) | [page](catalogue/strategy-70.md#autostrategy63) |
 | 70 | `AutoStrategy67` | the author's release | no deployment | in preparation | [page](catalogue/strategy-70.md#autostrategy67) |
 | 70 | `AutoStrategy72` | the author's release | no deployment | in preparation | [page](catalogue/strategy-70.md#autostrategy72) |
 | 70 | `AutoStrategy33` | the author's release | no deployment | in preparation | [page](catalogue/strategy-70.md#autostrategy33) |
@@ -1129,14 +1129,14 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 74 | `Strategy74` | the author's release | same number, deployment Strategy 74: $640 in 4 days, Observe | in preparation | [page](catalogue/strategy-74.md#strategy74) |
 | 75 | `AutoStrategy77` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 1.37 against 0.69 | [page](catalogue/strategy-75.md#autostrategy77) |
 | 75 | `AIStrategy9LongandShort` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.92 against 0.50 | [page](catalogue/strategy-75.md#aistrategy9longandshort) |
-| 75 | `AutoStrategy83` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | in preparation | [page](catalogue/strategy-75.md#autostrategy83) |
-| 75 | `AutoStrategy78` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | in preparation | [page](catalogue/strategy-75.md#autostrategy78) |
+| 75 | `AutoStrategy83` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | search running | [page](catalogue/strategy-75.md#autostrategy83) |
+| 75 | `AutoStrategy78` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | search running | [page](catalogue/strategy-75.md#autostrategy78) |
 | 75 | `AutoStrategy81` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | in preparation | [page](catalogue/strategy-75.md#autostrategy81) |
 | 75 | `AutoStrategy76` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | in preparation | [page](catalogue/strategy-75.md#autostrategy76) |
 | 75 | `AutoStrategy88` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | in preparation | [page](catalogue/strategy-75.md#autostrategy88) |
 | 75 | `AutoStrategy90` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | in preparation | [page](catalogue/strategy-75.md#autostrategy90) |
 | 75 | `AutoStrategy92` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | in preparation | [page](catalogue/strategy-75.md#autostrategy92) |
-| 76 | `Strategy76` | the author's release | no deployment | in preparation | [page](catalogue/strategy-76.md#strategy76) |
+| 76 | `Strategy76` | the author's release | no deployment | search running | [page](catalogue/strategy-76.md#strategy76) |
 | 77c | `Strategy77c_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | no deployment | in preparation | [page](catalogue/strategy-77c.md#strategy77c_b_enhanced) |
 | 77c | `Strategy77c_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | no deployment | in preparation | [page](catalogue/strategy-77c.md#strategy77c_a_enhanced) |
 | 78 | `Strategy78scalper2` | the author's release | same number, deployment Strategy 78 A: $475 in 111 days, Core | search running | [page](catalogue/strategy-78.md#strategy78scalper2) |
@@ -1145,7 +1145,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 81 | `AutoStrategy93` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 1.05 against 0.15 | [page](catalogue/strategy-81.md#autostrategy93) |
 | 81 | `AutoStrategy98` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 1.08 against -0.22 | [page](catalogue/strategy-81.md#autostrategy98) |
 | 81 | `AutoStrategy79` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | search running | [page](catalogue/strategy-81.md#autostrategy79) |
-| 81 | `AutoStrategy97` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | in preparation | [page](catalogue/strategy-81.md#autostrategy97) |
+| 81 | `AutoStrategy97` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | search running | [page](catalogue/strategy-81.md#autostrategy97) |
 | 81 | `AutoStrategy101` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | in preparation | [page](catalogue/strategy-81.md#autostrategy101) |
 | 81 | `AutoStrategy94` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | in preparation | [page](catalogue/strategy-81.md#autostrategy94) |
 | 81 | `Strategy81Long` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | in preparation | [page](catalogue/strategy-81.md#strategy81long) |
@@ -1172,7 +1172,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 99 | `AutoStrategy99_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | same number, deployment Strategy 99: $4,560 in 95 days, Incubator | in preparation | [page](catalogue/strategy-99.md#autostrategy99_enhanced) |
 | 100 | `Strategy100` | the author's release | no deployment | in preparation | [page](catalogue/strategy-100.md#strategy100) |
 | 101 | `Claude37` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | second search running | [page](catalogue/strategy-101.md#claude37) |
-| 101 | `OpenAI04Reversed` | reversed version | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | in preparation | [page](catalogue/strategy-101.md#openai04reversed) |
+| 101 | `OpenAI04Reversed` | reversed version | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | search running | [page](catalogue/strategy-101.md#openai04reversed) |
 | 101 | `Strategy101` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | in preparation | [page](catalogue/strategy-101.md#strategy101) |
 | 101 | `GROK3` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | in preparation | [page](catalogue/strategy-101.md#grok3) |
 | 101 | `Manus` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | in preparation | [page](catalogue/strategy-101.md#manus) |
@@ -1193,7 +1193,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 251 | `Strategy251` | the author's release | same number, deployment Strategy 251: -$6,455 in 46 days, Core | in preparation | [page](catalogue/strategy-251.md#strategy251) |
 | 252 | `Strategy252` | the author's release | no deployment | in preparation | [page](catalogue/strategy-252.md#strategy252) |
 | 253 | `Strategy253` | the author's release | no deployment | in preparation | [page](catalogue/strategy-253.md#strategy253) |
-| AI-6 | `AIStrategy6ShortandLong` | the author's release | no deployment | in preparation | [page](catalogue/strategy-AI-6.md#aistrategy6shortandlong) |
+| AI-6 | `AIStrategy6ShortandLong` | the author's release | no deployment | search running | [page](catalogue/strategy-AI-6.md#aistrategy6shortandlong) |
 | unnumbered | `Stddev` | the author's release | no deployment | in preparation | [page](catalogue/strategy-unnumbered.md#stddev) |
 | unnumbered | `ShowcaseFeed` | the author's release | no deployment | none (sends no orders) | [page](catalogue/strategy-unnumbered.md#showcasefeed) |
 

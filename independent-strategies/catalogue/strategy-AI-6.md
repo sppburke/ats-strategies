@@ -1,6 +1,6 @@
 # Strategy AI-6: the author's open-source classes
 
-Written 2026-11-30 05:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-30 14:40 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,4 +55,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 12-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.005`, `RangeThresholdPoints=148.000000000026`, `CrossLookbackBars=1`.
 - **To know before running it:** The queue formatter writes the Optimized parity threshold as 148.0. Use the exact text 148.000000000026 in Optimized parity and unscaled final reference runs. For every stage 1 grid chunk, retain its exact first RangeThresholdPoints value from stage1. Use that value for both endpoints of a singleton, or use the original step of 12 on NQ or 2.4 on ES when varied. The full-grid minima are 88.000000000026 and 17.6000000000052 respectively. Preserve the selected grid threshold in finalist runs, including the micros. Rounding can affect comparisons when the bar range equals the rounded threshold.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 1,544 identical trades on NQ, 12-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
