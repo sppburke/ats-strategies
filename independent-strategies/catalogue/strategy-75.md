@@ -1,6 +1,6 @@
 # Strategy 75: the author's open-source classes
 
-Written 2026-11-30 14:38 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
+Written 2026-11-30 15:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -52,7 +52,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 151 | $127,670 | 0.64 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -86,13 +86,13 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract): NQ $128 → $122; MNQ $12 → $11; ES $79 → $74; MES $10 → $9.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 80%; MNQ 86%; ES 73%; MES 78%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $975, 2020 $45,010, 2021 $6,835, 2022 $19,070, 2023 −$2,145, 2024 $2,380, 2025 $70,200, 2026 $117,455; ES 2019 $6,366, 2020 $12,979, 2021 $10,340, 2022 $15,179, 2023 $12,058, 2024 $5,117, 2025 $47,314, 2026 $52,028.
-- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 16: 1.07, 17: 0.93, **18: 1.31**, 19: 0.92, 20: 0.89 (mean 1.02; the five side by side 1.07, mean correlation of their daily results 0.89); ES 16: 1.25, 17: 1.18, **18: 1.45**, 19: 1.14, 20: 1.26 (mean 1.26; the five side by side 1.32, mean correlation of their daily results 0.88). The mean says more about what to expect than the delivered length alone. Five charts with one contract each, side by side, send smaller orders at different moments than one chart with five.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 16: 1.07, 17: 0.93, **18: 1.31**, 19: 0.92, 20: 0.89 (mean 1.02; the five side by side 1.07, mean correlation of their daily results 0.89); ES 16: 1.25, 17: 1.18, **18: 1.45**, 19: 1.14, 20: 1.26 (mean 1.26; the five side by side 1.32, mean correlation of their daily results 0.88). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length. It is not a way to trade with less market impact: the five charts often enter together, and all leave at the session's close together.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 12 contracts (capital about $4,429,146, $1,375 a day); two thirds up to 84 ($30,809,232, $7,082 a day); the net result a day still grows at 150 contracts, the largest size searched ($54,868,772, $10,192 a day); participation limit: not met even by one contract (50.1% of the entries and 60.3% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 15 contracts (capital about $563,418, $164 a day); two thirds up to 118 ($4,415,462, $948 a day); the net result a day still grows at 150 contracts, the largest size searched ($5,609,581, $1,120 a day); participation limit: not met even by one contract (23.0% of the entries and 46.0% of those exits exceed it at one contract).
   - ES: 90% of the one-contract Sharpe ratio kept up to 27 contracts (capital about $5,386,389, $1,922 a day); two thirds up to 150 or more (the largest size searched) ($29,781,071, $8,637 a day); the net result a day still grows at 150 contracts, the largest size searched ($29,781,071, $8,637 a day); participation limit: not met even by one contract (26.8% of the entries and 1.5% of those exits exceed it at one contract).
   - MES: 90% of the one-contract Sharpe ratio kept up to 16 contracts (capital about $360,107, $143 a day); two thirds up to 124 ($2,777,352, $814 a day); the net result a day still grows at 150 contracts, the largest size searched ($3,357,652, $930 a day); participation limit: not met even by one contract (36.9% of the entries and 10.3% of those exits exceed it at one contract).
-- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: exits on time up to 8 contracts; 90% of the one-contract Sharpe ratio up to 8 ($968 a day, Sharpe 1.11), two thirds up to 8 ($968 a day, Sharpe 1.11); ES: exits on time up to 50 contracts; 90% of the one-contract Sharpe ratio up to 30 ($2,056 a day, Sharpe 1.17), two thirds up to 50 ($2,482 a day, Sharpe 1.00).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 8 contracts (the largest size of the tested ladder that still does; 9.1% late there); 90% of the one-contract Sharpe ratio up to 8 ($968 a day, Sharpe 1.11), two thirds up to 8 ($968 a day, Sharpe 1.11); ES: at least nine tenths of the executed exits on time up to 50 contracts (the largest size of the tested ladder that still does; 3.5% late there); 90% of the one-contract Sharpe ratio up to 30 ($2,056 a day, Sharpe 1.17), two thirds up to 50 ($2,482 a day, Sharpe 1.00).
 
 **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores 1.37 against 0.69 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 1.38 and 0.67): on NQ 1.03 over the whole history and 1.59 for 2024-26 (reference set-up: 0.77 and 1.01), on ES 1.21 and 1.69 (0.34 and 0.57), on MNQ 0.95 and 1.52 (0.81 and 1.00), on MES 1.32 and 1.63 (0.44 and 0.57). In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.82 on NQ and 0.82 on ES in the years that followed. The study's final choice, made with the whole history in view, scored 1.03 and 1.31 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from).
 
@@ -175,7 +175,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 390 | $96,235 | 0.29 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -185,6 +185,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.92 against 0.50 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.95 against 0.49). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`AIStrategy9LongandShortOptimized.cs`](../optimized-originals/AIStrategy9LongandShortOptimized.cs), labeled `AIStrategy9LongandShortOptimized`; its defaults are the settings for NQ and MNQ on 5-minute bars. ES and MES: 5-minute bars, and set `EntryStdDevLevel=11`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (987 trades), ES (1061 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `EntryStdDevLevel` 76 → 55, `EntryStdDevPeriod` 14 → 25, `ExitComparisonBarsAgo` 1 → 2, bar period (minutes) 36 → 5.
 - **Changed from the reference set-up, ES and MES:** `EntryStdDevLevel` 76 → 11, `EntryStdDevPeriod` 14 → 25, `ExitComparisonBarsAgo` 1 → 2, bar period (minutes) 36 → 5.
 
@@ -207,13 +208,13 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract): NQ $192 → $178; MNQ $20 → $18; ES $99 → $85; MES $11 → $8.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 149%; MNQ 149%; ES 159%; MES 184%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $5,500, 2020 $140, 2021 $8,535, 2022 $54,250, 2023 $16,735, 2024 −$5,135, 2025 $101,405, 2026 $209,110; ES 2019 $1,646, 2020 $50,902, 2021 $4,264, 2022 $13,186, 2023 $23,908, 2024 $2, 2025 $45,637, 2026 $62,725.
-- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 3: 0.56, 4: 0.93, **5: 1.01**, 6: 0.64, 7: 0.86 (mean 0.80; the five side by side 0.85, mean correlation of their daily results 0.85); ES 3: 0.33, 4: 0.64, **5: 0.90**, 6: 0.16, 7: 0.43 (mean 0.49; the five side by side 0.52, mean correlation of their daily results 0.86). The mean says more about what to expect than the delivered length alone. Five charts with one contract each, side by side, send smaller orders at different moments than one chart with five.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 3: 0.56, 4: 0.93, **5: 1.01**, 6: 0.64, 7: 0.86 (mean 0.80; the five side by side 0.85, mean correlation of their daily results 0.85); ES 3: 0.33, 4: 0.64, **5: 0.90**, 6: 0.16, 7: 0.43 (mean 0.49; the five side by side 0.52, mean correlation of their daily results 0.86). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length. It is not a way to trade with less market impact: the five charts often enter together, and all leave at the session's close together.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 4 contracts (capital about $2,644,540, $705 a day); two thirds up to 26 ($17,174,266, $3,327 a day); most net result a day at 79 contracts ($52,161,572, $5,436 a day); participation limit: not met even by one contract (27.6% of the entries and 56.7% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 6 contracts (capital about $406,315, $109 a day); two thirds up to 39 ($2,638,545, $523 a day); most net result a day at 125 contracts ($8,452,086, $890 a day); participation limit: not met even by one contract (11.5% of the entries and 45.7% of those exits exceed it at one contract).
   - ES: 90% of the one-contract Sharpe ratio kept up to 7 contracts (capital about $2,570,583, $633 a day); two thirds up to 49 ($17,983,214, $3,262 a day); the net result a day still grows at 150 contracts, the largest size searched ($55,039,178, $5,682 a day); participation limit: up to 1 contract (8.0% of the entries and 0.9% of those exits exceed it at one contract).
   - MES: 90% of the one-contract Sharpe ratio kept up to 4 contracts (capital about $167,441, $38 a day); two thirds up to 23 ($962,859, $162 a day); most net result a day at 68 contracts ($2,847,792, $261 a day); participation limit: not met even by one contract (12.0% of the entries and 9.4% of those exits exceed it at one contract).
-- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: exits on time up to 8 contracts; 90% of the one-contract Sharpe ratio up to 8 ($1,372 a day, Sharpe 0.85), two thirds up to 8 ($1,372 a day, Sharpe 0.85); ES: exits on time up to 50 contracts; 90% of the one-contract Sharpe ratio up to 8 ($715 a day, Sharpe 0.78), two thirds up to 50 ($3,080 a day, Sharpe 0.59).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 8 contracts (the largest size of the tested ladder that still does; 8.9% late there); 90% of the one-contract Sharpe ratio up to 8 ($1,372 a day, Sharpe 0.85), two thirds up to 8 ($1,372 a day, Sharpe 0.85); ES: at least nine tenths of the executed exits on time up to 50 contracts (the largest size of the tested ladder that still does; 4.0% late there); 90% of the one-contract Sharpe ratio up to 8 ($715 a day, Sharpe 0.78), two thirds up to 50 ($3,080 a day, Sharpe 0.59).
 
 **Delivered: optimized settings (candidate `s2`).** On the final comparison it scores 0.92 against 0.50 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.95 and 0.49): on NQ 0.84 over the whole history and 1.17 for 2024-26 (reference set-up: 0.80 and 0.15), on ES 0.91 and 0.90 (0.39 and 0.62), on MNQ 0.87 and 1.14 (0.84 and 0.11), on MES 0.77 and 0.75 (0.46 and 0.61). **It runs on 5-minute bars, where the reference set-up runs on 36-minute bars.** A count in bars that was left unchanged (a look-back, an indicator period) then covers 7.2 times less clock time; one that was changed as well covers its new number of the new bars. The delivered version is the same rule on another clock, and its trade list differs from the reference set-up's; the "Changed from the reference set-up" lines above list the bar period with the other settings. In the walk-forward check of its study (the second grid), the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.34 on NQ and 0.53 on ES in the years that followed. The study's final choice, made with the whole history in view, scored 0.99 and 0.82 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **A candidate that earns more at the size the cost model accepts is shown as a capacity alternative:** `s1` scores 0.78 on the final comparison (delivered: 0.92). At its strict size, the smaller of its participation-limit size and its most profitable size searched, it nets nothing on NQ (strict size zero) and $99 a day on ES with 1 contract; the delivered settings net nothing on NQ (strict size zero) and $99 a day on ES with 1 contract. Its settings and results are under "Capacity alternative" below.
 
@@ -318,14 +319,14 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 1,180 | $48,660 | 0.19 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 16-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0375`, `MomentumPeriod=14`, `MomentumThreshold=-140`, `CrossLookbackBars=1`.
 - **To know before running it:** The Q3 portfolio template sets BarsRequiredToTrade to 1, EntriesPerDirection to 5 and ExitOnSessionCloseSeconds to 1800. Apply the Analyzer overrides to both classes. Each entry is one contract.
-- **Comparison with the author's class:** 1,828 identical trades on NQ, 16-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **Comparison with the author's class:** 1,828 identical trades on NQ, 16-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `BarsRequiredToTrade` 1, `EntriesPerDirection` 5 in the Analyzer).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy78`
@@ -366,7 +367,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 833 | $31,245 | 0.17 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -413,7 +414,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 1,932 | -$18,120 | -0.07 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -460,7 +461,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 3,655 | $5,045 | 0.01 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -507,7 +508,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 267 | -$58,765 | -0.39 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -554,7 +555,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 261 | -$69,190 | -0.47 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -597,7 +598,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 261 | -$69,190 | -0.47 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 

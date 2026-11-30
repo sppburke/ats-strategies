@@ -1,6 +1,6 @@
 # Strategy 101: the author's open-source classes
 
-Written 2026-11-30 14:40 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
+Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -44,7 +44,7 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 31 | 2019-01-01 to 2026-11-13 | 3,226 | $69,745 | 0.17 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -80,14 +80,14 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 31 | 2019-01-01 to 2026-11-13 | 1,756 | -$1,439,205 | -0.62 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 45-minute bars; `AtrPeriod=10`, `OrWindowMinutes=5`, `ProfitTargetMultiplier=1.5`, `StochKPeriod=14`, `StochDPeriod=3`, `StochSlowing=3`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `SessionStartTime=93000`, `SessionEndTime=160000`, `TradeWindowEndTime=113000`, `StochThreshold=50`, `EquitySizingMinAtr=0`, `EquityRiskFraction=0.005`, `FallbackQuantity=0`.
 - **To know before running it:** Uses the author's indicator VWAP (installed as VWAPx). The added data series follows the market on the chart (the author's code fixes one contract). Sizes itself: positive ATR divides 0.5% of USD cash value to determine quantity at the reference defaults. Opening range is set once per data load. 45-minute deployment is labelled OpenAI4 without an explicit C# class name or reversal label.
-- **Comparison with the author's class:** 1,497 identical trades on NQ, 45-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **Comparison with the author's class:** 1,497 identical trades on NQ, 45-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy101`
@@ -117,7 +117,7 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 31 | 2019-01-01 to 2026-11-13 | 1,258 | -$12,915 | -1.67 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -153,7 +153,7 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 31 | 2019-01-01 to 2026-11-13 | 3 | $2,740 | 0.46 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -189,7 +189,7 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 31 | 2019-01-01 to 2026-11-13 | 6 | $265 | 0.10 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -225,7 +225,7 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 31 | 2019-01-01 to 2026-11-13 | 4 | -$760 | -0.50 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 

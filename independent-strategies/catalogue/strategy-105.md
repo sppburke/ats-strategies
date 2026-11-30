@@ -1,6 +1,6 @@
 # Strategy 105: the author's open-source classes
 
-Written 2026-11-30 05:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-105.md`](../../strategies/strategy-105.md).
+Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-105.md`](../../strategies/strategy-105.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -41,14 +41,14 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | NQ | Minute 5 | 2019-01-01 to 2026-11-13 | 42,309 | -$4,305,500 | -3.01 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 1-minute bars; `SelectedChannelType=LinearRegression`, `ChannelPeriod=30`, `ChannelMultiplier=5.0`, `EntryOffsetTicks=2`, `MinDistanceToMiddlePct=63.0`, `BaseQuantity=1`, `ScaleLevels=2`, `ScaleQtyMultiplier=1.5`, `ScaleDistancePct=20.0`, `SelectedStopType=ATRBased`, `StopLossMultiplier=3.9`, `FixedStopTicks=50`, `UseTrailingStop=true`, `TrailTriggerATR=2.0`, `TrailDistanceATR=3.0`, `SelectedTargetType=OppositeChannelEdge`, `TargetOffsetTicks=0`, `PartialTargetPct=56.0`, `UsePartialTargets=true`, `UseTrendFilter=false`, `TrendMAPeriod=50`, `UseVolatilityFilter=false`, `MinATRMultiplier=0.8`, `VerboseLogging=false`, `UseTickSeries=false`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `AtrPeriod=14`, `VolatilityAveragePeriod=20`, `MinChannelWidthTicks=10`, `MaxTrendDistanceWidths=2`, `SecondScaleDistanceMultiplier=2`, `ThirdScaleDistanceMultiplier=3`, `TargetUpdateTicks=2`, `StopUpdateTicks=2`.
 - **To know before running it:** Needs tick data: OnEachTick manages stops and targets intrabar and checks entries on the first tick of each primary bar. The optional 1-tick series is off in parity and stage 1. Standard fill resolution alone does not reconstruct the historical tick path. Sizes itself: one base contract and two additional limit orders of two contracts each at the published multiplier of 1.5. A fully filled ladder holds five contracts. The study pins BaseQuantity=1 and preserves the scale-in and partial-exit rules.
-- **Comparison with the author's class:** 3,422 identical trades on NQ, 1-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **Comparison with the author's class:** 3,422 identical trades on NQ, 1-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
 **Each-tick variant.** [`Strategy105TheCatOptimizedEachTick.cs`](../optimized-originals/Strategy105TheCatOptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; market and stop orders fill at the next quote plus one adverse tick, $2.50 a side). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.

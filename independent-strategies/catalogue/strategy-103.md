@@ -1,6 +1,6 @@
 # Strategy 103: the author's open-source classes
 
-Written 2026-11-30 05:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-103.md`](../../strategies/strategy-103.md).
+Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-103.md`](../../strategies/strategy-103.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -41,14 +41,14 @@ No row of the author's result sheets or posts was matched to this class name.
 |---|---|---|---:|---:|---:|---|
 | GC | Minute 5 | 2019-01-01 to 2026-11-13 | 102,262 | -$9,463,965 | -5.37 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
 - **Reference set-up** (the author's documented settings, the starting point): MGC 30-minute bars; `BbPeriod=20`, `BbStdDev=2.0`, `AtrPeriod=14`, `StopAtrMult=1.5`, `EntryOffsetTicks=0`, `ScaleLevels=2`, `ScaleStepDevs=0.5`, `ScaleQtyMult=2.0`, `UseStopLoss=true`, `TpOffsetTicks=0`, `UseAuxTickSeries=false`, `VerboseLogs=false`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ExitRepriceTicks=2`.
 - **To know before running it:** The author's recipe is for MGC; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Needs tick data: Calculate.OnEachTick maintains price-sensitive exits intrabar and the optional auxiliary series uses one-tick bars. Sizes itself: at one base contract the first limit is one, the second is two and the third is four. ScaleQtyMult=2.0 preserves the published ladder. The added data series follows the market on the chart (the author's code fixes one contract) (as authored, only when UseAuxTickSeries is true).
-- **Comparison with the author's class:** 19,882 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **Comparison with the author's class:** 19,882 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
 **Each-tick variant.** [`Strategy103TheDogOptimizedEachTick.cs`](../optimized-originals/Strategy103TheDogOptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; market and stop orders fill at the next quote plus one adverse tick, $2.50 a side). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.

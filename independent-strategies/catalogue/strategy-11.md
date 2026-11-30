@@ -1,6 +1,6 @@
 # Strategy 11: the author's open-source classes
 
-Written 2026-11-30 14:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-11.md`](../../strategies/strategy-11.md).
+Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-11.md`](../../strategies/strategy-11.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -52,7 +52,7 @@ Shown: for each document, market and bar series the row with the highest net res
 |---|---|---|---:|---:|---:|---|
 | NQ | Range 36 | 2026-08-13 to 2026-11-13 | 6,842 | -$49,430 | -1.27 |  |
 
-The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
+The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each contract and round turn; Sharpe is annualized from daily results.
 
 **Optimized version.**
 
@@ -63,6 +63,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 0.55 against 0.16 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.61 against 0.21). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy11Optimized.cs`](../optimized-originals/Strategy11Optimized.cs), labeled `Strategy11Optimized`; its defaults are the settings for NQ and MNQ on 45-minute bars. ES and MES: 45-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (2446 trades), ES (2503 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `VmaPeriod` 9 → 5, `VmaVolatilityPeriod` 9 → 13, bar period (minutes) 37 → 45.
 - **Changed from the reference set-up, ES and MES:** `VmaPeriod` 9 → 5, `VmaVolatilityPeriod` 9 → 13, bar period (minutes) 37 → 45.
 
@@ -90,6 +91,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 2 contracts (capital about $142,276, $35 a day); two thirds up to 11 ($785,020, $139 a day); most net result a day at 29 contracts ($2,077,241, $209 a day); participation limit: not met even by one contract (33.1% of the entries and 47.9% of those exits exceed it at one contract).
   - ES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $365,197, $42 a day); two thirds up to 5 ($1,829,014, $143 a day); most net result a day at 11 contracts ($4,029,819, $189 a day); participation limit: not met even by one contract (17.5% of the entries and 2.3% of those exits exceed it at one contract).
   - MES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $40,761, $2 a day); two thirds up to 2 ($81,577, $4 a day); most net result a day at 3 contracts ($122,429, $4 a day); participation limit: not met even by one contract (27.9% of the entries and 10.5% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 6 contracts (the largest size of the tested ladder that still does; 8.2% late there); 90% of the one-contract Sharpe ratio up to 6 ($848 a day, Sharpe 0.67), two thirds up to 6 ($848 a day, Sharpe 0.67); ES: at least nine tenths of the executed exits on time up to 50 contracts (the largest size of the tested ladder that still does; 6.4% late there); 90% of the one-contract Sharpe ratio up to 1 ($36 a day, Sharpe 0.32), two thirds up to 50 ($1,214 a day, Sharpe 0.24).
 
 **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores 0.55 against 0.16 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.61 and 0.21): on NQ 0.84 over the whole history and 0.90 for 2024-26 (reference set-up: 0.63 and 0.85), on ES 0.49 and 0.22 (−0.10 and −0.55), on MNQ 0.88 and 0.87 (0.64 and 0.84), on MES 0.17 and 0.04 (−0.33 and −0.71). In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.08 on NQ and −0.39 on ES in the years that followed. The study's final choice, made with the whole history in view, scored 0.82 and 0.24 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.58. In 58% of the half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.
 
