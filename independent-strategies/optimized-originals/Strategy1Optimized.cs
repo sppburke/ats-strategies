@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
 // NQ and MNQ: 102-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 102-minute bars, the same settings.
+// ES and MES: 102-minute bars, and set LinRegres = 10, VMARes = 14.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy1 (Strategy 1; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_1_NT8/Strategy1.cs
@@ -69,7 +69,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				VMARes					= 14;
 				CrossLookbackBars = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 102-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				LinRegres = 10;
+				LinRegres = 11; VMARes = 15;
 			}
 			else if (State == State.Configure)
 			{

@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
 // NQ and MNQ: 60-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 60-minute bars, the same settings.
+// ES and MES: 88-minute bars, and set PfePeriod = 14.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy3 (Strategy 3; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_3_NT8/Strategy3.cs

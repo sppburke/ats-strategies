@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
 // NQ and MNQ: 30-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 30-minute bars, the same settings.
+// ES and MES: 45-minute bars, and set EntryFastPeriod = 36, ExitFastPeriod = 36, ExitSlowPeriod = 72, ExitCrossLookback = 1.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy28 (Strategy 28; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_28_NT8/Strategy28.cs

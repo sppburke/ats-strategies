@@ -1,0 +1,138 @@
+// ---- OPTIMIZED DEFAULTS (2026-11-29) ----
+// NQ and MNQ: 48-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 53-minute bars, and set Period = 22, FastPeriod = 13, SlowPeriod = 22.
+// How they were chosen, and the results: README.md beside this file.
+// OPTIMIZED version of the author's open-source ATS class Strategy13 (Strategy 13; not the author's settings).
+// Reference source: boxsrc/Strategies/ATS/Copy_of_Strategy_13_NT8/Strategy13.cs
+// Archived download: downloads/gdrive/copy-of-strategy-13-nt8__1FONF38KVPzbao7ULriuKpYOHEK49P-Ry/src/Strategies/Strategy13.cs
+// FastPeriod replaces 12 in both MACD fast-period arguments.
+// SlowPeriod replaces 26 in both MACD slow-period arguments.
+// LineSmoothPeriod replaces 9 in the MACD whose Default plot is read.
+// CrossLookback replaces 1 in both crossover tests.
+
+#region Using declarations
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Xml.Serialization;
+using NinjaTrader.Cbi;
+using NinjaTrader.Gui;
+using NinjaTrader.Gui.Chart;
+using NinjaTrader.Gui.SuperDom;
+using NinjaTrader.Gui.Tools;
+using NinjaTrader.Data;
+using NinjaTrader.NinjaScript;
+using NinjaTrader.Core.FloatingPoint;
+using NinjaTrader.NinjaScript.Indicators;
+using NinjaTrader.NinjaScript.DrawingTools;
+#endregion
+
+//This namespace holds Strategies in this folder and is required. Do not change it. 
+namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
+{
+	public class Strategy13Optimized : Strategy
+	{
+		private MACD MACD1;
+		private MACD MACD2;
+
+		protected override void OnStateChange()
+		{
+			if (State == State.SetDefaults)
+			{
+				Description									= "OPTIMIZED version of the author's open-source ATS class Strategy13 (Strategy 13; not the author's settings).";
+				Name										= "Strategy13Optimized";
+				Calculate									= Calculate.OnBarClose;
+				EntriesPerDirection							= 1;
+				EntryHandling								= EntryHandling.AllEntries;
+				IsExitOnSessionCloseStrategy				= true;
+				ExitOnSessionCloseSeconds					= 30;
+				IsFillLimitOnTouch							= false;
+				MaximumBarsLookBack							= MaximumBarsLookBack.TwoHundredFiftySix;
+				OrderFillResolution							= OrderFillResolution.Standard;
+				Slippage									= 0;
+				StartBehavior								= StartBehavior.WaitUntilFlat;
+				TimeInForce									= TimeInForce.Gtc;
+				TraceOrders									= false;
+				RealtimeErrorHandling						= RealtimeErrorHandling.StopCancelClose;
+				StopTargetHandling							= StopTargetHandling.PerEntryExecution;
+				BarsRequiredToTrade							= 20;
+				// Disable this property for performance gains in Strategy Analyzer optimizations
+				// See the Help Guide for additional information
+				IsInstantiatedOnEachOptimizationIteration	= true;
+				Period					= 32;
+
+				FastPeriod = 12;
+				SlowPeriod = 26;
+				LineSmoothPeriod = 9;
+				CrossLookback = 1;
+				// ---- OPTIMIZED DEFAULTS (2026-11-29: the author's reference settings stand for NQ and MNQ, on 48-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+			}
+			else if (State == State.Configure)
+			{
+			}
+			else if (State == State.DataLoaded)
+			{				
+				MACD1				= MACD(Close, FastPeriod, SlowPeriod, LineSmoothPeriod);
+				MACD2				= MACD(Close, FastPeriod, SlowPeriod, Convert.ToInt32(Period));
+			}
+		}
+
+		protected override void OnBarUpdate()
+		{
+			if (BarsInProgress != 0) 
+				return;
+
+			if (CurrentBars[0] < 1)
+				return;
+
+			 // Set 1
+			if (CrossAbove(MACD1.Default, MACD2.Avg, CrossLookback))
+			{
+				EnterLong(Convert.ToInt32(DefaultQuantity), "");
+			}
+			
+			 // Set 2
+			if (CrossBelow(MACD1.Default, MACD2.Avg, CrossLookback))
+			{
+				EnterShort(Convert.ToInt32(DefaultQuantity), "");
+			}
+			
+		}
+
+		#region Properties
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name="Period", Order=1, GroupName="Parameters")]
+		public int Period
+		{ get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "FastPeriod", Order = 1, GroupName = "0. Optimized version")]
+		public int FastPeriod { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "SlowPeriod", Order = 2, GroupName = "0. Optimized version")]
+		public int SlowPeriod { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "LineSmoothPeriod", Order = 3, GroupName = "0. Optimized version")]
+		public int LineSmoothPeriod { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "CrossLookback", Order = 4, GroupName = "0. Optimized version")]
+		public int CrossLookback { get; set; }
+		#endregion
+
+	}
+}

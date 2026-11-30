@@ -1,6 +1,6 @@
 # Strategy 57: the author's open-source classes
 
-Written 2026-11-29 21:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
+Written 2026-11-29 21:55 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -61,7 +61,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **To know before running it:** needs tick data: Calculate.OnEachTick evaluates the developing bar's gap and MACD, and the quote exits test the current ask or bid for exact equality with the preceding close. High order fill resolution alone does not replay intrabar signals.
 - **Comparison with the author's class:** 546 identical trades on NQ, 17-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
-- **Result:** optimized settings delivered (candidate `s2`): score 1.18 against 0.63 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026. The settings were chosen on the same history the figures show, so they are not out-of-sample results.
+- **Result:** optimized settings delivered (candidate `s2`): score 1.02 against 0.57 for the reference set-up (a range-normalized Sharpe ratio of daily results after modeled costs, averaged over the whole history and 2024 to 2026 and over the four markets). The choice was made on the score over NQ and ES (1.18 against 0.63). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy57Optimized.cs`](../optimized-originals/Strategy57Optimized.cs), labeled `Strategy57Optimized`; its defaults are the settings for NQ and MNQ on 31-minute bars. ES and MES: 31-minute bars, the same settings.
 - **Variant: bar close.** The author's class acts inside the bar (`Calculate.OnEachTick`); a back-test on bars evaluates it once per bar close, and the tick history starts in late November 2025, so nothing before that can be tested tick by tick. This class therefore evaluates the same rules once per bar close (`Calculate.OnBarClose`), the mode every figure below was measured in. The each-tick variant (`Strategy57OptimizedEachTick`), tuned in Playback on the tick history only, is not delivered yet.
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (370 trades), ES (319 trades).
@@ -103,14 +103,14 @@ How the choice was made and tested:
 - Candidate `s2` (delivered) scored 1.18. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the second grid (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.85 (the study's final choice, `s2`, on the same days 0.99); NQ, chosen from both instruments' earlier years: 0.72 (the study's final choice, `s2`, on the same days 0.99); ES, chosen from the instrument's own earlier years: 0.30 (the study's final choice, `s2`, on the same days 0.38); ES, chosen from both instruments' earlier years: 0.10 (the study's final choice, `s2`, on the same days 0.38). The reference set-up is not a set of this grid, so it has no figure here.
 
-**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024 and the largest drawdown). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). ► marks what is delivered on that market: the joint choice (the candidate with the highest score over NQ and ES together) or, on an index where another candidate (the author's settings included) scores at least 0.10 more on the mean of the mini and the micro, that one (the author's settings also where the joint choice does not beat them). A figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
 
 | Candidate | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up | $51 (0.85 / 1.57; $32,375) | $4 (0.61 / 1.42; $2,955) | $8 (0.31 / 0.71; $12,063) | $1 (0.39 / 0.59; $782) |
-| `s1` | $39 (0.74 / 1.89; $37,355) | $2 (0.48 / 1.40; $3,237) | $7 (0.32 / 0.87; $10,993) | $0.3 (0.13 / 0.27; $1,317) |
-| `s1b` | $39 (0.73 / 1.95; $38,960) | $1 (0.17 / 1.30; $5,318) | −$2 (−0.11 / 0.65; $17,463) | −$0.2 (−0.09 / 0.47; $1,317) |
-| `s2` (delivered) | $55 (0.98 / 2.52; $47,755) | $3 (0.64 / 1.98; $4,258) | $11 (0.42 / 1.62; $18,113) | $1 (0.26 / 1.16; $1,645) |
+| reference set-up | $51 (0.85 / 1.57; $32,375; 1.03) | $4 (0.61 / 1.42; $2,955; 0.74) | $8 (0.31 / 0.71; $12,063; 0.23) | $1 (0.39 / 0.59; $782; 0.28) |
+| `s1` | $39 (0.74 / 1.89; $37,355; 1.16) | $2 (0.48 / 1.40; $3,237; 0.75) | $7 (0.32 / 0.87; $10,993; 0.43) | $0.3 (0.13 / 0.27; $1,317; 0.08) |
+| `s1b` | $39 (0.73 / 1.95; $38,960; 1.28) | $1 (0.17 / 1.30; $5,318; 0.60) | −$2 (−0.11 / 0.65; $17,463; 0.07) | −$0.2 (−0.09 / 0.47; $1,317; 0.13) |
+| `s2` (joint choice) | ► $55 (0.98 / 2.52; $47,755; 1.57) | ► $3 (0.64 / 1.98; $4,258; 1.09) | ► $11 (0.42 / 1.62; $18,113; 0.79) | ► $1 (0.26 / 1.16; $1,645; 0.62) |
 
 - Candidate `s1` from the delivered defaults: NQ and MNQ: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, `Stoploss` 10000 → 400, bar period (minutes) 31 → 29; ES and MES: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, `Stoploss` 10000 → 80, bar period (minutes) 31 → 29.
 - Candidate `s1b` from the delivered defaults: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, bar period (minutes) 31 → 23 (on every market).
