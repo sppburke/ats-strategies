@@ -8,6 +8,7 @@ writes C:\\ats\\results\\<run_id>\\ with meta.json (spec + settings actually app
 ntlog.txt (NinjaTrader log lines written during the run). Stops when C:\\ats\\stop_runner exists.
 The license key, when a spec asks for it, is read from C:\\ats\\secret\\license-key and never printed."""
 import csv
+import ctypes
 import glob
 import json
 import os
@@ -334,6 +335,8 @@ def do_run(spec, w, pid):
             meta["instrument_applied"] = cur_inst if cur_inst == want else S.set_instrument_list(w, spec["instrument_list"])
         else:
             meta["instrument_applied"] = cur_inst if cur_inst == shown(spec["instrument"]) else S.set_instrument(w, spec["instrument"])
+            if str(meta["instrument_applied"] or "").split(" ")[0].upper() != spec["instrument"].split(" ")[0].upper():      # lost keystrokes (2026-11-30)
+                raise RuntimeError(f"instrument shows {meta['instrument_applied']!r}, wanted {shown(spec['instrument'])!r}")
         want_bt = spec.get("bar_type", "Minute")
         if snap.get("PART_editor") == want_bt:
             meta["bar_type_applied"] = want_bt
@@ -461,12 +464,29 @@ def do_run(spec, w, pid):
         shutil.rmtree(CUR, ignore_errors=True)
         os.makedirs(CUR)
         stamp("settings")
-        t_run, hidden = S.run(w, timeout=spec.get("timeout", 2400))
+        def exported():
+            try:
+                return any(True for _ in os.scandir(CUR))
+            except OSError:
+                return False
+        t_run, hidden = S.run(w, timeout=spec.get("timeout", 2400), started=exported)
+        if not hidden and not exported():          # no sign of a run: the click may not have arrived; once more
+            meta["run_clicked_again"] = True
+            t_run, hidden = S.run(w, timeout=spec.get("timeout", 2400), started=exported)
         stamp("run_end")
         meta["run_seconds"] = round(t_run, 1)
         meta["run_button_hid"] = hidden
         time.sleep(0.5)                            # the trade export writes its last block within 0.1 s
         summ = S.summary(w)
+        if not hidden:                              # a very short run: the Summary may still show the run before
+            t1 = time.time()
+            while time.time() - t1 < 6:
+                total_ = parse_int((summ.get("Total # of trades") or (None,))[0]) if summ else None
+                files_, _ = pick_dump(total_)
+                if total_ is not None and (any(n_ == total_ for n_, _f, _r in files_) or (total_ == 0 and not exported())):
+                    break
+                time.sleep(0.4)
+                summ = S.summary(w)
     except Exception as e:
         status, error = "error", f"{type(e).__name__}: {e}"
         notes.append({"traceback": traceback.format_exc()[-2000:]})
@@ -530,6 +550,8 @@ def do_run(spec, w, pid):
             status = "no_trades"
         elif meta["trades_dumped"] != total and not meta.get("instruments_in_dump"):
             notes.append({"warning": f"dump has {meta['trades_dumped']} trades, summary {total}"})
+            if not meta["trades_dumped"] and not spec.get("instrument_list"):      # the Summary of an earlier run (2026-11-30)
+                status, error = "error", f"stale summary: no trade export, summary {total}"
     errs = [ln for ln in nt.splitlines() if "|2|" in ln or "|3|" in ln or "rror" in ln]
     meta["ntlog_errors"] = errs[:30]
     meta["status"] = status
@@ -544,6 +566,67 @@ def do_run(spec, w, pid):
     os.replace(tmp, out)
     np = (summ.get("Total net profit") or ("",))[0] if summ else ""
     log(f"{rid}: {status} trades={total} net={np} secs={meta.get('run_seconds')} {error[:200]}")
+
+
+class _WTSINFO(ctypes.Structure):
+    _fields_ = [("State", ctypes.c_int), ("SessionId", ctypes.c_ulong), ("IncomingBytes", ctypes.c_ulong), ("OutgoingBytes", ctypes.c_ulong),
+                ("IncomingFrames", ctypes.c_ulong), ("OutgoingFrames", ctypes.c_ulong), ("IncomingCompressedBytes", ctypes.c_ulong),
+                ("OutgoingCompressedBytes", ctypes.c_ulong), ("WinStationName", ctypes.c_wchar * 32), ("Domain", ctypes.c_wchar * 17),
+                ("UserName", ctypes.c_wchar * 21), ("ConnectTime", ctypes.c_longlong), ("DisconnectTime", ctypes.c_longlong),
+                ("LastInputTime", ctypes.c_longlong), ("LogonTime", ctypes.c_longlong), ("CurrentTime", ctypes.c_longlong)]
+
+
+def session_state():
+    """(state, connect time) of this session: state 0 while a remote-desktop client (or the console) is connected; the time changes with
+    every new connection. None when it cannot be read (then nothing is concluded from it)."""
+    try:
+        wts = ctypes.windll.wtsapi32
+        buf, n = ctypes.c_void_p(), ctypes.c_ulong()
+        if not wts.WTSQuerySessionInformationW(None, 0xFFFFFFFF, 24, ctypes.byref(buf), ctypes.byref(n)):
+            return None
+        try:
+            if n.value < ctypes.sizeof(_WTSINFO):
+                return None
+            i = ctypes.cast(buf, ctypes.POINTER(_WTSINFO)).contents
+            return int(i.State), int(i.ConnectTime)
+        finally:
+            wts.WTSFreeMemory(buf)
+    except Exception:
+        return None
+
+
+class _PT(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+
+def desktop_ready():
+    """True while the mouse can be moved. Without a connected client every click raises (2026-11-30: the connection dropped several times)."""
+    st = session_state()
+    if st is not None and st[0] != 0:
+        return False
+    p = _PT()
+    u = ctypes.windll.user32
+    return bool(u.GetCursorPos(ctypes.byref(p))) and bool(u.SetCursorPos(p.x, p.y))
+
+
+MODIFIERS = (0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0x5B, 0x5C, 0x10, 0x11, 0x12)
+
+
+def release_modifiers():
+    """Shift, Control, Alt or a Windows key that is down when nothing should press it came over the remote-desktop connection (2026-11-30, 09:27:
+    Alt stayed down after a reconnection, and typed text no longer arrived). Returns the keys released."""
+    u = ctypes.windll.user32
+    out = []
+    for k in MODIFIERS:
+        if u.GetAsyncKeyState(k) & 0x8000:
+            u.keybd_event(k, 0, 2, 0)
+            time.sleep(0.05)
+            out.append(k)
+    return out
+
+
+def desktop_lost(before, after, error):
+    return before != after or (after is not None and after[0] != 0) or "SetCursorPos" in error or "active desktop" in error
 
 
 def main():
@@ -561,8 +644,10 @@ def main():
         w.set_focus()
     except Exception:
         pass
-    log("runner started")
+    log(f"runner started (session {session_state()}, desktop {desktop_ready()})")
     done_this_session = set()
+    again = {}
+    waiting = False
     while not os.path.exists(STOP):
         try:
             with open(QUEUE, encoding="utf-8") as fh:
@@ -577,8 +662,22 @@ def main():
         if not todo:
             time.sleep(5)
             continue
+        if not desktop_ready():                     # no client connected: wait, do not burn the queue (2026-11-30)
+            if not waiting:
+                log("no desktop (remote-desktop client not connected): waiting")
+                waiting = True
+            time.sleep(3)
+            continue
+        if waiting:
+            log("desktop is back")
+            waiting = False
+            time.sleep(5)
+        stuck = release_modifiers()
+        if stuck:
+            log(f"keys were stuck down, released: {[hex(k) for k in stuck]}")
         spec = todo[0]
         done_this_session.add(spec["run_id"])
+        before = session_state()
         try:
             w = S.get_sa(pid)
             if spec.get("backtest_type") == "Optimize":
@@ -589,6 +688,26 @@ def main():
             log(f"{spec['run_id']}: runner failure {e}")
             traceback.print_exc()
             time.sleep(3)
+        rid = spec["run_id"]
+        mf = os.path.join(RES, rid, "meta.json")
+        try:
+            with open(mf, encoding="utf-8") as fh:
+                m = json.load(fh)
+        except Exception:
+            m = {}
+        err = str(m.get("error") or "")
+        glitch = any(x in err for x in ("stale summary", "instrument shows", "did not take", "not found; have", "settings not in the grid"))
+        if (m.get("status") in ("error", "short") or not m) and ((again.get(rid, 0) < 10 and desktop_lost(before, session_state(), err)) or (glitch and again.get(rid, 0) < 2)):
+            again[rid] = again.get(rid, 0) + 1          # the run failed because the desktop went away (or input was lost): put its folder aside, do it again
+            aside = os.path.join(r"C:\ats\results_lost", f"{rid}_{int(time.time())}")
+            try:
+                os.makedirs(r"C:\ats\results_lost", exist_ok=True)
+                if os.path.isdir(os.path.join(RES, rid)):
+                    os.replace(os.path.join(RES, rid), aside)
+            except Exception as e:
+                log(f"{rid}: could not be put aside: {e}")
+            done_this_session.discard(rid)
+            log(f"{rid}: desktop or input lost ({err[:80]}); done again ({again[rid]})")
     log("runner stopped")
 
 

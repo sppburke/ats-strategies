@@ -121,7 +121,7 @@ def specs():
         sp = []
         for bar in conf()["bars"]:
             for j, piece in enumerate(atsrun.chunks(conf()["grid"](inst), 2000)):
-                s, _ = mkqueue.specs(f"ats2_{atsrun.tag(e)}_{inst}_{bar}m_c{j + 1:02d}", e["cls"], atsrun.src(e), inst, bar, piece)
+                s, _ = mkqueue.specs(f"ats2_{atsrun.tag(e)}_{inst}_{bar}m_c{j + 1:02d}", e["cls"], atsrun.src(e), inst, bar, piece, extra=atsrun.base_extra(e))      # extra: until 2026-11-30 missing here (Strategy 40's session exit)
                 sp += s
         out[inst] = sp
     return out
@@ -232,7 +232,7 @@ def finalists():
         # ahead of the other strategies' work: move the new runs to the front, minis first
         master = q.read()
         tg = atsrun.tag(e)
-        mine = [s for s in master if s["run_id"].startswith((f"afin1_{tg}_s2_", f"afin1_{tg}_s2c_"))]
+        mine = [s for s in master if s["run_id"].startswith((f"afin1_{tg}_s2_", f"afin1_{tg}_s2c_", f"bk_afin1_{tg}_s2_", f"bk_afin1_{tg}_s2c_")) or s["run_id"] in (f"bk_afin1_{tg}_s2", f"bk_afin1_{tg}_s2c")]
         mine.sort(key=lambda s: (s["run_id"].endswith(("_MNQ", "_MES")), s["run_id"]))
         rest = [s for s in master if s not in mine]
         json.dump(mine + rest, open(q.MASTER, "w"))

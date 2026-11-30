@@ -251,9 +251,9 @@ def halves_md(e, name):
         na, nb = sum(by[y] for y in a), sum(by[y] for y in b)
         span = lambda v: f"{v[0]} to {v[-1]}" if len(v) > 1 else f"{v[0]}"
         if na < 0 and -na >= 0.1 * total:
-            out.append(f" **On {i} the gain comes from the later years:** {span(a)} net {mkreport._money(na)} together and {span(b)} net {mkreport._money(nb)}.")
+            out.append(f" **On {i} this candidate earned its result in the later years:** {span(a)} net {mkreport._money(na)} together and {span(b)} net {mkreport._money(nb)}.")
         elif nb < 0 and -nb >= 0.1 * total:
-            out.append(f" **On {i} the gain comes from the earlier years:** {span(a)} net {mkreport._money(na)} together and {span(b)} net {mkreport._money(nb)}.")
+            out.append(f" **On {i} this candidate earned its result in the earlier years:** {span(a)} net {mkreport._money(na)} together and {span(b)} net {mkreport._money(nb)}.")
     return "".join(out)
 
 
@@ -264,6 +264,20 @@ def strict_md(d):
 
 
 WF = (("wf_own", "the instrument's own earlier years"), ("wf_all", "both instruments' earlier years"))
+
+
+def ref_same_days(e, root, first_year):
+    """Range-normalized Sharpe ratio of the reference set-up's run of the final comparison on the sessions from `first_year` on (the walk-forward's
+    days), for this market itself. The author's classes only: their reference on ES is often not a set of the (scaled) grid (first automatic review, 2026-11-30)."""
+    import numpy as np
+    rid = atsfinal.run_id(e, "reference", root)
+    if not mkreport.usable(rid):
+        return None
+    ev = mkreport.evaluate(rid)
+    cal = ev["_cal"]
+    x = np.asarray(ev["_daily"], float) / mkreport.sel.avg_range(ev["root"], cal)
+    v = x[cal.year >= first_year]
+    return 0.0 if len(v) < 2 or np.ptp(v) == 0 else float(mkreport.capacity._sharpe(v))
 
 
 def walk_forward(e, stage="s1"):
@@ -279,7 +293,29 @@ def walk_forward(e, stage="s1"):
             w = (per.get(r) or {}).get(key) or {}
             if "error" in w or "sharpe_norm" not in w:
                 continue
-            out.append((r, key, w["sharpe_norm"], w.get("best_same_days"), w.get("baseline_same_days")))
+            ref = w.get("baseline_same_days")
+            if str(e["id"]).startswith("o-"):
+                try:
+                    ref = ref_same_days(e, r, min(int(y) for y in w["choices"]))
+                except Exception:
+                    ref = None
+            out.append((r, key, w["sharpe_norm"], w.get("best_same_days"), ref))
+    return out
+
+
+def walk_years(e, stage="s1"):
+    """{(root, key): first year of the walk-forward's sessions}."""
+    p = f"{S}/opt/reports/ATS_{atsrun.tag(e)}_{stage}.json"
+    if not os.path.exists(p):
+        return {}
+    per = json.load(open(p)).get("per") or {}
+    out = {}
+    for r in per:
+        for key, _ in WF:
+            try:
+                out[(r, key)] = (min(int(y) for y in per[r][key]["choices"]), int(per[r][key]["days"]))
+            except (KeyError, TypeError, ValueError):
+                pass
     return out
 
 
@@ -296,14 +332,18 @@ def wf_note(e, stage="s1", grid="the grid"):
         return None
     what = dict(WF)
     parts = []
+    yrs = walk_years(e, stage)
     for r, key, a, b, c in rows:
-        s = f"{r}, chosen from {what[key]}: {mkreport._num(a)}"
+        s = f"{r}, chosen from {what[key]}" + (f" ({yrs[(r, key)][0]} to 2026, {yrs[(r, key)][1]:,} sessions)" if (r, key) in yrs else "") + f": {mkreport._num(a)}"
         s += f" (the study's final choice on the same days {mkreport._num(b)}" if b is not None else " ("
         s += (f", the reference set-up {mkreport._num(c)})" if c is not None else ")")
         parts.append(s)
     below, same, above, have = versus(rows)
     have_ref = any(c is not None for _, _, _, _, c in rows)
-    t = (f"Walk-forward inside {grid}{' against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs)' if have_ref else ''} "
+    orig = str(e["id"]).startswith("o-")
+    what_ref = (f" against the reference set-up on the same days (its run of the final comparison on that market: {'Standard' if e.get('fill') == 'Standard' else 'one-minute'} fills, modeled costs of every fill)" if orig else
+                " against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs)")
+    t = (f"Walk-forward inside {grid}{what_ref if have_ref else ''} "
          "(range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): " + "; ".join(parts) + "."
          + ("" if have_ref else " The reference set-up is not a set of this grid, so it has no figure here."))
     if have:
@@ -311,7 +351,7 @@ def wf_note(e, stage="s1", grid="the grid"):
             + ([f"above {'it' if below or same else 'the reference set-up'} in {above}"] if above else [])
         s = f"Of these {have} comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored {_join(how)}."
         t += f" **{s}**" if below else f" {s}"
-    if have_ref:
+    if have_ref and not orig:
         t += scaled_note(e)
     return t
 

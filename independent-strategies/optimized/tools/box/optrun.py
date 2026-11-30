@@ -71,6 +71,9 @@ def _first_edit(el):
     return eds[0] if eds else None
 
 
+NAMES = []          # wanted settings whose names contain an underscore (the id of an editor is '<name>_...'; set by apply_params, 2026-11-30)
+
+
 def editors(w):
     """The strategy's editors in Optimize mode: (numbers, switches, others).
     numbers: property -> inner Edit of the range editor; switches: id tail ('<Group>_<Display Name>') -> combo;
@@ -78,7 +81,8 @@ def editors(w):
     nums, bools, others = {}, {}, {}
     for aid, el in S.all_ids(w):
         if aid.startswith(SRWD):
-            prop = aid[len(SRWD):].split("_", 1)[0]
+            tail = aid[len(SRWD):]
+            prop = next((p for p in NAMES if tail == p or tail.startswith(p + "_")), tail.split("_", 1)[0])
             ed = _first_edit(el)
             if ed is not None:
                 nums[prop] = ed
@@ -232,6 +236,7 @@ def bool_key(bools, display):
 
 def apply_params(w, spec, meta):
     wanted = dict(spec.get("params") or {})
+    NAMES[:] = sorted((p for p in wanted if "_" in p), key=len, reverse=True)
     disp = spec.get("bool_display") or {}
     nums, bools, others = editors(w)
     meta["editors"] = {"numbers": sorted(nums), "switches": sorted(bools), "others": sorted(others)}

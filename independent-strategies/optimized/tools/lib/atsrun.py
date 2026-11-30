@@ -168,6 +168,47 @@ def merge(grids, values, name="BarMinutes"):
                     [r for g in grids for r in g.runs], np.concatenate([g.ftot for g in grids]))
 
 
+def order_pairs(names, default):
+    """[(fast, slow)]: settings whose names differ in Fast/Slow only and whose defaults stand in that order."""
+    import re
+    out = []
+    for a in names:
+        if re.search("fast", a, re.I):
+            for b in names:
+                if b != a and re.search("slow", b, re.I) and re.sub("fast", "", a, flags=re.I).lower() == re.sub("slow", "", b, flags=re.I).lower():
+                    try:
+                        if float(default(a)) < float(default(b)):
+                            out.append((a, b))
+                    except (TypeError, ValueError):
+                        pass
+    return out
+
+
+def valid_mask(e, g):
+    """Which sets of a grid keep the form of the rule (2026-11-30): in a fast/slow pair (names that differ in Fast/Slow only, the class's defaults
+    in that order) the fast value stays below the slow one; a clock setting (name ending in Time, HHMMSS) is a time of day."""
+    plist = {p["name"]: p for p in mkqueue.parse_all(src(e))}
+    mask = np.ones(g.n, dtype=bool)
+    def col(k):
+        if k in g.params.columns:
+            return pd.to_numeric(g.params[k], errors="coerce").to_numpy(float)
+        v = g.fixed.get(k, plist[k]["default"])
+        try:
+            return np.full(g.n, float(v))
+        except (TypeError, ValueError):
+            return np.full(g.n, np.nan)
+    for a, b in order_pairs(list(plist), lambda k: plist[k]["default"]):
+        x, y = col(a), col(b)
+        ok = np.isnan(x) | np.isnan(y) | (x < y)
+        mask &= ok
+    for k in g.params.columns:
+        if re.search(r"time\d*$", k, re.I) and k in plist and plist[k]["type"] == "int":
+            x = col(k)
+            if np.nanmax(x) >= 10000 and np.all((x % 100 == 0) | np.isnan(x)):
+                mask &= np.isnan(x) | (((x // 100) % 100 < 60) & (x // 10000 < 24))
+    return mask
+
+
 def load_stage1(e, instrument, stage="s1", quiet=True):
     by_bar = spec_ids(e, instrument, stage)
     bars_, grids = [], []
@@ -176,9 +217,17 @@ def load_stage1(e, instrument, stage="s1", quiet=True):
         if len(have) != len(ids):
             print(f"{tag(e)} {instrument} {bar}m: {len(have)} of {len(ids)} runs here; bar period left out")
             continue
-        grids.append(sel.load(ids, quiet=quiet))
+        grids.append(sel.load(ids, root=instrument, quiet=quiet))          # a class with an added series of another market (Strategy26: NQ) logs that one
         bars_.append(bar)
-    return merge(grids, bars_)
+    g = merge(grids, bars_)
+    mask = valid_mask(e, g)
+    if not mask.all():
+        n = g.n
+        g = g.subset(mask)
+        g.dropped = int(n - g.n)
+        if not quiet:
+            print(f"{tag(e)} {instrument} {stage}: {g.dropped} of {n} sets left out (fast not below slow, or a clock value that is no time)")
+    return g
 
 
 def check_parity(e, instrument="NQ", quiet=False):

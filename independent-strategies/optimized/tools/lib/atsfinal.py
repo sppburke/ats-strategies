@@ -112,6 +112,10 @@ def specs(e, name, cand, instruments=None):
                 if k in d:
                     d[k] = float(d[k]) / 10
         out.append(mkqueue.backtest(run_id(e, name, inst), e["cls"], atsrun.src(e), inst, bar, d, extra=final_extra(e)))
+    if str(e["id"]).startswith("o-") and not e.get("no_basket"):     # the author's classes: one run over an instrument list (2026-11-30)
+        import basket
+        if basket.on():
+            out = basket.merge(out)
     return out
 
 

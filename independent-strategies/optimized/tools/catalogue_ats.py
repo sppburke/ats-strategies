@@ -39,7 +39,9 @@ LAST = "2026-11-13"
 ORDER = ["115", "134", "2Enh", "159", "210A", "5Enh", "210B", "130", "4Enh", "4455", "133", "101v2", "120aEnhJuly", "3EnhFeb", "3EnhJuly",
          "120aJune", "131"]
 # The document beside a class, where it is not <class>.md.
-DOC = {"210A": "Strategy210Indep.md", "210B": "Strategy210Indep.md"}
+DOC = {"210A": "Strategy210Indep.md", "210B": "Strategy210Indep.md", "1Enh": "replica/Strategy1Enhanced/Strategy1EnhancedIndep.md"}
+# The class file, where it is not beside this catalogue.
+SRC = {"1Enh": "replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs"}
 # The archive's generated catalog page of the author's strategy each replica comes from.
 PAGE = {"115": "115", "134": "134", "2Enh": "2", "159": "159", "210A": "210", "5Enh": "5", "210B": "210", "130": "130", "4Enh": "4", "4455": "4455",
         "133": "133", "101v2": "101", "120aEnhJuly": "120", "3EnhFeb": "3", "3EnhJuly": "3", "120aJune": "120", "131": "131"}
@@ -59,9 +61,23 @@ OTHERS = [
 RECORDS = [
     ("112 (research record)", ["Strategy112Indep"], "No optimized version: the entry signal of the licensed build is not recovered."),
 ]
+# The replicas whose rules were found on 2026-11-30 join the list as soon as the optimizer has an entry for them.
+for _tag, _page, _title in (("1Enh", "1", "Enhanced 1"), ("112", "112", "112")):
+    try:
+        atsrun.entry(_tag)
+    except Exception:
+        continue
+    ORDER.append(_tag)
+    PAGE[_tag] = _page
+    OTHERS = [o for o in OTHERS if o[0] != _title]
+    RECORDS = [o for o in RECORDS if o[0] not in (_title, _title + " (research record)")]
 INDICATORS = [("Auction Translator, versions 1 and 2", ["AuctionTranslatorIndep", "AuctionTranslatorV2Indep"]),
               ("Bar Frequency Curve", ["ATSBarFrequencyCurveIndep"]),
               ("DoubleStochasticsinput (the author's own open indicator)", ["DoubleStochasticsinput"])]
+
+
+def _word(n):
+    return {0: "no", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}.get(n, str(n))
 
 
 def descriptions():
@@ -133,6 +149,7 @@ def entry_17(tag, ch, D):
     c = ch.get(tag, {})
     name = c.get("chosen")
     doc = DOC.get(tag, f"{rep}.md")
+    src, docn = SRC.get(tag, f"{rep}.cs"), DOC.get(tag, f"{rep}.md").split("/")[-1]
     sec = f"optimized/README.md#{anchor(f'Strategy {sid}: {cls}')}"
     L = [f"### Strategy {sid}", ""]
     L += desc_block(d)
@@ -144,7 +161,7 @@ def entry_17(tag, ch, D):
     # versions
     L += ["**Versions**", "", "| Version | Class and file | What it is | State |", "|---|---|---|---|"]
     target = (d or {}).get("targets", "").strip().rstrip(".")
-    L.append(f"| Replica | `{rep}` ([`{rep}.cs`]({rep}.cs), [`{doc}`]({doc})) | Independent source written here"
+    L.append(f"| Replica | `{rep}` ([`{rep}.cs`]({src}), [`{docn}`]({doc})) | Independent source written here"
              + (f" for: {target.replace('|', '/')}" if target else " for the author's licensed build") + ". Needs no key | " + status(d) + " |")
     if done and name != "reference":
         sc = c.get("scores") or {}
@@ -206,7 +223,7 @@ def entry_17(tag, ch, D):
         if v:
             L.append(f"- **Verdict of the study:** {v}")
     L.append(site_line(tag))
-    L.append(f"- **Read more:** [`{doc}`]({doc}) (the replica and how it was verified); " + (f"[the optimized section]({sec}); " if done else "")
+    L.append(f"- **Read more:** [`{docn}`]({doc}) (the replica and how it was verified); " + (f"[the optimized section]({sec}); " if done else "")
              + f"[the author's posts and files](../strategies/strategy-{PAGE[tag]}.md) in the archive's catalog.")
     L.append("")
     return L
@@ -294,7 +311,8 @@ def build():
          "over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before "
          "costs and are not comparable with either.", "",
          f"**State.** Optimized and delivered: {ids(done) if done else 'none yet'}. " + (f"In the queue: {ids(todo)}. " if todo else "The queue is empty. ")
-         + "Six groups of classes have no optimized version and one replica is a research record; their entries say why. "
+         + f"{_word(len(OTHERS)).capitalize()} group{'s' if len(OTHERS) != 1 else ''} of classes {'have' if len(OTHERS) != 1 else 'has'} no optimized version"
+         + (f" and {_word(len(RECORDS))} replica{'s are' if len(RECORDS) != 1 else ' is a'} research record{'s' if len(RECORDS) != 1 else ''}" if RECORDS else "") + "; their entries say why. "
          + (f"The author's own classes: {orig_counts[2]} of {orig_counts[0]} described, {orig_counts[3]} with a decided optimized version; the others are in work, "
             "in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first)." if orig_counts else ""), "",
          "## Index", ""]
@@ -302,13 +320,14 @@ def build():
     L += ["", "The recipe is the replica's documented set-up (the *reference set-up*). The arrow goes from it to the delivered optimized version; both are after "
               "modeled costs with one contract. The micros and every other figure are in the entries.", "",
           "## Replicas with an optimized version, or in the queue for one", "",
-          "In the order of the author's forward-test ranking, which is the order they were worked in.", ""]
+          "In the order of the author's forward-test ranking, which is the order they were worked in; the replicas whose rules were found on 2026-11-30 come last.", ""]
     for t in ORDER:
         L += entry_17(t, ch, D)
     L += ["## Replicas without an optimized version", ""]
     for title, classes, why in OTHERS:
         L += entry_other(title, classes, why, D)
-    L += ["## Research records", "", "Classes that reproduce part of a licensed build's behaviour, or that could not be compared. They are in `replica/`.", ""]
+    if RECORDS:
+        L += ["## Research records", "", "Classes that reproduce part of a licensed build's behaviour, or that could not be compared. They are in `replica/`.", ""]
     for title, classes, why in RECORDS:
         L += entry_other(title, classes, why, D)
     L += ["## Indicators", ""]

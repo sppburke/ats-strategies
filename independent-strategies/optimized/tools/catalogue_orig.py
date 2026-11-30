@@ -176,7 +176,9 @@ def parity_line(cls):
             slip = next((v for k, v in act.items() if k.endswith("_Slippage")), None)
             return (f"- **Comparison with the author's class:** {na:,} identical trades on {inst}, {m.get('bar_value')}-{str(m.get('bar_type') or 'Minute').lower()} bars, {m.get('from')} to {m.get('to')}, at the settings of the "
                     f"first line above, with NinjaTrader's {m.get('fill_resolution') or 'Standard'} fills" + (f" and the class's own slippage setting ({slip} tick{'s' if str(slip) != '1' else ''})" if slip is not None else "")
-                    + ". It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).")
+                    + ". It shows that the copy is the author's class; the study's figures below come from other runs ("
+                    + ("Standard fills too" if e.get("fill") == "Standard" else "one-minute fills") + ", slippage 0, modeled costs, the reference set-up of the study"
+                    + (", with " + ", ".join(f"`{k}` {v}" for k, v in e["base_settings"].items()) + " in the Analyzer" if e.get("base_settings") else "") + ").")
     except Exception:
         return None
     return None
@@ -337,7 +339,7 @@ def here_block(w):
             "The class at its code defaults with one change: the contract month written into its code (" + ", ".join(f"`{x}`" for x in pin) + ") replaced by the current one, as the author tells subscribers to do"
             + (f" (the file as downloaded makes {int(float(eff['before_trades'])):,} trades there)" if eff else "") + ",")
     L += ["", what + " on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, "
-              "one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each "
+              "one contract as the base size (a class that sizes itself trades the sizes its code computes; report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each "
               "contract and round turn; Sharpe is annualized from daily results.", ""]
     return L
 
