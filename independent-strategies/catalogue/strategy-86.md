@@ -1,6 +1,6 @@
 # Strategy 86: the author's open-source classes
 
-Written 2026-11-30 05:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-86.md`](../../strategies/strategy-86.md).
+Written 2026-11-30 13:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-86.md`](../../strategies/strategy-86.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -44,7 +44,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars; `FastMAPeriod=50`, `SlowMAPeriod=200`, `VolumeThreshold=10000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `StopReferenceBarsAgo=1`, `TrailTicks=20`.
 - **To know before running it:** NQ only: the original and optimized classes throw in State.Configure on ES, MNQ and MES. The ES grid is present for the study schema and cannot execute. 30-minute reference is a fallback. The earlier five-minute backtest marked its bar period as assumed. SetTrailStop and SetStopLoss use the same entry signal on each side.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 7,220 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `WyckoffStrategy`
 
