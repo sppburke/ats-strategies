@@ -1,6 +1,6 @@
 # Strategy 15c: the author's open-source classes
 
-Written 2026-11-30 05:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-30 10:51 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -50,4 +50,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 57-minute bars; `DSbottom=10`, `DStop=90`, `EnableTimeFilter=true`, `StartTime=71500`, `EndTime=91500`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `DoubleStochasticPeriod=10`, `StochasticCrossLookback=1`, `MacdCrossLookback=1`, `MacdSlopeLookback=1`.
 - **To know before running it:** Uses the author's indicator DoubleStochasticsinput. The source prints a warning on instruments other than NQ and continues trading. Use the US Central platform clock for the documented session window.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 101 identical trades on NQ, 57-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
