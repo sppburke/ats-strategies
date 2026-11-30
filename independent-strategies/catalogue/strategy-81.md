@@ -1,6 +1,6 @@
 # Strategy 81: the author's open-source classes
 
-Written 2026-11-29 20:22 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
+Written 2026-11-29 20:43 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -60,6 +60,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 1.03 against 0.19 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026. The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`AutoStrategy93Optimized.cs`](../optimized-originals/AutoStrategy93Optimized.cs), labeled `AutoStrategy93Optimized`; its defaults are the settings for NQ and MNQ on 18-minute bars. ES and MES: 18-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (849 trades), ES (560 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `FoscPeriod` 14 → 20, `FoscThreshold` -0.544 → -0.324, `ProfitTargetFraction` 0.01 → 0.0115, `StopLossFraction` 0.005 → 0.007, bar period (minutes) 14 → 18.
 - **Changed from the reference set-up, ES and MES:** `FoscPeriod` 14 → 20, `FoscThreshold` -0.544 → -0.324, `ProfitTargetFraction` 0.01 → 0.0115, `StopLossFraction` 0.005 → 0.007, bar period (minutes) 14 → 18.
 
@@ -190,6 +191,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score 1.05 against -0.30 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026. The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`AutoStrategy98Optimized.cs`](../optimized-originals/AutoStrategy98Optimized.cs), labeled `AutoStrategy98Optimized`; its defaults are the settings for NQ and MNQ on 22-minute bars. ES and MES: 22-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (440 trades), ES (412 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `AdxPeriod` 14 → 8, `AdxThreshold` 40.8 → 55.8, `CrossLookbackBars` 1 → 3, `ParabolicStopFraction` 0.0125 → 0.0145, bar period (minutes) 90 → 22.
 - **Changed from the reference set-up, ES and MES:** `AdxPeriod` 14 → 8, `AdxThreshold` 40.8 → 55.8, `CrossLookbackBars` 1 → 3, `ParabolicStopFraction` 0.0125 → 0.0145, bar period (minutes) 90 → 22.
 

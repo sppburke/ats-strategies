@@ -1,6 +1,6 @@
 # Strategy 66: the author's open-source classes
 
-Written 2026-11-29 19:16 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-66.md`](../../strategies/strategy-66.md).
+Written 2026-11-29 20:43 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-66.md`](../../strategies/strategy-66.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,6 +58,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 1.16 against 0.50 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026. The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy66aOptimized.cs`](../optimized-originals/Strategy66aOptimized.cs), labeled `Strategy66aOptimized`; its defaults are the settings for NQ and MNQ on 40-minute bars. ES and MES: 40-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (459 trades), ES (493 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `DSbottom` 3 → 2, `DoubleStochasticsPeriod` 9 → 5, `MacdFastPeriod` 12 → 17, `MacdSlowPeriod` 26 → 34, `RSquaredPeriod` 9 → 13, `Rsquaredtop` 0.97 → 0.76, bar period (minutes) 24 → 40.
 - **Changed from the reference set-up, ES and MES:** `DSbottom` 3 → 2, `DoubleStochasticsPeriod` 9 → 5, `MacdFastPeriod` 12 → 17, `MacdSlowPeriod` 26 → 34, `RSquaredPeriod` 9 → 13, `Rsquaredtop` 0.97 → 0.76, bar period (minutes) 24 → 40.
 
