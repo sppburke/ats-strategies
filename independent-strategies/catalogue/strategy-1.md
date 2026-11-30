@@ -1,6 +1,6 @@
 # Strategy 1: the author's open-source classes
 
-Written 2026-11-29 20:43 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-1.md`](../../strategies/strategy-1.md).
+Written 2026-11-29 21:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-1.md`](../../strategies/strategy-1.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,6 +59,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): MGC 60-minute bars; `LinRegres=14`, `VMARes=14`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CrossLookbackBars=1`.
 - **To know before running it:** documented on MGC.
+- **Comparison with the author's class:** 4,178 identical trades on NQ, 60-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score 0.43 against -0.47 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026. The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy1Optimized.cs`](../optimized-originals/Strategy1Optimized.cs), labeled `Strategy1Optimized`; its defaults are the settings for NQ and MNQ on 102-minute bars. ES and MES: 102-minute bars, the same settings.
@@ -79,7 +80,7 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Reference set-up | MES | 2,674 | −$11 | −0.80 | −0.86 | 0.86 | $15,336 |
 | Optimized | MES | 1,352 | −$4 | −0.37 | −0.12 | 0.92 | $7,566 |
 
-Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; the runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
+Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
 - **Net result a day at one contract, reference set-up → delivered:** NQ $30 → $140 (Sharpe 0.13 → 0.73, since 2024 0.08 → 1.08); MNQ $0.4 → $13 (Sharpe 0.02 → 0.67, since 2024 0.25 → 1.00); ES −$75 → −$13 (Sharpe −0.57 → −0.12, since 2024 −0.73 → 0.33); MES −$11 → −$4 (Sharpe −0.80 → −0.37, since 2024 −0.86 → −0.12).
 - **With the costs doubled** (net result a day at one contract): NQ $140 → $109; MNQ $13 → $9; ES −$13 → −$42; MES −$4 → −$9.
@@ -95,7 +96,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s1b`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `CrossLookbackBars` 1 (the smallest value tested); `BarMinutes` 102 (the largest value tested).
+- Of candidate `s1b`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `BarMinutes` 102 (the largest value tested).
 - Candidate `s1` scored 0.32. It is the study's choice over the whole grid. The second grid's choice is this same set, so candidate `s2` is this candidate and has no run of its own (the note written before its runs is under "Second grid" below).
 - Candidate `s1b` (delivered) scored 0.43. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
 - Walk-forward inside the grid against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.58 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 1.01, the reference set-up 0.00); NQ, chosen from both instruments' earlier years: 0.62 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 1.01, the reference set-up 0.00); ES, chosen from the instrument's own earlier years: −0.79 (the grid's own choice, candidate `s1`, not `s1b`, on the same days −0.21, the reference set-up −0.80); ES, chosen from both instruments' earlier years: −0.63 (the grid's own choice, candidate `s1`, not `s1b`, on the same days −0.21, the reference set-up −0.80). Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored above the reference set-up in 4.

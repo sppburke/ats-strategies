@@ -72,8 +72,46 @@ CONF = {
 }
 
 
+def _grid_o57(inst):
+    """Strategy 57 (the author's class), second grid (opt/ats/oStrategy57_s2_design.md): bar periods 21 to 40, faster MACD
+    periods, the stop around the first choice's 400 ticks. Distances on ES are one fifth of NQ's."""
+    stop = [200, 400, 600, 10000] if inst == "NQ" else [40, 80, 120, 10000]
+    return {"Stoploss": stop, "Takeprofit": 10000, "MacdFastPeriod": [3, 5, 7, 9], "MacdSlowPeriod": [10, 14, 18, 22],
+            "MacdSmooth": [3, 5, 7], "MacdCrossLookback": 1}
+
+
+def _grid_o3(inst):
+    """Strategy 3 (the author's class), second grid (opt/ats/oStrategy3_s2_design.md): longer PFE period, smoothing, bars."""
+    return {"PfePeriod": [14, 20, 26, 32], "PfeSmooth": [10, 14, 18, 22]}
+
+
+CONF["oStrategy3"] = {"bars": (50, 60, 70, 80, 88, 96, 110, 120, 140, 160), "grid": _grid_o3, "prior": 153,
+                      "family": lambda row: True, "baseline": False, "family_text": "every set (the class has no session window)"}
+
+
+CONF["oStrategy57"] = {"bars": (21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 40), "grid": _grid_o57, "prior": 2430,
+                       "family": lambda row: True, "baseline": False, "family_text": "every set (the class has no cash-hours family)"}
+
+
+def _auto_configs():
+    """Second grids planned by auto_s2.py (opt/ats/auto_s2.json): bar periods, grid, first-grid sets counted as earlier trials."""
+    p = f"{S}/opt/ats/auto_s2.json"
+    if not os.path.exists(p):
+        return
+    for tag, c in json.load(open(p)).items():
+        if tag not in CONF:
+            CONF[tag] = {"bars": tuple(c["bars"]), "grid": (lambda g: (lambda inst: g[inst]))(c["grid"]), "prior": c["prior"],
+                         "family": lambda row: True, "baseline": False, "family_text": "every set (automatic second grid)"}
+
+
+_auto_configs()
+
+
 def conf():
-    return CONF[atsrun.tag(atsrun.entry(IDENT))]
+    tag = atsrun.tag(atsrun.entry(IDENT))
+    if tag not in CONF:
+        _auto_configs()                 # planned by another process since this one started
+    return CONF[tag]
 
 
 def specs():

@@ -458,7 +458,7 @@ def copy_tools(out):
         if os.path.exists(p):
             shutil.copy(p, f"{t}/lib/")
     for p in ("build_ats.py", "assemble_ats.py", "decide_ats.py", "assemble_nb.py", "build_nb.py", "choices_nb.json",
-              "verify_ats.py", "status_ats.py", "compile_ats.sh", "install_ats.sh", "probes_ats.py", "ftcheck.py", "catalogue_ats.py", "catalogue_common.py"):
+              "verify_ats.py", "status_ats.py", "compile_ats.sh", "install_ats.sh", "probes_ats.py", "ftcheck.py", "catalogue_ats.py", "catalogue_orig.py", "catalogue_common.py"):
         shutil.copy(f"{HERE}/{p}", t)
     shutil.copy(os.environ.get("ATS_CHOICES") or f"{HERE}/choices_ats.json", f"{t}/choices_ats.json")   # the decisions this build was made from
     if os.path.exists(f"{S}/opt/catalogue/ats_desc_checked.json"):   # the checked descriptions catalogue_ats.py prints

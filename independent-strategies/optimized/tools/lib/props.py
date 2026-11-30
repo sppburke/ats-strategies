@@ -1,16 +1,24 @@
 """Parse a NinjaScript strategy source for its [NinjaScriptProperty] settings: name, type, display name, group, default."""
 import re
 
-# "[NinjaScriptProperty]" on its own or first in a combined list: "[NinjaScriptProperty, Display(...)]"
-PROP = re.compile(r"\[\s*NinjaScriptProperty\s*(?:\]|,)(?P<attrs>[^{};]*?)\bpublic\s+(?P<type>[\w.<>]+)\s+(?P<name>\w+)\s*\{", re.S)
+# Strings and comments are masked, so their brackets, commas and names never match code.
+NONCODE = re.compile(r"""//[^\n]*|/\*.*?\*/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.S)
+# the marker anywhere in an attribute list: "[NinjaScriptProperty]", "[NinjaScriptProperty, Display(...)]", "[Range(1, 5), NinjaScriptProperty]"
+MARKER = re.compile(r"[\[,]\s*NinjaScriptProperty\s*(?=[,\]])")
+# the attribute sections immediately before one property; a member boundary ({, } or ;) stops the match
+PROP = re.compile(r"(?P<attrs>\[[^{};]*?\])\s*public\s+(?P<type>[\w.<>]+)\s+(?P<name>\w+)\s*\{", re.S)
 DISP = re.compile(r'Display\(([^)]*)\)')
+STRDEF = r"(@\"(?:\"\"|[^\"])*\"|\"(?:\\.|[^\"\\])*\")"
 
 
 def parse(path):
     src = open(path, encoding="utf-8-sig", errors="replace").read()
     out = []
-    for m in PROP.finditer(src):
-        a = m.group("attrs") or ""
+    code = NONCODE.sub(lambda m: " " * len(m.group()), src)
+    for m in PROP.finditer(code):
+        if not MARKER.search(m.group("attrs")):
+            continue
+        a = src[m.start("attrs"):m.end("attrs")]
         name, group = m.group("name"), None
         disp = name
         n = re.search(r'(?<![A-Za-z])Name\s*=\s*"([^"]*)"', a)
@@ -24,8 +32,12 @@ def parse(path):
     sd = re.search(r"State\s*==\s*State\.SetDefaults\s*\)\s*\{(.*?)\n\t\t\t\}", src, re.S)
     body = sd.group(1) if sd else src
     for p in out:
-        m = re.search(r"(?<![\w.])" + re.escape(p["name"]) + r"\s*=\s*([^;]+);", body)
+        m = re.search(r"(?<![\w.])" + re.escape(p["name"]) + r"\s*=\s*" + STRDEF + r"\s*;", body) if p["type"] == "string" else None
+        m = m or re.search(r"(?<![\w.])" + re.escape(p["name"]) + r"\s*=\s*([^;]+);", body)
         v = m.group(1).strip() if m else None
+        if v is None:                                  # a property initializer: public int BbPeriod { get; set; } = 20;
+            m = re.search(r"\b" + re.escape(p["name"]) + r"\s*\{\s*get;\s*set;\s*\}\s*=\s*([^;]+);", src)
+            v = m.group(1).strip() if m else None
         if v is not None:
             if p["type"] == "bool":
                 v = v == "true"
@@ -35,6 +47,8 @@ def parse(path):
             elif p["type"] == "double":
                 try: v = float(v.rstrip("dD"))
                 except ValueError: pass
+            elif v[:1] == '"' or v[:2] == '@"':
+                v = v.lstrip("@").strip('"')           # a string (it may hold dots and semicolons)
             else:
                 v = v.split(".")[-1].strip('"')
         p["default"] = v

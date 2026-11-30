@@ -258,8 +258,21 @@ def index(ch, D):
     return L
 
 
+def originals():
+    """The index of the author's own open-source classes (catalogue_orig.py writes their pages under catalogue/)."""
+    try:
+        import catalogue_orig
+        _, idx, counts = catalogue_orig.build(write=False)
+        return idx, counts
+    except Exception as err:      # the pages' own tool failed: the index as it was last written, and a line saying so
+        p = S + "/opt/catalogue/orig_index.md"
+        old = open(p, encoding="utf-8").read().splitlines() if os.path.exists(p) else ["## The author's open-source strategies", ""]
+        return old + ["", f"*This index could not be rewritten at {when()} Central ({type(err).__name__}); it is the last one written.*", ""], None
+
+
 def build():
     ch = choices()
+    orig_idx, orig_counts = originals()
     D = descriptions()
     done = [t for t in ORDER if t in ch]
     todo = [t for t in ORDER if t not in ch]
@@ -267,12 +280,13 @@ def build():
     L = ["# Catalogue of the open-source ATS strategies", "",
          f"Written {when()} Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. "
          "It is rewritten whenever a strategy is decided.", "",
-         "**What is in it.** Every open-source class of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do "
-         "(the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. For each: its name, what it "
-         "does, its versions, its figures and where to read more.", "",
+         "**What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what "
+         "the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside "
+         "them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under "
+         "[`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.", "",
          "**What is not in it.** The author's licensed builds (compiled, run only with the reader's key; never opened here) are not open source and have no entry. "
-         "The author's own source releases are subscriber material and were not written here; the archive's generated catalog lists them with their posts, files "
-         "and forward-test rows ([`strategies/README.md`](../strategies/README.md), column \"Code\": open source).", "",
+         "The author's source releases are subscriber material: this catalogue describes them and links to the archived files, and the archive's generated "
+         "catalog lists every post, file and forward-test row of a number ([`strategies/README.md`](../strategies/README.md)).", "",
          "**How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. \"After modeled costs\" means the "
          "per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe "
          "ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows "
@@ -281,7 +295,9 @@ def build():
          "over NQ and ES and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before "
          "costs and are not comparable with either.", "",
          f"**State.** Optimized and delivered: {ids(done) if done else 'none yet'}. " + (f"In the queue: {ids(todo)}. " if todo else "The queue is empty. ")
-         + "Four groups of classes have no optimized version and three replicas are research records; their entries say why.", "",
+         + "Four groups of classes have no optimized version and three replicas are research records; their entries say why. "
+         + (f"The author's own classes: {orig_counts[2]} of {orig_counts[0]} described, {orig_counts[3]} with a decided optimized version; the others are in work, "
+            "in the order of the author's forward-test ranking." if orig_counts else ""), "",
          "## Index", ""]
     L += index(ch, D)
     L += ["", "The recipe is the replica's documented set-up (the *reference set-up*). The arrow goes from it to the delivered optimized version; both are after "
@@ -299,6 +315,7 @@ def build():
     L += ["## Indicators", ""]
     for title, classes in INDICATORS:
         L += entry_other(title, classes, "", D, kind="indicator")
+    L += orig_idx
     L += ["## Where the figures come from", "",
           "- **Runs.** NinjaTrader 8.1.9.1 Strategy Analyzer on the test machine, 2019-01-02 (or the instrument's first day of history) to " + LAST + ", one contract. "
           "The figures after costs use runs with fills on one-minute bars and the study's per-fill cost model; the line \"The replica itself\" uses the replica's own "

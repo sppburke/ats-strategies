@@ -51,6 +51,26 @@ def set_mode(w, pid, want):
     return w
 
 
+_UIA = []
+
+
+def _first_edit(el):
+    """The first Edit inside a range editor (native search, 0.02 s; walking its descendants in Python took 0.1 s each)."""
+    try:
+        from pywinauto.controls.uiawrapper import UIAWrapper
+        from pywinauto.uia_defines import IUIA
+        from pywinauto.uia_element_info import UIAElementInfo
+        if not _UIA:
+            _UIA.append(IUIA().iuia)
+        e = el.element_info.element.FindFirst(4, _UIA[0].CreatePropertyCondition(30003, 50004))   # ControlType = Edit
+        if e:
+            return UIAWrapper(UIAElementInfo(e))
+    except Exception:
+        pass
+    eds = el.descendants(control_type="Edit")
+    return eds[0] if eds else None
+
+
 def editors(w):
     """The strategy's editors in Optimize mode: (numbers, switches, others).
     numbers: property -> inner Edit of the range editor; switches: id tail ('<Group>_<Display Name>') -> combo;
@@ -59,9 +79,9 @@ def editors(w):
     for aid, el in S.all_ids(w):
         if aid.startswith(SRWD):
             prop = aid[len(SRWD):].split("_", 1)[0]
-            eds = el.descendants(control_type="Edit")
-            if eds:
-                nums[prop] = eds[0]
+            ed = _first_edit(el)
+            if ed is not None:
+                nums[prop] = ed
         elif BOOL in aid:
             bools[aid.split(BOOL, 1)[1]] = el
         elif "PropertyGridEditorPDEX_" in aid:
@@ -225,8 +245,37 @@ def apply_params(w, spec, meta):
     unset = [p for p in nums if p not in wanted] + [k for k in bools if k not in bool_props.values()]
     if unset:
         raise RuntimeError(f"grid editors without a value in the spec: {unset}")
+    def look(snap, prop, value):
+        """(element, shown value, matches) from a snapshot of the grid (editors(w))."""
+        n2, b2, o2 = snap
+        if prop in n2:
+            cur = n2[prop].iface_value.CurrentValue
+            return n2[prop], cur, same_range(cur, value)
+        if prop in bool_props:
+            el = b2[bool_props[prop]]
+            cur = S.get_value(el)
+            return el, cur, cur == value
+        el = o2[prop]
+        cur = S.get_value(el)
+        return el, cur, same_other(cur, value)
+
+    def write(el, prop, value, attempt):
+        if prop in nums:
+            set_range(el, value)
+        elif prop in bool_props:
+            set_switch(w, bool_props[prop], value)
+        elif el.element_info.class_name == "CheckBox":
+            S.set_check(el, value.lower() == "true")
+        elif el.element_info.control_type == "ComboBox":
+            S.set_combo(el, value)
+        else:
+            forms = clock_forms(value)
+            S.set_text(el, forms[attempt % len(forms)])
+
+    # One fresh snapshot tells which settings differ (a class that was run before has none: 1 s instead of 8-40 s); those are written
+    # the careful way, one at a time with a fresh look each (rows are re-created when the grid scrolls, and an element taken before
+    # an earlier write can belong to another row by then: writing the old snapshot's elements set the wrong rows, seen 2026-11-29).
     def current(prop, value):
-        """(shown value, matches) from a fresh look at the grid: rows are re-created as the grid scrolls."""
         n2, b2, o2 = editors(w)
         if prop in n2:
             cur = n2[prop].iface_value.CurrentValue
@@ -240,41 +289,37 @@ def apply_params(w, spec, meta):
         return el, cur, same_other(cur, value)
 
     got, bad = {}, {}
+    first = editors(w)
+    todo = []
     for prop, value in wanted.items():
         value = str(value)
+        try:
+            _, cur, ok = look(first, prop, value)
+        except Exception:
+            cur, ok = None, False
+        got[prop] = cur
+        if not ok:
+            todo.append((prop, value))
+    for prop, value in todo:
         ok, cur = False, None
         for attempt in range(5):
             el, cur, ok = current(prop, value)
             if ok:
                 break
-            if prop in nums:
-                set_range(el, value)
-            elif prop in bool_props:
-                set_switch(w, bool_props[prop], value)
-            elif el.element_info.class_name == "CheckBox":
-                S.set_check(el, value.lower() == "true")
-            elif el.element_info.control_type == "ComboBox":
-                S.set_combo(el, value)
-            else:
-                forms = clock_forms(value)
-                S.set_text(el, forms[attempt % len(forms)])
+            write(el, prop, value, attempt)
             time.sleep(0.2)
         got[prop] = cur
         if not ok:
             bad[prop] = [value, str(cur)]
+    bad = {}                                          # decided by the fresh look below
     # a last look at everything together (a later edit must not have disturbed an earlier one)
     n2, b2, o2 = editors(w)
     for prop, value in wanted.items():
         value = str(value)
-        if prop in n2:
-            cur = n2[prop].iface_value.CurrentValue
-            ok = same_range(cur, value)
-        elif prop in bool_props:
-            cur = S.get_value(b2[bool_props[prop]])
-            ok = cur == value
-        else:
-            cur = S.get_value(o2[prop])
-            ok = same_other(cur, value)
+        try:
+            el, cur, ok = look((n2, b2, o2), prop, value)
+        except Exception as e:
+            cur, ok = f"<{type(e).__name__}>", False
         got[prop] = cur
         if not ok:
             bad[prop] = [value, str(cur)]
@@ -306,13 +351,24 @@ def do_opt(spec, w, pid, log):
     f = os.path.join(OCUR, "iterations.csv")
     n = 0
     shutil.rmtree(OCUR, ignore_errors=True)   # never hand a previous run's log to this one
+    t_all = time.time()
+    def stamp(name):   # how long each step takes (2026-11-29: the overhead of a run was measured at 28-40 s)
+        meta.setdefault("timing", {})[name] = round(time.time() - t_all, 1)
     try:
         S.wait_idle(w, 900)
+        stamp("idle")
         w = set_mode(w, pid, "Optimize")
+        stamp("mode")
         S.select_strategy(w, spec["strategy_display"], pid)
+        stamp("select")
+        if S.EXPANDED:   # categories of the settings list that were collapsed (their editors did not exist)
+            meta["categories_expanded"] = list(S.EXPANDED)
+        if len(S.TRACE) > 1 or any("raised" in str(t[0]) for t in S.TRACE):   # the first way of choosing the strategy did not work
+            meta["select_trace"] = [[str(t[0])[:60], list(t[1]), t[2]] for t in S.TRACE]
         time.sleep(0.5)
         w = S.get_sa(pid)
         apply_params(w, spec, meta)
+        stamp("params")
         months = {"01": "JAN", "02": "FEB", "03": "MAR", "04": "APR", "05": "MAY", "06": "JUN", "07": "JUL",
                   "08": "AUG", "09": "SEP", "10": "OCT", "11": "NOV", "12": "DEC"}
         sym = spec["instrument"]
@@ -381,6 +437,7 @@ def do_opt(spec, w, pid, log):
         if spec.get("log_trades"):
             open(os.path.join(OCUR, "trades.flag"), "w").close()
         shutil.rmtree(TCUR, ignore_errors=True)   # AtsTradeDump stays silent during optimizations
+        stamp("settings")
         timeout = float(spec.get("timeout", 14400))
         btn = S.run_button(w)
         t0 = time.time()
@@ -419,6 +476,7 @@ def do_opt(spec, w, pid, log):
                 S.wait_idle(w, 600)
                 raise RuntimeError(f"optimization timed out after {timeout:.0f} s with {n} lines (aborted)")
         meta["run_seconds"] = round(time.time() - t0, 1)
+        stamp("run_end")
         meta["first_line_seconds"] = None if first_line is None else round(first_line, 1)
     except Exception as e:
         status, error = "error", f"{type(e).__name__}: {e}"

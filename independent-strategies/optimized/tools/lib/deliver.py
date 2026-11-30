@@ -32,6 +32,9 @@ def time_of_day(v):
         if ap == "am" and h == 12:
             h = 0
         return f"{h:02d}:{mi:02d}:{sec:02d}" if h < 24 and mi < 60 and sec < 60 else None
+    q = re.match(r'DateTime\.Parse\(\s*"(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AaPp][Mm])?)"', s)          # the class's default is a clock text
+    if q:
+        return time_of_day(q.group(1))
     base = next((b for b in _BASES if s.startswith(b)), None)
     if base is None:
         return None

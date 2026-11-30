@@ -12,6 +12,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
 import sel  # noqa: E402
+import fastpbo  # noqa: E402
 
 def recent_from(g):
     """First year of the recent regime of a grid: its last sel.RECENT_YEARS calendar years."""
@@ -94,7 +95,7 @@ def study(grids, slip=1.0, baseline=None, min_trades_per_year=20, wf_min_train=2
             out["baseline_score"] = float(score[b])
             out["baseline_rank"] = int((score > score[b]).sum()) + 1
     try:
-        pj = sel.pbo_rule(xs, yrs, trs, cals, nb, min_trades_per_year=min_trades_per_year)
+        pj = fastpbo.pbo_rule(xs, yrs, trs, cals, nb, min_trades_per_year=min_trades_per_year)      # same numbers as sel.pbo_rule, from block sums
         out["pbo"] = {"pbo": pj[0], "median_oos_rank": pj[1], "oos_sharpe_of_choice": pj[2], "is_score_of_choice": pj[3], "splits": pj[4]}
     except Exception as e:
         out["pbo"] = {"error": str(e)}

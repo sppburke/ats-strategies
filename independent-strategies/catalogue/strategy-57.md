@@ -1,6 +1,6 @@
 # Strategy 57: the author's open-source classes
 
-Written 2026-11-29 19:15 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
+Written 2026-11-29 21:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,6 +59,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 17-minute bars; `Stoploss=10000`, `Takeprofit=10000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmooth=9`, `MacdCrossLookback=1`.
 - **To know before running it:** needs tick data: Calculate.OnEachTick evaluates the developing bar's gap and MACD, and the quote exits test the current ask or bid for exact equality with the preceding close. High order fill resolution alone does not replay intrabar signals.
+- **Comparison with the author's class:** 546 identical trades on NQ, 17-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 1.18 against 0.63 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026. The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy57Optimized.cs`](../optimized-originals/Strategy57Optimized.cs), labeled `Strategy57Optimized`; its defaults are the settings for NQ and MNQ on 31-minute bars. ES and MES: 31-minute bars, the same settings.
@@ -80,7 +81,7 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Reference set-up | MES | 245 | $1 | 0.39 | 0.59 | 1.21 | $782 |
 | Optimized | MES | 184 | $1 | 0.26 | 1.16 | 1.14 | $1,645 |
 
-Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; the runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
+Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
 - **Net result a day at one contract, reference set-up → delivered:** NQ $51 → $55 (Sharpe 0.85 → 0.98, since 2024 1.57 → 2.52); MNQ $4 → $3 (Sharpe 0.61 → 0.64, since 2024 1.42 → 1.98); ES $8 → $11 (Sharpe 0.31 → 0.42, since 2024 0.71 → 1.62); MES $1 → $1 (Sharpe 0.39 → 0.26, since 2024 0.59 → 1.16). **On MNQ, MES the delivered settings earn less a day than the reference set-up;** they were chosen because the risk-adjusted score (which counts 2024 to 2026 as heavily as the whole history) is higher. A larger size with the same daily risk would make up the difference only where the Sharpe ratio is higher and the market carries that size; the Sharpe ratio is lower over the whole history on MES.
 - **With the costs doubled** (net result a day at one contract): NQ $55 → $49; MNQ $3 → $2; ES $11 → $6; MES $1 → $0.
@@ -96,7 +97,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s2`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `MacdSlowPeriod` 10 (the smallest value tested); `Stoploss` 10000 (the largest value tested).
+- Of candidate `s2`'s settings, these are on the edge of the values both grids tested together (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `MacdSlowPeriod` 10 (the smallest value tested); `Stoploss` 10000 (the largest value tested).
 - Candidate `s1` scored 0.79. It is the study's choice over the whole grid.
 - Candidate `s1b` scored 0.67. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
 - Candidate `s2` (delivered) scored 1.18. It is the choice of a second grid (the note written before its runs is under "Second grid" below).

@@ -1,6 +1,6 @@
 # Strategy 78: the author's open-source classes
 
-Written 2026-11-29 19:17 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
+Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -41,13 +41,11 @@ This long-only scalper looks for both an upward and a downward crossing in the d
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | NQ | 3 minute | 2024-01-01 to 2024-03-22 | $2,799 | 2,800.00 | -$1 | 28 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 110 |
-| backtest | NQ | 3 minute | 2024-01-01 to 2024-03-22 | $2,799 | 2,800.00 | -$1 | 28 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 110 |
-| backtest | NQ | 3 minute | 2024-01-01 to 2024-03-22 | $2,799 | 2,800.00 | -$1 | 28 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 110 |
+| backtest | NQ | 3 minute | 2024-01-01 to 2024-03-22 | $2,799 | 2,800.00 | -$1 | 28 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 110; the same result in `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 110, `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 110 |
 | backtest | NQ | 1 Minute | 2023-01-07 to 2024-01-07 | $5,100 |  |  | 51 | `downloads/gsheet/subs-ats-strategy-78__1_IYgTM74CiliD1uRYQeGRTBxJhqAUQgvrfpStNQhUYg/Subs-ATS Strategy 78.xlsx` |
 | backtest | NQ | 16 Minute | 2023-01-07 to 2024-01-07 | $5,010 |  |  | 51 | `downloads/gsheet/subs-ats-strategy-78__1_IYgTM74CiliD1uRYQeGRTBxJhqAUQgvrfpStNQhUYg/Subs-ATS Strategy 78.xlsx` |
 
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (3 of 5).
 
 **Back-test here at the code defaults.**
 
@@ -62,6 +60,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 3-minute bars; `DSTop=96`, `TP=20`, `SL=20`, `SL2=1000`, `TP2=20`, `Dstop1=86`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `DoubleStochasticPeriod=10`, `EntryCrossLookback=2`, `ExitCrossLevel=90`, `ExitCrossLookback=1`.
 - **To know before running it:** added series follows the primary instrument. needs tick data: Calculate.OnEachTick can detect and submit multiple signals within a primary bar; historical parity for intrabar behavior requires matching tick-replay settings and data. uses the author's indicator DoubleStochasticsinput. allows up to 50 entries per direction; one contract per entry can produce a larger aggregate position. The Q2 portfolio's four-value tuple is mapped using the labeled control order in the January release's Strategy Analyzer screenshot.
+- **Comparison with the author's class:** 1,024 identical trades on NQ, 3-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy78c1unlocked`
@@ -87,12 +86,10 @@ Strategy 78v1 sells short when a double stochastic of MACD crosses down after a 
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 109 |
-| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 109 |
-| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 109 |
+| backtest | NQ | 80 minute | 2024-01-01 to 2024-03-22 | $1,299 | 1,300.00 | -$1 | 13 | `downloads/gsheet/ats-q2-backtest-public__1IPKusuLBGqpJDg57qnxQ4fWpjFkl-qbq41HrPB6aUaE/ATS Q2 Backtest (Public).xlsx`, sheet "3 M", row 109; the same result in `downloads/gsheet/ats-q2-backtest-subscribers__1A5rbdHyNuqoMe-ZJ-fa2tqexx1zBJwmvI5u8eqjg0Dc/ATS Q2 Backtest (Subscribers).xlsx`, sheet "3 M", row 109, `downloads/gsheet/ats-research-trade-stats__1sTJDe_hNP9OqSJ5FUsYcTfH4TmcF9-iwHzMRCOAYW_k/ATS Research Trade Stats.xlsx`, sheet "3 M", row 109 |
 | forward test | NQ |  | 2023-01-01 to 2024-05-24 | $1,000 |  |  | 4 | `downloads/gsheet/24-subscribers__1TH6zsM8gpFaLhxUAWUFaCy6ubFN-PXKNahNa0K8ItDY/24_Subscribers.xlsx`, sheet "Sheet1", row 296 |
 
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first.
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (2 of 4).
 
 **Back-test here at the code defaults.**
 

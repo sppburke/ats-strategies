@@ -25,6 +25,7 @@ def reference(e):
     """The author's reference set-up as settings of the Optimized class (new settings at their defaults)."""
     d = dict(e["parity"])
     d.update(e["new_settings"])
+    d.update(e.get("study") or {})            # the documented set-up where only the Optimized class's new settings can express it
     d.update(e.get("one_contract") or {})     # the author's classes that size themselves: one base unit, as every candidate
     d["BarMinutes"] = e["bar_value"]
     return d
@@ -92,6 +93,10 @@ def final_extra(e):
     fill resolution for multi-series strategies; such an entry says fill "Standard"), plus the entry's analyzer settings."""
     import copy
     x = {} if e.get("fill") == "Standard" else copy.deepcopy(grids.HIGH_1MIN)
+    # NinjaTrader's own slippage off, as in every search run (the optimizer runner forces it to 0): costs are charged
+    # afterwards by the study's cost model. Without this, a class whose SetDefaults say "Slippage = 2" had its final and
+    # reference runs charged twice while its search runs were charged once (found 2026-11-29, 5 Enhanced).
+    x.setdefault("base_settings", {})["Slippage"] = 0
     if e.get("base_settings"):
         x.setdefault("base_settings", {}).update(e["base_settings"])
     return x
@@ -139,6 +144,8 @@ def add_finalists(ident, stage="s1", extra=None, after=None, upload=True, with_r
         cands["reference"] = {i: {**ref, **(per.get(i) or {})} for i in ("NQ", "ES")}
     save(e, cands)
     sp = [s for name, c in cands.items() for s in specs(e, name, c)]
+    # one market after the other: choosing another instrument costs the analyzer four seconds a run (2026-11-29)
+    sp.sort(key=lambda s: INSTRUMENTS.index(str(s["instrument"]).split()[0]) if str(s["instrument"]).split()[0] in INSTRUMENTS else 9)
     ids = [s["run_id"] for s in q.read()]
     if after is None:
         fin = [i for i in ids if i.startswith(("fin1_", "afin1_", "aref1h_"))]

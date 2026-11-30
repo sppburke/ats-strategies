@@ -24,7 +24,10 @@ def valid(rid):
     if m.get("status") != "ok":
         return f"status {m.get('status')}: {str(m.get('error'))[:90]}"
     cls = m.get("param_class") or []
-    if m.get("strategy_display") not in cls:
+    # A class without settings shows no setting editor to read its name from. Such a run is used only as one side of a
+    # trade-list comparison, where a wrong class would show as a difference, never as a false match.
+    bare = not cls and not m.get("params_required") and not m.get("params")
+    if m.get("strategy_display") not in cls and not bare:
         return f"the grid showed {cls}, asked for {m.get('strategy_display')}"
     if m.get("trades_dumped") != m.get("summary_total_trades"):
         return f"trades written {m.get('trades_dumped')} != summary {m.get('summary_total_trades')}"

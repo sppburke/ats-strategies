@@ -32,31 +32,53 @@ def f2(x):
     return f"{x:.2f}".replace("-", "−")
 
 
+def _limits(path, name):
+    """(min, max) of a setting's [Range(a, b)] in the class source; None where it has none or an open end."""
+    import re
+    try:
+        src = open(path, encoding="utf-8-sig", errors="replace").read()
+    except OSError:
+        return None, None
+    m = re.search(r"((?:\[[^\]]*\]\s*)+)public\s+[\w.<>]+\s+" + re.escape(name) + r"\s*\{", src)
+    r = re.search(r"Range\(\s*([-\d.]+)\s*,\s*([-\d.]+|int\.MaxValue|double\.MaxValue)\s*\)", m.group(1)) if m else None
+    return (float(r.group(1)), None if "MaxValue" in r.group(2) else float(r.group(2))) if r else (None, None)
+
+
 def edges(e, name, stage="s1"):
     """[(setting, 'smallest'|'largest', value)] of the candidate's settings that sit on the edge of a grid axis with
-    at least three values (NQ values)."""
-    p = f"{S}/opt/reports/ATS_{atsrun.tag(e)}_{stage}.json"
-    if not os.path.exists(p):
+    at least three values (NQ values). For a candidate of a second grid the axis is what both grids tested together. A value at the limit the class itself sets
+    ([Range]) is left out: there is nothing beyond it (review of 2026-11-29)."""
+    vals_of = {}
+    for st in (("s1", stage) if stage in ("s2", "s2c") else (stage,)):
+        p = f"{S}/opt/reports/ATS_{atsrun.tag(e)}_{st}.json"
+        if not os.path.exists(p):
+            continue
+        for k, m in (json.load(open(p)).get("marginal") or {}).items():
+            try:
+                vals_of.setdefault(k, set()).update(float(v) for v in m)
+            except (TypeError, ValueError):
+                continue
+    if not vals_of:
         return []
-    marginal = json.load(open(p)).get("marginal") or {}
     cand = atsfinal.load(e)[name]["NQ"]
     out = []
-    for k, m in marginal.items():
+    for k, vs in vals_of.items():
         try:
-            vals = sorted(float(v) for v in m)
+            vals = sorted(vs)
             v = float(cand[k])
         except (KeyError, TypeError, ValueError):
             continue
         if len(vals) < 3:
             continue
-        if abs(v - vals[0]) < 1e-9:
+        lo, hi = _limits(atsrun.src(e), k) if k != "BarMinutes" else (None, None)
+        if abs(v - vals[0]) < 1e-9 and not (lo is not None and v <= lo + 1e-9):
             out.append((k, "smallest", v))
-        elif abs(v - vals[-1]) < 1e-9:
+        elif abs(v - vals[-1]) < 1e-9 and not (hi is not None and v >= hi - 1e-9):
             out.append((k, "largest", v))
     return out
 
 
-STUDY_OF = {"s1": "s1", "s1b": "s1", "s1k": "s1k", atskeep.STAGE: atskeep.STAGE, "s2": "s2", "s2c": "s2c", "s1c": "s1c"}
+STUDY_OF = {"s1": "s1", "s1b": "s1", "s1k": "s1k", atskeep.STAGE: atskeep.STAGE, "s2": "s2", "s2a": "s2", "s2c": "s2c", "s1c": "s1c"}
 GRID_OF = {"s2": "the second grid", "s2c": "the cash-close sets of the second grid", "s1c": "the cash-hours sets of the grid", atskeep.STAGE: "the holding family of the grid",
            "s1k": "the sets of the grid that keep the holding switch"}
 # where the candidates of a second grid come from, by strategy
@@ -350,8 +372,8 @@ def bars_md(e, chosen):
         return "one-minute" if v == 1 else f"{v:g}-minute"
     r = bars[0] / ref
     span = f"{r:.3g} times as much clock time" if r > 1 else f"{1 / r:.3g} times less clock time"
-    return (f" **It runs on {name(bars[0])} bars, where the reference set-up runs on {name(ref)} bars.** Every count the rule makes in bars (its look-back, its "
-            f"indicator periods) then covers {span}, so the delivered version is the same rule on another clock and does not take the reference set-up's trades; "
+    return (f" **It runs on {name(bars[0])} bars, where the reference set-up runs on {name(ref)} bars.** A count in bars that was left unchanged (a look-back, an indicator period) "
+            f"then covers {span}; one that was changed as well covers its new number of the new bars. The delivered version is the same rule on another clock and does not take the reference set-up's trades; "
             "\"What changed against the reference set-up\" below lists the bar period with the other settings.")
 
 
@@ -404,6 +426,9 @@ def origin(e, n, cands):
                   + (" (the note written before the second grid's runs is quoted above)." if a.startswith("s2") else "."))
     elif n == "s2":
         t = S2_WHAT.get(atsrun.tag(e), "It is the choice of a second grid (the note written before its runs is quoted above).")
+    elif n == "s2a":
+        t = ("It was the second grid's choice before that grid was extended to further bar periods (the note quoted above, with its extension); its runs had been made, so it "
+             "stays in the comparison.")
     elif n == "s2c":
         t = S2C_WHAT.get(atsrun.tag(e), S2C_WHAT["115"])
     elif n == "s1c":
@@ -584,7 +609,7 @@ def decide(ident):
     else:
         ed, more = (edges(e, best, stage) if best != "reference" else []), []
     if ed:
-        notes.append(f"Of candidate `{best}`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search "
+        notes.append(f"Of candidate `{best}`'s settings, these are on the edge of the {'values both grids tested together' if stage in ('s2', 's2c') else 'grid'} (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search "
                      "did not find where a further step stops helping: "
                      + "; ".join(f"`{k}` {v:g} (the {w} value tested)" for k, w, v in ed) + ".")
     if more:

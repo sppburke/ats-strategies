@@ -404,7 +404,13 @@ def _impact(f, n, anchored=False, yscale=1.0):
     return np.where(n == 0, 0.0, np.where(np.isfinite(impact), impact, np.nan))
 
 
-EXIT_KIND = (("Target", "limit"), ("Profit target", "limit"), ("Stop", "stop"), ("Trail", "stop"))
+# how an exit's name tells its order type (checked in this order, by the beginning of the name; everything else is a market order). Completed on 2026-11-29 after a
+# review: parabolic stops had been priced as market orders, the replica of 130's catch-up (a market order) as a stop; the custom names of the author's classes that place
+# their own limit and stop exits were added
+EXIT_KIND = (("TrailCatchup", "market"), ("Target", "limit"), ("Profit target", "limit"), ("TakeProfit", "limit"), ("TP_ALL", "limit"), ("PT1", "limit"), ("PT2", "limit"),
+             ("LXToVWAP", "limit"), ("SXToVWAP", "limit"), ("LXTarget", "limit"), ("SXTarget", "limit"), ("ORB_Long_T", "limit"), ("ORB_Short_T", "limit"),
+             ("VWAP_L_T", "limit"), ("VWAP_S_T", "limit"), ("Stop", "stop"), ("Trail", "stop"), ("Parabolic stop", "stop"), ("SL_ALL", "stop"), ("SL", "stop"), ("LXStop", "stop"),
+             ("SXStop", "stop"), ("ORB_Long_S", "stop"), ("ORB_Short_S", "stop"), ("VWAP_L_S", "stop"), ("VWAP_S_S", "stop"), ("MT_Long_Trail", "stop"), ("MT_Short_Trail", "stop"))
 
 
 def exit_kind(names):

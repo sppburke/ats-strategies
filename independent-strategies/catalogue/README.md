@@ -1,6 +1,6 @@
 # The author's open-source ATS strategies, by number
 
-Written 2026-11-29 14:45 Central by `optimized/tools/catalogue_orig.py`. The index with every class is in [the catalogue](../CATALOGUE.md#the-authors-open-source-strategies).
+Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). The index with every class is in [the catalogue](../CATALOGUE.md#the-authors-open-source-strategies).
 
 | Page | Classes |
 |---|---|

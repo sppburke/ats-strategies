@@ -190,6 +190,19 @@ def pick_dump(total):
     return files, by_inst
 
 
+def snapshot(w):
+    """{automation id: value} of the settings list, read in one go (0.6 s; looking each editor up costs 0.4 s). The first editor of an id counts."""
+    out = {}
+    for aid, el in S.all_ids(w):
+        if aid in out or "licen" in aid.lower():
+            continue
+        try:
+            out[aid] = S.get_value(el)
+        except Exception:
+            out[aid] = None
+    return out
+
+
 def do_run(spec, w, pid):
     rid = spec["run_id"]
     out = os.path.join(RES, rid)
@@ -205,10 +218,20 @@ def do_run(spec, w, pid):
     status, error = "ok", ""
     summ = {}
     t_run = None
+    t_all = time.time()
+    def stamp(name):
+        meta.setdefault("timing", {})[name] = round(time.time() - t_all, 1)
     try:
         S.wait_idle(w, 900)
+        stamp("idle")
         w = optrun.set_mode(w, pid, "Backtest")   # an optimization may have left the analyzer in Optimize mode
+        stamp("mode")
         S.select_strategy(w, spec["strategy_display"], pid)
+        stamp("select")
+        if S.EXPANDED:   # categories of the settings list that were collapsed (their editors did not exist)
+            meta["categories_expanded"] = list(S.EXPANDED)
+        if len(S.TRACE) > 1 or any("raised" in str(t[0]) for t in S.TRACE):   # the first way of choosing the strategy did not work
+            meta["select_trace"] = [[str(t[0])[:60], list(t[1]), t[2]] for t in S.TRACE]
         params = strategy_params(w)
         meta["param_class"] = sorted({p for p, _ in params.values()})
         applied, missing = {}, []
@@ -247,6 +270,7 @@ def do_run(spec, w, pid):
             for prop in mism:
                 set_param(params2[prop][1], wanted[prop])
         meta["param_mismatch"] = mism
+        stamp("params")
         if mism:
             raise RuntimeError(f"parameters did not take the intended values: {mism}")
         lic = spec.get("license")
@@ -302,15 +326,21 @@ def do_run(spec, w, pid):
                 return f"{m_[0]} {MONTHS.get(mm, mm)}{yy}"
             return sym
 
-        cur_inst = S.get_value(S.by_id(w, "textBox", exact=True))
+        snap = snapshot(w)                        # values now; only settings that differ are looked up and written, and all are read back at the end
+        want_final = {}
+        cur_inst = snap["textBox"] if snap.get("textBox") is not None else S.get_value(S.by_id(w, "textBox", exact=True))
         if spec.get("instrument_list"):
             want = "<" + spec["instrument_list"] + ">"
             meta["instrument_applied"] = cur_inst if cur_inst == want else S.set_instrument_list(w, spec["instrument_list"])
         else:
             meta["instrument_applied"] = cur_inst if cur_inst == shown(spec["instrument"]) else S.set_instrument(w, spec["instrument"])
-        el = S.by_id(w, "PART_editor", exact=True)
         want_bt = spec.get("bar_type", "Minute")
-        meta["bar_type_applied"] = want_bt if S.get_value(el) == want_bt else S.set_combo(el, want_bt)
+        if snap.get("PART_editor") == want_bt:
+            meta["bar_type_applied"] = want_bt
+        else:
+            el = S.by_id(w, "PART_editor", exact=True)
+            meta["bar_type_applied"] = want_bt if S.get_value(el) == want_bt else S.set_combo(el, want_bt)
+            snap = snapshot(w)                    # another bar type shows other editors
         if want_bt == "Order Flow Volumetric":
             # Volumetric series: second PART_editor combo = base period type, then base period value and delta type;
             # the "Value" editor below is ticks per level (bar_value). Added 2026-11-25.
@@ -329,42 +359,74 @@ def do_run(spec, w, pid):
             for k_, want_ in (("vol_base_type_applied", want_vt), ("vol_base_value_applied", want_vv), ("vol_delta_type_applied", want_vd)):
                 if str(meta[k_]) != str(want_):
                     raise RuntimeError(f"Volumetric setting did not take: {k_}={meta[k_]!r}, wanted {want_!r}")
-        el = S.by_id(w, "BarsPeriodPropertyGridEditorPDEX_PDEX_Value")
+        A_BV, A_FROM, A_TO = "BarsPeriodPropertyGridEditorPDEX_PDEX_Value", "NinjaScriptBasePropertyGridEditorPDEX_From", "NinjaScriptBasePropertyGridEditorPDEX_To"
         want_bv = str(spec.get("bar_value", 1))
-        meta["bar_value_applied"] = want_bv if str(S.get_value(el)) == want_bv else S.set_text(el, want_bv)
-        el = S.by_id(w, "NinjaScriptBasePropertyGridEditorPDEX_From")
-        meta["from_applied"] = spec["from"] if S.get_value(el) == spec["from"] else S.set_date(el, spec["from"])
-        el = S.by_id(w, "NinjaScriptBasePropertyGridEditorPDEX_To")
-        meta["to_applied"] = spec["to"] if S.get_value(el) == spec["to"] else S.set_date(el, spec["to"])
-        if spec.get("trading_hours"):
-            meta["trading_hours_applied"] = S.set_combo(S.by_id(w, "StrategyBasePropertyGridEditorPDEX_TradingHoursInstance"), spec["trading_hours"])
-        if spec.get("fill_resolution"):
-            meta["fill_resolution_applied"] = S.set_combo(S.by_id(w, "StrategyBasePropertyGridEditorPDEX_OrderFillResolution"), spec["fill_resolution"])
+        if str(snap.get(A_BV)) == want_bv:
+            meta["bar_value_applied"] = want_bv
+        else:
+            el = S.by_id(w, A_BV)
+            meta["bar_value_applied"] = want_bv if str(S.get_value(el)) == want_bv else S.set_text(el, want_bv)
+        want_final[A_BV] = want_bv
+        stamp("instr")
+        for key_, aid_ in (("from", A_FROM), ("to", A_TO)):
+            if snap.get(aid_) == spec[key_]:
+                meta[key_ + "_applied"] = spec[key_]
+            else:
+                el = S.by_id(w, aid_)
+                meta[key_ + "_applied"] = spec[key_] if S.get_value(el) == spec[key_] else S.set_date(el, spec[key_])
+        stamp("dates")
+        for key_, aid_ in (("trading_hours", "StrategyBasePropertyGridEditorPDEX_TradingHoursInstance"), ("fill_resolution", "StrategyBasePropertyGridEditorPDEX_OrderFillResolution")):
+            if spec.get(key_):
+                if snap.get(aid_) == spec[key_]:
+                    meta[key_ + "_applied"] = spec[key_]
+                else:
+                    meta[key_ + "_applied"] = S.set_combo(S.by_id(w, aid_), spec[key_])
+                want_final[aid_] = spec[key_]
         # Tick Replay (the box appears once NinjaTrader's "Show Tick Replay" option is on): always set explicitly,
         # off unless the spec asks, so one run's setting cannot carry into the next. Added 2026-11-25.
         want_tr = bool(spec.get("tick_replay", False))
-        try:
-            tr = S.by_id(w, "StrategyBasePropertyGridEditorPDEX_IsTickReplay")
-        except RuntimeError:
-            tr = None
-        if tr is not None:
-            if bool(tr.get_toggle_state()) != want_tr:
-                tr.toggle()
-                time.sleep(0.4)
-            meta["tick_replay_applied"] = bool(tr.get_toggle_state())
-            if meta["tick_replay_applied"] != want_tr:
-                raise RuntimeError("Tick Replay setting did not take")
-        elif want_tr:
-            raise RuntimeError("no Tick Replay box: enable Tools > Settings > Market data > Show Tick Replay")
+        A_TR = "StrategyBasePropertyGridEditorPDEX_IsTickReplay"
+        if A_TR in snap and snap[A_TR] is not None and bool(snap[A_TR]) == want_tr:
+            meta["tick_replay_applied"] = want_tr
+        elif A_TR not in snap and not want_tr:
+            pass                                   # the box is not shown: Tick Replay is off
+        else:
+            try:
+                tr = S.by_id(w, A_TR)
+            except RuntimeError:
+                tr = None
+            if tr is not None:
+                if bool(tr.get_toggle_state()) != want_tr:
+                    tr.toggle()
+                    time.sleep(0.4)
+                meta["tick_replay_applied"] = bool(tr.get_toggle_state())
+                if meta["tick_replay_applied"] != want_tr:
+                    raise RuntimeError("Tick Replay setting did not take")
+            elif want_tr:
+                raise RuntimeError("no Tick Replay box: enable Tools > Settings > Market data > Show Tick Replay")
         # Any other analyzer setting, by automation-id suffix (StrategyBase... unless a full id is given), in order:
         # e.g. {"OrderFillResolutionType": "Tick", "OrderFillResolutionValue": 1, "IsExitOnSessionCloseStrategy": true}
         for key, value in (spec.get("base_settings") or {}).items():
             aid = key if "PropertyGridEditorPDEX_" in key else "StrategyBasePropertyGridEditorPDEX_" + key
-            meta.setdefault("base_settings_applied", {})[key] = set_param(S.by_id(w, aid), value)
+            cur = snap.get(aid)
+            if cur is not None and (str(cur) == str(value) or same_value(cur, value)):
+                meta.setdefault("base_settings_applied", {})[key] = cur
+                continue
+            el = S.by_id(w, aid)
+            try:
+                cur = S.get_value(el)
+            except Exception:
+                cur = None
+            if cur is not None and (str(cur) == str(value) or same_value(cur, value)):
+                meta.setdefault("base_settings_applied", {})[key] = cur          # already there (rewriting each cost 1 s a run)
+                continue
+            meta.setdefault("base_settings_applied", {})[key] = set_param(el, value)
             time.sleep(0.3)
-        el = S.by_id(w, "StrategyBasePropertyGridEditorPDEX_IncludeCommission")
-        if S.get_value(el):
-            S.set_check(el, False)
+        stamp("base")
+        if snap.get("StrategyBasePropertyGridEditorPDEX_IncludeCommission") is not False:
+            el = S.by_id(w, "StrategyBasePropertyGridEditorPDEX_IncludeCommission")
+            if S.get_value(el):
+                S.set_check(el, False)
         settings = {}
         for aid, el in S.all_ids(w):
             if "licen" in aid.lower():
@@ -377,12 +439,33 @@ def do_run(spec, w, pid):
         meta["settings_actual"] = settings
         if meta["instrument_applied"] in (None, "", "Select"):
             raise RuntimeError("instrument not applied")
+        # read-back: every value this run needs, as the settings list shows it right before the run
+        off = {}
+        for aid_, v_ in want_final.items():
+            if aid_ in settings and str(settings[aid_]) != str(v_):
+                off[aid_.split("PDEX_")[-1]] = [str(v_), str(settings[aid_])]
+        for key_, aid_ in (("from", A_FROM), ("to", A_TO)):
+            if aid_ in settings and settings[aid_] != spec[key_]:
+                off[key_] = [spec[key_], str(settings[aid_])]
+        if not spec.get("instrument_list") and settings.get("textBox") not in (None, meta["instrument_applied"], shown(spec["instrument"])):
+            off["instrument"] = [spec["instrument"], str(settings.get("textBox"))]
+        for key_, v_ in (spec.get("base_settings") or {}).items():
+            aid_ = key_ if "PropertyGridEditorPDEX_" in key_ else "StrategyBasePropertyGridEditorPDEX_" + key_
+            if aid_ in settings and not (str(settings[aid_]) == str(v_) or same_value(settings[aid_], v_)):
+                off[key_] = [str(v_), str(settings[aid_])]
+        if A_TR in settings and settings[A_TR] is not None and bool(settings[A_TR]) != want_tr:
+            off["IsTickReplay"] = [str(want_tr), str(settings[A_TR])]
+        meta["settings_off"] = off
+        if off:
+            raise RuntimeError(f"settings did not take the intended values: {off}")
         shutil.rmtree(CUR, ignore_errors=True)
         os.makedirs(CUR)
+        stamp("settings")
         t_run, hidden = S.run(w, timeout=spec.get("timeout", 2400))
+        stamp("run_end")
         meta["run_seconds"] = round(t_run, 1)
         meta["run_button_hid"] = hidden
-        time.sleep(1.0)
+        time.sleep(0.5)                            # the trade export writes its last block within 0.1 s
         summ = S.summary(w)
     except Exception as e:
         status, error = "error", f"{type(e).__name__}: {e}"
@@ -412,6 +495,11 @@ def do_run(spec, w, pid):
         fh.write(nt)
     total = parse_int((summ.get("Total # of trades") or (None,))[0]) if summ else None
     files, by_inst = pick_dump(total)
+    for _ in range(3):                              # the export not complete yet: look again
+        if status != "ok" or not total or spec.get("instrument_list") or any(n_ == total for n_, _f, _r in files):
+            break
+        time.sleep(0.7)
+        files, by_inst = pick_dump(total)
     meta["dump_files"] = [(os.path.basename(f), n) for n, f, _ in files]
     # A strategy that trades a second instrument itself (e.g. NQ and MNQ) has no single-instrument file with all its
     # trades; then take the file whose row count equals the Summary's total (not for instrument-list baskets).

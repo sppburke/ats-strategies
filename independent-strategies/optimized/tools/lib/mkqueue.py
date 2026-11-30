@@ -19,7 +19,13 @@ def fmt(v):
     if isinstance(v, int):
         return str(v)
     if isinstance(v, float):
-        return str(int(v)) if v == int(v) else repr(round(v, 10))
+        v = float(v)
+        if v == int(v):
+            return str(int(v))
+        # ten decimals remove floating-point noise from computed values (0.1 + 0.2); a literal that really has more
+        # digits (the AI Generate classes: 40.800000000032) is written in full, so a run at "the default" is at the default
+        r = round(v, 10)
+        return repr(r) if abs(v - r) <= 1e-13 * max(1.0, abs(v)) else repr(v)
     return str(v)
 
 

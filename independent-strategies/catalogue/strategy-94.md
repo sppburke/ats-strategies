@@ -1,6 +1,6 @@
 # Strategy 94: the author's open-source classes
 
-Written 2026-11-29 14:10 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-94.md`](../../strategies/strategy-94.md).
+Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-94.md`](../../strategies/strategy-94.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -38,11 +38,11 @@ This bar-close scalper tests MACD crossovers against recorded crossover prices, 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
 | forward test |  | 18 minute | 2025-03-23 to 2025-06-19 | $8,305 |  |  |  | `downloads/gsheet/q2-2025-forward-test-portfolio-subscribers-week-3__1RlHWLj-uJw5WAM7eZtIS21MU69rjXwM3OsXXKVHQnaw/Q2 2025 Forward Test Portfolio (Subscribers) _ Week 3.xlsx`, sheet "Sheet2", row 12 |
-| forward test | NQ | 18 minute | 2025-03-23 to 2025-06-19 | $8,305 | 8,305.00 |  | 83 | `downloads/gsheet/q2-2025-forward-test-portfolio-week-3__1o5j7aZKD2Zg0W-3PxjwLVSIvXo4_PEA7OdDE54FMzSM/Q2 2025 Forward Test Portfolio _ Week 3.xlsx`, sheet "Q2 2025 Forward Test", row 30 |
+| forward test | NQ | 18 minute | 2025-03-23 to 2025-06-19 | $8,305 | 8,305.00 |  | 83 | `downloads/gsheet/q2-2025-forward-test-portfolio-week-3__1o5j7aZKD2Zg0W-3PxjwLVSIvXo4_PEA7OdDE54FMzSM/Q2 2025 Forward Test Portfolio _ Week 3.xlsx`, sheet "Q2 2025 Forward Test", row 30; the same result in `downloads/gsheet/q2-2025-forward-test-portfolio-week-7__1JXmM2fVTVyFpQkVSqwGf4qK6xoqF5KoKbXwOurQV7D4/Q2 2025 Forward Test Portfolio _ Week 7.xlsx`, sheet "Q2 2025 Forward Test", row 30 |
 | forward test |  | 18 minute | 2025-03-23 to 2025-06-19 | $8,305 |  |  |  | `downloads/gsheet/q2-2025-forward-test-portfolio-week-3__1o5j7aZKD2Zg0W-3PxjwLVSIvXo4_PEA7OdDE54FMzSM/Q2 2025 Forward Test Portfolio _ Week 3.xlsx`, sheet "Sheet2", row 12 |
-| forward test | NQ | 18 minute | 2025-03-23 to 2025-06-19 | $8,305 | ♾️ |  | 83 | `downloads/gsheet/q2-2025-forward-test-portfolio-week-7__1JXmM2fVTVyFpQkVSqwGf4qK6xoqF5KoKbXwOurQV7D4/Q2 2025 Forward Test Portfolio _ Week 7.xlsx`, sheet "Q2 2025 Forward Test", row 30 |
 | forward test |  | 18 minute | 2025-03-23 to 2025-06-19 | $8,305 |  |  | 83 | `downloads/gsheet/q2-2025-forward-test-portfolio-week-7__1JXmM2fVTVyFpQkVSqwGf4qK6xoqF5KoKbXwOurQV7D4/Q2 2025 Forward Test Portfolio _ Week 7.xlsx`, sheet "Sheet2", row 7 |
 | forward test |  | 62 minute | 2025-03-23 to 2025-06-19 | $2,100 |  |  |  | `downloads/gsheet/q2-2025-forward-test-portfolio-subscribers-week-3__1RlHWLj-uJw5WAM7eZtIS21MU69rjXwM3OsXXKVHQnaw/Q2 2025 Forward Test Portfolio (Subscribers) _ Week 3.xlsx`, sheet "Sheet2", row 7 |
+| forward test | NQ | 62 minute | 2025-03-23 to 2025-06-19 | $2,100 | 2,100.00 |  | 21 | `downloads/gsheet/q2-2025-forward-test-portfolio-week-3__1o5j7aZKD2Zg0W-3PxjwLVSIvXo4_PEA7OdDE54FMzSM/Q2 2025 Forward Test Portfolio _ Week 3.xlsx`, sheet "Q2 2025 Forward Test", row 25; the same result in `downloads/gsheet/q2-2025-forward-test-portfolio-week-7__1JXmM2fVTVyFpQkVSqwGf4qK6xoqF5KoKbXwOurQV7D4/Q2 2025 Forward Test Portfolio _ Week 7.xlsx`, sheet "Q2 2025 Forward Test", row 25 |
 
 Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 25).
 
