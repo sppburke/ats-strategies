@@ -1,6 +1,6 @@
 # The optimized ATS strategies as one book
 
-Written 2026-11-29 23:55 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
+Written 2026-11-30 00:06 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
 keyed strategies) decided so far, held side by side at sizes the study's cost model computes. It answers one question: how much capital could the set carry, in the model.
 
 How to read it:
@@ -143,6 +143,8 @@ flatters the author's set-ups (and, less, the walk-forward) of the first classes
 | all delivered | NQ | 20 | **1.13** (0.27) | 0.51 (0.07; 19 class-markets) | 1.88 (0.67) | 2021 1.66, 2022 0.96, 2023 0.63, 2024 1.38, 2025 1.06, 2026 1.26 |
 | all delivered | ES | 20 | **−0.30** (−0.28) | −1.08 (−0.54; 19 class-markets) | 0.56 (0.10) | 2021 −0.32, 2022 −0.55, 2023 −1.21, 2024 0.19, 2025 0.15, 2026 0.03 |
 | all delivered | NQ and ES | 40 | **0.44** (−0.00) | −0.30 (−0.23; 38 class-markets) | 1.32 (0.39) | 2021 0.70, 2022 0.22, 2023 −0.29, 2024 0.84, 2025 0.64, 2026 0.68 |
+
+**Side by side.** The author's settings and the optimized ones of a class take partly different trades (mean correlation of their daily results in the walk-forward: NQ 0.33, ES 0.31). With every series scaled to the same risk, half of it in each, the walk-forward book of the author's classes has a Sharpe ratio of 1.49 on NQ (1.36 the walk-forward sets alone, 1.25 the author's set-ups alone); 0.38 on ES (0.29 the walk-forward sets alone, 0.37 the author's set-ups alone). Running both versions side by side therefore adds contracts that do not all trade at the same time; where it also adds risk-adjusted return (NQ) it is worth doing.
 
 The step from the final choices to the walk-forward is the price of choosing with the whole history in view. On ES the walk-forward book earns nothing or loses, so the ES (and MES) figures of this folder rest on the in-sample choice far more than the NQ figures do.
 
