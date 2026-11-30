@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-29 19:17 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-29 19:39 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -986,7 +986,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 0 | `Strategy0_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 0 B: -$1,870 in 113 days, Core | in preparation | [page](catalogue/strategy-0.md#strategy0_b_enhanced) |
 | 0 | `Strategy0` | the author's release | same number, deployment Strategy 0 B: -$1,870 in 113 days, Core | in preparation | [page](catalogue/strategy-0.md#strategy0) |
 | 00 | `Strategy3v2` | version 2 | no deployment | search running | [page](catalogue/strategy-00.md#strategy3v2) |
-| 1 | `Strategy1` | the author's release | same number, deployment Strategy 1: -$3,020 in 113 days, Qualified | search running | [page](catalogue/strategy-1.md#strategy1) |
+| 1 | `Strategy1` | the author's release | same number, deployment Strategy 1: -$3,020 in 113 days, Qualified | final comparison queued | [page](catalogue/strategy-1.md#strategy1) |
 | 1 | `Strategy1_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 1: -$3,020 in 113 days, Qualified | in preparation | [page](catalogue/strategy-1.md#strategy1_enhanced) |
 | 2 | `Strategy2` | the author's release | same number, deployment Strategy 2 Enhanced: $26,605 in 88 days, Core | in preparation | [page](catalogue/strategy-2.md#strategy2) |
 | 3 | `Strategy3` | the author's release | same number, deployment Strategy 3 C: $92,135 in 68 days, Core | optimized settings, score 0.65 against -0.16 | [page](catalogue/strategy-3.md#strategy3) |
@@ -1167,7 +1167,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 101 | `GROK3` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | in preparation | [page](catalogue/strategy-101.md#grok3) |
 | 101 | `Manus` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | in preparation | [page](catalogue/strategy-101.md#manus) |
 | 101 | `OpenAI03` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | in preparation | [page](catalogue/strategy-101.md#openai03) |
-| 102 | `CHAuthorityVWAP_Simple_Fixed` | the author's release | same number, deployment Strategy 102: $2,805 in 48 days, Observe | optimized settings, score 0.87 against 0.14 | [page](catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
+| 102 | `CHAuthorityVWAP_Simple_Fixed` | the author's release | same number, deployment Strategy 102: $2,805 in 48 days, Observe | optimized settings, score 0.86 against 0.14 | [page](catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
 | 102 | `CHAuthorityVWAP_Retest_v2` | version 2 | same number, deployment Strategy 102: $2,805 in 48 days, Observe | in preparation | [page](catalogue/strategy-102.md#chauthorityvwap_retest_v2) |
 | 102 | `CHAuthorityVWAP_Touch` | the author's release | same number, deployment Strategy 102: $2,805 in 48 days, Observe | in preparation | [page](catalogue/strategy-102.md#chauthorityvwap_touch) |
 | 103 | `Strategy103TheDog` | the author's release | same number, deployment Strategy 103: $5,060 in 50 days, Qualified | search running | [page](catalogue/strategy-103.md#strategy103thedog) |

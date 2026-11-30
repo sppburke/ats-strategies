@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 19:15 Central by the study's generator (`build_orig.py`).
+Written 2026-11-29 19:38 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -47,7 +47,7 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 | Strategy | Class file | Result | Score (reference) | NQ a day (Sharpe) | ES a day (Sharpe) | Bars NQ / ES | On ES and MES set | Page |
 |---|---|---|---:|---|---|---|---|---|
 | 57 | [`Strategy57Optimized.cs`](Strategy57Optimized.cs) | optimized (`s2`); bar-close variant | 1.18 (0.63) | $51 → $55 (0.85 → 0.98) | $8 → $11 (0.31 → 0.42) | 31 / 31 min | the same | [page](../catalogue/strategy-57.md#strategy57) |
-| 102 | [`CHAuthorityVWAP_Simple_FixedOptimized.cs`](CHAuthorityVWAP_Simple_FixedOptimized.cs) | optimized (`s2`) | 0.87 (0.14) | $8 → $61 (0.18 → 0.98) | −$9 → $11 (−0.35 → 0.34) | 7 / 7 min | the same; on ES `s1` is better ($18 a day, Sharpe 0.56) | [page](../catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
+| 102 | [`CHAuthorityVWAP_Simple_FixedOptimized.cs`](CHAuthorityVWAP_Simple_FixedOptimized.cs) | optimized (`s1`) | 0.86 (0.14) | $8 → $32 (0.18 → 0.54) | −$9 → $18 (−0.35 → 0.56) | 5 / 5 min | the same | [page](../catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
 | 32 | [`Strategy32Optimized.cs`](Strategy32Optimized.cs) | optimized (`s1`) | 0.75 (0.67) | $79 → $48 (0.82 → 0.76) | $10 → $12 (0.19 → 0.37) | 95 / 95 min | the same | [page](../catalogue/strategy-32.md#strategy32) |
 | 3 | [`Strategy3Optimized.cs`](Strategy3Optimized.cs) | optimized (`s1`) | 0.65 (-0.16) | −$14 → $285 (−0.05 → 1.06) | −$83 → −$15 (−0.52 → −0.10) | 60 / 60 min | the same; on ES `s1b` is better ($46 a day, Sharpe 0.31) | [page](../catalogue/strategy-3.md#strategy3) |
 | 66 | [`Strategy66aOptimized.cs`](Strategy66aOptimized.cs) | optimized (`s2`) | 1.16 (0.50) | $14 → $92 (0.47 → 0.92) | $6 → $51 (0.30 → 0.86) | 40 / 40 min | the same | [page](../catalogue/strategy-66.md#strategy66a) |

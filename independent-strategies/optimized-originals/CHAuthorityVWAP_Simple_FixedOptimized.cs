@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 7-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 7-minute bars, the same settings.
+// NQ and MNQ: 5-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 5-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class CHAuthorityVWAP_Simple_Fixed (Strategy 102; not the author's settings).
 // Compiled reference: boxsrc/Strategies/ATS/Strategy_102/CHAuthorityVWAPSimple.cs
@@ -384,7 +384,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 AsiaEndSecond = 0;
 
                 Slippage = 1; // 1 tick for market orders
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 7-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 5-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 Session = SessionProfile.RTH; EntryDistanceAtr = 1.4; RthStartHour = 8; RthEndHour = 22;
             }
             else if (State == State.Configure)
