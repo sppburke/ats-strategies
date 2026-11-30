@@ -1,6 +1,6 @@
 # Strategy 53: the author's open-source classes
 
-Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-53.md`](../../strategies/strategy-53.md).
+Written 2026-11-29 23:29 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-53.md`](../../strategies/strategy-53.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,5 +58,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): FDAX 59-minute bars; `SL=100`, `TP=300`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `VolumeRocPeriod=14`, `VolumeMacdFastPeriod=12`, `VolumeMacdSlowPeriod=26`, `VolumeMacdSmoothPeriod=9`, `PriceRocPeriod=14`, `PriceMacdFastPeriod=12`, `PriceMacdSlowPeriod=26`, `PriceMacdSmoothPeriod=9`, `PriceCrossLookback=1`.
-- **To know before running it:** The author's recipe is for FDAX; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). Published backtest procedure mentions a secondary tick series and 4 p.m. Central autoclose; the released class uses one series and native session-close handling.
+- **To know before running it:** The author's recipe is for FDAX; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Published backtest procedure mentions a secondary tick series and 4 p.m. Central autoclose; the released class uses one series and native session-close handling.
 - **State:** installed; the trade-list comparison with the author's class is queued.

@@ -1,6 +1,6 @@
 # Strategy 11: the author's open-source classes
 
-Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-11.md`](../../strategies/strategy-11.md).
+Written 2026-11-29 23:29 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-11.md`](../../strategies/strategy-11.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,5 +58,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): FDAX 37-minute bars; `Variable0=0`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `VmaPeriod=9`, `VmaVolatilityPeriod=9`, `FisherPeriod=10`, `CrossLookbackBars=1`.
-- **To know before running it:** The author's recipe is for FDAX; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). Reproducing the published High one-tick order fills requires historical tick data. The strategy evaluates signals on primary bar closes and adds no data series.
+- **To know before running it:** The author's recipe is for FDAX; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Reproducing the published High one-tick order fills requires historical tick data. The strategy evaluates signals on primary bar closes and adds no data series.
 - **State:** installed; the trade-list comparison with the author's class is queued.

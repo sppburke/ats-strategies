@@ -1,6 +1,6 @@
 # Strategy 1: the author's open-source classes
 
-Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-1.md`](../../strategies/strategy-1.md).
+Written 2026-11-29 23:28 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-1.md`](../../strategies/strategy-1.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,7 +58,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): MGC 60-minute bars; `LinRegres=14`, `VMARes=14`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CrossLookbackBars=1`.
-- **To know before running it:** The author's recipe is for MGC; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted).
+- **To know before running it:** The author's recipe is for MGC; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted).
 - **Comparison with the author's class:** 4,178 identical trades on NQ, 60-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 0.34 against -0.54 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.32 against -0.47). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
@@ -90,6 +90,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 3 contracts (capital about $181,087, $47 a day); two thirds up to 15 ($908,370, $173 a day); most net result a day at 42 contracts ($2,554,301, $270 a day); participation limit: not met even by one contract (32.5% of the entries and 50.7% of those exits exceed it at one contract).
   - ES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (23.6% of the entries and 2.8% of those exits exceed it at one contract).
   - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (31.9% of the entries and 11.9% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: exits on time up to 6 contracts; 90% of the one-contract Sharpe ratio up to 6 ($712 a day, Sharpe 0.70), two thirds up to 6 ($712 a day, Sharpe 0.70); ES: no size with a positive result.
 
 **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores 0.34 against −0.54 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.32 and −0.47): on NQ 0.88 over the whole history and 1.07 for 2024-26 (reference set-up: −0.01 and −0.05), on ES −0.22 and −0.43 (−0.75 and −1.07), on MNQ 0.87 and 1.11 (−0.15 and 0.16), on MES −0.33 and −0.25 (−1.16 and −1.25). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$42,139 on ES and −$3,429 on MES, against $341,545 on NQ and $33,438 on MNQ. In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.62 on NQ and −0.63 on ES in the years that followed. The study's final choice, made with the whole history in view, scored 1.01 and −0.21 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from).
 
@@ -169,5 +170,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): GC 88-minute bars; `LinRegres=14`, `VMARes=14`, `EnableTimeFilter=true`, `StartTime=91500`, `EndTime=123000`, `FlattenAtWindowEnd=true`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CrossLookbackBars=1`.
-- **To know before running it:** The author's recipe is for GC; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). The source prints an intended-instrument warning on NQ, ES, MNQ and MES. Orders still run on the selected primary instrument.
+- **To know before running it:** The author's recipe is for GC; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). The source prints an intended-instrument warning on NQ, ES, MNQ and MES. Orders still run on the selected primary instrument.
 - **State:** installed; the trade-list comparison with the author's class is queued.

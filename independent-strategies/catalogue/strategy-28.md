@@ -1,6 +1,6 @@
 # Strategy 28: the author's open-source classes
 
-Written 2026-11-29 23:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-28.md`](../../strategies/strategy-28.md).
+Written 2026-11-29 23:28 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-28.md`](../../strategies/strategy-28.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -85,6 +85,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (34.6% of the entries and 52.8% of those exits exceed it at one contract).
   - ES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (19.3% of the entries and 4.7% of those exits exceed it at one contract).
   - MES: 90% of the one-contract Sharpe ratio kept up to 3 contracts (capital about $83,252, $15 a day); two thirds up to 12 ($332,928, $43 a day); most net result a day at 32 contracts ($887,727, $65 a day); participation limit: not met even by one contract (33.9% of the entries and 14.0% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: exits on time up to 5 contracts; 90% of the one-contract Sharpe ratio up to 3 ($363 a day, Sharpe 0.77), two thirds up to 5 ($551 a day, Sharpe 0.71); ES: no size with a positive result.
 
 **Delivered: the reference set-up. No candidate taken to the final comparison beat it.** The best one (`s2`) scores 0.35 against 0.39 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.75 and 0.51): on NQ 0.69 over the whole history and 1.08 for 2024-26 (reference set-up: 0.82 and 1.58), on ES −0.11 and 1.35 (−0.19 and −0.19), on MNQ 0.22 and 0.20 (−0.25 and −0.14), on MES −0.35 and −0.24 (0.63 and 0.87).
 

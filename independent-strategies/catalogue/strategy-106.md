@@ -1,6 +1,6 @@
 # Strategy 106: the author's open-source classes
 
-Written 2026-11-29 23:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-106.md`](../../strategies/strategy-106.md).
+Written 2026-11-29 23:29 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-106.md`](../../strategies/strategy-106.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -54,7 +54,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 
 - **Reference set-up** (the author's documented settings, the starting point): MGC 33-minute bars; `DStop=90`, `Dsbottom=10`, `Period=14`, `GrinderStopLoss=500`, `EnableTimeFilter=true`, `StartTime=64500`, `EndTime=103000`, `Quantity=1`, `Direction=Both`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `HunterPfePeriod=14`, `HunterPfeSmooth=10`, `GrinderPfePeriod=14`, `GrinderPfeSmooth=10`, `GrinderInputStochPeriod=10`, `GrinderPriceStochPeriod=10`.
-- **To know before running it:** The author's recipe is for MGC; the study uses it as the reference on NQ and ES (the entry of the class says how distances were converted). Uses the author's indicator DoubleStochasticsinput. The deployment table lists 33 minutes. The package header specifies a 32-minute primary with a 33-minute secondary. Both primary periods are in the grid. Sizes itself: Quantity is one per pod. Agreement targets two contracts and a nonzero adjustment uses the full signed position difference. The class prints a warning on instruments other than MGC and continues running.
+- **To know before running it:** The author's recipe is for MGC; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Uses the author's indicator DoubleStochasticsinput. The deployment table lists 33 minutes. The package header specifies a 32-minute primary with a 33-minute secondary. Both primary periods are in the grid. Sizes itself: Quantity is one per pod. Agreement targets two contracts and a nonzero adjustment uses the full signed position difference. The class prints a warning on instruments other than MGC and continues running.
 - **State:** installed; the trade-list comparison with the author's class is queued.
 
 ### `Strategy106_B_Enhanced`
