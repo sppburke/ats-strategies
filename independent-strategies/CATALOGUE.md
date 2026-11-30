@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-30 07:42 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-30 08:13 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -1153,7 +1153,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 86 | `ContinuationStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-86.md#continuationstrategy) |
 | 86 | `WyckoffStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-86.md#wyckoffstrategy) |
 | 86 | `LivermoreStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-86.md#livermorestrategy) |
-| 87 | `Strategy87` | the author's release | same number, deployment Strategy 87: $540 in 49 days, Observe | search running | [page](catalogue/strategy-87.md#strategy87) |
+| 87 | `Strategy87` | the author's release | same number, deployment Strategy 87: $540 in 49 days, Observe | final comparison queued | [page](catalogue/strategy-87.md#strategy87) |
 | 88 | `VWAPROC_ADXStrategy` | the author's release | no deployment | in preparation | [page](catalogue/strategy-88.md#vwaproc_adxstrategy) |
 | 89 | `Strategy89` | the author's release | same number, deployment Strategy 89: -$30,770 in 114 days, Core | search running | [page](catalogue/strategy-89.md#strategy89) |
 | 89 | `Strategy89_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 89: -$30,770 in 114 days, Core | search running | [page](catalogue/strategy-89.md#strategy89_enhanced) |
