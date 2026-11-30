@@ -1,6 +1,6 @@
 # Strategy 37: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-37.md`](../../strategies/strategy-37.md).
+Written 2026-11-30 17:01 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-37.md`](../../strategies/strategy-37.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -56,4 +56,5 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 3-minute bars (documented on Tick bars); `Barsuplong=7`, `BarsupexitGC=8`, `Barsdownshort=9`, `BarsdownexitGC=7`, `Stoploss=50`, `Takeprofit=550`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LongEntryRequiresUpBar=True`, `LongEntryRequiresHigherHigh=True`, `LongEntryRequiresHigherLow=True`, `LongExitRequiresUpBar=True`, `LongExitRequiresHigherHigh=True`, `LongExitRequiresHigherLow=True`, `ShortEntryRequiresDownBar=True`, `ShortEntryRequiresLowerHigh=True`, `ShortEntryRequiresLowerLow=True`, `ShortExitRequiresDownBar=True`, `ShortExitRequiresLowerHigh=True`, `ShortExitRequiresLowerLow=True`.
 - **To know before running it:** Documented on Tick bars. The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: 6B 12-26. Adds another instrument: GC 12-26. Needs tick data: the four added range series require historical Last ticks on the primary instrument, 6B and GC even when the primary chart uses minutes.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 76 identical trades on NQ, 3-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study, with `IsExitOnSessionCloseStrategy` False in the Analyzer).
+- **State:** identical to the author's class at the reference set-up; the search is running.

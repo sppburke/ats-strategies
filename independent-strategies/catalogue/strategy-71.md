@@ -1,6 +1,6 @@
 # Strategy 71: the author's open-source classes
 
-Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-71.md`](../../strategies/strategy-71.md).
+Written 2026-11-30 17:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-71.md`](../../strategies/strategy-71.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -101,7 +101,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): SI 71-minute bars; `SL=5000000`, `TP=2500000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ChannelPeriod=35`, `ChannelWidth=2`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `HighChannelBarsAgo=1`, `ExitCrossLookback=1`.
 - **To know before running it:** Documented on SI. Adds another instrument: GC 12-26. Needs tick data: GC 1,000-tick Last bars drive the MACD exit and are required by the entry readiness guard. Test-machine tick history starts in late November 2025.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** the reference set-up makes too few trades for a comparison; set aside for a look (18 trades at the reference set-up on NQ and 18 on ES (par2_Strategy71Metals_ES)).
 
 ### `Strategy71Equities`
 
@@ -148,4 +148,5 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): ES 85-minute bars; `SL=500000`, `TP=250000`, `Limit=0`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ChannelPeriod=35`, `ChannelWidth=2`, `HighChannelBarsAgo=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdCrossLookback=1`.
 - **To know before running it:** Adds another instrument: NQ 12-26. Day bars. Needs tick data: NQ 1000-tick bars drive the MACD exit and the readiness check for entries, and the tick and volume series require historical trades. The published stop and target values function as off. All nine NQ series share a dated contract that needs the intended history and rollover mapping. The Q3 deployment allows up to five one-contract long entries from successive signals.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 33 identical trades on NQ, 85-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study, with `EntriesPerDirection` 5 in the Analyzer).
+- **State:** identical to the author's class at the reference set-up; the search is running.

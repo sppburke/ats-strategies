@@ -1,6 +1,6 @@
 # Strategy 92: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-92.md`](../../strategies/strategy-92.md).
+Written 2026-11-30 17:01 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-92.md`](../../strategies/strategy-92.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -44,4 +44,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 65-minute bars; `RsiPeriod=7`, `RsiOversold=40`, `RsiOverbought=60`, `BollingerPeriod=12`, `BollingerStdDev=1`, `MinVwapDistance=0.5`, `MaxVwapDistance=1.4`, `VolumeMultiplier=1.2`, `CciPeriod=14`, `CciExitLong=124`, `CciExitShort=-169`, `StochKPeriod=8`, `StochDPeriod=7`, `StochOverbought=80`, `StochOversold=20`, `AtrMultiplier=2`, `EmaPeriod=14`, `EmaStrength=0.6`, `StopLossPercent=0.1`, `TakeProfitPercent=1.7`, `TimeBasedExitMinutes=60`, `TradesPerDay=14`, `EnableLong=true`, `EnableShort=true`, `TrackMfeMae=true`, `MfeTarget=0.31`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiSmoothing=1`, `PriceEmaPeriod=20`, `VolumeEmaPeriod=20`, `SarAcceleration=0.02`, `SarAccelerationMax=0.2`, `SarAccelerationStep=0.02`, `StochSmoothing=3`, `AtrPeriod=14`, `WarmupExtraBars=5`, `EmaSlopeBarsAgo=1`, `EmaTrendBarsAgo=2`.
 - **To know before running it:** Uses the author's indicator VWAP (installed as VWAPx).
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 2,458 identical trades on NQ, 65-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

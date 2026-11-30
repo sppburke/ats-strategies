@@ -1,6 +1,6 @@
 # Strategy 75: the author's open-source classes
 
-Written 2026-11-30 16:23 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
+Written 2026-11-30 16:59 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-75.md`](../../strategies/strategy-75.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -421,7 +421,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 67-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0125`, `ChaikinFastPeriod=3`, `ChaikinSlowPeriod=10`, `ChaikinThreshold=-5380`, `CrossLookbackBars=1`.
 - **To know before running it:** Apply the Q3 portfolio native overrides to both classes. Each signal can enter one contract, with up to five entries in the same direction. The Q3 template used Standard fills. The single-series study uses High fill resolution with one-minute fills.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 1,479 identical trades on NQ, 67-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `BarsRequiredToTrade` 1, `EntriesPerDirection` 5, `ExitOnSessionCloseSeconds` 1800 in the Analyzer).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy76`
 
@@ -608,4 +609,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 14-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.0375`, `TrailingStopFraction=0.0175`, `WilliamsPeriod=14`, `WilliamsLevel=-47.999999999948`, `UpVolumeThreshold=24600`, `VolumeBarsAgo=1`.
 - **To know before running it:** Apply the shared Q3 template to the comparison and study runs. A one-contract entry can repeat up to five times in the same direction. The Q3 template uses Standard fills. The study uses High resolution with one-minute fills. The production queue preserves WilliamsLevel=-47.999999999948 in the parity parameters and at the fixed grid value. The batch validator’s copy of mkqueue emits -47.9999999999 in both places. The published 100-tick and 900-tick variants need tick data to build their primary bars. The study uses minute bars.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 3,639 identical trades on NQ, 14-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `BarsRequiredToTrade` 1, `EntriesPerDirection` 5, `ExitOnSessionCloseSeconds` 1800 in the Analyzer).
+- **State:** identical to the author's class at the reference set-up; the search is running.

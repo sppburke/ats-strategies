@@ -1,6 +1,6 @@
 # Strategy 91: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-91.md`](../../strategies/strategy-91.md).
+Written 2026-11-30 17:01 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-91.md`](../../strategies/strategy-91.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -44,4 +44,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 37-minute bars; `FdLookback=66`, `FdCriticalLower=48`, `FdCriticalUpper=100`, `AtrMult=18.7`, `StopLossTicks=20`, `AdxPeriod=14`, `AdxThreshold=21`, `TradeOnSunday=true`, `TradeOnMonday=true`, `TradeOnTuesday=true`, `TradeOnWednesday=true`, `TradeOnThursday=true`, `TradeOnFriday=true`, `TradeOnSaturday=false`, `StartHour=1`, `EndHour=24`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `AtrPeriod=14`, `SmaPeriod=20`, `FdExitMargin=0.1`, `FirstSegmentBars=2`, `SecondSegmentBars=4`, `ThirdSegmentBars=8`, `FourthSegmentBars=16`, `FifthSegmentBars=32`, `ZeroRangeFallback=1e-05`.
 - **To know before running it:** Published clock zone unspecified; parity uses 01:00–24:00 Central as displayed, with the Eastern interpretation also in the grid. Author used Standard fills; study uses High with one-minute fills. FD range indexing repeatedly samples bars at the beginning of the loaded history. Signal exits name the initial entry tags even after a flip.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 267 identical trades on NQ, 37-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

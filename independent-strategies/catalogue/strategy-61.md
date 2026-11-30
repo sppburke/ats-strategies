@@ -1,6 +1,6 @@
 # Strategy 61: the author's open-source classes
 
-Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-61.md`](../../strategies/strategy-61.md).
+Written 2026-11-30 17:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-61.md`](../../strategies/strategy-61.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -85,7 +85,8 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 60-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=3`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=5`, `EntryEndMinute=0`, `EntryEndSecond=0`, `EntryLinRegPeriod=14`, `EntryVwmaPeriod=14`, `EntryCrossLookback=1`, `ExitLinRegPeriod=14`, `ExitVwmaPeriod=14`, `ExitCrossLookback=1`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: YM 12-26. Adds another instrument: ES 12-26. Adds another instrument: RTY 12-26. Study set-up differs from the comparison set-up: the published Thursday 05:00–06:00 Eastern slot is interpreted as 04:00 inclusive to 05:00 exclusive Central. The reference compares strictly after 03:00 and before 05:00 on the platform clock. The release table specifies one-tick historical pricing. The downloadable strategy adds four 60-minute series, which require Standard fills. It requests YM, ES and RTY even though the signal reads none of them.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 29 identical trades on NQ, 60-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy61d`
 
@@ -121,4 +122,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 60-minute bars; `Middle=0`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=3`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=4`, `EntryEndMinute=1`, `EntryEndSecond=0`, `ExitCrossLookback=1`, `EntryCrossLookback=1`, `FisherPeriod=10`.
 - **To know before running it:** Study set-up differs from the comparison set-up: the study interprets the published Thursday hour as 04:00 inclusive to 05:00 exclusive Central. Comparison uses the source's strict 03:00:00–04:01:00 platform-time bounds. The release's overview calls 61d equity instruments and its detailed row calls it metal instruments. NQ is the comparison choice from the stated equity basket. The actual instruments used for the published 61d results remain unresolved. The author specifies High one-tick order fills for this type of published test. The table describes a secondary one-tick series. The class adds no series and the study uses High one-minute fills. The published 17:00 Eastern autoclose corresponds to a 16:00 Central session close. The source relies on the trading-hours template and ExitOnSessionCloseSeconds=30. The Thursday overnight signals also require the template to include those hours.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 27 identical trades on NQ, 60-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

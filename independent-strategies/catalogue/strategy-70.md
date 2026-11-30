@@ -1,6 +1,6 @@
 # Strategy 70: the author's open-source classes
 
-Written 2026-11-30 16:24 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-70.md`](../../strategies/strategy-70.md).
+Written 2026-11-30 16:59 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-70.md`](../../strategies/strategy-70.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -370,7 +370,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 66-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ParabolicStopFraction=0.0175`, `PsychologicalLinePeriod=10`, `LongCrossLevel=21.600000000076`, `CrossLookbackBars=1`, `ShortLevel=17.100000000081`.
 - **To know before running it:** The author recommends High tick-based fills and describes one-tick backtests. The Q1 sheet does not specify the AI2 fill interval. The study uses High resolution with one-minute fills.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 611 identical trades on NQ, 66-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy47`
 
@@ -417,7 +418,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 79-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ProfitTargetFraction=0.0475`, `TrailStopFraction=0.03`, `FirstObvThreshold=81000`, `SecondObvThreshold=606200`.
 - **To know before running it:** The author generally recommended High tick-based historical fills. The class-specific fill interval is unpublished. The study uses High one-minute fills. Q3 2024 allowed five concurrent long entries of one contract each.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 45 identical trades on NQ, 79-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `EntriesPerDirection` 5 in the Analyzer).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `AutoStrategy55`
 
@@ -464,4 +466,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 55-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryDelayMinutes=30`, `EntryWindowMinutes=90`, `MapUpperVolumePercent=80`, `MapLowerVolumePercent=20`, `FirstDepthMapSetting=100`, `SecondDepthMapSetting=99`, `StochasticPeriod=9`, `StochasticEntryThreshold=24.000000000076`.
 - **To know before running it:** Reference run aborted on bar 21: out-of-range index in previous NQ 55, NQ 52 and copper 54 backtests. The precise expression is unconfirmed. Requires NinjaTrader OrderFlowMarketDepthMap: confirm the referenced depth-map outputs and historical market-depth availability. Trade ticks alone do not reconstruct the order book. Author recommends High tick-based fills. The study uses High one-minute fills. The queue serializes StochasticEntryThreshold=24.000000000076 as 24.0000000001 in the parity job and rounds the grid values too. Exact threshold reproduction requires full-precision queue formatting.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 458 identical trades on NQ, 55-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

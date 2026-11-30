@@ -1,6 +1,6 @@
 # Strategy 81: the author's open-source classes
 
-Written 2026-11-30 15:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
+Written 2026-11-30 16:59 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -437,7 +437,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 81-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `ExitStartOffsetMinutes=-105`, `ExitWindowMinutes=60`, `ProfitTargetFraction=0.03`, `TrailStopFraction=0.015`, `FoscPeriod=14`, `FoscThreshold=0.016`.
 - **To know before running it:** Q3 2024 common template allows five entries per direction, one contract per entry. Timed exits use the active trading-hours template. The start is exclusive and the end is inclusive.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 9,869 identical trades on NQ, 81-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `BarsRequiredToTrade` 1, `EntriesPerDirection` 5, `ExitOnSessionCloseSeconds` 1800 in the Analyzer).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Strategy81Long`
 
@@ -484,4 +485,5 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 26-minute bars; `DSLong=20`, `BlockVolumeLong=100`, `QuantityLong0=1`, `QuantityLong1=1`, `QuantityLong2=1`, `QuantityLong3=1`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryCutoffHour=11`, `EntryCutoffMinute=30`, `EntryCutoffSecond=0`, `ExitCrossLookback=1`, `ExitStochLevel=10`, `BlockTradeMinimumSize=100`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdDiffStochPeriod=10`, `MacdLineStochPeriod=10`, `LinRegPeriod=14`, `VwmaPeriod=14`, `Long0BlockBarsAgo=0`, `Long1BlockBarsAgo=1`, `Long2BlockBarsAgo=2`, `Long3BlockBarsAgo=3`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Needs tick data: BlockVolume requires a same-instrument one-tick Last series. Uses the author's indicator DoubleStochasticsinput. The replica uses 00:00–11:30 Central. The author's Eastern rule converts to 23:00–10:30 Central across midnight. Multiple one-contract entries can accumulate under EntriesPerDirection=20.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 135 identical trades on NQ, 26-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.

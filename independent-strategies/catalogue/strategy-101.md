@@ -1,6 +1,6 @@
 # Strategy 101: the author's open-source classes
 
-Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
+Written 2026-11-30 17:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -161,7 +161,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; `RSIPeriod=14`, `ATRPeriod=14`, `Contracts=4`, `RiskPerTradeTicks=10`, `RewardToRisk=6`, `TradingStartHour=9`, `TradingStartMinute=30`, `TradingEndHour=15`, `OpeningRangeMinutes=90`, `MaxDailyLoss=5000`, `MaxDailyTrades=3000`, `VolumeThreshold=1500`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FastEmaPeriod=20`, `SlowEmaPeriod=50`, `RsiSmoothing=3`, `DailyResetHour=17`, `DailyResetMinute=0`, `SundayResetSecond=0`, `TrendRsiMidpoint=50`, `OverboughtRsi=70`, `OversoldRsi=30`, `RangeEmaGapPoints=5`, `RangeVwapGapPoints=10`, `RangeRsiFloor=40`, `RangeRsiCeiling=60`, `ReversalProximityPoints=5`, `TrailAtrMultiplier=0.5`, `ExecutionPnlMultiplier=2`, `TrendEmaBarsAgo=1`, `SignalRsiBarsAgo=1`.
 - **To know before running it:** Uses the author's indicator VWAPx. Both added series already follow the primary instrument. The auxiliary series are 15-minute and one-day bars. Day bars. The 17:00 Central reset requires a matching primary bar timestamp. On a session without it, range levels and trade count can carry across days. At original thresholds the reversal branch cannot place orders.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 2,553 identical trades on NQ, 5-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (1 tick). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Manus`
 
@@ -197,7 +198,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 26-minute bars; `BollingerPeriod=20`, `BollingerStdDev=2.0`, `EmaPeriod1=8`, `EmaPeriod2=21`, `EmaPeriod3=55`, `RsiPeriod=14`, `AtrPeriod=14`, `MacdFast=12`, `MacdSlow=26`, `MacdSignal=9`, `VwapMaxDistancePoints=20`, `InitialRisk=1.5`, `Target1Multiplier=1.0`, `Target2Multiplier=2.0`, `MaxTradesPerDay=5`, `MaxDailyLoss=1000`, `MaxDailyProfit=1125`, `UseTrailingStop=true`, `TrailTriggerMultiplier=1.0`, `TrailStopMultiplier=0.75`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=9`, `EntryStartMinute=30`, `EntryStartSecond=0`, `SessionEndHour=15`, `SessionEndMinute=0`, `SessionEndSecond=0`, `InitialStopTicks=40`, `MaxHoldingMinutes=50`, `MaxConsecutiveLosses=3`, `MinEntrySpacingMinutes=10`, `RsiSmoothing=1`, `RsiLowerThreshold=30`, `RsiUpperThreshold=70`, `MinAtrPoints=0`, `MacdDiffThreshold=0`, `VolumeLookbackBars=1`, `MomentumLookbackBars=1`, `EmaSlopeLookbackBars=1`.
 - **To know before running it:** Uses the author's indicator VWAPx. Internal P&L uses a fixed $2 per point on all instruments. An execution only logs its fill. Three consecutive losses can suspend entries across calendar days.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** the reference set-up makes too few trades for a comparison; set aside for a look (13 trades at the reference set-up on NQ and 8 on ES (par2_Manus_ES)).
 
 ### `OpenAI03`
 
@@ -233,4 +234,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 15-minute bars; `EnableORB=true`, `EnableVWAPRev=false`, `EnableMicroTrend=false`, `RiskPerTrade=75`, `DailyLossGuard=-850`, `DailyLockProfit=1400`, `StochKPeriod=14`, `StochDPeriod=3`, `StochSlowing=3`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PrimaryStartTime=93000`, `PrimaryEndTime=160000`, `OpeningRangeEndTime=100000`, `OrbExitTime=140000`, `VwapStartTime=110000`, `VwapEndTime=143000`, `OrbStopAtrMultiple=1.2`, `OrbTargetStopMultiple=2`, `VwapStopDeviations=0.8`, `MicroTrendTrailAtrMultiple=3`, `MaxDrawdownFromHigh=550`, `VwapDeviationPeriod=30`, `AdxPeriod=14`, `OrbAtrPeriod=14`, `MicroTrendEmaPeriod=21`, `MicroTrendAtrPeriod=10`, `OrbMinimumAdx=25`, `OrbBufferAtrMultiple=0.2`, `VwapBandDeviations=1.5`, `StochOverbought=75`, `StochOversold=25`, `PrimaryWarmupBars=40`, `TickWarmupBars=30`.
 - **To know before running it:** Uses the author's indicator VWAP. Needs tick data: the strategy unconditionally adds a primary-instrument 1,000-tick series, including when MicroTrend is disabled. Study set-up differs from the comparison set-up: the six Eastern clock literals run as written on the Central clock for parity and are shifted one hour earlier for the study. The opening range completes only at an exact timestamp. Its session reset and risk reset run only if the first primary session bar passes the primary time filter. The December deployment label includes an unlabeled 750. The input it represents is unverified.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **State:** the reference set-up makes too few trades for a comparison; set aside for a look (1 trades at the reference set-up on NQ and 3 on ES (par2_OpenAI03_ES)).

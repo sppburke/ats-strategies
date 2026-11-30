@@ -1,6 +1,6 @@
 # Strategy 100: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-30 17:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -44,4 +44,5 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; `TradeDirection=Both`, `EntryEmaPeriod=15`, `ExitEmaPeriod=5`, `VolatilityPeriod=14`, `RiskMultiple=0.6`, `RewardMultiple=1.5`, `MaxDailyTrades=8`, `MaxContracts=1`, `MaxDailyLoss=500`, `DailyProfitTarget=600`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `WindowStartTime=73000`, `WindowEndTime=151500`, `LowVolatilityAtrPoints=8`, `HighVolatilityAtrPoints=25`, `ScaleUpCashThreshold=52000`, `BaseContracts=1`, `LowVolatilityContracts=2`, `AbsoluteMaxContracts=5`, `InitialTargetTicks=0`, `InitialStopTicks=0`.
 - **To know before running it:** Needs tick data: a one-tick same-instrument series is added, although OnBarUpdate processes only primary closes; the available tick history begins in late November 2025. Sizes itself: the low-ATR, higher-cash branch requests two contracts before caps; MaxContracts=1 pins all study entries to one. MNQ and MES omitted: at one tenth size the NQ reference DailyProfitTarget would be 60 dollars, below the inherited 100-dollar minimum. The ES grid would scale to 10 or 15 dollars of daily loss and 12 or 18 dollars of daily profit, below the inherited minima of 50 and 100 dollars.
-- **State:** installed; the trade-list comparison with the author's class is queued.
+- **Comparison with the author's class:** 8,099 identical trades on NQ, 5-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (1 tick). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
