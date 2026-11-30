@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-30 05:08 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-30 05:46 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -19,7 +19,7 @@ Written 2026-11-30 05:08 Central by `optimized/tools/catalogue_ats.py`, from the
 | [2 Enhanced](#strategy-2-enhanced) | `Strategy2EnhancedIndep`, `Strategy2EnhancedOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy2EnhancedOptimized`, label `s1b` | −0.26, −$49 → 1.21, $25 | −0.39, −$41 → 0.25, $3 |
 | [159](#strategy-159) | `Strategy159Indep`, `Strategy159Optimized` | 2026-11-24, the revised class produced 2/2 byte-identical NQ exports. | `Strategy159Optimized`, label `s2c` (weak evidence); alternative `s2` | −0.25, −$2 → 0.69, $53 | −1.08, −$2 → −0.38, −$15 |
 | [210A](#strategy-210a) | `Strategy210AIndep`, `Strategy210AOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210AOptimized`, label `s2` | −2.14, −$124 → 0.74, $96 | −5.22, −$159 → −0.08, −$6 |
-| [5 Enhanced](#strategy-5-enhanced) | `Strategy5EnhancedIndep`, `Strategy5EnhancedOptimized` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | `Strategy5EnhancedOptimized`, label `s1b` | −0.62, −$56 → −0.20, −$17 | −0.37, −$20 → 0.10, $5 |
+| [5 Enhanced](#strategy-5-enhanced) | `Strategy5EnhancedIndep`, `Strategy5EnhancedOptimized` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | `Strategy5EnhancedOptimized`, label `s1b` | −0.55, −$49 → −0.11, −$9 | −0.09, −$5 → 0.53, $27 |
 | [210B](#strategy-210b) | `Strategy210BIndep`, `Strategy210BOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210BOptimized`, label `s2` | −1.60, −$101 → 0.68, $112 | −4.24, −$143 → −0.03, −$3 |
 | [130](#strategy-130) | `Strategy130Indep`, `Strategy130Optimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy130Optimized`, label `s1b` | −0.23, −$4 → −0.33, −$7 | −0.40, −$8 → −0.77, −$8 |
 | [4 Enhanced](#strategy-4-enhanced) | `Strategy4EnhancedIndep` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | not delivered yet |  |  |
@@ -337,7 +337,7 @@ Confirms a recent MACD crossover with double stochastics of RSS. An eligible opp
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy5EnhancedIndep` ([`Strategy5EnhancedIndep.cs`](Strategy5EnhancedIndep.cs), [`Strategy5EnhancedIndep.md`](Strategy5EnhancedIndep.md)) | Independent source written here for: June 11, 2026 Strategy 5 Enhanced, Strategy5_Enhanced_LIC. Needs no key | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. Range 36 from 2026-08-13 had 5,451 trades, Minute 15 from 2023-01-01 had 3,818, and Minute 44 from 2025-11-01 had 418. |
-| Optimized, label `s1b` | `Strategy5EnhancedOptimized` ([`Strategy5EnhancedOptimized.cs`](optimized/Strategy5EnhancedOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.11 against −0.70 for the reference set-up. [Section](optimized/README.md#strategy-5-enhanced-strategy5enhancedoptimized) |
+| Optimized, label `s1b` | `Strategy5EnhancedOptimized` ([`Strategy5EnhancedOptimized.cs`](optimized/Strategy5EnhancedOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.39 against −0.48 for the reference set-up. [Section](optimized/README.md#strategy-5-enhanced-strategy5enhancedoptimized) |
 
 **What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
 
@@ -358,18 +358,18 @@ Confirms a recent MACD crossover with double stochastics of RSS. An eligible opp
 
 | Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Replica's recipe (reference set-up) | NQ | 736 | −$56 | −0.62 | −0.96 | 0.82 | $146,725 |
-| Replica's recipe (reference set-up) | MNQ | 707 | −$5 | −0.58 | −0.90 | 0.83 | $14,379 |
-| Replica's recipe (reference set-up) | ES | 736 | −$20 | −0.37 | −0.63 | 0.89 | $51,811 |
-| Replica's recipe (reference set-up) | MES | 460 | −$2 | −0.32 | −0.97 | 0.91 | $5,309 |
-| Optimized `s1b` | NQ | 1,118 | −$17 | −0.20 | 0.27 | 0.94 | $73,200 |
-| Optimized `s1b` | MNQ | 1,077 | −$2 | −0.21 | 0.22 | 0.94 | $8,112 |
-| Optimized `s1b` | ES | 1,172 | $5 | 0.10 | 0.58 | 1.03 | $23,086 |
-| Optimized `s1b` | MES | 718 | $0.4 | 0.07 | 0.20 | 1.02 | $3,709 |
+| Replica's recipe (reference set-up) | NQ | 736 | −$49 | −0.55 | −0.89 | 0.84 | $138,330 |
+| Replica's recipe (reference set-up) | MNQ | 707 | −$5 | −0.51 | −0.83 | 0.85 | $13,525 |
+| Replica's recipe (reference set-up) | ES | 736 | −$5 | −0.09 | −0.33 | 0.97 | $31,153 |
+| Replica's recipe (reference set-up) | MES | 460 | −$0.2 | −0.04 | −0.66 | 0.99 | $3,832 |
+| Optimized `s1b` | NQ | 1,118 | −$9 | −0.11 | 0.33 | 0.97 | $65,864 |
+| Optimized `s1b` | MNQ | 1,077 | −$1 | −0.12 | 0.28 | 0.96 | $7,193 |
+| Optimized `s1b` | ES | 1,172 | $27 | 0.53 | 0.93 | 1.18 | $16,853 |
+| Optimized `s1b` | MES | 718 | $3 | 0.50 | 0.65 | 1.18 | $2,121 |
 
-- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 0 ($0 a day) / 0 ($0 a day) / 2 ($6 a day) / 1 ($0.4 a day); contracts within the model's participation limit 0 / 0 / 1 / 0. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 0 ($0 a day) / 0 ($0 a day) / 16 ($177 a day) / 10 ($12 a day); contracts within the model's participation limit 0 / 0 / 1 / 0. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-03 to 2026-10-30): 747 trades, 40% winners, −$98,795. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
-- **Verdict of the study:** **Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores 0.11 against −0.70 for the reference set-up: on NQ −0.45 over the whole history and 0.34 for 2024-26 (reference set-up: −0.54 and −0.99), on ES −0.00 and 0.56 (−0.56 and −0.72). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$34,417 on NQ and −$3,595 on MNQ, against $10,174 on ES and $510 on MES. **On ES the gain comes from the later years:** 2019 to 2022 net −$15,511 together and 2023 to 2026 net $25,685. **On MES the gain comes from the later years:** 2021 to 2023 net −$415 together and 2024 to 2026 net $925. (The section has the whole verdict.)
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores 0.39 against −0.48 for the reference set-up: on NQ −0.32 over the whole history and 0.41 for 2024-26 (reference set-up: −0.44 and −0.91), on ES 0.50 and 0.97 (−0.21 and −0.38). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$18,947 on NQ and −$2,026 on MNQ, against $55,023 on ES and $3,666 on MES. (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 5 Enhanced" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Core, running since Jul 27 2026, 123 closed trades, 39% winners, profit factor 1.56, $8,590 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
 - **Read more:** [`Strategy5EnhancedIndep.md`](Strategy5EnhancedIndep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-5-enhanced-strategy5enhancedoptimized); [the author's posts and files](../strategies/strategy-5.md) in the archive's catalog.
 

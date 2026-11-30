@@ -121,7 +121,7 @@ def desc_block(d, fields=(("Entry rule", "entry_rule"), ("Exits", "exit_rules"),
 def refs(d):
     """The lines a description was written from and checked against, as the description file records them."""
     ev_ = [str(x).strip() for x in (d or {}).get("evidence") or [] if str(x).strip()]
-    return ("- **Written from** (file and lines, as they stood on 2026-11-29): " + ", ".join(f"`{x}`" for x in ev_) + ".") if ev_ else ""
+    return ("- **Written from** (file and lines, as they stood when the entry was written, 2026-11-29 or 11-30): " + ", ".join(f"`{x}`" for x in ev_) + ".") if ev_ else ""
 
 
 def section(text, heading):

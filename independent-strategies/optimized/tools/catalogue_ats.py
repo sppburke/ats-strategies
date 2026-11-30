@@ -53,12 +53,11 @@ OTHERS = [
      "No optimized version: superseded for parity by the three exact replicas 4 Enhanced, 5 Enhanced and 4455, which have their own entries above."),
     ("SessionPfeMomentum (superseded)", ["SessionPfeMomentum"],
      "No optimized version: superseded for parity by the two exact replicas of 3 Enhanced, which have their own entries above."),
+    ("Enhanced 1", ["Strategy1EnhancedIndep"], "No optimized version yet: its gates were identified on 2026-11-30, and it joins the optimization behind the other replicas."),
+    ("132", ["Strategy132Indep"], "No optimized version: the rule reads quote sizes, which NinjaTrader's historical data does not have."),
 ]
 RECORDS = [
     ("112 (research record)", ["Strategy112Indep"], "No optimized version: the entry signal of the licensed build is not recovered."),
-    ("Enhanced 1 (research record)", ["Strategy1EnhancedIndep"],
-     "No optimized version: the replica matches the licensed build only with its gates off."),
-    ("132 (research record)", ["Strategy132Indep"], "No optimized version: the licensed build trades only on Market Replay data, and the replica is unverified."),
 ]
 INDICATORS = [("Auction Translator, versions 1 and 2", ["AuctionTranslatorIndep", "AuctionTranslatorV2Indep"]),
               ("Bar Frequency Curve", ["ATSBarFrequencyCurveIndep"]),
@@ -225,7 +224,7 @@ def entry_other(title, classes, why, D, kind="strategy"):
         L.append(f"| {'Replica' if kind == 'strategy' else 'Indicator'} | `{cls}` ({files_cell(d, cls + '.cs')}) | {status(d)} |")
     L.append("")
     if why:
-        L += [why + " This catalogue therefore has no back-test figures for " + ("it" if len(classes) == 1 else "them")
+        L += [why + " This catalogue therefore has no table of figures for " + ("it" if len(classes) == 1 else "them")
               + "; what was established against the licensed build is in the State column above.", ""]
     return L
 
@@ -292,12 +291,12 @@ def build():
          "ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows "
          "of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample "
          "results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged "
-         "over NQ and ES and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before "
+         "over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before "
          "costs and are not comparable with either.", "",
          f"**State.** Optimized and delivered: {ids(done) if done else 'none yet'}. " + (f"In the queue: {ids(todo)}. " if todo else "The queue is empty. ")
-         + "Four groups of classes have no optimized version and three replicas are research records; their entries say why. "
+         + "Six groups of classes have no optimized version and one replica is a research record; their entries say why. "
          + (f"The author's own classes: {orig_counts[2]} of {orig_counts[0]} described, {orig_counts[3]} with a decided optimized version; the others are in work, "
-            "in the order of the author's forward-test ranking." if orig_counts else ""), "",
+            "in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first)." if orig_counts else ""), "",
          "## Index", ""]
     L += index(ch, D)
     L += ["", "The recipe is the replica's documented set-up (the *reference set-up*). The arrow goes from it to the delivered optimized version; both are after "

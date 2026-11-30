@@ -311,7 +311,31 @@ def wf_note(e, stage="s1", grid="the grid"):
             + ([f"above {'it' if below or same else 'the reference set-up'} in {above}"] if above else [])
         s = f"Of these {have} comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored {_join(how)}."
         t += f" **{s}**" if below else f" {s}"
+    if have_ref:
+        t += scaled_note(e)
     return t
+
+
+def scaled_note(e):
+    """' On ES the set that stands for the reference has ...' when the first grid scales settings for ES and the reference run on ES does not use the scaled values (author's classes; the third review of 2026-11-29)."""
+    g = e.get("stage1") or {}
+    if not atsrun.tag(e).startswith("o") or not g.get("NQ") or not g.get("ES"):
+        return ""
+    ref = atsfinal.load(e).get("reference") or {}
+    out = []
+    for k, vs in g["NQ"].items():
+        es = g["ES"].get(k)
+        try:
+            if es is None or list(vs) == list(es):
+                continue
+            j = min(range(len(vs)), key=lambda i: abs(float(vs[i]) - float(ref["NQ"][k])))
+            if abs(float(vs[j]) - float(ref["NQ"][k])) < 1e-6 and abs(float(es[j]) - float(ref["ES"][k])) > 1e-6:
+                out.append(f"`{k}` {float(es[j]):g} (the reference run on ES uses {float(ref['ES'][k]):g})")
+        except (TypeError, ValueError, KeyError, IndexError):
+            continue
+    if not out:
+        return ""
+    return (" On ES the set of the grid that stands for the reference has the values the grid scales for ES: " + "; ".join(out) + ", so the ES figures named reference in this paragraph are not those of the reference run on ES.")
 
 
 def wf_verdict(e, stage):
@@ -544,6 +568,9 @@ def decide(ident):
     stage = study_of(e, best) if best != "reference" else "s1"   # the study whose choice the best allowed candidate is
     detail = (f"on NQ {f2(b['NQ'][0])} over the whole history and {f2(b['NQ'][1])} for 2024-26 (reference set-up: {f2(ref['NQ'][0])} and {f2(ref['NQ'][1])}), "
               f"on ES {f2(b['ES'][0])} and {f2(b['ES'][1])} ({f2(ref['ES'][0])} and {f2(ref['ES'][1])})")
+    micros = [i for i in ("MNQ", "MES") if i in b and i in ref]
+    detail += "".join(f", on {i} {f2(b[i][0])} and {f2(b[i][1])} ({f2(ref[i][0])} and {f2(ref[i][1])})" for i in micros)
+    over = (f" (mean over {_join([i for i in ('NQ', 'MNQ', 'ES', 'MES') if i in b])}; over NQ and ES alone {f2(b['F_mini'])} and {f2(ref['F_mini'])})" if "F_mini" in b and "F_mini" in ref else "")
     if not kept:
         chosen = "reference"
         verdict = ("**Delivered: the reference set-up.** Every candidate taken to the final comparison holds trades longer than ten hours, which the reference set-up "
@@ -551,14 +578,14 @@ def decide(ident):
     elif b["F"] > ref["F"]:
         chosen = best
         verdict = (f"**Delivered: optimized settings (candidate `{best}`).** On the final comparison it scores {f2(b['F'])} against {f2(ref['F'])} "
-                   f"for the reference set-up: {detail}.")
+                   f"for the reference set-up{over}: {detail}.")
         verdict += bars_md(e, chosen)
     else:
         chosen = "reference"
         verdict = (f"**Delivered: the reference set-up. No candidate taken to the final comparison beat it.** The best one (`{best}`) scores {f2(b['F'])} against {f2(ref['F'])} "
-                   f"for the reference set-up: {detail}.")
+                   f"for the reference set-up{over}: {detail}.")
     if chosen != "reference" and b["F"] <= 0:
-        verdict += (" **Its final score is not above zero.** The score is the average of four risk-adjusted figures (NQ and ES, the whole history and 2024-26), not a sum "
+        verdict += (f" **Its final score is not above zero.** The score is the average of {'four' if not micros else {1: 'six', 2: 'eight'}[len(micros)]} risk-adjusted figures ({_join([i for i in ('NQ', 'MNQ', 'ES', 'MES') if i in b])}, the whole history and 2024-26), not a sum "
                     f"of dollars: with one contract the delivered settings net {one_contract_md(e, chosen)} after costs over the run, and at the strict sizes of the "
                     f"capacity tables they earn {strict_md(strict_of(e, chosen))}. It is the candidate that does least badly on the score; beating the reference set-up is "
                     "then not the same as paying.")

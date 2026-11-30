@@ -242,16 +242,23 @@ def recipe_block(cls, rec):
         if k not in best or netv(r) > netv(best[k]):
             best[k] = r
     order = {"backtest": 0, "optimization": 1, "other": 2, "forward_test": 3}
-    pick, same = [], collections.defaultdict(list)
+    def count(r):
+        try:
+            return round(float(re.sub(r"[^0-9.]", "", str((r.get("metrics") or {}).get("trades") or ""))))
+        except ValueError:
+            return None
+    three = lambda r: re.sub(r"[^A-Z]", "", str(r.get("instrument") or "").upper())[:3]   # noqa: E731
+    bar_of = lambda r: (str(r.get("bar_value") or ""), str(r.get("bar_type") or "").lower())   # noqa: E731
+    pick = []                                       # [row shown, sources of the same result in other documents]
     for r in sorted(best.values(), key=lambda r: (order.get(r.get("kind"), 2), [-ord(c) for c in str(r.get("window_to") or "")], -netv(r))):
-        m = r.get("metrics") or {}
-        k = (netv(r), re.sub(r"[^0-9.]", "", str(m.get("trades") or "")), re.sub(r"[^A-Z]", "", str(r.get("instrument") or "").upper())[:3])
-        if k[1] and k in same:                      # the same result printed in another document: one row, both sources
-            same[k][1].append(source_cell(r))
+        hit = next((g for g in pick if count(r) is not None and count(g[0]) == count(r) and abs(netv(g[0]) - netv(r)) < 0.005 and (three(g[0]) == three(r) or not three(g[0]) or not three(r))
+                    and (bar_of(g[0]) == bar_of(r) or not bar_of(g[0])[0] or not bar_of(r)[0])), None)
+        if hit:                                     # the same result printed in another document (a public copy of a subscriber sheet, a text and a sheet): one row, every source
+            hit[1].append(source_cell(r))
+            hit[0] = dict(hit[0], instrument=hit[0].get("instrument") or r.get("instrument"), bar_value=hit[0].get("bar_value") or r.get("bar_value"), bar_type=hit[0].get("bar_type") or r.get("bar_type"))
             continue
-        same[k] = (r, [])
-        pick.append((k, r))
-    pick = [(r, same[k][1]) for k, r in pick[:6]]
+        pick.append([r, []])
+    pick = [(r, also) for r, also in pick[:6]]
     if pick:
         L += ["", "| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |", "|---|---|---|---|---:|---:|---:|---:|---|"]
         for r, also in pick:
@@ -266,6 +273,56 @@ def recipe_block(cls, rec):
     return L
 
 
+def called(w):
+    """The custom indicators the work list names for a class that its code really calls (a word such as VWAP in a comment or a name is not a call)."""
+    src = ""
+    for d in w.get("downloads") or []:
+        try:
+            src += open(os.path.join("/mnt/data/ats-strategies", d), encoding="utf-8-sig", errors="replace").read()
+        except OSError:
+            return list(w.get("uses_custom_indicators") or [])
+    src = re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", src), flags=re.S)
+    return [i for i in w.get("uses_custom_indicators") or [] if not src or re.search(r"\b" + re.escape(i) + r"\s*\(", src)]
+
+
+def pinned(w):
+    """Contract months written into the class's code for an added series or an indicator (`"NQ 06-23"`)."""
+    out = set()
+    for d in w.get("downloads") or []:
+        try:
+            src = open(os.path.join("/mnt/data/ats-strategies", d), encoding="utf-8-sig", errors="replace").read()
+        except OSError:
+            continue
+        src = re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", src), flags=re.S)
+        out |= set(re.findall(r'"([A-Z0-9]{1,4} \d\d-\d\d)"', src))
+    return sorted(out)
+
+
+_UPD = {}
+
+
+def update_effect(cls):
+    """The row of the contract-update table of the report of 2026-11-17, when the class has one."""
+    if not _UPD:
+        try:
+            import csv
+            for r in csv.DictReader(open("/mnt/data/ats-strategies-backtests/2026-11-17/data/contract_update_effect.csv", newline="")):
+                _UPD[r["run_id"][4:] if r["run_id"].startswith("doc_") else r["run_id"]] = r
+        except OSError:
+            _UPD[""] = {}
+    return _UPD.get(cls)
+
+
+FLAG_WORDS = (("reference is the Central-time copy", "the comparison below is made with the Central-time copy of the author's class (its clock times and weekday tests shifted by one hour to the clock of the machine that ran the tests)"),
+              ("added series follows the primary instrument", "the added data series follows the market on the chart (the author's code fixes one contract)"))
+
+
+def flag_words(text):
+    for a, b in FLAG_WORDS:
+        text = text.replace(a, b)
+    return re.sub(r"^documented on (YM|RTY|MYM|M2K|GC|MGC|CL|MCL|NKD|FDAX|6E|M6E|BTC|MBT)\b", r"the author's recipe is for \1; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted)", text)
+
+
 def here_block(w):
     runs = w.get("doc_runs") or []
     if not runs:
@@ -275,7 +332,11 @@ def here_block(w):
         note = "trades only on dates written into the code" if str(r.get("date_locked")) == "True" else ("" if r.get("status") == "ok" else str(r.get("status")))
         L.append(f"| {r.get('instrument')} | {r.get('bars')} | {str(r.get('window')).replace('..', ' to ')} | {num(r.get('trades'))} | "
                  f"{money(r.get('net')) if r.get('net') is not None else ''} | {num(r.get('sharpe'), 2)} | {note} |")
-    L += ["", "The class as downloaded, at its code defaults, on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, "
+    pin, eff = pinned(w), update_effect(w["cls"])
+    what = ("The class as downloaded, at its code defaults," if not pin else
+            "The class at its code defaults with one change: the contract month written into its code (" + ", ".join(f"`{x}`" for x in pin) + ") replaced by the current one, as the author tells subscribers to do"
+            + (f" (the file as downloaded makes {int(float(eff['before_trades'])):,} trades there)" if eff else "") + ",")
+    L += ["", what + " on the market and bars the author documents, in NinjaTrader's Strategy Analyzer on the test machine, "
               "one contract (report of 2026-11-17, kept outside this repository). Net subtracts $5.00 of commission and fees and one tick of slippage for each "
               "contract and round turn; Sharpe is annualized from daily results.", ""]
     return L
@@ -296,7 +357,7 @@ def study_block(w, entry, state, choice):
             L.append("- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): "
                      + ", ".join(f"`{k}={v}`" for k, v in entry["new_settings"].items()) + ".")
         if entry.get("flags"):
-            L.append("- **To know before running it:** " + plain(" ".join(f.rstrip(".") + "." for f in entry["flags"])))
+            L.append("- **To know before running it:** " + plain(" ".join(x[0].upper() + x[1:] + "." for x in (flag_words(f.rstrip(".")) for f in entry["flags"]))))
     if entry and stage in ("stage1", "finals", "decided"):
         pl = parity_line(cls)
         if pl:
@@ -344,8 +405,8 @@ def class_entry(w, D, E, ST, CH, rec):
     files = [x.strip() for f in files for x in str(f).split(",") if x.strip()]          # some descriptions give one comma-separated string
     files = [f for f in files if os.path.exists(f"{REPO}/{f}")] or [f for f in (w.get("downloads") or []) if os.path.exists(f"{REPO}/{f}")]
     L += [("**Files.** " + ", ".join(f"[`{os.path.basename(f)}`](../../{link(f)})" for f in files if f) + ". "
-          + ("Calls the author's indicator" + ("s " if len(w.get("uses_custom_indicators") or []) > 1 else " ")
-             + ", ".join(f"`{i}`" for i in w["uses_custom_indicators"]) + ". " if w.get("uses_custom_indicators") else "")
+          + ("Calls the author's indicator" + ("s " if len(called(w)) > 1 else " ")
+             + ", ".join(f"`{i}`" for i in called(w)) + ". " if called(w) else "")
            + ("A Central-time copy is used on the test machine. " if w.get("ct_source") else "")).rstrip(), ""]
     L += ["**The author's published back-tests and sheets.**", ""] + recipe_block(cls, rec)
     hb = here_block(w)
@@ -407,6 +468,8 @@ def forward_cell(key, w, bk):
         rows = [r for r in bk if r["series"] == "ATS" and r["ats_id"].lower() == key.lower()]
         norm = re.sub(r"_Enhanced$|_", "", cls).lower()
         own = [r for r in rows if w.get("pack") and re.sub(r"\W", "", r["name"]).lower() == norm]
+    if not rows and auto:                      # no row of that AI Generate number: the deployments of the strategy number the class was published under
+        rows, own = [r for r in bk if r["series"] == "ATS" and r["ats_id"].lower() == key.lower()], []
     if not rows:
         return "no deployment"
     r = sorted(own or rows, key=lambda r: -float(r["net"] or 0))[0]
@@ -447,8 +510,9 @@ def build(write=True):
            "the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).", ""]
     idx += index_lines(pages, E, D, ST, CH, bk)
     idx += ["", "The forward-test column is the author's simulation on live data before costs, saved " + SAVED + "; where the class is not a forward-test build "
-                "of that name, it is the best deployment of the same strategy number. The score is explained in "
-                "[how the optimization was done](optimized/README.md#how-the-optimization-was-done).", ""]
+                "of that name, it is the best deployment of the same strategy number (marked \"same number\"); a class named `AutoStrategy<n>` is first matched to the \"Auto Strategy <n>\" rows of the same AI Generate number, then to its strategy "
+                "number. The score of an optimized version here is the mean over NQ, MNQ, ES and MES, as in [`optimized-originals/`](optimized-originals/README.md) (the replicas above are scored over NQ and ES). "
+                "The classes are worked in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first), which is not the order of the author's forward test; `ShowcaseFeed` sends no orders and is left out.", ""]
     readme = [f"# The author's open-source ATS strategies, by number", "", f"Written {when()} Central by the study's generator (`catalogue_orig.py`). "
               "The index with every class is in [the catalogue](../CATALOGUE.md#the-authors-open-source-strategies).", "",
               "| Page | Classes |", "|---|---|"]

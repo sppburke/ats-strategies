@@ -154,7 +154,33 @@ def rows(e, name, label):
 
 def scores(e):
     names = ["reference"] + [n for n in atsfinal.load(e) if n != "reference"]
-    return mkreport.final_scores(atsrun.tag(e), names=names, run_id=lambda name, inst: atsfinal.run_id(e, name, inst))
+    sc = mkreport.final_scores(atsrun.tag(e), names=names, run_id=lambda name, inst: atsfinal.run_id(e, name, inst))
+    return four_markets(e, sc) if atsrun.tag(e).startswith("o") else sc
+
+
+def markets_of(e, names):
+    """{"NQ": ["NQ", "MNQ"], "ES": ["ES", "MES"]}: the markets a class's final score is taken over. A micro on which one of the candidates has no usable run is left out for all of them."""
+    inst = e.get("instruments") or atsfinal.INSTRUMENTS
+    use = {}
+    for idx in ("NQ", "ES"):
+        m = "M" + idx
+        ok = m in inst and all(mkreport.usable(atsfinal.run_id(e, n, m)) and not mkreport.none_priced(atsfinal.run_id(e, n, m)) for n in names)
+        use[idx] = [idx, m] if ok else [idx]
+    return use
+
+
+def four_markets(e, sc):
+    """The final score of the author's classes since 2026-11-29 23:00 (Central): the mean of the two index scores; an index score is the mean of the mini's and the micro's; a market's score is the mean of the
+    range-normalized Sharpe ratios of the whole history and of 2024 to 2026. The owner trades all four markets. F_mini keeps the score over NQ and ES alone, the one used until then (and by the searches)."""
+    use = markets_of(e, list(sc))
+    for n, d in sc.items():
+        d["F_mini"] = d["F"]
+        for idx in use:
+            for m in use[idx]:
+                if m not in d:
+                    d[m] = mkreport.norm_sharpes(mkreport.evaluate(atsfinal.run_id(e, n, m)))
+        d["F"] = float(sum(sum(sum(d[m]) / 2 for m in use[idx]) / len(use[idx]) for idx in use) / len(use))
+    return sc
 
 
 def unpriced_rows(r, res, yrs):
@@ -580,6 +606,48 @@ def study_head(e, t, stage, o, what="How the settings were chosen"):
             f"counted as one more setting{kept}; the study's choice is the eligible set with the highest neighbourhood average):")
 
 
+INDEX_GAIN = 0.10
+
+
+def per_index_md(e, ch, plist, cand, ref):
+    """Where another tested candidate (the reference set-up included; candidates barred by the holding rule not) scores at least INDEX_GAIN more on one index than the delivered settings, judged on the mean of the
+    mini and the micro. The delivered settings are not changed by it: they stay the choice over NQ and ES together."""
+    if not ch.get("scores"):
+        return []
+    blocked = set(ch.get("carries") or {})
+    names = [n for n in ch["scores"] if n in ("reference", ch["chosen"]) or n not in blocked]
+    use = markets_of(e, names)
+
+    def index_score(n, idx):
+        v = [sum(mkreport.norm_sharpes(mkreport.evaluate(atsfinal.run_id(e, n, m)))) / 2 for m in use[idx]]
+        return sum(v) / len(v)
+    L = []
+    for idx, fam in (("NQ", "NQ and MNQ"), ("ES", "ES and MES")):
+        sc = {n: index_score(n, idx) for n in names}
+        n = max(sc, key=sc.get)
+        if n == ch["chosen"] or sc[n] - sc[ch["chosen"]] < INDEX_GAIN:
+            continue
+        figs = []
+        for i in (idx, "M" + idx):
+            ra, rb = atsfinal.run_id(e, ch["chosen"], i), atsfinal.run_id(e, n, i)
+            if all(mkreport.usable(r) and not mkreport.none_priced(r) for r in (ra, rb)):
+                a, b = mkreport.evaluate(ra)["sel"], mkreport.evaluate(rb)["sel"]
+                figs.append(f"{i} {mkreport._money(b['usd/day'])} a day, Sharpe {mkreport._num(b['sharpe'])} (delivered {mkreport._money(a['usd/day'])}, {mkreport._num(a['sharpe'])})")
+        c = dict(ref) if n == "reference" else dict(candidate(e, n)[idx])
+        dflt = dict(ref, **{k: v for k, v in (cand["NQ"] if ch["chosen"] != "reference" else ref).items()})
+        bar = int(c.get("BarMinutes", e["bar_value"]))
+        types = {p["name"]: p for p in plist}
+        diff = [k for k in differing(plist, dflt, c) if k in types]
+        L.append(f"- **{fam}: " + ("the reference set-up" if n == "reference" else f"candidate `{n}`") + f"** scores {mkreport._num(sc[n])} against {mkreport._num(sc[ch['chosen']])} for the delivered settings"
+                 + (": " + "; ".join(figs) if figs else "") + f". To run it there: {bar}-minute bars"
+                 + (", and set " + ", ".join(f"`{k}` = {mkreport._vp(types[k], c[k])}" for k in diff) + " (the class's other defaults stay)." if diff else ", the class's defaults."))
+    if not L:
+        return []
+    return ["**Better on one index.** The delivered settings are the choice over NQ and ES together. Judged on one index alone (the mean of the mini's and the micro's score, each the mean of the range-normalized "
+            f"Sharpe ratios of the whole history and of 2024-26), another candidate scores at least {INDEX_GAIN:.2f} more there. Same history as everything above, so it is no out-of-sample result; a test of such a rule on halves of the "
+            "history showed no general gain (the author's classes: none; these replicas: a gain that comes from a few large cases), so it is shown and not delivered:", ""] + L + [""]
+
+
 def section(ident, ch):
     e = atsrun.entry(ident)
     t = atsrun.tag(e)
@@ -721,6 +789,10 @@ def section(ident, ch):
         for nm, tw in sorted(twins.items()):
             L.append(f"- `{nm}` has no run of its own: its study chose the set that `{tw}` is.")
         L.append("")
+    try:
+        L += per_index_md(e, ch, plist, cand, ref)
+    except Exception as err:
+        L += [f"*The index by index comparison could not be printed ({type(err).__name__}).*", ""]
     cap = mkreport.capacity_md(rows(e, name, "Delivered" if name != "reference" else "Reference set-up") + (rows(e, alt, f"Alternative (`{alt}`)") if alt else []) + (rows(e, cap_alt, f"Capacity alternative (`{cap_alt}`)") if cap_alt else []))
     if cap.count("\n") > 1:
         L += ["**Size** (model output, not a measurement). The model prices market and stop orders as sent at once. The part of a target that its limit order did not fill "

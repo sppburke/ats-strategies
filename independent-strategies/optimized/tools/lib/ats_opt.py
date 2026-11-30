@@ -530,6 +530,10 @@ def _build_entries():
 
 
 ATS_OPT = _build_entries()
+# Enhanced 1 joined on 2026-11-30 (its gates were identified that night); its entry was written separately (opt/e1/opt), same format
+_extra = Path(__file__).with_name("extra_1Enh.json")
+if _extra.exists():
+    ATS_OPT.append(json.loads(_extra.read_text(encoding="utf-8")))
 
 
 def stage1_grid(entry, instrument):

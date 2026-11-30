@@ -6,7 +6,7 @@ All figures are back-tests on historical bars with modeled trading costs. None i
 
 ## In short
 
-**Of the 8 strategies in this folder, 8 get optimized default settings (115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130).** **For 130 the delivered version's final score is not above zero: it does least badly among the candidates on that score, and beating the reference set-up is then not the same as paying.** The score is an average of risk-adjusted figures, not a sum of dollars: with one contract, after costs and over the whole run, 130's delivered settings net −$13,579 on NQ and −$16,088 on ES. **A score above zero is not a gain on every instrument:** with one contract, after costs and over the whole run, 159's delivered settings net −$29,962 on ES and −$4,199 on MES (against $107,058 on NQ and $10,143 on MNQ), 210A's delivered settings net −$12,024 on ES and −$495 on MES (against $194,402 on NQ and $17,498 on MNQ), 5 Enhanced's delivered settings net −$34,417 on NQ and −$3,595 on MNQ (against $10,174 on ES and $510 on MES) and 210B's delivered settings net −$5,490 on ES and −$1,313 on MES (against $228,802 on NQ and $19,816 on MNQ). A candidate is delivered only when it beats the reference set-up on the final comparison (the score of the one-minute-fill back-tests on NQ and ES, half from the whole history and half from 2024-2026). Six things to hold against the result:
+**Of the 8 strategies in this folder, 8 get optimized default settings (115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130).** **For 130 the delivered version's final score is not above zero: it does least badly among the candidates on that score, and beating the reference set-up is then not the same as paying.** The score is an average of risk-adjusted figures, not a sum of dollars: with one contract, after costs and over the whole run, 130's delivered settings net −$13,579 on NQ and −$16,088 on ES. **A score above zero is not a gain on every instrument:** with one contract, after costs and over the whole run, 159's delivered settings net −$29,962 on ES and −$4,199 on MES (against $107,058 on NQ and $10,143 on MNQ), 210A's delivered settings net −$12,024 on ES and −$495 on MES (against $194,402 on NQ and $17,498 on MNQ), 5 Enhanced's delivered settings net −$18,947 on NQ and −$2,026 on MNQ (against $55,023 on ES and $3,666 on MES) and 210B's delivered settings net −$5,490 on ES and −$1,313 on MES (against $228,802 on NQ and $19,816 on MNQ). A candidate is delivered only when it beats the reference set-up on the final comparison (the score of the one-minute-fill back-tests on NQ and ES, half from the whole history and half from 2024-2026). Six things to hold against the result:
 
 - **The settings were chosen on the same 2019-2026 history the tables show.** Each section gives walk-forward and overfitting figures from inside its grid; they test the selection rule after the fact and are not out-of-sample results. In the next-year checks inside each grid (settings chosen a year at a time from the trades of earlier years, with cost inputs that come from each combination's whole run), the selection scored below its study's own choice on the same days in 30 of 32 comparisons (each strategy with optimized defaults on NQ and on ES, from the instrument's own earlier years and from both instruments'), and below the grid's set that has the reference set-up's values of the settings the grid varies (what a grid holds fixed can differ from the reference run's, as the daily loss limit does for 210A) on the same days in 6 of the 12 comparisons that have such a set (5 Enhanced: 3 of its 4 and 130: 3 of its 4). The probability of backtest overfitting is 0.79 for 159, 0.40 for 5 Enhanced, 0.27 for 134, 0.06 for 115, 0.06 for 210B, 0.04 for 2 Enhanced, 0.00 for 210A and 0.00 for 130. At 0.50 or more (159) the settings the rule chose on one half of the history ranked in the lower half of the grid on the other half in most splits, and the section's verdict calls the evidence weak.
 - **One grid per strategy is one look.** The choices were not refined in further stages as the NinjaBot choices were (the exceptions among the strategies decided so far are 115, 159 and 210A, each with a second grid laid out after its first results had been seen; 210B has a second grid laid out before its own first grid ran, with 210A's first results in view); where a section says a setting sits on the edge of its grid, the search did not find where a further step stops helping. On NQ since 2024 the delivered settings' score (the range-normalized Sharpe ratio of 2024-2026) is about the same as the reference set-up's or lower for 130 (−0.05 against −0.07).
@@ -15,11 +15,11 @@ All figures are back-tests on historical bars with modeled trading costs. None i
 - **Where another candidate earns more at the size the cost model accepts, it is shown as a labeled capacity alternative.** The size meant is the strict size: the smaller of a version's participation-limit size and its most profitable size searched ("Capacity alternatives"). This applies to 115 (`s2c`: net $1,516 a day at its strict sizes on NQ and ES together, against $207 for the default; score 1.28 against 1.43). The summary table and the capacity tables use the delivered settings; the last capacity tables repeat the book with the capacity alternatives in place.
 - **A class can stop trading in the back-test.** For 159, the reference set-up enters its last trade on NQ on 2022-04-19 and on ES on 2020-01-02; the delivered version does not stop: it enters its last trade on NQ on 2026-11-13 and on ES on 2026-11-13 (the runs end on 2026-11-13). The final comparison keeps the whole calendar: the days after the last trade stay in the whole-history figure as days with a result of zero, and a 2024-2026 window without any trade counts as a Sharpe ratio of zero at its full weight (the rule gives zero to a window whose daily results do not vary; the trade lists show that these hold no trade), so such a version's score says little about the last years. Its section says what is known about the cause.
 
-- **One contract of each of the 8 strategies on NQ, delivered settings:** net $595 a day, Sharpe ratio 1.24, largest drawdown $125,502; since 2024 $1,164 a day at 1.79. The same with the reference set-ups: −$309 a day, Sharpe ratio −1.18, largest drawdown $673,453; since 2024 −$306 a day at −0.98.
-- **One contract of each of the 8 strategies on ES, delivered settings:** net $67 a day, Sharpe ratio 0.26, largest drawdown $151,098; since 2024 $322 a day at 0.97. The same with the reference set-ups: −$401 a day, Sharpe ratio −2.61, largest drawdown $834,628; since 2024 −$409 a day at −2.45.
-- **Size.** On NQ and ES together, the model converts the standard deviation of daily net profit to capital at 0.5% daily volatility. The first allocation takes the smaller of each version's most profitable size searched and its participation-limit size. The latter is the last consecutive size from one at which the model can close every position and flags no more than a tenth of entries and no more than a tenth of exits needing market execution for exceeding the volume limit. A version gets no position when either size is zero. This gives **$2.39 million (4.8% of the $50 million aim, net $529 a day)** with 6 of the 16 positions given a size above zero (134 on NQ, 159 on NQ, 115 on ES, 134 on ES, 2 Enhanced on ES, 5 Enhanced on ES). Raising a zero participation-limit size to one contract before applying the same profit cap gives $3.25 million (6.5% of the $50 million aim, net $1,054 a day) and adds one contract each for 115 on NQ, 2 Enhanced on NQ, 210A on NQ, 210B on NQ. The book gives $12.5 million (25.1% of the $50 million aim, net $3,752 a day) at the two-thirds Sharpe sizes capped at the most profitable sizes searched, and $30.8 million (61.7% of the $50 million aim, net $5,380 a day) at the most profitable sizes searched. The last two put orders above the participation limit, where the impact formula has no support. **None of these reaches the $250,000 a day of standard deviation that $50 million means at that volatility.** They are neither a ceiling on what could be carried nor sizes shown to be executable: "Carrying capacity" says what they rest on and what would add to them.
-- **With the six delivered NinjaBot versions added** (NQ and ES, 2,035 session days from 2019-01-02; the same measure, capital at 0.5% daily volatility): **$4.21 million (8.4% of the $50 million aim; net $1,203 a day)** with each version at its participation-limit size, which is one contract or more for 14 of the 28 positions; $5.31 million (10.6% of the $50 million aim; net $1,977 a day) when the 7 others that have a profitable size trade one contract although their limit size is zero; $19.4 million (38.8% of the $50 million aim; net $6,497 a day) at the sizes that keep two thirds of each version's one-contract Sharpe ratio; and $49.1 million (98.2% of the $50 million aim; net $9,390 a day) at the sizes with the most net profit among those searched. The last two put orders above the participation limit, where the impact formula has no support.
-- **With the capacity alternative of 115 (`s2c`) in place of its default** (an alternative is not a class default; NQ and ES, each version at the smaller of its participation-limit size and its most profitable size searched): $8.03 million (16.1% of the $50 million aim; net $1,838 a day) with 7 of the 16 positions given a size above zero; with the six NinjaBot versions added, $9.33 million (18.7% of the $50 million aim; net $2,512 a day) with 15 of the 28 positions given a size above zero.
+- **One contract of each of the 8 strategies on NQ, delivered settings:** net $603 a day, Sharpe ratio 1.25, largest drawdown $125,346; since 2024 $1,171 a day at 1.80. The same with the reference set-ups: −$302 a day, Sharpe ratio −1.15, largest drawdown $659,723; since 2024 −$299 a day at −0.95.
+- **One contract of each of the 8 strategies on ES, delivered settings:** net $89 a day, Sharpe ratio 0.34, largest drawdown $139,615; since 2024 $346 a day at 1.04. The same with the reference set-ups: −$387 a day, Sharpe ratio −2.52, largest drawdown $804,653; since 2024 −$394 a day at −2.36.
+- **Size.** On NQ and ES together, the model converts the standard deviation of daily net profit to capital at 0.5% daily volatility. The first allocation takes the smaller of each version's most profitable size searched and its participation-limit size. The latter is the last consecutive size from one at which the model can close every position and flags no more than a tenth of entries and no more than a tenth of exits needing market execution for exceeding the volume limit. A version gets no position when either size is zero. This gives **$2.39 million (4.8% of the $50 million aim, net $551 a day)** with 6 of the 16 positions given a size above zero (134 on NQ, 159 on NQ, 115 on ES, 134 on ES, 2 Enhanced on ES, 5 Enhanced on ES). Raising a zero participation-limit size to one contract before applying the same profit cap gives $3.24 million (6.5% of the $50 million aim, net $1,076 a day) and adds one contract each for 115 on NQ, 2 Enhanced on NQ, 210A on NQ, 210B on NQ. The book gives $12.7 million (25.4% of the $50 million aim, net $3,875 a day) at the two-thirds Sharpe sizes capped at the most profitable sizes searched, and $31.2 million (62.4% of the $50 million aim, net $5,552 a day) at the most profitable sizes searched. The last two put orders above the participation limit, where the impact formula has no support. **None of these reaches the $250,000 a day of standard deviation that $50 million means at that volatility.** They are neither a ceiling on what could be carried nor sizes shown to be executable: "Carrying capacity" says what they rest on and what would add to them.
+- **With the six delivered NinjaBot versions added** (NQ and ES, 2,035 session days from 2019-01-02; the same measure, capital at 0.5% daily volatility): **$4.21 million (8.4% of the $50 million aim; net $1,225 a day)** with each version at its participation-limit size, which is one contract or more for 14 of the 28 positions; $5.31 million (10.6% of the $50 million aim; net $1,999 a day) when the 7 others that have a profitable size trade one contract although their limit size is zero; $19.6 million (39.2% of the $50 million aim; net $6,620 a day) at the sizes that keep two thirds of each version's one-contract Sharpe ratio; and $49.6 million (99.1% of the $50 million aim; net $9,561 a day) at the sizes with the most net profit among those searched. The last two put orders above the participation limit, where the impact formula has no support.
+- **With the capacity alternative of 115 (`s2c`) in place of its default** (an alternative is not a class default; NQ and ES, each version at the smaller of its participation-limit size and its most profitable size searched): $8.03 million (16.1% of the $50 million aim; net $1,860 a day) with 7 of the 16 positions given a size above zero; with the six NinjaBot versions added, $9.33 million (18.7% of the $50 million aim; net $2,534 a day) with 15 of the 28 positions given a size above zero.
 - **With every order kept inside the model's volume limits** (a replay in which orders are worked over three minutes; the classes have no setting that does this), the delivered versions on NQ and ES carry $7.78 million (15.6% of the $50 million aim; net $2,449 a day, Sharpe ratio 1.00) at the sizes that keep two thirds of each position's one-contract Sharpe ratio, and $15.85 million (31.7% of the $50 million aim; net $3,016 a day, Sharpe ratio 0.60) at the sizes with the most net profit a day. With the capacity alternatives in place: $10.56 million (21.1% of the $50 million aim; net $3,138 a day, Sharpe ratio 0.94) and $22.23 million (44.5% of the $50 million aim; net $4,421 a day, Sharpe ratio 0.63). With the six delivered NinjaBot versions added to those: $17.11 million (34.2% of the $50 million aim; net $5,783 a day, Sharpe ratio 1.07) and $32.59 million (65.2% of the $50 million aim; net $7,866 a day, Sharpe ratio 0.77).
 
 | Strategy | Delivered settings | Instr. | Reference set-up: Sharpe, net $/day | Delivered: Sharpe, net $/day | Delivered since 2024: Sharpe, $/day | Max drawdown | Contracts with the most net profit among the sizes searched (model) | Contracts within the participation limit (model) |
@@ -44,10 +44,10 @@ All figures are back-tests on historical bars with modeled trading costs. None i
 | 210A | optimized (`s2`) | MNQ | −3.32, −$20 | 0.69, $9 | 0.82, $14 | $5,015 | 15 ($55/day) | 0 |
 | 210A | optimized (`s2`) | ES | −5.22, −$159 | −0.08, −$6 | 0.41, $38 | $52,804 | 0 ($0/day) | 3 |
 | 210A | optimized (`s2`) | MES | −7.24, −$24 | −0.05, −$0.4 | 0.33, $3 | $4,265 | 0 ($0/day) | 1 |
-| 5 Enhanced | optimized (`s1b`) | NQ | −0.62, −$56 | −0.20, −$17 | 0.27, $30 | $73,200 | 0 ($0/day) | 0 |
-| 5 Enhanced | optimized (`s1b`) | MNQ | −0.58, −$5 | −0.21, −$2 | 0.22, $2 | $8,112 | 0 ($0/day) | 0 |
-| 5 Enhanced | optimized (`s1b`) | ES | −0.37, −$20 | 0.10, $5 | 0.58, $37 | $23,086 | 2 ($6/day) | 1 |
-| 5 Enhanced | optimized (`s1b`) | MES | −0.32, −$2 | 0.07, $0.4 | 0.20, $1 | $3,709 | 1 ($0.4/day) | 0 |
+| 5 Enhanced | optimized (`s1b`) | NQ | −0.55, −$49 | −0.11, −$9 | 0.33, $37 | $65,864 | 0 ($0/day) | 0 |
+| 5 Enhanced | optimized (`s1b`) | MNQ | −0.51, −$5 | −0.12, −$1 | 0.28, $3 | $7,193 | 0 ($0/day) | 0 |
+| 5 Enhanced | optimized (`s1b`) | ES | −0.09, −$5 | 0.53, $27 | 0.93, $61 | $16,853 | 16 ($177/day) | 1 |
+| 5 Enhanced | optimized (`s1b`) | MES | −0.04, −$0.2 | 0.50, $3 | 0.65, $4 | $2,121 | 10 ($12/day) | 0 |
 | 210B | optimized (`s2`) | NQ | −1.60, −$101 | 0.68, $112 | 0.93, $199 | $59,150 | 11 ($506/day) | 0 |
 | 210B | optimized (`s2`) | MNQ | −2.77, −$19 | 0.61, $10 | 0.78, $17 | $6,335 | 10 ($45/day) | 0 |
 | 210B | optimized (`s2`) | ES | −4.24, −$143 | −0.03, −$3 | 0.73, $82 | $78,703 | 0 ($0/day) | 3 |
@@ -61,9 +61,9 @@ All figures are back-tests on historical bars with modeled trading costs. None i
 
 Sharpe is the annualized Sharpe ratio of daily net profit of one contract after modeled costs, 2019 (or the instrument's first day of history) to 2026-11-13, fills on one-minute bars. The **reference set-up** is the comparison every delivered version is measured against: the settings the replica's own page documents, run in the class of this folder ("How the optimization was done"). The last two columns give the most profitable contract count found in the size search and the last consecutive size that passes the model's participation tests. At each size through that limit the model could close every position and flagged no more than a tenth of entries and no more than a tenth of exits needing market execution. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for; see "Carrying capacity".
 
-**What was checked, and what was not.** This build was made from the decisions as they stood on 2026-11-29 at 21:28 CT. The records are in `evidence/verification/`. Every back-test of this folder was run on the test machine (NinjaTrader 8.1.9.1, read from the installed program when the record was taken). Apart from the replica's side of each check against the replica, each was run by a research class: the source of the delivered file with the reference set-up as its defaults, run with its settings passed explicitly. The folder holds 201 run folders, and in each of them `meta.json` records the run as complete with every required setting applied (`run_checks.json`). For each of the 8 strategies here, the research class file installed there is byte for byte the file the delivered class was made from (SHA-256, `research_classes_on_test_machine.txt` and `class_checks.txt`). The research files there were last written on 2026-11-28 at 22:21:47 CT, before the earliest run in this folder started (2026-11-28 at 22:26:58 CT). Each delivered file differs from its research class only in comment lines added at the top and in the default values added at the end of `State.SetDefaults`, and the defaults read back from it are the delivered settings for NQ and MNQ (`class_checks.txt`: 8 of 8 files pass). The 8 delivered files compiled offline against NinjaTrader's assemblies and the installed custom assembly with zero errors and one compiler-option warning (`offline_compile_check.txt`, captured 2026-11-29 at 21:37:07 CT). The files compiled are the files of this folder (SHA-256 in both records). At the reference set-up on NQ, the research class gave its replica's trade list for each of the 8 strategies (`replica_parity.json`; 250 to 11,697 trades). Not done: the delivered files themselves have not been installed in NinjaTrader, so no run was made with them: every trade list here is a research class's run with the settings passed explicitly, and that the defaults are the delivered settings rests on reading the source back; the check against the replica was made on NQ only; no class was run in Playback or on a simulated or live account. My own statement, without a record in this folder: nothing was pushed or uploaded anywhere.
+**What was checked, and what was not.** This build was made from the decisions as they stood on 2026-11-30 at 05:46 CT. The records are in `evidence/verification/`. Every back-test of this folder was run on the test machine (NinjaTrader 8.1.9.1, read from the installed program when the record was taken). Apart from the replica's side of each check against the replica, each was run by a research class: the source of the delivered file with the reference set-up as its defaults, run with its settings passed explicitly. The folder holds 201 run folders, and in each of them `meta.json` records the run as complete with every required setting applied (`run_checks.json`). For each of the 8 strategies here, the research class file installed there is byte for byte the file the delivered class was made from (SHA-256, `research_classes_on_test_machine.txt` and `class_checks.txt`). The research files there were last written on 2026-11-30 at 04:27:51 CT, **after the earliest run in this folder started** (2026-11-28 at 22:26:58 CT). Each delivered file differs from its research class only in comment lines added at the top and in the default values added at the end of `State.SetDefaults`, and the defaults read back from it are the delivered settings for NQ and MNQ (`class_checks.txt`: 8 of 8 files pass). The 8 delivered files compiled offline against NinjaTrader's assemblies and the installed custom assembly with zero errors and one compiler-option warning (`offline_compile_check.txt`, captured 2026-11-30 at 05:47:47 CT). The files compiled are the files of this folder (SHA-256 in both records). At the reference set-up on NQ, the research class gave its replica's trade list for each of the 8 strategies (`replica_parity.json`; 250 to 11,697 trades). Not done: the delivered files themselves have not been installed in NinjaTrader, so no run was made with them: every trade list here is a research class's run with the settings passed explicitly, and that the defaults are the delivered settings rests on reading the source back; the check against the replica was made on NQ only; no class was run in Playback or on a simulated or live account. My own statement, without a record in this folder: nothing was pushed or uploaded anywhere.
 
-Done, in this order: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130. Not done when this document was built: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131.
+Done, in this order: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130. Not done when this document was built: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131, 1 Enhanced.
 
 ## Installing and running
 
@@ -182,9 +182,9 @@ Each section also has a table of holding times: the median time in a trade, the 
 | 210A | ES | reference | 12,128 | "NS_FlowBreak" 52%, "Stop loss" 41%, "Profit target" 6% | 3 |
 | 210A | ES | **delivered** | 1,921 | "Exit on session close" 62%, "Stop loss" 21%, "NS_FlowBreak" 17%, "Profit target" 1% | 120 |
 | 5 Enhanced | NQ | reference | 747 | "MACD Exit" 53%, "Exit on session close" 47% | 198 |
-| 5 Enhanced | NQ | **delivered** | 1,127 | "Stop loss" 49%, "MACD Exit" 46%, "Exit on session close" 6% | 124 |
+| 5 Enhanced | NQ | **delivered** | 1,127 | "Stop loss" 48%, "MACD Exit" 46%, "Exit on session close" 6% | 125 |
 | 5 Enhanced | ES | reference | 742 | "MACD Exit" 52%, "Exit on session close" 48%, other 0% | 198 |
-| 5 Enhanced | ES | **delivered** | 1,180 | "Stop loss" 51%, "MACD Exit" 43%, "Exit on session close" 6% | 117 |
+| 5 Enhanced | ES | **delivered** | 1,180 | "Stop loss" 48%, "MACD Exit" 45%, "Exit on session close" 7% | 130 |
 | 210B | NQ | reference | 11,555 | "NS_FlowBreak" 78%, "Stop loss" 19%, "Profit target" 3%, other 0% | 5 |
 | 210B | NQ | **delivered** | 2,521 | "Exit on session close" 58%, "NS_FlowBreak" 26%, "Stop loss" 16%, "Profit target" 1% | 180 |
 | 210B | ES | reference | 12,098 | "NS_FlowBreak" 76%, "Stop loss" 21%, "Profit target" 3% | 5 |
@@ -381,6 +381,10 @@ Each candidate's settings where they differ from the reference set-up's (73-minu
 - `s1b`: bar period 60 minutes; `StartTime` 83000; `EndTime` 120000; `PfePeriod` 20; `PfeSmooth` 14.
 - `s2c`: bar period 60 minutes; `StartTime` 83000; `EndTime` 150000; `PfePeriod` 20.
 - `s2` has no run of its own: its study chose the set that `s1` is.
+
+**Better on one index.** The delivered settings are the choice over NQ and ES together. Judged on one index alone (the mean of the mini's and the micro's score, each the mean of the range-normalized Sharpe ratios of the whole history and of 2024-26), another candidate scores at least 0.10 more there. Same history as everything above, so it is no out-of-sample result; a test of such a rule on halves of the history showed no general gain (the author's classes: none; these replicas: a gain that comes from a few large cases), so it is shown and not delivered:
+
+- **ES and MES: candidate `s1c`** scores 1.32 against 0.93 for the delivered settings: ES $61 a day, Sharpe 0.81 (delivered $80, 0.71); MES $5 a day, Sharpe 0.59 (delivered $4, 0.32). To run it there: 60-minute bars, and set `EndTime` = 120000 (the class's other defaults stay).
 
 **Size** (model output, not a measurement). The model prices market and stop orders as sent at once. The part of a target that its limit order did not fill leaves at market and can be spread over later opens.
 
@@ -984,6 +988,10 @@ Each candidate's settings where they differ from the reference set-up's (5-minut
 - `s1b`: `MACDFast` 7; `MixedRSIOffset` 6; `ShowOutputPanel` off; `StartTime` 83000; `EndTime` 150000; `ATRStopMultiplierTrend` 7; `VolatilityThreshold` 18 on NQ and 3.6 on ES.
 - `s1h`: the same settings as `s1b` (two studies chose one set, so these are two runs of one back-test).
 
+**Better on one index.** The delivered settings are the choice over NQ and ES together. Judged on one index alone (the mean of the mini's and the micro's score, each the mean of the range-normalized Sharpe ratios of the whole history and of 2024-26), another candidate scores at least 0.10 more there. Same history as everything above, so it is no out-of-sample result; a test of such a rule on halves of the history showed no general gain (the author's classes: none; these replicas: a gain that comes from a few large cases), so it is shown and not delivered:
+
+- **ES and MES: candidate `s1`** scores 0.15 against −0.29 for the delivered settings: ES $9 a day, Sharpe 0.41 (delivered −$15, −0.38). To run it there: 5-minute bars, and set `MACDFast` = 7, `TrendThreshold` = 0.6, `FlattenAtWindowEnd` = off, `ATRStopMultiplierRange` = 3, `ATRStopMultiplierTrend` = 3, `VolatilityThreshold` = 3.6 (the class's other defaults stay).
+
 **Size** (model output, not a measurement). The model prices market and stop orders as sent at once. The part of a target that its limit order did not fill leaves at market and can be spread over later opens.
 
 | Version | Instr. | Costs | Net $/day at 1 contract | Sharpe at 1 | Break-even extra slippage (ticks/side) | Most net $/day among the sizes searched | at N contracts | Sharpe at that N | Capital carried at that N | N keeping 90% of the one-contract Sharpe | N keeping 2/3 | N within the participation limit |
@@ -1194,7 +1202,7 @@ Each candidate's settings where they differ from the reference set-up's (1-minut
 
 ### Strategy 5 Enhanced: `Strategy5EnhancedOptimized`
 
-**Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores 0.11 against −0.70 for the reference set-up: on NQ −0.45 over the whole history and 0.34 for 2024-26 (reference set-up: −0.54 and −0.99), on ES −0.00 and 0.56 (−0.56 and −0.72). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$34,417 on NQ and −$3,595 on MNQ, against $10,174 on ES and $510 on MES. **On ES the gain comes from the later years:** 2019 to 2022 net −$15,511 together and 2023 to 2026 net $25,685. **On MES the gain comes from the later years:** 2021 to 2023 net −$415 together and 2024 to 2026 net $925. In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.53 on NQ and −0.09 on ES in the years that followed. The study's final choice, made with the whole history in view, scored −0.21 and 0.84 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give every walk-forward figure).
+**Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores 0.39 against −0.48 for the reference set-up: on NQ −0.32 over the whole history and 0.41 for 2024-26 (reference set-up: −0.44 and −0.91), on ES 0.50 and 0.97 (−0.21 and −0.38). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$18,947 on NQ and −$2,026 on MNQ, against $55,023 on ES and $3,666 on MES. In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.53 on NQ and −0.09 on ES in the years that followed. The study's final choice, made with the whole history in view, scored −0.21 and 0.84 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give every walk-forward figure).
 
 *What it trades on (the entry rule as the reference set-up has it; every candidate keeps its form, and the tables below list the numbers that change):* The signal, at the close of a bar: long when the MACD line (12, 26, 9, on closes) has crossed above its average on this bar or the one before (`CrossoverBars` 2) and the double stochastic (`DSPeriod` 10) of RSS (10, 40, 5, on closes) reads `DSUpperThreshold` (90) or more on this bar; short when the line has crossed below its average in that window and the reading is `DSLowerThreshold` (10) or less. The cross may be one bar old; the stochastic reading is always this bar's. An entry needs more than the signal: 50 bars behind it, a bar that closes inside the entry hours (`UseSessionFilter` on: from `SessionStartTime`, 07:30 Central, included, to `SessionEndTime`, 14:00, not included), and no position already on that side. The order is a market order for one contract sent at that close; against a position on the other side it reverses it. In the reference set-up a trade ends by such a reversal, by the MACD exit (`UseMACDExit` on: the line crossing its average against the position on the bar that just closed, `ExitCrossoverBars` 1, looked at on every bar that sends no entry, also outside the entry hours) or at the session's close. The stop, the target, the trailing stop, the cap on entries a day, the daily profit and loss limits, the week filter and the drawdown limit are all switched off there; the grid switches the first four on and off.
 
@@ -1223,36 +1231,36 @@ Each candidate's settings where they differ from the reference set-up's (1-minut
 
 | Version | Instr. | Trades priced | Gross ticks/trade | Cost ticks/trade | Net ticks/trade | Net $/day | Daily sd of net $ | Sharpe | Sharpe since 2024 | $/day since 2024 | Max drawdown | Sharpe, stop-stress / conservative-stress costs | Sharpe, full-impact sensitivity |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Reference set-up | NQ | 736 | −26.3 | 4.6 | −31.0 | −$56 | $1,429 | −0.62 | −0.96 | −$99 | $146,725 | −0.62 / −0.66 | −0.71 |
-| Reference set-up | MNQ | 707 | −22.6 | 6.9 | −29.5 | −$5 | $145 | −0.58 | −0.90 | −$9 | $14,379 | −0.58 / −0.67 | −0.66 |
-| Reference set-up | ES | 736 | −2.4 | 2.0 | −4.3 | −$20 | $831 | −0.37 | −0.63 | −$32 | $51,811 | −0.37 / −0.46 | −0.42 |
-| Reference set-up | MES | 460 | −0.8 | 3.1 | −3.9 | −$2 | $87 | −0.32 | −0.97 | −$5 | $5,309 | −0.32 / −0.49 | −0.40 |
-| **Delivered** | NQ | 1,118 | 1.0 | 7.2 | −6.2 | −$17 | $1,373 | −0.20 | 0.27 | $30 | $73,200 | −0.28 / −0.52 | −0.53 |
-| **Delivered** | MNQ | 1,077 | 2.8 | 9.4 | −6.7 | −$2 | $141 | −0.21 | 0.22 | $2 | $8,112 | −0.30 / −0.62 | −0.52 |
-| **Delivered** | ES | 1,172 | 3.2 | 2.5 | 0.7 | $5 | $794 | 0.10 | 0.58 | $37 | $23,086 | 0.02 / −0.30 | −0.15 |
-| **Delivered** | MES | 718 | 4.3 | 3.8 | 0.6 | $0.4 | $90 | 0.07 | 0.20 | $1 | $3,709 | −0.01 / −0.45 | −0.22 |
+| Reference set-up | NQ | 736 | −22.6 | 4.6 | −27.2 | −$49 | $1,428 | −0.55 | −0.89 | −$92 | $138,330 | −0.55 / −0.58 | −0.63 |
+| Reference set-up | MNQ | 707 | −18.8 | 6.9 | −25.7 | −$5 | $145 | −0.51 | −0.83 | −$9 | $13,525 | −0.51 / −0.59 | −0.59 |
+| Reference set-up | ES | 736 | 0.9 | 2.0 | −1.1 | −$5 | $829 | −0.09 | −0.33 | −$16 | $31,153 | −0.09 / −0.18 | −0.14 |
+| Reference set-up | MES | 460 | 2.7 | 3.1 | −0.5 | −$0.2 | $86 | −0.04 | −0.66 | −$3 | $3,832 | −0.04 / −0.20 | −0.11 |
+| **Delivered** | NQ | 1,118 | 3.8 | 7.2 | −3.4 | −$9 | $1,374 | −0.11 | 0.33 | $37 | $65,864 | −0.19 / −0.43 | −0.44 |
+| **Delivered** | MNQ | 1,077 | 5.7 | 9.4 | −3.8 | −$1 | $141 | −0.12 | 0.28 | $3 | $7,193 | −0.21 / −0.53 | −0.42 |
+| **Delivered** | ES | 1,172 | 6.2 | 2.5 | 3.8 | $27 | $803 | 0.53 | 0.93 | $61 | $16,853 | 0.46 / 0.15 | 0.28 |
+| **Delivered** | MES | 718 | 7.8 | 3.8 | 4.1 | $3 | $91 | 0.50 | 0.65 | $4 | $2,121 | 0.42 / −0.01 | 0.22 |
 
 Net profit by calendar year (Sharpe ratio in brackets):
 
 | Version | Instr. | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Reference set-up | NQ | −$12,580 (−2.2) | −$7,225 (−0.3) | $13,805 (0.7) | −$31,580 (−1.0) | −$2,530 (−0.2) | −$28,270 (−1.6) | −$31,460 (−1.1) | −$14,120 (−0.5) |
-| Reference set-up | MNQ | −$137 (−0.4) | −$1,245 (−0.6) | $1,289 (0.6) | −$2,943 (−0.9) | −$445 (−0.3) | −$2,830 (−1.6) | −$3,089 (−1.1) | −$1,023 (−0.4) |
-| Reference set-up | ES | −$10,531 (−2.5) | −$6,086 (−0.3) | −$11,597 (−1.1) | $16,051 (0.8) | −$4,108 (−0.5) | −$19,731 (−2.1) | −$8,338 (−0.5) | $4,413 (0.4) |
-| Reference set-up | MES |  |  | $82 (3.4) | $1,806 (0.9) | −$481 (−0.6) | −$2,099 (−2.3) | −$957 (−0.6) | −$596 (−0.5) |
-| **Delivered** | NQ | −$810 (−0.1) | −$6,795 (−0.3) | −$1,840 (−0.1) | −$14,040 (−0.7) | −$33,395 (−2.6) | −$4,829 (−0.3) | $17,056 (0.7) | $10,238 (0.3) |
-| **Delivered** | MNQ | $813 (1.1) | −$582 (−0.3) | −$645 (−0.3) | −$1,729 (−0.8) | −$3,292 (−2.6) | −$503 (−0.3) | $1,039 (0.4) | $1,302 (0.4) |
-| **Delivered** | ES | −$2,103 (−0.3) | −$17,470 (−2.1) | −$507 (−0.1) | $4,568 (0.3) | −$1,889 (−0.2) | $6,510 (0.6) | $1,514 (0.1) | $19,551 (0.9) |
-| **Delivered** | MES |  |  | −$77 (−4.8) | −$130 (−0.1) | −$207 (−0.2) | $102 (0.1) | −$609 (−0.5) | $1,431 (0.7) |
+| Reference set-up | NQ | −$11,245 (−2.0) | −$5,510 (−0.2) | $15,610 (0.8) | −$29,605 (−0.9) | −$800 (−0.0) | −$26,435 (−1.5) | −$29,580 (−1.0) | −$12,595 (−0.4) |
+| Reference set-up | MNQ | −$57 (−0.2) | −$1,072 (−0.5) | $1,465 (0.7) | −$2,747 (−0.9) | −$266 (−0.2) | −$2,641 (−1.5) | −$2,903 (−1.0) | −$868 (−0.3) |
+| Reference set-up | ES | −$7,893 (−1.9) | −$2,224 (−0.1) | −$7,847 (−0.7) | $20,651 (1.0) | −$433 (−0.0) | −$15,506 (−1.7) | −$4,450 (−0.3) | $7,751 (0.7) |
+| Reference set-up | MES |  |  | $86 (3.4) | $2,270 (1.1) | −$138 (−0.2) | −$1,683 (−1.9) | −$561 (−0.4) | −$239 (−0.2) |
+| **Delivered** | NQ | $1,609 (0.2) | −$4,912 (−0.2) | $546 (0.0) | −$12,340 (−0.6) | −$31,214 (−2.5) | −$2,906 (−0.2) | $18,699 (0.7) | $11,570 (0.3) |
+| **Delivered** | MNQ | $1,014 (1.3) | −$393 (−0.2) | −$404 (−0.2) | −$1,556 (−0.7) | −$3,063 (−2.4) | −$286 (−0.1) | $1,216 (0.5) | $1,446 (0.4) |
+| **Delivered** | ES | $1,678 (0.3) | −$12,494 (−1.5) | $3,555 (0.4) | $10,770 (0.7) | $6,527 (0.7) | $10,719 (1.1) | $8,839 (0.7) | $25,429 (1.2) |
+| **Delivered** | MES |  |  | −$72 (−4.7) | $287 (0.2) | $407 (0.4) | $852 (0.8) | $65 (0.1) | $2,127 (1.0) |
 
 **How long trades are held, and where the profit falls** (from the Analyzer's trade lists of the one-minute-fill runs; profit before the cost model's costs; the year is the year a trade ended):
 
 | Version | Instr. | Trades | Median minutes in a trade | At least nine trades in ten end within (minutes) | Trades held over 10 hours | Profit of those trades / of all trades | Year with the most profit: its profit / of all years |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Reference set-up | NQ | 747 | 198 | 422 | 0 | $0 / −$98,255 | 2021: $16,135 / −$98,255 |
-| Reference set-up | ES | 742 | 198 | 422 | 0 | $0 / −$21,362 | 2022: $18,588 / −$21,362 |
-| **Delivered** | NQ | 1,127 | 124 | 418 | 23 | $110,960 / $5,845 | 2025: $22,190 / $5,845 |
-| **Delivered** | ES | 1,180 | 117 | 440 | 32 | $82,462 / $45,450 | 2026: $23,700 / $45,450 |
+| Reference set-up | NQ | 747 | 198 | 422 | 0 | $0 / −$84,250 | 2021: $17,940 / −$84,250 |
+| Reference set-up | ES | 742 | 198 | 422 | 0 | $0 / $8,825 | 2022: $23,188 / $8,825 |
+| **Delivered** | NQ | 1,127 | 125 | 418 | 23 | $111,355 / $21,465 | 2025: $23,860 / $21,465 |
+| **Delivered** | ES | 1,180 | 130 | 440 | 34 | $86,738 / $90,325 | 2026: $29,588 / $90,325 |
 
 **How the settings were chosen** (study `ATS_5Enh_s1`, on the optimizer's grid: Standard fills and approximate costs, not the one-minute fills of the table above; one grid, run on NQ and on ES on bars of 22, 33 and 44 minutes, the bar period counted as one more setting; the study's choice is the eligible set with the highest neighbourhood average):
 
@@ -1272,19 +1280,19 @@ Net profit by calendar year (Sharpe ratio in brackets):
 *The note written with the grid, before the runs (quoted as written; paths are in the archive):* "The 33-minute reference uses the June 07:30–14:00 Central session and no brackets (content/strategy-descriptions/2026-06-11-automated-trading-strategies-4-enhanced/index.md:86,252). Starts five hours apart and ends four hours apart include that window and earlier, later or cross-midnight variants. Entries use one contract. Compare no daily cap with a single entry, both brackets individually on/off at narrow and wide distances, and trailing on/off. ES brackets and trailing distances are one fifth of NQ, with a one-tick minimum admissible trail gap on both instruments. Currency and drawdown gates stay off. The MACD exit tests the last one to three bars, including the original single-bar cross. The equal-spaced 22-, 33- and 44-minute charts compare faster and slower decisions. Reference setup: content/strategy-descriptions/2026-06-11-automated-trading-strategies-4-enhanced/index.md:86."
 
 - Of candidate `s1b`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `SessionEndTime` 100000 (the smallest value tested); `SessionStartTime` 23000 (the smallest value tested); `BarMinutes` 22 (the smallest value tested).
-- Candidate `s1` scored 0.10. It is the study's choice over the whole grid.
-- Candidate `s1b` (delivered) scored 0.11. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
-- Candidate `s1c` scored −0.04. It is the choice of the grid's cash-hours sets: the sets with at least 95% of their entries and of their market and stop exits in the clock hours 08:00 to 15:59 Central, on NQ and on ES ("Capacity alternatives").
+- Candidate `s1` scored 0.38. It is the study's choice over the whole grid.
+- Candidate `s1b` (delivered) scored 0.39. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Candidate `s1c` scored 0.18. It is the choice of the grid's cash-hours sets: the sets with at least 95% of their entries and of their market and stop exits in the clock hours 08:00 to 15:59 Central, on NQ and on ES ("Capacity alternatives").
 - Walk-forward inside the grid against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: −0.90 (the study's final choice on the same days −0.21, the reference set-up −0.31); NQ, chosen from both instruments' earlier years: −0.53 (the study's final choice on the same days −0.21, the reference set-up −0.31); ES, chosen from the instrument's own earlier years: 0.10 (the study's final choice on the same days 0.84, the reference set-up −0.04); ES, chosen from both instruments' earlier years: −0.09 (the study's final choice on the same days 0.84, the reference set-up −0.04). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 3 and above it in 1.**
 
 **The candidates taken to the final comparison** (each run on NQ and on ES with one-minute fills; score = the mean over NQ and ES of the range-normalized Sharpe ratio of the whole history and of 2024-2026, half each; "reference" is the reference set-up):
 
 | Candidate | Score | NQ whole / 2024-26 | ES whole / 2024-26 |
 |---|---:|---:|---:|
-| s1b (delivered) | 0.11 | −0.45 / 0.34 | −0.00 / 0.56 |
-| s1 | 0.10 | −0.46 / 0.37 | −0.04 / 0.52 |
-| s1c | −0.04 | −0.31 / 0.44 | −0.65 / 0.38 |
-| reference | −0.70 | −0.54 / −0.99 | −0.56 / −0.72 |
+| s1b (delivered) | 0.39 | −0.32 / 0.41 | 0.50 / 0.97 |
+| s1 | 0.38 | −0.33 / 0.44 | 0.47 / 0.93 |
+| s1c | 0.18 | −0.21 / 0.48 | −0.23 / 0.68 |
+| reference | −0.48 | −0.44 / −0.91 | −0.21 / −0.38 |
 
 Each candidate's settings where they differ from the reference set-up's (33-minute bars). To set one of them in the strategy's dialog, start from the reference set-up's values (the first column of "What changed against the reference set-up" above) and not from the class's defaults, which are the delivered version's; a setting not named in a line is at the reference set-up's value (a clock time is written as the class takes it: 83000 is 08:30:00 on the US Central clock; MNQ and MES take the values of NQ and ES):
 
@@ -1292,18 +1300,22 @@ Each candidate's settings where they differ from the reference set-up's (33-minu
 - `s1`: bar period 22 minutes; `SessionStartTime` 23000; `SessionEndTime` 100000; `UseStopLoss` on; `StopLossTicks` 160 on NQ and 32 on ES; `TakeProfitTicks` 80 on NQ and 16 on ES; `TrailActivationTicks` 30 on NQ and 6 on ES; `TrailStepTicks` 10 on NQ and 2 on ES; `UseMaxDailyTrades` on; `MaxDailyTrades` 1; `ExitCrossoverBars` 2.
 - `s1c`: bar period 22 minutes; `SessionEndTime` 100000; `UseStopLoss` on; `StopLossTicks` 40 on NQ and 8 on ES; `TakeProfitTicks` 80 on NQ and 16 on ES; `TrailActivationTicks` 30 on NQ and 6 on ES; `TrailStepTicks` 10 on NQ and 2 on ES; `UseMaxDailyTrades` on; `MaxDailyTrades` 1.
 
+**Better on one index.** The delivered settings are the choice over NQ and ES together. Judged on one index alone (the mean of the mini's and the micro's score, each the mean of the range-normalized Sharpe ratios of the whole history and of 2024-26), another candidate scores at least 0.10 more there. Same history as everything above, so it is no out-of-sample result; a test of such a rule on halves of the history showed no general gain (the author's classes: none; these replicas: a gain that comes from a few large cases), so it is shown and not delivered:
+
+- **NQ and MNQ: candidate `s1c`** scores 0.15 against 0.05 for the delivered settings: NQ $2 a day, Sharpe 0.04 (delivered −$9, −0.11); MNQ $0.2 a day, Sharpe 0.05 (delivered −$1, −0.12). To run it there: 22-minute bars, and set `SessionStartTime` = 73000, `StopLossTicks` = 40, `TakeProfitTicks` = 80 (the class's other defaults stay).
+
 **Size** (model output, not a measurement). The model prices market and stop orders as sent at once. The part of a target that its limit order did not fill leaves at market and can be spread over later opens.
 
 | Version | Instr. | Costs | Net $/day at 1 contract | Sharpe at 1 | Break-even extra slippage (ticks/side) | Most net $/day among the sizes searched | at N contracts | Sharpe at that N | Capital carried at that N | N keeping 90% of the one-contract Sharpe | N keeping 2/3 | N within the participation limit |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Delivered | NQ | main | −$17 | −0.20 | −3.1 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
-| Delivered | NQ | half impact | −$17 | −0.20 | −3.1 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
-| Delivered | MNQ | main | −$2 | −0.21 | −3.3 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
-| Delivered | MNQ | half impact | −$2 | −0.21 | −3.3 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
-| Delivered | ES | main | $5 | 0.10 | 0.3 | $6 | 2 | 0.06 | $317,744 | 1 | 1 | 1 |
-| Delivered | ES | half impact | $5 | 0.10 | 0.3 | $9 | 4 | 0.05 | $635,509 | 1 | 2 | 1 |
-| Delivered | MES | main | $0.4 | 0.07 | 0.3 | $0.4 | 1 | 0.07 | $17,918 | 1 | 1 | 0 |
-| Delivered | MES | half impact | $0.4 | 0.07 | 0.3 | $0.5 | 2 | 0.04 | $35,837 | 1 | 1 | 0 |
+| Delivered | NQ | main | −$9 | −0.11 | −1.7 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
+| Delivered | NQ | half impact | −$9 | −0.11 | −1.7 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
+| Delivered | MNQ | main | −$1 | −0.12 | −1.9 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
+| Delivered | MNQ | half impact | −$1 | −0.12 | −1.9 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
+| Delivered | ES | main | $27 | 0.53 | 1.9 | $177 | 16 | 0.22 | $2,570,906 | 2 | 7 | 1 |
+| Delivered | ES | half impact | $27 | 0.53 | 1.9 | $549 | 55 | 0.20 | $8,838,269 | 4 | 19 | 1 |
+| Delivered | MES | main | $3 | 0.50 | 2.0 | $12 | 10 | 0.21 | $181,433 | 1 | 4 | 0 |
+| Delivered | MES | half impact | $3 | 0.50 | 2.0 | $34 | 31 | 0.19 | $562,463 | 3 | 11 | 0 |
 
 
 ### Strategy 210B: `Strategy210BOptimized`
@@ -1559,6 +1571,10 @@ Each candidate's settings where they differ from the reference set-up's (5-minut
 - `s1c`: `MACDThreshold` 2 on NQ and 0.4 on ES; `StopLossTicks` 75 on NQ and 15 on ES; `TrailActivationTicks` 100 on NQ and 20 on ES; `TrailDistanceTicks` 60 on NQ and 12 on ES; `DailyLossFloorTicks` 50 on NQ and 10 on ES; `DailyProfitCeilingTicks` 200 on NQ and 40 on ES; `CrossoverLookbackBars` 2.
 - `s1`: `MACDThreshold` 2 on NQ and 0.4 on ES; `StopLossTicks` 75 on NQ and 15 on ES; `TrailActivationTicks` 100 on NQ and 20 on ES; `TrailDistanceTicks` 60 on NQ and 12 on ES; `DailyLossFloorTicks` 50 on NQ and 10 on ES; `DailyProfitCeilingTicks` 200 on NQ and 40 on ES.
 
+**Better on one index.** The delivered settings are the choice over NQ and ES together. Judged on one index alone (the mean of the mini's and the micro's score, each the mean of the range-normalized Sharpe ratios of the whole history and of 2024-26), another candidate scores at least 0.10 more there. Same history as everything above, so it is no out-of-sample result; a test of such a rule on halves of the history showed no general gain (the author's classes: none; these replicas: a gain that comes from a few large cases), so it is shown and not delivered:
+
+- **NQ and MNQ: candidate `s1`** scores 0.12 against −0.12 for the delivered settings: NQ −$2 a day, Sharpe −0.09 (delivered −$7, −0.33); MNQ −$0.4 a day, Sharpe −0.23 (delivered −$1, −0.42). To run it there: 5-minute bars, and set `DailyProfitCeilingTicks` = 200, `CrossoverLookbackBars` = 1 (the class's other defaults stay).
+
 **Size** (model output, not a measurement). The model prices market and stop orders as sent at once. The part of a target that its limit order did not fill leaves at market and can be spread over later opens.
 
 | Version | Instr. | Costs | Net $/day at 1 contract | Sharpe at 1 | Break-even extra slippage (ticks/side) | Most net $/day among the sizes searched | at N contracts | Sharpe at that N | Capital carried at that N | N keeping 90% of the one-contract Sharpe | N keeping 2/3 | N within the participation limit |
@@ -1637,14 +1653,14 @@ A class sends the size its own code gives it ("Installing and running", "Size");
 | 210A | ES | half impact | −$6 | −0.08 | −0.3 | $0 | 0 | n/a | n/a | 0 | 0 | 3 |
 | 210A | MES | main | −$0.4 | −0.05 | −0.2 | $0 | 0 | n/a | n/a | 0 | 0 | 1 |
 | 210A | MES | half impact | −$0.4 | −0.05 | −0.2 | $0 | 0 | n/a | n/a | 0 | 0 | 1 |
-| 5 Enhanced | NQ | main | −$17 | −0.20 | −3.1 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
-| 5 Enhanced | NQ | half impact | −$17 | −0.20 | −3.1 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
-| 5 Enhanced | MNQ | main | −$2 | −0.21 | −3.3 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
-| 5 Enhanced | MNQ | half impact | −$2 | −0.21 | −3.3 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
-| 5 Enhanced | ES | main | $5 | 0.10 | 0.3 | $6 | 2 | 0.06 | $317,744 | 1 | 1 | 1 |
-| 5 Enhanced | ES | half impact | $5 | 0.10 | 0.3 | $9 | 4 | 0.05 | $635,509 | 1 | 2 | 1 |
-| 5 Enhanced | MES | main | $0.4 | 0.07 | 0.3 | $0.4 | 1 | 0.07 | $17,918 | 1 | 1 | 0 |
-| 5 Enhanced | MES | half impact | $0.4 | 0.07 | 0.3 | $0.5 | 2 | 0.04 | $35,837 | 1 | 1 | 0 |
+| 5 Enhanced | NQ | main | −$9 | −0.11 | −1.7 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
+| 5 Enhanced | NQ | half impact | −$9 | −0.11 | −1.7 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
+| 5 Enhanced | MNQ | main | −$1 | −0.12 | −1.9 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
+| 5 Enhanced | MNQ | half impact | −$1 | −0.12 | −1.9 | $0 | 0 | n/a | n/a | 0 | 0 | 0 |
+| 5 Enhanced | ES | main | $27 | 0.53 | 1.9 | $177 | 16 | 0.22 | $2,570,906 | 2 | 7 | 1 |
+| 5 Enhanced | ES | half impact | $27 | 0.53 | 1.9 | $549 | 55 | 0.20 | $8,838,269 | 4 | 19 | 1 |
+| 5 Enhanced | MES | main | $3 | 0.50 | 2.0 | $12 | 10 | 0.21 | $181,433 | 1 | 4 | 0 |
+| 5 Enhanced | MES | half impact | $3 | 0.50 | 2.0 | $34 | 31 | 0.19 | $562,463 | 3 | 11 | 0 |
 | 210B | NQ | main | $112 | 0.68 | 9.1 | $506 | 11 | 0.28 | $5,829,113 | 1 | 5 | 0 |
 | 210B | NQ | half impact | $112 | 0.68 | 9.1 | $1,417 | 32 | 0.27 | $16,931,386 | 3 | 12 | 0 |
 | 210B | MNQ | main | $10 | 0.61 | 8.3 | $45 | 10 | 0.26 | $536,286 | 1 | 5 | 0 |
@@ -1664,7 +1680,7 @@ A class sends the size its own code gives it ("Installing and running", "Size");
 
 **The delivered versions as one book.** One contract of each, same instrument, daily profits added up (days on which a strategy has no trade count as zero). The table appears once two or more strategies are in this folder:
 
-**NQ, one contract of each of 8 strategies** (2035 common session days): net $595/day, daily sd $7,653, Sharpe 1.24, max drawdown $125,502, worst day −$44,585; since 2024: $1,164/day, Sharpe 1.79. Capital this carries at 0.5% daily volatility: $1,530,642.
+**NQ, one contract of each of 8 strategies** (2035 common session days): net $603/day, daily sd $7,653, Sharpe 1.25, max drawdown $125,346, worst day −$44,585; since 2024: $1,171/day, Sharpe 1.80. Capital this carries at 0.5% daily volatility: $1,530,594.
 
 Correlation of the daily net profits (one contract each):
 
@@ -1679,9 +1695,9 @@ Correlation of the daily net profits (one contract each):
 | 210B | 0.47 | 0.05 | 0.09 | 0.31 | 0.74 | 0.17 | 1.00 | 0.06 |
 | 130 | 0.06 | −0.04 | 0.02 | 0.01 | 0.06 | 0.02 | 0.06 | 1.00 |
 
-By year (net $/day, Sharpe): 2019: −$92, −0.6; 2020: $574, 1.6; 2021: $516, 1.7; 2022: $257, 0.5; 2023: $85, 0.3; 2024: $1,183, 2.5; 2025: $1,359, 1.8; 2026: $919, 1.3.
+By year (net $/day, Sharpe): 2019: −$82, −0.6; 2020: $581, 1.6; 2021: $526, 1.7; 2022: $264, 0.5; 2023: $93, 0.3; 2024: $1,191, 2.5; 2025: $1,365, 1.8; 2026: $925, 1.3.
 
-**ES, one contract of each of 8 strategies** (2035 common session days): net $67/day, daily sd $4,171, Sharpe 0.26, max drawdown $151,098, worst day −$27,160; since 2024: $322/day, Sharpe 0.97. Capital this carries at 0.5% daily volatility: $834,195.
+**ES, one contract of each of 8 strategies** (2035 common session days): net $89/day, daily sd $4,173, Sharpe 0.34, max drawdown $139,615, worst day −$27,146; since 2024: $346/day, Sharpe 1.04. Capital this carries at 0.5% daily volatility: $834,641.
 
 Correlation of the daily net profits (one contract each):
 
@@ -1689,48 +1705,48 @@ Correlation of the daily net profits (one contract each):
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 115 | 1.00 | 0.03 | 0.07 | 0.19 | 0.43 | 0.14 | 0.43 | 0.02 |
 | 134 | 0.03 | 1.00 | −0.00 | −0.06 | 0.06 | −0.01 | 0.03 | −0.02 |
-| 2 Enhanced | 0.07 | −0.00 | 1.00 | 0.01 | 0.10 | 0.04 | 0.06 | 0.00 |
+| 2 Enhanced | 0.07 | −0.00 | 1.00 | 0.01 | 0.10 | 0.03 | 0.06 | 0.00 |
 | 159 | 0.19 | −0.06 | 0.01 | 1.00 | 0.27 | 0.01 | 0.26 | 0.04 |
 | 210A | 0.43 | 0.06 | 0.10 | 0.27 | 1.00 | 0.12 | 0.74 | 0.02 |
-| 5 Enhanced | 0.14 | −0.01 | 0.04 | 0.01 | 0.12 | 1.00 | 0.16 | −0.02 |
+| 5 Enhanced | 0.14 | −0.01 | 0.03 | 0.01 | 0.12 | 1.00 | 0.16 | −0.02 |
 | 210B | 0.43 | 0.03 | 0.06 | 0.26 | 0.74 | 0.16 | 1.00 | 0.03 |
 | 130 | 0.02 | −0.02 | 0.00 | 0.04 | 0.02 | −0.02 | 0.03 | 1.00 |
 
-By year (net $/day, Sharpe): 2019: −$88, −0.8; 2020: −$154, −0.7; 2021: $216, 1.3; 2022: −$105, −0.3; 2023: −$268, −1.4; 2024: $252, 1.2; 2025: $316, 0.8; 2026: $410, 1.2.
+By year (net $/day, Sharpe): 2019: −$73, −0.7; 2020: −$135, −0.6; 2021: $232, 1.4; 2022: −$81, −0.3; 2023: −$236, −1.3; 2024: $268, 1.3; 2025: $344, 0.8; 2026: $436, 1.3.
 
-**MNQ, one contract of each of 8 strategies** (1948 common session days): net $55/day, daily sd $771, Sharpe 1.14, max drawdown $12,856, worst day −$3,916; since 2024: $98/day, Sharpe 1.54. Capital this carries at 0.5% daily volatility: $154,287.
+**MNQ, one contract of each of 8 strategies** (1948 common session days): net $56/day, daily sd $771, Sharpe 1.16, max drawdown $12,839, worst day −$3,916; since 2024: $99/day, Sharpe 1.55. Capital this carries at 0.5% daily volatility: $154,274.
 
 Correlation of the daily net profits (one contract each):
 
 | | 115 | 134 | 2 Enhanced | 159 | 210A | 5 Enhanced | 210B | 130 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 115 | 1.00 | 0.08 | 0.07 | 0.27 | 0.43 | 0.16 | 0.46 | 0.06 |
+| 115 | 1.00 | 0.08 | 0.07 | 0.27 | 0.43 | 0.15 | 0.46 | 0.06 |
 | 134 | 0.08 | 1.00 | −0.01 | 0.09 | 0.06 | −0.01 | 0.03 | −0.04 |
 | 2 Enhanced | 0.07 | −0.01 | 1.00 | 0.06 | 0.11 | 0.06 | 0.08 | 0.02 |
 | 159 | 0.27 | 0.09 | 0.06 | 1.00 | 0.27 | 0.14 | 0.26 | 0.04 |
 | 210A | 0.43 | 0.06 | 0.11 | 0.27 | 1.00 | 0.11 | 0.73 | 0.05 |
-| 5 Enhanced | 0.16 | −0.01 | 0.06 | 0.14 | 0.11 | 1.00 | 0.17 | 0.01 |
+| 5 Enhanced | 0.15 | −0.01 | 0.06 | 0.14 | 0.11 | 1.00 | 0.17 | 0.01 |
 | 210B | 0.46 | 0.03 | 0.08 | 0.26 | 0.73 | 0.17 | 1.00 | 0.06 |
 | 130 | 0.06 | −0.04 | 0.02 | 0.04 | 0.05 | 0.01 | 0.06 | 1.00 |
 
-By year (net $/day, Sharpe): 2019: $1, 0.1; 2020: $42, 1.3; 2021: $60, 1.9; 2022: $36, 0.7; 2023: −$4, −0.1; 2024: $107, 2.3; 2025: $112, 1.5; 2026: $73, 1.1.
+By year (net $/day, Sharpe): 2019: $2, 0.2; 2020: $43, 1.3; 2021: $61, 1.9; 2022: $37, 0.7; 2023: −$3, −0.1; 2024: $108, 2.3; 2025: $112, 1.5; 2026: $74, 1.1.
 
-**MES, one contract of each of 8 strategies** (1274 common session days): net −$1/day, daily sd $455, Sharpe −0.04, max drawdown $19,502, worst day −$2,745; since 2024: $19/day, Sharpe 0.60. Capital this carries at 0.5% daily volatility: $91,057.
+**MES, one contract of each of 8 strategies** (1274 common session days): net $1/day, daily sd $456, Sharpe 0.05, max drawdown $18,628, worst day −$2,744; since 2024: $22/day, Sharpe 0.69. Capital this carries at 0.5% daily volatility: $91,114.
 
 Correlation of the daily net profits (one contract each):
 
 | | 115 | 134 | 2 Enhanced | 159 | 210A | 5 Enhanced | 210B | 130 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 115 | 1.00 | 0.02 | 0.09 | −0.04 | 0.45 | 0.15 | 0.46 | 0.04 |
-| 134 | 0.02 | 1.00 | −0.01 | 0.03 | 0.07 | 0.02 | 0.03 | −0.06 |
+| 134 | 0.02 | 1.00 | −0.01 | 0.03 | 0.07 | 0.01 | 0.03 | −0.06 |
 | 2 Enhanced | 0.09 | −0.01 | 1.00 | −0.05 | 0.11 | 0.03 | 0.05 | −0.01 |
-| 159 | −0.04 | 0.03 | −0.05 | 1.00 | −0.08 | 0.00 | 0.01 | 0.06 |
-| 210A | 0.45 | 0.07 | 0.11 | −0.08 | 1.00 | 0.13 | 0.76 | 0.03 |
-| 5 Enhanced | 0.15 | 0.02 | 0.03 | 0.00 | 0.13 | 1.00 | 0.19 | −0.01 |
+| 159 | −0.04 | 0.03 | −0.05 | 1.00 | −0.08 | 0.01 | 0.01 | 0.06 |
+| 210A | 0.45 | 0.07 | 0.11 | −0.08 | 1.00 | 0.12 | 0.76 | 0.03 |
+| 5 Enhanced | 0.15 | 0.01 | 0.03 | 0.01 | 0.12 | 1.00 | 0.19 | −0.01 |
 | 210B | 0.46 | 0.03 | 0.05 | 0.01 | 0.76 | 0.19 | 1.00 | 0.04 |
 | 130 | 0.04 | −0.06 | −0.01 | 0.06 | 0.03 | −0.01 | 0.04 | 1.00 |
 
-By year (net $/day, Sharpe): 2021: −$16, −4.9; 2022: −$30, −1.0; 2023: −$29, −1.5; 2024: $24, 1.1; 2025: $6, 0.2; 2026: $27, 0.8.
+By year (net $/day, Sharpe): 2021: −$16, −4.9; 2022: −$29, −0.9; 2023: −$26, −1.4; 2024: $27, 1.2; 2025: $9, 0.2; 2026: $30, 0.9.
 
 
 **The book at size, under four sizing rules.** Each row sizes every delivered version by one rule, prices each version on its own and adds up the daily results. When two strategies send orders in the same minute, separate pricing can count the same volume for both. No rule goes above a version's most profitable size among those searched, and a version with no profitable size is left out.
@@ -1743,10 +1759,10 @@ First NQ and ES alone on their whole history, which are the figures the summary 
 
 | Sizing rule | NQ: contracts per entry | ES: contracts per entry | Net $/day | Daily sd | Sharpe | Max drawdown | Worst day | Since 2024: $/day, Sharpe | Capital at 0.5% daily volatility | Share of $50 million |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Smaller of the participation-limit size and the most profitable size searched | 134 3, 159 4 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $529 | $11,974 | 0.70 | $276,279 | −$57,344 | $1,438, 1.50 | **$2.39 million** | **4.8%** |
-| Same profit cap, with a one-contract floor on the participation-limit size | 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,054 | $16,226 | 1.03 | $313,930 | −$73,543 | $2,297, 1.72 | **$3.25 million** | **6.5%** |
-| Sizes keeping two thirds of the one-contract Sharpe ratio | 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 1 | $3,752 | $62,629 | 0.95 | $1,219,136 | −$399,431 | $7,386, 1.43 | **$12.5 million** | **25.1%** |
-| Sizes with the most net profit among those searched | 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 2 | $5,380 | $154,148 | 0.55 | $3,386,623 | −$988,147 | $13,294, 1.05 | **$30.8 million** | **61.7%** |
+| Smaller of the participation-limit size and the most profitable size searched | 134 3, 159 4 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $551 | $11,973 | 0.73 | $272,372 | −$57,344 | $1,461, 1.52 | **$2.39 million** | **4.8%** |
+| Same profit cap, with a one-contract floor on the participation-limit size | 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,076 | $16,225 | 1.05 | $310,294 | −$73,529 | $2,320, 1.73 | **$3.24 million** | **6.5%** |
+| Sizes keeping two thirds of the one-contract Sharpe ratio | 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 7 | $3,875 | $63,494 | 0.97 | $1,218,843 | −$391,829 | $7,696, 1.46 | **$12.7 million** | **25.4%** |
+| Sizes with the most net profit among those searched | 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 16 | $5,552 | $156,101 | 0.56 | $3,426,324 | −$970,861 | $13,874, 1.08 | **$31.2 million** | **62.4%** |
 
 Each row is all the instruments named in it together, on the 2,035 session days from 2019-01-02 (the first day all of them have history). The sizes are those of the size table above, found on each run's whole history. Orders of different versions and instruments in the same minute are priced as if each were alone.
 
@@ -1754,10 +1770,10 @@ With MNQ and MES added, the next table and the minis-only comparison below it us
 
 | Sizing rule | NQ: contracts per entry | ES: contracts per entry | MNQ: contracts per entry | MES: contracts per entry | Net $/day | Daily sd | Sharpe | Max drawdown | Worst day | Since 2024: $/day, Sharpe | Capital at 0.5% daily volatility | Share of $50 million |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Smaller of the participation-limit size and the most profitable size searched | 134 3, 159 4 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | 134 1, 159 2 | 115 1, 134 2, 2 Enhanced 1 | $896 | $14,416 | 0.99 | $280,328 | −$58,548 | $1,480, 1.50 | **$2.88 million** | **5.8%** |
-| Same profit cap, with a one-contract floor on the participation-limit size | 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | 115 1, 134 1, 2 Enhanced 1, 159 2, 210A 1, 210B 1 | 115 1, 134 2, 2 Enhanced 1, 5 Enhanced 1 | $1,599 | $20,185 | 1.26 | $323,076 | −$76,844 | $2,416, 1.71 | **$4.04 million** | **8.1%** |
-| Sizes keeping two thirds of the one-contract Sharpe ratio | 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 1 | 115 10, 134 7, 2 Enhanced 7, 159 5, 210A 6, 210B 5 | 115 2, 134 1, 2 Enhanced 1, 5 Enhanced 1 | $5,259 | $80,011 | 1.04 | $1,313,258 | −$431,050 | $8,009, 1.43 | **$16.0 million** | **32.0%** |
-| Sizes with the most net profit among those searched | 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 2 | 115 28, 134 18, 2 Enhanced 16, 159 11, 210A 15, 210B 10 | 115 3, 134 2, 2 Enhanced 1, 5 Enhanced 1 | $8,222 | $196,975 | 0.66 | $3,639,849 | −$1,068,275 | $14,546, 1.05 | **$39.4 million** | **78.8%** |
+| Smaller of the participation-limit size and the most profitable size searched | 134 3, 159 4 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | 134 1, 159 2 | 115 1, 134 2, 2 Enhanced 1 | $922 | $14,415 | 1.02 | $276,691 | −$58,534 | $1,504, 1.52 | **$2.88 million** | **5.8%** |
+| Same profit cap, with a one-contract floor on the participation-limit size | 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | 115 1, 134 1, 2 Enhanced 1, 159 2, 210A 1, 210B 1 | 115 1, 134 2, 2 Enhanced 1, 5 Enhanced 1 | $1,627 | $20,184 | 1.28 | $319,328 | −$76,828 | $2,442, 1.73 | **$4.04 million** | **8.1%** |
+| Sizes keeping two thirds of the one-contract Sharpe ratio | 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 7 | 115 10, 134 7, 2 Enhanced 7, 159 5, 210A 6, 210B 5 | 115 2, 134 1, 2 Enhanced 1, 5 Enhanced 4 | $5,516 | $81,121 | 1.08 | $1,312,835 | −$423,071 | $8,330, 1.46 | **$16.2 million** | **32.4%** |
+| Sizes with the most net profit among those searched | 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 16 | 115 28, 134 18, 2 Enhanced 16, 159 11, 210A 15, 210B 10 | 115 3, 134 2, 2 Enhanced 1, 5 Enhanced 10 | $8,681 | $199,524 | 0.69 | $3,683,229 | −$1,049,893 | $15,148, 1.08 | **$39.9 million** | **79.8%** |
 
 Each row is all the instruments named in it together, on the 1,274 session days from 2021-12-01 (the first day all of them have history). The sizes are those of the size table above, found on each run's whole history. Orders of different versions and instruments in the same minute are priced as if each were alone. A mini and its micro draw on the same liquidity, so separate pricing can overstate executable size when orders compete for volume.
 
@@ -1765,10 +1781,10 @@ NQ and ES alone on the session days of that second table, so that the two can be
 
 | Sizing rule | NQ: contracts per entry | ES: contracts per entry | Net $/day | Daily sd | Sharpe | Max drawdown | Worst day | Since 2024: $/day, Sharpe | Capital at 0.5% daily volatility | Share of $50 million |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Smaller of the participation-limit size and the most profitable size searched | 134 3, 159 4 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $871 | $14,017 | 0.99 | $276,279 | −$57,344 | $1,438, 1.50 | **$2.80 million** | **5.6%** |
-| Same profit cap, with a one-contract floor on the participation-limit size | 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,516 | $19,177 | 1.25 | $313,930 | −$73,543 | $2,297, 1.72 | **$3.84 million** | **7.7%** |
-| Sizes keeping two thirds of the one-contract Sharpe ratio | 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 1 | $4,852 | $73,686 | 1.05 | $1,219,136 | −$399,431 | $7,386, 1.43 | **$14.7 million** | **29.5%** |
-| Sizes with the most net profit among those searched | 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 2 | $7,511 | $181,125 | 0.66 | $3,386,623 | −$988,147 | $13,294, 1.05 | **$36.2 million** | **72.5%** |
+| Smaller of the participation-limit size and the most profitable size searched | 134 3, 159 4 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $896 | $14,016 | 1.01 | $272,372 | −$57,344 | $1,461, 1.52 | **$2.80 million** | **5.6%** |
+| Same profit cap, with a one-contract floor on the participation-limit size | 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,541 | $19,175 | 1.28 | $310,294 | −$73,529 | $2,320, 1.73 | **$3.84 million** | **7.7%** |
+| Sizes keeping two thirds of the one-contract Sharpe ratio | 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 7 | $5,100 | $74,753 | 1.08 | $1,218,843 | −$391,829 | $7,696, 1.46 | **$15.0 million** | **29.9%** |
+| Sizes with the most net profit among those searched | 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 16 | $7,959 | $183,549 | 0.69 | $3,396,570 | −$970,861 | $13,874, 1.08 | **$36.7 million** | **73.4%** |
 
 Each row is all the instruments named in it together, on the 1,274 session days from 2021-12-01 (the session days of the table with the micro contracts, so that the two can be compared). The sizes are those of the size table above, found on each run's whole history. Orders of different versions and instruments in the same minute are priced as if each were alone.
 
@@ -1776,10 +1792,10 @@ Each row is all the instruments named in it together, on the 1,274 session days 
 
 | Sizing rule | NQ: contracts per entry | ES: contracts per entry | Net $/day | Daily sd | Sharpe | Max drawdown | Worst day | Since 2024: $/day, Sharpe | Capital at 0.5% daily volatility | Share of $50 million |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Smaller of the participation-limit size and the most profitable size searched | Trend 4, Momentum 2, Volatility 3, 134 3, 159 4 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,203 | $21,031 | 0.91 | $464,033 | −$100,017 | $3,444, 2.02 | **$4.21 million** | **8.4%** |
-| Same profit cap, with a one-contract floor on the participation-limit size | Trend 4, Momentum 2, Impulse 1, Range 1, Volatility 3, TS4 1, 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,977 | $26,540 | 1.18 | $371,619 | −$131,401 | $4,833, 2.22 | **$5.31 million** | **10.6%** |
-| Sizes keeping two thirds of the one-contract Sharpe ratio | Trend 7, Momentum 11, Impulse 12, Range 1, Volatility 4, TS4 4, 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | Trend 1, Momentum 4, Impulse 16, Volatility 2, TS4 9, 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 1 | $6,497 | $96,938 | 1.06 | $1,847,559 | −$506,041 | $14,557, 1.86 | **$19.4 million** | **38.8%** |
-| Sizes with the most net profit among those searched | Trend 16, Momentum 29, Impulse 33, Range 2, Volatility 8, TS4 7, 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | Trend 1, Momentum 9, Impulse 47, Volatility 3, TS4 23, 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 2 | $9,390 | $245,564 | 0.61 | $5,378,680 | −$1,287,939 | $27,609, 1.40 | **$49.1 million** | **98.2%** |
+| Smaller of the participation-limit size and the most profitable size searched | Trend 4, Momentum 2, Volatility 3, 134 3, 159 4 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,225 | $21,029 | 0.92 | $454,487 | −$100,017 | $3,467, 2.04 | **$4.21 million** | **8.4%** |
+| Same profit cap, with a one-contract floor on the participation-limit size | Trend 4, Momentum 2, Impulse 1, Range 1, Volatility 3, TS4 1, 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,999 | $26,539 | 1.20 | $364,016 | −$131,388 | $4,857, 2.23 | **$5.31 million** | **10.6%** |
+| Sizes keeping two thirds of the one-contract Sharpe ratio | Trend 7, Momentum 11, Impulse 12, Range 1, Volatility 4, TS4 4, 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | Trend 1, Momentum 4, Impulse 16, Volatility 2, TS4 9, 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 7 | $6,620 | $97,903 | 1.07 | $1,845,417 | −$508,777 | $14,867, 1.88 | **$19.6 million** | **39.2%** |
+| Sizes with the most net profit among those searched | Trend 16, Momentum 29, Impulse 33, Range 2, Volatility 8, TS4 7, 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | Trend 1, Momentum 9, Impulse 47, Volatility 3, TS4 23, 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 16 | $9,561 | $247,788 | 0.61 | $5,290,224 | −$1,294,595 | $28,189, 1.41 | **$49.6 million** | **99.1%** |
 
 Each row is all the instruments named in it together, on the 2,035 session days from 2019-01-02 (the first day all of them have history). The sizes are those of the size table above, found on each run's whole history. Orders of different versions and instruments in the same minute are priced as if each were alone.
 
@@ -1787,10 +1803,10 @@ With MNQ and MES added (the session dates shared by all four instruments, as abo
 
 | Sizing rule | NQ: contracts per entry | ES: contracts per entry | MNQ: contracts per entry | MES: contracts per entry | Net $/day | Daily sd | Sharpe | Max drawdown | Worst day | Since 2024: $/day, Sharpe | Capital at 0.5% daily volatility | Share of $50 million |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Smaller of the participation-limit size and the most profitable size searched | Trend 4, Momentum 2, Volatility 3, 134 3, 159 4 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | Trend 2, Momentum 2, Volatility 1, 134 1, 159 2 | Trend 1, Momentum 3, Volatility 4, TS4 1, 115 1, 134 2, 2 Enhanced 1 | $2,253 | $26,037 | 1.37 | $350,944 | −$104,347 | $3,602, 2.02 | **$5.21 million** | **10.4%** |
-| Same profit cap, with a one-contract floor on the participation-limit size | Trend 4, Momentum 2, Impulse 1, Range 1, Volatility 3, TS4 1, 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | Trend 2, Momentum 2, Impulse 1, Range 1, Volatility 1, TS4 1, 115 1, 134 1, 2 Enhanced 1, 159 2, 210A 1, 210B 1 | Trend 1, Momentum 3, Impulse 1, Volatility 4, TS4 1, 115 1, 134 2, 2 Enhanced 1, 5 Enhanced 1 | $3,366 | $33,420 | 1.60 | $392,834 | −$140,492 | $5,124, 2.22 | **$6.68 million** | **13.4%** |
-| Sizes keeping two thirds of the one-contract Sharpe ratio | Trend 7, Momentum 11, Impulse 12, Range 1, Volatility 4, TS4 4, 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | Trend 1, Momentum 4, Impulse 16, Volatility 2, TS4 9, 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 1 | Trend 5, Momentum 15, Impulse 16, Range 1, Volatility 4, TS4 5, 115 10, 134 7, 2 Enhanced 7, 159 5, 210A 6, 210B 5 | Trend 1, Momentum 2, Impulse 20, Volatility 2, TS4 4, 115 2, 134 1, 2 Enhanced 1, 5 Enhanced 1 | $10,635 | $125,477 | 1.35 | $2,030,629 | −$552,857 | $15,917, 1.85 | **$25.1 million** | **50.2%** |
-| Sizes with the most net profit among those searched | Trend 16, Momentum 29, Impulse 33, Range 2, Volatility 8, TS4 7, 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | Trend 1, Momentum 9, Impulse 47, Volatility 3, TS4 23, 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 2 | Trend 12, Momentum 36, Impulse 44, Range 2, Volatility 7, TS4 10, 115 28, 134 18, 2 Enhanced 16, 159 11, 210A 15, 210B 10 | Trend 1, Momentum 4, Impulse 61, Volatility 4, TS4 9, 115 3, 134 2, 2 Enhanced 1, 5 Enhanced 1 | $18,040 | $318,299 | 0.90 | $5,810,239 | −$1,410,080 | $30,298, 1.39 | **$63.7 million** | **127.3%** |
+| Smaller of the participation-limit size and the most profitable size searched | Trend 4, Momentum 2, Volatility 3, 134 3, 159 4 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | Trend 2, Momentum 2, Volatility 1, 134 1, 159 2 | Trend 1, Momentum 3, Volatility 4, TS4 1, 115 1, 134 2, 2 Enhanced 1 | $2,279 | $26,034 | 1.39 | $350,010 | −$104,347 | $3,626, 2.04 | **$5.21 million** | **10.4%** |
+| Same profit cap, with a one-contract floor on the participation-limit size | Trend 4, Momentum 2, Impulse 1, Range 1, Volatility 3, TS4 1, 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | Trend 2, Momentum 2, Impulse 1, Range 1, Volatility 1, TS4 1, 115 1, 134 1, 2 Enhanced 1, 159 2, 210A 1, 210B 1 | Trend 1, Momentum 3, Impulse 1, Volatility 4, TS4 1, 115 1, 134 2, 2 Enhanced 1, 5 Enhanced 1 | $3,394 | $33,418 | 1.61 | $388,086 | −$140,478 | $5,151, 2.23 | **$6.68 million** | **13.4%** |
+| Sizes keeping two thirds of the one-contract Sharpe ratio | Trend 7, Momentum 11, Impulse 12, Range 1, Volatility 4, TS4 4, 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | Trend 1, Momentum 4, Impulse 16, Volatility 2, TS4 9, 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 7 | Trend 5, Momentum 15, Impulse 16, Range 1, Volatility 4, TS4 5, 115 10, 134 7, 2 Enhanced 7, 159 5, 210A 6, 210B 5 | Trend 1, Momentum 2, Impulse 20, Volatility 2, TS4 4, 115 2, 134 1, 2 Enhanced 1, 5 Enhanced 4 | $10,892 | $126,674 | 1.36 | $2,028,261 | −$555,733 | $16,239, 1.87 | **$25.3 million** | **50.7%** |
+| Sizes with the most net profit among those searched | Trend 16, Momentum 29, Impulse 33, Range 2, Volatility 8, TS4 7, 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | Trend 1, Momentum 9, Impulse 47, Volatility 3, TS4 23, 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 16 | Trend 12, Momentum 36, Impulse 44, Range 2, Volatility 7, TS4 10, 115 28, 134 18, 2 Enhanced 16, 159 11, 210A 15, 210B 10 | Trend 1, Momentum 4, Impulse 61, Volatility 4, TS4 9, 115 3, 134 2, 2 Enhanced 1, 5 Enhanced 10 | $18,500 | $321,097 | 0.91 | $5,814,521 | −$1,417,172 | $30,900, 1.41 | **$64.2 million** | **128.4%** |
 
 Each row is all the instruments named in it together, on the 1,274 session days from 2021-12-01 (the first day all of them have history). The sizes are those of the size table above, found on each run's whole history. Orders of different versions and instruments in the same minute are priced as if each were alone. A mini and its micro draw on the same liquidity, so separate pricing can overstate executable size when orders compete for volume.
 
@@ -1798,10 +1814,10 @@ NQ and ES alone on the session days of that table:
 
 | Sizing rule | NQ: contracts per entry | ES: contracts per entry | Net $/day | Daily sd | Sharpe | Max drawdown | Worst day | Since 2024: $/day, Sharpe | Capital at 0.5% daily volatility | Share of $50 million |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Smaller of the participation-limit size and the most profitable size searched | Trend 4, Momentum 2, Volatility 3, 134 3, 159 4 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $2,174 | $24,917 | 1.39 | $331,647 | −$100,017 | $3,444, 2.02 | **$4.98 million** | **10.0%** |
-| Same profit cap, with a one-contract floor on the participation-limit size | Trend 4, Momentum 2, Impulse 1, Range 1, Volatility 3, TS4 1, 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $3,188 | $31,531 | 1.61 | $368,814 | −$131,401 | $4,833, 2.22 | **$6.31 million** | **12.6%** |
-| Sizes keeping two thirds of the one-contract Sharpe ratio | Trend 7, Momentum 11, Impulse 12, Range 1, Volatility 4, TS4 4, 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | Trend 1, Momentum 4, Impulse 16, Volatility 2, TS4 9, 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 1 | $9,714 | $114,028 | 1.35 | $1,847,559 | −$506,041 | $14,557, 1.86 | **$22.8 million** | **45.6%** |
-| Sizes with the most net profit among those searched | Trend 16, Momentum 29, Impulse 33, Range 2, Volatility 8, TS4 7, 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | Trend 1, Momentum 9, Impulse 47, Volatility 3, TS4 23, 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 2 | $16,396 | $288,422 | 0.90 | $5,285,823 | −$1,287,939 | $27,609, 1.40 | **$57.7 million** | **115.4%** |
+| Smaller of the participation-limit size and the most profitable size searched | Trend 4, Momentum 2, Volatility 3, 134 3, 159 4 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $2,200 | $24,914 | 1.40 | $330,714 | −$100,017 | $3,467, 2.04 | **$4.98 million** | **10.0%** |
+| Same profit cap, with a one-contract floor on the participation-limit size | Trend 4, Momentum 2, Impulse 1, Range 1, Volatility 3, TS4 1, 115 1, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 3, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $3,213 | $31,529 | 1.62 | $363,788 | −$131,388 | $4,857, 2.23 | **$6.31 million** | **12.6%** |
+| Sizes keeping two thirds of the one-contract Sharpe ratio | Trend 7, Momentum 11, Impulse 12, Range 1, Volatility 4, TS4 4, 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | Trend 1, Momentum 4, Impulse 16, Volatility 2, TS4 9, 115 7, 134 6, 2 Enhanced 2, 5 Enhanced 7 | $9,963 | $115,179 | 1.37 | $1,845,417 | −$508,777 | $14,867, 1.88 | **$23.0 million** | **46.1%** |
+| Sizes with the most net profit among those searched | Trend 16, Momentum 29, Impulse 33, Range 2, Volatility 8, TS4 7, 115 26, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | Trend 1, Momentum 9, Impulse 47, Volatility 3, TS4 23, 115 18, 134 13, 2 Enhanced 4, 5 Enhanced 16 | $16,845 | $291,081 | 0.92 | $5,290,224 | −$1,294,595 | $28,189, 1.41 | **$58.2 million** | **116.4%** |
 
 Each row is all the instruments named in it together, on the 1,274 session days from 2021-12-01 (the session days of the table with the micro contracts, so that the two can be compared). The sizes are those of the size table above, found on each run's whole history. Orders of different versions and instruments in the same minute are priced as if each were alone.
 
@@ -1809,25 +1825,25 @@ Each row is all the instruments named in it together, on the 1,274 session days 
 
 | Sizing rule | NQ: contracts per entry | ES: contracts per entry | Net $/day | Daily sd | Sharpe | Max drawdown | Worst day | Since 2024: $/day, Sharpe | Capital at 0.5% daily volatility | Share of $50 million |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Smaller of the participation-limit size and the most profitable size searched | 115 4, 134 3, 159 4 | 115 16, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,838 | $40,165 | 0.73 | $922,309 | −$220,560 | $3,660, 1.21 | **$8.03 million** | **16.1%** |
-| Same profit cap, with a one-contract floor on the participation-limit size | 115 4, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | 115 16, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $2,070 | $42,491 | 0.77 | $976,930 | −$245,710 | $4,047, 1.24 | **$8.50 million** | **17.0%** |
-| Sizes keeping two thirds of the one-contract Sharpe ratio | 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | 115 8, 134 6, 2 Enhanced 2, 5 Enhanced 1 | $3,660 | $62,030 | 0.94 | $1,213,037 | −$426,681 | $6,759, 1.33 | **$12.4 million** | **24.8%** |
-| Sizes with the most net profit among those searched | 115 28, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | 115 21, 134 13, 2 Enhanced 4, 5 Enhanced 2 | $5,379 | $158,829 | 0.54 | $3,498,785 | −$1,102,365 | $12,070, 0.93 | **$31.8 million** | **63.5%** |
+| Smaller of the participation-limit size and the most profitable size searched | 115 4, 134 3, 159 4 | 115 16, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $1,860 | $40,164 | 0.74 | $921,046 | −$220,510 | $3,683, 1.21 | **$8.03 million** | **16.1%** |
+| Same profit cap, with a one-contract floor on the participation-limit size | 115 4, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | 115 16, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $2,092 | $42,490 | 0.78 | $975,668 | −$245,660 | $4,071, 1.25 | **$8.50 million** | **17.0%** |
+| Sizes keeping two thirds of the one-contract Sharpe ratio | 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | 115 8, 134 6, 2 Enhanced 2, 5 Enhanced 7 | $3,783 | $62,873 | 0.96 | $1,210,536 | −$419,079 | $7,069, 1.37 | **$12.6 million** | **25.1%** |
+| Sizes with the most net profit among those searched | 115 28, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | 115 21, 134 13, 2 Enhanced 4, 5 Enhanced 16 | $5,551 | $160,697 | 0.55 | $3,508,491 | −$1,085,080 | $12,650, 0.96 | **$32.1 million** | **64.3%** |
 
 Each row is all the instruments named in it together, on the 2,035 session days from 2019-01-02 (the first day all of them have history). The sizes are those of the size table above, found on each run's whole history. Orders of different versions and instruments in the same minute are priced as if each were alone.
 
 | Sizing rule | NQ: contracts per entry | ES: contracts per entry | Net $/day | Daily sd | Sharpe | Max drawdown | Worst day | Since 2024: $/day, Sharpe | Capital at 0.5% daily volatility | Share of $50 million |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Smaller of the participation-limit size and the most profitable size searched | Trend 4, Momentum 2, Volatility 3, 115 4, 134 3, 159 4 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 16, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $2,512 | $46,652 | 0.85 | $970,615 | −$227,345 | $5,666, 1.58 | **$9.33 million** | **18.7%** |
-| Same profit cap, with a one-contract floor on the participation-limit size | Trend 4, Momentum 2, Impulse 1, Range 1, Volatility 3, TS4 1, 115 4, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 16, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $2,993 | $50,298 | 0.94 | $1,025,492 | −$236,035 | $6,583, 1.68 | **$10.1 million** | **20.1%** |
-| Sizes keeping two thirds of the one-contract Sharpe ratio | Trend 7, Momentum 11, Impulse 12, Range 1, Volatility 4, TS4 4, 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | Trend 1, Momentum 4, Impulse 16, Volatility 2, TS4 9, 115 8, 134 6, 2 Enhanced 2, 5 Enhanced 1 | $6,405 | $96,523 | 1.05 | $1,862,075 | −$391,390 | $13,930, 1.79 | **$19.3 million** | **38.6%** |
-| Sizes with the most net profit among those searched | Trend 16, Momentum 29, Impulse 33, Range 2, Volatility 8, TS4 7, 115 28, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | Trend 1, Momentum 9, Impulse 47, Volatility 3, TS4 23, 115 21, 134 13, 2 Enhanced 4, 5 Enhanced 2 | $9,389 | $249,806 | 0.60 | $5,499,870 | −$1,019,547 | $26,385, 1.32 | **$50.0 million** | **99.9%** |
+| Smaller of the participation-limit size and the most profitable size searched | Trend 4, Momentum 2, Volatility 3, 115 4, 134 3, 159 4 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 16, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $2,534 | $46,650 | 0.86 | $969,352 | −$227,345 | $5,689, 1.59 | **$9.33 million** | **18.7%** |
+| Same profit cap, with a one-contract floor on the participation-limit size | Trend 4, Momentum 2, Impulse 1, Range 1, Volatility 3, TS4 1, 115 4, 134 3, 2 Enhanced 1, 159 4, 210A 1, 210B 1 | Trend 1, Momentum 6, Impulse 1, Volatility 3, TS4 3, 115 16, 134 12, 2 Enhanced 3, 5 Enhanced 1 | $3,015 | $50,296 | 0.95 | $1,024,204 | −$236,035 | $6,607, 1.69 | **$10.1 million** | **20.1%** |
+| Sizes keeping two thirds of the one-contract Sharpe ratio | Trend 7, Momentum 11, Impulse 12, Range 1, Volatility 4, TS4 4, 115 10, 134 7, 2 Enhanced 9, 159 4, 210A 7, 210B 5 | Trend 1, Momentum 4, Impulse 16, Volatility 2, TS4 9, 115 8, 134 6, 2 Enhanced 2, 5 Enhanced 7 | $6,528 | $97,473 | 1.06 | $1,857,130 | −$383,788 | $14,240, 1.82 | **$19.5 million** | **39.0%** |
+| Sizes with the most net profit among those searched | Trend 16, Momentum 29, Impulse 33, Range 2, Volatility 8, TS4 7, 115 28, 134 16, 2 Enhanced 19, 159 9, 210A 16, 210B 11 | Trend 1, Momentum 9, Impulse 47, Volatility 3, TS4 23, 115 21, 134 13, 2 Enhanced 4, 5 Enhanced 16 | $9,560 | $251,974 | 0.60 | $5,550,588 | −$1,002,261 | $26,965, 1.34 | **$50.4 million** | **100.8%** |
 
 Each row is all the instruments named in it together, on the 2,035 session days from 2019-01-02 (the first day all of them have history). The sizes are those of the size table above, found on each run's whole history. Orders of different versions and instruments in the same minute are priced as if each were alone.
 
 **What this says about $50 million.**
 
-- $50 million at 0.5% daily volatility is a book whose daily profit has a standard deviation of $250,000. The tables above give the standard deviation of the delivered versions' back-tests under each sizing rule. For this folder's strategies alone: No row of the tables above reaches it; the largest is 79% of it. With the NinjaBot versions added: 2 of the 12 rows of the tables above reach it, the largest with 127% of it (in the second table). Every one of them is a row that ignores the participation limit or floors it. Those figures are neither a ceiling on what could be carried nor sizes shown to be executable. Under the main costs no single position of the size table carries $50 million. With the impact halved, 1 does (115 on NQ, $59.7 million at 93 contracts per entry, where its participation-limit size is 0). That is a statement about the volatility of a back-test at an order size the model's own limit does not support, not a capacity.
+- $50 million at 0.5% daily volatility is a book whose daily profit has a standard deviation of $250,000. The tables above give the standard deviation of the delivered versions' back-tests under each sizing rule. For this folder's strategies alone: No row of the tables above reaches it; the largest is 80% of it. With the NinjaBot versions added: 2 of the 12 rows of the tables above reach it, the largest with 128% of it (in the second table). Every one of them is a row that ignores the participation limit or floors it. Those figures are neither a ceiling on what could be carried nor sizes shown to be executable. Under the main costs no single position of the size table carries $50 million. With the impact halved, 1 does (115 on NQ, $59.7 million at 93 contracts per entry, where its participation-limit size is 0). That is a statement about the volatility of a back-test at an order size the model's own limit does not support, not a capacity.
 - Two things stop size in the model, the participation limit and the profit per trade, and which comes first differs by version. Of the 16 delivered runs on NQ and MNQ, the participation-limit size is the smaller in 12 (in 8 of them it is zero), the most profitable size is the smaller or the same in none, and 4 have no profitable size at all; of the 16 delivered runs on ES and MES, the participation-limit size is the smaller in 6 (in 1 of them it is zero), the most profitable size is the smaller or the same in 2, and 8 have no profitable size at all.
 - The participation limit. Where the limit size is zero or one and the most profitable size is in the tens, the impact formula is being stretched over orders that are a large share of a thin minute, where it has no support. Read those rows as "the profit per trade is large enough to pay for a lot of modeled impact", not as "this size can be traded". The table below shows where each version's entries fall and how much traded in the minute of the entry.
 
@@ -1844,7 +1860,7 @@ Each row is all the instruments named in it together, on the 2,035 session days 
 | 210A | NQ | 1,886 | 87% | 653 | 931 | 1,389 | 16 | 2% | 0 |
 | 210A | ES | 1,921 | 85% | 1,724 | 2,527 | 3,842 | 0 | n/a | 3 |
 | 5 Enhanced | NQ | 1,127 | 16% | 48 | 88 | 171 | 0 | n/a | 0 |
-| 5 Enhanced | ES | 1,180 | 15% | 99 | 178 | 364 | 2 | 1% | 1 |
+| 5 Enhanced | ES | 1,180 | 15% | 99 | 178 | 364 | 16 | 9% | 1 |
 | 210B | NQ | 2,521 | 71% | 332 | 686 | 1,302 | 11 | 2% | 0 |
 | 210B | ES | 2,511 | 67% | 838 | 1,876 | 3,399 | 0 | n/a | 3 |
 | 130 | NQ | 840 | 100% | 374 | 537 | 788 | 0 | n/a | 2 |
@@ -1873,7 +1889,7 @@ In this table the strategies with at most half of their entries in that clock wi
   The last minute of the cash session (ending 15:00) trades about 51 times the volume of the last minute of the futures session (ending 16:00) on NQ and about 98 times on ES. The minute after it, where an order sent at the close of a bar ending 15:00 is filled, trades about 21 and 31 times that volume. At the medians, the share for an order sent at once comes to 1.2 NQ contracts or 5.2 ES contracts in the minute ending 16:00, and to 25 or 163 in the minute ending 15:01. A version whose day ends with NinjaTrader's exit at the session close therefore has that exit flagged at one contract or a few, and a version that closes at the end of the cash session has that many times the room. That is why 115's capacity alternative ends its window at 15:00.
 
   NinjaTrader's own setting for the time of the session-close exit has no effect in a back-test. Its help guide says of the exit: "On historical data, IsExitOnSessionCloseStrategy will cause positions to be exited at the close of the last bar of the session." Of `ExitOnSessionCloseSeconds`, the number of seconds before the session's end at which the exit triggers, it says: "This is a real-time only property, it will not have any effect on your ExitOnSessionClose time in backtesting processing historical data." (NinjaTrader 8 help guide, pages "IsExitOnSessionCloseStrategy" and "ExitOnSessionCloseSeconds", read on 2026-11-29.) Every class of this folder has that exit on and sets the property to 30 seconds. Raising it in real time is therefore a change no back-test in this folder measures, and I did not add a setting that closes positions at a clock time to any class. Where a class has a trading window of its own, as 115 has, the end of the window does this job and is tested.
-- The profit per trade. The table below gives, per contract and round trip, what an average trade of each delivered version earns before costs and what the model charges at five sizes. Where the cost passes the gross profit, the average trade loses money. In the main scenario net profit per day is largest at these sizes: on the minis (NQ, ES) 2 to 26 contracts per entry (median 16); 6 of the 16 runs have no profitable size; on the micros (MNQ, MES) 1 to 28 contracts per entry (median 11); 6 of the 16 runs have no profitable size. Each search compares holding no position with the consecutive sizes it reaches, up to a ceiling of 150 contracts. It does not show that every larger size earns less.
+- The profit per trade. The table below gives, per contract and round trip, what an average trade of each delivered version earns before costs and what the model charges at five sizes. Where the cost passes the gross profit, the average trade loses money. In the main scenario net profit per day is largest at these sizes: on the minis (NQ, ES) 4 to 26 contracts per entry (median 16); 6 of the 16 runs have no profitable size; on the micros (MNQ, MES) 1 to 28 contracts per entry (median 11); 6 of the 16 runs have no profitable size. Each search compares holding no position with the consecutive sizes it reaches, up to a ceiling of 150 contracts. It does not show that every larger size earns less.
 
 | Strategy | Instr. | Trades | Gross profit per trade (ticks) | Cost per trade at 1 contract (ticks) | Cost per trade at 5 contracts (ticks) | Cost per trade at 10 contracts (ticks) | Cost per trade at 20 contracts (ticks) | Cost per trade at 50 contracts (ticks) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -1897,10 +1913,10 @@ In this table the strategies with at most half of their entries in that clock wi
 | 210A | ES | 1,903 | 1.6 | 2.1 | 2.7 | 3.2 | 4.0 | 5.4 |
 | 210A | MNQ | 1,754 | 27.3 | 7.4 | 12.3 | 16.2 | 21.6 | 32.3 |
 | 210A | MES | 1,209 | 2.9 | 3.2 | 4.3 | 5.1 | 6.3 | 8.6 |
-| 5 Enhanced | NQ | 1,118 | 1.0 | 7.2 | 13.4 | 18.2 | 24.8 | 38.0 |
-| 5 Enhanced | ES | 1,172 | 3.2 | 2.5 | 3.4 | 4.1 | 5.0 | 7.0 |
-| 5 Enhanced | MNQ | 1,077 | 2.8 | 9.4 | 14.6 | 18.5 | 24.1 | 35.0 |
-| 5 Enhanced | MES | 718 | 4.3 | 3.8 | 5.2 | 6.2 | 7.7 | 10.6 |
+| 5 Enhanced | NQ | 1,118 | 3.8 | 7.2 | 13.4 | 18.2 | 24.8 | 38.0 |
+| 5 Enhanced | ES | 1,172 | 6.2 | 2.5 | 3.4 | 4.1 | 5.0 | 6.9 |
+| 5 Enhanced | MNQ | 1,077 | 5.7 | 9.4 | 14.6 | 18.5 | 24.0 | 35.0 |
+| 5 Enhanced | MES | 718 | 7.8 | 3.8 | 5.1 | 6.2 | 7.6 | 10.5 |
 | 210B | NQ | 2,502 | 23.6 | 5.3 | 11.1 | 15.4 | 21.6 | 34.1 |
 | 210B | ES | 2,492 | 1.9 | 2.1 | 2.9 | 3.4 | 4.2 | 5.8 |
 | 210B | MNQ | 2,375 | 24.3 | 7.6 | 13.0 | 17.0 | 22.8 | 34.4 |
@@ -1992,7 +2008,7 @@ In this table the strategies with at most half of their entries in that clock wi
 - Whether settings chosen for size would be different ones was not examined for these strategies (for the NinjaBot strategies the selection was repeated at 10 and 25 contracts).
 - The tables do not measure whether adding instruments or strategies would raise or lower executable capacity. The ES and MES rows give each strategy's size when priced on its own. Strategies that trade in different minutes can raise the book's volatility, depending on how their daily net profits move together. Orders in the same minute can compete for the same volume or offset each other. For strategies with a larger profit per trade and slower signals, the same impact is a smaller share of the trade.
 
-**How far to trust it.** The model is built from public market-structure sources and the one-minute bars. It has not been fitted to a single real fill of yours, and its results move with its impact coefficient. For the 20 delivered runs with a profitable size in both scenarios, the ratio of the most profitable size searched at half impact to the one in the main scenario has a median of 3.2 and ranges from 1.5 to 4.3. The way to find the real figure is to trade one contract, then two, then five, and compare the fills with the model's prices. To price a trade list, `tools/lib/capacity.py` requires a valid Analyzer run ID and reads its `meta.json`, even when you supply the trades separately. Known gaps: the bars near the quarterly contract rolls are thin, which lowers the calculated limits on those days (the continuous history holding the expiring contract is a possible explanation that I did not verify, and the capacity of another expiry was not measured); orders of different strategies in the same minute are priced as if each were alone; overnight liquidity is taken from the bars' volume without any depth data.
+**How far to trust it.** The model is built from public market-structure sources and the one-minute bars. It has not been fitted to a single real fill of yours, and its results move with its impact coefficient. For the 20 delivered runs with a profitable size in both scenarios, the ratio of the most profitable size searched at half impact to the one in the main scenario has a median of 3.3 and ranges from 1.5 to 4.3. The way to find the real figure is to trade one contract, then two, then five, and compare the fills with the model's prices. To price a trade list, `tools/lib/capacity.py` requires a valid Analyzer run ID and reads its `meta.json`, even when you supply the trades separately. Known gaps: the bars near the quarterly contract rolls are thin, which lowers the calculated limits on those days (the continuous history holding the expiring contract is a possible explanation that I did not verify, and the capacity of another expiry was not measured); orders of different strategies in the same minute are priced as if each were alone; overnight liquidity is taken from the bars' volume without any depth data.
 
 ## Decisions made without asking
 
@@ -2001,7 +2017,7 @@ You were away for the night, so these were decided on the spot. Each is a choice
 **What was optimized, and in what order**
 
 1. Order: the forward-test book saved from atsforwardtest.com on 2026-11-17, by the closed net profit of each strategy's best deployment, best first (115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130, 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July)). The four replicas without a row in that book follow: 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131. How far the work got is under "In short".
-2. Strategies 132, 112 and Enhanced 1 have no optimized version, because their replicas are not complete (132 trades only on Market Replay data, 112's entry signal is not recovered, Enhanced 1 matches the keyed build only with its gates off). The three 121 variants need order-flow (Volumetric) bars and the 120b and 120c classes need the data provider's daily series, which a study on minute bars cannot supply.
+2. Strategies 132 and 112 have no optimized version (132's rule, found on 2026-11-30, reads quote sizes, which NinjaTrader's historical data does not have; 112's entry signal is not recovered). Enhanced 1, whose gates were identified on 2026-11-30, joins behind the other replicas. The three 121 variants need order-flow (Volumetric) bars and the 120b and 120c classes need the data provider's daily series, which a study on minute bars cannot supply.
 3. "Without structurally changing the alpha" was read as: the form of each entry rule stays (the same indicators, conditions and order types), its numbers may change. Varied were the bar period, the trading window, stops, targets and trailing where a strategy has them, daily trade and loss limits where it has them, and indicator periods and thresholds. A changed bar period, period or window changes which signals become entries, and the exits were free to change too (table "How trades end"). If you count the author's bar period or indicator periods as part of what a strategy is, those are the versions to look at again; each section lists the candidates that were run with one-minute fills, and the class at the reference set-up is the comparison in every table. One limit on holding trades overnight was added afterwards (item 11).
 4. The bar period was treated as a setting. Each strategy was run on its documented bar period and on the neighbours listed in its section.
 5. The comparison is against the replica's documented reference set-up, run in the class of this folder, not against a deployment from the forward-test site: the saved pages of the best-ranked deployments (115 B, 134 B) give results and no settings. On 2026-11-29 I put every reference set-up beside the site's row of the same name over the same days ("The reference set-ups against the author's forward test"). Where the two do not trade alike I kept the published recipe as the reference set-up: the saved site gives no settings from which its deployments could be rebuilt.

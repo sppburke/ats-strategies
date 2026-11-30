@@ -1,6 +1,6 @@
 # The optimized ATS strategies as one book
 
-Written 2026-11-30 05:02 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
+Written 2026-11-30 05:29 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
 keyed strategies) decided so far, held side by side at sizes the study's cost model computes. It answers one question: how much capital could the set carry, in the model.
 
 How to read it:
@@ -20,23 +20,23 @@ How to read it:
 
 | Size rule | Class-markets | Sum of the single capitals | Book: net a day | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Book: capital at 0.5% a day | Largest drawdown | Mean (largest) correlation of days | Most contracts at one moment, long plus short |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 90% of the Sharpe ratio kept | 32 | $34,584,073 | $9,507 | 2.00 | $4,251 (1.24) | $18,645 (2.92) | $15,091,884 | $1,075,758 | 0.09 (0.76) | NQ 45 (net 45), ES 60 (net 57) |
-| two thirds kept | 32 | $180,060,880 | $38,243 | 1.46 | $12,203 (0.63) | $83,525 (2.40) | $82,963,217 | $7,250,636 | 0.09 (0.76) | NQ 257 (net 247), ES 335 (net 328) |
-| within the participation limit, each class-market at the smaller of its limit size and its most profitable size | 8 | $4,496,252 | $599 | 0.79 | $49 (0.08) | $1,555 (1.62) | $2,399,004 | $263,834 | 0.05 (0.49) | NQ 7 (net 7), ES 20 (net 19) |
-| two thirds kept, cut to the participation limit | 8 | $3,836,629 | $584 | 0.92 | $45 (0.09) | $1,522 (1.84) | $2,024,451 | $221,774 | 0.05 (0.49) | NQ 7 (net 7), ES 13 (net 12) |
-| within the participation limit, the best tested candidate of each class and market for that size | 13 | $12,181,956 | $1,997 | 0.78 | $962 (0.43) | $3,795 (1.23) | $8,165,649 | $934,430 | 0.06 (0.68) | NQ 13 (net 13), ES 33 (net 32) |
+| 90% of the Sharpe ratio kept | 32 | $34,746,317 | $9,551 | 2.01 | $4,277 (1.24) | $18,724 (2.93) | $15,104,102 | $1,069,479 | 0.09 (0.76) | NQ 45 (net 45), ES 61 (net 57) |
+| two thirds kept | 32 | $181,026,242 | $38,366 | 1.47 | $12,218 (0.63) | $83,835 (2.41) | $83,008,145 | $7,212,151 | 0.09 (0.76) | NQ 257 (net 247), ES 341 (net 328) |
+| within the participation limit, each class-market at the smaller of its limit size and its most profitable size | 8 | $4,497,936 | $621 | 0.82 | $70 (0.12) | $1,578 (1.64) | $2,398,883 | $260,198 | 0.05 (0.49) | NQ 7 (net 7), ES 20 (net 19) |
+| two thirds kept, cut to the participation limit | 8 | $3,838,313 | $607 | 0.95 | $67 (0.13) | $1,545 (1.87) | $2,024,530 | $214,427 | 0.05 (0.49) | NQ 7 (net 7), ES 13 (net 12) |
+| within the participation limit, the best tested candidate of each class and market for that size | 14 | $12,330,285 | $2,020 | 0.78 | $967 (0.43) | $3,853 (1.24) | $8,190,366 | $934,387 | 0.06 (0.68) | NQ 13 (net 13), ES 33 (net 32) |
 
-The last row takes, for every class and market, the candidate of the final comparison that nets most a day at the smaller of the limit's size and its most profitable size (named on the class's page with its settings): keyed 115 NQ `s2c` (delivered: `s1`) 4 contracts, $923 a day; keyed 115 ES `s2c` (delivered: `s1`) 16 contracts, $593 a day; keyed 159 NQ `s2c` 4 contracts, $149 a day; keyed 134 NQ `s1c` 3 contracts, $106 a day; AutoStrategy93 ES `s2` (delivered: `s1`) 1 contract, $72 a day; keyed 134 ES `s1c` 12 contracts, $56 a day; Strategy32 ES `s1b` (delivered: `reference`) 2 contracts, $41 a day; keyed 159 ES `s1` (delivered: `s2c`) 3 contracts, $23 a day; CHAuthorityVWAP_Simple_Fixed ES `s2a` 1 contract, $11 a day; CHAuthorityVWAP_Simple_Fixed NQ `s1c` (delivered: `s2a`) 2 contracts, $11 a day; keyed 2 Enhanced ES `s1b` 3 contracts, $5 a day; keyed 5 Enhanced ES `s1b` 1 contract, $5 a day; keyed 2 Enhanced NQ `s1c` (delivered: `s1b`) 1 contract, $1 a day.
+The last row takes, for every class and market, the candidate of the final comparison that nets most a day at the smaller of the limit's size and its most profitable size (named on the class's page with its settings): keyed 115 NQ `s2c` (delivered: `s1`) 4 contracts, $923 a day; keyed 115 ES `s2c` (delivered: `s1`) 16 contracts, $593 a day; keyed 159 NQ `s2c` 4 contracts, $149 a day; keyed 134 NQ `s1c` 3 contracts, $106 a day; AutoStrategy93 ES `s2` (delivered: `s1`) 1 contract, $72 a day; keyed 134 ES `s1c` 12 contracts, $56 a day; Strategy32 ES `s1b` (delivered: `reference`) 2 contracts, $41 a day; keyed 5 Enhanced ES `s1b` 1 contract, $27 a day; keyed 159 ES `s1` (delivered: `s2c`) 3 contracts, $23 a day; CHAuthorityVWAP_Simple_Fixed ES `s2a` 1 contract, $11 a day; CHAuthorityVWAP_Simple_Fixed NQ `s1c` (delivered: `s2a`) 2 contracts, $11 a day; keyed 2 Enhanced ES `s1b` 3 contracts, $5 a day; keyed 5 Enhanced NQ `s1c` (delivered: `s1b`) 1 contract, $2 a day; keyed 2 Enhanced NQ `s1c` (delivered: `s1b`) 1 contract, $1 a day.
 
 **Towards 50 million dollars.** The book at sizes between the two rules (geometric steps from the 90% size to the two-thirds size of every class-market):
 
 | Sizes | Capital at 0.5% a day | Net a day | a year, % of that capital | Sharpe | Net a day since 2024 | Sharpe since 2024 | Largest drawdown, % of the capital |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 90% rule | $15,091,884 | $9,507 | 15.9% | 2.00 | $18,645 | 2.92 | 7.1% |
-| a quarter of the way | $21,202,072 | $12,670 | 15.1% | 1.90 | $25,221 | 2.83 | 7.9% |
-| half way | $33,118,989 | $18,695 | 14.2% | 1.79 | $38,061 | 2.74 | 8.1% |
-| three quarters | $52,340,848 | $27,095 | 13.0% | 1.64 | $56,648 | 2.58 | 8.4% |
-| two-thirds rule | $82,963,217 | $38,243 | 11.6% | 1.46 | $83,525 | 2.40 | 8.7% |
+| 90% rule | $15,104,102 | $9,551 | 15.9% | 2.01 | $18,724 | 2.93 | 7.1% |
+| a quarter of the way | $21,210,677 | $12,714 | 15.1% | 1.90 | $25,299 | 2.84 | 7.9% |
+| half way | $33,135,673 | $18,759 | 14.3% | 1.80 | $38,191 | 2.75 | 8.0% |
+| three quarters | $52,372,978 | $27,192 | 13.1% | 1.65 | $56,872 | 2.59 | 8.3% |
+| two-thirds rule | $83,008,145 | $38,366 | 11.6% | 1.47 | $83,835 | 2.41 | 8.7% |
 
 The book reaches 50 million at the sizes "three quarters" (and passes it between "half way" and "three quarters").
 
@@ -77,32 +77,32 @@ The book reaches 50 million at the sizes "three quarters" (and passes it between
 | Strategy13 | ES | 0.37 | 1 | $49 | $414,044 | 5 | $167 | $2,075,866 |
 | keyed 2 Enhanced | NQ | 1.21 | 2 | $46 | $129,542 | 9 | $150 | $584,386 |
 | keyed 159 | NQ | 0.69 | 1 | $53 | $240,742 | 4 | $149 | $954,702 |
+| keyed 5 Enhanced | ES | 0.53 | 2 | $50 | $321,092 | 7 | $128 | $1,124,209 |
 | Strategy3 | ES | 0.31 | 1 | $46 | $469,624 | 2 | $67 | $940,380 |
 | CHAuthorityVWAP_Simple_Fixed | ES | 0.34 | 2 | $20 | $204,728 | 7 | $52 | $715,804 |
 | Strategy57 | ES | 0.42 | 2 | $20 | $162,553 | 7 | $51 | $567,667 |
 | keyed 134 | ES | 0.33 | 2 | $20 | $208,285 | 6 | $43 | $624,926 |
 | Strategy32 | ES | 0.19 | 2 | $19 | $341,062 | 6 | $42 | $1,023,183 |
-| keyed 5 Enhanced | ES | 0.10 | 1 | $5 | $158,847 | 1 | $5 | $158,847 |
 | keyed 2 Enhanced | ES | 0.25 | 1 | $3 | $34,343 | 2 | $4 | $68,765 |
 
 ## MNQ and MES
 
 | Size rule | Class-markets | Sum of the single capitals | Book: net a day | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Book: capital at 0.5% a day | Largest drawdown | Mean (largest) correlation of days | Most contracts at one moment, long plus short |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 90% of the Sharpe ratio kept | 31 | $3,191,702 | $749 | 1.80 | $271 (1.00) | $1,525 (2.65) | $1,318,363 | $88,516 | 0.09 (0.75) | MNQ 47 (net 46), MES 39 (net 38) |
-| two thirds kept | 31 | $18,152,430 | $3,295 | 1.25 | $593 (0.34) | $7,678 (2.13) | $8,356,259 | $738,766 | 0.09 (0.75) | MNQ 291 (net 276), MES 246 (net 241) |
+| 90% of the Sharpe ratio kept | 31 | $3,191,921 | $751 | 1.81 | $272 (1.01) | $1,528 (2.66) | $1,318,297 | $88,475 | 0.09 (0.75) | MNQ 47 (net 46), MES 39 (net 38) |
+| two thirds kept | 31 | $18,207,066 | $3,301 | 1.25 | $594 (0.34) | $7,690 (2.13) | $8,359,254 | $738,837 | 0.09 (0.75) | MNQ 291 (net 276), MES 248 (net 241) |
 | within the participation limit, each class-market at the smaller of its limit size and its most profitable size | 5 | $138,523 | $16 | 0.67 | −$0 (-0.02) | $42 (1.32) | $75,403 | $8,386 | 0.09 (0.50) | MNQ 3 (net 3), MES 4 (net 4) |
 | two thirds kept, cut to the participation limit | 5 | $126,807 | $16 | 0.70 | −$0 (-0.01) | $42 (1.37) | $71,904 | $8,314 | 0.09 (0.50) | MNQ 3 (net 3), MES 3 (net 3) |
-| within the participation limit, the best tested candidate of each class and market for that size | 9 | $453,562 | $76 | 0.94 | $17 (0.28) | $172 (1.62) | $256,097 | $27,548 | 0.07 (0.50) | MNQ 7 (net 7), MES 10 (net 10) |
+| within the participation limit, the best tested candidate of each class and market for that size | 11 | $491,182 | $76 | 0.92 | $13 (0.21) | $180 (1.62) | $264,677 | $31,250 | 0.08 (0.81) | MNQ 7 (net 7), MES 12 (net 12) |
 
-The last row takes, for every class and market, the candidate of the final comparison that nets most a day at the smaller of the limit's size and its most profitable size (named on the class's page with its settings): keyed 115 MNQ `s2c` (delivered: `s1`) 2 contracts, $49 a day; keyed 115 MES `s1c` (delivered: `s1`) 7 contracts, $17 a day; keyed 159 MNQ `s2c` 2 contracts, $9 a day; keyed 134 MNQ `s1c` 1 contract, $4 a day; CHAuthorityVWAP_Simple_Fixed MES `s2` (delivered: `s2a`) 1 contract, $2 a day; CHAuthorityVWAP_Simple_Fixed MNQ `s1c` (delivered: `s2a`) 2 contracts, $1 a day; keyed 159 MES `s1b` (delivered: `s2c`) 5 contracts, $1 a day; keyed 134 MES `s1c` 2 contracts, $0 a day; keyed 2 Enhanced MES `s1b` 1 contract, $0 a day.
+The last row takes, for every class and market, the candidate of the final comparison that nets most a day at the smaller of the limit's size and its most profitable size (named on the class's page with its settings): keyed 115 MNQ `s2c` (delivered: `s1`) 2 contracts, $49 a day; keyed 115 MES `s1c` (delivered: `s1`) 7 contracts, $17 a day; keyed 159 MNQ `s2c` 2 contracts, $9 a day; keyed 134 MNQ `s1c` 1 contract, $4 a day; CHAuthorityVWAP_Simple_Fixed MES `s2` (delivered: `s2a`) 1 contract, $2 a day; CHAuthorityVWAP_Simple_Fixed MNQ `s1c` (delivered: `s2a`) 2 contracts, $1 a day; keyed 159 MES `s1b` (delivered: `s2c`) 5 contracts, $1 a day; keyed 5 Enhanced MES `s1c` (delivered: `s1b`) 2 contracts, $1 a day; keyed 134 MES `s1c` 2 contracts, $0 a day; keyed 5 Enhanced MNQ `s1c` (delivered: `s1b`) 1 contract, $0 a day; keyed 2 Enhanced MES `s1b` 1 contract, $0 a day.
 
 The micro contracts start later than the minis: the table counts a day before a market's first data, and a day its data lack, as no result. On the days both micro markets have data (from 2021-12-01):
 
 | Size rule | Days | Net a day | Sharpe | Capital at 0.5% a day |
 |---|---:|---:|---:|---:|
-| 90% of the Sharpe ratio kept | 1,274 | $1,027 | 2.09 | $1,561,040 |
-| two thirds kept | 1,274 | $4,759 | 1.53 | $9,889,561 |
+| 90% of the Sharpe ratio kept | 1,274 | $1,029 | 2.09 | $1,560,938 |
+| two thirds kept | 1,274 | $4,767 | 1.53 | $9,893,384 |
 
 | Strategy | Market | Sharpe at one contract | Size (90%) | Net a day | Capital | Size (two thirds) | Net a day | Capital |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -131,10 +131,10 @@ The micro contracts start later than the minis: the table counts a day before a 
 | keyed 134 | MNQ | 0.52 | 2 | $7 | $44,935 | 7 | $18 | $157,326 |
 | CHAuthorityVWAP_Simple_Fixed | MES | 0.59 | 2 | $4 | $23,835 | 10 | $15 | $118,715 |
 | keyed 2 Enhanced | MNQ | 0.95 | 2 | $4 | $13,236 | 7 | $9 | $46,516 |
+| keyed 5 Enhanced | MES | 0.50 | 1 | $3 | $18,136 | 4 | $8 | $72,554 |
 | keyed 115 | MES | 0.32 | 1 | $4 | $40,755 | 2 | $6 | $81,611 |
 | Strategy13 | MES | 0.13 | 1 | $2 | $45,401 | 1 | $2 | $45,401 |
 | Strategy57 | MES | 0.26 | 1 | $1 | $8,194 | 3 | $1 | $24,566 |
-| keyed 5 Enhanced | MES | 0.07 | 1 | $0 | $17,918 | 1 | $0 | $17,918 |
 | keyed 134 | MES | 0.09 | 1 | $0 | $11,711 | 1 | $0 | $11,711 |
 | keyed 2 Enhanced | MES | 0.11 | 1 | $0 | $3,474 | 1 | $0 | $3,474 |
 
