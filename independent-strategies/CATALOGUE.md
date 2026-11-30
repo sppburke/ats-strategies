@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-29 19:45 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-29 19:53 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -1132,7 +1132,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 78 | `Strategy78scalper2` | the author's release | same number, deployment Strategy 78 A: $475 in 111 days, Core | search running | [page](catalogue/strategy-78.md#strategy78scalper2) |
 | 78 | `Strategy78c1unlocked` | the author's release | same number, deployment Strategy 78 A: $475 in 111 days, Core | in preparation | [page](catalogue/strategy-78.md#strategy78c1unlocked) |
 | 79 | `Strategy79` | the author's release | same number, deployment Strategy 79 — Reversed: -$15,795 in 5 days, Incubator | in preparation | [page](catalogue/strategy-79.md#strategy79) |
-| 81 | `AutoStrategy93` | the author's release | no deployment | search running | [page](catalogue/strategy-81.md#autostrategy93) |
+| 81 | `AutoStrategy93` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-81.md#autostrategy93) |
 | 81 | `AutoStrategy98` | the author's release | no deployment | search running | [page](catalogue/strategy-81.md#autostrategy98) |
 | 81 | `AutoStrategy79` | the author's release | no deployment | in preparation | [page](catalogue/strategy-81.md#autostrategy79) |
 | 81 | `AutoStrategy97` | the author's release | no deployment | in preparation | [page](catalogue/strategy-81.md#autostrategy97) |
