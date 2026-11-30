@@ -1,6 +1,6 @@
 # Strategy 1: the author's open-source classes
 
-Written 2026-11-29 23:28 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-1.md`](../../strategies/strategy-1.md).
+Written 2026-11-30 03:35 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-1.md`](../../strategies/strategy-1.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -63,6 +63,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 0.34 against -0.54 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.32 against -0.47). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy1Optimized.cs`](../optimized-originals/Strategy1Optimized.cs), labeled `Strategy1Optimized`; its defaults are the settings for NQ and MNQ on 102-minute bars. ES and MES: 102-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (1880 trades), ES (1855 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `LinRegres` 14 → 11, `VMARes` 14 → 15, bar period (minutes) 60 → 102.
 - **Changed from the reference set-up, ES and MES:** `LinRegres` 14 → 11, `VMARes` 14 → 15, bar period (minutes) 60 → 102.
 

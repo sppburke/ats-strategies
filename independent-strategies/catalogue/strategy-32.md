@@ -1,6 +1,6 @@
 # Strategy 32: the author's open-source classes
 
-Written 2026-11-29 23:28 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-32.md`](../../strategies/strategy-32.md).
+Written 2026-11-30 03:35 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-32.md`](../../strategies/strategy-32.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -63,6 +63,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** no tested change beat the author's reference set-up (score 0.60; best candidate `s1b` 0.58); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026.
 - **Delivered class:** [`Strategy32Optimized.cs`](../optimized-originals/Strategy32Optimized.cs), labeled `Strategy32Optimized`; its defaults are the settings for NQ and MNQ on 59-minute bars. ES and MES: 59-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (525 trades), ES (525 trades).
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
 
