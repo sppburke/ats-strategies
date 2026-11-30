@@ -1,27 +1,30 @@
-// specification replica, unverified: the keyed build produced no trades to compare
+// Independent open-source replica of the keyed Strategy 132 (Strategy132_Enhanced_LIC).
+//
+// Rule, found on 2026-11-30 from the keyed build's own executions in NinjaTrader's Market Replay and the Level 1 quote records of the same
+// replay files (never from the compiled build): when a bar closes, compare the size shown at the best ask with the size shown at the best bid.
+//     ask size > bid size : go long       bid size > ask size : go short       equal : no instruction
+// The strategy is always in the market on the last instruction: it enters when flat and reverses on the opposite instruction. Nothing in the
+// bar itself is used, so the bar type and period only set how often the sizes are compared.
+//
+// Quote sizes exist in real time and in Market Replay. On historical data (the Strategy Analyzer, Playback's Historical mode) NinjaTrader has no quote sizes
+// and the strategy makes no trades, like the keyed build.
 using System;
 using System.ComponentModel.DataAnnotations;
 using NinjaTrader.Cbi;
 using NinjaTrader.Data;
-using NinjaTrader.NinjaScript.BarsTypes;
 
 namespace NinjaTrader.NinjaScript.Strategies
 {
     public class Strategy132Indep : Strategy
     {
-        public enum TradeDirection { Long, Short, Both }
-
-        private const string LongEntry = "Long";
-        private const string ShortEntry = "Short";
-        private VolumetricBarsType volumetricBars;
-        private TimeZoneInfo centralTimeZone;
+        public enum TradeDirection { Both, Long, Short }
 
         protected override void OnStateChange()
         {
             if (State == State.SetDefaults)
             {
                 Name = "Strategy132Indep";
-                Description = "Unverified Strategy 132 deployment on NQ 5-minute Order Flow Volumetric. Entry signal unspecified.";
+                Description = "Strategy 132: at the bar close, long when the best ask shows more contracts than the best bid, short when the best bid shows more. NQ, 5-minute Order Flow Volumetric bars, 09:45 to 11:45 Central.";
                 Calculate = Calculate.OnBarClose;
                 EntriesPerDirection = 1;
                 EntryHandling = EntryHandling.AllEntries;
@@ -42,64 +45,37 @@ namespace NinjaTrader.NinjaScript.Strategies
                 FlattenAtWindowEnd = true;
                 Quantity = 1;
                 Direction = TradeDirection.Both;
-                UseCentralClock = true;
             }
             else if (State == State.Configure)
             {
                 if (EnableTimeFilter && (!IsClockTime(StartTime) || !IsClockTime(EndTime)))
                     throw new ArgumentException("Window times must be valid HHMMSS values.");
             }
-            else if (State == State.DataLoaded)
-            {
-                volumetricBars = Bars.BarsSeries.BarsType as VolumetricBarsType;
-                if (volumetricBars == null)
-                    Print(Name + ": use a primary Order Flow Volumetric series. The documented series is NQ, Minute 5.");
-                else
-                    Print(Name + ": the published sources leave the entry signal unspecified.");
-                if (UseCentralClock && EnableTimeFilter)
-                    centralTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Central Standard Time");
-            }
         }
 
         protected override void OnBarUpdate()
         {
-            if (BarsInProgress != 0 || volumetricBars == null)
+            if (BarsInProgress != 0 || CurrentBar < BarsRequiredToTrade)
                 return;
 
             MarketPosition position = Position.MarketPosition;
-            if (EnableTimeFilter && !InWindow(WindowTime()))
+            if (EnableTimeFilter && !InWindow(ToTime(Time[0])))
             {
                 if (FlattenAtWindowEnd && position == MarketPosition.Long)
-                    ExitLong("Window end", LongEntry);
+                    ExitLong();
                 else if (FlattenAtWindowEnd && position == MarketPosition.Short)
-                    ExitShort("Window end", ShortEntry);
+                    ExitShort();
                 return;
             }
 
-            if (CurrentBar < BarsRequiredToTrade)
+            // The sizes shown at the best quotes when the bar closes; none on historical data.
+            if (State != State.Realtime)
                 return;
-
-            MarketPosition desired = PublishedEntrySignal(volumetricBars);
-            if (desired == MarketPosition.Long && position != desired && Direction != TradeDirection.Short)
-                EnterLong(Quantity, LongEntry);
-            else if (desired == MarketPosition.Short && position != desired && Direction != TradeDirection.Long)
-                EnterShort(Quantity, ShortEntry);
-        }
-
-        // No published predicate is available. Flat signals that there is no entry instruction.
-        // This hook allows the window and order handling to be tested with predetermined signals.
-        protected virtual MarketPosition PublishedEntrySignal(VolumetricBarsType primaryBars)
-        {
-            return MarketPosition.Flat;
-        }
-
-        private int WindowTime()
-        {
-            if (!UseCentralClock)
-                return ToTime(Time[0]);
-            DateTime stamp = DateTime.SpecifyKind(Time[0], DateTimeKind.Unspecified);
-            return ToTime(TimeZoneInfo.ConvertTime(stamp, NinjaTrader.Core.Globals.GeneralOptions.TimeZoneInfo,
-                centralTimeZone));
+            long ask = GetCurrentAskVolume(), bid = GetCurrentBidVolume();
+            if (ask > bid && position != MarketPosition.Long && Direction != TradeDirection.Short)
+                EnterLong(Quantity);
+            else if (bid > ask && position != MarketPosition.Short && Direction != TradeDirection.Long)
+                EnterShort(Quantity);
         }
 
         private static bool IsClockTime(int value)
@@ -140,9 +116,5 @@ namespace NinjaTrader.NinjaScript.Strategies
         [NinjaScriptProperty]
         [Display(Name = "Direction", GroupName = "Deployment", Order = 5)]
         public TradeDirection Direction { get; set; }
-
-        [NinjaScriptProperty]
-        [Display(Name = "UseCentralClock", GroupName = "Deployment", Order = 6)]
-        public bool UseCentralClock { get; set; }
     }
 }

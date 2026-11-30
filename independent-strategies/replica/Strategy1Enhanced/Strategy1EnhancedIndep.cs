@@ -1,4 +1,4 @@
-// specification replica, unverified: the keyed build produced no trades to compare
+// independent reimplementation of Strategy 1 Enhanced; what is compared with the keyed build (Playback only) and what is not: Strategy1EnhancedIndep.md
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -13,7 +13,7 @@ namespace NinjaTrader.NinjaScript.Strategies
     {
         public enum RegimeMode { TimeOnly, VolatilityOnly, TimeAndVolatility }
         public enum MissingInputAction { BlockEntries, BypassFilter }
-        public enum OppositeCrossAction { ReverseOnEligibleCross, ExitOnOppositeCross, Hold }
+        public enum OppositeCrossAction { ExitThenEnter, ReverseOnEligibleCross, ExitOnOppositeCross, Hold }
         public enum RiskDayBasis { TradingDay, SignalClockDate }
         public enum DrawdownReset { Daily, Continuous }
 
@@ -33,6 +33,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         private double dailyRealized;
         private bool dailyLimitHit;
         private bool drawdownHit;
+        private bool realtimeSeen;
         private double peakEquity;
         private bool trackDrawdown;
         private bool useVolatility;
@@ -54,7 +55,7 @@ namespace NinjaTrader.NinjaScript.Strategies
             if (State == State.SetDefaults)
             {
                 Name = "Strategy1EnhancedIndep";
-                Description = "Unverified specification replica of Strategy 1 Enhanced.";
+                Description = "Independent reimplementation of Strategy 1 Enhanced (gates compared with the keyed build in Playback).";
                 Calculate = Calculate.OnBarClose;
                 BarsRequiredToTrade = 20;
                 EntriesPerDirection = 1;
@@ -76,19 +77,19 @@ namespace NinjaTrader.NinjaScript.Strategies
                 VWMAPeriod = 14;
                 AllowLongs = true;
                 AllowShorts = false;
-                OnOppositeCross = OppositeCrossAction.ReverseOnEligibleCross;
+                OnOppositeCross = OppositeCrossAction.ExitThenEnter;
                 UseHMMFilter = true;
                 HMMFilterMode = RegimeMode.TimeAndVolatility;
                 MinHMMScore = 1;
                 UseAdaptiveDirection = true;
-                HourlyScores = string.Empty;
+                HourlyScores = "2,-2,-2,2,2,2,2,-2,-2,2,-2,2,2,-2,-2,2,0,-2,-2,2,-2,-2,-2,2";
                 AtrPeriod = 14;
-                AtrAveragePeriod = 50;
-                AtrRatioThreshold = 1.0;
-                LowVolatilityScore = 2;
-                HighVolatilityScore = -2;
-                CombinedTimeWeight = 0.5;
-                AdaptiveLongBiasMinScore = 1;
+                AtrAveragePeriod = 20;
+                LowVolatilityRatio = 0.8;
+                HighVolatilityRatio = 1.2;
+                LowVolatilityScore = -1;
+                HighVolatilityScore = 1;
+                AdaptiveLongMinScore = 2;
                 OnMissingRegimeInput = MissingInputAction.BlockEntries;
 
                 UseWeekFilter = false;
@@ -96,7 +97,7 @@ namespace NinjaTrader.NinjaScript.Strategies
                 UseSessionFilter = true;
                 SessionStartTime = 83000;
                 SessionEndTime = 150000;
-                UseEasternClock = true;
+                UseEasternClock = false;
                 FlattenAtSessionFilterEnd = false;
 
                 UseStopLoss = false;
@@ -115,11 +116,13 @@ namespace NinjaTrader.NinjaScript.Strategies
                 MaxDailyTrades = 100;
                 UseDrawdownLimit = true;
                 MaxDrawdownPercent = 9;
-                StartingEquity = 0;
+                StartingEquity = 100000;
                 OnMissingStartingEquity = MissingInputAction.BlockEntries;
-                RiskDay = RiskDayBasis.TradingDay;
+                RiskDay = RiskDayBasis.SignalClockDate;
                 DrawdownResetPeriod = DrawdownReset.Daily;
-                IncludeOpenPnlInDrawdown = true;
+                IncludeOpenPnlInDrawdown = false;
+                DrawdownCheckedInPosition = true;
+                DrawdownStopsCrossExit = true;
                 FlattenOnPnlLimit = false;
             }
             else if (State == State.Configure)
@@ -145,7 +148,7 @@ namespace NinjaTrader.NinjaScript.Strategies
                 if (UseEasternClock)
                     easternTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
 
-                bool useRegime = UseHMMFilter || UseAdaptiveDirection;
+                bool useRegime = UseHMMFilter;                         // adaptive direction without the filter changes nothing
                 useVolatility = useRegime && HMMFilterMode != RegimeMode.TimeOnly;
                 useRegimeTime = useRegime && HMMFilterMode != RegimeMode.VolatilityOnly;
                 if (useVolatility)
@@ -175,10 +178,27 @@ namespace NinjaTrader.NinjaScript.Strategies
             }
         }
 
+        private TradeCollection ClosedTrades
+        {
+            get { return State == State.Realtime ? SystemPerformance.RealTimeTrades : SystemPerformance.AllTrades; }
+        }
+
         protected override void OnBarUpdate()
         {
             if (BarsInProgress != 0 || CurrentBar < 1)
                 return;
+
+            if (State == State.Realtime && !realtimeSeen)
+            {
+                // The keyed build starts its books in real time (it does not trade on historical bars).
+                realtimeSeen = true;
+                closedTradesRead = 0;
+                cumulativeRealized = 0.0;
+                dailyRealized = 0.0;
+                dailyLimitHit = false;
+                drawdownHit = false;
+                peakEquity = StartingEquity;
+            }
 
             DateTime signalTime = ToSignalClock(Time[0]);
             bool inWindow = !UseSessionFilter || InSessionWindow(ToTime(signalTime));
@@ -213,6 +233,8 @@ namespace NinjaTrader.NinjaScript.Strategies
 
             if (CurrentBar < BarsRequiredToTrade)
                 return;
+            if (drawdownHit && DrawdownStopsCrossExit)
+                return;
 
             bool crossUp = CrossAbove(linReg, vwma, 1);
             bool crossDown = CrossBelow(linReg, vwma, 1);
@@ -224,11 +246,13 @@ namespace NinjaTrader.NinjaScript.Strategies
                 return;
             if (side != MarketPosition.Flat && OnOppositeCross != OppositeCrossAction.ReverseOnEligibleCross)
             {
-                // Named as the keyed build's exits on the opposite cross were in Playback on 2026-11-26 ("ExitLong");
-                // "ExitShort" is the symmetric reading (the keyed build ran longs only, so its short exits are unobserved).
+                // The keyed build leaves on the opposite cross whatever its entry gates say ("ExitLong", "ExitShort") and enters the
+                // other side on the same bar when that entry is allowed.
+                if (OnOppositeCross == OppositeCrossAction.Hold)
+                    return;
+                Flatten(side, side == MarketPosition.Long ? "ExitLong" : "ExitShort");
                 if (OnOppositeCross == OppositeCrossAction.ExitOnOppositeCross)
-                    Flatten(side, side == MarketPosition.Long ? "ExitLong" : "ExitShort");
-                return;
+                    return;
             }
 
             if (!inWindow || (UseWeekFilter && !TradeThisWeek(signalTime.Day)) || !RiskAllowsEntries())
@@ -303,31 +327,28 @@ namespace NinjaTrader.NinjaScript.Strategies
             return scores;
         }
 
+        // Regime score of the keyed build as its Playback runs of 2026-11-30 show it (every one of 316 signals in 14 rows): the hour's
+        // score (the hour of the signal bar's closing time on the platform clock), plus one when ATR(14) is above 1.2 times its 20-bar
+        // average and minus one when it is below 0.8 times. An entry needs the minimum score; with adaptive direction a long needs 2.
         private bool RegimeAllowsEntry(int hour, bool isLong)
         {
-            if (!UseHMMFilter && !UseAdaptiveDirection)
+            if (!UseHMMFilter)
                 return true;
 
             if (useRegimeTime && hourlyScores == null)
                 return OnMissingRegimeInput == MissingInputAction.BypassFilter;
 
-            double score = useRegimeTime ? hourlyScores[hour] : 0.0;
-            if (useVolatility)
+            int score = useRegimeTime ? hourlyScores[hour] : 0;
+            if (useVolatility && CurrentBar >= (long)AtrPeriod + AtrAveragePeriod - 2 && averageAtr[0] > 0.0)
             {
-                if (CurrentBar < (long)AtrPeriod + AtrAveragePeriod - 2 || averageAtr[0] <= 0.0)
-                    return OnMissingRegimeInput == MissingInputAction.BypassFilter;
-
                 double ratio = atr[0] / averageAtr[0];
-                double volatility = ratio < AtrRatioThreshold ? LowVolatilityScore
-                    : ratio > AtrRatioThreshold ? HighVolatilityScore : 0.0;
-
-                score = useRegimeTime
-                    ? CombinedTimeWeight * score + (1.0 - CombinedTimeWeight) * volatility
-                    : volatility;
+                if (ratio > HighVolatilityRatio)
+                    score += HighVolatilityScore;
+                else if (ratio < LowVolatilityRatio)
+                    score += LowVolatilityScore;
             }
 
-            return (!UseHMMFilter || score >= MinHMMScore)
-                && (!UseAdaptiveDirection || isLong || score < AdaptiveLongBiasMinScore);
+            return score >= MinHMMScore && (!UseAdaptiveDirection || !isLong || score >= AdaptiveLongMinScore);
         }
 
         private bool TrailTriggered(MarketPosition side)
@@ -377,7 +398,7 @@ namespace NinjaTrader.NinjaScript.Strategies
                 }
             }
 
-            var closedTrades = SystemPerformance.AllTrades;
+            var closedTrades = ClosedTrades;
             while (closedTradesRead < closedTrades.Count)
             {
                 Trade trade = closedTrades[closedTradesRead++];
@@ -402,6 +423,8 @@ namespace NinjaTrader.NinjaScript.Strategies
                 drawdownHit = false;
             }
             peakEquity = Math.Max(peakEquity, equity);
+            if (DrawdownCheckedInPosition && Position.MarketPosition == MarketPosition.Flat)
+                return;
             drawdownHit |= peakEquity <= 0.0 || 100.0 * (peakEquity - equity) >= MaxDrawdownPercent * peakEquity;
         }
 
@@ -500,29 +523,29 @@ namespace NinjaTrader.NinjaScript.Strategies
         public int AtrAveragePeriod { get; set; }
 
         [NinjaScriptProperty]
-        [Range(double.Epsilon, double.MaxValue)]
-        [Display(Name = "AtrRatioThreshold", GroupName = "Regime", Order = 7)]
-        public double AtrRatioThreshold { get; set; }
+        [Range(0.0, double.MaxValue)]
+        [Display(Name = "LowVolatilityRatio", GroupName = "Regime", Order = 7, Description = "Below this ATR ratio LowVolatilityScore is added.")]
+        public double LowVolatilityRatio { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0.0, double.MaxValue)]
+        [Display(Name = "HighVolatilityRatio", GroupName = "Regime", Order = 8, Description = "Above this ATR ratio HighVolatilityScore is added.")]
+        public double HighVolatilityRatio { get; set; }
 
         [NinjaScriptProperty]
         [Range(-2, 2)]
-        [Display(Name = "LowVolatilityScore", GroupName = "Regime", Order = 8)]
+        [Display(Name = "LowVolatilityScore", GroupName = "Regime", Order = 9)]
         public int LowVolatilityScore { get; set; }
 
         [NinjaScriptProperty]
         [Range(-2, 2)]
-        [Display(Name = "HighVolatilityScore", GroupName = "Regime", Order = 9)]
+        [Display(Name = "HighVolatilityScore", GroupName = "Regime", Order = 10)]
         public int HighVolatilityScore { get; set; }
 
         [NinjaScriptProperty]
-        [Range(0.0, 1.0)]
-        [Display(Name = "CombinedTimeWeight", GroupName = "Regime", Order = 10)]
-        public double CombinedTimeWeight { get; set; }
-
-        [NinjaScriptProperty]
-        [Range(-2, 2)]
-        [Display(Name = "AdaptiveLongBiasMinScore", GroupName = "Regime", Order = 11)]
-        public int AdaptiveLongBiasMinScore { get; set; }
+        [Range(-4, 4)]
+        [Display(Name = "AdaptiveLongMinScore", GroupName = "Regime", Order = 11, Description = "With UseAdaptiveDirection (and the filter) a long needs at least this score.")]
+        public int AdaptiveLongMinScore { get; set; }
 
         [NinjaScriptProperty]
         [Display(Name = "OnMissingRegimeInput", GroupName = "Regime", Order = 12)]
@@ -669,7 +692,15 @@ namespace NinjaTrader.NinjaScript.Strategies
         public bool IncludeOpenPnlInDrawdown { get; set; }
 
         [NinjaScriptProperty]
-        [Display(Name = "FlattenOnPnlLimit", GroupName = "Strategy risk", Order = 13)]
+        [Display(Name = "DrawdownCheckedInPosition", GroupName = "Strategy risk", Order = 13, Description = "A reached limit is noticed only while a position is open (as the keyed build's runs show): the next entry still happens.")]
+        public bool DrawdownCheckedInPosition { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "DrawdownStopsCrossExit", GroupName = "Strategy risk", Order = 14, Description = "A reached limit also stops the exit on the opposite cross; the session-close exit remains.")]
+        public bool DrawdownStopsCrossExit { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "FlattenOnPnlLimit", GroupName = "Strategy risk", Order = 15)]
         public bool FlattenOnPnlLimit { get; set; }
 
         #endregion

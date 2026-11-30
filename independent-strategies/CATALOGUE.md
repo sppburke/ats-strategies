@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-11-30 04:06 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-11-30 04:14 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -8,7 +8,7 @@ Written 2026-11-30 04:06 Central by `optimized/tools/catalogue_ats.py`, from the
 
 **How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
 
-**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June) and 131. Four groups of classes have no optimized version and three replicas are research records; their entries say why. The author's own classes: 204 of 204 described, 12 with a decided optimized version; the others are in work, in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first).
+**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B and 130. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June) and 131. Six groups of classes have no optimized version and one replica is a research record; their entries say why. The author's own classes: 204 of 204 described, 12 with a decided optimized version; the others are in work, in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first).
 
 ## Index
 
@@ -35,9 +35,9 @@ Written 2026-11-30 04:06 Central by `optimized/tools/catalogue_ats.py`, from the
 | [121 A, B and C](#121-a-b-and-c) | `Strategy121AIndep`, `Strategy121BIndep`, `Strategy121CIndep` | 2026-11-25, 2/2 byte-identical NQ exports. | none | | |
 | [Strategy45Indep (superseded)](#strategy45indep-superseded) | `Strategy45Indep` | Superseded, partial. For 2023-01-01 through 2026-11-13, Mode4 shared 796 of its 1,006 entry times with licensed 4's 1,238 trades. | none | | |
 | [SessionPfeMomentum (superseded)](#sessionpfemomentum-superseded) | `SessionPfeMomentum` | Superseded, partial. On 2026-11-23, over 2023-01-01 through 2026-11-13, the February build shared 3,948 of the class's 4,596 entry times on 30-minute bars and 2,721 of 2,824 on 60-minute bars. | none | | |
+| [Enhanced 1](#enhanced-1) | `Strategy1EnhancedIndep` | Same decisions as the licensed build in Playback, gates off and on (2026-11-27 and 2026-11-30). | none | | |
+| [132](#132) | `Strategy132Indep` | Every recorded signal of the licensed build in Market Replay (2026-11-22 23:00 to 11-25 22:59 CT, NQ 12-26): 1,041 of 1,041 on 4,966 one- and five-minute closes, none extra, and all seven recorded rows entry by entry and exit by exit. | none | | |
 | [112 (research record)](#112-research-record) | `Strategy112Indep` | Partial, round 5. On 2026-11-26, NT8.1.9.1, the 90-second run for 2026-08-13 through 2026-11-13 shared 61 of 72 licensed trades with 73 of its own. | none | | |
-| [Enhanced 1 (research record)](#enhanced-1-research-record) | `Strategy1EnhancedIndep` | Partial, with execution parity in one Playback configuration. | none | | |
-| [132 (research record)](#132-research-record) | `Strategy132Indep` | Unverified specification shell. The independent made zero trades on 2026-10-01 through 2026-11-13. | none | | |
 
 The recipe is the replica's documented set-up (the *reference set-up*). The arrow goes from it to the delivered optimized version; both are after modeled costs with one contract. The micros and every other figure are in the entries.
 
@@ -845,6 +845,46 @@ Trades PFE direction within a Central-time session schedule and pauses after thr
 
 No optimized version: superseded for parity by the two exact replicas of 3 Enhanced, which have their own entries above. This catalogue therefore has no back-test figures for it; what was established against the licensed build is in the State column above.
 
+### Enhanced 1
+
+Trades crosses of a 14-bar linear regression line and a 14-bar volume-weighted moving average, longs only by default, when the score of the hour of day plus a volatility score allows the entry, inside a session window and under a drawdown limit. It leaves on the opposite cross or at the session close.
+
+- **Entry rule:** At the primary bar close after BarsRequiredToTrade=20, a one-bar CrossAbove of LinReg(Close,LinRegPeriod=14) over VWMA(Close,VWMAPeriod=14) asks for a long, CrossBelow for a short (AllowLongs=true, AllowShorts=false). Market order for DefaultQuantity=1 when the gates allow it.
+- **Exits:** OnOppositeCross=ExitThenEnter leaves on every opposite cross (ExitLong, ExitShort) whatever the gates say and enters the other side on the same bar when that entry is allowed; ExitOnOppositeCross only leaves, ReverseOnEligibleCross leaves only with an allowed opposite entry, Hold ignores it. UseStopLoss=false (StopLossTicks=40), UseTakeProfit=false (TakeProfitTicks=80), UseTrailingStop=false, FlattenAtSessionFilterEnd=false, FlattenOnPnlLimit=false. IsExitOnSessionCloseStrategy=true, ExitOnSessionCloseSeconds=30.
+- **Filters and limits:** UseSessionFilter=true, SessionStartTime=83000 inclusive to SessionEndTime=150000 exclusive, platform clock. UseHMMFilter=true, HMMFilterMode=TimeAndVolatility, MinHMMScore=1: the score of the signal bar is the hour's score (HourlyScores by the hour of its closing time: +2 for 0, 3, 4, 5, 6, 9, 11, 12, 15, 19 and 23, 0 for 16, −2 otherwise) plus a volatility score (ATR(14) over its own 20-bar average: above 1.2 +1, below 0.8 −1, otherwise 0). UseAdaptiveDirection=true: a long needs a score of 2 (AdaptiveLongMinScore). UseDrawdownLimit=true, MaxDrawdownPercent=9 of an equity of 100,000 plus realized results, the peak reset each calendar date, noticed only while in a position; it then stops entries and the exit on the opposite cross until the next date. UseWeekFilter=false; daily profit, loss and trade limits off.
+- **Documented set-up:** NQ, 35-minute bars, the panel's defaults (the author's post of 2026-01-30). US Central platform clock. The Playback comparisons used NQ 12-26 35-minute bars (2026-11-08 to 11-25) and one-minute bars (2026-10-19 to 10-22), one contract.
+- **Needs:** NinjaTrader LinReg, VWMA and ATR. The hour scores are in the class as measured; the author calls them learned from historical performance.
+- **Limits:** Not seen in Playback: volatility ratios above 1.6 or below 0.75, hour 16 more than once, the 9% limit reached. Week filter, stop, target, trail and daily limits follow the documented conventions and were not compared (off at the defaults). The author's published back-test of the build (146 trades, $61,660) is not reproduced by any reading tried (91 trades, $31,995 at the defaults).
+- **Written from** (file and lines, as they stood on 2026-11-29): `replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs:52-132`, `replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs:225-300`, `replica/Strategy1Enhanced/Strategy1EnhancedIndep.md:3-25`, `replay/RESULTS.md (Enhanced 1's gates and 132's rule)`.
+
+**Versions**
+
+| Version | Class and file | State |
+|---|---|---|
+| Replica | `Strategy1EnhancedIndep` ([`Strategy1EnhancedIndep.cs`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs), [`Strategy1EnhancedIndep.md`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.md), [`FINDINGS.md`](replica/Strategy1Enhanced/FINDINGS.md)) | Same decisions as the licensed build in Playback, gates off and on (2026-11-27 and 2026-11-30). Gates off: 36 of 36 executions equal over 17 days after one start-up exit. Gates on, one-minute bars over three days: 0 mismatches over 12 rows of 158 long signals and two rows of 316, and all 19 round trips at the panel's defaults. The rewritten class itself has not run in Playback at its defaults yet (its two rows of the earlier build in the same session, the drawdown limit and the session filter, matched 42 of 42 and 86 of 86 executions); that run is part of the final verification. The licensed build makes no trades in the Analyzer; the class does: 880 trades with the gates off equal the author's open Strategy1 (2025-01-01 through 2026-01-31), 91 at the defaults (NQ 35-minute, same period). |
+
+No optimized version yet: its gates were identified on 2026-11-30, and it joins the optimization behind the other replicas. This catalogue therefore has no back-test figures for it; what was established against the licensed build is in the State column above.
+
+### 132
+
+At each bar close it compares the contracts shown at the best ask with those shown at the best bid: more at the ask, it goes long; more at the bid, it goes short; equal sizes, nothing. Always in the market on the last instruction inside its time window.
+
+- **Entry rule:** At the primary bar close after BarsRequiredToTrade=20, in real time: GetCurrentAskVolume() greater than GetCurrentBidVolume() enters long or reverses to long, the opposite enters short or reverses to short, Quantity=1. Nothing of the bar itself is used.
+- **Exits:** The opposite instruction reverses. With EnableTimeFilter and FlattenAtWindowEnd on, the first close outside the window leaves at market. IsExitOnSessionCloseStrategy=true, ExitOnSessionCloseSeconds=30. No stop or target.
+- **Filters and limits:** EnableTimeFilter=true, StartTime=94500 inclusive, EndTime=114500 exclusive, platform clock (US Central). Direction=Both with Long and Short alternatives; a one-sided setting ignores the other side's instruction and does not leave on it.
+- **Documented set-up:** NQ, Order Flow Volumetric Minute 5, 09:45 to 11:45 US Central, one contract, both directions.
+- **Needs:** Quote sizes in real time or in Market Replay. Any bar type; no indicator.
+- **Limits:** No back-test is possible: NinjaTrader's historical data has no quote sizes. At most closes the side is decided by one contract at one instant, so two computers will not always agree. Three replay days show no edge, and the author's forward test of it (113 days, 472 trades) lost $45,000 before costs.
+- **Written from** (file and lines, as they stood on 2026-11-29): `replica/Strategy132/Strategy132Indep.cs:57-84`, `replica/Strategy132/Strategy132Indep.md:3-40`, `replay/RESULTS.md (Enhanced 1's gates and 132's rule)`.
+
+**Versions**
+
+| Version | Class and file | State |
+|---|---|---|
+| Replica | `Strategy132Indep` ([`Strategy132Indep.cs`](replica/Strategy132/Strategy132Indep.cs), [`Strategy132Indep.md`](replica/Strategy132/Strategy132Indep.md)) | Every recorded signal of the licensed build in Market Replay (2026-11-22 23:00 to 11-25 22:59 CT, NQ 12-26): 1,041 of 1,041 on 4,966 one- and five-minute closes, none extra, and all seven recorded rows entry by entry and exit by exit. The class, run on the same replay files later that night, makes the keyed build's executions one by one: 2,505 of 2,505 in seven set-ups (time filter on with and without the flatten, off, long only, short only, one-minute volumetric bars, plain five-minute bars) equal in time, order name, action, price and quantity. In the Analyzer neither makes a trade. |
+
+No optimized version: the rule reads quote sizes, which NinjaTrader's historical data does not have. This catalogue therefore has no back-test figures for it; what was established against the licensed build is in the State column above.
+
 ## Research records
 
 Classes that reproduce part of a licensed build's behaviour, or that could not be compared. They are in `replica/`.
@@ -868,46 +908,6 @@ A research replica estimates signal strength from range compression, true-range 
 | Replica | `Strategy112Indep` ([`Strategy112Indep.cs`](replica/Strategy112/Strategy112Indep.cs), [`Strategy112Indep.md`](replica/Strategy112/Strategy112Indep.md), [`FINDINGS.md`](replica/Strategy112/FINDINGS.md), [`FINDINGS_R2.md`](replica/Strategy112/FINDINGS_R2.md), [`FINDINGS_R3.md`](replica/Strategy112/FINDINGS_R3.md), [`FINDINGS_R4.md`](replica/Strategy112/FINDINGS_R4.md), [`FINDINGS_R5.md`](replica/Strategy112/FINDINGS_R5.md)) | Partial, round 5. On 2026-11-26, NT8.1.9.1, the 90-second run for 2026-08-13 through 2026-11-13 shared 61 of 72 licensed trades with 73 of its own. The two-minute run for 2025-11-01 through 2026-11-13 shared 86 of 96 with 93 of its own. Across 68 traded probes it shared 4,729 of 5,950 licensed trades. Six more probes were empty on both sides. Every nonempty export differed. Earlier work reproduced all 72 and 96 exits conditional on the licensed entries. |
 
 No optimized version: the entry signal of the licensed build is not recovered. This catalogue therefore has no back-test figures for it; what was established against the licensed build is in the State column above.
-
-### Enhanced 1 (research record)
-
-Trades crosses of linear regression and a volume-weighted moving average, subject to optional time, regime and risk controls. Default missing-input checks block all entries. With the tested gates off and longs only, an opposite cross or session close ended the position.
-
-- **Entry rule:** At primary bar close after BarsRequiredToTrade=20, buy on a one-bar CrossAbove of LinReg(Close,LinRegPeriod=14) over VWMA(Close,VWMAPeriod=14), sell short on CrossBelow. Submit Long or Short at market for DefaultQuantity=1 when the selected side differs from the held side and passes the gates. AllowLongs=true, AllowShorts=false. Historical market fills are at next open.
-- **Exits:** OnOppositeCross=ReverseOnEligibleCross requires an eligible opposite entry to reverse. ExitOnOppositeCross flattens on the raw opposite cross regardless of entry gates. Hold ignores it while positioned. UseStopLoss=false, StopLossTicks=40 and UseTakeProfit=false, TakeProfitTicks=80 are fill-relative. At a held close, optional FlattenOnPnlLimit=false has priority over FlattenAtSessionFilterEnd=false, then UseTrailingStop=false. If enabled, the synthetic trail arms at TrailActivationTicks=30, advances in TrailStepTicks=10, and locks the reached step less TrailDistanceTicks=0, where zero uses TrailStepTicks. A later close at or through the tracked stop sends a market exit. IsExitOnSessionCloseStrategy=true, ExitOnSessionCloseSeconds=30.
-- **Filters and limits:** UseSessionFilter=true, SessionStartTime=83000 inclusive, SessionEndTime=150000 exclusive, Eastern with DST under UseEasternClock=true. UseWeekFilter=false, TradeWeek1 through TradeWeek5=true. UseHMMFilter=true, HMMFilterMode=TimeAndVolatility, MinHMMScore=1. HourlyScores defaults to an empty string. Supply exactly 24 comma-separated integers from −2 through 2 in hour order, 00 through 23. With the default periods, volatility scoring starts at index 62 and requires a positive average ATR. Until then, OnMissingRegimeInput applies. A valid ratio below, equal to or above 1 gives +2, 0 or −2 respectively. The combined score must be at least MinHMMScore=1. CombinedTimeWeight=0.5 weights the hourly score. UseAdaptiveDirection=true blocks shorts at score ≥ AdaptiveLongBiasMinScore=1. OnMissingRegimeInput=BlockEntries. UseDailyProfitTarget=false, DailyProfitTarget=2000, UseDailyStopLoss=false, DailyStopLoss=900 and UseMaxDailyTrades=false, MaxDailyTrades=100 use RiskDay=TradingDay. UseDrawdownLimit=true, MaxDrawdownPercent=9, DrawdownResetPeriod=Daily, IncludeOpenPnlInDrawdown=true. StartingEquity=0 with OnMissingStartingEquity=BlockEntries independently blocks default entries.
-- **Documented set-up:** NQ 12-26, 35-minute bars, US Central platform. Analyzer controls used instrument hours, Tick Replay off, Standard fills, Slippage=0 and commissions off. Historical-mode Playback used stored ticks, longs only, ExitOnOppositeCross and the HMM, adaptive-direction, session and drawdown gates off.
-- **Needs:** NinjaTrader LinReg, VWMA and, when volatility scoring is active, ATR and SMA. SessionIterator supplies the trading day. No learned hourly scores are supplied in the file.
-- **Limits:** The startup exit closed a long carried from historical warm-up. The independent does not reproduce the licensed default behavior or its private scoring and direction mappings. Short opposite-cross exits remain unverified because the licensed Playback comparison ran longs only. The independent default configuration was not run in Playback. The source's early unverified description predates the gated-off Playback comparison.
-- **Written from** (file and lines, as they stood on 2026-11-29): `replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs:54-139`, `replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs:143-245`, `replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs:255-351`, `replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs:354-445`, `replica/Strategy1Enhanced/Strategy1EnhancedIndep.md:3-25`, `replica/Strategy1Enhanced/Strategy1EnhancedIndep.md:46-69`, `replica/Strategy1Enhanced/FINDINGS.md:3-13`, `WORKFLOW.md:175`, `replay/RESULTS.md:267-279`.
-
-**Versions**
-
-| Version | Class and file | State |
-|---|---|---|
-| Replica | `Strategy1EnhancedIndep` ([`Strategy1EnhancedIndep.cs`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs), [`Strategy1EnhancedIndep.md`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.md), [`FINDINGS.md`](replica/Strategy1Enhanced/FINDINGS.md)) | Partial, with execution parity in one Playback configuration. In the 17-day 2026-11-08 23:00 through 2026-11-25 22:59:59 CT Historical-mode test, both took 18 round trips. On the 2026-11-27 repeat all 36 executions matched time, action, quantity, price, order name and entry signal after one extra independent startup exit. At defaults the licensed build traded once. It made no trades in the Analyzer tests. Separately, on 2025-01-01 through 2026-01-31 the four-gates-off, both-sides Analyzer run matched 880 trades of the author's open Strategy1 except entry names. |
-
-No optimized version: the replica matches the licensed build only with its gates off. This catalogue therefore has no back-test figures for it; what was established against the licensed build is in the State column above.
-
-### 132 (research record)
-
-Provides the documented Volumetric-bar window and order handling around an unspecified direction signal. Its signal method always returns Flat, meaning no instruction, so the shipped class never opens a trade.
-
-- **Entry rule:** At an eligible primary Volumetric bar close, PublishedEntrySignal returns MarketPosition.Flat every time. There is no implemented entry comparison or indicator period. The surrounding code would send an allowed different-side Long or Short market order for Quantity=1 if supplied a directional signal.
-- **Exits:** With both switches enabled and a position held, the first outside primary Volumetric close submits the matching Window end market exit. NinjaTrader determines the fill time. An opposite directional entry could reverse a position if a signal were supplied. IsExitOnSessionCloseStrategy=true, ExitOnSessionCloseSeconds=30. There is no bracket and no position opened by the shipped signal.
-- **Filters and limits:** Primary series must be Volumetric, BarsRequiredToTrade=20, Direction=Both with Long and Short alternatives. StartTime=94500 inclusive, EndTime=114500 exclusive. UseCentralClock=true converts the platform timestamp to US Central with DST. Disabling it uses platform time. Overnight windows wrap and equal endpoints give an empty window.
-- **Documented set-up:** NQ 12-26, Order Flow Volumetric Minute 5, BidAsk delta, 1 tick per level, instrument hours, US Central, Tick Replay off, Standard fills, Slippage=0, IsFillLimitOnTouch=false. The licensed Market Replay used the same bar type and default window.
-- **Needs:** Native VolumetricBarsType and NinjaTrader Order Flow+. No indicator or published direction algorithm is called.
-- **Limits:** The 32-execution match was licensed build against itself. Its initial side, reversal predicate and data dependency are unknown. Mode-specific Level I events and a cumulative-delta difference were observed but did not establish the cause. Completeness of the Market Replay files was not established.
-- **Written from** (file and lines, as they stood on 2026-11-29): `replica/Strategy132/Strategy132Indep.cs:19-60`, `replica/Strategy132/Strategy132Indep.cs:64-115`, `replica/Strategy132/Strategy132Indep.md:3-15`, `replica/Strategy132/Strategy132Indep.md:33-43`, `WORKFLOW.md:129-130`, `replay/RESULTS.md:212`, `replay/RESULTS.md:267-279`.
-
-**Versions**
-
-| Version | Class and file | State |
-|---|---|---|
-| Replica | `Strategy132Indep` ([`Strategy132Indep.cs`](replica/Strategy132/Strategy132Indep.cs), [`Strategy132Indep.md`](replica/Strategy132/Strategy132Indep.md)) | Unverified specification shell. The independent made zero trades on 2026-10-01 through 2026-11-13. Licensed Analyzer runs, including Volumetric probes, also gave no usable trade list. Using the November 23–25 NQ replay files, Playback ran from November 22 at 23:00 through November 25 at 22:59:59 CT. The licensed build made 16 round trips, eight per side, with 13 reversals and each day's final exit at 11:45:01 CT. A second pass reproduced all 32 licensed executions. The licensed build made no trades over those days in Historical-mode Playback on stored data. |
-
-No optimized version: the licensed build trades only on Market Replay data, and the replica is unverified. This catalogue therefore has no back-test figures for it; what was established against the licensed build is in the State column above.
 
 ## Indicators
 
