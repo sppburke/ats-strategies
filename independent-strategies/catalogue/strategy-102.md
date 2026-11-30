@@ -1,6 +1,6 @@
 # Strategy 102: the author's open-source classes
 
-Written 2026-11-29 17:52 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-102.md`](../../strategies/strategy-102.md).
+Written 2026-11-29 18:23 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-102.md`](../../strategies/strategy-102.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -87,15 +87,15 @@ How the choice was made and tested:
 - Candidate `s2` scored 0.65. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the grid against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: −0.15 (the study's final choice on the same days 0.50, the reference set-up 0.14); NQ, chosen from both instruments' earlier years: 0.34 (the study's final choice on the same days 0.50, the reference set-up 0.14); ES, chosen from the instrument's own earlier years: 0.14 (the study's final choice on the same days 0.70, the reference set-up 0.03); ES, chosen from both instruments' earlier years: 0.51 (the study's final choice on the same days 0.70, the reference set-up 0.03). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 1 and above it in 3.**
 
-**Every candidate on every market** (net result a day at one contract after modeled costs; Sharpe ratio over the whole history / since 2024). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024 and the largest drawdown). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
 
 | Candidate | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up | $8 (0.18 / −0.08) | $1 (0.24 / −0.04) | −$9 (−0.35 / 0.21) | −$2 (−0.52 / −0.60) |
-| `s1` (delivered) | $32 (0.54 / 0.78) | $4 (0.65 / 0.85) | $18 (0.56 / 1.13) | $2 (0.57 / 0.89) |
-| `s1b` | $29 (0.48 / 0.77) | **$4 (0.66 / 0.93)** | $18 (0.53 / 1.06) | $2 (0.56 / 0.87) |
-| `s1c` | $8 (0.23 / −0.32) | $1 (0.22 / 0.13) | $5 (0.23 / 0.60) | −$0.2 (−0.08 / −0.39) |
-| `s2` | **$52 (0.74 / 0.95)** | $4 (0.56 / 0.84) | $12 (0.28 / 0.44) | $1 (0.24 / 0.64) |
+| reference set-up | $8 (0.18 / −0.08; $17,555) | $1 (0.24 / −0.04; $2,080) | −$9 (−0.35 / 0.21; $33,925) | −$2 (−0.52 / −0.60; $2,158) |
+| `s1` (delivered) | $32 (0.54 / 0.78; $22,585) | $4 (0.65 / 0.85; $2,492) | $18 (0.56 / 1.13; $14,468) | $2 (0.57 / 0.89; $1,112) |
+| `s1b` | $29 (0.48 / 0.77; $25,060) | **$4 (0.66 / 0.93; $2,312)** | $18 (0.53 / 1.06; $14,699) | $2 (0.56 / 0.87; $1,083) |
+| `s1c` | $8 (0.23 / −0.32; $18,930) | $1 (0.22 / 0.13; $1,943) | $5 (0.23 / 0.60; $12,589) | −$0.2 (−0.08 / −0.39; $1,595) |
+| `s2` | **$52 (0.74 / 0.95; $20,390)** | $4 (0.56 / 0.84; $2,702) | $12 (0.28 / 0.44; $21,121) | $1 (0.24 / 0.64; $2,340) |
 
 - Candidate `s1b` from the delivered defaults: `MinHoldBars` 1 → 2, `RthEndMinute` 0 → 29 (on every market).
 - Candidate `s2` from the delivered defaults: `RthStartHour` 8 → 9, `Session` RTH → AllHours, `RthEndHour` 22 → 23, bar period (minutes) 5 → 7 (on every market).

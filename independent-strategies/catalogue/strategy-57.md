@@ -1,6 +1,6 @@
 # Strategy 57: the author's open-source classes
 
-Written 2026-11-29 17:02 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
+Written 2026-11-29 18:23 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-57.md`](../../strategies/strategy-57.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -97,14 +97,14 @@ How the choice was made and tested:
 - Candidate `s2` (delivered) scored 1.18. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the second grid (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.85 (the study's final choice on the same days 0.99); NQ, chosen from both instruments' earlier years: 0.72 (the study's final choice on the same days 0.99); ES, chosen from the instrument's own earlier years: 0.30 (the study's final choice on the same days 0.38); ES, chosen from both instruments' earlier years: 0.10 (the study's final choice on the same days 0.38). The reference set-up is not a set of this grid, so it has no figure here.
 
-**Every candidate on every market** (net result a day at one contract after modeled costs; Sharpe ratio over the whole history / since 2024). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024 and the largest drawdown). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
 
 | Candidate | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up | $51 (0.85 / 1.57) | $4 (0.61 / 1.42) | $8 (0.31 / 0.71) | $1 (0.39 / 0.59) |
-| `s1` | $39 (0.74 / 1.89) | $2 (0.48 / 1.40) | $7 (0.32 / 0.87) | $0.3 (0.13 / 0.27) |
-| `s1b` | $39 (0.73 / 1.95) | $1 (0.17 / 1.30) | −$2 (−0.11 / 0.65) | −$0.2 (−0.09 / 0.47) |
-| `s2` (delivered) | $55 (0.98 / 2.52) | $3 (0.64 / 1.98) | $11 (0.42 / 1.62) | $1 (0.26 / 1.16) |
+| reference set-up | $51 (0.85 / 1.57; $32,375) | $4 (0.61 / 1.42; $2,955) | $8 (0.31 / 0.71; $12,063) | $1 (0.39 / 0.59; $782) |
+| `s1` | $39 (0.74 / 1.89; $37,355) | $2 (0.48 / 1.40; $3,237) | $7 (0.32 / 0.87; $10,993) | $0.3 (0.13 / 0.27; $1,317) |
+| `s1b` | $39 (0.73 / 1.95; $38,960) | $1 (0.17 / 1.30; $5,318) | −$2 (−0.11 / 0.65; $17,463) | −$0.2 (−0.09 / 0.47; $1,317) |
+| `s2` (delivered) | $55 (0.98 / 2.52; $47,755) | $3 (0.64 / 1.98; $4,258) | $11 (0.42 / 1.62; $18,113) | $1 (0.26 / 1.16; $1,645) |
 
 - Candidate `s1` from the delivered defaults: NQ and MNQ: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, `Stoploss` 10000 → 400, bar period (minutes) 31 → 29; ES and MES: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, `Stoploss` 10000 → 80, bar period (minutes) 31 → 29.
 - Candidate `s1b` from the delivered defaults: `MacdFastPeriod` 5 → 7, `MacdSlowPeriod` 10 → 18, bar period (minutes) 31 → 23 (on every market).

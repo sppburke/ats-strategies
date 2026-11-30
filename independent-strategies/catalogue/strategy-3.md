@@ -1,6 +1,6 @@
 # Strategy 3: the author's open-source classes
 
-Written 2026-11-29 17:52 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-3.md`](../../strategies/strategy-3.md).
+Written 2026-11-29 18:23 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-3.md`](../../strategies/strategy-3.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -97,13 +97,13 @@ How the choice was made and tested:
 - Candidate `s1b` scored 0.63. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
 - Walk-forward inside the grid against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.89 (the study's final choice on the same days 1.21, the reference set-up 0.10); NQ, chosen from both instruments' earlier years: 0.89 (the study's final choice on the same days 1.21, the reference set-up 0.10); ES, chosen from the instrument's own earlier years: −0.54 (the study's final choice on the same days −0.24, the reference set-up −0.52); ES, chosen from both instruments' earlier years: 0.06 (the study's final choice on the same days −0.24, the reference set-up −0.52). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 1 and above it in 3.**
 
-**Every candidate on every market** (net result a day at one contract after modeled costs; Sharpe ratio over the whole history / since 2024). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024 and the largest drawdown). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
 
 | Candidate | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up | −$14 (−0.05 / 0.57) | −$10 (−0.36 / 0.24) | −$83 (−0.52 / 0.20) | −$20 (−1.12 / −0.62) |
-| `s1` (delivered) | $285 (1.06 / 1.43) | $26 (0.94 / 1.28) | −$15 (−0.10 / 0.11) | −$9 (−0.53 / −0.32) |
-| `s1b` | $203 (0.74 / 0.79) | $19 (0.68 / 0.72) | **$46 (0.31 / 0.71)** | **−$1 (−0.08 / 0.44)** |
+| reference set-up | −$14 (−0.05 / 0.57; $293,120) | −$10 (−0.36 / 0.24; $41,202) | −$83 (−0.52 / 0.20; $247,694) | −$20 (−1.12 / −0.62; $31,894) |
+| `s1` (delivered) | $285 (1.06 / 1.43; $94,365) | $26 (0.94 / 1.28; $10,656) | −$15 (−0.10 / 0.11; $119,798) | −$9 (−0.53 / −0.32; $18,165) |
+| `s1b` | $203 (0.74 / 0.79; $163,345) | $19 (0.68 / 0.72; $17,223) | **$46 (0.31 / 0.71; $62,216)** | **−$1 (−0.08 / 0.44; $8,025)** |
 
 - Candidate `s1b` from the delivered defaults: `PfePeriod` 20 → 14, bar period (minutes) 60 → 88 (on every market).
 

@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-29 17:04 Central by `optimized/tools/build_orig.py`.
+Written 2026-11-29 18:22 Central by `optimized/tools/build_orig.py`.
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -36,7 +36,7 @@ catalogue entry names under "Needs" where it has any, and compile in the NinjaSc
 settings for NQ and MNQ; the file's header and the table below give the bar period and what to set on ES and MES.
 Session times are on the US Central clock.
 
-## Delivered so far: 4 of 204 classes
+## Delivered so far: 5 of 204 classes
 
 Net result a day at one contract after modeled costs (whole history) and the Sharpe ratio, reference set-up → delivered settings.
 
@@ -46,6 +46,7 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 | 102 | [`CHAuthorityVWAP_Simple_FixedOptimized.cs`](CHAuthorityVWAP_Simple_FixedOptimized.cs) | optimized (`s1`) | 0.86 (0.14) | $8 → $32 (0.18 → 0.54) | −$9 → $18 (−0.35 → 0.56) | 5 / 5 min | the same | [page](../catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
 | 32 | [`Strategy32Optimized.cs`](Strategy32Optimized.cs) | optimized (`s1`) | 0.75 (0.67) | $79 → $48 (0.82 → 0.76) | $10 → $12 (0.19 → 0.37) | 95 / 95 min | the same | [page](../catalogue/strategy-32.md#strategy32) |
 | 3 | [`Strategy3Optimized.cs`](Strategy3Optimized.cs) | optimized (`s1`) | 0.65 (-0.16) | −$14 → $285 (−0.05 → 1.06) | −$83 → −$15 (−0.52 → −0.10) | 60 / 60 min | the same; on ES `s1b` is better ($46 a day, Sharpe 0.31) | [page](../catalogue/strategy-3.md#strategy3) |
+| 66 | [`Strategy66aOptimized.cs`](Strategy66aOptimized.cs) | optimized (`s1b`) | 0.90 (0.50) | $14 → $128 (0.47 → 0.59) | $6 → $53 (0.30 → 0.45) | 24 / 24 min | the same | [page](../catalogue/strategy-66.md#strategy66a) |
 
 ## Choices made in this study without asking
 
@@ -54,7 +55,7 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 - Where the author's published session can be expressed only through clock times that became settings here, the study uses that session (times converted to US Central) as its reference and searches around it; the comparison with the author's class is made at the class's own defaults.
 - The ten best-ranked classes get the largest search budget and the widest range of bar periods. Strategy 57, the best-ranked class, got a wider first search set by hand: fifteen bar periods (its entries depend on the bar period more than on any setting) and stop and target distances that a position can reach before the session close, next to the author's 10000-tick values.
 - Every run fills on one-minute data or on the bars themselves. Where the author's published tests used one-tick fills, the class's page says so; the data source has tick history from late November 2025 only, and a tick-fill run makes no trades before that.
-- The twenty best-ranked classes get a second grid after their first: settings whose first choice sits on the edge of the first grid get values beyond it, settings chosen inside their list are refined around the choice, bar periods likewise; the first grid's sets count as earlier trials. Strategies 57 and 3 got theirs by hand, with a written design before any run. The decision is made on all candidates together.
+- The sixty best-ranked classes get a second grid after their first: settings whose first choice sits on the edge of the first grid get values beyond it, settings chosen inside their list are refined around the choice, bar periods likewise; the first grid's sets count as earlier trials. Strategies 57 and 3 got theirs by hand, with a written design before any run. The decision is made on all candidates together.
 - Every search, final and reference run has NinjaTrader's own slippage setting at 0; costs are charged afterwards by the study's cost model. A class's own slippage default (1 or 2 ticks in some of the author's classes) is left as it is in the class file but is not used in the study.
 - Two variants for each-tick classes was decided by the owner of this archive (2026-11-29). Chosen here without asking: the bar-close variant keeps the name `<Class>Optimized` and differs from the study copy in one line (`Calculate.OnBarClose`); the each-tick variant is named `<Class>OptimizedEachTick`; the Playback work for the each-tick variants is done in passes that carry several classes at once.
 - One candidate is delivered for all markets: the one with the highest score over NQ and ES together. Where another tested candidate is better on one market (net result and both Sharpe ratios), the table above says so for ES and the class's page lists every candidate on every market with its settings.

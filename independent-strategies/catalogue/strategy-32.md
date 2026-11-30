@@ -1,6 +1,6 @@
 # Strategy 32: the author's open-source classes
 
-Written 2026-11-29 17:52 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-32.md`](../../strategies/strategy-32.md).
+Written 2026-11-29 18:23 Central by `optimized/tools/catalogue_orig.py`. Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-32.md`](../../strategies/strategy-32.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -96,13 +96,13 @@ How the choice was made and tested:
 - Walk-forward inside the first grid against the reference set-up on the same days (here the set of the grid that has its values of the settings the grid varies, in the optimizer runs) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: 0.03 (the study's final choice on the same days 0.55, the reference set-up 0.93); NQ, chosen from both instruments' earlier years: 0.09 (the study's final choice on the same days 0.55, the reference set-up 0.93); ES, chosen from the instrument's own earlier years: −0.30 (the study's final choice on the same days 0.76, the reference set-up 0.42); ES, chosen from both instruments' earlier years: −0.24 (the study's final choice on the same days 0.76, the reference set-up 0.42). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 4.**
 - Walk-forward inside the second grid (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years: −0.24 (the study's final choice on the same days 0.55); NQ, chosen from both instruments' earlier years: 0.18 (the study's final choice on the same days 0.55); ES, chosen from the instrument's own earlier years: −0.20 (the study's final choice on the same days 0.76); ES, chosen from both instruments' earlier years: 0.10 (the study's final choice on the same days 0.76). The reference set-up is not a set of this grid, so it has no figure here.
 
-**Every candidate on every market** (net result a day at one contract after modeled costs; Sharpe ratio over the whole history / since 2024). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024 and the largest drawdown). The delivered candidate is the one with the highest score over NQ and ES together; a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
 
 | Candidate | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up | **$79 (0.82 / 1.39)** | **$8 (0.65 / 0.95)** | $10 (0.19 / 0.34) | **$3 (0.43 / 0.20)** |
-| `s1` (delivered) | $48 (0.76 / 1.08) | $2 (0.28 / 0.33) | $12 (0.37 / 0.57) | −$1 (−0.26 / −0.09) |
-| `s1b` | $68 (0.84 / 0.72) | **$5 (0.53 / 0.47)** | $21 (0.48 / 0.39) | −$0.01 (−0.00 / −0.23) |
+| reference set-up | **$79 (0.82 / 1.39; $42,120)** | **$8 (0.65 / 0.95; $3,553)** | $10 (0.19 / 0.34; $24,548) | **$3 (0.43 / 0.20; $1,958)** |
+| `s1` (delivered) | $48 (0.76 / 1.08; $27,905) | $2 (0.28 / 0.33; $3,324) | $12 (0.37 / 0.57; $10,237) | −$1 (−0.26 / −0.09; $2,607) |
+| `s1b` | $68 (0.84 / 0.72; $33,270) | **$5 (0.53 / 0.47; $4,866)** | $21 (0.48 / 0.39; $28,028) | −$0.01 (−0.00 / −0.23; $3,038) |
 
 - **On NQ, MNQ, MES the reference set-up is better than the delivered settings** in the net result and in both Sharpe ratios.
 
