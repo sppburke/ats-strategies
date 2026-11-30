@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-30 05:01 Central by the study's generator (`build_orig.py`).
+Written 2026-11-30 07:10 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -10,7 +10,8 @@ chosen and when. The author's own files are not changed and are not in this fold
 
 **What "optimized" means here.** The alpha is the author's: the form of the entry rule is untouched. An Optimized copy
 is the author's code in which the numbers that were fixed in the code became settings. Each copy was accepted only
-after (1) a token-by-token comparison showed that, with every new setting at its default, it is the author's class, and
+after (1) a token-by-token comparison showed that, with every new setting at its default, it is the author's class (the author's messages and chart
+drawings, which change no order, are switched off in the copies whose header says so), and
 (2) its trade list equalled the author's class in NinjaTrader's Strategy Analyzer at the author's documented settings (where the
 author's session cannot be set on a Central clock, at the class's own defaults; the class's page says so). The author's Strategy
 Builder block, a comment at the end of some files, is not carried over: a copy cannot be opened in the Strategy Builder.
@@ -42,9 +43,9 @@ Session times are on the US Central clock. To reproduce the runs behind the figu
 merged back-adjusted data, order fill resolution High (1 minute), slippage 0, no commission, default trading hours; the study's
 costs are charged afterwards.
 
-## Delivered so far: 12 of 204 classes
+## Delivered so far: 14 of 204 classes
 
-**What to expect.** The figures of the table are those of settings chosen on the same history. Inside each class's search the same rule was also applied a year at a time, settings chosen from the earlier years of NQ and ES and read in the following year: over the 12 classes delivered so far (NQ and ES, 24 class-markets) that walk-forward score is 0.27 on average, against 0.73 for the final choices on the same days; where the author's set-up is a set of the grid (12 class-markets) the walk-forward scores 0.29 and the author's set-up 0.22 (range-normalized Sharpe ratios of the optimizer's runs, approximate costs; every page gives its own). The walk-forward figure is the better guide to what a chosen set earns on days it has not seen.
+**What to expect.** The figures of the table are those of settings chosen on the same history. Inside each class's search the same rule was also applied a year at a time, settings chosen from the earlier years of NQ and ES and read in the following year: over the 14 classes delivered so far (NQ and ES, 28 class-markets) that walk-forward score is 0.23 on average, against 0.73 for the final choices on the same days; where the author's set-up is a set of the grid (14 class-markets) the walk-forward scores 0.22 and the author's set-up 0.24 (range-normalized Sharpe ratios of the optimizer's runs, approximate costs; every page gives its own). The walk-forward figure is the better guide to what a chosen set earns on days it has not seen.
 
 **Where the evidence is strongest so far.** Two tests that had no part in choosing the settings, both at least 0.5 (in brackets: walk-forward of the first search, mean score over five neighbouring bar lengths): NQ: `Strategy57` (1.15, 1.16), `Strategy3` (0.89, 0.88), `AutoStrategy77` (0.82, 1.02), `Strategy1` (0.62, 0.78), `Strategy13` (0.61, 0.87); ES: `AutoStrategy77` (0.82, 1.26), `Strategy57` (0.81, 0.59), `CHAuthorityVWAP_Simple_Fixed` (0.51, 0.55). The other delivered versions fail one of the two on that market or have not been through the second. Both tests use the same history as the search, so they reduce the luck in a choice without removing it.
 
@@ -66,6 +67,8 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 | 75 | [`AutoStrategy77Optimized.cs`](AutoStrategy77Optimized.cs) | optimized (`s1`) | 1.37 (0.69) | 0.82 / 0.82 (0.82 / 1.33) | 1.31, 1.02 (0.89) / 1.45, 1.26 (1.14) | $89 → $128 (0.80 → 1.09) | $4 → $79 (0.35 → 1.26) | 18 / 18 min | `StdDevThreshold=13.2` | none | [page](../catalogue/strategy-75.md#autostrategy77) |
 | 13 | [`Strategy13Optimized.cs`](Strategy13Optimized.cs) | optimized (`s2`) | 0.77 (0.56) | 0.61 / 0.22 (0.82 / 0.15) | 0.93, 0.87 (0.69) / 0.84, 0.41 (0.25) | $178 → $176 (0.78 → 0.75) | $16 → $49 (0.13 → 0.37) | 53 / 53 min | the same | none | [page](../catalogue/strategy-13.md#strategy13) |
 | 60 | [`Strategy60Optimized.cs`](Strategy60Optimized.cs) | optimized (`s2`) | 0.97 (-0.03) | 0.32 / 0.02 (0.11 / 0.19) | 1.22, 0.66 (−0.02) / 0.74, 0.26 (−0.04) | $9 → $215 (0.06 → 1.14) | $15 → $75 (0.17 → 0.71) | 31 / 31 min | the same | none | [page](../catalogue/strategy-60.md#strategy60) |
+| 40 | [`Strategy40Optimized.cs`](Strategy40Optimized.cs) | optimized (`s1b`) | 0.88 (0.14) | 0.59 / −0.16 (n/a / n/a) | n/a | −$47 → $86 (−0.22 → 0.82) | $19 → $25 (0.29 → 0.40) | 6 / 6 min | `MACDMaximum=8`, `MACDMinimum=-18`, `LongMACDexit=6`, `ShortMACDexit=0` | `s2` ($41 a day, Sharpe 0.42); `s1` ($27 a day, Sharpe 0.45) | [page](../catalogue/strategy-40.md#strategy40) |
+| 31 | [`Strategy31Optimized.cs`](Strategy31Optimized.cs) | optimized (`s1b`) | 0.38 (0.09) | 0.29 / −0.80 (0.68 / 0.03) | n/a | $125 → $195 (0.79 → 1.03) | $1 → $7 (0.01 → 0.07) | 30 / 30 min | the same | `s2` ($37 a day, Sharpe 0.35) | [page](../catalogue/strategy-31.md#strategy31) |
 
 ## Each-tick variants: 19
 
