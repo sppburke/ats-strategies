@@ -1,6 +1,6 @@
 # Strategy 101: the author's open-source classes
 
-Written 2026-11-30 18:48 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
+Written 2026-11-30 20:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -88,7 +88,82 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `SessionStartTime=93000`, `SessionEndTime=160000`, `TradeWindowEndTime=113000`, `StochThreshold=50`, `EquitySizingMinAtr=0`, `EquityRiskFraction=0.005`, `FallbackQuantity=0`.
 - **To know before running it:** Uses the author's indicator VWAP (installed as VWAPx). The added data series follows the market on the chart (the author's code fixes one contract). Sizes itself: positive ATR divides 0.5% of USD cash value to determine quantity at the reference defaults. Opening range is set once per data load. 45-minute deployment is labelled OpenAI4 without an explicit C# class name or reversal label.
 - **Comparison with the author's class:** 1,497 identical trades on NQ, 45-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** search finished; the final comparison runs are queued.
+- **State:** decided.
+- **Result:** optimized settings delivered (candidate `s2`): score 0.19 against -0.28 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.16 against -0.34). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
+- **Delivered class:** [`OpenAI04ReversedOptimized.cs`](../optimized-originals/OpenAI04ReversedOptimized.cs), labeled `OpenAI04ReversedOptimized`; its defaults are the settings for NQ and MNQ on 27-minute bars. ES and MES: 27-minute bars, the same settings.
+- **Changed from the reference set-up, NQ and MNQ:** `AtrPeriod` 10 → 14, `OrWindowMinutes` 5 → 2, `StochThreshold` 50 → 65, bar period (minutes) 45 → 27.
+- **Changed from the reference set-up, ES and MES:** `AtrPeriod` 10 → 14, `OrWindowMinutes` 5 → 2, `StochThreshold` 50 → 65, bar period (minutes) 45 → 27.
+
+Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Reference set-up | NQ | 1,482 | −$61 | −0.50 | −0.51 | 0.88 | $157,275 |
+| Optimized (delivered) | NQ | 1,573 | −$28 | −0.31 | 0.92 | 0.93 | $151,535 |
+| Reference set-up | MNQ | 1,397 | −$8 | −0.64 | −0.57 | 0.85 | $17,646 |
+| Optimized (delivered) | MNQ | 1,492 | −$3 | −0.29 | 0.88 | 0.94 | $15,666 |
+| Reference set-up | ES | 1,461 | −$33 | −0.47 | −0.29 | 0.89 | $98,623 |
+| Optimized (delivered) | ES | 1,568 | −$14 | −0.25 | 0.56 | 0.94 | $75,297 |
+| Reference set-up | MES | 875 | −$1 | −0.11 | 0.13 | 0.98 | $3,319 |
+| Optimized (delivered) | MES | 1,089 | −$2 | −0.25 | 0.48 | 0.95 | $5,822 |
+
+Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
+
+**Fills: NinjaTrader's Standard resolution** in every run of this class, the comparison with the author's class included: the class adds a data series, and NinjaTrader refuses the one-minute resolution for such a class. A market order fills at the open of the next bar of the chart's period, and stops and targets are judged inside that bar by NinjaTrader's standard rule.
+
+- **Net result a day at one contract, reference set-up → delivered:** NQ −$61 → −$28 (Sharpe −0.50 → −0.31, since 2024 −0.51 → 0.92); MNQ −$8 → −$3 (Sharpe −0.64 → −0.29, since 2024 −0.57 → 0.88); ES −$33 → −$14 (Sharpe −0.47 → −0.25, since 2024 −0.29 → 0.56); MES −$1 → −$2 (Sharpe −0.11 → −0.25, since 2024 0.13 → 0.48). **On MES the delivered settings earn less a day than the reference set-up;** they were chosen because the risk-adjusted score over NQ, MNQ, ES and MES together (which counts 2024 to 2026 as heavily as the whole history) is higher. A larger size with the same daily risk would make up the difference only where the Sharpe ratio is higher and the market carries that size; the Sharpe ratio is lower over the whole history on MES.
+- **With the costs doubled** (net result a day at one contract): NQ −$28 → −$44; MNQ −$3 → −$5; ES −$14 → −$32; MES −$2 → −$5.
+- **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ no profit; MNQ no profit; ES no profit; MES no profit.
+- **Net result by year** (one contract, after modeled costs): NQ 2019 −$6,470, 2020 −$23,730, 2021 −$39,520, 2022 −$32,810, 2023 −$34,045, 2024 −$2,415, 2025 $1,965, 2026 $79,090; ES 2019 −$7,922, 2020 $8,433, 2021 −$13,888, 2022 −$25,566, 2023 −$17,013, 2024 −$3,163, 2025 $3,002, 2026 $27,063.
+- **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
+  - NQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (2.0% of the entries and 35.0% of those exits exceed it at one contract).
+  - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (3.4% of the entries and 32.8% of those exits exceed it at one contract).
+  - ES: the one-contract result is not positive, so there is no size to keep; participation limit: up to 3 contracts (0.5% of the entries and 1.0% of those exits exceed it at one contract).
+  - MES: the one-contract result is not positive, so there is no size to keep; participation limit: up to 1 contract (0.9% of the entries and 6.4% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: no size with a positive result; ES: no size with a positive result.
+
+**Delivered: optimized settings (candidate `s2`).** On the final comparison it scores 0.19 against −0.28 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.16 and −0.34): on NQ −0.58 over the whole history and 0.84 for 2024-26 (reference set-up: −0.49 and −0.37), on ES −0.27 and 0.63 (−0.52 and 0.00), on MNQ −0.52 and 0.76 (−0.73 and −0.48), on MES −0.03 and 0.69 (0.01 and 0.34). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$57,935 on NQ, −$5,459 on MNQ, −$29,054 on ES and −$2,148 on MES. In the walk-forward check of its study (the second grid), the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.95 on NQ and −0.93 on ES in the years that followed. The study's final choice, made with the whole history in view, scored −0.43 and −0.22 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from).
+
+How the choice was made and tested:
+
+- Candidate `s1` scored 0.19. It is the study's choice over the whole grid.
+- Candidate `s1b` scored 0.14. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Candidate `s2` (delivered) scored 0.19. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
+- Walk-forward inside the second grid against the reference set-up on the same days (its run of the final comparison on that market: Standard fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.92 (the study's final choice, `s2`, on the same days −0.43, the reference set-up −0.57); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.95 (the study's final choice, `s2`, on the same days −0.43, the reference set-up −0.57); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.54 (the study's final choice, `s2`, on the same days −0.22, the reference set-up −0.57); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.93 (the study's final choice, `s2`, on the same days −0.22, the reference set-up −0.57). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 3 and above it in 1.**
+
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+
+| Candidate (score) | NQ | MNQ | ES | MES |
+|---|---:|---:|---:|---:|
+| reference set-up (-0.28) | −$61 (−0.50 / −0.51; $157,275; −0.43) | −$8 (−0.64 / −0.57; $17,646; −0.61) | −$33 (−0.47 / −0.29; $98,623; −0.26) | −$1 (−0.11 / 0.13; $3,319; 0.17) |
+| `s1` (0.19) | −$28 (−0.31 / 0.92; $151,535; 0.13) | −$3 (−0.29 / 0.88; $15,666; 0.11) | −$14 (−0.24 / 0.56; $75,297; 0.18) | −$2 (−0.26 / 0.48; $5,851; 0.32) |
+| `s1b` (0.14) | −$28 (−0.30 / 0.73; $147,145; −0.03) | −$3 (−0.31 / 0.67; $16,019; −0.09) | **−$10 (−0.17 / 0.61; $75,047; 0.18)** | **$1 (0.09 / 0.58; $3,727; 0.51)** |
+| `s2` (0.19), delivered | −$28 (−0.31 / 0.92; $151,535; 0.13) | −$3 (−0.29 / 0.88; $15,666; 0.12) | −$14 (−0.25 / 0.56; $75,297; 0.18) | −$2 (−0.25 / 0.48; $5,822; 0.33) |
+
+- Candidate `s1`, what differs from the delivered settings: `OrWindowMinutes` 2 → 3 (on every market).
+- Candidate `s1b`, what differs from the delivered settings: `ProfitTargetMultiplier` 1.5 → 2, `OrWindowMinutes` 2 → 5 (on every market).
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 1800 sets per market.
+
+First-grid choice: AtrPeriod=14.0, OrWindowMinutes=3.0, ProfitTargetMultiplier=1.5, SessionStartTime=93000.0, StochThreshold=65.0, TradeWindowEndTime=113000.0, BarMinutes=27.0 (NQ); AtrPeriod=14.0, OrWindowMinutes=3.0, ProfitTargetMultiplier=1.5, SessionStartTime=93000.0, StochThreshold=65.0, TradeWindowEndTime=113000.0, BarMinutes=27.0 (ES).
+Bars: [27, 36, 45, 54, 63] -> [13, 20, 27, 36] (lower edge, beyond it).
+
+- AtrPeriod: NQ [14, 18, 22], ES [14, 18, 22] (upper edge, beyond it)
+- OrWindowMinutes: NQ [1, 2, 3], ES [1, 2, 3] (lower edge, beyond it)
+- ProfitTargetMultiplier: NQ [1.5], ES [1.5] (refined: half-gaps (dropped: grid cap))
+- SessionStartTime: NQ [93000, 103000, 113000], ES [93000, 103000, 113000] (upper edge, beyond it, by the list's step)
+- StochThreshold: NQ [65, 80, 95], ES [65, 80, 95] (upper edge, beyond it (a level between 0 and 100))
+- TradeWindowEndTime: NQ [113000, 123000, 133000], ES [113000, 123000, 133000] (upper edge, beyond it, by the list's step)
+
+Sets per market per bar period: 243; per market: 972.
+
+</details>
+
 
 ### `Strategy101`
 
@@ -124,7 +199,6 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 31-minute bars; `RiskPerTradePoints=10`, `RewardToRiskRatio=2.0`, `DailyLossLimit=600`, `MaxDailyTrades=4`, `ConsistencyTarget=40.0`, `MaxConsecutiveLosses=3`, `MinTimeBetweenTrades=15`, `TrailingStopTrigger=1.0`, `TrailingStopDistance=0.75`, `EMA8Period=8`, `EMA21Period=21`, `EMA55Period=55`, `RSIPeriod=14`, `VolumeThreshold=1.2`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiSmoothing=1`, `TrailingDrawdownDollars=2000`, `WindowStartHour=9`, `WindowStartMinute=30`, `WindowStartSecond=0`, `WindowEndHour=15`, `WindowEndMinute=50`, `WindowEndSecond=0`, `LongRsiLower=40`, `LongRsiUpper=70`, `ShortRsiUpper=60`, `ShortRsiLower=30`, `VolumeLookbackBars=1`, `MomentumLookbackBars=1`.
 - **To know before running it:** Study set-up differs from the comparison set-up: the study converts the inclusive Eastern window to 08:30–14:50 Central. The reference hard-codes 09:30–15:50 platform time. Uses the author's indicator VWAP (installed as VWAPx). RiskPerTradePoints operates in ticks. Internal closed-trade P&L uses $20 per point on all four contracts, and the original can misclassify short exits. The author reports that live cash-based drawdown and consistency checks do not work in a historical backtest.
-- **Comparison with the author's class:** 1,258 identical trades on NQ, 31-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (1 tick). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `GROK3`
@@ -161,7 +235,6 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; `RSIPeriod=14`, `ATRPeriod=14`, `Contracts=4`, `RiskPerTradeTicks=10`, `RewardToRisk=6`, `TradingStartHour=9`, `TradingStartMinute=30`, `TradingEndHour=15`, `OpeningRangeMinutes=90`, `MaxDailyLoss=5000`, `MaxDailyTrades=3000`, `VolumeThreshold=1500`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FastEmaPeriod=20`, `SlowEmaPeriod=50`, `RsiSmoothing=3`, `DailyResetHour=17`, `DailyResetMinute=0`, `SundayResetSecond=0`, `TrendRsiMidpoint=50`, `OverboughtRsi=70`, `OversoldRsi=30`, `RangeEmaGapPoints=5`, `RangeVwapGapPoints=10`, `RangeRsiFloor=40`, `RangeRsiCeiling=60`, `ReversalProximityPoints=5`, `TrailAtrMultiplier=0.5`, `ExecutionPnlMultiplier=2`, `TrendEmaBarsAgo=1`, `SignalRsiBarsAgo=1`.
 - **To know before running it:** Uses the author's indicator VWAPx. Both added series already follow the primary instrument. The auxiliary series are 15-minute and one-day bars. Day bars. The 17:00 Central reset requires a matching primary bar timestamp. On a session without it, range levels and trade count can carry across days. At original thresholds the reversal branch cannot place orders.
-- **Comparison with the author's class:** 2,553 identical trades on NQ, 5-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (1 tick). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `Manus`

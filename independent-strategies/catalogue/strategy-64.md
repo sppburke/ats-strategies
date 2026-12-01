@@ -1,6 +1,6 @@
 # Strategy 64: the author's open-source classes
 
-Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-64.md`](../../strategies/strategy-64.md).
+Written 2026-11-30 20:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-64.md`](../../strategies/strategy-64.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -163,7 +163,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=1`, `EntryStartHour=4`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=15`, `EntryEndMinute=0`, `EntryEndSecond=0`.
 - **To know before running it:** Documented on MNQ. Adds another instrument: NQ 12-26. Study set-up differs from the comparison set-up: the published Wednesday 04:00–15:00 Eastern window is 03:00–14:00 Central. Parity uses the source literals of 04:00–15:00 on the platform clock. Requires the fixed 30-minute NQ 12-26 signal series on every market. Orders go only to the primary instrument. Limitshort is displayed but the order tests use Limitlong on both sides.
 - **Comparison with the author's class:** 283 identical trades on NQ, 35-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy60a`
 

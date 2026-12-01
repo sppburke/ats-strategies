@@ -1,6 +1,6 @@
 # Strategy 86: the author's open-source classes
 
-Written 2026-11-30 19:23 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-86.md`](../../strategies/strategy-86.md).
+Written 2026-11-30 20:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-86.md`](../../strategies/strategy-86.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,6 +48,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score -0.14 against -1.05 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: -0.14 against -1.05). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`ContinuationStrategyOptimized.cs`](../optimized-originals/ContinuationStrategyOptimized.cs), labeled `ContinuationStrategyOptimized`; its defaults are the settings for NQ and MNQ on 69-minute bars. ES and MES: 69-minute bars, and set `TrailTicks=4`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (3387 trades), ES (4699 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `FastMAPeriod` 50 → 70, `SlowMAPeriod` 200 → 88, `VolumeThreshold` 10000 → 15000, bar period (minutes) 30 → 69.
 - **Changed from the reference set-up, ES and MES:** `TrailTicks` 20 → 4, `FastMAPeriod` 50 → 70, `SlowMAPeriod` 200 → 88, `VolumeThreshold` 10000 → 15000, bar period (minutes) 30 → 69.
 

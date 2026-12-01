@@ -1,6 +1,6 @@
 # Strategy 95: the author's open-source classes
 
-Written 2026-11-30 18:12 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-95.md`](../../strategies/strategy-95.md).
+Written 2026-11-30 20:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-95.md`](../../strategies/strategy-95.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -52,6 +52,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** no tested change beat the author's reference set-up (score 0.26); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ and ES and over the whole history and 2024 to 2026.
 - **Delivered class:** [`Strategy95Optimized.cs`](../optimized-originals/Strategy95Optimized.cs), labeled `Strategy95Optimized`; its defaults are the settings for NQ and MNQ on 36-minute bars. ES and MES: 36-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (287 trades), ES (2 trades).
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
 

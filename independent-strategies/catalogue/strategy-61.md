@@ -1,6 +1,6 @@
 # Strategy 61: the author's open-source classes
 
-Written 2026-11-30 17:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-61.md`](../../strategies/strategy-61.md).
+Written 2026-11-30 20:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-61.md`](../../strategies/strategy-61.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -49,7 +49,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`, `PfeStochPeriod=10`, `PriceStochPeriod=10`, `EntryStartHour=6`, `EntryStartMinute=0`, `EntryStartSecond=0`, `EntryEndHour=8`, `EntryEndMinute=0`, `EntryEndSecond=0`.
 - **To know before running it:** Uses the author's indicator DoubleStochasticsinput. Study set-up differs from the comparison set-up: the published Thursday 02:00–07:00 Eastern window is 01:00–06:00 Central. Parity uses 06:00–08:00 on the platform clock. The February release backtest used one-tick fills. This study uses High fill resolution with one-minute data. The signal uses primary bar closes.
 - **Comparison with the author's class:** 102 identical trades on NQ, 60-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy61a`
 

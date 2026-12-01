@@ -1,6 +1,6 @@
 # Strategy 69: the author's open-source classes
 
-Written 2026-11-30 20:01 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-69.md`](../../strategies/strategy-69.md).
+Written 2026-11-30 20:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-69.md`](../../strategies/strategy-69.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -55,7 +55,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 50-minute bars; `SL=1000`, `TP=10000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CandleTrendStrength=10`, `UpExitBarCount=3`, `DownExitBarCount=3`, `RequireUpCloseAboveOpen=False`, `RequireUpHigherHigh=False`, `RequireUpHigherLow=False`, `RequireDownCloseBelowOpen=True`, `RequireDownLowerHigh=True`, `RequireDownLowerLow=True`.
 - **To know before running it:** Study set-up differs from the comparison set-up: the release says to uncheck the three down-bar qualifications. Parity keeps the source’s three true defaults. Needs tick data: Calculate.OnPriceChange can evaluate current-bar pattern exits between closes. Historical minute bars and one-minute fills cannot recover the live price sequence. Author's release Analyzer shows Standard fills and instrument trading hours. Q2 chart rows 64–65 read 1000/10000 in SL/TP order. The recipe transcription gives 10000 for the stop. The ES grid uses the range-scaled 200-tick equivalent of the 1000-tick NQ stop. The author’s ES row also lists 1000 ticks.
-- **State:** installed; the trade-list comparison with the author's class is queued (the candlestick indicator's counter text and alerts switched off (2026-11-30 19:30)).
+- **Comparison with the author's class:** 594 identical trades on NQ, 50-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 **Each-tick variant.** [`Strategy69OptimizedEachTick.cs`](../optimized-originals/Strategy69OptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; market and stop orders fill at the next quote plus one adverse tick, $2.50 a side). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
 
@@ -116,7 +117,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 45-minute bars; `SL=50000`, `TP=50000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `HammerTrendStrength=10`, `MorningStarTrendStrength=10`, `EveningStarTrendStrength=10`, `InvertedHammerTrendStrength=10`, `UpExitBars=3`, `DownExitBars=3`.
 - **To know before running it:** Needs tick data: Calculate.OnEachTick reads the current bar for entries and exits, so exact intrabar order timing requires individual ticks. Published ES bracket exception: the author used SL=50000 and TP=50000 on ES and NQ to represent an effectively unlimited bracket. Only the ordinary stop and target candidates scale by one fifth on ES.
-- **State:** installed; the trade-list comparison with the author's class is queued (the candlestick indicator's counter text and alerts switched off (2026-11-30 19:30)).
+- **Comparison with the author's class:** 636 identical trades on NQ, 45-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 **Each-tick variant.** [`Strategy69aOptimizedEachTick.cs`](../optimized-originals/Strategy69aOptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-25, ES to 2026-11-13; market and stop orders fill at the next quote plus one adverse tick, $2.50 a side). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
 
