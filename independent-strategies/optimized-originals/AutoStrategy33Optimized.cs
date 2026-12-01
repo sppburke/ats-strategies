@@ -63,7 +63,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				CrossLookbackBars = 1;
 				ShortLevel = 17.100000000081;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 99-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				ParabolicStopFraction = 0.0295; LongCrossLevel = 35.6000000001; CrossLookbackBars = 2; ShortLevel = 9.1000000001;
+				ParabolicStopFraction = 0.0295; LongCrossLevel = 35.600000000076; CrossLookbackBars = 2; ShortLevel = 9.100000000081;
 			}
 			else if (State == State.Configure)
 			{

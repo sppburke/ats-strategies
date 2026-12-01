@@ -1,6 +1,9 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 96-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 96-minute bars, the same settings.
+// SL and TP are fractions of the entry price: the author's defaults SL = 1 and TP = 3 are 100% and 300% of it. Such a stop (a price of zero)
+// or target (four times the price, below zero for a short) cannot be reached and would be refused on a live market, so this class sends no
+// stop at SL of 1 or more and no target at TP of 1 or more. In the study's runs no such order ever filled; the results are the same.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy77c_B_Enhanced (Strategy 77c; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy77c_B_Enhanced.cs
@@ -82,10 +85,10 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MACD1 = MACD(Close, MacdFastPeriod, MacdSlowPeriod, MacdSmoothPeriod);
 				AddChartIndicator(MACD1);
 
-				SetStopLoss("Long", CalculationMode.Percent, SL, false);
-				SetProfitTarget("Long", CalculationMode.Percent, TP);
-				SetStopLoss("Short", CalculationMode.Percent, SL, false);
-				SetProfitTarget("Short", CalculationMode.Percent, TP);
+				if (SL < 1) SetStopLoss("Long", CalculationMode.Percent, SL, false);
+				if (TP < 1) SetProfitTarget("Long", CalculationMode.Percent, TP);
+				if (SL < 1) SetStopLoss("Short", CalculationMode.Percent, SL, false);
+				if (TP < 1) SetProfitTarget("Short", CalculationMode.Percent, TP);
 
 				if (Instrument != null && Instrument.MasterInstrument.Name != "MNQ")
 					Print($"[{Name}] WARNING: intended instrument is MNQ but applied to {Instrument.MasterInstrument.Name}.");

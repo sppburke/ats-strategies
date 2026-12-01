@@ -1,6 +1,6 @@
 # Strategy 87: the author's open-source classes
 
-Written 2026-12-01 03:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-87.md`](../../strategies/strategy-87.md).
+Written 2026-12-01 04:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-87.md`](../../strategies/strategy-87.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -33,7 +33,7 @@ The strategy buys when the weighted sum of nine opportunity scores reaches the e
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 

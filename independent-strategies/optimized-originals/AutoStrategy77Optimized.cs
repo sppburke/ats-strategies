@@ -65,7 +65,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				StdErrorPeriod = 13;
 				ExitComparisonBarsAgo = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 18-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				StdDevThreshold = 66.0000000001; EntryCrossLookback = 3; ExitComparisonBarsAgo = 3;
+				StdDevThreshold = 66.000000000062; EntryCrossLookback = 3; ExitComparisonBarsAgo = 3;
 			}
 			else if (State == State.Configure)
 			{

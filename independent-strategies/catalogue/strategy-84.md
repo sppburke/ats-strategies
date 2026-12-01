@@ -1,6 +1,6 @@
 # Strategy 84: the author's open-source classes
 
-Written 2026-12-01 03:06 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-84.md`](../../strategies/strategy-84.md).
+Written 2026-12-01 04:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-84.md`](../../strategies/strategy-84.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -60,8 +60,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Result:** optimized settings delivered (candidate `s2`): score 0.89 against 0.53 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.96 against 0.61). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy84filterOptimized.cs`](../optimized-originals/Strategy84filterOptimized.cs), labeled `Strategy84filterOptimized`; its defaults are the settings for NQ and MNQ on 37-minute bars. ES and MES: 37-minute bars, the same settings.
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (910 trades), ES (881 trades).
-- **Changed from the reference set-up, NQ and MNQ:** `TimePeriod1End` 22:30 → 11/30/2026 22:30:00, `TimePeriod1Start` 17:00 → 11/30/2026 17:00:00, `TimePeriod2End` 06:59 → 11/30/2026 06:59:00, `TimePeriod2Start` 03:10 → 11/30/2026 03:10:00, `TimePeriod3End` 10:35 → 11/30/2026 10:35:00, `TimePeriod4` true → false, `TimePeriod4Start` 12:30 → 11/30/2026 12:30:00, `TimePeriod4end` 15:45 → 11/30/2026 15:45:00, `Timeperiod3Start` 08:45 → 11/30/2026 08:45:00, `EntryCrossLookback` 1 → 4, `ExitCrossLookback` 1 → 2, `SignalPeriod` 9 → 6, `SlowPeriod` 26 → 34.
-- **Changed from the reference set-up, ES and MES:** `TimePeriod1End` 22:30 → 11/30/2026 22:30:00, `TimePeriod1Start` 17:00 → 11/30/2026 17:00:00, `TimePeriod2End` 06:59 → 11/30/2026 06:59:00, `TimePeriod2Start` 03:10 → 11/30/2026 03:10:00, `TimePeriod3End` 10:35 → 11/30/2026 10:35:00, `TimePeriod4` true → false, `TimePeriod4Start` 12:30 → 11/30/2026 12:30:00, `TimePeriod4end` 15:45 → 11/30/2026 15:45:00, `Timeperiod3Start` 08:45 → 11/30/2026 08:45:00, `EntryCrossLookback` 1 → 4, `ExitCrossLookback` 1 → 2, `SignalPeriod` 9 → 6, `SlowPeriod` 26 → 34.
+- **Changed from the reference set-up, NQ and MNQ:** `TimePeriod4` true → false, `EntryCrossLookback` 1 → 4, `ExitCrossLookback` 1 → 2, `SignalPeriod` 9 → 6, `SlowPeriod` 26 → 34.
+- **Changed from the reference set-up, ES and MES:** `TimePeriod4` true → false, `EntryCrossLookback` 1 → 4, `ExitCrossLookback` 1 → 2, `SignalPeriod` 9 → 6, `SlowPeriod` 26 → 34.
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
 

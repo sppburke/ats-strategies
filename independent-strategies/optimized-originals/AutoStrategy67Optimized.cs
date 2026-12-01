@@ -58,7 +58,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				RangeThresholdPoints                      = 148.000000000026;
 				CrossLookbackBars                         = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 7-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				ParabolicStopFraction = 0.0065; RangeThresholdPoints = 108.0; CrossLookbackBars = 2;
+				ParabolicStopFraction = 0.0065; RangeThresholdPoints = 108.000000000026; CrossLookbackBars = 2;
 			}
 			else if (State == State.Configure)
 			{

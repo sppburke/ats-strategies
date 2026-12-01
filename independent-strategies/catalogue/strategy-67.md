@@ -1,6 +1,6 @@
 # Strategy 67: the author's open-source classes
 
-Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-67.md`](../../strategies/strategy-67.md).
+Written 2026-12-01 06:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-67.md`](../../strategies/strategy-67.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -33,7 +33,7 @@ The strategy trades the primary market when its rolling correlation with ES is b
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -66,10 +66,10 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Optimized (delivered) | NQ | 189 | $1 | 0.19 | 1.49 | 1.22 | $5,505 |
 | Reference set-up | MNQ | 931 | −$2 | −0.82 | 0.06 | 0.63 | $3,769 |
 | Optimized (delivered) | MNQ | 190 | −$0.1 | −0.19 | 1.58 | 0.81 | $629 |
-| Reference set-up | ES | not run | | | | | |
-| Optimized (delivered) | ES | not run | | | | | |
+| Reference set-up | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
+| Optimized (delivered) | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 | Reference set-up | MES | 3 | $0.1 | 0.59 | 0.58 | n/a | $0 |
-| Optimized (delivered) | MES | not run | | | | | |
+| Optimized (delivered) | MES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 
 Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
@@ -99,9 +99,9 @@ How the choice was made and tested:
 
 | Candidate (score) | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up (-0.42) | −$14 (−0.65 / 0.17; $34,497; −0.33) | −$2 (−0.82 / 0.06; $3,769; −0.51) | n/a | $0.1 (0.59 / 0.58; $0; 0.60) |
-| `s1` (0.51) | $0.3 (0.04 / 1.37; $7,100; 0.58) | −$0.1 (−0.07 / 1.21; $784; 0.44) | n/a | $0 (0.44 / 0.00; $0; 0.22) |
-| `s1b` (0.74), delivered | $1 (0.19 / 1.49; $5,505; 0.81) | −$0.1 (−0.19 / 1.58; $629; 0.66) | n/a | n/a |
+| reference set-up (-0.42) | −$14 (−0.65 / 0.17; $34,497; −0.33) | −$2 (−0.82 / 0.06; $3,769; −0.51) | no trade | $0.1 (0.59 / 0.58; $0; 0.60) |
+| `s1` (0.51) | $0.3 (0.04 / 1.37; $7,100; 0.58) | −$0.1 (−0.07 / 1.21; $784; 0.44) | no trade | $0 (0.44 / 0.00; $0; 0.22) |
+| `s1b` (0.74), delivered | $1 (0.19 / 1.49; $5,505; 0.81) | −$0.1 (−0.19 / 1.58; $629; 0.66) | no trade | no trade |
 
 - Candidate `s1`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `Coretop` -0.4 → -0.2, bar period (minutes) 12 → 17 (on every market).
 
@@ -140,7 +140,7 @@ In the published setup, the strategy trades NQ when its correlation with ES is b
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -173,10 +173,10 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Optimized (delivered) | NQ | 189 | $1 | 0.19 | 1.49 | 1.21 | $5,505 |
 | Reference set-up | MNQ | 908 | −$3 | −1.11 | −0.60 | 0.52 | $5,607 |
 | Optimized (delivered) | MNQ | 190 | −$0.1 | −0.19 | 1.58 | 0.81 | $629 |
-| Reference set-up | ES | not run | | | | | |
-| Optimized (delivered) | ES | not run | | | | | |
+| Reference set-up | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
+| Optimized (delivered) | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 | Reference set-up | MES | 2 | $0.03 | 0.63 | 0.58 | n/a | $0 |
-| Optimized (delivered) | MES | not run | | | | | |
+| Optimized (delivered) | MES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 
 Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
@@ -206,9 +206,9 @@ How the choice was made and tested:
 
 | Candidate (score) | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up (-0.83) | −$18 (−0.80 / −0.25; $44,130; −0.68) | −$3 (−1.11 / −0.60; $5,607; −0.99) | n/a | $0.03 (0.63 / 0.58; $0; 0.60) |
-| `s1` (0.74), delivered | $1 (0.19 / 1.49; $5,505; 0.81) | −$0.1 (−0.19 / 1.58; $629; 0.66) | n/a | n/a |
-| `s1b` (0.40) | $1 (0.06 / 1.30; $9,222; 0.75) | −$1 (−0.40 / 0.17; $1,272; 0.05) | n/a | n/a |
+| reference set-up (-0.83) | −$18 (−0.80 / −0.25; $44,130; −0.68) | −$3 (−1.11 / −0.60; $5,607; −0.99) | no trade | $0.03 (0.63 / 0.58; $0; 0.60) |
+| `s1` (0.74), delivered | $1 (0.19 / 1.49; $5,505; 0.81) | −$0.1 (−0.19 / 1.58; $629; 0.66) | no trade | no trade |
+| `s1b` (0.40) | $1 (0.06 / 1.30; $9,222; 0.75) | −$1 (−0.40 / 0.17; $1,272; 0.05) | no trade | no trade |
 
 - Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `CorrelationPeriod` 14 → 10, `MacdFastPeriod` 8 → 12, `SL` 250 → 500, `TP` 20 → 30; ES and MES: `CorrelationPeriod` 14 → 10, `MacdFastPeriod` 8 → 12, `SL` 50 → 100, `TP` 4 → 6.
 
@@ -247,7 +247,7 @@ On a 14-minute NQ chart, this strategy compares the current NQ and ES MACD lines
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -268,7 +268,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Delivered class:** [`Strategy67min14Optimized.cs`](../optimized-originals/Strategy67min14Optimized.cs), labeled `Strategy67min14Optimized`; its defaults are the settings for NQ and MNQ on 14-minute bars. ES and MES: 14-minute bars, and set `SL=100`, `TP=6`.
 - **Variant: bar close.** The author's class acts inside the bar (`Calculate.OnPriceChange`); a back-test on bars evaluates it once per bar close, and the tick history starts in late November 2025, so nothing before that can be tested tick by tick. This class therefore evaluates the same rules once per bar close (`Calculate.OnBarClose`), the mode every figure below was measured in. The each-tick variant is [`Strategy67min14OptimizedEachTick.cs`](../optimized-originals/Strategy67min14OptimizedEachTick.cs), its settings searched with a simulator on the tick history (and compared with NinjaTrader's Playback).
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `SL`, `TP` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (218 trades), ES (0 trades).
-- **First search:** 4 of its 6 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 384 of the 384 parameter sets of the 2 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
+- **First search:** 4 of its 6 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 384 of the 384 parameter sets of the 2 runs NinjaTrader had made of the class by then. 1 of them was repeated in NinjaTrader afterwards: 184 of 192 parameter sets identical, 4 differ only on days around contract changes, 4 differ by a trade on one other day. Every final run of the candidates was made in NinjaTrader.
 - **Changed from the reference set-up, NQ and MNQ:** `MacdFast` 12 → 8, `TP` 20 → 30.
 - **Changed from the reference set-up, ES and MES:** `MacdFast` 12 → 8, `SL` 500 → 100, `TP` 20 → 6.
 
@@ -280,10 +280,10 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Optimized (delivered) | NQ | 218 | $1 | 0.05 | 2.15 | 1.05 | $6,804 |
 | Reference set-up | MNQ | 239 | −$0.3 | −0.33 | 1.36 | 0.70 | $1,044 |
 | Optimized (delivered) | MNQ | 216 | −$0.2 | −0.15 | 2.03 | 0.88 | $833 |
-| Reference set-up | ES | not run | | | | | |
-| Optimized (delivered) | ES | not run | | | | | |
-| Reference set-up | MES | not run | | | | | |
-| Optimized (delivered) | MES | not run | | | | | |
+| Reference set-up | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
+| Optimized (delivered) | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
+| Reference set-up | MES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
+| Optimized (delivered) | MES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 
 Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
@@ -293,6 +293,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract; the whole difference between the booked and the modeled result is counted twice: fees, spread, slippage of stops, and targets that the model fills later or at the market, which can also be a gain): NQ $1 → −$1; MNQ −$0.2 → −$0.5.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 289%; MNQ no profit.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $620, 2020 $191, 2021 −$3,998, 2022 $905, 2023 −$442, 2024 $1,115, 2025 $1,035, 2026 $1,660.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 12: 0.72, 13: −0.39, **14: 1.08**, 15: 0.72, 16: 0.62 (mean 0.55; the five side by side 0.53, mean correlation of their daily results 0.34; 13% of their entries and 18% of their exits fall on the same time and side as one on another of the five charts). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length; market impact of orders that fall together is not in its score, which charges each chart as if it traded alone.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $32,083, $1 a day); two thirds up to 1 ($32,083, $1 a day); most net result a day at 1 contract ($32,083, $1 a day); participation limit: not met even by one contract (34.4% of the entries and 43.1% of those exits exceed it at one contract).
   - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (25.3% of the entries and 29.4% of those exits exceed it at one contract).
@@ -312,9 +313,9 @@ How the choice was made and tested:
 
 | Candidate (score) | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up (0.79) | $0.01 (0.00 / 1.60; $6,931; 0.92) | −$0.3 (−0.33 / 1.36; $1,044; 0.66) | n/a | n/a |
-| `s1` (0.59) | $3 (0.32 / 1.30; $6,123; 0.84) | −$0.2 (−0.17 / 0.59; $803; 0.34) | n/a | n/a |
-| `s1b` (0.97), delivered | $1 (0.05 / 2.15; $6,804; 1.08) | −$0.2 (−0.15 / 2.03; $833; 0.86) | n/a | n/a |
+| reference set-up (0.79) | $0.01 (0.00 / 1.60; $6,931; 0.92) | −$0.3 (−0.33 / 1.36; $1,044; 0.66) | no trade | no trade |
+| `s1` (0.59) | $3 (0.32 / 1.30; $6,123; 0.84) | −$0.2 (−0.17 / 0.59; $803; 0.34) | no trade | no trade |
+| `s1b` (0.97), delivered | $1 (0.05 / 2.15; $6,804; 1.08) | −$0.2 (−0.15 / 2.03; $833; 0.86) | no trade | no trade |
 
 - Candidate `s1`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `SL` 500 → 250, bar period (minutes) 14 → 12; ES and MES: `SL` 100 → 50, bar period (minutes) 14 → 12.
 
@@ -353,7 +354,7 @@ On a 13-minute NQ chart, this strategy compares the current NQ and ES MACD lines
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -373,7 +374,8 @@ The class at its code defaults with one change: the contract month written into 
 - **Result:** optimized settings delivered (candidate `s1`): score -1.36 against -6.15 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: -1.20 against -3.42). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy67min13Optimized.cs`](../optimized-originals/Strategy67min13Optimized.cs), labeled `Strategy67min13Optimized`; its defaults are the settings for NQ and MNQ on 12-minute bars. ES and MES: 12-minute bars, and set `SL=100`, `TP=6`.
 - **Variant: bar close.** The author's class acts inside the bar (`Calculate.OnPriceChange`); a back-test on bars evaluates it once per bar close, and the tick history starts in late November 2025, so nothing before that can be tested tick by tick. This class therefore evaluates the same rules once per bar close (`Calculate.OnBarClose`), the mode every figure below was measured in. The each-tick variant is [`Strategy67min13OptimizedEachTick.cs`](../optimized-originals/Strategy67min13OptimizedEachTick.cs), its settings searched with a simulator on the tick history (and compared with NinjaTrader's Playback).
-- **First search:** 17 of its 20 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 96 of the 96 parameter sets of the 2 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `SL`, `TP` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (6137 trades), ES (173 trades).
+- **First search:** 17 of its 20 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 96 of the 96 parameter sets of the 2 runs NinjaTrader had made of the class by then. 1 of them was repeated in NinjaTrader afterwards: 48 of 48 parameter sets identical. Every final run of the candidates was made in NinjaTrader.
 - **Changed from the reference set-up, NQ and MNQ:** `Coretop` 1 → 0.4, `CorrelationPeriod` 10 → 6, `TP` 20 → 30, bar period (minutes) 13 → 12.
 - **Changed from the reference set-up, ES and MES:** `Coretop` 1 → 0.4, `CorrelationPeriod` 10 → 6, `SL` 500 → 100, `TP` 20 → 6, bar period (minutes) 13 → 12.
 
@@ -385,7 +387,7 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Optimized (delivered) | NQ | 6,101 | −$81 | −1.39 | −1.45 | 0.74 | $177,425 |
 | Reference set-up | MNQ | 85,926 | −$153 | −8.48 | −9.02 | 0.21 | $297,776 |
 | Optimized (delivered) | MNQ | 5,898 | −$11 | −1.87 | −1.79 | 0.67 | $21,867 |
-| Reference set-up | ES | not run | | | | | |
+| Reference set-up | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 | Optimized (delivered) | ES | 171 | −$6 | −0.84 | −0.96 | 0.38 | $13,303 |
 | Reference set-up | MES | 38,382 | −$117 | −8.49 | −8.07 | 0.23 | $148,441 |
 | Optimized (delivered) | MES | 158 | −$1 | −0.86 | −1.03 | 0.45 | $892 |
@@ -405,24 +407,26 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (61.4% of the entries and 22.2% of those exits exceed it at one contract).
 - **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: not even one contract (1 not priced); ES: not even one contract (1 not priced).
 
-**Delivered: optimized settings (candidate `s1`).** On the final comparison it scores −1.36 against −6.15 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −1.20 and −3.42): on NQ −1.43 over the whole history and −1.62 for 2024-26 (reference set-up: −6.57 and −7.12), on ES −0.75 and −1.00 (0.00 and 0.00), on MNQ −2.05 and −2.02 (−8.82 and −8.96), on MES −0.94 and −1.11 (−9.09 and −8.66). **Its final score is not above zero.** The score is the average of eight risk-adjusted figures (NQ, MNQ, ES and MES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$164,341 on NQ and −$12,949 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. **The reference set-up stops trading in the back-test; the delivered version does not:** the reference set-up has no trade on ES; the delivered version enters its last trade on NQ on 2026-11-13 and on ES on 2026-10-14 (the runs end on 2026-11-13). In the final comparison the days after the last trade stay in the whole-history figure as days with a result of zero, and a 2024-26 window without any trade counts as a Sharpe ratio of zero at its full weight (the rule gives zero to a window whose daily results do not vary; that these windows hold no trade is read from the trade lists). In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −1.52 on NQ and −1.56 on ES in the years that followed. The study's final choice, made with the whole history in view, scored −1.33 and −0.62 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.99. In 99% of the half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.
+**Delivered: optimized settings (candidate `s1`).** On the final comparison it scores −1.36 against −6.15 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −1.20 and −3.42): on NQ −1.43 over the whole history and −1.62 for 2024-26 (reference set-up: −6.57 and −7.12), on ES −0.75 and −1.00 (0.00 and 0.00), on MNQ −2.05 and −2.02 (−8.82 and −8.96), on MES −0.94 and −1.11 (−9.09 and −8.66). **Its final score is not above zero.** The score is the average of eight risk-adjusted figures (NQ, MNQ, ES and MES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$164,341 on NQ and −$12,949 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. **The reference set-up stops trading in the back-test; the delivered version does not:** the reference set-up has no trade on ES; the delivered version enters its last trade on NQ on 2026-11-13 and on ES on 2026-10-14 (the runs end on 2026-11-13). In the final comparison the days after the last trade stay in the whole-history figure as days with a result of zero, and a 2024-26 window without any trade counts as a Sharpe ratio of zero at its full weight (the rule gives zero to a window whose daily results do not vary; that these windows hold no trade is read from the trade lists). In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −1.52 on NQ and −1.56 on ES in the years that followed. The study's final choice, made with the whole history in view, scored −1.33 and −0.62 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.99. In 99% of the 252 half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half (the middle rank counts half).
 
 How the choice was made and tested:
 
 - Of candidate `s1`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `CorrelationPeriod` 6 (the smallest value tested); `SL` 500 (the largest value tested); `BarMinutes` 12 (the smallest value tested).
 - Candidate `s1` (delivered) scored −1.36. It is the study's choice over the whole grid.
 - Candidate `s1b` scored −1.66. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
-- Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: Standard fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.00 (the study's final choice, `s1`, on the same days −1.33, the reference set-up −6.42); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −1.52 (the study's final choice, `s1`, on the same days −1.33, the reference set-up −6.42); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −1.34 (the study's final choice, `s1`, on the same days −0.62); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −1.56 (the study's final choice, `s1`, on the same days −0.62). Of these 2 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored above the reference set-up in 2.
+- Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: Standard fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.00 (the study's final choice, `s1`, on the same days −1.33, the reference set-up −6.42); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −1.52 (the study's final choice, `s1`, on the same days −1.33, the reference set-up −6.42); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −1.34 (the study's final choice, `s1`, on the same days −0.62, the reference set-up 0.00); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −1.56 (the study's final choice, `s1`, on the same days −0.62, the reference set-up 0.00). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 2 and above it in 2.**
 
 **Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
 
 | Candidate (score) | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up (-6.15) | −$1,163 (−6.46 / −7.40; $2,366,501; −6.85) | −$153 (−8.48 / −9.02; $297,776; −8.89) | n/a | −$117 (−8.49 / −8.07; $148,441; −8.87) |
+| reference set-up (-6.15) | −$1,163 (−6.46 / −7.40; $2,366,501; −6.85) | −$153 (−8.48 / −9.02; $297,776; −8.89) | no trade | −$117 (−8.49 / −8.07; $148,441; −8.87) |
 | `s1` (-1.36), delivered | −$81 (−1.39 / −1.45; $177,425; −1.53) | −$11 (−1.87 / −1.79; $21,867; −2.03) | −$6 (−0.84 / −0.96; $13,303; −0.87) | −$1 (−0.86 / −1.03; $892; −1.03) |
 | `s1b` (-1.66) | −$86 (−1.83 / −2.16; $179,893; −2.04) | −$12 (−2.53 / −2.37; $23,047; −2.58) | −$6 (−0.90 / −1.01; $12,487; −0.97) | −$1 (−0.99 / −0.99; $776; −1.07) |
 
 - Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `SL` 500 → 375, `TP` 30 → 20; ES and MES: `SL` 100 → 75, `TP` 6 → 4.
+
+- **Independent review** ([b16](../optimized-originals/reviews/b16.md), 2026-12-01 05:45; another model recomputed the choice and the figures from the raw run records): no finding concerns this class alone. The reviewer on the weight of the evidence (figures as they were on that day): The winning neighborhood scored −1.035 across 576 sets. The selection lost in annual walk-forward on NQ/ES, **−1.52/−1.56**, and delivered NQ lost in all eight calendar years. Doubling costs takes it to −$144/day. Of 6,137 raw NQ trades, 3,031 have the same entry and exit bar timestamp, including 2,975 target exits. The separate tick result of $46/day came from 126 trades. Playback matched only one of two entries against five simulated.
 
 **Each-tick variant.** [`Strategy67min13OptimizedEachTick.cs`](../optimized-originals/Strategy67min13OptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-13, ES to 2026-11-13; market and stop orders fill at the next quote plus one adverse tick, $2.50 a side). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
 
@@ -457,7 +461,7 @@ On a 12-minute NQ chart, this strategy compares the current NQ and ES MACD lines
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -490,10 +494,10 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Optimized (delivered) | NQ | 247 | $0.4 | 0.04 | 1.30 | 1.03 | $9,187 |
 | Reference set-up | MNQ | 798 | −$1 | −0.76 | −0.35 | 0.63 | $2,895 |
 | Optimized (delivered) | MNQ | 246 | −$1 | −0.46 | 0.17 | 0.67 | $1,317 |
-| Reference set-up | ES | not run | | | | | |
-| Optimized (delivered) | ES | not run | | | | | |
+| Reference set-up | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
+| Optimized (delivered) | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 | Reference set-up | MES | 1 | $0.02 | 0.44 | 0.00 | n/a | $0 |
-| Optimized (delivered) | MES | not run | | | | | |
+| Optimized (delivered) | MES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 
 Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
@@ -523,9 +527,9 @@ How the choice was made and tested:
 
 | Candidate (score) | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up (-0.39) | −$9 (−0.47 / −0.14; $21,025; −0.24) | −$1 (−0.76 / −0.35; $2,895; −0.53) | n/a | $0.02 (0.44 / 0.00; $0; 0.22) |
-| `s1` (0.37), delivered | $0.4 (0.04 / 1.30; $9,187; 0.73) | −$1 (−0.46 / 0.17; $1,317; 0.01) | n/a | n/a |
-| `s1b` (0.35) | $0.3 (0.03 / 1.02; $6,823; 0.67) | −$0.4 (−0.42 / 0.15; $764; 0.02) | n/a | n/a |
+| reference set-up (-0.39) | −$9 (−0.47 / −0.14; $21,025; −0.24) | −$1 (−0.76 / −0.35; $2,895; −0.53) | no trade | $0.02 (0.44 / 0.00; $0; 0.22) |
+| `s1` (0.37), delivered | $0.4 (0.04 / 1.30; $9,187; 0.73) | −$1 (−0.46 / 0.17; $1,317; 0.01) | no trade | no trade |
+| `s1b` (0.35) | $0.3 (0.03 / 1.02; $6,823; 0.67) | −$0.4 (−0.42 / 0.15; $764; 0.02) | no trade | no trade |
 
 - Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `SL` 500 → 250, `TP` 30 → 20; ES and MES: `SL` 100 → 50, `TP` 6 → 4.
 
@@ -564,7 +568,7 @@ On a 17-minute NQ chart, this strategy compares the current NQ and ES MACD lines
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -585,7 +589,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Delivered class:** [`Strategy67min17Optimized.cs`](../optimized-originals/Strategy67min17Optimized.cs), labeled `Strategy67min17Optimized`; its defaults are the settings for NQ and MNQ on 12-minute bars. ES and MES: 12-minute bars, and set `SL=50`, `TP=4`.
 - **Variant: bar close.** The author's class acts inside the bar (`Calculate.OnPriceChange`); a back-test on bars evaluates it once per bar close, and the tick history starts in late November 2025, so nothing before that can be tested tick by tick. This class therefore evaluates the same rules once per bar close (`Calculate.OnBarClose`), the mode every figure below was measured in. The each-tick variant is [`Strategy67min17OptimizedEachTick.cs`](../optimized-originals/Strategy67min17OptimizedEachTick.cs), its settings searched with a simulator on the tick history (and compared with NinjaTrader's Playback).
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `SL`, `TP` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (189 trades), ES (0 trades).
-- **First search:** 4 of its 6 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 384 of the 384 parameter sets of the 2 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
+- **First search:** 4 of its 6 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 384 of the 384 parameter sets of the 2 runs NinjaTrader had made of the class by then. 1 of them was repeated in NinjaTrader afterwards: 192 of 192 parameter sets identical. Every final run of the candidates was made in NinjaTrader.
 - **Changed from the reference set-up, NQ and MNQ:** `Coretop` -0.1 → -0.4, `CorrelationPeriod` 10 → 14, `MacdFast` 12 → 8, `SL` 500 → 250, bar period (minutes) 17 → 12.
 - **Changed from the reference set-up, ES and MES:** `Coretop` -0.1 → -0.4, `CorrelationPeriod` 10 → 14, `MacdFast` 12 → 8, `SL` 500 → 50, `TP` 20 → 4, bar period (minutes) 17 → 12.
 
@@ -597,10 +601,10 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Optimized (delivered) | NQ | 189 | $1 | 0.19 | 1.49 | 1.22 | $5,505 |
 | Reference set-up | MNQ | 570 | −$1 | −0.76 | 0.02 | 0.59 | $2,881 |
 | Optimized (delivered) | MNQ | 190 | −$0.1 | −0.19 | 1.58 | 0.81 | $629 |
-| Reference set-up | ES | not run | | | | | |
-| Optimized (delivered) | ES | not run | | | | | |
+| Reference set-up | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
+| Optimized (delivered) | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 | Reference set-up | MES | 2 | $0.03 | 0.63 | 0.00 | n/a | $0 |
-| Optimized (delivered) | MES | not run | | | | | |
+| Optimized (delivered) | MES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 
 Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
@@ -630,9 +634,9 @@ How the choice was made and tested:
 
 | Candidate (score) | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up (-0.27) | −$9 (−0.51 / 0.23; $25,586; −0.16) | −$1 (−0.76 / 0.02; $2,881; −0.39) | n/a | $0.03 (0.63 / 0.00; $0; 0.31) |
-| `s1` (0.74), delivered | $1 (0.19 / 1.49; $5,505; 0.81) | −$0.1 (−0.19 / 1.58; $629; 0.66) | n/a | n/a |
-| `s1b` (0.42) | $1 (0.11 / 1.02; $6,908; 0.72) | −$0.2 (−0.27 / 0.15; $591; 0.11) | n/a | n/a |
+| reference set-up (-0.27) | −$9 (−0.51 / 0.23; $25,586; −0.16) | −$1 (−0.76 / 0.02; $2,881; −0.39) | no trade | $0.03 (0.63 / 0.00; $0; 0.31) |
+| `s1` (0.74), delivered | $1 (0.19 / 1.49; $5,505; 0.81) | −$0.1 (−0.19 / 1.58; $629; 0.66) | no trade | no trade |
+| `s1b` (0.42) | $1 (0.11 / 1.02; $6,908; 0.72) | −$0.2 (−0.27 / 0.15; $591; 0.11) | no trade | no trade |
 
 - Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `CorrelationPeriod` 14 → 10, `MacdFast` 8 → 12 (on every market).
 

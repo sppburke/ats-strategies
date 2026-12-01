@@ -1,6 +1,6 @@
 # Strategy 88: the author's open-source classes
 
-Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-88.md`](../../strategies/strategy-88.md).
+Written 2026-12-01 06:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-88.md`](../../strategies/strategy-88.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -29,7 +29,7 @@ Strategy 88 enters near session VWAP in the direction of rate of change (ROC) wh
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -44,4 +44,53 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 11-minute bars; `AdxThreshold=25`, `NetPercentChangeThreshold=0`, `RocThreshold=0.6`, `VwapBuffer=0.01`, `RocPeriod=14`, `AdxPeriod=14`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Uses the author's indicator VWAP (installed as VWAPx). Needs tick data: the strategy adds a 1-tick series and shares the previous close across updates from both series under Calculate.OnEachTick. Test-machine tick history begins in late November 2025. The shared property reader must recognize range-first NinjaScriptProperty attributes to queue the six settings. The batch includes grouped-properties.patch.
 - **Comparison with the author's class:** 180 identical trades on NQ, 11-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** decided.
+- **Result:** none of the candidates compared on the four markets beat the author's reference set-up (score -1.01; best candidate `s1b` -1.12); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026.
+- **Delivered class:** [`VWAPROC_ADXStrategyOptimized.cs`](../optimized-originals/VWAPROC_ADXStrategyOptimized.cs), labeled `VWAPROC_ADXStrategyOptimized`; its defaults are the settings for NQ and MNQ on 11-minute bars. ES and MES: 11-minute bars, the same settings.
+- **Variant: bar close.** The author's class acts inside the bar (`Calculate.OnEachTick`); a back-test on bars evaluates it once per bar close, and the tick history starts in late November 2025, so nothing before that can be tested tick by tick. This class therefore evaluates the same rules once per bar close (`Calculate.OnBarClose`), the mode every figure below was measured in. The each-tick variant (`VWAPROC_ADXStrategyOptimizedEachTick`), searched with a simulator on the tick history, is not delivered yet.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (180 trades), ES (62 trades).
+- **First search:** 4 of its 4 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 32 of the 32 parameter sets of the 2 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
+- **Needs the indicator `VWAPx`:** [`indicators/VWAPx.cs`](../optimized-originals/indicators/VWAPx.cs), the author's indicator with its class renamed to the name by which the strategy calls it; the downloaded `VWAPx.cs` declares the class as `VWAP` and does not compile with the strategy.
+
+Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Reference set-up (delivered) | NQ | 180 | −$17 | −0.96 | −1.60 | 0.00 | $34,585 |
+| Reference set-up (delivered) | MNQ | 435 | −$5 | −0.71 | −1.15 | 0.00 | $9,798 |
+| Reference set-up (delivered) | ES | 62 | −$3 | −0.52 | −0.85 | 0.00 | $5,971 |
+| Reference set-up (delivered) | MES | 258 | −$2 | −0.92 | −1.21 | 0.09 | $2,745 |
+
+Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
+
+**Fills: NinjaTrader's Standard resolution** in every run of this class, the comparison with the author's class included: the class adds a data series, and NinjaTrader refuses the one-minute resolution for such a class. A market order fills at the open of the next bar of the chart's period, and stops and targets are judged inside that bar by NinjaTrader's standard rule.
+
+- **With the costs doubled** (net result a day at one contract; the whole difference between the booked and the modeled result is counted twice: fees, spread, slippage of stops, and targets that the model fills later or at the market, which can also be a gain): NQ −$17 → −$32; MNQ −$5 → −$10; ES −$3 → −$6; MES −$2 → −$4.
+- **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ no profit; MNQ no profit; ES no profit; MES no profit.
+- **Net result by year** (one contract, after modeled costs): NQ 2019 $0, 2020 $0, 2021 $0, 2022 $0, 2023 $0, 2024 $0, 2025 $0, 2026 −$34,585; ES 2019 −$55, 2020 $0, 2021 $0, 2022 $0, 2023 $0, 2024 −$138, 2025 $0, 2026 −$5,778.
+- **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
+  - NQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (99.4% of the entries and 98.3% of those exits exceed it at one contract).
+  - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (96.1% of the entries and 92.6% of those exits exceed it at one contract).
+  - ES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (98.4% of the entries and 98.4% of those exits exceed it at one contract).
+  - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (95.0% of the entries and 93.8% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: no size with a positive result; ES: no size with a positive result.
+
+**Delivered: the reference set-up. No candidate taken to the final comparison beat it.** The best one (`s1b`) scores −1.12 against −1.01 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −0.89 and −0.98): on NQ −0.60 over the whole history and −0.99 for 2024-26 (reference set-up: −0.96 and −1.59), on ES −0.76 and −1.20 (−0.53 and −0.86), on MNQ −1.41 and −2.31 (−0.80 and −1.30), on MES −0.74 and −0.95 (−0.87 and −1.14).
+
+How the choice was made and tested:
+
+- Of candidate `s1b`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `RocThreshold` 0.5 (the smallest value tested); `VwapBuffer` 0.01 (the smallest value tested).
+- Candidate `s1` scored −1.18. It is the study's choice over the whole grid.
+- Candidate `s1b` scored −1.12. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: Standard fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2026 to 2026, 226 sessions): −3.30 (the grid's own choice, candidate `s1`, not `reference`, on the same days −4.14, the reference set-up −2.91). **Of these 1 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 1.**
+
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+
+| Candidate (score) | NQ | MNQ | ES | MES |
+|---|---:|---:|---:|---:|
+| reference set-up (-1.01), delivered | −$17 (−0.96 / −1.60; $34,585; −1.27) | −$5 (−0.71 / −1.15; $9,798; −1.05) | −$3 (−0.52 / −0.85; $5,971; −0.69) | −$2 (−0.92 / −1.21; $2,745; −1.01) |
+| `s1` (-1.18) | −$30 (−1.08 / −1.80; $64,767; −1.42) | −$8 (−0.99 / −1.61; $16,323; −1.46) | −$10 (−0.67 / −1.12; $20,657; −0.87) | **−$2 (−0.78 / −1.02; $2,035; −0.97)** |
+| `s1b` (-1.12) | −$32 (−0.61 / −1.02; $70,881; −0.79) | −$9 (−1.37 / −2.23; $16,680; −1.86) | −$10 (−0.72 / −1.18; $20,341; −0.98) | **−$1 (−0.75 / −0.96; $1,826; −0.84)** |
+
+- Candidate `s1`, what differs from the delivered settings: NQ and MNQ: `AdxThreshold` 25 → 20, `RocThreshold` 0.6 → 0.7, `VwapBuffer` 0.01 → 0.0334, `RocPeriod` 14 → 8, bar period (minutes) 11 → 14; ES and MES: `AdxThreshold` 25 → 20, `RocThreshold` 0.6 → 0.7, `VwapBuffer` 0.01 → 0.0068, `RocPeriod` 14 → 8, bar period (minutes) 11 → 14.
+- Candidate `s1b`, what differs from the delivered settings: NQ and MNQ: `RocThreshold` 0.6 → 0.5, bar period (minutes) 11 → 14; ES and MES: `RocThreshold` 0.6 → 0.5, `VwapBuffer` 0.01 → 0.002, bar period (minutes) 11 → 14.

@@ -4,7 +4,7 @@
 // Chart on NQ: 60-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 60-minute bars, and set EntryOffsetTicks = 1 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant (Strategy89_EnhancedOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
+// The bar-close variant is Strategy89_EnhancedOptimized.cs; how both were made: README.md beside this file.
 // Each-tick study copy of Strategy89_EnhancedOptimized with an optional primary-bar entry limit (0 = unlimited).
 // OPTIMIZED version of the author's open-source ATS class Strategy89_Enhanced (Strategy 89; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy89_Enhanced.cs

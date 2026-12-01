@@ -1,6 +1,6 @@
 # Strategy 62: the author's open-source classes
 
-Written 2026-12-01 03:08 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-62.md`](../../strategies/strategy-62.md).
+Written 2026-12-01 06:03 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-62.md`](../../strategies/strategy-62.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -65,7 +65,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Result:** optimized settings delivered (candidate `s1b`): score 0.28 against -0.87 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.46 against -0.72). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy62Optimized.cs`](../optimized-originals/Strategy62Optimized.cs), labeled `Strategy62Optimized`; its defaults are the settings for NQ and MNQ on 63-minute bars. ES and MES: 63-minute bars, and set `Stoploss=2000`. **On the micros the settings in account currency are one tenth:** MNQ `Stoploss=1000`, `Takeprofit=1000`; MES `Stoploss=200`, `Takeprofit=1000` (set them; nothing is converted by itself).
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `Stoploss` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (843 trades), ES (811 trades).
-- **First search:** 5 of its 12 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 324 of the 324 parameter sets of the 2 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
+- **First search:** 5 of its 12 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 324 of the 324 parameter sets of the 2 runs NinjaTrader had made of the class by then. 1 of them was repeated in NinjaTrader afterwards: 486 of 486 parameter sets identical. Every final run of the candidates was made in NinjaTrader.
 - **Changed from the reference set-up, NQ and MNQ:** `MacdCrossLookback` 3 → 2, `MacdFastPeriod` 12 → 16, `MacdSignalPeriod` 9 → 5, `MacdSlowPeriod` 26 → 34, `StdDevPeriod` 14 → 20, bar period (minutes) 54 → 63.
 - **Changed from the reference set-up, ES and MES:** `Stoploss` 10000 → 2000, `MacdCrossLookback` 3 → 2, `MacdFastPeriod` 12 → 16, `MacdSignalPeriod` 9 → 5, `MacdSlowPeriod` 26 → 34, `StdDevPeriod` 14 → 20, bar period (minutes) 54 → 63.
 - **On the micros** these settings are in account currency and are divided by ten: `Stoploss`, `Takeprofit`.
@@ -139,7 +139,7 @@ On Thursdays, Strategy62a uses a peak in the standard deviation of closes to qua
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -159,7 +159,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Result:** optimized settings delivered (candidate `s1`): score 0.43 against -0.07 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.43 against -0.13). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy62aOptimized.cs`](../optimized-originals/Strategy62aOptimized.cs), labeled `Strategy62aOptimized`; its defaults are the settings for NQ and MNQ on 38-minute bars. ES and MES: 38-minute bars, and set `StopLoss=200`. **On the micros the settings in account currency are one tenth:** MNQ `StopLoss=100`, `TakeProfit=1000`; MES `StopLoss=20`, `TakeProfit=1000` (set them; nothing is converted by itself).
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `StopLoss` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (172 trades), ES (164 trades).
-- **First search:** 18 of its 32 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 5,346 of the 5,346 parameter sets of the 14 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
+- **First search:** 18 of its 32 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 5,346 of the 5,346 parameter sets of the 14 runs NinjaTrader had made of the class by then. 2 of them were repeated in NinjaTrader afterwards: 972 of 972 parameter sets identical. Every final run of the candidates was made in NinjaTrader.
 - **Changed from the reference set-up, NQ and MNQ:** `DayEndHour` 16 → 15, `DayStartHour` 8 → 9, `EarlyEndHour` 6 → 5, `StdDevPeriod` 14 → 8, `StopLoss` 10000 → 1000, bar period (minutes) 57 → 38.
 - **Changed from the reference set-up, ES and MES:** `DayEndHour` 16 → 15, `DayStartHour` 8 → 9, `EarlyEndHour` 6 → 5, `StdDevPeriod` 14 → 8, `StopLoss` 10000 → 200, bar period (minutes) 57 → 38.
 - **On the micros** these settings are in account currency and are divided by ten: `StopLoss`, `TakeProfit`.

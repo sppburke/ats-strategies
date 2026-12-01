@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 65-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 65-minute bars, the same settings.
+// NQ and MNQ: 72-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 72-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy72Equities (Strategy 72; not the author's settings).
 // The indicator's counter text and alerts are switched off (ShowPatternCount, ShowAlerts): they change no order, and on every bar of every pass they
@@ -72,8 +72,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MacdSlowPeriod = 26;
 				MacdSmoothPeriod = 9;
 				CrossLookbackBars = 10;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 65-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				Trendstregnth = 20; MacdFastPeriod = 7; MacdSmoothPeriod = 5; CrossLookbackBars = 14;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 72-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				Trendstregnth = 28; MacdSlowPeriod = 18; CrossLookbackBars = 14;
 			}
 			else if (State == State.Configure)
 			{

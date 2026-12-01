@@ -3,7 +3,7 @@
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
 // Chart on NQ: 84-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 84-minute bars, and set ExitRepriceTicks = 1 (MES: the same).
-// MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
+// MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed, but for one safety setting (ExitWhenStopIsPassed, on by default): where the class would move a stop to a price the market has already passed, it closes the position at the market.
 // The bar-close variant is Strategy103TheDogOptimized.cs; how both were made: README.md beside this file.
 // Each-tick study of Strategy103TheDog with an optional per-bar entry submission limit.
 // ExitWhenStopIsPassed closes every filled ladder rung at market if a new or revised stop reaches the quote.

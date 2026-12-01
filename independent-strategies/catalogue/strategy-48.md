@@ -1,6 +1,6 @@
 # Strategy 48: the author's open-source classes
 
-Written 2026-12-01 03:08 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-48.md`](../../strategies/strategy-48.md).
+Written 2026-12-01 04:40 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-48.md`](../../strategies/strategy-48.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -33,7 +33,7 @@ Strategy 48 buys on a higher close when the earlier trend VWMA was below both EM
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -123,7 +123,7 @@ Subject to its trend and price filters, Strategy48c buys when the high is above 
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -173,7 +173,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (42.4% of the entries and 40.5% of those exits exceed it at one contract).
 - **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 20 contracts (the largest size of the tested ladder that still does; 9.5% late there; 23% of the intended entry contracts were filled); 90% of the one-contract Sharpe ratio up to none, two thirds up to none; ES: no size with a positive result.
 
-**Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores −0.27 against −1.68 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −0.18 and −1.45): on NQ −0.47 over the whole history and 0.14 for 2024-26 (reference set-up: −0.71 and −0.40), on ES −0.61 and 0.23 (−1.83 and −2.87), on MNQ −0.66 and −0.64 (−0.98 and −0.85), on MES −0.29 and 0.15 (−2.47 and −3.32). **Its final score is not above zero.** The score is the average of eight risk-adjusted figures (NQ, MNQ, ES and MES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$16,833 on NQ and −$24,875 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.57 on NQ and −0.82 on ES in the years that followed. The grid's own choice (candidate `s1`, not `s1b`), made with the whole history in view, scored −0.40 and −0.05 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.57. In 57% of the half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.
+**Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores −0.27 against −1.68 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −0.18 and −1.45): on NQ −0.47 over the whole history and 0.14 for 2024-26 (reference set-up: −0.71 and −0.40), on ES −0.61 and 0.23 (−1.83 and −2.87), on MNQ −0.66 and −0.64 (−0.98 and −0.85), on MES −0.29 and 0.15 (−2.47 and −3.32). **Its final score is not above zero.** The score is the average of eight risk-adjusted figures (NQ, MNQ, ES and MES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$16,833 on NQ and −$24,875 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.57 on NQ and −0.82 on ES in the years that followed. The grid's own choice (candidate `s1`, not `s1b`), made with the whole history in view, scored −0.40 and −0.05 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.57. In 57% of the 252 half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half (the middle rank counts half).
 
 How the choice was made and tested:
 
@@ -214,7 +214,7 @@ Strategy 48d uses the ordering of volume-weighted and exponential moving average
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -263,7 +263,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (0.0% of the entries and 100.0% of those exits exceed it at one contract).
   - ES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (0.0% of the entries and 50.0% of those exits exceed it at one contract).
   - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (0.0% of the entries and 100.0% of those exits exceed it at one contract).
-- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 75 contracts (the largest size of the tested ladder that still does; 9.7% late there; 29% of the intended entry contracts were filled); 90% of the one-contract Sharpe ratio up to none, two thirds up to none; ES: no size with a positive result.
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: no size with a positive result; ES: no size with a positive result.
 
 **Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores −0.02 against −0.44 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −0.02 and −0.32): on NQ 0.41 over the whole history and −0.25 for 2024-26 (reference set-up: 0.39 and 0.13), on ES −0.27 and 0.03 (−0.26 and −1.54), on MNQ 0.27 and −0.21 (0.61 and 0.69), on MES −0.19 and 0.01 (−0.81 and −2.75). **Its final score is not above zero.** The score is the average of eight risk-adjusted figures (NQ, MNQ, ES and MES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net $19,920 on NQ and −$34,275 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.47 on NQ and −0.12 on ES in the years that followed. The grid's own choice (candidate `s1`, not `s1b`), made with the whole history in view, scored 0.38 and −0.22 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from).
 
@@ -307,7 +307,7 @@ Strategy 48a uses limit orders to trade moves back across VWMA(180), comparing t
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -355,7 +355,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (0.0% of the entries and 100.0% of those exits exceed it at one contract).
   - ES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (0.0% of the entries and 50.0% of those exits exceed it at one contract).
   - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (0.0% of the entries and 100.0% of those exits exceed it at one contract).
-- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 75 contracts (the largest size of the tested ladder that still does; 9.7% late there; 29% of the intended entry contracts were filled); 90% of the one-contract Sharpe ratio up to none, two thirds up to none; ES: no size with a positive result.
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: no size with a positive result; ES: no size with a positive result.
 
 **Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores −0.02 against −0.44 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −0.02 and −0.32): on NQ 0.41 over the whole history and −0.25 for 2024-26 (reference set-up: 0.39 and 0.13), on ES −0.27 and 0.03 (−0.26 and −1.54), on MNQ 0.27 and −0.21 (0.61 and 0.69), on MES −0.19 and 0.01 (−0.81 and −2.75). **Its final score is not above zero.** The score is the average of eight risk-adjusted figures (NQ, MNQ, ES and MES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net $19,920 on NQ and −$34,275 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.47 on NQ and −0.12 on ES in the years that followed. The grid's own choice (candidate `s1`, not `s1b`), made with the whole history in view, scored 0.38 and −0.22 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from).
 

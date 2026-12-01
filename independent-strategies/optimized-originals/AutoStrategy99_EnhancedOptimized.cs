@@ -55,7 +55,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Quantity			= 1;
 				Direction			= TradeDir.Long;	// base is long-only
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 27-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				AtrPeriod = 20; AtrThresholdPoints = 16.0; ParabolicStopFraction = 0.0015; EndTime = 160000; FlattenAtWindowEnd = false;
+				AtrPeriod = 20; AtrThresholdPoints = 16.00000000004; ParabolicStopFraction = 0.0015; EndTime = 160000;
+				FlattenAtWindowEnd = false;
 			}
 			else if (State == State.Configure)
 			{

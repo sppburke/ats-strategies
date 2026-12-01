@@ -1,6 +1,6 @@
 # Strategy 58: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-58.md`](../../strategies/strategy-58.md).
+Written 2026-12-01 06:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-58.md`](../../strategies/strategy-58.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -29,7 +29,7 @@ Blockbaby2 buys when price crosses down through a manually chosen support and se
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -45,4 +45,76 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CrossLookbackBars=1`.
 - **To know before running it:** The author's recipe is for RTY; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Needs tick data: Live Calculate.OnEachTick can enter on a crossing within the primary bar. The author generally recommended High tick fills. This release specifies tick calculation only. The study uses High one-minute fills and evaluates historical entry signals at bar close. Replaying intrabar updates requires historical ticks and a separate Tick Replay run with Standard fills. The four levels are absolute prices selected manually. Raw RTY parity is expected to give no NQ trades. For a study-market comparison, apply that market’s levels to both classes. Static NQ and ES levels are pre-window study approximations and can remain out of range for years. They cannot reproduce the author’s ongoing manual level selection.
 - **Comparison with the author's class:** 362 identical trades on NQ, 1-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** decided.
+- **Result:** no candidate that keeps the holding rule beat the author's reference set-up (score -0.61; `s1b` -0.23, `s1` -0.24 scored higher but hold positions longer than ten hours where the author's settings do not); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026.
+- **Delivered class:** [`Blockbaby2Optimized.cs`](../optimized-originals/Blockbaby2Optimized.cs), labeled `Blockbaby2Optimized`; its defaults are the settings for NQ and MNQ on 1-minute bars. ES and MES: 1-minute bars, and set `TP=180`, `SL=120`, `Support1=4687`, `Support2=4616`, `Resistance1=4723`, `Resistance2=4741`. **On the micros the settings in account currency are one tenth:** MNQ `TP=90`, `SL=60`; MES `TP=18`, `SL=12` (set them; nothing is converted by itself).
+- **Variant: bar close.** The author's class acts inside the bar (`Calculate.OnEachTick`); a back-test on bars evaluates it once per bar close, and the tick history starts in late November 2025, so nothing before that can be tested tick by tick. This class therefore evaluates the same rules once per bar close (`Calculate.OnBarClose`), the mode every figure below was measured in. The each-tick variant (`Blockbaby2OptimizedEachTick`), searched with a simulator on the tick history, is not delivered yet.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `TP`, `SL`, `Support1`, `Support2`, `Resistance1`, `Resistance2` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (362 trades), ES (1095 trades).
+- **On the micros** these settings are in account currency and are divided by ten: `TP`, `SL`.
+
+Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Reference set-up (delivered) | NQ | 362 | −$9 | −0.45 | 0.00 | 0.70 | $24,055 |
+| Reference set-up (delivered) | MNQ | 369 | −$1 | −0.40 | 0.00 | 0.74 | $2,388 |
+| Reference set-up (delivered) | ES | 1,095 | −$19 | −1.78 | 0.00 | 0.20 | $38,935 |
+| Reference set-up (delivered) | MES | 812 | −$3 | −2.29 | 0.00 | 0.10 | $4,222 |
+
+Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
+
+- **With the costs doubled** (net result a day at one contract; the whole difference between the booked and the modeled result is counted twice: fees, spread, slippage of stops, and targets that the model fills later or at the market, which can also be a gain): NQ −$9 → −$14; MNQ −$1 → −$2; ES −$19 → −$32; MES −$3 → −$6.
+- **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ no profit; MNQ no profit; ES no profit; MES no profit.
+- **Net result by year** (one contract, after modeled costs): NQ 2019 $0, 2020 −$14,272, 2021 $0, 2022 −$3,944, 2023 −$562, 2024 $0, 2025 $0, 2026 $0; ES 2019 $0, 2020 $0, 2021 −$11,008, 2022 −$19,677, 2023 −$7,678, 2024 $0, 2025 $0, 2026 $0.
+- **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
+  - NQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (28.5% of the entries and 28.5% of those exits exceed it at one contract).
+  - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (20.3% of the entries and 26.6% of those exits exceed it at one contract).
+  - ES: the one-contract result is not positive, so there is no size to keep; participation limit: up to 1 contract (7.0% of the entries and 6.7% of those exits exceed it at one contract).
+  - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (12.8% of the entries and 10.3% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: no size with a positive result; ES: no size with a positive result.
+
+**Delivered: the reference set-up.** Every candidate taken to the final comparison holds trades longer than ten hours, which the reference set-up does not ("The holding rule"; the reference set-up scores −0.61). **This strategy stops trading in the back-test:** the reference set-up enters its last trade on NQ on 2023-01-20 and on ES on 2023-03-20 (the runs end on 2026-11-13). In the final comparison the days after the last trade stay in the whole-history figure as days with a result of zero, and a 2024-26 window without any trade counts as a Sharpe ratio of zero at its full weight (the rule gives zero to a window whose daily results do not vary; that these windows hold no trade is read from the trade lists). **A candidate that scores higher is not the default, because it carries trades overnight and the reference set-up does not:** `s1b` scores −0.23, and 11% of its NQ trades are held more than ten hours (reference set-up: under 1%), 18 of those 23 trades into the next calendar day. Its settings and results are under "Alternative" below.
+
+How the choice was made and tested:
+
+- Candidate `s1` scored −0.24. It is the study's choice over the whole grid. It carries trades overnight where the reference set-up does not: 11% of its NQ trades are held more than ten hours (reference set-up: under 1%), 16 of those 21 trades into the next calendar day. So it cannot be the default ("The holding rule").
+- Candidate `s1b` (the alternative) scored −0.23. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings. It carries trades overnight where the reference set-up does not: 11% of its NQ trades are held more than ten hours (reference set-up: under 1%), 18 of those 23 trades into the next calendar day. So it cannot be the default ("The holding rule").
+- Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: one-minute fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.44 (the grid's own choice, candidate `s1`, not `reference`, on the same days −0.06, the reference set-up −0.12); NQ, chosen from both instruments' earlier years (2022 to 2026, 1,259 sessions): −0.57 (the grid's own choice, candidate `s1`, not `reference`, on the same days −0.07, the reference set-up −0.13); ES, chosen from the instrument's own earlier years (2022 to 2026, 1,259 sessions): −1.03 (the grid's own choice, candidate `s1`, not `reference`, on the same days −0.52, the reference set-up −1.83); ES, chosen from both instruments' earlier years (2022 to 2026, 1,259 sessions): −0.86 (the grid's own choice, candidate `s1`, not `reference`, on the same days −0.52, the reference set-up −1.83). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 2 and above it in 2.**
+- **A stand-in, with hindsight in it** (independent review): the author's price levels are for RTY; the study moves them to levels of NQ and ES around 2022-11-08, so 304 of the 362 NQ entries and 813 of the 1,095 ES entries of the reference came before those levels were known. After the author's post (2022-12-03) the reference made +$903 on NQ and −$13,231 on ES. Nothing here says how the author's own levels, chosen by hand from time to time, would have done.
+
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+
+| Candidate (score) | NQ | MNQ | ES | MES |
+|---|---:|---:|---:|---:|
+| reference set-up (-0.61), delivered | −$9 (−0.45 / 0.00; $24,055; −0.23) | −$1 (−0.40 / 0.00; $2,388; −0.23) | −$19 (−1.78 / 0.00; $38,935; −0.90) | −$3 (−2.29 / 0.00; $4,222; −1.09) |
+| `s1` (-0.24) | −$4 (−0.11 / 0.00; $25,608; −0.04) | −$1 (−0.38 / 0.00; $3,733; −0.17) | −$5 (−0.36 / 0.00; $13,678; −0.15) | −$2 (−1.29 / 0.00; $2,439; −0.61) |
+| `s1b` (-0.23) | −$8 (−0.24 / 0.00; $25,222; −0.10) | −$1 (−0.29 / 0.00; $2,922; −0.14) | −$2 (−0.15 / 0.00; $8,038; −0.08) | −$2 (−1.27 / 0.00; $2,738; −0.59) |
+
+- Candidate `s1`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `TP` 900 → 1500, `SL` 600 → 1900, bar period (minutes) 1 → 2; ES and MES: `TP` 180 → 300, `SL` 120 → 380, bar period (minutes) 1 → 2. **On the micros the settings in account currency are one tenth of the amounts above:** MNQ `TP=150`, `SL=190`; MES `TP=30`, `SL=38`.
+
+**Alternative** (candidate `s1b`, score -0.23; not the class's defaults). It scores higher than the delivered version and is not the default because of the holding rule.
+
+- **To get it from the delivered settings, NQ and MNQ:** `TP` 900 → 1500, `SL` 600 → 1900, `Support1` 14553 → 14513, `CrossLookbackBars` 1 → 2, bar period (minutes) 1 → 2.
+- **To get it from the delivered settings, ES and MES (after the ES settings of the class file's header are entered):** `TP` 180 → 300, `SL` 120 → 380, `Support1` 4687 → 4679, `CrossLookbackBars` 1 → 2, bar period (minutes) 1 → 2.
+- **On the micros the settings in account currency are one tenth of the amounts above:** MNQ `TP=150`, `SL=190`; MES `TP=30`, `SL=38`.
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Delivered | NQ | 362 | −$9 | −0.45 | 0.00 | 0.70 | $24,055 |
+| Alternative | NQ | 202 | −$8 | −0.24 | 0.00 | 0.85 | $25,222 |
+| Delivered | MNQ | 369 | −$1 | −0.40 | 0.00 | 0.74 | $2,388 |
+| Alternative | MNQ | 205 | −$1 | −0.29 | 0.00 | 0.81 | $2,922 |
+| Delivered | ES | 1,095 | −$19 | −1.78 | 0.00 | 0.20 | $38,935 |
+| Alternative | ES | 732 | −$2 | −0.15 | 0.00 | 0.89 | $8,038 |
+| Delivered | MES | 812 | −$3 | −2.29 | 0.00 | 0.10 | $4,222 |
+| Alternative | MES | 543 | −$2 | −1.27 | 0.00 | 0.33 | $2,738 |
+
+- **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
+  - NQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (38.6% of the entries and 43.0% of those exits exceed it at one contract).
+  - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (25.9% of the entries and 38.9% of those exits exceed it at one contract).
+  - ES: the one-contract result is not positive, so there is no size to keep; participation limit: up to 1 contract (4.4% of the entries and 4.8% of those exits exceed it at one contract).
+  - MES: the one-contract result is not positive, so there is no size to keep; participation limit: up to 1 contract (9.8% of the entries and 8.3% of those exits exceed it at one contract).
+- Of the alternative's settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `TP` 1500 (the largest value tested).
+- Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: one-minute fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.44 (the grid's own choice, candidate `s1`, not `s1b`, on the same days −0.06, the reference set-up −0.12); NQ, chosen from both instruments' earlier years (2022 to 2026, 1,259 sessions): −0.57 (the grid's own choice, candidate `s1`, not `s1b`, on the same days −0.07, the reference set-up −0.13); ES, chosen from the instrument's own earlier years (2022 to 2026, 1,259 sessions): −1.03 (the grid's own choice, candidate `s1`, not `s1b`, on the same days −0.52, the reference set-up −1.83); ES, chosen from both instruments' earlier years (2022 to 2026, 1,259 sessions): −0.86 (the grid's own choice, candidate `s1`, not `s1b`, on the same days −0.52, the reference set-up −1.83). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 2 and above it in 2.**
+
+- **Independent review** ([b17](../optimized-originals/reviews/b17.md), 2026-12-01 05:45; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 2, 7; corrected or answered since: 2, 7. The reviewer on the weight of the evidence (figures as they were on that day): Of 192 sets, 186 qualified. The grid winner and all seven neighbors scored below zero. Overfitting was 0.583 on 216 usable splits. Joint walk-forward began in 2022 and scored −0.57/−0.86. All four reference markets lost, with no trades after March 2023. Doubled costs gave −$14/−$32 per day on NQ/ES. There is no dated history of the author’s subsequent hand-selected levels.

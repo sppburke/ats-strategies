@@ -72,7 +72,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				StochasticPeriod = 9;
 				StochasticEntryThreshold = 24.000000000076;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 85-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				EntryDelayMinutes = 5; StochasticPeriod = 13; StochasticEntryThreshold = 16.0000000001;
+				EntryDelayMinutes = 5; StochasticPeriod = 13; StochasticEntryThreshold = 16.000000000076;
 			}
 			else if (State == State.Configure)
 			{

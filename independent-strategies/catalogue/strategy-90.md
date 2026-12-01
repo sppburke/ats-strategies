@@ -1,6 +1,6 @@
 # Strategy 90: the author's open-source classes
 
-Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-90.md`](../../strategies/strategy-90.md).
+Written 2026-12-01 04:41 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-90.md`](../../strategies/strategy-90.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -33,7 +33,7 @@ At each bar close the strategy classifies the market using RSI and a weight deri
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Optimized version.**
 
@@ -44,6 +44,7 @@ No row of the author's result sheets or posts was matched to this class name.
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 0.29 against -0.21 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.27 against -0.25). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy90Optimized.cs`](../optimized-originals/Strategy90Optimized.cs), labeled `Strategy90Optimized`; its defaults are the settings for NQ and MNQ on 50-minute bars. ES and MES: 50-minute bars, and set `VolatilityThreshold=3.6`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `VolatilityThreshold` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (245 trades), ES (139 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `ATRStopMultiplierTrend` 5 → 7, `BBStdDev` 20 → 8, `MacdSignalPeriod` 9 → 6, bar period (minutes) 53 → 50.
 - **Changed from the reference set-up, ES and MES:** `ATRStopMultiplierTrend` 5 → 7, `BBStdDev` 20 → 8, `MacdSignalPeriod` 9 → 6, bar period (minutes) 53 → 50.
 
@@ -92,3 +93,5 @@ How the choice was made and tested:
 
 - Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `MacdFastPeriod` 12 → 8, `MacdSignalPeriod` 6 → 9 (on every market).
 - **On MES the reference set-up is better than the delivered settings** in the net result and in both Sharpe ratios.
+
+- **Independent review** ([b14](../optimized-originals/reviews/b14.md), 2026-12-01 04:17; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 9, 10, 12; corrected or answered since: 9, 10, 12. The reviewer on the weight of the evidence (figures as they were on that day): Of 1,620 sets, 566 qualified. The winner’s 0.565 fell to 0.238 across its neighbourhood. Both finalists had identical trade lists in all four markets. Joint walk-forward scored −0.06/−0.29. Doubled costs leave $14/$4 a day, but the top 5% supplied 239%/243% of net. MES had only 12 priced trades and its last exit was April 2022.

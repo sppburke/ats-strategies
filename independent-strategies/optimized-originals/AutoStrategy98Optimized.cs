@@ -61,7 +61,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				AdxThreshold = 40.800000000032;
 				CrossLookbackBars = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 22-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				ParabolicStopFraction = 0.0145; AdxPeriod = 8; AdxThreshold = 55.8; CrossLookbackBars = 3;
+				ParabolicStopFraction = 0.0145; AdxPeriod = 8; AdxThreshold = 55.800000000032; CrossLookbackBars = 3;
 			}
 			else if (State == State.Configure)
 			{

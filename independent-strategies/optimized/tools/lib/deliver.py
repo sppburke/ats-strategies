@@ -89,7 +89,10 @@ def literal(p, v):
         return str(int(float(v)))
     if t == "double":
         f = float(v)
-        return str(int(f)) if f == int(f) else repr(round(f, 10))
+        if f == int(f):
+            return str(int(f))
+        r = round(f, 10)
+        return repr(r) if abs(r - f) <= 1e-13 * max(1.0, abs(f)) else repr(f)      # 16.000000000076 stays as it was tested (review b14: AutoStrategy55)
     return f"{t}.{v}"          # an enum
 
 

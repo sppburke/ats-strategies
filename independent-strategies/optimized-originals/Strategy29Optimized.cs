@@ -58,7 +58,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ExitOnSessionCloseSeconds					= 30;
 				IsFillLimitOnTouch							= false;
 				MaximumBarsLookBack							= MaximumBarsLookBack.TwoHundredFiftySix;
-				OrderFillResolution							= OrderFillResolution.High;
+				OrderFillResolution							= OrderFillResolution.Standard;
 				OrderFillResolutionType						= BarsPeriodType.Minute;
 				OrderFillResolutionValue					= 1;
 				Slippage									= 0;

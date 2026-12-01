@@ -3,8 +3,8 @@
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
 // Chart on NQ: 8-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 8-minute bars, and set EntryOffsetTicks = 1, TargetOffsetTicks = 1, MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1 (MES: the same).
-// MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant (Strategy105TheCatOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
+// MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed, but for one safety setting (ExitWhenStopIsPassed, on by default): where the class would move a stop to a price the market has already passed, it closes the position at the market.
+// The bar-close variant is Strategy105TheCatOptimized.cs; how both were made: README.md beside this file.
 // Each-tick study variant of Strategy105TheCat with an optional limit on entry submissions per primary bar.
 // ExitWhenStopIsPassed (the author's literal: true) checks a new or amended stop against the current bid/ask.
 // A passed stop retires working ladder and exit orders, then closes the remaining position at market once.

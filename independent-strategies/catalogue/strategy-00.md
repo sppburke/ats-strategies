@@ -1,6 +1,6 @@
 # Strategy 00: the author's open-source classes
 
-Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-00.md`](../../strategies/strategy-00.md).
+Written 2026-12-01 04:41 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-00.md`](../../strategies/strategy-00.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -29,7 +29,7 @@ On enabled weekdays, the strategy trades the direction of Polarized Fractal Effi
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -90,5 +90,7 @@ How the choice was made and tested:
 | `s1` (-12.47) | **−$115 (−7.51 / −8.53; $233,021; −7.88)** | **−$17 (−12.71 / −11.42; $32,942; −11.28)** | −$127 (−11.68 / −11.25; $258,393; −12.66) | −$18 (−18.96 / −18.34; $23,484; −18.07) |
 | `s1b` (-12.55) | **−$119 (−7.61 / −8.18; $241,314; −7.94)** | **−$17 (−12.49 / −10.94; $33,359; −11.25)** | −$130 (−11.96 / −11.38; $265,721; −13.08) | −$18 (−18.28 / −18.01; $23,445; −17.94) |
 
-- Candidate `s1`, what differs from the delivered settings: NQ and MNQ: `TP` 52 → 72, `Start_Time` 05:15 → 11/30/2026 05:15:00, `End_Time` 12:10 → 11/30/2026 12:10:00, `PfePeriod` 14 → 8, bar period (minutes) 58 → 96; ES and MES: `SL` 2 → 1, `TP` 52 → 14, `Start_Time` 05:15 → 11/30/2026 05:15:00, `End_Time` 12:10 → 11/30/2026 12:10:00, `PfePeriod` 14 → 8, bar period (minutes) 58 → 96.
-- Candidate `s1b`, what differs from the delivered settings: NQ and MNQ: `Start_Time` 05:15 → 11/30/2026 05:15:00, `End_Time` 12:10 → 11/30/2026 12:10:00, `PfePeriod` 14 → 8, `PfeSmooth` 10 → 6, bar period (minutes) 58 → 96; ES and MES: `SL` 2 → 1, `TP` 52 → 10, `Start_Time` 05:15 → 11/30/2026 05:15:00, `End_Time` 12:10 → 11/30/2026 12:10:00, `PfePeriod` 14 → 8, `PfeSmooth` 10 → 6, bar period (minutes) 58 → 96.
+- Candidate `s1`, what differs from the delivered settings: NQ and MNQ: `TP` 52 → 72, `PfePeriod` 14 → 8, bar period (minutes) 58 → 96; ES and MES: `SL` 2 → 1, `TP` 52 → 14, `PfePeriod` 14 → 8, bar period (minutes) 58 → 96.
+- Candidate `s1b`, what differs from the delivered settings: NQ and MNQ: `PfePeriod` 14 → 8, `PfeSmooth` 10 → 6, bar period (minutes) 58 → 96; ES and MES: `SL` 2 → 1, `TP` 52 → 10, `PfePeriod` 14 → 8, `PfeSmooth` 10 → 6, bar period (minutes) 58 → 96.
+
+- **Independent review** ([b13](../optimized-originals/reviews/b13.md), 2026-12-01 03:35; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 3, 9; corrected or answered since: 3, 9. The reviewer on the weight of the evidence (figures as they were on that day): Of 5,184 sets per mini, six neighbors scored 3.31–6.23 and zero of 252 splits failed on Standard fills. The delivered reference lost in every year on every market with one-minute fills. Doubled costs give **−$521/−$448**. The fill experiment outweighs the apparent grid stability.

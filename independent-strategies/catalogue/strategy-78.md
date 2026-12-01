@@ -1,6 +1,6 @@
 # Strategy 78: the author's open-source classes
 
-Written 2026-12-01 03:08 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
+Written 2026-12-01 06:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-78.md`](../../strategies/strategy-78.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -178,7 +178,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Result:** optimized settings delivered (candidate `s1`): score 0.19 against -0.23 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.30 against -0.18). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy78c1unlockedOptimized.cs`](../optimized-originals/Strategy78c1unlockedOptimized.cs), labeled `Strategy78c1unlockedOptimized`; its defaults are the settings for NQ and MNQ on 92-minute bars. ES and MES: 92-minute bars, and set `TP=4`.
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `TP` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (400 trades), ES (423 trades).
-- **First search:** 3 of its 8 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 2,430 of the 2,430 parameter sets of the 5 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
+- **First search:** 3 of its 8 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 2,430 of the 2,430 parameter sets of the 5 runs NinjaTrader had made of the class by then. 2 of them were repeated in NinjaTrader afterwards: 972 of 972 parameter sets identical. Every final run of the candidates was made in NinjaTrader.
 - **Changed from the reference set-up, NQ and MNQ:** `EntryStochasticsPeriod` 10 → 14, `MacdFastPeriod` 12 → 8, `MacdSlowPeriod` 26 → 18, bar period (minutes) 80 → 92.
 - **Changed from the reference set-up, ES and MES:** `EntryStochasticsPeriod` 10 → 14, `MacdFastPeriod` 12 → 8, `MacdSlowPeriod` 26 → 18, `TP` 20 → 4, bar period (minutes) 80 → 92.
 

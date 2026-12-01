@@ -271,6 +271,8 @@ def ref_same_days(e, root, first_year):
     days), for this market itself. The author's classes only: their reference on ES is often not a set of the (scaled) grid (first automatic review, 2026-11-30)."""
     import numpy as np
     rid = atsfinal.run_id(e, "reference", root)
+    if mkreport.no_trades(rid):
+        return 0.0                                                   # it ran and made no trade (review b14: 77c)
     if not mkreport.usable(rid):
         return None
     ev = mkreport.evaluate(rid)
@@ -334,7 +336,7 @@ def wf_note(e, stage="s1", grid="the grid"):
     parts = []
     yrs = walk_years(e, stage)
     for r, key, a, b, c in rows:
-        s = f"{r}, chosen from {what[key]}" + (f" ({yrs[(r, key)][0]} to 2026, {yrs[(r, key)][1]:,} sessions)" if (r, key) in yrs else "") + f": {mkreport._num(a)}"
+        s = f"{r}, chosen from {what[key]}" + (f" ({yrs[(r, key)][0]} to 2026, {yrs[(r, key)][1]:,} sessions)" if (r, key) in yrs else "") + f": {mkreport._num(a)}" + (" (the settings chosen that way made no trade in those years)" if a == 0 else "")
         s += f" (the study's final choice on the same days {mkreport._num(b)}" if b is not None else " ("
         s += (f", the reference set-up {mkreport._num(c)})" if c is not None else ")")
         parts.append(s)
@@ -538,6 +540,15 @@ def last_entries(e, name):
     return out
 
 
+def _splits(pj):
+    """'the 241 half/half splits (of 252) in which the rule could choose' of a study."""
+    try:
+        n = int((json.load(open(pj)).get("pbo") or {}).get("splits") or 0)
+    except (OSError, ValueError):
+        n = 0
+    return "the half/half splits" if not n else f"the {n} half/half splits" + (" (of 252) in which the rule could choose" if n < 252 else "")
+
+
 def idle_parts(e, chosen):
     """(["the delivered version enters its last trade on NQ on ...", ...], last day of the runs) for the delivered version and
     the reference set-up, where one of them stops trading more than IDLE_DAYS before the end of the history; ([], None) otherwise."""
@@ -553,6 +564,22 @@ def idle_parts(e, chosen):
             parts.append(label + " " + " and ".join(([f"enters its last trade {' and '.join(some)}"] if some else [])
                                                     + ([f"has no trade on {' or '.join(none)}"] if none else [])))
     return parts, end_day
+
+
+def held_last(e, name):
+    """{instrument: (entry date, exit date, share of the gross ticks of the run)} for NQ and ES, where the position entered last is held for more than 20 days (review b14: Strategy91)."""
+    import sel
+    out = {}
+    for inst in ("NQ", "ES"):
+        t = sel.read_trades(atsfinal.run_id(e, name, inst))
+        if not len(t):
+            continue
+        x = t.loc[t["t_in"].idxmax()]
+        if (x["t_out"] - x["t_in"]).days > 20:
+            tot = float((t["ticks"] * t["qty"]).sum()) if "qty" in t else float(t["ticks"].sum())
+            one = float(x["ticks"] * x["qty"]) if "qty" in t else float(x["ticks"])
+            out[inst] = (x["t_in"].date(), x["t_out"].date(), one / tot if tot else float("nan"))
+    return out
 
 
 def delivered_to_end(e, chosen):
@@ -580,9 +607,21 @@ def idle_md(e, chosen):
     lead = ("**The reference set-up stops trading in the back-test; the delivered version does not:**" if on else "**This strategy stops trading in the back-test:**")
     if on:
         parts = parts + [f"the delivered version enters its last trade {on}"]
-    return (f" {lead} {'; '.join(parts)} (the runs end on {end.isoformat()}). In the final comparison the days after the last trade stay in "
+    held = {}
+    for label, name in (("the delivered version", chosen), ("the reference set-up", "reference")):
+        if last_entries(e, name):
+            h = held_last(e, name)
+            if h and not (name == "reference" and chosen == "reference" and label == "the reference set-up" and "the delivered version" in held):
+                held[label] = h
+    if held:
+        what = "; ".join(f"{label} holds its last position " + " and ".join(f"on {i} from {a.isoformat()} to {b.isoformat()} ({100 * sh:.0f}% of the gross result of all its trades there)" for i, (a, b, sh) in h.items()) for label, h in held.items())
+        tail = (f" **That last position is not closed in between:** {what}. Its sessions are marked to market in the final comparison's daily results and are not idle days; the result rests to that extent on one position, "
+                "a long one held for years in a continuous series without the cost of rolling it. The walk-forward figures book the whole result of a trade on the day it is closed, so they say nothing about such a position.")
+    else:
+        tail = ""
+    return (f" {lead} {'; '.join(parts)} (the runs end on {end.isoformat()}). " + ("In the final comparison, the sessions after the last position is closed stay in " if held else "In the final comparison the days after the last trade stay in ") +
             "the whole-history figure as days with a result of zero, and a 2024-26 window without any trade counts as a Sharpe ratio of zero at its full weight (the rule gives "
-            "zero to a window whose daily results do not vary; that these windows hold no trade is read from the trade lists)."
+            "zero to a window whose daily results do not vary; that these windows hold no trade is read from the trade lists)." + tail
             + (" \"Why it stops trading in the back-test\" below gives my reading of the cause in the code and the runs that test it." if probes_ats.ROWS.get(atsrun.tag(e)) else ""))
 
 
@@ -657,12 +696,12 @@ def decide(ident):
         if w:
             verdict += " " + w
     if weak:
-        verdict += (f" **The evidence for this choice is weak:** its study's probability of backtest overfitting is {f2(pbo)}. In {pbo:.0%} of the half/half splits of the "
-                    "history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.")
+        verdict += (f" **The evidence for this choice is weak:** its study's probability of backtest overfitting is {f2(pbo)}. In {pbo:.0%} of {_splits(pj)} of the "
+                    "history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half (the middle rank counts half).")
     floor = int((json.load(open(pj)).get("min_trades_per_year") or 20)) if os.path.exists(pj) else 20
     if floor < 20:
         weak = weak or chosen != "reference"
-        verdict += (f" **The class trades rarely.** No set of the grid makes 20 trades a year on both markets, the floor every other class's choice was made above; here the choice "
+        verdict += (f" **The class trades rarely.** No set of the grid makes 20 trades a year on both markets, the study's usual floor (lowered to 10, 5 or 3 a year for classes that trade rarely); here the choice "
                     f"was made among the sets with at least {floor} a year, some {floor * 8} trades in the eight years of history. That is little evidence for any setting.")
     verdict += s2_tests_md(e, chosen, sc)
     sv = probes_ats.start_verdict(t, chosen) if chosen != "reference" else ""

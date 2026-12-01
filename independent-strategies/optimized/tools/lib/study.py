@@ -44,7 +44,7 @@ def _repeat_fixed(grids):
     return grids
 
 
-NEAREST = {"Strategy85v3Optimized": {"EntrySpreadThreshold": 0.2, "ExitSpreadThreshold": 0.2}}
+NEAREST = {"Strategy85v3Optimized": {"EntrySpreadThreshold": 0.2, "ExitSpreadThreshold": 0.2}, "Strategy89Optimized": {"EntryOffsetTicks": 0.2}}
 
 
 def _nearest_levels(grids):

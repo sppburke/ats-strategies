@@ -1,6 +1,6 @@
 # Strategy 96: the author's open-source classes
 
-Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-96.md`](../../strategies/strategy-96.md).
+Written 2026-12-01 06:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-96.md`](../../strategies/strategy-96.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -33,7 +33,7 @@ The strategy buys upward MACD crosses in selected market regimes. It sets an ATR
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -53,7 +53,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Result:** none of the candidates compared on the four markets beat the author's reference set-up (score 0.38); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026.
 - **Delivered class:** [`Strategy96NQOptimized.cs`](../optimized-originals/Strategy96NQOptimized.cs), labeled `Strategy96NQOptimized`; its defaults are the settings for NQ and MNQ on 30-minute bars. ES and MES: 30-minute bars, the same settings.
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (8 trades), ES (0 trades).
-- **First search:** 4 of its 6 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 972 of the 972 parameter sets of the 2 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
+- **First search:** 4 of its 6 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 972 of the 972 parameter sets of the 2 runs NinjaTrader had made of the class by then. 2 of them were repeated in NinjaTrader afterwards: 972 of 972 parameter sets identical. Every final run of the candidates was made in NinjaTrader.
 - **Needs the indicator `VWAPx`:** [`indicators/VWAPx.cs`](../optimized-originals/indicators/VWAPx.cs), the author's indicator with its class renamed to the name by which the strategy calls it; the downloaded `VWAPx.cs` declares the class as `VWAP` and does not compile with the strategy.
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
@@ -62,8 +62,8 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 |---|---|---:|---:|---:|---:|---:|---:|
 | Reference set-up (delivered) | NQ | 8 | $40 | 0.57 | 0.95 | n/a | $0 |
 | Reference set-up (delivered) | MNQ | 8 | $4 | 0.59 | 0.95 | n/a | $0 |
-| Reference set-up (delivered) | ES | not run | | | | | |
-| Reference set-up (delivered) | MES | not run | | | | | |
+| Reference set-up (delivered) | ES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
+| Reference set-up (delivered) | MES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 
 Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
@@ -83,3 +83,5 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 How the choice was made and tested:
 
 - The delivered settings make no trade in the whole run on ES and MES.
+
+- **Independent review** ([b13](../optimized-originals/reviews/b13.md), 2026-12-01 03:35; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 9, 10, 12, 13; corrected or answered since: 9, 10, 12, 13. The reviewer on the weight of the evidence (figures as they were on that day): No paired set qualified, so there is no eligible neighborhood or walk-forward test. All eight NQ reference trades occurred in 2025–26. One on April 9, 2025 made **$46,045 of $82,645 gross**. Two profitable trades have identical entry and exit timestamps. Doubled costs leave **+$40** on NQ. ES/MES provide no trading evidence.

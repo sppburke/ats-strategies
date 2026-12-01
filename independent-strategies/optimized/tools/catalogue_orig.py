@@ -225,7 +225,7 @@ def forward_block(rows):
 def recipe_block(cls, rec):
     rows = rec.get(cls) or []
     if not rows:
-        return ["No row of the author's result sheets or posts was matched to this class name.", ""]
+        return ["No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)", ""]
     kinds = collections.Counter(r.get("kind") or "other" for r in rows)
     docs = collections.Counter(doc_of(r) for r in rows)
     L = [f"{len(rows)} row{'s' if len(rows) != 1 else ''} of the author's own result sheets and posts name this class "

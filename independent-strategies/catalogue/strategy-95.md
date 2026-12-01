@@ -1,6 +1,6 @@
 # Strategy 95: the author's open-source classes
 
-Written 2026-12-01 03:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-95.md`](../../strategies/strategy-95.md).
+Written 2026-12-01 06:02 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-95.md`](../../strategies/strategy-95.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -33,7 +33,7 @@ Strategy95 uses MACD crosses to select a position and the current MACD histogram
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -66,7 +66,7 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 | Optimized (delivered) | MNQ | 221 | $10 | 0.96 | 1.44 | 1.71 | $5,860 |
 | Reference set-up | ES | 2 | −$1 | −0.25 | 0.00 | 0.27 | $1,705 |
 | Optimized (delivered) | ES | 281 | $32 | 0.55 | 1.27 | 1.32 | $26,621 |
-| Reference set-up | MES | not run | | | | | |
+| Reference set-up | MES | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |
 | Optimized (delivered) | MES | 220 | $7 | 0.83 | 1.25 | 1.54 | $1,301 |
 
 Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
@@ -75,6 +75,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract; the whole difference between the booked and the modeled result is counted twice: fees, spread, slippage of stops, and targets that the model fills later or at the market, which can also be a gain): NQ $101 → $98; MNQ $10 → $10; ES $32 → $28; MES $7 → $6.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 71%; MNQ 77%; ES 143%; MES 108%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $0, 2020 $25,035, 2021 $12,590, 2022 −$13,350, 2023 $14,840, 2024 $49,570, 2025 $15,775, 2026 $101,235; ES 2019 $3,356, 2020 −$10,661, 2021 $11,878, 2022 −$2,155, 2023 $2,190, 2024 $12,802, 2025 $19,456, 2026 $28,476.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 34: 0.99, 35: 1.18, **36: 1.31**, 37: 0.93, 38: 0.96 (mean 1.08; the five side by side 1.31, mean correlation of their daily results 0.56; 6% of their entries and 85% of their exits fall on the same time and side as one on another of the five charts); ES 34: 0.69, 35: 0.78, **36: 1.00**, 37: 0.45, 38: 0.76 (mean 0.73; the five side by side 0.89, mean correlation of their daily results 0.58; 8% of their entries and 85% of their exits fall on the same time and side as one on another of the five charts). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length; market impact of orders that fall together is not in its score, which charges each chart as if it traded alone.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 14 contracts (capital about $4,706,241, $1,270 a day); two thirds up to 101 ($33,775,084, $6,755 a day); the net result a day still grows at 150 contracts, the largest size searched ($50,097,102, $8,786 a day); participation limit: not met even by one contract (36.1% of the entries and 51.1% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 19 contracts (capital about $654,083, $178 a day); two thirds up to 150 or more (the largest size searched) ($5,144,211, $1,038 a day); the net result a day still grows at 150 contracts, the largest size searched ($5,144,211, $1,038 a day); participation limit: not met even by one contract (13.6% of the entries and 43.0% of those exits exceed it at one contract).
@@ -96,7 +97,7 @@ How the choice was made and tested:
 
 | Candidate (score) | NQ | MNQ | ES | MES |
 |---|---:|---:|---:|---:|
-| reference set-up (0.29) | $48 (0.37 / 0.52; $51,845; 0.62) | $5 (0.39 / 0.55; $4,501; 0.64) | −$1 (−0.25 / 0.00; $1,705; −0.11) | n/a |
+| reference set-up (0.29) | $48 (0.37 / 0.52; $51,845; 0.62) | $5 (0.39 / 0.55; $4,501; 0.64) | −$1 (−0.25 / 0.00; $1,705; −0.11) | no trade |
 | `s1` (1.18), delivered | $101 (0.95 / 1.44; $58,260; 1.31) | $10 (0.96 / 1.44; $5,860; 1.32) | $32 (0.55 / 1.27; $26,621; 1.00) | $7 (0.83 / 1.25; $1,301; 1.09) |
 | `s1b` (0.89) | $140 (0.92 / 1.27; $61,725; 1.23) | $15 (0.96 / 1.27; $6,205; 1.25) | $48 (0.53 / 0.67; $39,028; 0.62) | $3 (0.33 / 0.63; $3,907; 0.47) |
 

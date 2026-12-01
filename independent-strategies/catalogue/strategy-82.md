@@ -1,6 +1,6 @@
 # Strategy 82: the author's open-source classes
 
-Written 2026-12-01 03:08 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-82.md`](../../strategies/strategy-82.md).
+Written 2026-12-01 06:03 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-82.md`](../../strategies/strategy-82.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -34,7 +34,7 @@ God's Touch trades crossings of zero by the slope of a linear regression on clos
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -78,6 +78,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract; the whole difference between the booked and the modeled result is counted twice: fees, spread, slippage of stops, and targets that the model fills later or at the market, which can also be a gain): NQ $31 → $26; MNQ $3 → $3; ES $4 → −$0.2; MES −$0.5 → −$1.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 137%; MNQ 133%; ES 483%; MES no profit.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $4,806, 2020 −$7,538, 2021 $625, 2022 $3,536, 2023 $7,994, 2024 $35,008, 2025 $19,106, 2026 −$656; ES 2019 $5,097, 2020 $3,311, 2021 $2,613, 2022 −$5,534, 2023 $1,453, 2024 $9,390, 2025 −$5,394, 2026 −$3,342.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 71: 0.53, 73: 0.95, **75: 1.01**, 77: 0.55, 79: 1.01 (mean 0.81; the five side by side 0.92, mean correlation of their daily results 0.66; 3% of their entries and 64% of their exits fall on the same time and side as one on another of the five charts); ES 71: 0.22, 73: 0.74, **75: 0.37**, 77: 0.51, 79: 0.44 (mean 0.46; the five side by side 0.55, mean correlation of their daily results 0.60; 3% of their entries and 63% of their exits fall on the same time and side as one on another of the five charts). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length; market impact of orders that fall together is not in its score, which charges each chart as if it traded alone.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 2 contracts (capital about $330,402, $58 a day); two thirds up to 11 ($1,813,823, $229 a day); most net result a day at 29 contracts ($4,784,425, $341 a day); participation limit: not met even by one contract (62.1% of the entries and 73.9% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 3 contracts (capital about $50,738, $9 a day); two thirds up to 14 ($236,305, $30 a day); most net result a day at 38 contracts ($641,098, $45 a day); participation limit: not met even by one contract (45.8% of the entries and 68.1% of those exits exceed it at one contract).

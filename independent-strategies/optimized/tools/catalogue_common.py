@@ -38,6 +38,8 @@ def ev(rid):
 
 
 def fig_row(what, inst, rid):
+    if mkreport.no_trades(rid):
+        return f"| {what} | {inst} | 0: ran without a single trade | $0 | 0.00 | 0.00 | n/a | $0 |"
     if not mkreport.usable(rid):
         return f"| {what} | {inst} | not run | | | | | |"
     n = mkreport.none_priced(rid)
@@ -188,6 +190,8 @@ def same_cell(a, b):
 
 def cell(rid):
     """'Sharpe, net $ a day' of a run, worded as the READMEs word it."""
+    if mkreport.no_trades(rid):
+        return "0.00, $0"
     if not mkreport.usable(rid):
         return "not run"
     n = mkreport.none_priced(rid)

@@ -1,6 +1,6 @@
 # Strategy 86: the author's open-source classes
 
-Written 2026-12-01 03:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-86.md`](../../strategies/strategy-86.md).
+Written 2026-12-01 04:38 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-86.md`](../../strategies/strategy-86.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -29,7 +29,7 @@ This NQ strategy enters pullbacks in the direction of the trend defined by two s
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -47,10 +47,10 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Comparison with the author's class:** 7,220 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score -0.14 against -1.05 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: -0.14 against -1.05). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
-- **Delivered class:** [`ContinuationStrategyOptimized.cs`](../optimized-originals/ContinuationStrategyOptimized.cs), labeled `ContinuationStrategyOptimized`; its defaults are the settings for NQ and MNQ on 69-minute bars. ES and MES: 69-minute bars, and set `TrailTicks=4`.
+- **Delivered class:** [`ContinuationStrategyOptimized.cs`](../optimized-originals/ContinuationStrategyOptimized.cs), labeled `ContinuationStrategyOptimized`; its defaults are the settings for NQ on 69-minute bars. ES: 69-minute bars, and set `TrailTicks=4`.
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `TrailTicks` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (3387 trades), ES (4699 trades).
-- **Changed from the reference set-up, NQ and MNQ:** `FastMAPeriod` 50 → 70, `SlowMAPeriod` 200 → 88, `VolumeThreshold` 10000 → 15000, bar period (minutes) 30 → 69.
-- **Changed from the reference set-up, ES and MES:** `TrailTicks` 20 → 4, `FastMAPeriod` 50 → 70, `SlowMAPeriod` 200 → 88, `VolumeThreshold` 10000 → 15000, bar period (minutes) 30 → 69.
+- **Changed from the reference set-up, NQ:** `FastMAPeriod` 50 → 70, `SlowMAPeriod` 200 → 88, `VolumeThreshold` 10000 → 15000, bar period (minutes) 30 → 69.
+- **Changed from the reference set-up, ES:** `TrailTicks` 20 → 4, `FastMAPeriod` 50 → 70, `SlowMAPeriod` 200 → 88, `VolumeThreshold` 10000 → 15000, bar period (minutes) 30 → 69.
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
 
@@ -72,7 +72,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - ES: the one-contract result is not positive, so there is no size to keep; participation limit: up to 1 contract (4.2% of the entries and 3.6% of those exits exceed it at one contract).
 - **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: no size with a positive result; ES: not even one contract (1 not priced).
 
-**Delivered: optimized settings (candidate `s2`).** On the final comparison it scores −0.14 against −1.05 for the reference set-up (mean over NQ and ES; over NQ and ES alone −0.14 and −1.05): on NQ −0.52 over the whole history and −0.03 for 2024-26 (reference set-up: −1.21 and −1.06), on ES −0.39 and 0.39 (−1.28 and −0.63). **Its final score is not above zero.** The score is the average of four risk-adjusted figures (NQ and ES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$133,936 on NQ and −$45,157 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. In the walk-forward check of its study (the second grid), the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.99 on NQ and −1.20 on ES in the years that followed. The study's final choice, made with the whole history in view, scored −0.56 and −0.21 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.67. In 67% of the half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.
+**Delivered: optimized settings (candidate `s2`).** On the final comparison it scores −0.14 against −1.05 for the reference set-up (mean over NQ and ES; over NQ and ES alone −0.14 and −1.05): on NQ −0.52 over the whole history and −0.03 for 2024-26 (reference set-up: −1.21 and −1.06), on ES −0.39 and 0.39 (−1.28 and −0.63). **Its final score is not above zero.** The score is the average of four risk-adjusted figures (NQ and ES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$133,936 on NQ and −$45,157 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. In the walk-forward check of its study (the second grid), the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored −0.99 on NQ and −1.20 on ES in the years that followed. The study's final choice, made with the whole history in view, scored −0.56 and −0.21 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.67. In 67% of the 252 half/half splits of the history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half (the middle rank counts half).
 
 How the choice was made and tested:
 
@@ -220,7 +220,7 @@ On NQ, the strategy trades a close beyond the most recently stored swing price w
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -238,7 +238,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Comparison with the author's class:** 14,334 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** none of the candidates compared on the four markets beat the author's reference set-up (score -2.97; best candidate `s1b` -6.95); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026.
-- **Delivered class:** [`LivermoreStrategyOptimized.cs`](../optimized-originals/LivermoreStrategyOptimized.cs), labeled `LivermoreStrategyOptimized`; its defaults are the settings for NQ and MNQ on 30-minute bars. ES and MES: 30-minute bars, the same settings.
+- **Delivered class:** [`LivermoreStrategyOptimized.cs`](../optimized-originals/LivermoreStrategyOptimized.cs), labeled `LivermoreStrategyOptimized`; its defaults are the settings for NQ on 30-minute bars. ES: 30-minute bars, the same settings.
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (14334 trades), ES (13102 trades).
 - **First search:** 7 of its 10 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 540 of the 540 parameter sets of the 3 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
 
@@ -278,7 +278,7 @@ How the choice was made and tested:
 | `s1` (-7.75) | **−$73 (−4.10 / −4.78; $149,856; −4.33)** | −$114 (−10.71 / −11.67; $231,952; −11.16) |
 | `s1b` (-6.95) | **−$67 (−3.51 / −4.07; $136,667; −3.48)** | −$114 (−10.13 / −11.28; $232,830; −10.41) |
 
-- Candidate `s1`, what differs from the delivered settings: NQ and MNQ: `VolumeMultiplier` 1.5 → 2, `StopTicks` 20 → 10, `TargetTicks` 100 → 50, bar period (minutes) 30 → 45; ES and MES: `VolumeMultiplier` 1.5 → 2, `StopTicks` 20 → 2, `TargetTicks` 100 → 10, bar period (minutes) 30 → 45.
-- Candidate `s1b`, what differs from the delivered settings: NQ and MNQ: `VolumeMultiplier` 1.5 → 2, `StopTicks` 20 → 10, `TargetTicks` 100 → 75, `PivotTrimThreshold` 10 → 6, bar period (minutes) 30 → 45; ES and MES: `VolumeMultiplier` 1.5 → 2, `StopTicks` 20 → 2, `TargetTicks` 100 → 15, `PivotTrimThreshold` 10 → 6, bar period (minutes) 30 → 45.
+- Candidate `s1`, what differs from the delivered settings: NQ: `VolumeMultiplier` 1.5 → 2, `StopTicks` 20 → 10, `TargetTicks` 100 → 50, bar period (minutes) 30 → 45; ES: `VolumeMultiplier` 1.5 → 2, `StopTicks` 20 → 2, `TargetTicks` 100 → 10, bar period (minutes) 30 → 45.
+- Candidate `s1b`, what differs from the delivered settings: NQ: `VolumeMultiplier` 1.5 → 2, `StopTicks` 20 → 10, `TargetTicks` 100 → 75, `PivotTrimThreshold` 10 → 6, bar period (minutes) 30 → 45; ES: `VolumeMultiplier` 1.5 → 2, `StopTicks` 20 → 2, `TargetTicks` 100 → 15, `PivotTrimThreshold` 10 → 6, bar period (minutes) 30 → 45.
 
 - **Independent review** ([b12](../optimized-originals/reviews/b12.md), 2026-12-01 03:00; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 4, 5, 8, 9; corrected or answered since: 4, 5, 8, 9.

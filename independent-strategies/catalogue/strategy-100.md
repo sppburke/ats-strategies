@@ -1,6 +1,6 @@
 # Strategy 100: the author's open-source classes
 
-Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-12-01 04:41 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -29,7 +29,7 @@ Strategy100 trades crossovers of two exponential moving averages while flat and 
 
 **The author's published back-tests and sheets.**
 
-No row of the author's result sheets or posts was matched to this class name.
+No row of the author's result sheets or posts was matched to this class name. (The matching reads tables and sheets; figures that stand only in a post's running text or in an image are not in it: see the posts named above.)
 
 **Back-test here at the code defaults.**
 
@@ -48,11 +48,11 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Comparison with the author's class:** 8,099 identical trades on NQ, 5-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (1 tick). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score -0.63 against -4.19 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: -0.63 against -4.19). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
-- **Delivered class:** [`Strategy100Optimized.cs`](../optimized-originals/Strategy100Optimized.cs), labeled `Strategy100Optimized`; its defaults are the settings for NQ and MNQ on 8-minute bars. ES and MES: 8-minute bars, and set `MaxDailyLoss=100`, `DailyProfitTarget=120`. **On the micros the settings in account currency are one tenth:** MNQ `MaxDailyLoss=50`, `DailyProfitTarget=60`, `ScaleUpCashThreshold=5200`; MES `MaxDailyLoss=10`, `DailyProfitTarget=12`, `ScaleUpCashThreshold=5200` (set them; nothing is converted by itself).
+- **Delivered class:** [`Strategy100Optimized.cs`](../optimized-originals/Strategy100Optimized.cs), labeled `Strategy100Optimized`; its defaults are the settings for NQ on 8-minute bars. ES: 8-minute bars, and set `MaxDailyLoss=100`, `DailyProfitTarget=120`. **On the micros the settings in account currency are one tenth:** MNQ `MaxDailyLoss=50`, `DailyProfitTarget=60`, `ScaleUpCashThreshold=5200`; MES `MaxDailyLoss=10`, `DailyProfitTarget=12`, `ScaleUpCashThreshold=5200` (set them; nothing is converted by itself).
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `MaxDailyLoss`, `DailyProfitTarget` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (3373 trades), ES (2195 trades).
 - **First search:** 4 of its 6 optimizer runs were computed by an exact simulator of this class on the development machine, the others by NinjaTrader's optimizer. The simulator was used only because it equals NinjaTrader's own log field by field (the excursion totals aside) on 384 of the 384 parameter sets of the 2 runs NinjaTrader had made of the class by then. Every final run of the candidates was made in NinjaTrader.
-- **Changed from the reference set-up, NQ and MNQ:** `MaxDailyTrades` 8 → 6, `RewardMultiple` 1.5 → 2, `RiskMultiple` 0.6 → 0.8, `WindowEndTime` 151500 → 141500, `WindowStartTime` 73000 → 83000, bar period (minutes) 5 → 8.
-- **Changed from the reference set-up, ES and MES:** `DailyProfitTarget` 600 → 120, `MaxDailyLoss` 500 → 100, `MaxDailyTrades` 8 → 6, `RewardMultiple` 1.5 → 2, `RiskMultiple` 0.6 → 0.8, `WindowEndTime` 151500 → 141500, `WindowStartTime` 73000 → 83000, bar period (minutes) 5 → 8.
+- **Changed from the reference set-up, NQ:** `MaxDailyTrades` 8 → 6, `RewardMultiple` 1.5 → 2, `RiskMultiple` 0.6 → 0.8, `WindowEndTime` 151500 → 141500, `WindowStartTime` 73000 → 83000, bar period (minutes) 5 → 8.
+- **Changed from the reference set-up, ES:** `DailyProfitTarget` 600 → 120, `MaxDailyLoss` 500 → 100, `MaxDailyTrades` 8 → 6, `RewardMultiple` 1.5 → 2, `RiskMultiple` 0.6 → 0.8, `WindowEndTime` 151500 → 141500, `WindowStartTime` 73000 → 83000, bar period (minutes) 5 → 8.
 - **On the micros** these settings are in account currency and are divided by ten: `MaxDailyLoss`, `DailyProfitTarget`, `ScaleUpCashThreshold`.
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:

@@ -17,4 +17,7 @@ A separate reviewer (another model, working from copies of the files and of the 
 | [b11](b11.md) | 2026-12-01 03:00 | Strategy62a, Strategy83b, Strategy0_A_Enhanced, Strategy106_B_Enhanced, AutoStrategy88, Strategy48d, AutoStrategy90, AutoStrategy92, Strategy8, Strategy48a, WyckoffStrategy, Strategy0_B_Enhanced |
 | [b12](b12.md) | 2026-12-01 03:00 | Strategy3_B_Enhanced, Strategy49_B_Enhanced, Strategy100, Strategy108, Strategy67min16, Strategy67min15, Strategy67min14, Strategy67min12, Strategy67min17, Stddev, LivermoreStrategy, Strategy10 |
 | [b13](b13.md) | 2026-12-01 03:35 | Strategy3v2, Strategy96NQ, Manus, Strategy106, Strategy0, Strategy69v2, Strategy61a, Strategy61d, AutoStrategy99_Enhanced, Strategy732019to2020, Strategy732023to2024v3, Strategy92 |
-| [b14](b14.md) |  | Strategy94, Strategy90, Strategy77c_B_Enhanced, AutoStrategy47, AutoStrategy55, Strategy2v2, Strategy46, Strategy46c, Strategy46e, Strategy77c_A_Enhanced, Strategy91 |
+| [b14](b14.md) | 2026-12-01 04:17 | Strategy94, Strategy90, Strategy77c_B_Enhanced, AutoStrategy47, AutoStrategy55, Strategy2v2, Strategy46, Strategy46c, Strategy46e, Strategy77c_A_Enhanced, Strategy91 |
+| [b15](b15.md) | 2026-12-01 05:45 | Strategy72Equities, Strategy76, Strategy33, Strategy65rev, Strategy50c1rev, Strategy71Energy, Strategy50f1, Strategy66, Strategy65 |
+| [b16](b16.md) | 2026-12-01 05:45 | Strategy34, Strategy81Long, Strategy71Metals, Strategy89, Strategy38, Strategy85v3, Strategy35, Strategy71Equities, Strategy67min13 |
+| [b17](b17.md) | 2026-12-01 05:45 | Strategy105TheCat, Strategy103TheDog, Strategy74, GROK3, Strategy253, Strategy94_Enhanced, Strategy732023to2024, Blockbaby2 |

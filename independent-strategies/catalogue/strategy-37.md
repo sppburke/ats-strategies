@@ -1,6 +1,6 @@
 # Strategy 37: the author's open-source classes
 
-Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-37.md`](../../strategies/strategy-37.md).
+Written 2026-12-01 06:05 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-37.md`](../../strategies/strategy-37.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,4 +58,56 @@ The class at its code defaults with one change: the contract month written into 
 - **To know before running it:** Documented on Tick bars. The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: 6B 12-26. Adds another instrument: GC 12-26. Needs tick data: the four added range series require historical Last ticks on the primary instrument, 6B and GC even when the primary chart uses minutes.
 - **Price series left out:** the author's class also loads `AddDataSeries(Data.BarsPeriodType.Range, 27)`, `AddDataSeries(Data.BarsPeriodType.Range, 81)`, `AddDataSeries("6B 12-26", Data.BarsPeriodType.Range, 9, Data.MarketDataType.Last)`, which its rules never read. The delivered copy does not load it (the trade lists of the two were compared and agree), so a remark above that the class needs tick or range data concerns the author's file.
 - **Comparison with the author's class:** 76 identical trades on NQ, 3-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study, with `IsExitOnSessionCloseStrategy` False in the Analyzer).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** decided.
+- **Result:** optimized settings delivered (candidate `s1`): score -0.12 against -1.13 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: -0.07 against -1.20). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
+- **All trades fall after 2025-11-24:** the delivered version makes 117 on NQ and 75 on ES in the whole run, none before (the class needs a series built from ticks, whose history starts in late November 2025 here, or its own list of events starts then). Every year before is idle in the figures, the whole-history and the since-2024 figure are those of these months, spread over all days, and a test by years cannot be made: little evidence for any setting.
+- **Delivered class:** [`Strategy37Optimized.cs`](../optimized-originals/Strategy37Optimized.cs), labeled `Strategy37Optimized`; its defaults are the settings for NQ and MNQ on 2-minute bars. ES and MES: 2-minute bars, and set `Stoploss=14`, `Takeprofit=110`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `Stoploss`, `Takeprofit` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (117 trades), ES (75 trades).
+- **Changed from the reference set-up, NQ and MNQ:** `BarsupexitGC` 8 → 5, `LongEntryRequiresUpBar` true → false, `Stoploss` 50 → 70, bar period (minutes) 3 → 2.
+- **Changed from the reference set-up, ES and MES:** `BarsupexitGC` 8 → 5, `LongEntryRequiresUpBar` true → false, `Stoploss` 50 → 14, `Takeprofit` 550 → 110, bar period (minutes) 3 → 2.
+
+Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Reference set-up | NQ | 76 | −$6 | −0.69 | −1.15 | 0.48 | $12,450 |
+| Optimized (delivered) | NQ | 117 | −$1 | −0.06 | −0.09 | 0.95 | $9,488 |
+| Reference set-up | MNQ | 80 | −$0.5 | −0.51 | −0.82 | 0.60 | $1,063 |
+| Optimized (delivered) | MNQ | 117 | $0.2 | 0.12 | 0.20 | 1.10 | $586 |
+| Reference set-up | ES | 41 | −$13 | −1.09 | −1.81 | 0.26 | $28,033 |
+| Optimized (delivered) | ES | 75 | −$1 | −0.12 | −0.19 | 0.89 | $3,266 |
+| Reference set-up | MES | 50 | −$2 | −1.02 | −1.34 | 0.43 | $2,857 |
+| Optimized (delivered) | MES | 72 | −$0.3 | −0.46 | −0.60 | 0.69 | $417 |
+
+Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
+
+**Fills: NinjaTrader's Standard resolution** in every run of this class, the comparison with the author's class included: the class adds a data series, and NinjaTrader refuses the one-minute resolution for such a class. A market order fills at the open of the next bar of the chart's period, and stops and targets are judged inside that bar by NinjaTrader's standard rule.
+
+- **Net result a day at one contract, reference set-up → delivered:** NQ −$6 → −$1 (Sharpe −0.69 → −0.06, since 2024 −1.15 → −0.09); MNQ −$0.5 → $0.2 (Sharpe −0.51 → 0.12, since 2024 −0.82 → 0.20); ES −$13 → −$1 (Sharpe −1.09 → −0.12, since 2024 −1.81 → −0.19); MES −$2 → −$0.3 (Sharpe −1.02 → −0.46, since 2024 −1.34 → −0.60).
+- **With the costs doubled** (net result a day at one contract; the whole difference between the booked and the modeled result is counted twice: fees, spread, slippage of stops, and targets that the model fills later or at the market, which can also be a gain): NQ −$1 → −$3; MNQ $0.2 → −$0.1; ES −$1 → −$2; MES −$0.3 → −$1.
+- **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ no profit; MNQ 469%; ES no profit; MES no profit.
+- **Net result by year** (one contract, after modeled costs): NQ 2019 $0, 2020 $0, 2021 $0, 2022 $0, 2023 $0, 2024 $0, 2025 −$2,254, 2026 $658; ES 2019 $0, 2020 $0, 2021 $0, 2022 $0, 2023 $0, 2024 $0, 2025 −$775, 2026 −$366.
+- **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
+  - NQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (47.9% of the entries and 42.6% of those exits exceed it at one contract).
+  - MNQ: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $4,551, $0.2 a day); two thirds up to 2 ($9,112, $0.2 a day); most net result a day at 2 contracts ($9,112, $0.2 a day); participation limit: up to 1 contract (0.9% of the entries and 0.9% of those exits exceed it at one contract).
+  - ES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (12.0% of the entries and 12.5% of those exits exceed it at one contract).
+  - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (11.1% of the entries and 17.4% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 1 contract (the largest size of the tested ladder that still does; 0.0% late there; 81% of the intended entry contracts were filled); 90% of the one-contract Sharpe ratio up to 1 ($2 a day, Sharpe 0.17), two thirds up to 1 ($2 a day, Sharpe 0.17); ES: at least nine tenths of the executed exits on time up to 4 contracts (the largest size of the tested ladder that still does; 6.5% late there; 68% of the intended entry contracts were filled); 90% of the one-contract Sharpe ratio up to 4 ($2 a day, Sharpe 0.13), two thirds up to 4 ($2 a day, Sharpe 0.13).
+
+**Delivered: optimized settings (candidate `s1`).** On the final comparison it scores −0.12 against −1.13 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −0.07 and −1.20): on NQ 0.10 over the whole history and 0.16 for 2024-26 (reference set-up: −0.66 and −1.09), on ES −0.20 and −0.33 (−1.15 and −1.91), on MNQ 0.24 and 0.39 (−0.65 and −1.06), on MES −0.57 and −0.74 (−1.08 and −1.42). **Its final score is not above zero.** The score is the average of eight risk-adjusted figures (NQ, MNQ, ES and MES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$1,597 on NQ and −$1,140 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). It is the candidate that does least badly on the score; beating the reference set-up is then not the same as paying. **All of its trades fall after 2025-11-24** (the class needs a series built from ticks, whose history starts in late November 2025 here, or its event list starts then). The search counted the sessions from the first trade of any setting on: some twelve months at most, in which the settings were chosen and are shown; a test by years cannot be made, and the half/half splits cut those months in two. That is little evidence for any setting.
+
+How the choice was made and tested:
+
+- Of candidate `s1`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `Stoploss` 70 (the largest value tested).
+- Candidate `s1` (delivered) scored −0.12. It is the study's choice over the whole grid.
+- Candidate `s1b` scored −0.13. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+
+**Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
+
+| Candidate (score) | NQ | MNQ | ES | MES |
+|---|---:|---:|---:|---:|
+| reference set-up (-1.13) | −$6 (−0.69 / −1.15; $12,450; −0.88) | −$0.5 (−0.51 / −0.82; $1,063; −0.86) | −$13 (−1.09 / −1.81; $28,033; −1.53) | −$2 (−1.02 / −1.34; $2,857; −1.25) |
+| `s1` (-0.12), delivered | −$1 (−0.06 / −0.09; $9,488; 0.13) | $0.2 (0.12 / 0.20; $586; 0.31) | −$1 (−0.12 / −0.19; $3,266; −0.26) | −$0.3 (−0.46 / −0.60; $417; −0.65) |
+| `s1b` (-0.13) | −$2 (−0.14 / −0.23; $10,177; −0.06) | **$0.3 (0.23 / 0.36; $534; 0.42)** | **−$0.2 (−0.05 / −0.08; $3,249; −0.20)** | −$0.3 (−0.55 / −0.72; $477; −0.68) |
+
+- Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `LongEntryRequiresUpBar` false → true, `ShortEntryRequiresDownBar` true → false (on every market).
