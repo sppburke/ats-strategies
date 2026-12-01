@@ -1,6 +1,6 @@
 # Strategy 50: the author's open-source classes
 
-Written 2026-11-30 17:36 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-50.md`](../../strategies/strategy-50.md).
+Written 2026-11-30 18:11 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-50.md`](../../strategies/strategy-50.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -191,6 +191,7 @@ The class at its code defaults with one change: the contract month written into 
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.20 against -0.62 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.21 against -0.57). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy50g1Optimized.cs`](../optimized-originals/Strategy50g1Optimized.cs), labeled `Strategy50g1Optimized`; its defaults are the settings for NQ and MNQ on 14-minute bars. ES and MES: 14-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (240 trades), ES (241 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `PrimaryMacdFastPeriod` 12 → 16, `PrimaryMacdSlowPeriod` 26 → 17, `PrimaryMacdSmoothPeriod` 9 → 18, `RtyMacdFastPeriod` 12 → 16, bar period (minutes) 5 → 14.
 - **Changed from the reference set-up, ES and MES:** `PrimaryMacdFastPeriod` 12 → 16, `PrimaryMacdSlowPeriod` 26 → 17, `PrimaryMacdSmoothPeriod` 9 → 18, `RtyMacdFastPeriod` 12 → 16, bar period (minutes) 5 → 14.
 
@@ -342,6 +343,7 @@ The class at its code defaults with one change: the contract month written into 
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.74 against 0.17 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.73 against 0.16). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy50dOptimized.cs`](../optimized-originals/Strategy50dOptimized.cs), labeled `Strategy50dOptimized`; its defaults are the settings for NQ and MNQ on 13-minute bars. ES and MES: 13-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (354 trades), ES (358 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `PrimaryCrossLookback` 1 → 3, `PrimaryMacdSlow` 26 → 18, `PrimaryMacdSmooth` 9 → 11, `RtyMacdSmooth` 9 → 15.
 - **Changed from the reference set-up, ES and MES:** `PrimaryCrossLookback` 1 → 3, `PrimaryMacdSlow` 26 → 18, `PrimaryMacdSmooth` 9 → 11, `RtyMacdSmooth` 9 → 15.
 

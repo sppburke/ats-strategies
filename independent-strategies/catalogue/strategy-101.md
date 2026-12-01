@@ -1,6 +1,6 @@
 # Strategy 101: the author's open-source classes
 
-Written 2026-11-30 17:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
+Written 2026-11-30 18:12 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -198,7 +198,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 26-minute bars; `BollingerPeriod=20`, `BollingerStdDev=2.0`, `EmaPeriod1=8`, `EmaPeriod2=21`, `EmaPeriod3=55`, `RsiPeriod=14`, `AtrPeriod=14`, `MacdFast=12`, `MacdSlow=26`, `MacdSignal=9`, `VwapMaxDistancePoints=20`, `InitialRisk=1.5`, `Target1Multiplier=1.0`, `Target2Multiplier=2.0`, `MaxTradesPerDay=5`, `MaxDailyLoss=1000`, `MaxDailyProfit=1125`, `UseTrailingStop=true`, `TrailTriggerMultiplier=1.0`, `TrailStopMultiplier=0.75`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `EntryStartHour=9`, `EntryStartMinute=30`, `EntryStartSecond=0`, `SessionEndHour=15`, `SessionEndMinute=0`, `SessionEndSecond=0`, `InitialStopTicks=40`, `MaxHoldingMinutes=50`, `MaxConsecutiveLosses=3`, `MinEntrySpacingMinutes=10`, `RsiSmoothing=1`, `RsiLowerThreshold=30`, `RsiUpperThreshold=70`, `MinAtrPoints=0`, `MacdDiffThreshold=0`, `VolumeLookbackBars=1`, `MomentumLookbackBars=1`, `EmaSlopeLookbackBars=1`.
 - **To know before running it:** Uses the author's indicator VWAPx. Internal P&L uses a fixed $2 per point on all instruments. An execution only logs its fill. Three consecutive losses can suspend entries across calendar days.
-- **State:** the comparison run could not be used; being repeated ([('par2x_Manus_NQ', "status error: RuntimeError: parameters did not take the intended values: {'VwapMaxDistancePoints': ['200"), ('par2x_ManusOptimized_NQ', "status error: RuntimeError: parameters did not take the intended values: {'VwapMaxDistancePoints': ['200")]).
+- **State:** the reference set-up makes too few trades for a comparison; set aside for a look (13 trades at the reference set-up on NQ and 11 on ES (par2x_Manus_NQ)).
 
 ### `OpenAI03`
 

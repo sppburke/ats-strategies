@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-30 17:33 Central by the study's generator (`build_orig.py`).
+Written 2026-11-30 18:09 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -43,9 +43,9 @@ Session times are on the US Central clock. To reproduce the runs behind the figu
 merged back-adjusted data, order fill resolution High (1 minute), slippage 0, no commission, default trading hours; the study's
 costs are charged afterwards.
 
-## Delivered so far: 43 of 204 classes
+## Delivered so far: 45 of 204 classes
 
-**What to expect.** The figures of the table are those of settings chosen on the same history. Inside each class's search the same rule was also applied a year at a time, settings chosen from the earlier years of NQ and ES and read in the following year: over the 43 classes delivered so far (NQ and ES, 86 class-markets) that walk-forward score is 0.07 on average, against 0.63 for the final choices on the same days; the author's set-up scores 0.20 on the same days (86 class-markets, where the walk-forward scores 0.07; its runs of the final comparison) (range-normalized Sharpe ratios of the optimizer's runs, approximate costs; every page gives its own). The walk-forward figure is the better guide to what a chosen set earns on days it has not seen.
+**What to expect.** The figures of the table are those of settings chosen on the same history. Inside each class's search the same rule was also applied a year at a time, settings chosen from the earlier years of NQ and ES and read in the following year: over the 45 classes delivered so far (NQ and ES, 90 class-markets) that walk-forward score is 0.07 on average, against 0.64 for the final choices on the same days; the author's set-up scores 0.20 on the same days (90 class-markets, where the walk-forward scores 0.07; its runs of the final comparison) (range-normalized Sharpe ratios of the optimizer's runs, approximate costs; every page gives its own). The walk-forward figure is the better guide to what a chosen set earns on days it has not seen.
 
 **Where the evidence is strongest so far.** Two tests that had no part in choosing the settings, both at least 0.5 (in brackets: walk-forward of the first search, mean score over five neighbouring bar lengths): NQ: `Strategy57` (1.15, 1.16), `Strategy3` (0.89, 0.88), `AutoStrategy77` (0.82, 1.02), `Strategy1` (0.62, 0.78), `Strategy13` (0.61, 0.87), `Strategy40` (0.59, 1.16); ES: `AutoStrategy77` (0.82, 1.26), `Strategy57` (0.81, 0.59), `CHAuthorityVWAP_Simple_Fixed` (0.51, 0.55). The other delivered versions fail one of the two on that market or have not been through the second. Both tests use the same history as the search, so they reduce the luck in a choice without removing it.
 
@@ -92,12 +92,14 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 | 50 | [`Strategy50g1Optimized.cs`](Strategy50g1Optimized.cs) | optimized (`s2`) | 0.20 (-0.62) | −0.46 / −0.59 (−0.35 / −0.69) | n/a | −$13 → −$2 (−0.43 → −0.04) | −$11 → $2 (−0.59 → 0.09) | 14 / 14 min | the same | none | [page](../catalogue/strategy-50.md#strategy50g1) |
 | 63 | [`Strategy63eOptimized.cs`](Strategy63eOptimized.cs) | optimized (`s2`) | 0.67 (-0.20) | −0.19 / −0.26 (−0.35 / −0.23) | 1.07, 0.79 (0.35) / 0.39, 0.18 (−0.27) | −$2 → $7 (−0.27 → 0.67) | −$0.2 → $2 (−0.04 → 0.30) | 16 / 16 min | `SL=30`, `TP=12` | none | [page](../catalogue/strategy-63.md#strategy63e) |
 | 49 | [`Strategy49Optimized.cs`](Strategy49Optimized.cs) | optimized (`s2`) | 0.43 (0.11) | 0.65 / −0.05 (0.80 / 0.41) | n/a | $87 → $73 (0.67 → 0.83) | $35 → $18 (0.39 → 0.41) | 50 / 50 min | `SL=46` | none | [page](../catalogue/strategy-49.md#strategy49) |
-| 43 | [`Strategy43Optimized.cs`](Strategy43Optimized.cs) | optimized (`s2`) | 0.68 (0.19) | −0.17 / 0.44 (0.14 / 0.76) | n/a | $42 → $59 (0.26 → 0.39) | $73 → $34 (0.62 → 0.37) | 86 / 86 min | `SL=200`, `TP=2000`, `Limitlong=2`, `MACDtop=4000`, `MACDbottom=-20` | `s1` ($35 a day, Sharpe 0.38) | [page](../catalogue/strategy-43.md#strategy43) |
-| 29 | [`Strategy29Optimized.cs`](Strategy29Optimized.cs) | optimized (`s2`) | 0.61 (0.02) | 0.05 / −0.75 (0.38 / −0.60) | n/a | $134 → $131 (0.59 → 0.66) | −$40 → $35 (−0.33 → 0.34) | 45 / 45 min | the same | none | [page](../catalogue/strategy-29.md#strategy29) |
-| 30 | [`Strategy30Optimized.cs`](Strategy30Optimized.cs) | optimized (`s2`) | 0.92 (0.04) | 0.10 / 0.08 (1.00 / −0.55) | n/a | $58 → $82 (0.73 → 0.70) | −$17 → $31 (−0.38 → 0.49) | 77 / 77 min | the same | none | [page](../catalogue/strategy-30.md#strategy30) |
+| 43 | [`Strategy43Optimized.cs`](Strategy43Optimized.cs) | optimized (`s2`) | 0.68 (0.19) | −0.17 / 0.44 (0.14 / 0.76) | 0.36, −0.24 (−0.73) / 0.62, 0.47 (0.17) | $42 → $59 (0.26 → 0.39) | $73 → $34 (0.62 → 0.37) | 86 / 86 min | `SL=200`, `TP=2000`, `Limitlong=2`, `MACDtop=4000`, `MACDbottom=-20` | `s1` ($35 a day, Sharpe 0.38) | [page](../catalogue/strategy-43.md#strategy43) |
+| 29 | [`Strategy29Optimized.cs`](Strategy29Optimized.cs) | optimized (`s2`) | 0.61 (0.02) | 0.05 / −0.75 (0.38 / −0.60) | 0.97, 0.00 (−0.49) / 0.46, −0.22 (−1.13) | $134 → $131 (0.59 → 0.66) | −$40 → $35 (−0.33 → 0.34) | 45 / 45 min | the same | none | [page](../catalogue/strategy-29.md#strategy29) |
+| 30 | [`Strategy30Optimized.cs`](Strategy30Optimized.cs) | optimized (`s2`) | 0.92 (0.04) | 0.10 / 0.08 (1.00 / −0.55) | 1.13, 0.72 (0.46) / 0.81, 0.41 (0.01) | $58 → $82 (0.73 → 0.70) | −$17 → $31 (−0.38 → 0.49) | 77 / 77 min | the same | none | [page](../catalogue/strategy-30.md#strategy30) |
 | 3 | [`Strategy3_D_EnhancedOptimized.cs`](Strategy3_D_EnhancedOptimized.cs) | optimized (`s1h`) | 0.93 (0.16) | 0.10 / −0.54 (0.36 / 0.32) | n/a | $41 → $225 (0.26 → 0.95) | −$1 → $65 (−0.01 → 0.51) | 54 / 54 min | the same | none | [page](../catalogue/strategy-3.md#strategy3_d_enhanced) |
 | 7 | [`Strategy7202122Optimized.cs`](Strategy7202122Optimized.cs) | optimized (`s2`) | 0.52 (-0.24) | −0.24 / −0.34 (−0.33 / 0.06) | n/a | −$59 → $88 (−0.35 → 0.40) | $28 → $70 (0.32 → 0.59) | 14 / 14 min | the same | `s1b` ($79 a day, Sharpe 0.79) | [page](../catalogue/strategy-7.md#strategy7202122) |
 | 50 | [`Strategy50dOptimized.cs`](Strategy50dOptimized.cs) | optimized (`s2`) | 0.74 (0.17) | 0.29 / −0.13 (0.23 / 0.49) | n/a | $1 → $21 (0.02 → 0.45) | $10 → $14 (0.33 → 0.58) | 13 / 13 min | the same | none | [page](../catalogue/strategy-50.md#strategy50d) |
+| 95 | [`Strategy95Optimized.cs`](Strategy95Optimized.cs) | the author's settings stand | 0.26 (0.26) | 0.16 / 0.31 (0.57 / 0.00) | n/a | $48 → $48 (0.37 → 0.37) | −$1 → −$1 (−0.25 → −0.25) | 36 / 36 min | the same | `s1` ($32 a day, Sharpe 0.55); `s1b` ($48 a day, Sharpe 0.53) | [page](../catalogue/strategy-95.md#strategy95) |
+| 81 | [`AutoStrategy79Optimized.cs`](AutoStrategy79Optimized.cs) | optimized (`s2`) | 0.25 (-0.16) | 0.71 / −0.05 (0.32 / −0.12) | n/a | $7 → $42 (0.22 → 0.55) | $21 → $26 (0.32 → 0.30) | 6 / 6 min | the same | none | [page](../catalogue/strategy-81.md#autostrategy79) |
 
 ## Each-tick variants: 19
 
