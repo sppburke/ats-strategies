@@ -1,6 +1,6 @@
 # Strategy 96: the author's open-source classes
 
-Written 2026-11-30 20:38 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-96.md`](../../strategies/strategy-96.md).
+Written 2026-11-30 21:15 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-96.md`](../../strategies/strategy-96.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,4 +48,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars; `BaseQty=1`, `Fast=12`, `Slow=26`, `Smooth=9`, `Reg0=false`, `Reg1=false`, `Reg2=false`, `Reg3=true`, `Reg4=true`, `Reg5=true`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `StopAtrMultiplier=2.5`, `StopAtrPeriod=14`, `EntryCrossLookback=1`, `ExitCrossLookback=1`, `RegimeAtrPeriod=14`, `RegimeFastEmaPeriod=3`, `RegimeSlowEmaPeriod=7`, `VwapSlopeBars=3`, `VwapSlopeDivisor=3.0`, `RelativeVolumePeriod=14`, `RegimeWarmupBars=30`, `Regime3FirstAddBars=2`, `Regime3FirstAddQty=1`, `Regime3SecondAddBars=3`, `Regime3SecondAddQty=2`, `Regime4AddBars=2`, `Regime4AddQty=1`.
 - **To know before running it:** Uses the author's indicator VWAPx. The added data series follows the market on the chart (the author's code fixes one contract). Sizes itself: regimes 3 and 4 add contracts for consecutive 30-minute bars. Standard fill resolution is required for the added 30-minute series. The reference has no Description assignment. The required new label triggers the supplied token check even though the trading logic matches at the new settings’ defaults.
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** installed; the trade-list comparison with the author's class is queued (the bands of the indicator VWAPx switched off (seven chart regions on every bar)).

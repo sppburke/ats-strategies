@@ -1,6 +1,6 @@
 # Strategy 101: the author's open-source classes
 
-Written 2026-11-30 20:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
+Written 2026-11-30 21:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-101.md`](../../strategies/strategy-101.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -51,7 +51,8 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; `FastEmaPeriod=10`, `MediumEmaPeriod=20`, `SlowEmaPeriod=50`, `RsiPeriod=14`, `BollingerPeriod=20`, `BollingerDeviation=2.0`, `StartTime=05:00`, `EndTime=15:00`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiSmoothing=1`, `LongRsiThreshold=40`, `ShortRsiThreshold=60`, `PriceMomentumLookback=1`, `VolumeLookback=1`, `StopLookback=1`, `TargetRiskMultiple=1.5`, `DailyLossCutoffFraction=0.75`, `LowerTierMaxContracts=5`, `MiddleTierMaxContracts=10`, `UpperTierMaxContracts=20`, `DollarsPerPoint=2`, `MiddleTierEquityThreshold=50000`, `UpperTierEquityThreshold=100000`.
 - **To know before running it:** Uses the author's indicator VWAP (installed as VWAPx). Sizes itself: divides 0.5% of simulated starting equity by stop risk at $2/point, floors at one and caps at 5/10/20 by simulated equity. The daily gate uses the source's approximate Buy/Sell execution P&L. Its synthetic conversion is $2 per point for the minis and $0.20 per point for the study micros. The simulated starting equity and its loss budget are fixed.
-- **State:** a first decision is on hold while a second search runs (parity runs freeze the time editors of the Analyzer (2026-11-30 14:24); to be run alone).
+- **Comparison with the author's class:** 10,839 identical trades on NQ, 5-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (1 tick). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
+- **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `OpenAI04Reversed`
 
@@ -199,6 +200,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 31-minute bars; `RiskPerTradePoints=10`, `RewardToRiskRatio=2.0`, `DailyLossLimit=600`, `MaxDailyTrades=4`, `ConsistencyTarget=40.0`, `MaxConsecutiveLosses=3`, `MinTimeBetweenTrades=15`, `TrailingStopTrigger=1.0`, `TrailingStopDistance=0.75`, `EMA8Period=8`, `EMA21Period=21`, `EMA55Period=55`, `RSIPeriod=14`, `VolumeThreshold=1.2`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiSmoothing=1`, `TrailingDrawdownDollars=2000`, `WindowStartHour=9`, `WindowStartMinute=30`, `WindowStartSecond=0`, `WindowEndHour=15`, `WindowEndMinute=50`, `WindowEndSecond=0`, `LongRsiLower=40`, `LongRsiUpper=70`, `ShortRsiUpper=60`, `ShortRsiLower=30`, `VolumeLookbackBars=1`, `MomentumLookbackBars=1`.
 - **To know before running it:** Study set-up differs from the comparison set-up: the study converts the inclusive Eastern window to 08:30–14:50 Central. The reference hard-codes 09:30–15:50 platform time. Uses the author's indicator VWAP (installed as VWAPx). RiskPerTradePoints operates in ticks. Internal closed-trade P&L uses $20 per point on all four contracts, and the original can misclassify short exits. The author reports that live cash-based drawdown and consistency checks do not work in a historical backtest.
+- **Comparison with the author's class:** 1,258 identical trades on NQ, 31-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (1 tick). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** identical to the author's class at the reference set-up; the search is running.
 
 ### `GROK3`
@@ -235,7 +237,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Reference set-up** (the author's documented settings, the starting point): NQ 5-minute bars; `RSIPeriod=14`, `ATRPeriod=14`, `Contracts=4`, `RiskPerTradeTicks=10`, `RewardToRisk=6`, `TradingStartHour=9`, `TradingStartMinute=30`, `TradingEndHour=15`, `OpeningRangeMinutes=90`, `MaxDailyLoss=5000`, `MaxDailyTrades=3000`, `VolumeThreshold=1500`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FastEmaPeriod=20`, `SlowEmaPeriod=50`, `RsiSmoothing=3`, `DailyResetHour=17`, `DailyResetMinute=0`, `SundayResetSecond=0`, `TrendRsiMidpoint=50`, `OverboughtRsi=70`, `OversoldRsi=30`, `RangeEmaGapPoints=5`, `RangeVwapGapPoints=10`, `RangeRsiFloor=40`, `RangeRsiCeiling=60`, `ReversalProximityPoints=5`, `TrailAtrMultiplier=0.5`, `ExecutionPnlMultiplier=2`, `TrendEmaBarsAgo=1`, `SignalRsiBarsAgo=1`.
 - **To know before running it:** Uses the author's indicator VWAPx. Both added series already follow the primary instrument. The auxiliary series are 15-minute and one-day bars. Day bars. The 17:00 Central reset requires a matching primary bar timestamp. On a session without it, range levels and trade count can carry across days. At original thresholds the reversal branch cannot place orders.
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** installed; the trade-list comparison with the author's class is queued (the bands of the indicator VWAPx switched off (seven chart regions on every bar)).
 
 ### `Manus`
 
