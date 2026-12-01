@@ -1,6 +1,6 @@
 # Strategy 50: the author's open-source classes
 
-Written 2026-11-30 18:11 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-50.md`](../../strategies/strategy-50.md).
+Written 2026-11-30 19:22 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-50.md`](../../strategies/strategy-50.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -368,6 +368,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract): NQ $21 → $16; MNQ $2 → $1; ES $14 → $9; MES $2 → $1.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 156%; MNQ 160%; ES 137%; MES 106%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 $1,420, 2020 $65, 2021 $4,330, 2022 −$415, 2023 $9,820, 2024 $29,540, 2025 −$9,745, 2026 $6,805; ES 2019 $1,810, 2020 −$990, 2021 $1,254, 2022 $6,282, 2023 $4,362, 2024 $10,582, 2025 −$6,739, 2026 $11,167.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 11: 0.81, 12: 0.60, **13: 0.72**, 14: 0.85, 15: 0.69 (mean 0.73; the five side by side 0.76, mean correlation of their daily results 0.90); ES 11: 0.71, 12: 0.49, **13: 0.74**, 14: 0.59, 15: 0.49 (mean 0.61; the five side by side 0.62, mean correlation of their daily results 0.86). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length. It is not a way to trade with less market impact: the five charts often enter together, and all leave at the session's close together.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 2 contracts (capital about $292,543, $38 a day); two thirds up to 7 ($1,024,424, $96 a day); most net result a day at 16 contracts ($2,344,144, $130 a day); participation limit: not met even by one contract (51.3% of the entries and 49.4% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 2 contracts (capital about $29,776, $4 a day); two thirds up to 8 ($119,146, $11 a day); most net result a day at 21 contracts ($313,074, $17 a day); participation limit: not met even by one contract (37.1% of the entries and 37.0% of those exits exceed it at one contract).
@@ -458,7 +459,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyMacdFastPeriod=12`, `RtyMacdSlowPeriod=26`, `RtyMacdSmoothPeriod=9`, `PrimaryMacdFastPeriod=12`, `PrimaryMacdSlowPeriod=26`, `PrimaryMacdSmoothPeriod=9`, `RtyCrossLookback=1`, `ExitCrossLookback=1`.
 - **To know before running it:** Adds another instrument: RTY 12-26. Use CME US Index Futures ETH for the documented session close. The master sheet lists a secondary one-tick series, but the class adds only hourly RTY Last bars and requires Standard fill resolution.
 - **Comparison with the author's class:** 473 identical trades on NQ, 54-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy50`
 
