@@ -2,6 +2,7 @@
 // NQ and MNQ: 19-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 19-minute bars, and set RangeThresholdPoints = 29.6000000000052.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class AIStrategy6ShortandLong (Strategy 6 (AI series); not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/AI6and9LongShort/AIStrategy6ShortandLong.cs
 // Archived download: downloads/gdrive/ai6and9longshort__1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/src/Strategies/AIStrategy6ShortandLong.cs

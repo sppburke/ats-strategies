@@ -3,6 +3,7 @@
 // ES: 50-minute bars, the same settings.
 // Not run on MES: the figures and these settings are for NQ, MNQ, ES only.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy46c (Strategy 46; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_46c/Strategy46c.cs
 // Archive: downloads/gdrive/copy-of-strategy-46c__1uFsu939wegWAR_m6ZOaRYit7WMYegKeE/src/Strategies/Strategy46c.cs

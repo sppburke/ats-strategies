@@ -2,6 +2,7 @@
 // NQ and MNQ: 53-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 53-minute bars, and set StopLoss = 50, TakeProfit = 1000.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy56 (Strategy 56; not the author's settings).
 // Reference file: boxsrc/Strategies/ATS/Copy_of_Strategy_56/Strategy56.cs
 // Archive source: downloads/gdrive/copy-of-strategy-56__1v1PDIWbA_kyVp6fRZ35V4TXptYZHI_Pi/src/Strategies/Strategy56.cs

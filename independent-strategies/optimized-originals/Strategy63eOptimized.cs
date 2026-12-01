@@ -2,6 +2,7 @@
 // NQ and MNQ: 16-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 16-minute bars, and set SL = 30, TP = 12.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy63e (Strategy 63; not the author's settings).
 // Test-machine reference: boxsrc/Strategies/ATS/Copy_of_Strategy_63e/Strategy63e.cs
 // Archived download: downloads/gdrive/copy-of-strategy-63e__1jH1I5Wkrl_tG4sGCA9tbIzyHith0FMUH/src/Strategies/Strategy63e.cs

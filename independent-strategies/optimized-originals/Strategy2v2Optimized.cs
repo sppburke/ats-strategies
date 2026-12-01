@@ -3,6 +3,7 @@
 // ES and MES: 40-minute bars, and set SL = 100, TP = 68.
 // On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 214748364, Three_Contract_Minimum = 214748364, Four_Contract_Minimum = 214748364, Five_Contract_Minimum = 214748364; MES Two_Contract_Minimum = 214748364, Three_Contract_Minimum = 214748364, Four_Contract_Minimum = 214748364, Five_Contract_Minimum = 214748364 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy2v2 (Strategy 68; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy2v2/Strategy2v2.cs
 // Author download: downloads/gdrive/strategy2v2__1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq/src/Strategies/Strategy2v2.cs

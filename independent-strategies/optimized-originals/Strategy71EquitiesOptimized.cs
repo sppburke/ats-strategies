@@ -3,6 +3,7 @@
 // ES and MES: 37-minute bars, and set TP = 1000.
 // On the micros the settings in account currency are one tenth: MNQ SL = 50000, TP = 500; MES SL = 50000, TP = 100 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy71Equities (Strategy 71; not the author's settings).
 // Test-machine reference: boxsrc/Strategies/ATS/Strategy71/Strategy71Equities.cs
 // Author's source: downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/src/Strategies/Strategy71Equities.cs

@@ -2,6 +2,7 @@
 // NQ and MNQ: 26-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 26-minute bars, and set InitialStopTicks = 8, VwapMaxDistancePoints = 5, MaxDailyLoss = 500, MaxDailyProfit = 500.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Manus (Strategy 101; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/AI_Created_Strategies_Grok_Manus_OpenAI3/Manus.cs
 // Download: downloads/gdrive/ai-created-strategies-grok-manus-openai3-4__1S0tJP7-ISmAKA5nY5H3rhwEvcpjWow1R/src/Strategies/Manus.cs

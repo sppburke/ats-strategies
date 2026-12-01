@@ -2,7 +2,9 @@
 // NQ and MNQ: 15-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 15-minute bars, and set DailyLockProfit = 280.
 // On the micros the settings in account currency are one tenth: MNQ RiskPerTrade = 7.5, DailyLossGuard = -85, DailyLockProfit = 140, MaxDrawdownFromHigh = 55; MES RiskPerTrade = 1.5, DailyLossGuard = -85, DailyLockProfit = 28, MaxDrawdownFromHigh = 55 (set them: nothing is converted by itself).
+// The study's ES runs also had RiskPerTrade = 15 (MES 1.5), which the rules never read.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class OpenAI03 (Strategy 101; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
 // Reference: boxsrc/Strategies/ATS/AI_Created_Strategies_Grok_Manus_OpenAI3/OpenAI03.cs
 // Archive: downloads/gdrive/ai-created-strategies-grok-manus-openai3-4__1S0tJP7-ISmAKA5nY5H3rhwEvcpjWow1R/src/Strategies/OpenAI03.cs

@@ -3,6 +3,7 @@
 // ES and MES: 1-minute bars, the same settings.
 // On the micros the settings in account currency are one tenth: MNQ MaxPnl = 100, MaxlossPnl = -100; MES MaxPnl = 100, MaxlossPnl = -100 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy0 (Strategy 0; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_0/Strategy0.cs
 // Download: downloads/gdrive/copy-of-strategy-0__1bVMQfccmRv0dIcqe4V7ZVkB93MGxThLp/src/Strategies/Strategy0.cs

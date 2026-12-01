@@ -2,6 +2,7 @@
 // NQ and MNQ: 38-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 38-minute bars, and set SL = 100, TP = 8, MACDtop = 1, MACDbottom = -5, MACDtopShort = 5, MACDbottomShort = -1, EarlyExitProfitTicks = 20.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy94_Enhanced (Strategy 94; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy94_Enhanced.cs
 // Archive source: downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs

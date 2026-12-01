@@ -2,6 +2,7 @@
 // NQ and MNQ: 69-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 69-minute bars, and set StopLossTicks = 4.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy91 (Strategy 91; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy91/Strategy91.cs
 // Archive: downloads/gdrive/strategy91__1f9zJX87ZN0jfM9TRzTLiSB_7rT19J2ix/src/Strategies/Strategy91.cs

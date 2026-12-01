@@ -3,6 +3,7 @@
 // ES and MES: 55-minute bars, and set Limitlong = -2, MACD_Max = 10, MACD_Min = -10, Stop_loss = 200000, Take_profit = 200000.
 // On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800; MES Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy45 (Strategy 45; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS_CT/Strategy45CT.cs
 // Archive source: downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/src/Strategies/Strategy45.cs

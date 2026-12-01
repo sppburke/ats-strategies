@@ -2,6 +2,7 @@
 // NQ and MNQ: 30-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 30-minute bars, and set MACDMaximum = 12, MACDMinimum = -18, SL = 44, TP = 50, LongMACDexit = 2, ShortMACDexit = -2.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy41 (Strategy 41; not the author's settings).
 // Reference: boxsrc/Strategies/ATS_CT/Strategy41CT.cs
 // Archive: downloads/gdrive/copy-of-strategy-41__1VU0zQgD_RFq7dUo4zJq3jN9HdHsZWYL0/src/Strategies/Strategy41.cs

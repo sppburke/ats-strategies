@@ -2,6 +2,7 @@
 // NQ and MNQ: 3-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 3-minute bars, and set TP2 = 5.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy78scalper2 (Strategy 78; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy_78v2/Strategy78scalper2.cs
 // Archive: downloads/gdrive/strategy-78v2__11Vr6698nOcpMNCYt68gLCg8nMrdo_Ktf/src/Strategies/Strategy78scalper2.cs

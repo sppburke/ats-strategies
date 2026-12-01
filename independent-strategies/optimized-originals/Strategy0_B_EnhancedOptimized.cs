@@ -3,6 +3,7 @@
 // ES and MES: 52-minute bars, and set SL = 20, TP = 6.
 // On the micros the settings in account currency are one tenth: MNQ MaxPnl = 5000000, MaxlossPnl = -5000000; MES MaxPnl = 5000000, MaxlossPnl = -5000000 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy0_B_Enhanced (Strategy 0; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy0_B_Enhanced.cs
 // Archive: downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy0_B_Enhanced.cs

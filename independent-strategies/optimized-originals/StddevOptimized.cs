@@ -2,6 +2,7 @@
 // NQ and MNQ: 53-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 53-minute bars, and set MacdThreshold = 2, Sl = 12, Tp = 12.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Stddev (Strategy unnumbered; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy105/Stddev.cs
 // Archive source: downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/src/Strategies/Stddev.cs

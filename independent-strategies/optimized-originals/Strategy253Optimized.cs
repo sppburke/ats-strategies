@@ -3,6 +3,7 @@
 // ES and MES: 2-minute bars, and set StopPoints = 64, DailyLossLimit = 200.
 // On the micros the settings in account currency are one tenth: MNQ DailyLossLimit = 100; MES DailyLossLimit = 20 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy253 (Strategy 253; not the author's settings).
 // Reference file: boxsrc/Strategies/ATS/Strategies_251_252_253/Strategy253.cs
 // Archived source: downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/src/Strategies/Strategy253.cs
@@ -179,7 +180,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 EventTimes = "2026-06-17 14:00;2026-07-02 08:30;2026-07-14 08:30;2026-07-29 14:00;2026-08-07 08:30;2026-08-12 08:30;2026-09-04 08:30;2026-09-11 08:30;2026-09-16 14:00;2026-10-02 08:30;2026-10-14 08:30;2026-10-28 14:00;2026-11-06 08:30;2026-11-10 08:30;2026-12-04 08:30;2026-12-09 14:00;2026-12-10 08:30";
                 WindowHours = 24; ExitMinutesBefore = 5; NoEntryMinutesAfter = 30; Direction = EveDirection.Long; StopPoints = 200;
                 // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 2-minute bars; its clock settings are US Eastern times, which the class converts from the platform's time zone itself; see README.md beside this file). The lines above are the values this class started from. ----
-                ExitMinutesBefore = 2; StopPoints = 320;
+                WindowHours = 16; ExitMinutesBefore = 2; StopPoints = 320;
             }
             else if (State == State.Configure)
             {

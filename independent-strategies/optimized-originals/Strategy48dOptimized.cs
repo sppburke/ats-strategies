@@ -3,6 +3,7 @@
 // ES and MES: 1-minute bars, and set BidLimit = 0, AskLimit = 3.
 // On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 100, Three_Contract_Minimum = 150, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800; MES Two_Contract_Minimum = 100, Three_Contract_Minimum = 150, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy48d (Strategy 48; not the author's settings).
 // Reference file: boxsrc/Strategies/ATS/Copy_of_Strategy_48d/Strategy48d.cs
 // Archived download: downloads/gdrive/copy-of-strategy-48d__1ACzes1sBNeQQ3Z_EggyCh73EaDu5yNy6/src/Strategies/Strategy48d.cs

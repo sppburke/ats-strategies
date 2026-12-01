@@ -2,6 +2,7 @@
 // NQ and MNQ: 14-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 14-minute bars, and set MACDMaximum = 3, MACDMinimum = -9, SL = 25, TP = 100000, LongMACDexit = 2, ShortMACDexit = -1.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy41_Enhanced (Strategy 41; not the author's settings).
 // Reference file: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy41_Enhanced.cs
 // Archived download: downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy41_Enhanced.cs

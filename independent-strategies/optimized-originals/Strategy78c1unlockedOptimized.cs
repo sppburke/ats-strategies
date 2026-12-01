@@ -2,6 +2,7 @@
 // NQ and MNQ: 92-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 92-minute bars, and set TP = 4.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy78c1unlocked (Strategy 78; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy_78_v1/Strategy78c1unlocked.cs
 // Archive: downloads/gdrive/strategy-78-v1__1ryPu5zjKYDs4Wd8Qu74RuzkqQ8_5SCvX/src/Strategies/Strategy78c1unlocked.cs

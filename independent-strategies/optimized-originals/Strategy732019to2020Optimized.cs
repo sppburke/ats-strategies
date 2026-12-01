@@ -3,6 +3,7 @@
 // ES: 18-minute bars, and set TP = 120, SL = 180.
 // Not run on MES: the figures and these settings are for NQ, MNQ, ES only.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy732019to2020 (Strategy 73; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/Strategy73/Strategy732019to2020.cs
 // Archive source: downloads/gdrive/strategy73__1Xqtdd3kVmR9qALasHOFtOPtigJOiK5hF/src/Strategies/Strategy732019to2020.cs

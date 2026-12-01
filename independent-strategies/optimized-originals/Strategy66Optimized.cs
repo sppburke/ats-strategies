@@ -2,6 +2,7 @@
 // NQ and MNQ: 24-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 24-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy66 (Strategy 66; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/Strategy_66/Strategy66.cs
 // Archived download: downloads/gdrive/strategy-66__1HKrFhFxjCNUCnWdZKTR6jHSorI62qdbC/src/Strategies/Strategy66.cs

@@ -2,6 +2,7 @@
 // NQ and MNQ: 105-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 105-minute bars, and set EmaStrength = 0.12.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy92 (Strategy 92; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy92/Strategy92.cs
 // Archive: downloads/gdrive/strategy92__1DCJYu3A-RUPAP66sXmUHcJKTypL9k9Or/src/Strategies/Strategy92.cs

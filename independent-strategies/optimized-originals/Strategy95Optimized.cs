@@ -2,6 +2,7 @@
 // NQ and MNQ: 36-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 36-minute bars, and set RegimeThreshold = 1.4.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy95 (Strategy 95; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/Strategy95/Strategy95.cs
 // Archive source: downloads/gdrive/strategy95__1jH2XpwaLSwAg9dFkWT4YJqKPFF_ey4Bw/src/Strategies/Strategy95.cs

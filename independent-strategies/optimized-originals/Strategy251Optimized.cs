@@ -3,6 +3,7 @@
 // ES and MES: 2-minute bars, and set MinMovePoints = 1.75.
 // On the micros the settings in account currency are one tenth: MNQ DailyLossLimit = 100; MES DailyLossLimit = 100 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy251 (Strategy 251; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategies_251_252_253/Strategy251.cs
 // Author download: downloads/gdrive/strategies-251-252-253__1GA6KaO5jjuoiNgIEXS8hXkpHqnirC-Xe/src/Strategies/Strategy251.cs

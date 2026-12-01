@@ -3,6 +3,7 @@
 // ES and MES: 1-minute bars, and set TP = 180, SL = 120, Support1 = 4687, Support2 = 4616, Resistance1 = 4723, Resistance2 = 4741.
 // On the micros the settings in account currency are one tenth: MNQ TP = 90, SL = 60; MES TP = 18, SL = 12 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Blockbaby2 (Strategy 58; the author's reference settings are its defaults: no candidate that keeps the study's holding rule beat them on the four markets).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_58/Blockbaby2.cs
 // Archive download source: downloads/gdrive/copy-of-strategy-58__1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD/src/Strategies/Blockbaby2.cs

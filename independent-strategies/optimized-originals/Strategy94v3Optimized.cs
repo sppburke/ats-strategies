@@ -2,6 +2,7 @@
 // NQ and MNQ: 85-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 85-minute bars, and set SL = 150, TP = 52, LongMacdUpperBound = 1, LongMacdLowerBound = -5, ShortMacdLowerBound = 1, ShortMacdUpperBound = -5.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy94v3 (Strategy 94; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy_94v3/Strategy94v3.cs
 // Download: downloads/gdrive/strategy-94v3__1tgX9nrgsA0HYkOc--W4YxzYkAsDjcJxC/src/Strategies/Strategy94v3.cs

@@ -3,6 +3,7 @@
 // ES and MES: 42-minute bars, and set TrailingDrawdownDollars = 400, RiskPerTradePoints = 5, DailyLossLimit = 200.
 // On the micros the settings in account currency are one tenth: MNQ TrailingDrawdownDollars = 200; MES TrailingDrawdownDollars = 40 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy101 (Strategy 101; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy_101/Strategy101.cs
 // Archive: downloads/gdrive/strategy-101__1OQy8Ddfd6BzGJFJMg11COX-vsM-TXNW0/src/Strategies/Strategy101.cs

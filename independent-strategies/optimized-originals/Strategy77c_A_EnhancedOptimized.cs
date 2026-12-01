@@ -5,6 +5,7 @@
 // or target (four times the price, below zero for a short) cannot be reached and would be refused on a live market, so this class sends no
 // stop at SL of 1 or more and no target at TP of 1 or more. In the study's runs no such order ever filled; the results are the same.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy77c_A_Enhanced (Strategy 77c; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy77c_A_Enhanced.cs
 // Archive: downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy77c_A_Enhanced.cs

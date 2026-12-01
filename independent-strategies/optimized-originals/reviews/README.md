@@ -22,3 +22,6 @@ A separate reviewer (another model, working from copies of the files and of the 
 | [b16](b16.md) | 2026-12-01 05:45 | Strategy34, Strategy81Long, Strategy71Metals, Strategy89, Strategy38, Strategy85v3, Strategy35, Strategy71Equities, Strategy67min13 |
 | [b17](b17.md) | 2026-12-01 05:45 | Strategy105TheCat, Strategy103TheDog, Strategy74, GROK3, Strategy253, Strategy94_Enhanced, Strategy732023to2024, Blockbaby2 |
 | [b18](b18.md) | 2026-12-01 08:10 | Strategy81Long, Strategy89_Enhanced, VWAPROC_ADXStrategy, OpenAI03, Strategy37, Strategy85v3 |
+| [b19](b19.md) | 2026-12-01 08:50 | Strategy72Equities, Strategy76, Strategy33, Strategy65rev, Strategy71Energy, Strategy66, Strategy65 |
+| [b20](b20.md) | 2026-12-01 08:50 | Strategy34, Strategy71Metals, Strategy38, Strategy71Equities, Strategy74, Strategy253, Strategy35, Strategy89 |
+| [b21](b21.md) | 2026-12-01 10:00 | ATS root README / WORKFLOW, ATS CATALOGUE / catalogue index / 100 class pages, O / class headers, B, D / reviews index, R, NinjaBot root / Optimized README / CATALOGUE |

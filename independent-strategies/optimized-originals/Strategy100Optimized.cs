@@ -3,6 +3,7 @@
 // ES: 8-minute bars, and set MaxDailyLoss = 100, DailyProfitTarget = 120.
 // Not run on MNQ and MES: the figures and these settings are for NQ, ES only.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // NinjaTrader Description = "OPTIMIZED version of the author's open-source ATS class Strategy100 (Strategy 100; not the author's settings)."
 // Reference: boxsrc/Strategies/ATS/Strategy100/Strategy100.cs
 // Archive: downloads/gdrive/strategy100__1isx6xkXMVOafi7co_5o4CMd8NRNKUVp7/src/Strategies/Strategy100.cs

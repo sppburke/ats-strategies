@@ -2,6 +2,7 @@
 // NQ and MNQ: 49-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 49-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy69a (Strategy 69; not the author's settings).
 // The indicator's counter text and alerts are switched off (ShowPatternCount, ShowAlerts): they change no order, and on every bar of every pass they
 // take NinjaTrader's lock on drawing objects.

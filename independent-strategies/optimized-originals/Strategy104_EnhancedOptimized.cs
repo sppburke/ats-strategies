@@ -3,6 +3,7 @@
 // ES and MES: 33-minute bars, and set DrawdownMeanPnl = -40, HighEdgeMeanPnl = 60, LowEdgeMeanPnl = 20.
 // On the micros the settings in account currency are one tenth: MNQ DrawdownMeanPnl = -20, HighEdgeMeanPnl = 30, LowEdgeMeanPnl = 10; MES DrawdownMeanPnl = -4, HighEdgeMeanPnl = 6, LowEdgeMeanPnl = 2 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy104_Enhanced (Strategy 104; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy104_Enhanced.cs
 // Archive: downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy104_Enhanced.cs

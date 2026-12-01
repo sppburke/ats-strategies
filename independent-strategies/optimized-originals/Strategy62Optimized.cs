@@ -3,6 +3,7 @@
 // ES and MES: 63-minute bars, and set Stoploss = 2000.
 // On the micros the settings in account currency are one tenth: MNQ Stoploss = 1000, Takeprofit = 1000; MES Stoploss = 200, Takeprofit = 1000 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy62 (Strategy 62; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_62/Strategy62.cs
 // Download: downloads/gdrive/copy-of-strategy-62__1KN-z09k_PPw-aRd0leug1qUJZ1oANWa_/src/Strategies/Strategy62.cs

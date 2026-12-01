@@ -2,6 +2,7 @@
 // NQ and MNQ: 2-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 2-minute bars, and set MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1, EntryOffsetTicks = 1, TargetOffsetTicks = 1.
 // How they were chosen, and the results: README.md beside this file.
+// The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; not the author's settings)."
 // Reference: boxsrc/Strategies/ATS/Strategy105/Strategy105TheCat.cs
 // Archive: downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/src/Strategies/Strategy105TheCat.cs
