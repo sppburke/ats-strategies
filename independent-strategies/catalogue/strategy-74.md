@@ -1,6 +1,6 @@
 # Strategy 74: the author's open-source classes
 
-Written 2026-11-30 19:24 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-74.md`](../../strategies/strategy-74.md).
+Written 2026-11-30 20:01 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-74.md`](../../strategies/strategy-74.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -48,4 +48,4 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 41-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `DojiTrendStrength=4`, `BullishEngulfingTrendStrength=4`, `ThreeWhiteSoldiersTrendStrength=4`, `BearishEngulfingTrendStrength=4`, `ThreeBlackCrowsTrendStrength=4`.
 - **To know before running it:** The added data series follows the market on the chart (the author's code fixes one contract). Needs tick data: the 1,111-tick and 9,999-tick Last bars supply all five candlestick signals.
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** installed; the trade-list comparison with the author's class is queued (the candlestick indicator's counter text and alerts switched off (2026-11-30 19:30)).

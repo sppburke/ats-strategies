@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-11-30 19:20 Central by the study's generator (`build_orig.py`).
+Written 2026-11-30 19:56 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -43,9 +43,9 @@ Session times are on the US Central clock. To reproduce the runs behind the figu
 merged back-adjusted data, order fill resolution High (1 minute), slippage 0, no commission, default trading hours; the study's
 costs are charged afterwards.
 
-## Delivered so far: 58 of 204 classes
+## Delivered so far: 61 of 204 classes
 
-**What to expect.** The figures of the table are those of settings chosen on the same history. Inside each class's search the same rule was also applied a year at a time, settings chosen from the earlier years of NQ and ES and read in the following year: over the 58 classes delivered so far (NQ and ES, 116 class-markets) that walk-forward score is 0.07 on average, against 0.61 for the final choices on the same days; the author's set-up scores 0.12 on the same days (116 class-markets, where the walk-forward scores 0.07; its runs of the final comparison) (range-normalized Sharpe ratios of the optimizer's runs, approximate costs; every page gives its own). The walk-forward figure is the better guide to what a chosen set earns on days it has not seen.
+**What to expect.** The figures of the table are those of settings chosen on the same history. Inside each class's search the same rule was also applied a year at a time, settings chosen from the earlier years of NQ and ES and read in the following year: over the 61 classes delivered so far (NQ and ES, 122 class-markets) that walk-forward score is 0.07 on average, against 0.60 for the final choices on the same days; the author's set-up scores 0.12 on the same days (122 class-markets, where the walk-forward scores 0.07; its runs of the final comparison) (range-normalized Sharpe ratios of the optimizer's runs, approximate costs; every page gives its own). The walk-forward figure is the better guide to what a chosen set earns on days it has not seen.
 
 **Where the evidence is strongest so far.** Two tests that had no part in choosing the settings, both at least 0.5 (in brackets: walk-forward of the first search, mean score over five neighbouring bar lengths): NQ: `Strategy57` (1.15, 1.16), `Strategy3` (0.89, 0.88), `AutoStrategy77` (0.82, 1.02), `Strategy1` (0.62, 0.78), `Strategy13` (0.61, 0.87), `Strategy40` (0.59, 1.16); ES: `AutoStrategy77` (0.82, 1.26), `Strategy57` (0.81, 0.59), `CHAuthorityVWAP_Simple_Fixed` (0.51, 0.55). The other delivered versions fail one of the two on that market or have not been through the second. Both tests use the same history as the search, so they reduce the luck in a choice without removing it.
 
@@ -113,6 +113,9 @@ Net result a day at one contract after modeled costs (whole history) and the Sha
 | 14 | [`Strategy14_B_EnhancedOptimized.cs`](Strategy14_B_EnhancedOptimized.cs) | optimized (`s1h`) | 0.72 (-0.07) | 0.30 / 0.18 (0.31 / 0.21) | n/a | $5 → $12 (0.17 → 0.31) | $1 → $4 (0.03 → 0.19) | 42 / 42 min | the same | `s1` ($38 a day, Sharpe 0.45) | [page](../catalogue/strategy-14.md#strategy14_b_enhanced) |
 | 53 | [`Strategy53Optimized.cs`](Strategy53Optimized.cs) | optimized (`s1b`) | 0.86 (0.29) | −0.09 / 0.42 (0.41 / 0.24) | n/a | $6 → $25 (0.15 → 0.67) | $1 → $1 (0.02 → 0.06) | 75 / 75 min | `SL=50`, `TP=45` | `s1` ($10 a day, Sharpe 0.40) | [page](../catalogue/strategy-53.md#strategy53) |
 | AI-6 | [`AIStrategy6ShortandLongOptimized.cs`](AIStrategy6ShortandLongOptimized.cs) | optimized (`s1b`) | 0.20 (-0.73) | 0.44 / −0.52 (−0.73 / −0.53) | n/a | −$78 → $97 (−0.73 → 0.66) | −$4 → $15 (−0.42 → 0.17) | 19 / 19 min | `RangeThresholdPoints=29.6` | none | [page](../catalogue/strategy-AI-6.md#aistrategy6shortandlong) |
+| 49 | [`Strategy49_A_EnhancedOptimized.cs`](Strategy49_A_EnhancedOptimized.cs) | optimized (`s1h`) | 0.55 (0.25) | 0.12 / 0.24 (0.27 / 0.51) | n/a | −$0.2 → $27 (−0.01 → 0.75) | $4 → $4 (0.28 → 0.21) | 125 / 125 min | `SL=76` | none | [page](../catalogue/strategy-49.md#strategy49_a_enhanced) |
+| 70 | [`AutoStrategy67Optimized.cs`](AutoStrategy67Optimized.cs) | optimized (`s1b`) | 0.39 (0.34) | 0.36 / −0.01 (0.80 / 0.14) | n/a | $55 → $48 (0.55 → 0.35) | $3 → $27 (0.17 → 0.35) | 7 / 7 min | `RangeThresholdPoints=21.6` | none | [page](../catalogue/strategy-70.md#autostrategy67) |
+| 108 | [`Strategy108v2_A_EnhancedOptimized.cs`](Strategy108v2_A_EnhancedOptimized.cs) | optimized (`s1`) | -0.59 (-0.61) | −0.28 / −0.90 (0.01 / −0.24) | n/a | −$23 → $1 (−0.27 → 0.06) | −$15 → −$10 (−0.32 → −0.98) | 7 / 7 min | `LongStopTicks=4`, `ShortStopTicks=4`, `LongLimitOffsetTicks=2`, `ShortLimitOffsetTicks=1`, `DipNearLowPts=1`, `DipLimitOffset=2`, `DipStopTicks=8`, `DipTargetTicks=2` | none | [page](../catalogue/strategy-108.md#strategy108v2_a_enhanced) |
 
 ## Each-tick variants: 19
 
