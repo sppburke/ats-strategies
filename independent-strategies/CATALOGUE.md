@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-12-01 00:36 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-12-01 01:28 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -8,7 +8,7 @@ Written 2026-12-01 00:36 Central by `optimized/tools/catalogue_ats.py`, from the
 
 **How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
 
-**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130 and 112. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131 and 1 Enhanced. Five groups of classes have no optimized version; their entries say why. The author's own classes: 204 of 204 described, 168 with a decided optimized version; the others are in work, in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first).
+**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130 and 112. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131 and 1 Enhanced. Five groups of classes have no optimized version; their entries say why. The author's own classes: 204 of 204 described, 174 with a decided optimized version; the others are in work, in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first).
 
 ## Index
 
@@ -586,7 +586,14 @@ Trades a price move confirmed by three aligned EMAs, VWAP, RSI and increasing vo
 | Replica | `Strategy101v2Indep` ([`Strategy101v2Indep.cs`](Strategy101v2Indep.cs), [`Strategy101v2Indep.md`](Strategy101v2Indep.md)) | Independent source written here for: May 2026 Strategy 101v2, Strategy101v2_LIC, built from the author's open Strategy 101 entry rule and six documented v2 changes. Needs no key | Byte-identical NQ exports at four settings. On 2026-11-23, 30- and 90-minute runs for 2023-01-01 through 2026-11-13 had 612 and 391 trades. On 2026-11-24, 31- and 90-minute runs for 2025-11-01 through 2026-11-13 matched same-day Central-clock licensed reruns at 160 and 120 trades. The earlier audit recorded 224 and 81. Its Eastern clock is inferred. |
 | Optimized | `Strategy101v2Optimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
 
-**Figures.** The runs with one-minute fills and modeled costs are made when the strategy's turn comes in the study; until then it has only the replica's own run below.
+**Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Replica's recipe (reference set-up) | NQ | 836 | −$10 | −0.91 | −1.05 | 0.81 | $22,999 |
+| Replica's recipe (reference set-up) | MNQ | 650 | −$1 | −1.24 | −0.89 | 0.74 | $2,700 |
+| Replica's recipe (reference set-up) | ES | 1,016 | −$9 | −0.38 | −0.65 | 0.91 | $22,104 |
+| Replica's recipe (reference set-up) | MES | 486 | −$1 | −0.56 | −0.68 | 0.87 | $2,020 |
 
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-09 to 2026-11-12): 841 trades, 42% winners, $21,820. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
 - **Author's forward test:** the row "Strategy 101 V2" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Observe, running since Jul 27 2026, 8 closed trades, 12% winners, profit factor 0.18, −$1,290 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
@@ -1063,7 +1070,7 @@ Applies two stochastic normalizations with EMA smoothing and plots the resulting
 
 ## The author's open-source strategies
 
-The author published 204 strategy classes as open source. They are on 100 pages, one for each strategy number, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 204 of 204; optimized versions decided: 168. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
+The author published 204 strategy classes as open source. They are on 100 pages, one for each strategy number, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 204 of 204; optimized versions decided: 174. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
 
 | Strategy | Class | Version | The author's forward test (best matching deployment) | Optimized version | Page |
 |---|---|---|---|---|---|
@@ -1105,10 +1112,10 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 30 | `Strategy30` | the author's release | same number, deployment Strategy 30: -$1,740 in 4 days, Observe | optimized settings, score 0.92 against 0.04 | [page](catalogue/strategy-30.md#strategy30) |
 | 31 | `Strategy31` | the author's release | same number, deployment Strategy 31: -$31,140 in 50 days, Core | optimized settings, score 0.38 against 0.09 | [page](catalogue/strategy-31.md#strategy31) |
 | 32 | `Strategy32` | the author's release | same number, deployment Strategy 32: -$11,770 in 49 days, Core | the author's settings stand (0.60) | [page](catalogue/strategy-32.md#strategy32) |
-| 33 | `Strategy33` | the author's release | same number, deployment Strategy 33: -$485 in 4 days, Observe | search running | [page](catalogue/strategy-33.md#strategy33) |
+| 33 | `Strategy33` | the author's release | same number, deployment Strategy 33: -$485 in 4 days, Observe | final comparison queued | [page](catalogue/strategy-33.md#strategy33) |
 | 34 | `Strategy34` | the author's release | same number, deployment Strategy 34: -$485 in 4 days, Observe | search running | [page](catalogue/strategy-34.md#strategy34) |
 | 35 | `Strategy35` | the author's release | same number, deployment Strategy 35: -$485 in 4 days, Observe | search running | [page](catalogue/strategy-35.md#strategy35) |
-| 36 | `Strategy36` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-36.md#strategy36) |
+| 36 | `Strategy36` | the author's release | no deployment | optimized settings, score 0.19 against -0.23 | [page](catalogue/strategy-36.md#strategy36) |
 | 37 | `Strategy37` | the author's release | same number, deployment Strategy 37: -$1,535 in 4 days, Observe | search running | [page](catalogue/strategy-37.md#strategy37) |
 | 38 | `Strategy38` | the author's release | same number, deployment Strategy 38: -$1,530 in 4 days, Observe | search running | [page](catalogue/strategy-38.md#strategy38) |
 | 39 | `Strategy39_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 39: -$7,362 in 113 days, Incubator | optimized settings, score 0.90 against 0.40 | [page](catalogue/strategy-39.md#strategy39_enhanced) |
@@ -1146,7 +1153,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 50 | `Strategy50` | the author's release | no deployment | optimized settings, score 0.71 against -0.02 | [page](catalogue/strategy-50.md#strategy50) |
 | 50 | `Strategy50c1rev` | reversed version | no deployment | search running | [page](catalogue/strategy-50.md#strategy50c1rev) |
 | 50 | `Strategy50f1` | the author's release | no deployment | search running | [page](catalogue/strategy-50.md#strategy50f1) |
-| 51 | `Strategy51` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-51.md#strategy51) |
+| 51 | `Strategy51` | the author's release | no deployment | optimized settings, score 0.96 against 0.37 | [page](catalogue/strategy-51.md#strategy51) |
 | 52 | `Strategy52aRevised` | the author's release | same number, deployment Strategy 52: -$42,175 in 50 days, Core | optimized settings, score 0.82 against 0.26 | [page](catalogue/strategy-52.md#strategy52arevised) |
 | 53 | `Strategy53` | the author's release | same number, deployment Strategy 53: -$29,555 in 50 days, Core | optimized settings, score 0.86 against 0.29 | [page](catalogue/strategy-53.md#strategy53) |
 | 54 | `Strategy54_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | same number, deployment Strategy 54 A: -$9,255 in 113 days, Core | optimized settings, score 0.50 against -1.01 | [page](catalogue/strategy-54.md#strategy54_enhanced) |
@@ -1172,7 +1179,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 64 | `Strategy64c` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | optimized settings, score 0.52 against -0.28 | [page](catalogue/strategy-64.md#strategy64c) |
 | 64 | `Strategy64b` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | the author's settings stand (0.00) | [page](catalogue/strategy-64.md#strategy64b) |
 | 64 | `Strategy60a` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | optimized settings, score 0.47 against -0.15 | [page](catalogue/strategy-64.md#strategy60a) |
-| 65 | `Strategy65rev` | reversed version | same number, deployment Strategy 65: $1,405 in 4 days, Observe | search running | [page](catalogue/strategy-65.md#strategy65rev) |
+| 65 | `Strategy65rev` | reversed version | same number, deployment Strategy 65: $1,405 in 4 days, Observe | final comparison queued | [page](catalogue/strategy-65.md#strategy65rev) |
 | 65 | `Strategy65` | the author's release | same number, deployment Strategy 65: $1,405 in 4 days, Observe | search running | [page](catalogue/strategy-65.md#strategy65) |
 | 66 | `Strategy66a` | the author's release | no deployment | optimized settings, score 1.07 against 0.53 | [page](catalogue/strategy-66.md#strategy66a) |
 | 66 | `Strategy66b` | the author's release | no deployment | optimized settings, score 0.63 against 0.23 | [page](catalogue/strategy-66.md#strategy66b) |
@@ -1180,7 +1187,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 67 | `Strategy67min16` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.74 against -0.42 | [page](catalogue/strategy-67.md#strategy67min16) |
 | 67 | `Strategy67min15` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.74 against -0.83 | [page](catalogue/strategy-67.md#strategy67min15) |
 | 67 | `Strategy67min14` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.97 against 0.79 | [page](catalogue/strategy-67.md#strategy67min14) |
-| 67 | `Strategy67min13` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | final comparison queued | [page](catalogue/strategy-67.md#strategy67min13) |
+| 67 | `Strategy67min13` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score -1.35 against -5.94 | [page](catalogue/strategy-67.md#strategy67min13) |
 | 67 | `Strategy67min12` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.37 against -0.39 | [page](catalogue/strategy-67.md#strategy67min12) |
 | 67 | `Strategy67min17` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.74 against -0.27 | [page](catalogue/strategy-67.md#strategy67min17) |
 | 68 | `Strategy2v2` | version 2 | no deployment | optimized settings, score 0.43 against -0.28 | [page](catalogue/strategy-68.md#strategy2v2) |
@@ -1197,7 +1204,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 71 | `Strategy71Energy` | the author's release | no deployment | search running | [page](catalogue/strategy-71.md#strategy71energy) |
 | 71 | `Strategy71Metals` | the author's release | no deployment | search running | [page](catalogue/strategy-71.md#strategy71metals) |
 | 71 | `Strategy71Equities` | the author's release | no deployment | search running | [page](catalogue/strategy-71.md#strategy71equities) |
-| 72 | `Strategy72Equities` | the author's release | same number, deployment Strategy 72 Equities: -$1,838 in 111 days, Incubator | search running | [page](catalogue/strategy-72.md#strategy72equities) |
+| 72 | `Strategy72Equities` | the author's release | same number, deployment Strategy 72 Equities: -$1,838 in 111 days, Incubator | final comparison queued | [page](catalogue/strategy-72.md#strategy72equities) |
 | 73 | `Strategy732019to2020` | the author's release | no deployment | optimized settings, score 0.38 against 0.35 | [page](catalogue/strategy-73.md#strategy732019to2020) |
 | 73 | `Strategy732023to2024v3` | version 3 | no deployment | optimized settings, score 0.25 against 0.10 | [page](catalogue/strategy-73.md#strategy732023to2024v3) |
 | 73 | `Strategy732023to2024` | the author's release | no deployment | search running | [page](catalogue/strategy-73.md#strategy732023to2024) |
@@ -1211,7 +1218,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 75 | `AutoStrategy88` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.48 against 0.14 | [page](catalogue/strategy-75.md#autostrategy88) |
 | 75 | `AutoStrategy90` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.32 against 0.04 | [page](catalogue/strategy-75.md#autostrategy90) |
 | 75 | `AutoStrategy92` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.32 against 0.16 | [page](catalogue/strategy-75.md#autostrategy92) |
-| 76 | `Strategy76` | the author's release | no deployment | search running | [page](catalogue/strategy-76.md#strategy76) |
+| 76 | `Strategy76` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-76.md#strategy76) |
 | 77c | `Strategy77c_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | no deployment | optimized settings, score 0.83 against 0.09 | [page](catalogue/strategy-77c.md#strategy77c_b_enhanced) |
 | 77c | `Strategy77c_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | no deployment | optimized settings, score 0.54 against 0.00 | [page](catalogue/strategy-77c.md#strategy77c_a_enhanced) |
 | 78 | `Strategy78scalper2` | the author's release | same number, deployment Strategy 78 A: $475 in 111 days, Core | optimized settings, score -0.06 against -0.68 | [page](catalogue/strategy-78.md#strategy78scalper2) |
@@ -1235,8 +1242,8 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 88 | `VWAPROC_ADXStrategy` | the author's release | no deployment | search running | [page](catalogue/strategy-88.md#vwaproc_adxstrategy) |
 | 89 | `Strategy89` | the author's release | same number, deployment Strategy 89: -$30,770 in 114 days, Core | search running | [page](catalogue/strategy-89.md#strategy89) |
 | 89 | `Strategy89_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 89: -$30,770 in 114 days, Core | search running | [page](catalogue/strategy-89.md#strategy89_enhanced) |
-| 90 | `Strategy90` | the author's release | same number, deployment Strategy 90 V3: -$27,925 in 111 days, Core | search running | [page](catalogue/strategy-90.md#strategy90) |
-| 91 | `Strategy91` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-91.md#strategy91) |
+| 90 | `Strategy90` | the author's release | same number, deployment Strategy 90 V3: -$27,925 in 111 days, Core | optimized settings, score 0.29 against -0.21 | [page](catalogue/strategy-90.md#strategy90) |
+| 91 | `Strategy91` | the author's release | no deployment | optimized settings, score 0.51 against 0.49 | [page](catalogue/strategy-91.md#strategy91) |
 | 92 | `Strategy92` | the author's release | no deployment | optimized settings, score -0.11 against -0.50 | [page](catalogue/strategy-92.md#strategy92) |
 | 94 | `Strategy94v2` | version 2 | same number, deployment Strategy 94: -$22,995 in 114 days, Core | optimized settings, score -0.61 against -0.96 | [page](catalogue/strategy-94.md#strategy94v2) |
 | 94 | `Strategy94v3` | version 3 | same number, deployment Strategy 94: -$22,995 in 114 days, Core | optimized settings, score 0.89 against -0.78 | [page](catalogue/strategy-94.md#strategy94v3) |
@@ -1249,7 +1256,7 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 101 | `Claude37` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | optimized settings, score 0.81 against -1.00 | [page](catalogue/strategy-101.md#claude37) |
 | 101 | `OpenAI04Reversed` | reversed version | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | optimized settings, score 0.19 against -0.28 | [page](catalogue/strategy-101.md#openai04reversed) |
 | 101 | `Strategy101` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | optimized settings, score -1.90 against -3.28 | [page](catalogue/strategy-101.md#strategy101) |
-| 101 | `GROK3` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | search running | [page](catalogue/strategy-101.md#grok3) |
+| 101 | `GROK3` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | optimized settings, score -1.42 against -1.76 | [page](catalogue/strategy-101.md#grok3) |
 | 101 | `Manus` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | optimized settings, score 0.25 against -0.46 | [page](catalogue/strategy-101.md#manus) |
 | 101 | `OpenAI03` | the author's release | same number, deployment Strategy 101 V3: -$1,260 in 113 days, Observe | search running | [page](catalogue/strategy-101.md#openai03) |
 | 102 | `CHAuthorityVWAP_Simple_Fixed` | the author's release | same number, deployment Strategy 102: $2,805 in 48 days, Observe | optimized settings, score 0.87 against 0.10 | [page](catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |

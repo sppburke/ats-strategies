@@ -8,6 +8,7 @@
 // MacdFastPeriod replaces the fast MACD length 12.
 // MacdSlowPeriod replaces the slow MACD length 26.
 // MacdSmoothPeriod replaces the MACD signal-line smoothing length 9.
+// Platform settings of the study's runs: BarsRequiredToTrade = 20 (the author's file: 0); IsExitOnSessionCloseStrategy = false (the author's file: true).
 
 #region Using declarations
 using System;
@@ -51,7 +52,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
 				EntryHandling								= EntryHandling.AllEntries;
-				IsExitOnSessionCloseStrategy				= true;
+				IsExitOnSessionCloseStrategy				= false;   // the set-up of the study's runs (the author's file: true)
 				ExitOnSessionCloseSeconds					= 30;
 				IsFillLimitOnTouch							= false;
 				MaximumBarsLookBack							= MaximumBarsLookBack.TwoHundredFiftySix;
@@ -62,7 +63,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				TraceOrders									= true;
 				RealtimeErrorHandling						= RealtimeErrorHandling.StopCancelClose;
 				StopTargetHandling							= StopTargetHandling.PerEntryExecution;
-				BarsRequiredToTrade							= 0;
+				BarsRequiredToTrade							= 20;   // the set-up of the study's runs (the author's file: 0)
 				// Disable this property for performance gains in Strategy Analyzer optimizations
 				// See the Help Guide for additional information
 				IsInstantiatedOnEachOptimizationIteration	= true;

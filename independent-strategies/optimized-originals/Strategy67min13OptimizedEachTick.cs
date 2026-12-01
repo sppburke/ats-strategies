@@ -4,7 +4,7 @@
 // Chart on NQ: 13-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 13-minute bars, and set SL = 100, TP = 4 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant (Strategy67min13Optimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
+// The bar-close variant is Strategy67min13Optimized.cs; how both were made: README.md beside this file.
 // Each-tick variant of Strategy67min13 using the author's OnPriceChange mode with an optional per-bar entry limit.
 // OPTIMIZED version of the author's open-source ATS class Strategy67min13 (Strategy 67; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/Strategy67/Strategy67min13.cs

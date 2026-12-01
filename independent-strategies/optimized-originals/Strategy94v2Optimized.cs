@@ -110,6 +110,7 @@
 //   OptimalHoursStopMultiplier = 1.0
 //   EarlyPartialExitFraction = 0.4
 // Output switched off: the author's Print and Draw calls (and TraceOrders) do nothing in this copy. They change no order, and on every bar they make the optimizer hundreds of times slower.
+// Platform settings of the study's runs: BarsRequiredToTrade = 69 (the author's file: 20).
 
 #region Using declarations
 using System;
@@ -864,7 +865,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				TraceOrders = false;
 				RealtimeErrorHandling = RealtimeErrorHandling.StopCancelClose;
 				StopTargetHandling = StopTargetHandling.PerEntryExecution;
-				BarsRequiredToTrade = 20;
+				BarsRequiredToTrade = 69;   // the set-up of the study's runs (the author's file: 20)
 				IsInstantiatedOnEachOptimizationIteration = true;
 				
 				// Default scenario type

@@ -21,6 +21,7 @@
 //   QuantityAtTier2 = 3 (order quantity assigned above the level 2 profit threshold).
 //   QuantityAtTier3 = 4 (order quantity assigned above the level 3 profit threshold).
 //   QuantityAtTier4 = 5 (order quantity assigned above the level 4 profit threshold).
+// Platform settings of the study's runs: IsExitOnSessionCloseStrategy = false (the author's file: true).
 
 #region Using declarations
 using System;
@@ -70,7 +71,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
 				EntryHandling								= EntryHandling.AllEntries;
-				IsExitOnSessionCloseStrategy				= true;
+				IsExitOnSessionCloseStrategy				= false;   // the set-up of the study's runs (the author's file: true)
 				ExitOnSessionCloseSeconds					= 30;
 				IsFillLimitOnTouch							= false;
 				MaximumBarsLookBack							= MaximumBarsLookBack.TwoHundredFiftySix;

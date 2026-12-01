@@ -12,6 +12,7 @@
 // WilliamsLevel = -47.999999999948
 // UpVolumeThreshold = 24600
 // VolumeBarsAgo = 1
+// Platform settings of the study's runs: BarsRequiredToTrade = 1; EntriesPerDirection = 5; ExitOnSessionCloseSeconds = 1800.
 
 //
 // Copyright (C) 2023, NinjaTrader LLC <www.ninjatrader.com>.
@@ -52,6 +53,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
 			if (State == State.SetDefaults)
 			{
+				ExitOnSessionCloseSeconds = 1800;   // the set-up of the study's runs (not set in the author's file)
+				EntriesPerDirection = 5;   // the set-up of the study's runs (not set in the author's file)
+				BarsRequiredToTrade = 1;   // the set-up of the study's runs (not set in the author's file)
 				IncludeTradeHistoryInBacktest             = false;
 				IsInstantiatedOnEachOptimizationIteration = true;
 				MaximumBarsLookBack                       = MaximumBarsLookBack.TwoHundredFiftySix;

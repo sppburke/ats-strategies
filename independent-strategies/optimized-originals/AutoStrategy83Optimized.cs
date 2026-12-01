@@ -10,6 +10,7 @@
 //   MomentumPeriod = 14 in both Momentum calls
 //   MomentumThreshold = -140 in CrossAbove (signed price points)
 //   CrossLookbackBars = 1 in CrossAbove (bars)
+// Platform settings of the study's runs: BarsRequiredToTrade = 1; EntriesPerDirection = 5.
 
 //
 // Copyright (C) 2023, NinjaTrader LLC <www.ninjatrader.com>.
@@ -50,6 +51,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
 			if (State == State.SetDefaults)
 			{
+				EntriesPerDirection = 5;   // the set-up of the study's runs (not set in the author's file)
+				BarsRequiredToTrade = 1;   // the set-up of the study's runs (not set in the author's file)
 				IncludeTradeHistoryInBacktest             = false;
 				IsInstantiatedOnEachOptimizationIteration = true;
 				MaximumBarsLookBack                       = MaximumBarsLookBack.TwoHundredFiftySix;

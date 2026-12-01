@@ -11,6 +11,7 @@
 // ChaikinSlowPeriod = 10 in both ChaikinOscillator calls, for the slow EMA.
 // ChaikinThreshold = -5380 in CrossBelow, as the oscillator level.
 // CrossLookbackBars = 1 in CrossBelow, as the crossing lookback in bars.
+// Platform settings of the study's runs: BarsRequiredToTrade = 1; EntriesPerDirection = 5; ExitOnSessionCloseSeconds = 1800.
 
 //
 // Copyright (C) 2023, NinjaTrader LLC <www.ninjatrader.com>.
@@ -51,6 +52,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
 			if (State == State.SetDefaults)
 			{
+				ExitOnSessionCloseSeconds = 1800;   // the set-up of the study's runs (not set in the author's file)
+				EntriesPerDirection = 5;   // the set-up of the study's runs (not set in the author's file)
+				BarsRequiredToTrade = 1;   // the set-up of the study's runs (not set in the author's file)
 				IncludeTradeHistoryInBacktest             = false;
 				IsInstantiatedOnEachOptimizationIteration = true;
 				MaximumBarsLookBack                       = MaximumBarsLookBack.TwoHundredFiftySix;

@@ -16,6 +16,7 @@
 //   JulAugMondayQuantity = 5 (July-August 2020 Monday entry).
 //   NovDecDailyQuantity = 2 (November-December 2020 every eligible bar entry).
 //   NovDecMondayQuantity = 3 (November-December 2020 Monday entry).
+// Platform settings of the study's runs: trading hours "US Equities ETH" (choose them in the Analyzer or chart: a class cannot set them).
 
 #region Using declarations
 using System;

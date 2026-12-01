@@ -9,6 +9,7 @@
 // LongFastPeriod and LongSlowPeriod replace 90 and 180 in the 5-minute VWMAs.
 // ShortCrossLookback replaces 1 in CrossBelow. LongCrossLookback replaces 1 in CrossAbove.
 // Both added Last-price minute series follow the primary instrument. The reference names NQ 12-26.
+// Platform settings of the study's runs: IsExitOnSessionCloseStrategy = false (the author's file: true); EntriesPerDirection = 5 (the author's file: 1).
 #region Using declarations
 using System;
 using System.Collections.Generic;
@@ -51,9 +52,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy25 (Strategy 25; not the author's settings). 5 min, do not exit on session close";
 				Name										= "Strategy25Optimized";
 				Calculate									= Calculate.OnBarClose;
-				EntriesPerDirection							= 1;
+				EntriesPerDirection							= 5;   // the set-up of the study's runs (the author's file: 1)
 				EntryHandling								= EntryHandling.AllEntries;
-				IsExitOnSessionCloseStrategy				= true;
+				IsExitOnSessionCloseStrategy				= false;   // the set-up of the study's runs (the author's file: true)
 				ExitOnSessionCloseSeconds					= 30;
 				IsFillLimitOnTouch							= false;
 				MaximumBarsLookBack							= MaximumBarsLookBack.TwoHundredFiftySix;

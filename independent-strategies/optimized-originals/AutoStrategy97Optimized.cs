@@ -16,6 +16,7 @@
 //   BollingerPivotCrossLookback = 1
 //   AdlThreshold = 11980
 //   AdlCrossLookback = 1
+// Platform settings of the study's runs: BarsRequiredToTrade = 1; EntriesPerDirection = 5.
 
 // AutoStrategy97CT: copy of the author's AutoStrategy97 whose weekday tests read the bar time one hour ahead, so that on a
 // NinjaTrader set to Central time they pick the same weekdays as the original on Eastern time (the author's
@@ -59,6 +60,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
 			if (State == State.SetDefaults)
 			{
+				EntriesPerDirection = 5;   // the set-up of the study's runs (not set in the author's file)
+				BarsRequiredToTrade = 1;   // the set-up of the study's runs (not set in the author's file)
 				IncludeTradeHistoryInBacktest             = false;
 				IsInstantiatedOnEachOptimizationIteration = true;
 				MaximumBarsLookBack                       = MaximumBarsLookBack.TwoHundredFiftySix;

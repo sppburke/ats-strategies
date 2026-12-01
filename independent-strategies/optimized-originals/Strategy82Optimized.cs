@@ -14,6 +14,7 @@
 // EntryEndHour = 23 replaces the end hour in both entry conditions literal 23.
 // EntryEndMinute = 2 replaces the end minute in both entry conditions literal 2.
 // EntryEndSecond = 0 replaces the end second in both entry conditions literal 0.
+// Platform settings of the study's runs: EntriesPerDirection = 8 (the author's file: 5).
 
 #region Using declarations
 using System;
@@ -52,7 +53,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Description									= "OPTIMIZED version of the author's open-source ATS class Strategy82 (Strategy 82; not the author's settings).";
 				Name										= "Strategy82Optimized";
 				Calculate									= Calculate.OnBarClose;
-				EntriesPerDirection							= 5;
+				EntriesPerDirection							= 8;   // the set-up of the study's runs (the author's file: 5)
 				EntryHandling								= EntryHandling.AllEntries;
 				IsExitOnSessionCloseStrategy				= true;
 				ExitOnSessionCloseSeconds					= 30;

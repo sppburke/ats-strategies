@@ -16,6 +16,7 @@
 //   JulAugMondayQuantity = 5 (July-August 2024 Monday entry).
 //   NovDecDailyQuantity = 2 (November-December 2024 every eligible bar entry).
 //   NovDecMondayQuantity = 3 (November-December 2024 Monday entry).
+// Platform settings of the study's runs: EntriesPerDirection = 10 (the author's file: 1).
 
 #region Using declarations
 using System;
@@ -53,7 +54,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy732023to2024v3 (Strategy 73; not the author's settings).";
 				Name										= "Strategy732023to2024v3Optimized";
 				Calculate									= Calculate.OnBarClose;
-				EntriesPerDirection							= 1;
+				EntriesPerDirection							= 10;   // the set-up of the study's runs (the author's file: 1)
 				EntryHandling								= EntryHandling.AllEntries;
 				IsExitOnSessionCloseStrategy				= true;
 				ExitOnSessionCloseSeconds					= 30;

@@ -8,6 +8,7 @@
 // MacdFastPeriod replaces 12, MacdSlowPeriod replaces 26 and MacdSignalPeriod replaces 9 in MACD(Close, 12, 26, 9).
 // EntryCrossLookback replaces the one-bar lookback (1) in both entry cross tests.
 // ExitCrossLookback replaces the one-bar lookback (1) in both exit cross tests.
+// Platform settings of the study's runs: IsExitOnSessionCloseStrategy = true (the author's file: false).
 
 #region Using declarations
 using System;
@@ -49,7 +50,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
 				EntryHandling								= EntryHandling.AllEntries;
-				IsExitOnSessionCloseStrategy				= false;
+				IsExitOnSessionCloseStrategy				= true;   // the set-up of the study's runs (the author's file: false)
 				ExitOnSessionCloseSeconds					= 30;
 				IsFillLimitOnTouch							= false;
 				MaximumBarsLookBack							= MaximumBarsLookBack.TwoHundredFiftySix;

@@ -11,6 +11,7 @@
 // TrailStopFraction replaces 0.015 (trailing stop distance as a fraction of price).
 // FoscPeriod replaces 14 (Forecast Oscillator period for the chart and the entry signal).
 // FoscThreshold replaces 0.016 (upper Forecast Oscillator level for a long entry).
+// Platform settings of the study's runs: BarsRequiredToTrade = 1; EntriesPerDirection = 5; ExitOnSessionCloseSeconds = 1800.
 
 //
 // Copyright (C) 2023, NinjaTrader LLC <www.ninjatrader.com>.
@@ -54,6 +55,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
 			if (State == State.SetDefaults)
 			{
+				ExitOnSessionCloseSeconds = 1800;   // the set-up of the study's runs (not set in the author's file)
+				EntriesPerDirection = 5;   // the set-up of the study's runs (not set in the author's file)
+				BarsRequiredToTrade = 1;   // the set-up of the study's runs (not set in the author's file)
 				IncludeTradeHistoryInBacktest             = false;
 				IsInstantiatedOnEachOptimizationIteration = true;
 				MaximumBarsLookBack                       = MaximumBarsLookBack.TwoHundredFiftySix;

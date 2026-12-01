@@ -15,6 +15,7 @@
 // PreviousBarsAgo replaces 1 (prior close, prior VWMA and prior EMA indices).
 // RecentBarsAgo replaces 2 (recent moving-average, high and low indices).
 // EarlierBarsAgo replaces 5 (earlier moving-average indices and matching bar guard).
+// Platform settings of the study's runs: IsExitOnSessionCloseStrategy = false (the author's file: true).
 
 #region Using declarations
 using System;
@@ -62,7 +63,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
 				EntryHandling								= EntryHandling.AllEntries;
-				IsExitOnSessionCloseStrategy				= true;
+				IsExitOnSessionCloseStrategy				= false;   // the set-up of the study's runs (the author's file: true)
 				ExitOnSessionCloseSeconds					= 30;
 				IsFillLimitOnTouch							= false;
 				MaximumBarsLookBack							= MaximumBarsLookBack.TwoHundredFiftySix;
