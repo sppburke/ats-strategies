@@ -1,6 +1,6 @@
 # Strategy 34: the author's open-source classes
 
-Written 2026-12-01 06:04 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-34.md`](../../strategies/strategy-34.md).
+Written 2026-12-01 06:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-34.md`](../../strategies/strategy-34.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -60,6 +60,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Result:** optimized settings delivered (candidate `s1`): score 0.49 against -0.11 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.69 against -0.09). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **All trades fall after 2025-11-27:** the delivered version makes 27 on NQ and 22 on ES in the whole run, none before (the class needs a series built from ticks, whose history starts in late November 2025 here, or its own list of events starts then). Every year before is idle in the figures, the whole-history and the since-2024 figure are those of these months, spread over all days, and a test by years cannot be made: little evidence for any setting.
 - **Delivered class:** [`Strategy34Optimized.cs`](../optimized-originals/Strategy34Optimized.cs), labeled `Strategy34Optimized`; its defaults are the settings for NQ and MNQ on 36-minute bars. ES and MES: 36-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (27 trades), ES (22 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `DoubleStochasticsPeriod` 10 → 6, `MacdSlowPeriod` 26 → 34, `RssFastPeriod` 10 → 6, bar period (minutes) 30 → 36.
 - **Changed from the reference set-up, ES and MES:** `DoubleStochasticsPeriod` 10 → 6, `MacdSlowPeriod` 26 → 34, `RssFastPeriod` 10 → 6, bar period (minutes) 30 → 36.
 

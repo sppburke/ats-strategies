@@ -1,6 +1,6 @@
 # The optimized ATS strategies as one book
 
-Written 2026-12-01 05:51 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
+Written 2026-12-01 06:45 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
 keyed strategies) decided so far, held side by side at sizes the study's cost model computes. It answers one question: how much capital could the set carry, in the model.
 
 How to read it:
@@ -8,7 +8,9 @@ How to read it:
 - *Size* is the number of contracts up to which the cost model (fees, half-spread, market impact; not measurements of real fills) keeps 90% or two thirds of the one-contract Sharpe ratio.
 - *Capital* is the account size at which the daily standard deviation of the position or of the whole book is 0.5% of it. It is a historical volatility equivalent, not a margin or a tested account size. The
   book's capital is smaller than the sum of the single ones because the strategies' days are nearly uncorrelated; its Sharpe ratio is higher for the same reason.
-- Not in the book: Strategy253 (all trades after 2026-06-16), Strategy33 (all trades after 2025-11-24), Strategy34 (all trades after 2025-11-27), Strategy35 (all trades after 2025-11-27), Strategy37 (all trades after 2025-11-24), Strategy38 (all trades after 2025-12-15), Strategy65 (all trades after 2025-11-25), Strategy65rev (all trades after 2025-11-24), Strategy66 (all trades after 2025-12-08), Strategy71Energy (all trades after 2025-11-26), Strategy71Equities (all trades after 2025-11-24), Strategy71Metals (all trades after 2025-12-21), Strategy72Equities (all trades after 2025-12-15), Strategy74 (all trades after 2025-11-23), Strategy76 (all trades after 2025-11-23), Strategy89 (all trades after 2025-11-26), Strategy89_Enhanced (all trades after 2025-11-26), Strategy91 (a position held for years). The first kind has idle years that would make its daily standard deviation, and every size rule that uses it, far too small.
+- Not in the book: Strategy253 (all trades after 2026-06-16), Strategy33 (all trades after 2025-11-24), Strategy34 (all trades after 2025-11-27), Strategy35 (all trades after 2025-11-27), Strategy37 (all trades after 2025-11-24), Strategy38 (all trades after 2025-12-15), Strategy65 (all trades after 2025-11-25), Strategy65rev (all trades after 2025-11-24), Strategy66 (all trades after 2025-12-08), Strategy71Energy (all trades after 2025-11-26), Strategy71Equities (all trades after 2025-11-24), Strategy71Metals (all trades after 2025-12-21), Strategy72Equities (all trades after 2025-12-15), Strategy74 (all trades after 2025-11-23), Strategy76 (all trades after 2025-11-23), Strategy81Long (all trades after 2025-11-26), Strategy89 (all trades after 2025-11-26), Strategy89_Enhanced (all trades after 2025-11-26), Strategy91 (a position held for years). The first kind has idle years that would make its daily standard deviation, and every size rule that uses it, far too small.
+- Not in the book either, market by market, because the gross profit of the delivered settings there depends on the order of prices inside single minutes (trades opened and closed at one time stamp, followed through the
+  one-minute prices; since 2026-12-01, 06:45): NQ: WyckoffStrategy; MNQ: Strategy101, WyckoffStrategy.
 - A market on which the delivered settings do not pay at one contract is left out: that screen, like the settings themselves, uses the whole history (hindsight). Net results are after the modeled costs at
   that size, per session day, idle days included.
 - **What it does not show.** The settings were chosen on the same history (2019-01-02 to 2026-11-13; MNQ from 2019-05-06, MES from 2021-12-01), so the figures are not out-of-sample. Most of the
@@ -690,20 +692,20 @@ flatters the author's set-ups (and, less, the walk-forward) of the first classes
 
 | Classes | Market | Class-markets | Walk-forward: Sharpe ratio of the book (mean of the single ones) | The author's set-ups, where they are a set of the grid | Final choices (in sample) | Walk-forward book by year |
 |---|---|---:|---:|---:|---:|---|
-| author's classes | NQ | 182 | **−0.58** (0.06) | −2.33 (−0.07; 177 class-markets) | 0.64 (0.44) | 2021 −0.77, 2022 −1.97, 2023 0.63, 2024 −0.18, 2025 −0.45, 2026 −0.77 |
+| author's classes | NQ | 181 | **−0.58** (0.06) | −2.32 (−0.06; 176 class-markets) | 0.64 (0.44) | 2021 −0.76, 2022 −1.96, 2023 0.64, 2024 −0.17, 2025 −0.44, 2026 −0.76 |
 | author's classes | ES | 182 | **−1.53** (−0.26) | −3.22 (−0.56; 177 class-markets) | −0.16 (0.13) | 2021 −1.64, 2022 −2.71, 2023 −0.74, 2024 −1.20, 2025 −1.51, 2026 −1.57 |
-| author's classes | NQ and ES | 364 | **−1.14** (−0.10) | −3.09 (−0.31; 354 class-markets) | 0.23 (0.28) | 2021 −1.34, 2022 −2.41, 2023 −0.12, 2024 −0.77, 2025 −1.05, 2026 −1.27 |
-| all versions in the book | NQ | 201 | **−0.52** (0.04) | −2.32 (−0.12; 195 class-markets) | 0.70 (0.42) | 2021 −0.82, 2022 −1.80, 2023 0.69, 2024 −0.13, 2025 −0.36, 2026 −0.72 |
+| author's classes | NQ and ES | 363 | **−1.14** (−0.10) | −3.09 (−0.31; 353 class-markets) | 0.23 (0.29) | 2021 −1.33, 2022 −2.41, 2023 −0.12, 2024 −0.77, 2025 −1.05, 2026 −1.27 |
+| all versions in the book | NQ | 200 | **−0.51** (0.05) | −2.31 (−0.11; 194 class-markets) | 0.70 (0.43) | 2021 −0.81, 2022 −1.79, 2023 0.70, 2024 −0.13, 2025 −0.36, 2026 −0.72 |
 | all versions in the book | ES | 201 | **−1.55** (−0.30) | −3.36 (−0.67; 195 class-markets) | −0.15 (0.08) | 2021 −1.74, 2022 −2.62, 2023 −0.81, 2024 −1.27, 2025 −1.41, 2026 −1.61 |
-| all versions in the book | NQ and ES | 402 | **−1.12** (−0.13) | −3.15 (−0.39; 390 class-markets) | 0.27 (0.25) | 2021 −1.41, 2022 −2.28, 2023 −0.13, 2024 −0.78, 2025 −0.95, 2026 −1.26 |
+| all versions in the book | NQ and ES | 401 | **−1.12** (−0.13) | −3.14 (−0.39; 389 class-markets) | 0.27 (0.26) | 2021 −1.41, 2022 −2.27, 2023 −0.12, 2024 −0.78, 2025 −0.95, 2026 −1.26 |
 
-**Side by side.** The author's settings and the optimized ones of a class take partly different trades (mean correlation of their daily results in the walk-forward: NQ 0.31, ES 0.31). With every series scaled to the same risk, half of it in each, the walk-forward book of the author's classes has a Sharpe ratio of −0.01 on NQ (0.41 the walk-forward sets alone, −0.50 the author's set-ups alone); −3.03 on ES (−1.58 the walk-forward sets alone, −4.45 the author's set-ups alone). Running both versions side by side therefore adds contracts that do not all trade at the same time; where it also adds risk-adjusted return (NQ) it is worth doing.
+**Side by side.** The author's settings and the optimized ones of a class take partly different trades (mean correlation of their daily results in the walk-forward: NQ 0.31, ES 0.31). With every series scaled to the same risk, half of it in each, the walk-forward book of the author's classes has a Sharpe ratio of 0.04 on NQ (0.44 the walk-forward sets alone, −0.44 the author's set-ups alone); −3.03 on ES (−1.58 the walk-forward sets alone, −4.45 the author's set-ups alone). Running both versions side by side therefore adds contracts that do not all trade at the same time; where it also adds risk-adjusted return (NQ) it is worth doing.
 
-**Choosing the classes as well.** Taken over every class the walk-forward earns nothing, because most of the author's classes have no edge after costs. Do the classes that did well in their own walk-forward years go on doing well? Each year from 2023 on, the class-markets are held whose walk-forward Sharpe ratio of the earlier years (2021 on) reaches a threshold, all with the same risk, and read in that year; nothing of that year has a part in the settings or in the choice of classes. 350 of 402 class-markets; left out are those whose optimizer run beats their own final run by more than 1.0 of Sharpe ratio (fill artifacts: LivermoreStrategy ES, LivermoreStrategy NQ, Strategy106 ES, Strategy106 NQ, Strategy3v2 ES, Strategy3v2 NQ, Strategy67min12 ES, Strategy67min14 ES) and 39 whose risk in 2021 is below a hundredth of the market's daily range (targets of a few ticks). The ranks of the early (2021 and 2022) and of the later Sharpe ratios (2023 on) have a correlation of 0.29 on NQ and 0.34 on ES (177 and 173 class-markets), so the good ones persist to a degree.
+**Choosing the classes as well.** Taken over every class the walk-forward earns nothing, because most of the author's classes have no edge after costs. Do the classes that did well in their own walk-forward years go on doing well? Each year from 2023 on, the class-markets are held whose walk-forward Sharpe ratio of the earlier years (2021 on) reaches a threshold, all with the same risk, and read in that year; nothing of that year has a part in the settings or in the choice of classes. 349 of 401 class-markets; left out are those whose optimizer run beats their own final run by more than 1.0 of Sharpe ratio (fill artifacts: LivermoreStrategy ES, LivermoreStrategy NQ, Strategy106 ES, Strategy106 NQ, Strategy3v2 ES, Strategy3v2 NQ, Strategy67min12 ES, Strategy67min14 ES) and 39 whose risk in 2021 is below a hundredth of the market's daily range (targets of a few ticks). The ranks of the early (2021 and 2022) and of the later Sharpe ratios (2023 on) have a correlation of 0.28 on NQ and 0.34 on ES (176 and 173 class-markets), so the good ones persist to a degree.
 
 | Market | Held when the earlier walk-forward Sharpe ratio is | Class-markets held in 2023, 2024, 2025, 2026 | Sharpe ratio of the book 2023 to 2026-11-13 | 2023 | 2024 | 2025 | 2026 |
 |---|---|---|---:|---:|---:|---:|---:|
-| NQ | anything (all) | 177, 177, 177, 177 | **0.08** | 0.90 | 0.17 | −0.28 | −0.61 |
+| NQ | anything (all) | 176, 176, 176, 176 | **0.10** | 0.94 | 0.18 | −0.27 | −0.59 |
 | NQ | at least 0.0 | 89, 93, 92, 93 | **0.46** | 0.87 | 0.79 | 0.53 | −0.36 |
 | NQ | at least 0.3 | 56, 58, 58, 56 | **0.59** | 0.89 | 0.88 | 0.99 | −0.54 |
 | NQ | at least 0.5 | 44, 39, 42, 37 | **0.60** | 0.61 | 1.13 | 1.01 | −0.37 |
@@ -713,13 +715,15 @@ flatters the author's set-ups (and, less, the walk-forward) of the first classes
 | ES | at least 0.3 | 39, 29, 28, 24 | **−0.47** | −0.30 | −1.28 | −0.20 | −0.14 |
 | ES | at least 0.5 | 23, 22, 15, 9 | **0.20** | 0.06 | 0.28 | −0.17 | 0.75 |
 | ES | at least 1.0 | 7, 3, 2, 2 | **0.58** | 0.13 | 1.30 | −0.28 | 4.33 |
-| NQ and ES | anything (all) | 350, 350, 350, 350 | **−0.87** | −0.41 | −0.85 | −0.87 | −1.43 |
+| NQ and ES | anything (all) | 349, 349, 349, 349 | **−0.86** | −0.39 | −0.85 | −0.87 | −1.42 |
 | NQ and ES | at least 0.0 | 153, 154, 156, 157 | **0.06** | 0.18 | 0.15 | 0.28 | −0.43 |
 | NQ and ES | at least 0.3 | 95, 87, 86, 80 | **0.24** | 0.44 | 0.21 | 0.66 | −0.48 |
 | NQ and ES | at least 0.5 | 67, 61, 57, 46 | **0.50** | 0.46 | 0.94 | 0.76 | −0.17 |
 | NQ and ES | at least 1.0 | 23, 16, 13, 8 | **1.28** | 1.20 | 1.67 | 0.98 | 1.41 |
 
 Read with the same caution: optimizer runs, approximate costs, Standard fills, one path of four years; the thresholds were looked at side by side. On NQ a choice by earlier years has earned a Sharpe ratio between about 0.5 and 1.4, on ES next to nothing. That is the figure to have in mind when reading the in-sample books of this page.
+
+What the same rule would hold next (walk-forward Sharpe ratio over all its years, 2021 to 2026-11-13, in brackets; the year 2027 is the test it has not had): at least 1.0 on NQ: `Strategy69` (1.23), `Strategy57` (1.15), `Strategy63g` (1.08), `Strategy25` (1.04), `Strategy6_B_Enhanced` (1.00), `AutoStrategy78` (1.00); on ES: `Strategy63g` (1.29). At least 0.5 and below 1.0 on NQ: `Strategy94v3` (0.95), `Strategy45` (0.85), `keyed 115` (0.84), `AutoStrategy77` (0.82), `Strategy3` (0.80), `Strategy9_Enhanced` (0.80), `Strategy83b` (0.72), `AutoStrategy79` (0.71), `Strategy6` (0.68), `keyed 1 Enhanced` (0.66), `Strategy5` (0.66), `Strategy94` (0.66), `Strategy49` (0.65), `Strategy61d` (0.64), `Strategy13` (0.63), `Strategy1` (0.60), `Strategy40` (0.59), `Strategy14` (0.57), `Strategy28` (0.53), `AutoStrategy55` (0.52), `keyed 3 Enhanced (July)` (0.52), `Manus` (0.52), `AutoStrategy101` (0.51), `AIStrategy6ShortandLong` (0.51); on ES: `Strategy63d` (0.98), `Strategy25` (0.94), `AutoStrategy77` (0.82), `Strategy57` (0.81), `Strategy61b` (0.66), `CHAuthorityVWAP_Simple_Fixed` (0.51). "keyed" is the replica of a keyed build (folder `optimized`). The walk-forward is that of the first search's settings, which the delivered candidate need not be.
 
 The step from the final choices to the walk-forward is the price of choosing with the whole history in view. On ES the walk-forward book earns nothing or loses, so the ES (and MES) figures of this folder rest on the in-sample choice far more than the NQ figures do.
 
@@ -737,15 +741,15 @@ orders could carry, in the model, on the same history the settings were chosen o
 
 | Orders worked over | Each position at the size that | Positions given a size above zero | Net a day | Sharpe | Since 2024: net a day, Sharpe | Largest drawdown | Capital at 0.5% a day | Share of $50 million |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 minute | keeps 90% of the one-contract Sharpe ratio | 233 of 396 | $16,996 | 1.66 | $33,121, 2.41 | $2,138,805 | $32.56 million | 65% |
-| 1 minute | keeps two thirds of it | 233 of 396 | $21,078 | 1.49 | $42,900, 2.31 | $3,192,409 | $44.82 million | 90% |
-| 1 minute | has the most net profit a day | 235 of 396 | $22,239 | 1.25 | $48,777, 2.10 | $4,200,196 | $56.36 million | 113% |
-| 3 minutes | keeps 90% of the one-contract Sharpe ratio | 252 of 396 | $46,351 | 1.61 | $89,605, 2.34 | $5,636,152 | $91.13 million | 182% |
-| 3 minutes | keeps two thirds of it | 252 of 396 | $62,214 | 1.42 | $124,170, 2.18 | $10,084,435 | $138.73 million | 277% |
-| 3 minutes | has the most net profit a day | 254 of 396 | $65,504 | 1.23 | $143,489, 2.07 | $13,373,537 | $169.35 million | 339% |
-| 10 minutes | keeps 90% of the one-contract Sharpe ratio | 258 of 396 | $95,280 | 1.66 | $175,469, 2.32 | $10,495,812 | $182.18 million | 364% |
-| 10 minutes | keeps two thirds of it | 258 of 396 | $126,362 | 1.43 | $244,575, 2.10 | $20,299,082 | $280.73 million | 561% |
-| 10 minutes | has the most net profit a day | 262 of 396 | $132,339 | 1.28 | $271,620, 1.99 | $26,278,933 | $328.40 million | 657% |
+| 1 minute | keeps 90% of the one-contract Sharpe ratio | 233 of 395 | $16,996 | 1.66 | $33,121, 2.41 | $2,138,805 | $32.56 million | 65% |
+| 1 minute | keeps two thirds of it | 233 of 395 | $21,078 | 1.49 | $42,900, 2.31 | $3,192,409 | $44.82 million | 90% |
+| 1 minute | has the most net profit a day | 235 of 395 | $22,239 | 1.25 | $48,777, 2.10 | $4,200,196 | $56.36 million | 113% |
+| 3 minutes | keeps 90% of the one-contract Sharpe ratio | 252 of 395 | $46,351 | 1.61 | $89,605, 2.34 | $5,636,152 | $91.13 million | 182% |
+| 3 minutes | keeps two thirds of it | 252 of 395 | $62,214 | 1.42 | $124,170, 2.18 | $10,084,435 | $138.73 million | 277% |
+| 3 minutes | has the most net profit a day | 254 of 395 | $65,504 | 1.23 | $143,489, 2.07 | $13,373,537 | $169.35 million | 339% |
+| 10 minutes | keeps 90% of the one-contract Sharpe ratio | 258 of 395 | $95,280 | 1.66 | $175,469, 2.32 | $10,495,812 | $182.18 million | 364% |
+| 10 minutes | keeps two thirds of it | 258 of 395 | $126,362 | 1.43 | $244,575, 2.10 | $20,299,082 | $280.73 million | 561% |
+| 10 minutes | has the most net profit a day | 262 of 395 | $132,339 | 1.28 | $271,620, 1.99 | $26,278,933 | $328.40 million | 657% |
 
 Per position, orders worked over 10 minutes (net result a day, the Sharpe ratio in brackets):
 
@@ -1124,7 +1128,6 @@ Per position, orders worked over 10 minutes (net result a day, the Sharpe ratio 
 | Strategy96NQ | NQ | author's settings | $43 (0.61; 12.5% late) | none (1: 12% late) | none | none | none |
 | VWAPROC_ADXStrategy | NQ | author's settings | −$1 (-0.24; 0.0% late) | 8 (10: 14% late) | none | none | none |
 | VWAPROC_ADXStrategy | ES | author's settings | −$3 (-0.36; 0.0% late) | 15 (20: 25% late) | none | none | none |
-| WyckoffStrategy | NQ | author's settings | not priced | none (1 not priced) | none | none | none |
 | WyckoffStrategy | ES | author's settings | −$69 (-1.60; 0.0% late) | 10 (12: 11% late) | none | none | none |
 | keyed 159 | ES | `s2c` | −$17 (-0.45; 0.0% late) | 100 (end of the ladder) | none | none | none |
 | keyed 210A | ES | `s2` | −$8 (-0.12; 0.0% late) | 50 (75: 26% late) | none | none | none |
