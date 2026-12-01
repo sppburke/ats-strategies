@@ -1,6 +1,6 @@
 # Strategy 25: the author's open-source classes
 
-Written 2026-11-30 22:33 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-25.md`](../../strategies/strategy-25.md).
+Written 2026-11-30 23:56 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-25.md`](../../strategies/strategy-25.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -138,3 +138,5 @@ Bars: [44, 66, 88, 110] -> [66, 77, 88, 99, 110] (refined: half-gaps (neighbours
 Sets per market per bar period: 243; per market: 1215.
 
 </details>
+
+- **Independent review** ([b05](../optimized-originals/reviews/b05.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 5, 6, 8, 9, 13. The reviewer on the weight of the evidence (figures as they were on that day): Across 1,944/810 settings, the final neighborhood scored 1.26 and PBO was 54%. The five neighboring bars averaged 0.69/0.77. Seven/six years were positive, the best 5% supplied 47%/48%, and doubled costs leave $866/$491 per day. Those dollars required as many as five open contracts. Daily marked drawdowns were **$494,425/$265,252**. Funding the position through those drawdowns and changing settings while positions are open are material to interpreting the result.

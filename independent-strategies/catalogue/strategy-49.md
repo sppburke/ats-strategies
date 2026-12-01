@@ -1,6 +1,6 @@
 # Strategy 49: the author's open-source classes
 
-Written 2026-11-30 22:32 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-49.md`](../../strategies/strategy-49.md).
+Written 2026-11-30 23:56 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-49.md`](../../strategies/strategy-49.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -259,6 +259,8 @@ How the choice was made and tested:
 - Candidate `s1`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `EndTime` 120000 → 94500, `FlattenAtWindowEnd` true → false, `SL` 380 → 182, `StartTime` 91500 → 71500, bar period (minutes) 125 → 55; ES and MES: `EndTime` 120000 → 94500, `FlattenAtWindowEnd` true → false, `SL` 76 → 37, `StartTime` 91500 → 71500, bar period (minutes) 125 → 55.
 - Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `EndTime` 120000 → 94500, `FlattenAtWindowEnd` true → false, `MacdCrossLookback` 2 → 1, `MacdSmoothPeriod` 9 → 5, `SL` 380 → 182, `StartTime` 91500 → 71500, bar period (minutes) 125 → 55; ES and MES: `EndTime` 120000 → 94500, `FlattenAtWindowEnd` true → false, `MacdCrossLookback` 2 → 1, `MacdSmoothPeriod` 9 → 5, `SL` 76 → 37, `StartTime` 91500 → 71500, bar period (minutes) 125 → 55.
 
+- **Independent review** ([b05](../optimized-originals/reviews/b05.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 3, 12, 13, 14. The reviewer on the weight of the evidence (figures as they were on that day): The holding family retained 972 of 1,944 settings, with neighborhood 0.40, PBO 48% and joint walk-forward 0.48/0.39. At 125 minutes NQ scored 0.95, compared with a five-bar mean of 0.15 and minimum −0.40. Seven/four years were positive. The top 5% supplied 102%/304% of net, and doubled costs leave $25/$2 per day.
+
 
 ### `Strategy49_B_Enhanced`
 
@@ -301,4 +303,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CloseExtremePeriod=14`, `VwmaPeriod=14`, `SmaPeriod=360`, `SmaSlopeBars=1`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `MacdCrossLookback=1`.
 - **To know before running it:** Documented on ZB. The source prints an instrument warning on NQ, ES and their micros and continues processing bars. The earlier base-strategy equity tables used one-tick fills. This minute-bar study uses High resolution with one-minute fills.
 - **Comparison with the author's class:** 234 identical trades on NQ, 42-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.

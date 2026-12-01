@@ -1,6 +1,6 @@
 # Strategy 52: the author's open-source classes
 
-Written 2026-11-30 21:54 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-52.md`](../../strategies/strategy-52.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-52.md`](../../strategies/strategy-52.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -63,6 +63,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 0.82 against 0.26 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.79 against 0.26). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy52aRevisedOptimized.cs`](../optimized-originals/Strategy52aRevisedOptimized.cs), labeled `Strategy52aRevisedOptimized`; its defaults are the settings for NQ and MNQ on 44-minute bars. ES and MES: 44-minute bars, the same settings. **On the micros the settings in account currency are one tenth:** MNQ `Two_Contract_Minimum=50`, `Three_Contract_Minimum=100`, `Four_Contract_Minimum=150`, `Five_Contract_Minimum=200`; MES `Two_Contract_Minimum=50`, `Three_Contract_Minimum=100`, `Four_Contract_Minimum=150`, `Five_Contract_Minimum=200` (set them; nothing is converted by itself).
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (451 trades), ES (451 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `Bolingerpar` 150 → 90, `MiddleBandLookback` 1 → 2, bar period (minutes) 75 → 44.
 - **Changed from the reference set-up, ES and MES:** `Bolingerpar` 150 → 90, `MiddleBandLookback` 1 → 2, bar period (minutes) 75 → 44.
 - **On the micros** these settings are in account currency and are divided by ten: `Two_Contract_Minimum`, `Three_Contract_Minimum`, `Four_Contract_Minimum`, `Five_Contract_Minimum`.
@@ -111,3 +112,5 @@ How the choice was made and tested:
 | `s1b` (0.73) | $32 (0.56 / 1.07; $19,650; 0.76) | $3 (0.58 / 1.04; $1,874; 0.80) | $8 (0.32 / 0.91; $11,605; 0.61) | $2 (0.52 / 0.80; $929; 0.74) |
 
 - Candidate `s1b`, what differs from the delivered settings: `MiddleBandLookback` 2 → 1, bar period (minutes) 44 → 49 (on every market).
+
+- **Independent review** ([b06](../optimized-originals/reviews/b06.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 1, 4, 11, 12, 14. The reviewer on the weight of the evidence (figures as they were on that day): Across 1,950 settings the neighborhood scores 0.67 and annual selection +0.28/+0.12. Six/five years were profitable. Concentration is 159%/223% and doubled costs leave $41/$9. All four markets fail one-contract participation. The Bollinger entry reads a bid or ask that historical bars approximate.

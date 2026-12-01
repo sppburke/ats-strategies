@@ -1,6 +1,6 @@
 # Strategy 0: the author's open-source classes
 
-Written 2026-11-30 17:00 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-0.md`](../../strategies/strategy-0.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-0.md`](../../strategies/strategy-0.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -56,7 +56,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `FastPeriod=12`, `SlowPeriod=26`, `SignalPeriod=9`, `DiffLookbackBars=1`.
 - **To know before running it:** The author's recipe is for GC; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Documented on Tick bars. Needs tick data: the documented GC 1,000-tick chart requires trade ticks. The minute-bar study uses one-minute fill data. For Strategy Analyzer settings discovery, keep the reference text copy with this batch. One semicolon in the MaxlossPnl attribute-line comment is a comma there, allowing the settings reader to see all 14 properties. The compiled reference class is Strategy0_A_Enhanced.
 - **Comparison with the author's class:** 258 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy0_B_Enhanced`
 
@@ -99,7 +99,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `DiffLookbackBars=1`.
 - **To know before running it:** Documented on Tick bars. Needs tick data: the documented 1,000-tick chart requires tick history. The minute study uses primary minute bars and one-minute fills. The earlier 52-minute base-strategy test used one-tick fills. The B source specifies High resolution with one-minute fills, which the minute-bar study also uses. The non-NQ instrument warning only prints a message. The shared property reader omits MaxlossPnl at installed source line 163. The entry uses a token-identical batch-local mirror for queue metadata. The comparison runs the installed Strategy0_B_Enhanced class.
 - **Comparison with the author's class:** 125 identical trades on NQ, 52-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy0`
 
@@ -142,4 +142,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `DiffLookbackBars=1`.
 - **To know before running it:** The cumulative P&L entry latch persists across sessions. A continuous test can stop entering early. The published tests restarted each session. The later NQ 52-minute row exactly repeats Strategy 45c and cannot supply parameters for this class. The later master sheet specifies one-tick historical pricing. The June Test 6 release gives the primary period only. The study uses High one-minute fills, and the data source's tick history starts in late November 2025.
 - **Comparison with the author's class:** 16 identical trades on NQ, 1-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.

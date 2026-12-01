@@ -9,3 +9,4 @@ A separate reviewer (another model, working from copies of the files and of the 
 | [b03](b03.md) | 2026-11-30 20:20 | Strategy15c_Enhanced, Strategy26, Strategy50g1, Strategy63e, Strategy49, Strategy43, Strategy29, Strategy30, Strategy50d, AutoStrategy79, Strategy39_Enhanced, AutoStrategy67 |
 | [b04](b04.md) | 2026-11-30 21:10 | Strategy3_D_Enhanced, Strategy7202122, Strategy95, Strategy12, Strategy47_C_Enhanced, Strategy104_Enhanced, AutoStrategy97, AutoStrategy83, AutoStrategy78, Strategy14_B_Enhanced, AIStrategy6ShortandLong |
 | [b05](b05.md) |  | ContinuationStrategy, Strategy25, Claude37, OpenAI04Reversed, Strategy42, Strategy53, Strategy49_A_Enhanced, Strategy108v2_A_Enhanced, CHAuthorityVWAP_Retest_v2, Strategy63f, Strategy48 |
+| [b06](b06.md) |  | Strategy63a, AutoStrategy101, Strategy50a1, Strategy82, Strategy3_C_Enhanced, Strategy41_Enhanced, Strategy6_A_Enhanced, Strategy52aRevised, Strategy54_Enhanced, Strategy42_B_Enhanced, Strategy69, Strategy48c |

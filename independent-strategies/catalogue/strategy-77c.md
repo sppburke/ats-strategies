@@ -1,6 +1,6 @@
 # Strategy 77c: the author's open-source classes
 
-Written 2026-11-30 17:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -51,7 +51,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `FoscChangeLookback=1`, `MacdCrossLookback=1`.
 - **To know before running it:** Documented on MNQ. The source defaults to long only. The L/S roster selection enables both directions for the comparison. The August 16 rebalance specifies Quantity=10 on MNQ for parity. The study pins Quantity=1 on every instrument. The source warns outside MNQ and continues trading. The author could not confirm which net-change implementation generated the historical window selection. At the L/S comparison settings, SL=1 implies a zero long stop and TP=3 implies a negative short target before platform order handling. The earlier NQ 74-minute run logged a non-positive stop price.
 - **Comparison with the author's class:** 1 identical trades on NQ, 74-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy77c_A_Enhanced`
 

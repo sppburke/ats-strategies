@@ -1,6 +1,6 @@
 # Strategy 67: the author's open-source classes
 
-Written 2026-11-30 15:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-67.md`](../../strategies/strategy-67.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-67.md`](../../strategies/strategy-67.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -49,7 +49,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CorrelationPeriod=10`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`.
 - **To know before running it:** Adds another instrument: ES 12-26. Needs tick data: Live OnPriceChange can evaluate either entry within a primary bar. The usual historical minute-bar run evaluates on primary bar closes. Reproducing the intrabar sequence requires historical price changes. The strategy loads minute series and uses Standard fills. The author matched the primary period to the fixed 16-minute ES MACD. The 12- and 17-minute study runs compare different MACD intervals. Every ES grid period compares ES with ES at the primary interval. Identical synchronized nonconstant histories produce a correlation of one and block both directions at every gridded Coretop. A zero denominator gives a reading of zero, which meets the entry threshold only at Coretop=0.2 in this grid. At 16 minutes, identical MACDs still block both directions. MES compares with the ES mini on the same index.
 - **Comparison with the author's class:** 944 identical trades on NQ, 16-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 **Each-tick variant.** [`Strategy67min16OptimizedEachTick.cs`](../optimized-originals/Strategy67min16OptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-13, ES to 2026-11-13; market and stop orders fill at the next quote plus one adverse tick, $2.50 a side). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
 
@@ -99,7 +99,7 @@ The class at its code defaults with one change: the contract month written into 
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `CorrelationPeriod=10`, `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`.
 - **To know before running it:** Adds another instrument: ES 12-26. Needs tick data: replaying the live OnPriceChange signal intrabar requires historical ticks. Ordinary historical minute processing samples bar closes. The ES grid uses ES 12-26 as both primary and benchmark. At any primary period, aligned nonconstant closes with matching averages give correlation one and block entry at every gridded Coretop. On 15-minute bars matching MACD inputs can also tie. MES compares a separate contract with ES. The 12- and 17-minute study bars retain the fixed 15-minute ES MACD.
 - **Comparison with the author's class:** 931 identical trades on NQ, 15-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 **Each-tick variant.** [`Strategy67min15OptimizedEachTick.cs`](../optimized-originals/Strategy67min15OptimizedEachTick.cs): the author's calculation mode, one contract, studied on the exported tick history (NQ 2025-12-08 to 2026-11-13, ES to 2026-11-13; market and stop orders fill at the next quote plus one adverse tick, $2.50 a side). About twelve months of one market regime: the evidence is weak by its length alone, whatever the figures say.
 

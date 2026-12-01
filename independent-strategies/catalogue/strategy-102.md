@@ -1,6 +1,6 @@
 # Strategy 102: the author's open-source classes
 
-Written 2026-11-30 22:30 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-102.md`](../../strategies/strategy-102.md).
+Written 2026-11-30 23:54 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-102.md`](../../strategies/strategy-102.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -257,6 +257,8 @@ How the choice was made and tested:
 | `s1b` (-2.96) | −$33 (−1.09 / −0.28; $79,655; −1.05) | −$8 (−3.61 / −4.45; $15,877; −3.88) | −$43 (−2.89 / −2.24; $89,754; −3.24) | **−$7 (−4.32 / −4.15; $9,014; −3.69)** |
 
 - Candidate `s1b`, what differs from the delivered settings: `AsiaStartHour` 18 → 17, `PresetTimeStopBars` 75 → 60 (on every market).
+
+- **Independent review** ([b05](../optimized-originals/reviews/b05.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 11. The reviewer on the weight of the evidence (figures as they were on that day): All 192 settings produced distinct paired results. Neighborhood −2.35, PBO 0% and joint walk-forward −1.37/−3.00 show how consistently a grid can select a losing strategy. Only two NQ years and no ES years profited. Doubling costs gives −$70/−$81 per day. The selected rule tests touches after the bar closes and uses a market exit. Its 75-bar time stop on two-minute bars corresponds to 150 minutes.
 
 
 ### `CHAuthorityVWAP_Touch`

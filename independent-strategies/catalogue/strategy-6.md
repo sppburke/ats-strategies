@@ -1,6 +1,6 @@
 # Strategy 6: the author's open-source classes
 
-Written 2026-11-30 22:32 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-6.md`](../../strategies/strategy-6.md).
+Written 2026-11-30 23:55 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-6.md`](../../strategies/strategy-6.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -208,6 +208,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score -0.01 against -0.35 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.15 against -0.21). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy6_A_EnhancedOptimized.cs`](../optimized-originals/Strategy6_A_EnhancedOptimized.cs), labeled `Strategy6_A_EnhancedOptimized`; its defaults are the settings for NQ and MNQ on 65-minute bars. ES and MES: 65-minute bars, and set `StopLossAmount=150`. **On the micros the settings in account currency are one tenth:** MNQ `StopLossAmount=75`; MES `StopLossAmount=15` (set them; nothing is converted by itself).
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `StopLossAmount` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (1002 trades), ES (1104 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `EndTime` 160000 → 153000, `FlattenAtWindowEnd` true → false, `PfeSmooth` 10 → 6, `PriceStochasticPeriod` 10 → 6, `StartTime` 143000 → 133000, `StopLossAmount` 500 → 750, bar period (minutes) 59 → 65.
 - **Changed from the reference set-up, ES and MES:** `EndTime` 160000 → 153000, `FlattenAtWindowEnd` true → false, `PfeSmooth` 10 → 6, `PriceStochasticPeriod` 10 → 6, `StartTime` 143000 → 133000, `StopLossAmount` 500 → 150, bar period (minutes) 59 → 65.
 - **On the micros** these settings are in account currency and are divided by ten: `StopLossAmount`.
@@ -261,6 +262,8 @@ How the choice was made and tested:
 - Candidate `s1h`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `EndTime` 153000 → 160000, `FlattenAtWindowEnd` false → true, `PfePeriod` 14 → 8, `PfeStochasticPeriod` 10 → 14, bar period (minutes) 65 → 59 (on every market).
 - **On MES the reference set-up is better than the delivered settings** in the net result and in both Sharpe ratios.
 
+- **Independent review** ([b06](../optimized-originals/reviews/b06.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 1, 12, 13. The reviewer on the weight of the evidence (figures as they were on that day): Across 1,728 settings the neighborhood scores −0.25 and annual selection −1.06/−1.45. Three/five years were profitable. One NQ year earned $25,611, exceeding the full-period NQ net. Concentration is 689% on NQ, ES loses overall and doubled costs leave −$0.59/−$21.76.
+
 
 ### `Strategy6`
 
@@ -308,4 +311,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`, `PfeStochPeriod=10`, `PriceStochPeriod=10`.
 - **To know before running it:** Documented on MNQ. Uses the author's indicator DoubleStochasticsinput. Needs tick data: reproducing the author’s one-tick fills requires tick history. The study uses High one-minute fills, and the single-series signal evaluates at bar close.
 - **Comparison with the author's class:** 5,617 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.

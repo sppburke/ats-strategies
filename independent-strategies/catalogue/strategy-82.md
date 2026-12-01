@@ -1,6 +1,6 @@
 # Strategy 82: the author's open-source classes
 
-Written 2026-11-30 21:54 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-82.md`](../../strategies/strategy-82.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-82.md`](../../strategies/strategy-82.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -53,6 +53,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 0.61 against -0.11 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.69 against -0.08). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy82Optimized.cs`](../optimized-originals/Strategy82Optimized.cs), labeled `Strategy82Optimized`; its defaults are the settings for NQ and MNQ on 75-minute bars. ES and MES: 75-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (276 trades), ES (275 trades).
 - **Reference set-up of the study:** the author's published set-up, expressed through settings that this copy exposes (`EntryStartHour=13`, `EntryEndHour=22`; clock times in US Central). The author's class as downloaded cannot be set to it; the comparison of trade lists was made at the class's own defaults.
 - **Changed from the reference set-up, NQ and MNQ:** `SlopePeriod` 14 → 20, `V1` 0.8 → 0.365, `V3` 0.58 → 1.8, bar period (minutes) 67 → 75.
 - **Changed from the reference set-up, ES and MES:** `SlopePeriod` 14 → 20, `V1` 0.8 → 0.365, `V3` 0.58 → 1.8, bar period (minutes) 67 → 75.
@@ -102,3 +103,5 @@ How the choice was made and tested:
 | `s1b` (0.61) | $31 (0.60 / 1.00; $24,779; 1.02) | $3 (0.60 / 0.99; $2,481; 1.03) | $4 (0.16 / 0.04; $15,815; 0.37) | −$0.5 (−0.19 / −0.08; $1,721; 0.04) |
 
 - Candidate `s1b`, what differs from the delivered settings: `V1` 0.365 → 0.22, `V2` 2.24 → 1.9 (on every market).
+
+- **Independent review** ([b06](../optimized-originals/reviews/b06.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 2, 4, 10, 12, 13, 14. The reviewer on the weight of the evidence (figures as they were on that day): Across 1,920 settings the neighborhood scores 0.43 and annual selection +0.41/+0.07. Six/five years were profitable. Concentration is 137%/479%. Doubled costs leave $26.66/−$0.11 and every market fails one-contract participation. The identical finalist tapes provide one observed result.

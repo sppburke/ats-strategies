@@ -1,6 +1,6 @@
 # Strategy 40: the author's open-source classes
 
-Written 2026-11-30 22:31 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-40.md`](../../strategies/strategy-40.md).
+Written 2026-11-30 23:55 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-40.md`](../../strategies/strategy-40.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -192,6 +192,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 0.85 against 0.32 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.83 against 0.32). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy40revOptimized.cs`](../optimized-originals/Strategy40revOptimized.cs), labeled `Strategy40revOptimized`; its defaults are the settings for NQ and MNQ on 78-minute bars. ES and MES: 78-minute bars, and set `MACDMaximum=11`, `MACDMinimum=-6`, `LongMACDexit=6`, `ShortMACDexit=1`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `MACDMaximum`, `MACDMinimum`, `LongMACDexit`, `ShortMACDexit` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (525 trades), ES (600 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `LongMACDexit` 20 → 30, `MACDMaximum` 42 → 60, `MACDMinimum` -43 → -29, `MacdFastPeriod` 12 → 8, `MacdSignalPeriod` 9 → 6, `MacdSlowPeriod` 26 → 18, `ShortMACDexit` 1 → 6, bar period (minutes) 46 → 78.
 - **Changed from the reference set-up, ES and MES:** `LongMACDexit` 20 → 6, `MACDMaximum` 42 → 11, `MACDMinimum` -43 → -6, `MacdFastPeriod` 12 → 8, `MacdSignalPeriod` 9 → 6, `MacdSlowPeriod` 26 → 18, bar period (minutes) 46 → 78.
 

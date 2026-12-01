@@ -1,6 +1,6 @@
 # Strategy 108: the author's open-source classes
 
-Written 2026-11-30 22:33 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-108.md`](../../strategies/strategy-108.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-108.md`](../../strategies/strategy-108.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -114,6 +114,8 @@ How the choice was made and tested:
 - Candidate `s1c`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `BreakevenMinutes` 20 → 40, `StartTime` 93000 → 83000 (on every market).
 - Candidate `s1h`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `FlattenAtWindowEnd` false → true (on every market).
 
+- **Independent review** ([b05](../optimized-originals/reviews/b05.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 1, 3, 9, 14. The reviewer on the weight of the evidence (figures as they were on that day): Only 192 different paired results underlie 1,536 settings. The neighborhood was −0.29, PBO 0.8% and joint walk-forward −0.28/−0.90. Low PBO identifies a repeatable ranking within a losing grid. Under passive pricing, NQ’s best 5% still supply 1,324% of net. NQ profits in five years, ES in three. Doubled costs leave −$5/−$14 per day. The recorded timed-exit failures compound that risk.
+
 
 ### `Strategy108v2_B_Enhanced`
 
@@ -179,6 +181,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (63.7% of the entries and 63.0% of those exits exceed it at one contract).
   - ES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (43.6% of the entries and 29.1% of those exits exceed it at one contract).
   - MES: 90% of the one-contract Sharpe ratio kept up to 8 contracts (capital about $42,828, $7 a day); two thirds up to 53 ($282,131, $35 a day); the net result a day still grows at 150 contracts, the largest size searched ($797,287, $58 a day); participation limit: not met even by one contract (44.7% of the entries and 34.2% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: not even one contract (1: 13% late); ES: no size with a positive result.
 
 **Delivered: the reference set-up. No candidate taken to the final comparison beat it.** The best one (`s1`) scores −0.12 against 0.02 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.11 and −0.10): on NQ −0.02 over the whole history and 0.42 for 2024-26 (reference set-up: −0.30 and 0.26), on ES 0.02 and 0.01 (−0.38 and 0.01), on MNQ −0.92 and −0.21 (−0.59 and −0.11), on MES 0.09 and −0.34 (0.59 and 0.65).
 

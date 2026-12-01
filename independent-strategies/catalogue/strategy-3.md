@@ -1,6 +1,6 @@
 # Strategy 3: the author's open-source classes
 
-Written 2026-11-30 22:31 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-3.md`](../../strategies/strategy-3.md).
+Written 2026-11-30 23:54 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-3.md`](../../strategies/strategy-3.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -343,6 +343,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score 1.05 against -1.15 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 1.12 against -0.88). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy3_C_EnhancedOptimized.cs`](../optimized-originals/Strategy3_C_EnhancedOptimized.cs), labeled `Strategy3_C_EnhancedOptimized`; its defaults are the settings for NQ and MNQ on 32-minute bars. ES and MES: 32-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (4762 trades), ES (4597 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `EndTime` 54500 → 134500, `PfePeriod` 14 → 20, `StartTime` 10000 → 90000.
 - **Changed from the reference set-up, ES and MES:** `EndTime` 54500 → 134500, `PfePeriod` 14 → 20, `StartTime` 10000 → 90000.
 
@@ -391,6 +392,8 @@ How the choice was made and tested:
 
 - Candidate `s1`, what differs from the delivered settings: `PfePeriod` 20 → 14, `PfeSmooth` 10 → 14, bar period (minutes) 32 → 40 (on every market).
 
+- **Independent review** ([b06](../optimized-originals/reviews/b06.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 6, 12, 14. The reviewer on the weight of the evidence (figures as they were on that day): Across 5,940 settings the neighborhood scores 0.69 and annual selection +0.20/−0.46. Five years were profitable on each mini. Doubled costs still leave $100/$22, but concentration is 440%/469%. The $93,473 ES gain in 2025 accounts for two-thirds of its total.
+
 
 ### `Strategy3_A_Enhanced`
 
@@ -436,6 +439,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1h`): score 0.81 against -0.67 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.85 against -0.47). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy3_A_EnhancedOptimized.cs`](../optimized-originals/Strategy3_A_EnhancedOptimized.cs), labeled `Strategy3_A_EnhancedOptimized`; its defaults are the settings for NQ and MNQ on 59-minute bars. ES and MES: 59-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (2580 trades), ES (2555 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `EndTime` 44500 → 124500, `PfeSmooth` 10 → 14, `StartTime` 14500 → 94500.
 - **Changed from the reference set-up, ES and MES:** `EndTime` 44500 → 124500, `PfeSmooth` 10 → 14, `StartTime` 14500 → 94500.
 
@@ -529,4 +533,4 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `PfePeriod=14`, `PfeSmooth=10`.
 - **To know before running it:** Documented on ZN. The source prints an instrument warning on NQ, ES and their micros and continues processing bars.
 - **Comparison with the author's class:** 3,872 identical trades on NQ, 59-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.

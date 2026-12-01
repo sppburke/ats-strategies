@@ -1,6 +1,6 @@
 # Strategy 59: the author's open-source classes
 
-Written 2026-11-30 21:54 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-59.md`](../../strategies/strategy-59.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-59.md`](../../strategies/strategy-59.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -63,6 +63,7 @@ The class at its code defaults with one change: the contract month written into 
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score 0.51 against -0.11 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.51 against 0.06). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy59Optimized.cs`](../optimized-originals/Strategy59Optimized.cs), labeled `Strategy59Optimized`; its defaults are the settings for NQ and MNQ on 34-minute bars. ES and MES: 34-minute bars, the same settings.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (447 trades), ES (490 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `AdxCrossLookback` 1 → 2, `DStop` 90 → 85, `Dsbottom` 10 → 5, `MacdFastPeriod` 12 → 16, `PfeStochPeriod` 10 → 14, `TrendPfePeriod` 14 → 20, bar period (minutes) 45 → 34.
 - **Changed from the reference set-up, ES and MES:** `AdxCrossLookback` 1 → 2, `DStop` 90 → 85, `Dsbottom` 10 → 5, `MacdFastPeriod` 12 → 16, `PfeStochPeriod` 10 → 14, `TrendPfePeriod` 14 → 20, bar period (minutes) 45 → 34.
 

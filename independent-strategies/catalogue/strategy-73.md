@@ -1,6 +1,6 @@
 # Strategy 73: the author's open-source classes
 
-Written 2026-11-30 17:01 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-73.md`](../../strategies/strategy-73.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-73.md`](../../strategies/strategy-73.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -56,7 +56,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `OctoberThursdayQuantity=5`, `OctoberWednesdayQuantity=3`, `NovDecWednesdayQuantity=3`, `NovDecThursdayQuantity=5`, `AprJunDailyQuantity=1`, `AprJunMondayQuantity=2`, `JulAugDailyQuantity=3`, `JulAugMondayQuantity=5`, `NovDecDailyQuantity=2`, `NovDecMondayQuantity=3`.
 - **To know before running it:** Documented on Day bars. Day bars. Trades only on dates written into the code. Sizes itself: calendar and weekday branches request one to five contracts, with DefaultQuantity on the general October 2019 entry. MES history starts 2021-12-01, after the final 2020 entry date. MNQ history covers all entry dates.
 - **Comparison with the author's class:** 206 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `TradingHoursInstance` US Equities ETH in the Analyzer).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy732023to2024v3`
 
@@ -99,7 +99,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `OctoberThursdayQuantity=5`, `OctoberWednesdayQuantity=3`, `NovDecWednesdayQuantity=3`, `NovDecThursdayQuantity=5`, `AprJunDailyQuantity=1`, `AprJunMondayQuantity=2`, `JulAugDailyQuantity=3`, `JulAugMondayQuantity=5`, `NovDecDailyQuantity=2`, `NovDecMondayQuantity=3`.
 - **To know before running it:** Documented on Day bars. Day bars. Trades only on dates written into the code. Sizes itself: Each calendar entry uses its fixed size of one, two, three or five contracts. A matching calendar exit requests one contract. The study preserves partial exits, overlapping entry sizes and the published ten-entry limit. The July–August Monday rule enters as Long5, while the corresponding Monday exit asks for Long9. The earlier Long5 exit remains eligible on Thursdays.
 - **Comparison with the author's class:** 4,883 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study, with `EntriesPerDirection` 10 in the Analyzer).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.
 
 ### `Strategy732023to2024`
 

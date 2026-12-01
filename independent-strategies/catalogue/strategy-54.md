@@ -1,6 +1,6 @@
 # Strategy 54: the author's open-source classes
 
-Written 2026-11-30 21:54 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-54.md`](../../strategies/strategy-54.md).
+Written 2026-11-30 23:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-54.md`](../../strategies/strategy-54.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -59,6 +59,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 0.50 against -1.01 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.71 against -0.70). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy54_EnhancedOptimized.cs`](../optimized-originals/Strategy54_EnhancedOptimized.cs), labeled `Strategy54_EnhancedOptimized`; its defaults are the settings for NQ and MNQ on 44-minute bars. ES and MES: 44-minute bars, and set `SL=28`, `TP=84`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `SL`, `TP` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (230 trades), ES (242 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `EndTime` 154500 → 134500, `PriceRocPeriod` 14 → 20, `SL` 100 → 140, `StartTime` 130000 → 110000, `TP` 300 → 420, bar period (minutes) 28 → 44.
 - **Changed from the reference set-up, ES and MES:** `EndTime` 154500 → 134500, `PriceRocPeriod` 14 → 20, `SL` 100 → 28, `StartTime` 130000 → 110000, `TP` 300 → 84, bar period (minutes) 28 → 44.
 
@@ -106,3 +107,5 @@ How the choice was made and tested:
 | `s1b` (0.37) | $6 (0.33 / 1.02; $9,478; 0.75) | −$0.1 (−0.05 / 0.50; $1,481; 0.42) | $0.2 (0.02 / 0.63; $5,194; 0.43) | −$0.3 (−0.31 / −0.10; $842; −0.14) |
 
 - Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `FlattenAtWindowEnd` true → false, `TP` 420 → 300; ES and MES: `FlattenAtWindowEnd` true → false, `TP` 84 → 60.
+
+- **Independent review** ([b06](../optimized-originals/reviews/b06.md), November 2026; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 3, 12, 13, 14. The reviewer on the weight of the evidence (figures as they were on that day): Across 1,944 settings the neighborhood scores 0.35 and annual selection −0.55/−0.16. Six years were profitable on each mini. Concentration is 133%/152% and doubled costs leave $7.16/$1.38. MES earned about one cent per day before that stress.
