@@ -118,6 +118,10 @@ def class_text(e, ch):
         lines.append(f"// ES and MES: {bar_es}-minute bars" + (f", and set {vals}." if vals else ", same settings."))
     else:
         lines.append(f"// ES and MES: {bar_es}-minute bars, the same settings.")
+    scale = [k for k in e.get("micro_scale") or [] if k in nq]
+    if scale:                                                  # settings in account currency: one tenth on a micro, as every run on a micro had them
+        lines.append("// On the micros the settings in account currency are one tenth: MNQ " + ", ".join(f"{k} = {mkreport._v(float(nq[k]) / 10)}" for k in scale)
+                     + "; MES " + ", ".join(f"{k} = {mkreport._v(float(es[k]) / 10)}" for k in scale) + " (set them: nothing is converted by itself).")
     lines.append("// How they were chosen, and the results: README.md beside this file.")
     if new.startswith(HEAD):                                  # replace an earlier header block
         new = re.sub(r"\A(?://[^\n]*\n)+?(?=// OPTIMIZED version)", "", new)
@@ -164,7 +168,7 @@ def markets_of(e, names):
     use = {}
     for idx in ("NQ", "ES"):
         m = "M" + idx
-        ok = m in inst and all(mkreport.usable(atsfinal.run_id(e, n, m)) and not mkreport.none_priced(atsfinal.run_id(e, n, m)) for n in names)
+        ok = m in inst and all(mkreport.no_trades(atsfinal.run_id(e, n, m)) or (mkreport.usable(atsfinal.run_id(e, n, m)) and not mkreport.none_priced(atsfinal.run_id(e, n, m))) for n in names)
         use[idx] = [idx, m] if ok else [idx]
     return use
 
@@ -172,7 +176,7 @@ def markets_of(e, names):
 def four_markets(e, sc):
     """The final score of the author's classes since 2026-11-29 23:00 (Central): the mean of the two index scores; an index score is the mean of the mini's and the micro's; a market's score is the mean of the
     range-normalized Sharpe ratios of the whole history and of 2024 to 2026. The owner trades all four markets. F_mini keeps the score over NQ and ES alone, the one used until then (and by the searches)."""
-    use = markets_of(e, list(sc))
+    use = {idx: ms for idx, ms in markets_of(e, list(sc)).items() if idx not in atsfinal.left_out(e)}      # an index on which no set of the grid makes three trades a year has no part in the score
     for n, d in sc.items():
         d["F_mini"] = d["F"]
         for idx in use:

@@ -23,6 +23,9 @@ here, expected = atsfinal.ready(ident)
 if here < expected:
     print(f"{ident}: {here}/{expected} stage-1 logs")
     sys.exit(3)
+import multi  # noqa: E402
+if atsrun.tag(atsrun.entry(ident)) in multi.TAGS:
+    multi.normalize(atsrun.tag(atsrun.entry(ident)))
 o = atsfinal.stage_study(ident)
 best = o["top"][0]["settings"]
 extra = {}

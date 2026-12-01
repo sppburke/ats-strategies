@@ -28,6 +28,7 @@ STAGE = "s1h"
 LONG_MINUTES = 600      # a trade held longer than this spans more than one cash session
 MAX_WINDOW_HOURS = 10.0
 CARRIES, NEVER = 0.05, 0.01
+MIN_REFERENCE = 30      # trades of the reference set-up on the market below which the comparison is not made (added 2026-12-01 00:10)
 
 
 def switches(e):
@@ -102,7 +103,7 @@ def carries(e, name):
         if a is None or b is None:
             return None
         sa, sb = (a[0] / a[1] if a[1] else 0.0), (b[0] / b[1] if b[1] else 0.0)
-        if sa > CARRIES and sb < NEVER:
+        if sa > CARRIES and sb < NEVER and b[1] >= MIN_REFERENCE:      # a reference set-up with a handful of trades says nothing about what it "never" does (2026-12-01: 66b, 95)
             out.append((r, sa, sb))
     return out
 
@@ -136,7 +137,10 @@ def restricted(ident, stage=STAGE):
                 base = None
         except Exception:
             base = None
-        o2 = study.study(sub, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False)
+        left = o.get("left_out") or []
+        o2 = study.study({r: x for r, x in sub.items() if r not in left}, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False)
+        if left:
+            o2["left_out"], o2["_grids"] = left, sub
         o2["restricted_to"] = {s: ref[s] for s in sw}
         o2["restricted_window_hours"] = MAX_WINDOW_HOURS
         o2["parent_sets"] = int(g0.n)

@@ -1,0 +1,106 @@
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no tested change beat them) ----
+// NQ and MNQ: 79-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 79-minute bars, the same settings.
+// How they were chosen, and the results: README.md beside this file.
+// OPTIMIZED version of the author's open-source ATS class AutoStrategy47 (Strategy 70; the author's reference settings are its defaults: no tested change beat them).
+// Reference: boxsrc/Strategies/ATS/AI_Generate/AutoStrategy47.cs
+// Archive: downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/src/Strategies/AutoStrategy47.cs
+// ProfitTargetFraction replaces 0.0475.
+// TrailStopFraction replaces 0.03.
+// FirstObvThreshold replaces 81000.
+// SecondObvThreshold replaces 606200.
+//
+// Copyright (C) 2023, NinjaTrader LLC <www.ninjatrader.com>.
+// NinjaTrader reserves the right to modify or overwrite this NinjaScript component with each release.
+//
+#region Using declarations
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Xml.Serialization;
+using NinjaTrader.Cbi;
+using NinjaTrader.Gui;
+using NinjaTrader.Gui.Chart;
+using NinjaTrader.Gui.SuperDom;
+using NinjaTrader.Data;
+using NinjaTrader.NinjaScript;
+using NinjaTrader.Core.FloatingPoint;
+using NinjaTrader.NinjaScript.Indicators;
+using NinjaTrader.NinjaScript.DrawingTools;
+#endregion
+
+// This namespace holds strategies in this folder and is required. Do not change it.
+namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
+{
+	public class AutoStrategy47Optimized : Strategy
+	{
+		
+		protected override void OnStateChange()
+		{
+			base.OnStateChange();
+
+			if (State == State.SetDefaults)
+			{
+				IncludeTradeHistoryInBacktest             = false;
+				IsInstantiatedOnEachOptimizationIteration = true;
+				MaximumBarsLookBack                       = MaximumBarsLookBack.TwoHundredFiftySix;
+				Name                                      = "AutoStrategy47Optimized";
+				SupportsOptimizationGraph                 = false;
+				Description                               = "OPTIMIZED version of the author's open-source ATS class AutoStrategy47 (Strategy 70; the author's reference settings are its defaults: no tested change beat them).";
+				ProfitTargetFraction = 0.0475;
+				TrailStopFraction = 0.03;
+				FirstObvThreshold = 81000;
+				SecondObvThreshold = 606200;
+				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+			}
+			else if (State == State.Configure)
+			{
+				SetProfitTarget(CalculationMode.Percent, ProfitTargetFraction);
+				SetTrailStop(CalculationMode.Percent, TrailStopFraction);
+			}
+			else if (State == State.DataLoaded)
+			{
+				AddChartIndicator(OBV());
+			}
+		}
+
+		protected override void OnBarUpdate()
+		{
+			base.OnBarUpdate();
+
+			if (CurrentBars[0] < BarsRequiredToTrade)
+				return;
+
+			if ((OBV()[0].ApproxCompare(FirstObvThreshold) <= 0
+				|| OBV()[0].ApproxCompare(SecondObvThreshold) <= 0))
+				EnterLong();
+		}
+
+		[NinjaScriptProperty]
+		[Range(0.0001, 1.0)]
+		[Display(Name = "ProfitTargetFraction", Order = 1, GroupName = "0. Optimized version")]
+		public double ProfitTargetFraction { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(0.0001, 1.0)]
+		[Display(Name = "TrailStopFraction", Order = 2, GroupName = "0. Optimized version")]
+		public double TrailStopFraction { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(int.MinValue, int.MaxValue)]
+		[Display(Name = "FirstObvThreshold", Order = 3, GroupName = "0. Optimized version")]
+		public int FirstObvThreshold { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(int.MinValue, int.MaxValue)]
+		[Display(Name = "SecondObvThreshold", Order = 4, GroupName = "0. Optimized version")]
+		public int SecondObvThreshold { get; set; }
+	}
+}

@@ -161,8 +161,9 @@ def _locate(root, t, period, m):
         ts = pd.DatetimeIndex(t.loc[clock, "t_out"])
         days = (ts + pd.Timedelta(hours=7)).normalize()
         ds = pd.DatetimeIndex(m["days"]).get_indexer(days)
-        ks = ((ts - days) / pd.Timedelta(minutes=1) + 7 * 60 - 1).to_numpy()
-        ok = (ds >= 0) & (ks >= 0) & (ks < NMIN) & (ks == np.floor(ks))
+        # a stamp inside a minute (the last tick's time of a class with a tick series) belongs to the minute that contains it
+        ks = np.ceil(((ts - days) / pd.Timedelta(minutes=1) + 7 * 60 - 1).to_numpy() - 1e-9)
+        ok = (ds >= 0) & (ks >= 0) & (ks < NMIN)
         ok &= eok[clock] & ((ds > ed[clock]) | ((ds == ed[clock]) & (ks >= em[clock])))
         xd[clock], xm[clock], xok[clock] = np.where(ok, ds, -1), np.where(ok, ks, -1), ok
     xkind = np.select([clock, kinds == "stop", kinds == "limit"], [1, 2, 3], default=0)
@@ -216,8 +217,8 @@ def prepare(run_id, scenario="base", *, trades=None, max_horizon=30, max_size=10
         # unknown outcome invalidates the liquidation, never the preceding entry.
         ts = pd.DatetimeIndex(t.loc[unmatched, "t_out"])
         ds = days.get_indexer(dates[unmatched])
-        end_k = ((ts - dates[unmatched]) / pd.Timedelta(minutes=1) + 7*60 - 1).to_numpy()
-        ok = (ds >= 0) & (end_k >= 0) & (end_k < NMIN) & (end_k == np.floor(end_k))
+        end_k = np.ceil(((ts - dates[unmatched]) / pd.Timedelta(minutes=1) + 7*60 - 1).to_numpy() - 1e-9)
+        ok = (ds >= 0) & (end_k >= 0) & (end_k < NMIN)
         first = np.where(xkind[unmatched] == 1, end_k, end_k // period * period)
         nominal = np.maximum(ds*NMIN + first.astype(int), entry_slot[unmatched])
         exit_slot[unmatched] = np.where(ok, nominal, -1)

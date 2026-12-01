@@ -1,0 +1,176 @@
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 14-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 14-minute bars, the same settings.
+// How they were chosen, and the results: README.md beside this file.
+// OPTIMIZED version of the author's open-source ATS class Strategy60a (Strategy 64; not the author's settings).
+// Test-machine reference: boxsrc/Strategies/ATS/Strategy_64a/Strategy60a.cs
+// Archived download: downloads/gdrive/strategy-64a__1z15_ohV9_yjm601NFM8nuaHPmwqFGLzt/src/Strategies/Strategy60a.cs
+// The added 30-minute NQ 12-26 Last series supplies confirmation on every primary instrument.
+// RsiPeriod replaces 4 (RSI length on both series).
+// EmaPeriod replaces 4 (EMA smoothing length on both series).
+// DoubleStochasticsPeriod replaces 10 (Double Stochastics length on the primary series).
+// LongEntryLevel replaces 90 (upper level for the added-series filter and primary cross above).
+// ShortEntryLevel replaces 10 (lower level for the added-series filter and primary cross below).
+// EntryCrossLookback replaces 1 (primary bars tested by each entry cross).
+// ExitLevel replaces 50 (level for the long and short Double Stochastics exits).
+// ExitCrossLookback replaces 1 (primary bars tested by each exit cross).
+
+#region Using declarations
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Xml.Serialization;
+using NinjaTrader.Cbi;
+using NinjaTrader.Gui;
+using NinjaTrader.Gui.Chart;
+using NinjaTrader.Gui.SuperDom;
+using NinjaTrader.Gui.Tools;
+using NinjaTrader.Data;
+using NinjaTrader.NinjaScript;
+using NinjaTrader.Core.FloatingPoint;
+using NinjaTrader.NinjaScript.Indicators;
+using NinjaTrader.NinjaScript.DrawingTools;
+#endregion
+
+//This namespace holds Strategies in this folder and is required. Do not change it. 
+namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
+{
+	public class Strategy60aOptimized : Strategy
+	{
+		private SmoothedRsiInverseFisherTransform SmoothedRsiInverseFisherTransform1;
+		
+		private SmoothedRsiInverseFisherTransform SmoothedRsiInverseFisherTransform2;
+		private DoubleStochastics DoubleStochastics1;
+
+		protected override void OnStateChange()
+		{
+			if (State == State.SetDefaults)
+			{
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy60a (Strategy 64; not the author's settings).";
+				Name										= "Strategy60aOptimized";
+				Calculate									= Calculate.OnBarClose;
+				EntriesPerDirection							= 1;
+				EntryHandling								= EntryHandling.AllEntries;
+				IsExitOnSessionCloseStrategy				= true;
+				ExitOnSessionCloseSeconds					= 30;
+				IsFillLimitOnTouch							= false;
+				MaximumBarsLookBack							= MaximumBarsLookBack.TwoHundredFiftySix;
+				OrderFillResolution							= OrderFillResolution.Standard;
+				Slippage									= 0;
+				StartBehavior								= StartBehavior.WaitUntilFlat;
+				TimeInForce									= TimeInForce.Gtc;
+				TraceOrders									= false;
+				RealtimeErrorHandling						= RealtimeErrorHandling.StopCancelClose;
+				StopTargetHandling							= StopTargetHandling.PerEntryExecution;
+				BarsRequiredToTrade							= 20;
+				// Disable this property for performance gains in Strategy Analyzer optimizations
+				// See the Help Guide for additional information
+				IsInstantiatedOnEachOptimizationIteration	= true;
+				RsiPeriod = 4;
+				EmaPeriod = 4;
+				DoubleStochasticsPeriod = 10;
+				LongEntryLevel = 90;
+				ShortEntryLevel = 10;
+				EntryCrossLookback = 1;
+				ExitLevel = 50;
+				ExitCrossLookback = 1;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 14-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				RsiPeriod = 6; EmaPeriod = 2; DoubleStochasticsPeriod = 14; ExitLevel = 35; ExitCrossLookback = 2;
+			}
+			else if (State == State.Configure)
+			{
+				AddDataSeries("NQ 12-26", Data.BarsPeriodType.Minute, 30, Data.MarketDataType.Last);
+			}
+			else if (State == State.DataLoaded)
+			{				
+				SmoothedRsiInverseFisherTransform1				= SmoothedRsiInverseFisherTransform(Closes[1], RsiPeriod, EmaPeriod);
+				SmoothedRsiInverseFisherTransform2				= SmoothedRsiInverseFisherTransform(Close, RsiPeriod, EmaPeriod);
+				DoubleStochastics1				= DoubleStochastics(Close, DoubleStochasticsPeriod);
+			}
+		}
+
+		protected override void OnBarUpdate()
+		{
+			if (BarsInProgress != 0) 
+				return;
+
+			if (CurrentBars[0] < 1
+			|| CurrentBars[1] < 0)
+				return;
+
+			 // Set 1
+			if ((SmoothedRsiInverseFisherTransform1[0] > LongEntryLevel)
+				 && (CrossAbove(SmoothedRsiInverseFisherTransform2, LongEntryLevel, EntryCrossLookback)))
+			{
+				EnterLong(Convert.ToInt32(DefaultQuantity), "");
+			}
+			
+			 // Set 2
+			if ((SmoothedRsiInverseFisherTransform1[0] < ShortEntryLevel)
+				 && (CrossBelow(SmoothedRsiInverseFisherTransform2, ShortEntryLevel, EntryCrossLookback)))
+			{
+				EnterShort(Convert.ToInt32(DefaultQuantity), "");
+			}
+			
+			 // Set 3
+			if (CrossBelow(DoubleStochastics1, ExitLevel, ExitCrossLookback))
+			{
+				ExitLong(Convert.ToInt32(DefaultQuantity), "", "");
+			}
+			
+			 // Set 4
+			if (CrossAbove(DoubleStochastics1, ExitLevel, ExitCrossLookback))
+			{
+				ExitShort(Convert.ToInt32(DefaultQuantity), "", "");
+			}
+			
+		}
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "RsiPeriod", Order = 1, GroupName = "0. Optimized version")]
+		public int RsiPeriod { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "EmaPeriod", Order = 2, GroupName = "0. Optimized version")]
+		public int EmaPeriod { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "DoubleStochasticsPeriod", Order = 3, GroupName = "0. Optimized version")]
+		public int DoubleStochasticsPeriod { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(0, 100)]
+		[Display(Name = "LongEntryLevel", Order = 4, GroupName = "0. Optimized version")]
+		public int LongEntryLevel { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(0, 100)]
+		[Display(Name = "ShortEntryLevel", Order = 5, GroupName = "0. Optimized version")]
+		public int ShortEntryLevel { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "EntryCrossLookback", Order = 6, GroupName = "0. Optimized version")]
+		public int EntryCrossLookback { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(0, 100)]
+		[Display(Name = "ExitLevel", Order = 7, GroupName = "0. Optimized version")]
+		public int ExitLevel { get; set; }
+
+		[NinjaScriptProperty]
+		[Range(1, int.MaxValue)]
+		[Display(Name = "ExitCrossLookback", Order = 8, GroupName = "0. Optimized version")]
+		public int ExitCrossLookback { get; set; }
+	}
+}

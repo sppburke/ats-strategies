@@ -63,7 +63,23 @@ def stage_study(ident, stage="s1"):
             base = None
     except Exception:
         base = None
-    o = study.study(g, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False)
+    o = None
+    left = trades_too_rarely(g)                 # a market on which no set of the grid makes three trades a year (2026-11-30: the 67 family on ES) is left out of the choice
+    if len(left) == len(g):
+        raise ValueError(f"ATS_{t}_{stage}: no parameter set has 3 trades per year on every instrument; nothing to choose")
+    gg = {r: x for r, x in g.items() if r not in left}
+    for floor in (20, 10, 5, 3):                # 20 trades a year on every market; where no set of the grid has them (2026-11-30: 47_B), fewer, and the entry and page say so
+        try:
+            o = study.study(gg, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False, min_trades_per_year=floor)
+            break
+        except ValueError as err:
+            if "trades per year on every instrument" not in str(err) or floor == 3:
+                raise
+    o["min_trades_per_year"] = floor
+    if left:
+        o["left_out"] = left
+        o["_grids"] = g                         # a candidate's settings on the market left out: the same place of the lattice, as everywhere
+        o["best_by_root"] = {r: sel.describe(x, o["best"]) for r, x in g.items()}
     os.makedirs(os.path.dirname(disk), exist_ok=True)
     pickle.dump(o, open(disk, "wb"))
     with open(f"{sel.S}/opt/reports/ATS_{t}_{stage}.txt", "w") as fh:
@@ -74,11 +90,25 @@ def stage_study(ident, stage="s1"):
     return o
 
 
+def trades_too_rarely(g):
+    """The markets on which no set of the grid makes three trades a year."""
+    return [r for r, x in g.items() if not (x.trades.sum(1) >= 3 * x.trades.shape[1] / sel.ANN).any()]
+
+
+def left_out(e, stage="s1"):
+    """The markets a stage study left out of the choice (trades_too_rarely), from its report."""
+    p = f"{sel.S}/opt/reports/ATS_{atsrun.tag(e)}_{stage}.json"
+    return (json.load(open(p)).get("left_out") or []) if os.path.exists(p) else []
+
+
 def settings_of(o, i):
     out = {}
     for r, g in o["_grids"].items():
         d = {k: (v.item() if hasattr(v, "item") else v) for k, v in g.fixed.items()}
         d.update(sel.describe(g, i))
+        for k, v in d.items():
+            if isinstance(v, float) and 5e-10 < abs(v - round(v, 6)) < 2e-8:      # (the optimizer's own rounding, 29.6000000000052, stays)
+                d[k] = round(v, 6)              # study._repeat_fixed
         out[r] = d
     return out
 

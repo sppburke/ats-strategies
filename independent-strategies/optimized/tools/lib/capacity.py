@@ -336,7 +336,10 @@ def locate(root, stamps, prices, period, kind, *, exit_names=None, entry=None, a
         return np.rint(m[field][d, window] / bars.TICK).astype(np.int64)
 
     for i, (d, end, px) in enumerate(zip(day_index, minutes, prices)):
-        if d == len(m["days"]) or m["days"][d] != days[i] or not (1 <= end <= NMIN and end == int(end)):
+        # A time inside a minute (a class with a series of ticks: an exit on the session close is stamped with the last tick's
+        # time, 15:59:59.408) belongs to the minute that contains it. Such fills were left out until 2026-11-30 21:50 (found by a review).
+        end = float(np.ceil(end - 1e-9))
+        if d == len(m["days"]) or m["days"][d] != days[i] or not (1 <= end <= NMIN):
             continue
         earliest = 0
         if entry is not None:

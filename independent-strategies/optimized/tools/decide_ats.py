@@ -583,6 +583,12 @@ def idle_md(e, chosen):
             + (" \"Why it stops trading in the back-test\" below gives my reading of the cause in the code and the runs that test it." if probes_ats.ROWS.get(atsrun.tag(e)) else ""))
 
 
+def _no_choice(e):
+    """Why a class of the author's has no candidate (state/<class>.json, "no_choice"; orig/ref_only.py)."""
+    p = f"{S}/opt/orig/state/{str(e['id'])[2:]}.json"
+    return json.load(open(p)).get("no_choice") if str(e["id"]).startswith("o-") and os.path.exists(p) else None
+
+
 def decide(ident):
     """(entry for choices_ats.json or None, what is still missing)."""
     e = atsrun.entry(ident)
@@ -610,8 +616,16 @@ def decide(ident):
               f"on ES {f2(b['ES'][0])} and {f2(b['ES'][1])} ({f2(ref['ES'][0])} and {f2(ref['ES'][1])})")
     micros = [i for i in ("MNQ", "MES") if i in b and i in ref]
     detail += "".join(f", on {i} {f2(b[i][0])} and {f2(b[i][1])} ({f2(ref[i][0])} and {f2(ref[i][1])})" for i in micros)
+    left = atsfinal.left_out(e)
     over = (f" (mean over {_join([i for i in ('NQ', 'MNQ', 'ES', 'MES') if i in b])}; over NQ and ES alone {f2(b['F_mini'])} and {f2(ref['F_mini'])})" if "F_mini" in b and "F_mini" in ref else "")
-    if not kept:
+    if left:
+        over = (f" (mean over {_join([i for i in ('NQ', 'MNQ', 'ES', 'MES') if i in b and i.lstrip('M') not in left])}; {' and '.join(left)} and {' and '.join('M' + i for i in left)} have no part in the choice: "
+                f"no set of the first grid makes three trades a year on {' or '.join(left)})")
+    if not names:
+        chosen = "reference"
+        verdict = ("**Delivered: the reference set-up. There is no candidate.** " + (_no_choice(e) or "No set of the first grid trades often enough to be chosen from.")
+                   + f" The reference set-up scores {f2(ref['F'])}.")
+    elif not kept:
         chosen = "reference"
         verdict = ("**Delivered: the reference set-up.** Every candidate taken to the final comparison holds trades longer than ten hours, which the reference set-up "
                    f"does not (\"The holding rule\"; the reference set-up scores {f2(ref['F'])}).")
@@ -642,6 +656,11 @@ def decide(ident):
     if weak:
         verdict += (f" **The evidence for this choice is weak:** its study's probability of backtest overfitting is {f2(pbo)}. In {pbo:.0%} of the half/half splits of the "
                     "history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half.")
+    floor = int((json.load(open(pj)).get("min_trades_per_year") or 20)) if os.path.exists(pj) else 20
+    if floor < 20:
+        weak = weak or chosen != "reference"
+        verdict += (f" **The class trades rarely.** No set of the grid makes 20 trades a year on both markets, the floor every other class's choice was made above; here the choice "
+                    f"was made among the sets with at least {floor} a year, some {floor * 8} trades in the eight years of history. That is little evidence for any setting.")
     verdict += s2_tests_md(e, chosen, sc)
     sv = probes_ats.start_verdict(t, chosen) if chosen != "reference" else ""
     if sv:
@@ -715,7 +734,10 @@ def decide(ident):
         w = wf_note(e, cap_stage, grid_of(e, cap_stage, "the grid"))
         if w:
             cap_notes.append(w)
-    micro = [i for i in ("MNQ", "MES") if not mkreport.usable(atsfinal.run_id(e, chosen, i))]
+    micro = [i for i in ("MNQ", "MES") if not mkreport.usable(atsfinal.run_id(e, chosen, i)) and not mkreport.no_trades(atsfinal.run_id(e, chosen, i))]
+    empty = [i for i in ("NQ", "ES", "MNQ", "MES") if mkreport.no_trades(atsfinal.run_id(e, chosen, i))]
+    if empty:
+        notes.append("The delivered settings make no trade in the whole run on " + " and ".join(empty) + ".")
     if micro:
         notes.append("Not run with the delivered settings: " + " and ".join(micro) + ".")
     return {"chosen": chosen, "stage": stage, "second_stage": second, "verdict": verdict, "notes": notes, "alternative": alt, "alt_stage": alt_stage, "alt_kind": alt_kind, "alt_notes": alt_notes,

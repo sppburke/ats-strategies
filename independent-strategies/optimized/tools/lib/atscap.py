@@ -44,7 +44,7 @@ def shares(g):
 def family(o):
     """Mask over the sets of a stage study's (aligned) grids: inside the cash-hours family on every instrument."""
     g = o["_grids"]
-    return np.minimum.reduce([shares(g[r]) for r in g]) >= SHARE
+    return np.minimum.reduce([shares(g[r]) for r in g if r not in (o.get("left_out") or [])]) >= SHARE
 
 
 def same_path(e):
@@ -85,7 +85,10 @@ def restricted(ident, stage=STAGE):
                 base = None
         except Exception:
             base = None
-        o2 = study.study(sub, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False)
+        left = o.get("left_out") or []
+        o2 = study.study({r: x for r, x in sub.items() if r not in left}, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False)
+        if left:
+            o2["left_out"], o2["_grids"] = left, sub
         o2["restricted_to"] = WHAT
         o2["parent_sets"] = int(g0.n)
         pickle.dump(o2, open(disk, "wb"))

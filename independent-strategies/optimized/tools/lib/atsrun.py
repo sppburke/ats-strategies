@@ -13,6 +13,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import mkqueue  # noqa: E402
 import parity   # noqa: E402
 import sel      # noqa: E402
+import multi    # noqa: E402  (classes with their own order sizes: a trade of q contracts counts as q trades)
+multi.install()
+import entrykind  # noqa: E402
+entrykind.install()
 
 A = sel.S + "/opt/atsopt"
 sys.path.insert(0, A)

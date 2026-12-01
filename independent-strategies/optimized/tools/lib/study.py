@@ -19,12 +19,38 @@ def recent_from(g):
     return int(g.years.max()) - sel.RECENT_YEARS + 1
 
 
+def _repeat_fixed(grids):
+    """A numeric setting that varies on one instrument and has one value on another (the class's own limit leaves no second value there: 101v2's risk in points on ES, 2026-12-01): the other
+    instrument's sets are repeated for every level, so that each level has its counterpart. The repeated values differ by 1e-9, which every setting handed on is rounded away from."""
+    import numpy as np
+    import pandas as pd
+    grids = dict(grids)
+    allc = {c for g in grids.values() for c in g.params.columns}
+    for r in list(grids):
+        g = grids[r]
+        for c in sorted(allc - set(g.params.columns)):
+            n = max(x.params[c].nunique() for x in grids.values() if c in x.params.columns)
+            if c not in g.fixed or isinstance(g.fixed[c], (bool, str)) or n > 12:
+                continue
+            frames = []
+            for k in range(n):
+                f = g.params.copy()
+                f[c] = float(g.fixed[c]) + k * 1e-9
+                frames.append(f)
+            rep = lambda a: np.concatenate([a] * n)
+            g = sel.Grid(g.root, g.strategy, g.bars_period, pd.concat(frames, ignore_index=True), {k: v for k, v in g.fixed.items() if k != c}, rep(g.ticks), rep(g.fills), rep(g.trades), g.cal,
+                         pd.concat([g.summary] * n, ignore_index=True), rep(g.hours), g.runs, rep(g.ftot))
+            grids[r] = g
+    return grids
+
+
 def align(grids):
     """Order every grid's sets like the first one's. The same parameter combinations are matched by value; where the
     values of NUMERIC settings differ between instruments (tick distances scaled per instrument) they are matched by
     position on the lattice (the k-th value of a setting on one instrument is the k-th on the other): such a setting
     must vary over the same number of values on each instrument. Switches and named modes are matched by value only."""
     roots = list(grids)
+    grids = _repeat_fixed(grids)
     g0 = grids[roots[0]]
     cols = list(g0.params.columns)
     out = {roots[0]: g0}

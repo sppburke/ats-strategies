@@ -27,9 +27,47 @@ import sel       # noqa: E402
 _E = {}
 
 
+def no_trades(rid):
+    """A run that ended properly without a single trade (it has no trade list; its result is zero, 2026-12-01)."""
+    m = parity.meta(rid)
+    return m is not None and m.get("status") == "no_trades"
+
+
+def _zero(x):
+    if isinstance(x, dict):
+        return {k: _zero(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return type(x)(_zero(v) for v in x)
+    if isinstance(x, np.ndarray):
+        return np.zeros_like(x)
+    if isinstance(x, (bool, str)) or x is None:
+        return x
+    if isinstance(x, (int, float, np.integer, np.floating)):
+        return type(x)(0)
+    return x
+
+
+def _flat(rid, scenarios):
+    """The evaluation of a run without trades: the one of another run on the same market and days, with every figure at zero."""
+    m = parity.meta(rid)
+    root = m["instrument"].split()[0]
+    import glob
+    for q in sorted(glob.glob(f"{parity.S}/results/afin1_*_{root}/meta.json")) + sorted(glob.glob(f"{parity.S}/results/aref1h_*_{root}/meta.json")):
+        r = os.path.basename(os.path.dirname(q))
+        o = parity.meta(r)
+        if o and parity.valid(r) is None and o.get("from") == m.get("from") and o.get("to") == m.get("to"):
+            e = dcache.get("eval", r, tuple(scenarios), lambda: finals.evaluate(r, costs=scenarios))
+            z = {k: (v if k in ("root", "_cal") else {} if k == "exits" else _zero(v)) for k, v in e.items()}
+            z["run_id"] = rid
+            for sc in scenarios:
+                z[sc]["by_year"] = {y: [0., 0.] for y in e[sc]["by_year"]}
+            return z
+    raise ValueError(f"{rid}: no run to take the calendar from")
+
+
 def evaluate(rid, scenarios=("sel", "stress_base", "stress_cons", "base")):
     if rid not in _E:
-        _E[rid] = dcache.get("eval", rid, tuple(scenarios), lambda: finals.evaluate(rid, costs=scenarios))
+        _E[rid] = _flat(rid, scenarios) if no_trades(rid) else dcache.get("eval", rid, tuple(scenarios), lambda: finals.evaluate(rid, costs=scenarios))
     return _E[rid]
 
 
@@ -64,7 +102,7 @@ def final_scores(bot, names=None, run_id=None, minis=("NQ", "ES")):
     out = {}
     for name in names or (["vendor"] + list(nbfinal.load(bot))):
         ids = {r: run_id(name, r) for r in minis}
-        if not all(usable(i) for i in ids.values()):
+        if not all(usable(i) or no_trades(i) for i in ids.values()):
             continue
         d = {r: norm_sharpes(evaluate(i)) for r, i in ids.items()}
         d["F"] = float(np.mean([0.5 * a + 0.5 * b for a, b in d.values()]))
@@ -93,7 +131,10 @@ def _v(v):
     if isinstance(v, str):
         return {"true": "on", "false": "off"}.get(v.lower(), v)
     f = float(v)
-    return str(int(f)) if f == int(f) else f"{f:g}"
+    if f == int(f):
+        return str(int(f))
+    s = f"{f:g}"
+    return s if abs(float(s) - f) <= 1e-13 * max(1.0, abs(f)) else f"{f:.15g}"      # a value as it was run (29.6000000000052), not a rounded one
 
 
 import deliver    # noqa: E402
