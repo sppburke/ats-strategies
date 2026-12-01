@@ -123,7 +123,7 @@ def status(out, when=None):
             "the check against the replica was made on NQ only",
             "no class was run in Playback or on a simulated or live account"]
     S.append("Not done: " + "; ".join(tail + not_done) + ".")
-    S.append("My own statement, without a record in this folder: nothing was pushed or uploaded anywhere.")
+    S.append("My own statement, without a record in this folder: this build pushed and uploaded nothing; since 2026-11-29 the folder's `.cs`, `.md` and `.py` files are committed and pushed with the catalogue (item 19 of the choices).")
     return " ".join(S)
 
 

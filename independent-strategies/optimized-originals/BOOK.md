@@ -1,16 +1,26 @@
 # The optimized ATS strategies as one book
 
-Written 2026-12-01 08:16 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
-keyed strategies) decided so far, held side by side at sizes the study's cost model computes. It answers one question: how much capital could the set carry, in the model.
+Written 2026-12-01 09:22 Central by the study's generator (`book_page.py`). Every delivered Optimized version (the author's open-source classes and the open-source replicas of the
+keyed strategies), held side by side at sizes the study's cost model computes. It asks one question: how much capital could the set carry, in the model.
 
-How to read it:
+## What this page says about 50 million dollars
+
+- **Orders sent at once, every position inside the model's own participation limit: $7.7 million** (63 positions on NQ and ES, $2,997 a day, Sharpe 1.24, before 2024 0.23; 15% of 50 million). With the tested candidate of each class and market that suits the limit best: $10.2 million (87 positions, $3,833 a day, Sharpe 1.19). On the micros instead: $0.30 million and $0.36 million. This is the capacity the model's own rule supports for the classes as they are.
+- **The sizes that keep 90% of the one-contract Sharpe ratio are no capacity**, although their volatility equivalent is $1,026.6 million: 246 of the 286 positions are larger than their participation limit, and Strategy25 alone (150 contracts on NQ, limit 0, 150 contracts on ES, limit 0) brings 75% of the net result and 92% of the variance.
+- **With the same risk limit for every position 50 million are reached** with 270 positions sent at once ($32,909 a day, Sharpe 2.07; sizes without regard to the participation limit) and with 245 positions whose orders are worked over ten minutes inside the model's volume limits ($37,099 a day, Sharpe 2.12, before 2024 1.40). The classes have no setting that works an order: a program that slices orders would have to be built, and the replay of such orders is a model too.
+- **In sample.** All settings were chosen on the same history. Settings chosen from earlier years and read in later ones earned nothing as a whole; chosen classes did better on NQ (section "What the method earned in years it had not seen").
+- **Not verified by anything on this page:** real fills and the place in the queue, the impact of the versions' orders on each other, margin, and whether the prices of the last eight years say anything about the next. The capacity model itself was set up with another criterion (80% of the gross dollars and 90% of the gross Sharpe ratio kept on sessions not used for fitting, `CAPACITY_MODEL.md` of the study); the tables here keep a share of the net Sharpe ratio on the same history.
+
+## How to read it
 
 - *Size* is the number of contracts up to which the cost model (fees, half-spread, market impact; not measurements of real fills) keeps 90% or two thirds of the one-contract Sharpe ratio.
 - *Capital* is the account size at which the daily standard deviation of the position or of the whole book is 0.5% of it. It is a historical volatility equivalent, not a margin or a tested account size. The
-  book's capital is smaller than the sum of the single ones because the strategies' days are nearly uncorrelated; its Sharpe ratio is higher for the same reason.
+  book's capital is smaller than the sum of the single ones because most strategies' days are nearly uncorrelated (mean correlation 0.04). Some are not: the largest correlation is 1.00 (versions that are nearly the same strategy, held twice in these two tables; the
+  section with the same risk limit holds only one of such a pair), and where one class makes most of the risk the book's Sharpe ratio is below that of many of its parts.
+- *Most contracts at one moment*: the largest sum of long and short contracts, and in brackets the largest net number, which is reached at a moment of its own.
 - Not in the book: Strategy253 (all trades after 2026-06-16), Strategy33 (all trades after 2025-11-24), Strategy34 (all trades after 2025-11-27), Strategy35 (all trades after 2025-11-27), Strategy37 (all trades after 2025-11-24), Strategy38 (all trades after 2025-12-15), Strategy65 (all trades after 2025-11-25), Strategy65rev (all trades after 2025-11-24), Strategy66 (all trades after 2025-12-08), Strategy71Energy (all trades after 2025-11-26), Strategy71Equities (all trades after 2025-11-24), Strategy71Metals (all trades after 2025-12-21), Strategy72Equities (all trades after 2025-12-15), Strategy74 (all trades after 2025-11-23), Strategy76 (all trades after 2025-11-23), Strategy81Long (all trades after 2025-11-26), Strategy85v3 (its signal is an artifact of two back-adjusted series), Strategy89 (all trades after 2025-11-26), Strategy89_Enhanced (all trades after 2025-11-26), Strategy91 (a position held for years). The first kind has idle years that would make its daily standard deviation, and every size rule that uses it, far too small.
-- Not in the book either, market by market, because the gross profit of the delivered settings there depends on the order of prices inside single minutes (trades opened and closed at one time stamp, followed through the
-  one-minute prices; since 2026-12-01, 06:45): NQ: WyckoffStrategy; MNQ: Strategy101, WyckoffStrategy.
+- Not in the book either, market by market, because the gross profit of the delivered settings there depends on the order of prices inside single minutes (a sensitivity test: trades opened and closed at one exported time stamp, followed through the
+  one-minute prices, the undecided ones counted as losses; the README says how; since 2026-12-01, 06:45; all three lose after costs anyway): NQ: WyckoffStrategy; MNQ: Strategy101, WyckoffStrategy.
 - A market on which the delivered settings do not pay at one contract is left out: that screen, like the settings themselves, uses the whole history (hindsight). Net results are after the modeled costs at
   that size, per session day, idle days included.
 - **What it does not show.** The settings were chosen on the same history (2019-01-02 to 2026-11-13; MNQ from 2019-05-06, MES from 2021-12-01), so the figures are not out-of-sample. Most of the
@@ -21,7 +31,7 @@ How to read it:
 
 ## NQ and ES
 
-| Size rule | Class-markets | Sum of the single capitals | Book: net a day | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Book: capital at 0.5% a day | Largest drawdown | Mean (largest) correlation of days | Most contracts at one moment, long plus short |
+| Size rule | Class-markets | Sum of the single capitals | Book: net a day | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Book: capital at 0.5% a day | Largest drawdown | Mean (largest) correlation of days | Most contracts at one moment, long plus short (largest net, at its own moment) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | 90% of the Sharpe ratio kept | 286 | $1,323,499,619 | $250,422 | 0.77 | $157,570 (0.61) | $411,882 (1.00) | $1,026,603,510 | $111,672,767 | 0.04 (1.00) | NQ 1117 (net 1109), ES 1158 (net 1138) |
 | two thirds kept | 286 | $2,477,905,495 | $423,475 | 0.99 | $213,257 (0.68) | $789,021 (1.38) | $1,357,325,213 | $115,881,475 | 0.04 (1.00) | NQ 2287 (net 2185), ES 2590 (net 2488) |
@@ -41,7 +51,7 @@ The last row takes, for every class and market, the candidate of the final compa
 | three quarters | $1,190,241,711 | $354,781 | 7.5% | 0.95 | $631,232 | 1.28 | 9.1% |
 | two-thirds rule | $1,357,325,213 | $423,475 | 7.9% | 0.99 | $789,021 | 1.38 | 8.5% |
 
-The book reaches 50 million at the sizes "90% rule".
+The volatility equivalent passes 50 million at the sizes "90% rule", far above what the participation limit allows (first section of this page): these rows show how the Sharpe ratio and the capital move with size, not what could be traded.
 
 **Only where the evidence is strongest** (the class-markets of the author's classes whose walk-forward score in the first search and whose mean score over five neighbouring bar lengths are both at least 0.5, listed in the [README](README.md); chosen with those tests in view, so these figures are still in sample): AutoStrategy101 NQ, AutoStrategy55 NQ, AutoStrategy77 ES, AutoStrategy77 NQ, AutoStrategy78 NQ, CHAuthorityVWAP_Simple_Fixed ES, Strategy1 NQ, Strategy13 NQ, Strategy14 NQ, Strategy25 ES, Strategy25 NQ, Strategy3 NQ, Strategy40 NQ, Strategy57 ES, Strategy57 NQ, Strategy6 NQ, Strategy61b ES, Strategy63f NQ, Strategy63g ES, Strategy63g NQ, Strategy83b NQ, Strategy9_Enhanced NQ.
 
@@ -344,7 +354,7 @@ The book reaches 50 million at the sizes "90% rule".
 
 ## MNQ and MES
 
-| Size rule | Class-markets | Sum of the single capitals | Book: net a day | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Book: capital at 0.5% a day | Largest drawdown | Mean (largest) correlation of days | Most contracts at one moment, long plus short |
+| Size rule | Class-markets | Sum of the single capitals | Book: net a day | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Book: capital at 0.5% a day | Largest drawdown | Mean (largest) correlation of days | Most contracts at one moment, long plus short (largest net, at its own moment) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | 90% of the Sharpe ratio kept | 259 | $135,393,139 | $21,365 | 0.73 | $11,891 (0.54) | $36,730 (0.96) | $93,165,801 | $12,835,327 | 0.05 (0.93) | MNQ 1110 (net 1094), MES 1114 (net 1098) |
 | two thirds kept | 259 | $261,336,758 | $39,234 | 1.00 | $15,751 (0.60) | $77,319 (1.44) | $124,557,696 | $13,084,984 | 0.05 (0.93) | MNQ 2589 (net 2507), MES 2079 (net 2015) |
@@ -625,7 +635,7 @@ The micro contracts start later than the minis: the table counts a day before a 
 
 ## With the same risk limit for every position
 
-The sizes of the two rules above are set by what the cost model lets each class trade, so a few classes with several contracts at once and long holding times (Strategy25 above all) make up most of the risk. Here every class-market of NQ and ES gets the same limit instead: the largest size whose daily standard deviation does not exceed a cap (no position where one contract exceeds it) and which keeps at least two thirds of the one-contract Sharpe ratio (orders sent at once) or 90% of it with no more than a tenth of the exits late (orders worked over 1, 3 or 10 minutes inside the model's volume limits, as in the section below). The cap is raised until the book's capital (daily standard deviation / 0.5%) reaches 10, 25, 50 and 100 million dollars. Of class-markets of one market whose daily results have a correlation of 0.9 or more only the one with the highest Sharpe ratio is held. **Settings and the screens in the first column use the whole history or the same years: these are in-sample figures, and the section after this one says what to expect instead.**
+The sizes of the two rules above are set by what the cost model lets each class trade, so a few classes with several contracts at once and long holding times (Strategy25 above all) make up most of the risk. Here every class-market of NQ and ES gets the same limit instead: the largest tested size (the sizes the cost model was run at; a size in between could be a little larger) whose daily standard deviation does not exceed a cap (no position where one contract exceeds it) and which keeps at least two thirds of the one-contract Sharpe ratio (orders sent at once) or 90% of it with no more than a tenth of the exits late (orders worked over 1, 3 or 10 minutes inside the model's volume limits, as in the section below). The cap is raised until the book's capital (daily standard deviation / 0.5%) reaches 10, 25, 50 and 100 million dollars. Of class-markets of one market whose daily results have a correlation of 0.9 or more only the one with the highest Sharpe ratio is held. **Settings and the screens in the first column use the whole history or the same years: these are in-sample figures, and the section after this one says what to expect instead.**
 
 | Class-markets | Orders | Capital aimed at | Cap: daily sd of one position | Positions (contracts NQ, ES) | Capital at 0.5% a day | Net a day | a year, % of that capital | Sharpe | Before 2024: net a day (Sharpe) | Since 2024: net a day (Sharpe) | Largest drawdown, % of the capital |
 |---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -686,26 +696,27 @@ The sizes of the two rules above are set by what the cost model lets each class 
 
 Everything above and below uses settings chosen on the same history. This section does not: for every class the search of its first grid was repeated a year at a time, settings chosen from the earlier years of NQ and ES and read in the
 following year (2021 to 2026-11-13; optimizer runs with Standard fills and approximate costs). Each class-market's daily result is divided by the market's average daily range, so that every one counts the same in every year, and the series
-are added up with equal weights, one contract of each, no sizes. The author's set-ups and the final choices are read on the same days. The classes came into this folder in the order of an earlier back-test's Sharpe ratio after publication, which
-flatters the author's set-ups (and, less, the walk-forward) of the first classes delivered.
+are added up with equal weights, one contract of each, no sizes. The author's set-ups, the set each first search ranked first with the whole history in view, and the delivered versions are read on the same days; the last two are in sample.
+The delivered versions are their final runs (one-minute fills where NinjaTrader allows them, full modeled costs); for many class-markets they are another set than the first search's. The classes came into this folder in the order of an earlier
+back-test's Sharpe ratio after publication, which flatters the author's set-ups (and, less, the walk-forward) of the first classes delivered.
 
-| Classes | Market | Class-markets | Walk-forward: Sharpe ratio of the book (mean of the single ones) | The author's set-ups, where they are a set of the grid | Final choices (in sample) | Walk-forward book by year |
-|---|---|---:|---:|---:|---:|---|
-| author's classes | NQ | 180 | **−0.49** (0.07) | −1.34 (−0.05; 175 class-markets) | 0.64 (0.45) | 2021 −0.41, 2022 −1.96, 2023 0.64, 2024 −0.17, 2025 −0.32, 2026 −0.68 |
-| author's classes | ES | 181 | **−1.51** (−0.26) | −2.16 (−0.56; 176 class-markets) | −0.17 (0.13) | 2021 −1.64, 2022 −2.52, 2023 −0.74, 2024 −1.18, 2025 −1.50, 2026 −1.58 |
-| author's classes | NQ and ES | 361 | **−1.08** (−0.10) | −1.89 (−0.31; 351 class-markets) | 0.23 (0.29) | 2021 −1.13, 2022 −2.32, 2023 −0.11, 2024 −0.76, 2025 −0.98, 2026 −1.21 |
-| all versions in the book | NQ | 199 | **−0.43** (0.05) | −1.36 (−0.11; 193 class-markets) | 0.70 (0.43) | 2021 −0.47, 2022 −1.79, 2023 0.70, 2024 −0.13, 2025 −0.24, 2026 −0.64 |
-| all versions in the book | ES | 200 | **−1.53** (−0.30) | −2.30 (−0.67; 194 class-markets) | −0.15 (0.08) | 2021 −1.74, 2022 −2.46, 2023 −0.81, 2024 −1.24, 2025 −1.39, 2026 −1.62 |
-| all versions in the book | NQ and ES | 399 | **−1.06** (−0.13) | −1.98 (−0.39; 387 class-markets) | 0.27 (0.26) | 2021 −1.21, 2022 −2.20, 2023 −0.12, 2024 −0.77, 2025 −0.88, 2026 −1.21 |
+| Classes | Market | Class-markets | Walk-forward: Sharpe ratio of the book (mean of the single ones) | The author's set-ups, where they are a set of the grid | First search's set of the whole history (in sample, optimizer's runs) | Delivered versions (in sample, final runs) | Walk-forward book by year |
+|---|---|---:|---:|---:|---:|---:|---|
+| author's classes | NQ | 180 | **−0.49** (0.07) | −1.34 (−0.05; 175 class-markets) | 0.64 (0.45) | 0.69 (0.32; 178 class-markets) | 2021 −0.41, 2022 −1.96, 2023 0.64, 2024 −0.17, 2025 −0.32, 2026 −0.68 |
+| author's classes | ES | 181 | **−1.51** (−0.26) | −2.16 (−0.56; 176 class-markets) | −0.17 (0.13) | 0.07 (0.08; 175 class-markets) | 2021 −1.64, 2022 −2.52, 2023 −0.74, 2024 −1.18, 2025 −1.50, 2026 −1.58 |
+| author's classes | NQ and ES | 361 | **−1.08** (−0.10) | −1.89 (−0.31; 351 class-markets) | 0.23 (0.29) | 0.38 (0.20; 353 class-markets) | 2021 −1.13, 2022 −2.32, 2023 −0.11, 2024 −0.76, 2025 −0.98, 2026 −1.21 |
+| all versions in the book | NQ | 199 | **−0.43** (0.05) | −1.36 (−0.11; 193 class-markets) | 0.70 (0.43) | 0.76 (0.30; 197 class-markets) | 2021 −0.47, 2022 −1.79, 2023 0.70, 2024 −0.13, 2025 −0.24, 2026 −0.64 |
+| all versions in the book | ES | 200 | **−1.53** (−0.30) | −2.30 (−0.67; 194 class-markets) | −0.15 (0.08) | 0.08 (0.05; 194 class-markets) | 2021 −1.74, 2022 −2.46, 2023 −0.81, 2024 −1.24, 2025 −1.39, 2026 −1.62 |
+| all versions in the book | NQ and ES | 399 | **−1.06** (−0.13) | −1.98 (−0.39; 387 class-markets) | 0.27 (0.26) | 0.42 (0.17; 391 class-markets) | 2021 −1.21, 2022 −2.20, 2023 −0.12, 2024 −0.77, 2025 −0.88, 2026 −1.21 |
 
-**Side by side.** The author's settings and the optimized ones of a class take partly different trades (mean correlation of their daily results in the walk-forward: NQ 0.31, ES 0.31). With every series scaled to the same risk, half of it in each, the walk-forward book of the author's classes has a Sharpe ratio of 0.07 on NQ (0.47 the walk-forward sets alone, −0.40 the author's set-ups alone); −2.98 on ES (−1.57 the walk-forward sets alone, −4.33 the author's set-ups alone). Running both versions side by side therefore adds contracts that do not all trade at the same time; where it also adds risk-adjusted return (NQ) it is worth doing.
+**Side by side.** The author's settings and the optimized ones of a class take partly different trades (mean correlation of their daily results in the walk-forward: NQ 0.31, ES 0.31). With every series scaled to the same risk, half of it in each, the walk-forward book of the author's classes has a Sharpe ratio of 0.07 on NQ (0.47 the walk-forward sets alone, −0.40 the author's set-ups alone); −2.98 on ES (−1.57 the walk-forward sets alone, −4.33 the author's set-ups alone). Half of each is better than the author's set-ups and worse than the walk-forward sets alone, on both markets: running both versions side by side adds contracts that do not all trade at the same time, but it lowers the risk-adjusted return. (The scaling uses each series' standard deviation of the whole period, so it is a comparison, not a rule one could have followed.)
 
-**Choosing the classes as well.** Taken over every class the walk-forward earns nothing, because most of the author's classes have no edge after costs. Do the classes that did well in their own walk-forward years go on doing well? Each year from 2023 on, the class-markets are held whose walk-forward Sharpe ratio of the earlier years (2021 on) reaches a threshold, all with the same risk, and read in that year; nothing of that year has a part in the settings or in the choice of classes. 348 of 399 class-markets; left out are those whose optimizer run beats their own final run by more than 1.0 of Sharpe ratio (fill artifacts: LivermoreStrategy ES, LivermoreStrategy NQ, Strategy106 ES, Strategy106 NQ, Strategy3v2 ES, Strategy3v2 NQ, Strategy67min12 ES, Strategy67min14 ES) and 38 whose risk in 2021 is below a hundredth of the market's daily range (targets of a few ticks). The ranks of the early (2021 and 2022) and of the later Sharpe ratios (2023 on) have a correlation of 0.27 on NQ and 0.34 on ES (175 and 173 class-markets), so the good ones persist to a degree.
+**Choosing the classes as well.** Taken over every class with equal weights the walk-forward earns nothing. That is a statement about the sum, not about every class. Do the classes that did well in their own walk-forward years go on doing well? Each year from 2023 on, the class-markets are held whose walk-forward Sharpe ratio of the earlier years (2021 on) reaches a threshold, all with the same risk (the standard deviation of 2021), and read in that year. Of 399 class-markets 348, 347, 348, 348 take part in 2023, 2024, 2025 and 2026. Left out, each year by the days before it: class-markets whose optimizer run beat their own one-minute run of the same settings by 1.0 of Sharpe ratio or more (fill artifacts; 2023: LivermoreStrategy ES, LivermoreStrategy NQ, Strategy106 ES, Strategy106 NQ, Strategy3v2 ES, Strategy3v2 NQ, keyed 133 ES, keyed 133 NQ; 2024 also Strategy108v2_B_Enhanced NQ), 0 without such a run () and 43 whose risk in 2021 is below a hundredth of the market's daily range (targets of a few ticks). What is left of hindsight in it: the one-minute run exists only for the set the first search chose with the whole history in view; the optimizer's approximate costs use each set's fill hours and stop share of its whole run; and the thresholds were looked at side by side. With the screen taken over the whole period, as this page did until 2026-12-01 08:16 (an independent review found it), the figures are the same to two digits (at least 1.0, NQ and ES: 1.28); without any screen that row would read 4.77, made by fill artifacts. The ranks of the early (2021 and 2022) and of the later Sharpe ratios (2023 on) have a correlation of 0.27 on NQ and 0.34 on ES (175 and 173 class-markets), so the good ones persist to a degree.
 
 | Market | Held when the earlier walk-forward Sharpe ratio is | Class-markets held in 2023, 2024, 2025, 2026 | Sharpe ratio of the book 2023 to 2026-11-13 | 2023 | 2024 | 2025 | 2026 |
 |---|---|---|---:|---:|---:|---:|---:|
-| NQ | anything (all) | 175, 175, 175, 175 | **0.10** | 0.94 | 0.18 | −0.26 | −0.58 |
-| NQ | at least 0.0 | 89, 93, 92, 93 | **0.46** | 0.87 | 0.79 | 0.53 | −0.36 |
+| NQ | anything (all) | 175, 174, 175, 175 | **0.10** | 0.94 | 0.17 | −0.26 | −0.58 |
+| NQ | at least 0.0 | 89, 92, 92, 93 | **0.46** | 0.87 | 0.77 | 0.53 | −0.36 |
 | NQ | at least 0.3 | 56, 58, 58, 56 | **0.59** | 0.89 | 0.88 | 0.99 | −0.54 |
 | NQ | at least 0.5 | 44, 39, 42, 37 | **0.60** | 0.61 | 1.13 | 1.01 | −0.37 |
 | NQ | at least 1.0 | 16, 13, 11, 6 | **1.38** | 1.99 | 1.40 | 1.07 | 1.12 |
@@ -714,29 +725,30 @@ flatters the author's set-ups (and, less, the walk-forward) of the first classes
 | ES | at least 0.3 | 39, 29, 28, 24 | **−0.47** | −0.30 | −1.28 | −0.20 | −0.14 |
 | ES | at least 0.5 | 23, 22, 15, 9 | **0.20** | 0.06 | 0.28 | −0.17 | 0.75 |
 | ES | at least 1.0 | 7, 3, 2, 2 | **0.58** | 0.13 | 1.30 | −0.28 | 4.33 |
-| NQ and ES | anything (all) | 348, 348, 348, 348 | **−0.86** | −0.39 | −0.85 | −0.86 | −1.41 |
-| NQ and ES | at least 0.0 | 153, 154, 156, 157 | **0.06** | 0.18 | 0.15 | 0.28 | −0.43 |
+| NQ and ES | anything (all) | 348, 347, 348, 348 | **−0.86** | −0.39 | −0.85 | −0.86 | −1.41 |
+| NQ and ES | at least 0.0 | 153, 153, 156, 157 | **0.05** | 0.18 | 0.15 | 0.28 | −0.43 |
 | NQ and ES | at least 0.3 | 95, 87, 86, 80 | **0.24** | 0.44 | 0.21 | 0.66 | −0.48 |
 | NQ and ES | at least 0.5 | 67, 61, 57, 46 | **0.50** | 0.46 | 0.94 | 0.76 | −0.17 |
 | NQ and ES | at least 1.0 | 23, 16, 13, 8 | **1.28** | 1.20 | 1.67 | 0.98 | 1.41 |
 
-Read with the same caution: optimizer runs, approximate costs, Standard fills, one path of four years; the thresholds were looked at side by side. On NQ a choice by earlier years has earned a Sharpe ratio between about 0.5 and 1.4, on ES next to nothing. That is the figure to have in mind when reading the in-sample books of this page.
+Read with the same caution: optimizer runs, approximate costs, Standard fills, one path of four years, few class-markets at the highest thresholds (two on ES in 2025 and 2026). On NQ a choice by earlier years has earned a Sharpe ratio between about 0.5 and 1.4; on ES it has lost at the lower thresholds and earned 0.20 and 0.58 at the two highest, on 9 to 23 and on 2 to 7 class-markets. These are the figures to have in mind when reading the in-sample books of this page.
 
 What the same rule would hold next (walk-forward Sharpe ratio over all its years, 2021 to 2026-11-13, in brackets; the year 2027 is the test it has not had): at least 1.0 on NQ: `Strategy69` (1.23), `Strategy57` (1.15), `Strategy63g` (1.08), `Strategy25` (1.04), `Strategy6_B_Enhanced` (1.00), `AutoStrategy78` (1.00); on ES: `Strategy63g` (1.29). At least 0.5 and below 1.0 on NQ: `Strategy94v3` (0.95), `Strategy45` (0.85), `keyed 115` (0.84), `AutoStrategy77` (0.82), `Strategy3` (0.80), `Strategy9_Enhanced` (0.80), `Strategy83b` (0.72), `AutoStrategy79` (0.71), `Strategy6` (0.68), `keyed 1 Enhanced` (0.66), `Strategy5` (0.66), `Strategy94` (0.66), `Strategy49` (0.65), `Strategy61d` (0.64), `Strategy13` (0.63), `Strategy1` (0.60), `Strategy40` (0.59), `Strategy14` (0.57), `Strategy28` (0.53), `AutoStrategy55` (0.52), `keyed 3 Enhanced (July)` (0.52), `Manus` (0.52), `AutoStrategy101` (0.51), `AIStrategy6ShortandLong` (0.51); on ES: `Strategy63d` (0.98), `Strategy25` (0.94), `AutoStrategy77` (0.82), `Strategy57` (0.81), `Strategy61b` (0.66), `CHAuthorityVWAP_Simple_Fixed` (0.51). "keyed" is the replica of a keyed build (folder `optimized`). The walk-forward is that of the first search's settings, which the delivered candidate need not be.
 
-The step from the final choices to the walk-forward is the price of choosing with the whole history in view. On ES the walk-forward book earns nothing or loses, so the ES (and MES) figures of this folder rest on the in-sample choice far more than the NQ figures do.
+The step from the two in-sample columns to the walk-forward is the price of choosing with the whole history in view. On ES the walk-forward book loses, so the ES (and MES) figures of this folder rest on the in-sample choice far more than the NQ figures do.
 
 ## More contracts without larger orders
 
-A class can run on neighbouring bar periods side by side, each chart with a part of the contracts: the orders then come at different minutes. Test inside the first grids of 12 classes of this folder, walk-forward (settings chosen from the earlier years of NQ and ES, read in the following year; optimizer runs, approximate costs; range-normalized Sharpe ratio, mean over classes and over NQ and ES): the chosen set alone 0.30, the chosen set on its own and on the two neighbouring bar periods of the grid, a third of the contracts each, 0.31; the chosen set and all its neighbours 0.26; five different neighbourhoods 0.27; all bar periods of the grid 0.21. Spreading over the two neighbouring bar periods costs no risk-adjusted return in this test, and it spreads the orders over three clocks; spreading further does cost some.
+A class can run on neighbouring bar periods side by side, each chart with a part of the contracts: the orders then come at different minutes. Test inside the first grids of 12 classes of this folder, walk-forward (settings chosen from the earlier years of NQ and ES, read in the following year; optimizer runs, approximate costs; range-normalized Sharpe ratio, mean over classes and over NQ and ES): the chosen set alone 0.30, the chosen set on its own and on the two neighbouring bar periods of the grid, a third of the contracts each, 0.31; the chosen set and all its neighbours 0.26; five different neighbourhoods 0.27; all bar periods of the grid 0.21. Spreading over the two neighbouring bar periods costs no risk-adjusted return in this test (a set at the edge of its grid has one neighbour only, so two charts); spreading further does cost some. The test reads daily results: that the orders then come at other minutes was not measured, and it takes one contract for every chart.
 
 ## With every order inside the model's volume limits
 
 The tables above send each order at once. Here every order of the delivered versions is *worked*: released a minute at a time, never more than the model's limits allow (0.75% of a minute's volume on NQ and 1% on ES for an
 order sent at once, 3% and 5% for one worked through the minute). What has not filled of an entry after the schedule's minutes is canceled; an exit continues until the position is flat and counts as late when it
-is not finished in time. A size counts while no more than a tenth of its exits finish late; each position takes the last such size that keeps 90% or two thirds of its one-contract Sharpe ratio in the same replay, or
-the size with the most net result a day. A worked fill is priced at the average of the minute's open, high, low and close. The classes have no setting that does this: the replay shows what an execution program that slices
-orders could carry, in the model, on the same history the settings were chosen on. NQ and ES, delivered versions of the author's classes and of the keyed replicas.
+is not finished in time. The sizes are the steps of a fixed ladder, taken from the smallest on up to the one with the most net result a day, and the ladder ends at the first step with more than a tenth of the exits late; of these each position takes the last that keeps 90% or two thirds of its
+one-contract Sharpe ratio in the same replay, or the one with the most net result a day (so a position that loses at one contract and pays at a larger size can be held). A worked fill is priced at the average of the minute's open, high, low and close. The classes have no setting that does this: the replay shows what an execution program that slices
+orders could carry, in the model, on the same history the settings were chosen on. Every entry is worked as a market order, also that of a class that enters with resting limit orders; the volume limits count the orders of one class on one side,
+not those of other classes; a strategy's own deadline (Strategy253's announcement) is not known to the replay; days run to 2026-11-16, when the last orders settle. NQ and ES only (no ledgers were made for the micros), delivered versions of the author's classes and of the keyed replicas.
 
 | Orders worked over | Each position at the size that | Positions given a size above zero | Net a day | Sharpe | Since 2024: net a day, Sharpe | Largest drawdown | Capital at 0.5% a day | Share of $50 million |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -754,398 +766,398 @@ Per position, orders worked over 10 minutes (net result a day, the Sharpe ratio 
 
 | Strategy | Market | Version | One contract | Last size with exits on time | Keeps 90% of the Sharpe | Keeps two thirds | Most net a day |
 |---|---|---|---|---|---:|---:|---:|
-| AutoStrategy83 | ES | `s2` | $171 (0.68; 0.0% late) | 30 (40: 17% late) | 30: $4,808 (0.66) | 30: $4,808 (0.66) | 30: $4,808 (0.66) |
-| Strategy61b | ES | `s1` | $69 (1.11; 0.3% late) | 50 (75: 22% late) | 50: $3,171 (1.06) | 50: $3,171 (1.06) | 50: $3,171 (1.06) |
-| AIStrategy9LongandShort | ES | `s2` | $98 (0.85; 0.2% late) | 50 (75: 21% late) | 8: $715 (0.78) | 50: $3,080 (0.59) | 50: $3,080 (0.59) |
+| AutoStrategy83 | ES | `s2` | $171 (0.68; 0.0% late) | 30 (40: 16.6% late) | 30: $4,808 (0.66) | 30: $4,808 (0.66) | 30: $4,808 (0.66) |
+| Strategy61b | ES | `s1` | $69 (1.11; 0.3% late) | 50 (75: 21.7% late) | 50: $3,171 (1.06) | 50: $3,171 (1.06) | 50: $3,171 (1.06) |
+| AIStrategy9LongandShort | ES | `s2` | $98 (0.85; 0.2% late) | 50 (75: 20.8% late) | 8: $715 (0.78) | 50: $3,080 (0.59) | 50: $3,080 (0.59) |
 | Strategy46 | ES | `s1` | $37 (0.56; 0.0% late) | 100 (end of the ladder) | 100: $2,504 (0.76) | 100: $2,504 (0.76) | 100: $2,504 (0.76) |
-| AutoStrategy77 | ES | `s1` | $81 (1.29; 0.2% late) | 50 (75: 16% late) | 30: $2,056 (1.17) | 50: $2,482 (1.00) | 50: $2,482 (1.00) |
-| AutoStrategy | ES | `s1b` | $67 (0.76; 0.0% late) | 50 (75: 22% late) | 25: $1,509 (0.70) | 50: $2,400 (0.59) | 50: $2,400 (0.59) |
-| Strategy25 | NQ | `s2` | $798 (0.62; 2.1% late) | 3 (4: 12% late) | 3: $2,312 (0.61) | 3: $2,312 (0.61) | 3: $2,312 (0.61) |
+| AutoStrategy77 | ES | `s1` | $81 (1.29; 0.2% late) | 50 (75: 15.8% late) | 30: $2,056 (1.17) | 50: $2,482 (1.00) | 50: $2,482 (1.00) |
+| AutoStrategy | ES | `s1b` | $67 (0.76; 0.0% late) | 50 (75: 21.6% late) | 25: $1,509 (0.70) | 50: $2,400 (0.59) | 50: $2,400 (0.59) |
+| Strategy25 | NQ | `s2` | $798 (0.62; 2.1% late) | 3 (4: 12.5% late) | 3: $2,312 (0.61) | 3: $2,312 (0.61) | 3: $2,312 (0.61) |
 | Strategy3_D_Enhanced | NQ | `s1h` | $204 (0.86; 0.0% late) | 100 (end of the ladder) | 4: $746 (0.79) | 12: $1,656 (0.59) | 20: $2,163 (0.47) |
 | Strategy46e | ES | `s1` | $29 (0.44; 0.0% late) | 100 (end of the ladder) | 100: $2,042 (0.62) | 100: $2,042 (0.62) | 100: $2,042 (0.62) |
-| Strategy42 | ES | `s1b` | $55 (0.84; 0.0% late) | 50 (75: 28% late) | 30: $1,407 (0.77) | 50: $2,031 (0.71) | 50: $2,031 (0.71) |
-| Strategy3_B_Enhanced | ES | `s1b` | $78 (0.60; 0.0% late) | 50 (75: 21% late) | 4: $282 (0.55) | 25: $1,302 (0.40) | 50: $1,988 (0.31) |
+| Strategy42 | ES | `s1b` | $55 (0.84; 0.0% late) | 50 (75: 28.1% late) | 30: $1,407 (0.77) | 50: $2,031 (0.71) | 50: $2,031 (0.71) |
+| Strategy3_B_Enhanced | ES | `s1b` | $78 (0.60; 0.0% late) | 50 (75: 20.5% late) | 4: $282 (0.55) | 25: $1,302 (0.40) | 50: $1,988 (0.31) |
 | Strategy25 | ES | `s2` | $498 (0.70; 0.2% late) | 4 (5 not priced) | 4: $1,974 (0.69) | 4: $1,974 (0.69) | 4: $1,974 (0.69) |
-| Strategy40 | ES | `s2` | $47 (0.72; 0.0% late) | 50 (75: 10% late) | 40: $1,570 (0.65) | 50: $1,921 (0.64) | 50: $1,921 (0.64) |
-| Strategy6 | ES | `s1b` | $72 (0.53; 0.0% late) | 50 (75: 18% late) | 10: $678 (0.50) | 40: $1,803 (0.37) | 50: $1,905 (0.33) |
-| keyed 120a (June) | ES | `s1b` | $67 (0.64; 0.0% late) | 40 (50: 11% late) | 25: $1,475 (0.59) | 40: $1,884 (0.48) | 40: $1,884 (0.48) |
+| Strategy40 | ES | `s2` | $47 (0.72; 0.0% late) | 50 (75: 10.2% late) | 40: $1,570 (0.65) | 50: $1,921 (0.64) | 50: $1,921 (0.64) |
+| Strategy6 | ES | `s1b` | $72 (0.53; 0.0% late) | 50 (75: 18.0% late) | 10: $678 (0.50) | 40: $1,803 (0.37) | 50: $1,905 (0.33) |
+| keyed 120a (June) | ES | `s1b` | $67 (0.64; 0.0% late) | 40 (50: 10.9% late) | 25: $1,475 (0.59) | 40: $1,884 (0.48) | 40: $1,884 (0.48) |
 | AutoStrategy55 | ES | `s1` | $47 (0.65; 0.0% late) | 100 (end of the ladder) | 100: $1,883 (0.64) | 100: $1,883 (0.64) | 100: $1,883 (0.64) |
-| AutoStrategy33 | ES | `s1` | $47 (0.61; 0.1% late) | 50 (75: 18% late) | 50: $1,813 (0.56) | 50: $1,813 (0.56) | 50: $1,813 (0.56) |
-| Strategy15c_Enhanced | ES | `s2` | $39 (0.79; 0.0% late) | 50 (75: 25% late) | 50: $1,789 (0.71) | 50: $1,789 (0.71) | 50: $1,789 (0.71) |
-| Strategy66a | ES | `s2` | $51 (0.86; 0.0% late) | 50 (75: 18% late) | 12: $547 (0.78) | 50: $1,648 (0.66) | 50: $1,648 (0.66) |
-| Strategy45 | ES | `s2` | $36 (1.10; 0.0% late) | 50 (75: 26% late) | 50: $1,610 (1.07) | 50: $1,610 (1.07) | 50: $1,610 (1.07) |
-| AutoStrategy83 | NQ | `s2` | $332 (0.93; 0.7% late) | 5 (6: 11% late) | 5: $1,606 (0.91) | 5: $1,606 (0.91) | 5: $1,606 (0.91) |
-| keyed 115 | NQ | `s1c` | $149 (1.03; 0.3% late) | 75 (100: 20% late) | 2: $281 (0.98) | 8: $832 (0.74) | 30: $1,587 (0.38) |
-| AutoStrategy94 | ES | `s1b` | $188 (0.35; 0.0% late) | 10 (12: 12% late) | 6: $1,013 (0.32) | 10: $1,566 (0.30) | 10: $1,566 (0.30) |
-| Strategy26 | ES | `s1b` | $46 (0.62; 0.0% late) | 50 (75: 20% late) | 8: $340 (0.58) | 50: $1,524 (0.49) | 50: $1,524 (0.49) |
-| Strategy9_Enhanced | ES | `s1b` | $48 (0.64; 0.0% late) | 50 (75: 31% late) | 6: $263 (0.58) | 30: $1,024 (0.46) | 50: $1,497 (0.40) |
-| AutoStrategy76 | ES | `s1` | $54 (0.55; 0.1% late) | 30 (40: 11% late) | 30: $1,432 (0.53) | 30: $1,432 (0.53) | 30: $1,432 (0.53) |
-| Strategy13 | ES | `s2` | $46 (0.35; 0.1% late) | 50 (75: 18% late) | 6: $257 (0.33) | 50: $1,414 (0.24) | 50: $1,414 (0.24) |
-| AIStrategy9LongandShort | NQ | `s2` | $191 (0.92; 1.0% late) | 8 (10: 16% late) | 8: $1,372 (0.85) | 8: $1,372 (0.85) | 8: $1,372 (0.85) |
-| Strategy39_Enhanced | ES | `s1` | $52 (0.69; 0.0% late) | 25 (30: 13% late) | 25: $1,356 (0.70) | 25: $1,356 (0.70) | 25: $1,356 (0.70) |
-| Strategy43 | ES | `s2` | $30 (0.33; 0.2% late) | 50 (75: 24% late) | 50: $1,314 (0.33) | 50: $1,314 (0.33) | 50: $1,314 (0.33) |
-| Strategy3_B_Enhanced | NQ | `s1b` | $222 (0.93; 0.5% late) | 6 (8: 13% late) | 6: $1,271 (0.88) | 6: $1,271 (0.88) | 6: $1,271 (0.88) |
-| Strategy11 | ES | `s1` | $36 (0.32; 0.0% late) | 50 (75: 20% late) | 1: $36 (0.32) | 50: $1,214 (0.24) | 50: $1,214 (0.24) |
-| AutoStrategy81 | ES | `s1` | $108 (0.41; 0.1% late) | 15 (20: 10% late) | 5: $489 (0.37) | 15: $1,205 (0.31) | 15: $1,205 (0.31) |
-| Strategy9 | ES | `s1` | $42 (0.42; 0.0% late) | 50 (75: 20% late) | 2: $78 (0.39) | 50: $1,185 (0.29) | 50: $1,185 (0.29) |
-| Strategy29 | ES | `s2` | $29 (0.29; 0.0% late) | 50 (75: 25% late) | 20: $563 (0.29) | 50: $1,182 (0.25) | 50: $1,182 (0.25) |
-| Strategy28 | ES | `s2` | $33 (0.35; 0.1% late) | 50 (75: 22% late) | 10: $298 (0.32) | 50: $1,172 (0.28) | 50: $1,172 (0.28) |
-| AutoStrategy90 | ES | `s1b` | $144 (0.32; 0.0% late) | 12 (15: 11% late) | 3: $401 (0.30) | 10: $1,028 (0.23) | 12: $1,130 (0.21) |
-| Strategy51 | ES | `s1b` | $30 (0.78; 0.0% late) | 50 (75: 19% late) | 12: $320 (0.71) | 50: $1,094 (0.68) | 50: $1,094 (0.68) |
-| Strategy43 | NQ | `s2` | $186 (1.12; 0.2% late) | 6 (8: 17% late) | 6: $1,089 (1.13) | 6: $1,089 (1.13) | 6: $1,089 (1.13) |
-| Strategy77c_B_Enhanced | ES | `s1` | $21 (0.53; 0.0% late) | 50 (75: 11% late) | 50: $1,072 (0.54) | 50: $1,072 (0.54) | 50: $1,072 (0.54) |
-| Strategy60 | NQ | `s2` | $198 (1.07; 2.2% late) | 6 (8: 13% late) | 6: $1,056 (0.97) | 6: $1,056 (0.97) | 6: $1,056 (0.97) |
-| Strategy14 | NQ | `s1` | $194 (0.91; 0.6% late) | 6 (8: 13% late) | 6: $1,053 (0.85) | 6: $1,053 (0.85) | 6: $1,053 (0.85) |
-| Strategy31 | NQ | `s1b` | $171 (0.91; 1.9% late) | 6 (8: 13% late) | 6: $1,035 (0.96) | 6: $1,035 (0.96) | 6: $1,035 (0.96) |
-| Strategy60 | ES | `s2` | $73 (0.70; 0.1% late) | 30 (40: 10% late) | 6: $396 (0.64) | 15: $786 (0.51) | 30: $1,023 (0.34) |
+| AutoStrategy33 | ES | `s1` | $47 (0.61; 0.1% late) | 50 (75: 17.9% late) | 50: $1,813 (0.56) | 50: $1,813 (0.56) | 50: $1,813 (0.56) |
+| Strategy15c_Enhanced | ES | `s2` | $39 (0.79; 0.0% late) | 50 (75: 25.1% late) | 50: $1,789 (0.71) | 50: $1,789 (0.71) | 50: $1,789 (0.71) |
+| Strategy66a | ES | `s2` | $51 (0.86; 0.0% late) | 50 (75: 17.8% late) | 12: $547 (0.78) | 50: $1,648 (0.66) | 50: $1,648 (0.66) |
+| Strategy45 | ES | `s2` | $36 (1.10; 0.0% late) | 50 (75: 25.8% late) | 50: $1,610 (1.07) | 50: $1,610 (1.07) | 50: $1,610 (1.07) |
+| AutoStrategy83 | NQ | `s2` | $332 (0.93; 0.7% late) | 5 (6: 10.6% late) | 5: $1,606 (0.91) | 5: $1,606 (0.91) | 5: $1,606 (0.91) |
+| keyed 115 | NQ | `s1c` | $149 (1.03; 0.3% late) | 75 (100: 19.8% late) | 2: $281 (0.98) | 8: $832 (0.74) | 30: $1,587 (0.38) |
+| AutoStrategy94 | ES | `s1b` | $188 (0.35; 0.0% late) | 10 (12: 11.8% late) | 6: $1,013 (0.32) | 10: $1,566 (0.30) | 10: $1,566 (0.30) |
+| Strategy26 | ES | `s1b` | $46 (0.62; 0.0% late) | 50 (75: 19.8% late) | 8: $340 (0.58) | 50: $1,524 (0.49) | 50: $1,524 (0.49) |
+| Strategy9_Enhanced | ES | `s1b` | $48 (0.64; 0.0% late) | 50 (75: 30.8% late) | 6: $263 (0.58) | 30: $1,024 (0.46) | 50: $1,497 (0.40) |
+| AutoStrategy76 | ES | `s1` | $54 (0.55; 0.1% late) | 30 (40: 10.8% late) | 30: $1,432 (0.53) | 30: $1,432 (0.53) | 30: $1,432 (0.53) |
+| Strategy13 | ES | `s2` | $46 (0.35; 0.1% late) | 50 (75: 18.3% late) | 6: $257 (0.33) | 50: $1,414 (0.24) | 50: $1,414 (0.24) |
+| AIStrategy9LongandShort | NQ | `s2` | $191 (0.92; 1.0% late) | 8 (10: 16.4% late) | 8: $1,372 (0.85) | 8: $1,372 (0.85) | 8: $1,372 (0.85) |
+| Strategy39_Enhanced | ES | `s1` | $52 (0.69; 0.0% late) | 25 (30: 12.7% late) | 25: $1,356 (0.70) | 25: $1,356 (0.70) | 25: $1,356 (0.70) |
+| Strategy43 | ES | `s2` | $30 (0.33; 0.2% late) | 50 (75: 24.4% late) | 50: $1,314 (0.33) | 50: $1,314 (0.33) | 50: $1,314 (0.33) |
+| Strategy3_B_Enhanced | NQ | `s1b` | $222 (0.93; 0.5% late) | 6 (8: 13.3% late) | 6: $1,271 (0.88) | 6: $1,271 (0.88) | 6: $1,271 (0.88) |
+| Strategy11 | ES | `s1` | $36 (0.32; 0.0% late) | 50 (75: 20.4% late) | 1: $36 (0.32) | 50: $1,214 (0.24) | 50: $1,214 (0.24) |
+| AutoStrategy81 | ES | `s1` | $108 (0.41; 0.1% late) | 15 (20: 10.1% late) | 5: $489 (0.37) | 15: $1,205 (0.31) | 15: $1,205 (0.31) |
+| Strategy9 | ES | `s1` | $42 (0.42; 0.0% late) | 50 (75: 19.7% late) | 2: $78 (0.39) | 50: $1,185 (0.29) | 50: $1,185 (0.29) |
+| Strategy29 | ES | `s2` | $29 (0.29; 0.0% late) | 50 (75: 24.6% late) | 20: $563 (0.29) | 50: $1,182 (0.25) | 50: $1,182 (0.25) |
+| Strategy28 | ES | `s2` | $33 (0.35; 0.1% late) | 50 (75: 22.0% late) | 10: $298 (0.32) | 50: $1,172 (0.28) | 50: $1,172 (0.28) |
+| AutoStrategy90 | ES | `s1b` | $144 (0.32; 0.0% late) | 12 (15: 10.9% late) | 3: $401 (0.30) | 10: $1,028 (0.23) | 12: $1,130 (0.21) |
+| Strategy51 | ES | `s1b` | $30 (0.78; 0.0% late) | 50 (75: 18.6% late) | 12: $320 (0.71) | 50: $1,094 (0.68) | 50: $1,094 (0.68) |
+| Strategy43 | NQ | `s2` | $186 (1.12; 0.2% late) | 6 (8: 16.8% late) | 6: $1,089 (1.13) | 6: $1,089 (1.13) | 6: $1,089 (1.13) |
+| Strategy77c_B_Enhanced | ES | `s1` | $21 (0.53; 0.0% late) | 50 (75: 11.4% late) | 50: $1,072 (0.54) | 50: $1,072 (0.54) | 50: $1,072 (0.54) |
+| Strategy60 | NQ | `s2` | $198 (1.07; 2.2% late) | 6 (8: 12.9% late) | 6: $1,056 (0.97) | 6: $1,056 (0.97) | 6: $1,056 (0.97) |
+| Strategy14 | NQ | `s1` | $194 (0.91; 0.6% late) | 6 (8: 12.8% late) | 6: $1,053 (0.85) | 6: $1,053 (0.85) | 6: $1,053 (0.85) |
+| Strategy31 | NQ | `s1b` | $171 (0.91; 1.9% late) | 6 (8: 13.0% late) | 6: $1,035 (0.96) | 6: $1,035 (0.96) | 6: $1,035 (0.96) |
+| Strategy60 | ES | `s2` | $73 (0.70; 0.1% late) | 30 (40: 10.2% late) | 6: $396 (0.64) | 15: $786 (0.51) | 30: $1,023 (0.34) |
 | Strategy3 | NQ | `s1b` | $194 (0.72; 1.9% late) | 6 (8 not priced) | 3: $524 (0.66) | 6: $1,000 (0.65) | 6: $1,000 (0.65) |
-| AutoStrategy77 | NQ | `s1` | $136 (1.16; 1.1% late) | 8 (10: 17% late) | 8: $968 (1.11) | 8: $968 (1.11) | 8: $968 (1.11) |
-| Strategy42_A_Enhanced | ES | `s2` | $22 (0.80; 0.0% late) | 50 (75: 35% late) | 30: $601 (0.74) | 50: $947 (0.70) | 50: $947 (0.70) |
-| Strategy9_Enhanced | NQ | `s1b` | $162 (1.25; 0.5% late) | 6 (8: 17% late) | 6: $946 (1.22) | 6: $946 (1.22) | 6: $946 (1.22) |
-| Strategy39 | ES | `s1` | $40 (0.53; 0.0% late) | 25 (30: 12% late) | 25: $936 (0.48) | 25: $936 (0.48) | 25: $936 (0.48) |
-| keyed 159 | NQ | `s2c` | $56 (0.74; 0.0% late) | 75 (100: 17% late) | 10: $460 (0.67) | 20: $718 (0.52) | 40: $887 (0.32) |
-| Strategy732023to2024v3 | ES | `s1` | $300 (0.31; 1.5% late) | 3 (4: 16% late) | 3: $883 (0.32) | 3: $883 (0.32) | 3: $883 (0.32) |
-| Strategy6 | NQ | `s1b` | $179 (0.69; 0.8% late) | 6 (8: 14% late) | 3: $483 (0.63) | 6: $869 (0.59) | 6: $869 (0.59) |
-| Strategy11 | NQ | `s1` | $160 (0.74; 0.5% late) | 6 (8: 14% late) | 6: $848 (0.67) | 6: $848 (0.67) | 6: $848 (0.67) |
-| Strategy13 | NQ | `s2` | $156 (0.68; 0.5% late) | 6 (8: 13% late) | 6: $841 (0.63) | 6: $841 (0.63) | 6: $841 (0.63) |
-| AutoStrategy78 | ES | `s2` | $74 (0.71; 0.1% late) | 40 (50: 12% late) | 5: $337 (0.64) | 15: $759 (0.50) | 20: $829 (0.41) |
-| Strategy50c1 | ES | `s2` | $21 (0.56; 0.5% late) | 40 (50: 12% late) | 40: $811 (0.53) | 40: $811 (0.53) | 40: $811 (0.53) |
-| Strategy40 | NQ | `s2` | $90 (0.94; 0.9% late) | 10 (12: 10% late) | 10: $810 (0.87) | 10: $810 (0.87) | 10: $810 (0.87) |
-| Strategy61b | NQ | `s1` | $125 (1.09; 0.3% late) | 6 (8: 12% late) | 6: $770 (1.13) | 6: $770 (1.13) | 6: $770 (1.13) |
-| Strategy95 | NQ | `s1` | $100 (0.94; 1.8% late) | 8 (10: 16% late) | 8: $758 (0.92) | 8: $758 (0.92) | 8: $758 (0.92) |
-| Strategy30 | ES | `s2` | $27 (0.44; 0.3% late) | 50 (75: 24% late) | 20: $488 (0.41) | 40: $707 (0.33) | 50: $749 (0.29) |
+| AutoStrategy77 | NQ | `s1` | $136 (1.16; 1.1% late) | 8 (10: 17.3% late) | 8: $968 (1.11) | 8: $968 (1.11) | 8: $968 (1.11) |
+| Strategy42_A_Enhanced | ES | `s2` | $22 (0.80; 0.0% late) | 50 (75: 34.9% late) | 30: $601 (0.74) | 50: $947 (0.70) | 50: $947 (0.70) |
+| Strategy9_Enhanced | NQ | `s1b` | $162 (1.25; 0.5% late) | 6 (8: 17.3% late) | 6: $946 (1.22) | 6: $946 (1.22) | 6: $946 (1.22) |
+| Strategy39 | ES | `s1` | $40 (0.53; 0.0% late) | 25 (30: 12.5% late) | 25: $936 (0.48) | 25: $936 (0.48) | 25: $936 (0.48) |
+| keyed 159 | NQ | `s2c` | $56 (0.74; 0.0% late) | 75 (100: 16.9% late) | 10: $460 (0.67) | 20: $718 (0.52) | 40: $887 (0.32) |
+| Strategy732023to2024v3 | ES | `s1` | $300 (0.31; 1.5% late) | 3 (4: 15.9% late) | 3: $883 (0.32) | 3: $883 (0.32) | 3: $883 (0.32) |
+| Strategy6 | NQ | `s1b` | $179 (0.69; 0.8% late) | 6 (8: 13.7% late) | 3: $483 (0.63) | 6: $869 (0.59) | 6: $869 (0.59) |
+| Strategy11 | NQ | `s1` | $160 (0.74; 0.5% late) | 6 (8: 14.1% late) | 6: $848 (0.67) | 6: $848 (0.67) | 6: $848 (0.67) |
+| Strategy13 | NQ | `s2` | $156 (0.68; 0.5% late) | 6 (8: 12.8% late) | 6: $841 (0.63) | 6: $841 (0.63) | 6: $841 (0.63) |
+| AutoStrategy78 | ES | `s2` | $74 (0.71; 0.1% late) | 40 (50: 11.9% late) | 5: $337 (0.64) | 15: $759 (0.50) | 20: $829 (0.41) |
+| Strategy50c1 | ES | `s2` | $21 (0.56; 0.5% late) | 40 (50: 12.3% late) | 40: $811 (0.53) | 40: $811 (0.53) | 40: $811 (0.53) |
+| Strategy40 | NQ | `s2` | $90 (0.94; 0.9% late) | 10 (12: 10.0% late) | 10: $810 (0.87) | 10: $810 (0.87) | 10: $810 (0.87) |
+| Strategy61b | NQ | `s1` | $125 (1.09; 0.3% late) | 6 (8: 11.8% late) | 6: $770 (1.13) | 6: $770 (1.13) | 6: $770 (1.13) |
+| Strategy95 | NQ | `s1` | $100 (0.94; 1.8% late) | 8 (10: 16.0% late) | 8: $758 (0.92) | 8: $758 (0.92) | 8: $758 (0.92) |
+| Strategy30 | ES | `s2` | $27 (0.44; 0.3% late) | 50 (75: 24.3% late) | 20: $488 (0.41) | 40: $707 (0.33) | 50: $749 (0.29) |
 | Strategy40rev | ES | `s1` | $95 (0.74; 0.0% late) | 8 (10 not priced) | 8: $746 (0.73) | 8: $746 (0.73) | 8: $746 (0.73) |
-| AutoStrategy92 | NQ | `s1` | $389 (0.60; 1.1% late) | 2 (3: 19% late) | 2: $733 (0.57) | 2: $733 (0.57) | 2: $733 (0.57) |
-| Strategy1 | NQ | `s1` | $133 (0.75; 0.6% late) | 6 (8: 14% late) | 6: $712 (0.70) | 6: $712 (0.70) | 6: $712 (0.70) |
+| AutoStrategy92 | NQ | `s1` | $389 (0.60; 1.1% late) | 2 (3: 18.7% late) | 2: $733 (0.57) | 2: $733 (0.57) | 2: $733 (0.57) |
+| Strategy1 | NQ | `s1` | $133 (0.75; 0.6% late) | 6 (8: 14.0% late) | 6: $712 (0.70) | 6: $712 (0.70) | 6: $712 (0.70) |
 | keyed 134 | NQ | `s1c` | $40 (0.58; 0.2% late) | 100 (end of the ladder) | 8: $284 (0.54) | 20: $539 (0.41) | 40: $703 (0.27) |
-| AutoStrategy88 | ES | `s1` | $59 (0.49; 0.0% late) | 25 (30: 12% late) | 3: $158 (0.44) | 10: $390 (0.33) | 25: $703 (0.24) |
-| Strategy7202122 | ES | `s2` | $62 (0.53; 0.0% late) | 50 (75: 21% late) | 3: $169 (0.49) | 12: $488 (0.36) | 25: $659 (0.24) |
-| Strategy32 | NQ | author's settings | $84 (0.87; 0.6% late) | 8 (10: 14% late) | 8: $639 (0.86) | 8: $639 (0.86) | 8: $639 (0.86) |
-| Strategy40rev | NQ | `s1` | $160 (0.68; 3.7% late) | 4 (5: 11% late) | 4: $632 (0.70) | 4: $632 (0.70) | 4: $632 (0.70) |
+| AutoStrategy88 | ES | `s1` | $59 (0.49; 0.0% late) | 25 (30: 11.8% late) | 3: $158 (0.44) | 10: $390 (0.33) | 25: $703 (0.24) |
+| Strategy7202122 | ES | `s2` | $62 (0.53; 0.0% late) | 50 (75: 20.5% late) | 3: $169 (0.49) | 12: $488 (0.36) | 25: $659 (0.24) |
+| Strategy32 | NQ | author's settings | $84 (0.87; 0.6% late) | 8 (10: 13.7% late) | 8: $639 (0.86) | 8: $639 (0.86) | 8: $639 (0.86) |
+| Strategy40rev | NQ | `s1` | $160 (0.68; 3.7% late) | 4 (5: 11.0% late) | 4: $632 (0.70) | 4: $632 (0.70) | 4: $632 (0.70) |
 | Strategy3_D_Enhanced | ES | `s1h` | $64 (0.51; 0.0% late) | 100 (end of the ladder) | 4: $237 (0.47) | 12: $511 (0.34) | 20: $626 (0.25) |
 | keyed 120a Enhanced (July) | ES | `s1` | $24 (0.26; 0.0% late) | 50 (75 not priced) | 15: $343 (0.24) | 30: $534 (0.19) | 50: $625 (0.13) |
-| Strategy29 | NQ | `s2` | $119 (0.61; 1.1% late) | 6 (8: 16% late) | 4: $437 (0.57) | 6: $617 (0.54) | 6: $617 (0.54) |
-| Strategy8 | NQ | `s1` | $163 (0.57; 0.3% late) | 8 (10: 12% late) | 2: $304 (0.54) | 5: $527 (0.38) | 8: $588 (0.27) |
-| AutoStrategy55 | NQ | `s1` | $67 (0.53; 0.0% late) | 10 (12: 11% late) | 10: $584 (0.54) | 10: $584 (0.54) | 10: $584 (0.54) |
-| Strategy50a1 | ES | `s1` | $23 (0.45; 0.0% late) | 50 (75: 20% late) | 6: $125 (0.41) | 30: $465 (0.32) | 50: $572 (0.24) |
-| keyed 120a (June) | NQ | `s1b` | $126 (0.66; 0.9% late) | 5 (6: 11% late) | 5: $570 (0.62) | 5: $570 (0.62) | 5: $570 (0.62) |
+| Strategy29 | NQ | `s2` | $119 (0.61; 1.1% late) | 6 (8: 16.3% late) | 4: $437 (0.57) | 6: $617 (0.54) | 6: $617 (0.54) |
+| Strategy8 | NQ | `s1` | $163 (0.57; 0.3% late) | 8 (10: 11.6% late) | 2: $304 (0.54) | 5: $527 (0.38) | 8: $588 (0.27) |
+| AutoStrategy55 | NQ | `s1` | $67 (0.53; 0.0% late) | 10 (12: 10.7% late) | 10: $584 (0.54) | 10: $584 (0.54) | 10: $584 (0.54) |
+| Strategy50a1 | ES | `s1` | $23 (0.45; 0.0% late) | 50 (75: 20.1% late) | 6: $125 (0.41) | 30: $465 (0.32) | 50: $572 (0.24) |
+| keyed 120a (June) | NQ | `s1b` | $126 (0.66; 0.9% late) | 5 (6: 10.7% late) | 5: $570 (0.62) | 5: $570 (0.62) | 5: $570 (0.62) |
 | keyed 115 | ES | `s1c` | $59 (0.81; 0.0% late) | 100 (end of the ladder) | 2: $109 (0.74) | 6: $246 (0.56) | 25: $533 (0.29) |
-| Strategy61a | ES | author's settings | $12 (0.84; 0.0% late) | 50 (75: 13% late) | 50: $531 (0.80) | 50: $531 (0.80) | 50: $531 (0.80) |
-| Strategy1_Enhanced | ES | `s1` | $25 (0.33; 0.1% late) | 50 (75: 26% late) | 8: $177 (0.30) | 20: $348 (0.24) | 50: $521 (0.14) |
-| Strategy47 | ES | `s1b` | $17 (0.99; 0.3% late) | 40 (50: 12% late) | 30: $414 (0.90) | 40: $520 (0.85) | 40: $520 (0.85) |
-| Strategy66a | NQ | `s2` | $86 (0.88; 0.5% late) | 6 (8: 13% late) | 6: $508 (0.90) | 6: $508 (0.90) | 6: $508 (0.90) |
-| Strategy66b | ES | `s1` | $14 (0.38; 0.0% late) | 50 (75: 14% late) | 6: $75 (0.34) | 50: $499 (0.30) | 50: $499 (0.30) |
-| Strategy28 | NQ | `s2` | $85 (0.50; 0.8% late) | 6 (8: 13% late) | 6: $493 (0.49) | 6: $493 (0.49) | 6: $493 (0.49) |
-| Strategy39_Enhanced | NQ | `s1` | $52 (0.45; 0.0% late) | 8 (10: 13% late) | 8: $489 (0.56) | 8: $489 (0.56) | 8: $489 (0.56) |
-| Strategy83b | ES | `s1b` | $14 (0.42; 0.6% late) | 50 (75: 33% late) | 3: $37 (0.38) | 50: $478 (0.30) | 50: $478 (0.30) |
-| Strategy49_A_Enhanced | NQ | `s1h` | $28 (0.78; 0.0% late) | 20 (25: 15% late) | 4: $99 (0.70) | 20: $473 (0.66) | 20: $473 (0.66) |
-| Strategy8 | ES | `s1` | $71 (0.45; 0.0% late) | 50 (75: 11% late) | 2: $130 (0.41) | 6: $285 (0.30) | 15: $472 (0.20) |
-| Strategy1_Enhanced | NQ | `s1` | $83 (0.66; 0.6% late) | 6 (8: 13% late) | 6: $465 (0.63) | 6: $465 (0.63) | 6: $465 (0.63) |
-| keyed 210B | NQ | `s2` | $99 (0.61; 0.6% late) | 6 (8: 13% late) | 3: $273 (0.56) | 6: $461 (0.47) | 6: $461 (0.47) |
-| AutoStrategy81 | NQ | `s1` | $242 (0.58; 1.1% late) | 2 (3: 12% late) | 2: $458 (0.55) | 2: $458 (0.55) | 2: $458 (0.55) |
-| Strategy50c1 | NQ | `s2` | $44 (0.69; 1.4% late) | 10 (12: 12% late) | 10: $455 (0.71) | 10: $455 (0.71) | 10: $455 (0.71) |
-| Strategy3_C_Enhanced | NQ | `s1b` | $116 (0.69; 0.3% late) | 75 (100: 13% late) | 1: $116 (0.69) | 5: $392 (0.47) | 8: $451 (0.34) |
-| CHAuthorityVWAP_Simple_Fixed | NQ | `s2a` | $60 (1.00; 0.6% late) | 8 (10: 15% late) | 8: $449 (0.96) | 8: $449 (0.96) | 8: $449 (0.96) |
-| keyed 210A | NQ | `s2` | $93 (0.74; 0.6% late) | 6 (8: 14% late) | 3: $259 (0.70) | 6: $441 (0.60) | 6: $441 (0.60) |
-| Strategy2 | NQ | `s1b` | $101 (0.89; 0.9% late) | 5 (6: 10% late) | 4: $352 (0.80) | 5: $436 (0.80) | 5: $436 (0.80) |
-| Strategy50d | ES | `s2` | $15 (0.61; 0.0% late) | 30 (40: 11% late) | 30: $432 (0.59) | 30: $432 (0.59) | 30: $432 (0.59) |
-| Strategy63c | ES | `s1b` | $9 (0.66; 0.0% late) | 50 (75: 18% late) | 50: $432 (0.62) | 50: $432 (0.62) | 50: $432 (0.62) |
+| Strategy61a | ES | author's settings | $12 (0.84; 0.0% late) | 50 (75: 12.8% late) | 50: $531 (0.80) | 50: $531 (0.80) | 50: $531 (0.80) |
+| Strategy1_Enhanced | ES | `s1` | $25 (0.33; 0.1% late) | 50 (75: 26.1% late) | 8: $177 (0.30) | 20: $348 (0.24) | 50: $521 (0.14) |
+| Strategy47 | ES | `s1b` | $17 (0.99; 0.3% late) | 40 (50: 11.8% late) | 30: $414 (0.90) | 40: $520 (0.85) | 40: $520 (0.85) |
+| Strategy66a | NQ | `s2` | $86 (0.88; 0.5% late) | 6 (8: 13.4% late) | 6: $508 (0.90) | 6: $508 (0.90) | 6: $508 (0.90) |
+| Strategy66b | ES | `s1` | $14 (0.38; 0.0% late) | 50 (75: 14.3% late) | 6: $75 (0.34) | 50: $499 (0.30) | 50: $499 (0.30) |
+| Strategy28 | NQ | `s2` | $85 (0.50; 0.8% late) | 6 (8: 13.1% late) | 6: $493 (0.49) | 6: $493 (0.49) | 6: $493 (0.49) |
+| Strategy39_Enhanced | NQ | `s1` | $52 (0.45; 0.0% late) | 8 (10: 13.0% late) | 8: $489 (0.56) | 8: $489 (0.56) | 8: $489 (0.56) |
+| Strategy83b | ES | `s1b` | $14 (0.42; 0.6% late) | 50 (75: 32.7% late) | 3: $37 (0.38) | 50: $478 (0.30) | 50: $478 (0.30) |
+| Strategy49_A_Enhanced | NQ | `s1h` | $28 (0.78; 0.0% late) | 20 (25: 14.8% late) | 4: $99 (0.70) | 20: $473 (0.66) | 20: $473 (0.66) |
+| Strategy8 | ES | `s1` | $71 (0.45; 0.0% late) | 50 (75: 11.4% late) | 2: $130 (0.41) | 6: $285 (0.30) | 15: $472 (0.20) |
+| Strategy1_Enhanced | NQ | `s1` | $83 (0.66; 0.6% late) | 6 (8: 13.3% late) | 6: $465 (0.63) | 6: $465 (0.63) | 6: $465 (0.63) |
+| keyed 210B | NQ | `s2` | $99 (0.61; 0.6% late) | 6 (8: 12.8% late) | 3: $273 (0.56) | 6: $461 (0.47) | 6: $461 (0.47) |
+| AutoStrategy81 | NQ | `s1` | $242 (0.58; 1.1% late) | 2 (3: 12.1% late) | 2: $458 (0.55) | 2: $458 (0.55) | 2: $458 (0.55) |
+| Strategy50c1 | NQ | `s2` | $44 (0.69; 1.4% late) | 10 (12: 12.0% late) | 10: $455 (0.71) | 10: $455 (0.71) | 10: $455 (0.71) |
+| Strategy3_C_Enhanced | NQ | `s1b` | $116 (0.69; 0.3% late) | 75 (100: 13.1% late) | 1: $116 (0.69) | 5: $392 (0.47) | 8: $451 (0.34) |
+| CHAuthorityVWAP_Simple_Fixed | NQ | `s2a` | $60 (1.00; 0.6% late) | 8 (10: 14.8% late) | 8: $449 (0.96) | 8: $449 (0.96) | 8: $449 (0.96) |
+| keyed 210A | NQ | `s2` | $93 (0.74; 0.6% late) | 6 (8: 13.7% late) | 3: $259 (0.70) | 6: $441 (0.60) | 6: $441 (0.60) |
+| Strategy2 | NQ | `s1b` | $101 (0.89; 0.9% late) | 5 (6: 10.1% late) | 4: $352 (0.80) | 5: $436 (0.80) | 5: $436 (0.80) |
+| Strategy50d | ES | `s2` | $15 (0.61; 0.0% late) | 30 (40: 10.6% late) | 30: $432 (0.59) | 30: $432 (0.59) | 30: $432 (0.59) |
+| Strategy63c | ES | `s1b` | $9 (0.66; 0.0% late) | 50 (75: 18.2% late) | 50: $432 (0.62) | 50: $432 (0.62) | 50: $432 (0.62) |
 | Strategy46c | ES | `s1` | $14 (1.02; 0.0% late) | 100 (end of the ladder) | 100: $427 (1.01) | 100: $427 (1.01) | 100: $427 (1.01) |
-| AutoStrategy90 | NQ | `s1b` | $237 (0.45; 2.0% late) | 2 (3: 24% late) | 1: $237 (0.45) | 2: $425 (0.41) | 2: $425 (0.41) |
-| AutoStrategy | NQ | `s1b` | $101 (0.67; 0.6% late) | 5 (6: 11% late) | 2: $191 (0.63) | 5: $420 (0.56) | 5: $420 (0.56) |
-| Strategy12 | NQ | `s2` | $105 (0.40; 1.5% late) | 6 (8: 12% late) | 3: $305 (0.39) | 6: $419 (0.28) | 6: $419 (0.28) |
-| AIStrategy6ShortandLong | NQ | `s1b` | $85 (0.60; 0.4% late) | 8 (10: 10% late) | 4: $298 (0.56) | 8: $417 (0.41) | 8: $417 (0.41) |
-| Strategy3_A_Enhanced | NQ | `s1h` | $67 (0.55; 0.3% late) | 50 (75: 11% late) | 4: $242 (0.50) | 8: $356 (0.37) | 15: $406 (0.23) |
-| Strategy26 | NQ | `s1b` | $90 (0.70; 0.9% late) | 6 (8: 14% late) | 3: $243 (0.64) | 6: $404 (0.54) | 6: $404 (0.54) |
-| Strategy46 | NQ | `s1` | $77 (0.82; 0.6% late) | 6 (8: 11% late) | 6: $402 (0.84) | 6: $402 (0.84) | 6: $402 (0.84) |
-| AutoStrategy33 | NQ | `s1` | $72 (0.50; 0.1% late) | 6 (8: 16% late) | 6: $397 (0.48) | 6: $397 (0.48) | 6: $397 (0.48) |
-| keyed 120a Enhanced (July) | NQ | `s1` | $66 (0.39; 0.6% late) | 6 (8: 16% late) | 6: $394 (0.39) | 6: $394 (0.39) | 6: $394 (0.39) |
-| AutoStrategy93 | NQ | `s1` | $132 (1.17; 1.0% late) | 3 (4: 13% late) | 3: $379 (1.13) | 3: $379 (1.13) | 3: $379 (1.13) |
-| Strategy30 | NQ | `s2` | $80 (0.69; 1.7% late) | 5 (6: 12% late) | 5: $378 (0.67) | 5: $378 (0.67) | 5: $378 (0.67) |
+| AutoStrategy90 | NQ | `s1b` | $237 (0.45; 2.0% late) | 2 (3: 23.5% late) | 1: $237 (0.45) | 2: $425 (0.41) | 2: $425 (0.41) |
+| AutoStrategy | NQ | `s1b` | $101 (0.67; 0.6% late) | 5 (6: 11.0% late) | 2: $191 (0.63) | 5: $420 (0.56) | 5: $420 (0.56) |
+| Strategy12 | NQ | `s2` | $105 (0.40; 1.5% late) | 6 (8: 12.3% late) | 3: $305 (0.39) | 6: $419 (0.28) | 6: $419 (0.28) |
+| AIStrategy6ShortandLong | NQ | `s1b` | $85 (0.60; 0.4% late) | 8 (10: 10.0% late) | 4: $298 (0.56) | 8: $417 (0.41) | 8: $417 (0.41) |
+| Strategy3_A_Enhanced | NQ | `s1h` | $67 (0.55; 0.3% late) | 50 (75: 10.8% late) | 4: $242 (0.50) | 8: $356 (0.37) | 15: $406 (0.23) |
+| Strategy26 | NQ | `s1b` | $90 (0.70; 0.9% late) | 6 (8: 14.2% late) | 3: $243 (0.64) | 6: $404 (0.54) | 6: $404 (0.54) |
+| Strategy46 | NQ | `s1` | $77 (0.82; 0.6% late) | 6 (8: 10.6% late) | 6: $402 (0.84) | 6: $402 (0.84) | 6: $402 (0.84) |
+| AutoStrategy33 | NQ | `s1` | $72 (0.50; 0.1% late) | 6 (8: 16.4% late) | 6: $397 (0.48) | 6: $397 (0.48) | 6: $397 (0.48) |
+| keyed 120a Enhanced (July) | NQ | `s1` | $66 (0.39; 0.6% late) | 6 (8: 15.7% late) | 6: $394 (0.39) | 6: $394 (0.39) | 6: $394 (0.39) |
+| AutoStrategy93 | NQ | `s1` | $132 (1.17; 1.0% late) | 3 (4: 13.1% late) | 3: $379 (1.13) | 3: $379 (1.13) | 3: $379 (1.13) |
+| Strategy30 | NQ | `s2` | $80 (0.69; 1.7% late) | 5 (6: 12.1% late) | 5: $378 (0.67) | 5: $378 (0.67) | 5: $378 (0.67) |
 | Strategy3_C_Enhanced | ES | `s1b` | $62 (0.67; 0.0% late) | 100 (end of the ladder) | 3: $170 (0.62) | 6: $269 (0.50) | 15: $368 (0.27) |
-| Strategy6_B_Enhanced | NQ | `s1h` | $89 (0.67; 0.9% late) | 5 (6: 11% late) | 3: $241 (0.61) | 5: $359 (0.55) | 5: $359 (0.55) |
-| keyed 1 Enhanced | NQ | author's settings | $61 (0.68; 0.2% late) | 6 (8: 15% late) | 6: $358 (0.67) | 6: $358 (0.67) | 6: $358 (0.67) |
-| Strategy50 | ES | `s1b` | $22 (0.40; 0.2% late) | 50 (75: 22% late) | 5: $98 (0.36) | 20: $292 (0.27) | 50: $358 (0.14) |
-| Strategy106_A_Enhanced | NQ | `s1b` | $66 (0.36; 0.0% late) | 75 (100: 23% late) | 2: $118 (0.33) | 6: $278 (0.26) | 10: $357 (0.20) |
-| Strategy41a | ES | `s1` | $23 (0.34; 0.0% late) | 25 (30: 10% late) | 15: $346 (0.35) | 15: $346 (0.35) | 15: $346 (0.35) |
-| AutoStrategy78 | NQ | `s2` | $112 (0.75; 0.2% late) | 4 (5: 11% late) | 2: $207 (0.70) | 4: $343 (0.60) | 4: $343 (0.60) |
-| Strategy83b | NQ | `s1b` | $58 (1.07; 0.0% late) | 6 (8: 16% late) | 6: $328 (1.04) | 6: $328 (1.04) | 6: $328 (1.04) |
-| Strategy51 | NQ | `s1b` | $47 (0.63; 1.3% late) | 6 (8: 13% late) | 6: $321 (0.79) | 6: $321 (0.79) | 6: $321 (0.79) |
-| Strategy56 | ES | `s2` | $40 (0.74; 0.0% late) | 10 (12: 13% late) | 3: $111 (0.68) | 10: $320 (0.59) | 10: $320 (0.59) |
-| Strategy32 | ES | author's settings | $10 (0.18; 0.0% late) | 50 (75: 14% late) | 10: $95 (0.18) | 50: $318 (0.12) | 50: $318 (0.12) |
+| Strategy6_B_Enhanced | NQ | `s1h` | $89 (0.67; 0.9% late) | 5 (6: 10.7% late) | 3: $241 (0.61) | 5: $359 (0.55) | 5: $359 (0.55) |
+| keyed 1 Enhanced | NQ | author's settings | $61 (0.68; 0.2% late) | 6 (8: 15.3% late) | 6: $358 (0.67) | 6: $358 (0.67) | 6: $358 (0.67) |
+| Strategy50 | ES | `s1b` | $22 (0.40; 0.2% late) | 50 (75: 22.3% late) | 5: $98 (0.36) | 20: $292 (0.27) | 50: $358 (0.14) |
+| Strategy106_A_Enhanced | NQ | `s1b` | $66 (0.36; 0.0% late) | 75 (100: 22.5% late) | 2: $118 (0.33) | 6: $278 (0.26) | 10: $357 (0.20) |
+| Strategy41a | ES | `s1` | $23 (0.34; 0.0% late) | 25 (30: 10.0% late) | 15: $346 (0.35) | 15: $346 (0.35) | 15: $346 (0.35) |
+| AutoStrategy78 | NQ | `s2` | $112 (0.75; 0.2% late) | 4 (5: 10.7% late) | 2: $207 (0.70) | 4: $343 (0.60) | 4: $343 (0.60) |
+| Strategy83b | NQ | `s1b` | $58 (1.07; 0.0% late) | 6 (8: 15.6% late) | 6: $328 (1.04) | 6: $328 (1.04) | 6: $328 (1.04) |
+| Strategy51 | NQ | `s1b` | $47 (0.63; 1.3% late) | 6 (8: 12.7% late) | 6: $321 (0.79) | 6: $321 (0.79) | 6: $321 (0.79) |
+| Strategy56 | ES | `s2` | $40 (0.74; 0.0% late) | 10 (12: 12.5% late) | 3: $111 (0.68) | 10: $320 (0.59) | 10: $320 (0.59) |
+| Strategy32 | ES | author's settings | $10 (0.18; 0.0% late) | 50 (75: 13.8% late) | 10: $95 (0.18) | 50: $318 (0.12) | 50: $318 (0.12) |
 | Strategy41a | NQ | `s1` | $61 (0.61; 0.0% late) | 5 (6 not priced) | 5: $311 (0.63) | 5: $311 (0.63) | 5: $311 (0.63) |
-| AutoStrategy79 | NQ | `s2` | $39 (0.52; 0.0% late) | 8 (10: 19% late) | 8: $311 (0.52) | 8: $311 (0.52) | 8: $311 (0.52) |
-| Strategy84filter | NQ | `s2` | $82 (0.83; 4.3% late) | 4 (5: 12% late) | 4: $306 (0.82) | 4: $306 (0.82) | 4: $306 (0.82) |
-| Strategy52aRevised | NQ | `s1` | $43 (0.74; 1.9% late) | 8 (10: 12% late) | 6: $234 (0.67) | 8: $303 (0.65) | 8: $303 (0.65) |
-| AutoStrategy88 | NQ | `s1` | $115 (0.54; 1.5% late) | 3 (4: 14% late) | 2: $213 (0.52) | 3: $279 (0.47) | 3: $279 (0.47) |
-| Strategy46e | NQ | `s1` | $51 (0.54; 0.6% late) | 6 (8: 12% late) | 6: $278 (0.61) | 6: $278 (0.61) | 6: $278 (0.61) |
-| Strategy94v3 | ES | `s1` | $50 (0.75; 1.0% late) | 6 (8: 12% late) | 6: $274 (0.68) | 6: $274 (0.68) | 6: $274 (0.68) |
+| AutoStrategy79 | NQ | `s2` | $39 (0.52; 0.0% late) | 8 (10: 19.0% late) | 8: $311 (0.52) | 8: $311 (0.52) | 8: $311 (0.52) |
+| Strategy84filter | NQ | `s2` | $82 (0.83; 4.3% late) | 4 (5: 11.8% late) | 4: $306 (0.82) | 4: $306 (0.82) | 4: $306 (0.82) |
+| Strategy52aRevised | NQ | `s1` | $43 (0.74; 1.9% late) | 8 (10: 11.8% late) | 6: $234 (0.67) | 8: $303 (0.65) | 8: $303 (0.65) |
+| AutoStrategy88 | NQ | `s1` | $115 (0.54; 1.5% late) | 3 (4: 13.9% late) | 2: $213 (0.52) | 3: $279 (0.47) | 3: $279 (0.47) |
+| Strategy46e | NQ | `s1` | $51 (0.54; 0.6% late) | 6 (8: 12.1% late) | 6: $278 (0.61) | 6: $278 (0.61) | 6: $278 (0.61) |
+| Strategy94v3 | ES | `s1` | $50 (0.75; 1.0% late) | 6 (8: 12.0% late) | 6: $274 (0.68) | 6: $274 (0.68) | 6: $274 (0.68) |
 | Strategy3_A_Enhanced | ES | `s1h` | $37 (0.53; 0.0% late) | 100 (end of the ladder) | 2: $69 (0.50) | 8: $198 (0.36) | 25: $273 (0.16) |
-| Strategy14 | ES | `s1` | $12 (0.10; 0.0% late) | 50 (75: 19% late) | 3: $34 (0.10) | 6: $49 (0.07) | 40: $272 (0.06) |
-| Strategy77c_B_Enhanced | NQ | `s1` | $37 (0.52; 0.0% late) | 8 (10: 18% late) | 8: $263 (0.46) | 8: $263 (0.46) | 8: $263 (0.46) |
-| Strategy49 | ES | `s2` | $21 (0.47; 0.2% late) | 12 (15: 12% late) | 12: $262 (0.50) | 12: $262 (0.50) | 12: $262 (0.50) |
-| Strategy44_Enhanced | NQ | `s1` | $59 (0.95; 0.4% late) | 5 (6: 10% late) | 4: $215 (0.87) | 5: $261 (0.85) | 5: $261 (0.85) |
-| AutoStrategy98 | ES | `s1b` | $24 (0.70; 0.0% late) | 12 (15: 14% late) | 12: $261 (0.64) | 12: $261 (0.64) | 12: $261 (0.64) |
-| Strategy50 | NQ | `s1b` | $48 (0.46; 0.7% late) | 6 (8: 13% late) | 6: $259 (0.44) | 6: $259 (0.44) | 6: $259 (0.44) |
-| Strategy50a1 | NQ | `s1` | $46 (0.48; 1.4% late) | 6 (8: 13% late) | 6: $257 (0.45) | 6: $257 (0.45) | 6: $257 (0.45) |
-| Strategy62 | NQ | `s1b` | $49 (0.49; 1.5% late) | 6 (8: 15% late) | 5: $228 (0.46) | 6: $256 (0.44) | 6: $256 (0.44) |
-| Strategy5 | NQ | `s1` | $36 (0.56; 0.6% late) | 8 (10: 17% late) | 3: $101 (0.52) | 8: $248 (0.48) | 8: $248 (0.48) |
+| Strategy14 | ES | `s1` | $12 (0.10; 0.0% late) | 50 (75: 19.1% late) | 3: $34 (0.10) | 6: $49 (0.07) | 40: $272 (0.06) |
+| Strategy77c_B_Enhanced | NQ | `s1` | $37 (0.52; 0.0% late) | 8 (10: 17.6% late) | 8: $263 (0.46) | 8: $263 (0.46) | 8: $263 (0.46) |
+| Strategy49 | ES | `s2` | $21 (0.47; 0.2% late) | 12 (15: 12.3% late) | 12: $262 (0.50) | 12: $262 (0.50) | 12: $262 (0.50) |
+| Strategy44_Enhanced | NQ | `s1` | $59 (0.95; 0.4% late) | 5 (6: 10.5% late) | 4: $215 (0.87) | 5: $261 (0.85) | 5: $261 (0.85) |
+| AutoStrategy98 | ES | `s1b` | $24 (0.70; 0.0% late) | 12 (15: 13.9% late) | 12: $261 (0.64) | 12: $261 (0.64) | 12: $261 (0.64) |
+| Strategy50 | NQ | `s1b` | $48 (0.46; 0.7% late) | 6 (8: 12.7% late) | 6: $259 (0.44) | 6: $259 (0.44) | 6: $259 (0.44) |
+| Strategy50a1 | NQ | `s1` | $46 (0.48; 1.4% late) | 6 (8: 13.3% late) | 6: $257 (0.45) | 6: $257 (0.45) | 6: $257 (0.45) |
+| Strategy62 | NQ | `s1b` | $49 (0.49; 1.5% late) | 6 (8: 14.6% late) | 5: $228 (0.46) | 6: $256 (0.44) | 6: $256 (0.44) |
+| Strategy5 | NQ | `s1` | $36 (0.56; 0.6% late) | 8 (10: 16.5% late) | 3: $101 (0.52) | 8: $248 (0.48) | 8: $248 (0.48) |
 | Strategy24 | NQ | `s1` | $96 (0.62; 0.6% late) | 3 (4 not priced) | 2: $176 (0.58) | 3: $247 (0.54) | 3: $247 (0.54) |
 | AutoStrategy92 | ES | `s1` | $73 (0.15; 0.0% late) | 5 (6 not priced) | 2: $134 (0.14) | 5: $247 (0.10) | 5: $247 (0.10) |
 | Strategy60a | NQ | `s1b` | $74 (0.50; 3.8% late) | 5 (6 not priced) | 2: $139 (0.48) | 5: $246 (0.34) | 5: $246 (0.34) |
-| Strategy9 | NQ | `s1` | $90 (0.49; 1.3% late) | 6 (8: 13% late) | 1: $90 (0.49) | 3: $188 (0.36) | 6: $245 (0.24) |
-| Strategy69a | ES | `s1` | $15 (0.53; 0.2% late) | 25 (30: 13% late) | 5: $69 (0.48) | 20: $201 (0.36) | 25: $242 (0.35) |
-| Strategy66b | NQ | `s1` | $48 (0.83; 0.5% late) | 6 (8: 16% late) | 5: $210 (0.76) | 6: $240 (0.74) | 6: $240 (0.74) |
-| Strategy52aRevised | ES | `s1` | $14 (0.53; 0.0% late) | 30 (40: 12% late) | 5: $63 (0.48) | 20: $192 (0.37) | 30: $237 (0.31) |
-| keyed 4 Enhanced | NQ | `s1` | $40 (0.41; 0.0% late) | 6 (8: 14% late) | 6: $217 (0.38) | 6: $217 (0.38) | 6: $217 (0.38) |
-| CHAuthorityVWAP_Simple_Fixed | ES | `s2a` | $10 (0.32; 0.2% late) | 30 (40: 10% late) | 12: $107 (0.30) | 30: $214 (0.24) | 30: $214 (0.24) |
+| Strategy9 | NQ | `s1` | $90 (0.49; 1.3% late) | 6 (8: 12.7% late) | 1: $90 (0.49) | 3: $188 (0.36) | 6: $245 (0.24) |
+| Strategy69a | ES | `s1` | $15 (0.53; 0.2% late) | 25 (30: 12.8% late) | 5: $69 (0.48) | 20: $201 (0.36) | 25: $242 (0.35) |
+| Strategy66b | NQ | `s1` | $48 (0.83; 0.5% late) | 6 (8: 16.3% late) | 5: $210 (0.76) | 6: $240 (0.74) | 6: $240 (0.74) |
+| Strategy52aRevised | ES | `s1` | $14 (0.53; 0.0% late) | 30 (40: 12.1% late) | 5: $63 (0.48) | 20: $192 (0.37) | 30: $237 (0.31) |
+| keyed 4 Enhanced | NQ | `s1` | $40 (0.41; 0.0% late) | 6 (8: 14.0% late) | 6: $217 (0.38) | 6: $217 (0.38) | 6: $217 (0.38) |
+| CHAuthorityVWAP_Simple_Fixed | ES | `s2a` | $10 (0.32; 0.2% late) | 30 (40: 10.2% late) | 12: $107 (0.30) | 30: $214 (0.24) | 30: $214 (0.24) |
 | Strategy14_B_Enhanced | NQ | `s1h` | $13 (0.34; 0.0% late) | 100 (end of the ladder) | 10: $124 (0.33) | 25: $214 (0.27) | 25: $214 (0.27) |
-| Strategy49 | NQ | `s2` | $70 (0.84; 1.2% late) | 3 (4: 13% late) | 3: $206 (0.82) | 3: $206 (0.82) | 3: $206 (0.82) |
-| Strategy39 | NQ | `s1` | $37 (0.31; 0.5% late) | 8 (10: 12% late) | 2: $71 (0.30) | 8: $200 (0.22) | 8: $200 (0.22) |
+| Strategy49 | NQ | `s2` | $70 (0.84; 1.2% late) | 3 (4: 13.3% late) | 3: $206 (0.82) | 3: $206 (0.82) | 3: $206 (0.82) |
+| Strategy39 | NQ | `s1` | $37 (0.31; 0.5% late) | 8 (10: 12.4% late) | 2: $71 (0.30) | 8: $200 (0.22) | 8: $200 (0.22) |
 | AutoStrategy79 | ES | `s2` | $28 (0.32; 0.0% late) | 8 (10 not priced) | 5: $124 (0.29) | 8: $187 (0.27) | 8: $187 (0.27) |
-| AutoStrategy98 | NQ | `s1b` | $63 (0.96; 0.5% late) | 3 (4: 15% late) | 3: $184 (0.95) | 3: $184 (0.95) | 3: $184 (0.95) |
-| Strategy61d | NQ | `s1` | $28 (0.54; 0.6% late) | 8 (10: 11% late) | 4: $104 (0.51) | 8: $181 (0.45) | 8: $181 (0.45) |
-| Strategy77c_A_Enhanced | ES | `s1b` | $6 (0.14; 0.0% late) | 50 (75: 29% late) | 1: $6 (0.14) | 20: $76 (0.09) | 50: $180 (0.09) |
-| AutoStrategy101 | ES | `s1` | $29 (0.38; 0.0% late) | 8 (10: 12% late) | 2: $55 (0.36) | 8: $178 (0.30) | 8: $178 (0.30) |
-| Strategy42 | NQ | `s1b` | $38 (0.32; 0.4% late) | 5 (6: 10% late) | 5: $178 (0.31) | 5: $178 (0.31) | 5: $178 (0.31) |
-| Strategy7202122 | NQ | `s2` | $74 (0.35; 1.2% late) | 6 (8: 14% late) | 2: $137 (0.33) | 3: $156 (0.25) | 4: $169 (0.21) |
+| AutoStrategy98 | NQ | `s1b` | $63 (0.96; 0.5% late) | 3 (4: 14.6% late) | 3: $184 (0.95) | 3: $184 (0.95) | 3: $184 (0.95) |
+| Strategy61d | NQ | `s1` | $28 (0.54; 0.6% late) | 8 (10: 10.9% late) | 4: $104 (0.51) | 8: $181 (0.45) | 8: $181 (0.45) |
+| Strategy77c_A_Enhanced | ES | `s1b` | $6 (0.14; 0.0% late) | 50 (75: 29.4% late) | 1: $6 (0.14) | 20: $76 (0.09) | 50: $180 (0.09) |
+| AutoStrategy101 | ES | `s1` | $29 (0.38; 0.0% late) | 8 (10: 12.0% late) | 2: $55 (0.36) | 8: $178 (0.30) | 8: $178 (0.30) |
+| Strategy42 | NQ | `s1b` | $38 (0.32; 0.4% late) | 5 (6: 10.1% late) | 5: $178 (0.31) | 5: $178 (0.31) | 5: $178 (0.31) |
+| Strategy7202122 | NQ | `s2` | $74 (0.35; 1.2% late) | 6 (8: 14.3% late) | 2: $137 (0.33) | 3: $156 (0.25) | 4: $169 (0.21) |
 | Strategy24 | ES | `s1` | $58 (0.76; 0.0% late) | 3 (4 not priced) | 3: $169 (0.74) | 3: $169 (0.74) | 3: $169 (0.74) |
 | AutoStrategy93 | ES | `s1` | $59 (1.02; 0.0% late) | 3 (4 not priced) | 3: $168 (0.96) | 3: $168 (0.96) | 3: $168 (0.96) |
-| Strategy84filter | ES | `s2` | $20 (0.38; 0.0% late) | 15 (20: 11% late) | 4: $74 (0.35) | 10: $136 (0.26) | 15: $167 (0.21) |
-| Strategy50d | NQ | `s2` | $29 (0.62; 2.1% late) | 6 (8: 10% late) | 6: $164 (0.58) | 6: $164 (0.58) | 6: $164 (0.58) |
-| Strategy15c_Enhanced | NQ | `s2` | $27 (0.31; 1.3% late) | 6 (8: 16% late) | 6: $162 (0.31) | 6: $162 (0.31) | 6: $162 (0.31) |
-| Strategy56 | NQ | `s2` | $53 (0.59; 0.3% late) | 3 (4: 12% late) | 3: $162 (0.62) | 3: $162 (0.62) | 3: $162 (0.62) |
-| Strategy42_A_Enhanced | NQ | `s2` | $28 (0.51; 0.8% late) | 6 (8: 18% late) | 6: $161 (0.48) | 6: $161 (0.48) | 6: $161 (0.48) |
-| Strategy77c_A_Enhanced | NQ | `s1b` | $25 (0.30; 1.3% late) | 6 (8: 15% late) | 6: $160 (0.32) | 6: $160 (0.32) | 6: $160 (0.32) |
-| Strategy50i | NQ | `s1` | $28 (0.65; 1.2% late) | 6 (8: 11% late) | 6: $155 (0.61) | 6: $155 (0.61) | 6: $155 (0.61) |
-| Strategy50i | ES | `s1` | $6 (0.28; 0.0% late) | 50 (75: 20% late) | 15: $82 (0.25) | 30: $133 (0.20) | 50: $154 (0.14) |
+| Strategy84filter | ES | `s2` | $20 (0.38; 0.0% late) | 15 (20: 10.8% late) | 4: $74 (0.35) | 10: $136 (0.26) | 15: $167 (0.21) |
+| Strategy50d | NQ | `s2` | $29 (0.62; 2.1% late) | 6 (8: 10.3% late) | 6: $164 (0.58) | 6: $164 (0.58) | 6: $164 (0.58) |
+| Strategy15c_Enhanced | NQ | `s2` | $27 (0.31; 1.3% late) | 6 (8: 16.1% late) | 6: $162 (0.31) | 6: $162 (0.31) | 6: $162 (0.31) |
+| Strategy56 | NQ | `s2` | $53 (0.59; 0.3% late) | 3 (4: 12.5% late) | 3: $162 (0.62) | 3: $162 (0.62) | 3: $162 (0.62) |
+| Strategy42_A_Enhanced | NQ | `s2` | $28 (0.51; 0.8% late) | 6 (8: 17.6% late) | 6: $161 (0.48) | 6: $161 (0.48) | 6: $161 (0.48) |
+| Strategy77c_A_Enhanced | NQ | `s1b` | $25 (0.30; 1.3% late) | 6 (8: 15.3% late) | 6: $160 (0.32) | 6: $160 (0.32) | 6: $160 (0.32) |
+| Strategy50i | NQ | `s1` | $28 (0.65; 1.2% late) | 6 (8: 11.0% late) | 6: $155 (0.61) | 6: $155 (0.61) | 6: $155 (0.61) |
+| Strategy50i | ES | `s1` | $6 (0.28; 0.0% late) | 50 (75: 19.5% late) | 15: $82 (0.25) | 30: $133 (0.20) | 50: $154 (0.14) |
 | AutoStrategy76 | NQ | `s1` | $40 (0.25; 0.6% late) | 3 (4 not priced) | 3: $147 (0.30) | 3: $147 (0.30) | 3: $147 (0.30) |
-| AutoStrategy72 | NQ | `s1` | $45 (0.40; 0.8% late) | 3 (4: 11% late) | 3: $135 (0.40) | 3: $135 (0.40) | 3: $135 (0.40) |
+| AutoStrategy72 | NQ | `s1` | $45 (0.40; 0.8% late) | 3 (4: 11.1% late) | 3: $135 (0.40) | 3: $135 (0.40) | 3: $135 (0.40) |
 | Strategy3 | ES | `s1b` | $34 (0.23; 0.2% late) | 6 (8 not priced) | 2: $64 (0.22) | 5: $114 (0.15) | 6: $131 (0.15) |
-| Strategy47_C_Enhanced | ES | `s2` | $7 (0.52; 0.3% late) | 30 (40: 12% late) | 10: $59 (0.48) | 25: $113 (0.37) | 30: $122 (0.33) |
+| Strategy47_C_Enhanced | ES | `s2` | $7 (0.52; 0.3% late) | 30 (40: 12.0% late) | 10: $59 (0.48) | 25: $113 (0.37) | 30: $122 (0.33) |
 | Strategy60a | ES | `s1b` | $22 (0.27; 0.2% late) | 5 (6 not priced) | 5: $121 (0.30) | 5: $121 (0.30) | 5: $121 (0.30) |
-| Manus | NQ | `s1` | $30 (0.50; 0.6% late) | 5 (6: 10% late) | 3: $82 (0.46) | 5: $119 (0.41) | 5: $119 (0.41) |
+| Manus | NQ | `s1` | $30 (0.50; 0.6% late) | 5 (6: 10.0% late) | 3: $82 (0.46) | 5: $119 (0.41) | 5: $119 (0.41) |
 | AutoStrategy67 | ES | `s1b` | $30 (0.40; 0.1% late) | 5 (6 not priced) | 3: $79 (0.36) | 5: $118 (0.33) | 5: $118 (0.33) |
-| Strategy69 | NQ | `s1b` | $41 (0.96; 2.4% late) | 3 (4: 12% late) | 3: $114 (0.89) | 3: $114 (0.89) | 3: $114 (0.89) |
-| keyed 2 Enhanced | NQ | `s1b` | $19 (0.99; 0.0% late) | 8 (10: 14% late) | 5: $82 (0.90) | 8: $112 (0.78) | 8: $112 (0.78) |
-| Strategy63h | ES | author's settings | $4 (0.46; 0.0% late) | 30 (40: 15% late) | 30: $108 (0.46) | 30: $108 (0.46) | 30: $108 (0.46) |
-| Strategy54_Enhanced | ES | `s1` | $5 (0.49; 0.0% late) | 50 (75: 19% late) | 10: $40 (0.44) | 25: $76 (0.33) | 50: $104 (0.23) |
-| Strategy64c | ES | `s2` | $6 (0.30; 0.0% late) | 15 (20: 14% late) | 15: $102 (0.32) | 15: $102 (0.32) | 15: $102 (0.32) |
-| keyed 1 Enhanced | ES | author's settings | $8 (0.15; 0.0% late) | 50 (75: 25% late) | 5: $39 (0.15) | 12: $69 (0.11) | 40: $98 (0.05) |
+| Strategy69 | NQ | `s1b` | $41 (0.96; 2.4% late) | 3 (4: 11.7% late) | 3: $114 (0.89) | 3: $114 (0.89) | 3: $114 (0.89) |
+| keyed 2 Enhanced | NQ | `s1b` | $19 (0.99; 0.0% late) | 8 (10: 13.7% late) | 5: $82 (0.90) | 8: $112 (0.78) | 8: $112 (0.78) |
+| Strategy63h | ES | author's settings | $4 (0.46; 0.0% late) | 30 (40: 14.7% late) | 30: $108 (0.46) | 30: $108 (0.46) | 30: $108 (0.46) |
+| Strategy54_Enhanced | ES | `s1` | $5 (0.49; 0.0% late) | 50 (75: 19.0% late) | 10: $40 (0.44) | 25: $76 (0.33) | 50: $104 (0.23) |
+| Strategy64c | ES | `s2` | $6 (0.30; 0.0% late) | 15 (20: 14.2% late) | 15: $102 (0.32) | 15: $102 (0.32) | 15: $102 (0.32) |
+| keyed 1 Enhanced | ES | author's settings | $8 (0.15; 0.0% late) | 50 (75: 24.6% late) | 5: $39 (0.15) | 12: $69 (0.11) | 40: $98 (0.05) |
 | Strategy95 | ES | `s1` | $32 (0.55; 0.0% late) | 3 (4 not priced) | 3: $98 (0.55) | 3: $98 (0.55) | 3: $98 (0.55) |
-| Strategy49_A_Enhanced | ES | `s1h` | $3 (0.18; 0.0% late) | 75 (100: 21% late) | 2: $6 (0.16) | 40: $90 (0.12) | 50: $97 (0.11) |
-| AutoStrategy101 | NQ | `s1` | $92 (0.70; 1.3% late) | 1 (2: 10% late) | 1: $92 (0.70) | 1: $92 (0.70) | 1: $92 (0.70) |
-| Strategy54_Enhanced | NQ | `s1` | $8 (0.41; 0.0% late) | 15 (20: 22% late) | 10: $73 (0.41) | 15: $92 (0.34) | 15: $92 (0.34) |
-| AutoStrategy67 | NQ | `s1b` | $48 (0.36; 0.8% late) | 2 (3: 11% late) | 2: $92 (0.35) | 2: $92 (0.35) | 2: $92 (0.35) |
+| Strategy49_A_Enhanced | ES | `s1h` | $3 (0.18; 0.0% late) | 75 (100: 21.3% late) | 2: $6 (0.16) | 40: $90 (0.12) | 50: $97 (0.11) |
+| AutoStrategy101 | NQ | `s1` | $92 (0.70; 1.3% late) | 1 (2: 10.2% late) | 1: $92 (0.70) | 1: $92 (0.70) | 1: $92 (0.70) |
+| Strategy54_Enhanced | NQ | `s1` | $8 (0.41; 0.0% late) | 15 (20: 21.9% late) | 10: $73 (0.41) | 15: $92 (0.34) | 15: $92 (0.34) |
+| AutoStrategy67 | NQ | `s1b` | $48 (0.36; 0.8% late) | 2 (3: 10.8% late) | 2: $92 (0.35) | 2: $92 (0.35) | 2: $92 (0.35) |
 | Claude37 | NQ | `s2` | $30 (0.46; 0.0% late) | 3 (4 not priced) | 3: $88 (0.45) | 3: $88 (0.45) | 3: $88 (0.45) |
-| Strategy23 | NQ | `s1b` | $17 (0.40; 0.5% late) | 6 (8: 14% late) | 6: $88 (0.38) | 6: $88 (0.38) | 6: $88 (0.38) |
-| Strategy59 | NQ | `s1b` | $20 (0.24; 0.2% late) | 6 (8: 15% late) | 1: $20 (0.24) | 6: $87 (0.19) | 6: $87 (0.19) |
-| Strategy45 | NQ | `s2` | $16 (0.22; 0.0% late) | 5 (6: 11% late) | 5: $85 (0.23) | 5: $85 (0.23) | 5: $85 (0.23) |
-| Strategy63c | NQ | `s1b` | $11 (0.39; 0.0% late) | 8 (10: 11% late) | 8: $82 (0.38) | 8: $82 (0.38) | 8: $82 (0.38) |
-| Strategy79 | NQ | `s1` | $38 (0.14; 5.5% late) | 3 (4: 11% late) | 1: $38 (0.14) | 3: $82 (0.10) | 3: $82 (0.10) |
-| Strategy57 | ES | `s2` | $11 (0.41; 0.6% late) | 10 (12: 11% late) | 4: $38 (0.38) | 10: $79 (0.32) | 10: $79 (0.32) |
-| Strategy64c | NQ | `s2` | $19 (0.46; 1.8% late) | 3 (4: 14% late) | 3: $66 (0.52) | 3: $66 (0.52) | 3: $66 (0.52) |
-| Strategy108v2_A_Enhanced | NQ | `s1` | $4 (0.21; 0.0% late) | 12 (15: 11% late) | 10: $64 (0.33) | 10: $64 (0.33) | 10: $64 (0.33) |
-| Strategy61a | NQ | author's settings | $9 (0.41; 3.7% late) | 6 (8: 11% late) | 6: $57 (0.43) | 6: $57 (0.43) | 6: $57 (0.43) |
-| Strategy87 | NQ | author's settings | $15 (0.82; 1.7% late) | 4 (5: 10% late) | 4: $56 (0.78) | 4: $56 (0.78) | 4: $56 (0.78) |
-| Strategy90 | ES | `s1` | $6 (0.20; 0.0% late) | 50 (75: 19% late) | 2: $12 (0.19) | 8: $37 (0.14) | 15: $56 (0.12) |
-| Strategy46c | NQ | `s1` | $14 (0.74; 0.0% late) | 4 (5: 14% late) | 4: $53 (0.83) | 4: $53 (0.83) | 4: $53 (0.83) |
-| Strategy57 | NQ | `s2` | $50 (0.92; 8.3% late) | 1 (2: 10% late) | 1: $50 (0.92) | 1: $50 (0.92) | 1: $50 (0.92) |
-| Strategy2v2 | NQ | `s1b` | $17 (0.29; 0.0% late) | 3 (4: 11% late) | 3: $47 (0.27) | 3: $47 (0.27) | 3: $47 (0.27) |
-| Strategy48 | NQ | `s1b` | $4 (0.15; 0.9% late) | 15 (20: 11% late) | 10: $39 (0.14) | 15: $45 (0.11) | 15: $45 (0.11) |
+| Strategy23 | NQ | `s1b` | $17 (0.40; 0.5% late) | 6 (8: 13.6% late) | 6: $88 (0.38) | 6: $88 (0.38) | 6: $88 (0.38) |
+| Strategy59 | NQ | `s1b` | $20 (0.24; 0.2% late) | 6 (8: 15.5% late) | 1: $20 (0.24) | 6: $87 (0.19) | 6: $87 (0.19) |
+| Strategy45 | NQ | `s2` | $16 (0.22; 0.0% late) | 5 (6: 10.8% late) | 5: $85 (0.23) | 5: $85 (0.23) | 5: $85 (0.23) |
+| Strategy63c | NQ | `s1b` | $11 (0.39; 0.0% late) | 8 (10: 11.0% late) | 8: $82 (0.38) | 8: $82 (0.38) | 8: $82 (0.38) |
+| Strategy79 | NQ | `s1` | $38 (0.14; 5.5% late) | 3 (4: 10.5% late) | 1: $38 (0.14) | 3: $82 (0.10) | 3: $82 (0.10) |
+| Strategy57 | ES | `s2` | $11 (0.41; 0.6% late) | 10 (12: 11.2% late) | 4: $38 (0.38) | 10: $79 (0.32) | 10: $79 (0.32) |
+| Strategy64c | NQ | `s2` | $19 (0.46; 1.8% late) | 3 (4: 14.3% late) | 3: $66 (0.52) | 3: $66 (0.52) | 3: $66 (0.52) |
+| Strategy108v2_A_Enhanced | NQ | `s1` | $4 (0.21; 0.0% late) | 12 (15: 11.1% late) | 10: $64 (0.33) | 10: $64 (0.33) | 10: $64 (0.33) |
+| Strategy61a | NQ | author's settings | $9 (0.41; 3.7% late) | 6 (8: 11.1% late) | 6: $57 (0.43) | 6: $57 (0.43) | 6: $57 (0.43) |
+| Strategy87 | NQ | author's settings | $15 (0.82; 1.7% late) | 4 (5: 10.3% late) | 4: $56 (0.78) | 4: $56 (0.78) | 4: $56 (0.78) |
+| Strategy90 | ES | `s1` | $6 (0.20; 0.0% late) | 50 (75: 19.4% late) | 2: $12 (0.19) | 8: $37 (0.14) | 15: $56 (0.12) |
+| Strategy46c | NQ | `s1` | $14 (0.74; 0.0% late) | 4 (5: 14.3% late) | 4: $53 (0.83) | 4: $53 (0.83) | 4: $53 (0.83) |
+| Strategy57 | NQ | `s2` | $50 (0.92; 8.3% late) | 1 (2: 10.2% late) | 1: $50 (0.92) | 1: $50 (0.92) | 1: $50 (0.92) |
+| Strategy2v2 | NQ | `s1b` | $17 (0.29; 0.0% late) | 3 (4: 11.0% late) | 3: $47 (0.27) | 3: $47 (0.27) | 3: $47 (0.27) |
+| Strategy48 | NQ | `s1b` | $4 (0.15; 0.9% late) | 15 (20: 10.7% late) | 10: $39 (0.14) | 15: $45 (0.11) | 15: $45 (0.11) |
 | Strategy14_B_Enhanced | ES | `s1h` | $5 (0.20; 0.0% late) | 100 (end of the ladder) | 4: $18 (0.19) | 10: $36 (0.15) | 20: $44 (0.09) |
 | keyed 134 | ES | `s1c` | $12 (0.35; 0.0% late) | 100 (end of the ladder) | 2: $22 (0.33) | 4: $33 (0.25) | 6: $42 (0.22) |
-| Strategy62a | ES | `s1` | $7 (0.70; 0.0% late) | 6 (8: 11% late) | 6: $41 (0.66) | 6: $41 (0.66) | 6: $41 (0.66) |
-| Strategy50g1 | ES | `s2` | $3 (0.15; 0.0% late) | 30 (40: 13% late) | 2: $6 (0.14) | 10: $24 (0.11) | 30: $41 (0.06) |
-| Strategy63g | ES | `s1` | $2 (0.30; 0.0% late) | 15 (20: 12% late) | 15: $41 (0.39) | 15: $41 (0.39) | 15: $41 (0.39) |
-| Strategy53 | NQ | `s1b` | $15 (0.40; 1.0% late) | 3 (4: 11% late) | 2: $30 (0.41) | 3: $39 (0.35) | 3: $39 (0.35) |
-| Strategy6_A_Enhanced | NQ | `s1b` | $9 (0.18; 0.4% late) | 5 (6: 10% late) | 4: $33 (0.17) | 5: $39 (0.16) | 5: $39 (0.16) |
-| Strategy90 | NQ | `s1` | $14 (0.25; 0.0% late) | 6 (8: 13% late) | 2: $27 (0.24) | 4: $37 (0.17) | 4: $37 (0.17) |
-| Strategy69a | NQ | `s1` | $17 (0.38; 3.5% late) | 3 (4: 10% late) | 2: $31 (0.34) | 3: $37 (0.28) | 3: $37 (0.28) |
-| Strategy106_B_Enhanced | NQ | `s1` | $28 (0.27; 5.7% late) | 2 (3: 12% late) | 1: $28 (0.27) | 1: $28 (0.27) | 2: $31 (0.15) |
-| Strategy10 | NQ | author's settings | $17 (0.11; 2.9% late) | 6 (8: 13% late) | 1: $17 (0.11) | 2: $28 (0.10) | 2: $28 (0.10) |
-| Strategy63f | ES | `s1` | $1 (0.10; 0.0% late) | 20 (25: 15% late) | 20: $26 (0.24) | 20: $26 (0.24) | 20: $26 (0.24) |
-| Strategy63g | NQ | `s1` | $4 (0.28; 0.0% late) | 5 (6: 14% late) | 5: $25 (0.34) | 5: $25 (0.34) | 5: $25 (0.34) |
+| Strategy62a | ES | `s1` | $7 (0.70; 0.0% late) | 6 (8: 10.7% late) | 6: $41 (0.66) | 6: $41 (0.66) | 6: $41 (0.66) |
+| Strategy50g1 | ES | `s2` | $3 (0.15; 0.0% late) | 30 (40: 12.9% late) | 2: $6 (0.14) | 10: $24 (0.11) | 30: $41 (0.06) |
+| Strategy63g | ES | `s1` | $2 (0.30; 0.0% late) | 15 (20: 11.8% late) | 15: $41 (0.39) | 15: $41 (0.39) | 15: $41 (0.39) |
+| Strategy53 | NQ | `s1b` | $15 (0.40; 1.0% late) | 3 (4: 10.6% late) | 2: $30 (0.41) | 3: $39 (0.35) | 3: $39 (0.35) |
+| Strategy6_A_Enhanced | NQ | `s1b` | $9 (0.18; 0.4% late) | 5 (6: 10.0% late) | 4: $33 (0.17) | 5: $39 (0.16) | 5: $39 (0.16) |
+| Strategy90 | NQ | `s1` | $14 (0.25; 0.0% late) | 6 (8: 12.8% late) | 2: $27 (0.24) | 4: $37 (0.17) | 4: $37 (0.17) |
+| Strategy69a | NQ | `s1` | $17 (0.38; 3.5% late) | 3 (4: 10.0% late) | 2: $31 (0.34) | 3: $37 (0.28) | 3: $37 (0.28) |
+| Strategy106_B_Enhanced | NQ | `s1` | $28 (0.27; 5.7% late) | 2 (3: 11.8% late) | 1: $28 (0.27) | 1: $28 (0.27) | 2: $31 (0.15) |
+| Strategy10 | NQ | author's settings | $17 (0.11; 2.9% late) | 6 (8: 13.3% late) | 1: $17 (0.11) | 2: $28 (0.10) | 2: $28 (0.10) |
+| Strategy63f | ES | `s1` | $1 (0.10; 0.0% late) | 20 (25: 14.6% late) | 20: $26 (0.24) | 20: $26 (0.24) | 20: $26 (0.24) |
+| Strategy63g | NQ | `s1` | $4 (0.28; 0.0% late) | 5 (6: 13.9% late) | 5: $25 (0.34) | 5: $25 (0.34) | 5: $25 (0.34) |
 | Claude37 | ES | `s2` | $8 (0.21; 0.0% late) | 3 (4 not priced) | 3: $25 (0.23) | 3: $25 (0.23) | 3: $25 (0.23) |
-| Strategy82 | NQ | `s1` | $23 (0.47; 4.6% late) | 1 (2: 14% late) | 1: $23 (0.47) | 1: $23 (0.47) | 1: $23 (0.47) |
+| Strategy82 | NQ | `s1` | $23 (0.47; 4.6% late) | 1 (2: 13.7% late) | 1: $23 (0.47) | 1: $23 (0.47) | 1: $23 (0.47) |
 | Strategy48c | NQ | `s1b` | −$5 (-0.19; 1.6% late) | 20 (25 not priced) | none | none | 10: $23 (0.08) |
-| Strategy63b | NQ | `s1` | $1 (0.15; 2.8% late) | 10 (12: 11% late) | 10: $22 (0.31) | 10: $22 (0.31) | 10: $22 (0.31) |
-| Strategy41 | ES | `s2` | $6 (0.38; 0.0% late) | 3 (4: 15% late) | 3: $20 (0.42) | 3: $20 (0.42) | 3: $20 (0.42) |
-| Strategy14_A_Enhanced | ES | `s1h` | $3 (0.23; 0.7% late) | 6 (8: 11% late) | 6: $19 (0.22) | 6: $19 (0.22) | 6: $19 (0.22) |
-| Strategy42_B_Enhanced | ES | `s1h` | $1 (0.14; 0.5% late) | 15 (20: 10% late) | 15: $19 (0.17) | 15: $19 (0.17) | 15: $19 (0.17) |
-| Strategy2 | ES | `s1b` | $7 (0.09; 0.1% late) | 50 (75: 20% late) | 1: $7 (0.09) | 4: $18 (0.06) | 4: $18 (0.06) |
-| Strategy42_B_Enhanced | NQ | `s1h` | $6 (0.40; 2.7% late) | 3 (4: 10% late) | 3: $16 (0.39) | 3: $16 (0.39) | 3: $16 (0.39) |
-| Strategy82 | ES | `s1` | $3 (0.15; 0.4% late) | 4 (5: 12% late) | 4: $16 (0.17) | 4: $16 (0.17) | 4: $16 (0.17) |
-| Strategy2v2 | ES | `s1b` | $3 (0.09; 0.0% late) | 15 (20: 13% late) | 2: $5 (0.09) | 5: $10 (0.07) | 10: $15 (0.05) |
-| Strategy47_C_Enhanced | NQ | `s2` | $3 (0.09; 0.7% late) | 6 (8: 13% late) | 1: $3 (0.09) | 1: $3 (0.09) | 6: $14 (0.08) |
-| Strategy62a | NQ | `s1` | $7 (0.30; 0.6% late) | 2 (3: 11% late) | 2: $13 (0.29) | 2: $13 (0.29) | 2: $13 (0.29) |
+| Strategy63b | NQ | `s1` | $1 (0.15; 2.8% late) | 10 (12: 11.4% late) | 10: $22 (0.31) | 10: $22 (0.31) | 10: $22 (0.31) |
+| Strategy41 | ES | `s2` | $6 (0.38; 0.0% late) | 3 (4: 14.9% late) | 3: $20 (0.42) | 3: $20 (0.42) | 3: $20 (0.42) |
+| Strategy14_A_Enhanced | ES | `s1h` | $3 (0.23; 0.7% late) | 6 (8: 11.4% late) | 6: $19 (0.22) | 6: $19 (0.22) | 6: $19 (0.22) |
+| Strategy42_B_Enhanced | ES | `s1h` | $1 (0.14; 0.5% late) | 15 (20: 10.1% late) | 15: $19 (0.17) | 15: $19 (0.17) | 15: $19 (0.17) |
+| Strategy2 | ES | `s1b` | $7 (0.09; 0.1% late) | 50 (75: 20.3% late) | 1: $7 (0.09) | 4: $18 (0.06) | 4: $18 (0.06) |
+| Strategy42_B_Enhanced | NQ | `s1h` | $6 (0.40; 2.7% late) | 3 (4: 10.4% late) | 3: $16 (0.39) | 3: $16 (0.39) | 3: $16 (0.39) |
+| Strategy82 | ES | `s1` | $3 (0.15; 0.4% late) | 4 (5: 11.6% late) | 4: $16 (0.17) | 4: $16 (0.17) | 4: $16 (0.17) |
+| Strategy2v2 | ES | `s1b` | $3 (0.09; 0.0% late) | 15 (20: 12.6% late) | 2: $5 (0.09) | 5: $10 (0.07) | 10: $15 (0.05) |
+| Strategy47_C_Enhanced | NQ | `s2` | $3 (0.09; 0.7% late) | 6 (8: 12.7% late) | 1: $3 (0.09) | 1: $3 (0.09) | 6: $14 (0.08) |
+| Strategy62a | NQ | `s1` | $7 (0.30; 0.6% late) | 2 (3: 10.9% late) | 2: $13 (0.29) | 2: $13 (0.29) | 2: $13 (0.29) |
 | Strategy100 | NQ | `s1` | $13 (0.26; 0.5% late) | 8 (10 not priced) | 1: $13 (0.26) | 1: $13 (0.26) | 1: $13 (0.26) |
-| Strategy63e | NQ | `s2` | $4 (0.47; 1.2% late) | 5 (6: 11% late) | 2: $8 (0.45) | 5: $13 (0.31) | 5: $13 (0.31) |
-| Strategy41 | NQ | `s2` | $12 (0.38; 4.4% late) | 1 (2: 34% late) | 1: $12 (0.38) | 1: $12 (0.38) | 1: $12 (0.38) |
-| Strategy87 | ES | author's settings | $3 (0.25; 0.0% late) | 25 (30: 12% late) | 3: $8 (0.24) | 4: $8 (0.20) | 15: $12 (0.08) |
-| Strategy63d | NQ | `s1b` | $1 (0.23; 0.0% late) | 8 (10: 15% late) | 5: $11 (0.38) | 5: $11 (0.38) | 5: $11 (0.38) |
-| Strategy63h | NQ | author's settings | $2 (0.74; 0.0% late) | 4 (5: 12% late) | 4: $8 (0.69) | 4: $8 (0.69) | 4: $8 (0.69) |
+| Strategy63e | NQ | `s2` | $4 (0.47; 1.2% late) | 5 (6: 10.5% late) | 2: $8 (0.45) | 5: $13 (0.31) | 5: $13 (0.31) |
+| Strategy41 | NQ | `s2` | $12 (0.38; 4.4% late) | 1 (2: 34.3% late) | 1: $12 (0.38) | 1: $12 (0.38) | 1: $12 (0.38) |
+| Strategy87 | ES | author's settings | $3 (0.25; 0.0% late) | 25 (30: 12.1% late) | 3: $8 (0.24) | 4: $8 (0.20) | 15: $12 (0.08) |
+| Strategy63d | NQ | `s1b` | $1 (0.23; 0.0% late) | 8 (10: 14.7% late) | 5: $11 (0.38) | 5: $11 (0.38) | 5: $11 (0.38) |
+| Strategy63h | NQ | author's settings | $2 (0.74; 0.0% late) | 4 (5: 12.5% late) | 4: $8 (0.69) | 4: $8 (0.69) | 4: $8 (0.69) |
 | CHAuthorityVWAP_Touch | NQ | `s1` | $3 (0.24; 0.0% late) | 100 (end of the ladder) | 1: $3 (0.24) | 3: $8 (0.20) | 3: $8 (0.20) |
-| Strategy0_A_Enhanced | NQ | `s1` | $8 (0.58; 0.6% late) | 1 (2: 11% late) | 1: $8 (0.58) | 1: $8 (0.58) | 1: $8 (0.58) |
-| AutoStrategy99_Enhanced | ES | `s1` | $1 (0.30; 0.0% late) | 40 (50: 17% late) | 3: $2 (0.29) | 6: $4 (0.22) | 25: $7 (0.10) |
-| keyed 2 Enhanced | ES | `s1b` | $2 (0.22; 0.0% late) | 50 (75: 26% late) | 3: $7 (0.21) | 4: $7 (0.18) | 4: $7 (0.18) |
-| AutoStrategy99_Enhanced | NQ | `s1` | $4 (0.46; 0.9% late) | 2 (3: 11% late) | 2: $7 (0.43) | 2: $7 (0.43) | 2: $7 (0.43) |
-| Strategy5_A_Enhanced | NQ | `s1h` | $1 (0.04; 1.5% late) | 15 (20: 11% late) | 5: $7 (0.08) | 5: $7 (0.08) | 5: $7 (0.08) |
-| Strategy69v2 | ES | `s1b` | $1 (0.28; 0.0% late) | 6 (8: 12% late) | 6: $7 (0.27) | 6: $7 (0.27) | 6: $7 (0.27) |
-| Strategy105TheCat | ES | `s1` | $7 (0.15; 3.9% late) | 1 (2: 10% late) | 1: $7 (0.15) | 1: $7 (0.15) | 1: $7 (0.15) |
-| Strategy50c1rev | ES | `s1b` | $2 (0.08; 0.0% late) | 30 (40: 14% late) | 4: $7 (0.09) | 4: $7 (0.09) | 4: $7 (0.09) |
+| Strategy0_A_Enhanced | NQ | `s1` | $8 (0.58; 0.6% late) | 1 (2: 10.6% late) | 1: $8 (0.58) | 1: $8 (0.58) | 1: $8 (0.58) |
+| AutoStrategy99_Enhanced | ES | `s1` | $1 (0.30; 0.0% late) | 40 (50: 17.1% late) | 3: $2 (0.29) | 6: $4 (0.22) | 25: $7 (0.10) |
+| keyed 2 Enhanced | ES | `s1b` | $2 (0.22; 0.0% late) | 50 (75: 25.7% late) | 3: $7 (0.21) | 4: $7 (0.18) | 4: $7 (0.18) |
+| AutoStrategy99_Enhanced | NQ | `s1` | $4 (0.46; 0.9% late) | 2 (3: 10.9% late) | 2: $7 (0.43) | 2: $7 (0.43) | 2: $7 (0.43) |
+| Strategy5_A_Enhanced | NQ | `s1h` | $1 (0.04; 1.5% late) | 15 (20: 10.6% late) | 5: $7 (0.08) | 5: $7 (0.08) | 5: $7 (0.08) |
+| Strategy69v2 | ES | `s1b` | $1 (0.28; 0.0% late) | 6 (8: 12.3% late) | 6: $7 (0.27) | 6: $7 (0.27) | 6: $7 (0.27) |
+| Strategy105TheCat | ES | `s1` | $7 (0.15; 3.9% late) | 1 (2: 10.3% late) | 1: $7 (0.15) | 1: $7 (0.15) | 1: $7 (0.15) |
+| Strategy50c1rev | ES | `s1b` | $2 (0.08; 0.0% late) | 30 (40: 13.7% late) | 4: $7 (0.09) | 4: $7 (0.09) | 4: $7 (0.09) |
 | Strategy106_A_Enhanced | ES | `s1b` | $6 (0.06; 0.0% late) | 100 (end of the ladder) | 1: $6 (0.06) | 1: $6 (0.06) | 1: $6 (0.06) |
-| Strategy50g1 | NQ | `s2` | $1 (0.02; 1.8% late) | 8 (10: 14% late) | 3: $5 (0.04) | 3: $5 (0.04) | 3: $5 (0.04) |
+| Strategy50g1 | NQ | `s2` | $1 (0.02; 1.8% late) | 8 (10: 13.8% late) | 3: $5 (0.04) | 3: $5 (0.04) | 3: $5 (0.04) |
 | AIStrategy6ShortandLong | ES | `s1b` | $5 (0.06; 0.0% late) | 5 (6 not priced) | 1: $5 (0.06) | 1: $5 (0.06) | 1: $5 (0.06) |
-| Strategy0_A_Enhanced | ES | `s1` | $1 (0.14; 0.0% late) | 6 (8: 14% late) | 1: $1 (0.14) | 6: $5 (0.13) | 6: $5 (0.13) |
-| Strategy50f1 | NQ | `s1` | $3 (0.07; 3.8% late) | 6 (8: 12% late) | 1: $3 (0.07) | 2: $4 (0.05) | 3: $5 (0.04) |
-| Strategy63f | NQ | `s1` | $0 (0.05; 3.4% late) | 5 (6: 11% late) | 5: $5 (0.10) | 5: $5 (0.10) | 5: $5 (0.10) |
-| Strategy63d | ES | `s1b` | $0 (0.04; 0.0% late) | 50 (75: 15% late) | 25: $4 (0.06) | 25: $4 (0.06) | 25: $4 (0.06) |
-| AutoStrategy72 | ES | `s1` | $2 (0.04; 0.0% late) | 40 (50: 12% late) | 1: $2 (0.04) | 2: $4 (0.03) | 2: $4 (0.03) |
-| Strategy31 | ES | `s1b` | −$0 (-0.00; 0.0% late) | 30 (40: 12% late) | none | none | 2: $4 (0.02) |
-| keyed 101v2 | NQ | `s1` | $3 (0.28; 0.0% late) | 15 (20: 14% late) | 1: $3 (0.28) | 1: $3 (0.28) | 1: $3 (0.28) |
-| AutoStrategy63 | NQ | author's settings | $3 (0.04; 2.3% late) | 6 (8: 12% late) | 1: $3 (0.04) | 1: $3 (0.04) | 1: $3 (0.04) |
-| Strategy108v2_A_Enhanced | ES | `s1` | −$2 (-0.20; 0.0% late) | 50 (75: 10% late) | none | none | 10: $2 (0.02) |
+| Strategy0_A_Enhanced | ES | `s1` | $1 (0.14; 0.0% late) | 6 (8: 14.4% late) | 1: $1 (0.14) | 6: $5 (0.13) | 6: $5 (0.13) |
+| Strategy50f1 | NQ | `s1` | $3 (0.07; 3.8% late) | 6 (8: 11.9% late) | 1: $3 (0.07) | 2: $4 (0.05) | 3: $5 (0.04) |
+| Strategy63f | NQ | `s1` | $0 (0.05; 3.4% late) | 5 (6: 11.0% late) | 5: $5 (0.10) | 5: $5 (0.10) | 5: $5 (0.10) |
+| Strategy63d | ES | `s1b` | $0 (0.04; 0.0% late) | 50 (75: 14.9% late) | 25: $4 (0.06) | 25: $4 (0.06) | 25: $4 (0.06) |
+| AutoStrategy72 | ES | `s1` | $2 (0.04; 0.0% late) | 40 (50: 12.5% late) | 1: $2 (0.04) | 2: $4 (0.03) | 2: $4 (0.03) |
+| Strategy31 | ES | `s1b` | −$0 (-0.00; 0.0% late) | 30 (40: 11.5% late) | none | none | 2: $4 (0.02) |
+| keyed 101v2 | NQ | `s1` | $3 (0.28; 0.0% late) | 15 (20: 13.9% late) | 1: $3 (0.28) | 1: $3 (0.28) | 1: $3 (0.28) |
+| AutoStrategy63 | NQ | author's settings | $3 (0.04; 2.3% late) | 6 (8: 11.7% late) | 1: $3 (0.04) | 1: $3 (0.04) | 1: $3 (0.04) |
+| Strategy108v2_A_Enhanced | ES | `s1` | −$2 (-0.20; 0.0% late) | 50 (75: 10.4% late) | none | none | 10: $2 (0.02) |
 | Strategy69 | ES | `s1b` | $2 (0.09; 0.2% late) | 1 (2 not priced) | 1: $2 (0.09) | 1: $2 (0.09) | 1: $2 (0.09) |
-| Strategy63a | ES | `s1b` | $0 (0.05; 0.0% late) | 50 (75: 19% late) | 4: $1 (0.06) | 4: $1 (0.06) | 4: $1 (0.06) |
-| Strategy47 | NQ | `s1b` | $1 (0.04; 1.1% late) | 6 (8: 11% late) | 1: $1 (0.04) | 1: $1 (0.04) | 1: $1 (0.04) |
-| Strategy67min15 | NQ | `s1` | $1 (0.22; 4.7% late) | 1 (2: 12% late) | 1: $1 (0.22) | 1: $1 (0.22) | 1: $1 (0.22) |
-| Strategy67min16 | NQ | `s1b` | $1 (0.22; 4.7% late) | 1 (2: 12% late) | 1: $1 (0.22) | 1: $1 (0.22) | 1: $1 (0.22) |
-| Strategy67min17 | NQ | `s1` | $1 (0.22; 4.7% late) | 1 (2: 12% late) | 1: $1 (0.22) | 1: $1 (0.22) | 1: $1 (0.22) |
-| Strategy50f1 | ES | `s1` | $1 (0.03; 0.0% late) | 15 (20: 11% late) | 1: $1 (0.03) | 1: $1 (0.03) | 1: $1 (0.03) |
-| Strategy78c1unlocked | NQ | `s1` | $1 (0.05; 8.6% late) | 1 (2: 24% late) | 1: $1 (0.05) | 1: $1 (0.05) | 1: $1 (0.05) |
-| Strategy63e | ES | `s2` | −$0 (-0.01; 0.6% late) | 20 (25: 11% late) | none | none | 4: $1 (0.03) |
-| Strategy0 | ES | author's settings | $0 (0.03; 0.0% late) | 20 (25: 20% late) | 1: $0 (0.03) | 1: $0 (0.03) | 3: $0 (0.02) |
+| Strategy63a | ES | `s1b` | $0 (0.05; 0.0% late) | 50 (75: 19.1% late) | 4: $1 (0.06) | 4: $1 (0.06) | 4: $1 (0.06) |
+| Strategy47 | NQ | `s1b` | $1 (0.04; 1.1% late) | 6 (8: 10.7% late) | 1: $1 (0.04) | 1: $1 (0.04) | 1: $1 (0.04) |
+| Strategy67min15 | NQ | `s1` | $1 (0.22; 4.7% late) | 1 (2: 11.7% late) | 1: $1 (0.22) | 1: $1 (0.22) | 1: $1 (0.22) |
+| Strategy67min16 | NQ | `s1b` | $1 (0.22; 4.7% late) | 1 (2: 11.7% late) | 1: $1 (0.22) | 1: $1 (0.22) | 1: $1 (0.22) |
+| Strategy67min17 | NQ | `s1` | $1 (0.22; 4.7% late) | 1 (2: 11.7% late) | 1: $1 (0.22) | 1: $1 (0.22) | 1: $1 (0.22) |
+| Strategy50f1 | ES | `s1` | $1 (0.03; 0.0% late) | 15 (20: 11.4% late) | 1: $1 (0.03) | 1: $1 (0.03) | 1: $1 (0.03) |
+| Strategy78c1unlocked | NQ | `s1` | $1 (0.05; 8.6% late) | 1 (2: 23.6% late) | 1: $1 (0.05) | 1: $1 (0.05) | 1: $1 (0.05) |
+| Strategy63e | ES | `s2` | −$0 (-0.01; 0.6% late) | 20 (25: 11.0% late) | none | none | 4: $1 (0.03) |
+| Strategy0 | ES | author's settings | $0 (0.03; 0.0% late) | 20 (25: 20.0% late) | 1: $0 (0.03) | 1: $0 (0.03) | 3: $0 (0.02) |
 | AutoStrategy63 | ES | author's settings | −$8 (-0.13; 0.0% late) | 8 (10 not priced) | none | none | none |
-| AutoStrategy94 | NQ | `s1b` | −$84 (-0.09; 2.4% late) | 2 (3: 19% late) | none | none | none |
+| AutoStrategy94 | NQ | `s1b` | −$84 (-0.09; 2.4% late) | 2 (3: 19.4% late) | none | none | none |
 | AutoStrategy97 | NQ | `s2` | not priced | none (1 not priced) | none | none | none |
 | AutoStrategy97 | ES | `s2` | not priced | none (1 not priced) | none | none | none |
 | Blockbaby2 | NQ | author's settings | −$8 (-0.41; 1.1% late) | 2 (3 not priced) | none | none | none |
-| Blockbaby2 | ES | author's settings | −$10 (-1.46; 0.0% late) | 6 (8: 13% late) | none | none | none |
-| CHAuthorityVWAP_Retest_v2 | NQ | `s1` | −$28 (-0.89; 1.9% late) | 12 (15: 11% late) | none | none | none |
-| CHAuthorityVWAP_Retest_v2 | ES | `s1` | −$40 (-2.74; 0.1% late) | 50 (75: 13% late) | none | none | none |
+| Blockbaby2 | ES | author's settings | −$10 (-1.46; 0.0% late) | 6 (8: 13.2% late) | none | none | none |
+| CHAuthorityVWAP_Retest_v2 | NQ | `s1` | −$28 (-0.89; 1.9% late) | 12 (15: 11.2% late) | none | none | none |
+| CHAuthorityVWAP_Retest_v2 | ES | `s1` | −$40 (-2.74; 0.1% late) | 50 (75: 12.8% late) | none | none | none |
 | CHAuthorityVWAP_Touch | ES | `s1` | −$3 (-0.33; 0.0% late) | 100 (end of the ladder) | none | none | none |
-| ContinuationStrategy | NQ | `s2` | −$39 (-0.33; 0.1% late) | 5 (6: 12% late) | none | none | none |
+| ContinuationStrategy | NQ | `s2` | −$39 (-0.33; 0.1% late) | 5 (6: 11.8% late) | none | none | none |
 | ContinuationStrategy | ES | `s2` | not priced | none (1 not priced) | none | none | none |
-| GROK3 | NQ | `s1` | −$4 (-0.44; 0.2% late) | 8 (10: 10% late) | none | none | none |
-| GROK3 | ES | `s1` | −$6 (-1.12; 0.0% late) | 40 (50: 17% late) | none | none | none |
+| GROK3 | NQ | `s1` | −$4 (-0.44; 0.2% late) | 8 (10: 10.0% late) | none | none | none |
+| GROK3 | ES | `s1` | −$6 (-1.12; 0.0% late) | 40 (50: 16.7% late) | none | none | none |
 | LivermoreStrategy | NQ | author's settings | not priced | none (1 not priced) | none | none | none |
 | LivermoreStrategy | ES | author's settings | not priced | none (1 not priced) | none | none | none |
 | Manus | ES | `s1` | not priced | none (1 not priced) | none | none | none |
-| OpenAI03 | NQ | author's settings | −$5 (-0.71; 0.0% late) | 8 (10: 17% late) | none | none | none |
-| OpenAI03 | ES | author's settings | −$0 (-0.14; 0.0% late) | 50 (75: 20% late) | none | none | none |
-| OpenAI04Reversed | NQ | `s2` | −$27 (-0.29; 0.2% late) | 8 (10: 16% late) | none | none | none |
-| OpenAI04Reversed | ES | `s2` | −$17 (-0.30; 0.0% late) | 50 (75: 18% late) | none | none | none |
-| Stddev | NQ | `s1` | −$6 (-0.31; 4.5% late) | 1 (2: 22% late) | none | none | none |
-| Stddev | ES | `s1` | −$16 (-1.99; 0.1% late) | 3 (4: 10% late) | none | none | none |
-| Strategy0_B_Enhanced | NQ | `s1` | −$1 (-0.10; 6.9% late) | 1 (2: 42% late) | none | none | none |
-| Strategy0_B_Enhanced | ES | `s1` | −$3 (-1.04; 0.4% late) | 3 (4: 13% late) | none | none | none |
+| OpenAI03 | NQ | author's settings | −$5 (-0.71; 0.0% late) | 8 (10: 17.3% late) | none | none | none |
+| OpenAI03 | ES | author's settings | −$0 (-0.14; 0.0% late) | 50 (75: 20.0% late) | none | none | none |
+| OpenAI04Reversed | NQ | `s2` | −$27 (-0.29; 0.2% late) | 8 (10: 16.5% late) | none | none | none |
+| OpenAI04Reversed | ES | `s2` | −$17 (-0.30; 0.0% late) | 50 (75: 17.9% late) | none | none | none |
+| Stddev | NQ | `s1` | −$6 (-0.31; 4.5% late) | 1 (2: 22.1% late) | none | none | none |
+| Stddev | ES | `s1` | −$16 (-1.99; 0.1% late) | 3 (4: 10.5% late) | none | none | none |
+| Strategy0_B_Enhanced | NQ | `s1` | −$1 (-0.10; 6.9% late) | 1 (2: 41.5% late) | none | none | none |
+| Strategy0_B_Enhanced | ES | `s1` | −$3 (-1.04; 0.4% late) | 3 (4: 13.2% late) | none | none | none |
 | Strategy1 | ES | `s1` | −$25 (-0.26; 0.1% late) | 8 (10 not priced) | none | none | none |
-| Strategy10 | ES | author's settings | −$28 (-0.33; 0.1% late) | 25 (30: 12% late) | none | none | none |
-| Strategy100 | ES | `s1` | −$27 (-1.05; 0.0% late) | 50 (75: 18% late) | none | none | none |
-| Strategy101 | NQ | `s1b` | −$0 (-0.09; 0.0% late) | 10 (12: 10% late) | none | none | none |
-| Strategy101 | ES | `s1b` | −$1 (-0.33; 0.0% late) | 50 (75: 16% late) | none | none | none |
+| Strategy10 | ES | author's settings | −$28 (-0.33; 0.1% late) | 25 (30: 11.6% late) | none | none | none |
+| Strategy100 | ES | `s1` | −$27 (-1.05; 0.0% late) | 50 (75: 17.6% late) | none | none | none |
+| Strategy101 | NQ | `s1b` | −$0 (-0.09; 0.0% late) | 10 (12: 10.5% late) | none | none | none |
+| Strategy101 | ES | `s1b` | −$1 (-0.33; 0.0% late) | 50 (75: 16.2% late) | none | none | none |
 | Strategy103TheDog | NQ | `s1` | not priced | none (1 not priced) | none | none | none |
 | Strategy103TheDog | ES | `s1` | not priced | none (1 not priced) | none | none | none |
-| Strategy104DualHMM | ES | author's settings | −$2 (-0.76; 0.0% late) | 10 (12: 10% late) | none | none | none |
-| Strategy104_Enhanced | NQ | `s1b` | −$3 (-0.28; 1.3% late) | 15 (20: 10% late) | none | none | none |
-| Strategy104_Enhanced | ES | `s1b` | −$3 (-0.96; 0.0% late) | 30 (40: 11% late) | none | none | none |
-| Strategy105TheCat | NQ | `s1` | $34 (0.51; 24.0% late) | none (1: 24% late) | none | none | none |
+| Strategy104DualHMM | ES | author's settings | −$2 (-0.76; 0.0% late) | 10 (12: 10.3% late) | none | none | none |
+| Strategy104_Enhanced | NQ | `s1b` | −$3 (-0.28; 1.3% late) | 15 (20: 10.1% late) | none | none | none |
+| Strategy104_Enhanced | ES | `s1b` | −$3 (-0.96; 0.0% late) | 30 (40: 11.4% late) | none | none | none |
+| Strategy105TheCat | NQ | `s1` | $34 (0.51; 24.0% late) | none (1: 24.0% late) | none | none | none |
 | Strategy106 | NQ | `s1a` | not priced | none (1 not priced) | none | none | none |
 | Strategy106 | ES | `s1a` | not priced | none (1 not priced) | none | none | none |
-| Strategy106_B_Enhanced | ES | `s1` | −$78 (-1.37; 0.2% late) | 10 (12: 11% late) | none | none | none |
-| Strategy108 | NQ | author's settings | −$283 (-1.92; 5.8% late) | 1 (2: 22% late) | none | none | none |
-| Strategy108 | ES | author's settings | −$364 (-3.78; 0.1% late) | 6 (8: 14% late) | none | none | none |
-| Strategy108v2_B_Enhanced | NQ | author's settings | −$6 (-0.40; 13.4% late) | none (1: 13% late) | none | none | none |
-| Strategy108v2_B_Enhanced | ES | author's settings | −$2 (-0.14; 0.0% late) | 3 (4: 11% late) | none | none | none |
-| Strategy12 | ES | `s2` | −$69 (-0.45; 0.0% late) | 50 (75: 17% late) | none | none | none |
-| Strategy14_A_Enhanced | NQ | `s1h` | $11 (0.44; 32.4% late) | none (1: 32% late) | none | none | none |
-| Strategy23 | ES | `s1b` | −$8 (-0.30; 0.0% late) | 50 (75: 28% late) | none | none | none |
+| Strategy106_B_Enhanced | ES | `s1` | −$78 (-1.37; 0.2% late) | 10 (12: 10.5% late) | none | none | none |
+| Strategy108 | NQ | author's settings | −$283 (-1.92; 5.8% late) | 1 (2: 21.8% late) | none | none | none |
+| Strategy108 | ES | author's settings | −$364 (-3.78; 0.1% late) | 6 (8: 14.0% late) | none | none | none |
+| Strategy108v2_B_Enhanced | NQ | author's settings | −$6 (-0.40; 13.4% late) | none (1: 13.4% late) | none | none | none |
+| Strategy108v2_B_Enhanced | ES | author's settings | −$2 (-0.14; 0.0% late) | 3 (4: 10.9% late) | none | none | none |
+| Strategy12 | ES | `s2` | −$69 (-0.45; 0.0% late) | 50 (75: 17.2% late) | none | none | none |
+| Strategy14_A_Enhanced | NQ | `s1h` | $11 (0.44; 32.4% late) | none (1: 32.4% late) | none | none | none |
+| Strategy23 | ES | `s1b` | −$8 (-0.30; 0.0% late) | 50 (75: 28.0% late) | none | none | none |
 | Strategy251 | NQ | `s1b` | −$2 (-0.12; 0.2% late) | 100 (end of the ladder) | none | none | none |
 | Strategy251 | ES | `s1b` | −$5 (-0.53; 0.0% late) | 100 (end of the ladder) | none | none | none |
-| Strategy252 | NQ | `s1` | −$4 (-0.18; 0.0% late) | 25 (30: 12% late) | none | none | none |
+| Strategy252 | NQ | `s1` | −$4 (-0.18; 0.0% late) | 25 (30: 11.8% late) | none | none | none |
 | Strategy252 | ES | `s1` | −$10 (-0.70; 0.0% late) | 100 (end of the ladder) | none | none | none |
-| Strategy36 | NQ | `s1` | −$16 (-0.28; 0.6% late) | 6 (8: 11% late) | none | none | none |
-| Strategy36 | ES | `s1` | −$2 (-0.05; 0.0% late) | 50 (75: 22% late) | none | none | none |
-| Strategy3v2 | NQ | author's settings | −$2 (-0.18; 2.5% late) | 1 (2: 13% late) | none | none | none |
-| Strategy3v2 | ES | author's settings | −$52 (-2.84; 0.1% late) | 10 (12: 15% late) | none | none | none |
-| Strategy41_Enhanced | NQ | `s1h` | −$1 (-0.17; 5.9% late) | 1 (2: 17% late) | none | none | none |
-| Strategy41_Enhanced | ES | `s1h` | −$2 (-0.27; 0.0% late) | 5 (6: 11% late) | none | none | none |
+| Strategy36 | NQ | `s1` | −$16 (-0.28; 0.6% late) | 6 (8: 11.5% late) | none | none | none |
+| Strategy36 | ES | `s1` | −$2 (-0.05; 0.0% late) | 50 (75: 21.7% late) | none | none | none |
+| Strategy3v2 | NQ | author's settings | −$2 (-0.18; 2.5% late) | 1 (2: 12.5% late) | none | none | none |
+| Strategy3v2 | ES | author's settings | −$52 (-2.84; 0.1% late) | 10 (12: 14.9% late) | none | none | none |
+| Strategy41_Enhanced | NQ | `s1h` | −$1 (-0.17; 5.9% late) | 1 (2: 17.0% late) | none | none | none |
+| Strategy41_Enhanced | ES | `s1h` | −$2 (-0.27; 0.0% late) | 5 (6: 11.3% late) | none | none | none |
 | Strategy44_Enhanced | ES | `s1` | not priced | none (1 not priced) | none | none | none |
-| Strategy47_A_Enhanced | NQ | author's settings | −$1 (-0.35; 1.4% late) | 3 (4: 11% late) | none | none | none |
-| Strategy47_A_Enhanced | ES | author's settings | −$2 (-0.50; 0.0% late) | 50 (75: 17% late) | none | none | none |
-| Strategy47_B_Enhanced | NQ | author's settings | −$1 (-0.34; 0.0% late) | 6 (8: 12% late) | none | none | none |
-| Strategy47_B_Enhanced | ES | author's settings | −$0 (-0.19; 0.0% late) | 40 (50: 14% late) | none | none | none |
-| Strategy48 | ES | `s1b` | −$4 (-0.26; 0.0% late) | 75 (100: 11% late) | none | none | none |
-| Strategy48a | NQ | `s1b` | −$2 (-0.03; 4.2% late) | 1 (2: 15% late) | none | none | none |
-| Strategy48a | ES | `s1b` | −$23 (-0.78; 0.1% late) | 6 (8: 11% late) | none | none | none |
+| Strategy47_A_Enhanced | NQ | author's settings | −$1 (-0.35; 1.4% late) | 3 (4: 11.3% late) | none | none | none |
+| Strategy47_A_Enhanced | ES | author's settings | −$2 (-0.50; 0.0% late) | 50 (75: 16.5% late) | none | none | none |
+| Strategy47_B_Enhanced | NQ | author's settings | −$1 (-0.34; 0.0% late) | 6 (8: 12.5% late) | none | none | none |
+| Strategy47_B_Enhanced | ES | author's settings | −$0 (-0.19; 0.0% late) | 40 (50: 14.3% late) | none | none | none |
+| Strategy48 | ES | `s1b` | −$4 (-0.26; 0.0% late) | 75 (100: 11.4% late) | none | none | none |
+| Strategy48a | NQ | `s1b` | −$2 (-0.03; 4.2% late) | 1 (2: 14.9% late) | none | none | none |
+| Strategy48a | ES | `s1b` | −$23 (-0.78; 0.1% late) | 6 (8: 10.6% late) | none | none | none |
 | Strategy48c | ES | `s1b` | −$13 (-0.82; 0.0% late) | 100 (end of the ladder) | none | none | none |
-| Strategy48d | NQ | `s1b` | −$2 (-0.03; 4.2% late) | 1 (2: 15% late) | none | none | none |
-| Strategy48d | ES | `s1b` | −$23 (-0.78; 0.1% late) | 6 (8: 11% late) | none | none | none |
-| Strategy49_B_Enhanced | NQ | `s1h` | −$3 (-0.22; 25.0% late) | none (1: 25% late) | none | none | none |
-| Strategy49_B_Enhanced | ES | `s1h` | −$0 (-0.00; 1.0% late) | 6 (8: 15% late) | none | none | none |
+| Strategy48d | NQ | `s1b` | −$2 (-0.03; 4.2% late) | 1 (2: 14.9% late) | none | none | none |
+| Strategy48d | ES | `s1b` | −$23 (-0.78; 0.1% late) | 6 (8: 10.6% late) | none | none | none |
+| Strategy49_B_Enhanced | NQ | `s1h` | −$3 (-0.22; 25.0% late) | none (1: 25.0% late) | none | none | none |
+| Strategy49_B_Enhanced | ES | `s1h` | −$0 (-0.00; 1.0% late) | 6 (8: 15.4% late) | none | none | none |
 | Strategy5 | ES | `s1` | not priced | none (1 not priced) | none | none | none |
 | Strategy50c1rev | NQ | `s1b` | not priced | none (1 not priced) | none | none | none |
-| Strategy53 | ES | `s1b` | −$1 (-0.04; 0.0% late) | 15 (20: 11% late) | none | none | none |
+| Strategy53 | ES | `s1b` | −$1 (-0.04; 0.0% late) | 15 (20: 11.2% late) | none | none | none |
 | Strategy56c | NQ | `s1b` | not priced | none (1 not priced) | none | none | none |
-| Strategy56c | ES | `s1b` | −$9 (-0.14; 0.1% late) | 20 (25: 11% late) | none | none | none |
-| Strategy59 | ES | `s1b` | −$18 (-0.34; 0.0% late) | 50 (75: 22% late) | none | none | none |
+| Strategy56c | ES | `s1b` | −$9 (-0.14; 0.1% late) | 20 (25: 11.3% late) | none | none | none |
+| Strategy59 | ES | `s1b` | −$18 (-0.34; 0.0% late) | 50 (75: 22.0% late) | none | none | none |
 | Strategy5_A_Enhanced | ES | `s1h` | −$0 (-0.04; 0.0% late) | 100 (end of the ladder) | none | none | none |
 | Strategy61d | ES | `s1` | −$2 (-0.08; 0.0% late) | 3 (4 not priced) | none | none | none |
-| Strategy62 | ES | `s1b` | −$31 (-0.58; 0.1% late) | 50 (75: 19% late) | none | none | none |
-| Strategy63a | NQ | `s1b` | −$1 (-0.05; 0.4% late) | 8 (10: 11% late) | none | none | none |
-| Strategy63b | ES | `s1` | −$2 (-0.23; 0.0% late) | 50 (75: 19% late) | none | none | none |
-| Strategy64b | NQ | author's settings | −$8 (-0.59; 2.0% late) | 1 (2: 10% late) | none | none | none |
-| Strategy64b | ES | author's settings | −$1 (-0.05; 0.0% late) | 12 (15: 14% late) | none | none | none |
-| Strategy67min12 | NQ | `s1` | −$2 (-0.16; 6.1% late) | 1 (2: 12% late) | none | none | none |
+| Strategy62 | ES | `s1b` | −$31 (-0.58; 0.1% late) | 50 (75: 19.0% late) | none | none | none |
+| Strategy63a | NQ | `s1b` | −$1 (-0.05; 0.4% late) | 8 (10: 11.0% late) | none | none | none |
+| Strategy63b | ES | `s1` | −$2 (-0.23; 0.0% late) | 50 (75: 19.0% late) | none | none | none |
+| Strategy64b | NQ | author's settings | −$8 (-0.59; 2.0% late) | 1 (2: 10.2% late) | none | none | none |
+| Strategy64b | ES | author's settings | −$1 (-0.05; 0.0% late) | 12 (15: 14.2% late) | none | none | none |
+| Strategy67min12 | NQ | `s1` | −$2 (-0.16; 6.1% late) | 1 (2: 12.4% late) | none | none | none |
 | Strategy67min13 | NQ | `s1` | not priced | none (1 not priced) | none | none | none |
 | Strategy67min13 | ES | `s1` | not priced | none (1 not priced) | none | none | none |
-| Strategy67min14 | NQ | `s1b` | −$1 (-0.08; 3.7% late) | 2 (3: 17% late) | none | none | none |
-| Strategy69v2 | NQ | `s1b` | −$2 (-0.19; 1.6% late) | 1 (2: 12% late) | none | none | none |
-| Strategy6_A_Enhanced | ES | `s1b` | −$2 (-0.12; 0.0% late) | 50 (75: 23% late) | none | none | none |
+| Strategy67min14 | NQ | `s1b` | −$1 (-0.08; 3.7% late) | 2 (3: 17.3% late) | none | none | none |
+| Strategy69v2 | NQ | `s1b` | −$2 (-0.19; 1.6% late) | 1 (2: 11.9% late) | none | none | none |
+| Strategy6_A_Enhanced | ES | `s1b` | −$2 (-0.12; 0.0% late) | 50 (75: 23.4% late) | none | none | none |
 | Strategy6_B_Enhanced | ES | `s1h` | not priced | none (1 not priced) | none | none | none |
 | Strategy732019to2020 | NQ | `s1` | not priced | none (1 not priced) | none | none | none |
 | Strategy732019to2020 | ES | `s1` | not priced | none (1 not priced) | none | none | none |
 | Strategy732023to2024 | NQ | `s1b` | not priced | none (1 not priced) | none | none | none |
 | Strategy732023to2024 | ES | `s1b` | not priced | none (1 not priced) | none | none | none |
-| Strategy732023to2024v3 | NQ | `s1` | $278 (0.17; 28.2% late) | none (1: 28% late) | none | none | none |
-| Strategy78c1unlocked | ES | `s1` | −$2 (-0.30; 0.0% late) | 3 (4: 15% late) | none | none | none |
-| Strategy78scalper2 | NQ | `s1` | $2 (0.19; 13.0% late) | none (1: 13% late) | none | none | none |
-| Strategy78scalper2 | ES | `s1` | −$4 (-0.62; 1.5% late) | 2 (3: 12% late) | none | none | none |
-| Strategy79 | ES | `s1` | −$103 (-0.67; 0.2% late) | 15 (20: 11% late) | none | none | none |
-| Strategy92 | NQ | `s1` | −$53 (-0.53; 0.1% late) | 8 (10: 11% late) | none | none | none |
-| Strategy92 | ES | `s1` | −$9 (-0.18; 0.0% late) | 50 (75: 16% late) | none | none | none |
-| Strategy94 | NQ | `s1` | −$3 (-0.21; 7.8% late) | 1 (2: 20% late) | none | none | none |
-| Strategy94 | ES | `s1` | −$3 (-0.44; 1.1% late) | 3 (4: 14% late) | none | none | none |
-| Strategy94_Enhanced | NQ | `s1` | −$0 (-0.00; 6.9% late) | 1 (2: 22% late) | none | none | none |
-| Strategy94_Enhanced | ES | `s1` | −$2 (-0.31; 1.5% late) | 4 (5: 13% late) | none | none | none |
+| Strategy732023to2024v3 | NQ | `s1` | $278 (0.17; 28.2% late) | none (1: 28.2% late) | none | none | none |
+| Strategy78c1unlocked | ES | `s1` | −$2 (-0.30; 0.0% late) | 3 (4: 14.5% late) | none | none | none |
+| Strategy78scalper2 | NQ | `s1` | $2 (0.19; 13.0% late) | none (1: 13.0% late) | none | none | none |
+| Strategy78scalper2 | ES | `s1` | −$4 (-0.62; 1.5% late) | 2 (3: 12.5% late) | none | none | none |
+| Strategy79 | ES | `s1` | −$103 (-0.67; 0.2% late) | 15 (20: 10.9% late) | none | none | none |
+| Strategy92 | NQ | `s1` | −$53 (-0.53; 0.1% late) | 8 (10: 10.7% late) | none | none | none |
+| Strategy92 | ES | `s1` | −$9 (-0.18; 0.0% late) | 50 (75: 15.5% late) | none | none | none |
+| Strategy94 | NQ | `s1` | −$3 (-0.21; 7.8% late) | 1 (2: 20.3% late) | none | none | none |
+| Strategy94 | ES | `s1` | −$3 (-0.44; 1.1% late) | 3 (4: 13.7% late) | none | none | none |
+| Strategy94_Enhanced | NQ | `s1` | −$0 (-0.00; 6.9% late) | 1 (2: 22.0% late) | none | none | none |
+| Strategy94_Enhanced | ES | `s1` | −$2 (-0.31; 1.5% late) | 4 (5: 13.2% late) | none | none | none |
 | Strategy94v2 | NQ | `s1` | not priced | none (1 not priced) | none | none | none |
-| Strategy94v2 | ES | `s1` | −$8 (-0.78; 1.0% late) | 3 (4: 10% late) | none | none | none |
-| Strategy94v3 | NQ | `s1` | $90 (0.73; 10.5% late) | none (1: 10% late) | none | none | none |
-| Strategy96NQ | NQ | author's settings | $43 (0.61; 12.5% late) | none (1: 12% late) | none | none | none |
-| VWAPROC_ADXStrategy | NQ | author's settings | −$1 (-0.24; 0.0% late) | 8 (10: 14% late) | none | none | none |
-| VWAPROC_ADXStrategy | ES | author's settings | −$3 (-0.36; 0.0% late) | 15 (20: 25% late) | none | none | none |
-| WyckoffStrategy | ES | author's settings | −$69 (-1.60; 0.0% late) | 10 (12: 11% late) | none | none | none |
+| Strategy94v2 | ES | `s1` | −$8 (-0.78; 1.0% late) | 3 (4: 10.2% late) | none | none | none |
+| Strategy94v3 | NQ | `s1` | $90 (0.73; 10.5% late) | none (1: 10.5% late) | none | none | none |
+| Strategy96NQ | NQ | author's settings | $43 (0.61; 12.5% late) | none (1: 12.5% late) | none | none | none |
+| VWAPROC_ADXStrategy | NQ | author's settings | −$1 (-0.24; 0.0% late) | 8 (10: 14.3% late) | none | none | none |
+| VWAPROC_ADXStrategy | ES | author's settings | −$3 (-0.36; 0.0% late) | 15 (20: 25.0% late) | none | none | none |
+| WyckoffStrategy | ES | author's settings | −$69 (-1.60; 0.0% late) | 10 (12: 11.0% late) | none | none | none |
 | keyed 159 | ES | `s2c` | −$17 (-0.45; 0.0% late) | 100 (end of the ladder) | none | none | none |
-| keyed 210A | ES | `s2` | −$8 (-0.12; 0.0% late) | 50 (75: 26% late) | none | none | none |
+| keyed 210A | ES | `s2` | −$8 (-0.12; 0.0% late) | 50 (75: 26.3% late) | none | none | none |
 | keyed 5 Enhanced | NQ | `s1b` | not priced | none (1 not priced) | none | none | none |
 | keyed 5 Enhanced | ES | `s1b` | not priced | none (1 not priced) | none | none | none |
-| keyed 210B | ES | `s2` | −$8 (-0.09; 0.0% late) | 50 (75: 23% late) | none | none | none |
-| keyed 130 | NQ | `s1b` | −$3 (-0.16; 0.4% late) | 10 (12: 14% late) | none | none | none |
-| keyed 130 | ES | `s1b` | −$6 (-0.58; 0.0% late) | 50 (75: 33% late) | none | none | none |
-| keyed 4 Enhanced | ES | `s1` | −$4 (-0.08; 0.3% late) | 50 (75: 24% late) | none | none | none |
-| keyed 4455 | NQ | `s1` | $1 (0.02; 11.1% late) | none (1: 11% late) | none | none | none |
-| keyed 4455 | ES | `s1` | −$4 (-0.23; 0.0% late) | 2 (3: 20% late) | none | none | none |
-| keyed 133 | NQ | author's settings | −$7 (-0.41; 38.4% late) | none (1: 38% late) | none | none | none |
-| keyed 133 | ES | author's settings | −$35 (-2.79; 0.3% late) | 2 (3: 13% late) | none | none | none |
-| keyed 101v2 | ES | `s1` | −$0 (-0.03; 0.0% late) | 50 (75: 19% late) | none | none | none |
-| keyed 3 Enhanced (February) | NQ | `s1` | −$9 (-0.17; 0.4% late) | 2 (3: 17% late) | none | none | none |
-| keyed 3 Enhanced (February) | ES | `s1` | −$37 (-1.37; 0.0% late) | 8 (10: 14% late) | none | none | none |
+| keyed 210B | ES | `s2` | −$8 (-0.09; 0.0% late) | 50 (75: 22.9% late) | none | none | none |
+| keyed 130 | NQ | `s1b` | −$3 (-0.16; 0.4% late) | 10 (12: 14.4% late) | none | none | none |
+| keyed 130 | ES | `s1b` | −$6 (-0.58; 0.0% late) | 50 (75: 33.5% late) | none | none | none |
+| keyed 4 Enhanced | ES | `s1` | −$4 (-0.08; 0.3% late) | 50 (75: 23.9% late) | none | none | none |
+| keyed 4455 | NQ | `s1` | $1 (0.02; 11.1% late) | none (1: 11.1% late) | none | none | none |
+| keyed 4455 | ES | `s1` | −$4 (-0.23; 0.0% late) | 2 (3: 20.1% late) | none | none | none |
+| keyed 133 | NQ | author's settings | −$7 (-0.41; 38.4% late) | none (1: 38.4% late) | none | none | none |
+| keyed 133 | ES | author's settings | −$35 (-2.79; 0.3% late) | 2 (3: 13.0% late) | none | none | none |
+| keyed 101v2 | ES | `s1` | −$0 (-0.03; 0.0% late) | 50 (75: 19.5% late) | none | none | none |
+| keyed 3 Enhanced (February) | NQ | `s1` | −$9 (-0.17; 0.4% late) | 2 (3: 16.7% late) | none | none | none |
+| keyed 3 Enhanced (February) | ES | `s1` | −$37 (-1.37; 0.0% late) | 8 (10: 14.0% late) | none | none | none |
 | keyed 3 Enhanced (July) | NQ | `s1` | not priced | none (1 not priced) | none | none | none |
 | keyed 3 Enhanced (July) | ES | `s1` | not priced | none (1 not priced) | none | none | none |
 | keyed 131 | NQ | `s1c` | −$4 (-0.15; 0.0% late) | 10 (12 not priced) | none | none | none |
 | keyed 131 | ES | `s1c` | not priced | none (1 not priced) | none | none | none |
-| keyed 112 | NQ | `s1` | −$52 (-1.27; 0.7% late) | 2 (3: 19% late) | none | none | none |
-| keyed 112 | ES | `s1` | −$26 (-1.20; 0.0% late) | 6 (8: 11% late) | none | none | none |
+| keyed 112 | NQ | `s1` | −$52 (-1.27; 0.7% late) | 2 (3: 19.4% late) | none | none | none |
+| keyed 112 | ES | `s1` | −$26 (-1.20; 0.0% late) | 6 (8: 11.0% late) | none | none | none |
 
 The single pages of the author's classes (linked from the [README](README.md) and the [catalogue](../CATALOGUE.md)) give, for every class and market, these sizes with the result at each and the share of orders above the participation limit at one contract.
