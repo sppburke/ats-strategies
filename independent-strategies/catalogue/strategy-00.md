@@ -72,7 +72,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (18.5% of the entries and 18.4% of those exits exceed it at one contract).
   - ES: the one-contract result is not positive, so there is no size to keep; participation limit: up to 1 contract (3.1% of the entries and 3.2% of those exits exceed it at one contract).
   - MES: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (13.2% of the entries and 12.8% of those exits exceed it at one contract).
-- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: no size with a positive result; ES: no size with a positive result.
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: no fully priced tested size with a positive result; ES: no fully priced tested size with a positive result.
 
 **Delivered: the reference set-up. No candidate taken to the final comparison beat it.** The best one (`s1`) scores −12.47 against −12.01 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone −10.27 and −10.13): on NQ −8.11 over the whole history and −7.66 for 2024-26 (reference set-up: −10.75 and −9.16), on ES −13.84 and −11.47 (−9.65 and −10.95), on MNQ −12.47 and −10.09 (−13.63 and −12.32), on MES −18.45 and −17.68 (−14.17 and −15.47).
 
