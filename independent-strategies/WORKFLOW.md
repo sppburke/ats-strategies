@@ -309,3 +309,12 @@ source delivered on purchase, lease delivers a protected build only)
 decompiled or modified. The keyed strategy builds were run in the Strategy Analyzer
 with the reader's key (the 2026-11-17 audit also ran them with an invalid key as a control), and only their exported trade lists and the Analyzer's readback of
 their parameter panels were recorded (§0); for the keyed indicators, also their own CSV logs and chart screenshots taken without the label line. On 2026-11-26, 11-27, 11-28, 11-29 and 11-30 the keyed Enhanced 1 and 132 also ran on the Playback connection; from those runs the archive keeps the orders and executions on the Playback accounts, the setup notes, logs of the replay clock, and the market-data counts and bars logged by a separate strategy that places no orders.
+
+## 6. The optimized versions (2026-11-29 to 2026-12-01)
+
+Sections 1 to 5 are about key-free classes with the author's or the keyed builds' own settings. Versions of them with other default settings, chosen by back-tests and labeled as such, are in two folders; neither replaces a class named above:
+
+- [`optimized/`](optimized/README.md): 19 of the 20 replicas of the license-key builds (`Strategy<n>Optimized`; 132 has none), with the study behind them.
+- [`optimized-originals/`](optimized-originals/README.md): 203 of the author's 204 open-source classes (`<Class>Optimized`; `<Class>OptimizedEachTick` for 21 that act inside the bar), with [BOOK.md](optimized-originals/BOOK.md) (capacity), [DECISIONS.md](optimized-originals/DECISIONS.md) and the [independent reviews](optimized-originals/reviews/README.md).
+
+[CATALOGUE.md](CATALOGUE.md) lists every class with its figures. To compile one: the class file into `bin\Custom\Strategies`, the indicator files its entry names into `bin\Custom\Indicators`.

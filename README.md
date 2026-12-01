@@ -44,7 +44,9 @@ independent-strategies/
                       open-source NinjaTrader classes written here. CATALOGUE.md: every strategy, its versions,
                       figures and description; catalogue/: one page per strategy number for the author's own
                       open-source classes; <class>.cs + .md: the replicas of the license-key builds;
-                      optimized/: their optimized versions and the study behind them; replay/RESULTS.md:
+                      optimized/: their optimized versions and the study behind them;
+                      optimized-originals/: the optimized versions of the author's own open-source classes
+                      (README.md, BOOK.md: capacity, DECISIONS.md, reviews/); replay/RESULTS.md:
                       the record of every comparison with the license-key builds
 content/<section>/<date>-<slug>/
     index.md          the post (front matter: title, date, url, audience, strategies, downloads…)

@@ -332,3 +332,18 @@ Across 114 successful historical keyed captures with a session-close exit, that 
 - File listings taken during the 2026-11-26 runs record new last-write times for stored minute and tick files. They show 32 NG minute files written again, each the last stored session of its contract; the file for NG 02-26's session of 2026-01-23 was 32 bytes at both observed writes (06:21 and 11:10 CT), against 6,043 bytes in the pre-update backup. The NG exports fall into a group with trades on 2026-01-23 (the 2026-11-24 runs and the 115 basket of 02:03 CT on 2026-11-26) and one without (the 2026-11-17 audit and the later 8.1.9.1 runs). The listings also show minute files of sessions just before a roll and of recent sessions, and NQ tick files of the last two weeks before a roll, written again while the 2026-11-26 batches ran, and some of them changed (*Re-verification on NinjaTrader 8.1.9.1*, above). For parity comparisons, run the two builds close together, preserve or record the stored data where possible, and check for intervening writes when exports differ.
 - When `Position.GetUnrealizedProfitLoss` is called without a price, NinjaTrader's reference says it substitutes the current real-time Last price; if *Use last price for Pnl* is unchecked or the instrument is Forex or a CFD, it uses the bid for a long position and the ask for a short one. It recommends passing a comparison price for back-testing. A strategy that omits it, like Strategy94 (*Re-verification on NinjaTrader 8.1.9.1*, above), can give different back-test results at different moments; when comparing its runs, log the value and the price it implies, as the measurement copy did.
 - The keyed Strategy 3/4/5/4455 classes are separate picker entries (`Strategy3_Enhanced_LIC`, `Strategy3Enh_Enhanced_LIC`, `Strategy4_Enhanced_LIC`, `Strategy5_Enhanced_LIC`, `Strategy4455_LIC`), each with license param `LicenseKey` and no required params; authoritative names come from the 2026-11-17 audit metas.
+
+## Last Playback session (2026-12-01)
+
+Historical mode, NQ 12-26, 2026-10-18 23:00 to 10-23 22:50 CT, every row on its own Playback account, *Immediately submit*, 15 days of history loaded (29 rows; event log kept outside the repository in `ats-strategies-backtests/2026-11-30-playback-final/`).
+
+| Pair | Keyed build | Independent class | Equal |
+|---|---:|---:|---|
+| Enhanced 1 at the panel defaults, one-minute bars | 62 executions | 62 | 62 of 62 in time, action, quantity, price and order name |
+| Enhanced 1, hour-score and volatility gate (`MinHMMScore` 1), adaptive direction, both directions | 478 | 478 | 478 of 478 |
+| Enhanced 1, only the 1% drawdown limit, both directions | 66 | 63 | from the second session on 40 of 40; in the first one the class came out of its history with a short position (it trades on historical bars, the keyed build does not), and closing it counted in its drawdown |
+| 112 at the panel defaults, two-minute bars | 0 | 44 | the keyed build was enabled without an error and sent no order |
+| 112, thresholds loosened, stops 60, target 120, filters off | 0 | 962 | the same |
+| 132 (the class alone) | not run | 0 | no trades expected: Historical mode has no quote sizes |
+
+Why the keyed build of 112 stays silent in this set-up is not established; a halt that lasts from its history into real time would look like this ([Strategy112Indep.md](../Strategy112Indep.md)). The each-tick optimized variants of the author's classes ran in the same session; their comparison with the simulators is in [optimized-originals/README.md](../optimized-originals/README.md#each-tick-variants-21).
