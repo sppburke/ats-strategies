@@ -5,7 +5,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 S = os.path.dirname(os.path.dirname(HERE))
-TAGS = {"oStrategy106", "oStrategy106AEnh", "oStrategy106BEnh", "oStrategy85v3", "oStrategy94v3", "oStrategy732023to2024v3"}
+TAGS = {"oStrategy106", "oStrategy106AEnh", "oStrategy106BEnh", "oStrategy85v3", "oStrategy94v3", "oStrategy732023to2024v3", "oStrategy103TheDog", "oStrategy105TheCat"}
 
 
 def tag_of(run_id):

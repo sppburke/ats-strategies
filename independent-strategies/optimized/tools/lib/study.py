@@ -44,13 +44,45 @@ def _repeat_fixed(grids):
     return grids
 
 
+NEAREST = {"Strategy85v3Optimized": {"EntrySpreadThreshold": 0.2, "ExitSpreadThreshold": 0.2}}
+
+
+def _nearest_levels(grids):
+    """Settings whose grids have different numbers of values on NQ and ES (85v3, 2026-12-01): every NQ value is matched with the ES value nearest to a fifth of it; an ES value that serves
+    several NQ values is repeated, 1e-9 apart (every setting handed on is rounded away from that)."""
+    import numpy as np
+    import pandas as pd
+    near = NEAREST.get(getattr(grids.get("NQ"), "strategy", None))
+    if not near or "ES" not in grids:
+        return grids
+    grids = dict(grids)
+    for c, ratio in near.items():
+        a, b = grids["NQ"], grids["ES"]
+        la, lb = sorted(a.params[c].unique()), np.array(sorted(b.params[c].unique()))
+        if len(la) == len(lb):
+            continue
+        frames, rows, used = [], [], {}
+        for v in la:
+            j = int(np.argmin(np.abs(lb - v * ratio)))
+            idx = np.flatnonzero(b.params[c].to_numpy() == lb[j])
+            f = b.params.iloc[idx].copy()
+            f[c] = float(lb[j]) + used.get(j, 0) * 1e-9
+            used[j] = used.get(j, 0) + 1
+            frames.append(f)
+            rows.append(idx)
+        o = np.concatenate(rows)
+        grids["ES"] = sel.Grid(b.root, b.strategy, b.bars_period, pd.concat(frames, ignore_index=True), b.fixed, b.ticks[o], b.fills[o], b.trades[o], b.cal, b.summary.iloc[o].reset_index(drop=True),
+                               b.hours[o], b.runs, b.ftot[o])
+    return grids
+
+
 def align(grids):
     """Order every grid's sets like the first one's. The same parameter combinations are matched by value; where the
     values of NUMERIC settings differ between instruments (tick distances scaled per instrument) they are matched by
     position on the lattice (the k-th value of a setting on one instrument is the k-th on the other): such a setting
     must vary over the same number of values on each instrument. Switches and named modes are matched by value only."""
     roots = list(grids)
-    grids = _repeat_fixed(grids)
+    grids = _nearest_levels(_repeat_fixed(grids))
     g0 = grids[roots[0]]
     cols = list(g0.params.columns)
     out = {roots[0]: g0}

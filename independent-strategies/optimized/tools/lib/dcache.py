@@ -25,13 +25,52 @@ _OLD = None
 
 
 def _old_stamps():
-    """Stamps of the files before the change of 2026-11-30 21:50 (capacity.locate: times inside a minute), opt/cache/old_stamps.json."""
+    """Stamps of the files before changes of the code that concern only some runs (opt/cache/old_stamps2.json): "inside" = the change of 2026-11-30 21:50 (times inside a
+    minute) came after it, "joint" = the change of 2026-12-01 (orders of one minute and side are one order) came after it."""
     global _OLD
     if _OLD is None:
         import json
-        p = f"{S}/opt/cache/old_stamps.json"
-        _OLD = [tuple(tuple(x) for x in s) for s in json.load(open(p))] if os.path.exists(p) else []
+        p = f"{S}/opt/cache/old_stamps2.json"
+        _OLD = [(tuple(tuple(x) for x in o["stamp"]), o["inside"], o["joint"]) for o in json.load(open(p))] if os.path.exists(p) else []
     return _OLD
+
+
+_JOINT = {}
+
+
+def _joint_possible(run_id):
+    """Can two orders of the run go to the same side of the market in the same minute? (entry and exit stamps of the trade list, rounded up to the minute; a list with rows of
+    several contracts counts as yes)"""
+    if run_id not in _JOINT:
+        seen, hit = set(), False
+        with open(f"{S}/results/{run_id}/trades.csv", encoding="utf-8-sig") as fh:
+            for line in fh:
+                f = line.split(",")
+                if len(f) < 9:
+                    continue
+                long = f[2].strip().lower().startswith("l")
+                try:
+                    many = float(f[3]) != 1
+                except ValueError:
+                    many = True
+                a = (_up(f[6]), long)                    # an entry buys when the trade is long
+                b = (_up(f[7]), not long)
+                if many or a in seen or b in seen or a == b:
+                    hit = True
+                    break
+                seen.add(a)
+                seen.add(b)
+        _JOINT[run_id] = hit
+    return _JOINT[run_id]
+
+
+def _up(t):
+    """a time stamp's minute, seconds rounded up"""
+    t = t.strip()
+    if t[17:] in ("00.000", "00", ""):
+        return t[:16]
+    import datetime
+    return (datetime.datetime.strptime(t[:16], "%Y-%m-%d %H:%M") + datetime.timedelta(minutes=1)).strftime("%Y-%m-%d %H:%M")
 
 
 _INSIDE = {}
@@ -62,10 +101,10 @@ def get(kind, run_id, extra, fn):
                 return pickle.load(f)
         except Exception:
             pass
-    for old in _old_stamps():                       # a change of the code that concerns only some runs: the others' stored values are the same
+    for old, inside, joint in _old_stamps():        # a change of the code that concerns only some runs: the others' stored values are the same
         k2 = hashlib.sha1(repr((kind, run_id, extra, old, st.st_size, int(st.st_mtime))).encode()).hexdigest()[:20]
         p2 = f"{DIR}/{kind}__{run_id}__{k2}.pkl"
-        if os.path.exists(p2) and not _inside_minutes(run_id):
+        if os.path.exists(p2) and not (inside and _inside_minutes(run_id)) and not (joint and _joint_possible(run_id)):
             try:
                 with open(p2, "rb") as f:
                     value = pickle.load(f)

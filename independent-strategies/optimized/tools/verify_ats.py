@@ -54,6 +54,8 @@ def check(ident, ch, out):
     e = atsrun.entry(ident)
     research, delivered = atsrun.src(e), f"{out}/{e['cls']}.cs"
     a, b = lines_of(research), lines_of(delivered)
+    if ident == "101v2":         # the delivered file names the author's open indicator (build_ats.class_text; six runs with it identical, 2026-12-01)
+        a = [ln.replace("private VWAP vwap;", "private VWAPx vwap;").replace("vwap = VWAP();", "vwap = VWAPx(); vwap.NumDeviations = 0;   // the author's open indicator, its unread deviation bands switched off") for ln in a]
     plist = build_ats.plist_of(e)
     known = {p["name"] for p in plist}
     text = "\n".join(b)

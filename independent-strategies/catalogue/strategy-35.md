@@ -1,6 +1,6 @@
 # Strategy 35: the author's open-source classes
 
-Written 2026-11-30 16:25 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-35.md`](../../strategies/strategy-35.md).
+Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-35.md`](../../strategies/strategy-35.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -10,7 +10,7 @@ The classes on this page were written and published by the author of Automated T
 |---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | Strategy 35 | NQ | Observe | armed | 4 | 2 | 50 | 0.84 | -$485 | -$121 | -$3,115 |
 
-The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 127). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering.
+The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 127). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering. Deployments are matched to classes by the strategy number only: the site does not say which version ran, with which settings, or how many copies.
 
 ## Classes
 

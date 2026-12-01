@@ -78,7 +78,7 @@ def edges(e, name, stage="s1"):
     return out
 
 
-STUDY_OF = {"s1": "s1", "s1b": "s1", "s1k": "s1k", atskeep.STAGE: atskeep.STAGE, "s2": "s2", "s2a": "s2", "s2c": "s2c", "s1c": "s1c"}
+STUDY_OF = {"s1": "s1", "s1a": "s1", "s1d": "s1", "s1b": "s1", "s1k": "s1k", atskeep.STAGE: atskeep.STAGE, "s2": "s2", "s2a": "s2", "s2c": "s2c", "s1c": "s1c"}
 GRID_OF = {"s2": "the second grid", "s2c": "the cash-close sets of the second grid", "s1c": "the cash-hours sets of the grid", atskeep.STAGE: "the holding family of the grid",
            "s1k": "the sets of the grid that keep the holding switch"}
 # where the candidates of a second grid come from, by strategy
@@ -496,8 +496,11 @@ def origin(e, n, cands):
     elif n == "s2c":
         t = S2C_WHAT.get(atsrun.tag(e), S2C_WHAT["115"])
     elif n == "s1c":
-        t = ("It is the choice of the grid's cash-hours sets: the sets with at least 95% of their entries and of their market and stop exits in the clock hours 08:00 to 15:59 "
-             "Central, on NQ and on ES (\"Capacity alternatives\").")
+        t = ("It is the choice of the grid's cash-hours sets: the sets with at least 95% of their entries and of their market and stop exits booked in the clock hours 08:00 to 15:59 "
+             "Central (the optimizer's log stamps a fill with the end of its bar, so on long bars the fill itself can be earlier), on NQ and on ES (\"Capacity alternatives\").")
+    elif n in ("s1a", "s1d"):
+        t = (("It was the first study's choice" if n == "s1a" else "It was the first study's second candidate") + " before that study was made again on 2026-12-01 (orders that go out together priced as one order; the second candidate "
+             "measured from the chosen set itself); its runs had been made, so it stays in the comparison.")
     elif n == "s1b":
         t = ("It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` "
              "in at least two settings.")

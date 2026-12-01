@@ -45,7 +45,7 @@ def fig_row(what, inst, rid):
         return f"| {what} | {inst} | n/a: the cost model could price none of its {n} trade{'s' if n != 1 else ''} | | | | | |"
     e = mkreport.evaluate(rid)["sel"]
     pf = e.get("pf")
-    return (f"| {what} | {inst} | {e['trades']:,} | {_money(e['usd/day'])} | {_num(e['sharpe'])} | {_num(e['recent_sharpe'])} | "
+    return (f"| {what} | {inst} | {e.get('priced_trades', e['trades']):,} | {_money(e['usd/day'])} | {_num(e['sharpe'])} | {_num(e['recent_sharpe'])} | "
             f"{_num(pf) if pf is not None else 'n/a'} | {_money(e['maxdd'])} |")
 
 

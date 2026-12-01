@@ -1,6 +1,6 @@
 # Strategy 72: the author's open-source classes
 
-Written 2026-11-30 23:56 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-72.md`](../../strategies/strategy-72.md).
+Written 2026-12-01 03:07 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-72.md`](../../strategies/strategy-72.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -10,7 +10,7 @@ The classes on this page were written and published by the author of Automated T
 |---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | Strategy 72 Equities | ES | Incubator | armed | 111 | 10 | 30 | 0.4 | -$1,838 | -$17 | -$2,475 |
 
-The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 154). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering.
+The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 154). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering. Deployments are matched to classes by the strategy number only: the site does not say which version ran, with which settings, or how many copies.
 
 ## Classes
 
@@ -60,4 +60,4 @@ The class at its code defaults with one change: the contract month written into 
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=10`.
 - **To know before running it:** Adds another instrument: NQ 12-26. Needs tick data: every primary market requires NQ Last tick history to build the 5,000-tick MACD bars. The earlier test machine’s tick history began in late November 2025, so verify coverage for the requested study period.
 - **Comparison with the author's class:** 41 identical trades on NQ, 58-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
-- **State:** identical to the author's class at the reference set-up; the search is running.
+- **State:** search finished; the final comparison runs are queued.

@@ -1,9 +1,9 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no tested change beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
 // NQ and MNQ: 58-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 58-minute bars, the same settings.
 // On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800; MES Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class Strategy3v2 (Strategy 00; the author's reference settings are its defaults: no tested change beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy3v2 (Strategy 00; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
 // Compiled reference: boxsrc/Strategies/ATS/Strategy_3v2/Strategy3v2.cs
 // Archived source: downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/src/Strategies/Strategy3v2.cs
 // PfePeriod and PfeSmooth replace 14 and 10 in PFE(Close, 14, 10).
@@ -50,7 +50,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy3v2 (Strategy 00; the author's reference settings are its defaults: no tested change beat them). Day of week, time of day, with risk management.";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy3v2 (Strategy 00; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them). Day of week, time of day, with risk management.";
 				Name										= "Strategy3v2Optimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -92,7 +92,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				QuantityAboveThreeContractMinimum = 3;
 				QuantityAboveFourContractMinimum = 4;
 				QuantityAboveFiveContractMinimum = 5;
-				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
 				TradeonMonday = true; TradeonTuesday = true; TradeonWednesday = true; TradeonThursday = true; TradeonFriday = true;
 				SL = 2; TP = 52; Start_Time = DateTime.MinValue.Add(new TimeSpan(5, 15, 0)); End_Time = DateTime.MinValue.Add(new TimeSpan(12, 10, 0)); QuantityAboveTwoContractMinimum = 1;
 				QuantityAboveThreeContractMinimum = 1; QuantityAboveFourContractMinimum = 1; QuantityAboveFiveContractMinimum = 1;

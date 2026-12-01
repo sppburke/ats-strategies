@@ -24,12 +24,13 @@ if here < expected:
     print(f"{ident}: {here}/{expected} stage-1 logs")
     sys.exit(3)
 import multi  # noqa: E402
+import sel  # noqa: E402
 if atsrun.tag(atsrun.entry(ident)) in multi.TAGS:
     multi.normalize(atsrun.tag(atsrun.entry(ident)))
 o = atsfinal.stage_study(ident)
-best = o["top"][0]["settings"]
+best = sel.describe(o["_grids"]["NQ"], int(o["best"]))        # the chosen set, which a tie can put behind the first row (review b09)
 extra = {}
-for t in o["top"][1:]:
+for t in (t for t in o["top"] if int(t["i"]) != int(o["best"])):
     diff = [k for k in best if str(t["settings"].get(k)) != str(best[k])]
     if len(diff) >= 2:          # a second neighbourhood: differs from the choice in at least two settings
         extra["s1b"] = int(t["i"])
@@ -60,6 +61,6 @@ ids = [i for v in atsfinal.stage_ids(e, "s1").values() for i in v]
 with open(S + "/opt/.boxlock", "w") as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
     order = [s["run_id"] for s in q.read()]
-    last = max(ids, key=order.index)
+    last = max((i for i in ids if i in order), key=order.index, default=None)        # a grid made outside the queue has no place in it (2026-12-01: 94)
     picks, res = atsfinal.add_finalists(ident, extra=extra, after=last)
 print(f"{ident}: study score {o['score']:.3f}, picks {picks}, queued (new, total) {res}, after {last}{keep_note}{cap_note}")

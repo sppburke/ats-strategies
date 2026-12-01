@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 8-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 8-minute bars, and set MaxDailyLoss = 100, DailyProfitTarget = 120.
-// On the micros the settings in account currency are one tenth: MNQ MaxDailyLoss = 50, DailyProfitTarget = 60, ScaleUpCashThreshold = 5200; MES MaxDailyLoss = 10, DailyProfitTarget = 12, ScaleUpCashThreshold = 5200 (set them: nothing is converted by itself).
+// NQ: 8-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES: 8-minute bars, and set MaxDailyLoss = 100, DailyProfitTarget = 120.
+// Not run on MNQ and MES: the figures and these settings are for NQ, ES only.
 // How they were chosen, and the results: README.md beside this file.
 // NinjaTrader Description = "OPTIMIZED version of the author's open-source ATS class Strategy100 (Strategy 100; not the author's settings)."
 // Reference: boxsrc/Strategies/ATS/Strategy100/Strategy100.cs
@@ -224,7 +224,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 AbsoluteMaxContracts = 5;
                 InitialTargetTicks = 0;
                 InitialStopTicks = 0;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 8-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ on 8-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 RiskMultiple = 0.8; RewardMultiple = 2; MaxDailyTrades = 6; WindowStartTime = 83000; WindowEndTime = 141500;
             }
             else if (State == State.Configure)

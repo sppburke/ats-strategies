@@ -1,8 +1,8 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no tested change beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
 // NQ and MNQ: 5-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 5-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class Strategy108 (Strategy 108; the author's reference settings are its defaults: no tested change beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy108 (Strategy 108; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
 // Reference: boxsrc/Strategies/ATS/ATS_Strategy108zip/Strategy108.cs
 // Archived download: downloads/gdrive/ats-strategy108zip__1eGTZACVW59XSDvpgfvsQkhwRVGmRBPmD/src/Strategies/Strategy108.cs
 // DipBreakevenMinutes = 0 replaces the 0-minute breakeven delay on a dip scalp (disabled).
@@ -155,7 +155,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description = "OPTIMIZED version of the author's open-source ATS class Strategy108 (Strategy 108; the author's reference settings are its defaults: no tested change beat them). Strategy108: Computronium 4-gate architecture. Four independent market measurements converge to identify pricing errors.";
+				Description = "OPTIMIZED version of the author's open-source ATS class Strategy108 (Strategy 108; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them). Strategy108: Computronium 4-gate architecture. Four independent market measurements converge to identify pricing errors.";
 				Name = "Strategy108Optimized";
 				Calculate = Calculate.OnBarClose;
 				EntriesPerDirection = 1;
@@ -226,7 +226,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ShowColorLegend = true;
 				ShowHourBackground = true;
 				ShowGateLabels = true;
-				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
 			}
 			else if (State == State.DataLoaded)
 			{

@@ -1,8 +1,8 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-30; no tested change beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-30; none of the candidates compared on the four markets beat them) ----
 // NQ and MNQ: 5-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 5-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class Strategy108v2_B_Enhanced (Strategy 108; the author's reference settings are its defaults: no tested change beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy108v2_B_Enhanced (Strategy 108; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy108v2_B_Enhanced.cs
 // Archive: downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy108v2_B_Enhanced.cs
 // DipBreakevenMinutes replaces 0 in the dip trade's adverse-close time exit (disabled by default).
@@ -136,7 +136,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description = "OPTIMIZED version of the author's open-source ATS class Strategy108v2_B_Enhanced (Strategy 108; the author's reference settings are its defaults: no tested change beat them).";
+				Description = "OPTIMIZED version of the author's open-source ATS class Strategy108v2_B_Enhanced (Strategy 108; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
 				Name = "Strategy108v2_B_EnhancedOptimized";
 				Calculate = Calculate.OnBarClose;
 				EntriesPerDirection = 1;
@@ -215,7 +215,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				StartTime          = 170000;   // 17:00 CT  (18:00 ET)
 				EndTime            = 181500;   // 18:15 CT  (19:15 ET)
 				FlattenAtWindowEnd = true;
-				// ---- OPTIMIZED DEFAULTS (2026-11-30: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (2026-11-30: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
 			}
 			else if (State == State.DataLoaded)
 			{

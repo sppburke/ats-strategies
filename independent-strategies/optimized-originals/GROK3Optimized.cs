@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 7-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 7-minute bars, and set RangeEmaGapPoints = 1, RangeVwapGapPoints = 2, ReversalProximityPoints = 1, MaxDailyLoss = 1000.
+// ES and MES: 7-minute bars, and set RangeEmaGapPoints = 1, RangeVwapGapPoints = 2, ReversalProximityPoints = 1, RiskPerTradeTicks = 4, MaxDailyLoss = 1000.
 // On the micros the settings in account currency are one tenth: MNQ MaxDailyLoss = 500, ExecutionPnlMultiplier = 0.2; MES MaxDailyLoss = 100, ExecutionPnlMultiplier = 0.2 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class GROK3 (Strategy 101; not the author's settings).

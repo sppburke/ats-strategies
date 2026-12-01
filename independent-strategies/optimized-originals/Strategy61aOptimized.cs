@@ -1,8 +1,8 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no tested change beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
 // NQ and MNQ: 60-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 60-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class Strategy61a (Strategy 61; the author's reference settings are its defaults: no tested change beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy61a (Strategy 61; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_61a/Strategy61a.cs
 // Download: downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/src/Strategies/Strategy61a.cs
 // The first 60-minute Last series follows the primary instrument in place of the named NQ 12-26.
@@ -51,7 +51,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy61a (Strategy 61; the author's reference settings are its defaults: no tested change beat them).";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy61a (Strategy 61; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
 				Name										= "Strategy61aOptimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -84,7 +84,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ExitLinRegPeriod = 14;
 				ExitVwmaPeriod = 14;
 				ExitCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
 				EntryStartMinute = 59; EntryStartSecond = 59;
 			}
 			else if (State == State.Configure)
@@ -108,8 +108,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 			if (BarsInProgress != 0) 
 				return;
 
-			if (CurrentBars[0] < 1
-			|| CurrentBars[1] < 1)
+			// The author's guard is one bar; a cross that looks back two bars needs two (it stopped with an error on 5- and 8-minute bars).
+			if (CurrentBars[0] < Math.Max(1, EntryCrossLookback)
+			|| CurrentBars[1] < Math.Max(1, ExitCrossLookback))
 				return;
 
 			 // Set 1

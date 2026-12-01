@@ -1,4 +1,4 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 26-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 26-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
@@ -102,7 +102,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PreviouscrossaboveMACDbid					= 1;
 				PreviouscrossdownMACD					= 1;
 				PreviouscrossaboveMACD					= 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 26-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 26-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				RtyMacdFast = 17; PrimaryMacdFast = 17;
 			}
 			else if (State == State.Configure)

@@ -174,7 +174,9 @@ def studies():
             base = None
     except Exception:
         base = None
-    o = study.study(g, slip="sel", baseline=base, label=f"ATS_{atsrun.tag(e)}_s2", verbose=False, prior_trials=STAGE1_SETS)
+    rep = f"{S}/opt/reports/ATS_{atsrun.tag(e)}_s1.json"          # the first study's minimum of trades a year (20 unless no set of the first grid had them; 2026-12-01: 72Equities)
+    floor = {"min_trades_per_year": (json.load(open(rep)).get("min_trades_per_year") or 20) if os.path.exists(rep) else 20, **atsfinal.joint_of(atsrun.tag(e))}
+    o = study.study(g, slip="sel", baseline=base, label=f"ATS_{atsrun.tag(e)}_s2", verbose=False, prior_trials=STAGE1_SETS, **floor)
     o["design_note"] = note
     _save(o, "s2")
     rows = [dict(g0.fixed, **sel.describe(g0, i)) for i in range(g0.n)]
@@ -183,7 +185,7 @@ def studies():
     if mask[best]:
         return o, best, None, None
     sub = {r: g[r].subset(mask) for r in g}
-    o2 = study.study(sub, slip="sel", baseline=None, label=f"ATS_{atsrun.tag(e)}_s2c", verbose=False, prior_trials=STAGE1_SETS + int(g0.n - mask.sum()))
+    o2 = study.study(sub, slip="sel", baseline=None, label=f"ATS_{atsrun.tag(e)}_s2c", verbose=False, prior_trials=STAGE1_SETS + int(g0.n - mask.sum()), **floor)
     o2["restricted_to"] = conf()["family_text"]
     o2["parent_sets"] = int(g0.n)
     o2["design_note"] = note

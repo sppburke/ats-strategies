@@ -6,8 +6,12 @@ captured lots. A target remainder pays the move and execution costs at fallback.
 The anchored scenarios charge only incremental impact above one contract.
 
 Minute bars represent outright books without expiry, queue or order-book data.
-Each booked order is a separate parent. Residual children of one target share
-their own parent's impact within a session. Profiles pool ordinary and shortened sessions.
+Market and stop orders of one run on the same side of the market in the same minute (a
+reversal's close and entry, several entries or exits at once) are one order for the impact
+and for the participation limit; each lot pays the impact of the whole (since 2026-12-01,
+as in the first design; before, every booked order was priced alone). Residual children of
+one target share their own parent's impact within a session. Profiles pool ordinary and
+shortened sessions.
 """
 import json
 import math
@@ -516,6 +520,7 @@ class Trades:
         self.col = self.cal.get_indexer(day[keep])
         self.a_exit = -t["dir"].to_numpy(float)
         self._raw_gross = t["ticks"].to_numpy(float)
+        self._join_orders(di[keep], k[keep], dx[keep], kx[keep], entry_kind)
         self._entry_room = np.where(self.e_ok[keep], np.inf, np.nan)
         self._missing_entry_room = 0
         ins = P["instruments"][self.root][self.name]
@@ -546,6 +551,32 @@ class Trades:
             self._missing_passive = self._target & self.x_ok[keep] & ~np.isfinite(self._exit_room)
             self._exit_room[self._missing_passive] = 0.
             self._prepare_fallback(dx[keep], kx[keep])
+
+    def _join_orders(self, di, k, dx, kx, entry_kind):
+        """Groups of immediate orders (market and stop) of this run that go to the same side of the market in the same minute."""
+        n = len(di)
+        side_e, side_x = -self.a_exit > 0, self.a_exit > 0
+        use = np.r_[(entry_kind != "limit") & (di >= 0) & (k >= 0), (self.xkind != "limit") & (dx >= 0) & (kx >= 0)]
+        key = np.r_[(di * NMIN + k) * 2 + side_e, (dx * NMIN + kx) * 2 + side_x]
+        self._grp = np.full(2 * n, -1)
+        ids, inv, cnt = np.unique(key[use], return_inverse=True, return_counts=True)
+        many = cnt > 1                                        # an order that is alone keeps its own size
+        number = np.where(many, np.cumsum(many) - 1, -1)
+        self._grp[use] = number[inv]
+        self._ngrp = int(many.sum())
+        self.joined_orders = int((self._grp >= 0).sum())
+
+    def _joined(self, q):
+        """Contracts of the whole order that each entry and each exit is a part of, at these executed quantities."""
+        if not self._ngrp:
+            return q, q
+        both = np.r_[q, q]
+        g = self._grp
+        inside = g >= 0
+        total = np.bincount(g[inside], weights=np.where(np.isfinite(both[inside]), both[inside], 0.0), minlength=self._ngrp)
+        out = both.astype(float).copy()
+        out[inside] = np.where(np.isfinite(both[inside]), total[g[inside]], both[inside])
+        return out[:len(q)], out[len(q):]
 
     def _prepare_fallback(self, dx, kx):
         # Each cursor starts strictly after that trade's recorded target review minute.
@@ -676,18 +707,19 @@ class Trades:
         self.settlement_fallback_days = 0
         share = q / n if n else q
         e, x = self.e, self.x
+        qe, qx = self._joined(q)
         if self.ekind == "limit":
             ce = share * e["fee"]
             oe = np.where(np.isfinite(q), False, np.nan)
         else:
-            debit = self._market(e, q)
+            debit = self._market(e, np.where(q == 0, 0.0, qe))
             if self.ekind == "stop":
                 debit += e["kappa"] * e["sigma"]
             ce = share * debit
-            oe = _breach(q, e["cap"])
-        debit = self._market(x, q) + np.where(self.xkind == "stop", x["kappa"] * x["sigma"], 0.0)
+            oe = _breach(np.where(q == 0, 0.0, qe), e["cap"])
+        debit = self._market(x, np.where(q == 0, 0.0, qx)) + np.where(self.xkind == "stop", x["kappa"] * x["sigma"], 0.0)
         cx = share * debit
-        ox = _breach(q, x["cap"])
+        ox = _breach(np.where(q == 0, 0.0, qx), x["cap"])
         filled = np.ones(len(q))
         cx = np.where(self._unpriced_exit, np.nan, cx)
         ox = np.where(self._unpriced_exit, np.nan, ox)

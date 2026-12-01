@@ -1,6 +1,6 @@
 # Strategy 38: the author's open-source classes
 
-Written 2026-11-30 18:12 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-38.md`](../../strategies/strategy-38.md).
+Written 2026-12-01 03:09 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-38.md`](../../strategies/strategy-38.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -10,7 +10,7 @@ The classes on this page were written and published by the author of Automated T
 |---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | Strategy 38 | NQ | Observe | live | 4 | 6 | 0 | 0 | -$1,530 | -$382 | -$1,530 |
 
-The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 147). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering.
+The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 147). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering. Deployments are matched to classes by the strategy number only: the site does not say which version ran, with which settings, or how many copies.
 
 ## Classes
 
@@ -54,5 +54,6 @@ The class at its code defaults with one change: the contract month written into 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 30-minute bars (documented on Range bars); `Barsuplong=7`, `Barsdownshort=9`, `Stoploss=50`, `Takeprofit=550`, `Barsupexitbond=7`, `Barsdownexitbond=3`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `LongEntryRequiresUpBar=True`, `LongEntryRequiresHigherHigh=True`, `LongEntryRequiresHigherLow=True`, `ShortEntryRequiresDownBar=True`, `ShortEntryRequiresLowerHigh=True`, `ShortEntryRequiresLowerLow=True`, `LongExitRequiresUpBar=True`, `LongExitRequiresHigherHigh=True`, `LongExitRequiresHigherLow=True`, `ShortExitRequiresDownBar=True`, `ShortExitRequiresLowerHigh=True`, `ShortExitRequiresLowerLow=True`.
 - **To know before running it:** Documented on Range bars. The added data series follows the market on the chart (the author's code fixes one contract). Adds another instrument: 6B 12-26. Adds another instrument: GC 12-26. Needs tick data: the 150-tick and range series require historical Last ticks, including 6B and GC. The November 2026 reproduction report dates the test machine’s available tick history to late November 2025. The 2019–2025 portion before that date requires additional history.
+- **Price series left out:** the author's class also loads `AddDataSeries(Data.BarsPeriodType.Range, 27)`, `AddDataSeries(Data.BarsPeriodType.Range, 81)`, `AddDataSeries("GC 12-26", Data.BarsPeriodType.Range, 9, Data.MarketDataType.Last)`, `AddDataSeries(Data.BarsPeriodType.Tick, 150)`, `AddDataSeries(Data.BarsPeriodType.Range, 9)`, which its rules never read. The delivered copy does not load it (the trade lists of the two were compared and agree), so a remark above that the class needs tick or range data concerns the author's file.
 - **Comparison with the author's class:** 9 identical trades on NQ, 30-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study, with `IsExitOnSessionCloseStrategy` False in the Analyzer).
 - **State:** identical to the author's class at the reference set-up; the search is running.

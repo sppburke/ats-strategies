@@ -66,6 +66,9 @@ def unused_settings(e, plist=None):
         uses = len(re.findall(rf"\b{n}\b", code))
         decl = len(re.findall(rf"\bpublic\s+[\w<>\[\]\.]+\s+{n}\b", code))
         dflt = len(re.findall(rf"(?m)^\s*{n}\s*=\s*[^;=]+;", code))
+        behind = re.search(rf"\bpublic\s+[\w<>\[\]\.]+\s+{n}\s*\{{\s*get\s*\{{\s*return\s+(\w+)\s*;", code)      # a setting with a private field behind it is read by that field's name (2026-12-01: GROK3)
+        if behind and behind.group(1) != p["name"] and len(re.findall(rf"\b{behind.group(1)}\b", code)) > 3:
+            continue
         if uses - decl - dflt <= 0:
             out.append(p["name"])
     return out
@@ -97,6 +100,8 @@ def class_text(e, ch):
     """(source text with the chosen NQ-family settings as defaults, names written, bar minutes NQ, bar minutes ES,
     settings in which ES differs from NQ)."""
     text = open(atsrun.src(e), encoding="utf-8-sig").read()
+    if e.get("id") == "101v2":        # the author's open indicator by the name it has on the test machine and in optimized-originals/indicators (2026-12-01: six runs with it, 3,805 trades, all identical)
+        text = text.replace("private VWAP vwap;", "private VWAPx vwap;").replace("vwap = VWAP();", "vwap = VWAPx(); vwap.NumDeviations = 0;   // the author's open indicator, its unread deviation bands switched off")
     plist = plist_of(e)
     cand = candidate(e, ch["chosen"])
     nq, es = dict(cand["NQ"]), dict(cand["ES"])
@@ -105,7 +110,7 @@ def class_text(e, ch):
     nq = {k: v for k, v in nq.items() if k in known}
     es = {k: v for k, v in es.items() if k in known}
     if ch["chosen"] == "reference":
-        note = f"{DATE}: the author's reference settings; no tested change improved on them"
+        note = f"{DATE}: the author's reference settings; none of the candidates compared improved on them"
     else:
         note = f"chosen {DATE} for NQ and MNQ on {bar_nq}-minute bars; hours on the US Central clock; see README.md beside this file"
     new, names = deliver.patch_defaults(text, plist, nq, note, only_changed=True)
@@ -177,6 +182,8 @@ def four_markets(e, sc):
     """The final score of the author's classes since 2026-11-29 23:00 (Central): the mean of the two index scores; an index score is the mean of the mini's and the micro's; a market's score is the mean of the
     range-normalized Sharpe ratios of the whole history and of 2024 to 2026. The owner trades all four markets. F_mini keeps the score over NQ and ES alone, the one used until then (and by the searches)."""
     use = {idx: ms for idx, ms in markets_of(e, list(sc)).items() if idx not in atsfinal.left_out(e)}      # an index on which no set of the grid makes three trades a year has no part in the score
+    priced = {idx: ms for idx, ms in use.items() if not all(mkreport.none_priced(atsfinal.run_id(e, n, idx)) for n in sc)}      # a mini none of whose trades can be priced is missing, not zero (2026-12-01: Strategy 0)
+    use = priced or use
     for n, d in sc.items():
         d["F_mini"] = d["F"]
         for idx in use:
@@ -668,7 +675,10 @@ def section(ident, ch):
     alt = ch.get("alternative")
     e = dict(e, size_note=SIZE_NOTES.get(t, ""))
     L += [size_md(e), ""]
-    if e.get("extra_files"):
+    if e.get("id") == "101v2":
+        L += ["*Needs:* the indicator `VWAPx.cs` of [optimized-originals/indicators](../optimized-originals/indicators/VWAPx.cs) compiled in the platform: the author's open indicator, its class renamed from `VWAP` to `VWAPx` and nothing else changed. "
+              "The study's runs read the indicator by the name `VWAP`, which on the test machine belongs to the keyed package; six of them repeated with the open one (these settings on the four markets, the reference set-up on NQ and ES) have the same trade lists, 3,805 trades.", ""]
+    elif e.get("extra_files"):
         L += ["*Needs:* " + " and ".join(f"`{os.path.basename(f)}`" for f in e["extra_files"]) + " compiled in the platform (\"Installing and running\").", ""]
     if name != "reference":
         bar = ("Bar period (minutes; chosen on the chart or in the Analyzer, not a class setting)", str(e["bar_value"]),

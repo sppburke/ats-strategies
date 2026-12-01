@@ -217,7 +217,8 @@ def forward_block(rows):
                  f"{r['profit_factor']} | {money(r['net'])} | {money(r['net_per_day'])} | {money(r['worst_stretch'])} |")
     lines = ", ".join(str(r["_line"]) for r in sorted(rows, key=lambda r: r["_line"]))
     L += ["", f"The author's simulation on live market data, before costs, as saved on {SAVED} (`forwardtest/book.csv`, line{'s' if len(rows) > 1 else ''} {lines}). "
-              "The evidence stage says how much evidence there is, not how good a strategy is. \"Auto Strategy\" rows are the AI Generate numbering.", ""]
+              "The evidence stage says how much evidence there is, not how good a strategy is. \"Auto Strategy\" rows are the AI Generate numbering. "
+              "Deployments are matched to classes by the strategy number only: the site does not say which version ran, with which settings, or how many copies.", ""]
     return L
 
 
@@ -360,6 +361,15 @@ def study_block(w, entry, state, choice):
                      + ", ".join(f"`{k}={v}`" for k, v in entry["new_settings"].items()) + ".")
         if entry.get("flags"):
             L.append("- **To know before running it:** " + plain(" ".join(x[0].upper() + x[1:] + "." for x in (flag_words(f.rstrip(".")) for f in entry["flags"]))))
+    if entry:
+        try:                                                       # a price series that the author loads and the rules never read (review b12: Strategy 100)
+            import atsrun
+            m = re.search(r"// Series that the author loads and the rules never read are left out: ([^\r\n]*)", open(atsrun.src(atsrun.entry("o-" + cls)), encoding="utf-8-sig").read())
+            if m:
+                L.append("- **Price series left out:** the author's class also loads " + ", ".join(f"`{x.strip()}`" for x in m.group(1).split(";") if x.strip()) + ", which its rules never read. The delivered copy does not load "
+                         "it (the trade lists of the two were compared and agree), so a remark above that the class needs tick or range data concerns the author's file.")
+        except Exception:
+            pass
     if entry and stage in ("stage1", "finals", "decided"):
         pl = parity_line(cls)
         if pl:

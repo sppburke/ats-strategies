@@ -42,6 +42,14 @@ def ready(ident, stage="s1"):
     return sum(os.path.exists(f"{sel.RUNS}/{i}/iterations.csv") for i in ids), len(ids)
 
 
+def joint_of(tag):
+    """For the classes whose orders often go out together (a reversal's close and entry, several entries): the optimizer's fills pay, for the share of them that is part
+    of such an order, the impact of its size (opt/ats/joint.json, measured on the class's final runs; 2026-12-01). {} for every other class."""
+    p = f"{sel.S}/opt/ats/joint.json"
+    j = json.load(open(p)).get(tag) if os.path.exists(p) else None
+    return {"size": {r: n for r, n in j["size"].items()}, "yscale": j["share"]} if j else {}
+
+
 def stage_study(ident, stage="s1"):
     e = atsrun.entry(ident)
     t = atsrun.tag(e)
@@ -70,7 +78,7 @@ def stage_study(ident, stage="s1"):
     gg = {r: x for r, x in g.items() if r not in left}
     for floor in (20, 10, 5, 3):                # 20 trades a year on every market; where no set of the grid has them (2026-11-30: 47_B), fewer, and the entry and page say so
         try:
-            o = study.study(gg, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False, min_trades_per_year=floor)
+            o = study.study(gg, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False, min_trades_per_year=floor, **joint_of(t))
             break
         except ValueError as err:
             if "trades per year on every instrument" not in str(err) or floor == 3:

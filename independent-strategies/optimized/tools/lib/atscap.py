@@ -86,7 +86,7 @@ def restricted(ident, stage=STAGE):
         except Exception:
             base = None
         left = o.get("left_out") or []
-        o2 = study.study({r: x for r, x in sub.items() if r not in left}, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False)
+        o2 = study.study({r: x for r, x in sub.items() if r not in left}, slip="sel", baseline=base, label=f"ATS_{t}_{stage}", verbose=False, min_trades_per_year=o.get("min_trades_per_year") or 20, **atsfinal.joint_of(t))
         if left:
             o2["left_out"], o2["_grids"] = left, sub
         o2["restricted_to"] = WHAT

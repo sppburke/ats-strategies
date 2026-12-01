@@ -1,8 +1,8 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-30; no tested change beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-30; none of the candidates compared on the four markets beat them) ----
 // NQ and MNQ: 25-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 25-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class Strategy63h (Strategy 63; the author's reference settings are its defaults: no tested change beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy63h (Strategy 63; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_63h/Strategy63h.cs
 // Download: downloads/gdrive/copy-of-strategy-63h__1rNNky6syQ6_5O0hT_Z2V7YPz7ChpZ1u9/src/Strategies/Strategy63h.cs
 // The named NQ 12-26 series supplies the 30-minute signal for the documented ES primary.
@@ -60,7 +60,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy63h (Strategy 63; the author's reference settings are its defaults: no tested change beat them).";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy63h (Strategy 63; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
 				Name										= "Strategy63hOptimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -102,7 +102,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MacdSlowPeriod = 26;
 				MacdSignalPeriod = 9;
 				CrossLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (2026-11-30: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (2026-11-30: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
 				EntryStartHour = 7; EntryEndHour = 10; SL = 500; TP = 20; Limitlong = 0; Limitshort = 0; MACDtop = 40;
 				MACDbottom = -40;
 			}

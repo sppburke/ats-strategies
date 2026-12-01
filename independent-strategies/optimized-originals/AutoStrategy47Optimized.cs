@@ -1,8 +1,8 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no tested change beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
 // NQ and MNQ: 79-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 79-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class AutoStrategy47 (Strategy 70; the author's reference settings are its defaults: no tested change beat them).
+// OPTIMIZED version of the author's open-source ATS class AutoStrategy47 (Strategy 70; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
 // Reference: boxsrc/Strategies/ATS/AI_Generate/AutoStrategy47.cs
 // Archive: downloads/gdrive/ai-generate__16By1oDnCeBWdC7nAGSi5pOA9I2awW_AQ/src/Strategies/AutoStrategy47.cs
 // ProfitTargetFraction replaces 0.0475.
@@ -55,12 +55,12 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MaximumBarsLookBack                       = MaximumBarsLookBack.TwoHundredFiftySix;
 				Name                                      = "AutoStrategy47Optimized";
 				SupportsOptimizationGraph                 = false;
-				Description                               = "OPTIMIZED version of the author's open-source ATS class AutoStrategy47 (Strategy 70; the author's reference settings are its defaults: no tested change beat them).";
+				Description                               = "OPTIMIZED version of the author's open-source ATS class AutoStrategy47 (Strategy 70; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
 				ProfitTargetFraction = 0.0475;
 				TrailStopFraction = 0.03;
 				FirstObvThreshold = 81000;
 				SecondObvThreshold = 606200;
-				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
 			}
 			else if (State == State.Configure)
 			{

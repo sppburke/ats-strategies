@@ -1,8 +1,8 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no tested change beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no candidate that keeps the study's holding rule beat them on the four markets) ----
 // NQ and MNQ: 52-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 52-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
-// OPTIMIZED version of the author's open-source ATS class Strategy10 (Strategy 10; the author's reference settings are its defaults: no tested change beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy10 (Strategy 10; the author's reference settings are its defaults: no candidate that keeps the study's holding rule beat them on the four markets).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_10_NT8/Strategy10.cs
 // Download: downloads/gdrive/copy-of-strategy-10-nt8__1ty1TNOcaaNBl2f8KNwort0RbcMBL2NO6/src/Strategies/Strategy10.cs
 // FisherPeriod replaces 10 in FisherTransform(Close, 10).
@@ -44,7 +44,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy10 (Strategy 10; the author's reference settings are its defaults: no tested change beat them).";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy10 (Strategy 10; the author's reference settings are its defaults: no candidate that keeps the study's holding rule beat them on the four markets).";
 				Name										= "Strategy10Optimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -68,7 +68,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				FisherPeriod = 10;
 				PreTurnBarsAgo = 2;
 				TurnBarsAgo = 1;
-				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
 			}
 			else if (State == State.Configure)
 			{

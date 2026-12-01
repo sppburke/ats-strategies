@@ -16,6 +16,8 @@ from pathlib import Path
 import numpy as np
 
 import worked  # noqa: F401  (sets the import path and the numba cache the replay expects)
+import multi  # noqa: E402  (a row of q contracts of the classes with their own order size counts as q rows of one, as in the cost figures; 2026-12-01)
+multi.install()
 from worked_data import prepare
 from worked_metrics import Evaluation
 from worked_replay import replay

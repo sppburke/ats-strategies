@@ -4,7 +4,7 @@
 // Chart on NQ: 84-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 84-minute bars, and set ExitRepriceTicks = 1 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant (Strategy103TheDogOptimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
+// The bar-close variant is Strategy103TheDogOptimized.cs; how both were made: README.md beside this file.
 // Each-tick study of Strategy103TheDog with an optional per-bar entry submission limit.
 // ExitWhenStopIsPassed closes every filled ladder rung at market if a new or revised stop reaches the quote.
 // OPTIMIZED version of the author's open-source ATS class Strategy103TheDog (Strategy 103; not the author's settings).

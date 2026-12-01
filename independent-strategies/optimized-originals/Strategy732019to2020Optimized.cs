@@ -1,6 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 18-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 18-minute bars, and set TP = 120, SL = 180.
+// ES: 18-minute bars, and set TP = 120, SL = 180.
+// Not run on MES: the figures and these settings are for NQ, MNQ, ES only.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy732019to2020 (Strategy 73; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/Strategy73/Strategy732019to2020.cs

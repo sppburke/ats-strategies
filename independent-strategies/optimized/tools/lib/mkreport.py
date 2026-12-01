@@ -201,7 +201,7 @@ def results_md(rows, scenario="sel"):
             continue
         e = evaluate(rid)
         s = e[scenario]
-        L.append(f"| {label} | {inst} | {s['trades']:,} | {_num(s['gross/trade'], 1)} | {_num(s['cost/trade'], 1)} | {_num(s['net/trade'], 1)} | {_money(s['usd/day'])} | {_money(s['sd/day'])} | "
+        L.append(f"| {label} | {inst} | {s.get('priced_trades', s['trades']):,} | {_num(s['gross/trade'], 1)} | {_num(s['cost/trade'], 1)} | {_num(s['net/trade'], 1)} | {_money(s['usd/day'])} | {_money(s['sd/day'])} | "
                  f"{_num(s['sharpe'])} | {_num(s['recent_sharpe'])} | {_money(s['recent_usd/day'])} | {_money(s['maxdd'])} | {_num(e['stress_base']['sharpe'])} / {_num(e['stress_cons']['sharpe'])} | {_num(e['base']['sharpe'])} |")
     return "\n".join(L)
 

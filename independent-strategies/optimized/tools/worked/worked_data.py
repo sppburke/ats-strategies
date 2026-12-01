@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 LIB = HERE.parent / "lib"
 sys.path.insert(0, str(LIB))
 import capacity
+import entrykind
 from capacity import bars, parity, sel
 
 NMIN = capacity.NMIN
@@ -148,9 +149,9 @@ def _features(root, scenario, d, k, od, cash_end, observed):
     return out
 
 
-def _locate(root, t, period, m):
+def _locate(root, t, period, m, run_id=""):
     near_e, near_x = [], []
-    kinds = capacity.exit_kind(t["exit_name"])
+    kinds = entrykind.exit_kinds(run_id, t["exit_name"])
     ed, em, eok = capacity.locate(root, t["t_in"], t["entry"], period, "market", approx=near_e)
     xd, xm, xok = capacity.locate(root, t["t_out"], t["exit"], period, kinds,
                                   exit_names=t["exit_name"], entry=(ed, em), approx=near_x)
@@ -210,7 +211,7 @@ def prepare(run_id, scenario="base", *, trades=None, max_horizon=30, max_size=10
         xkind = np.full(len(t), -1, dtype=int)
         near = np.empty(0, dtype=int)
     else:
-        entry_slot, exit_slot, xkind, near = _locate(root, t, period, m)
+        entry_slot, exit_slot, xkind, near = _locate(root, t, period, m, run_id)
     unmatched = (exit_slot < 0)
     if period is not None and unmatched.any():
         # Earliest possible decision in an unlocated reporting interval. The

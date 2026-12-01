@@ -31,6 +31,7 @@ def parse(path):
     # defaults: assignments inside the SetDefaults block
     sd = re.search(r"State\s*==\s*State\.SetDefaults\s*\)\s*\{(.*?)\n\t\t\t\}", src, re.S)
     body = sd.group(1) if sd else src
+    body = NONCODE.sub(lambda m: " " * len(m.group()) if m.group()[:2] in ("//", "/*") else m.group(), body)      # a setting named in a comment is not its default (2026-12-01: Strategy 90's header)
     for p in out:
         m = re.search(r"(?<![\w.])" + re.escape(p["name"]) + r"\s*=\s*" + STRDEF + r"\s*;", body) if p["type"] == "string" else None
         m = m or re.search(r"(?<![\w.])" + re.escape(p["name"]) + r"\s*=\s*([^;]+);", body)

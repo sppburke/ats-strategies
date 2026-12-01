@@ -1,6 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 50-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 50-minute bars, the same settings.
+// ES: 50-minute bars, the same settings.
+// Not run on MES: the figures and these settings are for NQ, MNQ, ES only.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy46c (Strategy 46; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_46c/Strategy46c.cs

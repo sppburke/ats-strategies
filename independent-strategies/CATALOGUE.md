@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-12-01 01:28 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-12-01 03:53 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -8,30 +8,30 @@ Written 2026-12-01 01:28 Central by `optimized/tools/catalogue_ats.py`, from the
 
 **How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
 
-**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130 and 112. In the queue: 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131 and 1 Enhanced. Five groups of classes have no optimized version; their entries say why. The author's own classes: 204 of 204 described, 174 with a decided optimized version; the others are in work, in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first).
+**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131, 1 Enhanced and 112. In the queue: 4 Enhanced. Five groups of classes have no optimized version; their entries say why. The author's own classes: 204 of 204 described, 181 with a decided optimized version; the others are in work, in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first).
 
 ## Index
 
 | Strategy | Open-source versions | Compared with the licensed build | Optimized version | NQ: Sharpe, net $ a day (recipe → optimized) | ES: Sharpe, net $ a day (recipe → optimized) |
 |---|---|---|---|---|---|
-| [115](#strategy-115) | `Strategy115Indep`, `Strategy115Optimized` | 2026-11-24, 20/20 byte-identical exports across 17 markets. | `Strategy115Optimized`, label `s1`; alternative `s2c` | 0.09, $10 → 1.47, $293 | −0.36, −$21 → 0.71, $80 |
+| [115](#strategy-115) | `Strategy115Indep`, `Strategy115Optimized` | 2026-11-24, 20/20 byte-identical exports across 17 markets. | `Strategy115Optimized`, label `s1c`; alternative `s2c` | 0.08, $8 → 1.10, $160 | −0.36, −$22 → 0.80, $60 |
 | [134](#strategy-134) | `Strategy134Indep`, `Strategy134Optimized` | 2026-11-24, 20/20 byte-identical exports across 17 markets. | `Strategy134Optimized`, label `s1c`; alternative `s1` | 0.60, $17 → 0.59, $41 | −0.47, −$7 → 0.33, $11 |
-| [2 Enhanced](#strategy-2-enhanced) | `Strategy2EnhancedIndep`, `Strategy2EnhancedOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy2EnhancedOptimized`, label `s1b` | −0.26, −$49 → 1.21, $25 | −0.39, −$41 → 0.25, $3 |
-| [159](#strategy-159) | `Strategy159Indep`, `Strategy159Optimized` | 2026-11-24, the revised class produced 2/2 byte-identical NQ exports. | `Strategy159Optimized`, label `s2c` (weak evidence); alternative `s2` | −0.25, −$2 → 0.69, $53 | −1.08, −$2 → −0.38, −$15 |
+| [2 Enhanced](#strategy-2-enhanced) | `Strategy2EnhancedIndep`, `Strategy2EnhancedOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy2EnhancedOptimized`, label `s1b` | −0.28, −$52 → 1.21, $25 | −0.40, −$42 → 0.25, $3 |
+| [159](#strategy-159) | `Strategy159Indep`, `Strategy159Optimized` | 2026-11-24, the revised class produced 2/2 byte-identical NQ exports. | `Strategy159Optimized`, label `s2c` (weak evidence); alternative `s2` | −0.29, −$2 → 0.68, $52 | −1.09, −$2 → −0.39, −$15 |
 | [210A](#strategy-210a) | `Strategy210AIndep`, `Strategy210AOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210AOptimized`, label `s2` | −2.14, −$124 → 0.74, $96 | −5.22, −$159 → −0.08, −$6 |
 | [5 Enhanced](#strategy-5-enhanced) | `Strategy5EnhancedIndep`, `Strategy5EnhancedOptimized` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | `Strategy5EnhancedOptimized`, label `s1b` | −0.55, −$49 → −0.11, −$9 | −0.09, −$5 → 0.53, $27 |
 | [210B](#strategy-210b) | `Strategy210BIndep`, `Strategy210BOptimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy210BOptimized`, label `s2` | −1.60, −$101 → 0.68, $112 | −4.24, −$143 → −0.03, −$3 |
 | [130](#strategy-130) | `Strategy130Indep`, `Strategy130Optimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy130Optimized`, label `s1b` | −0.23, −$4 → −0.33, −$7 | −0.40, −$8 → −0.77, −$8 |
 | [4 Enhanced](#strategy-4-enhanced) | `Strategy4EnhancedIndep` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | not delivered yet |  |  |
-| [4455](#strategy-4455) | `Strategy4455Indep` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | not delivered yet |  |  |
-| [133](#strategy-133) | `Strategy133Indep` | 2026-11-24, 2/2 byte-identical NQ exports. | not delivered yet |  |  |
-| [101v2](#strategy-101v2) | `Strategy101v2Indep` | Byte-identical NQ exports at four settings. | not delivered yet |  |  |
-| [120a Enhanced (July)](#strategy-120a-enhanced-july) | `Strategy120aEnhIndep` | 2026-11-24, 20/20 byte-identical exports across 17 markets using the same-day licensed rerun for NG. | not delivered yet |  |  |
-| [3 Enhanced (February)](#strategy-3-enhanced-february) | `Strategy3EnhancedIndep` | 2026-11-24, 22/22 recorded exports byte-identical. | not delivered yet |  |  |
-| [3 Enhanced (July)](#strategy-3-enhanced-july) | `Strategy3EnhJulyIndep` | 2026-11-24, 6/6 recorded NQ comparisons agreed. | not delivered yet |  |  |
-| [120a (June)](#strategy-120a-june) | `Strategy120aIndep` | 2026-11-24, 20 recorded comparisons across 17 markets. | not delivered yet |  |  |
-| [131](#strategy-131) | `Strategy131Indep` | 2026-11-26 on 8.1.9.1, all four NQ exports byte-identical, ending 2026-11-13. | not delivered yet |  |  |
-| [1 Enhanced](#strategy-1-enhanced) | `Strategy1EnhancedIndep` | Playback, two stages. Gates off (2026-11-27): 36 of 36 executions of the licensed build equal over 17 days after one start-up exit. | not delivered yet |  |  |
+| [4455](#strategy-4455) | `Strategy4455Indep`, `Strategy4455Optimized` | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. | `Strategy4455Optimized`, label `s1` | −0.19, −$16 → −0.01, −$0.2 | −0.45, −$23 → −0.20, −$4 |
+| [133](#strategy-133) | `Strategy133Indep`, `Strategy133Optimized` | 2026-11-24, 2/2 byte-identical NQ exports. | `Strategy133Optimized`, reference set-up kept | −4.90, −$53 → −4.90, −$53 | −2.79, −$36 → −2.79, −$36 |
+| [101v2](#strategy-101v2) | `Strategy101v2Indep`, `Strategy101v2Optimized` | Byte-identical NQ exports at four settings. | `Strategy101v2Optimized`, label `s1` | −0.91, −$10 → −0.44, −$5 | −0.38, −$9 → −0.23, −$3 |
+| [120a Enhanced (July)](#strategy-120a-enhanced-july) | `Strategy120aEnhIndep`, `Strategy120aEnhOptimized` | 2026-11-24, 20/20 byte-identical exports across 17 markets using the same-day licensed rerun for NG. | `Strategy120aEnhOptimized`, label `s1` | 0.22, $34 → 0.37, $63 | 0.16, $13 → 0.26, $25 |
+| [3 Enhanced (February)](#strategy-3-enhanced-february) | `Strategy3EnhancedIndep`, `Strategy3EnhancedOptimized` | 2026-11-24, 22/22 recorded exports byte-identical. | `Strategy3EnhancedOptimized`, label `s1` | −3.61, −$151 → −0.25, −$14 | −0.82, −$56 → −1.45, −$41 |
+| [3 Enhanced (July)](#strategy-3-enhanced-july) | `Strategy3EnhJulyIndep`, `Strategy3EnhJulyOptimized` | 2026-11-24, 6/6 recorded NQ comparisons agreed. | `Strategy3EnhJulyOptimized`, label `s1` | −0.21, −$57 → 0.59, $117 | −0.57, −$84 → 0.01, $2 |
+| [120a (June)](#strategy-120a-june) | `Strategy120aIndep`, `Strategy120aOptimized` | 2026-11-24, 20 recorded comparisons across 17 markets. | `Strategy120aOptimized`, label `s1b` | 0.43, $75 → 0.68, $131 | 0.50, $49 → 0.65, $69 |
+| [131](#strategy-131) | `Strategy131Indep`, `Strategy131Optimized` | 2026-11-26 on 8.1.9.1, all four NQ exports byte-identical, ending 2026-11-13. | `Strategy131Optimized`, label `s1c` (weak evidence); alternative `s1b` | −0.42, −$1 → 0.11, $3 | −0.91, −$1 → −0.69, −$11 |
+| [1 Enhanced](#strategy-1-enhanced) | `Strategy1EnhancedIndep`, `Strategy1EnhancedOptimized` | Playback, two stages. Gates off (2026-11-27): 36 of 36 executions of the licensed build equal over 17 days after one start-up exit. | `Strategy1EnhancedOptimized`, reference set-up kept; alternative `s1b` | 0.67, $61 → 0.67, $61 | 0.12, $6 → 0.12, $6 |
 | [112](#strategy-112) | `Strategy112Indep`, `Strategy112Optimized` | Exact on the archived comparisons (2026-11-30, NinjaTrader 8.1.9.1). | `Strategy112Optimized`, label `s1` | −2.43, −$164 → −1.30, −$54 | −0.57, −$44 → −1.41, −$31 |
 | [120b and 120c](#120b-and-120c) | `Strategy120bIndep`, `Strategy120cIndep` | Partial. On NT8.1.9.1 on 2026-11-25/26, all 94 NQ windows matched the licensed trades completed before its error, 25 rows in total. | none | | |
 | [121 A, B and C](#121-a-b-and-c) | `Strategy121AIndep`, `Strategy121BIndep`, `Strategy121CIndep` | 2026-11-25, 2/2 byte-identical NQ exports. | none | | |
@@ -64,8 +64,8 @@ Trades the slope of Polarized Fractal Efficiency during an afternoon window. A p
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy115Indep` ([`Strategy115Indep.cs`](Strategy115Indep.cs), [`Strategy115Indep.md`](Strategy115Indep.md)) | Independent source written here for: July 2026 Strategy 115 Enhanced add-on, Strategy115_Enhanced_LIC. The strategy debuted in Wave 3 in May. Needs no key | 2026-11-24, 20/20 byte-identical exports across 17 markets. NQ had 2,259 trades for 2019-01-01 through 2026-11-13 and 291 for 2025-11-01 through 2026-11-13. NG matched the same-day licensed rerun at 2,049 rather than the earlier 2,048. The paired 2026-11-26 NG reruns both returned 2,048. |
-| Optimized, label `s1` | `Strategy115Optimized` ([`Strategy115Optimized.cs`](optimized/Strategy115Optimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 1.43 against −0.12 for the reference set-up. [Section](optimized/README.md#strategy-115-strategy115optimized) |
-| Capacity alternative, label `s2c` | `Strategy115Optimized` with other settings (listed in the section) | Not the class default: it earns more at the size the cost model accepts | Final score 1.28; settings and results in the [section](optimized/README.md#strategy-115-strategy115optimized) |
+| Optimized, label `s1c` | `Strategy115Optimized` ([`Strategy115Optimized.cs`](optimized/Strategy115Optimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 1.39 against −0.13 for the reference set-up. [Section](optimized/README.md#strategy-115-strategy115optimized) |
+| Capacity alternative, label `s2c` | `Strategy115Optimized` with other settings (listed in the section) | Not the class default: it earns more at the size the cost model accepts | Final score 1.25; settings and results in the [section](optimized/README.md#strategy-115-strategy115optimized) |
 
 **What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
 
@@ -73,28 +73,29 @@ Trades the slope of Polarized Fractal Efficiency during an afternoon window. A p
 |---|---|---|
 | Bar period (minutes; chosen on the chart or in the Analyzer, not a class setting) | 73 | 60 |
 | `StartTime` | 123000 | 83000 |
+| `EndTime` | 160000 | 120000 |
 | `PfePeriod` | 14 | 20 |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
 | Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Replica's recipe (reference set-up) | NQ | 2,236 | $10 | 0.09 | 0.23 | 1.02 | $58,715 |
-| Replica's recipe (reference set-up) | MNQ | 2,142 | −$1 | −0.09 | 0.10 | 0.98 | $8,080 |
-| Replica's recipe (reference set-up) | ES | 2,285 | −$21 | −0.36 | −0.68 | 0.93 | $72,503 |
-| Replica's recipe (reference set-up) | MES | 1,408 | −$5 | −0.77 | −0.91 | 0.86 | $8,909 |
-| Optimized `s1` | NQ | 3,925 | $293 | 1.47 | 1.87 | 1.32 | $53,920 |
-| Optimized `s1` | MNQ | 3,746 | $28 | 1.39 | 1.75 | 1.29 | $5,801 |
-| Optimized `s1` | ES | 4,083 | $80 | 0.71 | 1.02 | 1.14 | $39,852 |
-| Optimized `s1` | MES | 2,552 | $4 | 0.32 | 0.71 | 1.06 | $4,111 |
-| Capacity alternative `s2c` | NQ | 3,630 | $269 | 1.40 | 1.63 | 1.30 | $54,405 |
-| Capacity alternative `s2c` | MNQ | 3,468 | $26 | 1.32 | 1.52 | 1.27 | $5,475 |
-| Capacity alternative `s2c` | ES | 3,777 | $76 | 0.70 | 0.99 | 1.14 | $38,174 |
-| Capacity alternative `s2c` | MES | 2,364 | $4 | 0.31 | 0.65 | 1.06 | $3,927 |
+| Replica's recipe (reference set-up) | NQ | 2,236 | $8 | 0.08 | 0.22 | 1.02 | $58,836 |
+| Replica's recipe (reference set-up) | MNQ | 2,142 | −$1 | −0.10 | 0.10 | 0.98 | $8,173 |
+| Replica's recipe (reference set-up) | ES | 2,285 | −$22 | −0.36 | −0.69 | 0.93 | $72,877 |
+| Replica's recipe (reference set-up) | MES | 1,408 | −$5 | −0.78 | −0.92 | 0.86 | $8,967 |
+| Optimized `s1c` | NQ | 2,764 | $160 | 1.10 | 1.86 | 1.22 | $36,169 |
+| Optimized `s1c` | MNQ | 2,655 | $15 | 1.00 | 1.76 | 1.20 | $3,802 |
+| Optimized `s1c` | ES | 2,816 | $60 | 0.80 | 1.67 | 1.16 | $34,396 |
+| Optimized `s1c` | MES | 1,767 | $5 | 0.57 | 1.32 | 1.10 | $3,342 |
+| Capacity alternative `s2c` | NQ | 3,630 | $262 | 1.36 | 1.60 | 1.29 | $54,647 |
+| Capacity alternative `s2c` | MNQ | 3,468 | $25 | 1.28 | 1.49 | 1.26 | $5,543 |
+| Capacity alternative `s2c` | ES | 3,777 | $74 | 0.68 | 0.96 | 1.14 | $38,498 |
+| Capacity alternative `s2c` | MES | 2,364 | $3 | 0.28 | 0.62 | 1.05 | $3,965 |
 
-- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 26 ($2,967 a day) / 28 ($298 a day) / 18 ($565 a day) / 3 ($7 a day); contracts within the model's participation limit 0 / 0 / 3 / 1. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 14 ($925 a day) / 16 ($96 a day) / 17 ($401 a day) / 6 ($14 a day); contracts within the model's participation limit 2 / 1 / 9 / 5. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-03 to 2026-11-13): 2,259 trades, 49% winners, $70,630. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
-- **Verdict of the study:** **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores 1.43 against −0.12 for the reference set-up: on NQ 1.48 over the whole history and 2.08 for 2024-26 (reference set-up: 0.19 and 0.31), on ES 0.72 and 1.43 (−0.32 and −0.67). **On MES this candidate earned its result in the later years:** 2021 to 2023 net −$1,757 together and 2024 to 2026 net $7,030. **A candidate that earns more at the size the cost model accepts is shown as a capacity alternative:** `s2c` closes the day's last position at the close of the cash market, about 15:00 Central, and not at the end of the futures session. (The section has the whole verdict.)
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1c`).** On the final comparison it scores 1.39 against −0.13 for the reference set-up: on NQ 0.88 over the whole history and 1.83 for 2024-26 (reference set-up: 0.18 and 0.30), on ES 0.84 and 2.00 (−0.33 and −0.67). **On MES this candidate earned its result in the later years:** 2021 to 2023 net −$2,695 together and 2024 to 2026 net $8,838. **A candidate that earns more at the size the cost model accepts is shown as a capacity alternative:** `s2c` closes the day's last position at the close of the cash market, about 15:00 Central, and not at the end of the futures session. (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 115" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Core, running since Jul 26 2026, 118 closed trades, 43% winners, profit factor 1.17, $16,180 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
 - **Read more:** [`Strategy115Indep.md`](Strategy115Indep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-115-strategy115optimized); [the author's posts and files](../strategies/strategy-115.md) in the archive's catalog.
 
@@ -172,7 +173,7 @@ Trades an ADX crossover of ADXR when MACD agrees with its direction. At the defa
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy2EnhancedIndep` ([`Strategy2EnhancedIndep.cs`](Strategy2EnhancedIndep.cs), [`Strategy2EnhancedIndep.md`](Strategy2EnhancedIndep.md)) | Independent source written here for: January 2026 Strategy 2 Enhanced, Strategy2_Enhanced_LIC, at its shipped all-enhancements-off configuration. Needs no key | 2026-11-24, 2/2 byte-identical NQ exports. The windows from 2019-01-01 and 2025-11-01 through 2026-11-13 had 2,159 and 289 trades. |
-| Optimized, label `s1b` | `Strategy2EnhancedOptimized` ([`Strategy2EnhancedOptimized.cs`](optimized/Strategy2EnhancedOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.76 against −0.03 for the reference set-up. [Section](optimized/README.md#strategy-2-enhanced-strategy2enhancedoptimized) |
+| Optimized, label `s1b` | `Strategy2EnhancedOptimized` ([`Strategy2EnhancedOptimized.cs`](optimized/Strategy2EnhancedOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.76 against −0.04 for the reference set-up. [Section](optimized/README.md#strategy-2-enhanced-strategy2enhancedoptimized) |
 
 **What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
 
@@ -194,10 +195,10 @@ Trades an ADX crossover of ADXR when MACD agrees with its direction. At the defa
 
 | Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Replica's recipe (reference set-up) | NQ | 2,131 | −$49 | −0.26 | −0.05 | 0.94 | $147,780 |
-| Replica's recipe (reference set-up) | MNQ | 2,007 | −$3 | −0.14 | 0.31 | 0.97 | $13,722 |
-| Replica's recipe (reference set-up) | ES | 2,104 | −$41 | −0.39 | 0.27 | 0.91 | $119,103 |
-| Replica's recipe (reference set-up) | MES | 1,268 | −$5 | −0.41 | 0.08 | 0.91 | $8,659 |
+| Replica's recipe (reference set-up) | NQ | 2,131 | −$52 | −0.28 | −0.07 | 0.94 | $150,953 |
+| Replica's recipe (reference set-up) | MNQ | 2,007 | −$3 | −0.15 | 0.30 | 0.97 | $13,990 |
+| Replica's recipe (reference set-up) | ES | 2,104 | −$42 | −0.40 | 0.26 | 0.91 | $120,430 |
+| Replica's recipe (reference set-up) | MES | 1,268 | −$5 | −0.42 | 0.06 | 0.91 | $8,842 |
 | Optimized `s1b` | NQ | 561 | $25 | 1.21 | 1.22 | 1.43 | $8,272 |
 | Optimized `s1b` | MNQ | 536 | $2 | 0.95 | 0.55 | 1.33 | $840 |
 | Optimized `s1b` | ES | 547 | $3 | 0.25 | 0.94 | 1.08 | $6,160 |
@@ -205,7 +206,7 @@ Trades an ADX crossover of ADXR when MACD agrees with its direction. At the defa
 
 - **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 19 ($204 a day) / 16 ($13 a day) / 4 ($6 a day) / 1 ($0.1 a day); contracts within the model's participation limit 0 / 0 / 3 / 1. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-04 to 2026-11-12): 2,159 trades, 44% winners, −$33,645. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
-- **Verdict of the study:** **Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores 0.76 against −0.03 for the reference set-up: on NQ 1.13 over the whole history and 1.24 for 2024-26 (reference set-up: −0.23 and −0.05), on ES 0.02 and 0.66 (−0.31 and 0.49). **On MES this candidate earned its result in the later years:** 2021 to 2023 net −$126 together and 2024 to 2026 net $277. (The section has the whole verdict.)
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores 0.76 against −0.04 for the reference set-up: on NQ 1.13 over the whole history and 1.24 for 2024-26 (reference set-up: −0.25 and −0.07), on ES 0.02 and 0.66 (−0.32 and 0.48). **On MES this candidate earned its result in the later years:** 2021 to 2023 net −$126 together and 2024 to 2026 net $277. (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 2 Enhanced" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Core, running since Aug 21 2026, 1,820 closed trades, 38% winners, profit factor 1.05, $26,605 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
 - **Read more:** [`Strategy2EnhancedIndep.md`](Strategy2EnhancedIndep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-2-enhanced-strategy2enhancedoptimized); [the author's posts and files](../strategies/strategy-2.md) in the archive's catalog.
 
@@ -228,7 +229,7 @@ Chooses between trend-following and range trades during an overnight window. The
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy159Indep` ([`Strategy159Indep.cs`](Strategy159Indep.cs), [`Strategy159Indep.md`](Strategy159Indep.md)) | Independent source written here for: September 2026 Strategy 159, Thick Skin, Strategy159_LIC. Needs no key | 2026-11-24, the revised class produced 2/2 byte-identical NQ exports. The windows from 2019-01-01 and 2025-11-01 through 2026-11-13 had 250 and 78 trades. |
-| Optimized, label `s2c` | `Strategy159Optimized` ([`Strategy159Optimized.cs`](optimized/Strategy159Optimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.40 against −0.37 for the reference set-up. **The section's verdict calls the evidence weak.** [Section](optimized/README.md#strategy-159-strategy159optimized) |
+| Optimized, label `s2c` | `Strategy159Optimized` ([`Strategy159Optimized.cs`](optimized/Strategy159Optimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.38 against −0.39 for the reference set-up. **The section's verdict calls the evidence weak.** [Section](optimized/README.md#strategy-159-strategy159optimized) |
 | Alternative, label `s2` | `Strategy159Optimized` with other settings (listed in the section) | Not the class default: it scores higher but holds trades longer than ten hours, which the reference set-up does not | Final score 0.56; settings and results in the [section](optimized/README.md#strategy-159-strategy159optimized) |
 
 **What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
@@ -247,22 +248,22 @@ Chooses between trend-following and range trades during an overnight window. The
 
 | Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Replica's recipe (reference set-up) | NQ | 244 | −$2 | −0.25 | 0.00 | 0.82 | $7,118 |
-| Replica's recipe (reference set-up) | MNQ | 180 | −$1 | −1.07 | 0.00 | 0.23 | $2,095 |
-| Replica's recipe (reference set-up) | ES | 95 | −$2 | −1.08 | 0.00 | 0.17 | $4,255 |
+| Replica's recipe (reference set-up) | NQ | 244 | −$2 | −0.29 | 0.00 | 0.79 | $7,506 |
+| Replica's recipe (reference set-up) | MNQ | 180 | −$1 | −1.10 | 0.00 | 0.22 | $2,126 |
+| Replica's recipe (reference set-up) | ES | 95 | −$2 | −1.09 | 0.00 | 0.17 | $4,304 |
 | Replica's recipe (reference set-up) | MES | n/a: the cost model could price none of its 2 trades | | | | | |
-| Optimized `s2c` | NQ | 1,585 | $53 | 0.69 | 1.78 | 1.31 | $53,609 |
-| Optimized `s2c` | MNQ | 1,548 | $5 | 0.68 | 1.12 | 1.30 | $3,758 |
-| Optimized `s2c` | ES | 1,417 | −$15 | −0.38 | 0.22 | 0.85 | $61,802 |
-| Optimized `s2c` | MES | 888 | −$3 | −0.74 | −0.15 | 0.73 | $6,031 |
-| Alternative `s2` | NQ | 223 | $16 | 0.34 | 0.51 | 1.31 | $22,920 |
-| Alternative `s2` | MNQ | 222 | −$1 | −0.19 | −0.09 | 0.86 | $5,231 |
-| Alternative `s2` | ES | 173 | $7 | 0.26 | 0.87 | 1.28 | $13,481 |
-| Alternative `s2` | MES | 120 | −$1 | −0.32 | −0.44 | 0.75 | $2,437 |
+| Optimized `s2c` | NQ | 1,585 | $52 | 0.68 | 1.77 | 1.30 | $54,693 |
+| Optimized `s2c` | MNQ | 1,548 | $5 | 0.67 | 1.11 | 1.29 | $3,788 |
+| Optimized `s2c` | ES | 1,417 | −$15 | −0.39 | 0.21 | 0.85 | $62,288 |
+| Optimized `s2c` | MES | 888 | −$3 | −0.75 | −0.16 | 0.73 | $6,081 |
+| Alternative `s2` | NQ | 223 | $16 | 0.33 | 0.51 | 1.31 | $22,920 |
+| Alternative `s2` | MNQ | 222 | −$1 | −0.19 | −0.09 | 0.86 | $5,253 |
+| Alternative `s2` | ES | 173 | $7 | 0.26 | 0.87 | 1.27 | $13,531 |
+| Alternative `s2` | MES | 120 | −$1 | −0.32 | −0.44 | 0.75 | $2,439 |
 
-- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 9 ($199 a day) / 11 ($23 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 4 / 2 / 14 / 7. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 8 ($175 a day) / 10 ($21 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 3 / 2 / 11 / 5. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-02 to 2022-04-19): 250 trades, 54% winners, $5,490. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
-- **Verdict of the study:** **Delivered: optimized settings (candidate `s2c`).** On the final comparison it scores 0.40 against −0.37 for the reference set-up: on NQ 0.34 over the whole history and 1.81 for 2024-26 (reference set-up: −0.54 and 0.00), on ES −0.58 and 0.01 (−0.95 and 0.00). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$29,962 on ES and −$4,199 on MES, against $107,058 on NQ and $10,143 on MNQ. **On NQ this candidate earned its result in the later years:** 2019 to 2022 net −$49,059 together and 2023 to 2026 net $156,117. **The reference set-up stops trading in the back-test; the delivered version does not:** the reference set-up enters its last trade on NQ on 2022-04-19 and on ES on 2020-01-02; the delivered version enters its last trade on NQ on 2026-11-13 and on ES on 2026-11-13 (the runs end on 2026-11-13). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.79. **Started on other days, its result keeps its sign.** The class gives its contract to one of two playbooks by a weight worked out from its own closed trades, so a run's trades depend on the trades before them. **A candidate that scores higher is not the default, because it holds trades longer than ten hours and the reference set-up does not, which is the test of the holding rule:** `s2` scores 0.56, and 11% of its NQ trades and 10% of its ES trades are held more than ten hours (reference set-up: none and none), none of them into the next calendar day (the longest lasts 13 hours). (The section has the whole verdict.)
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s2c`).** On the final comparison it scores 0.38 against −0.39 for the reference set-up: on NQ 0.33 over the whole history and 1.80 for 2024-26 (reference set-up: −0.58 and 0.00), on ES −0.59 and −0.00 (−0.96 and 0.00). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$30,754 on ES and −$4,260 on MES, against $105,085 on NQ and $10,011 on MNQ. **On NQ this candidate earned its result in the later years:** 2019 to 2022 net −$50,177 together and 2023 to 2026 net $155,262. **The reference set-up stops trading in the back-test; the delivered version does not:** the reference set-up enters its last trade on NQ on 2022-04-19 and on ES on 2020-01-02; the delivered version enters its last trade on NQ on 2026-11-13 and on ES on 2026-11-13 (the runs end on 2026-11-13). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.79. **Started on other days, its result keeps its sign.** The class gives its contract to one of two playbooks by a weight worked out from its own closed trades, so a run's trades depend on the trades before them. **A candidate that scores higher is not the default, because it holds trades longer than ten hours and the reference set-up does not, which is the test of the holding rule:** `s2` scores 0.56, and 11% of its NQ trades and 10% of its ES trades are held more than ten hours (reference set-up: none and none), none of them into the next calendar day (the longest lasts 13 hours). (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 159" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Incubator, running since Jul 31 2026, 13 closed trades, 85% winners, profit factor 10.17, $26,240 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
 - **Read more:** [`Strategy159Indep.md`](Strategy159Indep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-159-strategy159optimized); [the author's posts and files](../strategies/strategy-159.md) in the archive's catalog.
 
@@ -360,7 +361,7 @@ Confirms a recent MACD crossover with double stochastics of RSS. An eligible opp
 |---|---|---:|---:|---:|---:|---:|---:|
 | Replica's recipe (reference set-up) | NQ | 736 | −$49 | −0.55 | −0.89 | 0.84 | $138,330 |
 | Replica's recipe (reference set-up) | MNQ | 707 | −$5 | −0.51 | −0.83 | 0.85 | $13,525 |
-| Replica's recipe (reference set-up) | ES | 736 | −$5 | −0.09 | −0.33 | 0.97 | $31,153 |
+| Replica's recipe (reference set-up) | ES | 736 | −$5 | −0.09 | −0.33 | 0.97 | $31,154 |
 | Replica's recipe (reference set-up) | MES | 460 | −$0.2 | −0.04 | −0.66 | 0.99 | $3,832 |
 | Optimized `s1b` | NQ | 1,118 | −$9 | −0.11 | 0.33 | 0.97 | $65,864 |
 | Optimized `s1b` | MNQ | 1,077 | −$1 | −0.12 | 0.28 | 0.96 | $7,193 |
@@ -498,7 +499,14 @@ Trades a fresh MACD crossover when ADX is both strong and rising. A qualifying o
 | Replica | `Strategy4EnhancedIndep` ([`Strategy4EnhancedIndep.cs`](Strategy4EnhancedIndep.cs), [`Strategy4EnhancedIndep.md`](Strategy4EnhancedIndep.md)) | Independent source written here for: June 2026 Strategy 4 Enhanced, Strategy4_Enhanced_LIC. Needs no key | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. Range 36 from 2026-08-13 had 1,664 trades, Minute 15 from 2023-01-01 had 1,238, and Minute 5 from 2025-11-01 had 1,048. |
 | Optimized | `Strategy4EnhancedOptimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
 
-**Figures.** The runs with one-minute fills and modeled costs are made when the strategy's turn comes in the study; until then it has only the replica's own run below.
+**Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Replica's recipe (reference set-up) | NQ | 1,253 | $8 | 0.05 | 0.40 | 1.02 | $98,672 |
+| Replica's recipe (reference set-up) | MNQ | 1,201 | $1 | 0.09 | 0.36 | 1.03 | $10,600 |
+| Replica's recipe (reference set-up) | ES | 1,196 | −$18 | −0.22 | −0.15 | 0.94 | $70,721 |
+| Replica's recipe (reference set-up) | MES | 750 | −$2 | −0.19 | −0.11 | 0.95 | $5,053 |
 
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-03 to 2026-11-12): 1,266 trades, 40% winners, $32,095. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
 - **Author's forward test:** the row "Strategy 4 Enhanced" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Incubator, running since Jul 28 2026, 26 closed trades, 27% winners, profit factor 2.07, $4,265 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
@@ -523,13 +531,44 @@ Combines the Strategy 4 ADX test and Strategy 5 double-stochastics test around o
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy4455Indep` ([`Strategy4455Indep.cs`](Strategy4455Indep.cs), [`Strategy4455Indep.md`](Strategy4455Indep.md)) | Independent source written here for: June 2026 Strategy 4455, Strategy4455_LIC. Needs no key | 2026-11-24, 3/3 byte-identical NQ exports, all ending 2026-11-13. Minute 5 from 2019-01-01 and 2025-11-01 had 3,814 and 562 trades. Minute 15 from 2023-01-01 had 740. |
-| Optimized | `Strategy4455Optimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized, label `s1` | `Strategy4455Optimized` ([`Strategy4455Optimized.cs`](optimized/Strategy4455Optimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.25 against −0.29 for the reference set-up. [Section](optimized/README.md#strategy-4455-strategy4455optimized) |
 
-**Figures.** The runs with one-minute fills and modeled costs are made when the strategy's turn comes in the study; until then it has only the replica's own run below.
+**What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
 
+| Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
+|---|---|---|---|
+| Bar period (minutes; chosen on the chart or in the Analyzer, not a class setting) | 33 | 22 | 22 |
+| `UseMACDExit` | on | off | off |
+| `UseMaxDailyTrades` | off | on | on |
+| `UseSessionFilter` | off | on | on |
+| `SessionStartTime` | 08:30:00 | 17:00:00 | 17:00:00 |
+| `SessionEndTime` | 15:00:00 | 22:00:00 | 22:00:00 |
+| `StopLossTicks` | 40 | 40 | 8 |
+| `TakeProfitTicks` | 80 | 80 | 16 |
+| `UseTrailingStop` | off | on | on |
+| `TrailActivationTicks` | 30 | 30 | 6 |
+| `TrailStepTicks` | 10 | 10 | 2 |
+| `AdxRiseBars` | 2 | 3 | 3 |
+| `ExitCrossoverBars` | 1 | 2 | 2 |
+
+**Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
+
+| Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Replica's recipe (reference set-up) | NQ | 705 | −$16 | −0.19 | −0.39 | 0.94 | $79,480 |
+| Replica's recipe (reference set-up) | MNQ | 672 | −$2 | −0.21 | −0.38 | 0.93 | $7,489 |
+| Replica's recipe (reference set-up) | ES | 660 | −$23 | −0.45 | −0.30 | 0.85 | $59,196 |
+| Replica's recipe (reference set-up) | MES | 438 | −$4 | −0.65 | −0.93 | 0.80 | $5,748 |
+| Optimized `s1` | NQ | 260 | −$0.2 | −0.01 | 0.38 | 0.99 | $22,999 |
+| Optimized `s1` | MNQ | 259 | −$0.5 | −0.13 | 0.13 | 0.90 | $2,636 |
+| Optimized `s1` | ES | 290 | −$4 | −0.20 | −0.29 | 0.83 | $15,585 |
+| Optimized `s1` | MES | 194 | −$0.3 | −0.14 | −0.19 | 0.88 | $1,307 |
+
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 0 / 0 / 0 / 0. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-03 to 2026-11-10): 713 trades, 39% winners, −$25,465. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores 0.25 against −0.29 for the reference set-up: on NQ −0.08 over the whole history and 0.61 for 2024-26 (reference set-up: 0.03 and −0.41), on ES 0.04 and 0.40 (−0.46 and −0.30). **It does not pay on every instrument.** With one contract, after costs and over the whole run, it nets −$458 on NQ, −$944 on MNQ, −$8,008 on ES and −$373 on MES. (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 4455" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Core, running since Sep 29 2026, 120 closed trades, 35% winners, profit factor 1.05, $820 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
-- **Read more:** [`Strategy4455Indep.md`](Strategy4455Indep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-4455.md) in the archive's catalog.
+- **Read more:** [`Strategy4455Indep.md`](Strategy4455Indep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-4455-strategy4455optimized); [the author's posts and files](../strategies/strategy-4455.md) in the archive's catalog.
 
 ### Strategy 133
 
@@ -550,7 +589,7 @@ Fades an evening bar when exactly one wick meets its four-tick Bollinger-band pr
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy133Indep` ([`Strategy133Indep.cs`](Strategy133Indep.cs), [`Strategy133Indep.md`](Strategy133Indep.md)) | Independent source written here for: July 2026 Strategy 133 add-on, Strategy133_Enhanced_LIC. Needs no key | 2026-11-24, 2/2 byte-identical NQ exports. Tick 150 had 2,414 trades for 2026-08-13 through 2026-11-13. Minute 1 had 10,225 for 2025-11-01 through 2026-11-13. |
-| Optimized | `Strategy133Optimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized | `Strategy133Optimized` ([`Strategy133Optimized.cs`](optimized/Strategy133Optimized.cs)) | The replica's source under a new name | No candidate beat the reference set-up: the class keeps the reference set-up as its defaults. [Section](optimized/README.md#strategy-133-strategy133optimized) |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
@@ -562,8 +601,9 @@ Fades an evening bar when exactly one wick meets its four-tick Bollinger-band pr
 | Replica's recipe (reference set-up) | MES | 1,212 | −$6 | −4.60 | −4.94 | 0.34 | $8,063 |
 
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-04 to 2026-11-13): 2,802 trades, 30% winners, −$1,715. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: the reference set-up. No candidate taken to the final comparison beat it.** The best one (`s1`) scores −5.26 against −4.17 for the reference set-up: on NQ −3.66 over the whole history and −3.00 for 2024-26 (reference set-up: −4.56 and −5.31), on ES −6.96 and −7.42 (−3.22 and −3.60).
 - **Author's forward test:** the row "Strategy 133 — 27 Min" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Incubator, running since Oct 08 2026, 13 closed trades, 54% winners, profit factor 1.14, $170 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
-- **Read more:** [`Strategy133Indep.md`](Strategy133Indep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-133.md) in the archive's catalog.
+- **Read more:** [`Strategy133Indep.md`](Strategy133Indep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-133-strategy133optimized); [the author's posts and files](../strategies/strategy-133.md) in the archive's catalog.
 
 ### Strategy 101v2
 
@@ -584,7 +624,17 @@ Trades a price move confirmed by three aligned EMAs, VWAP, RSI and increasing vo
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy101v2Indep` ([`Strategy101v2Indep.cs`](Strategy101v2Indep.cs), [`Strategy101v2Indep.md`](Strategy101v2Indep.md)) | Independent source written here for: May 2026 Strategy 101v2, Strategy101v2_LIC, built from the author's open Strategy 101 entry rule and six documented v2 changes. Needs no key | Byte-identical NQ exports at four settings. On 2026-11-23, 30- and 90-minute runs for 2023-01-01 through 2026-11-13 had 612 and 391 trades. On 2026-11-24, 31- and 90-minute runs for 2025-11-01 through 2026-11-13 matched same-day Central-clock licensed reruns at 160 and 120 trades. The earlier audit recorded 224 and 81. Its Eastern clock is inferred. |
-| Optimized | `Strategy101v2Optimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized, label `s1` | `Strategy101v2Optimized` ([`Strategy101v2Optimized.cs`](optimized/Strategy101v2Optimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score −0.21 against −0.46 for the reference set-up. [Section](optimized/README.md#strategy-101v2-strategy101v2optimized) |
+
+**What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
+
+| Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
+|---|---|---|---|
+| `SessionEndHour` | 15 | 13 | 13 |
+| `LongRsiLower` | 40 | 55 | 55 |
+| `RiskPerTradePoints` | 10 | 10 | 5 |
+| `RewardToRiskRatio` | 2 | 3 | 3 |
+| `TrailingStopDistance` | 0.75 | 1.25 | 1.25 |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
@@ -594,10 +644,16 @@ Trades a price move confirmed by three aligned EMAs, VWAP, RSI and increasing vo
 | Replica's recipe (reference set-up) | MNQ | 650 | −$1 | −1.24 | −0.89 | 0.74 | $2,700 |
 | Replica's recipe (reference set-up) | ES | 1,016 | −$9 | −0.38 | −0.65 | 0.91 | $22,104 |
 | Replica's recipe (reference set-up) | MES | 486 | −$1 | −0.56 | −0.68 | 0.87 | $2,020 |
+| Optimized `s1` | NQ | 521 | −$5 | −0.44 | −0.85 | 0.88 | $17,053 |
+| Optimized `s1` | MNQ | 500 | −$1 | −1.02 | −1.09 | 0.75 | $2,520 |
+| Optimized `s1` | ES | 562 | −$3 | −0.23 | −0.46 | 0.94 | $9,870 |
+| Optimized `s1` | MES | 343 | −$1 | −0.61 | −0.66 | 0.85 | $1,305 |
 
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 4 / 2 / 9 / 7. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-09 to 2026-11-12): 841 trades, 42% winners, $21,820. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores −0.21 against −0.46 for the reference set-up: on NQ −0.10 over the whole history and −0.75 for 2024-26 (reference set-up: −0.59 and −0.87), on ES −0.05 and 0.06 (−0.26 and −0.13). **Its final score is not above zero.** The score is the average of four risk-adjusted figures (NQ and ES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$9,995 on NQ and −$6,669 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 101 V2" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Observe, running since Jul 27 2026, 8 closed trades, 12% winners, profit factor 0.18, −$1,290 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
-- **Read more:** [`Strategy101v2Indep.md`](Strategy101v2Indep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-101.md) in the archive's catalog.
+- **Read more:** [`Strategy101v2Indep.md`](Strategy101v2Indep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-101v2-strategy101v2optimized); [the author's posts and files](../strategies/strategy-101.md) in the archive's catalog.
 
 ### Strategy 120a Enhanced (July)
 
@@ -618,7 +674,16 @@ Buys when two consecutive bar closes on the same date straddle the entry time. A
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy120aEnhIndep` ([`Strategy120aEnhIndep.cs`](Strategy120aEnhIndep.cs), [`Strategy120aEnhIndep.md`](Strategy120aEnhIndep.md)) | Independent source written here for: July 2026 Strategy 120a Enhanced add-on, Strategy120a_Enhanced_LIC. Needs no key | 2026-11-24, 20/20 byte-identical exports across 17 markets using the same-day licensed rerun for NG. NQ had 2,028 trades for 2019-01-01 through 2026-11-13 and 266 for 2025-11-01 through 2026-11-13. NG matched at 2,024 trades on November 24 and returned to the earlier 2,023-trade export on November 26. The two exports also differ in one exit price. |
-| Optimized | `Strategy120aEnhOptimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized, label `s1` | `Strategy120aEnhOptimized` ([`Strategy120aEnhOptimized.cs`](optimized/Strategy120aEnhOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.39 against 0.14 for the reference set-up. [Section](optimized/README.md#strategy-120a-enhanced-july-strategy120aenhoptimized) |
+
+**What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
+
+| Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
+|---|---|---|---|
+| `AtrPeriod` | 14 | 8 | 8 |
+| `TargetAtrMult` | 1.5 | 2.25 | 2.25 |
+| `FallbackStopTicks` | 640 | 640 | 128 |
+| `FallbackTargetTicks` | 240 | 240 | 48 |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
@@ -628,10 +693,16 @@ Buys when two consecutive bar closes on the same date straddle the entry time. A
 | Replica's recipe (reference set-up) | MNQ | 1,921 | $1 | 0.08 | 0.14 | 1.01 | $8,829 |
 | Replica's recipe (reference set-up) | ES | 2,009 | $13 | 0.16 | 0.18 | 1.03 | $56,812 |
 | Replica's recipe (reference set-up) | MES | 1,251 | −$2 | −0.18 | 0.05 | 0.97 | $4,131 |
+| Optimized `s1` | NQ | 2,007 | $63 | 0.37 | 0.73 | 1.06 | $100,904 |
+| Optimized `s1` | MNQ | 1,921 | $5 | 0.28 | 0.59 | 1.05 | $10,571 |
+| Optimized `s1` | ES | 2,009 | $25 | 0.26 | 0.53 | 1.04 | $34,444 |
+| Optimized `s1` | MES | 1,251 | $1 | 0.10 | 0.42 | 1.02 | $3,017 |
 
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 7 ($203 a day) / 6 ($13 a day) / 10 ($100 a day) / 2 ($1 a day); contracts within the model's participation limit 0 / 0 / 2 / 0. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-02 to 2026-11-13): 2,028 trades, 64% winners, $78,160. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores 0.39 against 0.14 for the reference set-up: on NQ 0.34 over the whole history and 0.73 for 2024-26 (reference set-up: 0.23 and 0.23), on ES 0.09 and 0.42 (0.02 and 0.07). **On NQ this candidate earned its result in the later years:** 2019 to 2022 net −$31,303 together and 2023 to 2026 net $160,357. **On MNQ this candidate earned its result in the later years:** 2019 to 2022 net −$4,211 together and 2023 to 2026 net $13,948. **On MES this candidate earned its result in the later years:** 2021 to 2023 net −$2,142 together and 2024 to 2026 net $3,436. (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 120 A" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Qualified, running since Jul 28 2026, 31 closed trades, 64% winners, profit factor 0.94, −$2,625 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
-- **Read more:** [`Strategy120aEnhIndep.md`](Strategy120aEnhIndep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-120.md) in the archive's catalog.
+- **Read more:** [`Strategy120aEnhIndep.md`](Strategy120aEnhIndep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-120a-enhanced-july-strategy120aenhoptimized); [the author's posts and files](../strategies/strategy-120.md) in the archive's catalog.
 
 ### Strategy 3 Enhanced (February)
 
@@ -652,20 +723,40 @@ Trades PFE slope in direction-specific Central-time windows. A permitted opposit
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy3EnhancedIndep` ([`Strategy3EnhancedIndep.cs`](Strategy3EnhancedIndep.cs), [`Strategy3EnhancedIndep.md`](Strategy3EnhancedIndep.md)) | Independent source written here for: February 2026 Strategy 3 Enhanced, Strategy3_Enhanced_LIC. Needs no key | 2026-11-24, 22/22 recorded exports byte-identical. Eighteen exports came from the 2019-01-01 basket and its market slices. Four single-market NQ runs covered 88 minutes from 2019-01-01 and 2025-11-01, and 30 and 60 minutes from 2023-01-01, all ending 2026-11-13. Both builds matched at 5,870 NG trades on November 24. On November 26 both returned to the November 17 result of 5,868 trades and again matched byte for byte. On 7 of 12 markets tested individually the licensed single-market trades differed from its basket trades. The class follows the basket. |
-| Optimized | `Strategy3EnhancedOptimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized, label `s1` | `Strategy3EnhancedOptimized` ([`Strategy3EnhancedOptimized.cs`](optimized/Strategy3EnhancedOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score −0.44 against −2.20 for the reference set-up. [Section](optimized/README.md#strategy-3-enhanced-february-strategy3enhancedoptimized) |
+
+**What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
+
+| Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
+|---|---|---|---|
+| Bar period (minutes; chosen on the chart or in the Analyzer, not a class setting) | 88 | 135 | 135 |
+| `StopLossTicks` | 40 | 120 | 24 |
+| `TakeProfitTicks` | 80 | 160 | 32 |
+| `MaxDailyTrades` | 20 | 3 | 3 |
+| `DailyLossLimit` | 1000 | 500 | 250 |
+| `SessionStartTime` | 20000 | 10000 | 10000 |
+| `FirstShortStartTime` | 40000 | 50000 | 50000 |
+| `SecondLongStartTime` | 120000 | 110000 | 110000 |
+| `SessionEndTime` | 160000 | 150000 | 150000 |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
 | Version | Instr. | Trades | Net $ a day | Sharpe | Sharpe since 2024 | Profit factor | Largest drawdown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Replica's recipe (reference set-up) | NQ | 10,431 | −$151 | −3.60 | −4.38 | 0.57 | $312,271 |
-| Replica's recipe (reference set-up) | MNQ | 10,200 | −$22 | −5.11 | −5.76 | 0.45 | $42,817 |
-| Replica's recipe (reference set-up) | ES | 6,131 | −$55 | −0.81 | −0.82 | 0.88 | $160,482 |
-| Replica's recipe (reference set-up) | MES | 5,091 | −$14 | −1.69 | −1.70 | 0.76 | $19,540 |
+| Replica's recipe (reference set-up) | NQ | 10,431 | −$151 | −3.61 | −4.39 | 0.57 | $312,690 |
+| Replica's recipe (reference set-up) | MNQ | 10,200 | −$22 | −5.11 | −5.76 | 0.45 | $42,862 |
+| Replica's recipe (reference set-up) | ES | 6,131 | −$56 | −0.82 | −0.84 | 0.88 | $162,071 |
+| Replica's recipe (reference set-up) | MES | 5,091 | −$14 | −1.70 | −1.72 | 0.76 | $19,721 |
+| Optimized `s1` | NQ | 3,442 | −$14 | −0.25 | 0.66 | 0.96 | $68,477 |
+| Optimized `s1` | MNQ | 5,009 | −$6 | −0.84 | −0.44 | 0.88 | $12,446 |
+| Optimized `s1` | ES | 3,430 | −$41 | −1.45 | −1.07 | 0.81 | $87,603 |
+| Optimized `s1` | MES | 3,367 | −$10 | −2.73 | −2.62 | 0.66 | $12,693 |
 
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 0 / 0 / 1 / 0. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-03 to 2026-11-13): 10,533 trades, 36% winners, $144,225. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores −0.44 against −2.20 for the reference set-up: on NQ −0.28 over the whole history and 0.55 for 2024-26 (reference set-up: −3.00 and −4.05), on ES −1.07 and −0.94 (−0.89 and −0.85). **Its final score is not above zero.** The score is the average of four risk-adjusted figures (NQ and ES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net −$29,153 on NQ and −$84,128 on ES after costs over the run, and at the strict sizes of the capacity tables they earn nothing on NQ (strict size zero) and nothing on ES (strict size zero). (The section has the whole verdict.)
 - **Author's forward test:** atsforwardtest.com, as saved on 2026-11-17, has no row under this strategy's name.
-- **Read more:** [`Strategy3EnhancedIndep.md`](Strategy3EnhancedIndep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-3.md) in the archive's catalog.
+- **Read more:** [`Strategy3EnhancedIndep.md`](Strategy3EnhancedIndep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-3-enhanced-february-strategy3enhancedoptimized); [the author's posts and files](../strategies/strategy-3.md) in the archive's catalog.
 
 ### Strategy 3 Enhanced (July)
 
@@ -686,7 +777,17 @@ Uses PFE slope to trade in a half-hour overnight window. The position may remain
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy3EnhJulyIndep` ([`Strategy3EnhJulyIndep.cs`](Strategy3EnhJulyIndep.cs), [`Strategy3EnhJulyIndep.md`](Strategy3EnhJulyIndep.md)) | Independent source written here for: July 2026 returning Strategy 3Enh, Strategy3Enh_Enhanced_LIC. Needs no key | 2026-11-24, 6/6 recorded NQ comparisons agreed. Four exports were byte-identical. For 2023-01-01 through 2026-11-13, 30 and 60 minutes each had 997 trades. Five minutes had 3,959 and 526 trades from 2019-01-01 and 2025-11-01 to the same end date. On 88 minutes neither build traded in either window. |
-| Optimized | `Strategy3EnhJulyOptimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized, label `s1` | `Strategy3EnhJulyOptimized` ([`Strategy3EnhJulyOptimized.cs`](optimized/Strategy3EnhJulyOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.33 against −0.48 for the reference set-up. [Section](optimized/README.md#strategy-3-enhanced-july-strategy3enhjulyoptimized) |
+
+**What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
+
+| Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
+|---|---|---|---|
+| Bar period (minutes; chosen on the chart or in the Analyzer, not a class setting) | 32 | 42 | 42 |
+| `StartTime` | 10000 | 90000 | 90000 |
+| `EndTime` | 13000 | 163000 | 163000 |
+| `StopLossTicks` | 40 | 120 | 24 |
+| `TakeProfitTicks` | 80 | 240 | 48 |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
@@ -696,10 +797,16 @@ Uses PFE slope to trade in a half-hour overnight window. The position may remain
 | Replica's recipe (reference set-up) | MNQ | 1,920 | −$9 | −0.32 | −0.29 | 0.94 | $26,497 |
 | Replica's recipe (reference set-up) | ES | 2,012 | −$84 | −0.57 | −0.41 | 0.90 | $199,273 |
 | Replica's recipe (reference set-up) | MES | 1,252 | −$10 | −0.58 | −0.41 | 0.90 | $14,354 |
+| Optimized `s1` | NQ | 5,078 | $117 | 0.59 | 0.94 | 1.12 | $72,760 |
+| Optimized `s1` | MNQ | 4,856 | $10 | 0.50 | 0.82 | 1.10 | $7,787 |
+| Optimized `s1` | ES | 5,080 | $2 | 0.01 | −0.15 | 1.00 | $71,747 |
+| Optimized `s1` | MES | 3,174 | $1 | 0.07 | −0.20 | 1.01 | $7,299 |
 
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 3 ($204 a day) / 3 ($17 a day) / 1 ($2 a day) / 1 ($1 a day); contracts within the model's participation limit 0 / 0 / 2 / 0. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-03 to 2026-11-13): 2,030 trades, 49% winners, −$39,485. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores 0.33 against −0.48 for the reference set-up: on NQ 0.49 over the whole history and 0.96 for 2024-26 (reference set-up: −0.26 and −0.41), on ES −0.00 and −0.12 (−0.70 and −0.53). **On ES this candidate earned its result in the earlier years:** 2019 to 2022 net $21,194 together and 2023 to 2026 net −$18,021. **On MES this candidate earned its result in the earlier years:** 2021 to 2023 net $2,853 together and 2024 to 2026 net −$1,804. (The section has the whole verdict.)
 - **Author's forward test:** atsforwardtest.com, as saved on 2026-11-17, has no row under this strategy's name.
-- **Read more:** [`Strategy3EnhJulyIndep.md`](Strategy3EnhJulyIndep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-3.md) in the archive's catalog.
+- **Read more:** [`Strategy3EnhJulyIndep.md`](Strategy3EnhJulyIndep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-3-enhanced-july-strategy3enhjulyoptimized); [the author's posts and files](../strategies/strategy-3.md) in the archive's catalog.
 
 ### Strategy 120a (June)
 
@@ -720,7 +827,17 @@ Buys once per unused calendar date when a bar closes at or after the entry time.
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy120aIndep` ([`Strategy120aIndep.cs`](Strategy120aIndep.cs), [`Strategy120aIndep.md`](Strategy120aIndep.md)) | Independent source written here for: June 2026 Strategy 120a from S120abc, Strategy120a_LIC. Needs no key | 2026-11-24, 20 recorded comparisons across 17 markets. Nineteen original audit exports were byte-identical, including 2,443 NQ trades for 2019-01-01 through 2026-11-13 and 322 for 2025-11-01 through 2026-11-13. NG matched at 2,433 on November 24. The November 26 runs returned to the earlier 2,432-trade export. |
-| Optimized | `Strategy120aOptimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized, label `s1b` | `Strategy120aOptimized` ([`Strategy120aOptimized.cs`](optimized/Strategy120aOptimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score 0.83 against 0.44 for the reference set-up. [Section](optimized/README.md#strategy-120a-june-strategy120aoptimized) |
+
+**What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
+
+| Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
+|---|---|---|---|
+| `AtrPeriod` | 14 | 8 | 8 |
+| `StopAtrMult` | 4 | 3 | 3 |
+| `TargetAtrMult` | 1.5 | 2.25 | 2.25 |
+| `FallbackStopTicks` | 640 | 640 | 128 |
+| `FallbackTargetTicks` | 240 | 240 | 48 |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
@@ -730,10 +847,16 @@ Buys once per unused calendar date when a bar closes at or after the entry time.
 | Replica's recipe (reference set-up) | MNQ | 2,310 | $6 | 0.34 | 0.49 | 1.06 | $8,187 |
 | Replica's recipe (reference set-up) | ES | 2,414 | $49 | 0.50 | 0.80 | 1.09 | $54,268 |
 | Replica's recipe (reference set-up) | MES | 1,502 | $3 | 0.26 | 0.65 | 1.04 | $4,080 |
+| Optimized `s1b` | NQ | 2,412 | $131 | 0.68 | 1.09 | 1.12 | $100,861 |
+| Optimized `s1b` | MNQ | 2,303 | $11 | 0.55 | 0.86 | 1.10 | $10,709 |
+| Optimized `s1b` | ES | 2,410 | $69 | 0.65 | 1.27 | 1.12 | $50,786 |
+| Optimized `s1b` | MES | 1,502 | $7 | 0.61 | 1.06 | 1.10 | $3,282 |
 
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 17 ($881 a day) / 15 ($62 a day) / 35 ($915 a day) / 19 ($55 a day); contracts within the model's participation limit 0 / 0 / 0 / 0. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-01 to 2026-11-13): 2,443 trades, 65% winners, $160,880. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1b`).** On the final comparison it scores 0.83 against 0.44 for the reference set-up: on NQ 0.63 over the whole history and 1.22 for 2024-26 (reference set-up: 0.37 and 0.57), on ES 0.35 and 1.13 (0.24 and 0.60). In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.26 on NQ and 0.09 on ES in the years that followed. (The section has the whole verdict.)
 - **Author's forward test:** the row "Strategy 120 A" on atsforwardtest.com, as saved on 2026-11-17: evidence stage Qualified, running since Jul 28 2026, 31 closed trades, 64% winners, profit factor 0.94, −$2,625 (the author's simulation on live data, before costs; the stage says how much evidence there is, not how good the strategy is). The site gives no settings, and that row is not a record of the settings here ([the comparison](optimized/README.md#the-strategies-best-forward-test-rank-first)).
-- **Read more:** [`Strategy120aIndep.md`](Strategy120aIndep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-120.md) in the archive's catalog.
+- **Read more:** [`Strategy120aIndep.md`](Strategy120aIndep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-120a-june-strategy120aoptimized); [the author's posts and files](../strategies/strategy-120.md) in the archive's catalog.
 
 ### Strategy 131
 
@@ -754,7 +877,20 @@ Trades overnight strength or weakness in force, MACD and price after an opposing
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy131Indep` ([`Strategy131Indep.cs`](Strategy131Indep.cs), [`Strategy131Indep.md`](Strategy131Indep.md)) | Independent source written here for: July 2026 Strategy 131 add-on, Strategy131_Enhanced_LIC. This is the round-4 replacement for the earlier research class. Needs no key | 2026-11-26 on 8.1.9.1, all four NQ exports byte-identical, ending 2026-11-13. Minute runs from 2019-01-01 and 2025-11-01 had 76 and 14 trades. Volumetric runs from 2025-11-01 and 2026-08-13 had 12 and 3. Of 22 probes, 11 exports were byte-identical, including three controls, and five were empty on both sides. |
-| Optimized | `Strategy131Optimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized, label `s1c` | `Strategy131Optimized` ([`Strategy131Optimized.cs`](optimized/Strategy131Optimized.cs)) | The replica's source under a new name, with default settings chosen by the study for NQ and MNQ; the file's header gives the ES and MES values | Delivered 2026-11-29: final score −0.15 against −0.88 for the reference set-up. **The section's verdict calls the evidence weak.** [Section](optimized/README.md#strategy-131-strategy131optimized) |
+| Capacity alternative, label `s1b` | `Strategy131Optimized` with other settings (listed in the section) | Not the class default: it earns more at the size the cost model accepts | Final score −0.21; settings and results in the [section](optimized/README.md#strategy-131-strategy131optimized) |
+
+**What the optimized version changes** (hours on the US Central clock; every setting not listed is the reference set-up's):
+
+| Setting | Reference set-up | Delivered NQ / MNQ | Delivered ES / MES |
+|---|---|---|---|
+| `StartTime` | 213000 | 83000 | 83000 |
+| `EndTime` | 13000 | 153000 | 153000 |
+| `FlattenAtWindowEnd` | on | off | off |
+| `InitialStopTicks` | 200 | 300 | 60 |
+| `TrailTriggerTicks` | 200 | 200 | 40 |
+| `TrailDistanceTicks` | 200 | 100 | 20 |
+| `SlopeComparisonBarsAgo` | 2 | 3 | 3 |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
@@ -764,10 +900,20 @@ Trades overnight strength or weakness in force, MACD and price after an opposing
 | Replica's recipe (reference set-up) | MNQ | 64 | −$0.1 | −0.27 | −0.45 | 0.73 | $240 |
 | Replica's recipe (reference set-up) | ES | 61 | −$1 | −0.91 | −0.70 | 0.34 | $2,718 |
 | Replica's recipe (reference set-up) | MES | 35 | −$0.2 | −1.29 | −1.11 | 0.19 | $245 |
+| Optimized `s1c` | NQ | 2,040 | $3 | 0.11 | 0.33 | 1.03 | $14,013 |
+| Optimized `s1c` | MNQ | 1,985 | −$1 | −0.18 | 0.19 | 0.95 | $1,883 |
+| Optimized `s1c` | ES | 1,987 | −$11 | −0.69 | −0.59 | 0.83 | $24,863 |
+| Optimized `s1c` | MES | 1,188 | −$2 | −1.20 | −1.09 | 0.73 | $2,780 |
+| Capacity alternative `s1b` | NQ | 2,963 | $4 | 0.11 | 0.74 | 1.03 | $27,110 |
+| Capacity alternative `s1b` | MNQ | 2,853 | −$1 | −0.36 | 0.42 | 0.92 | $4,547 |
+| Capacity alternative `s1b` | ES | 2,852 | −$24 | −1.27 | −0.94 | 0.74 | $48,206 |
+| Capacity alternative `s1b` | MES | 1,677 | −$3 | −1.46 | −1.23 | 0.71 | $4,227 |
 
+- **Size in the cost model** (NQ / MNQ / ES / MES): contracts with the most net profit among the sizes searched 1 ($3 a day) / 0 ($0 a day) / 0 ($0 a day) / 0 ($0 a day); contracts within the model's participation limit 2 / 1 / 10 / 5. Where the first is far above the second, the profit figure rests on orders larger than the model can vouch for.
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-03 to 2026-10-08): 76 trades, 47% winners, −$205. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: optimized settings (candidate `s1c`).** On the final comparison it scores −0.15 against −0.88 for the reference set-up: on NQ 0.01 over the whole history and 0.53 for 2024-26 (reference set-up: −0.77 and −0.87), on ES −0.74 and −0.39 (−1.16 and −0.73). **Its final score is not above zero.** The score is the average of four risk-adjusted figures (NQ and ES, the whole history and 2024-26), not a sum of dollars: with one contract the delivered settings net $6,732 on NQ and −$22,802 on ES after costs over the run, and at the strict sizes of the capacity tables they earn $3 a day on NQ with 1 contract and nothing on ES (strict size zero). **The evidence for this choice is weak:** its study's probability of backtest overfitting is 0.88. **A candidate that earns more at the size the cost model accepts is shown as a capacity alternative:** `s1b` scores −0.21 on the final comparison (delivered: −0.15). (The section has the whole verdict.)
 - **Author's forward test:** atsforwardtest.com, as saved on 2026-11-17, has no row under this strategy's name.
-- **Read more:** [`Strategy131Indep.md`](Strategy131Indep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-131.md) in the archive's catalog.
+- **Read more:** [`Strategy131Indep.md`](Strategy131Indep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-131-strategy131optimized); [the author's posts and files](../strategies/strategy-131.md) in the archive's catalog.
 
 ### Strategy 1 Enhanced
 
@@ -788,7 +934,7 @@ Trades crosses of a 14-bar linear regression line and a 14-bar volume-weighted m
 | Version | Class and file | What it is | State |
 |---|---|---|---|
 | Replica | `Strategy1EnhancedIndep` ([`Strategy1EnhancedIndep.cs`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs), [`Strategy1EnhancedIndep.md`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.md)) | Independent source written here for: January 30, 2026 Strategy 1 Enhanced, Strategy1_Enhanced_LIC. Needs no key | Playback, two stages. Gates off (2026-11-27): 36 of 36 executions of the licensed build equal over 17 days after one start-up exit. Gates on (2026-11-30): the model in the class has no mismatch over 12 rows of 158 long signals and two rows of 316 on one-minute bars and gives the 19 round trips of the panel's defaults; three rows of an earlier build of the class equal the licensed ones (86 of 86, 42 of 42; 38 of 38 in time, action, quantity and price); the rewritten class makes those 19 decisions in the Analyzer and has not run in Playback at its defaults yet. The licensed build makes no trades in the Analyzer; the class does: 880 trades with the gates off, the open Strategy1's trades (2025-01-01 through 2026-01-31), 91 at the defaults (NQ 35-minute, same period, $31,995 before costs). |
-| Optimized | `Strategy1EnhancedOptimized` (not delivered yet) | | In the queue of the optimization study when this catalogue was written |
+| Optimized | `Strategy1EnhancedOptimized` ([`Strategy1EnhancedOptimized.cs`](optimized/Strategy1EnhancedOptimized.cs)) | The replica's source under a new name | No candidate beat the reference set-up: the class keeps the reference set-up as its defaults. [Section](optimized/README.md#strategy-1-enhanced-strategy1enhancedoptimized) |
 
 **Figures** (back-tests, one contract, after modeled costs, to 2026-11-13, fills on one-minute bars)
 
@@ -800,8 +946,9 @@ Trades crosses of a 14-bar linear regression line and a 14-bar volume-weighted m
 | Replica's recipe (reference set-up) | MES | 430 | $1 | 0.10 | −0.05 | 1.04 | $2,950 |
 
 - **The replica itself, at the documented recipe, on NQ** (Strategy Analyzer, standard fills, before costs, 2019-01-02 to 2026-11-04): 634 trades, 54% winners, $137,790. The class of `optimized/` at the reference set-up makes the same trade list (compared file against file).
+- **Verdict of the study:** **Delivered: the reference set-up.** Every candidate taken to the final comparison holds trades longer than ten hours, which the reference set-up does not ("The holding rule"; the reference set-up scores 0.28). **A candidate that scores higher is not the default, because it carries trades overnight and the reference set-up does not:** `s1b` scores 0.61, and 9% of its NQ trades and 9% of its ES trades are held more than ten hours (reference set-up: none and none), 97 of those 357 trades into the next calendar day. (The section has the whole verdict.)
 - **Author's forward test:** atsforwardtest.com, as saved on 2026-11-17, has no row under this strategy's name.
-- **Read more:** [`Strategy1EnhancedIndep.md`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.md) (the replica and how it was verified); [the author's posts and files](../strategies/strategy-1.md) in the archive's catalog.
+- **Read more:** [`Strategy1EnhancedIndep.md`](replica/Strategy1Enhanced/Strategy1EnhancedIndep.md) (the replica and how it was verified); [the optimized section](optimized/README.md#strategy-1-enhanced-strategy1enhancedoptimized); [the author's posts and files](../strategies/strategy-1.md) in the archive's catalog.
 
 ### Strategy 112
 
@@ -1070,67 +1217,67 @@ Applies two stochastic normalizations with EMA smoothing and plots the resulting
 
 ## The author's open-source strategies
 
-The author published 204 strategy classes as open source. They are on 100 pages, one for each strategy number, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 204 of 204; optimized versions decided: 174. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
+The author published 204 strategy classes as open source. They are on 100 pages, one for each strategy number, under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its optimized version. Descriptions written so far: 204 of 204; optimized versions decided: 181. The optimized versions are copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).
 
 | Strategy | Class | Version | The author's forward test (best matching deployment) | Optimized version | Page |
 |---|---|---|---|---|---|
 | 0 | `Strategy0_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 0 A: -$7,560 in 111 days, Core | optimized settings, score 0.28 against -1.24 | [page](catalogue/strategy-0.md#strategy0_a_enhanced) |
 | 0 | `Strategy0_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 0 B: -$1,870 in 113 days, Core | optimized settings, score -0.53 against -0.53 | [page](catalogue/strategy-0.md#strategy0_b_enhanced) |
-| 0 | `Strategy0` | the author's release | same number, deployment Strategy 0 B: -$1,870 in 113 days, Core | the author's settings stand (-0.06) | [page](catalogue/strategy-0.md#strategy0) |
+| 0 | `Strategy0` | the author's release | same number, deployment Strategy 0 B: -$1,870 in 113 days, Core | the author's settings stand (-0.12) | [page](catalogue/strategy-0.md#strategy0) |
 | 00 | `Strategy3v2` | version 2 | no deployment | the author's settings stand (-12.01) | [page](catalogue/strategy-00.md#strategy3v2) |
-| 1 | `Strategy1` | the author's release | same number, deployment Strategy 1: -$3,020 in 113 days, Qualified | optimized settings, score 0.34 against -0.54 | [page](catalogue/strategy-1.md#strategy1) |
-| 1 | `Strategy1_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 1: -$3,020 in 113 days, Qualified | optimized settings, score 0.85 against -0.03 | [page](catalogue/strategy-1.md#strategy1_enhanced) |
-| 2 | `Strategy2` | the author's release | same number, deployment Strategy 2 Enhanced: $26,605 in 88 days, Core | optimized settings, score 0.93 against 0.07 | [page](catalogue/strategy-2.md#strategy2) |
-| 3 | `Strategy3` | the author's release | same number, deployment Strategy 3 C: $92,135 in 68 days, Core | optimized settings, score 0.52 against -0.44 | [page](catalogue/strategy-3.md#strategy3) |
-| 3 | `Strategy3_D_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment D | Strategy 3 D: $90,770 in 113 days, Core | optimized settings, score 0.93 against 0.16 | [page](catalogue/strategy-3.md#strategy3_d_enhanced) |
-| 3 | `Strategy3_C_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment C | Strategy 3 C: $92,135 in 68 days, Core | optimized settings, score 1.05 against -1.15 | [page](catalogue/strategy-3.md#strategy3_c_enhanced) |
-| 3 | `Strategy3_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 3 A: $22,710 in 114 days, Core | optimized settings, score 0.81 against -0.67 | [page](catalogue/strategy-3.md#strategy3_a_enhanced) |
-| 3 | `Strategy3_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 3 B: -$10,844 in 114 days, Core | optimized settings, score 0.83 against 0.12 | [page](catalogue/strategy-3.md#strategy3_b_enhanced) |
+| 1 | `Strategy1` | the author's release | same number, deployment Strategy 1: -$3,020 in 113 days, Qualified | optimized settings, score 0.32 against -0.58 | [page](catalogue/strategy-1.md#strategy1) |
+| 1 | `Strategy1_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 1: -$3,020 in 113 days, Qualified | optimized settings, score 0.84 against -0.03 | [page](catalogue/strategy-1.md#strategy1_enhanced) |
+| 2 | `Strategy2` | the author's release | same number, deployment Strategy 2 Enhanced: $26,605 in 88 days, Core | optimized settings, score 0.92 against 0.06 | [page](catalogue/strategy-2.md#strategy2) |
+| 3 | `Strategy3` | the author's release | same number, deployment Strategy 3 C: $92,135 in 68 days, Core | optimized settings, score 0.44 against -0.70 | [page](catalogue/strategy-3.md#strategy3) |
+| 3 | `Strategy3_D_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment D | Strategy 3 D: $90,770 in 113 days, Core | optimized settings, score 0.89 against 0.15 | [page](catalogue/strategy-3.md#strategy3_d_enhanced) |
+| 3 | `Strategy3_C_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment C | Strategy 3 C: $92,135 in 68 days, Core | optimized settings, score 1.00 against -1.33 | [page](catalogue/strategy-3.md#strategy3_c_enhanced) |
+| 3 | `Strategy3_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 3 A: $22,710 in 114 days, Core | optimized settings, score 0.79 against -0.73 | [page](catalogue/strategy-3.md#strategy3_a_enhanced) |
+| 3 | `Strategy3_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 3 B: -$10,844 in 114 days, Core | optimized settings, score 0.82 against 0.08 | [page](catalogue/strategy-3.md#strategy3_b_enhanced) |
 | 5 | `Strategy5` | the author's release | same number, deployment Strategy 5 Enhanced: $8,590 in 113 days, Core | optimized settings, score 0.80 against -0.01 | [page](catalogue/strategy-5.md#strategy5) |
 | 5 | `Strategy5_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 5 A: -$32,220 in 113 days, Core | optimized settings, score 0.36 against -0.79 | [page](catalogue/strategy-5.md#strategy5_a_enhanced) |
 | 6 | `Strategy6_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 6 B: -$11,035 in 114 days, Core | optimized settings, score 0.44 against -0.27 | [page](catalogue/strategy-6.md#strategy6_b_enhanced) |
 | 6 | `Strategy6_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 6 A: -$42,905 in 114 days, Core | optimized settings, score -0.01 against -0.35 | [page](catalogue/strategy-6.md#strategy6_a_enhanced) |
-| 6 | `Strategy6` | the author's release | same number, deployment Strategy 6 B: -$11,035 in 114 days, Core | optimized settings, score 0.76 against 0.12 | [page](catalogue/strategy-6.md#strategy6) |
-| 7 | `Strategy7202122` | the author's release | same number, deployment Strategy 7: $34,630 in 50 days, Core | optimized settings, score 0.52 against -0.24 | [page](catalogue/strategy-7.md#strategy7202122) |
-| 8 | `Strategy8` | the author's release | same number, deployment Strategy 8: -$10,840 in 49 days, Core | optimized settings, score 0.43 against 0.30 | [page](catalogue/strategy-8.md#strategy8) |
-| 9 | `Strategy9` | the author's release | same number, deployment Strategy 9: $56,720 in 114 days, Core | optimized settings, score 1.02 against 0.13 | [page](catalogue/strategy-9.md#strategy9) |
-| 9 | `Strategy9_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 9: $56,720 in 114 days, Core | optimized settings, score 1.06 against -0.30 | [page](catalogue/strategy-9.md#strategy9_enhanced) |
+| 6 | `Strategy6` | the author's release | same number, deployment Strategy 6 B: -$11,035 in 114 days, Core | optimized settings, score 0.74 against 0.05 | [page](catalogue/strategy-6.md#strategy6) |
+| 7 | `Strategy7202122` | the author's release | same number, deployment Strategy 7: $34,630 in 50 days, Core | optimized settings, score 0.49 against -0.25 | [page](catalogue/strategy-7.md#strategy7202122) |
+| 8 | `Strategy8` | the author's release | same number, deployment Strategy 8: -$10,840 in 49 days, Core | optimized settings, score 0.38 against 0.25 | [page](catalogue/strategy-8.md#strategy8) |
+| 9 | `Strategy9` | the author's release | same number, deployment Strategy 9: $56,720 in 114 days, Core | optimized settings, score 0.99 against 0.10 | [page](catalogue/strategy-9.md#strategy9) |
+| 9 | `Strategy9_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 9: $56,720 in 114 days, Core | optimized settings, score 1.05 against -0.30 | [page](catalogue/strategy-9.md#strategy9_enhanced) |
 | 10 | `Strategy10` | the author's release | same number, deployment Strategy 10: -$67,160 in 50 days, Core | the author's settings stand (-0.03) | [page](catalogue/strategy-10.md#strategy10) |
-| 11 | `Strategy11` | the author's release | same number, deployment Strategy 11: -$72,110 in 49 days, Core | optimized settings, score 0.55 against 0.16 | [page](catalogue/strategy-11.md#strategy11) |
-| 12 | `Strategy12` | the author's release | same number, deployment Strategy 12: -$78,200 in 50 days, Core | optimized settings, score 0.16 against -0.18 | [page](catalogue/strategy-12.md#strategy12) |
-| 13 | `Strategy13` | the author's release | same number, deployment Strategy 13: -$52,065 in 49 days, Core | optimized settings, score 0.77 against 0.56 | [page](catalogue/strategy-13.md#strategy13) |
-| 14 | `Strategy14_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 14 B: $36,588 in 113 days, Qualified | optimized settings, score 0.72 against -0.07 | [page](catalogue/strategy-14.md#strategy14_b_enhanced) |
-| 14 | `Strategy14` | the author's release | same number, deployment Strategy 14 B: $36,588 in 113 days, Qualified | optimized settings, score 0.79 against 0.62 | [page](catalogue/strategy-14.md#strategy14) |
+| 11 | `Strategy11` | the author's release | same number, deployment Strategy 11: -$72,110 in 49 days, Core | optimized settings, score 0.53 against 0.14 | [page](catalogue/strategy-11.md#strategy11) |
+| 12 | `Strategy12` | the author's release | same number, deployment Strategy 12: -$78,200 in 50 days, Core | optimized settings, score 0.09 against -0.26 | [page](catalogue/strategy-12.md#strategy12) |
+| 13 | `Strategy13` | the author's release | same number, deployment Strategy 13: -$52,065 in 49 days, Core | optimized settings, score 0.75 against 0.54 | [page](catalogue/strategy-13.md#strategy13) |
+| 14 | `Strategy14_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 14 B: $36,588 in 113 days, Qualified | optimized settings, score 0.71 against -0.07 | [page](catalogue/strategy-14.md#strategy14_b_enhanced) |
+| 14 | `Strategy14` | the author's release | same number, deployment Strategy 14 B: $36,588 in 113 days, Qualified | optimized settings, score 0.78 against 0.61 | [page](catalogue/strategy-14.md#strategy14) |
 | 14 | `Strategy14_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 14 A: $16,270 in 113 days, Qualified | optimized settings, score 0.59 against -0.67 | [page](catalogue/strategy-14.md#strategy14_a_enhanced) |
-| 15c | `Strategy15c_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | no deployment | optimized settings, score 1.03 against 0.43 | [page](catalogue/strategy-15c.md#strategy15c_enhanced) |
+| 15c | `Strategy15c_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | no deployment | optimized settings, score 1.02 against 0.43 | [page](catalogue/strategy-15c.md#strategy15c_enhanced) |
 | 23 | `Strategy23` | the author's release | same number, deployment Strategy 23: $1,890 in 48 days, Qualified | optimized settings, score -0.06 against -0.19 | [page](catalogue/strategy-23.md#strategy23) |
-| 24 | `Strategy24` | the author's release | same number, deployment Strategy 24: -$22,855 in 5 days, Observe | optimized settings, score 0.77 against 0.12 | [page](catalogue/strategy-24.md#strategy24) |
-| 25 | `Strategy25` | the author's release | same number, deployment Strategy 25: $3,140 in 4 days, Observe | optimized settings, score 0.70 against -0.17 | [page](catalogue/strategy-25.md#strategy25) |
+| 24 | `Strategy24` | the author's release | same number, deployment Strategy 24: -$22,855 in 5 days, Observe | optimized settings, score 0.76 against 0.12 | [page](catalogue/strategy-24.md#strategy24) |
+| 25 | `Strategy25` | the author's release | same number, deployment Strategy 25: $3,140 in 4 days, Observe | optimized settings, score 0.69 against -0.17 | [page](catalogue/strategy-25.md#strategy25) |
 | 26 | `Strategy26` | the author's release | same number, deployment Strategy 26: -$8,780 in 4 days, Observe | optimized settings, score 0.89 against 0.08 | [page](catalogue/strategy-26.md#strategy26) |
-| 28 | `Strategy28` | the author's release | same number, deployment Strategy 28: $655 in 4 days, Observe | optimized settings, score 0.55 against 0.39 | [page](catalogue/strategy-28.md#strategy28) |
-| 29 | `Strategy29` | the author's release | same number, deployment Strategy 29: $4,700 in 5 days, Observe | optimized settings, score 0.61 against 0.02 | [page](catalogue/strategy-29.md#strategy29) |
+| 28 | `Strategy28` | the author's release | same number, deployment Strategy 28: $655 in 4 days, Observe | optimized settings, score 0.54 against 0.39 | [page](catalogue/strategy-28.md#strategy28) |
+| 29 | `Strategy29` | the author's release | same number, deployment Strategy 29: $4,700 in 5 days, Observe | optimized settings, score 0.60 against 0.00 | [page](catalogue/strategy-29.md#strategy29) |
 | 30 | `Strategy30` | the author's release | same number, deployment Strategy 30: -$1,740 in 4 days, Observe | optimized settings, score 0.92 against 0.04 | [page](catalogue/strategy-30.md#strategy30) |
-| 31 | `Strategy31` | the author's release | same number, deployment Strategy 31: -$31,140 in 50 days, Core | optimized settings, score 0.38 against 0.09 | [page](catalogue/strategy-31.md#strategy31) |
+| 31 | `Strategy31` | the author's release | same number, deployment Strategy 31: -$31,140 in 50 days, Core | optimized settings, score 0.34 against 0.08 | [page](catalogue/strategy-31.md#strategy31) |
 | 32 | `Strategy32` | the author's release | same number, deployment Strategy 32: -$11,770 in 49 days, Core | the author's settings stand (0.60) | [page](catalogue/strategy-32.md#strategy32) |
 | 33 | `Strategy33` | the author's release | same number, deployment Strategy 33: -$485 in 4 days, Observe | final comparison queued | [page](catalogue/strategy-33.md#strategy33) |
-| 34 | `Strategy34` | the author's release | same number, deployment Strategy 34: -$485 in 4 days, Observe | search running | [page](catalogue/strategy-34.md#strategy34) |
+| 34 | `Strategy34` | the author's release | same number, deployment Strategy 34: -$485 in 4 days, Observe | final comparison queued | [page](catalogue/strategy-34.md#strategy34) |
 | 35 | `Strategy35` | the author's release | same number, deployment Strategy 35: -$485 in 4 days, Observe | search running | [page](catalogue/strategy-35.md#strategy35) |
 | 36 | `Strategy36` | the author's release | no deployment | optimized settings, score 0.19 against -0.23 | [page](catalogue/strategy-36.md#strategy36) |
 | 37 | `Strategy37` | the author's release | same number, deployment Strategy 37: -$1,535 in 4 days, Observe | search running | [page](catalogue/strategy-37.md#strategy37) |
 | 38 | `Strategy38` | the author's release | same number, deployment Strategy 38: -$1,530 in 4 days, Observe | search running | [page](catalogue/strategy-38.md#strategy38) |
 | 39 | `Strategy39_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 39: -$7,362 in 113 days, Incubator | optimized settings, score 0.90 against 0.40 | [page](catalogue/strategy-39.md#strategy39_enhanced) |
-| 39 | `Strategy39` | the author's release | same number, deployment Strategy 39: -$7,362 in 113 days, Incubator | optimized settings, score 0.75 against 0.01 | [page](catalogue/strategy-39.md#strategy39) |
-| 40 | `Strategy40` | the author's release | same number, deployment Strategy 40: $22,115 in 50 days, Core | optimized settings, score 1.27 against 0.14 | [page](catalogue/strategy-40.md#strategy40) |
-| 40 | `Strategy40rev` | reversed version | same number, deployment Strategy 40: $22,115 in 50 days, Core | optimized settings, score 0.85 against 0.32 | [page](catalogue/strategy-40.md#strategy40rev) |
-| 41 | `Strategy41a` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | optimized settings, score 0.72 against -0.05 | [page](catalogue/strategy-41.md#strategy41a) |
+| 39 | `Strategy39` | the author's release | same number, deployment Strategy 39: -$7,362 in 113 days, Incubator | optimized settings, score 0.75 against -0.00 | [page](catalogue/strategy-39.md#strategy39) |
+| 40 | `Strategy40` | the author's release | same number, deployment Strategy 40: $22,115 in 50 days, Core | optimized settings, score 1.27 against 0.13 | [page](catalogue/strategy-40.md#strategy40) |
+| 40 | `Strategy40rev` | reversed version | same number, deployment Strategy 40: $22,115 in 50 days, Core | optimized settings, score 0.84 against 0.32 | [page](catalogue/strategy-40.md#strategy40rev) |
+| 41 | `Strategy41a` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | optimized settings, score 0.72 against -0.06 | [page](catalogue/strategy-41.md#strategy41a) |
 | 41 | `Strategy41` | the author's release | same number, deployment Strategy 41: -$1,562 in 113 days, Observe | optimized settings, score 0.59 against -0.11 | [page](catalogue/strategy-41.md#strategy41) |
 | 41 | `Strategy41_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 41: -$1,562 in 113 days, Observe | optimized settings, score -0.44 against -0.66 | [page](catalogue/strategy-41.md#strategy41_enhanced) |
 | 42 | `Strategy42_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 42 A: $8,570 in 112 days, Qualified | optimized settings, score 0.92 against 0.01 | [page](catalogue/strategy-42.md#strategy42_a_enhanced) |
 | 42 | `Strategy42` | the author's release | same number, deployment Strategy 42 A: $8,570 in 112 days, Qualified | optimized settings, score 0.83 against 0.09 | [page](catalogue/strategy-42.md#strategy42) |
 | 42 | `Strategy42_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 42 B: $5,238 in 113 days, Qualified | optimized settings, score 0.22 against -0.14 | [page](catalogue/strategy-42.md#strategy42_b_enhanced) |
-| 43 | `Strategy43` | the author's release | same number, deployment Strategy 43: $8,205 in 49 days, Core | optimized settings, score 0.91 against 0.25 | [page](catalogue/strategy-43.md#strategy43) |
+| 43 | `Strategy43` | the author's release | same number, deployment Strategy 43: $8,205 in 49 days, Core | optimized settings, score 0.91 against 0.24 | [page](catalogue/strategy-43.md#strategy43) |
 | 44 | `Strategy44_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 44: -$25,880 in 112 days, Qualified | optimized settings, score 0.65 against -0.61 | [page](catalogue/strategy-44.md#strategy44_enhanced) |
-| 45 | `Strategy45` | the author's release | no deployment | optimized settings, score 0.78 against 0.65 | [page](catalogue/strategy-45.md#strategy45) |
+| 45 | `Strategy45` | the author's release | no deployment | optimized settings, score 0.78 against 0.64 | [page](catalogue/strategy-45.md#strategy45) |
 | 46 | `Strategy46` | the author's release | no deployment | optimized settings, score 0.22 against 0.13 | [page](catalogue/strategy-46.md#strategy46) |
 | 46 | `Strategy46c` | the author's release | no deployment | optimized settings, score 0.44 against 0.25 | [page](catalogue/strategy-46.md#strategy46c) |
 | 46 | `Strategy46e` | the author's release | no deployment | optimized settings, score 0.13 against 0.10 | [page](catalogue/strategy-46.md#strategy46e) |
@@ -1138,10 +1285,10 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 47 | `Strategy47_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 47 A: $3,470 in 113 days, Qualified | the author's settings stand (-0.58) | [page](catalogue/strategy-47.md#strategy47_a_enhanced) |
 | 47 | `Strategy47` | the author's release | same number, deployment Strategy 47 A: $3,470 in 113 days, Qualified | optimized settings, score 0.58 against -0.04 | [page](catalogue/strategy-47.md#strategy47) |
 | 47 | `Strategy47_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 47 B: -$450 in 104 days, Incubator | the author's settings stand (-0.12) | [page](catalogue/strategy-47.md#strategy47_b_enhanced) |
-| 48 | `Strategy48` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | optimized settings, score -0.35 against -1.67 | [page](catalogue/strategy-48.md#strategy48) |
-| 48 | `Strategy48c` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | optimized settings, score -0.27 against -1.67 | [page](catalogue/strategy-48.md#strategy48c) |
-| 48 | `Strategy48d` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | optimized settings, score -0.21 against -0.58 | [page](catalogue/strategy-48.md#strategy48d) |
-| 48 | `Strategy48a` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | optimized settings, score -0.21 against -0.58 | [page](catalogue/strategy-48.md#strategy48a) |
+| 48 | `Strategy48` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | optimized settings, score -0.35 against -1.68 | [page](catalogue/strategy-48.md#strategy48) |
+| 48 | `Strategy48c` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | optimized settings, score -0.27 against -1.68 | [page](catalogue/strategy-48.md#strategy48c) |
+| 48 | `Strategy48d` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | optimized settings, score -0.02 against -0.44 | [page](catalogue/strategy-48.md#strategy48d) |
+| 48 | `Strategy48a` | the author's release | same number, deployment Strategy 48: $16,265 in 41 days, Incubator | optimized settings, score -0.02 against -0.44 | [page](catalogue/strategy-48.md#strategy48a) |
 | 49 | `Strategy49` | the author's release | same number, deployment Strategy 49 A: -$2,438 in 111 days, Observe | optimized settings, score 0.43 against 0.11 | [page](catalogue/strategy-49.md#strategy49) |
 | 49 | `Strategy49_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 49 A: -$2,438 in 111 days, Observe | optimized settings, score 0.55 against 0.25 | [page](catalogue/strategy-49.md#strategy49_a_enhanced) |
 | 49 | `Strategy49_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 49 B: -$2,969 in 113 days, Qualified | optimized settings, score -0.18 against -1.01 | [page](catalogue/strategy-49.md#strategy49_b_enhanced) |
@@ -1151,104 +1298,104 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 50 | `Strategy50d` | the author's release | no deployment | optimized settings, score 0.83 against 0.22 | [page](catalogue/strategy-50.md#strategy50d) |
 | 50 | `Strategy50a1` | the author's release | no deployment | optimized settings, score 0.74 against -0.15 | [page](catalogue/strategy-50.md#strategy50a1) |
 | 50 | `Strategy50` | the author's release | no deployment | optimized settings, score 0.71 against -0.02 | [page](catalogue/strategy-50.md#strategy50) |
-| 50 | `Strategy50c1rev` | reversed version | no deployment | search running | [page](catalogue/strategy-50.md#strategy50c1rev) |
+| 50 | `Strategy50c1rev` | reversed version | no deployment | optimized settings, score -0.10 against -0.57 | [page](catalogue/strategy-50.md#strategy50c1rev) |
 | 50 | `Strategy50f1` | the author's release | no deployment | search running | [page](catalogue/strategy-50.md#strategy50f1) |
 | 51 | `Strategy51` | the author's release | no deployment | optimized settings, score 0.96 against 0.37 | [page](catalogue/strategy-51.md#strategy51) |
 | 52 | `Strategy52aRevised` | the author's release | same number, deployment Strategy 52: -$42,175 in 50 days, Core | optimized settings, score 0.82 against 0.26 | [page](catalogue/strategy-52.md#strategy52arevised) |
 | 53 | `Strategy53` | the author's release | same number, deployment Strategy 53: -$29,555 in 50 days, Core | optimized settings, score 0.86 against 0.29 | [page](catalogue/strategy-53.md#strategy53) |
 | 54 | `Strategy54_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | same number, deployment Strategy 54 A: -$9,255 in 113 days, Core | optimized settings, score 0.50 against -1.01 | [page](catalogue/strategy-54.md#strategy54_enhanced) |
-| 56 | `Strategy56` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | optimized settings, score 0.76 against 0.13 | [page](catalogue/strategy-56.md#strategy56) |
-| 56 | `Strategy56c` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | optimized settings, score 0.32 against -0.41 | [page](catalogue/strategy-56.md#strategy56c) |
+| 56 | `Strategy56` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | optimized settings, score 0.75 against 0.09 | [page](catalogue/strategy-56.md#strategy56) |
+| 56 | `Strategy56c` | the author's release | same number, deployment Strategy 56: -$15,310 in 49 days, Core | optimized settings, score 0.31 against -0.42 | [page](catalogue/strategy-56.md#strategy56c) |
 | 57 | `Strategy57` | the author's release | same number, deployment Strategy 57: -$10,375 in 49 days, Incubator | optimized settings, score 1.02 against 0.57 | [page](catalogue/strategy-57.md#strategy57) |
 | 58 | `Blockbaby2` | the author's release | no deployment | search running | [page](catalogue/strategy-58.md#blockbaby2) |
 | 59 | `Strategy59` | the author's release | same number, deployment Strategy 59: $15,170 in 2 days, Observe | optimized settings, score 0.51 against -0.11 | [page](catalogue/strategy-59.md#strategy59) |
-| 60 | `Strategy60` | the author's release | no deployment | optimized settings, score 0.97 against -0.03 | [page](catalogue/strategy-60.md#strategy60) |
+| 60 | `Strategy60` | the author's release | no deployment | optimized settings, score 0.96 against -0.04 | [page](catalogue/strategy-60.md#strategy60) |
 | 61 | `Strategy61b` | the author's release | same number, deployment Strategy 61: -$4,910 in 40 days, Observe | optimized settings, score 1.03 against 0.47 | [page](catalogue/strategy-61.md#strategy61b) |
 | 61 | `Strategy61a` | the author's release | same number, deployment Strategy 61: -$4,910 in 40 days, Observe | the author's settings stand (0.60) | [page](catalogue/strategy-61.md#strategy61a) |
 | 61 | `Strategy61d` | the author's release | same number, deployment Strategy 61: -$4,910 in 40 days, Observe | optimized settings, score 0.55 against -0.24 | [page](catalogue/strategy-61.md#strategy61d) |
 | 62 | `Strategy62` | the author's release | same number, deployment Strategy 62: $19,610 in 50 days, Core | optimized settings, score 0.28 against -0.87 | [page](catalogue/strategy-62.md#strategy62) |
 | 62 | `Strategy62a` | the author's release | same number, deployment Strategy 62: $19,610 in 50 days, Core | optimized settings, score 0.43 against -0.07 | [page](catalogue/strategy-62.md#strategy62a) |
 | 63 | `Strategy63e` | the author's release | no deployment | optimized settings, score 0.67 against -0.20 | [page](catalogue/strategy-63.md#strategy63e) |
-| 63 | `Strategy63a` | the author's release | no deployment | optimized settings, score 0.50 against 0.26 | [page](catalogue/strategy-63.md#strategy63a) |
+| 63 | `Strategy63a` | the author's release | no deployment | optimized settings, score 0.49 against 0.26 | [page](catalogue/strategy-63.md#strategy63a) |
 | 63 | `Strategy63f` | the author's release | no deployment | optimized settings, score 0.68 against -0.23 | [page](catalogue/strategy-63.md#strategy63f) |
-| 63 | `Strategy63b` | the author's release | no deployment | optimized settings, score 0.79 against 0.17 | [page](catalogue/strategy-63.md#strategy63b) |
+| 63 | `Strategy63b` | the author's release | no deployment | optimized settings, score 0.79 against 0.16 | [page](catalogue/strategy-63.md#strategy63b) |
 | 63 | `Strategy63d` | the author's release | no deployment | optimized settings, score 0.76 against 0.09 | [page](catalogue/strategy-63.md#strategy63d) |
 | 63 | `Strategy63g` | the author's release | no deployment | optimized settings, score 0.59 against 0.36 | [page](catalogue/strategy-63.md#strategy63g) |
 | 63 | `Strategy63h` | the author's release | no deployment | the author's settings stand (0.57) | [page](catalogue/strategy-63.md#strategy63h) |
-| 63 | `Strategy63c` | the author's release | no deployment | optimized settings, score 0.80 against -0.15 | [page](catalogue/strategy-63.md#strategy63c) |
+| 63 | `Strategy63c` | the author's release | no deployment | optimized settings, score 0.79 against -0.15 | [page](catalogue/strategy-63.md#strategy63c) |
 | 64 | `Strategy64c` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | optimized settings, score 0.52 against -0.28 | [page](catalogue/strategy-64.md#strategy64c) |
 | 64 | `Strategy64b` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | the author's settings stand (0.00) | [page](catalogue/strategy-64.md#strategy64b) |
-| 64 | `Strategy60a` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | optimized settings, score 0.47 against -0.15 | [page](catalogue/strategy-64.md#strategy60a) |
+| 64 | `Strategy60a` | the author's release | same number, deployment Strategy 64 A: -$14,895 in 27 days, Qualified | optimized settings, score 0.46 against -0.17 | [page](catalogue/strategy-64.md#strategy60a) |
 | 65 | `Strategy65rev` | reversed version | same number, deployment Strategy 65: $1,405 in 4 days, Observe | final comparison queued | [page](catalogue/strategy-65.md#strategy65rev) |
 | 65 | `Strategy65` | the author's release | same number, deployment Strategy 65: $1,405 in 4 days, Observe | search running | [page](catalogue/strategy-65.md#strategy65) |
 | 66 | `Strategy66a` | the author's release | no deployment | optimized settings, score 1.07 against 0.53 | [page](catalogue/strategy-66.md#strategy66a) |
 | 66 | `Strategy66b` | the author's release | no deployment | optimized settings, score 0.63 against 0.23 | [page](catalogue/strategy-66.md#strategy66b) |
-| 66 | `Strategy66` | the author's release | no deployment | search running | [page](catalogue/strategy-66.md#strategy66) |
+| 66 | `Strategy66` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-66.md#strategy66) |
 | 67 | `Strategy67min16` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.74 against -0.42 | [page](catalogue/strategy-67.md#strategy67min16) |
 | 67 | `Strategy67min15` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.74 against -0.83 | [page](catalogue/strategy-67.md#strategy67min15) |
 | 67 | `Strategy67min14` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.97 against 0.79 | [page](catalogue/strategy-67.md#strategy67min14) |
-| 67 | `Strategy67min13` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score -1.35 against -5.94 | [page](catalogue/strategy-67.md#strategy67min13) |
+| 67 | `Strategy67min13` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score -1.36 against -6.15 | [page](catalogue/strategy-67.md#strategy67min13) |
 | 67 | `Strategy67min12` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.37 against -0.39 | [page](catalogue/strategy-67.md#strategy67min12) |
 | 67 | `Strategy67min17` | the author's release | same number, deployment Strategy 67: -$55,140 in 46 days, Core | optimized settings, score 0.74 against -0.27 | [page](catalogue/strategy-67.md#strategy67min17) |
 | 68 | `Strategy2v2` | version 2 | no deployment | optimized settings, score 0.43 against -0.28 | [page](catalogue/strategy-68.md#strategy2v2) |
 | 69 | `Strategy69` | the author's release | same number, deployment Strategy 69: -$4,845 in 50 days, Core | optimized settings, score 0.36 against -0.12 | [page](catalogue/strategy-69.md#strategy69) |
-| 69 | `Strategy69a` | the author's release | same number, deployment Strategy 69: -$4,845 in 50 days, Core | optimized settings, score 0.20 against -0.09 | [page](catalogue/strategy-69.md#strategy69a) |
+| 69 | `Strategy69a` | the author's release | same number, deployment Strategy 69: -$4,845 in 50 days, Core | optimized settings, score 0.20 against -0.10 | [page](catalogue/strategy-69.md#strategy69a) |
 | 69 | `Strategy69v2` | version 2 | same number, deployment Strategy 69: -$4,845 in 50 days, Core | optimized settings, score 0.24 against -0.03 | [page](catalogue/strategy-69.md#strategy69v2) |
 | 70 | `AutoStrategy` | the author's release | no deployment | optimized settings, score 0.94 against 0.58 | [page](catalogue/strategy-70.md#autostrategy) |
 | 70 | `AutoStrategy63` | the author's release | no deployment | the author's settings stand (-0.05) | [page](catalogue/strategy-70.md#autostrategy63) |
 | 70 | `AutoStrategy67` | the author's release | no deployment | optimized settings, score 0.39 against 0.34 | [page](catalogue/strategy-70.md#autostrategy67) |
 | 70 | `AutoStrategy72` | the author's release | no deployment | optimized settings, score 0.22 against 0.05 | [page](catalogue/strategy-70.md#autostrategy72) |
 | 70 | `AutoStrategy33` | the author's release | no deployment | optimized settings, score 0.63 against -0.19 | [page](catalogue/strategy-70.md#autostrategy33) |
-| 70 | `AutoStrategy47` | the author's release | Auto Strategy 47: $22,910 in 112 days, Core | the author's settings stand (0.02) | [page](catalogue/strategy-70.md#autostrategy47) |
+| 70 | `AutoStrategy47` | the author's release | Auto Strategy 47: $22,910 in 112 days, Core | the author's settings stand (0.00) | [page](catalogue/strategy-70.md#autostrategy47) |
 | 70 | `AutoStrategy55` | the author's release | no deployment | optimized settings, score 0.63 against 0.26 | [page](catalogue/strategy-70.md#autostrategy55) |
-| 71 | `Strategy71Energy` | the author's release | no deployment | search running | [page](catalogue/strategy-71.md#strategy71energy) |
+| 71 | `Strategy71Energy` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-71.md#strategy71energy) |
 | 71 | `Strategy71Metals` | the author's release | no deployment | search running | [page](catalogue/strategy-71.md#strategy71metals) |
 | 71 | `Strategy71Equities` | the author's release | no deployment | search running | [page](catalogue/strategy-71.md#strategy71equities) |
-| 72 | `Strategy72Equities` | the author's release | same number, deployment Strategy 72 Equities: -$1,838 in 111 days, Incubator | final comparison queued | [page](catalogue/strategy-72.md#strategy72equities) |
+| 72 | `Strategy72Equities` | the author's release | same number, deployment Strategy 72 Equities: -$1,838 in 111 days, Incubator | optimized settings, score 0.81 against 0.38 | [page](catalogue/strategy-72.md#strategy72equities) |
 | 73 | `Strategy732019to2020` | the author's release | no deployment | optimized settings, score 0.38 against 0.35 | [page](catalogue/strategy-73.md#strategy732019to2020) |
-| 73 | `Strategy732023to2024v3` | version 3 | no deployment | optimized settings, score 0.25 against 0.10 | [page](catalogue/strategy-73.md#strategy732023to2024v3) |
-| 73 | `Strategy732023to2024` | the author's release | no deployment | search running | [page](catalogue/strategy-73.md#strategy732023to2024) |
+| 73 | `Strategy732023to2024v3` | version 3 | no deployment | optimized settings, score 0.17 against -0.05 | [page](catalogue/strategy-73.md#strategy732023to2024v3) |
+| 73 | `Strategy732023to2024` | the author's release | no deployment | optimized settings, score -0.04 against -0.17 | [page](catalogue/strategy-73.md#strategy732023to2024) |
 | 74 | `Strategy74` | the author's release | same number, deployment Strategy 74: $640 in 4 days, Observe | search running | [page](catalogue/strategy-74.md#strategy74) |
 | 75 | `AutoStrategy77` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 1.37 against 0.69 | [page](catalogue/strategy-75.md#autostrategy77) |
 | 75 | `AIStrategy9LongandShort` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.92 against 0.50 | [page](catalogue/strategy-75.md#aistrategy9longandshort) |
-| 75 | `AutoStrategy83` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 1.11 against -0.36 | [page](catalogue/strategy-75.md#autostrategy83) |
+| 75 | `AutoStrategy83` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 1.10 against -0.36 | [page](catalogue/strategy-75.md#autostrategy83) |
 | 75 | `AutoStrategy78` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.57 against 0.31 | [page](catalogue/strategy-75.md#autostrategy78) |
-| 75 | `AutoStrategy81` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.20 against -0.14 | [page](catalogue/strategy-75.md#autostrategy81) |
+| 75 | `AutoStrategy81` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.18 against -0.14 | [page](catalogue/strategy-75.md#autostrategy81) |
 | 75 | `AutoStrategy76` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.40 against 0.17 | [page](catalogue/strategy-75.md#autostrategy76) |
-| 75 | `AutoStrategy88` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.48 against 0.14 | [page](catalogue/strategy-75.md#autostrategy88) |
-| 75 | `AutoStrategy90` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.32 against 0.04 | [page](catalogue/strategy-75.md#autostrategy90) |
-| 75 | `AutoStrategy92` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.32 against 0.16 | [page](catalogue/strategy-75.md#autostrategy92) |
+| 75 | `AutoStrategy88` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.46 against 0.10 | [page](catalogue/strategy-75.md#autostrategy88) |
+| 75 | `AutoStrategy90` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.26 against -0.04 | [page](catalogue/strategy-75.md#autostrategy90) |
+| 75 | `AutoStrategy92` | the author's release | same number, deployment Strategy 75: -$149,335 in 49 days, Core | optimized settings, score 0.26 against 0.11 | [page](catalogue/strategy-75.md#autostrategy92) |
 | 76 | `Strategy76` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-76.md#strategy76) |
 | 77c | `Strategy77c_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | no deployment | optimized settings, score 0.83 against 0.09 | [page](catalogue/strategy-77c.md#strategy77c_b_enhanced) |
 | 77c | `Strategy77c_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | no deployment | optimized settings, score 0.54 against 0.00 | [page](catalogue/strategy-77c.md#strategy77c_a_enhanced) |
 | 78 | `Strategy78scalper2` | the author's release | same number, deployment Strategy 78 A: $475 in 111 days, Core | optimized settings, score -0.06 against -0.68 | [page](catalogue/strategy-78.md#strategy78scalper2) |
 | 78 | `Strategy78c1unlocked` | the author's release | same number, deployment Strategy 78 A: $475 in 111 days, Core | optimized settings, score 0.19 against -0.23 | [page](catalogue/strategy-78.md#strategy78c1unlocked) |
-| 79 | `Strategy79` | the author's release | same number, deployment Strategy 79 — Reversed: -$15,795 in 5 days, Incubator | optimized settings, score 0.38 against -0.43 | [page](catalogue/strategy-79.md#strategy79) |
+| 79 | `Strategy79` | the author's release | same number, deployment Strategy 79 — Reversed: -$15,795 in 5 days, Incubator | optimized settings, score 0.23 against -0.63 | [page](catalogue/strategy-79.md#strategy79) |
 | 81 | `AutoStrategy93` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 1.05 against 0.15 | [page](catalogue/strategy-81.md#autostrategy93) |
 | 81 | `AutoStrategy98` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 1.08 against -0.22 | [page](catalogue/strategy-81.md#autostrategy98) |
 | 81 | `AutoStrategy79` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 0.25 against -0.16 | [page](catalogue/strategy-81.md#autostrategy79) |
-| 81 | `AutoStrategy97` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 0.39 against 0.01 | [page](catalogue/strategy-81.md#autostrategy97) |
+| 81 | `AutoStrategy97` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 0.33 against -0.06 | [page](catalogue/strategy-81.md#autostrategy97) |
 | 81 | `AutoStrategy101` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 0.56 against 0.05 | [page](catalogue/strategy-81.md#autostrategy101) |
-| 81 | `AutoStrategy94` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score -0.10 against -0.42 | [page](catalogue/strategy-81.md#autostrategy94) |
-| 81 | `Strategy81Long` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | search running | [page](catalogue/strategy-81.md#strategy81long) |
+| 81 | `AutoStrategy94` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score -0.18 against -0.46 | [page](catalogue/strategy-81.md#autostrategy94) |
+| 81 | `Strategy81Long` | the author's release | same number, deployment Strategy 81: $1,495 in 39 days, Incubator | optimized settings, score 0.33 against -0.23 | [page](catalogue/strategy-81.md#strategy81long) |
 | 82 | `Strategy82` | the author's release | same number, deployment Strategy 82 Short: -$350 in 111 days, Incubator | optimized settings, score 0.61 against -0.11 | [page](catalogue/strategy-82.md#strategy82) |
 | 83 | `Strategy83b` | the author's release | no deployment | optimized settings, score 0.99 against 0.79 | [page](catalogue/strategy-83.md#strategy83b) |
 | 84 | `Strategy84filter` | the author's release | no deployment | optimized settings, score 0.89 against 0.53 | [page](catalogue/strategy-84.md#strategy84filter) |
-| 85 | `Strategy85v3` | version 3 | same number, deployment Strategy 85: $34,845 in 44 days, Incubator | search running | [page](catalogue/strategy-85.md#strategy85v3) |
+| 85 | `Strategy85v3` | version 3 | same number, deployment Strategy 85: $34,845 in 44 days, Incubator | final comparison queued | [page](catalogue/strategy-85.md#strategy85v3) |
 | 86 | `ContinuationStrategy` | the author's release | no deployment | optimized settings, score -0.14 against -1.05 | [page](catalogue/strategy-86.md#continuationstrategy) |
-| 86 | `WyckoffStrategy` | the author's release | no deployment | the author's settings stand (-1.44) | [page](catalogue/strategy-86.md#wyckoffstrategy) |
-| 86 | `LivermoreStrategy` | the author's release | no deployment | the author's settings stand (-2.95) | [page](catalogue/strategy-86.md#livermorestrategy) |
+| 86 | `WyckoffStrategy` | the author's release | no deployment | the author's settings stand (-1.45) | [page](catalogue/strategy-86.md#wyckoffstrategy) |
+| 86 | `LivermoreStrategy` | the author's release | no deployment | the author's settings stand (-2.97) | [page](catalogue/strategy-86.md#livermorestrategy) |
 | 87 | `Strategy87` | the author's release | same number, deployment Strategy 87: $540 in 49 days, Observe | the author's settings stand (0.70) | [page](catalogue/strategy-87.md#strategy87) |
-| 88 | `VWAPROC_ADXStrategy` | the author's release | no deployment | search running | [page](catalogue/strategy-88.md#vwaproc_adxstrategy) |
+| 88 | `VWAPROC_ADXStrategy` | the author's release | no deployment | final comparison queued | [page](catalogue/strategy-88.md#vwaproc_adxstrategy) |
 | 89 | `Strategy89` | the author's release | same number, deployment Strategy 89: -$30,770 in 114 days, Core | search running | [page](catalogue/strategy-89.md#strategy89) |
-| 89 | `Strategy89_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 89: -$30,770 in 114 days, Core | search running | [page](catalogue/strategy-89.md#strategy89_enhanced) |
+| 89 | `Strategy89_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 89: -$30,770 in 114 days, Core | final comparison queued | [page](catalogue/strategy-89.md#strategy89_enhanced) |
 | 90 | `Strategy90` | the author's release | same number, deployment Strategy 90 V3: -$27,925 in 111 days, Core | optimized settings, score 0.29 against -0.21 | [page](catalogue/strategy-90.md#strategy90) |
 | 91 | `Strategy91` | the author's release | no deployment | optimized settings, score 0.51 against 0.49 | [page](catalogue/strategy-91.md#strategy91) |
 | 92 | `Strategy92` | the author's release | no deployment | optimized settings, score -0.11 against -0.50 | [page](catalogue/strategy-92.md#strategy92) |
 | 94 | `Strategy94v2` | version 2 | same number, deployment Strategy 94: -$22,995 in 114 days, Core | optimized settings, score -0.61 against -0.96 | [page](catalogue/strategy-94.md#strategy94v2) |
-| 94 | `Strategy94v3` | version 3 | same number, deployment Strategy 94: -$22,995 in 114 days, Core | optimized settings, score 0.89 against -0.78 | [page](catalogue/strategy-94.md#strategy94v3) |
-| 94 | `Strategy94` | the author's release | same number, deployment Strategy 94: -$22,995 in 114 days, Core | search running | [page](catalogue/strategy-94.md#strategy94) |
-| 94 | `Strategy94_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 94: -$22,995 in 114 days, Core | search running | [page](catalogue/strategy-94.md#strategy94_enhanced) |
+| 94 | `Strategy94v3` | version 3 | same number, deployment Strategy 94: -$22,995 in 114 days, Core | optimized settings, score 0.80 against -1.04 | [page](catalogue/strategy-94.md#strategy94v3) |
+| 94 | `Strategy94` | the author's release | same number, deployment Strategy 94: -$22,995 in 114 days, Core | optimized settings, score 0.32 against -1.00 | [page](catalogue/strategy-94.md#strategy94) |
+| 94 | `Strategy94_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 94: -$22,995 in 114 days, Core | optimized settings, score 0.22 against 0.13 | [page](catalogue/strategy-94.md#strategy94_enhanced) |
 | 95 | `Strategy95` | the author's release | same number, deployment Strategy 95: $19,330 in 49 days, Incubator | optimized settings, score 1.18 against 0.29 | [page](catalogue/strategy-95.md#strategy95) |
 | 96 | `Strategy96NQ` | the author's release | same number, deployment Strategy 96: $18,690 in 12 days, Incubator | the author's settings stand (0.38) | [page](catalogue/strategy-96.md#strategy96nq) |
 | 99 | `AutoStrategy99_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | same number, deployment Strategy 99: $4,560 in 95 days, Incubator | optimized settings, score -0.23 against -0.39 | [page](catalogue/strategy-99.md#autostrategy99_enhanced) |
@@ -1262,20 +1409,20 @@ The author published 204 strategy classes as open source. They are on 100 pages,
 | 102 | `CHAuthorityVWAP_Simple_Fixed` | the author's release | same number, deployment Strategy 102: $2,805 in 48 days, Observe | optimized settings, score 0.87 against 0.10 | [page](catalogue/strategy-102.md#chauthorityvwap_simple_fixed) |
 | 102 | `CHAuthorityVWAP_Retest_v2` | version 2 | same number, deployment Strategy 102: $2,805 in 48 days, Observe | optimized settings, score -2.81 against -6.16 | [page](catalogue/strategy-102.md#chauthorityvwap_retest_v2) |
 | 102 | `CHAuthorityVWAP_Touch` | the author's release | same number, deployment Strategy 102: $2,805 in 48 days, Observe | optimized settings, score 0.13 against -2.24 | [page](catalogue/strategy-102.md#chauthorityvwap_touch) |
-| 103 | `Strategy103TheDog` | the author's release | same number, deployment Strategy 103: $5,060 in 50 days, Qualified | search running | [page](catalogue/strategy-103.md#strategy103thedog) |
-| 104 | `Strategy104_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 104: -$30,005 in 113 days, Core | optimized settings, score -0.39 against -1.18 | [page](catalogue/strategy-104.md#strategy104_enhanced) |
-| 104 | `Strategy104DualHMM` | the author's release | same number, deployment Strategy 104: -$30,005 in 113 days, Core | the author's settings stand (-0.25) | [page](catalogue/strategy-104.md#strategy104dualhmm) |
+| 103 | `Strategy103TheDog` | the author's release | same number, deployment Strategy 103: $5,060 in 50 days, Qualified | final comparison queued | [page](catalogue/strategy-103.md#strategy103thedog) |
+| 104 | `Strategy104_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4) | Strategy 104: -$30,005 in 113 days, Core | optimized settings, score -0.41 against -1.18 | [page](catalogue/strategy-104.md#strategy104_enhanced) |
+| 104 | `Strategy104DualHMM` | the author's release | same number, deployment Strategy 104: -$30,005 in 113 days, Core | the author's settings stand (-0.26) | [page](catalogue/strategy-104.md#strategy104dualhmm) |
 | 105 | `Strategy105TheCat` | the author's release | same number, deployment Strategy 105: $36,720 in 50 days, Core | search running | [page](catalogue/strategy-105.md#strategy105thecat) |
-| 106 | `Strategy106_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 106 A: -$12,629 in 114 days, Core | optimized settings, score 0.50 against -0.33 | [page](catalogue/strategy-106.md#strategy106_a_enhanced) |
-| 106 | `Strategy106_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 106 B: -$1,564 in 114 days, Core | optimized settings, score -0.33 against -1.79 | [page](catalogue/strategy-106.md#strategy106_b_enhanced) |
-| 106 | `Strategy106` | the author's release | same number, deployment Strategy 106 B: -$1,564 in 114 days, Core | optimized settings, score -3.38 against -4.29 | [page](catalogue/strategy-106.md#strategy106) |
+| 106 | `Strategy106_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 106 A: -$12,629 in 114 days, Core | optimized settings, score 0.42 against -0.59 | [page](catalogue/strategy-106.md#strategy106_a_enhanced) |
+| 106 | `Strategy106_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 106 B: -$1,564 in 114 days, Core | optimized settings, score -0.69 against -2.55 | [page](catalogue/strategy-106.md#strategy106_b_enhanced) |
+| 106 | `Strategy106` | the author's release | same number, deployment Strategy 106 B: -$1,564 in 114 days, Core | optimized settings, score -5.24 against -7.51 | [page](catalogue/strategy-106.md#strategy106) |
 | 108 | `Strategy108v2_A_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment A | Strategy 108 v2 A: $41,080 in 113 days, Core | optimized settings, score -0.41 against -0.42 | [page](catalogue/strategy-108.md#strategy108v2_a_enhanced) |
 | 108 | `Strategy108v2_B_Enhanced` | "Enhanced" build of the author's 2026 forward-test package (v4), deployment B | Strategy 108 v2 B: $28,455 in 113 days, Core | the author's settings stand (0.06) | [page](catalogue/strategy-108.md#strategy108v2_b_enhanced) |
-| 108 | `Strategy108` | the author's release | same number, deployment Strategy 108 v2 A: $41,080 in 113 days, Core | the author's settings stand (-2.53) | [page](catalogue/strategy-108.md#strategy108) |
+| 108 | `Strategy108` | the author's release | same number, deployment Strategy 108 v2 A: $41,080 in 113 days, Core | the author's settings stand (-1.68) | [page](catalogue/strategy-108.md#strategy108) |
 | 251 | `Strategy251` | the author's release | same number, deployment Strategy 251: -$6,455 in 46 days, Core | optimized settings, score -0.60 against -2.27 | [page](catalogue/strategy-251.md#strategy251) |
 | 252 | `Strategy252` | the author's release | no deployment | optimized settings, score -0.53 against -2.82 | [page](catalogue/strategy-252.md#strategy252) |
-| 253 | `Strategy253` | the author's release | no deployment | search running | [page](catalogue/strategy-253.md#strategy253) |
-| AI-6 | `AIStrategy6ShortandLong` | the author's release | no deployment | optimized settings, score 0.20 against -0.73 | [page](catalogue/strategy-AI-6.md#aistrategy6shortandlong) |
+| 253 | `Strategy253` | the author's release | no deployment | optimized settings, score 0.19 against 0.14 | [page](catalogue/strategy-253.md#strategy253) |
+| AI-6 | `AIStrategy6ShortandLong` | the author's release | no deployment | optimized settings, score 0.14 against -0.77 | [page](catalogue/strategy-AI-6.md#aistrategy6shortandlong) |
 | unnumbered | `Stddev` | the author's release | no deployment | optimized settings, score -1.55 against -2.64 | [page](catalogue/strategy-unnumbered.md#stddev) |
 | unnumbered | `ShowcaseFeed` | the author's release | no deployment | none (sends no orders) | [page](catalogue/strategy-unnumbered.md#showcasefeed) |
 
