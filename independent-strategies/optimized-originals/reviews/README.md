@@ -21,3 +21,4 @@ A separate reviewer (another model, working from copies of the files and of the 
 | [b15](b15.md) | 2026-12-01 05:45 | Strategy72Equities, Strategy76, Strategy33, Strategy65rev, Strategy50c1rev, Strategy71Energy, Strategy50f1, Strategy66, Strategy65 |
 | [b16](b16.md) | 2026-12-01 05:45 | Strategy34, Strategy81Long, Strategy71Metals, Strategy89, Strategy38, Strategy85v3, Strategy35, Strategy71Equities, Strategy67min13 |
 | [b17](b17.md) | 2026-12-01 05:45 | Strategy105TheCat, Strategy103TheDog, Strategy74, GROK3, Strategy253, Strategy94_Enhanced, Strategy732023to2024, Blockbaby2 |
+| [b18](b18.md) | 2026-12-01 08:10 | Strategy81Long, Strategy89_Enhanced, VWAPROC_ADXStrategy, OpenAI03, Strategy37, Strategy85v3 |

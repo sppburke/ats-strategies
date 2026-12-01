@@ -13,8 +13,8 @@
 // SecondarySignalExitQuantity replaces the quantity 1 in both exits naming the MNQ Entry signal.
 // BAR-CLOSE VARIANT. The author's class acts inside the bar (Calculate.OnEachTick). This variant evaluates the same rules
 // once per bar close (Calculate.OnBarClose), which is how every back-test of the study ran: the tick history starts in
-// late November 2025, so an each-tick class cannot be back-tested before that. The each-tick variant is a separate,
-// separately labeled class (Strategy85v3OptimizedEachTick), tuned on that shorter tick history (README.md says whether it is delivered yet).
+// late November 2025, so an each-tick class cannot be back-tested before that. No each-tick variant is delivered:
+// the tick history of the micros, its second leg, is not there.
 
 #region Using declarations
 using System;

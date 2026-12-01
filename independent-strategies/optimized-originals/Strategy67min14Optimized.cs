@@ -12,7 +12,7 @@
 // BAR-CLOSE VARIANT. The author's class acts inside the bar (Calculate.OnPriceChange). This variant evaluates the same rules
 // once per bar close (Calculate.OnBarClose), which is how every back-test of the study ran: the tick history starts in
 // late November 2025, so an each-tick class cannot be back-tested before that. The each-tick variant is a separate,
-// separately labeled class (Strategy67min14OptimizedEachTick), tuned on that shorter tick history (README.md says whether it is delivered yet).
+// separately labeled class (Strategy67min14OptimizedEachTick), tuned on that shorter tick history (README.md lists them).
 
 #region Using declarations
 using System;

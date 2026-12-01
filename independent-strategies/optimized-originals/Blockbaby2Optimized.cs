@@ -9,8 +9,8 @@
 // CrossLookbackBars replaces 1 in both CrossAbove and both CrossBelow calls.
 // BAR-CLOSE VARIANT. The author's class acts inside the bar (Calculate.OnEachTick). This variant evaluates the same rules
 // once per bar close (Calculate.OnBarClose), which is how every back-test of the study ran: the tick history starts in
-// late November 2025, so an each-tick class cannot be back-tested before that. The each-tick variant is a separate,
-// separately labeled class (Blockbaby2OptimizedEachTick), tuned on that shorter tick history (README.md says whether it is delivered yet).
+// late November 2025, so an each-tick class cannot be back-tested before that. No each-tick variant is delivered:
+// its fixed price levels lie far below every price of the twelve months of ticks, so it cannot trade in them.
 
 #region Using declarations
 using System;
