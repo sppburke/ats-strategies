@@ -3,6 +3,7 @@
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
 // Chart on NQ: 50-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 50-minute bars, and set SL = 100, TP = 8 (MES: the same).
+// On the micros the settings in account currency would be one tenth (Two_Contract_Minimum, Three_Contract_Minimum, Four_Contract_Minimum, Five_Contract_Minimum); not simulated.
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
 // The bar-close variant is Strategy69v2Optimized.cs; how both were made: README.md beside this file.
 // Each-tick study of Strategy69v2 with an optional limit on entries per primary bar.
