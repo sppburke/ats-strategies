@@ -76,7 +76,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				BollingerPivotCrossLookback = 1;
 				AdlThreshold = 11980;
 				AdlCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 42-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 42-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				ProfitTargetFraction = 0.0625; TrailingStopFraction = 0.0325; AdxThreshold = 12.2; BollingerPeriod = 7;
 				AdlThreshold = 5985;
 			}

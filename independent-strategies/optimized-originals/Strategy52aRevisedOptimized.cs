@@ -1,6 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-30) ----
 // NQ and MNQ: 44-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 44-minute bars, the same settings.
+// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 50, Three_Contract_Minimum = 100, Four_Contract_Minimum = 150, Five_Contract_Minimum = 200; MES Two_Contract_Minimum = 50, Three_Contract_Minimum = 100, Four_Contract_Minimum = 150, Five_Contract_Minimum = 200 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy52aRevised (Strategy 52; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy52/Strategy52aRevised.cs
@@ -81,7 +82,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ThirdTierQuantity = 3;
 				FourthTierQuantity = 4;
 				FifthTierQuantity = 5;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 44-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 44-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				MiddleBandLookback = 2; SecondTierQuantity = 1; ThirdTierQuantity = 1; FourthTierQuantity = 1; FifthTierQuantity = 1;
 				Bolingerpar = 90; Standev = 3;
 			}

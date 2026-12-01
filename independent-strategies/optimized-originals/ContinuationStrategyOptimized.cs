@@ -74,7 +74,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
                 // Disable default stop loss and profit target
                 // We'll set stop losses in OnBarUpdate before entering positions
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 69-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 69-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 FastMAPeriod = 70; SlowMAPeriod = 88; VolumeThreshold = 15000;
             }
             else if (State == State.Configure)

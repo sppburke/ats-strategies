@@ -1,6 +1,6 @@
 # Strategy 31: the author's open-source classes
 
-Written 2026-11-30 15:13 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-31.md`](../../strategies/strategy-31.md).
+Written 2026-11-30 22:31 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-31.md`](../../strategies/strategy-31.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -63,7 +63,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score 0.38 against 0.09 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.53 against 0.23). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy31Optimized.cs`](../optimized-originals/Strategy31Optimized.cs), labeled `Strategy31Optimized`; its defaults are the settings for NQ and MNQ on 30-minute bars. ES and MES: 30-minute bars, the same settings.
-- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (4252 trades), ES (4295 trades).
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (4252 trades), ES (4295 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `ExitCrossLookback` 1 → 2, `VMARes` 14 → 10, `VolumeLookback` 1 → 2, bar period (minutes) 60 → 30.
 - **Changed from the reference set-up, ES and MES:** `ExitCrossLookback` 1 → 2, `VMARes` 14 → 10, `VolumeLookback` 1 → 2, bar period (minutes) 60 → 30.
 
@@ -134,3 +134,5 @@ Bars: [30, 45, 60, 75, 90] -> [14, 22, 30, 45] (lower edge, beyond it).
 Sets per market per bar period: 27; per market: 108.
 
 </details>
+
+- **Independent review** ([b01](../optimized-originals/reviews/b01.md), 2026-11-30 14:24; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 8, 10; corrected or answered since: 8. The reviewer on the weight of the evidence (figures as they were on that day): Across 5,760/108 settings, walk-forward scored 0.29/−0.80 and first-grid overfitting was 63%. The delivered candidate’s neighbors ranged from −0.05 to 0.68. ES made money in four of eight years and the top 5% supplied **4,811%** of its net. Double costs leave $136/−$50, with MES at −$13.

@@ -52,7 +52,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Name                                      = "AutoStrategy63Optimized";
 				Description                               = "OPTIMIZED version of the author's open-source ATS class AutoStrategy63 (Strategy 70; the author's reference settings are its defaults: no tested change beat them).";
 				SupportsOptimizationGraph                 = false;
-				// ---- OPTIMIZED DEFAULTS (2026-11-29: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (2026-11-30: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
 			}
 			else if (State == State.Configure)
 			{

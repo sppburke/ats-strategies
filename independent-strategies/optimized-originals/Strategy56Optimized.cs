@@ -81,7 +81,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				LongFisherPeriod = 10;
 				ShortFisherPeriod = 10;
 				CrossLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 53-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 53-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				LongVwmaPeriod = 45; EnterShortFischer = -3; ExitLongFischer = 6; ExitShortFischer = -3; StopLoss = 250;
 			}
 			else if (State == State.Configure)

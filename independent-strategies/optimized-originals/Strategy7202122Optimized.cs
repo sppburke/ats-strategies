@@ -83,7 +83,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				RssLength = 5;
 				MacdCrossLookbackBars = 1;
 				OscillatorCrossLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 14-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 14-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				MacdFastPeriod = 6; MacdSlowPeriod = 20; MacdSmoothPeriod = 6; DoubleStochasticsPeriod = 6; RssSlowEmaPeriod = 12;
 				RssLength = 3;
 			}

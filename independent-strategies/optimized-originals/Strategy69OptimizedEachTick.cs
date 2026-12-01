@@ -4,7 +4,7 @@
 // Chart on NQ: 58-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 58-minute bars, and set SL = 200 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant (Strategy69Optimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
+// The bar-close variant is Strategy69Optimized.cs; how both were made: README.md beside this file.
 // Each-tick study copy of Strategy69Optimized with an optional limit on entries per primary bar.
 // OPTIMIZED version of the author's open-source ATS class Strategy69 (Strategy 69; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy69_69a_69v2/Strategy69.cs

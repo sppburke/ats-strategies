@@ -97,7 +97,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PreviouscrossaboveMACDbid					= 1;
 				PreviouscrossdownMACD					= 1;
 				PreviouscrossaboveMACD					= 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 52-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 52-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				RtySlowPeriod = 36; ExitFastPeriod = 16; ExitSlowPeriod = 34; ExitCrossLookback = 2; SL = 10000; TP = 10000;
 			}
 			else if (State == State.Configure)

@@ -79,7 +79,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MiddleVwmaPeriod = 36;
 				SlowVwmaPeriod = 72;
 				CrossLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 45-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 45-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				FastVwmaPeriod = 14; MiddleVwmaPeriod = 66; SlowVwmaPeriod = 146;
 			}
 			else if (State == State.Configure)

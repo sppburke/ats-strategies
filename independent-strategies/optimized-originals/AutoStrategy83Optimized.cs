@@ -61,7 +61,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MomentumPeriod = 14;
 				MomentumThreshold = -140;
 				CrossLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 41-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 41-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				ParabolicStopFraction = 0.0625; MomentumPeriod = 6; MomentumThreshold = -320; CrossLookbackBars = 2;
 			}
 			else if (State == State.Configure)

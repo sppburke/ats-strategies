@@ -60,7 +60,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ChaikinFastPeriod        = 3;
 				ChaikinSlowPeriod        = 10;
 				ChaikinEntryThreshold    = 8660;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 55-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 55-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				ParabolicStopFraction = 0.0125; ChaikinFastPeriod = 4; ChaikinEntryThreshold = 15150;
 			}
 			else if (State == State.Configure)

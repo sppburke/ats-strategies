@@ -376,7 +376,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 AsiaStartMinute = 0;
                 AsiaEndHour = 8;
                 AsiaEndMinute = 30;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 2-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 2-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 Mode = ModeR.RetestB; MinHoldBars = 2; Session = SessionProfile.AsiaOvernight; PresetTimeStopBars = 75;
             }
             else if (State == State.Configure)

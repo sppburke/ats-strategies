@@ -83,7 +83,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				StochasticCrossLookback = 1;
 				MacdCrossLookback = 1;
 				MacdSlopeLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 40-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 40-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				EndTime = 131500; FlattenAtWindowEnd = false; MacdFastPeriod = 8; MacdSlowPeriod = 42; MacdSmoothPeriod = 6;
 				MacdCrossLookback = 3;
 			}

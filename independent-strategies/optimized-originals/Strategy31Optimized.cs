@@ -74,7 +74,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				EntryCrossLookback = 1;
 				ExitCrossLookback = 1;
 				VolumeLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 30-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 30-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				ExitCrossLookback = 2; VolumeLookback = 2; VMARes = 10;
 			}
 			else if (State == State.Configure)

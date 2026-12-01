@@ -92,7 +92,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				AdxrInterval = 10;
 				AdxrPeriod = 14;
 				AdxCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 34-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 34-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				DStop = 85; Dsbottom = 5; PfeStochPeriod = 14; TrendPfePeriod = 20; MacdFastPeriod = 16; AdxCrossLookback = 2;
 			}
 			else if (State == State.Configure)

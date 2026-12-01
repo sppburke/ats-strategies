@@ -93,7 +93,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PreviouscrossaboveMACDbid					= 1;
 				PreviouscrossdownMACD					= 1;
 				PreviouscrossaboveMACD					= 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 4-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 4-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				MacdSmoothPeriod = 4; EntryStartHour = 3; EntryEndHour = 13; SL = 3125; TP = 100; Limitlong = 0; Limitshort = 0;
 				MACDtop = 40; MACDbottom = -40;
 			}

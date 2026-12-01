@@ -1,6 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-30) ----
 // NQ and MNQ: 55-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 55-minute bars, and set Limitlong = -2, MACD_Max = 10, MACD_Min = -10, Stop_loss = 200000, Take_profit = 200000.
+// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800; MES Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy45 (Strategy 45; not the author's settings).
 // Reference source: boxsrc/Strategies/ATS_CT/Strategy45CT.cs
@@ -112,7 +113,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ThreeContractTierQuantity = 3;
 				FourContractTierQuantity = 4;
 				FiveContractTierQuantity = 5;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 55-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 55-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				MACD_Max = 50; MACD_Min = -50; MacdSmoothPeriod = 8; TwoContractTierQuantity = 1; ThreeContractTierQuantity = 1;
 				FourContractTierQuantity = 1; FiveContractTierQuantity = 1;
 			}

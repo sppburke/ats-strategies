@@ -100,7 +100,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PrimaryMacdSmooth = 9;
 				RtyCrossLookback = 1;
 				PrimaryCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 13-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 13-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				RtyMacdSmooth = 15; PrimaryMacdSlow = 18; PrimaryMacdSmooth = 11; PrimaryCrossLookback = 3;
 			}
 			else if (State == State.Configure)

@@ -61,7 +61,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				DemaPeriod = 14;
 				DayHighBarsAgo = 1;
 				DemaBarsAgo = 2;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 79-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 79-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				ParabolicStopFraction = 0.0069; DemaPeriod = 20; DayHighBarsAgo = 0; DemaBarsAgo = 4;
 			}
 			else if (State == State.Configure)

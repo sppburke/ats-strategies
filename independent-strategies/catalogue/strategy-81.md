@@ -1,6 +1,6 @@
 # Strategy 81: the author's open-source classes
 
-Written 2026-11-30 21:12 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
+Written 2026-11-30 22:31 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-81.md`](../../strategies/strategy-81.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -62,7 +62,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 1.05 against 0.15 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 1.03 against 0.19). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`AutoStrategy93Optimized.cs`](../optimized-originals/AutoStrategy93Optimized.cs), labeled `AutoStrategy93Optimized`; its defaults are the settings for NQ and MNQ on 18-minute bars. ES and MES: 18-minute bars, the same settings.
-- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (849 trades), ES (560 trades).
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (849 trades), ES (560 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `FoscPeriod` 14 → 20, `FoscThreshold` -0.544 → -0.324, `ProfitTargetFraction` 0.01 → 0.0115, `StopLossFraction` 0.005 → 0.007, bar period (minutes) 14 → 18.
 - **Changed from the reference set-up, ES and MES:** `FoscPeriod` 14 → 20, `FoscThreshold` -0.544 → -0.324, `ProfitTargetFraction` 0.01 → 0.0115, `StopLossFraction` 0.005 → 0.007, bar period (minutes) 14 → 18.
 
@@ -85,7 +85,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract): NQ $126 → $114; MNQ $14 → $12; ES $59 → $52; MES $6 → $5.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 100%; MNQ 95%; ES 84%; MES 78%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 −$5,828, 2020 $43,371, 2021 $7,021, 2022 $21,225, 2023 $21,107, 2024 $29,764, 2025 $72,620, 2026 $66,262; ES 2019 −$3,050, 2020 $35,392, 2021 $2,885, 2022 $4,660, 2023 $17,245, 2024 −$118, 2025 $48,890, 2026 $14,049.
-- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 16: 0.68, 17: 0.58, **18: 1.08**, 19: 0.62, 20: 0.39 (mean 0.67; the five side by side 0.74, mean correlation of their daily results 0.79); ES 16: 0.67, 17: 0.85, **18: 0.97**, 19: 0.80, 20: 0.55 (mean 0.77; the five side by side 0.82, mean correlation of their daily results 0.82). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length. It is not a way to trade with less market impact: the five charts often enter together, and all leave at the session's close together.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 16: 0.68, 17: 0.58, **18: 1.08**, 19: 0.62, 20: 0.39 (mean 0.67; the five side by side 0.74, mean correlation of their daily results 0.79; 17% of their entries and 73% of their exits fall on the same time and side as one on another of the five charts); ES 16: 0.67, 17: 0.85, **18: 0.97**, 19: 0.80, 20: 0.55 (mean 0.77; the five side by side 0.82, mean correlation of their daily results 0.82; 18% of their entries and 76% of their exits fall on the same time and side as one on another of the five charts). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length; market impact of orders that fall together is not in its score, which charges each chart as if it traded alone.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 3 contracts (capital about $1,085,330, $347 a day); two thirds up to 14 ($5,066,534, $1,200 a day); most net result a day at 41 contracts ($14,965,500, $1,923 a day); participation limit: not met even by one contract (30.1% of the entries and 46.9% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 4 contracts (capital about $146,287, $49 a day); two thirds up to 25 ($922,158, $229 a day); most net result a day at 64 contracts ($2,370,255, $343 a day); participation limit: not met even by one contract (16.2% of the entries and 39.2% of those exits exceed it at one contract).
@@ -203,9 +203,9 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score 1.08 against -0.22 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 1.03 against -0.31). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`AutoStrategy98Optimized.cs`](../optimized-originals/AutoStrategy98Optimized.cs), labeled `AutoStrategy98Optimized`; its defaults are the settings for NQ and MNQ on 22-minute bars. ES and MES: 22-minute bars, the same settings.
-- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (440 trades), ES (412 trades).
-- **Changed from the reference set-up, NQ and MNQ:** `AdxPeriod` 14 → 8, `AdxThreshold` 40.8 → 55.8, `CrossLookbackBars` 1 → 3, `ParabolicStopFraction` 0.0125 → 0.0145, bar period (minutes) 90 → 22.
-- **Changed from the reference set-up, ES and MES:** `AdxPeriod` 14 → 8, `AdxThreshold` 40.8 → 55.8, `CrossLookbackBars` 1 → 3, `ParabolicStopFraction` 0.0125 → 0.0145, bar period (minutes) 90 → 22.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (440 trades), ES (412 trades).
+- **Changed from the reference set-up, NQ and MNQ:** `AdxPeriod` 14 → 8, `AdxThreshold` 40.800000000032 → 55.800000000032, `CrossLookbackBars` 1 → 3, `ParabolicStopFraction` 0.0125 → 0.0145, bar period (minutes) 90 → 22.
+- **Changed from the reference set-up, ES and MES:** `AdxPeriod` 14 → 8, `AdxThreshold` 40.800000000032 → 55.800000000032, `CrossLookbackBars` 1 → 3, `ParabolicStopFraction` 0.0125 → 0.0145, bar period (minutes) 90 → 22.
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
 
@@ -226,7 +226,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 - **With the costs doubled** (net result a day at one contract): NQ $63 → $55; MNQ $7 → $6; ES $23 → $17; MES $3 → $2.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 113%; MNQ 106%; ES 143%; MES 108%.
 - **Net result by year** (one contract, after modeled costs): NQ 2019 −$7,875, 2020 −$266, 2021 $1,775, 2022 −$13,222, 2023 $33,081, 2024 $16,028, 2025 $42,463, 2026 $55,563; ES 2019 −$4,725, 2020 $8,998, 2021 −$3,509, 2022 −$12,145, 2023 $10,447, 2024 −$197, 2025 $31,152, 2026 $17,725.
-- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 20: 0.65, 21: 1.08, **22: 1.34**, 23: 0.98, 24: 0.62 (mean 0.93; the five side by side 1.05, mean correlation of their daily results 0.68); ES 20: 0.31, 21: 0.72, **22: 0.71**, 23: 0.11, 24: −0.01 (mean 0.37; the five side by side 0.45, mean correlation of their daily results 0.67). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length. It is not a way to trade with less market impact: the five charts often enter together, and all leave at the session's close together.
+- **Neighbouring bar lengths** (score of one market at that many minutes, the delivered length in bold, same settings, one contract): NQ 20: 0.65, 21: 1.08, **22: 1.34**, 23: 0.98, 24: 0.62 (mean 0.93; the five side by side 1.05, mean correlation of their daily results 0.68; 6% of their entries and 53% of their exits fall on the same time and side as one on another of the five charts); ES 20: 0.31, 21: 0.72, **22: 0.71**, 23: 0.11, 24: −0.01 (mean 0.37; the five side by side 0.45, mean correlation of their daily results 0.67; 4% of their entries and 53% of their exits fall on the same time and side as one on another of the five charts). The mean says more about what to expect than the delivered length alone. The combination of the five measures how much the result depends on the bar length; market impact of orders that fall together is not in its score, which charges each chart as if it traded alone.
 - **Size in the cost model** (the study's model of fees, half-spread and market impact, not measurements of real fills; capital = the account size at which the position's modeled daily standard deviation is 0.5% of it). The first three sizes of a line ignore the model's participation limit; its end says what that limit allows (at most 10% of the entries and at most 10% of the market and stop exits may be larger than the model's share of the minute's forecast volume):
   - NQ: 90% of the one-contract Sharpe ratio kept up to 4 contracts (capital about $848,067, $230 a day); two thirds up to 25 ($5,288,703, $1,046 a day); most net result a day at 75 contracts ($15,850,716, $1,705 a day); participation limit: not met even by one contract (53.1% of the entries and 42.6% of those exits exceed it at one contract).
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 6 contracts (capital about $125,744, $37 a day); two thirds up to 36 ($753,364, $165 a day); most net result a day at 116 contracts ($2,427,890, $282 a day); participation limit: not met even by one contract (35.6% of the entries and 35.1% of those exits exceed it at one contract).
@@ -254,7 +254,7 @@ How the choice was made and tested:
 | `s2` (0.71) | $67 (0.71 / 1.33; $24,886; 0.85) | $7 (0.77 / 1.29; $2,452; 0.89) | $8 (0.17 / 1.24; $53,324; 0.44) | $2 (0.32 / 1.14; $3,156; 0.66) |
 
 - Candidate `s1`, what differs from the delivered settings: `CrossLookbackBars` 3 → 2, `ParabolicStopFraction` 0.0145 → 0.0155 (on every market).
-- Candidate `s2`, what differs from the delivered settings: `AdxPeriod` 8 → 6, `AdxThreshold` 55.8 → 55.8, `CrossLookbackBars` 3 → 1, `ParabolicStopFraction` 0.0145 → 0.0155 (on every market).
+- Candidate `s2`, what differs from the delivered settings: `AdxPeriod` 8 → 6, `AdxThreshold` 55.800000000032 → 55.8, `CrossLookbackBars` 3 → 1, `ParabolicStopFraction` 0.0145 → 0.0155 (on every market).
 
 **Second grid.** The note written before its runs (a correction made later is marked as one):
 
@@ -313,7 +313,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.25 against -0.16 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.48 against -0.10). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`AutoStrategy79Optimized.cs`](../optimized-originals/AutoStrategy79Optimized.cs), labeled `AutoStrategy79Optimized`; its defaults are the settings for NQ and MNQ on 6-minute bars. ES and MES: 6-minute bars, the same settings.
-- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (594 trades), ES (2011 trades).
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (594 trades), ES (2011 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `CrossBelowThreshold` 17200 → 10320, `FastPeriod` 3 → 5, `ProfitTargetFraction` 0.0125 → 0.0075, `SlowPeriod` 10 → 14, `TrailStopFraction` 0.01 → 0.014, bar period (minutes) 5 → 6.
 - **Changed from the reference set-up, ES and MES:** `CrossBelowThreshold` 17200 → 10320, `FastPeriod` 3 → 5, `ProfitTargetFraction` 0.0125 → 0.0075, `SlowPeriod` 10 → 14, `TrailStopFraction` 0.01 → 0.014, bar period (minutes) 5 → 6.
 
@@ -384,6 +384,8 @@ Sets per market per bar period: 243; per market: 972.
 
 </details>
 
+- **Independent review** ([b03](../optimized-originals/reviews/b03.md), 2026-11-30 20:20; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 4, 8, 10. The reviewer on the weight of the evidence (figures as they were on that day): 486/972 settings, neighbourhood 0.52. The winner led 0.2525 to 0.2450. On shared NQ/MNQ history only 20 of 578 mini entries matched any of the 1,447 micro entries. The same 10,320-contract Chaikin level acts differently on the two volume series. Top shares are 136%/451%. Doubled costs leave $35/$1 on the minis and losses on both micros.
+
 
 ### `AutoStrategy97`
 
@@ -434,9 +436,9 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.39 against 0.01 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.47 against 0.09). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`AutoStrategy97Optimized.cs`](../optimized-originals/AutoStrategy97Optimized.cs), labeled `AutoStrategy97Optimized`; its defaults are the settings for NQ and MNQ on 42-minute bars. ES and MES: 42-minute bars, the same settings.
-- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (12230 trades), ES (11986 trades).
-- **Changed from the reference set-up, NQ and MNQ:** `AdlThreshold` 11980 → 5985, `AdxThreshold` 35.4 → 12.2, `BollingerPeriod` 14 → 7, `ProfitTargetFraction` 0.035 → 0.0625, `TrailingStopFraction` 0.0175 → 0.0325, bar period (minutes) 57 → 42.
-- **Changed from the reference set-up, ES and MES:** `AdlThreshold` 11980 → 5985, `AdxThreshold` 35.4 → 12.2, `BollingerPeriod` 14 → 7, `ProfitTargetFraction` 0.035 → 0.0625, `TrailingStopFraction` 0.0175 → 0.0325, bar period (minutes) 57 → 42.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (12230 trades), ES (11986 trades).
+- **Changed from the reference set-up, NQ and MNQ:** `AdlThreshold` 11980 → 5985, `AdxThreshold` 35.400000000041 → 12.2, `BollingerPeriod` 14 → 7, `ProfitTargetFraction` 0.035 → 0.0625, `TrailingStopFraction` 0.0175 → 0.0325, bar period (minutes) 57 → 42.
+- **Changed from the reference set-up, ES and MES:** `AdlThreshold` 11980 → 5985, `AdxThreshold` 35.400000000041 → 12.2, `BollingerPeriod` 14 → 7, `ProfitTargetFraction` 0.035 → 0.0625, `TrailingStopFraction` 0.0175 → 0.0325, bar period (minutes) 57 → 42.
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
 
@@ -453,6 +455,7 @@ Back-tests on historical bars with one contract (one base unit for a class that 
 
 Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (where their data start here), all to 2026-11-13. *Trades* are those the cost model can price (an entry needs 20 earlier sessions of volume history; most runs hold a few more). *Net $ a day* is per session day of the period, idle days included. *Profit factor* is the result of the winning days divided by that of the losing days, *largest drawdown* is measured on daily closing balances (intraday lows are not in it). Nothing here is an out-of-sample result.
 
+- **More than one contract at once:** every entry is one contract, but entries add up: the delivered settings held up to 12 on NQ, 12 on MNQ, 9 on ES, 13 on MES at the same time. The results below (and the sizes of the capacity tables) count every entry as one contract, so the exposure and the margin are that many times larger than "one contract" says.
 - **Net result a day at one contract, reference set-up → delivered:** NQ $194 → $560 (Sharpe 0.16 → 0.42, since 2024 −0.12 → 0.49); MNQ $14 → $51 (Sharpe 0.12 → 0.38, since 2024 −0.17 → 0.46); ES $97 → $325 (Sharpe 0.15 → 0.45, since 2024 −0.04 → 0.65); MES −$12 → $19 (Sharpe −0.17 → 0.24, since 2024 −0.17 → 0.55).
 - **With the costs doubled** (net result a day at one contract): NQ $560 → $365; MNQ $51 → $25; ES $325 → $155; MES $19 → −$7.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 448%; MNQ 501%; ES 418%; MES 766%.
@@ -482,8 +485,8 @@ How the choice was made and tested:
 | `s1b` (0.28) | $429 (0.33 / 0.36; $480,613; 0.45) | $41 (0.31 / 0.34; $50,215; 0.40) | $222 (0.32 / 0.38; $317,485; 0.23) | $8 (0.11 / 0.29; $24,531; 0.04) |
 | `s2` (0.39), delivered | $560 (0.42 / 0.49; $551,866; 0.55) | $51 (0.38 / 0.46; $57,491; 0.47) | $325 (0.45 / 0.65; $313,754; 0.38) | $19 (0.24 / 0.55; $25,134; 0.16) |
 
-- Candidate `s1`, what differs from the delivered settings: `AdlThreshold` 5985 → 7980, `AdxThreshold` 12.2 → 23.8, `BollingerPeriod` 7 → 9, `ProfitTargetFraction` 0.0625 → 0.05, `TrailingStopFraction` 0.0325 → 0.025 (on every market).
-- Candidate `s1b`, what differs from the delivered settings: `AdxPeriod` 14 → 9, `AdlThreshold` 5985 → 7980, `AdxThreshold` 12.2 → 35.4, `BollingerPeriod` 7 → 9, `ProfitTargetFraction` 0.0625 → 0.05, `TrailingStopFraction` 0.0325 → 0.025 (on every market).
+- Candidate `s1`, what differs from the delivered settings: `AdlThreshold` 5985 → 7980, `AdxThreshold` 12.2 → 23.800000000041, `BollingerPeriod` 7 → 9, `ProfitTargetFraction` 0.0625 → 0.05, `TrailingStopFraction` 0.0325 → 0.025 (on every market).
+- Candidate `s1b`, what differs from the delivered settings: `AdxPeriod` 14 → 9, `AdlThreshold` 5985 → 7980, `AdxThreshold` 12.2 → 35.400000000041, `BollingerPeriod` 7 → 9, `ProfitTargetFraction` 0.0625 → 0.05, `TrailingStopFraction` 0.0325 → 0.025 (on every market).
 
 **Second grid.** The note written before its runs (a correction made later is marked as one):
 
@@ -505,6 +508,8 @@ Bars: [42, 57, 72, 87] -> [22, 32, 42, 57] (lower edge, beyond it).
 Sets per market per bar period: 243; per market: 972.
 
 </details>
+
+- **Independent review** ([b04](../optimized-originals/reviews/b04.md), 2026-11-30 21:10; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 1, 8, 9, 11, 12, 13, 14; corrected or answered since: 1, 14. The reviewer on the weight of the evidence (figures as they were on that day): Of 1,944/972 settings, the second grid had 648 distinct joint outcomes. ADL thresholds 3,990, 5,985 and 7,980 gave identical outcomes at the winner. Its neighborhood scored 0.47, overfitting was 76.6% and walk-forward 0.37/0.13. NQ lost $503,221 in 2022. Its best 5% supplied 448% of net. Doubled costs leave $365/$155 per mini day under separate exit pricing. Its percentage target and trailing stop also depend on a price sequence that one-minute bars cannot establish.
 
 
 ### `AutoStrategy101`
@@ -571,6 +576,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
   - MNQ: 90% of the one-contract Sharpe ratio kept up to 3 contracts (capital about $135,080, $31 a day); two thirds up to 14 ($631,616, $106 a day); most net result a day at 39 contracts ($1,765,006, $166 a day); participation limit: not met even by one contract (76.2% of the entries and 32.8% of those exits exceed it at one contract).
   - ES: 90% of the one-contract Sharpe ratio kept up to 2 contracts (capital about $485,722, $50 a day); two thirds up to 5 ($1,214,994, $98 a day); most net result a day at 13 contracts ($3,162,414, $141 a day); participation limit: not met even by one contract (72.9% of the entries and 5.6% of those exits exceed it at one contract).
   - MES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $26,750, $0.2 a day); two thirds up to 1 ($26,750, $0.2 a day); most net result a day at 1 contract ($26,750, $0.2 a day); participation limit: not met even by one contract (80.4% of the entries and 13.2% of those exits exceed it at one contract).
+- **Size with every order worked over 10 minutes inside the model's volume limits** (a replay of an execution program; the class has no setting for it; explained in [BOOK.md](../optimized-originals/BOOK.md)): NQ: at least nine tenths of the executed exits on time up to 1 contract (the largest size of the tested ladder that still does; 1.3% late there); 90% of the one-contract Sharpe ratio up to 1 ($92 a day, Sharpe 0.70), two thirds up to 1 ($92 a day, Sharpe 0.70); ES: at least nine tenths of the executed exits on time up to 8 contracts (the largest size of the tested ladder that still does; 8.2% late there); 90% of the one-contract Sharpe ratio up to 2 ($55 a day, Sharpe 0.36), two thirds up to 8 ($178 a day, Sharpe 0.30).
 
 **Delivered: optimized settings (candidate `s1`).** On the final comparison it scores 0.56 against 0.05 for the reference set-up (mean over NQ, MNQ, ES and MES; over NQ and ES alone 0.64 and 0.06): on NQ 0.69 over the whole history and 1.03 for 2024-26 (reference set-up: 0.51 and −0.15), on ES 0.20 and 0.66 (0.30 and −0.42), on MNQ 0.69 and 1.11 (0.63 and 0.01), on MES −0.28 and 0.39 (−0.01 and −0.47). **On MES this candidate earned its result in the later years:** 2021 to 2023 net −$5,125 together and 2024 to 2026 net $5,333. In the walk-forward check of its study, the selection rule chose settings a year at a time from the trades of both instruments' earlier years (the cost inputs of each combination come from its whole run), and those settings scored 0.51 on NQ and 0.15 on ES in the years that followed. The study's final choice, made with the whole history in view, scored 0.65 and 0.32 on the same days (range-normalized Sharpe ratios of the optimizer's runs; the notes below give the walk-forward figures of the grid the candidate comes from).
 

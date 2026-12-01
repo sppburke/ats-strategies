@@ -63,7 +63,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				RsiSmooth = 3;
 				RsiCrossLevel = 34;
 				CrossLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 52-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 52-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				ParabolicStopFraction = 0.04; RsiPeriod = 8; RsiSmooth = 4;
 			}
 			else if (State == State.Configure)

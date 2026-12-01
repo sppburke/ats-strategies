@@ -537,7 +537,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 MediumFactorScore = 2;
                 HighFactorScore = 3;
                 HistoryFirstBarsAgo = 1;
-                // ---- OPTIMIZED DEFAULTS (2026-11-29: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (2026-11-30: the author's reference settings; no tested change improved on them). The lines above are the values this class started from. ----
                 FirstNewsHour = 7; SecondNewsHour = 9;
             }
             else if (State == State.Configure)

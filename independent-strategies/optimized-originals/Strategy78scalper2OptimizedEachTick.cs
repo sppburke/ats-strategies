@@ -4,7 +4,7 @@
 // Chart on NQ: 13-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
 // Chart on ES: 13-minute bars, and set TP = 4, TP2 = 3 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
-// The bar-close variant (Strategy78scalper2Optimized.cs) follows when the class's turn in the study comes; how both were made: README.md beside this file.
+// The bar-close variant is Strategy78scalper2Optimized.cs; how both were made: README.md beside this file.
 // Each-tick study of Strategy78scalper2 with an optional per-primary-bar entry limit.
 // OPTIMIZED version of the author's open-source ATS class Strategy78scalper2 (Strategy 78; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Strategy_78v2/Strategy78scalper2.cs

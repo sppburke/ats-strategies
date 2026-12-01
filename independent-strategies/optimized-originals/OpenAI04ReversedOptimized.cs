@@ -134,7 +134,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 EquitySizingMinAtr = 0;
                 EquityRiskFraction = 0.005;
                 FallbackQuantity = 0;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 27-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 27-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 AtrPeriod = 14; OrWindowMinutes = 2; StochThreshold = 65; EquitySizingMinAtr = 1000000; EquityRiskFraction = 0;
                 FallbackQuantity = 1;
             }

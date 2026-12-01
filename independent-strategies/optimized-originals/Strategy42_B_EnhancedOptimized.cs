@@ -88,7 +88,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				FlattenAtWindowEnd	= true;
 				Quantity			= 1;
 				Direction			= TradeDir.Both;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 51-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 51-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				MacdFastPeriod = 8; TP = 5000; Limitlong = -50; Limitshort = 50; EndTime = 191500;
 			}
 			else if (State == State.DataLoaded)

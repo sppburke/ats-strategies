@@ -84,7 +84,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				SignalPeriod = 9;
 				EntryCrossLookback = 1;
 				ExitCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 37-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 37-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				SlowPeriod = 34; SignalPeriod = 6; EntryCrossLookback = 4; ExitCrossLookback = 2; TimePeriod1 = true;
 				TimePeriod1Start = DateTime.MinValue.Add(new TimeSpan(17, 0, 0)); TimePeriod1End = DateTime.MinValue.Add(new TimeSpan(22, 30, 0)); TimePeriod2Start = DateTime.MinValue.Add(new TimeSpan(3, 10, 0)); TimePeriod2End = DateTime.MinValue.Add(new TimeSpan(6, 59, 0)); Timeperiod3Start = DateTime.MinValue.Add(new TimeSpan(8, 45, 0)); TimePeriod3End = DateTime.MinValue.Add(new TimeSpan(10, 35, 0)); TimePeriod4Start = DateTime.MinValue.Add(new TimeSpan(12, 30, 0)); TimePeriod4end = DateTime.MinValue.Add(new TimeSpan(15, 45, 0));
 			}

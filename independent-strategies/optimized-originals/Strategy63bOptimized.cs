@@ -105,7 +105,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PriceMacdSlowPeriod = 26;
 				PriceMacdSmoothing = 9;
 				CrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 31-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 31-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				WindowStartHour = 10; WindowEndHour = 15; PriceRocPeriod = 20; SL = 2100; TP = 20;
 			}
 			else if (State == State.Configure)

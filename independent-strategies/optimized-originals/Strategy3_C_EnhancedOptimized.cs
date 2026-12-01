@@ -73,7 +73,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Direction			= TradeDir.Both;
 				PfePeriod = 14;
 				PfeSmooth = 10;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 32-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 32-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				StartTime = 90000; EndTime = 134500; PfePeriod = 20;
 			}
 			else if (State == State.DataLoaded)

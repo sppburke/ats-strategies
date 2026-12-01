@@ -56,7 +56,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 EntryCrossLookback = 1;
                 ExitStdErrorPeriod = 13;
                 ExitComparisonBarsAgo = 1;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 5-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 5-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 EntryStdDevPeriod = 25; EntryStdDevLevel = 55; ExitComparisonBarsAgo = 2;
             }
             else if (State == State.DataLoaded)

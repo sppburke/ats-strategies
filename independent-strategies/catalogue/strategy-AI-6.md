@@ -1,6 +1,6 @@
 # Strategy AI-6: the author's open-source classes
 
-Written 2026-11-30 20:37 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
+Written 2026-11-30 22:33 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,10 +58,10 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Comparison with the author's class:** 1,544 identical trades on NQ, 12-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score 0.20 against -0.73 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the score of the searches: 0.33 against -0.71). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
-- **Delivered class:** [`AIStrategy6ShortandLongOptimized.cs`](../optimized-originals/AIStrategy6ShortandLongOptimized.cs), labeled `AIStrategy6ShortandLongOptimized`; its defaults are the settings for NQ and MNQ on 19-minute bars. ES and MES: 19-minute bars, and set `RangeThresholdPoints=29.6`.
-- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults, gives exactly the trades of the study's final runs: NQ (2154 trades), ES (2605 trades).
+- **Delivered class:** [`AIStrategy6ShortandLongOptimized.cs`](../optimized-originals/AIStrategy6ShortandLongOptimized.cs), labeled `AIStrategy6ShortandLongOptimized`; its defaults are the settings for NQ and MNQ on 19-minute bars. ES and MES: 19-minute bars, and set `RangeThresholdPoints=29.6000000000052`.
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES (there with the ES values of `RangeThresholdPoints` given above), in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (2154 trades), ES (2605 trades).
 - **Changed from the reference set-up, NQ and MNQ:** `CrossLookbackBars` 1 → 2, `ParabolicStopFraction` 0.005 → 0.004, bar period (minutes) 12 → 19.
-- **Changed from the reference set-up, ES and MES:** `CrossLookbackBars` 1 → 2, `ParabolicStopFraction` 0.005 → 0.004, `RangeThresholdPoints` 148 → 29.6, bar period (minutes) 12 → 19.
+- **Changed from the reference set-up, ES and MES:** `CrossLookbackBars` 1 → 2, `ParabolicStopFraction` 0.005 → 0.004, `RangeThresholdPoints` 148.000000000026 → 29.6000000000052, bar period (minutes) 12 → 19.
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
 
@@ -106,4 +106,6 @@ How the choice was made and tested:
 | `s1` (0.18) | $87 (0.65 / 0.35; $69,715; 0.60) | $8 (0.56 / 0.23; $6,649; 0.50) | $4 (0.06 / −0.08; $41,922; 0.02) | −$4 (−0.39 / −0.36; $5,245; −0.40) |
 | `s1b` (0.20), delivered | $97 (0.66 / 0.46; $52,917; 0.55) | $9 (0.58 / 0.29; $4,893; 0.43) | $15 (0.17 / 0.19; $69,510; 0.11) | −$2 (−0.19 / −0.19; $6,771; −0.31) |
 
-- Candidate `s1`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `ParabolicStopFraction` 0.004 → 0.0035, `RangeThresholdPoints` 148 → 160; ES and MES: `ParabolicStopFraction` 0.004 → 0.0035, `RangeThresholdPoints` 29.6 → 32.
+- Candidate `s1`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `ParabolicStopFraction` 0.004 → 0.0035, `RangeThresholdPoints` 148.000000000026 → 160.000000000026; ES and MES: `ParabolicStopFraction` 0.004 → 0.0035, `RangeThresholdPoints` 29.6000000000052 → 32.0000000000052.
+
+- **Independent review** ([b04](../optimized-originals/reviews/b04.md), 2026-11-30 21:10; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 9, 11, 12, 13, 14; corrected or answered since: 14. The reviewer on the weight of the evidence (figures as they were on that day): In 594 sets, the delivered runner-up scored 0.31 with a 0.11 neighborhood spanning −0.68 to 0.40 among its immediate neighbors. The first-grid overfitting rate was 7.5%, walk-forward 0.44/−0.52. ES gained $55,667 in 2025 against $30,874 over the full history. Its best 5% supplied 1,320% of net. Doubled costs leave $64/day NQ, −$21 ES and −$9 MES.

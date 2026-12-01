@@ -1,6 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-30) ----
 // NQ and MNQ: 65-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 65-minute bars, and set StopLossAmount = 150.
+// On the micros the settings in account currency are one tenth: MNQ StopLossAmount = 75; MES StopLossAmount = 15 (set them: nothing is converted by itself).
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class Strategy6_A_Enhanced (Strategy 6; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy6_A_Enhanced.cs
@@ -70,7 +71,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PfeSmooth = 10;
 				PfeStochasticPeriod = 10;
 				PriceStochasticPeriod = 10;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 65-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 65-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				PfeSmooth = 6; PriceStochasticPeriod = 6; StopLossAmount = 750; StartTime = 133000; EndTime = 153000;
 				FlattenAtWindowEnd = false;
 			}

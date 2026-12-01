@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-30) ----
 // NQ and MNQ: 19-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 19-minute bars, and set RangeThresholdPoints = 29.6.
+// ES and MES: 19-minute bars, and set RangeThresholdPoints = 29.6000000000052.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the author's open-source ATS class AIStrategy6ShortandLong (Strategy 6 (AI series); not the author's settings).
 // Reference source: boxsrc/Strategies/ATS/AI6and9LongShort/AIStrategy6ShortandLong.cs
@@ -51,7 +51,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 ParabolicStopFraction = 0.005;
                 RangeThresholdPoints = 148.000000000026;
                 CrossLookbackBars = 1;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 19-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 19-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 ParabolicStopFraction = 0.004; CrossLookbackBars = 2;
             }
             else if (State == State.Configure)
