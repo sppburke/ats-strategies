@@ -1,6 +1,6 @@
 # Strategy 51: the author's open-source classes
 
-Written 2026-12-01 09:57 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-51.md`](../../strategies/strategy-51.md).
+Written 2026-12-02 10:18 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-51.md`](../../strategies/strategy-51.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -54,7 +54,7 @@ The class at its code defaults with one change: the contract month written into 
 
 - **Reference set-up** (the author's documented settings, the starting point): NQ 35-minute bars; `Limitlong=0`, `Limitshort=0`, `Two_Contract_Minimum=1500`, `Three_Contract_Minimum=2000`, `Four_Contract_Minimum=4000`, `Five_Contract_Minimum=8000`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RtyFastPeriod=12`, `RtySlowPeriod=26`, `RtySignalPeriod=9`, `PrimaryFastPeriod=12`, `PrimarySlowPeriod=26`, `PrimarySignalPeriod=9`, `RtyCrossLookback=1`, `PrimaryExitCrossLookback=1`, `ContractsAboveTwoMinimum=2`, `ContractsAboveThreeMinimum=3`, `ContractsAboveFourMinimum=4`, `ContractsAboveFiveMinimum=5`.
-- **To know before running it:** Adds another instrument: RTY 12-26. Sizes itself: cumulative realized strategy profit selects one through five contracts in parity. The study pins all four higher tiers to one.
+- **To know before running it:** Adds another instrument: RTY (the chart's contract month in the delivered class; 12-26 in the study's copy). Sizes itself: cumulative realized strategy profit selects one through five contracts in parity. The study pins all four higher tiers to one.
 - **Comparison with the author's class:** 339 identical trades on NQ, 35-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1b`): score 0.96 against 0.37 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the two markets of the searches: 0.98 against 0.37). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
@@ -97,9 +97,10 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s1b`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `PrimaryFastPeriod` 16 (the largest value tested); `PrimarySignalPeriod` 12 (the largest value tested); `PrimarySlowPeriod` 34 (the largest value tested).
+- Of candidate `s1b`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `PrimaryFastPeriod` 16 (the largest value tested); `PrimarySignalPeriod` 12 (the largest value tested); `PrimarySlowPeriod` 34 (the largest value tested).
 - Candidate `s1` scored 0.61. It is the study's choice over the whole grid.
 - Candidate `s1b` (delivered) scored 0.96. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Candidate `s2` scored 0.68. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: Standard fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.30 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.76, the reference set-up 0.38); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.12 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.76, the reference set-up 0.38); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.63 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.44, the reference set-up 0.06); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.29 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.44, the reference set-up 0.06). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 4.**
 
 **Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together among those the holding rule allows (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
@@ -109,7 +110,29 @@ How the choice was made and tested:
 | reference set-up (0.37) | $30 (0.40 / 1.16; $69,910; 0.41) | $3 (0.42 / 1.17; $7,086; 0.43) | $15 (0.35 / 1.05; $33,368; 0.32) | $2 (0.41 / 1.00; $2,441; 0.33) |
 | `s1` (0.61) | $38 (0.68 / 0.69; $18,575; 0.74) | $4 (0.67 / 0.65; $1,867; 0.70) | $12 (0.37 / 0.71; $13,005; 0.53) | $1 (0.33 / 0.60; $1,357; 0.48) |
 | `s1b` (0.96), delivered | $53 (0.70 / 1.58; $46,795; 0.81) | $5 (0.69 / 1.56; $4,729; 0.78) | $30 (0.79 / 1.74; $27,213; 1.15) | $3 (0.76 / 1.70; $2,279; 1.12) |
+| `s2` (0.68) | $25 (0.51 / 0.56; $22,015; 0.57) | $2 (0.48 / 0.47; $2,403; 0.49) | $24 (0.91 / 0.96; $6,759; 0.93) | $2 (0.69 / 0.84; $741; 0.72) |
 
 - Candidate `s1`, what differs from the delivered settings: `PrimaryFastPeriod` 16 → 12, `PrimarySignalPeriod` 12 → 9, `PrimarySlowPeriod` 34 → 18, `RtyFastPeriod` 12 → 16, bar period (minutes) 35 → 15 (on every market).
+- Candidate `s2`, what differs from the delivered settings: `PrimaryExitCrossLookback` 2 → 3, `PrimaryFastPeriod` 16 → 10, `PrimarySignalPeriod` 12 → 7, `PrimarySlowPeriod` 34 → 14, `RtyFastPeriod` 12 → 16, bar period (minutes) 35 → 15 (on every market).
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 486 sets per market.
+
+First-grid choice: PrimaryExitCrossLookback=2, PrimaryFastPeriod=12, PrimarySignalPeriod=9, PrimarySlowPeriod=18, RtyFastPeriod=16, BarMinutes=15 (NQ); PrimaryExitCrossLookback=2, PrimaryFastPeriod=12, PrimarySignalPeriod=9, PrimarySlowPeriod=18, RtyFastPeriod=16, BarMinutes=15 (ES).
+Bars: [15, 35, 53] -> [7, 11, 15, 35] (lower edge, beyond it).
+
+- PrimaryExitCrossLookback: NQ [2, 3, 4], ES [2, 3, 4] (upper edge, beyond it)
+- PrimaryFastPeriod: NQ [10, 12, 14], ES [10, 12, 14] (refined: half-gaps)
+- PrimarySignalPeriod: NQ [7, 9, 11], ES [7, 9, 11] (refined: half-gaps)
+- PrimarySlowPeriod: NQ [14, 16, 18], ES [14, 16, 18] (lower edge, beyond it)
+- RtyFastPeriod: NQ [16, 20, 24], ES [16, 20, 24] (upper edge, beyond it)
+
+Sets per market per bar period: 243; per market: 972.
+
+</details>
 
 - **Independent review** ([b09](../optimized-originals/reviews/b09.md), 2026-12-01 01:39; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 5, 9, 12, 13; corrected or answered since: 5, 9, 13. The reviewer on the weight of the evidence (figures as they were on that day): Among 486 sets the staged winner's neighborhood scored 0.52, overfitting was 42% and walk-forward −0.12/−0.29. The best 5% supplied 113%/107%. Doubled costs left $48/$25. NQ earned $117,245 in 2025–26 against $106,995 for the full period. The high finalist score depends on when the sample ends.

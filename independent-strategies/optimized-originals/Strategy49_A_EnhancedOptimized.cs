@@ -1,6 +1,6 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
-// NQ and MNQ: 125-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 125-minute bars, and set SL = 76.
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 41-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 41-minute bars, and set SL = 37.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy49_A_Enhanced (Strategy 49; not the author's settings).
@@ -80,8 +80,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MacdSlowPeriod = 26;
 				MacdSmoothPeriod = 9;
 				MacdCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 125-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				MacdCrossLookback = 2; SL = 380; EndTime = 120000;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 41-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				MacdCrossLookback = 3; SL = 182; FlattenAtWindowEnd = false;
 			}
 			else if (State == State.DataLoaded)
 			{

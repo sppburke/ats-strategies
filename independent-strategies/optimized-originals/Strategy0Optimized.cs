@@ -1,10 +1,10 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no candidate qualified for the final comparison) ----
 // NQ and MNQ: 1-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 1-minute bars, the same settings.
-// On the micros the settings in account currency are one tenth: MNQ MaxPnl = 100, MaxlossPnl = -100; MES MaxPnl = 100, MaxlossPnl = -100 (set them: nothing is converted by itself).
+// On the micros the settings in account currency are one tenth: MNQ MaxPnl = 100, MaxlossPnl = -100; MES MaxPnl = 100, MaxlossPnl = -100 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Strategy0 (Strategy 0; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy0 (Strategy 0; the author's reference settings are its defaults: no candidate qualified for the final comparison).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_0/Strategy0.cs
 // Download: downloads/gdrive/copy-of-strategy-0__1bVMQfccmRv0dIcqe4V7ZVkB93MGxThLp/src/Strategies/Strategy0.cs
 // MacdFastPeriod replaces 12, MacdSlowPeriod replaces 26, and MacdSignalPeriod replaces 9 in MACD(Close, 12, 26, 9).
@@ -47,7 +47,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy0 (Strategy 0; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy0 (Strategy 0; the author's reference settings are its defaults: no candidate qualified for the final comparison).";
 				Name										= "Strategy0Optimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;

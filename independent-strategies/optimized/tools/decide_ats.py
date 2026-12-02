@@ -49,7 +49,7 @@ def edges(e, name, stage="s1"):
     at least three values (NQ values). For a candidate of a second grid the axis is what both grids tested together. A value at the limit the class itself sets
     ([Range]) is left out: there is nothing beyond it (review of 2026-11-29)."""
     vals_of = {}
-    for st in (("s1", stage) if stage in ("s2", "s2c") else (stage,)):
+    for st in (("s1", stage) if stage in ("s2", "s2c") else ("s1h" if atsrun.tag(e) != "134" else "s1c", stage) if stage == "s2h" else (stage,)):
         p = f"{S}/opt/reports/ATS_{atsrun.tag(e)}_{st}.json"
         if not os.path.exists(p):
             continue
@@ -78,8 +78,16 @@ def edges(e, name, stage="s1"):
     return out
 
 
-STUDY_OF = {"s1": "s1", "s1a": "s1", "s1d": "s1", "s1b": "s1", "s1k": "s1k", atskeep.STAGE: atskeep.STAGE, "s2": "s2", "s2a": "s2", "s2c": "s2c", "s1c": "s1c"}
-GRID_OF = {"s2": "the second grid", "s2c": "the cash-close sets of the second grid", "s1c": "the cash-hours sets of the grid", atskeep.STAGE: "the holding family of the grid",
+def short_class(e):
+    """Is it one of the classes whose studies were made again on 2026-12-01 05:13 on the sessions from the first trade on (opt/orig/work/cover_classes.txt)?"""
+    try:
+        return str(e["id"])[2:] in set(open(S + "/opt/orig/work/cover_classes.txt").read().split())
+    except OSError:
+        return False
+
+
+STUDY_OF = {"s1": "s1", "s1a": "s1", "s1d": "s1", "s1b": "s1", "s1k": "s1k", atskeep.STAGE: atskeep.STAGE, "s2": "s2", "s2a": "s2", "s2c": "s2c", "s2h": "s2h", "s1c": "s1c"}
+GRID_OF = {"s2": "the second grid", "s2h": "the second grid inside the holding family", "s2c": "the cash-close sets of the second grid", "s1c": "the cash-hours sets of the grid", atskeep.STAGE: "the holding family of the grid",
            "s1k": "the sets of the grid that keep the holding switch"}
 # where the candidates of a second grid come from, by strategy
 S2_WHAT = {"115": ("It is the choice of a second grid, laid around the first stage's choice at finer steps of the trading window and past the largest `PfePeriod` "
@@ -171,7 +179,9 @@ def two_grid_edges(e, name, first, second):
     return both, out
 
 
-LATER = {"s2": "The second grid's choice", "s2c": "The choice of the second grid's cash-close sets", "s1c": "The choice of the grid's cash-hours sets"}
+# Classes without a holding switch whose every earlier candidate carried trades overnight: candidates inside the rule by a count of the long trades (hold_family.py, 2026-12-01).
+HOLD_SIM = ("oStrategy10", "oBlockbaby2", "1Enh")
+LATER = {"s2": "The second grid's choice", "s2h": "The choice of the second grid inside the holding family", "s2c": "The choice of the second grid's cash-close sets", "s1c": "The choice of the grid's cash-hours sets"}
 
 
 def strict_size(rid):
@@ -478,7 +488,10 @@ def s2_tests_md(e, chosen, sc):
 def origin(e, n, cands):
     """Where a candidate comes from, and whether it carries trades overnight."""
     sw = _join(f"`{s}`" for s in atskeep.switches(e)) if atskeep.switches(e) else ""
-    if n == atskeep.STAGE:
+    if atsrun.tag(e) in HOLD_SIM and n in (atskeep.STAGE, "s2h"):
+        t = (("It is the choice of a second study of the same grid, kept to" if n == atskeep.STAGE else "It is the choice of a second grid around candidate `s1h` (2026-12-01), kept to") + " the sets of which at most 5% of the trades are held longer than ten hours on NQ and on ES. "
+             "The class has no switch that closes a position at the end of a window; the long trades were counted set by set by a local simulator that reproduces every line of NinjaTrader's logs of the first grid.")
+    elif n == atskeep.STAGE:
         t = (f"It is the choice of a second study of the same grid, kept to the sets that leave {sw} at the reference set-up's value and have a trading window of at most "
              f"{atskeep.MAX_WINDOW_HOURS:g} hours.")
     elif n == "s1k":
@@ -493,16 +506,20 @@ def origin(e, n, cands):
     elif n == "s2":
         t = S2_WHAT.get(atsrun.tag(e), "It is the choice of a second grid (the note written before its runs is quoted above).")
     elif n == "s2a":
-        t = ("It was the second grid's choice before that grid was extended to further bar periods (the note quoted above, with its extension); its runs had been made, so it "
-             "stays in the comparison.")
+        t = (("It was the second grid's choice before its study was made again on 2026-12-01 on the sessions from the first trade of any setting on; its runs had been made, so it " if short_class(e) else
+              "It was the second grid's choice before that grid was extended to further bar periods (the note quoted above, with its extension); its runs had been made, so it ")
+             + "stays in the comparison.")
+    elif n == "s2h":
+        t = ("It is the choice of a second grid inside the holding family (2026-12-01): the second grid's rule around the first grid's best set that keeps the holding rule, with `FlattenAtWindowEnd` on as in the reference set-up, chosen among the sets with a trading window of at most ten hours. "
+             "The second grid before it had been laid out around the study's own choice, which carries trades overnight and cannot be the default.")
     elif n == "s2c":
         t = S2C_WHAT.get(atsrun.tag(e), S2C_WHAT["115"])
     elif n == "s1c":
         t = ("It is the choice of the grid's cash-hours sets: the sets with at least 95% of their entries and of their market and stop exits booked in the clock hours 08:00 to 15:59 "
              "Central (the optimizer's log stamps a fill with the end of its bar, so on long bars the fill itself can be earlier), on NQ and on ES (\"Capacity alternatives\").")
     elif n in ("s1a", "s1d"):
-        t = (("It was the first study's choice" if n == "s1a" else "It was the first study's second candidate") + " before that study was made again on 2026-12-01 (orders that go out together priced as one order; the second candidate "
-             "measured from the chosen set itself); its runs had been made, so it stays in the comparison.")
+        t = (("It was the first study's choice" if n == "s1a" else "It was the first study's second candidate") + " before that study was made again on 2026-12-01 " + ("(it counts the sessions from the first trade of any setting on since then; before, it counted the eight years in which the class "
+             "cannot trade)" if short_class(e) else "(orders that go out together priced as one order; the second candidate measured from the chosen set itself)") + "; its runs had been made, so it stays in the comparison.")
     elif n == "s1b":
         t = ("It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` "
              "in at least two settings.")
@@ -699,7 +716,17 @@ def decide(ident):
         verdict += (f" **The evidence for this choice is weak:** its study's probability of backtest overfitting is {f2(pbo)}. In {pbo:.0%} of {_splits(pj)} of the "
                     "history, the settings the selection rule chose on one half ranked in the lower half of the grid on the other half (the middle rank counts half).")
     floor = int((json.load(open(pj)).get("min_trades_per_year") or 20)) if os.path.exists(pj) else 20
-    if floor < 20:
+    short = None
+    if str(e["id"]).startswith("o-") and chosen != "reference":
+        import build_orig
+        short = build_orig.short_history(e, chosen)
+    if short:
+        weak = True
+        verdict += (f" **All of its trades fall on {short.isoformat()} or later** (the class needs a series built from ticks, whose history starts in late November 2025 here, or its event list starts then). The search counted the sessions from "
+                    "the first trade of any setting on: some twelve months at most, in which the settings were chosen and are shown; a test by years cannot be made, and the half/half splits cut those months in two. That is little evidence for any setting.")
+    if floor < 20 and short:
+        verdict += (f" No set of the grid makes 20 trades in those months on both markets; the choice was made among the sets with at least {floor} a year.")
+    elif floor < 20:
         weak = weak or chosen != "reference"
         verdict += (f" **The class trades rarely.** No set of the grid makes 20 trades a year on both markets, the study's usual floor (lowered to 10, 5 or 3 a year for classes that trade rarely); here the choice "
                     f"was made among the sets with at least {floor} a year, some {floor * 8} trades in the eight years of history. That is little evidence for any setting.")

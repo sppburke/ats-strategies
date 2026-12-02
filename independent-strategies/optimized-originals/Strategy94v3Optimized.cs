@@ -1055,7 +1055,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 }
                 
                 // If primary series is not already 15 minutes, add a 15-minute series
-                if (BarsPeriod.BarsPeriodType != BarsPeriodType.Minute || BarsPeriod.Value != 15)
+                if (BarsPeriod == null || BarsPeriod.BarsPeriodType != BarsPeriodType.Minute || BarsPeriod.Value != 15)
                 {
                     AddDataSeries(BarsPeriodType.Minute, 15);
                 }

@@ -77,7 +77,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PfeStochPeriod = 10;
 				PriceStochPeriod = 10;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 59-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				PfePeriod = 8; PfeSmooth = 6; PfeStochPeriod = 14; PriceStochPeriod = 6; DStop = 85;
+				PfePeriod = 6; PfeSmooth = 12; PfeStochPeriod = 14; DStop = 85; Dsbottom = 4;
 			}
 			else if (State == State.Configure)
 			{

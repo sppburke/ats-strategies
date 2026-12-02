@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 52-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 52-minute bars, and set SL = 20, TP = 6.
-// On the micros the settings in account currency are one tenth: MNQ MaxPnl = 5000000, MaxlossPnl = -5000000; MES MaxPnl = 5000000, MaxlossPnl = -5000000 (set them: nothing is converted by itself).
+// ES and MES: 52-minute bars, and set SL = 25, TP = 8.
+// On the micros the settings in account currency are one tenth: MNQ MaxPnl = 5000000, MaxlossPnl = -5000000; MES MaxPnl = 5000000, MaxlossPnl = -5000000 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy0_B_Enhanced (Strategy 0; not the author's settings).
@@ -79,7 +79,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MacdSignalPeriod = 9;
 				DiffLookbackBars = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 52-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				MacdFastPeriod = 16; SL = 100; TP = 30; FlattenAtWindowEnd = false;
+				MacdFastPeriod = 16; MacdSlowPeriod = 22; SL = 125; TP = 38; FlattenAtWindowEnd = false;
 			}
 			else if (State == State.DataLoaded)
 			{

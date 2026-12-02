@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 52-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 52-minute bars, and set MACDtop = 1, MACDbottom = -1, SL = 48, TP = 20, MACDDifftop = 1, MACDDiffbottom = -1.
-// On the micros the settings in account currency are one tenth: MNQ MaxPnl = 5000000, MaxlossPnl = -5000000; MES MaxPnl = 5000000, MaxlossPnl = -5000000 (set them: nothing is converted by itself).
+// NQ and MNQ: 40-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 40-minute bars, and set MACDtop = 1, MACDbottom = -1, SL = 54, TP = 25, MACDDifftop = 1, MACDDiffbottom = -1.
+// On the micros the settings in account currency are one tenth: MNQ MaxPnl = 5000000, MaxlossPnl = -5000000; MES MaxPnl = 5000000, MaxlossPnl = -5000000 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy0_A_Enhanced (Strategy 0; not the author's settings).
@@ -76,9 +76,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				FlattenAtWindowEnd	= true;
 				Quantity			= 1;
 				Direction			= TradeDir.Both;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 52-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				MACDtop = 5; MACDbottom = -5; SL = 240; TP = 100; MACDDifftop = 5; MACDDiffbottom = -5; StartTime = 10000;
-				FlattenAtWindowEnd = false;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 40-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				MACDtop = 5; MACDbottom = -5; SL = 270; TP = 125; MACDDifftop = 5; MACDDiffbottom = -5; StartTime = 0;
+				EndTime = 51500; FlattenAtWindowEnd = false;
 			}
 			else if (State == State.DataLoaded)
 			{

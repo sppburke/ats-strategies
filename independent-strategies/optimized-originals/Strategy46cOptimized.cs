@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 50-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES: 50-minute bars, the same settings.
+// NQ and MNQ: 100-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES: 100-minute bars, the same settings.
 // Not run on MES: the figures and these settings are for NQ, MNQ, ES only.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
@@ -70,8 +70,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				JulyEndDay = 21;
 				OctoberStartDay = 1;
 				OctoberEndDay = 31;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 50-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				MarchStartDay = 3; JulyEndDay = 14;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 100-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				MarchStartDay = 1; JulyEndDay = 14;
 			}
 			else if (State == State.Configure)
 			{

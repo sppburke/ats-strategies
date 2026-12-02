@@ -1,6 +1,6 @@
 # Strategy 74: the author's open-source classes
 
-Written 2026-12-01 10:01 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-74.md`](../../strategies/strategy-74.md).
+Written 2026-12-01 20:35 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-74.md`](../../strategies/strategy-74.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -90,11 +90,12 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s1a`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `BearishEngulfingTrendStrength` 6 (the largest value tested); `BullishEngulfingTrendStrength` 3 (the smallest value tested); `ThreeWhiteSoldiersTrendStrength` 6 (the largest value tested); `BarMinutes` 24 (the smallest value tested).
+- Of candidate `s1a`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `BearishEngulfingTrendStrength` 6 (the largest value tested); `BullishEngulfingTrendStrength` 3 (the smallest value tested); `ThreeWhiteSoldiersTrendStrength` 6 (the largest value tested); `BarMinutes` 24 (the smallest value tested).
 - Candidate `s1` scored −0.03. It is the study's choice over the whole grid.
 - Candidate `s1b` scored −0.04. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
 - Candidate `s1a` (delivered) scored 0.21. It was the first study's choice before that study was made again on 2026-12-01 (it counts the sessions from the first trade of any setting on since then; before, it counted the eight years in which the class cannot trade); its runs had been made, so it stays in the comparison.
 - Candidate `s1d` scored 0.14. It was the first study's second candidate before that study was made again on 2026-12-01 (it counts the sessions from the first trade of any setting on since then; before, it counted the eight years in which the class cannot trade); its runs had been made, so it stays in the comparison.
+- Candidate `s2` scored −0.04. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - **The delivered set would not pass the search's own trade floor** (independent review b20): it makes four ES trades in 253 sessions (3.98 a year; the floor is five). It is the choice of the earlier study, stayed in the comparison because its runs had been made, and scored best there; the present search's first choice scores −0.03. The probability of backtest overfitting above belongs to that search.
 
 **Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together among those the holding rule allows (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
@@ -106,11 +107,32 @@ How the choice was made and tested:
 | `s1a` (0.21), delivered | $37 (0.74 / 1.22; $14,351; 0.91) | $1 (0.23 / 0.38; $3,060; 0.28) | $2 (0.28 / 0.46; $793; 0.35) | −$1 (−0.59 / −0.77; $1,298; −0.71) |
 | `s1b` (-0.04) | $16 (0.52 / 0.86; $11,805; 0.67) | −$3 (−0.70 / −1.13; $6,506; −0.84) | −$1 (−0.11 / −0.18; $7,653; −0.20) | **$0.2 (0.23 / 0.30; $183; 0.23)** |
 | `s1d` (0.14) | **$41 (0.79 / 1.31; $18,606; 0.89)** | **$2 (0.36 / 0.58; $2,030; 0.48)** | −$0.02 (−0.10 / −0.16; $105; −0.23) | **−$1 (−0.48 / −0.63; $1,030; −0.56)** |
+| `s2` (-0.04) | $17 (0.56 / 0.92; $11,805; 0.70) | −$3 (−0.72 / −1.17; $6,506; −0.88) | −$1 (−0.11 / −0.18; $7,653; −0.20) | **$0.2 (0.23 / 0.30; $183; 0.23)** |
 
 - Candidate `s1`, what differs from the delivered settings: `ThreeBlackCrowsTrendStrength` 4 → 6, `ThreeWhiteSoldiersTrendStrength` 6 → 4, bar period (minutes) 24 → 41 (on every market).
 - Candidate `s1b`, what differs from the delivered settings: `ThreeWhiteSoldiersTrendStrength` 6 → 2, bar period (minutes) 24 → 41 (on every market).
 - Candidate `s1d`, what differs from the delivered settings: `BullishEngulfingTrendStrength` 3 → 6, `ThreeBlackCrowsTrendStrength` 4 → 6, `ThreeWhiteSoldiersTrendStrength` 6 → 2 (on every market).
+- Candidate `s2`, what differs from the delivered settings: `ThreeBlackCrowsTrendStrength` 4 → 8, `ThreeWhiteSoldiersTrendStrength` 6 → 4, bar period (minutes) 24 → 41 (on every market).
 - **On MES the reference set-up is better than the delivered settings** in the net result and in both Sharpe ratios.
+
+**Second grid.** The note written before its runs (a correction made later is marked as one; on that day the study still counted every year since 2019, and the first grid's choice it starts from has changed since):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 432 sets per market.
+
+First-grid choice: BearishEngulfingTrendStrength=6, BullishEngulfingTrendStrength=3, ThreeBlackCrowsTrendStrength=6, ThreeWhiteSoldiersTrendStrength=4, BarMinutes=41 (NQ); BearishEngulfingTrendStrength=6, BullishEngulfingTrendStrength=3, ThreeBlackCrowsTrendStrength=6, ThreeWhiteSoldiersTrendStrength=4, BarMinutes=41 (ES).
+Bars: [24, 41, 58] -> [24, 32, 33, 41, 49, 50, 58] (refined: half-gaps (neighbours and midpoints)).
+
+- BearishEngulfingTrendStrength: NQ [6, 8, 10], ES [6, 8, 10] (upper edge, beyond it)
+- BullishEngulfingTrendStrength: NQ [1, 2, 3], ES [1, 2, 3] (lower edge, beyond it)
+- ThreeBlackCrowsTrendStrength: NQ [6, 8, 10], ES [6, 8, 10] (upper edge, beyond it)
+- ThreeWhiteSoldiersTrendStrength: NQ [3, 4, 5], ES [3, 4, 5] (refined: half-gaps)
+
+Sets per market per bar period: 81; per market: 567.
+
+</details>
 
 - **Independent review** ([b17](../optimized-originals/reviews/b17.md), 2026-12-01 05:45; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 1, 7, 10; corrected or answered since: 1, 7, 10. The reviewer on the weight of the evidence (figures as they were on that day): Only 13 sets passed the original NQ five-trades/year screen. No year qualified for walk-forward. Of 126 usable overfitting splits, 70 finished below the median and 56 had empty test halves. The s1b final had just 41/24/2/8 trades on NQ/MNQ/ES/MES. The s1b grid neighborhood averaged 0.821, but all five varying settings were at an edge. Its best 5% supplied 51% of NQ net and 114% of MNQ net. Doubling costs left +$40.29/day NQ and −$0.05 ES. Coverage and small counts dominate the difference between finalists.
 - **Independent review** ([b20](../optimized-originals/reviews/b20.md), 2026-12-01 08:50; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 5, 7, 9; corrected or answered since: 5, 7, 9. The reviewer on the weight of the evidence (figures as they were on that day): ES produced just 17 distinct daily outcomes across 432 sets. The delivered 24-minute set made 42 NQ trades and four ES trades. There were 115 losses and one median tie across 210 usable splits. The best 5% supplied 57% of NQ net and 123% of ES net. Doubled costs leave $35.91/$1.47 on the minis and −$0.97 on MES.

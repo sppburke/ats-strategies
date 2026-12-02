@@ -1,10 +1,10 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
-// NQ and MNQ: 58-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 58-minute bars, the same settings.
-// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800; MES Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800 (set them: nothing is converted by itself).
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 120-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 120-minute bars, and set SL = 1, TP = 14.
+// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800; MES Two_Contract_Minimum = 150, Three_Contract_Minimum = 200, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Strategy3v2 (Strategy 00; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy3v2 (Strategy 00; not the author's settings).
 // Compiled reference: boxsrc/Strategies/ATS/Strategy_3v2/Strategy3v2.cs
 // Archived source: downloads/gdrive/strategy-3v2__1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ/src/Strategies/Strategy3v2.cs
 // PfePeriod and PfeSmooth replace 14 and 10 in PFE(Close, 14, 10).
@@ -51,7 +51,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy3v2 (Strategy 00; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them). Day of week, time of day, with risk management.";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy3v2 (Strategy 00; not the author's settings). Day of week, time of day, with risk management.";
 				Name										= "Strategy3v2Optimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -93,10 +93,11 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				QuantityAboveThreeContractMinimum = 3;
 				QuantityAboveFourContractMinimum = 4;
 				QuantityAboveFiveContractMinimum = 5;
-				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 120-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
 				TradeonMonday = true; TradeonTuesday = true; TradeonWednesday = true; TradeonThursday = true; TradeonFriday = true;
-				SL = 2; TP = 52; Start_Time = DateTime.MinValue.Add(new TimeSpan(5, 15, 0)); End_Time = DateTime.MinValue.Add(new TimeSpan(12, 10, 0)); QuantityAboveTwoContractMinimum = 1;
-				QuantityAboveThreeContractMinimum = 1; QuantityAboveFourContractMinimum = 1; QuantityAboveFiveContractMinimum = 1;
+				SL = 2; TP = 72; Start_Time = DateTime.MinValue.Add(new TimeSpan(5, 15, 0)); End_Time = DateTime.MinValue.Add(new TimeSpan(12, 10, 0)); PfePeriod = 8;
+				QuantityAboveTwoContractMinimum = 1; QuantityAboveThreeContractMinimum = 1; QuantityAboveFourContractMinimum = 1;
+				QuantityAboveFiveContractMinimum = 1;
 			}
 			else if (State == State.Configure)
 			{

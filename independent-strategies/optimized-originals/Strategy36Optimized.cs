@@ -102,7 +102,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				SecondaryCrossLookback = 1;
 				EntryLimitBarsAgo = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 84-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				PrimaryFastVwmaPeriod = 30; PrimarySlowVwmaPeriod = 110; SecondaryFastVwmaPeriod = 24; SecondaryCrossLookback = 2;
+				PrimaryFastVwmaPeriod = 30; PrimarySlowVwmaPeriod = 110; SecondaryFastVwmaPeriod = 18; SecondaryCrossLookback = 2;
 			}
 			else if (State == State.Configure)
 			{

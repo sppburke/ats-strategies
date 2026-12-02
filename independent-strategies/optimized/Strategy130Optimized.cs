@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 5-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 5-minute bars, and set MACDThreshold = 0.4, StopLossTicks = 15, TrailActivationTicks = 20, TrailDistanceTicks = 12, DailyLossFloorTicks = 10, DailyProfitCeilingTicks = 20.
+// NQ and MNQ: 7-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 7-minute bars, and set MACDThreshold = 0.4, StopLossTicks = 23, TrailActivationTicks = 30, TrailDistanceTicks = 15, DailyLossFloorTicks = 8, DailyProfitCeilingTicks = 50.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the independent replica of ATS Strategy 130 (not the author's settings).
 // Replica source: Strategy130Indep.cs
@@ -99,8 +99,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 CrossoverLookbackBars = 1;
                 SessionStartSecond = 0;
                 SessionEndSecond = 0;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 5-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                StopLossTicks = 75; CrossoverLookbackBars = 2;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 7-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                SessionEndHour = 12; StopLossTicks = 113; TrailActivationTicks = 150; TrailDistanceTicks = 75; DailyLossFloorTicks = 38;
+                DailyProfitCeilingTicks = 250;
             }
             else if (State == State.Configure)
             {

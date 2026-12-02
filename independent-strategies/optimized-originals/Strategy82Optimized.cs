@@ -1,4 +1,4 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 75-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 75-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
@@ -84,8 +84,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				EntryEndHour = 23;
 				EntryEndMinute = 2;
 				EntryEndSecond = 0;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 75-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				SlopePeriod = 20; EntryStartHour = 13; EntryEndHour = 22; V1 = 0.365; V2 = 2.24; V3 = 1.8; FloorValue = 58;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 75-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				SlopePeriod = 20; EntryStartHour = 12; EntryEndHour = 20; V1 = 0.365; V2 = 2.8; V3 = 1.8; FloorValue = 58;
 			}
 			else if (State == State.Configure)
 			{

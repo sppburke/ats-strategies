@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 26-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 26-minute bars, and set InitialStopTicks = 8, VwapMaxDistancePoints = 5, MaxDailyLoss = 500, MaxDailyProfit = 500.
+// NQ and MNQ: 22-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 22-minute bars, and set InitialStopTicks = 8, VwapMaxDistancePoints = 5, MaxDailyLoss = 500, MaxDailyProfit = 500.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Manus (Strategy 101; not the author's settings).
@@ -195,8 +195,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
                 // Default quantity
                 DefaultQuantity = 1;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 26-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                MaxConsecutiveLosses = 100000; RsiLowerThreshold = 40; Target1Multiplier = 1.5; UseTrailingStop = false;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 22-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                EntryStartHour = 11; SessionEndHour = 16; MaxConsecutiveLosses = 100000; RsiLowerThreshold = 50; InitialRisk = 2.25;
+                Target1Multiplier = 1.875; UseTrailingStop = false;
             }
             else if (State == State.Configure)
             {

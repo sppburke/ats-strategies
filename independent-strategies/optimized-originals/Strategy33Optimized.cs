@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 11-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 11-minute bars, the same settings.
+// NQ and MNQ: 22-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 22-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy33 (Strategy 33; not the author's settings).
@@ -91,8 +91,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MacdCrossLookback = 1;
 				OscillatorCrossLookback = 1;
 				VolumeLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 11-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				MacdSlowPeriod = 18; RssRsiPeriod = 7; VolumeLookback = 2;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 22-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				MacdFastPeriod = 8; MacdSlowPeriod = 42; DoubleStochasticsPeriod = 18; VolumeLookback = 3;
 			}
 			else if (State == State.Configure)
 			{

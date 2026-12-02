@@ -1,9 +1,10 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates of the final comparison beat them) ----
 // NQ and MNQ: 60-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 60-minute bars, the same settings.
+// The contract month of the series this class adds is not written into the code any more (ES, RTY, YM: the chart's month); AddedSeriesMonth (empty by default) sets one by hand. With AddedSeriesMonth = 12-26 the class is the one the study ran.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Strategy61a (Strategy 61; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy61a (Strategy 61; the author's reference settings are its defaults: none of the candidates of the final comparison beat them).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_61a/Strategy61a.cs
 // Download: downloads/gdrive/copy-of-strategy-61a__1yIxM3neXzFMcpoM9rQ7Vc7VZvbC2QtuD/src/Strategies/Strategy61a.cs
 // The first 60-minute Last series follows the primary instrument in place of the named NQ 12-26.
@@ -42,6 +43,32 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 {
 	public class Strategy61aOptimized : Strategy
 	{
+		// ---- Contract month of the added series (2026-12-01): the author's class names one month in its code. ----
+		[NinjaScriptProperty]
+		[Display(Name = "AddedSeriesMonth", Description = "Contract month of the added series, MM-yy (for example 12-26). Empty: the chart's month (YM, ES, RTY).", Order = 900, GroupName = "0. Optimized version")]
+		public string AddedSeriesMonth { get; set; }
+
+		private string AddedContract(string root)
+		{
+			string month = (AddedSeriesMonth ?? "").Trim();
+			if (month.Length == 0 && ",ZN,GC,CL,".IndexOf("," + root + ",", StringComparison.Ordinal) < 0 && Instrument != null && Instrument.MasterInstrument.InstrumentType == NinjaTrader.Cbi.InstrumentType.Future)
+				month = Instrument.Expiry.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			if (month.Length == 0)
+			{
+				NinjaTrader.Cbi.Instrument any = NinjaTrader.Cbi.Instrument.GetInstrument(root + " 12-26");
+				DateTime since = DateTime.MinValue, contract = DateTime.MinValue;
+				if (any != null)
+					foreach (NinjaTrader.Cbi.Rollover r in any.MasterInstrument.RolloverCollection)
+						if (r.Date <= NinjaTrader.Core.Globals.Now.Date && r.Date > since)
+						{
+							since = r.Date;
+							contract = r.ContractMonth;
+						}
+				month = contract == DateTime.MinValue ? "12-26" : contract.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			}
+			return root + " " + month;
+		}
+
 		private LinReg LinReg1;
 		private VWMA VWMA1;
 		private LinReg LinReg2;
@@ -52,7 +79,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy61a (Strategy 61; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
+				AddedSeriesMonth = "";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy61a (Strategy 61; the author's reference settings are its defaults: none of the candidates of the final comparison beat them).";
 				Name										= "Strategy61aOptimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -91,9 +119,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 			else if (State == State.Configure)
 			{
 				AddDataSeries(Data.BarsPeriodType.Minute, 60);
-				AddDataSeries("YM 12-26", Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
-				AddDataSeries("RTY 12-26", Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("YM"), Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("RTY"), Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
 			}
 			else if (State == State.DataLoaded)
 			{				

@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 85-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 85-minute bars, the same settings.
+// NQ and MNQ: 55-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 55-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class AutoStrategy55 (Strategy 70; not the author's settings).
@@ -72,8 +72,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				SecondDepthMapSetting = 99;
 				StochasticPeriod = 9;
 				StochasticEntryThreshold = 24.000000000076;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 85-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				EntryDelayMinutes = 5; StochasticPeriod = 13; StochasticEntryThreshold = 16.000000000076;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 55-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				EntryDelayMinutes = 4; StochasticPeriod = 16; StochasticEntryThreshold = 16.0000000001;
 			}
 			else if (State == State.Configure)
 			{

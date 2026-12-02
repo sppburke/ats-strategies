@@ -44,6 +44,14 @@ STAGE_TEXT = {None: "waiting for its set-up to be written", "accepted": "set-up 
               "decide_failed": "the decision step stopped with an error; set aside for a look"}
 
 
+
+def month_note(s):
+    """An added contract's month (2026-12-01): the delivered classes take it from the chart (ZN, GC, CL: NinjaTrader's current contract); the study's copies named 12-26."""
+    def f(m):
+        how = "NinjaTrader's current contract" if m.group(1) in ("ZN", "GC", "CL") else "the chart's contract month"
+        return f"Adds another instrument: {m.group(1)} ({how} in the delivered class; {m.group(2)} in the study's copy)"
+    return re.sub(r"Adds another instrument: ([A-Z0-9]{1,4}) (\d\d-\d\d)", f, s)
+
 def jload(p, default=None):
     try:
         return json.load(open(p, encoding="utf-8"))
@@ -164,6 +172,11 @@ def parity_line(cls):
         import atsrun
         import parity
         e = atsrun.entry("o-" + cls)
+        stt = json.load(open(f"{S}/opt/orig/state/{cls}.json")) if os.path.exists(f"{S}/opt/orig/state/{cls}.json") else {}
+        if "looser settings" in str(stt.get("note")) and stt.get("parity_trades"):      # 77c A and B: hardly a trade at the reference set-up
+            first = f"{stt['parity_trades_nq']} identical trade on NQ" if stt.get("parity_trades_nq") else "no trade in either class on NQ"
+            return (f"- **Comparison with the author's class:** at the settings of the first line above {first}, which shows little; at looser settings, chosen for this comparison alone, {stt['parity_trades']:,} identical trades, with NinjaTrader's Standard fills. It shows that the copy is the "
+                    "author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).")
         for inst in ("NQ", "ES"):
             a, b = atsrun.parity_ids(e, inst)
             m = parity.meta(a)
@@ -360,7 +373,7 @@ def study_block(w, entry, state, choice):
             L.append("- **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): "
                      + ", ".join(f"`{k}={v}`" for k, v in entry["new_settings"].items()) + ".")
         if entry.get("flags"):
-            L.append("- **To know before running it:** " + plain(" ".join(x[0].upper() + x[1:] + "." for x in (flag_words(f.rstrip(".")) for f in entry["flags"]))))
+            L.append("- **To know before running it:** " + month_note(plain(" ".join(x[0].upper() + x[1:] + "." for x in (flag_words(f.rstrip(".")) for f in entry["flags"])))))
     if entry:
         try:                                                       # a price series that the author loads and the rules never read (review b12: Strategy 100)
             import atsrun
@@ -500,6 +513,14 @@ def index_lines(pages, E, D, ST, CH, bk):
             elif st.get("stage") == "decided" and ch:
                 f, fr = (ch["scores"].get(ch["chosen"]) or {}).get("F"), ch["scores"]["reference"]["F"]
                 oc = (f"optimized settings, score {f:.2f} against {fr:.2f}" if ch["chosen"] != "reference" else f"the author's settings stand ({fr:.2f})")
+                try:                                       # the README's mark (review b21)
+                    import atsrun as _a, build_orig as _b
+                    if ch.get("weak") or _b.short_history(_a.entry("o-" + cls), ch["chosen"]):
+                        oc += "; weak evidence"
+                    if cls in _b.README_MARK:
+                        oc += f"; {_b.README_MARK[cls]}"
+                except Exception as err:
+                    print("index mark", cls, type(err).__name__, err)
             else:
                 oc = {None: "set-up not written yet", "stage1": "search running", "finals": "final comparison queued", "hold": "second search running"}.get(st.get("stage"), "in preparation")
             L.append(f"| {key if key != 'other' else ''} | `{cls}` | {version_of(w)} | {ftc} | {oc} | [page](catalogue/strategy-{link(key)}.md#{cls.lower()}) |")
@@ -517,7 +538,7 @@ def build(write=True):
            + (" and one for the classes shipped inside several packages" if "other" in pages else "") + ", "
            "under [`catalogue/`](catalogue/README.md) with, for every class: its names and version, a description written from its source, the author's published "
            "figures (the simulated forward test and the rows of the author's result sheets), the back-test made here at the code defaults, and the state of its "
-           f"optimized version. Descriptions written so far: {n_desc} of {len(wl)}; optimized versions decided: {n_dec}. The optimized versions are "
+           f"optimized version. Descriptions written: {n_desc} of {len(wl)}; optimized versions decided: {n_dec}. \"Weak evidence\" is the mark of the README of [`optimized-originals/`](optimized-originals/README.md): in at least half of the half/half splits of the search the set chosen on one half ranked in the lower half on the other, or the history is short. The optimized versions are "
            "copies in which the fixed numbers of the author's code become settings; a copy is used only after its trade list equals the author's class at "
            "the author's settings. The delivered class files are in [`optimized-originals/`](optimized-originals/README.md).", ""]
     idx += index_lines(pages, E, D, ST, CH, bk)
@@ -531,6 +552,8 @@ def build(write=True):
     for key in sorted(pages, key=natural):
         readme.append(f"| [{title_of(key)}](strategy-{link(key)}.md) | " + ", ".join(f"`{w['cls']}`" for w in sorted(pages[key], key=lambda w: w["rank"])) + " |")
     out["README.md"] = "\n".join(readme) + "\n"
+    import build_orig as _bo
+    out = {k: _bo.pair_root(v) for k, v in out.items()}     # 85v3's micro leg: root only (2026-12-01)
     if write:
         os.makedirs(OUT, exist_ok=True)
         for name, text in out.items():

@@ -1,7 +1,8 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ: 45-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES: 45-minute bars, and set EntrySpreadThreshold = 84, ExitSpreadThreshold = 97.6, MnqInstrumentName = MES 12-26.
+// ES: 45-minute bars, and set EntrySpreadThreshold = 87, ExitSpreadThreshold = 97.6, MnqInstrumentName = MES.
 // Not run on MNQ and MES: the figures and these settings are for NQ, ES only.
+// The contract month of the series this class adds is not written into the code any more (MNQ: the chart's month); AddedSeriesMonth (empty by default) sets one by hand. With AddedSeriesMonth = 12-26 the class is the one the study ran.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // Description = "OPTIMIZED version of the author's open-source ATS class Strategy85v3 (Strategy 85; not the author's settings)."
@@ -15,7 +16,7 @@
 // BAR-CLOSE VARIANT. The author's class acts inside the bar (Calculate.OnEachTick). This variant evaluates the same rules
 // once per bar close (Calculate.OnBarClose), which is how every back-test of the study ran: the tick history starts in
 // late November 2025, so an each-tick class cannot be back-tested before that. No each-tick variant is delivered:
-// the tick history of the micros, its second leg, is not there.
+// on the ticks of both legs no threshold earns its costs (simulated 2026-12-01, see its page).
 
 #region Using declarations
 using System;
@@ -45,6 +46,32 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 {
     public class Strategy85v3Optimized : Strategy
     {
+    	// ---- Contract month of the added series (2026-12-01): the author's class names one month in its code. ----
+    	[NinjaScriptProperty]
+    	[Display(Name = "AddedSeriesMonth", Description = "Contract month of the added series, MM-yy (for example 12-26). Empty: the chart's month (MNQ).", Order = 900, GroupName = "0. Optimized version")]
+    	public string AddedSeriesMonth { get; set; }
+
+    	private string AddedContract(string root)
+    	{
+    		string month = (AddedSeriesMonth ?? "").Trim();
+    		if (month.Length == 0 && ",ZN,GC,CL,".IndexOf("," + root + ",", StringComparison.Ordinal) < 0 && Instrument != null && Instrument.MasterInstrument.InstrumentType == NinjaTrader.Cbi.InstrumentType.Future)
+    			month = Instrument.Expiry.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+    		if (month.Length == 0)
+    		{
+    			NinjaTrader.Cbi.Instrument any = NinjaTrader.Cbi.Instrument.GetInstrument(root + " 12-26");
+    			DateTime since = DateTime.MinValue, contract = DateTime.MinValue;
+    			if (any != null)
+    				foreach (NinjaTrader.Cbi.Rollover r in any.MasterInstrument.RolloverCollection)
+    					if (r.Date <= NinjaTrader.Core.Globals.Now.Date && r.Date > since)
+    					{
+    						since = r.Date;
+    						contract = r.ContractMonth;
+    					}
+    			month = contract == DateTime.MinValue ? "12-26" : contract.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+    		}
+    		return root + " " + month;
+    	}
+
         [NinjaScriptProperty]
         [Range(0, double.MaxValue)]
         [Display(Name="Entry Spread", Description="Spread threshold for entry", Order=1, GroupName="Parameters")]
@@ -90,6 +117,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         {
             if (State == State.SetDefaults)
             {
+                AddedSeriesMonth = "";
                 Description = @"OPTIMIZED version of the author's open-source ATS class Strategy85v3 (Strategy 85; not the author's settings). MNQ-NQ Spread Strategy";
                 Name = "Strategy85v3Optimized";
                 Calculate = Calculate.OnBarClose;   // bar-close variant; the author's class: Calculate.OnEachTick
@@ -117,13 +145,13 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 // Set default values for the properties
                 EntrySpreadThreshold = 90;
                 ExitSpreadThreshold = 26;
-                MnqInstrumentName = "MNQ 12-26";  // Adjust this to the correct MNQ instrument
+                MnqInstrumentName = "MNQ";  // The micro of the pair; the contract month is added (a name with a month is used as it is).
                 // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ on 45-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                EntrySpreadThreshold = 410; ExitSpreadThreshold = 480;
+                EntrySpreadThreshold = 420; ExitSpreadThreshold = 480;
             }
             else if (State == State.Configure)
             {
-                AddDataSeries(MnqInstrumentName, BarsPeriodType.Minute, 1);
+                AddDataSeries(MnqInstrumentName.Contains(" ") ? MnqInstrumentName : AddedContract(MnqInstrumentName), BarsPeriodType.Minute, 1);
             }
             else if (State == State.DataLoaded)
             {

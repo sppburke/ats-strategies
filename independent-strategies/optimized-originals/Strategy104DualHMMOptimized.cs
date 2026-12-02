@@ -1,10 +1,10 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates of the final comparison beat them) ----
 // NQ and MNQ: 33-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 33-minute bars, the same settings.
-// On the micros the settings in account currency are one tenth: MNQ DrawdownMeanPnl = -20, HighEdgeMeanPnl = 30, LowEdgeMeanPnl = 10; MES DrawdownMeanPnl = -20, HighEdgeMeanPnl = 30, LowEdgeMeanPnl = 10 (set them: nothing is converted by itself).
+// On the micros the settings in account currency are one tenth: MNQ DrawdownMeanPnl = -20, HighEdgeMeanPnl = 30, LowEdgeMeanPnl = 10; MES DrawdownMeanPnl = -20, HighEdgeMeanPnl = 30, LowEdgeMeanPnl = 10 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Strategy104DualHMM (Strategy 104; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy104DualHMM (Strategy 104; the author's reference settings are its defaults: none of the candidates of the final comparison beat them).
 // Reference: boxsrc/Strategies/ATS/Strategy104/Strategy104DualHMM.cs
 // Download: downloads/gdrive/strategy104__1AOaP9N8HFOwKdYzjLEmAjslZGHiR8DsA/src/Strategies/Strategy104DualHMM.cs
 // Settings and the literals they replace:
@@ -112,7 +112,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description = @"OPTIMIZED version of the author's open-source ATS class Strategy104DualHMM (Strategy 104; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
+				Description = @"OPTIMIZED version of the author's open-source ATS class Strategy104DualHMM (Strategy 104; the author's reference settings are its defaults: none of the candidates of the final comparison beat them).";
 				Name = "Strategy104DualHMMOptimized";
 				Calculate = Calculate.OnBarClose;
 				EntriesPerDirection = 1;

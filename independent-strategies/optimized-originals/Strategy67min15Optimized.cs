@@ -1,6 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 12-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 12-minute bars, and set SL = 50, TP = 4.
+// The contract month of the series this class adds is not written into the code any more (ES: the chart's month); AddedSeriesMonth (empty by default) sets one by hand. With AddedSeriesMonth = 12-26 the class is the one the study ran.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy67min15 (Strategy 67; not the author's settings).
@@ -44,6 +45,32 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 {
 	public class Strategy67min15Optimized : Strategy
 	{
+		// ---- Contract month of the added series (2026-12-01): the author's class names one month in its code. ----
+		[NinjaScriptProperty]
+		[Display(Name = "AddedSeriesMonth", Description = "Contract month of the added series, MM-yy (for example 12-26). Empty: the chart's month (ES).", Order = 900, GroupName = "0. Optimized version")]
+		public string AddedSeriesMonth { get; set; }
+
+		private string AddedContract(string root)
+		{
+			string month = (AddedSeriesMonth ?? "").Trim();
+			if (month.Length == 0 && ",ZN,GC,CL,".IndexOf("," + root + ",", StringComparison.Ordinal) < 0 && Instrument != null && Instrument.MasterInstrument.InstrumentType == NinjaTrader.Cbi.InstrumentType.Future)
+				month = Instrument.Expiry.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			if (month.Length == 0)
+			{
+				NinjaTrader.Cbi.Instrument any = NinjaTrader.Cbi.Instrument.GetInstrument(root + " 12-26");
+				DateTime since = DateTime.MinValue, contract = DateTime.MinValue;
+				if (any != null)
+					foreach (NinjaTrader.Cbi.Rollover r in any.MasterInstrument.RolloverCollection)
+						if (r.Date <= NinjaTrader.Core.Globals.Now.Date && r.Date > since)
+						{
+							since = r.Date;
+							contract = r.ContractMonth;
+						}
+				month = contract == DateTime.MinValue ? "12-26" : contract.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			}
+			return root + " " + month;
+		}
+
 		private Correlation Correlation1;
 		private MACD MACD1;
 		private MACD MACD2;
@@ -54,6 +81,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
+				AddedSeriesMonth = "";
 				Description									= "OPTIMIZED version of the author's open-source ATS class Strategy67min15 (Strategy 67; not the author's settings).";
 				Name										= "Strategy67min15Optimized";
 				Calculate = Calculate.OnBarClose;   // bar-close variant; the author's class: Calculate.OnPriceChange
@@ -93,7 +121,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				foreach (int minutes in new[] { 5, 1, 15, 30, 60, 45, 12, 13, 14, 16, 17, 18 })
 					if (minutes == BarsPeriod.Value || minutes == 15)
 					{
-						AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, minutes, Data.MarketDataType.Last);
+						AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, minutes, Data.MarketDataType.Last);
 						added++;
 						if (minutes == 15)
 							macd2Series = added;
@@ -101,7 +129,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 			}
 			else if (State == State.DataLoaded)
 			{				
-				Correlation1				= Correlation(Close, CorrelationPeriod, @"ES 12-26");
+				Correlation1				= Correlation(Close, CorrelationPeriod, AddedContract("ES"));
 				MACD1				= MACD(Close, MacdFastPeriod, MacdSlowPeriod, MacdSmoothPeriod);
 				MACD2				= MACD(Closes[macd2Series], MacdFastPeriod, MacdSlowPeriod, MacdSmoothPeriod);
 				Correlation1.Plots[0].Brush = Brushes.Goldenrod;

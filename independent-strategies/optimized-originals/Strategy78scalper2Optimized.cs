@@ -1,6 +1,6 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 3-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 3-minute bars, and set TP2 = 5.
+// ES and MES: 3-minute bars, and set TP2 = 6.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy78scalper2 (Strategy 78; not the author's settings).
@@ -84,8 +84,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				EntryCrossLookback = 2;
 				ExitCrossLevel = 90;
 				ExitCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 3-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				DoubleStochasticPeriod = 14; DSTop = 96; TP = 20; TP2 = 25; Dstop1 = 86;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 3-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				DoubleStochasticPeriod = 22; DSTop = 96; TP = 20; TP2 = 31; Dstop1 = 86;
 			}
 			else if (State == State.Configure)
 			{

@@ -1,7 +1,7 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
-// NQ and MNQ: 45-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 45-minute bars, and set StopLossAmount = 500.
-// On the micros the settings in account currency are one tenth: MNQ StopLossAmount = 250; MES StopLossAmount = 50 (set them: nothing is converted by itself).
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 39-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 39-minute bars, and set StopLossAmount = 750.
+// On the micros the settings in account currency are one tenth: MNQ StopLossAmount = 375; MES StopLossAmount = 75 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy6_B_Enhanced (Strategy 6; not the author's settings).
@@ -84,8 +84,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PfeSmooth = 10;
 				PfeStochPeriod = 10;
 				PriceStochPeriod = 10;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 45-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				StopLossAmount = 2500; StartTime = 90000; EndTime = 151500; PriceStochPeriod = 16;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 39-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				StopLossAmount = 3750; StartTime = 90000; EndTime = 151500; PfePeriod = 22; PriceStochPeriod = 20;
 			}
 			else if (State == State.Configure)
 			{

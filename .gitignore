@@ -45,3 +45,10 @@ independent-strategies/**
 !independent-strategies/**/*.cs
 !independent-strategies/**/*.md
 !independent-strategies/LICENSE
+# the order worker's test project and the review's patches (authored files, 2026-12-01)
+!independent-strategies/order-worker/*.diff
+!independent-strategies/order-worker/tests/*.csproj
+!independent-strategies/order-worker/tests/*.sh
+!independent-strategies/order-worker/tests/NuGet.Config
+!independent-strategies/order-worker/tests/replay_fixture.csv
+!independent-strategies/order-worker/tests/verification.txt

@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 40-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 40-minute bars, and set SL = 100, TP = 68.
-// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 214748364, Three_Contract_Minimum = 214748364, Four_Contract_Minimum = 214748364, Five_Contract_Minimum = 214748364; MES Two_Contract_Minimum = 214748364, Three_Contract_Minimum = 214748364, Four_Contract_Minimum = 214748364, Five_Contract_Minimum = 214748364 (set them: nothing is converted by itself).
+// NQ and MNQ: 44-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 44-minute bars, and set SL = 125, TP = 125.
+// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 214748364, Three_Contract_Minimum = 214748364, Four_Contract_Minimum = 214748364, Five_Contract_Minimum = 214748364; MES Two_Contract_Minimum = 214748364, Three_Contract_Minimum = 214748364, Four_Contract_Minimum = 214748364, Five_Contract_Minimum = 214748364 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy2v2 (Strategy 68; not the author's settings).
@@ -105,11 +105,11 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				QuantityAboveThreeContractMinimum = 3;
 				QuantityAboveFourContractMinimum = 4;
 				QuantityAboveFiveContractMinimum = 5;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 40-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				MacdFastPeriod = 8; AdxPeriod = 8; CrossLookbackBars = 2; QuantityAboveTwoContractMinimum = 1; QuantityAboveThreeContractMinimum = 1;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 44-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				MacdFastPeriod = 8; AdxPeriod = 6; QuantityAboveTwoContractMinimum = 1; QuantityAboveThreeContractMinimum = 1;
 				QuantityAboveFourContractMinimum = 1; QuantityAboveFiveContractMinimum = 1; Two_Contract_Minimum = 2147483640;
 				Three_Contract_Minimum = 2147483640; Four_Contract_Minimum = 2147483640; Five_Contract_Minimum = 2147483640;
-				TradeonMonday = true; TradeonTuesday = true; TradeonWednesday = true; TP = 340; Start_Time = DateTime.MinValue.Add(new TimeSpan(0, 0, 0)); End_Time = DateTime.MinValue.Add(new TimeSpan(10, 0, 0));
+				TradeonMonday = true; TradeonTuesday = true; TradeonWednesday = true; SL = 625; TP = 625; Start_Time = DateTime.MinValue.Add(new TimeSpan(0, 0, 0)); End_Time = DateTime.MinValue.Add(new TimeSpan(10, 0, 0));
 			}
 			else if (State == State.Configure)
 			{

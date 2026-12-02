@@ -1,6 +1,6 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
-// NQ and MNQ: 30-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 30-minute bars, and set SL = 100, TP = 4, MACDtop = 1, MACDbottom = -5, MACDtopShort = 1, MACDbottomShort = -5, EarlyExitProfitTicks = 20.
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 31-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 31-minute bars, and set SL = 150, TP = 4, MACDtop = 1, MACDbottom = -5, MACDtopShort = 1, MACDbottomShort = -5, EarlyExitProfitTicks = 20.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy94v2 (Strategy 94; not the author's settings).
@@ -1019,17 +1019,17 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PreviouscrossaboveMACDbid = 1;
 				PreviouscrossdownMACD = 1;
 				PreviouscrossaboveMACD = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 30-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				EnableTimeExit = true; TimeExitMinutes = 145; Day1PositionSize = 1; Day2PositionSize = 1; Day3PositionSize = 1;
-				ResetPositionSize = 1; EnableTimeFiltering = true; OptimalMorningStartHour = 4; OptimalEveningStartHour = 19;
-				OptimalEveningEndHour = 21; HighRiskAfternoonStartHour = 14; HighRiskAfternoonEndHour = 15; HighRiskMorningStartHour = 3;
-				HighRiskMorningEndHour = 5; HighRiskOvernightStartHour = 22; HighRiskOvernightEndHour = 1; FridayHighRiskStartHour = 11;
-				MondayHighRiskEndHour = 6; CloseBlackoutStartHour = 14; CloseBlackoutEndHour = 15; StrongSignalMorningStartHour = 5;
-				StrongSignalMorningEndHour = 11; LongMomentumEveningStartHour = 17; LongMomentumEveningEndHour = 21;
-				StrongShortEveningStartHour = 19; StrongShortEveningEndHour = 22; LongValueMorningStartHour = 6; LongValueMorningEndHour = 10;
-				LongValueEveningStartHour = 19; LongValueEveningEndHour = 21; ShortMomentumMorningStartHour = 7; ShortMomentumMorningEndHour = 9;
-				ShortMomentumEveningStartHour = 17; ShortMomentumEveningEndHour = 20; ShortMomentumBlackoutStartHour = 21;
-				ShortMomentumBlackoutEndHour = 5;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 31-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				SL = 750; EnableTimeExit = true; TimeExitMinutes = 145; Day1PositionSize = 1; Day2PositionSize = 1; Day3PositionSize = 1;
+				ResetPositionSize = 1; EnableTimeFiltering = true; OptimalMorningStartHour = 3; OptimalMorningEndHour = 11;
+				OptimalEveningStartHour = 19; OptimalEveningEndHour = 21; HighRiskAfternoonStartHour = 14; HighRiskAfternoonEndHour = 15;
+				HighRiskMorningStartHour = 3; HighRiskMorningEndHour = 5; HighRiskOvernightStartHour = 22; HighRiskOvernightEndHour = 1;
+				FridayHighRiskStartHour = 11; MondayHighRiskEndHour = 6; CloseBlackoutStartHour = 14; CloseBlackoutEndHour = 15;
+				StrongSignalMorningStartHour = 5; StrongSignalMorningEndHour = 11; LongMomentumEveningStartHour = 17;
+				LongMomentumEveningEndHour = 21; StrongShortEveningStartHour = 19; StrongShortEveningEndHour = 22; LongValueMorningStartHour = 6;
+				LongValueMorningEndHour = 10; LongValueEveningStartHour = 19; LongValueEveningEndHour = 21; ShortMomentumMorningStartHour = 7;
+				ShortMomentumMorningEndHour = 9; ShortMomentumEveningStartHour = 17; ShortMomentumEveningEndHour = 20;
+				ShortMomentumBlackoutStartHour = 21; ShortMomentumBlackoutEndHour = 5;
 			}
 			else if (State == State.Configure)
 			{
@@ -1037,7 +1037,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ApplyScenarioParameters();
 				
                 // If primary series is not already 15 minutes, add a 15-minute series
-                if (BarsPeriod.BarsPeriodType != BarsPeriodType.Minute || BarsPeriod.Value != 15)
+                if (BarsPeriod == null || BarsPeriod.BarsPeriodType != BarsPeriodType.Minute || BarsPeriod.Value != 15)
                 {
                     AddDataSeries(BarsPeriodType.Minute, 15);
                 }

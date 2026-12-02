@@ -79,7 +79,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				OctoberStartDay = 1;
 				OctoberEndDay = 31;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 27-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				MarchStartDay = 18; AprilStartDay = 2; JulyEndDay = 11; AugustStartDay = 2; OctoberStartDay = 2;
+				MarchStartDay = 26; AprilStartDay = 3; JulyEndDay = 11; AugustStartDay = 3; OctoberStartDay = 3;
 			}
 			else if (State == State.Configure)
 			{

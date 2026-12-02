@@ -1,6 +1,6 @@
 # Strategy 72: the author's open-source classes
 
-Written 2026-12-01 09:50 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-72.md`](../../strategies/strategy-72.md).
+Written 2026-12-02 10:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-72.md`](../../strategies/strategy-72.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,7 +58,7 @@ The class at its code defaults with one change: the contract month written into 
 
 - **Reference set-up** (the author's documented settings, the starting point): ES 58-minute bars; `Trendstregnth=20`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSmoothPeriod=9`, `CrossLookbackBars=10`.
-- **To know before running it:** Adds another instrument: NQ 12-26. Needs tick data: every primary market requires NQ Last tick history to build the 5,000-tick MACD bars. The earlier test machine’s tick history began in late November 2025, so verify coverage for the requested study period.
+- **To know before running it:** Adds another instrument: NQ (the chart's contract month in the delivered class; 12-26 in the study's copy). Needs tick data: every primary market requires NQ Last tick history to build the 5,000-tick MACD bars. The earlier test machine’s tick history began in late November 2025, so verify coverage for the requested study period.
 - **Comparison with the author's class:** 41 identical trades on NQ, 58-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s1`): score 1.02 against 0.38 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the two markets of the searches: 1.02 against 0.39). The settings were chosen on the same history the figures show, so they are not out-of-sample results.

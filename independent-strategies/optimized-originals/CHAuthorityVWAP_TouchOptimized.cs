@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 2-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 2-minute bars, the same settings.
+// NQ and MNQ: 3-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 3-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class CHAuthorityVWAP_Touch (Strategy 102; not the author's settings).
@@ -543,8 +543,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 AsiaEndHour = 8;
                 AsiaEndMinute = 30;
                 AsiaEndSecond = 0;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 2-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                Session = SessionProfile.RTH; TouchAStopAtr = 0.7; TouchATargetAtr = 1.4; TouchATimeStopBars = 30; RthEndHour = 15;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 3-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                Session = SessionProfile.RTH; TouchAStopAtr = 0.7; TouchATargetAtr = 1.4; TouchATimeStopBars = 22; RthEndHour = 14;
             }
             else if (State == State.Configure)
             {

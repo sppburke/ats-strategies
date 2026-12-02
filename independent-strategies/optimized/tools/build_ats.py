@@ -125,8 +125,8 @@ def class_text(e, ch):
         lines.append(f"// ES and MES: {bar_es}-minute bars, the same settings.")
     scale = [k for k in e.get("micro_scale") or [] if k in nq]
     if scale:                                                  # settings in account currency: one tenth on a micro, as every run on a micro had them
-        lines.append("// On the micros the settings in account currency are one tenth: MNQ " + ", ".join(f"{k} = {mkreport._v(float(nq[k]) / 10)}" for k in scale)
-                     + "; MES " + ", ".join(f"{k} = {mkreport._v(float(es[k]) / 10)}" for k in scale) + " (set them: nothing is converted by itself).")
+        lines.append("// On the micros the settings in account currency are one tenth: MNQ " + ", ".join(f"{k} = {mkreport._v(atsfinal.tenth(e, k, nq[k]))}" for k in scale)
+                     + "; MES " + ", ".join(f"{k} = {mkreport._v(atsfinal.tenth(e, k, es[k]))}" for k in scale) + " (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).")
     lines.append("// How they were chosen, and the results: README.md beside this file.")
     if new.startswith(HEAD):                                  # replace an earlier header block
         new = re.sub(r"\A(?://[^\n]*\n)+?(?=// OPTIMIZED version)", "", new)
@@ -736,6 +736,9 @@ def section(ident, ch):
         c2 = f"{S}/opt/ats/{t}_s2_corrections.md"
         if os.path.exists(c2):
             L += ["*Corrections to that note.* " + open(c2).read().strip(), ""]
+    dh = f"{S}/opt/ats/{t}_s2h_design.md"
+    if os.path.exists(dh):
+        L += ["*The note written with the second grid inside the holding family, before its runs (quoted as written):*", ""] + ["> " + x if x.strip() else ">" for x in open(dh).read().strip().split("\n")] + [""]
     for n in ch.get("notes", []):
         L.append(f"- {n}")
     if ch.get("notes"):

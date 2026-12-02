@@ -1,6 +1,6 @@
 # Strategy 53: the author's open-source classes
 
-Written 2026-12-01 09:53 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-53.md`](../../strategies/strategy-53.md).
+Written 2026-12-01 20:33 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-53.md`](../../strategies/strategy-53.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -98,9 +98,10 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s1b`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `SL` 250 (the largest value tested).
+- Of candidate `s1b`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `SL` 250 (the largest value tested).
 - Candidate `s1` (the capacity alternative) scored 0.54. It is the study's choice over the whole grid.
 - Candidate `s1b` (delivered) scored 0.86. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Candidate `s2` scored 0.75. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: one-minute fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.14 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.44, the reference set-up 0.41); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.09 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.44, the reference set-up 0.41); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.20 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.24, the reference set-up 0.24); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): 0.42 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.24, the reference set-up 0.24). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 3 and above it in 1.**
 
 **Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together among those the holding rule allows (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
@@ -110,7 +111,29 @@ How the choice was made and tested:
 | reference set-up (0.29) | $6 (0.15 / 0.92; $36,912; 0.61) | $0.4 (0.09 / 0.67; $3,431; 0.48) | $1 (0.01 / 0.15; $42,689; 0.26) | −$2 (−0.34 / −0.28; $6,774; −0.19) |
 | `s1` (0.54) | $14 (0.28 / 1.12; $30,403; 0.74) | −$1 (−0.20 / 0.49; $5,755; 0.32) | **$10 (0.40 / 0.87; $8,629; 0.73)** | −$0.4 (−0.14 / 0.43; $1,710; 0.36) |
 | `s1b` (0.86), delivered | $25 (0.67 / 1.42; $19,172; 1.37) | $3 (0.73 / 1.31; $2,203; 1.27) | $1 (0.05 / 0.42; $14,451; 0.51) | −$0.1 (−0.04 / −0.01; $1,051; 0.31) |
+| `s2` (0.75) | $12 (0.23 / 1.59; $49,243; 0.93) | −$0.3 (−0.06 / 0.96; $6,978; 0.49) | **$8 (0.29 / 1.24; $17,552; 0.93)** | −$0.1 (−0.04 / 0.81; $2,237; 0.66) |
 
+- Candidate `s2`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): NQ and MNQ: `PriceRocPeriod` 14 → 8, `SL` 250 → 374, `TP` 225 → 187, `VolumeRocPeriod` 14 → 20, bar period (minutes) 75 → 91; ES and MES: `PriceRocPeriod` 14 → 8, `SL` 50 → 74, `TP` 45 → 37, `VolumeRocPeriod` 14 → 20, bar period (minutes) 75 → 91.
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 1800 sets per market.
+
+First-grid choice: PriceCrossLookback=1, PriceRocPeriod=8, SL=250, TP=225, VolumeRocPeriod=20, BarMinutes=91 (NQ); PriceCrossLookback=1, PriceRocPeriod=8, SL=50, TP=45, VolumeRocPeriod=20, BarMinutes=91 (ES).
+Bars: [43, 59, 75, 91] -> [75, 91, 114, 137] (upper edge, beyond it).
+
+- PriceCrossLookback: NQ [1], ES [1] (fixed at the chosen value: there is no valid value beyond the edge)
+- PriceRocPeriod: NQ [4, 6, 8], ES [4, 6, 8] (lower edge, beyond it)
+- SL: NQ [250, 312, 374], ES [50, 62, 74] (upper edge, beyond it)
+- TP: NQ [187, 225, 263], ES [37, 45, 53] (refined: half-gaps)
+- VolumeRocPeriod: NQ [20, 25, 30], ES [20, 25, 30] (upper edge, beyond it)
+
+Sets per market per bar period: 81; per market: 324.
+
+</details>
 
 **Capacity alternative** (candidate `s1`, score 0.54; not the class's defaults). It beats the reference set-up's score and nets more than the delivered version, NQ and ES together, at the size the cost model accepts.
 
@@ -133,7 +156,7 @@ How the choice was made and tested:
   - MNQ: the one-contract result is not positive, so there is no size to keep; participation limit: not met even by one contract (25.1% of the entries and 34.6% of those exits exceed it at one contract).
   - ES: 90% of the one-contract Sharpe ratio kept up to 1 contract (capital about $78,979, $10 a day); two thirds up to 3 ($237,743, $23 a day); most net result a day at 7 contracts ($557,009, $31 a day); participation limit: up to 1 contract (2.4% of the entries and 1.5% of those exits exceed it at one contract).
   - MES: the one-contract result is not positive, so there is no size to keep; participation limit: up to 1 contract (9.6% of the entries and 7.0% of those exits exceed it at one contract).
-- Of the capacity alternative's settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `PriceRocPeriod` 8 (the smallest value tested); `SL` 250 (the largest value tested); `VolumeRocPeriod` 20 (the largest value tested); `BarMinutes` 91 (the largest value tested).
+- Of the capacity alternative's settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `PriceRocPeriod` 8 (the smallest value tested); `SL` 250 (the largest value tested); `VolumeRocPeriod` 20 (the largest value tested); `BarMinutes` 91 (the largest value tested).
 - Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: one-minute fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.14 (the study's final choice, `s1`, on the same days 0.44, the reference set-up 0.41); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.09 (the study's final choice, `s1`, on the same days 0.44, the reference set-up 0.41); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.20 (the study's final choice, `s1`, on the same days 0.24, the reference set-up 0.24); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): 0.42 (the study's final choice, `s1`, on the same days 0.24, the reference set-up 0.24). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 3 and above it in 1.**
 
 - **Independent review** ([b05](../optimized-originals/reviews/b05.md), 2026-11-30 23:00; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 12, 13; corrected or answered since: 13. The reviewer on the weight of the evidence (figures as they were on that day): The 1,800 settings gave a delivered neighborhood of 0.32 and PBO 19%. Joint walk-forward was −0.09/0.42. Seven/five years were positive. On NQ the best 5% supplied 82% of net and doubled costs leave $17/day. On ES they supplied **964%** and doubled costs turn a $1/day gain into an $8/day loss. ES alternative `s1` earns $10/day under ordinary costs.

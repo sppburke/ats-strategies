@@ -60,6 +60,9 @@ def install():
             if json.load(open(p + "/meta.json")).get("status") == "no_trades":      # a run that ended properly without a trade has no list: an empty one
                 open(p + "/trades.csv", "w").close()
         t = old(run_id)
+        if tag_of(run_id) == "oStrategy85v3" and len(t):                    # a mini against ten micros: ten micros are one mini in money a tick (review b16; until 2026-12-01 05:28 they counted as ten minis)
+            mic = t["instrument"].astype(str).str.startswith("M") & (t["qty"] % 10 == 0)
+            t.loc[mic, "qty"] = (t.loc[mic, "qty"] // 10).astype(t["qty"].dtype)
         if tag_of(run_id) in TAGS and len(t) and (t["qty"] != 1).any():
             a = dict(t.attrs)
             t = t.loc[t.index.repeat(t["qty"].astype(int))].reset_index(drop=True)

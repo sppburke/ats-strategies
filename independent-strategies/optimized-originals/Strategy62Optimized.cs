@@ -1,7 +1,7 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
-// NQ and MNQ: 63-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 63-minute bars, and set Stoploss = 2000.
-// On the micros the settings in account currency are one tenth: MNQ Stoploss = 1000, Takeprofit = 1000; MES Stoploss = 200, Takeprofit = 1000 (set them: nothing is converted by itself).
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 95-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 95-minute bars, and set Stoploss = 2000.
+// On the micros the settings in account currency are one tenth: MNQ Stoploss = 1000, Takeprofit = 1000; MES Stoploss = 200, Takeprofit = 1000 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy62 (Strategy 62; not the author's settings).
@@ -75,8 +75,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MacdSlowPeriod = 26;
 				MacdSignalPeriod = 9;
 				MacdCrossLookback = 3;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 63-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				StdDevPeriod = 20; MacdFastPeriod = 16; MacdSlowPeriod = 34; MacdSignalPeriod = 5; MacdCrossLookback = 2;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 95-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				StdDevPeriod = 30; MacdFastPeriod = 17; MacdSlowPeriod = 18; MacdSignalPeriod = 13; MacdCrossLookback = 1;
 			}
 			else if (State == State.Configure)
 			{

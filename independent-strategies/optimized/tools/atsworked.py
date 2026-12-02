@@ -99,7 +99,7 @@ def sizes(led):
             stop = f"{n} not priced"
             break
         if r["late_share"] is None or r["late_share"] > LATE_MAX:
-            stop = f"{n}: {r['late_share']:.0%} late" if r["late_share"] is not None else f"{n}: no exit executed"
+            stop = f"{n}: {r['late_share']:.1%} late" if r["late_share"] is not None else f"{n}: no exit executed"
             break
         run.append(r)
     out = {"limit": run[-1]["n"] if run else 0, "stop": stop, "profit": 0, "keep90": 0, "keep23": 0}

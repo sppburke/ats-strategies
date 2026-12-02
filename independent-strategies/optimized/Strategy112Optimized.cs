@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
 // NQ and MNQ: 8-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 8-minute bars, and set LongStopTicks = 8, ShortStopTicks = 15, LongLimitOffsetTicks = 2, ShortLimitOffsetTicks = 1, ProfitTargetTicks = 66.
+// ES and MES: 8-minute bars, and set LongStopTicks = 10, ShortStopTicks = 19, LongLimitOffsetTicks = 2, ShortLimitOffsetTicks = 1, ProfitTargetTicks = 98.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the independent replica of ATS Strategy 112 (not the author's settings).
 // Source: Strategy112Indep.cs.
@@ -167,7 +167,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 RocClipPercent = 1.0;
                 HaltAfterSessionExit = true;
                 // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 8-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                MagnitudeThreshold = 0.4; DirectionThreshold = 0.3; LongStopTicks = 40; ShortStopTicks = 75; HaltAfterSessionExit = false;
+                MagnitudeThreshold = 0.6; DirectionThreshold = 0.3; LongStopTicks = 50; ShortStopTicks = 94; ProfitTargetTicks = 494;
+                HaltAfterSessionExit = false;
             }
             else if (State == State.Configure)
             {
@@ -265,7 +266,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             }
 
             if (CurrentBar < firstEligibleBar || Bars.IsLastBarOfSession
-                || (HaltAfterSessionExit && State == State.Historical && historicalSessionExit))
+                || (HaltAfterSessionExit && historicalSessionExit))
                 return;
             if (lastLossBar >= 0 && CurrentBar - lastLossBar < CooldownBarsAfterLoss)
                 return;
@@ -480,7 +481,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                     lastLossBar = exitBar >= 0 ? Math.Min(CurrentBar, exitBar) : CurrentBar;
                 }
 
-                if (State == State.Historical && trade.Exit.Name == SessionCloseSignal)
+                if (trade.Exit.Name == SessionCloseSignal)
                     historicalSessionExit = true;
             }
         }

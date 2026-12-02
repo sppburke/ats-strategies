@@ -82,7 +82,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				DoubleStochasticsPeriod = 9;
 				CrossLookback = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 60-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				RSquaredPeriod = 6; DoubleStochasticsPeriod = 12; DSbottom = 17;
+				RSquaredPeriod = 2; DoubleStochasticsPeriod = 18; DStop = 94; DSbottom = 24; Rsquaredtop = 0.865;
 			}
 			else if (State == State.Configure)
 			{

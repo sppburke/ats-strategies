@@ -1,9 +1,9 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-30; none of the candidates compared on the four markets beat them) ----
+// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-30; none of the candidates of the final comparison beat them) ----
 // NQ and MNQ: 5-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 5-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Strategy47_B_Enhanced (Strategy 47; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy47_B_Enhanced (Strategy 47; the author's reference settings are its defaults: none of the candidates of the final comparison beat them).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy47_B_Enhanced.cs
 // Download: downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy47_B_Enhanced.cs
 // New settings and the literals they replace:
@@ -41,7 +41,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description = "OPTIMIZED version of the author's open-source ATS class Strategy47_B_Enhanced (Strategy 47; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
+				Description = "OPTIMIZED version of the author's open-source ATS class Strategy47_B_Enhanced (Strategy 47; the author's reference settings are its defaults: none of the candidates of the final comparison beat them).";
 				Name										= "Strategy47_B_EnhancedOptimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;

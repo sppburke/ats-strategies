@@ -1,6 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-30) ----
 // NQ and MNQ: 13-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 13-minute bars, the same settings.
+// The contract month of the series this class adds is not written into the code any more (RTY: the chart's month; ZN: the month NinjaTrader's rollover table calls current on the day the strategy starts); AddedSeriesMonth (empty by default) sets one by hand. With AddedSeriesMonth = 12-26 the class is the one the study ran.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy50d (Strategy 50; not the author's settings).
@@ -46,6 +47,32 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 {
 	public class Strategy50dOptimized : Strategy
 	{
+		// ---- Contract month of the added series (2026-12-01): the author's class names one month in its code. ----
+		[NinjaScriptProperty]
+		[Display(Name = "AddedSeriesMonth", Description = "Contract month of the added series, MM-yy (for example 12-26). Empty: the chart's month (RTY) and the month NinjaTrader's rollover table calls current on the day the strategy starts (ZN).", Order = 900, GroupName = "0. Optimized version")]
+		public string AddedSeriesMonth { get; set; }
+
+		private string AddedContract(string root)
+		{
+			string month = (AddedSeriesMonth ?? "").Trim();
+			if (month.Length == 0 && ",ZN,GC,CL,".IndexOf("," + root + ",", StringComparison.Ordinal) < 0 && Instrument != null && Instrument.MasterInstrument.InstrumentType == NinjaTrader.Cbi.InstrumentType.Future)
+				month = Instrument.Expiry.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			if (month.Length == 0)
+			{
+				NinjaTrader.Cbi.Instrument any = NinjaTrader.Cbi.Instrument.GetInstrument(root + " 12-26");
+				DateTime since = DateTime.MinValue, contract = DateTime.MinValue;
+				if (any != null)
+					foreach (NinjaTrader.Cbi.Rollover r in any.MasterInstrument.RolloverCollection)
+						if (r.Date <= NinjaTrader.Core.Globals.Now.Date && r.Date > since)
+						{
+							since = r.Date;
+							contract = r.ContractMonth;
+						}
+				month = contract == DateTime.MinValue ? "12-26" : contract.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			}
+			return root + " " + month;
+		}
+
 		private int PreviousCrossupBid;
 		private int PreviouscrossdownBid;
 		private int PreviouscrossaboveMACDbid;
@@ -60,6 +87,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
+				AddedSeriesMonth = "";
 				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy50d (Strategy 50; not the author's settings). FDAX (8), YM (9), NQ(15), ES (13),  ZW (15), CL (31), 6B (8), ZN (11), 6b (8)";
 				Name										= "Strategy50dOptimized";
 				Calculate									= Calculate.OnBarClose;
@@ -110,8 +138,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				AddDataSeries(Data.BarsPeriodType.Minute, 30);
 				AddDataSeries(Data.BarsPeriodType.Minute, 30);
 				AddDataSeries(Data.BarsPeriodType.Range, 36);
-				AddDataSeries("RTY 12-26", Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
-				AddDataSeries("ZN 12-26", Data.BarsPeriodType.Minute, 50, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("RTY"), Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ZN"), Data.BarsPeriodType.Minute, 50, Data.MarketDataType.Last);
 			}
 			else if (State == State.DataLoaded)
 			{				

@@ -1,6 +1,6 @@
 # Strategy 9: the author's open-source classes
 
-Written 2026-12-01 09:48 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-9.md`](../../strategies/strategy-9.md).
+Written 2026-12-01 20:31 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-9.md`](../../strategies/strategy-9.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -216,11 +216,12 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s1b`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `FisherPeriod` 14 (the largest value tested).
+- Of candidate `s1b`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `FisherPeriod` 14 (the largest value tested).
 - Candidate `s1` scored 0.99. It is the study's choice over the whole grid. It holds trades longer than ten hours where the reference set-up does not, which is the test of the holding rule: 6% of its NQ trades and 5% of its ES trades are held more than ten hours (reference set-up: none and none), none of them into the next calendar day (the longest lasts 11 hours), with `FlattenAtWindowEnd` off (reference set-up: on). So it cannot be the default ("The holding rule").
 - Candidate `s1b` (delivered) scored 1.05. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
 - Candidate `s1h` scored 1.05. It is the choice of a second study of the same grid, kept to the sets that leave `FlattenAtWindowEnd` at the reference set-up's value and have a trading window of at most 10 hours.
 - Candidate `s1c` scored 0.29. It is the choice of the grid's cash-hours sets: the sets with at least 95% of their entries and of their market and stop exits booked in the clock hours 08:00 to 15:59 Central (the optimizer's log stamps a fill with the end of its bar, so on long bars the fill itself can be earlier), on NQ and on ES ("Capacity alternatives" in [how the optimization was done](../optimized/README.md#how-the-optimization-was-done)).
+- Candidate `s2` scored 1.01. It is the choice of a second grid (the note written before its runs is under "Second grid" below). It carries trades overnight where the reference set-up does not: 15% of its NQ trades and 14% of its ES trades are held more than ten hours (reference set-up: none and none), 242 of those 374 trades into the next calendar day, with `FlattenAtWindowEnd` off (reference set-up: on). So it cannot be the default ("The holding rule").
 - Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: one-minute fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): 0.52 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 1.13, the reference set-up −0.21); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): 0.80 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 1.13, the reference set-up −0.21); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.05 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.59, the reference set-up −0.23); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.02 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.59, the reference set-up −0.23). Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored above the reference set-up in 4.
 
 **Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together among those the holding rule allows (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
@@ -232,9 +233,49 @@ How the choice was made and tested:
 | `s1b` (1.05), delivered | $163 (1.24 / 1.34; $29,026; 1.41) | $17 (1.23 / 1.40; $3,505; 1.43) | $48 (0.63 / 0.70; $30,437; 0.76) | $4 (0.49 / 0.51; $2,531; 0.60) |
 | `s1c` (0.29) | $8 (0.29 / 0.75; $20,685; 0.37) | $1 (0.25 / 0.67; $2,150; 0.37) | $3 (0.23 / 0.35; $5,983; 0.13) | $1 (0.43 / 0.37; $615; 0.28) |
 | `s1h` (1.05) | $163 (1.24 / 1.34; $29,026; 1.41) | $17 (1.23 / 1.40; $3,505; 1.43) | $48 (0.63 / 0.70; $30,437; 0.76) | $4 (0.49 / 0.51; $2,531; 0.60) |
+| `s2` (1.01) | $138 (1.00 / 1.15; $34,577; 1.12) | $14 (0.97 / 1.12; $4,074; 1.17) | **$59 (0.73 / 0.86; $32,081; 0.96)** | **$6 (0.61 / 0.59; $2,490; 0.80)** |
 
 - Candidate `s1`, what differs from the delivered settings: `CrossLookback` 2 → 1, `FlattenAtWindowEnd` true → false, `StartTime` 53000 → 33000 (on every market).
 - Candidate `s1c`, what differs from the delivered settings: `EndTime` 151500 → 71500, `FisherPeriod` 14 → 10, bar period (minutes) 87 → 101 (on every market).
 - Candidate `s1h`, what differs from the delivered settings:  (on every market).
+- Candidate `s2`, what differs from the delivered settings: `CrossLookback` 2 → 1, `EndTime` 151500 → 191500, `FlattenAtWindowEnd` true → false, `StartTime` 53000 → 33000 (on every market).
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 5940 sets per market.
+
+First-grid choice: CrossLookback=1, EndTime=151500, FisherPeriod=14, FlattenAtWindowEnd=False, StartTime=33000, BarMinutes=87 (NQ); CrossLookback=1, EndTime=151500, FisherPeriod=14, FlattenAtWindowEnd=False, StartTime=33000, BarMinutes=87 (ES).
+Bars: [45, 59, 73, 87, 101] -> [73, 80, 87, 94, 101] (refined: half-gaps (neighbours and midpoints)).
+
+- CrossLookback: NQ [1], ES [1] (fixed at the chosen value: there is no valid value beyond the edge)
+- EndTime: NQ [111500, 151500, 191500], ES [111500, 151500, 191500] (clock time, the list's step)
+- FisherPeriod: NQ [14, 18, 22], ES [14, 18, 22] (upper edge, beyond it)
+- StartTime: NQ [13000, 33000, 53000], ES [13000, 33000, 53000] (clock time, the list's step)
+
+Sets per market per bar period: 27; per market: 135.
+
+</details>
+
+**Second grid inside the holding family.** The note written before its runs:
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first and the second grid's 5940 sets per market.
+
+First grid's best set that keeps the holding rule: CrossLookback=2, EndTime=151500, FisherPeriod=14, StartTime=53000, BarMinutes=87 (NQ); CrossLookback=2, EndTime=151500, FisherPeriod=14, StartTime=53000, BarMinutes=87 (ES).
+Bars: [45, 59, 73, 87, 101] -> [73, 80, 87, 94, 101] (refined: half-gaps (neighbours and midpoints)).
+
+- CrossLookback: NQ [1, 2, 3], ES [1, 2, 3] (refined: half-gaps)
+- EndTime: NQ [111500, 151500, 191500], ES [111500, 151500, 191500] (clock time, the list's step)
+- FisherPeriod: NQ [14, 18, 22], ES [14, 18, 22] (upper edge, beyond it)
+- StartTime: NQ [33000, 53000, 73000], ES [33000, 53000, 73000] (clock time, the list's step)
+
+Sets per market per bar period: 81; per market: 405.
+
+</details>
 
 - **Independent review** ([b08](../optimized-originals/reviews/b08.md), 2026-12-01 01:36; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 9, 13; corrected or answered since: 9, 13. The reviewer on the weight of the evidence (figures as they were on that day): The 5,940 settings yielded 5,040 outcomes per mini. Delivered s1b’s neighborhood scored 0.81 and coincided with restricted s1h. Walk-forward was 0.81/−0.01. Only 2023 lost on either mini. The best 5% supplied 132%/229% and doubled costs leave +$149/+$33. NQ fails one-contract participation.

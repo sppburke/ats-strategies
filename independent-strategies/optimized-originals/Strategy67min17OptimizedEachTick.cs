@@ -1,7 +1,7 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
 // The author's class acts inside the bar (Calculate.OnPriceChange); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// Chart on NQ: 18-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on NQ: 18-minute bars, the defaults of this class (MNQ: the same; README.md shows what the micro's own ticks give).
 // Chart on ES: 18-minute bars, and set SL = 100, TP = 6 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
 // The bar-close variant is Strategy67min17Optimized.cs; how both were made: README.md beside this file.
@@ -13,6 +13,7 @@
 // MacdFast replaces 12 in both the primary and ES MACD calls (fast period).
 // MacdSlow replaces 26 in both the primary and ES MACD calls (slow period).
 // MacdSmooth replaces 9 in both the primary and ES MACD calls (signal smoothing).
+// The contract month of the series this class adds is not written into the code any more (ES: the chart's month); AddedSeriesMonth (empty by default) sets one by hand. With AddedSeriesMonth = 12-26 the class is the one the study ran.
 
 #region Using declarations
 using System;
@@ -43,6 +44,32 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 {
 	public class Strategy67min17OptimizedEachTick : Strategy
 	{
+		// ---- Contract month of the added series (2026-12-01): the author's class names one month in its code. ----
+		[NinjaScriptProperty]
+		[Display(Name = "AddedSeriesMonth", Description = "Contract month of the added series, MM-yy (for example 12-26). Empty: the chart's month (ES).", Order = 900, GroupName = "0. Optimized version")]
+		public string AddedSeriesMonth { get; set; }
+
+		private string AddedContract(string root)
+		{
+			string month = (AddedSeriesMonth ?? "").Trim();
+			if (month.Length == 0 && ",ZN,GC,CL,".IndexOf("," + root + ",", StringComparison.Ordinal) < 0 && Instrument != null && Instrument.MasterInstrument.InstrumentType == NinjaTrader.Cbi.InstrumentType.Future)
+				month = Instrument.Expiry.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			if (month.Length == 0)
+			{
+				NinjaTrader.Cbi.Instrument any = NinjaTrader.Cbi.Instrument.GetInstrument(root + " 12-26");
+				DateTime since = DateTime.MinValue, contract = DateTime.MinValue;
+				if (any != null)
+					foreach (NinjaTrader.Cbi.Rollover r in any.MasterInstrument.RolloverCollection)
+						if (r.Date <= NinjaTrader.Core.Globals.Now.Date && r.Date > since)
+						{
+							since = r.Date;
+							contract = r.ContractMonth;
+						}
+				month = contract == DateTime.MinValue ? "12-26" : contract.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			}
+			return root + " " + month;
+		}
+
 		private int entriesThisBar;
 		private Correlation Correlation1;
 		private MACD MACD1;
@@ -53,6 +80,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
+				AddedSeriesMonth = "";
 				Description									= "OPTIMIZED version of the author's open-source ATS class Strategy67min17 (Strategy 67; not the author's settings).";
 				Name										= "Strategy67min17OptimizedEachTick";
 				Calculate									= Calculate.OnPriceChange;
@@ -88,22 +116,22 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 			}
 			else if (State == State.Configure)
 			{
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 5, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 1, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 15, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 30, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 45, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 12, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 13, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 14, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 16, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 17, Data.MarketDataType.Last);
-				AddDataSeries("ES 12-26", Data.BarsPeriodType.Minute, 18, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 5, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 1, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 15, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 30, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 45, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 12, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 13, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 14, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 16, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 17, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("ES"), Data.BarsPeriodType.Minute, 18, Data.MarketDataType.Last);
 			}
 			else if (State == State.DataLoaded)
 			{				
-				Correlation1				= Correlation(Close, CorrelationPeriod, @"ES 12-26");
+				Correlation1				= Correlation(Close, CorrelationPeriod, AddedContract("ES"));
 				MACD1				= MACD(Close, MacdFast, MacdSlow, MacdSmooth);
 				MACD2				= MACD(Closes[11], MacdFast, MacdSlow, MacdSmooth);
 				Correlation1.Plots[0].Brush = Brushes.Goldenrod;

@@ -342,6 +342,9 @@ def locate(root, stamps, prices, period, kind, *, exit_names=None, entry=None, a
     for i, (d, end, px) in enumerate(zip(day_index, minutes, prices)):
         # A time inside a minute (a class with a series of ticks: an exit on the session close is stamped with the last tick's
         # time, 15:59:59.408) belongs to the minute that contains it. Such fills were left out until 2026-11-30 21:50 (found by a review).
+        # A fill stamped inside a minute comes from a series of ticks: it happened in that minute, wherever the chart's bar begins (2026-12-01: the orders of Strategy 88
+        # fill on its 1-tick series and were looked for in the chart's 11 or 14 minutes).
+        step = 1 if abs(end - round(end)) > 1e-6 else period
         end = float(np.ceil(end - 1e-9))
         if d == len(m["days"]) or m["days"][d] != days[i] or not (1 <= end <= NMIN):
             continue
@@ -371,7 +374,7 @@ def locate(root, stamps, prices, period, kind, *, exit_names=None, entry=None, a
         if not np.isfinite(px):
             continue
         end = int(end)  # exclusive minute index
-        first = ((end - 1) // period) * period
+        first = ((end - 1) // step) * step
         window = np.arange(first, end)
         window = window[window >= earliest]
         if not len(window):

@@ -6,6 +6,7 @@ A candidate is {root: {setting: value, "BarMinutes": n}}; the micros take their 
 import json
 import os
 import pickle
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -100,7 +101,7 @@ def stage_study(ident, stage="s1"):
 
 def trades_too_rarely(g):
     """The markets on which no set of the grid makes three trades a year."""
-    return [r for r, x in g.items() if not (x.trades.sum(1) >= 3 * x.trades.shape[1] / sel.ANN).any()]
+    return [r for r, x in study.covered(g).items() if not (x.trades.sum(1) >= 3 * x.trades.shape[1] / sel.ANN).any()]
 
 
 def left_out(e, stage="s1"):
@@ -140,6 +141,16 @@ def final_extra(e):
     return x
 
 
+def tenth(e, k, v):
+    """A currency setting on the micro: one tenth; a whole number where the setting is one (2026-12-01: OpenAI03's 274 -> 27)."""
+    x = float(v) / 10
+    if x != int(x):
+        f = [p for p in (atsrun.src(e), f"{sel.S}/opt/orig/accepted/cs/{e['cls']}.cs", f"{sel.S}/opt/atsopt/cs/{e['cls']}.cs") if os.path.exists(p)][0]
+        if re.search(r"public\s+int\s+" + re.escape(k) + r"\b", open(f, encoding="utf-8-sig", errors="replace").read()):
+            x = float(max(1, int(x + 0.5)))
+    return x
+
+
 def specs(e, name, cand, instruments=None):
     out = []
     for inst in instruments or e.get("instruments") or INSTRUMENTS:
@@ -148,7 +159,7 @@ def specs(e, name, cand, instruments=None):
         if inst != MINI[inst]:
             for k in e.get("micro_scale") or []:      # the author's classes: currency settings, one tenth on a micro
                 if k in d:
-                    d[k] = float(d[k]) / 10
+                    d[k] = tenth(e, k, d[k])
         out.append(mkqueue.backtest(run_id(e, name, inst), e["cls"], atsrun.src(e), inst, bar, d, extra=final_extra(e)))
     if str(e["id"]).startswith("o-") and not e.get("no_basket"):     # the author's classes: one run over an instrument list (2026-11-30)
         import basket

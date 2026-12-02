@@ -690,6 +690,28 @@ def copy_passbots(to):
         open(f"{to}/{name}", "w").write(text)
 
 
+def copy_passbots2(to):
+    """The second pass-bot study (2026-12-01): the rule, the scripts, the results (without the packed per-set arrays, which the scripts make again) and how to reproduce them."""
+    src = f"{S}/opt/passbots"
+    os.makedirs(f"{to}/results", exist_ok=True)
+    os.makedirs(f"{to}/tick_checks", exist_ok=True)
+    for name in ("RULE.md", "REPRODUCE.md", "rule.sha256", "rule.final.sha256", "run", "decisions.json", "cost_parity.json", "parity_check.json"):
+        shutil.copy(f"{src}/{name}", to)
+    for q in sorted(glob.glob(f"{src}/*.py")):
+        shutil.copy(q, to)
+    for q in sorted(glob.glob(f"{src}/results/*")):
+        if not q.endswith(".npz"):
+            shutil.copy(q, f"{to}/results/")
+    for q in sorted(glob.glob(f"{src}/tick_checks/*")):
+        shutil.copy(q, f"{to}/tick_checks/")
+    for root, _dirs, names in os.walk(to):
+        for n in names:
+            q = f"{root}/{n}"
+            raw = open(q, "rb").read()
+            if S.encode() in raw:
+                open(q, "wb").write(raw.replace(S.encode(), b"<working folder>"))
+
+
 def copy_evidence(out, ch):
     """Returns (runs of the reference and delivered settings, runs of the other candidates) copied."""
     ev = f"{out}/evidence"
@@ -726,6 +748,7 @@ def copy_evidence(out, ch):
         if mkreport.usable(rid):
             copy_run(rid, f"{ev}/verification")
     copy_passbots(f"{ev}/passbots")
+    copy_passbots2(f"{ev}/passbots2")
     n = extra = 0
     priced = []
     for b in BOTS:
@@ -878,6 +901,8 @@ if __name__ == "__main__":
     open(f"{out}/_sections_ninjabotai.md", "w").write(body + "\n")
     os.makedirs(f"{out}/NinjaPassBot", exist_ok=True)
     shutil.copy(f"{S}/opt/passbot/ResearchOptimizedNinjaPassBots.cs", f"{out}/NinjaPassBot/")
+    for q in sorted(glob.glob(f"{S}/opt/passbots/final_cs/*.cs")):          # the optimized classes of the seven pass bots (2026-12-01)
+        shutil.copy(q, f"{out}/NinjaPassBot/")
     n = readme(out, ch)
     print("README:", n, "chars; classes:", len(rep))
     if "--no-evidence" not in sys.argv:

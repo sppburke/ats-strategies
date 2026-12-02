@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 27-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 27-minute bars, and set AtrThresholdPoints = 3.2.
+// NQ and MNQ: 30-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 30-minute bars, and set AtrThresholdPoints = 4.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class AutoStrategy99_Enhanced (Strategy 99; not the author's settings).
@@ -55,9 +55,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				FlattenAtWindowEnd	= true;
 				Quantity			= 1;
 				Direction			= TradeDir.Long;	// base is long-only
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 27-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				AtrPeriod = 20; AtrThresholdPoints = 16.00000000004; ParabolicStopFraction = 0.0015; EndTime = 160000;
-				FlattenAtWindowEnd = false;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 30-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				AtrPeriod = 25; AtrThresholdPoints = 20.0000000001; ParabolicStopFraction = 0.0015; StartTime = 123000;
+				EndTime = 170000; FlattenAtWindowEnd = false;
 			}
 			else if (State == State.Configure)
 			{

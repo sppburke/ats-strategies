@@ -1,6 +1,6 @@
 # Strategy 43: the author's open-source classes
 
-Written 2026-12-01 09:49 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-43.md`](../../strategies/strategy-43.md).
+Written 2026-12-02 10:14 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-43.md`](../../strategies/strategy-43.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -58,7 +58,7 @@ The class at its code defaults with one change: the contract month written into 
 
 - **Reference set-up** (the author's documented settings, the starting point): FDAX 60-minute bars; `SL=100000`, `TP=10000`, `Limitlong=0`, `Limitshort=0`, `MACDtop=20000`, `MACDbottom=-100`.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `MacdFastPeriod=12`, `MacdSlowPeriod=26`, `MacdSignalPeriod=9`, `CrossLookbackBars=1`, `FirstSignalBarIndex=3`.
-- **To know before running it:** The author's recipe is for FDAX; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Adds another instrument: NQ 12-26. Needs tick data: historical NQ ticks build the added 36-range series. The April table lists a 16:00 Central autoclose and one-tick secondary data. The replica uses the instrument session close and loads the two NQ series in its source.
+- **To know before running it:** The author's recipe is for FDAX; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). Adds another instrument: NQ (the chart's contract month in the delivered class; 12-26 in the study's copy). Needs tick data: historical NQ ticks build the added 36-range series. The April table lists a 16:00 Central autoclose and one-tick secondary data. The replica uses the instrument session close and loads the two NQ series in its source.
 - **Comparison with the author's class:** 1,652 identical trades on NQ, 60-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.91 against 0.24 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the two markets of the searches: 0.94 against 0.57). The settings were chosen on the same history the figures show, so they are not out-of-sample results.

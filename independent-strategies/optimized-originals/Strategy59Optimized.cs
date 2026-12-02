@@ -1,6 +1,6 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
-// NQ and MNQ: 34-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 34-minute bars, the same settings.
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 45-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 45-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy59 (Strategy 59; not the author's settings).
@@ -93,8 +93,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				AdxrInterval = 10;
 				AdxrPeriod = 14;
 				AdxCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 34-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				DStop = 85; Dsbottom = 5; PfeStochPeriod = 14; TrendPfePeriod = 20; MacdFastPeriod = 16; AdxCrossLookback = 2;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 45-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				DStop = 75; Dsbottom = 8; PfeStochPeriod = 22; TrendPfePeriod = 20; AdxCrossLookback = 3;
 			}
 			else if (State == State.Configure)
 			{

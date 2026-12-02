@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ: 8-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES: 8-minute bars, and set MaxDailyLoss = 100, DailyProfitTarget = 120.
-// Not run on MNQ and MES: the figures and these settings are for NQ, ES only.
+// NQ and MNQ: 19-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 19-minute bars, and set MaxDailyLoss = 75, DailyProfitTarget = 120.
+// On the micros the settings in account currency are one tenth: MNQ MaxDailyLoss = 37.5, DailyProfitTarget = 60, ScaleUpCashThreshold = 5200; MES MaxDailyLoss = 7.5, DailyProfitTarget = 12, ScaleUpCashThreshold = 5200 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // NinjaTrader Description = "OPTIMIZED version of the author's open-source ATS class Strategy100 (Strategy 100; not the author's settings)."
@@ -17,6 +17,7 @@
 // AbsoluteMaxContracts replaces 5 (second cap on the calculated size).
 // InitialTargetTicks replaces 0 (profit-target distance at data loading).
 // InitialStopTicks replaces 0 (stop-loss distance at data loading).
+// The lowest values NinjaTrader accepts for MaxDailyLoss (50) and DailyProfitTarget (100) are 1 here, so that a tenth of them can be set on the micros; nothing else depends on them.
 // Output switched off: the author's Print and Draw calls (and TraceOrders) do nothing in this copy. They change no order, and on every bar they make the optimizer hundreds of times slower.
 
 #region Using declarations
@@ -100,12 +101,12 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         public int MaxContracts { get; set; }
         
         [NinjaScriptProperty]
-        [Range(50, 1000)]
+        [Range(1, 1000)]
         [Display(Name = "Max Daily Loss ($)", Description = "Maximum daily loss in dollars", Order = 9, GroupName = "Risk Management")]
         public double MaxDailyLoss { get; set; }
         
         [NinjaScriptProperty]
-        [Range(100, 1000)]
+        [Range(1, 1000)]
         [Display(Name = "Daily Profit Target ($)", Description = "Daily profit target in dollars", Order = 10, GroupName = "Risk Management")]
         public double DailyProfitTarget { get; set; }
         
@@ -225,8 +226,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 AbsoluteMaxContracts = 5;
                 InitialTargetTicks = 0;
                 InitialStopTicks = 0;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ on 8-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                RiskMultiple = 0.8; RewardMultiple = 2; MaxDailyTrades = 6; WindowStartTime = 83000; WindowEndTime = 141500;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 19-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                RiskMultiple = 1.2; RewardMultiple = 2.5; MaxDailyTrades = 4; MaxDailyLoss = 375; WindowStartTime = 83000;
+                WindowEndTime = 131500;
             }
             else if (State == State.Configure)
             {

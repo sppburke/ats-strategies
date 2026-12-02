@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-30) ----
 // NQ and MNQ: 6-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 6-minute bars, the same settings.
-// On the micros the settings in account currency are one tenth: MNQ DollarsPerPoint = 0.2, MiddleTierEquityThreshold = 5000, UpperTierEquityThreshold = 10000; MES DollarsPerPoint = 0.2, MiddleTierEquityThreshold = 5000, UpperTierEquityThreshold = 10000 (set them: nothing is converted by itself).
+// On the micros the settings in account currency are one tenth: MNQ DollarsPerPoint = 0.2, MiddleTierEquityThreshold = 5000, UpperTierEquityThreshold = 10000; MES DollarsPerPoint = 0.2, MiddleTierEquityThreshold = 5000, UpperTierEquityThreshold = 10000 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Claude37 (Strategy 101; not the author's settings).

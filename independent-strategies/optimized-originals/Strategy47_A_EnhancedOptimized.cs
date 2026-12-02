@@ -1,9 +1,9 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-11-30; none of the candidates compared on the four markets beat them) ----
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 3-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 3-minute bars, the same settings.
+// ES and MES: 3-minute bars, and set SL = 70.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Strategy47_A_Enhanced (Strategy 47; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy47_A_Enhanced (Strategy 47; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/W4_ForwardTest_Package_v4/Strategy47_A_Enhanced.cs
 // Archive: downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy47_A_Enhanced.cs
 // TrendVwmaPeriod replaces 180 in the VWMA1 period.
@@ -43,7 +43,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description = "OPTIMIZED version of the author's open-source ATS class Strategy47_A_Enhanced (Strategy 47; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
+				Description = "OPTIMIZED version of the author's open-source ATS class Strategy47_A_Enhanced (Strategy 47; not the author's settings).";
 				Name										= "Strategy47_A_EnhancedOptimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;
@@ -86,7 +86,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PullbackExtremeBarsAgo = 2;
 				PullbackVwmaBarsAgo = 1;
 				EmaSlopeBarsAgo = 1;
-				// ---- OPTIMIZED DEFAULTS (2026-11-30: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 3-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				SL = 350; StartTime = 33000; EndTime = 61500; FlattenAtWindowEnd = false;
 			}
 			else if (State == State.DataLoaded)
 			{

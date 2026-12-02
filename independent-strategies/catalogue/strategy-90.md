@@ -1,6 +1,6 @@
 # Strategy 90: the author's open-source classes
 
-Written 2026-12-01 10:02 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-90.md`](../../strategies/strategy-90.md).
+Written 2026-12-01 20:35 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-90.md`](../../strategies/strategy-90.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -78,9 +78,10 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s1`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `ATRStopMultiplierTrend` 7 (the largest value tested); `MacdSignalPeriod` 6 (the smallest value tested).
+- Of candidate `s1`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `ATRStopMultiplierTrend` 7 (the largest value tested); `MacdSignalPeriod` 6 (the smallest value tested).
 - Candidate `s1` (delivered) scored 0.29. It is the study's choice over the whole grid.
 - Candidate `s1b` scored 0.29. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Candidate `s2` scored 0.09. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: one-minute fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): 0.08 (the study's final choice, `s1`, on the same days 0.64, the reference set-up −0.28); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.06 (the study's final choice, `s1`, on the same days 0.64, the reference set-up −0.28); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): 0.14 (the study's final choice, `s1`, on the same days 0.72, the reference set-up 0.06); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.29 (the study's final choice, `s1`, on the same days 0.72, the reference set-up 0.06). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 1 and above it in 3.**
 
 **Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together among those the holding rule allows (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
@@ -90,8 +91,30 @@ How the choice was made and tested:
 | reference set-up (-0.21) | −$19 (−0.26 / −0.33; $87,000; −0.34) | −$3 (−0.38 / −0.43; $10,202; −0.51) | −$9 (−0.24 / −0.42; $26,470; −0.15) | **$1 (0.33 / 0.38; $1,345; 0.15)** |
 | `s1` (0.29), delivered | $18 (0.30 / 0.29; $22,481; 0.41) | $1 (0.23 / 0.58; $3,336; 0.46) | $6 (0.19 / −0.16; $16,364; 0.12) | $0.4 (0.33 / 0.00; $351; 0.15) |
 | `s1b` (0.29) | $18 (0.30 / 0.29; $22,481; 0.41) | $1 (0.23 / 0.58; $3,336; 0.46) | $6 (0.19 / −0.16; $16,364; 0.12) | $0.4 (0.33 / 0.00; $351; 0.15) |
+| `s2` (0.09) | $3 (0.07 / 0.01; $34,639; −0.06) | $0.5 (0.08 / 0.20; $2,884; 0.18) | $3 (0.09 / −0.14; $17,163; 0.09) | $0.4 (0.33 / 0.00; $351; 0.15) |
 
 - Candidate `s1b`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `MacdFastPeriod` 12 → 8, `MacdSignalPeriod` 6 → 9 (on every market).
+- Candidate `s2`, what differs from the delivered settings (on ES and MES: after the ES settings of the class file's header are entered): `ATRStopMultiplierTrend` 7 → 8.75, `MacdSlowPeriod` 26 → 22 (on every market).
 - **On MES the reference set-up is better than the delivered settings** in the net result and in both Sharpe ratios.
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 1620 sets per market.
+
+First-grid choice: ATRStopMultiplierTrend=7, BBStdDev=8, MacdFastPeriod=12, MacdSignalPeriod=6, MacdSlowPeriod=26, BarMinutes=50 (NQ); ATRStopMultiplierTrend=7, BBStdDev=8, MacdFastPeriod=12, MacdSignalPeriod=6, MacdSlowPeriod=26, BarMinutes=50 (ES).
+Bars: [30, 34, 50, 53, 88] -> [34, 42, 48, 50, 52, 53] (refined: half-gaps (neighbours and midpoints)).
+
+- ATRStopMultiplierTrend: NQ [7.0, 8.75, 10.5], ES [7.0, 8.75, 10.5] (upper edge, beyond it)
+- BBStdDev: NQ [5.0, 8.0, 11.0], ES [5.0, 8.0, 11.0] (refined: half-gaps)
+- MacdFastPeriod: NQ [10, 12, 14], ES [10, 12, 14] (refined: half-gaps)
+- MacdSignalPeriod: NQ [2, 4, 6], ES [2, 4, 6] (lower edge, beyond it)
+- MacdSlowPeriod: NQ [22, 26, 30], ES [22, 26, 30] (refined: half-gaps)
+
+Sets per market per bar period: 243; per market: 1458.
+
+</details>
 
 - **Independent review** ([b14](../optimized-originals/reviews/b14.md), 2026-12-01 04:17; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 9, 10, 12; corrected or answered since: 9, 10, 12. The reviewer on the weight of the evidence (figures as they were on that day): Of 1,620 sets, 566 qualified. The winner’s 0.565 fell to 0.238 across its neighbourhood. Both finalists had identical trade lists in all four markets. Joint walk-forward scored −0.06/−0.29. Doubled costs leave $14/$4 a day, but the top 5% supplied 239%/243% of net. MES had only 12 priced trades and its last exit was April 2022.

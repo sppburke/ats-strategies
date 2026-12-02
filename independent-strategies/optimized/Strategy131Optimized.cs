@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 5-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 5-minute bars, and set InitialStopTicks = 60, TrailTriggerTicks = 40, TrailDistanceTicks = 20.
+// NQ and MNQ: 16-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 16-minute bars, and set InitialStopTicks = 50, TrailTriggerTicks = 40, TrailDistanceTicks = 15.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the independent replica of ATS Strategy 131 (not the author's settings).
 // Replica source: Strategy131Indep.cs
@@ -105,9 +105,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 OppositeDeltaThresholdPoints = 0.0;
                 ForceReversalThreshold = 0.0;
                 MacdReversalThreshold = 0.0;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 5-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                StartTime = 83000; EndTime = 153000; FlattenAtWindowEnd = false; InitialStopTicks = 300; TrailDistanceTicks = 100;
-                SlopeComparisonBarsAgo = 3;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 16-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                StartTime = 83000; EndTime = 223000; FlattenAtWindowEnd = false; InitialStopTicks = 250; TrailDistanceTicks = 75;
+                ForceChangeBars = 2; SlopeComparisonBarsAgo = 5;
             }
             else if (State == State.DataLoaded)
             {

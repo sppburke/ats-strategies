@@ -96,7 +96,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PullbackVwmaBarsAgo = 1;
 				EmaSlopeBarsAgo = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 16-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				TrendVwmaPeriod = 108; SlowEmaPeriod = 468; FastVwmaPeriod = 8; SL = 100000;
+				TrendVwmaPeriod = 108; TrendEmaPeriod = 240; FastVwmaPeriod = 6; SL = 100000;
 			}
 			else if (State == State.Configure)
 			{

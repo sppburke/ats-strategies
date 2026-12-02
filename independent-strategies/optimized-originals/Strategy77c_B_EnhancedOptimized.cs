@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 96-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 96-minute bars, the same settings.
+// NQ and MNQ: 74-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 74-minute bars, the same settings.
 // SL and TP are fractions of the entry price: the author's defaults SL = 1 and TP = 3 are 100% and 300% of it. Such a stop (a price of zero)
 // or target (four times the price, below zero for a short) cannot be reached and would be refused on a live market, so this class sends no
 // stop at SL of 1 or more and no target at TP of 1 or more. In the study's runs no such order ever filled; the results are the same.
@@ -76,8 +76,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				FlattenAtWindowEnd	= true;
 				Quantity			= 1;
 				Direction			= TradeDir.Long;	// base is long-only
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 96-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				NetChangemax = 0.25; Netchangemin = -0.25; StartTime = 70000; EndTime = 133000; FlattenAtWindowEnd = false;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 74-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				NetChangemax = 0.1875; Netchangemin = 1.25; StartTime = 30000; EndTime = 153000; FlattenAtWindowEnd = false;
 				Direction = TradeDir.Both;
 			}
 			else if (State == State.DataLoaded)

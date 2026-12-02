@@ -1,8 +1,8 @@
-// ---- OPTIMIZED EACH-TICK VARIANT (2026-11-29) ----
-// The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were chosen on the tick
+// ---- EACH-TICK VARIANT: THE AUTHOR'S SETTINGS STAND (2026-12-02; no searched set passed the rule written before the search) ----
+// The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were searched on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// Chart on NQ: 8-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
-// Chart on ES: 8-minute bars, and set EntryOffsetTicks = 1, TargetOffsetTicks = 1, MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1 (MES: the same).
+// Chart on NQ: 1-minute bars, the defaults of this class (MNQ: the same; README.md shows what the micro's own ticks give).
+// Chart on ES: 1-minute bars, and set EntryOffsetTicks = 1, MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed, but for one safety setting (ExitWhenStopIsPassed, on by default): where the class would move a stop to a price the market has already passed, it closes the position at the market.
 // The bar-close variant is Strategy105TheCatOptimized.cs; how both were made: README.md beside this file.
 // Each-tick study variant of Strategy105TheCat with an optional limit on entry submissions per primary bar.
@@ -355,10 +355,10 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 StopUpdateTicks = 2;
                 ExitWhenStopIsPassed = true;
                 MaxEntriesPerBar = 0;
-                // ---- OPTIMIZED DEFAULTS (each-tick variant, chosen 2026-11-29 on the tick history). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (each-tick variant: the author's settings (2026-12-02; no searched set passed the rule written before the search)). The lines above are the values this class started from. ----
                 SelectedChannelType = ChannelType.LinearRegression; ChannelPeriod = 30; ChannelMultiplier = 5; MinDistanceToMiddlePct = 63;
-                SelectedStopType = StopLossType.ATRBased; StopLossMultiplier = 5.2; TrailDistanceATR = 3; SelectedTargetType = TargetType.OppositeChannelEdge;
-                TargetOffsetTicks = 5; PartialTargetPct = 56;
+                SelectedStopType = StopLossType.ATRBased; StopLossMultiplier = 3.9; TrailDistanceATR = 3; SelectedTargetType = TargetType.OppositeChannelEdge;
+                PartialTargetPct = 56;
             }
             else if (State == State.Configure)
             {

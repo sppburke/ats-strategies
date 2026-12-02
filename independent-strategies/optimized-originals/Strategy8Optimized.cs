@@ -88,7 +88,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PfeSmooth = 10;
 				PfeStochasticsPeriod = 10;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 3-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				ShortEndMinute = 15; RssSlowPeriod = 24; PfePeriod = 8;
+				ShortStartMinute = 38; ShortEndMinute = 7; RssSlowPeriod = 24; PfePeriod = 8;
 			}
 			else if (State == State.Configure)
 			{

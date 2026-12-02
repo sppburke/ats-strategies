@@ -108,7 +108,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Long2BlockBarsAgo = 2;
 				Long3BlockBarsAgo = 3;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 35-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				EntryCutoffHour = 10; ExitCrossLookback = 2; ExitStochLevel = 6; BlockTradeMinimumSize = 140; MacdLineStochPeriod = 14;
+				EntryCutoffHour = 9; BlockTradeMinimumSize = 140; MacdLineStochPeriod = 18;
 			}
 			else if (State == State.Configure)
 			{

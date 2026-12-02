@@ -1,7 +1,7 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
-// NQ and MNQ: 65-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 65-minute bars, and set StopLossAmount = 150.
-// On the micros the settings in account currency are one tenth: MNQ StopLossAmount = 75; MES StopLossAmount = 15 (set them: nothing is converted by itself).
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 56-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 56-minute bars, and set StopLossAmount = 226.
+// On the micros the settings in account currency are one tenth: MNQ StopLossAmount = 112.6; MES StopLossAmount = 22.6 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy6_A_Enhanced (Strategy 6; not the author's settings).
@@ -72,9 +72,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				PfeSmooth = 10;
 				PfeStochasticPeriod = 10;
 				PriceStochasticPeriod = 10;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 65-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				PfeSmooth = 6; PriceStochasticPeriod = 6; StopLossAmount = 750; StartTime = 133000; EndTime = 153000;
-				FlattenAtWindowEnd = false;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 56-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				PfePeriod = 8; PfeSmooth = 4; PfeStochasticPeriod = 18; PriceStochasticPeriod = 4; StopLossAmount = 1126;
+				StartTime = 123000; EndTime = 150000; FlattenAtWindowEnd = false;
 			}
 			else if (State == State.Configure)
 			{

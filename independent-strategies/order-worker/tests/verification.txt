@@ -1,0 +1,240 @@
+AtsOrderWorker offline verification
+=================================
+Ran inside the project folder, without network access. NT/WPF are unavailable here.
+The SDK executable is ../../dotnet/dotnet (8.0.428). Primary console and Python
+tests are shipped. Small one-off parser/host smoke harnesses were temporary.
+
+Console engine and profile
+--------------------------
+export HOME="$PWD/.home" DOTNET_CLI_HOME="$PWD/.home"
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 TMPDIR="$PWD/.home/tmp"
+../../dotnet/dotnet run --project tests/OrderWorker.Tests.csproj --no-restore -p:UseSharedCompilation=false
+
+The bare first-use SDK setup encountered System.IO.IOException 'NuGet-Migrations'.
+The agent used a project-local first-use sentinel and completed offline restore.
+The first C# build reported CS0136 three times in AtsOrderWorkerCore.cs, for
+shadowed locals r and t. The locals were renamed before the next run.
+
+Following are actual stdout captures of successive console runs as tests and fixes
+were added. A separate engine-agent repeat of run 8 omitted UseSharedCompilation,
+used the project-local .home as TMPDIR and returned the same PASS lines and counts.
+
+Run 2, exit 0
+PASS  child quantities from worked_replay._simulate
+PASS  20-session forecast, five-minute throttle and fast flags
+PASS  opposite demands, average price and realized P&L
+PASS  deadline, mandatory remainder and delayed callbacks
+PASS  book and order caps, allocation priorities
+PASS  entry gates, session-close lead, strategy lifecycle
+PASS  mirror reservation, partial fill during cancel, reversal
+PASS  near-side timeout, exchange protection and flatten controls
+PASS  reject, timeout, reconciliation and restart
+      2048 seeds, 35873 submits, 9237 cancels, 14271 partials, 4190 rejects, 160726 duplicate/stale reports, 7776 reconnects, 4722 route cross records
+PASS  seeded event sequences and deterministic repeat
+All suites passed.
+
+Run 3, exit 0
+PASS  child quantities from worked_replay._simulate
+PASS  20-session forecast, five-minute throttle and fast flags
+PASS  opposite demands, average price and realized P&L
+PASS  deadline, mandatory remainder and delayed callbacks
+PASS  book and order caps, allocation priorities
+PASS  participation during the minute and rolling order limit
+PASS  entry gates, session-close lead, strategy lifecycle
+PASS  mirror reservation, partial fill during cancel, reversal
+PASS  same-side mirror cannot starve another route's stop
+PASS  near-side timeout, exchange protection and flatten controls
+PASS  reject, timeout, reconciliation and restart
+PASS  contradictory broker report after terminal
+      2048 seeds, 35873 submits, 9237 cancels, 14271 partials, 4190 rejects, 160726 duplicate/stale reports, 7776 reconnects, 4722 route cross records
+PASS  seeded event sequences and deterministic repeat
+All suites passed.
+
+Run 4, exit 0
+PASS  child quantities from worked_replay._simulate
+PASS  20-session forecast, five-minute throttle and fast flags
+PASS  opposite demands, average price and realized P&L
+PASS  deadline, mandatory remainder and delayed callbacks
+PASS  book and order caps, allocation priorities
+PASS  participation during the minute and rolling order limit
+PASS  entry gates, session-close lead, strategy lifecycle
+PASS  mirror reservation, partial fill during cancel, reversal
+PASS  same-side mirror cannot starve another route's stop
+PASS  near-side timeout, exchange protection and flatten controls
+PASS  reject, timeout, reconciliation and restart
+PASS  contradictory broker report after terminal
+      2048 seeds, 32970 submits, 8394 cancels, 12935 partials, 3877 rejects, 152561 duplicate/stale reports, 7779 reconnects, 4222 route cross records
+PASS  seeded event sequences and deterministic repeat
+All suites passed.
+
+Run 5, exit 0
+PASS  child quantities from worked_replay._simulate
+PASS  20-session forecast, five-minute throttle and fast flags
+PASS  opposite demands, average price and realized P&L
+PASS  deadline, mandatory remainder and delayed callbacks
+PASS  book and order caps, allocation priorities
+PASS  participation during the minute and rolling order limit
+PASS  entry gates, session-close lead, strategy lifecycle
+PASS  mirror reservation, partial fill during cancel, reversal
+PASS  same-side mirror cannot starve another route's stop
+PASS  near-side timeout, exchange protection and flatten controls
+PASS  reject, timeout, reconciliation and restart
+PASS  contradictory broker report after terminal
+      2048 seeds, 32970 submits, 8394 cancels, 12935 partials, 3877 rejects, 152561 duplicate/stale reports, 7779 reconnects, 4222 route cross records
+PASS  seeded event sequences and deterministic repeat
+All suites passed.
+
+Run 6, exit 0
+PASS  child quantities from worked_replay._simulate
+PASS  20-session forecast, five-minute throttle and fast flags
+PASS  opposite demands, average price and realized P&L
+PASS  deadline, mandatory remainder and delayed callbacks
+PASS  book and order caps, allocation priorities
+PASS  participation during the minute and rolling order limit
+PASS  entry gates, session-close lead, strategy lifecycle
+PASS  mirror reservation, partial fill during cancel, reversal
+PASS  same-side mirror cannot starve another route's stop
+PASS  near-side timeout, exchange protection and flatten controls
+PASS  reject, timeout, reconciliation and restart
+PASS  contradictory broker report after terminal
+PASS  account daily loss, restart latch and trading-day rollover
+      2048 seeds, 33328 submits, 8281 cancels, 12570 partials, 3847 rejects, 154001 duplicate/stale reports, 7736 reconnects, 4428 route cross records
+PASS  seeded event sequences and deterministic repeat
+All suites passed.
+
+Run 7, exit 0
+PASS  child quantities from worked_replay._simulate
+PASS  20-session forecast, five-minute throttle and fast flags
+PASS  opposite demands, average price and realized P&L
+PASS  deadline, mandatory remainder and delayed callbacks
+PASS  book and order caps, allocation priorities
+PASS  participation during the minute and rolling order limit
+PASS  entry gates, session-close lead, strategy lifecycle
+PASS  mirror reservation, partial fill during cancel, reversal
+PASS  same-side mirror cannot starve another route's stop
+PASS  near-side timeout, exchange protection and flatten controls
+PASS  reject, timeout, reconciliation and restart
+PASS  contradictory broker report after terminal
+PASS  account daily loss, restart latch and trading-day rollover
+      2048 seeds, 33593 submits, 8897 cancels, 12134 partials, 3834 rejects, 154364 duplicate/stale reports, 7754 reconnects, 4518 route cross records
+PASS  seeded event sequences and deterministic repeat
+All suites passed.
+
+Run 8, exit 0
+PASS  child quantities from worked_replay._simulate
+PASS  20-session forecast, five-minute throttle and fast flags
+PASS  opposite demands, average price and realized P&L
+PASS  deadline, mandatory remainder and delayed callbacks
+PASS  book and order caps, allocation priorities
+PASS  participation during the minute and rolling order limit
+PASS  entry gates, session-close lead, strategy lifecycle
+PASS  mirror reservation, partial fill during cancel, reversal
+PASS  same-side mirror cannot starve another route's stop
+PASS  near-side timeout, exchange protection and flatten controls
+PASS  reject, timeout, reconciliation and restart
+PASS  contradictory broker report after terminal
+PASS  account daily loss, restart latch and trading-day rollover
+      2048 seeds, 33593 submits, 8897 cancels, 12134 partials, 3834 rejects, 154364 duplicate/stale reports, 7754 reconnects, 4518 route cross records
+PASS  seeded event sequences and deterministic repeat
+All suites passed.
+
+Reference replay
+----------------
+OPENBLAS_NUM_THREADS=1 nice -n 10 python3 -B tests/generate_replay_fixture.py
+sha256sum tests/replay_fixture.csv
+
+The first two generations reported "Wrote 60 minutes in 5 scenarios from .../opt/worked/worked_replay.py".
+Both hashes were ed38318532b4d87531b6bf98273f1ee0b1e88a2e01178c78da55140e11cecbd5.
+The updated generator added two six-slice T=1 cases. Both generations reported
+"Wrote 84 minutes in 7 scenarios from .../opt/worked/worked_replay.py".
+Both hashes were ef3c2af34e268056f7f63cd53bc6426c6afad98dfae4c9cfc8ecf1e7fb53b113.
+
+Standalone cost report
+----------------------
+python3 -B tests/test_tca.py
+
+Three runs during report development printed four dots, "Ran 4 tests in 0.003s", "OK".
+Two runs after adding passive price improvement and missing-signal coverage printed
+five dots, "Ran 5 tests in 0.003s", "OK". Final acceptance output follows below.
+
+python3 -B tca.py LOG.csv
+First adapter smoke, before fixing the operator flatten benchmark:
+all   2 intended   2 filled   0 crossed   100.0% within_T   0.0% cancelled
+      signal = 0.000/0.00(2); decision_mid = 0.000/0.00(2)
+A synthetic flatten was incorrectly compared with the preceding signal entry.
+After clearing the benchmark on operator-driven exits, a second smoke CSV gave:
+all   2 intended   2 filled   0 crossed   100.0% within_T   0.0% cancelled
+      signal = 1.000/12.50(1); decision_mid = 0.000/0.00(2)
+No historical volatility was supplied to that smoke. Its modeled market costs were NA.
+
+Additional source and integration checks
+----------------------------------------
+Temporary parser using the installed SDK Roslyn assemblies and LanguageVersion.CSharp7_3:
+../../dotnet/dotnet run --project .home/parser/Parse.csproj --no-restore -p:UseSharedCompilation=false -- --syntax-only AtsOrderWorker*.cs
+4 C# 7.3 syntax trees, 0 syntax errors.
+
+A parse taken mid-write during development saw CS1513 ("} expected"). The complete
+sources pass the syntax check. A separate semantic probe without the NT/WPF references
+produced undefined platform types, members and dependent binding errors. Neither
+source inspection nor the mock host is a substitute for the platform compiler.
+
+Temporary UI DTO smoke:
+../../dotnet/dotnet run --project .ui-review/Review.csproj -p:RestoreConfigFile="$PWD/tests/NuGet.Config"
+Parsed 4 add-on and core source files as C# 7.3.
+PASS route presets, custom limit preservation, XML round trip and hand-edited account gate.
+
+Temporary runtime smoke with synthetic in-memory platform types:
+python3 -B .home/mocknt/prep.py
+../../dotnet/dotnet run --project .home/mocknt/Smoke.csproj -p:UseSharedCompilation=false
+
+First run:
+PASS discovery, signal execution, submit/fill, atomic save, restart, flatten, finish and anonymous CSV using synthetic platform types.
+
+Subsequent three runs (last two repeats used --no-restore):
+Start stopped. Broker position cost basis differs from the checkpoint.
+PASS discovery, signal execution, submit/fill, atomic save, mismatch rejection, restart, flatten, finish and anonymous CSV using synthetic platform types.
+The first line in these two runs is the expected refusal of a deliberate mismatch.
+
+
+Final clean acceptance
+----------------------
+After deleting the generated tests/bin and tests/obj, offline restore ran with
+../../dotnet/dotnet restore tests/OrderWorker.Tests.csproj --configfile tests/NuGet.Config
+  Determining projects to restore...
+  Restored tests/OrderWorker.Tests.csproj (in 112 ms).
+
+A final fresh reference generation again produced 84 minutes in seven scenarios
+and ef3c2af34e268056f7f63cd53bc6426c6afad98dfae4c9cfc8ecf1e7fb53b113.
+
+The engine agent's final run and the clean run from the project root both yielded:
+../../dotnet/dotnet run --project tests/OrderWorker.Tests.csproj --no-restore -p:UseSharedCompilation=false
+PASS  child quantities from worked_replay._simulate
+PASS  20-session forecast, five-minute throttle and fast flags
+PASS  opposite demands, average price and realized P&L
+PASS  deadline, mandatory remainder and delayed callbacks
+PASS  book and order caps, allocation priorities
+PASS  participation during the minute and rolling order limit
+PASS  entry gates, session-close lead, strategy lifecycle
+PASS  mirror reservation, partial fill during cancel, reversal
+PASS  early mirror exits, partial signal trims and later additions
+PASS  same-side mirror cannot starve another route's stop
+PASS  near-side timeout, exchange protection and flatten controls
+PASS  reject, timeout, reconciliation and restart
+PASS  contradictory broker report after terminal
+PASS  account daily loss, restart latch and trading-day rollover
+      2048 seeds, 33360 submits, 8815 cancels, 12018 partials, 3791 rejects, 152646 duplicate/stale reports, 7746 reconnects, 4444 route cross records
+PASS  seeded event sequences and deterministic repeat
+All suites passed.
+
+The new timing-uncertainty test first ran with "Ran 6 tests in 0.017s", "OK".
+The final clean independent Python run gave:
+python3 -B tests/test_tca.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.005s
+
+OK
+
+Final Roslyn syntax-only repeat: 4 C# 7.3 syntax trees, 0 syntax errors.
+Final synthetic host repeat: the expected mismatch refusal and the PASS reported above.
+NinjaTrader 8.1.9.1 compilation and Playback were unavailable, and no orders reached any account.

@@ -1,7 +1,7 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
-// NQ and MNQ: 33-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 33-minute bars, and set DrawdownMeanPnl = -40, HighEdgeMeanPnl = 60, LowEdgeMeanPnl = 20.
-// On the micros the settings in account currency are one tenth: MNQ DrawdownMeanPnl = -20, HighEdgeMeanPnl = 30, LowEdgeMeanPnl = 10; MES DrawdownMeanPnl = -4, HighEdgeMeanPnl = 6, LowEdgeMeanPnl = 2 (set them: nothing is converted by itself).
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 34-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 34-minute bars, and set DrawdownMeanPnl = -40, HighEdgeMeanPnl = 60, LowEdgeMeanPnl = 20.
+// On the micros the settings in account currency are one tenth: MNQ DrawdownMeanPnl = -20, HighEdgeMeanPnl = 30, LowEdgeMeanPnl = 10; MES DrawdownMeanPnl = -4, HighEdgeMeanPnl = 6, LowEdgeMeanPnl = 2 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy104_Enhanced (Strategy 104; not the author's settings).
@@ -182,8 +182,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MiddleSizeMultiplier = 1.5;
 				BaseSizeMultiplier = 1.0;
 				BelowBaseSizeMultiplier = 0.5;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 33-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				TopSizeMultiplier = 1; MiddleSizeMultiplier = 1; BelowBaseSizeMultiplier = 1; EndTime = 30000;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 34-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				EuropeanStartHour = 3; TopSizeMultiplier = 1; MiddleSizeMultiplier = 1; BelowBaseSizeMultiplier = 1;
+				StartTime = 13000; EndTime = 50000;
 			}
 			else if (State == State.Configure)
 			{

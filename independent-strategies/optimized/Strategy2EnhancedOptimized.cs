@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 60-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 60-minute bars, and set StopLossTicks = 56, TakeProfitTicks = 16.
+// NQ and MNQ: 75-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 75-minute bars, and set StopLossTicks = 56, TakeProfitTicks = 16.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the independent replica of ATS Strategy 2 Enhanced (not the author's settings).
 // Replica source: Strategy2EnhancedIndep.cs
@@ -124,9 +124,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 ADXRLag = 10;
                 CrossoverBars = 1;
                 MacdSignalOffset = 0.0;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 60-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 75-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
                 UseSessionFilter = true; UseStopLoss = true; StopLossTicks = 280; UseTakeProfit = true; UseMaxDailyTrades = true;
-                MaxDailyTrades = 1; MACDFast = 7; ADXPeriod = 19; ADXRLag = 6;
+                MaxDailyTrades = 3; ADXPeriod = 24; ADXRLag = 6;
             }
             else if (State == State.Configure)
             {

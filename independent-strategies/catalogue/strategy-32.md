@@ -1,6 +1,6 @@
 # Strategy 32: the author's open-source classes
 
-Written 2026-12-01 10:15 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-32.md`](../../strategies/strategy-32.md).
+Written 2026-12-02 10:54 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-32.md`](../../strategies/strategy-32.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -61,7 +61,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **To know before running it:** The author's recipe is for YM; the study carries it to NQ and ES as the reference there (same bars; distances that depend on the price level are converted). The comparison below is made with the Central-time copy of the author's class (its clock times and weekday tests shifted by one hour to the clock of the machine that ran the tests).
 - **Comparison with the author's class:** 524 identical trades on NQ, 59-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (one-minute fills, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
-- **Result:** none of the candidates compared on the four markets beat the author's reference set-up (score 0.60; best candidate `s1b` 0.58); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026.
+- **Result:** none of the candidates of the final comparison beat the author's reference set-up (score 0.60; best candidate `s1b` 0.58); the delivered class has the author's documented settings as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026.
 - **Delivered class:** [`Strategy32Optimized.cs`](../optimized-originals/Strategy32Optimized.cs), labeled `Strategy32Optimized`; its defaults are the settings for NQ and MNQ on 59-minute bars. ES and MES: 59-minute bars, the same settings.
 - **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (525 trades), ES (525 trades).
 

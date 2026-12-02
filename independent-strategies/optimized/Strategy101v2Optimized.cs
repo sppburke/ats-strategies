@@ -127,7 +127,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 
                 DefaultQuantity = 1;
                 // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 90-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                SessionEndHour = 13; LongRsiLower = 55; RewardToRiskRatio = 3; TrailingStopDistance = 1.25;
+                SessionEndHour = 11; LongRsiLower = 55; RewardToRiskRatio = 3; TrailingStopDistance = 1.25;
             }
             else if (State == State.Configure)
             {

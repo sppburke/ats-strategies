@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 42-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 42-minute bars, and set StopLossTicks = 24, TakeProfitTicks = 48.
+// NQ and MNQ: 47-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 47-minute bars, and set StopLossTicks = 24, TakeProfitTicks = 48.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the independent replica of ATS Strategy 3 Enhanced (July) (not the author's settings).
 // Replica source: Strategy3EnhJulyIndep.cs
@@ -59,8 +59,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 TakeProfitTicks = 80;
                 PFEPeriod = 14;
                 PFESmoothing = 10;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 42-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                StartTime = 90000; EndTime = 163000; StopLossTicks = 120; TakeProfitTicks = 240;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 47-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                StartTime = 90000; EndTime = 113000; StopLossTicks = 120; TakeProfitTicks = 240;
             }
             else if (State == State.Configure)
             {

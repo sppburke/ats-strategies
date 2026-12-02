@@ -176,7 +176,13 @@ def studies():
         base = None
     rep = f"{S}/opt/reports/ATS_{atsrun.tag(e)}_s1.json"          # the first study's minimum of trades a year (20 unless no set of the first grid had them; 2026-12-01: 72Equities)
     floor = {"min_trades_per_year": (json.load(open(rep)).get("min_trades_per_year") or 20) if os.path.exists(rep) else 20, **atsfinal.joint_of(atsrun.tag(e))}
+    one = json.load(open(rep)).get("roots") if os.path.exists(rep) else None      # the first study of a class that does not trade on the other mini at all was made on one market (67min12, 14 to 17: NQ; 2026-12-01)
+    both = dict(g)
+    if one and set(one) < set(g):
+        g = {r: g[r] for r in one}; g0 = g[one[0]]
     o = study.study(g, slip="sel", baseline=base, label=f"ATS_{atsrun.tag(e)}_s2", verbose=False, prior_trials=STAGE1_SETS, **floor)
+    if "_grids" in o:
+        o["_grids"] = both                     # the settings of the other market go with the choice (the same set of its grid)
     o["design_note"] = note
     _save(o, "s2")
     rows = [dict(g0.fixed, **sel.describe(g0, i)) for i in range(g0.n)]
@@ -246,6 +252,9 @@ if __name__ == "__main__":
     if sys.argv[1] not in ("queue", "study", "finalists"):
         IDENT = sys.argv.pop(1)
     what = sys.argv[1]
+    import multi
+    if atsrun.tag(atsrun.entry(IDENT)) in multi.TAGS:          # logs of classes with several contracts: day records of one contract a trade (2026-12-01)
+        multi.normalize(atsrun.tag(atsrun.entry(IDENT)))
     if what == "queue":
         queue()
     elif what == "study":

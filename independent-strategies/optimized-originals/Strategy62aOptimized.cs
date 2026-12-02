@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 38-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 38-minute bars, and set StopLoss = 200.
-// On the micros the settings in account currency are one tenth: MNQ StopLoss = 100, TakeProfit = 1000; MES StopLoss = 20, TakeProfit = 1000 (set them: nothing is converted by itself).
+// On the micros the settings in account currency are one tenth: MNQ StopLoss = 100, TakeProfit = 1000; MES StopLoss = 20, TakeProfit = 1000 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy62a (Strategy 62; not the author's settings).
@@ -94,7 +94,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				DayEndHour = 16;
 				DayEndMinute = 0;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 38-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				StdDevPeriod = 8; EarlyEndHour = 5; DayStartHour = 9; DayEndHour = 15; StopLoss = 1000;
+				StdDevPeriod = 8; DayStartHour = 10; DayEndHour = 15; StopLoss = 1000;
 			}
 			else if (State == State.Configure)
 			{

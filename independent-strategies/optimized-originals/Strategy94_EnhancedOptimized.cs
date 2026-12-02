@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 38-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 38-minute bars, and set SL = 100, TP = 8, MACDtop = 1, MACDbottom = -5, MACDtopShort = 5, MACDbottomShort = -1, EarlyExitProfitTicks = 20.
+// ES and MES: 38-minute bars, and set SL = 150, TP = 8, MACDtop = 1, MACDbottom = -5, MACDtopShort = 5, MACDbottomShort = -1, EarlyExitProfitTicks = 20.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy94_Enhanced (Strategy 94; not the author's settings).
@@ -1209,8 +1209,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MomentumShortBlackoutEndHour = 6;
 				MomentumShortBlackoutEndMinute = 0;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 38-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				StartTime = 233000; EndTime = 70000; FlattenAtWindowEnd = false; TP = 40; TimeExitMinutes = 100; Day1PositionSize = 1;
-				Day2PositionSize = 1; Day3PositionSize = 1; ResetPositionSize = 1; MacdFastPeriod = 11;
+				StartTime = 233000; EndTime = 70000; FlattenAtWindowEnd = false; SL = 750; TP = 40; TimeExitMinutes = 100;
+				Day1PositionSize = 1; Day2PositionSize = 1; Day3PositionSize = 1; ResetPositionSize = 1; MacdFastPeriod = 11;
 			}
 			else if (State == State.Configure)
 			{
@@ -1218,7 +1218,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ApplyScenarioParameters();
 				
                 // If primary series is not already 15 minutes, add a 15-minute series
-                if (BarsPeriod.BarsPeriodType != BarsPeriodType.Minute || BarsPeriod.Value != 15)
+                if (BarsPeriod == null || BarsPeriod.BarsPeriodType != BarsPeriodType.Minute || BarsPeriod.Value != 15)
                 {
                     AddDataSeries(BarsPeriodType.Minute, 15);
                 }

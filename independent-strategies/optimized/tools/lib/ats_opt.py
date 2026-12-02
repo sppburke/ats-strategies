@@ -531,7 +531,7 @@ def _build_entries():
 
 ATS_OPT = _build_entries()
 # Enhanced 1 joined on 2026-11-30 (its gates were identified that night); its entry was written separately (opt/e1/opt), same format
-for _name in ("extra_1Enh.json", "extra_112.json"):          # 112 joined the same day (round 9 to 11)
+for _name in ("extra_1Enh.json", "extra_112.json", "extra_120b.json", "extra_120c.json"):          # 112 joined the same day (round 9 to 11); 120b and 120c on 2026-12-01
     _extra = Path(__file__).with_name(_name)
     if _extra.exists():
         ATS_OPT.append(json.loads(_extra.read_text(encoding="utf-8")))

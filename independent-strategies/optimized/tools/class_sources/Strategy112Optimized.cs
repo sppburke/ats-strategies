@@ -259,7 +259,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             }
 
             if (CurrentBar < firstEligibleBar || Bars.IsLastBarOfSession
-                || (HaltAfterSessionExit && State == State.Historical && historicalSessionExit))
+                || (HaltAfterSessionExit && historicalSessionExit))
                 return;
             if (lastLossBar >= 0 && CurrentBar - lastLossBar < CooldownBarsAfterLoss)
                 return;
@@ -474,7 +474,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                     lastLossBar = exitBar >= 0 ? Math.Min(CurrentBar, exitBar) : CurrentBar;
                 }
 
-                if (State == State.Historical && trade.Exit.Name == SessionCloseSignal)
+                if (trade.Exit.Name == SessionCloseSignal)
                     historicalSessionExit = true;
             }
         }

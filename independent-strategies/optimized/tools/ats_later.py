@@ -17,7 +17,7 @@ import atsrun  # noqa: E402
 import parity  # noqa: E402
 import q       # noqa: E402
 
-LATER = ("4Enh", "4455", "133", "101v2", "120aEnhJuly", "3EnhFeb", "3EnhJuly", "120aJune", "131", "1Enh")
+LATER = ("4Enh", "4455", "133", "101v2", "120aEnhJuly", "3EnhFeb", "3EnhJuly", "120aJune", "131", "1Enh", "120bJune", "120cJune")
 ATS = ("ats1_", "afin1_", "aref1h_")
 
 

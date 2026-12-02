@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-30) ----
 // NQ and MNQ: 44-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 44-minute bars, the same settings.
-// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 50, Three_Contract_Minimum = 100, Four_Contract_Minimum = 150, Five_Contract_Minimum = 200; MES Two_Contract_Minimum = 50, Three_Contract_Minimum = 100, Four_Contract_Minimum = 150, Five_Contract_Minimum = 200 (set them: nothing is converted by itself).
+// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 50, Three_Contract_Minimum = 100, Four_Contract_Minimum = 150, Five_Contract_Minimum = 200; MES Two_Contract_Minimum = 50, Three_Contract_Minimum = 100, Four_Contract_Minimum = 150, Five_Contract_Minimum = 200 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy52aRevised (Strategy 52; not the author's settings).

@@ -1,6 +1,6 @@
 # Strategy 1: the author's open-source classes
 
-Written 2026-12-01 10:17 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-1.md`](../../strategies/strategy-1.md).
+Written 2026-12-01 20:29 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-1.md`](../../strategies/strategy-1.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -214,10 +214,11 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s1`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `CrossLookbackBars` 3 (the largest value tested); `LinRegres` 20 (the largest value tested); `VMARes` 20 (the largest value tested); `BarMinutes` 56 (the smallest value tested).
+- Of candidate `s1`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `CrossLookbackBars` 3 (the largest value tested); `LinRegres` 20 (the largest value tested); `VMARes` 20 (the largest value tested); `BarMinutes` 56 (the smallest value tested).
 - Candidate `s1` (delivered) scored 0.84. It is the study's choice over the whole grid.
 - Candidate `s1b` scored 0.64. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
 - Candidate `s1h` scored 0.45. It is the choice of a second study of the same grid, kept to the sets that leave `FlattenAtWindowEnd` at the reference set-up's value and have a trading window of at most 10 hours.
+- Candidate `s2` scored 0.76. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: one-minute fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.05 (the study's final choice, `s1`, on the same days 0.61, the reference set-up −0.21); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): 0.35 (the study's final choice, `s1`, on the same days 0.61, the reference set-up −0.21); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.36 (the study's final choice, `s1`, on the same days 0.25, the reference set-up −0.26); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.58 (the study's final choice, `s1`, on the same days 0.25, the reference set-up −0.26). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 2 and above it in 2.**
 
 **Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together among those the holding rule allows (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
@@ -228,8 +229,30 @@ How the choice was made and tested:
 | `s1` (0.84), delivered | $83 (0.66 / 1.32; $124,340; 1.08) | $8 (0.64 / 1.28; $11,037; 0.87) | $26 (0.34 / 0.67; $63,673; 0.38) | $5 (0.51 / 1.26; $5,811; 1.02) |
 | `s1b` (0.64) | $60 (0.56 / 1.03; $57,317; 0.79) | $5 (0.45 / 1.06; $6,463; 0.61) | $12 (0.20 / 1.15; $61,378; 0.38) | $5 (0.60 / 1.15; $3,596; 0.78) |
 | `s1h` (0.45) | $25 (0.31 / 1.30; $74,006; 0.73) | $1 (0.14 / 1.08; $7,473; 0.42) | −$4 (−0.09 / 0.61; $39,861; 0.16) | $1 (0.18 / 0.74; $2,519; 0.49) |
+| `s2` (0.76) | $75 (1.19 / 1.37; $18,282; 1.41) | $7 (1.14 / 1.32; $2,107; 1.46) | $19 (0.54 / −0.42; $28,117; 0.12) | $1 (0.30 / −0.40; $3,168; 0.05) |
 
 - Candidate `s1b`, what differs from the delivered settings: `CrossLookbackBars` 3 → 2, `EndTime` 123000 → 133000, `StartTime` 81500 → 91500 (on every market).
 - Candidate `s1h`, what differs from the delivered settings: `CrossLookbackBars` 3 → 2, `FlattenAtWindowEnd` false → true, `LinRegres` 20 → 8, `StartTime` 81500 → 91500 (on every market).
+- Candidate `s2`, what differs from the delivered settings: `LinRegres` 20 → 25, `StartTime` 81500 → 91500, `VMARes` 20 → 30 (on every market).
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 1944 sets per market.
+
+First-grid choice: CrossLookbackBars=3, EndTime=123000, FlattenAtWindowEnd=False, LinRegres=20, StartTime=81500, VMARes=20, BarMinutes=56 (NQ); CrossLookbackBars=3, EndTime=123000, FlattenAtWindowEnd=False, LinRegres=20, StartTime=81500, VMARes=20, BarMinutes=56 (ES).
+Bars: [56, 88, 132] -> [28, 42, 56, 88] (lower edge, beyond it).
+
+- CrossLookbackBars: NQ [3, 4, 5], ES [3, 4, 5] (upper edge, beyond it)
+- EndTime: NQ [113000, 123000, 133000], ES [113000, 123000, 133000] (clock time, the list's step)
+- LinRegres: NQ [20, 25, 30], ES [20, 25, 30] (upper edge, beyond it)
+- StartTime: NQ [71500, 81500, 91500], ES [71500, 81500, 91500] (clock time, the list's step)
+- VMARes: NQ [20, 25, 30], ES [20, 25, 30] (upper edge, beyond it)
+
+Sets per market per bar period: 243; per market: 972.
+
+</details>
 
 - **Independent review** ([b08](../optimized-originals/reviews/b08.md), 2026-12-01 01:36; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 13; corrected or answered since: 13. The reviewer on the weight of the evidence (figures as they were on that day): The 1,944 settings produced 1,350 distinct outcomes per mini. Neighborhood 0.51, walk-forward 0.72/−0.40. It alone triggered the delivered weak-evidence flag, with 133/252 half-splits below median. Both minis lost in three years. The best 5% supplied 214%/386%. Doubled costs leave +$71/+$12, against a $123,950 NQ daily-close drawdown.

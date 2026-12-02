@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 35-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 35-minute bars, the same settings.
+// NQ and MNQ: 28-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 28-minute bars, and set StopLossTicks = 40, TakeProfitTicks = 80, TrailActivationTicks = 6, TrailStepTicks = 2.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the independent replica of ATS Strategy 1 Enhanced (not the author's settings).
 // Source: Strategy1EnhancedIndep.cs.
@@ -132,8 +132,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 FlattenOnPnlLimit = false;
 
                 CrossoverBars = 1;
-                // ---- OPTIMIZED DEFAULTS (2026-11-29: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
-                TradeWeek1 = true; TradeWeek2 = true; TradeWeek3 = true; TradeWeek4 = true;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 28-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                UseAdaptiveDirection = false; TradeWeek1 = true; TradeWeek2 = true; TradeWeek3 = true; TradeWeek4 = true;
+                SessionStartTime = 23000; UseStopLoss = true; StopLossTicks = 200; TakeProfitTicks = 400;
             }
             else if (State == State.Configure)
             {

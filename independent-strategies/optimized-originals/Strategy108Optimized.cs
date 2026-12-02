@@ -1,9 +1,9 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
-// NQ and MNQ: 5-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 5-minute bars, the same settings.
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 11-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 11-minute bars, and set LongStopTicks = 24, ShortStopTicks = 24, LimitOffsetTicks = 2, DipNearLowPts = 1, DipLimitOffset = 2, DipStopTicks = 2, DipTargetTicks = 5.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Strategy108 (Strategy 108; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
+// OPTIMIZED version of the author's open-source ATS class Strategy108 (Strategy 108; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/ATS_Strategy108zip/Strategy108.cs
 // Archived download: downloads/gdrive/ats-strategy108zip__1eGTZACVW59XSDvpgfvsQkhwRVGmRBPmD/src/Strategies/Strategy108.cs
 // DipBreakevenMinutes = 0 replaces the 0-minute breakeven delay on a dip scalp (disabled).
@@ -156,7 +156,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description = "OPTIMIZED version of the author's open-source ATS class Strategy108 (Strategy 108; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them). Strategy108: Computronium 4-gate architecture. Four independent market measurements converge to identify pricing errors.";
+				Description = "OPTIMIZED version of the author's open-source ATS class Strategy108 (Strategy 108; not the author's settings). Strategy108: Computronium 4-gate architecture. Four independent market measurements converge to identify pricing errors.";
 				Name = "Strategy108Optimized";
 				Calculate = Calculate.OnBarClose;
 				EntriesPerDirection = 1;
@@ -227,7 +227,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ShowColorLegend = true;
 				ShowHourBackground = true;
 				ShowGateLabels = true;
-				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 11-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				LongStopTicks = 120; ShortStopTicks = 120; MaxHoldMinutes = 480; BreakevenMinutes = 8; DipStopTicks = 10;
+				DipTargetTicks = 24; DipMaxHoldMinutes = 4;
 			}
 			else if (State == State.DataLoaded)
 			{

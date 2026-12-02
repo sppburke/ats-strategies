@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 2-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 2-minute bars, and set MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1, EntryOffsetTicks = 1, TargetOffsetTicks = 1.
+// ES and MES: 2-minute bars, and set MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1, EntryOffsetTicks = 1, TargetOffsetTicks = 2.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; not the author's settings)."
@@ -329,9 +329,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 TargetUpdateTicks = 2;
                 StopUpdateTicks = 2;
                 // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 2-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                AtrPeriod = 8; SelectedChannelType = ChannelType.LinearRegression; ChannelPeriod = 30; ChannelMultiplier = 5;
-                MinDistanceToMiddlePct = 63; SelectedStopType = StopLossType.ATRBased; StopLossMultiplier = 5.2; TrailDistanceATR = 4;
-                SelectedTargetType = TargetType.OppositeChannelEdge; TargetOffsetTicks = 5; PartialTargetPct = 56;
+                AtrPeriod = 6; SelectedChannelType = ChannelType.LinearRegression; ChannelPeriod = 30; ChannelMultiplier = 5;
+                MinDistanceToMiddlePct = 63; SelectedStopType = StopLossType.ATRBased; StopLossMultiplier = 5.2; TrailDistanceATR = 5;
+                SelectedTargetType = TargetType.OppositeChannelEdge; TargetOffsetTicks = 10; PartialTargetPct = 56;
             }
             else if (State == State.Configure)
             {

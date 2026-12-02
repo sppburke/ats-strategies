@@ -1,6 +1,6 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
-// NQ and MNQ: 60-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 60-minute bars, the same settings.
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 48-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 48-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy61b (Strategy 61; not the author's settings).
@@ -86,8 +86,9 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				EntryEndHour = 8;
 				EntryEndMinute = 0;
 				EntryEndSecond = 0;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 60-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				PfePeriod = 20; PfeSmooth = 6; EntryStartHour = 1; EntryEndHour = 10; Dsbottom = 20;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 48-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				PfePeriod = 25; PfeSmooth = 4; PfeStochPeriod = 6; PriceStochPeriod = 14; EntryStartHour = 1; EntryEndHour = 11;
+				DStop = 93; Dsbottom = 20;
 			}
 			else if (State == State.Configure)
 			{

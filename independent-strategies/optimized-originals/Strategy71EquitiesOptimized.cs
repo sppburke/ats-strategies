@@ -1,7 +1,8 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 37-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 37-minute bars, and set TP = 1000.
-// On the micros the settings in account currency are one tenth: MNQ SL = 50000, TP = 500; MES SL = 50000, TP = 100 (set them: nothing is converted by itself).
+// ES and MES: 37-minute bars, the same settings.
+// On the micros the settings in account currency are one tenth: MNQ SL = 50000, TP = 25000; MES SL = 50000, TP = 25000 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
+// The contract month of the series this class adds is not written into the code any more (NQ: the chart's month); AddedSeriesMonth (empty by default) sets one by hand. With AddedSeriesMonth = 12-26 the class is the one the study ran.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy71Equities (Strategy 71; not the author's settings).
@@ -47,6 +48,32 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 {
 	public class Strategy71EquitiesOptimized : Strategy
 	{
+		// ---- Contract month of the added series (2026-12-01): the author's class names one month in its code. ----
+		[NinjaScriptProperty]
+		[Display(Name = "AddedSeriesMonth", Description = "Contract month of the added series, MM-yy (for example 12-26). Empty: the chart's month (NQ).", Order = 900, GroupName = "0. Optimized version")]
+		public string AddedSeriesMonth { get; set; }
+
+		private string AddedContract(string root)
+		{
+			string month = (AddedSeriesMonth ?? "").Trim();
+			if (month.Length == 0 && ",ZN,GC,CL,".IndexOf("," + root + ",", StringComparison.Ordinal) < 0 && Instrument != null && Instrument.MasterInstrument.InstrumentType == NinjaTrader.Cbi.InstrumentType.Future)
+				month = Instrument.Expiry.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			if (month.Length == 0)
+			{
+				NinjaTrader.Cbi.Instrument any = NinjaTrader.Cbi.Instrument.GetInstrument(root + " 12-26");
+				DateTime since = DateTime.MinValue, contract = DateTime.MinValue;
+				if (any != null)
+					foreach (NinjaTrader.Cbi.Rollover r in any.MasterInstrument.RolloverCollection)
+						if (r.Date <= NinjaTrader.Core.Globals.Now.Date && r.Date > since)
+						{
+							since = r.Date;
+							contract = r.ContractMonth;
+						}
+				month = contract == DateTime.MinValue ? "12-26" : contract.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			}
+			return root + " " + month;
+		}
+
 		private Indicators.RegressionChannel RegressionChannel1;
 		
 		private Indicators.RegressionChannel RegressionChannel2;
@@ -57,6 +84,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
+				AddedSeriesMonth = "";
 				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy71Equities (Strategy 71; not the author's settings).";
 				Name										= "Strategy71EquitiesOptimized";
 				Calculate									= Calculate.OnBarClose;
@@ -89,13 +117,13 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MacdSmoothPeriod = 9;
 				MacdCrossLookback = 1;
 				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 37-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				SL = 500000; TP = 5000; Limit = 0; ChannelPeriod = 49; MacdSmoothPeriod = 12;
+				SL = 500000; TP = 250000; Limit = 0; ChannelPeriod = 49; MacdSmoothPeriod = 11;
 			}
 			else if (State == State.Configure)
 			{
 				// Series that the author loads and the rules never read are left out: AddDataSeries("NQ 12-26", Data.BarsPeriodType.Volume, 1111, Data.MarketDataType.Last); AddDataSeries("NQ 12-26", Data.BarsPeriodType.Volume, 3333, Data.MarketDataType.Last); AddDataSeries("NQ 12-26", Data.BarsPeriodType.Volume, 6666, Data.MarketDataType.Last); AddDataSeries("NQ 12-26", Data.BarsPeriodType.Volume, 9999, Data.MarketDataType.Last); AddDataSeries("NQ 12-26", Data.BarsPeriodType.Day, 1, Data.MarketDataType.Last); AddDataSeries("NQ 12-26", Data.BarsPeriodType.Minute, 45, Data.MarketDataType.Last); AddDataSeries("NQ 12-26", Data.BarsPeriodType.Minute, 30, Data.MarketDataType.Last);
-				AddDataSeries("NQ 12-26", Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
-				AddDataSeries("NQ 12-26", Data.BarsPeriodType.Tick, 1000, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("NQ"), Data.BarsPeriodType.Minute, 60, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("NQ"), Data.BarsPeriodType.Tick, 1000, Data.MarketDataType.Last);
 			}
 			else if (State == State.DataLoaded)
 			{				

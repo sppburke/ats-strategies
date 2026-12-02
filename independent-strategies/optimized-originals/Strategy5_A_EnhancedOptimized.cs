@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 65-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 65-minute bars, the same settings.
+// NQ and MNQ: 97-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 97-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy5_A_Enhanced (Strategy 5; not the author's settings).
@@ -81,8 +81,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				StochasticPeriod = 10;
 				EntryCrossLookbackBars = 2;
 				ExitCrossLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 65-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				EndTime = 20000; MacdFastPeriod = 16; RssLength = 3; StochasticPeriod = 14; ExitCrossLookbackBars = 2;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 97-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				EndTime = 30000; MacdFastPeriod = 24; RssLength = 1; StochasticPeriod = 18; ExitCrossLookbackBars = 3;
 			}
 			else if (State == State.DataLoaded)
 			{

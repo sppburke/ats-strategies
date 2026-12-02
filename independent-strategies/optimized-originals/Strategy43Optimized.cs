@@ -1,6 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-30) ----
 // NQ and MNQ: 86-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 86-minute bars, and set SL = 200, TP = 2000, Limitlong = 2, MACDtop = 4000, MACDbottom = -20.
+// The contract month of the series this class adds is not written into the code any more (NQ: the chart's month); AddedSeriesMonth (empty by default) sets one by hand. With AddedSeriesMonth = 12-26 the class is the one the study ran.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy43 (Strategy 43; not the author's settings).
@@ -41,6 +42,32 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 {
 	public class Strategy43Optimized : Strategy
 	{
+		// ---- Contract month of the added series (2026-12-01): the author's class names one month in its code. ----
+		[NinjaScriptProperty]
+		[Display(Name = "AddedSeriesMonth", Description = "Contract month of the added series, MM-yy (for example 12-26). Empty: the chart's month (NQ).", Order = 900, GroupName = "0. Optimized version")]
+		public string AddedSeriesMonth { get; set; }
+
+		private string AddedContract(string root)
+		{
+			string month = (AddedSeriesMonth ?? "").Trim();
+			if (month.Length == 0 && ",ZN,GC,CL,".IndexOf("," + root + ",", StringComparison.Ordinal) < 0 && Instrument != null && Instrument.MasterInstrument.InstrumentType == NinjaTrader.Cbi.InstrumentType.Future)
+				month = Instrument.Expiry.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			if (month.Length == 0)
+			{
+				NinjaTrader.Cbi.Instrument any = NinjaTrader.Cbi.Instrument.GetInstrument(root + " 12-26");
+				DateTime since = DateTime.MinValue, contract = DateTime.MinValue;
+				if (any != null)
+					foreach (NinjaTrader.Cbi.Rollover r in any.MasterInstrument.RolloverCollection)
+						if (r.Date <= NinjaTrader.Core.Globals.Now.Date && r.Date > since)
+						{
+							since = r.Date;
+							contract = r.ContractMonth;
+						}
+				month = contract == DateTime.MinValue ? "12-26" : contract.ToString("MM-yy", System.Globalization.CultureInfo.InvariantCulture);
+			}
+			return root + " " + month;
+		}
+
 		// Output switched off: the author's Print and Draw calls (and TraceOrders) do nothing in this copy. They change no order, and on every bar they make the optimizer hundreds of times slower.
 		private static class Draw
 		{
@@ -59,6 +86,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
+				AddedSeriesMonth = "";
 				Description									= "OPTIMIZED version of the author's open-source ATS class Strategy43 (Strategy 43; not the author's settings).";
 				Name										= "Strategy43Optimized";
 				Calculate									= Calculate.OnBarClose;
@@ -101,8 +129,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 			}
 			else if (State == State.Configure)
 			{
-				AddDataSeries("NQ 12-26", Data.BarsPeriodType.Range, 36, Data.MarketDataType.Last);
-				AddDataSeries("NQ 12-26", Data.BarsPeriodType.Minute, 24, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("NQ"), Data.BarsPeriodType.Range, 36, Data.MarketDataType.Last);
+				AddDataSeries(AddedContract("NQ"), Data.BarsPeriodType.Minute, 24, Data.MarketDataType.Last);
 			}
 			else if (State == State.DataLoaded)
 			{				

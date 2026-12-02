@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-11-29) ----
-// NQ and MNQ: 27-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 27-minute bars, the same settings.
+// NQ and MNQ: 124-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 124-minute bars, and set LimitOffsetTicks = 1, StopOffsetTicks = 2, Target1Pct = 15.
 // How they were chosen, and the results: README.md beside this file.
 // OPTIMIZED version of the independent replica of ATS Strategy 133 (not the author's settings).
 // Replica source: Strategy133Indep.cs
@@ -127,7 +127,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 EnableAlerts = true;
 
                 IceBypassThresholdPct = 100.0;
-                // ---- OPTIMIZED DEFAULTS (2026-11-29: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-11-29 for NQ and MNQ on 124-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                TradingStartTime = 1145; TradingEndTime = 1600; FlattenTime = 1400; StopOffsetTicks = 8; Target1Pct = 75;
             }
             else if (State == State.Configure)
             {

@@ -1,6 +1,6 @@
 # Strategy 60: the author's open-source classes
 
-Written 2026-12-01 09:46 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-60.md`](../../strategies/strategy-60.md).
+Written 2026-12-02 10:11 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-60.md`](../../strategies/strategy-60.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -54,12 +54,12 @@ The class at its code defaults with one change: the contract month written into 
 
 - **Reference set-up** (the author's documented settings, the starting point): EMD 31-minute bars; no settings.
 - **Settings the Optimized copy adds** (each replaces a number that is fixed in the author's code, with that number as default): `RsiPeriod=4`, `EmaPeriod=4`, `DoubleStochasticsPeriod=10`, `LongEntryLevel=90`, `ShortEntryLevel=10`, `EntryCrossLookback=1`, `LongExitLevel=90`, `ShortExitLevel=10`, `ExitCrossLookback=1`.
-- **To know before running it:** Documented on EMD. Adds another instrument: NQ 12-26. Uses the author's indicator SmoothedRsiInverseFisherTransform.
+- **To know before running it:** Documented on EMD. Adds another instrument: NQ (the chart's contract month in the delivered class; 12-26 in the study's copy). Uses the author's indicator SmoothedRsiInverseFisherTransform.
 - **Comparison with the author's class:** 4,644 identical trades on NQ, 31-minute bars, 01/02/2019 to 11/13/2026, at the settings of the first line above, with NinjaTrader's Standard fills and the class's own slippage setting (0 ticks). It shows that the copy is the author's class; the study's figures below come from other runs (Standard fills too, slippage 0, modeled costs, the reference set-up of the study).
 - **State:** decided.
 - **Result:** optimized settings delivered (candidate `s2`): score 0.96 against -0.04 for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026 (over NQ and ES alone, the two markets of the searches: 0.96 against 0.07). The settings were chosen on the same history the figures show, so they are not out-of-sample results.
 - **Delivered class:** [`Strategy60Optimized.cs`](../optimized-originals/Strategy60Optimized.cs), labeled `Strategy60Optimized`; its defaults are the settings for NQ and MNQ on 31-minute bars. ES and MES: 31-minute bars, the same settings.
-- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (3926 trades), ES (3461 trades).
+- **Checked in NinjaTrader, with a difference explained:** the delivered file, compiled and run with its own defaults on NQ and on ES in the Analyzer set-up of the study's runs: NQ (3926 trades in the check, 3926 in the study's run), ES (3461 trades in the check, 3461 in the study's run). The files add a series whose contract month now follows the chart (the study's copy named 12-26): on each mini one trade of a contract-change Friday (00:14 Central) differs, because the bar that spans midnight is complete or cut depending on how the series is read. With `AddedSeriesMonth = 12-26` the file is the study's class.
 - **Changed from the reference set-up, NQ and MNQ:** `DoubleStochasticsPeriod` 10 → 22, `EmaPeriod` 4 → 2, `LongExitLevel` 90 → 80, `RsiPeriod` 4 → 6, `ShortExitLevel` 10 → 12.
 - **Changed from the reference set-up, ES and MES:** `DoubleStochasticsPeriod` 10 → 22, `EmaPeriod` 4 → 2, `LongExitLevel` 90 → 80, `RsiPeriod` 4 → 6, `ShortExitLevel` 10 → 12.
 

@@ -1,7 +1,7 @@
-// ---- OPTIMIZED DEFAULTS (2026-11-30) ----
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 1-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 1-minute bars, the same settings.
-// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 100, Three_Contract_Minimum = 150, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800; MES Two_Contract_Minimum = 100, Three_Contract_Minimum = 150, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800 (set them: nothing is converted by itself).
+// On the micros the settings in account currency are one tenth: MNQ Two_Contract_Minimum = 100, Three_Contract_Minimum = 150, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800; MES Two_Contract_Minimum = 100, Three_Contract_Minimum = 150, Four_Contract_Minimum = 400, Five_Contract_Minimum = 800 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy48c (Strategy 48; not the author's settings).
@@ -105,9 +105,10 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				QuantityAtTier2 = 3;
 				QuantityAtTier3 = 4;
 				QuantityAtTier4 = 5;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-11-30 for NQ and MNQ on 1-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				TrendVwmaPeriod = 252; TrendEmaPeriod = 108; SlowEmaPeriod = 462; QuantityAtTier1 = 1; QuantityAtTier2 = 1;
-				QuantityAtTier3 = 1; QuantityAtTier4 = 1; Two_Contract_Minimum = 1000; Three_Contract_Minimum = 1500;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 1-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				TrendVwmaPeriod = 315; TrendEmaPeriod = 81; SlowEmaPeriod = 258; FastVwmaPeriod = 6; PriceSmaPeriod = 158;
+				QuantityAtTier1 = 1; QuantityAtTier2 = 1; QuantityAtTier3 = 1; QuantityAtTier4 = 1; Two_Contract_Minimum = 1000;
+				Three_Contract_Minimum = 1500;
 			}
 			else if (State == State.Configure)
 			{

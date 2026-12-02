@@ -1,9 +1,9 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; none of the candidates compared on the four markets beat them) ----
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
 // NQ and MNQ: 30-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 30-minute bars, the same settings.
+// ES and MES: 30-minute bars, and set StopOffsetTicks = 4, ProfitTargetTicks = 11.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class WyckoffStrategy (Strategy 86; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).
+// OPTIMIZED version of the author's open-source ATS class WyckoffStrategy (Strategy 86; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/ContinuationStrategies/WyckoffStrategy.cs
 // Download: downloads/gdrive/continuationstrategies__1JDID4rT1usYcvU5ubeiZ_D-Ga3Y2D-RR/src/Strategies/WyckoffStrategy.cs
 // VolumeAveragePeriod replaces 20 in the volume SMA and its warm-up allowance.
@@ -55,13 +55,14 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             if (State == State.SetDefaults)
             {
                 Name = "WyckoffStrategyOptimized";
-                Description = "OPTIMIZED version of the author's open-source ATS class WyckoffStrategy (Strategy 86; the author's reference settings are its defaults: none of the candidates compared on the four markets beat them).";
+                Description = "OPTIMIZED version of the author's open-source ATS class WyckoffStrategy (Strategy 86; not the author's settings).";
                 VolumeAveragePeriod = 20;
                 StopOffsetTicks = 10;
                 ProfitTargetTicks = 50;
                 Calculate = Calculate.OnBarClose;
                 VolumeMultiplier = 1.5; // Default multiplier for high volume
-                // ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 30-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                VolumeMultiplier = 2.625; VolumeAveragePeriod = 6; StopOffsetTicks = 19; ProfitTargetTicks = 55;
             }
             else if (State == State.DataLoaded)
             {

@@ -483,6 +483,33 @@ def copy_tools(out):
         shutil.copy(atsrun.src(atsrun.entry(tag)), f"{t}/class_sources/")
 
 
+def copy_outside(out):
+    """The replicas studied outside the Strategy Analyzer (121A, B, C and 132): class files in tick-and-replay/, designs, results and simulators as evidence (2026-12-01)."""
+    import shutil
+    n = 0
+    d = f"{out}/tick-and-replay"; os.makedirs(d, exist_ok=True)
+    for f in [f"{S}/opt/tick/ports/g121/cs/Strategy121{c}Optimized.cs" for c in "ABC"] + [f"{S}/opt/k132/study/Strategy132Optimized.cs"]:
+        shutil.copy(f, d); n += 1
+    g, k = f"{S}/opt/tick/ports/g121", f"{S}/opt/k132"
+    for name, files in (("strategy-121", [f"{g}/{x}" for x in ("design_121.md", "result_Strategy121A.json", "result_Strategy121B.json", "result_Strategy121C.json", "sets_121A.csv.gz", "sets_121B.csv.gz", "sets_121C.csv.gz", "calibration_121.json",
+                                                               "port_121.py", "bars_121.py", "fills_121.py", "grid_121.py", "check_121.py", "calibrate_121.py")] + [f"{S}/opt/tick/micro_121.json"]),
+                        ("strategy-132", [f"{k}/study/{x}" for x in ("DESIGN.md", "result_132.json", "sets_132.csv.gz", "quality.json", "study132.py", "sim132.py", "quality.py", "AtsReplayReduce.cs")] + [f"{k}/nrd/nrd.py", f"{k}/nrd/cs/NrdReduce.cs"])):
+        e = f"{out}/evidence/{name}"; os.makedirs(e, exist_ok=True)
+        for f in files:
+            if os.path.exists(f):
+                shutil.copy(f, e); n += 1
+            else:
+                print("missing evidence", f)
+    for root, _, fs in os.walk(f"{out}/evidence"):                # no paths of this machine in the copied scripts
+        if os.path.basename(root) in ("strategy-121", "strategy-132"):
+            for f in fs:
+                if f.endswith((".py", ".md", ".json", ".cs")):
+                    q = f"{root}/{f}"; x = open(q, encoding="utf-8").read(); y = x.replace(S, "<study folder>")
+                    if x != y:
+                        open(q, "w", encoding="utf-8").write(y)
+    return n
+
+
 def combined_md(kept):
     """The opening bullet on the NinjaBot and ATS versions as one book (kept: the rows sized_book_md stored)."""
     st, lim, k67, pro = (kept.get(k) for k in ("strict", "limit", "keep67", "profit"))
@@ -667,6 +694,7 @@ if __name__ == "__main__":
     if "--no-evidence" not in sys.argv:
         print("runs copied (reference and delivered, other candidates):", copy_evidence(out, ch))
         copy_tools(out)
+        print("files of the replicas studied outside the Analyzer:", copy_outside(out))
         print("worked-order replay files copied:", copy_worked(out, ch))
         import atsworked
         print("worked-order ledgers copied:", atsworked.copy(out, ch))

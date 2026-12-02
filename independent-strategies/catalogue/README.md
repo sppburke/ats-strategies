@@ -1,6 +1,6 @@
 # The author's open-source ATS strategies, by number
 
-Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`). The index with every class is in [the catalogue](../CATALOGUE.md#the-authors-open-source-strategies).
+Written 2026-12-02 11:06 Central by the study's generator (`catalogue_orig.py`). The index with every class is in [the catalogue](../CATALOGUE.md#the-authors-open-source-strategies).
 
 | Page | Classes |
 |---|---|
@@ -87,6 +87,7 @@ Written 2026-11-29 21:13 Central by the study's generator (`catalogue_orig.py`).
 | [Strategy 90](strategy-90.md) | `Strategy90` |
 | [Strategy 91](strategy-91.md) | `Strategy91` |
 | [Strategy 92](strategy-92.md) | `Strategy92` |
+| [Strategy 93](strategy-93.md) | `Strategy93` |
 | [Strategy 94](strategy-94.md) | `Strategy94v2`, `Strategy94v3`, `Strategy94`, `Strategy94_Enhanced` |
 | [Strategy 95](strategy-95.md) | `Strategy95` |
 | [Strategy 96](strategy-96.md) | `Strategy96NQ` |

@@ -1,10 +1,10 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no candidate that keeps the study's holding rule beat them on the four markets) ----
-// NQ and MNQ: 1-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 1-minute bars, and set TP = 180, SL = 120, Support1 = 4687, Support2 = 4616, Resistance1 = 4723, Resistance2 = 4741.
-// On the micros the settings in account currency are one tenth: MNQ TP = 90, SL = 60; MES TP = 18, SL = 12 (set them: nothing is converted by itself).
+// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
+// NQ and MNQ: 2-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 2-minute bars, and set TP = 120, SL = 640, Support1 = 4687, Support2 = 4616, Resistance1 = 4731, Resistance2 = 4741.
+// On the micros the settings in account currency are one tenth: MNQ TP = 60, SL = 320; MES TP = 12, SL = 64 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Blockbaby2 (Strategy 58; the author's reference settings are its defaults: no candidate that keeps the study's holding rule beat them on the four markets).
+// OPTIMIZED version of the author's open-source ATS class Blockbaby2 (Strategy 58; not the author's settings).
 // Reference: boxsrc/Strategies/ATS/Copy_of_Strategy_58/Blockbaby2.cs
 // Archive download source: downloads/gdrive/copy-of-strategy-58__1ckqPbEeq_qfHv1D985rVWVukiUVY0yyD/src/Strategies/Blockbaby2.cs
 // CrossLookbackBars replaces 1 in both CrossAbove and both CrossBelow calls.
@@ -48,7 +48,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Blockbaby2 (Strategy 58; the author's reference settings are its defaults: no candidate that keeps the study's holding rule beat them on the four markets).";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Blockbaby2 (Strategy 58; not the author's settings).";
 				Name										= "Blockbaby2Optimized";
 				Calculate = Calculate.OnBarClose;   // bar-close variant; the author's class: Calculate.OnEachTick
 				EntriesPerDirection							= 1;
@@ -75,8 +75,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				Resistance1					= 1000;
 				Resistance2					= 1000;
 				CrossLookbackBars = 1;
-				// ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
-				TP = 900; SL = 600; Support1 = 14553; Support2 = 14201; Resistance1 = 14737; Resistance2 = 14825;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 2-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				TP = 600; SL = 3200; Support1 = 14553; Support2 = 14201; Resistance1 = 14777; Resistance2 = 14825;
 			}
 			else if (State == State.Configure)
 			{

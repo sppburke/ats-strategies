@@ -1,7 +1,7 @@
 // ---- OPTIMIZED EACH-TICK VARIANT (2026-12-01) ----
 // The author's class acts inside the bar (Calculate.OnEachTick); this variant keeps that mode. Its settings were chosen on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
-// Chart on NQ: 90-minute bars, the defaults of this class (MNQ: the same; the micros were not simulated).
+// Chart on NQ: 90-minute bars, the defaults of this class (MNQ: the same; README.md shows what the micro's own ticks give).
 // Chart on ES: 90-minute bars, and set SL = 100, TP = 4, LongMacdUpperBound = 1, LongMacdLowerBound = -5, ShortMacdLowerBound = 1, ShortMacdUpperBound = -5 (MES: the same).
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
 // The bar-close variant is Strategy94v3Optimized.cs; how both were made: README.md beside this file.

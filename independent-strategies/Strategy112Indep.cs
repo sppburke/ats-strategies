@@ -1,5 +1,6 @@
 // Strategy 112 (108v2): independent reimplementation from the author's post, the licensed build's parameter panel and the trade lists it made in the Strategy Analyzer.
 // Strategy112Indep.md beside this file says what was measured and what the records do not decide.
+// 2026-12-02: after its first exit on session close the class stops entering in real time too (until 2026-12-01 only on historical bars); the licensed build did the same in NinjaTrader's Playback (Strategy112Indep.md).
 
 using System;
 using System.Collections.Generic;
@@ -225,7 +226,7 @@ namespace NinjaTrader.NinjaScript.Strategies
             }
 
             if (CurrentBar < firstEligibleBar || Bars.IsLastBarOfSession
-                || (State == State.Historical && historicalSessionExit))
+                || historicalSessionExit)
                 return;
             if (lastLossBar >= 0 && CurrentBar - lastLossBar < CooldownBarsAfterLoss)
                 return;
@@ -400,7 +401,7 @@ namespace NinjaTrader.NinjaScript.Strategies
                     lastLossBar = exitBar >= 0 ? Math.Min(CurrentBar, exitBar) : CurrentBar;
                 }
 
-                if (State == State.Historical && trade.Exit.Name == SessionCloseSignal)
+                if (trade.Exit.Name == SessionCloseSignal)
                     historicalSessionExit = true;
             }
         }

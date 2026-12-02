@@ -39,7 +39,7 @@ LAST = "2026-11-13"
 ORDER = ["115", "134", "2Enh", "159", "210A", "5Enh", "210B", "130", "4Enh", "4455", "133", "101v2", "120aEnhJuly", "3EnhFeb", "3EnhJuly",
          "120aJune", "131"]
 # The document beside a class, where it is not <class>.md.
-DOC = {"210A": "Strategy210Indep.md", "210B": "Strategy210Indep.md", "1Enh": "replica/Strategy1Enhanced/Strategy1EnhancedIndep.md"}
+DOC = {"210A": "Strategy210Indep.md", "210B": "Strategy210Indep.md", "1Enh": "replica/Strategy1Enhanced/Strategy1EnhancedIndep.md", "120bJune": "Strategy120bcIndep.md", "120cJune": "Strategy120bcIndep.md"}
 # The class file, where it is not beside this catalogue.
 SRC = {"1Enh": "replica/Strategy1Enhanced/Strategy1EnhancedIndep.cs"}
 # The archive's generated catalog page of the author's strategy each replica comes from.
@@ -62,7 +62,7 @@ RECORDS = [
     ("112 (research record)", ["Strategy112Indep"], "No optimized version: the entry signal of the licensed build is not recovered."),
 ]
 # The replicas whose rules were found on 2026-11-30 join the list as soon as the optimizer has an entry for them.
-for _tag, _page, _title in (("1Enh", "1", "Enhanced 1"), ("112", "112", "112")):
+for _tag, _page, _title in (("1Enh", "1", "Enhanced 1"), ("112", "112", "112"), ("120bJune", "120", "120b and 120c"), ("120cJune", "120", "120b and 120c")):
     try:
         atsrun.entry(_tag)
     except Exception:
@@ -71,6 +71,32 @@ for _tag, _page, _title in (("1Enh", "1", "Enhanced 1"), ("112", "112", "112")):
     PAGE[_tag] = _page
     OTHERS = [o for o in OTHERS if o[0] != _title]
     RECORDS = [o for o in RECORDS if o[0] not in (_title, _title + " (research record)")]
+# Replicas optimized outside the Strategy Analyzer (2026-12-01): their classes are in optimized/tick-and-replay/. (heading, replicas, optimized classes, text, NQ cell, ES cell)
+OUTSIDE = []
+OUT_DIR = REPO + "/independent-strategies/optimized/tick-and-replay"
+OUT_LINK = "optimized/README.md#studied-outside-the-strategy-analyzer-121a-121b-121c-and-132"
+
+
+def _outside():
+    g, k = S + "/opt/tick/ports/g121", S + "/opt/k132/study"
+    f = lambda x: f"{x:.2f}".replace("-", "−")
+    u = lambda x: ("−" if x < -0.5 else "") + f"${abs(x):,.0f}"
+    if os.path.exists(OUT_DIR + "/Strategy121AOptimized.cs"):
+        r = {c: json.load(open(f"{g}/result_Strategy121{c}.json")) for c in "ABC"}
+        ar = lambda m: "; ".join(f"{c} {f(r[c]['reference'][m]['sharpe'])}, {u(r[c]['reference'][m]['usd_per_day'])} → {f(r[c]['chosen'][m]['sharpe'])}, {u(r[c]['chosen'][m]['usd_per_day'])}" for c in "ABC")
+        OUTSIDE.append(("121 A, B and C", ["Strategy121AIndep", "Strategy121BIndep", "Strategy121CIndep"], ["Strategy121AOptimized", "Strategy121BOptimized", "Strategy121COptimized"],
+                        "Searched on twelve months of ticks with a simulator of the Order Flow bars, by a rule written before the search. **No set of any of the three makes money in both halves of the year on both minis**; "
+                        f"every set scores below zero in its weaker half. The optimized B gains on NQ in both halves and loses on ES in both; A and C lose less than the replicas' settings, and that is all. Scores, figures on four markets and the tests: [`optimized/README.md`]({OUT_LINK}).", ar("NQ") + " (12 months)", ar("ES") + " (12 months)"))
+    if os.path.exists(OUT_DIR + "/Strategy132Optimized.cs"):
+        r = json.load(open(k + "/result_132_design.json")); a, b = r["reference_figures"], r["figures"]   # the run as its design says (2026-12-01)
+        ar = lambda m: f"{f(a[m]['sharpe'])}, {u(a[m]['per_day'])} → {f(b[m]['sharpe'])}, {u(b[m]['per_day'])} ({r['sessions']} sessions)"
+        OUTSIDE.append(("132", ["Strategy132Indep"], ["Strategy132Optimized"],
+                        f"Searched on {r['sessions']} Market Replay days ({r['first']} to {r['last']}; quote sizes have no history), {r['sets']:,} sets, by a rule written before the search. **Weak evidence**: three months, both micros lose "
+                        f"at the same settings, the choice made on the first half alone scores {f(r['first_half_choice']['F_second'])} in the rest. Figures and tests: [`optimized/README.md`]({OUT_LINK}).", ar("NQ"), ar("ES")))
+
+
+_outside()
+OTHERS = [o for o in OTHERS if o[0] not in [x[0] for x in OUTSIDE]]
 INDICATORS = [("Auction Translator, versions 1 and 2", ["AuctionTranslatorIndep", "AuctionTranslatorV2Indep"]),
               ("Bar Frequency Curve", ["ATSBarFrequencyCurveIndep"]),
               ("DoubleStochasticsinput (the author's own open indicator)", ["DoubleStochasticsinput"])]
@@ -246,6 +272,14 @@ def entry_other(title, classes, why, D, kind="strategy"):
     return L
 
 
+def entry_outside(title, classes, opt, text, D):
+    L = entry_other(title, classes, "", D)
+    k = max(i for i, l in enumerate(L) if l.startswith("| Replica"))
+    for n, o in enumerate(opt):
+        L.insert(k + 1 + n, f"| Optimized | `{o}` ([`optimized/tick-and-replay/{o}.cs`](optimized/tick-and-replay/{o}.cs)) | weak evidence; searched outside the Strategy Analyzer |")
+    return L + [text, ""]
+
+
 def index(ch, D):
     L = ["| Strategy | Open-source versions | Compared with the licensed build | Optimized version | NQ: Sharpe, net $ a day (recipe → optimized) | "
          "ES: Sharpe, net $ a day (recipe → optimized) |", "|---|---|---|---|---|---|"]
@@ -268,6 +302,8 @@ def index(ch, D):
         else:
             opt, nq, es = "not delivered yet", "", ""
         L.append(f"| [{sid}](#{anchor('Strategy ' + sid)}) | `{rep}`" + (f", `{cls}`" if c else "") + f" | {st} | {opt} | {nq} | {es} |")
+    for title, classes, opt, _, nq, es in OUTSIDE:
+        L.append(f"| [{title}](#{anchor(title)}) | " + ", ".join(f"`{c}`" for c in classes + opt) + f" | {short_status(status(D.get(classes[0])))} | " + ", ".join(f"`{o}`" for o in opt) + f" (weak evidence) | {nq} | {es} |")
     for title, classes, _ in OTHERS + RECORDS:
         st = short_status(status(D.get(classes[0])))
         L.append(f"| [{title}](#{anchor(title)}) | " + ", ".join(f"`{c}`" for c in classes) + f" | {st} | none | | |")
@@ -308,13 +344,16 @@ def build():
          "ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows "
          "of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample "
          "results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged "
-         "over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. The forward-test figures are the author's simulation on live data before "
+         "over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. One contract means one base unit (a class that scales in or trades a pair holds more; its page says how many). The forward-test figures are the author's simulation on live data before "
          "costs and are not comparable with either.", "",
          f"**State.** Optimized and delivered: {ids(done) if done else 'none yet'}. " + (f"In the queue: {ids(todo)}. " if todo else "The queue is empty. ")
+         + (f"Optimized outside the Strategy Analyzer, with short and weak evidence: {build_ats._join(x[0] for x in OUTSIDE)}. " if OUTSIDE else "")
          + f"{_word(len(OTHERS)).capitalize()} group{'s' if len(OTHERS) != 1 else ''} of classes {'have' if len(OTHERS) != 1 else 'has'} no optimized version"
          + (f" and {_word(len(RECORDS))} replica{'s are' if len(RECORDS) != 1 else ' is a'} research record{'s' if len(RECORDS) != 1 else ''}" if RECORDS else "") + "; their entries say why. "
-         + (f"The author's own classes: {orig_counts[2]} of {orig_counts[0]} described, {orig_counts[3]} with a decided optimized version; the others are in work, "
-            "in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first)." if orig_counts else ""), "",
+         + (f"The author's own classes: {orig_counts[2]} of {orig_counts[0]} described, {orig_counts[3]} with a decided optimized version (worked "
+            "in descending order of the net Sharpe ratio of an earlier back-test study of this archive, Strategy 57 first)"
+            + ("; the remaining one, `ShowcaseFeed`, sends no orders." if orig_counts[0] - orig_counts[3] == 1 else "; the others are in work." if orig_counts[0] > orig_counts[3] else ".") if orig_counts else "")
+         + " Six pairs of one of the author's classes and a micro contract have no run (the README of [`optimized-originals/`](optimized-originals/README.md) names them and says why).", "",
          "## Index", ""]
     L += index(ch, D)
     L += ["", "The recipe is the replica's documented set-up (the *reference set-up*). The arrow goes from it to the delivered optimized version; both are after "
@@ -323,6 +362,10 @@ def build():
           "In the order of the author's forward-test ranking, which is the order they were worked in; the replicas whose rules were found on 2026-11-30 come last.", ""]
     for t in ORDER:
         L += entry_17(t, ch, D)
+    if OUTSIDE:
+        L += ["## Replicas optimized outside the Strategy Analyzer", "", "NinjaTrader's Analyzer cannot search these four (Order Flow bars over a year of ticks; quote sizes). Their evidence is short; they are in no book and not in the capacity study.", ""]
+    for title, classes, opt, text, _, _ in OUTSIDE:
+        L += entry_outside(title, classes, opt, text, D)
     L += ["## Replicas without an optimized version", ""]
     for title, classes, why in OTHERS:
         L += entry_other(title, classes, why, D)
@@ -352,7 +395,7 @@ def build():
 def check():
     ch = choices()
     D = descriptions()
-    want = [atsrun.entry(t)["replica_cls"] for t in ORDER] + [c for _, cs, _ in OTHERS + RECORDS for c in cs] + [c for _, cs in INDICATORS for c in cs]
+    want = [atsrun.entry(t)["replica_cls"] for t in ORDER] + [c for x in OTHERS + RECORDS for c in x[1]] + [c for x in OUTSIDE for c in x[1]] + [c for _, cs in INDICATORS for c in cs]
     print("descriptions missing:", [c for c in want if c not in D] or "none")
     print("catalog pages missing:", [p for p in sorted(set(PAGE.values())) if not os.path.exists(f"{REPO}/strategies/strategy-{p}.md")] or "none")
     print("decided:", [t for t in ORDER if t in ch])

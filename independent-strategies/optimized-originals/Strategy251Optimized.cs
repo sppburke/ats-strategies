@@ -1,7 +1,7 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 2-minute bars, the defaults of this class (last block of SetDefaults; its clock settings are US Eastern times, which the class converts from the platform's time zone itself).
-// ES and MES: 2-minute bars, and set MinMovePoints = 1.75.
-// On the micros the settings in account currency are one tenth: MNQ DailyLossLimit = 100; MES DailyLossLimit = 100 (set them: nothing is converted by itself).
+// NQ and MNQ: 1-minute bars, the defaults of this class (last block of SetDefaults; its clock settings are US Eastern times, which the class converts from the platform's time zone itself).
+// ES and MES: 1-minute bars, and set MinMovePoints = 1.75.
+// On the micros the settings in account currency are one tenth: MNQ DailyLossLimit = 100; MES DailyLossLimit = 100 (set them: nothing is converted by itself; a whole-number setting is rounded, as in the runs on the micros).
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy251 (Strategy 251; not the author's settings).
@@ -168,8 +168,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 IsExitOnSessionCloseStrategy = true;
                 AnchorTime = 133000; SignalTime = 133600; ExitTime = 134100;
                 Mode = ClockMode.Fade; MinMovePoints = 0.25;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 2-minute bars; its clock settings are US Eastern times, which the class converts from the platform's time zone itself; see README.md beside this file). The lines above are the values this class started from. ----
-                AnchorTime = 133200; SignalTime = 133400; ExitTime = 133900; MinMovePoints = 7.75;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 1-minute bars; its clock settings are US Eastern times, which the class converts from the platform's time zone itself; see README.md beside this file). The lines above are the values this class started from. ----
+                AnchorTime = 133200; SignalTime = 133400; ExitTime = 134500; MinMovePoints = 7.75;
             }
             else if (State == State.DataLoaded) ScaffoldInit();
             else if (State == State.Realtime) realtime = true;

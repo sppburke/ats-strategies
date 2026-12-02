@@ -314,7 +314,11 @@ their parameter panels were recorded (§0); for the keyed indicators, also their
 
 Sections 1 to 5 are about key-free classes with the author's or the keyed builds' own settings. Versions of them with other default settings, chosen by back-tests and labeled as such, are in two folders; neither replaces a class named above:
 
-- [`optimized/`](optimized/README.md): 19 of the 20 replicas of the license-key builds (`Strategy<n>Optimized`; 132 has none), with the study behind them.
+- [`optimized/`](optimized/README.md): 21 replicas of the license-key builds studied in the Strategy Analyzer like the author's classes (`Strategy<n>Optimized`), and in [`optimized/tick-and-replay/`](optimized/tick-and-replay/) those of 121 A, B and C (a year of ticks) and 132 (Market Replay days), studied outside it; with the study behind them.
 - [`optimized-originals/`](optimized-originals/README.md): 203 of the author's 204 open-source classes (`<Class>Optimized`; `<Class>OptimizedEachTick` for 21 that act inside the bar), with [BOOK.md](optimized-originals/BOOK.md) (capacity), [DECISIONS.md](optimized-originals/DECISIONS.md) and the [independent reviews](optimized-originals/reviews/README.md).
+
+To run them at larger sizes:
+
+- [`order-worker/`](order-worker/README.md): an add-on that carries the positions of running strategies, multiplied, to another account and works the orders over minutes (simulated accounts; tried in Playback only), with the plan of a run of several weeks on a simulated account ([SIMULATED_RUN.md](order-worker/SIMULATED_RUN.md)).
 
 [CATALOGUE.md](CATALOGUE.md) lists every class with its figures. To compile one: the class file into `bin\Custom\Strategies`, the indicator files its entry names into `bin\Custom\Indicators`.

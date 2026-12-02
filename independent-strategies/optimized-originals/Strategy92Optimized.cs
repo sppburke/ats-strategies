@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 105-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 105-minute bars, and set EmaStrength = 0.12.
+// NQ and MNQ: 181-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 181-minute bars, and set EmaStrength = 0.12.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy92 (Strategy 92; not the author's settings).
@@ -140,11 +140,11 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 WarmupExtraBars = 5;
                 EmaSlopeBarsAgo = 1;
                 EmaTrendBarsAgo = 2;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 105-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                RsiPeriod = 7; RsiOversold = 40; RsiOverbought = 60; BollingerPeriod = 12; BollingerStdDev = 1; MinVwapDistance = 0.5;
-                MaxVwapDistance = 1.4; VolumeMultiplier = 1.2; CciExitLong = 124; CciExitShort = -169; StochKPeriod = 8;
-                StochDPeriod = 7; EmaPeriod = 13; EmaStrength = 0.6; StopLossPercent = 0.4; TakeProfitPercent = 1.7;
-                TradesPerDay = 14; MfeTarget = 0.3;
+                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 181-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+                VolumeEmaPeriod = 16; RsiPeriod = 7; RsiOversold = 40; RsiOverbought = 60; BollingerPeriod = 12; BollingerStdDev = 1;
+                MinVwapDistance = 0.5; MaxVwapDistance = 1.4; VolumeMultiplier = 1.2; CciExitLong = 124; CciExitShort = -169;
+                StochKPeriod = 8; StochDPeriod = 7; EmaPeriod = 10; EmaStrength = 0.6; StopLossPercent = 0.4; TakeProfitPercent = 1.7;
+                TimeBasedExitMinutes = 45; TradesPerDay = 14; MfeTarget = 0.225;
             }
             else if (State == State.Configure)
             {

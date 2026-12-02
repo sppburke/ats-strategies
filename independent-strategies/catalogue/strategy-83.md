@@ -1,6 +1,6 @@
 # Strategy 83: the author's open-source classes
 
-Written 2026-12-01 09:59 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-83.md`](../../strategies/strategy-83.md).
+Written 2026-12-01 20:34 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-83.md`](../../strategies/strategy-83.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -95,9 +95,10 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 How the choice was made and tested:
 
-- Of candidate `s1b`'s settings, these are on the edge of the grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so the search did not find where a further step stops helping: `DoubleStochasticsPeriod` 6 (the smallest value tested); `BarMinutes` 52 (the smallest value tested).
+- Of candidate `s1b`'s settings, these are on the edge of the first grid (among the settings the grid gives three or more values; with two values a setting is always at one end), so that grid did not find where a further step stops helping (the second grid below tests further values of the first grid's own choice): `DoubleStochasticsPeriod` 6 (the smallest value tested); `BarMinutes` 52 (the smallest value tested).
 - Candidate `s1` scored 0.78. It is the study's choice over the whole grid.
 - Candidate `s1b` (delivered) scored 0.99. It is the next entry in the study's list of best neighbourhood scores (neighbours of an entry already listed are skipped) that differs from `s1` in at least two settings.
+- Candidate `s2` scored 0.89. It is the choice of a second grid (the note written before its runs is under "Second grid" below).
 - Walk-forward inside the grid against the reference set-up on the same days (its run of the final comparison on that market: one-minute fills, modeled costs of every fill) (range-normalized Sharpe ratio; optimizer runs with Standard fills and approximate costs): NQ, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): 1.04 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.80, the reference set-up 0.52); NQ, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): 0.72 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.80, the reference set-up 0.52); ES, chosen from the instrument's own earlier years (2021 to 2026, 1,518 sessions): −0.37 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.56, the reference set-up 1.12); ES, chosen from both instruments' earlier years (2021 to 2026, 1,518 sessions): −0.02 (the grid's own choice, candidate `s1`, not `s1b`, on the same days 0.56, the reference set-up 1.12). **Of these 4 comparisons, the settings chosen a year at a time (from the trades of earlier years; the cost inputs of each combination come from its whole run) scored below the reference set-up in 2 and above it in 2.**
 
 **Every candidate on every market** (net result a day at one contract after modeled costs; in parentheses the Sharpe ratio over the whole history / since 2024, the largest drawdown and the score on that market: the mean of the two range-normalized Sharpe ratios). The delivered candidate is the one with the highest score over NQ, MNQ, ES and MES together among those the holding rule allows (the mean of the two indices, an index being the mean of its mini and its micro); a figure in bold is better than the delivered one's in the net result and in both Sharpe ratios on that market.
@@ -107,8 +108,32 @@ How the choice was made and tested:
 | reference set-up (0.79) | $14 (0.33 / −0.01; $25,170; 0.39) | $1 (0.25 / −0.16; $2,838; 0.31) | **$22 (1.03 / 1.57; $8,432; 1.33)** | $2 (0.98 / 0.91; $917; 1.11) |
 | `s1` (0.78) | $29 (0.55 / 0.89; $19,030; 0.88) | $2 (0.39 / 0.59; $1,837; 0.61) | $10 (0.35 / 1.22; $19,644; 0.91) | $1 (0.25 / 0.93; $1,730; 0.69) |
 | `s1b` (0.99), delivered | $60 (1.10 / 1.21; $18,880; 1.34) | $7 (1.09 / 1.37; $2,050; 1.43) | $14 (0.42 / 0.34; $16,468; 0.41) | $3 (0.81 / 0.45; $1,411; 0.77) |
+| `s2` (0.89) | $84 (0.87 / 1.40; $31,360; 1.26) | $7 (0.75 / 1.26; $3,473; 1.09) | **$28 (0.51 / 0.69; $14,634; 0.58)** | $4 (0.56 / 0.84; $1,520; 0.64) |
 
 - Candidate `s1`, what differs from the delivered settings: `DoubleStochasticsPeriod` 6 → 14, `EntryEndHour` 20 → 22, `EntryStartHour` 2 → 6, `MacdSignalPeriod` 9 → 5 (on every market).
+- Candidate `s2`, what differs from the delivered settings: `DoubleStochasticsPeriod` 6 → 18, `EntryEndHour` 20 → 22, `EntryStartHour` 2 → 6, `MacdSignalPeriod` 9 → 5, bar period (minutes) 52 → 26 (on every market).
 - **On ES the reference set-up is better than the delivered settings** in the net result and in both Sharpe ratios.
+
+**Second grid.** The note written before its runs (a correction made later is marked as one):
+
+<details><summary>show the note</summary>
+
+
+Written by auto_s2.py before any run of this grid. Rule (a decision made unasked, see the running list): settings whose first-grid choice sits on the edge of their list get two further values beyond it (spaced by about a quarter of the chosen value; clock times by the list's step), unless the list's last value works as "off" (three times the value before it, or more); settings whose choice is inside their list get the chosen value with half the smaller gap to its neighbours on each side; bar periods likewise, plus the neighbours and the midpoints to them; a level of a bounded indicator (0 to 1, 0 to 100) goes beyond its edge by the list's own step and never over the bound; the other settings keep the chosen value and every setting the first grid holds fixed keeps that value. Settings marked dropped stay at the chosen value because the grid is capped at 2000 sets per market. The form of the entry rule is not touched; the reference set-up is not part of the grid. Earlier trials counted against this grid's choice: the first grid's 1800 sets per market.
+
+First-grid choice: DoubleStochasticsPeriod=14, EntryEndHour=22, EntryStartHour=6, ExitCrossLookback=1, MacdSignalPeriod=5, BarMinutes=52 (NQ); DoubleStochasticsPeriod=14, EntryEndHour=22, EntryStartHour=6, ExitCrossLookback=1, MacdSignalPeriod=5, BarMinutes=52 (ES).
+Bars: [52, 73, 79, 82, 87] -> [26, 39, 52, 73] (lower edge, beyond it).
+
+- DoubleStochasticsPeriod: NQ [14, 18, 22], ES [14, 18, 22] (upper edge, beyond it)
+- EntryEndHour: NQ [22, 23], ES [22, 23] (upper edge, beyond it)
+- EntryStartHour: NQ [5, 6, 7], ES [5, 6, 7] (refined: half-gaps)
+- ExitCrossLookback: NQ [1], ES [1] (fixed at the chosen value: there is no valid value beyond the edge)
+- MacdSignalPeriod: NQ [3, 4, 5], ES [3, 4, 5] (lower edge, beyond it)
+
+Sets per market per bar period: 54; per market: 216.
+
+Extension (2026-12-01 13:22 Central, after the study of the runs above and before any run of the extension): the choice sits on the shortest bar period of both grids (26 minutes), so the bar periods [13, 18, 22] are added with the same sets; the study and the choice are made again on the whole second grid (7 bar periods, 378 sets per market).
+
+</details>
 
 - **Independent review** ([b11](../optimized-originals/reviews/b11.md), 2026-12-01 03:00; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 6, 7, 8, 9; corrected or answered since: 6, 7, 8, 9. The reviewer on the weight of the evidence (figures as they were on that day): Only 103 of 1,800 sets met the trading-frequency requirement on both minis. Exactly **126/252** half-splits trigger the 0.50 weak-evidence threshold. The delivered neighborhood scored 0.65. Walk-forward was 0.72/−0.02 NQ/ES. Each mini gained in five/eight years. Doubled costs leave $57/$12, but the reference beat delivery on ES.

@@ -1,6 +1,6 @@
 // ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 10-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 10-minute bars, and set MACDMaximum = 12, MACDMinimum = -18, LongMACDexit = 2.
+// NQ and MNQ: 8-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 8-minute bars, and set MACDMaximum = 12, MACDMinimum = -18, LongMACDexit = 2, ShortMACDexit = 4.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
 // OPTIMIZED version of the author's open-source ATS class Strategy39 (Strategy 39; not the author's settings).
@@ -83,8 +83,8 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				ShortExitCrossLookback = 1;
 				LongEntryCrossLookback = 1;
 				LongExitCrossLookback = 1;
-				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 10-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-				MacdSmoothPeriod = 6; MACDMaximum = 60; MACDMinimum = -90; LongMACDexit = 10;
+				// ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 8-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
+				MacdSmoothPeriod = 6; MACDMaximum = 60; MACDMinimum = -90; LongMACDexit = 10; ShortMACDexit = 20;
 			}
 			else if (State == State.Configure)
 			{

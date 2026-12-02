@@ -58,6 +58,8 @@ def _nearest_levels(grids):
     grids = dict(grids)
     for c, ratio in near.items():
         a, b = grids["NQ"], grids["ES"]
+        if c not in a.params.columns and c not in b.params.columns:          # held fixed on both markets (89's second grid, 2026-12-01)
+            continue
         la, lb = sorted(a.params[c].unique()), np.array(sorted(b.params[c].unique()))
         if len(la) == len(lb):
             continue
@@ -116,6 +118,28 @@ def series(g, slip=1.0, size=1, yscale=1.0):
     return net, net / rng[None, :]
 
 
+SHORT = "2025-06-01"        # grids whose trades all fall after this day are studied on the sessions from the first trade on
+
+
+def covered(grids):
+    """Grids of classes that need a series built from ticks (tick history from late November 2025) or whose events start late: the days before the first trade of any set on any market are cut off, so that
+    trades a year, the half/half splits and the Sharpe ratios count the sessions on which the class could trade (reviews b15 and b17, 2026-12-01)."""
+    import numpy as np
+    first = None
+    for g in grids.values():
+        d = np.flatnonzero(g.trades.sum(0) > 0)
+        if len(d):
+            f = g.cal[d[0]]
+            first = f if first is None or f < first else first
+    if first is None or str(first)[:10] <= SHORT:
+        return grids
+    out = {}
+    for r, g in grids.items():
+        m = np.asarray(g.cal >= first)
+        out[r] = sel.Grid(g.root, g.strategy, g.bars_period, g.params, g.fixed, g.ticks[:, m], g.fills[:, m], g.trades[:, m], g.cal[m], g.summary, g.hours, g.runs, g.ftot)
+    return out
+
+
 def study(grids, slip=1.0, baseline=None, min_trades_per_year=20, wf_min_train=2, verbose=True, label="", size=None, yscale=1.0,
           prior_trials=0):
     """grids: {root: Grid} (aligned here). baseline: {setting: value} of the reference set (must be in the grid) or None.
@@ -124,7 +148,7 @@ def study(grids, slip=1.0, baseline=None, min_trades_per_year=20, wf_min_train=2
     (equal weights), after costs at `slip`. The walk-forward and the cross-validation apply the same rule to their
     parts of the history. prior_trials: parameter sets tried on the same data before this grid was laid out (earlier
     stages); they count as trials in the deflated Sharpe ratio."""
-    grids = align(grids)
+    grids = covered(align(grids))
     roots = list(grids)
     g0 = grids[roots[0]]
     nb = sel.lattice(g0.params)
