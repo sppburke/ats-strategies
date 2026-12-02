@@ -149,7 +149,10 @@ def same(p, a, b):
     if p["type"] in ("int", "double"):
         if a is None or b is None:          # a default that stands in a field's initializer is not read here: written out explicitly (GROK3, 2026-12-01)
             return False
-        return abs(float(a) - float(b)) < 1e-9
+        try:
+            return abs(float(a) - float(b)) < 1e-9
+        except (TypeError, ValueError):     # a default assigned from a field (Strategy93: MaeStopThreshold = maeStopThreshold;): written out explicitly (2026-12-02)
+            return False
     if p["type"] == "DateTime":       # the classes use the time of day only
         ta, tb = time_of_day(a), time_of_day(b)
         return None if ta is None or tb is None else ta == tb
