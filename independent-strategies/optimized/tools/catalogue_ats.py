@@ -272,12 +272,37 @@ def entry_other(title, classes, why, D, kind="strategy"):
     return L
 
 
+OUTSIDE_README = {"121 A, B and C": "### Strategies 121A", "132": "### Strategy 132:"}     # the README section whose first table holds the figures (2026-12-02)
+
+
+def outside_table(title):
+    """The figures table of the replicas' README for one of the four (one contract, after modeled costs), as it stands there."""
+    p = REPO + "/independent-strategies/optimized/README.md"
+    head = OUTSIDE_README.get(title)
+    if not head or not os.path.exists(p):
+        return []
+    lines = open(p, encoding="utf-8").read().splitlines()
+    k = next((i for i, l in enumerate(lines) if l.startswith(head)), None)
+    if k is None:
+        return []
+    out = []
+    for l in lines[k + 1:]:
+        if l.startswith("### ") or l.startswith("## "):
+            break
+        if l.startswith("|"):
+            out.append(l)
+        elif out:
+            break
+    return out
+
+
 def entry_outside(title, classes, opt, text, D):
     L = entry_other(title, classes, "", D)
     k = max(i for i, l in enumerate(L) if l.startswith("| Replica"))
     for n, o in enumerate(opt):
         L.insert(k + 1 + n, f"| Optimized | `{o}` ([`optimized/tick-and-replay/{o}.cs`](optimized/tick-and-replay/{o}.cs)) | weak evidence; searched outside the Strategy Analyzer |")
-    return L + [text, ""]
+    tab = outside_table(title)
+    return L + [text, ""] + ((["**Figures** (the table of [`optimized/README.md`](" + OUT_LINK + "), copied: one contract, after modeled costs; the replica's settings against the delivered ones):", ""] + tab + [""]) if tab else [])
 
 
 def index(ch, D):

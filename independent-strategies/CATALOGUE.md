@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-12-02 12:33 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-12-02 13:41 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -1239,6 +1239,38 @@ Buys morning exhaustion on five-minute Volumetric bars with positive delta and a
 
 Searched on twelve months of ticks with a simulator of the Order Flow bars, by a rule written before the search. **No set of any of the three makes money in both halves of the year on both minis**; every set scores below zero in its weaker half. The optimized B gains on NQ in both halves and loses on ES in both; A and C lose less than the replicas' settings, and that is all. Scores, figures on four markets and the tests: [`optimized/README.md`](optimized/README.md#studied-outside-the-strategy-analyzer-121a-121b-121c-and-132).
 
+**Figures** (the table of [`optimized/README.md`](optimized/README.md#studied-outside-the-strategy-analyzer-121a-121b-121c-and-132), copied: one contract, after modeled costs; the replica's settings against the delivered ones):
+
+| | Replica's settings | Delivered settings |
+|---|---|---|
+| **A** (overnight, 1,000-tick Order Flow bars, 01:45 to 05:30 Central) | 1,000 prints, 01:45 to 05:30, close in the lowest 34% of the bar, stop/target 30/160 ticks (ES 6/32), at most 20 bars | 1,500 prints, 01:45 to 05:30, close in the lowest 20% of the bar, stop/target 60/160 ticks (ES 12/32), at most 20 bars |
+| score (first / second half) | −5.46 (−6.09 / −5.04) | −1.12 (−0.29 / −2.10) |
+| NQ | −$10,240 net, −$41 a day, Sharpe −1.50, 483 trades, largest drawdown $13,685 | −$2,625 net, −$10 a day, Sharpe −0.45, 182 trades, largest drawdown $4,730 |
+| ES | −$40,240 net, −$166 a day, Sharpe −9.42, 888 trades, largest drawdown $40,240 | −$7,765 net, −$32 a day, Sharpe −1.79, 328 trades, largest drawdown $11,538 |
+| MNQ (own ticks, the mini's settings, after the choice) | −$6,259 net, −$25 a day, Sharpe −4.39, 1,626 trades, largest drawdown $6,467 | −$1,873 net, −$7 a day, Sharpe −1.56, 575 trades, largest drawdown $2,358 |
+| MES (own ticks, the mini's settings, after the choice) | −$2,277 net, −$9 a day, Sharpe −5.83, 541 trades, largest drawdown $2,330 | −$1,061 net, −$4 a day, Sharpe −3.53, 172 trades, largest drawdown $1,119 |
+| costs doubled | n/a | score −3.39 |
+| bar sizes around the choice with a positive score | | 0 of 7 |
+| chosen on the first half alone, read in the second | | score −3.05 |
+| **B** (across midnight, 5-minute Order Flow bars, 22:00 to 01:45 Central) | 5 minutes, 22:00 to 01:45, close in the lowest 34% of the bar, stop/target 30/160 ticks (ES 6/32), at most 20 bars | 15 minutes, 22:00 to 01:45, close in the lowest 20% of the bar, stop/target 60/240 ticks (ES 12/48), at most 20 bars |
+| score (first / second half) | −4.25 (−4.43 / −4.17) | −0.13 (−0.07 / −0.23) |
+| NQ | −$14,380 net, −$57 a day, Sharpe −1.64, 683 trades, largest drawdown $17,005 | $4,390 net, $17 a day, Sharpe 0.66, 124 trades, largest drawdown $6,515 |
+| ES | −$27,708 net, −$114 a day, Sharpe −6.86, 749 trades, largest drawdown $27,710 | −$2,938 net, −$12 a day, Sharpe −0.92, 145 trades, largest drawdown $5,230 |
+| MNQ (own ticks, the mini's settings, after the choice) | −$1,440 net, −$6 a day, Sharpe −1.92, 574 trades, largest drawdown $1,621 | $307 net, $1 a day, Sharpe 0.54, 89 trades, largest drawdown $326 |
+| MES (own ticks, the mini's settings, after the choice) | −$3,643 net, −$15 a day, Sharpe −9.38, 663 trades, largest drawdown $3,643 | −$727 net, −$3 a day, Sharpe −3.07, 111 trades, largest drawdown $727 |
+| costs doubled | n/a | score −1.71 |
+| bar sizes around the choice with a positive score | | 1 of 7 |
+| chosen on the first half alone, read in the second | | score −1.12 |
+| **C** (daytime, 5-minute Order Flow bars, 08:45 to 12:15 Central) | 5 minutes, 09:45 to 12:15, close in the lowest 34% of the bar, stop/target 30/160 ticks (ES 6/32), at most 20 bars | 15 minutes, 08:45 to 12:15, close in the lowest 20% of the bar, stop/target 60/160 ticks (ES 12/32), at most 20 bars, bar delta above 30 |
+| score (first / second half) | −4.32 (−2.73 / −6.18) | −1.01 (−1.25 / −0.75) |
+| NQ | −$15,775 net, −$63 a day, Sharpe −2.48, 429 trades, largest drawdown $17,785 | −$1,705 net, −$7 a day, Sharpe −0.35, 98 trades, largest drawdown $5,260 |
+| ES | −$20,728 net, −$85 a day, Sharpe −6.15, 493 trades, largest drawdown $20,728 | −$4,268 net, −$18 a day, Sharpe −1.68, 121 trades, largest drawdown $4,460 |
+| MNQ (own ticks, the mini's settings, after the choice) | −$1,453 net, −$6 a day, Sharpe −2.82, 289 trades, largest drawdown $1,481 | $367 net, $1 a day, Sharpe 1.09, 34 trades, largest drawdown $226 |
+| MES (own ticks, the mini's settings, after the choice) | −$2,064 net, −$8 a day, Sharpe −8.06, 342 trades, largest drawdown $2,064 | −$404 net, −$2 a day, Sharpe −2.35, 57 trades, largest drawdown $404 |
+| costs doubled | n/a | score −2.43 |
+| bar sizes around the choice with a positive score | | 0 of 7 |
+| chosen on the first half alone, read in the second | | score −3.28 |
+
 ### 132
 
 At each bar close it compares the contracts shown at the best ask with those shown at the best bid: more at the ask, it goes long; more at the bid, it goes short; equal sizes, nothing. Always in the market on the last instruction inside its time window.
@@ -1259,6 +1291,22 @@ At each bar close it compares the contracts shown at the best ask with those sho
 | Optimized | `Strategy132Optimized` ([`optimized/tick-and-replay/Strategy132Optimized.cs`](optimized/tick-and-replay/Strategy132Optimized.cs)) | weak evidence; searched outside the Strategy Analyzer |
 
 Searched on 60 Market Replay days (2026-09-03 to 2026-11-30; quote sizes have no history), 2,880 sets, by a rule written before the search. **Weak evidence**: three months, both micros lose at the same settings, the choice made on the first half alone scores 0.79 in the rest. Figures and tests: [`optimized/README.md`](optimized/README.md#studied-outside-the-strategy-analyzer-121a-121b-121c-and-132).
+
+**Figures** (the table of [`optimized/README.md`](optimized/README.md#studied-outside-the-strategy-analyzer-121a-121b-121c-and-132), copied: one contract, after modeled costs; the replica's settings against the delivered ones):
+
+| | Replica's settings | Delivered settings |
+|---|---|---|
+| settings | 5-minute bars, 09:45 to 11:45, both directions, difference 1 | 2-minute bars, 10:45 to 12:45, long only, difference 5 |
+| score (first / second half) | −1.78 (−2.73 / −1.64) | 1.55 (0.71 / 2.19) |
+| NQ | $29,435 net, $491 a session, Sharpe 2.26, 517 trades | $2,770 net, $46 a session, Sharpe 0.35, 32 trades; best five sessions $19,830 |
+| ES | −$42,690 net, −$712 a session, Sharpe −5.82, 733 trades | $14,950 net, $249 a session, Sharpe 2.75, 60 trades; best five sessions $16,675 |
+| MNQ (own replay, not part of the choice) | −$7,173 net, −$120 a session, Sharpe −6.00, 623 trades | −$1,018 net, −$17 a session, Sharpe −1.49, 53 trades |
+| MES (own replay, 12 sessions only) | −$452 net, −$38 a session, Sharpe −6.49, 143 trades | −$126 net, −$11 a session, Sharpe −5.21, 11 trades |
+| costs doubled (NQ / ES) | | $1,940 / $12,394 |
+| sizes and quotes as Playback hands them over (NQ / ES) | | $930 (18 trades) / $9,125 (60) |
+| fills 0.05, 0.25, 1 and 5 s after the trade (NQ / ES) | | $2,875 / $14,900, $2,605 / $14,925, $2,520 / $14,825, $2,420 / $14,738 |
+| score by bar length | | 1 min 1.10, 2 min 1.55, 3 min 1.62, 4 min 1.35, 5 min 1.09 |
+| chosen on the first 31 sessions alone | | 15-minute bars, 09:45 to 11:45, long only, difference 2: score 0.79 in the rest |
 
 ## Replicas without an optimized version
 
