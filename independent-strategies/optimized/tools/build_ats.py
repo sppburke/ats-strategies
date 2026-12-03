@@ -178,12 +178,17 @@ def markets_of(e, names):
     return use
 
 
+def scoring_markets(e, sc):
+    """Markets entering the final score, grouped by index."""
+    use = {idx: ms for idx, ms in markets_of(e, list(sc)).items() if idx not in atsfinal.left_out(e)}      # an index on which no set of the grid makes three trades a year has no part in the score
+    priced = {idx: ms for idx, ms in use.items() if not all(mkreport.none_priced(atsfinal.run_id(e, n, idx)) for n in sc)}      # a mini none of whose trades can be priced is missing, not zero (2026-12-01: Strategy 0)
+    return priced or use
+
+
 def four_markets(e, sc):
     """The final score of the author's classes since 2026-11-29 23:00 (Central): the mean of the two index scores; an index score is the mean of the mini's and the micro's; a market's score is the mean of the
     range-normalized Sharpe ratios of the whole history and of 2024 to 2026. The owner trades all four markets. F_mini keeps the score over NQ and ES alone, the one used until then (and by the searches)."""
-    use = {idx: ms for idx, ms in markets_of(e, list(sc)).items() if idx not in atsfinal.left_out(e)}      # an index on which no set of the grid makes three trades a year has no part in the score
-    priced = {idx: ms for idx, ms in use.items() if not all(mkreport.none_priced(atsfinal.run_id(e, n, idx)) for n in sc)}      # a mini none of whose trades can be priced is missing, not zero (2026-12-01: Strategy 0)
-    use = priced or use
+    use = scoring_markets(e, sc)
     for n, d in sc.items():
         d["F_mini"] = d["F"]
         for idx in use:
@@ -252,11 +257,15 @@ def size_md(e):
     """One sentence on how the class sets the size of its entry orders, read from its source."""
     text = open(atsrun.src(e), encoding="utf-8-sig").read()
     props = {p["name"]: p for p in plist_of(e)}
-    first = sorted({a.split(",")[0].strip() for _, a in re.findall(r"\b(Enter(?:Long|Short))\s*\(([^;]*?)\)\s*;", text)})
-    if not first:
+    quantities = set()
+    for call in re.findall(r"\bEnter(?:Long|Short)\s*\(([^;]*?)\)\s*;", text):
+        args = [arg.strip() for arg in call.split(",")]
+        # The three-argument overload takes (barsInProgressIndex, quantity, signalName).
+        quantities.add(args[1] if len(args) == 3 else args[0])
+    if not quantities:
         return "*Size:* the class has no `EnterLong` or `EnterShort` call that this builder can read; see its source."
     out = []
-    for a in first:
+    for a in sorted(quantities):
         if a in props:
             out.append(f"the class setting `{a}` (default {mkreport._v(props[a]['default'])}) is the number of contracts of every entry")
         elif a == "DefaultQuantity":

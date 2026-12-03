@@ -14,7 +14,7 @@
 //   MacdSlowPeriod (the author's literal: 26)
 //   MacdSmooth (the author's literal: 9)
 //   MacdCrossLookback (the author's literal: 1)
-// Added for the each-tick study: MaxEntriesPerBar (the author's literal: 0 = no limit, the author's behaviour): how many entries a bar may have. On some
+// Added for the each-tick study: MaxEntriesPerBar (0 = no limit, as in the author's class): how many entries a bar may have. On some
 // session opens the entry and the exit condition hold at the same time, and the class then goes in and out on every tick of the bar.
 
 #region Using declarations

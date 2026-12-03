@@ -493,7 +493,7 @@ def copy_outside(out):
     g, k = f"{S}/opt/tick/ports/g121", f"{S}/opt/k132"
     for name, files in (("strategy-121", [f"{g}/{x}" for x in ("design_121.md", "result_Strategy121A.json", "result_Strategy121B.json", "result_Strategy121C.json", "sets_121A.csv.gz", "sets_121B.csv.gz", "sets_121C.csv.gz", "calibration_121.json",
                                                                "port_121.py", "bars_121.py", "fills_121.py", "grid_121.py", "check_121.py", "calibrate_121.py")] + [f"{S}/opt/tick/micro_121.json"]),
-                        ("strategy-132", [f"{k}/study/{x}" for x in ("DESIGN.md", "result_132.json", "sets_132.csv.gz", "quality.json", "study132.py", "sim132.py", "quality.py", "AtsReplayReduce.cs")] + [f"{k}/nrd/nrd.py", f"{k}/nrd/cs/NrdReduce.cs"])):
+                        ("strategy-132", [f"{k}/study/{x}" for x in ("DESIGN.md", "result_132_design.json", "sets_132_design.csv.gz", "study132_design.py", "result_132.json", "sets_132.csv.gz", "quality.json", "study132.py", "sim132.py", "quality.py", "AtsReplayReduce.cs")] + [f"{k}/nrd/nrd.py", f"{k}/nrd/cs/NrdReduce.cs"])):
         e = f"{out}/evidence/{name}"; os.makedirs(e, exist_ok=True)
         for f in files:
             if os.path.exists(f):

@@ -88,7 +88,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 			if (State == State.SetDefaults)
 			{
 				AddedSeriesMonth = "";
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy63g (Strategy 63; not the author's settings). Strategy 44, 8am to 11am (EST) on Wed";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy63g (Strategy 63; not the author's settings). Trades on Wednesday inside the configured entry window.";
 				Name										= "Strategy63gOptimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;

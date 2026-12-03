@@ -16,7 +16,7 @@
 // BAR-CLOSE VARIANT. The author's class acts inside the bar (Calculate.OnEachTick). This variant evaluates the same rules
 // once per bar close (Calculate.OnBarClose), which is how every back-test of the study ran: the tick history starts in
 // late November 2025, so an each-tick class cannot be back-tested before that. No each-tick variant is delivered:
-// on the ticks of both legs no threshold earns its costs (simulated 2026-12-01, see its page).
+// in the 2026-12-01 tick simulation, 8 of 20 NQ/MNQ combinations gained after costs, all on a stale price stream. All 20 ES/MES combinations lost (see DECISIONS.md).
 
 #region Using declarations
 using System;

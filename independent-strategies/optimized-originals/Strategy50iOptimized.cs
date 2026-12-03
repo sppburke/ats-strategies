@@ -88,7 +88,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 			if (State == State.SetDefaults)
 			{
 				AddedSeriesMonth = "";
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy50i (Strategy 50; not the author's settings). NQ(18), RTY(50).";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy50i (Strategy 50; not the author's settings). NQ and ES use 26-minute primary bars.";
 				Name										= "Strategy50iOptimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;

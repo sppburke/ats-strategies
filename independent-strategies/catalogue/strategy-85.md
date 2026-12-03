@@ -70,7 +70,7 @@ Periods: NQ and ES from 2019-01-02, MNQ from 2019-05-06, MES from 2021-12-01 (wh
 
 **Fills: NinjaTrader's Standard resolution** in every run of this class, the comparison with the author's class included: the class adds a data series, and NinjaTrader refuses the one-minute resolution for such a class. A market order fills at the open of the next bar of the chart's period, and stops and targets are judged inside that bar by NinjaTrader's standard rule.
 
-- **More than one contract at once:** the class sizes its orders itself (an order of q contracts counts as q trades of one contract here), and entries add up: the delivered settings held up to 2 on NQ, 2 on ES at the same time. The results below (and the sizes of the capacity tables) count every entry as one contract, so the exposure and the margin are that many times larger than "one contract" says.
+- **Contracts held at once.** A full pair holds eleven contracts, one mini and ten micros. Counting ten micros as one mini, gross exposure peaked at 2 mini equivalents on NQ/MNQ and 2 mini equivalents on ES/MES. The study did not measure margin.
 - **Net result a day at one contract, reference set-up → delivered:** NQ −$94 → $15 (Sharpe −1.20 → 0.48, since 2024 −1.16 → 0.75); ES −$61 → $1 (Sharpe −1.59 → 0.12, since 2024 −1.25 → −0.71).
 - **With the costs doubled** (net result a day at one contract; the whole difference between the booked and the modeled result of the priced trades is counted twice: fees, spread, slippage of stops, and targets that the model fills later or at the market, which can also be a gain): NQ $15 → $14; ES $1 → −$3.
 - **Concentration:** share of the net result that the best 5% of the trades bring (over 100% means that the other trades lose money together): NQ 132%; ES 3647%.

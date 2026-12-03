@@ -153,7 +153,7 @@ Sets per market per bar period: 81; per market: 324.
 - **Port check:** 230 of 231 of NinjaTrader's trades in the comparison run (the author's settings, NQ, evaluated at bar closes, December 2025 to November 2026) are reproduced by the simulator in entry time, side and price, 230 also in the exit time.
 - **Playback check:** NQ, 2026-10-19 to 2026-10-23, at the delivered settings (the file's own defaults): 32 of the 38 trades NinjaTrader's Playback made are in the simulation with the same side and an entry within 3 seconds (34 within a minute); the simulation makes 39; 23 of them leave within 3 seconds of it; gross result $2,700 in Playback and $2,785 simulated (of the matched ones $2,100 and $2,085). **An earlier session:** NQ, 2026-10-19 to 2026-10-30, at the delivered settings: 62 of the 69 trades NinjaTrader's Playback made are in the simulation with the same side and an entry within 3 seconds (64 within a minute); the simulation makes 74; 40 of them leave within 3 seconds of it; gross result $4,465 in Playback and $1,065 simulated (the simulated prices of this class include one adverse tick a market or stop fill). A matched entry time is not a matched price: the gross results show the difference.
 - **No tested set earns money on both markets: the delivered settings lose less than the author's, and that is all.**
-- It reads the volume of the added series NQ 12-26 even when it trades ES (written into the author's code; change the contract at each roll).
+- It reads the volume of the added NQ series even when it trades ES. With `AddedSeriesMonth` empty, the delivered file takes the NQ month from the futures chart. Roll the chart and restart the strategy to use the new month.
 
 
 ### `Strategy65`

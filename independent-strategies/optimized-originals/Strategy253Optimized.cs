@@ -162,7 +162,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             if (State == State.SetDefaults)
             {
                 Name = "Strategy253Optimized";
-                Description = "OPTIMIZED version of the author's open-source ATS class Strategy253 (Strategy 253; not the author's settings). Thorp Shuffle series: hold through the 24 hours before scheduled releases, flat for the number.";
+                Description = "OPTIMIZED version of the author's open-source ATS class Strategy253 (Strategy 253; not the author's settings). Trades the configured window before a scheduled release and exits ahead of the release.";
                 Calculate = Calculate.OnBarClose;
                 EntriesPerDirection = 1;
                 EntryHandling = EntryHandling.AllEntries;

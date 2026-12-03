@@ -50,7 +50,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy25 (Strategy 25; not the author's settings). 5 min, do not exit on session close";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy25 (Strategy 25; not the author's settings). NQ and ES use 88-minute primary bars. Session-close exit is off.";
 				Name										= "Strategy25Optimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 5;   // the set-up of the study's runs (the author's file: 1)

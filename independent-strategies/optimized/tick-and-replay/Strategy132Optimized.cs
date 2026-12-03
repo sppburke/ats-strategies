@@ -12,8 +12,9 @@
 // Rule, found on 2026-11-30 from the keyed build's own executions in NinjaTrader's Market Replay and the Level 1 quote records of the same
 // replay files (never from the compiled build): when a bar closes, compare the size shown at the best ask with the size shown at the best bid.
 //     ask size - bid size >= MinSizeDifference : go long       bid size - ask size >= MinSizeDifference : go short       otherwise : no instruction
-// The strategy is always in the market on the last instruction: it enters when flat and reverses on the opposite instruction. Nothing in the
-// bar itself is used, so the bar type and period only set how often the sizes are compared.
+// With both directions enabled, an opposite instruction reverses the position inside the window. At the optimized defaults, the class
+// buys when the ask size exceeds the bid size by at least 5 contracts between 10:45 (inclusive) and 12:45 (exclusive) Central.
+// It ignores short instructions and flattens on the first bar close outside the window. The bar period sets how often the sizes are compared.
 //
 // Quote sizes exist in real time and in Market Replay. On historical data (the Strategy Analyzer, Playback's Historical mode) NinjaTrader has no quote sizes
 // and the strategy makes no trades, like the keyed build.
@@ -33,7 +34,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             if (State == State.SetDefaults)
             {
                 Name = "Strategy132Optimized";
-                Description = "Optimized version of the independent replica of Strategy 132: at the bar close, long when the best ask shows at least MinSizeDifference more contracts than the best bid, short in the reverse case. Quote sizes exist in real time and in Market Replay only.";
+                Description = "Optimized version of the independent replica of Strategy 132: at the bar close, an excess of at least MinSizeDifference contracts at the ask calls for long and at the bid for short. Direction filters these signals (default: long only). Quote sizes exist in real time and in Market Replay only.";
                 Calculate = Calculate.OnBarClose;
                 EntriesPerDirection = 1;
                 EntryHandling = EntryHandling.AllEntries;

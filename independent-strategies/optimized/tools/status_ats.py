@@ -26,7 +26,7 @@ def status(out, when=None):
     v = f"{out}/evidence/verification"
     S = ["**What was checked, and what was not.** "
          + (f"This build was made from the decisions as they stood on {when[:10]} at {when[11:]} CT. " if when else "")
-         + "The records are in `evidence/verification/`."]
+         + "The records in `evidence/verification/` describe the ordinary replica files as checked for this build."]
     not_done = []
     # the research classes on the test machine
     p = f"{v}/research_classes_on_test_machine.txt"
@@ -36,7 +36,7 @@ def status(out, when=None):
         ver = re.search(r"NinjaTrader\.exe product version (\S+)", t)
         files = re.findall(r"^([0-9a-f]{64})  (\S+\.cs)  (\S+ \S+)", t, re.M)
         dll = re.search(r"Custom\.dll written (\S+) (\S+)", t)
-        s = "Every back-test of this folder was run on the test machine" + (f" (NinjaTrader {ver.group(1)}, read from the installed program when the record was taken)" if ver else "") + \
+        s = "The Analyzer runs covered by these records were made on the test machine" + (f" (NinjaTrader {ver.group(1)}, read from the installed program when the record was taken)" if ver else "") + \
             ". Apart from the replica's side of each check against the replica, each was run by a research class: the source of the delivered file with the reference " \
             "set-up as its defaults, run with its settings passed explicitly."
         S.append(s)
@@ -91,7 +91,7 @@ def status(out, when=None):
                  + (" and one compiler-option warning" if warn == 1 and "CS2023" in t else f" and {_n(warn, 'warning')}" if warn else "")
                  + f" (`offline_compile_check.txt`{', captured ' + cap.group(1) + ' at ' + cap.group(2) + ' CT' if cap else ''}).")
             if match:
-                s += " The files compiled are the files of this folder (SHA-256 in both records)."
+                s += " The offline compile record and the class checks list the same delivered-file SHA-256 hashes."
             else:
                 s += " **The files compiled are not all the files of this folder** (compare the SHA-256 lists of the two records)."
             S.append(s)
@@ -118,11 +118,12 @@ def status(out, when=None):
             not_done.append("the check against the replica is not available for " + _join(none))
     else:
         not_done.append("no record of the check of each class against its replica")
-    tail = ["the delivered files themselves have not been installed in NinjaTrader, so no run was made with them: every trade list here is a research class's run with the "
-            "settings passed explicitly, and that the defaults are the delivered settings rests on reading the source back",
-            "the check against the replica was made on NQ only",
-            "no class was run in Playback or on a simulated or live account"]
-    S.append("Not done: " + "; ".join(tail + not_done) + ".")
+    S.append("The recorded parity checks used NQ only. No run of all 21 ordinary deliveries at their own defaults is recorded. "
+             "On 2026-12-02 from 11:53 to 11:55 CT the final installation put 225 author files and 25 replica files on the test machine and compiled them with zero error rows "
+             "(`../optimized-originals/DECISIONS.md`, final installation entry). The 121A, 121B and 121C deliveries ran in the Analyzer on all four markets. "
+             "The 132 delivery ran in Market Replay on NQ (see “Studied outside the Strategy Analyzer”).")
+    if not_done:
+        S.append("Not done: " + "; ".join(not_done) + ".")
     S.append("My own statement, without a record in this folder: this build pushed and uploaded nothing; since 2026-11-29 the folder's `.cs`, `.md` and `.py` files are committed and pushed with the catalogue (item 19 of the choices).")
     return " ".join(S)
 

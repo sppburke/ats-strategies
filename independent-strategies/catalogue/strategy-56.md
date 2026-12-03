@@ -161,18 +161,31 @@ Strategy56c applies a Fisher transform to a 90-bar volume-weighted moving averag
 
 **The author's published back-tests and sheets.**
 
-49 rows of the author's own result sheets and posts name this class (49 forward test), in 13 documents. They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.
+62 rows of the author's own result sheets and posts name this class (49 forward test, 13 backtest), in 14 documents. The back-tests are from the October 2022 release chart. The forward-test figures are parsed rows, including republications of the same result.
 
 | Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |
 |---|---|---|---|---:|---:|---:|---:|---|
-| forward test | NQ |  |  | $34,650 |  |  |  | `downloads/gsheet/mudder-report-11-27__1jSWk3LdPbtzOQM_hr3x1JfAoBvSg23i8KQJg7LwKpQ8/Mudder Report 11_27.xlsx`, sheet "Copy of Copy of Pivot Table 1", row 143 |
-| forward test | NQ |  |  | $34,650 |  |  |  | `downloads/gsheet/ats-forward-test-ending-9-29__1JoYpoTSyp9cJ9kwzVs4YU3FB_uzY38q_RKKg3UfBmas/ATS Forward Test Ending 9_29.xlsx`, sheet "TPS", row 30 |
-| forward test | NQ |  |  | $34,650 |  |  |  | `downloads/gsheet/ats-forward-test__1FLyATcq5iwCl_sDm4iwr2lzGOFWINnY1BFzd3aI5y04/ATS Forward Test.xlsx`, sheet "Sheet2", row 29 |
+| backtest | NQ 12-22 | 21 minute | 2021-09-01 to 2022-09-01 | $61,880.00 | 1.46 | -$18,485.00 | 306 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | CL 12-22 | 49 minute | 2021-09-01 to 2022-09-01 | $47,140.00 | 2.47 | -$5,260.00 | 158 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | FDAX 12-22 | 39 minute | 2021-09-01 to 2022-09-01 | $42,000.00 | 1.85 | -$9,725.00 | 102 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | ES 12-22 | 33 minute | 2021-09-01 to 2022-09-01 | $33,075.00 | 1.51 | -$8,437.50 | 237 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | YM 12-22 | 50 minute | 2021-09-01 to 2022-09-01 | $18,355.00 | 1.45 | -$5,670.00 | 175 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | GC 12-22 | 39 minute | 2021-09-01 to 2022-09-01 | $16,510.00 | 1.49 | -$4,590.00 | 184 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | ZB 12-22 | 53 minute | 2021-09-01 to 2022-09-01 | $13,718.75 | 1.61 | -$2,968.75 | 166 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | RTY 12-22 | 47 minute | 2021-09-01 to 2022-09-01 | $13,630.00 | 1.54 | -$3,590.00 | 125 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | ZS 11-22 | 62 minute | 2021-09-01 to 2022-09-01 | $12,062.50 | 1.95 | -$3,000.00 | 92 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | ZW 12-22 | 28 minute | 2021-09-01 to 2022-09-01 | $11,537.50 | 1.52 | -$5,387.50 | 212 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | 6E 12-22 | 46 minute | 2021-09-01 to 2022-09-01 | $7,587.50 | 1.60 | -$2,375.00 | 132 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | 6B 12-22 | 19 minute | 2021-09-01 to 2022-09-01 | $6,200.00 | 1.52 | -$1,712.50 | 363 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| backtest | ZN 12-22 | 46 minute | 2021-09-01 to 2022-09-01 | $5,312.50 | 1.71 | -$1,718.75 | 130 | `content/strategy-descriptions/2022-10-23-automated-trading-strategy-56/index.md:133` |
+| forward test | NQ |  | 2023-01-03 | $34,650 |  |  |  | `downloads/gsheet/mudder-report-11-27__1jSWk3LdPbtzOQM_hr3x1JfAoBvSg23i8KQJg7LwKpQ8/Mudder Report 11_27.xlsx`, sheet "Copy of Copy of Pivot Table 1", row 143; the same result in `downloads/gsheet/ats-forward-test-ending-9-29__1JoYpoTSyp9cJ9kwzVs4YU3FB_uzY38q_RKKg3UfBmas/ATS Forward Test Ending 9_29.xlsx`, sheet "TPS", row 30, `downloads/gsheet/ats-forward-test__1FLyATcq5iwCl_sDm4iwr2lzGOFWINnY1BFzd3aI5y04/ATS Forward Test.xlsx`, sheet "Sheet2", row 29 |
 | forward test |  |  | 2023-01-03 | $6,130 |  |  |  | `downloads/gsheet/ats-forward-test__1FLyATcq5iwCl_sDm4iwr2lzGOFWINnY1BFzd3aI5y04/ATS Forward Test.xlsx`, sheet "Sheet2", row 28 |
-| forward test | NQ |  | 2024-01-01 | $3,015 |  |  | 72 | `downloads/gslides/the-mudder-report-6-21-24__1xNJFTugra_IHrwE122_hUI6u3ohJT8z3hBEN89bSPHE/THe Mudder Report 6_21_24.pdf`; the same result in `downloads/gslides/the-mudder-report-6-21-24__1xNJFTugra_IHrwE122_hUI6u3ohJT8z3hBEN89bSPHE/THe Mudder Report 6_21_24.pdf` |
-| forward test |  |  |  | -$3,910 |  |  |  | `downloads/gsheet/mudder-report-11-27__1jSWk3LdPbtzOQM_hr3x1JfAoBvSg23i8KQJg7LwKpQ8/Mudder Report 11_27.xlsx`, sheet "Copy of Copy of Pivot Table 1", row 18 |
+| forward test | NQ |  | 2024-01-01 | $3,015 |  |  | 72 | `downloads/gslides/the-mudder-report-6-21-24__1xNJFTugra_IHrwE122_hUI6u3ohJT8z3hBEN89bSPHE/THe Mudder Report 6_21_24.pdf` |
+| forward test |  |  | 2023-01-03 | -$3,910 |  |  |  | `downloads/gsheet/mudder-report-11-27__1jSWk3LdPbtzOQM_hr3x1JfAoBvSg23i8KQJg7LwKpQ8/Mudder Report 11_27.xlsx`, sheet "Copy of Copy of Pivot Table 1", row 18 |
+| forward test | NQ |  | 2023-01-01 to 2024-05-24 | $17,325 |  |  | 46 | `downloads/gsheet/24-subscribers__1TH6zsM8gpFaLhxUAWUFaCy6ubFN-PXKNahNa0K8ItDY/24_Subscribers.xlsx`, sheet "Sheet1", row 176 |
+| forward test | NQ |  | 2024-01-15 to 2024-03-07 | $4,000 |  |  | 27 | `downloads/gsheet/forward-test-update-3-7-2024-subscriber-only__1jUrDBdky73N2osysc7dNijDInU7cDjefyYcjI-3Xqbk/Forward Test Update 3_7_2024_Subscriber Only.xlsx`, sheet "2024 Forward Test - NQ Only", row 24 |
 
-Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (6 of 14).
+Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then forward-test sheets, the latest test window first (19 of 27).
 
 **Back-test here at the code defaults.**
 

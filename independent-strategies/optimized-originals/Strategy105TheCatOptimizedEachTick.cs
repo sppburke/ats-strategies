@@ -6,9 +6,9 @@
 // MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed, but for one safety setting (ExitWhenStopIsPassed, on by default): where the class would move a stop to a price the market has already passed, it closes the position at the market.
 // The bar-close variant is Strategy105TheCatOptimized.cs; how both were made: README.md beside this file.
 // Each-tick study variant of Strategy105TheCat with an optional limit on entry submissions per primary bar.
-// ExitWhenStopIsPassed (the author's literal: true) checks a new or amended stop against the current bid/ask.
+// ExitWhenStopIsPassed is on by default and checks a new or amended stop against the current bid/ask.
 // A passed stop retires working ladder and exit orders, then closes the remaining position at market once.
-// Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; not the author's settings)."
+// Description = "Each-tick version of the author's open-source ATS class Strategy105TheCat (Strategy 105; the author's documented settings)."
 // Reference: boxsrc/Strategies/ATS/Strategy105/Strategy105TheCat.cs
 // Archive: downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/src/Strategies/Strategy105TheCat.cs
 // New settings and the reference expressions they parameterize:
@@ -304,7 +304,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             if (State == State.SetDefaults)
             {
                 Name = "Strategy105TheCatOptimizedEachTick";
-                Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; not the author's settings).";
+                Description = "Each-tick version of the author's open-source ATS class Strategy105TheCat (Strategy 105; the author's documented settings).";
                 Calculate = Calculate.OnEachTick;
                 EntriesPerDirection = 10;
                 EntryHandling = EntryHandling.AllEntries;
@@ -355,7 +355,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 StopUpdateTicks = 2;
                 ExitWhenStopIsPassed = true;
                 MaxEntriesPerBar = 0;
-                // ---- OPTIMIZED DEFAULTS (each-tick variant: the author's settings (2026-12-02; no searched set passed the rule written before the search)). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (each-tick variant: the author's documented settings (2026-12-02; no searched set passed the rule written before the search)). The lines above are the values this class started from. ----
                 SelectedChannelType = ChannelType.LinearRegression; ChannelPeriod = 30; ChannelMultiplier = 5; MinDistanceToMiddlePct = 63;
                 SelectedStopType = StopLossType.ATRBased; StopLossMultiplier = 3.9; TrailDistanceATR = 3; SelectedTargetType = TargetType.OppositeChannelEdge;
                 PartialTargetPct = 56;

@@ -882,7 +882,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         {
             if (State == State.SetDefaults)
             {
-                Description = @"OPTIMIZED version of the author's open-source ATS class Strategy94v3 (Strategy 94; not the author's settings). Enhanced version of Strategy94 with 6 preset scenarios including Scenario 5 for 5-minute exits and Scenario 6 for 5-minute exits without cycle optimization";
+                Description = @"OPTIMIZED version of the author's open-source ATS class Strategy94v3 (Strategy 94; not the author's settings). Six presets. Scenarios 5 and 6 use TimedExitMinutes. Scenario 6 disables cycle sizing.";
                 Name = "Strategy94v3OptimizedEachTick";
                 MaxEntriesPerBar = 0;
                 Calculate = Calculate.OnBarClose;

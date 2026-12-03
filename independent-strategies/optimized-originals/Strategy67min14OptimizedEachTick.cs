@@ -1,12 +1,12 @@
-// ---- EACH-TICK VARIANT: THE AUTHOR'S SETTINGS STAND (2026-11-29; no searched set passed the rule written before the search) ----
+// ---- EACH-TICK VARIANT: DOCUMENTED SETTINGS WITH AN ENTRY LIMIT (2026-11-29; no searched set passed the rule written before the search) ----
 // The author's class acts inside the bar (Calculate.OnPriceChange); this variant keeps that mode. Its settings were searched on the tick
 // history (NQ from 2025-11-21, ES to 2026-11-13) with a simulator of the class, so they rest on about twelve months.
 // Chart on NQ: 14-minute bars, the defaults of this class (MNQ: the same; README.md shows what the micro's own ticks give).
 // Chart on ES: 14-minute bars, and set SL = 100, TP = 4 (MES: the same).
-// MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; nothing else of the author's rules is changed.
+// MaxEntriesPerBar (0 = no limit, the author's behaviour) was added; this class defaults to 1; nothing else of the author's rules is changed.
 // The bar-close variant is Strategy67min14Optimized.cs; how both were made: README.md beside this file.
 // Each-tick variant of Strategy67min14 using the author's OnPriceChange mode with an optional per-bar entry limit.
-// OPTIMIZED version of the author's open-source ATS class Strategy67min14 (Strategy 67; not the author's settings).
+// Each-tick version of the author's open-source ATS class Strategy67min14 (Strategy 67; the author's documented settings with MaxEntriesPerBar = 1).
 // Reference source: boxsrc/Strategies/ATS/Strategy67/Strategy67min14.cs
 // Archive source: downloads/gdrive/strategy67__1kqWoCjwwaOkr_M41zGlpJc1I_WVgM8UX/src/Strategies/Strategy67min14.cs
 // CorrelationPeriod replaces 10 (Correlation lookback).
@@ -81,7 +81,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 			if (State == State.SetDefaults)
 			{
 				AddedSeriesMonth = "";
-				Description									= "OPTIMIZED version of the author's open-source ATS class Strategy67min14 (Strategy 67; not the author's settings).";
+				Description									= "Each-tick version of the author's open-source ATS class Strategy67min14 (Strategy 67; the author's documented settings with MaxEntriesPerBar = 1).";
 				Name										= "Strategy67min14OptimizedEachTick";
 				Calculate									= Calculate.OnPriceChange;
 				EntriesPerDirection							= 1;
@@ -111,7 +111,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 				MacdFast = 12;
 				MacdSlow = 26;
 				MacdSmooth = 9;
-				// ---- OPTIMIZED DEFAULTS (each-tick variant: the author's settings (2026-11-29; no searched set passed the rule written before the search)). The lines above are the values this class started from. ----
+				// ---- OPTIMIZED DEFAULTS (each-tick variant: the author's documented settings with MaxEntriesPerBar = 1 (2026-11-29; no searched set passed the rule written before the search)). The lines above are the values this class started from. ----
 				MaxEntriesPerBar = 1; Coretop = -0.4;
 			}
 			else if (State == State.Configure)

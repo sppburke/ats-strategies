@@ -364,7 +364,7 @@ def build():
          "**What is not in it.** The author's licensed builds (compiled, run only with the reader's key; never opened here) are not open source and have no entry. "
          "The author's source releases are subscriber material: this catalogue describes them and links to the archived files, and the archive's generated "
          "catalog lists every post, file and forward-test row of a number ([`strategies/README.md`](../strategies/README.md)).", "",
-         "**How to read the figures.** All figures are back-tests on historical bars; none is a live result and none is advice. \"After modeled costs\" means the "
+         "**How to read the figures.** Most optimization figures come from back-tests on historical bars. The 121A, 121B and 121C searches used a simulator on exported ticks. The 132 search used quotes from Market Replay sessions. None is a live result and none is advice. The cost and score conventions below describe the bar studies. \"After modeled costs\" means the "
          "per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe "
          "ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows "
          "of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample "
@@ -378,7 +378,7 @@ def build():
          + (f"The author's own classes: {orig_counts[2]} of {orig_counts[0]} described, {orig_counts[3]} with a decided optimized version (worked "
             "in descending order of the net Sharpe ratio of an earlier back-test study of this archive, Strategy 57 first)"
             + ("; the remaining one, `ShowcaseFeed`, sends no orders." if orig_counts[0] - orig_counts[3] == 1 else "; the others are in work." if orig_counts[0] > orig_counts[3] else ".") if orig_counts else "")
-         + " Six pairs of one of the author's classes and a micro contract have no run (the README of [`optimized-originals/`](optimized-originals/README.md) names them and says why).", "",
+         + " Four pairs of a delivered bar-close class and a micro contract have no run (the README of [`optimized-originals/`](optimized-originals/README.md) names them and says why).", "",
          "## Index", ""]
     L += index(ch, D)
     L += ["", "The recipe is the replica's documented set-up (the *reference set-up*). The arrow goes from it to the delivered optimized version; both are after "
@@ -402,6 +402,13 @@ def build():
     for title, classes in INDICATORS:
         L += entry_other(title, classes, "", D, kind="indicator")
     L += orig_idx
+    if orig_counts:
+        import build_orig
+        feed_index = []
+        for cls in build_orig.NQ_FEED_PRESETS:
+            feed_index += build_orig.nq_feed_lines(cls, "optimized-originals", compact=True)
+        if feed_index:
+            L += ["### Author's NQ feed for Strategies 24 and 45", "", *feed_index]
     L += ["## Where the figures come from", "",
           "- **Runs.** NinjaTrader 8.1.9.1 Strategy Analyzer on the test machine, 2019-01-02 (or the instrument's first day of history) to " + LAST + ", one contract. "
           "The figures after costs use runs with fills on one-minute bars and the study's per-fill cost model; the line \"The replica itself\" uses the replica's own "

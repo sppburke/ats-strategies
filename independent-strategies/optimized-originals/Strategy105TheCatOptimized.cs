@@ -1,9 +1,9 @@
-// ---- OPTIMIZED DEFAULTS (2026-12-01) ----
-// NQ and MNQ: 2-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
-// ES and MES: 2-minute bars, and set MinChannelWidthTicks = 2, TargetUpdateTicks = 1, StopUpdateTicks = 1, EntryOffsetTicks = 1, TargetOffsetTicks = 2.
+// ---- DEFAULTS: THE STUDY'S REFERENCE SETTINGS WITH ONE-CONTRACT SIZING (2026-12-02; decided again on 2026-12-02 with the owner's approval: the rule chose s2 in the Strategy Analyzer, but under the real-time fill rule the reference set-up scored higher on the twelve months of ticks; README.md beside this file) ----
+// NQ and MNQ: 1-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
+// ES and MES: 1-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; not the author's settings)."
+// Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; the study's reference settings with one-contract sizing are its defaults: decided again on 2026-12-02 with the owner's approval: the rule chose s2 in the Strategy Analyzer, but under the real-time fill rule the reference set-up scored higher on the twelve months of ticks; README.md beside this file)."
 // Reference: boxsrc/Strategies/ATS/Strategy105/Strategy105TheCat.cs
 // Archive: downloads/gdrive/strategy105__1fr25OjLHXqbx8c-vT0BrDmn5RfB3vyxS/src/Strategies/Strategy105TheCat.cs
 // New settings and the reference expressions they parameterize:
@@ -279,7 +279,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             if (State == State.SetDefaults)
             {
                 Name = "Strategy105TheCatOptimized";
-                Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; not the author's settings).";
+                Description = "OPTIMIZED version of the author's open-source ATS class Strategy105TheCat (Strategy 105; the study's reference settings with one-contract sizing are its defaults: decided again on 2026-12-02 with the owner's approval: the rule chose s2 in the Strategy Analyzer, but under the real-time fill rule the reference set-up scored higher on the twelve months of ticks; README.md beside this file).";
                 Calculate = Calculate.OnBarClose;   // bar-close variant; the author's class: Calculate.OnEachTick
                 EntriesPerDirection = 10;
                 EntryHandling = EntryHandling.AllEntries;
@@ -328,10 +328,10 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 ThirdScaleDistanceMultiplier = 3;
                 TargetUpdateTicks = 2;
                 StopUpdateTicks = 2;
-                // ---- OPTIMIZED DEFAULTS (chosen 2026-12-01 for NQ and MNQ on 2-minute bars; hours on the US Central clock; see README.md beside this file). The lines above are the values this class started from. ----
-                AtrPeriod = 6; SelectedChannelType = ChannelType.LinearRegression; ChannelPeriod = 30; ChannelMultiplier = 5;
-                MinDistanceToMiddlePct = 63; SelectedStopType = StopLossType.ATRBased; StopLossMultiplier = 5.2; TrailDistanceATR = 5;
-                SelectedTargetType = TargetType.OppositeChannelEdge; TargetOffsetTicks = 10; PartialTargetPct = 56;
+                // ---- OPTIMIZED DEFAULTS (2026-12-02: the study's reference settings with one-contract sizing; decided again on 2026-12-02 with the owner's approval: the rule chose s2 in the Strategy Analyzer, but under the real-time fill rule the reference set-up scored higher on the twelve months of ticks; README.md beside this file). The lines above are the values this class started from. ----
+                SelectedChannelType = ChannelType.LinearRegression; ChannelPeriod = 30; ChannelMultiplier = 5; MinDistanceToMiddlePct = 63;
+                SelectedStopType = StopLossType.ATRBased; StopLossMultiplier = 3.9; TrailDistanceATR = 3; SelectedTargetType = TargetType.OppositeChannelEdge;
+                PartialTargetPct = 56;
             }
             else if (State == State.Configure)
             {

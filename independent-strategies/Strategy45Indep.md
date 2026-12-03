@@ -6,6 +6,13 @@
 > Each reproduces its keyed build's `trades.csv` byte for byte in NinjaTrader on every recorded run
 > (3 of 3 each; for 4 and 5 Enhanced these include the Range 36 runs). This class stays as the earlier signal-core
 > approximation; its replay against the keyed builds is in [replay/RESULTS.md](replay/RESULTS.md).
+>
+> **Prototype behavior checked 2026-12-02.** The Mode4 gate compares minutes since midnight
+> with 200 and 1500. Its default window runs from 03:20 through the end of the platform day,
+> including the Mode4 branch of ModeAny. Each trail update tests the current bar’s level
+> against the entry price alone, so successive proposed stops can loosen. The trading logic
+> never reads `MaxDailyTrades`, `DailyStopLoss`, `DailyProfitTarget` or `DrawdownLimit`.
+> [Catalogue entry](CATALOGUE.md#strategy45indep-superseded) · [Class source](Strategy45Indep.cs).
 
 Independent NinjaTrader 8 source implementing the **documented signal modes** of the June 2026
 release (Strategy 4 Enhanced / Strategy 5 Enhanced / Strategy 4455, 2026-06-11 post). One

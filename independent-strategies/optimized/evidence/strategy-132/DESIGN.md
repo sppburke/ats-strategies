@@ -24,3 +24,5 @@ numeric axis (bar length, start, end, difference) with everything else equal. El
 read in the second, is the half-period check. Reported besides: share of sets with positive F and G, seven bar lengths around the choice (or as many as there are), doubled costs (two adverse ticks, twice the fee and half a spread more), concentration, the micros at the chosen settings (their own quotes), and Playback's hand-over of sizes.
 
 **What it can show.** About 60 sessions of one market regime. Whatever it finds is weak evidence; the class gets the flag for that.
+
+**Evidence note (2026-12-02).** The published figures use `result_132_design.json` (60 sessions from 2026-09-03, split 31 and 29). The matching grid is `sets_132_design.csv.gz` and the script is `study132_design.py`. The earlier `result_132.json`, `sets_132.csv.gz` and `study132.py` record the superseded 61-session run from 2026-09-02, split 30 and 31.

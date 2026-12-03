@@ -1,9 +1,9 @@
-// ---- DEFAULTS: THE AUTHOR'S REFERENCE SETTINGS (2026-12-01; no candidate qualified for the final comparison) ----
+// ---- DEFAULTS: THE STUDY'S REFERENCE SETTINGS WITH ONE-CONTRACT SIZING (2026-12-01; no candidate qualified for the final comparison) ----
 // NQ and MNQ: 30-minute bars, the defaults of this class (last block of SetDefaults; hours on the US Central clock).
 // ES and MES: 30-minute bars, the same settings.
 // How they were chosen, and the results: README.md beside this file.
 // The notes that follow come from the study copy: they describe the author's class and its numbers (series that this copy does not load included); this class's defaults are in SetDefaults.
-// OPTIMIZED version of the author's open-source ATS class Strategy96NQ (Strategy 96; the author's reference settings are its defaults: no candidate qualified for the final comparison).
+// OPTIMIZED version of the author's open-source ATS class Strategy96NQ (Strategy 96; the study's reference settings with one-contract sizing are its defaults: no candidate qualified for the final comparison).
 // Test-machine reference: boxsrc/Strategies/ATS/Strategy96/Strategy96NQ.cs
 // Archive source: downloads/gdrive/strategy96__1K3Y_AUCNa6V529wkW3Gp6oSTRDJ3RIWt/src/Strategies/Strategy96NQ.cs
 // New settings and the literals they replace:
@@ -177,7 +177,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
             if (State == State.SetDefaults)
             {
                 Name = "Strategy96NQOptimized";
-                Description = "OPTIMIZED version of the author's open-source ATS class Strategy96NQ (Strategy 96; the author's reference settings are its defaults: no candidate qualified for the final comparison).";
+                Description = "OPTIMIZED version of the author's open-source ATS class Strategy96NQ (Strategy 96; the study's reference settings with one-contract sizing are its defaults: no candidate qualified for the final comparison).";
                 Calculate = Calculate.OnBarClose;
                 BarsRequiredToTrade = 50;
                 IsExitOnSessionCloseStrategy = true;
@@ -199,7 +199,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
                 Regime3SecondAddQty = 2;
                 Regime4AddBars = 2;
                 Regime4AddQty = 1;
-                // ---- OPTIMIZED DEFAULTS (2026-12-01: the author's reference settings; none of the candidates compared improved on them). The lines above are the values this class started from. ----
+                // ---- OPTIMIZED DEFAULTS (2026-12-01: the study's reference settings with one-contract sizing; none of the candidates compared improved on them). The lines above are the values this class started from. ----
                 Regime3FirstAddQty = 0; Regime3SecondAddQty = 0; Regime4AddQty = 0;
             }
             else if (State == State.Configure)

@@ -215,12 +215,12 @@ def version_of(w):
 
 def forward_rows(key, classes, bk):
     autos = {m.group(1) for c in classes for m in [re.match(r"AutoStrategy(\d+)", c)] if m}
-    rows = [r for r in bk if (r["series"] == "ATS" and r["ats_id"].lower() == key.lower())
+    rows = [r for r in bk if (r["series"] == "ATS" and key.lower() in (r["ats_id"].lower(), (r["ats_id"] + r["variant"]).lower()))
             or (r["series"] != "ATS" and r["variant"] in autos)]
     return rows
 
 
-def forward_block(rows):
+def forward_block(rows, key=None):
     if not rows:
         return ["The forward-test table saved on " + SAVED + " has no deployment of this strategy number.", ""]
     L = ["| Deployment | Market | Evidence stage | State | Days | Closed trades | Win % | Profit factor | Net | Net a day | Worst stretch |",
@@ -229,9 +229,12 @@ def forward_block(rows):
         L.append(f"| {r['name']} | {r['instrument']} | {r['stage']} | {r['status']} | {r['days_running']} | {num(r['closed_trades'])} | {r['win_rate_pct']} | "
                  f"{r['profit_factor']} | {money(r['net'])} | {money(r['net_per_day'])} | {money(r['worst_stretch'])} |")
     lines = ", ".join(str(r["_line"]) for r in sorted(rows, key=lambda r: r["_line"]))
+    match = "Deployments are matched to classes by the strategy number only: the site does not say"
+    if key and all(r["series"] == "ATS" and r["variant"] and (r["ats_id"] + r["variant"]).lower() == key.lower() for r in rows):
+        match = "The book identifies the deployment by strategy number and variant. It does not say"
     L += ["", f"The author's simulation on live market data, before costs, as saved on {SAVED} (`forwardtest/book.csv`, line{'s' if len(rows) > 1 else ''} {lines}). "
               "The evidence stage says how much evidence there is, not how good a strategy is. \"Auto Strategy\" rows are the AI Generate numbering. "
-              "Deployments are matched to classes by the strategy number only: the site does not say which version ran, with which settings, or how many copies.", ""]
+              f"{match} which version ran, with which settings, or how many copies.", ""]
     return L
 
 
@@ -243,7 +246,8 @@ def recipe_block(cls, rec):
     docs = collections.Counter(doc_of(r) for r in rows)
     L = [f"{len(rows)} row{'s' if len(rows) != 1 else ''} of the author's own result sheets and posts name this class "
          f"({', '.join(f'{n} {k.replace(chr(95), chr(32))}' for k, n in kinds.most_common())}), in {len(docs)} document{'s' if len(docs) != 1 else ''}. "
-         "They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure."]
+         + ("The back-tests are from the October 2022 release chart. The forward-test figures are parsed rows, including republications of the same result."
+          if cls == "Strategy56c" else "They are the author's back-tests, optimizer rows and earlier simulated forward tests, read from the archived files by a parser; open the cited line before relying on a figure.")]
 
     def netv(r):
         try:
@@ -265,24 +269,40 @@ def recipe_block(cls, rec):
             return None
     three = lambda r: re.sub(r"[^A-Z]", "", str(r.get("instrument") or "").upper())[:3]   # noqa: E731
     bar_of = lambda r: (str(r.get("bar_value") or ""), str(r.get("bar_type") or "").lower())   # noqa: E731
+    def repeated_56c(r):
+        # Three publications of the March 2023 contract omit the trade count (review b02).
+        return (cls == "Strategy56c" and r.get("kind") == "forward_test" and r.get("instrument") == "NQ"
+                and r.get("contract") == "03-23" and netv(r) == 34650)
     pick = []                                       # [row shown, sources of the same result in other documents]
     for r in sorted(best.values(), key=lambda r: (order.get(r.get("kind"), 2), [-ord(c) for c in str(r.get("window_to") or "")], -netv(r))):
         hit = next((g for g in pick if count(r) is not None and count(g[0]) == count(r) and abs(netv(g[0]) - netv(r)) < 0.005 and (three(g[0]) == three(r) or not three(g[0]) or not three(r))
                     and (bar_of(g[0]) == bar_of(r) or not bar_of(g[0])[0] or not bar_of(r)[0])), None)
+        if hit is None and repeated_56c(r):
+            hit = next((g for g in pick if repeated_56c(g[0])), None)
         if hit:                                     # the same result printed in another document (a public copy of a subscriber sheet, a text and a sheet): one row, every source
             hit[1].append(source_cell(r))
             hit[0] = dict(hit[0], instrument=hit[0].get("instrument") or r.get("instrument"), bar_value=hit[0].get("bar_value") or r.get("bar_value"), bar_type=hit[0].get("bar_type") or r.get("bar_type"))
             continue
         pick.append([r, []])
-    pick = [(r, also) for r, also in pick[:6]]
+    limit = 6 + kinds["backtest"] if cls == "Strategy56c" else 6
+    pick = pick[:limit]
     if pick:
         L += ["", "| Kind | Market | Bars | Test window | Net | Profit factor | Largest drawdown | Trades | Source |", "|---|---|---|---|---:|---:|---:|---:|---|"]
         for r, also in pick:
             m = r.get("metrics") or {}
             win = " to ".join(x for x in (r.get("window_from"), r.get("window_to")) if x) or (r.get("time_window") or "")
             bars = " ".join(str(x) for x in (r.get("bar_value"), r.get("bar_type")) if x)
-            L.append(f"| {str(r.get('kind') or '').replace('_', ' ')} | {r.get('instrument') or ''} | {bars} | {plain(str(win))} | {metric(m, 'net_profit', 'money')} | "
-                     f"{metric(m, 'profit_factor', 'ratio')} | {metric(m, 'max_drawdown', 'money')} | {metric(m, 'trades', 'count')} | {source_cell(r)}{'; the same result in ' + ', '.join(sorted(set(also))[:2]) if also else ''} |")
+            net = metric(m, 'net_profit', 'money')
+            drawdown = metric(m, 'max_drawdown', 'money')
+            if cls == "Strategy56c":
+                also = [source for source in also if source != source_cell(r)]
+                if not win and m.get("Start Date") == "1/3/23 13:30":
+                    win = "2023-01-03"
+                if r.get("kind") == "backtest" and doc_of(r).endswith("/2022-10-23-automated-trading-strategy-56/index.md"):
+                    net = m.get("net_profit") or net  # retain the launch chart's cents
+                    drawdown = m.get("max_drawdown") or drawdown
+            L.append(f"| {str(r.get('kind') or '').replace('_', ' ')} | {r.get('instrument') or ''} | {bars} | {plain(str(win))} | {net} | "
+                     f"{metric(m, 'profit_factor', 'ratio')} | {drawdown} | {metric(m, 'trades', 'count')} | {source_cell(r)}{'; the same result in ' + ', '.join(sorted(set(also))[:2]) if also else ''} |")
         L += ["", f"Shown: for each document, market and bar series the row with the highest net result; back-tests first, then optimizer rows, then "
                   f"forward-test sheets, the latest test window first" + (f" ({len(pick)} of {len(best)})" if len(best) > len(pick) else "") + "."]
     L.append("")
@@ -358,6 +378,12 @@ def here_block(w):
     return L
 
 
+def choice_label(cls, entry, chosen):
+    if chosen == "reference":
+        return "the study's one-contract reference settings stand" if (entry or {}).get("one_contract") else "the author's settings stand"
+    return "optimized chart period" if cls == "AutoStrategy63" else "optimized settings"
+
+
 def study_block(w, entry, state, choice):
     cls = w["cls"]
     if cls in EXCLUDED:
@@ -403,10 +429,11 @@ def study_block(w, entry, state, choice):
     elif choice and stage == "decided":
         sc = choice.get("scores") or {}
         ch = choice.get("chosen")
+        label = choice_label(cls, entry, ch)
         if ch == "reference":
-            L.append(f"- **Result:** no candidate beat the reference set-up (score {sc.get('reference', {}).get('F', float('nan')):.2f}); the author's settings stand.")
+            L.append(f"- **Result:** {label} (score {sc.get('reference', {}).get('F', float('nan')):.2f}).")
         else:
-            L.append(f"- **Result:** optimized settings chosen (candidate `{ch}`): score {sc.get(ch, {}).get('F', float('nan')):.2f} against "
+            L.append(f"- **Result:** {label} chosen (candidate `{ch}`): score {sc.get(ch, {}).get('F', float('nan')):.2f} against "
                      f"{sc.get('reference', {}).get('F', float('nan')):.2f} for the reference set-up. The score is a range-normalized Sharpe ratio of daily results after "
                      "modeled costs, averaged over NQ and ES and over the whole history and 2024 to 2026; the settings were chosen on the same history.")
     if not block and entry:                # the each-tick variant can be ready before the bar-close study of the class
@@ -465,6 +492,7 @@ def title_of(key):
 
 
 def build_page(key, ws, E, D, ST, CH, bk, rec):
+    import build_orig
     ws = sorted(ws, key=lambda w: w["rank"])
     L = [f"# {title_of(key)}: the author's open-source classes", "",
          f"Written {when()} Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md)."
@@ -474,10 +502,12 @@ def build_page(key, ws, E, D, ST, CH, bk, rec):
          "their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; "
          "nothing on this page is advice.", "",
          "## The author's forward test of this strategy", ""]
-    L += forward_block(forward_rows(key, [w["cls"] for w in ws], bk))
+    L += forward_block(forward_rows(key, [w["cls"] for w in ws], bk), key)
     L += ["## Classes", ""]
     for w in ws:
         L += class_entry(w, D, E, ST, CH, rec)
+        if w["cls"] in build_orig.NQ_FEED_PRESETS:
+            L += build_orig.nq_feed_lines(w["cls"], "../optimized-originals")
     return "\n".join(L).rstrip() + "\n"
 
 
@@ -490,11 +520,11 @@ def forward_cell(key, w, bk):
         rows = [r for r in bk if r["series"] != "ATS" and r["variant"] == auto.group(1)]
         own = rows
     else:
-        rows = [r for r in bk if r["series"] == "ATS" and r["ats_id"].lower() == key.lower()]
+        rows = forward_rows(key, [], bk)
         norm = re.sub(r"_Enhanced$|_", "", cls).lower()
         own = [r for r in rows if w.get("pack") and re.sub(r"\W", "", r["name"]).lower() == norm]
     if not rows and auto:                      # no row of that AI Generate number: the deployments of the strategy number the class was published under
-        rows, own = [r for r in bk if r["series"] == "ATS" and r["ats_id"].lower() == key.lower()], []
+        rows, own = forward_rows(key, [], bk), []
     if not rows:
         return "no deployment"
     r = sorted(own or rows, key=lambda r: -float(r["net"] or 0))[0]
@@ -512,7 +542,8 @@ def index_lines(pages, E, D, ST, CH, bk):
                 oc = "none (sends no orders)"
             elif st.get("stage") == "decided" and ch:
                 f, fr = (ch["scores"].get(ch["chosen"]) or {}).get("F"), ch["scores"]["reference"]["F"]
-                oc = (f"optimized settings, score {f:.2f} against {fr:.2f}" if ch["chosen"] != "reference" else f"the author's settings stand ({fr:.2f})")
+                label = choice_label(cls, E.get(cls), ch["chosen"])
+                oc = (f"{label}, score {f:.2f} against {fr:.2f}" if ch["chosen"] != "reference" else f"{label} ({fr:.2f})")
                 try:                                       # the README's mark (review b21)
                     import atsrun as _a, build_orig as _b
                     if ch.get("weak") or _b.short_history(_a.entry("o-" + cls), ch["chosen"]):
@@ -545,7 +576,7 @@ def build(write=True):
     idx += ["", "The forward-test column is the author's simulation on live data before costs, saved " + SAVED + "; where the class is not a forward-test build "
                 "of that name, it is the best deployment of the same strategy number (marked \"same number\"); a class named `AutoStrategy<n>` is first matched to the \"Auto Strategy <n>\" rows of the same AI Generate number, then to its strategy "
                 "number. The score of an optimized version here is the mean over NQ, MNQ, ES and MES, as in [`optimized-originals/`](optimized-originals/README.md) (the replicas above are scored over NQ and ES). "
-                "The classes are worked in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first), which is not the order of the author's forward test; `ShowcaseFeed` sends no orders and is left out. `Strategy93`, a standalone download that the first inventory (built from the packages) missed, was found on 2026-12-02; its study was started then. Not in the study: the three portfolio managers of the archive (`PortfolioManager_Hadiya_v24_LIC`, `_v25_LIC`, `_v26_LIC`, licensed source): they copy and filter the trades of other strategies running on an account, so a back-test gives them nothing to act on, and the owner chose on 2026-11-26 to leave portfolio managers out.", ""]
+                "The classes are worked in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first), which is not the order of the author's forward test; `ShowcaseFeed` sends no orders and is left out. `Strategy93`, a standalone download that the first inventory (built from the packages) missed, was found on 2026-12-02. Its study chose `s2` and the delivered class matched its NQ and ES trade lists that day. Not in the study: the three portfolio managers of the archive (`PortfolioManager_Hadiya_v24_LIC`, `_v25_LIC`, `_v26_LIC`, licensed source): they copy and filter the trades of other strategies running on an account, so a back-test gives them nothing to act on, and the owner chose on 2026-11-26 to leave portfolio managers out.", ""]
     readme = [f"# The author's open-source ATS strategies, by number", "", f"Written {when()} Central by the study's generator (`catalogue_orig.py`). "
               "The index with every class is in [the catalogue](../CATALOGUE.md#the-authors-open-source-strategies).", "",
               "| Page | Classes |", "|---|---|"]

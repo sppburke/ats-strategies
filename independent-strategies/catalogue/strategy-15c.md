@@ -6,7 +6,11 @@ The classes on this page were written and published by the author of Automated T
 
 ## The author's forward test of this strategy
 
-The forward-test table saved on 2026-11-17 has no deployment of this strategy number.
+| Deployment | Market | Evidence stage | State | Days | Closed trades | Win % | Profit factor | Net | Net a day | Worst stretch |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Strategy 15 C | NQ | Observe | armed | 114 | 9 | 22.2 | 0.23 | -$24,695 | -$217 | -$31,660 |
+
+The author's simulation on live market data, before costs, as saved on 2026-11-17 (`forwardtest/book.csv`, line 225). The evidence stage says how much evidence there is, not how good a strategy is. "Auto Strategy" rows are the AI Generate numbering. The book identifies the deployment by strategy number and variant. It does not say which version ran, with which settings, or how many copies.
 
 ## Classes
 

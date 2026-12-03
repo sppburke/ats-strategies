@@ -2,6 +2,8 @@
 
 **The revised worker is a Playback candidate. Live use remains unqualified.** The supplied build compiled in NinjaTrader 8.1.9.1 according to the owner. I exercised the revised production engine, volume profile and cost reporter offline. The Windows adapter has a C# 7.3 syntax check only. No account was accessed and no native order was placed.
 
+**Follow-up, 2026-12-02.** The review above describes the offline tests. On 2026-12-01 two native Market Replay runs placed orders on simulated accounts. A protective stop executed in the second run. The README describes the delivered simulator check and route states for stale quotes and missing volume history (findings 1 and 27 below). See [Playback acceptance](README.md#playback-acceptance-2026-12-01-ninjatrader-8191).
+
 References below are **original** file and line numbers so they remain usable against the supplied copy. `Core` means `AtsOrderWorkerCore.cs`, `Adapter` means `AtsOrderWorker.cs`, and `Window` means `AtsOrderWorkerWindow.cs`. Severity 1 means an incorrect order or unmanaged exposure, 2 a halt or misleading result, and 3 a smaller operational issue. Test names are searchable in `tests/`. [changes.diff](changes.diff) is the unified source, documentation and test diff against the supplied originals. [additional-hardening.diff](additional-hardening.diff) is a second, optional diff **from the reviewed working copy** to the larger alternative. Apply either diff only to its stated base. It is an alternative implementation, including a different checkpoint format. Reconcile and finish a flat run before changing versions. The review and generated diffs are excluded from the source diffs.
 
 ## Release scope

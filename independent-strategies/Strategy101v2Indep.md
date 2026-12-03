@@ -15,7 +15,7 @@ archived files are untouched.
 | 3 | Short-trade P&L sign fix: v1 read the order name; auto stop/target names contain no Long/Short word, so shorts took the long-side math | **Documented.** v2 tracks the entry side at the entry fill. |
 | 4 | `RiskPerTradePoints` applied as **points**, not ticks (v1's 10 on NQ was a 2.5-point stop) | **Documented.** At the defaults the stop is now 10 price points and the target 20 (reward-to-risk 2) from the signal bar's close, where the class places them when it submits the entry; the fill can differ from that close. |
 | 5 | Trailing stop only tightens: compare against the tracked stop, not the entry price | **Documented.** v1 could loosen the trail on a pullback after a profitable run. |
-| 6 | Risk halts work in backtest: internal strategy P&L + running peak replace the live account balance; trailing drawdown becomes the `TrailingDrawdownLimit` parameter, range $500–$10,000, default $2000 | **Documented.** |
+| 6 | The author describes using internal strategy P&L and its running peak for the risk halts. The trailing drawdown setting is `TrailingDrawdownLimit`, range $500–$10,000, default $2000. | **Documented intent.** In replica back-tests only the daily entry cap acts. See the 2026-11-29 correction below for the keyed runs and the limits of the tests. |
 | — | Entry confirmation itself (EMA 8/21/55 alignment, Close vs VWAP, RSI 40–70/30–60 band, volume > 1.2× prior bar, price up/down) | **Unchanged from v1** — the post describes v2 as a patch to v1's risk layer, and v1's original source is what defines the confirmation. |
 
 ### Assumptions I made (flagged, each testable)
@@ -26,15 +26,13 @@ archived files are untouched.
   fires at +10 points), which is the natural translation of v1's intent now that the parameter
   means points. A different reading (trigger in ticks) would fire breakeven at +2.5 points on NQ
   instead of +10.
-- **P&L booking point.** A trade is booked when any closing execution leaves the position
-  flat (stop, target, session-close exit or halt flatten). The quantity used is the
-  execution's filled quantity.
-- **Consistency target denominator.** The post says the check "prevents one outsized winning
-  day from skewing the account profile"; v1's formula was `dailyPnL / (currentBalance -
-  sessionStartBalance)`. v2 substitutes the strategy's cumulative P&L since session start. On
-  a fresh backtest session the first winning trade yields a 100% ratio and halts the rest of
-  the day (default ConsistencyTarget 40%); this is the faithful consequence of the formula,
-  not a change I chose to soften. Live behaviour with a running balance was not compared.
+- **P&L booking point.** The closing branch uses the execution's filled quantity and requires
+  its `marketPosition` argument to be Flat. The 2026-11-29 correction below explains why
+  historical executions do not update the realized P&L.
+- **Consistency target denominator.** The replica uses the strategy's cumulative P&L since
+  session start. If the first winning trade were booked, the day's share would be 100% and
+  would exceed the default 40% target. In the replica back-tests the closing branch leaves
+  those inputs at zero. The study did not test live behavior.
 - **`TradeDirection` gating** is applied after the signal checks, before order placement; it
   never affects an already-open position.
 - The 9:30–15:50 **platform-time** entry gate is v1 behavior, unchanged. On a US-Central
@@ -74,9 +72,10 @@ expected column before comparing P&L.
 | T11 | No reversal while in a position | Long open; a short setup forms (EMAs aligned down, close below VWAP, RSI in its short band, volume above 1.2× the prior bar, close down) | No short entry. While a position is open the class only manages it (breakeven, trail, stop and target); entries are checked only when flat. |
 | T12 | Flat instrument state | VWAP flat and Close == VWAP (aboveVWAP false) | No entry: `Close[0] > vwap[0]` is a strict comparison. |
 
-**Correction, 2026-11-29: four of the five halts do not act, here or in the keyed build's back-tests.** Row 6 of the
-table of changes and cases T1, T3, T7, T8 and T9 describe what the author's post says version 2 does. They were written
-as expectations and were never run as tests. Run on 2026-11-29, they fail:
+**Correction, 2026-11-29.** In replica back-tests only the daily entry cap acts. The keyed
+trade lists also show entries through the trailing drawdown limit. Cases T1, T3 and T7–T9
+above describe the author's intended behavior. The two probe runs and the source show where
+those expectations fail.
 
 - The class updates its realized results (`dailyPnL`, `strategyCumPnL`, `strategyPeakPnL`, `consecutiveLosses`) in one
   place only, the branch of `OnExecutionUpdate` at line 468, which runs when the method's `marketPosition` argument is
@@ -98,8 +97,8 @@ as expectations and were never run as tests. Run on 2026-11-29, they fail:
 So the match with the keyed build stands, and it includes this fault. Whether the halts act in real time is not tested;
 by the help guide's description the argument is the same there. Anyone who runs 101v2 on a funded account should not
 count on the daily loss limit, the losing-streak limit, the trailing drawdown or the consistency target. The note written
-before those two runs and the result are in the optimization phase's evidence (`optimized/evidence/studies/ATS_101v2_halt_design.md`
-and `ATS_101v2_halt_result.md`, once 101v2's section there is built).
+before those two runs and the result are in [the halt design](optimized/evidence/studies/ATS_101v2_halt_design.md)
+and [the halt result](optimized/evidence/studies/ATS_101v2_halt_result.md).
 
 Verification status: **source inspection + specification + native compile (N) + historical replay (R).**
 Compiled on NinjaTrader 8.1.7.2 (a7-max) and replayed on NQ 12-26, 01/01/2023–11/13/2026: the `trades.csv`

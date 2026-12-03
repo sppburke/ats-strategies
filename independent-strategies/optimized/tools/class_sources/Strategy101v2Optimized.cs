@@ -47,7 +47,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         private double largestDailyProfit = 0;
         private bool tradingHalted = false;
 
-        // v2: internal P&L tracking so the halts work in backtest and live alike
+        // In replica back-tests the four P&L halts do not act. The daily entry cap works. Live behavior is untested.
         private double strategyCumPnL = 0;
         private double strategyPeakPnL = 0;
         private bool sessionInitialized = false;
@@ -606,7 +606,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         // v2: trailing drawdown is now a parameter (was hardcoded $2000)
         [NinjaScriptProperty]
         [Range(500, 10000)]
-        [Display(Name = "TrailingDrawdownLimit", Description = "Halt trading when strategy P&L falls this far below its running peak (works in backtest and live)", Order = 10, GroupName = "Risk Management")]
+        [Display(Name = "TrailingDrawdownLimit", Description = "Trailing drawdown limit in dollars (inactive in replica back-tests, live behavior untested)", Order = 10, GroupName = "Risk Management")]
         public double TrailingDrawdownLimit { get; set; }
 
         // Technical Indicators

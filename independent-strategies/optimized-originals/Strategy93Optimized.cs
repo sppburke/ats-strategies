@@ -65,7 +65,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
         {
             if (State == State.SetDefaults)
             {
-                Description = @"OPTIMIZED version of the author's open-source ATS class Strategy93 (Strategy 93; not the author's settings). Strategy incorporating Time Filter, Skip after 3 Losses, MAE 70% Stop, No MFE Target, and Multi-level Sizing.";
+                Description = @"OPTIMIZED version of the author's open-source ATS class Strategy93 (Strategy 93; not the author's settings). At the delivered defaults, the day and hour filters apply, each losing or breakeven trade skips the next eligible bar, and entries use the base quantity. The MAE stop uses unmatched entry names. Positions exit at session close.";
                 Name = "Strategy93Optimized";
                 Calculate = Calculate.OnBarClose;
                 EntriesPerDirection = 1;

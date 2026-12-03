@@ -20,11 +20,11 @@
 //   5. TRAILING STOP ONLY TIGHTENS — v1 compared the new trail to the entry price, so a
 //      pullback after a profitable run could loosen it. v2 tracks the stop and only
 //      updates it on a favorable move (long: higher; short: lower).
-//   6. RISK HALTS WORK IN BACKTEST — v1's trailing-drawdown and consistency checks read
-//      the live account balance, which is empty during historical processing, so they sat
-//      silent. v2 tracks the strategy's own cumulative P&L and running peak internally;
-//      the same code path runs in backtest and live. The $2000 trailing drawdown is now
-//      the TrailingDrawdownLimit parameter, range $500–$10,000, default $2000.
+//   6. RISK HALTS — v2 uses internal P&L and its running peak for the drawdown check.
+//      TrailingDrawdownLimit ranges from $500 to $10,000, with a default of $2000.
+//      In replica back-tests only the daily entry cap acts. The keyed trade lists also
+//      show entries through the drawdown limit. Live behavior is untested.
+//      See the 2026-11-29 halt study cited in Strategy101v2Indep.md.
 //
 // Unchanged from v1: the entry confirmation itself (EMA 8/21/55 alignment, price vs VWAP,
 // RSI band, volume spike, price momentum), the 9:30–15:50 platform-time entry gate, the
@@ -36,12 +36,12 @@
 //     consistent with the stop (v1's identical formulas were in ticks because the
 //     parameter was misapplied as ticks; the trigger stays at TrailingStopTrigger ×
 //     the risk distance, the v1 intent).
-//   - P&L is booked on any closing execution that leaves the position flat (stop, target,
-//     session-close and halt exits alike), signed from the tracked entry side.
-//   - The consistency target compares the day's P&L to the strategy's cumulative P&L since
-//     the session started; on the first day of a fresh backtest session a winning first
-//     trade makes that ratio 100%, which halts the rest of the day. This is the faithful
-//     consequence of the documented formula, not an invention.
+//   - Booking P&L requires the execution's marketPosition argument to be Flat.
+//     NinjaTrader documents Long and Short for that argument. In replica back-tests the
+//     closing branch does not update realized P&L or the consecutive-loss count.
+//   - The consistency target compares daily profit with positive strategy P&L since
+//     session start. With the inputs at zero the check cannot halt entries.
+//     See Strategy101v2Indep.md for the 2026-11-29 probe runs.
 
 #region Using declarations
 using System;
@@ -74,7 +74,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         private double largestDailyProfit = 0;
         private bool tradingHalted = false;
 
-        // v2: internal P&L tracking so the halts work in backtest and live alike
+        // In replica back-tests the four P&L halts do not act. The daily entry cap works. Live behavior is untested.
         private double strategyCumPnL = 0;
         private double strategyPeakPnL = 0;
         private bool sessionInitialized = false;
@@ -92,7 +92,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         {
             if (State == State.SetDefaults)
             {
-                Description = "Strategy 101v2 (independent): hybrid entries with configurable risk management; point-value, short-sign, points-not-ticks, tightening trail and backtest-capable halts";
+                Description = "Strategy 101v2 (independent): hybrid entries with configurable risk management; point-value, short-sign, points-not-ticks, tightening trail and daily entry cap";
                 Name = "Strategy101v2Indep";
                 Calculate = Calculate.OnBarClose;
                 EntriesPerDirection = 1;
@@ -549,7 +549,7 @@ namespace NinjaTrader.NinjaScript.Strategies
         // v2: trailing drawdown is now a parameter (was hardcoded $2000)
         [NinjaScriptProperty]
         [Range(500, 10000)]
-        [Display(Name = "Trailing Drawdown Limit ($)", Description = "Halt trading when strategy P&L falls this far below its running peak (works in backtest and live)", Order = 10, GroupName = "Risk Management")]
+        [Display(Name = "Trailing Drawdown Limit ($)", Description = "Trailing drawdown limit in dollars (inactive in replica back-tests, live behavior untested)", Order = 10, GroupName = "Risk Management")]
         public double TrailingDrawdownLimit { get; set; }
 
         // Technical Indicators

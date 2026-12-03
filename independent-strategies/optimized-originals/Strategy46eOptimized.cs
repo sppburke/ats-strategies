@@ -49,7 +49,7 @@ namespace NinjaTrader.NinjaScript.Strategies.AtsOptimized
 		{
 			if (State == State.SetDefaults)
 			{
-				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy46e (Strategy 46; not the author's settings). Based on Event Studies: March 17 to July 21, 2018 - 2022, customized by election cycle";
+				Description									= @"OPTIMIZED version of the author's open-source ATS class Strategy46e (Strategy 46; not the author's settings). Trades seasonal windows in 2018–2022, with dates that vary by election year.";
 				Name										= "Strategy46eOptimized";
 				Calculate									= Calculate.OnBarClose;
 				EntriesPerDirection							= 1;

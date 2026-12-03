@@ -809,10 +809,10 @@ def decide(ident):
         notes.append("The delivered settings make no trade in the whole run on " + " and ".join(empty) + ".")
     if micro:
         notes.append("Not run with the delivered settings: " + " and ".join(micro) + ".")
-    return {"chosen": chosen, "stage": stage, "second_stage": second, "verdict": verdict, "notes": notes, "alternative": alt, "alt_stage": alt_stage, "alt_kind": alt_kind, "alt_notes": alt_notes,
+    return apply_override(e, {"chosen": chosen, "stage": stage, "second_stage": second, "verdict": verdict, "notes": notes, "alternative": alt, "alt_stage": alt_stage, "alt_kind": alt_kind, "alt_notes": alt_notes,
             "cap_alt": cap, "cap_alt_stage": cap_stage, "cap_alt_notes": cap_notes, "strict": strict,
             "holding_switches": atskeep.switches(e), "weak": weak, "pbo": pbo, "carries": {n: [[r, float(a), float(b)] for r, a, b in c] for n, c in carry.items() if c},
-            "scores": {k: {"F": float(v["F"]), "NQ": [float(x) for x in v["NQ"]], "ES": [float(x) for x in v["ES"]]} for k, v in sc.items()}}, None
+            "scores": {k: {"F": float(v["F"]), "NQ": [float(x) for x in v["NQ"]], "ES": [float(x) for x in v["ES"]]} for k, v in sc.items()}}), None
 
 
 def _join(xs):
@@ -950,6 +950,22 @@ def make_facts(ch, old):
     out["headline"] = "\n".join([head, ""] + bullets)
     out["coverage"] = cov
     return out
+
+OVERRIDES = S + "/opt/orig/overrides_orig.json"
+
+
+def apply_override(e, ch):
+    """A decision made by hand after the rule's choice, with the owner's approval (opt/orig/overrides_orig.json:
+    {tag: {"chosen", "verdict", "notes", "date", "why"}}; 2026-12-02: Strategy105TheCat). Applied to every decision this
+    module writes, so a refresh of the decisions keeps it; each one is also recorded in DECISIONS.md."""
+    ov = (json.load(open(OVERRIDES, encoding="utf-8")) if os.path.exists(OVERRIDES) else {}).get(atsrun.tag(e))
+    if not ov:
+        return ch
+    ch = dict(ch)
+    if ov["chosen"] not in ch.get("scores", {}):
+        raise ValueError(f"override for {atsrun.tag(e)}: no score for {ov['chosen']}")
+    ch.update(chosen=ov["chosen"], verdict=ov["verdict"], notes=list(ov.get("notes", [])) + list(ch.get("notes", [])), override={"date": ov.get("date"), "why": ov.get("why"), "header_why": ov.get("header_why")})
+    return ch
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 ## Carrying capacity
 
-You asked for versions that can trade as many contracts as possible without hurting returns, with $50 million of assets as the eventual aim. This section says what the cost model gives for the delivered versions at larger sizes, and what stands in the way. Everything here is model output on back-test trade lists. No order of more than one contract was ever sent, and the model has not been calibrated to real fills.
+You asked for versions that can trade as many contracts as possible without hurting returns, with $50 million of assets as the eventual aim. This section says what the cost model gives for the delivered versions at larger sizes, and what stands in the way. Everything here is model output on back-test trade lists. Larger sizes in these tables were modeled. The model has not been calibrated to real fills.
 
 **How size is costed.** The cost model prices each run's trade list again with N contracts per entry:
 
@@ -91,7 +91,7 @@ NQ and ES alone on the session days of that table:
 
 <<worked_book>>
 
-  Four things to hold against these figures. The sizes were chosen where each position's replay was best, on the same history the figures come from. A late exit is priced by the replay, but it is a position still open after its deadline, and where the deadline is the end of the session it is a position carried through the break. <<worked_note>> And the replay was not fitted to a real fill, while every class of this folder sends its whole order at once: the classes have no setting that works an order this way, and building one was not part of this work. The ledgers behind both tables are in `evidence/capacity/worked/` (every size of the ladder, day by day, at one and at three minutes); `evidence/capacity/worked_115/` holds the other schedule lengths for 115.
+  Four things to hold against these figures. The sizes were chosen where each position's replay was best, on the same history the figures come from. A late exit is priced by the replay, but it is a position still open after its deadline, and where the deadline is the end of the session it is a position carried through the break. <<worked_note>> And the replay was not fitted to a real fill, while every class of this folder sends its whole order at once: the classes have no setting that works an order this way. A separate [order worker](../order-worker/README.md) worked orders on simulated accounts in two Market Replay runs on 2026-12-01. The ledgers behind both tables are in `evidence/capacity/worked/` (every size of the ladder, day by day, at one and at three minutes); `evidence/capacity/worked_115/` holds the other schedule lengths for 115.
 - Whether settings chosen for size would be different ones was not examined for these strategies (for the NinjaBot strategies the selection was repeated at 10 and 25 contracts).
 - The tables do not measure whether adding instruments or strategies would raise or lower executable capacity. The ES and MES rows give each strategy's size when priced on its own. Strategies that trade in different minutes can raise the book's volatility, depending on how their daily net profits move together. Orders in the same minute can compete for the same volume or offset each other. For strategies with a larger profit per trade and slower signals, the same impact is a smaller share of the trade.
 
