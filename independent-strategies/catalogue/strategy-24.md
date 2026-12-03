@@ -1,6 +1,6 @@
 # Strategy 24: the author's open-source classes
 
-Written 2026-12-01 09:47 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-24.md`](../../strategies/strategy-24.md).
+Written 2026-12-02 20:52 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-24.md`](../../strategies/strategy-24.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -143,3 +143,36 @@ Extension (2026-11-30 11:05 Central, after the study of the runs above and befor
 </details>
 
 - **Independent review** ([b01](../optimized-originals/reviews/b01.md), 2026-11-30 14:24; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 3, 7, 8, 9, 10; corrected or answered since: 3, 7, 8. The reviewer on the weight of the evidence (figures as they were on that day): Across 6,000/567 settings, walk-forward scored 0.27/−0.86 and first-grid overfitting was 77%. The delivered bar scores of 0.76/1.07 fall to five-length means of **0.05/0.25**, with lows of **−0.22/−0.55**. The top 5% supplied 190%/189%. Double costs leave $99/$45. Those results describe the chart-feed implementation.
+
+
+### Strategy 24 with the author's NQ feed
+
+[`Strategy24OptimizedNQFeed.cs`](../optimized-originals/Strategy24OptimizedNQFeed.cs) uses the VWMA signals on NQ's 5- and 15-minute series for the chart's contract month and sends orders to the chart instrument. [Review b01, finding 3](../optimized-originals/reviews/b01.md)
+
+The reference uses the study's saved set-up. Exact settings for each market and feed are in `S/opt/review/f2445/queue_nq_feed.json`, in the rows keyed by the run IDs cited below.
+
+**Defaults of the class.** The author's settings (the study's reference set-up): with the NQ feed they score F 0.52 against 0.51 for the delivered settings (`s1`), and the owner chose on 2026-12-02 that the higher-scoring preset is this class's default; the chart-feed class `Strategy24Optimized` keeps its own. Run at these defaults on the test machine on 2026-12-02 on NQ and ES (runs `chk_nqf_Strategy24_NQ` and `chk_nqf_Strategy24_ES`, no setting applied), the class gave every trade of the reference set-up's author's-NQ-feed runs below (`afin1_oStrategy24_f2445_nqfeed_reference_NQ` and `_ES`), row for row (`S/opt/orig/identity_2026-12-02_nqfeed_defaults.json`).
+
+F on NQ, MNQ, ES, MES. Both feeds and both presets use the same scoring markets. The first line in each market cell shows full / recent range-normalized Sharpe and their mean (market score). The second line gives trades priced, net dollars per session at one contract, plain Sharpe (full, then recent), daily profit factor and largest daily-closing drawdown in dollars. The recent window starts in 2024. F averages the mini and micro scores within each eligible index, then averages the indices. Sources are the fresh Analyzer rows in the study scratchpad (S). Calculations use `S/opt/lib/finals.py` lines 65–96, `S/opt/lib/mkreport.py` lines 86–110 and `S/opt/deliver/build_ats.py` lines 170–198.
+
+**Delivered settings (`s1`).** F on NQ, MNQ, ES, MES, chart feed **0.76**, author’s NQ feed **0.51**.
+
+NQ identity · Identical (964 ordered trades). `S/results/afin1_oStrategy24_f2445_chart_s1_NQ/trades.csv` rows 1–964 and `S/results/afin1_oStrategy24_f2445_nqfeed_s1_NQ/trades.csv` rows 1–964
+
+| Traded market | Chart feed | Author’s NQ feed | Chart and NQ feed sources |
+|---|---|---|---|
+| NQ | 0.69 / 0.82 · 0.75<br>953 · $112 · 0.70 · 0.83 · 1.25 · $55,685 | 0.69 / 0.82 · 0.75<br>953 · $112 · 0.70 · 0.83 · 1.25 · $55,685 | `S/results/afin1_oStrategy24_f2445_chart_s1_NQ/trades.csv` rows 1–964; `S/results/afin1_oStrategy24_f2445_nqfeed_s1_NQ/trades.csv` rows 1–964 |
+| MNQ | 0.32 / 0.46 · 0.39<br>886 · $7 · 0.43 · 0.50 · 1.15 · $4,575 | 0.75 / 0.79 · 0.77<br>909 · $11 · 0.68 · 0.80 · 1.24 · $5,787 | `S/results/afin1_oStrategy24_f2445_chart_s1_MNQ/trades.csv` rows 1–900; `S/results/afin1_oStrategy24_f2445_nqfeed_s1_MNQ/trades.csv` rows 1–924 |
+| ES | 0.78 / 1.37 · 1.07<br>941 · $58 · 0.76 · 1.27 · 1.26 · $23,293 | 0.40 / 0.31 · 0.35<br>953 · $35 · 0.40 · 0.43 · 1.13 · $50,302 | `S/results/afin1_oStrategy24_f2445_chart_s1_ES/trades.csv` rows 1–953; `S/results/afin1_oStrategy24_f2445_nqfeed_s1_ES/trades.csv` rows 1–964 |
+| MES | 0.83 / 0.86 · 0.85<br>585 · $8 · 0.99 · 0.98 · 1.33 · $2,403 | 0.09 / 0.24 · 0.17<br>592 · $2 · 0.19 · 0.37 · 1.06 · $5,715 | `S/results/afin1_oStrategy24_f2445_chart_s1_MES/trades.csv` rows 1–595; `S/results/afin1_oStrategy24_f2445_nqfeed_s1_MES/trades.csv` rows 1–598 |
+
+**Reference set-up.** F on NQ, MNQ, ES, MES, chart feed **0.12**, author’s NQ feed **0.52**.
+
+NQ identity · Identical (898 ordered trades). `S/results/afin1_oStrategy24_f2445_chart_reference_NQ/trades.csv` rows 1–898 and `S/results/afin1_oStrategy24_f2445_nqfeed_reference_NQ/trades.csv` rows 1–898
+
+| Traded market | Chart feed | Author’s NQ feed | Chart and NQ feed sources |
+|---|---|---|---|
+| NQ | 0.96 / 0.16 · 0.56<br>889 · $129 · 0.81 · 0.38 · 1.30 · $72,265 | 0.96 / 0.16 · 0.56<br>889 · $129 · 0.81 · 0.38 · 1.30 · $72,265 | `S/results/afin1_oStrategy24_f2445_chart_reference_NQ/trades.csv` rows 1–898; `S/results/afin1_oStrategy24_f2445_nqfeed_reference_NQ/trades.csv` rows 1–898 |
+| MNQ | 0.83 / 0.76 · 0.79<br>827 · $14 · 0.90 · 0.82 · 1.35 · $4,709 | 0.89 / 0.14 · 0.51<br>849 · $12 · 0.75 · 0.36 · 1.28 · $7,308 | `S/results/afin1_oStrategy24_f2445_chart_reference_MNQ/trades.csv` rows 1–834; `S/results/afin1_oStrategy24_f2445_nqfeed_reference_MNQ/trades.csv` rows 1–860 |
+| ES | −0.08 / −0.61 · −0.34<br>914 · −$3 · −0.04 · −0.51 · 0.99 · $64,554 | 0.80 / 0.36 · 0.58<br>889 · $60 · 0.70 · 0.45 · 1.26 · $34,570 | `S/results/afin1_oStrategy24_f2445_chart_reference_ES/trades.csv` rows 1–922; `S/results/afin1_oStrategy24_f2445_nqfeed_reference_ES/trades.csv` rows 1–898 |
+| MES | −0.37 / −0.71 · −0.54<br>566 · −$2 · −0.25 · −0.60 · 0.92 · $8,852 | 0.53 / 0.30 · 0.41<br>555 · $5 · 0.52 · 0.39 · 1.18 · $3,570 | `S/results/afin1_oStrategy24_f2445_chart_reference_MES/trades.csv` rows 1–574; `S/results/afin1_oStrategy24_f2445_nqfeed_reference_MES/trades.csv` rows 1–564 |

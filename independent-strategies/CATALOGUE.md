@@ -1,6 +1,6 @@
 # Catalogue of the open-source ATS strategies
 
-Written 2026-12-02 17:41 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
+Written 2026-12-02 21:04 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
 **What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
@@ -1630,6 +1630,16 @@ The author published 205 strategy classes as open source. They are on 101 pages,
 | unnumbered | `ShowcaseFeed` | the author's release | no deployment | none (sends no orders) | [page](catalogue/strategy-unnumbered.md#showcasefeed) |
 
 The forward-test column is the author's simulation on live data before costs, saved 2026-11-17; where the class is not a forward-test build of that name, it is the best deployment of the same strategy number (marked "same number"); a class named `AutoStrategy<n>` is first matched to the "Auto Strategy <n>" rows of the same AI Generate number, then to its strategy number. The score of an optimized version here is the mean over NQ, MNQ, ES and MES, as in [`optimized-originals/`](optimized-originals/README.md) (the replicas above are scored over NQ and ES). The classes are worked in descending order of the net Sharpe ratio of an earlier back-test study of this archive (Strategy 57 first), which is not the order of the author's forward test; `ShowcaseFeed` sends no orders and is left out. `Strategy93`, a standalone download that the first inventory (built from the packages) missed, was found on 2026-12-02. Its study chose `s2` and the delivered class matched its NQ and ES trade lists that day. Not in the study: the three portfolio managers of the archive (`PortfolioManager_Hadiya_v24_LIC`, `_v25_LIC`, `_v26_LIC`, licensed source): they copy and filter the trades of other strategies running on an account, so a back-test gives them nothing to act on, and the owner chose on 2026-11-26 to leave portfolio managers out.
+
+### Author's NQ feed for Strategies 24 and 45
+
+- [`Strategy24OptimizedNQFeed.cs`](optimized-originals/Strategy24OptimizedNQFeed.cs). F on NQ, MNQ, ES, MES (chart / author’s NQ). Defaults: the author's settings (with the NQ feed F 0.52 against 0.51 at the delivered settings; the owner's choice of 2026-12-02).
+  - Delivered settings 0.76 / 0.51. [Strategy 24 market rows in the README](optimized-originals/README.md#strategy-24-with-the-authors-nq-feed)
+  - Reference set-up 0.12 / 0.52. [Strategy 24 market rows in the README](optimized-originals/README.md#strategy-24-with-the-authors-nq-feed)
+
+- [`Strategy45OptimizedNQFeed.cs`](optimized-originals/Strategy45OptimizedNQFeed.cs). F on NQ, MNQ, ES, MES (chart / author’s NQ). Defaults: the author's settings (with the NQ feed F 1.10 against 0.14 at the delivered settings; the owner's choice of 2026-12-02).
+  - Delivered settings 0.78 / 0.14. [Strategy 45 market rows in the README](optimized-originals/README.md#strategy-45-with-the-authors-nq-feed)
+  - Reference set-up 0.64 / 1.10. [Strategy 45 market rows in the README](optimized-originals/README.md#strategy-45-with-the-authors-nq-feed)
 
 ## Where the figures come from
 

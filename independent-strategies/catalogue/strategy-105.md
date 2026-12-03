@@ -1,6 +1,6 @@
 # Strategy 105: the author's open-source classes
 
-Written 2026-12-02 17:30 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-105.md`](../../strategies/strategy-105.md).
+Written 2026-12-02 20:24 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-105.md`](../../strategies/strategy-105.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -53,6 +53,7 @@ The class as downloaded, at its code defaults, on the market and bars the author
 - **Result:** no candidate that keeps the holding rule beat the study's reference set-up (score -2.23; best candidate `s2` 0.14; `s2` 0.14, `s1` -0.01, `s1b` -0.10 scored higher but hold positions longer than ten hours where the author's settings do not); the delivered class has the study's reference settings with one-contract sizing as its defaults. The score is a range-normalized Sharpe ratio of daily results after modeled costs, averaged over NQ, MNQ, ES and MES and over the whole history and 2024 to 2026.
 - **Delivered class:** [`Strategy105TheCatOptimized.cs`](../optimized-originals/Strategy105TheCatOptimized.cs), labeled `Strategy105TheCatOptimized`; its defaults are the settings for NQ and MNQ on 1-minute bars. ES and MES: 1-minute bars, the same settings.
 - **Variant: bar close.** The author's class acts inside the bar (`Calculate.OnEachTick`); a back-test on bars evaluates it once per bar close, and the tick history starts in late November 2025, so nothing before that can be tested tick by tick. This class therefore evaluates the same rules once per bar close (`Calculate.OnBarClose`), the mode every figure of this section was measured in. The each-tick variant is [`Strategy105TheCatOptimizedEachTick.cs`](../optimized-originals/Strategy105TheCatOptimizedEachTick.cs), its settings searched with a simulator on the tick history (and compared with NinjaTrader's Playback).
+- **Checked in NinjaTrader:** the delivered file, compiled and run with its own defaults on NQ and on ES, in the Analyzer set-up of the study's runs, gives exactly the trades of the study's final runs: NQ (3422 trades), ES (2896 trades).
 
 Back-tests on historical bars with one contract (one base unit for a class that sizes itself), after modeled costs:
 

@@ -1,6 +1,6 @@
 # Optimized versions of the author's open-source ATS strategies
 
-Written 2026-12-02 17:13 Central by the study's generator (`build_orig.py`).
+Written 2026-12-02 20:43 Central by the study's generator (`build_orig.py`).
 
 Every file here is an **optimized version** of one of the open-source strategy classes the author of Automated Trading
 Strategies published, and is labeled as such: the class and the file are named `<Class>Optimized`, the class lives in
@@ -54,7 +54,7 @@ settings for NQ, and for MNQ except where a setting is an amount of money: 33 ba
 also give the bar period and what to set on ES and MES. "One contract" in all figures means one base unit: a class that scales in, sizes itself or trades a pair holds more (Strategy25 stacks up to five entries, Strategy94v3 holds up to five contracts, the
 each-tick variant of 69v2 up to five on NQ and four on ES, 85v3 one mini and ten micros; the class's page gives the largest number of contracts held at one moment).
 
-**Contract months follow the chart.** 42 files add a series of another contract (6B: `Strategy38Optimized`; CL: `Strategy71EnergyOptimized`; ES: `Strategy61aOptimized`, `Strategy67min12Optimized`, `Strategy67min12OptimizedEachTick`, `Strategy67min13Optimized`, `Strategy67min13OptimizedEachTick`, `Strategy67min14Optimized`, `Strategy67min14OptimizedEachTick`, `Strategy67min15Optimized`, `Strategy67min15OptimizedEachTick`, `Strategy67min16Optimized`, `Strategy67min16OptimizedEachTick`, `Strategy67min17Optimized`, `Strategy67min17OptimizedEachTick`; GC: `Strategy37Optimized`, `Strategy71MetalsOptimized`; MNQ: `Strategy85v3Optimized`; NQ: `Strategy26Optimized`, `Strategy43Optimized`, `Strategy60Optimized`, `Strategy60aOptimized`, `Strategy63eOptimized`, `Strategy63fOptimized`, `Strategy63gOptimized`, `Strategy63hOptimized`, `Strategy64bOptimized`, `Strategy64cOptimized`, `Strategy65revOptimized`, `Strategy65revOptimizedEachTick`, `Strategy66Optimized`, `Strategy71EquitiesOptimized`, `Strategy72EquitiesOptimized`; RTY: `Strategy50Optimized`, `Strategy50a1Optimized`, `Strategy50c1Optimized`, `Strategy50c1revOptimized`, `Strategy50dOptimized`, `Strategy50f1Optimized`, `Strategy50g1Optimized`, `Strategy50iOptimized`, `Strategy51Optimized`, `Strategy61aOptimized`; YM: `Strategy61aOptimized`; ZN: `Strategy50dOptimized`, `Strategy50g1Optimized`). The author's classes name one month in their code (`NQ 12-26` and so on), which has to be edited at every rollover; in these files it is not written any more. The index futures (and 6B) take the chart's own month; ZN, GC, CL, whose calendars differ, take the contract NinjaTrader's rollover table calls current on the day the strategy starts. So after a rollover it is enough to roll the chart and start the strategy again. For ZN, GC, CL: if NinjaTrader's rollover table has no entry up to that day, the month is 12-26 (the table is read through the instrument `<root> 12-26`). The setting `AddedSeriesMonth` (empty by default) puts one month on every added series by hand, for example `12-26`. In the back-tests of this study the series are merged and back-adjusted, seen from the December 2026 contracts; with `AddedSeriesMonth` = `12-26` the files are the ones the study ran (checked by runs, see DECISIONS.md).
+**Contract months follow the chart.** 42 files with the `AddedSeriesMonth` setting add a series of another contract (6B: `Strategy38Optimized`; CL: `Strategy71EnergyOptimized`; ES: `Strategy61aOptimized`, `Strategy67min12Optimized`, `Strategy67min12OptimizedEachTick`, `Strategy67min13Optimized`, `Strategy67min13OptimizedEachTick`, `Strategy67min14Optimized`, `Strategy67min14OptimizedEachTick`, `Strategy67min15Optimized`, `Strategy67min15OptimizedEachTick`, `Strategy67min16Optimized`, `Strategy67min16OptimizedEachTick`, `Strategy67min17Optimized`, `Strategy67min17OptimizedEachTick`; GC: `Strategy37Optimized`, `Strategy71MetalsOptimized`; MNQ: `Strategy85v3Optimized`; NQ: `Strategy26Optimized`, `Strategy43Optimized`, `Strategy60Optimized`, `Strategy60aOptimized`, `Strategy63eOptimized`, `Strategy63fOptimized`, `Strategy63gOptimized`, `Strategy63hOptimized`, `Strategy64bOptimized`, `Strategy64cOptimized`, `Strategy65revOptimized`, `Strategy65revOptimizedEachTick`, `Strategy66Optimized`, `Strategy71EquitiesOptimized`, `Strategy72EquitiesOptimized`; RTY: `Strategy50Optimized`, `Strategy50a1Optimized`, `Strategy50c1Optimized`, `Strategy50c1revOptimized`, `Strategy50dOptimized`, `Strategy50f1Optimized`, `Strategy50g1Optimized`, `Strategy50iOptimized`, `Strategy51Optimized`, `Strategy61aOptimized`; YM: `Strategy61aOptimized`; ZN: `Strategy50dOptimized`, `Strategy50g1Optimized`). The author's classes name one month in their code (`NQ 12-26` and so on), which has to be edited at every rollover; in these files it is not written any more. The index futures (and 6B) take the chart's own month; ZN, GC, CL, whose calendars differ, take the contract NinjaTrader's rollover table calls current on the day the strategy starts. So after a rollover it is enough to roll the chart and start the strategy again. For ZN, GC, CL: if NinjaTrader's rollover table has no entry up to that day, the month is 12-26 (the table is read through the instrument `<root> 12-26`). The setting `AddedSeriesMonth` (empty by default) puts one month on every added series by hand, for example `12-26`. In the back-tests of this study the series are merged and back-adjusted, seen from the December 2026 contracts; with `AddedSeriesMonth` = `12-26` the files are the ones the study ran (checked by runs, see DECISIONS.md). The separate NQ-feed versions read the expiry directly from the chart for their NQ series. [Strategy 24, lines 92–94](Strategy24OptimizedNQFeed.cs#L92) and [Strategy 45, lines 123–124](Strategy45OptimizedNQFeed.cs#L123).
 
 Session times are on the US Central clock (Strategies 251, 252 and 253 keep the author's US Eastern clock settings, which the classes convert themselves). To reproduce the runs behind the figures: Strategy Analyzer, the front contract with
 merged back-adjusted data, order fill resolution High (Minute, 1) whatever the file's default is, slippage 0, no commission, default trading hours (`OpenAI03Optimized`: CME US Index Futures RTH; `Strategy732019to2020Optimized` and `Strategy732023to2024Optimized`: US Equities ETH); the study's
@@ -316,6 +316,96 @@ The Strategy Analyzer cannot reproduce these figures: on historical bars the cla
 | 69 | [`Strategy69v2OptimizedEachTick.cs`](Strategy69v2OptimizedEachTick.cs) | 50 / 50 min | 1 | −1.62 (−4.74 / −3.08) | n/a | −1.05 / −1.96 | −1.96 | −2.62 | −$44 (−0.27; 965) | $6 (0.75; 1,227) | −$175 (−2.97; 780) | −$23 (−3.49; 1,012) | – / – / – / – | 7 of 7 trades, 5 with the same exit (7 simulated); gross $770 against $765 |
 | 65 | [`Strategy65revOptimizedEachTick.cs`](Strategy65revOptimizedEachTick.cs) | 18 / 18 min | 1 | −1.68 (−5.35 / −3.66) | n/a | −1.49 / −1.86 | −3.31 | −3.15 | −$15 (−0.16; 1,654) | −$8 (−0.81; 1,678) | −$180 (−3.19; 1,634) | −$28 (−5.06; 1,633) | 1 (0) / – / – / – | 32 of 38 trades, 23 with the same exit (39 simulated); gross $2,700 against $2,785 |
 | 78 | [`Strategy78scalper2OptimizedEachTick.cs`](Strategy78scalper2OptimizedEachTick.cs) | 13 / 13 min | 2 | −2.23 (−6.59 / −14.65) | n/a | −2.24 / −2.48 | −2.46 | −2.27 | −$2,187 (−2.45; 19,153) | −$554 (−2.72; 52,265) | −$13,729 (−2.01; 70,762) | −$636 (−2.05; 46,324) | – / – / – / – | 2 of 2 trades, 0 with the same exit (11 simulated); gross −$30 against $35; **not confirmed** |
+
+## Author's NQ feed: 24 and 45
+
+On 2026-12-02 the owner approved separate versions that trade the chart instrument and take their signals from the NQ contract with the chart’s expiry. The optimized chart-feed classes remain the default. Strategy 24’s July release identifies fixed NQ signals as the basis for cross-market use. The independent review found that chart-dependent signals changed which off-NQ trades matched on both timestamps and side, and traced the same feed change in Strategy 45. [Review b01, finding 3](reviews/b01.md)
+
+### Strategy 24 with the author's NQ feed
+
+[`Strategy24OptimizedNQFeed.cs`](./Strategy24OptimizedNQFeed.cs) uses the VWMA signals on NQ's 5- and 15-minute series for the chart's contract month and sends orders to the chart instrument. [Review b01, finding 3](./reviews/b01.md)
+
+The reference uses the study's saved set-up. Exact settings for each market and feed are in `S/opt/review/f2445/queue_nq_feed.json`, in the rows keyed by the run IDs cited below.
+
+**Defaults of the class.** The author's settings (the study's reference set-up): with the NQ feed they score F 0.52 against 0.51 for the delivered settings (`s1`), and the owner chose on 2026-12-02 that the higher-scoring preset is this class's default; the chart-feed class `Strategy24Optimized` keeps its own. Run at these defaults on the test machine on 2026-12-02 on NQ and ES (runs `chk_nqf_Strategy24_NQ` and `chk_nqf_Strategy24_ES`, no setting applied), the class gave every trade of the reference set-up's author's-NQ-feed runs below (`afin1_oStrategy24_f2445_nqfeed_reference_NQ` and `_ES`), row for row (`S/opt/orig/identity_2026-12-02_nqfeed_defaults.json`).
+
+F on NQ, MNQ, ES, MES. Both feeds and both presets use the same scoring markets. The first line in each market cell shows full / recent range-normalized Sharpe and their mean (market score). The second line gives trades priced, net dollars per session at one contract, plain Sharpe (full, then recent), daily profit factor and largest daily-closing drawdown in dollars. The recent window starts in 2024. F averages the mini and micro scores within each eligible index, then averages the indices. Sources are the fresh Analyzer rows in the study scratchpad (S). Calculations use `S/opt/lib/finals.py` lines 65–96, `S/opt/lib/mkreport.py` lines 86–110 and `S/opt/deliver/build_ats.py` lines 170–198.
+
+**Delivered settings (`s1`).** F on NQ, MNQ, ES, MES, chart feed **0.76**, author’s NQ feed **0.51**.
+
+NQ identity · Identical (964 ordered trades). `S/results/afin1_oStrategy24_f2445_chart_s1_NQ/trades.csv` rows 1–964 and `S/results/afin1_oStrategy24_f2445_nqfeed_s1_NQ/trades.csv` rows 1–964
+
+| Traded market | Chart feed | Author’s NQ feed | Chart and NQ feed sources |
+|---|---|---|---|
+| NQ | 0.69 / 0.82 · 0.75<br>953 · $112 · 0.70 · 0.83 · 1.25 · $55,685 | 0.69 / 0.82 · 0.75<br>953 · $112 · 0.70 · 0.83 · 1.25 · $55,685 | `S/results/afin1_oStrategy24_f2445_chart_s1_NQ/trades.csv` rows 1–964; `S/results/afin1_oStrategy24_f2445_nqfeed_s1_NQ/trades.csv` rows 1–964 |
+| MNQ | 0.32 / 0.46 · 0.39<br>886 · $7 · 0.43 · 0.50 · 1.15 · $4,575 | 0.75 / 0.79 · 0.77<br>909 · $11 · 0.68 · 0.80 · 1.24 · $5,787 | `S/results/afin1_oStrategy24_f2445_chart_s1_MNQ/trades.csv` rows 1–900; `S/results/afin1_oStrategy24_f2445_nqfeed_s1_MNQ/trades.csv` rows 1–924 |
+| ES | 0.78 / 1.37 · 1.07<br>941 · $58 · 0.76 · 1.27 · 1.26 · $23,293 | 0.40 / 0.31 · 0.35<br>953 · $35 · 0.40 · 0.43 · 1.13 · $50,302 | `S/results/afin1_oStrategy24_f2445_chart_s1_ES/trades.csv` rows 1–953; `S/results/afin1_oStrategy24_f2445_nqfeed_s1_ES/trades.csv` rows 1–964 |
+| MES | 0.83 / 0.86 · 0.85<br>585 · $8 · 0.99 · 0.98 · 1.33 · $2,403 | 0.09 / 0.24 · 0.17<br>592 · $2 · 0.19 · 0.37 · 1.06 · $5,715 | `S/results/afin1_oStrategy24_f2445_chart_s1_MES/trades.csv` rows 1–595; `S/results/afin1_oStrategy24_f2445_nqfeed_s1_MES/trades.csv` rows 1–598 |
+
+**Reference set-up.** F on NQ, MNQ, ES, MES, chart feed **0.12**, author’s NQ feed **0.52**.
+
+NQ identity · Identical (898 ordered trades). `S/results/afin1_oStrategy24_f2445_chart_reference_NQ/trades.csv` rows 1–898 and `S/results/afin1_oStrategy24_f2445_nqfeed_reference_NQ/trades.csv` rows 1–898
+
+| Traded market | Chart feed | Author’s NQ feed | Chart and NQ feed sources |
+|---|---|---|---|
+| NQ | 0.96 / 0.16 · 0.56<br>889 · $129 · 0.81 · 0.38 · 1.30 · $72,265 | 0.96 / 0.16 · 0.56<br>889 · $129 · 0.81 · 0.38 · 1.30 · $72,265 | `S/results/afin1_oStrategy24_f2445_chart_reference_NQ/trades.csv` rows 1–898; `S/results/afin1_oStrategy24_f2445_nqfeed_reference_NQ/trades.csv` rows 1–898 |
+| MNQ | 0.83 / 0.76 · 0.79<br>827 · $14 · 0.90 · 0.82 · 1.35 · $4,709 | 0.89 / 0.14 · 0.51<br>849 · $12 · 0.75 · 0.36 · 1.28 · $7,308 | `S/results/afin1_oStrategy24_f2445_chart_reference_MNQ/trades.csv` rows 1–834; `S/results/afin1_oStrategy24_f2445_nqfeed_reference_MNQ/trades.csv` rows 1–860 |
+| ES | −0.08 / −0.61 · −0.34<br>914 · −$3 · −0.04 · −0.51 · 0.99 · $64,554 | 0.80 / 0.36 · 0.58<br>889 · $60 · 0.70 · 0.45 · 1.26 · $34,570 | `S/results/afin1_oStrategy24_f2445_chart_reference_ES/trades.csv` rows 1–922; `S/results/afin1_oStrategy24_f2445_nqfeed_reference_ES/trades.csv` rows 1–898 |
+| MES | −0.37 / −0.71 · −0.54<br>566 · −$2 · −0.25 · −0.60 · 0.92 · $8,852 | 0.53 / 0.30 · 0.41<br>555 · $5 · 0.52 · 0.39 · 1.18 · $3,570 | `S/results/afin1_oStrategy24_f2445_chart_reference_MES/trades.csv` rows 1–574; `S/results/afin1_oStrategy24_f2445_nqfeed_reference_MES/trades.csv` rows 1–564 |
+
+### Strategy 45 with the author's NQ feed
+
+[`Strategy45OptimizedNQFeed.cs`](./Strategy45OptimizedNQFeed.cs) uses the MACD on NQ's 30-minute series and the bid from that series for the chart's contract month and sends orders to the chart instrument. [Review b01, finding 3](./reviews/b01.md)
+
+The reference uses the study's saved set-up. Strategy 45 uses one contract at every profit tier in this comparison. Exact settings for each market and feed are in `S/opt/review/f2445/queue_nq_feed.json`, in the rows keyed by the run IDs cited below.
+
+**Defaults of the class.** The author's settings (the study's reference set-up with one contract at every profit tier): with the NQ feed they score F 1.10 against 0.14 for the delivered settings (`s2`), and the owner chose on 2026-12-02 that the higher-scoring preset is this class's default; the chart-feed class `Strategy45Optimized` keeps its own. Run at these defaults on the test machine on 2026-12-02 on NQ and ES (runs `chk_nqf_Strategy45_NQ` and `chk_nqf_Strategy45_ES`, no setting applied), the class gave every trade of the reference set-up's author's-NQ-feed runs below (`afin1_oStrategy45_f2445_nqfeed_reference_NQ` and `_ES`), row for row (`S/opt/orig/identity_2026-12-02_nqfeed_defaults.json`).
+
+F on NQ, MNQ, ES, MES. Both feeds and both presets use the same scoring markets. The first line in each market cell shows full / recent range-normalized Sharpe and their mean (market score). The second line gives trades priced, net dollars per session at one contract, plain Sharpe (full, then recent), daily profit factor and largest daily-closing drawdown in dollars. The recent window starts in 2024. F averages the mini and micro scores within each eligible index, then averages the indices. Sources are the fresh Analyzer rows in the study scratchpad (S). Calculations use `S/opt/lib/finals.py` lines 65–96, `S/opt/lib/mkreport.py` lines 86–110 and `S/opt/deliver/build_ats.py` lines 170–198.
+
+**Delivered settings (`s2`).** F on NQ, MNQ, ES, MES, chart feed **0.78**, author’s NQ feed **0.14**.
+
+NQ identity · Identical (348 ordered trades). `S/results/afin1_oStrategy45_f2445_chart_s2_NQ/trades.csv` rows 1–348 and `S/results/afin1_oStrategy45_f2445_nqfeed_s2_NQ/trades.csv` rows 1–348
+
+| Traded market | Chart feed | Author’s NQ feed | Chart and NQ feed sources |
+|---|---|---|---|
+| NQ | 0.03 / 0.48 · 0.26<br>345 · $17 · 0.23 · 0.63 · 1.12 · $38,087 | 0.03 / 0.48 · 0.26<br>345 · $17 · 0.23 · 0.63 · 1.12 · $38,087 | `S/results/afin1_oStrategy45_f2445_chart_s2_NQ/trades.csv` rows 1–348; `S/results/afin1_oStrategy45_f2445_nqfeed_s2_NQ/trades.csv` rows 1–348 |
+| MNQ | 0.18 / 0.44 · 0.31<br>328 · $2 · 0.32 · 0.60 · 1.17 · $2,678 | 0.06 / 0.46 · 0.26<br>327 · $2 · 0.23 · 0.62 · 1.12 · $3,870 | `S/results/afin1_oStrategy45_f2445_chart_s2_MNQ/trades.csv` rows 1–331; `S/results/afin1_oStrategy45_f2445_nqfeed_s2_MNQ/trades.csv` rows 1–330 |
+| ES | 0.87 / 1.85 · 1.36<br>325 · $36 · 1.09 · 1.89 · 1.80 · $11,832 | −0.21 / 0.22 · 0.01<br>136 · −$3 · −0.19 · 0.20 · 0.86 · $16,062 | `S/results/afin1_oStrategy45_f2445_chart_s2_ES/trades.csv` rows 1–329; `S/results/afin1_oStrategy45_f2445_nqfeed_s2_ES/trades.csv` rows 1–137 |
+| MES | 0.81 / 1.54 · 1.18<br>183 · $3 · 0.99 · 1.68 · 1.65 · $776 | −0.12 / 0.17 · 0.03<br>78 · −$0.4 · −0.22 · 0.15 · 0.84 · $1,197 | `S/results/afin1_oStrategy45_f2445_chart_s2_MES/trades.csv` rows 1–184; `S/results/afin1_oStrategy45_f2445_nqfeed_s2_MES/trades.csv` rows 1–78 |
+
+**Strategy 45 bracket orders**
+
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_s2_NQ/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_s2_NQ/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_s2_MNQ/ntlog.txt` at line 2 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_s2_MNQ/ntlog.txt` at line 2 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_s2_ES/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_s2_ES/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_s2_MES/ntlog.txt` at line 1 (target)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_s2_MES/ntlog.txt` at line 1 (stop)
+
+**Reference set-up.** F on NQ, MNQ, ES, MES, chart feed **0.64**, author’s NQ feed **1.10**.
+
+NQ identity · Identical (361 ordered trades). `S/results/afin1_oStrategy45_f2445_chart_reference_NQ/trades.csv` rows 1–361 and `S/results/afin1_oStrategy45_f2445_nqfeed_reference_NQ/trades.csv` rows 1–361
+
+| Traded market | Chart feed | Author’s NQ feed | Chart and NQ feed sources |
+|---|---|---|---|
+| NQ | 0.80 / 1.31 · 1.06<br>358 · $64 · 0.90 · 1.27 · 1.49 · $17,279 | 0.80 / 1.31 · 1.06<br>358 · $64 · 0.90 · 1.27 · 1.49 · $17,279 | `S/results/afin1_oStrategy45_f2445_chart_reference_NQ/trades.csv` rows 1–361; `S/results/afin1_oStrategy45_f2445_nqfeed_reference_NQ/trades.csv` rows 1–361 |
+| MNQ | 0.63 / 0.96 · 0.79<br>340 · $5 · 0.67 · 0.85 · 1.35 · $2,715 | 0.78 / 1.29 · 1.03<br>338 · $6 · 0.88 · 1.25 · 1.48 · $1,746 | `S/results/afin1_oStrategy45_f2445_chart_reference_MNQ/trades.csv` rows 1–342; `S/results/afin1_oStrategy45_f2445_nqfeed_reference_MNQ/trades.csv` rows 1–340 |
+| ES | 0.40 / 0.61 · 0.50<br>399 · $26 · 0.56 · 0.70 · 1.29 · $26,091 | 0.91 / 1.44 · 1.18<br>358 · $38 · 1.07 · 1.46 · 1.62 · $9,676 | `S/results/afin1_oStrategy45_f2445_chart_reference_ES/trades.csv` rows 1–402; `S/results/afin1_oStrategy45_f2445_nqfeed_reference_ES/trades.csv` rows 1–361 |
+| MES | −0.05 / 0.47 · 0.21<br>256 · $0.2 · 0.04 · 0.64 · 1.02 · $2,781 | 0.91 / 1.39 · 1.15<br>201 · $3 · 0.93 · 1.40 · 1.52 · $854 | `S/results/afin1_oStrategy45_f2445_chart_reference_MES/trades.csv` rows 1–261; `S/results/afin1_oStrategy45_f2445_nqfeed_reference_MES/trades.csv` rows 1–203 |
+
+**Strategy 45 bracket orders**
+
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_reference_NQ/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_reference_NQ/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_reference_MNQ/ntlog.txt` at line 2 (target)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_reference_MNQ/ntlog.txt` at line 2 (target)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_reference_ES/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_reference_ES/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_reference_MES/ntlog.txt` at line 1 (target)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_reference_MES/ntlog.txt` at line 1 (target)
 
 ## Choices made in this study without asking
 

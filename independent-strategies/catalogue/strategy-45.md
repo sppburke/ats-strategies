@@ -1,6 +1,6 @@
 # Strategy 45: the author's open-source classes
 
-Written 2026-12-01 09:46 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-45.md`](../../strategies/strategy-45.md).
+Written 2026-12-02 20:52 Central by the study's generator (`catalogue_orig.py`). Part of the [catalogue of the open-source ATS strategies](../CATALOGUE.md). The archive's page for this number, with every post and file: [`strategies/strategy-45.md`](../../strategies/strategy-45.md).
 
 The classes on this page were written and published by the author of Automated Trading Strategies as open source. The descriptions are written from their source files. Figures marked as the author's are the author's back-tests or simulated forward tests, not runs made here and not live results; nothing on this page is advice.
 
@@ -138,3 +138,58 @@ Extension (2026-11-30 09:45 Central, after the study of the runs above and befor
 </details>
 
 - **Independent review** ([b01](../optimized-originals/reviews/b01.md), 2026-11-30 14:24; another model recomputed the choice and the figures from the raw run records): findings that concern this class: 3, 4, 5, 7, 8, 9, 10, 11, 13; corrected or answered since: 3, 5, 7, 8. The reviewer on the weight of the evidence (figures as they were on that day): Across 360/162 settings, walk-forward scored 0.70/−0.12 and overfitting was 60%. NQ lost money in four years. Its five-length mean was 0.20, ES’s 0.79. The best 5% supplied 369%/87% and double costs leave $12/$32. Bar-close bid snapshots and absent bracket legs matter more than the precision of those dollar estimates.
+
+
+### Strategy 45 with the author's NQ feed
+
+[`Strategy45OptimizedNQFeed.cs`](../optimized-originals/Strategy45OptimizedNQFeed.cs) uses the MACD on NQ's 30-minute series and the bid from that series for the chart's contract month and sends orders to the chart instrument. [Review b01, finding 3](../optimized-originals/reviews/b01.md)
+
+The reference uses the study's saved set-up. Strategy 45 uses one contract at every profit tier in this comparison. Exact settings for each market and feed are in `S/opt/review/f2445/queue_nq_feed.json`, in the rows keyed by the run IDs cited below.
+
+**Defaults of the class.** The author's settings (the study's reference set-up with one contract at every profit tier): with the NQ feed they score F 1.10 against 0.14 for the delivered settings (`s2`), and the owner chose on 2026-12-02 that the higher-scoring preset is this class's default; the chart-feed class `Strategy45Optimized` keeps its own. Run at these defaults on the test machine on 2026-12-02 on NQ and ES (runs `chk_nqf_Strategy45_NQ` and `chk_nqf_Strategy45_ES`, no setting applied), the class gave every trade of the reference set-up's author's-NQ-feed runs below (`afin1_oStrategy45_f2445_nqfeed_reference_NQ` and `_ES`), row for row (`S/opt/orig/identity_2026-12-02_nqfeed_defaults.json`).
+
+F on NQ, MNQ, ES, MES. Both feeds and both presets use the same scoring markets. The first line in each market cell shows full / recent range-normalized Sharpe and their mean (market score). The second line gives trades priced, net dollars per session at one contract, plain Sharpe (full, then recent), daily profit factor and largest daily-closing drawdown in dollars. The recent window starts in 2024. F averages the mini and micro scores within each eligible index, then averages the indices. Sources are the fresh Analyzer rows in the study scratchpad (S). Calculations use `S/opt/lib/finals.py` lines 65–96, `S/opt/lib/mkreport.py` lines 86–110 and `S/opt/deliver/build_ats.py` lines 170–198.
+
+**Delivered settings (`s2`).** F on NQ, MNQ, ES, MES, chart feed **0.78**, author’s NQ feed **0.14**.
+
+NQ identity · Identical (348 ordered trades). `S/results/afin1_oStrategy45_f2445_chart_s2_NQ/trades.csv` rows 1–348 and `S/results/afin1_oStrategy45_f2445_nqfeed_s2_NQ/trades.csv` rows 1–348
+
+| Traded market | Chart feed | Author’s NQ feed | Chart and NQ feed sources |
+|---|---|---|---|
+| NQ | 0.03 / 0.48 · 0.26<br>345 · $17 · 0.23 · 0.63 · 1.12 · $38,087 | 0.03 / 0.48 · 0.26<br>345 · $17 · 0.23 · 0.63 · 1.12 · $38,087 | `S/results/afin1_oStrategy45_f2445_chart_s2_NQ/trades.csv` rows 1–348; `S/results/afin1_oStrategy45_f2445_nqfeed_s2_NQ/trades.csv` rows 1–348 |
+| MNQ | 0.18 / 0.44 · 0.31<br>328 · $2 · 0.32 · 0.60 · 1.17 · $2,678 | 0.06 / 0.46 · 0.26<br>327 · $2 · 0.23 · 0.62 · 1.12 · $3,870 | `S/results/afin1_oStrategy45_f2445_chart_s2_MNQ/trades.csv` rows 1–331; `S/results/afin1_oStrategy45_f2445_nqfeed_s2_MNQ/trades.csv` rows 1–330 |
+| ES | 0.87 / 1.85 · 1.36<br>325 · $36 · 1.09 · 1.89 · 1.80 · $11,832 | −0.21 / 0.22 · 0.01<br>136 · −$3 · −0.19 · 0.20 · 0.86 · $16,062 | `S/results/afin1_oStrategy45_f2445_chart_s2_ES/trades.csv` rows 1–329; `S/results/afin1_oStrategy45_f2445_nqfeed_s2_ES/trades.csv` rows 1–137 |
+| MES | 0.81 / 1.54 · 1.18<br>183 · $3 · 0.99 · 1.68 · 1.65 · $776 | −0.12 / 0.17 · 0.03<br>78 · −$0.4 · −0.22 · 0.15 · 0.84 · $1,197 | `S/results/afin1_oStrategy45_f2445_chart_s2_MES/trades.csv` rows 1–184; `S/results/afin1_oStrategy45_f2445_nqfeed_s2_MES/trades.csv` rows 1–78 |
+
+**Strategy 45 bracket orders**
+
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_s2_NQ/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_s2_NQ/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_s2_MNQ/ntlog.txt` at line 2 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_s2_MNQ/ntlog.txt` at line 2 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_s2_ES/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_s2_ES/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_s2_MES/ntlog.txt` at line 1 (target)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_s2_MES/ntlog.txt` at line 1 (stop)
+
+**Reference set-up.** F on NQ, MNQ, ES, MES, chart feed **0.64**, author’s NQ feed **1.10**.
+
+NQ identity · Identical (361 ordered trades). `S/results/afin1_oStrategy45_f2445_chart_reference_NQ/trades.csv` rows 1–361 and `S/results/afin1_oStrategy45_f2445_nqfeed_reference_NQ/trades.csv` rows 1–361
+
+| Traded market | Chart feed | Author’s NQ feed | Chart and NQ feed sources |
+|---|---|---|---|
+| NQ | 0.80 / 1.31 · 1.06<br>358 · $64 · 0.90 · 1.27 · 1.49 · $17,279 | 0.80 / 1.31 · 1.06<br>358 · $64 · 0.90 · 1.27 · 1.49 · $17,279 | `S/results/afin1_oStrategy45_f2445_chart_reference_NQ/trades.csv` rows 1–361; `S/results/afin1_oStrategy45_f2445_nqfeed_reference_NQ/trades.csv` rows 1–361 |
+| MNQ | 0.63 / 0.96 · 0.79<br>340 · $5 · 0.67 · 0.85 · 1.35 · $2,715 | 0.78 / 1.29 · 1.03<br>338 · $6 · 0.88 · 1.25 · 1.48 · $1,746 | `S/results/afin1_oStrategy45_f2445_chart_reference_MNQ/trades.csv` rows 1–342; `S/results/afin1_oStrategy45_f2445_nqfeed_reference_MNQ/trades.csv` rows 1–340 |
+| ES | 0.40 / 0.61 · 0.50<br>399 · $26 · 0.56 · 0.70 · 1.29 · $26,091 | 0.91 / 1.44 · 1.18<br>358 · $38 · 1.07 · 1.46 · 1.62 · $9,676 | `S/results/afin1_oStrategy45_f2445_chart_reference_ES/trades.csv` rows 1–402; `S/results/afin1_oStrategy45_f2445_nqfeed_reference_ES/trades.csv` rows 1–361 |
+| MES | −0.05 / 0.47 · 0.21<br>256 · $0.2 · 0.04 · 0.64 · 1.02 · $2,781 | 0.91 / 1.39 · 1.15<br>201 · $3 · 0.93 · 1.40 · 1.52 · $854 | `S/results/afin1_oStrategy45_f2445_chart_reference_MES/trades.csv` rows 1–261; `S/results/afin1_oStrategy45_f2445_nqfeed_reference_MES/trades.csv` rows 1–203 |
+
+**Strategy 45 bracket orders**
+
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_reference_NQ/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_reference_NQ/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_reference_MNQ/ntlog.txt` at line 2 (target)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_reference_MNQ/ntlog.txt` at line 2 (target)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_reference_ES/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_reference_ES/ntlog.txt` at line 1 (stop)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_chart_reference_MES/ntlog.txt` at line 1 (target)
+- Skipped bracket legs in `S/results/afin1_oStrategy45_f2445_nqfeed_reference_MES/ntlog.txt` at line 1 (target)
