@@ -4,6 +4,10 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 
 > **Private archive.** Most of this is paid subscriber content and the publisher's copyright. It is here for the subscriber's own use. Keep the repository private and do not redistribute it.
 
+## Per-future optimization (in progress)
+
+The 18 futures every ATS, NinjaBot and OrderFlox strategy is being optimized on, which strategy turns out best for each future, and the $50 million basket built from them: [PER-FUTURE-OPTIMIZATION.md](PER-FUTURE-OPTIMIZATION.md). Started 2026-12-08; filled in as results arrive.
+
 ## Start here
 
 | I want to… | Go to |
