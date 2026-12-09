@@ -7,6 +7,7 @@ Status: **in progress** (started 2026-12-08). The same file is kept in the three
 - Optimize every strategy of ATS, NinjaBot and OrderFlox on each of the 18 futures below.
 - Save the best version of each strategy per future in its own repository, state prominently which strategy belongs to which future, update the READMEs everywhere, and push.
 - Then build the combination that maximizes risk-adjusted return, with at most one strategy per future and any number of future/strategy pairs (up to all 18), for a **$50,000,000** pool: every relevant statistic of each best pair and of the basket, and the capital to give each pair.
+- **Open-source strategies only** (owner, 2026-12-08): "make sure to only use open sourced strategies and make new optimized versions of those". Candidates: in `ats-strategies`, the classes of `independent-strategies/optimized/` (built from the repository's own independent replicas, never from the author's code); in `ninja-bot`, `Open Source Strategies/` and the `Optimized Strategies/` classes built from them; in `orderflox-strategies`, `OrderFloxAlgorithmsOpen/` and `OrderFloxAlgorithmsOptimized/`. Each future gets a new optimized version of each open class, saved in that class's repository.
 
 ## The 18 futures
 
