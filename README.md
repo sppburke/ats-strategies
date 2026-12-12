@@ -4,9 +4,21 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 
 > **Private archive.** Most of this is paid subscriber content and the publisher's copyright. It is here for the subscriber's own use. Keep the repository private and do not redistribute it.
 
-## Per-future optimization (in progress)
+<!-- per-future-optimization:start -->
+## Per-future optimization
 
-The 18 futures every ATS, NinjaBot and OrderFlox strategy is being optimized on, which strategy turns out best for each future, and the $50 million basket built from them: [PER-FUTURE-OPTIMIZATION.md](PER-FUTURE-OPTIMIZATION.md). Started 2026-12-08; filled in as results arrive.
+[Study results, futures universe, and basket](PER-FUTURE-OPTIMIZATION.md)
+
+| Future | Exchange | Strategy |
+| --- | --- | --- |
+| CL | NYMEX | [Strategy4455Optimized_CL](independent-strategies/per-future/CL/Strategy4455Optimized_CL.cs)<br>**not recommended, not in the basket** |
+| ZB | CBOT | [Strategy4EnhancedOptimized_ZB](independent-strategies/per-future/ZB/Strategy4EnhancedOptimized_ZB.cs)<br>**not recommended, not in the basket** |
+| ZC | CBOT | [Strategy101v2Optimized_ZC](independent-strategies/per-future/ZC/Strategy101v2Optimized_ZC.cs)<br>**not recommended, not in the basket** |
+| ZF | CBOT | [Strategy134Optimized_ZF](independent-strategies/per-future/ZF/Strategy134Optimized_ZF.cs)<br>**not recommended, not in the basket** |
+| ZN | CBOT | [Strategy4EnhancedOptimized_ZN](independent-strategies/per-future/ZN/Strategy4EnhancedOptimized_ZN.cs)<br>**not recommended, not in the basket** |
+| ZQ | CBOT | [Strategy112Optimized_ZQ](independent-strategies/per-future/ZQ/Strategy112Optimized_ZQ.cs)<br>**not recommended, not in the basket** |
+| ZT | CBOT | [Strategy101v2Optimized_ZT](independent-strategies/per-future/ZT/Strategy101v2Optimized_ZT.cs)<br>**not recommended, not in the basket** |
+<!-- per-future-optimization:end -->
 
 ## Start here
 

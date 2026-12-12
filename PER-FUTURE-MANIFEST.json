@@ -1,0 +1,265 @@
+{
+  "branch_commits": {
+    "ats": "32a780b90708ec6d1c785393a8754950e4843529",
+    "ninjabot": "a5e690d5671bd3db2558da62027f5ff6e2142202",
+    "orderflox": "2ce64d412af9b9c5ddce40562aa416a35081166c587929515b04a0e659a5aece"
+  },
+  "finals_sha256": "1a6d158f916ce445f4504d2de476595b2363f550aac97789bd8e2a5f6c137604",
+  "outputs": {
+    "ats/Strategy101v2Optimized/ZC/stage3_ats_Strategy101v2Optimized_ZC_3882118c08": {
+      "fingerprinted_sources": [
+        "independent-strategies/optimized/Strategy101v2Optimized.cs"
+      ],
+      "generated_sha256": "e8bbbb44906c1055bf0c69a4f38753277b3392f140c5ad331f63f70cc9a8c42c",
+      "path": "independent-strategies/per-future/ZC/Strategy101v2Optimized_ZC.cs",
+      "repo": "ats",
+      "source_sha256": "b0c7333eaca31eaa8c00e34490217f12907ac5c96f4ac6891abfc283f3ff4095",
+      "sources": {
+        "independent-strategies/optimized/Strategy101v2Optimized.cs": "a729fa79b8ffc6557d66e31a7e373b954196c1c5cdc2ae8da124415b320140e4"
+      }
+    },
+    "ats/Strategy101v2Optimized/ZT/stage3_ats_Strategy101v2Optimized_ZT_0048ec41bb": {
+      "fingerprinted_sources": [
+        "independent-strategies/optimized/Strategy101v2Optimized.cs"
+      ],
+      "generated_sha256": "887bf4045a0b770e4bb03851b5ed80ae436a3c0e17655ebfdb572e074167745e",
+      "path": "independent-strategies/per-future/ZT/Strategy101v2Optimized_ZT.cs",
+      "repo": "ats",
+      "source_sha256": "b0c7333eaca31eaa8c00e34490217f12907ac5c96f4ac6891abfc283f3ff4095",
+      "sources": {
+        "independent-strategies/optimized/Strategy101v2Optimized.cs": "a729fa79b8ffc6557d66e31a7e373b954196c1c5cdc2ae8da124415b320140e4"
+      }
+    },
+    "ats/Strategy112Optimized/ZQ/stage3_ats_Strategy112Optimized_ZQ_8f5c17735e": {
+      "fingerprinted_sources": [
+        "independent-strategies/optimized/Strategy112Optimized.cs"
+      ],
+      "generated_sha256": "2a16d2999787a7edc06f3e51857e90e83f5daeb1dbc30c5bc889a033fffc308c",
+      "path": "independent-strategies/per-future/ZQ/Strategy112Optimized_ZQ.cs",
+      "repo": "ats",
+      "source_sha256": "661acdb5059095ca7a54db06a994413322b22b65ac3e2311f3cdb2dcae4155f2",
+      "sources": {
+        "independent-strategies/optimized/Strategy112Optimized.cs": "a6beb67d37c9f44382c4cb2c2e76d0c0415440949e2cbb52f68408be1ba08d5c"
+      }
+    },
+    "ats/Strategy134Optimized/ZF/stage3_ats_Strategy134Optimized_ZF_2f2dd33aaa": {
+      "fingerprinted_sources": [
+        "independent-strategies/optimized/Strategy134Optimized.cs"
+      ],
+      "generated_sha256": "6dda83170a5efb2dafa4d6070e31d3dab0a650625c224e75192d89368497f875",
+      "path": "independent-strategies/per-future/ZF/Strategy134Optimized_ZF.cs",
+      "repo": "ats",
+      "source_sha256": "eaf6ea53dd9a94286a00bb8358bd2121c96a10fff8c7736f6a97162f1c4b7111",
+      "sources": {
+        "independent-strategies/optimized/Strategy134Optimized.cs": "f21a2653930db6de19e715f4a02d48b3bd5e29be9e41cf2e56bad5106cb4dc10"
+      }
+    },
+    "ats/Strategy4455Optimized/CL/stage3_ats_Strategy4455Optimized_CL_6b320419eb": {
+      "fingerprinted_sources": [
+        "independent-strategies/DoubleStochasticsinput.cs",
+        "independent-strategies/optimized/Strategy4455Optimized.cs"
+      ],
+      "generated_sha256": "4e08bac43d54e1e7a6e02585cb65feff95c7a93ba36e6ad566e220cc28b96536",
+      "path": "independent-strategies/per-future/CL/Strategy4455Optimized_CL.cs",
+      "repo": "ats",
+      "source_sha256": "b1d31a58b65d59d8762992997a066ec2b53a24c811de4cbb17d5b18b99b2c2f2",
+      "sources": {
+        "independent-strategies/DoubleStochasticsinput.cs": "72d66e09b9817b62ebd581c8d2b474e190db476f8cc6c0147480cfe4ec95c638",
+        "independent-strategies/optimized/Strategy4455Optimized.cs": "03c20d2d6538a0edf572faee02cc0d2423189fcb39afbfcd51a9f8606324fe81"
+      }
+    },
+    "ats/Strategy4EnhancedOptimized/ZB/stage3_ats_Strategy4EnhancedOptimized_ZB_19fb009d70": {
+      "fingerprinted_sources": [
+        "independent-strategies/optimized/Strategy4EnhancedOptimized.cs"
+      ],
+      "generated_sha256": "fe2ac1d554c29f582b8b575832c432855d9547758020c7616dac4f50c820d4b5",
+      "path": "independent-strategies/per-future/ZB/Strategy4EnhancedOptimized_ZB.cs",
+      "repo": "ats",
+      "source_sha256": "0f6a352855eb0d92f1d0a104b16629a2a683f95bcaec5fe54f370198ee60c948",
+      "sources": {
+        "independent-strategies/optimized/Strategy4EnhancedOptimized.cs": "231d3a319c64bbe4a227de66aceee89876d0170f190c40760f471faae2defbcc"
+      }
+    },
+    "ats/Strategy4EnhancedOptimized/ZN/stage3_ats_Strategy4EnhancedOptimized_ZN_08d15b93d9": {
+      "fingerprinted_sources": [
+        "independent-strategies/optimized/Strategy4EnhancedOptimized.cs"
+      ],
+      "generated_sha256": "8948502d3c8f5885d31809159239cfb89e95d5c2b022f074b087981d51cf01db",
+      "path": "independent-strategies/per-future/ZN/Strategy4EnhancedOptimized_ZN.cs",
+      "repo": "ats",
+      "source_sha256": "0f6a352855eb0d92f1d0a104b16629a2a683f95bcaec5fe54f370198ee60c948",
+      "sources": {
+        "independent-strategies/optimized/Strategy4EnhancedOptimized.cs": "231d3a319c64bbe4a227de66aceee89876d0170f190c40760f471faae2defbcc"
+      }
+    },
+    "ninjabot/OpenMomentumOptimized/MNQ/stage3_ninjabot_OpenMomentumOptimized_MNQ_93b1e1a0ee": {
+      "fingerprinted_sources": [
+        "Open Source Strategies/Indicators/OpenMomentumSignals.cs",
+        "Open Source Strategies/NinjaBotAI/_common/OpenBotBase.cs",
+        "Open Source Strategies/NinjaBotAI/_common/OpenSourceStrategiesCommon.cs",
+        "Optimized Strategies/NinjaBotAI/Momentum/OpenMomentumOptimized.cs",
+        "Optimized Strategies/NinjaBotAI/_common/OpenOptimizedBase.cs"
+      ],
+      "generated_sha256": "2316b26746cbad4e111d03d6ab98e6edfc071cfd0bfc6248218fa082996e4521",
+      "path": "Per-Future Strategies/MNQ/OpenMomentumOptimized_MNQ_S0.cs",
+      "repo": "ninjabot",
+      "source_sha256": "78ad7c408aa09cfecb461a4e3d2971bd10424a9932c21c39c2c25cac0823992f",
+      "sources": {
+        "Open Source Strategies/Indicators/OpenMomentumSignals.cs": "140c90d0afcdc6695d67f7372296697680ae79a213b0caf5f3e88a8b22a19a01",
+        "Open Source Strategies/NinjaBotAI/_common/OpenBotBase.cs": "eee18acb33963ea02513226a18c8e60d32f3c6686607f1f614f1019f2ffcd5bc",
+        "Open Source Strategies/NinjaBotAI/_common/OpenSourceStrategiesCommon.cs": "126960e1ae16a0231b34b2ef8aa42ba6aa0592590a165f61ea034874efc24b05",
+        "Optimized Strategies/NinjaBotAI/Momentum/OpenMomentumOptimized.cs": "52cd76fc3b582996076973c3a29066e601c2ac61f43a4b23fb605eb181b85029",
+        "Optimized Strategies/NinjaBotAI/_common/OpenOptimizedBase.cs": "ae9e8a0eeedf1fe29eaf503d62ffabcbd5302ca178569fc68453efe51e227a17"
+      }
+    },
+    "orderflox/OpenPressureFlow/FESX/stage3_orderflox_OpenPressureFlowPF_FESX_211bf41b2c": {
+      "fingerprinted_sources": [
+        "classes/final_1210/OpenPressureFlowPF.cs"
+      ],
+      "generated_sha256": "5afaef7cd8a1f29d8686bbf6f09a297f8c0716972e73ccf7e65095e6190a81a7",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/FESX/OpenPressureFlow_FESX.cs",
+      "repo": "orderflox",
+      "source_sha256": "104b2c5acfd362920013b935a5ae43984d54063d5be7674960c1e4052787c761",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs": "a0fbd73bbc77f584d720b37e287a218ea4d649c50f55f8bf2d68d3fb6237e0b4",
+        "classes/final_1210/OpenPressureFlowPF.cs": "053c5339178660398060e4d11990d46c8c3233221f23e7a26fb955edebaab5f3"
+      }
+    },
+    "orderflox/OpenPressureFlow/FGBL/stage3_orderflox_OpenPressureFlowPF_FGBL_12ff0d77bd": {
+      "fingerprinted_sources": [
+        "classes/final_1210/OpenPressureFlowPF.cs"
+      ],
+      "generated_sha256": "7cbc19dbd2ba4403071eccd44d1b98b181c02198da4bc64cacbd2482cbda1f23",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/FGBL/OpenPressureFlow_FGBL.cs",
+      "repo": "orderflox",
+      "source_sha256": "104b2c5acfd362920013b935a5ae43984d54063d5be7674960c1e4052787c761",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs": "a0fbd73bbc77f584d720b37e287a218ea4d649c50f55f8bf2d68d3fb6237e0b4",
+        "classes/final_1210/OpenPressureFlowPF.cs": "053c5339178660398060e4d11990d46c8c3233221f23e7a26fb955edebaab5f3"
+      }
+    },
+    "orderflox/OpenPressureFlow/FGBM/stage3_orderflox_OpenPressureFlowPF_FGBM_f8dc7bbef2": {
+      "fingerprinted_sources": [
+        "classes/final_1210/OpenPressureFlowPF.cs"
+      ],
+      "generated_sha256": "84ef8c28c5168df26599bb9e51ac34cacf7831f47d6e5235ff1813f4902a5b62",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/FGBM/OpenPressureFlow_FGBM.cs",
+      "repo": "orderflox",
+      "source_sha256": "104b2c5acfd362920013b935a5ae43984d54063d5be7674960c1e4052787c761",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs": "a0fbd73bbc77f584d720b37e287a218ea4d649c50f55f8bf2d68d3fb6237e0b4",
+        "classes/final_1210/OpenPressureFlowPF.cs": "053c5339178660398060e4d11990d46c8c3233221f23e7a26fb955edebaab5f3"
+      }
+    },
+    "orderflox/OpenPressureFlow/FGBS/stage3_orderflox_OpenPressureFlowPF_FGBS_44db7be786": {
+      "fingerprinted_sources": [
+        "classes/final_1210/OpenPressureFlowPF.cs"
+      ],
+      "generated_sha256": "247591b69267b565792d8e572685c90494fc63f383c301e534600ed4a3ff67ac",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/FGBS/OpenPressureFlow_FGBS.cs",
+      "repo": "orderflox",
+      "source_sha256": "104b2c5acfd362920013b935a5ae43984d54063d5be7674960c1e4052787c761",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs": "a0fbd73bbc77f584d720b37e287a218ea4d649c50f55f8bf2d68d3fb6237e0b4",
+        "classes/final_1210/OpenPressureFlowPF.cs": "053c5339178660398060e4d11990d46c8c3233221f23e7a26fb955edebaab5f3"
+      }
+    },
+    "orderflox/OpenPressureFlow/NG/stage3_orderflox_OpenPressureFlow_NG_6ad7c58297": {
+      "fingerprinted_sources": [
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs"
+      ],
+      "generated_sha256": "c1cf9cac67e833055d568edb079f0c637f42781d0d33afef0445bf5a5b3e1632",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/NG/OpenPressureFlow_NG.cs",
+      "repo": "orderflox",
+      "source_sha256": "8673828381d8833573b2fdae0c2a596f1f4414bd1e8c522e3a61776cc9a49a69",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs": "a0fbd73bbc77f584d720b37e287a218ea4d649c50f55f8bf2d68d3fb6237e0b4"
+      }
+    },
+    "orderflox/OpenPressureFlow/TN/stage3_orderflox_OpenPressureFlow_TN_acea24fcec": {
+      "fingerprinted_sources": [
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs"
+      ],
+      "generated_sha256": "b7893312f3323a966340a07d45103eb2a7388e3955d245ef6cc419fffe88c0db",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/TN/OpenPressureFlow_TN.cs",
+      "repo": "orderflox",
+      "source_sha256": "8673828381d8833573b2fdae0c2a596f1f4414bd1e8c522e3a61776cc9a49a69",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs": "a0fbd73bbc77f584d720b37e287a218ea4d649c50f55f8bf2d68d3fb6237e0b4"
+      }
+    },
+    "orderflox/OpenPressureFlow/UB/stage3_orderflox_OpenPressureFlow_UB_796cce555d": {
+      "fingerprinted_sources": [
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs"
+      ],
+      "generated_sha256": "4e667c00a38d1bcbf7db017041632f546342ca7375c82051bef0eae131fe52e8",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/UB/OpenPressureFlow_UB.cs",
+      "repo": "orderflox",
+      "source_sha256": "8673828381d8833573b2fdae0c2a596f1f4414bd1e8c522e3a61776cc9a49a69",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOpen/OpenPressureFlow.cs": "a0fbd73bbc77f584d720b37e287a218ea4d649c50f55f8bf2d68d3fb6237e0b4"
+      }
+    },
+    "orderflox/OpenPressureFlowOptimized/ES/stage3_orderflox_OpenPressureFlowOptimized_ES_4e9d11d2b6": {
+      "fingerprinted_sources": [
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenPressureFlowOptimized.cs"
+      ],
+      "generated_sha256": "d2c6d7cf9dd584b6bf7f957b4d73a89f76e568b7e84f30c81d93a86db56851bb",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/ES/OpenPressureFlowOptimized_ES.cs",
+      "repo": "orderflox",
+      "source_sha256": "ad1f8958cc5dca4d9911bd58044081c9eed799c5f213f2f15ca7612ce71c568e",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenPressureFlowOptimized.cs": "23f6f299a045137e332ebf8e7cb4bbce48300b670608d32f1e0718902242f340"
+      }
+    },
+    "orderflox/OpenPressureFlowOptimized/MES/stage3_orderflox_OpenPressureFlowOptimized_MES_53dc965c5c": {
+      "fingerprinted_sources": [
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenPressureFlowOptimized.cs"
+      ],
+      "generated_sha256": "fc7ddeda7f511c9678f7ccadaf1e3ad8ce32adc6464c16d46204b15c553a0740",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/MES/OpenPressureFlowOptimized_MES.cs",
+      "repo": "orderflox",
+      "source_sha256": "ad1f8958cc5dca4d9911bd58044081c9eed799c5f213f2f15ca7612ce71c568e",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenPressureFlowOptimized.cs": "23f6f299a045137e332ebf8e7cb4bbce48300b670608d32f1e0718902242f340"
+      }
+    },
+    "orderflox/OpenVBreak2Optimized/MES/stage3_orderflox_OpenVBreak2Optimized_MES_7b70bef208": {
+      "fingerprinted_sources": [
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVBreak2Optimized.cs"
+      ],
+      "generated_sha256": "913a9b663a2087c8f2eb9d27f168fd89dd8c8926b826f7e5e80406fd955217ca",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/MES/OpenVBreak2Optimized_MES_S0.cs",
+      "repo": "orderflox",
+      "source_sha256": "892791b66adedbbe1440d48d64eb06f4bae8ec5ef8973b467cfea2aeffbfd769",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVBreak2Optimized.cs": "83de4225f9acea1261ffd0c347cff18d8ac3e46d4c3832dcc248a123885d9933"
+      }
+    },
+    "orderflox/OpenVORBOptimized/MNQ/stage3_orderflox_OpenVORBOptimized_MNQ_60a3fa0c81": {
+      "fingerprinted_sources": [
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs"
+      ],
+      "generated_sha256": "e4ca824066c52d92989825db22d25b4f84770832961dcd15c0383b3f81d785b2",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/MNQ/OpenVORBOptimized_MNQ.cs",
+      "repo": "orderflox",
+      "source_sha256": "c8398e993bd8631e1d40ab1f98d04cfa482424cceb1af5122fafbba5e36fb9a9",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs": "ba85d2767e55fbb899b0177b2a1f277e39b2c8aaa2eb177b28720eac1b2e73b1"
+      }
+    },
+    "orderflox/OpenVORBOptimized/NQ/stage3_orderflox_OpenVORBOptimized_NQ_53920149b0": {
+      "fingerprinted_sources": [
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs"
+      ],
+      "generated_sha256": "5362fa408c0a86cea405637038fda246467eb61a549768c3b7e2087b57bc31d0",
+      "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/NQ/OpenVORBOptimized_NQ.cs",
+      "repo": "orderflox",
+      "source_sha256": "c8398e993bd8631e1d40ab1f98d04cfa482424cceb1af5122fafbba5e36fb9a9",
+      "sources": {
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs": "ba85d2767e55fbb899b0177b2a1f277e39b2c8aaa2eb177b28720eac1b2e73b1"
+      }
+    }
+  },
+  "version": 1
+}
