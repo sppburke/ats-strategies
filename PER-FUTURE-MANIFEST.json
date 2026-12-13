@@ -228,36 +228,36 @@
       "fingerprinted_sources": [
         "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVBreak2Optimized.cs"
       ],
-      "generated_sha256": "913a9b663a2087c8f2eb9d27f168fd89dd8c8926b826f7e5e80406fd955217ca",
+      "generated_sha256": "3fee7860c8e5171a8fa7d23fd4bb35cb9d93de24aead985394205e7f786a29ed",
       "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/MES/OpenVBreak2Optimized_MES_S0.cs",
       "repo": "orderflox",
-      "source_sha256": "892791b66adedbbe1440d48d64eb06f4bae8ec5ef8973b467cfea2aeffbfd769",
+      "source_sha256": "f9eeb75e58b5ba439009c638dca0b0e41a50ff088bc556cff345e38ddc8cc110",
       "sources": {
-        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVBreak2Optimized.cs": "83de4225f9acea1261ffd0c347cff18d8ac3e46d4c3832dcc248a123885d9933"
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVBreak2Optimized.cs": "9b4f06fdf82faa9713c73e0a8caf0106d295fee728c0e900dcc7dd76e77aedbb"
       }
     },
     "orderflox/OpenVORBOptimized/MNQ/stage3_orderflox_OpenVORBOptimized_MNQ_60a3fa0c81": {
       "fingerprinted_sources": [
         "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs"
       ],
-      "generated_sha256": "e4ca824066c52d92989825db22d25b4f84770832961dcd15c0383b3f81d785b2",
+      "generated_sha256": "07fcef03d242d169e0c566eb97db04686affeeb959cba854b029963e1f805aaf",
       "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/MNQ/OpenVORBOptimized_MNQ.cs",
       "repo": "orderflox",
-      "source_sha256": "c8398e993bd8631e1d40ab1f98d04cfa482424cceb1af5122fafbba5e36fb9a9",
+      "source_sha256": "c3b3054587da91c6405f1a5d9d75dc1bd89e40edc419f972e70224a2c4af501d",
       "sources": {
-        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs": "ba85d2767e55fbb899b0177b2a1f277e39b2c8aaa2eb177b28720eac1b2e73b1"
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs": "0a44237fb0154ff2bf84ab10b8d599cfe2fbce65a07877590b873f6ceadb59a2"
       }
     },
     "orderflox/OpenVORBOptimized/NQ/stage3_orderflox_OpenVORBOptimized_NQ_53920149b0": {
       "fingerprinted_sources": [
         "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs"
       ],
-      "generated_sha256": "5362fa408c0a86cea405637038fda246467eb61a549768c3b7e2087b57bc31d0",
+      "generated_sha256": "3f9f4296d0b71ec1a828f99926ccf1de724b4b545f04b470eb798da6b87d8171",
       "path": "Open Source/Strategies/OrderFloxAlgorithmsPerFuture/NQ/OpenVORBOptimized_NQ.cs",
       "repo": "orderflox",
-      "source_sha256": "c8398e993bd8631e1d40ab1f98d04cfa482424cceb1af5122fafbba5e36fb9a9",
+      "source_sha256": "c3b3054587da91c6405f1a5d9d75dc1bd89e40edc419f972e70224a2c4af501d",
       "sources": {
-        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs": "ba85d2767e55fbb899b0177b2a1f277e39b2c8aaa2eb177b28720eac1b2e73b1"
+        "Open Source/Strategies/OrderFloxAlgorithmsOptimized/OpenVORBOptimized.cs": "0a44237fb0154ff2bf84ab10b8d599cfe2fbce65a07877590b873f6ceadb59a2"
       }
     }
   },
