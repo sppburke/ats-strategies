@@ -20,7 +20,8 @@ namespace NinjaTrader.NinjaScript.Strategies
     public class Strategy210AIndep : Strategy
     {
         private const int AtrPeriod = 14;
-        private const double MinimumStopPoints = 1.0;
+        protected virtual double MinimumStopDistance { get { return 1.0; } }
+        protected virtual int EntryQuantity { get { return 1; } }
         private const string LongSignal = "NS_FlowLong";
         private const string ShortSignal = "NS_FlowShort";
         private const string FlowBreak = "NS_FlowBreak";
@@ -129,6 +130,8 @@ namespace NinjaTrader.NinjaScript.Strategies
             double flowAtr = path / (Window * signalAtr);
             if (flowAtr < MinFlowAtr || flowAtr > MaxFlowAtr)
                 return;
+            if (!AllowEntry(displacement))
+                return;
 
             // A qualifying attempt consumes a slot even when the historical target blocks it.
             entriesSubmittedToday++;
@@ -136,20 +139,25 @@ namespace NinjaTrader.NinjaScript.Strategies
                 return;
 
             string signal = displacement > 0 ? LongSignal : ShortSignal;
-            double stopDistance = Math.Max(MinimumStopPoints, StopAtrMult * signalAtr);
+            double stopDistance = Math.Max(MinimumStopDistance, StopAtrMult * signalAtr);
             stopTicks = Math.Max(1, Math.Round(stopDistance / TickSize, MidpointRounding.AwayFromZero));
             targetTicks = Math.Max(1, Math.Round(TargetAtrMult * signalAtr / TickSize, MidpointRounding.AwayFromZero));
             SetStopLoss(signal, CalculationMode.Ticks, stopTicks, false);
             SetProfitTarget(signal, CalculationMode.Ticks, targetTicks);
             if (displacement > 0)
-                EnterLong(1, signal);
+                EnterLong(EntryQuantity, signal);
             else
-                EnterShort(1, signal);
+                EnterShort(EntryQuantity, signal);
+        }
+
+        protected virtual bool AllowEntry(double displacement)
+        {
+            return true;
         }
 
         private void SubmitFlowBreak(bool goingLong)
         {
-            if (State == State.Historical && Position.Quantity == 1)
+            if (State == State.Historical && Position.Quantity == EntryQuantity)
             {
                 flowExitSignalBar = CurrentBar;
                 flowExitWasLong = goingLong;
