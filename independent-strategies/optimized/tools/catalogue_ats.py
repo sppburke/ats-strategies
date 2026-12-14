@@ -8,6 +8,10 @@ ones the README of `optimized/` shows: this program reads the same decisions (ch
 folders through the same functions, so the two documents cannot drift apart. The descriptions come from
 catalogue/ats_desc_checked.json (written from the sources and the documents beside them, then checked).
 
+The published-rule section uses the manifest and record pinned by catalogue_published_rules.py and the authored
+descriptions in catalogue_published_descriptions.py.
+
+--published-rules updates only the new section, its index rows and its introductory text.
 --check prints what is missing (descriptions, pages) and writes nothing.
 """
 import json
@@ -17,8 +21,16 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+if __name__ == "__main__" and "--published-rules" in sys.argv:
+    from catalogue_published_rules import main
+    sys.argv.remove("--published-rules")
+    main()
+    sys.exit(0)
+
 from catalogue_common import (FIG_HEAD, INSTR, S, _money, _num, anchor, cell, desc_block, fig_row, link, same_cell, section, short_status,  # noqa: E402
                               size_line, summary_rows, table_after, verdict_short, when)
+from catalogue_published_rules import (CONTENTS_PHRASE, FIGURES_SENTENCE, POINTER, REPLICA_FIGURES_NOTE, STATE_SENTENCES,  # noqa: E402
+                                       load_published_rules, published_index_rows, published_rules_section)
 import atsfinal    # noqa: E402
 import atsrun      # noqa: E402
 import build_ats   # noqa: E402
@@ -305,7 +317,7 @@ def entry_outside(title, classes, opt, text, D):
     return L + [text, ""] + ((["**Figures** (the table of [`optimized/README.md`](" + OUT_LINK + "), copied: one contract, after modeled costs; the replica's settings against the delivered ones):", ""] + tab + [""]) if tab else [])
 
 
-def index(ch, D):
+def index(ch, D, published_descriptions=()):
     L = ["| Strategy | Open-source versions | Compared with the licensed build | Optimized version | NQ: Sharpe, net $ a day (recipe → optimized) | "
          "ES: Sharpe, net $ a day (recipe → optimized) |", "|---|---|---|---|---|---|"]
 
@@ -329,6 +341,7 @@ def index(ch, D):
         L.append(f"| [{sid}](#{anchor('Strategy ' + sid)}) | `{rep}`" + (f", `{cls}`" if c else "") + f" | {st} | {opt} | {nq} | {es} |")
     for title, classes, opt, _, nq, es in OUTSIDE:
         L.append(f"| [{title}](#{anchor(title)}) | " + ", ".join(f"`{c}`" for c in classes + opt) + f" | {short_status(status(D.get(classes[0])))} | " + ", ".join(f"`{o}`" for o in opt) + f" (weak evidence) | {nq} | {es} |")
+    L += published_index_rows(published_descriptions)
     for title, classes, _ in OTHERS + RECORDS:
         st = short_status(status(D.get(classes[0])))
         L.append(f"| [{title}](#{anchor(title)}) | " + ", ".join(f"`{c}`" for c in classes) + f" | {st} | none | | |")
@@ -351,20 +364,24 @@ def build():
     ch = choices()
     orig_idx, orig_counts = originals()
     D = descriptions()
+    manifest, published_record, published_descriptions = load_published_rules(REPO)
     done = [t for t in ORDER if t in ch]
     todo = [t for t in ORDER if t not in ch]
     ids = lambda ts: build_ats._join(str(atsrun.entry(t)["id"]) for t in ts)   # noqa: E731
     L = ["# Catalogue of the open-source ATS strategies", "",
+         POINTER, "",
          f"Written {when()} Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. "
          "It is rewritten whenever a strategy is decided.", "",
          "**What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what "
-         "the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside "
+         "the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), " + CONTENTS_PHRASE +
+         "and the indicators and research records beside "
          "them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under "
          "[`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.", "",
          "**What is not in it.** The author's licensed builds (compiled, run only with the reader's key; never opened here) are not open source and have no entry. "
          "The author's source releases are subscriber material: this catalogue describes them and links to the archived files, and the archive's generated "
          "catalog lists every post, file and forward-test row of a number ([`strategies/README.md`](../strategies/README.md)).", "",
-         "**How to read the figures.** Most optimization figures come from back-tests on historical bars. The 121A, 121B and 121C searches used a simulator on exported ticks. The 132 search used quotes from Market Replay sessions. None is a live result and none is advice. The cost and score conventions below describe the bar studies. \"After modeled costs\" means the "
+         "**How to read the figures.** Most optimization figures come from back-tests on historical bars. The 121A, 121B and 121C searches used a simulator on exported ticks. The 132 search used quotes from Market Replay sessions. None is a live result and none is advice. " + FIGURES_SENTENCE +
+         REPLICA_FIGURES_NOTE + "\"After modeled costs\" means the "
          "per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe "
          "ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows "
          "of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample "
@@ -373,6 +390,7 @@ def build():
          "costs and are not comparable with either.", "",
          f"**State.** Optimized and delivered: {ids(done) if done else 'none yet'}. " + (f"In the queue: {ids(todo)}. " if todo else "The queue is empty. ")
          + (f"Optimized outside the Strategy Analyzer, with short and weak evidence: {build_ats._join(x[0] for x in OUTSIDE)}. " if OUTSIDE else "")
+         + STATE_SENTENCES
          + f"{_word(len(OTHERS)).capitalize()} group{'s' if len(OTHERS) != 1 else ''} of classes {'have' if len(OTHERS) != 1 else 'has'} no optimized version"
          + (f" and {_word(len(RECORDS))} replica{'s are' if len(RECORDS) != 1 else ' is a'} research record{'s' if len(RECORDS) != 1 else ''}" if RECORDS else "") + "; their entries say why. "
          + (f"The author's own classes: {orig_counts[2]} of {orig_counts[0]} described, {orig_counts[3]} with a decided optimized version (worked "
@@ -380,7 +398,7 @@ def build():
             + ("; the remaining one, `ShowcaseFeed`, sends no orders." if orig_counts[0] - orig_counts[3] == 1 else "; the others are in work." if orig_counts[0] > orig_counts[3] else ".") if orig_counts else "")
          + " Four pairs of a delivered bar-close class and a micro contract have no run (the README of [`optimized-originals/`](optimized-originals/README.md) names them and says why).", "",
          "## Index", ""]
-    L += index(ch, D)
+    L += index(ch, D, published_descriptions)
     L += ["", "The recipe is the replica's documented set-up (the *reference set-up*). The arrow goes from it to the delivered optimized version; both are after "
               "modeled costs with one contract. The micros and every other figure are in the entries.", "",
           "## Replicas with an optimized version, or in the queue for one", "",
@@ -391,6 +409,7 @@ def build():
         L += ["## Replicas optimized outside the Strategy Analyzer", "", "NinjaTrader's Analyzer cannot search these four (Order Flow bars over a year of ticks; quote sizes). Their evidence is short; they are in no book and not in the capacity study.", ""]
     for title, classes, opt, text, _, _ in OUTSIDE:
         L += entry_outside(title, classes, opt, text, D)
+    L += published_rules_section(manifest, published_record, published_descriptions).splitlines() + [""]
     L += ["## Replicas without an optimized version", ""]
     for title, classes, why in OTHERS:
         L += entry_other(title, classes, why, D)
@@ -428,6 +447,7 @@ def check():
     ch = choices()
     D = descriptions()
     want = [atsrun.entry(t)["replica_cls"] for t in ORDER] + [c for x in OTHERS + RECORDS for c in x[1]] + [c for x in OUTSIDE for c in x[1]] + [c for _, cs in INDICATORS for c in cs]
+    published_rules_section(*load_published_rules(REPO))
     print("descriptions missing:", [c for c in want if c not in D] or "none")
     print("catalog pages missing:", [p for p in sorted(set(PAGE.values())) if not os.path.exists(f"{REPO}/strategies/strategy-{p}.md")] or "none")
     print("decided:", [t for t in ORDER if t in ch])

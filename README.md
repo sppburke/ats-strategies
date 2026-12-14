@@ -5,19 +5,41 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 > **Private archive.** Most of this is paid subscriber content and the publisher's copyright. It is here for the subscriber's own use. Keep the repository private and do not redistribute it.
 
 <!-- per-future-optimization:start -->
-## Per-future optimization
+## Best strategies for each future, and the $50 million basket
 
-[Study results, futures universe, and basket](PER-FUTURE-OPTIMIZATION.md)
+- **[Ranking of every strategy for each future, with all statistics](PER-FUTURE-RANKINGS.md)**
+- **[The basket to trade, the capital for each strategy, and how far to trust the numbers](PER-FUTURE-RESULTS.md)**
 
-| Future | Exchange | Strategy |
-| --- | --- | --- |
-| CL | NYMEX | [Strategy4455Optimized_CL](independent-strategies/per-future/CL/Strategy4455Optimized_CL.cs)<br>**not recommended, not in the basket** |
-| ZB | CBOT | [Strategy4EnhancedOptimized_ZB](independent-strategies/per-future/ZB/Strategy4EnhancedOptimized_ZB.cs)<br>**not recommended, not in the basket** |
-| ZC | CBOT | [Strategy101v2Optimized_ZC](independent-strategies/per-future/ZC/Strategy101v2Optimized_ZC.cs)<br>**not recommended, not in the basket** |
-| ZF | CBOT | [Strategy134Optimized_ZF](independent-strategies/per-future/ZF/Strategy134Optimized_ZF.cs)<br>**not recommended, not in the basket** |
-| ZN | CBOT | [Strategy4EnhancedOptimized_ZN](independent-strategies/per-future/ZN/Strategy4EnhancedOptimized_ZN.cs)<br>**not recommended, not in the basket** |
-| ZQ | CBOT | [Strategy112Optimized_ZQ](independent-strategies/per-future/ZQ/Strategy112Optimized_ZQ.cs)<br>**not recommended, not in the basket** |
-| ZT | CBOT | [Strategy101v2Optimized_ZT](independent-strategies/per-future/ZT/Strategy101v2Optimized_ZT.cs)<br>**not recommended, not in the basket** |
+55 open-source strategy versions of the three repositories (ATS, NinjaBot, OrderFlox) were tested on 18 futures. On six of them a strategy passed, and on four (MNQ, ES, MES and NQ) at least one of them can trade a contract within the study's volume limit.
+
+**The basket for $50 million:** **4 ES** with [OrderFlox VBreak1 Optimized](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/ES/OpenVBreak1Optimized_ES_S0.cs), **6 MES** with [OrderFlox PressureFlow Optimized](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/MES/OpenPressureFlowOptimized_MES.cs), **11 MNQ** with [OrderFlox VBreak2](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/MNQ/OpenVBreak2_MNQ_S0.cs) and **3 NQ** with [OrderFlox VORB](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/NQ/OpenVORB_NQ.cs). In the back-test it made $321,837 a year with a Sharpe ratio of 2.66 and a largest drawdown of $69,472, using $956,682 (1.9% of the pool). With the estimated price impact of its own orders it made $290,300 a year with 2.40. The basket page says how to set the number of contracts in each file and how far to trust these numbers.
+
+**The three best strategies for prop-firm accounts:** 1. [VORB on MNQ](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/MNQ/OpenVORB_MNQ_S0.cs), 2. [VORB Optimized on MNQ](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/MNQ/OpenVORBOptimized_MNQ.cs), 3. [Momentum on MNQ](https://github.com/sppburke/ninja-bot/blob/main/Per-Future%20Strategies/MNQ/OpenMomentum_MNQ_S0.cs) (for research only: it lost money before 2024) ([all figures](PER-FUTURE-RESULTS.md#the-three-best-strategies-for-prop-firm-accounts)). Get each firm's written approval before you pay.
+
+The basket does not always use a future's number one: on ES and MNQ another strategy that passed fits the others better.
+
+| Future | First in the ranking (file with the settings) | Passed the tests? | Score | Sharpe, all years | Sharpe since 2024 | Net a year | Largest drawdown | Second (result, score) | Third (result, score) |
+|---|---|---|---:|---:|---:|---:|---:|---|---|
+| **MNQ** Micro E-mini Nasdaq-100 | [OrderFlox VORB Optimized](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/MNQ/OpenVORBOptimized_MNQ.cs) | **yes**, one setting | 2.40 | 2.19 | 2.60 | $5,964 | $1,857 | OrderFlox VORB (passed, 2.38) | OrderFlox VBreak2 (passed, 2.16) |
+| **ZN** 10-Year T-Note | [ATS Strategy 4 Enhanced Optimized](independent-strategies/per-future/ZN/Strategy4EnhancedOptimized_ZN.cs) | no, don't trade it | -0.48 | -0.53 | -0.43 | -$1,109 | $9,947 | ATS Strategy 159 Optimized (failed, -0.60) | ATS Strategy 4455 Optimized (failed, -0.70) |
+| **ZF** 5-Year T-Note | [ATS Strategy 134 Optimized](independent-strategies/per-future/ZF/Strategy134Optimized_ZF.cs) | no, don't trade it | 0.28 | 0.14 | 0.42 | $106 | $1,704 | ATS Strategy 4 Enhanced Optimized (failed, -0.37) | ATS Strategy 223 (published rules) (failed, -0.63) |
+| **ZT** 2-Year T-Note | [ATS Strategy 101v2 Optimized](independent-strategies/per-future/ZT/Strategy101v2Optimized_ZT.cs) | no, don't trade it | -0.05 | 0.13 | -0.24 | $86 | $1,491 | ATS Strategy 4 Enhanced Optimized (failed, -0.05) | ATS Strategy 4455 Optimized (failed, -0.09) |
+| **ES** E-mini S&P 500 | [OrderFlox PressureFlow Optimized](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/ES/OpenPressureFlowOptimized_ES.cs) | **yes**, one setting | 1.46 | 1.00 | 1.92 | $8,385 | $15,232 | OrderFlox VORB Optimized (passed, 1.41) | ATS Strategy 2 Enhanced Optimized (passed, 1.40) |
+| **MES** Micro E-mini S&P 500 | [OrderFlox PressureFlow Optimized](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/MES/OpenPressureFlowOptimized_MES.cs) | **yes**, one setting | 1.33 | 0.92 | 1.75 | $792 | $1,682 | OrderFlox VBreak2 Optimized (passed, 1.18) | OrderFlox VBreak1 Optimized (passed, 1.13) |
+| **TN** Ultra 10-Year T-Note | [OrderFlox PressureFlow](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/TN/OpenPressureFlow_TN.cs) | no, don't trade it | 0.11 | 0.16 | 0.06 | $232 | $4,165 | ATS Strategy 4 Enhanced Optimized (failed, 0.06) | ATS Strategy 134 Optimized (failed, -0.11) |
+| **FGBL** Euro-Bund | [NinjaBot Impulse Optimized](https://github.com/sppburke/ninja-bot/blob/main/Per-Future%20Strategies/FGBL/OpenImpulseOptimized_FGBL.cs) | no, don't trade it | 0.45 | 0.07 | 0.83 | $170 | $5,030 | ATS Strategy 101v2 Optimized (failed, 0.40) | ATS Strategy 134 Optimized (failed, 0.05) |
+| **CL** Crude Oil (WTI) | [OrderFlox PressureFlow](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/CL/OpenPressureFlow_CL.cs) | yes, but the size limit is 0 | 0.78 | 0.75 | 0.81 | $4,562 | $5,214 | ATS Strategy 182 (published rules) (passed, size limit 0, 0.44) | ATS Strategy 134 Optimized (passed, size limit 0, 0.39) |
+| **FGBM** Euro-Bobl | [ATS Strategy 101v2 Optimized](independent-strategies/per-future/FGBM/Strategy101v2Optimized_FGBM.cs) | no, don't trade it | -0.43 | -0.56 | -0.29 | -$1,155 | $12,092 | ATS Strategy 134 Optimized (failed, -0.78) | ATS Strategy 159 Optimized (failed, -0.85) |
+| **NQ** E-mini Nasdaq-100 | [OrderFlox VORB](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/NQ/OpenVORB_NQ.cs) | **yes**, one setting | 2.39 | 2.39 | 2.39 | $72,190 | $22,901 | OrderFlox VORB Optimized (passed, 2.35) | OrderFlox PressureFlow (passed, size limit 0, 2.19) |
+| **UB** Ultra T-Bond | [ATS Strategy 223 (published rules)](independent-strategies/per-future/UB/Strategy223WednesdayShort_UB.cs) | no, don't trade it | -0.31 | -0.32 | -0.30 | -$1,264 | $18,380 | OrderFlox PressureFlow (failed, -0.35) | ATS Strategy 101v2 Optimized (failed, -0.41) |
+| **FGBS** Euro-Schatz | [ATS Strategy 101v2 Optimized](independent-strategies/per-future/FGBS/Strategy101v2Optimized_FGBS.cs) | no, don't trade it | -0.10 | -0.17 | -0.03 | -$104 | $2,044 | ATS Strategy 1 Enhanced Optimized (failed, -0.85) | ATS Strategy 185 (published rules) (failed, -0.87) |
+| **ZB** 30-Year T-Bond | [ATS Strategy 4 Enhanced Optimized](independent-strategies/per-future/ZB/Strategy4EnhancedOptimized_ZB.cs) | no, don't trade it | -0.11 | -0.26 | 0.04 | -$1,030 | $17,100 | OrderFlox PressureFlow (failed, -0.39) | ATS Strategy 134 Optimized (failed, -0.67) |
+| **FESX** Euro Stoxx 50 | [OrderFlox PressureFlow](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/FESX/OpenPressureFlow_FESX_S0.cs) | no, don't trade it | 0.69 | -0.02 | 1.39 | -$43 | $11,058 | ATS Strategy 185 (published rules) (failed, 0.43) | ATS Strategy 134 Optimized (failed, 0.42) |
+| **ZQ** 30-Day Fed Funds | [ATS Strategy 112 Optimized](independent-strategies/per-future/ZQ/Strategy112Optimized_ZQ.cs) | no, don't trade it | -0.89 | -1.18 | -0.60 | -$127 | $1,078 | NinjaBot Range Optimized (failed, -2.35) | ATS Strategy 101v2 Optimized (failed, -2.92) |
+| **NG** Natural Gas | [OrderFlox PressureFlow](https://github.com/sppburke/orderflox-strategies/blob/main/Open%20Source/Strategies/OrderFloxAlgorithmsPerFuture/NG/OpenPressureFlow_NG.cs) | yes, but the size limit is 0 | 0.84 | 0.60 | 1.07 | $5,467 | $14,201 | ATS Strategy 115 Optimized (passed, size limit 0, 0.43) | ATS Strategy 134 Optimized (passed, size limit 0, 0.28) |
+| **ZC** Corn | [ATS Strategy 101v2 Optimized](independent-strategies/per-future/ZC/Strategy101v2Optimized_ZC.cs) | no, don't trade it | -0.45 | -0.87 | -0.03 | -$1,071 | $8,539 | NinjaBot Impulse Optimized (failed, -0.69) | ATS Strategy 4455 Optimized (failed, -0.77) |
+
+The table is for one contract, in US dollars after modeled fees and slippage: back-tests from 1 May 2019 to 8 December 2026 with settings chosen on the same years, so expect less in real trading. Score = average of the Sharpe ratio over all years and since 2024.
 <!-- per-future-optimization:end -->
 
 ## Start here

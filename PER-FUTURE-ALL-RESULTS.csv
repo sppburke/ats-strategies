@@ -1,0 +1,991 @@
+future,rank,repository,strategy,class,result,recommended_basket_contracts,accurate_score,sharpe,sharpe_since_2024,sharpe_test_over_time_2021_2024,settings_in_test_over_time,net_usd,max_drawdown_usd,trades_per_year,size_limit_contracts,fill_setting,settings_screened,best_screening_score,run_id
+MNQ,16,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,passed,,1.1232,0.679,1.568,0.724,1,11579.56,2484.68,142.7,1,accurate,1,1.12,all_stage3_ats_Strategy1EnhancedOptimized_MNQ_45f97317f8
+ZN,23,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-2.4966,-1.886,-3.107,,,-58849.6,61021.62,275.6,1,accurate,64,-2.494,all_stage3_ats_Strategy1EnhancedOptimized_ZN_abf9230d2f
+ZF,16,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-1.9325,-1.553,-2.312,,,-22423.39,24567.01,139.0,1,accurate,64,-1.93,all_stage3_ats_Strategy1EnhancedOptimized_ZF_2096cf5fe3
+ZT,18,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-2.2587,-2.017,-2.5,,,-25456.69,25717.67,146.6,0,accurate,64,-2.268,all_stage3_ats_Strategy1EnhancedOptimized_ZT_4c8f0fec71
+ES,17,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,passed,,0.5503,0.235,0.866,0.38,1,19594.38,20192.8,151.5,1,accurate,1,0.531,all_stage3_ats_Strategy1EnhancedOptimized_ES_5d5c8886ae
+MES,24,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,0.2267,-0.041,0.495,0.308,1,-342.58,2608.71,146.8,1,accurate,1,0.207,all_stage3_ats_Strategy1EnhancedOptimized_MES_b03d9d4268
+TN,25,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-1.8971,-1.42,-2.374,,,-61549.19,65917.69,269.9,0,accurate,64,-1.899,all_stage3_ats_Strategy1EnhancedOptimized_TN_fcd4972d48
+FGBL,9,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-0.4376,-0.613,-0.262,,,-10449.98,12554.79,82.3,0,accurate,112,-0.432,all_stage3_ats_Strategy1EnhancedOptimized_FGBL_c79d186d18
+CL,9,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,failed the test over time,,0.5621,0.263,0.862,-1.117,64,20830.82,23786.6,145.8,0,accurate,103,0.443,all_stage3_ats_Strategy1EnhancedOptimized_CL_20fc0d5388
+FGBM,11,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-1.3831,-1.344,-1.422,,,-21464.56,22686.58,88.7,0,accurate,64,-1.385,all_stage3_ats_Strategy1EnhancedOptimized_FGBM_909b976604
+NQ,20,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,"passed, no size can be traded",,1.1441,0.762,1.527,0.644,1,126455.44,24169.12,141.4,0,accurate,1,1.137,all_stage3_ats_Strategy1EnhancedOptimized_NQ_950c8299e0
+UB,,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,64,,
+FGBS,2,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-0.8549,-0.765,-0.944,,,-3684.67,3932.53,54.4,0,accurate,114,-0.876,all_stage3_ats_Strategy1EnhancedOptimized_FGBS_9d26367503
+ZB,24,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-2.232,-2.026,-2.438,,,-60131.66,60223.7,130.8,0,accurate,64,-2.28,all_stage3_ats_Strategy1EnhancedOptimized_ZB_5be9b9963f
+FESX,4,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,0.2823,-0.103,0.667,-1.446,64,-2636.22,11911.63,111.6,0,accurate,110,0.432,all_stage3_ats_Strategy1EnhancedOptimized_FESX_b8f18f737a
+ZQ,22,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,-8.6147,-7.382,-9.847,,,-19057.96,19057.96,99.3,0,accurate,64,-8.607,all_stage3_ats_Strategy1EnhancedOptimized_ZQ_420a3a66f9
+NG,11,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,loses money,,0.3256,-0.046,0.698,0.353,64,-3667.8,33600.66,117.1,0,accurate,108,0.406,all_stage3_ats_Strategy1EnhancedOptimized_NG_bde2537e3e
+ZC,,ATS,Strategy 1 Enhanced Optimized,Strategy1EnhancedOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,64,,
+MNQ,53,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.7034,-0.701,-0.705,,,-1528.16,2090.84,65.0,3,accurate,1,0.819,all_stage3_ats_Strategy101v2Optimized_MNQ_8e812178de
+ZN,5,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.811,-0.645,-0.977,,,-6020.94,7281.25,22.9,5,accurate,474,-0.811,all_stage3_ats_Strategy101v2Optimized_ZN_6ee88a87be
+ZF,4,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.6722,-0.519,-0.826,-0.929,72,-2971.28,4385.89,25.2,5,accurate,72,-0.696,stage3_ats_Strategy101v2Optimized_ZF_5126046561
+ZT,1,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,failed the test over time,,-0.054,0.135,-0.243,-0.108,72,671.09,1490.56,28.4,1,accurate,620,-0.06,stage3_ats_Strategy101v2Optimized_ZT_0048ec41bb
+ES,37,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.0903,-0.06,-0.121,,,-1693.24,10121.56,69.3,3,accurate,1,0.067,all_stage3_ats_Strategy101v2Optimized_ES_2fa71b7d83
+MES,39,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.4495,-0.488,-0.411,,,-1354.6,1611.41,70.1,2,accurate,1,-0.225,all_stage3_ats_Strategy101v2Optimized_MES_c3d5fe399a
+TN,6,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.4051,-0.104,-0.706,,,-1295.12,3732.46,24.2,1,accurate,476,-0.402,all_stage3_ats_Strategy101v2Optimized_TN_8e82ebc499
+FGBL,2,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,failed the test over time,,0.3967,0.201,0.593,-0.165,72,4864.81,12629.82,26.8,0,accurate,477,0.397,all_stage3_ats_Strategy101v2Optimized_FGBL_854a875f5c
+CL,11,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,failed the test over time,,0.2524,0.232,0.273,-0.146,72,13189.12,12764.94,68.7,0,accurate,522,0.236,all_stage3_ats_Strategy101v2Optimized_CL_0985b2ca30
+FGBM,1,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.4295,-0.564,-0.295,,,-8870.82,12092.26,45.3,0,accurate,72,-0.563,all_stage3_ats_Strategy101v2Optimized_FGBM_f593469067
+NQ,53,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.3893,-0.261,-0.517,,,-5725.84,13256.34,64.8,1,accurate,1,1.119,all_stage3_ats_Strategy101v2Optimized_NQ_a757ba054f
+UB,3,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.4134,-0.446,-0.38,-0.231,72,-16218.16,17358.58,25.3,1,accurate,72,-0.478,stage3_ats_Strategy101v2Optimized_UB_90e9bde9fa
+FGBS,1,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.1011,-0.17,-0.032,,,-796.86,2043.72,42.2,0,accurate,476,-0.102,all_stage3_ats_Strategy101v2Optimized_FGBS_fd88de79b2
+ZB,8,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-1.2417,-0.59,-1.893,,,-24571.74,36608.2,54.9,0,accurate,72,-1.338,all_stage3_ats_Strategy101v2Optimized_ZB_145023de6e
+FESX,21,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.9355,-0.901,-0.97,,,-4674.66,5297.84,30.6,0,accurate,72,-1.107,all_stage3_ats_Strategy101v2Optimized_FESX_3ba63d753e
+ZQ,3,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-2.9234,-3.106,-2.741,-4.093,72,-5187.39,5187.39,23.8,0,accurate,72,-3.008,stage3_ats_Strategy101v2Optimized_ZQ_b1871a65cb
+NG,16,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.0403,-0.071,-0.01,,,-7497.48,36338.12,103.7,0,accurate,72,-0.084,all_stage3_ats_Strategy101v2Optimized_NG_36c1950cf1
+ZC,1,ATS,Strategy 101v2 Optimized,Strategy101v2Optimized,loses money,,-0.4492,-0.868,-0.03,-1.014,72,-8100.96,8539.04,42.6,0,accurate,72,-0.656,stage3_ats_Strategy101v2Optimized_ZC_3882118c08
+MNQ,52,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-0.6385,-0.397,-0.88,,,-2196.06,2912.78,62.5,2,accurate,1,-0.638,all_stage3_ats_Strategy112Optimized_MNQ_824b43096e
+ZN,38,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-3.9602,-4.417,-3.503,,,-9864.69,9993.08,36.5,0,accurate,54,-4.348,all_stage3_ats_Strategy112Optimized_ZN_88ed34407c
+ZF,37,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-3.5911,-3.624,-3.558,,,-4092.21,4092.21,27.5,0,accurate,54,-4.323,all_stage3_ats_Strategy112Optimized_ZF_d6b19e3000
+ZT,40,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-4.0191,-4.16,-3.878,,,-3920.27,3920.27,25.3,0,accurate,54,-4.418,all_stage3_ats_Strategy112Optimized_ZT_64385e6e01
+ES,8,ATS,Strategy 112 Optimized,Strategy112Optimized,"passed, no size can be traded",,1.1549,0.689,1.621,0.553,1,30145.38,14978.46,116.3,0,accurate,329,0.963,all_stage3_ats_Strategy112Optimized_ES_0d37602b74
+MES,19,ATS,Strategy 112 Optimized,Strategy112Optimized,failed the test over time,,0.3476,0.075,0.62,-0.04,1,232.75,1314.47,57.9,1,accurate,1,0.348,all_stage3_ats_Strategy112Optimized_MES_5942858ba1
+TN,40,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-3.5707,-3.075,-4.066,,,-9454.02,9454.02,42.5,0,accurate,54,-4.698,all_stage3_ats_Strategy112Optimized_TN_ee9694bfa9
+FGBL,37,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-2.0964,-2.091,-2.102,,,-4163.51,4373.95,23.1,0,accurate,54,-2.537,all_stage3_ats_Strategy112Optimized_FGBL_9b2630739e
+CL,38,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-0.7543,-0.689,-0.819,,,-7600.9,10764.06,44.0,0,accurate,54,-0.978,all_stage3_ats_Strategy112Optimized_CL_57084bff71
+FGBM,32,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-3.4696,-3.462,-3.477,,,-4669.73,4722.3,23.7,1,accurate,54,-3.882,all_stage3_ats_Strategy112Optimized_FGBM_d4de7ba164
+NQ,38,ATS,Strategy 112 Optimized,Strategy112Optimized,"passed, no size can be traded",,0.2288,0.175,0.282,0.391,1,10730.42,12064.24,63.6,0,accurate,1,0.229,all_stage3_ats_Strategy112Optimized_NQ_a30045f054
+UB,27,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-2.4002,-2.202,-2.598,,,-10757.97,10865.85,25.6,0,accurate,54,-3.467,all_stage3_ats_Strategy112Optimized_UB_eae8cf6c6c
+FGBS,34,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-5.432,-5.761,-5.103,,,-3416.94,3416.94,30.3,0,accurate,54,-6.102,all_stage3_ats_Strategy112Optimized_FGBS_6de149d9f8
+ZB,36,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-3.529,-3.859,-3.2,,,-15436.25,15436.25,32.1,0,accurate,54,-4.618,all_stage3_ats_Strategy112Optimized_ZB_77eb950d7b
+FESX,37,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-1.7959,-1.703,-1.889,,,-7571.35,7639.8,42.2,0,accurate,54,-1.997,all_stage3_ats_Strategy112Optimized_FESX_5d03e3059e
+ZQ,1,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-0.8893,-1.183,-0.596,-1.665,54,-983.5,1078.06,22.3,0,accurate,118,-2.248,stage3_ats_Strategy112Optimized_ZQ_8f5c17735e
+NG,48,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-2.2179,-1.954,-2.482,,,-22530.2,22563.46,88.8,0,accurate,54,-2.408,all_stage3_ats_Strategy112Optimized_NG_0b70419bda
+ZC,31,ATS,Strategy 112 Optimized,Strategy112Optimized,loses money,,-4.3973,-4.425,-4.37,,,-9210.88,9210.88,41.8,0,accurate,54,-4.847,all_stage3_ats_Strategy112Optimized_ZC_a46d99d205
+MNQ,14,ATS,Strategy 115 Optimized,Strategy115Optimized,passed,,1.1955,0.895,1.496,0.725,1,26649.5,4174.96,346.3,15,accurate,1,1.184,all_stage3_ats_Strategy115Optimized_MNQ_6329a6897a
+ZN,25,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-2.5479,-2.026,-3.07,,,-75560.56,76124.81,323.3,3,accurate,48,-2.488,all_stage3_ats_Strategy115Optimized_ZN_1fb0d73714
+ZF,18,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-1.9776,-1.602,-2.353,,,-34162.3,34307.51,287.4,3,accurate,48,-2.15,all_stage3_ats_Strategy115Optimized_ZF_33c19fb842
+ZT,17,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-2.1826,-1.92,-2.445,,,-37904.0,38870.31,303.0,1,accurate,48,-2.466,all_stage3_ats_Strategy115Optimized_ZT_5f6715a420
+ES,10,ATS,Strategy 115 Optimized,Strategy115Optimized,passed,,0.926,0.568,1.284,0.462,1,86773.06,39605.96,351.6,11,accurate,28,0.921,all_stage3_ats_Strategy115Optimized_ES_3d25f9f08c
+MES,12,ATS,Strategy 115 Optimized,Strategy115Optimized,passed,,0.5879,0.293,0.883,0.321,1,4535.74,4086.43,351.0,9,accurate,1,0.59,all_stage3_ats_Strategy115Optimized_MES_3861485995
+TN,11,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-1.2843,-0.561,-2.008,,,-26486.69,31823.3,283.5,1,accurate,74,-1.254,all_stage3_ats_Strategy115Optimized_TN_0bc21a0fc1
+FGBL,12,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-0.601,-0.66,-0.542,,,-52948.75,62242.09,306.0,0,accurate,30,-0.88,all_stage3_ats_Strategy115Optimized_FGBL_c77b1f6066
+CL,19,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-0.0688,-0.095,-0.043,,,-15946.5,48586.42,421.9,0,accurate,48,-0.163,all_stage3_ats_Strategy115Optimized_CL_92e417e4f0
+FGBM,21,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-1.8464,-1.758,-1.935,,,-67628.31,69344.53,321.8,0,accurate,30,-1.751,all_stage3_ats_Strategy115Optimized_FGBM_314343fe85
+NQ,15,ATS,Strategy 115 Optimized,Strategy115Optimized,passed,,1.3561,1.052,1.661,0.897,1,313707.7,36531.54,345.1,4,accurate,1,1.346,all_stage3_ats_Strategy115Optimized_NQ_956f2d2904
+UB,18,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-1.4883,-1.004,-1.973,,,-143252.65,166561.17,322.1,0,accurate,48,-1.549,all_stage3_ats_Strategy115Optimized_UB_00b2c6d7f1
+FGBS,15,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-2.653,-2.427,-2.878,,,-32245.68,32701.11,306.3,0,accurate,30,-2.886,all_stage3_ats_Strategy115Optimized_FGBS_892e06f7a5
+ZB,12,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-1.6537,-1.564,-1.744,,,-127278.39,128837.94,317.7,0,accurate,48,-1.958,all_stage3_ats_Strategy115Optimized_ZB_ad08f53f7d
+FESX,7,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-0.1419,-0.302,0.019,,,-17206.86,34420.88,346.0,0,accurate,77,-0.314,all_stage3_ats_Strategy115Optimized_FESX_3d7c52dee1
+ZQ,37,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-17.9648,-16.14,-19.79,,,-77310.38,77310.38,382.5,0,accurate,48,-18.506,all_stage3_ats_Strategy115Optimized_ZQ_457026df75
+NG,2,ATS,Strategy 115 Optimized,Strategy115Optimized,"passed, no size can be traded",,0.4262,0.34,0.513,0.026,48,41263.96,31003.68,300.8,0,accurate,74,0.271,all_stage3_ats_Strategy115Optimized_NG_e0d7b481ba
+ZC,20,ATS,Strategy 115 Optimized,Strategy115Optimized,loses money,,-2.8316,-1.934,-3.729,,,-55161.08,56060.02,291.7,0,accurate,48,-3.007,all_stage3_ats_Strategy115Optimized_ZC_ce8d115341
+MNQ,32,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,passed,,0.3096,0.212,0.407,0.011,1,7537.96,10251.24,251.1,1,accurate,1,0.326,all_stage3_ats_Strategy120aEnhOptimized_MNQ_4f181d6368
+ZN,20,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-2.3419,-2.601,-2.083,,,-93429.49,94337.06,251.5,1,accurate,81,-2.423,all_stage3_ats_Strategy120aEnhOptimized_ZN_73483c52b1
+ZF,20,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-2.1205,-2.364,-1.877,,,-55252.32,55896.95,251.7,2,accurate,81,-2.252,all_stage3_ats_Strategy120aEnhOptimized_ZF_a41ee88630
+ZT,25,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-2.6652,-2.864,-2.467,,,-53756.0,53999.09,251.7,0,accurate,81,-2.796,all_stage3_ats_Strategy120aEnhOptimized_ZT_435234d684
+ES,32,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,failed the test over time,,0.1885,0.099,0.278,-0.154,1,19460.18,36330.76,251.4,1,accurate,1,0.204,all_stage3_ats_Strategy120aEnhOptimized_ES_19b91db1aa
+MES,26,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,0.0862,-0.028,0.201,-0.339,1,-551.02,4880.59,251.5,1,accurate,1,0.089,all_stage3_ats_Strategy120aEnhOptimized_MES_8d385fcdb4
+TN,17,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-1.6123,-1.581,-1.643,,,-79218.4,79840.6,251.6,0,accurate,81,-1.764,all_stage3_ats_Strategy120aEnhOptimized_TN_3771b8bc3b
+FGBL,,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,54,,
+CL,13,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,0.1542,-0.279,0.588,-0.702,81,-38628.1,87466.72,251.7,0,accurate,93,0.177,all_stage3_ats_Strategy120aEnhOptimized_CL_894bfbef82
+FGBM,,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,54,,
+NQ,35,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,"passed, no size can be traded",,0.4377,0.315,0.561,0.078,1,111730.6,96333.72,251.0,0,accurate,1,0.454,all_stage3_ats_Strategy120aEnhOptimized_NQ_a34f545c9c
+UB,10,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-0.9072,-0.639,-1.175,,,-76755.24,110482.38,251.7,0,accurate,81,-1.153,all_stage3_ats_Strategy120aEnhOptimized_UB_8a4321f733
+FGBS,,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,54,,
+ZB,11,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-1.6488,-1.459,-1.838,,,-112000.34,112198.49,251.5,0,accurate,81,-1.808,all_stage3_ats_Strategy120aEnhOptimized_ZB_3fae4b83f3
+FESX,8,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-0.2259,-0.404,-0.048,,,-20987.35,29171.36,235.1,0,accurate,95,-0.243,all_stage3_ats_Strategy120aEnhOptimized_FESX_4a20cf083c
+ZQ,38,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-18.4368,-14.567,-22.307,,,-44171.82,44171.81,232.2,0,accurate,81,-19.96,all_stage3_ats_Strategy120aEnhOptimized_ZQ_e2e2ba9af5
+NG,20,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-0.2209,-0.329,-0.113,,,-38420.06,48583.06,251.7,0,accurate,81,-0.337,all_stage3_ats_Strategy120aEnhOptimized_NG_144f34c90d
+ZC,18,ATS,Strategy 120a Enhanced Optimized,Strategy120aEnhOptimized,loses money,,-2.6073,-2.006,-3.208,,,-64164.22,64555.82,248.4,0,accurate,81,-2.479,all_stage3_ats_Strategy120aEnhOptimized_ZC_4c24629322
+MNQ,30,ATS,Strategy 120a Optimized,Strategy120aOptimized,passed,,0.5867,0.469,0.704,0.132,1,18709.86,10141.46,301.8,1,accurate,1,0.595,all_stage3_ats_Strategy120aOptimized_MNQ_e1b4572707
+ZN,22,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-2.4383,-2.296,-2.581,,,-92337.08,93009.25,301.5,0,accurate,81,-2.532,all_stage3_ats_Strategy120aOptimized_ZN_ef5132ec6e
+ZF,25,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-2.3726,-2.531,-2.214,,,-62070.33,62353.27,301.9,0,accurate,81,-2.36,all_stage3_ats_Strategy120aOptimized_ZF_aab3bfc5f1
+ZT,31,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-3.087,-3.009,-3.165,,,-65613.46,65745.7,299.4,0,accurate,81,-3.144,all_stage3_ats_Strategy120aOptimized_ZT_7771dcd403
+ES,13,ATS,Strategy 120a Optimized,Strategy120aOptimized,"passed, no size can be traded",,0.7977,0.529,1.067,0.194,1,115057.8,52304.92,301.6,0,accurate,1,0.82,all_stage3_ats_Strategy120aOptimized_ES_38a9de58ae
+MES,11,ATS,Strategy 120a Optimized,Strategy120aOptimized,"passed, no size can be traded",,0.6508,0.406,0.896,0.032,1,8835.15,5604.01,301.8,0,accurate,11,0.655,all_stage3_ats_Strategy120aOptimized_MES_232f78c1bc
+TN,20,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-1.7015,-1.626,-1.777,,,-91219.75,94911.52,301.7,0,accurate,81,-1.825,all_stage3_ats_Strategy120aOptimized_TN_2ee8bee1a5
+FGBL,23,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-1.2068,-1.011,-1.403,,,-61499.47,67274.79,252.0,0,accurate,54,-1.232,all_stage3_ats_Strategy120aOptimized_FGBL_47f6bd998d
+CL,29,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-0.3764,-0.595,-0.158,,,-87852.62,106555.92,302.8,0,accurate,81,-0.35,all_stage3_ats_Strategy120aOptimized_CL_4a471297ba
+FGBM,22,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-1.9424,-1.735,-2.15,,,-56363.17,57993.25,252.0,0,accurate,54,-2.048,all_stage3_ats_Strategy120aOptimized_FGBM_8f7a874942
+NQ,29,ATS,Strategy 120a Optimized,Strategy120aOptimized,"passed, no size can be traded",,0.809,0.652,0.966,0.272,1,258585.02,96525.62,301.8,0,accurate,1,0.799,all_stage3_ats_Strategy120aOptimized_NQ_a7b3d7b241
+UB,17,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-1.2664,-1.263,-1.27,,,-196692.85,210064.51,301.5,0,accurate,81,-1.355,all_stage3_ats_Strategy120aOptimized_UB_dd5cf90137
+FGBS,22,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-3.288,-3.066,-3.51,,,-29810.03,30131.22,252.0,0,accurate,54,-3.403,all_stage3_ats_Strategy120aOptimized_FGBS_cdfc0efc14
+ZB,16,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-1.8241,-1.797,-1.851,,,-165621.91,171718.85,301.1,0,accurate,81,-1.95,all_stage3_ats_Strategy120aOptimized_ZB_bbbbf044d7
+FESX,6,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-0.1221,-0.308,0.064,,,-18604.82,26782.88,252.0,0,accurate,92,-0.141,all_stage3_ats_Strategy120aOptimized_FESX_f36d4a3597
+ZQ,39,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-18.6281,-16.755,-20.502,,,-50354.49,50354.49,257.4,0,accurate,81,-18.621,all_stage3_ats_Strategy120aOptimized_ZQ_96d847cd6f
+NG,23,ATS,Strategy 120a Optimized,Strategy120aOptimized,loses money,,-0.3532,-0.501,-0.206,,,-71175.1,87060.28,301.7,0,accurate,81,-0.526,all_stage3_ats_Strategy120aOptimized_NG_62fc50c89e
+ZC,,ATS,Strategy 120a Optimized,Strategy120aOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+MNQ,43,ATS,Strategy 120b Optimized,Strategy120bOptimized,failed the test over time,,0.2959,0.061,0.531,-0.18,1,1401.02,8440.32,156.6,2,standard,1,0.296,all_stage3_ats_Strategy120bOptimized_MNQ_b83b243b6f
+ZN,19,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-2.2817,-2.299,-2.264,,,-46588.5,48478.39,154.2,0,standard,81,-2.352,all_stage3_ats_Strategy120bOptimized_ZN_7728ccdc09
+ZF,,ATS,Strategy 120b Optimized,Strategy120bOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+ZT,30,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-2.8613,-2.582,-3.141,,,-32661.18,33174.48,145.9,0,standard,81,-2.923,all_stage3_ats_Strategy120bOptimized_ZT_cca5623f7a
+ES,19,ATS,Strategy 120b Optimized,Strategy120bOptimized,"passed, no size can be traded",,0.4138,0.167,0.661,0.059,1,21546.38,39490.8,161.1,0,standard,1,0.414,all_stage3_ats_Strategy120bOptimized_ES_add351c5ed
+MES,23,ATS,Strategy 120b Optimized,Strategy120bOptimized,failed the test over time,,0.2837,0.054,0.514,-0.095,1,687.49,4275.48,161.1,0,standard,1,0.284,all_stage3_ats_Strategy120bOptimized_MES_0ad15fb5f2
+TN,14,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-1.5169,-1.498,-1.536,,,-50443.6,53853.68,153.8,0,standard,81,-1.712,all_stage3_ats_Strategy120bOptimized_TN_61b9b075de
+FGBL,15,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-0.6388,-0.619,-0.658,,,-28824.32,40237.77,128.3,0,standard,81,-0.718,all_stage3_ats_Strategy120bOptimized_FGBL_f4a2a52ad5
+CL,14,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,0.0081,-0.329,0.345,,,-23619.58,63536.34,157.4,0,standard,81,-0.194,all_stage3_ats_Strategy120bOptimized_CL_d403f610fa
+FGBM,7,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-1.1871,-1.026,-1.348,,,-22604.89,24340.11,125.4,0,standard,81,-1.273,all_stage3_ats_Strategy120bOptimized_FGBM_1a7a44fb22
+NQ,46,ATS,Strategy 120b Optimized,Strategy120bOptimized,failed the test over time,,0.361,0.131,0.591,-0.084,1,30304.76,79549.96,155.7,0,standard,1,0.361,all_stage3_ats_Strategy120bOptimized_NQ_353099740a
+UB,,ATS,Strategy 120b Optimized,Strategy120bOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+FGBS,10,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-2.0434,-1.83,-2.257,,,-14072.39,14334.6,124.5,0,standard,81,-2.264,all_stage3_ats_Strategy120bOptimized_FGBS_2785bd4e9d
+ZB,14,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-1.6849,-1.617,-1.752,,,-91947.11,96919.67,151.4,0,standard,81,-1.749,all_stage3_ats_Strategy120bOptimized_ZB_b66f1d6e94
+FESX,5,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-0.0379,-0.132,0.056,,,-4241.77,12784.21,128.9,0,standard,117,-0.038,all_stage3_ats_Strategy120bOptimized_FESX_567c1788f9
+ZQ,26,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-9.3937,-8.744,-10.043,,,-21494.82,21494.81,126.8,0,standard,81,-9.557,all_stage3_ats_Strategy120bOptimized_ZQ_6044176da4
+NG,25,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-0.4081,-0.513,-0.303,,,-42069.54,44206.56,149.6,0,standard,81,-0.471,all_stage3_ats_Strategy120bOptimized_NG_df89d5abec
+ZC,10,ATS,Strategy 120b Optimized,Strategy120bOptimized,loses money,,-2.1159,-1.84,-2.392,,,-35324.46,35711.1,151.6,0,standard,81,-2.17,all_stage3_ats_Strategy120bOptimized_ZC_e04bfdf74a
+MNQ,41,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,0.3962,-0.169,0.961,-0.845,1,-5959.26,25395.26,301.6,2,standard,1,0.396,all_stage3_ats_Strategy120cOptimized_MNQ_a9b90b5085
+ZN,21,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-2.438,-2.505,-2.371,,,-85481.98,88177.58,302.1,0,standard,81,-2.526,all_stage3_ats_Strategy120cOptimized_ZN_40094463bd
+ZF,,ATS,Strategy 120c Optimized,Strategy120cOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+ZT,23,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-2.5902,-2.535,-2.645,,,-48609.39,49332.61,301.7,0,standard,81,-2.773,all_stage3_ats_Strategy120cOptimized_ZT_3720b75e31
+ES,26,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,0.4181,-0.069,0.905,-0.497,1,-13532.62,135038.18,301.9,0,standard,1,0.418,all_stage3_ats_Strategy120cOptimized_ES_d65769fed5
+MES,22,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,0.2874,-0.198,0.773,-0.619,1,-3862.36,14882.7,302.1,0,standard,1,0.287,all_stage3_ats_Strategy120cOptimized_MES_bb6a7d4270
+TN,19,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-1.6308,-1.608,-1.654,,,-76923.17,82221.81,302.2,0,standard,81,-1.884,all_stage3_ats_Strategy120cOptimized_TN_cc8b9edead
+FGBL,16,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-0.6759,-0.805,-0.547,,,-49284.35,56826.38,251.0,0,standard,54,-0.757,all_stage3_ats_Strategy120cOptimized_FGBL_a4a71a8152
+CL,15,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-0.0165,-0.337,0.304,,,-43016.54,98497.62,300.5,0,standard,81,-0.164,all_stage3_ats_Strategy120cOptimized_CL_9ef910e04c
+FGBM,17,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-1.6835,-1.629,-1.738,,,-48488.75,49213.19,251.0,0,standard,54,-1.784,all_stage3_ats_Strategy120cOptimized_FGBM_ab07b8e053
+NQ,44,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,0.4776,-0.087,1.042,-0.744,1,-30354.7,236992.28,301.6,0,standard,1,0.478,all_stage3_ats_Strategy120cOptimized_NQ_1781e73074
+UB,,ATS,Strategy 120c Optimized,Strategy120cOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+FGBS,17,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-2.7511,-2.32,-3.183,,,-23181.5,23181.5,250.4,0,standard,54,-3.035,all_stage3_ats_Strategy120cOptimized_FGBS_c113dc9d81
+ZB,20,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-2.0709,-2.114,-2.028,,,-174373.62,180167.62,302.1,0,standard,81,-2.284,all_stage3_ats_Strategy120cOptimized_ZB_a36035d96d
+FESX,26,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-1.1491,-0.896,-1.402,,,-39671.12,46368.88,249.5,0,standard,81,-1.284,all_stage3_ats_Strategy120cOptimized_FESX_2d8be04a82
+ZQ,40,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-20.7749,-18.264,-23.285,,,-53626.08,53626.08,286.2,0,standard,81,-21.279,all_stage3_ats_Strategy120cOptimized_ZQ_75a62d8ecb
+NG,31,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-0.5712,-0.571,-0.572,,,-59385.1,60406.82,301.7,0,standard,81,-0.756,all_stage3_ats_Strategy120cOptimized_NG_981ee03d98
+ZC,21,ATS,Strategy 120c Optimized,Strategy120cOptimized,loses money,,-2.8354,-2.542,-3.129,,,-87426.96,88131.06,300.4,0,standard,81,-3.123,all_stage3_ats_Strategy120cOptimized_ZC_3b435d5868
+MNQ,29,ATS,Strategy 130 Optimized,Strategy130Optimized,passed,,0.6065,0.436,0.777,0.482,1,1294.36,508.56,26.0,2,accurate,1,0.607,all_stage3_ats_Strategy130Optimized_MNQ_811797305c
+ZN,40,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-4.133,-4.007,-4.259,,,-8373.53,8373.53,24.7,4,accurate,64,-6.019,all_stage3_ats_Strategy130Optimized_ZN_45e14d73d4
+ZF,35,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-3.2604,-3.564,-2.957,,,-4911.04,4911.04,23.9,3,accurate,48,-4.173,all_stage3_ats_Strategy130Optimized_ZF_0b2029231d
+ZT,39,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-3.9715,-3.957,-3.986,,,-4397.74,4397.74,24.8,1,accurate,64,-5.872,all_stage3_ats_Strategy130Optimized_ZT_315d1c2da9
+ES,18,ATS,Strategy 130 Optimized,Strategy130Optimized,passed,,0.4603,0.078,0.843,0.083,1,1178.66,6641.92,26.4,3,accurate,1,0.46,all_stage3_ats_Strategy130Optimized_ES_007711d32f
+MES,25,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,0.1168,-0.269,0.503,-0.461,1,-392.29,938.64,26.8,2,accurate,1,0.117,all_stage3_ats_Strategy130Optimized_MES_ac83968e91
+TN,38,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-2.9396,-2.868,-3.011,,,-7451.95,7451.95,25.2,1,accurate,64,-4.317,all_stage3_ats_Strategy130Optimized_TN_d4f999d237
+FGBL,38,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-2.3644,-2.053,-2.676,,,-4288.6,4513.23,20.8,6,accurate,48,-3.825,all_stage3_ats_Strategy130Optimized_FGBL_89a721c5ba
+CL,49,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-1.9645,-1.427,-2.502,,,-15539.66,17100.54,58.7,0,accurate,72,-2.008,all_stage3_ats_Strategy130Optimized_CL_36fcad9b6e
+FGBM,37,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-3.8551,-3.817,-3.893,,,-6185.12,6193.86,24.5,3,accurate,64,-5.547,all_stage3_ats_Strategy130Optimized_FGBM_d914033848
+NQ,30,ATS,Strategy 130 Optimized,Strategy130Optimized,"passed, no size can be traded",,0.7926,0.584,1.001,0.638,1,17496.72,6076.16,25.9,0,accurate,1,0.793,all_stage3_ats_Strategy130Optimized_NQ_702c123051
+UB,30,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-2.6501,-2.393,-2.907,,,-12694.18,12694.18,26.5,1,accurate,64,-4.158,all_stage3_ats_Strategy130Optimized_UB_d99ddeff97
+FGBS,33,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-5.3088,-5.311,-5.307,,,-3951.62,3951.62,28.4,1,accurate,32,-8.003,all_stage3_ats_Strategy130Optimized_FGBS_eabc03d272
+ZB,40,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-4.0116,-3.774,-4.249,,,-16270.75,16270.75,28.9,0,accurate,64,-5.652,all_stage3_ats_Strategy130Optimized_ZB_ee8ee535ff
+FESX,43,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-2.4942,-2.06,-2.928,,,-5086.4,5094.74,23.4,2,accurate,72,-3.417,all_stage3_ats_Strategy130Optimized_FESX_e8c7d95786
+ZQ,14,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-5.8471,-5.547,-6.148,,,-6797.66,6797.67,29.6,0,accurate,16,-9.709,all_stage3_ats_Strategy130Optimized_ZQ_11d9adb345
+NG,26,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-0.4376,-0.082,-0.793,,,-561.14,2448.5,23.5,0,accurate,72,-0.976,all_stage3_ats_Strategy130Optimized_NG_7c6009372b
+ZC,28,ATS,Strategy 130 Optimized,Strategy130Optimized,loses money,,-4.1775,-3.977,-4.378,,,-6654.98,6777.4,24.6,1,accurate,64,-5.156,all_stage3_ats_Strategy130Optimized_ZC_eb6c80c399
+MNQ,28,ATS,Strategy 131 Optimized,Strategy131Optimized,passed,,0.6387,0.339,0.938,0.261,1,3139.96,3802.3,231.9,1,accurate,1,0.634,all_stage3_ats_Strategy131Optimized_MNQ_4eb992c98a
+ZN,42,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-5.3201,-5.54,-5.1,,,-25232.78,25232.78,85.7,0,accurate,60,-5.343,all_stage3_ats_Strategy131Optimized_ZN_bdb79ff6f7
+ZF,40,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-5.076,-5.14,-5.012,,,-14838.46,14838.46,91.8,0,accurate,60,-4.369,all_stage3_ats_Strategy131Optimized_ZF_02cce8dc6f
+ZT,42,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-4.7999,-4.68,-4.92,,,-10662.75,10662.76,69.5,0,accurate,60,-4.672,all_stage3_ats_Strategy131Optimized_ZT_4d24b982f5
+ES,46,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-0.4274,-0.48,-0.375,,,-23024.22,29405.58,214.2,0,accurate,1,-0.433,all_stage3_ats_Strategy131Optimized_ES_02eca074e3
+MES,46,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-0.7343,-0.802,-0.666,,,-3701.01,3878.42,219.1,0,accurate,1,-0.736,all_stage3_ats_Strategy131Optimized_MES_9ddc6d910a
+TN,43,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-5.0836,-4.898,-5.269,,,-27492.96,27492.96,96.8,0,accurate,60,-4.814,all_stage3_ats_Strategy131Optimized_TN_ee9ec02882
+FGBL,42,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-3.3819,-3.033,-3.731,,,-27138.0,27181.84,132.8,2,accurate,36,-3.917,all_stage3_ats_Strategy131Optimized_FGBL_6f62ad60e4
+CL,37,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-0.7189,-0.696,-0.742,,,-13042.28,15327.56,145.1,0,accurate,30,-1.066,all_stage3_ats_Strategy131Optimized_CL_a747805c15
+FGBM,39,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-4.6534,-4.474,-4.832,,,-22142.19,22174.33,104.6,1,accurate,36,-5.292,all_stage3_ats_Strategy131Optimized_FGBM_689bea464d
+NQ,26,ATS,Strategy 131 Optimized,Strategy131Optimized,"passed, no size can be traded",,0.8743,0.655,1.094,0.796,1,62724.12,30680.32,229.5,0,accurate,1,0.869,all_stage3_ats_Strategy131Optimized_NQ_c8e599d4b9
+UB,38,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-4.9559,-4.4,-5.512,,,-83359.03,83359.03,154.4,0,accurate,60,-4.341,all_stage3_ats_Strategy131Optimized_UB_8fde9ddfc3
+FGBS,37,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-6.0611,-5.49,-6.632,,,-9571.28,9571.28,78.4,0,accurate,24,-6.705,all_stage3_ats_Strategy131Optimized_FGBS_21f6c7fc45
+ZB,44,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-6.4077,-5.818,-6.998,,,-82753.78,82753.78,150.2,0,accurate,60,-5.494,all_stage3_ats_Strategy131Optimized_ZB_c74f9a8aac
+FESX,44,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-2.5837,-2.648,-2.519,,,-20045.26,20454.62,108.0,0,accurate,30,-2.455,all_stage3_ats_Strategy131Optimized_FESX_bfbc9af87f
+ZQ,,ATS,Strategy 131 Optimized,Strategy131Optimized,no setting trades at least 20 times a year,,,,,,,,,,,,30,,
+NG,39,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-1.048,-1.077,-1.019,,,-20423.56,20465.66,164.9,0,accurate,30,-0.942,all_stage3_ats_Strategy131Optimized_NG_7d622fb52e
+ZC,36,ATS,Strategy 131 Optimized,Strategy131Optimized,loses money,,-5.8046,-5.534,-6.075,,,-31253.0,31258.82,112.4,0,accurate,60,-4.643,all_stage3_ats_Strategy131Optimized_ZC_e4cbc59f51
+MNQ,55,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-3.1755,-3.247,-3.104,-2.464,1,-4176.4,4197.2,180.2,3,accurate,7,3.951,stage3_ats_Strategy133Optimized_MNQ_3c6bc18495
+ZN,53,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-16.3128,-15.906,-16.719,,,-48899.38,48899.38,158.2,4,accurate,24,-14.115,all_stage3_ats_Strategy133Optimized_ZN_0d87f45848
+ZF,48,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-16.5427,-16.128,-16.958,,,-26022.27,26022.27,158.3,5,accurate,24,-14.312,all_stage3_ats_Strategy133Optimized_ZF_c5e2003e95
+ZT,53,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-16.9254,-17.144,-16.707,,,-27784.33,27784.33,162.4,0,accurate,24,-15.267,all_stage3_ats_Strategy133Optimized_ZT_aa801b6e80
+ES,55,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-6.0111,-5.704,-6.318,-5.45,1,-35902.14,35902.14,134.6,10,accurate,8,1.901,stage3_ats_Strategy133Optimized_ES_7485f6af83
+MES,55,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-8.668,-8.344,-8.992,,,-5779.14,5779.14,154.8,7,accurate,1,0.312,all_stage3_ats_Strategy133Optimized_MES_c4648cfe97
+TN,53,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-15.0762,-14.654,-15.498,,,-45248.44,45248.44,154.1,1,accurate,24,-12.751,all_stage3_ats_Strategy133Optimized_TN_98f09e57d1
+FGBL,49,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-12.0708,-11.867,-12.275,,,-30443.49,30443.49,133.6,6,accurate,36,-7.909,all_stage3_ats_Strategy133Optimized_FGBL_c15873f41e
+CL,54,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-16.1129,-16.302,-15.924,-10.779,36,-101683.54,101683.54,538.5,0,accurate,44,3.135,stage3_ats_Strategy133Optimized_CL_b7ae038895
+FGBM,47,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-13.2846,-13.361,-13.208,,,-30093.61,30093.61,137.3,3,accurate,18,-12.77,all_stage3_ats_Strategy133Optimized_FGBM_1455234167
+NQ,55,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-1.3071,-1.353,-1.261,-0.924,1,-17926.56,19556.1,179.8,0,accurate,7,4.837,stage3_ats_Strategy133Optimized_NQ_d12559820d
+UB,46,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-14.7543,-14.402,-15.106,,,-86337.63,86337.63,153.8,0,accurate,24,-11.888,all_stage3_ats_Strategy133Optimized_UB_ebd6d10f34
+FGBS,48,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-14.4513,-15.406,-13.497,,,-18611.81,18611.81,152.5,1,accurate,18,-14.941,all_stage3_ats_Strategy133Optimized_FGBS_4171f5a89f
+ZB,52,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-15.3023,-15.205,-15.399,,,-91003.39,91003.39,157.0,0,accurate,24,-13.363,all_stage3_ats_Strategy133Optimized_ZB_654a5db6c2
+FESX,53,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-11.9324,-11.874,-11.991,,,-32513.87,32545.61,139.1,2,accurate,36,-6.686,all_stage3_ats_Strategy133Optimized_FESX_a76062acae
+ZQ,27,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-9.8476,-10.407,-9.288,,,-18282.06,18282.06,90.4,0,accurate,36,-11.002,all_stage3_ats_Strategy133Optimized_ZQ_c522251120
+NG,54,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-14.4878,-14.162,-14.814,,,-85073.22,85159.74,432.1,0,accurate,36,-1.522,all_stage3_ats_Strategy133Optimized_NG_83c1f2c777
+ZC,42,ATS,Strategy 133 Optimized,Strategy133Optimized,loses money,,-15.0499,-14.765,-15.334,,,-68086.98,68086.98,259.3,0,accurate,24,-17.141,all_stage3_ats_Strategy133Optimized_ZC_3bec93238c
+MNQ,27,ATS,Strategy 134 Optimized,Strategy134Optimized,passed,,0.7066,0.473,0.941,0.465,1,6567.7,2153.56,103.9,23,accurate,1,0.696,all_stage3_ats_Strategy134Optimized_MNQ_628303c757
+ZN,4,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-0.8057,-0.891,-0.72,,,-10108.36,10108.35,32.3,1,accurate,70,-0.734,all_stage3_ats_Strategy134Optimized_ZN_cd610f8a91
+ZF,1,ATS,Strategy 134 Optimized,Strategy134Optimized,failed the test over time,,0.2821,0.139,0.425,-1.02,48,823.15,1704.33,30.5,6,accurate,69,0.058,stage3_ats_Strategy134Optimized_ZF_2f2dd33aaa
+ZT,4,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-0.2562,-0.371,-0.141,,,-4718.65,6105.84,79.9,0,accurate,73,-0.344,all_stage3_ats_Strategy134Optimized_ZT_425018a65b
+ES,21,ATS,Strategy 134 Optimized,Strategy134Optimized,passed,,0.2207,0.175,0.266,0.522,1,11520.12,14710.74,98.2,16,accurate,1,0.223,all_stage3_ats_Strategy134Optimized_ES_8d281063c3
+MES,30,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-0.0208,-0.066,0.025,,,-426.27,1856.75,97.0,12,accurate,1,-0.02,all_stage3_ats_Strategy134Optimized_MES_ec1670e51d
+TN,3,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-0.1101,-0.284,0.063,-1.524,48,-4140.2,6807.49,47.0,1,accurate,70,-0.065,stage3_ats_Strategy134Optimized_TN_cbbe72fec8
+FGBL,3,ATS,Strategy 134 Optimized,Strategy134Optimized,failed the test over time,,0.0467,0.114,-0.02,-0.188,30,3934.45,8535.55,84.7,0,accurate,55,-0.072,all_stage3_ats_Strategy134Optimized_FGBL_659ef5c459
+CL,3,ATS,Strategy 134 Optimized,Strategy134Optimized,"passed, no size can be traded",,0.3933,0.402,0.385,0.216,48,26922.6,14038.18,105.3,0,accurate,73,0.402,all_stage3_ats_Strategy134Optimized_CL_5e56fc83c9
+FGBM,2,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-0.7832,-0.642,-0.925,,,-8093.09,9285.69,36.9,0,accurate,30,-1.318,all_stage3_ats_Strategy134Optimized_FGBM_bab13d642d
+NQ,31,ATS,Strategy 134 Optimized,Strategy134Optimized,passed,,0.7686,0.57,0.967,0.506,1,79561.18,22339.66,104.1,6,accurate,1,0.758,all_stage3_ats_Strategy134Optimized_NQ_e4a598372e
+UB,6,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-0.5874,-0.475,-0.7,,,-32625.34,47531.36,80.7,0,accurate,48,-0.738,all_stage3_ats_Strategy134Optimized_UB_be5f310c83
+FGBS,9,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-1.9956,-2.284,-1.707,,,-9101.53,9101.53,53.7,0,accurate,54,-1.642,all_stage3_ats_Strategy134Optimized_FGBS_54e9bb25e6
+ZB,3,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-0.6703,-0.757,-0.583,-1.277,48,-36259.39,42611.54,83.1,0,accurate,48,-0.936,stage3_ats_Strategy134Optimized_ZB_7b0be1bb0d
+FESX,3,ATS,Strategy 134 Optimized,Strategy134Optimized,failed the test over time,,0.4163,0.271,0.562,-0.142,48,8887.37,13654.9,106.7,0,accurate,71,0.465,all_stage3_ats_Strategy134Optimized_FESX_c08d45d410
+ZQ,25,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-9.3439,-7.904,-10.784,,,-19059.42,19059.42,94.7,0,accurate,48,-10.033,all_stage3_ats_Strategy134Optimized_ZQ_5a7e4af0ac
+NG,3,ATS,Strategy 134 Optimized,Strategy134Optimized,"passed, no size can be traded",,0.2799,0.519,0.04,0.441,48,40591.72,11642.54,72.8,0,accurate,73,0.472,stage3_ats_Strategy134Optimized_NG_f1c43ead1b
+ZC,6,ATS,Strategy 134 Optimized,Strategy134Optimized,loses money,,-1.3462,-1.034,-1.658,,,-18731.5,19773.42,105.8,0,accurate,48,-1.612,all_stage3_ats_Strategy134Optimized_ZC_286d628a70
+MNQ,26,ATS,Strategy 159 Optimized,Strategy159Optimized,passed,,0.7241,0.563,0.885,1.514,1,8615.44,3931.14,200.3,14,accurate,1,0.683,all_stage3_ats_Strategy159Optimized_MNQ_44bd0f952a
+ZN,2,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.5963,-1.193,0.0,-0.656,72,-7737.48,8747.94,25.8,0,accurate,236,-0.551,stage3_ats_Strategy159Optimized_ZN_9b85e8f1a3
+ZF,13,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-1.7719,-1.793,-1.75,,,-15578.02,16220.22,80.0,0,accurate,72,-2.131,all_stage3_ats_Strategy159Optimized_ZF_07616c5581
+ZT,10,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-1.4291,-1.175,-1.683,,,-6376.26,6376.26,45.9,0,accurate,310,-0.494,all_stage3_ats_Strategy159Optimized_ZT_fa7b820153
+ES,41,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.1514,-0.297,-0.006,,,-24255.82,51738.48,174.5,10,accurate,1,-0.369,all_stage3_ats_Strategy159Optimized_ES_8a202a5ef8
+MES,44,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.6333,-0.722,-0.545,,,-5996.16,7104.9,174.6,7,accurate,1,-0.64,all_stage3_ats_Strategy159Optimized_MES_65abc6bc6b
+TN,23,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-1.7881,-1.36,-2.216,,,-22563.86,22800.74,91.0,0,accurate,72,-2.356,all_stage3_ats_Strategy159Optimized_TN_21703e5f1f
+FGBL,5,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.0221,-0.044,0.0,,,-983.56,7617.33,78.7,0,accurate,308,-0.196,all_stage3_ats_Strategy159Optimized_FGBL_ff5f6a9cc2
+CL,20,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.1566,-0.275,-0.039,,,-15392.2,29568.58,99.5,0,accurate,72,-0.231,all_stage3_ats_Strategy159Optimized_CL_beba56c0f4
+FGBM,3,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.8485,-1.697,0.0,,,-10059.89,10943.16,50.3,0,accurate,36,-1.083,all_stage3_ats_Strategy159Optimized_FGBM_4fda1981f3
+NQ,18,ATS,Strategy 159 Optimized,Strategy159Optimized,passed,,1.1951,0.824,1.566,1.053,1,127568.84,31409.7,197.7,3,accurate,1,1.166,all_stage3_ats_Strategy159Optimized_NQ_678c3fab80
+UB,9,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.8834,-0.699,-1.068,,,-37663.8,47524.38,91.3,0,accurate,72,-1.01,all_stage3_ats_Strategy159Optimized_UB_102da8f9e9
+FGBS,16,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-2.6925,-2.517,-2.868,,,-14056.28,14079.28,119.7,0,accurate,36,-1.994,all_stage3_ats_Strategy159Optimized_FGBS_61e7f9fc2f
+ZB,5,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.9111,-0.933,-0.889,,,-31706.53,31921.16,79.5,0,accurate,72,-1.859,all_stage3_ats_Strategy159Optimized_ZB_90b9c1f29b
+FESX,19,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.8259,-1.151,-0.501,,,-27094.38,28058.97,145.3,0,accurate,54,-0.939,all_stage3_ats_Strategy159Optimized_FESX_c8d9390827
+ZQ,8,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-4.1427,-3.884,-4.401,,,-13140.33,13146.45,70.5,0,accurate,72,-3.596,all_stage3_ats_Strategy159Optimized_ZQ_4982aff9d5
+NG,17,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-0.062,-0.386,0.262,,,-13992.92,20957.12,73.8,0,accurate,72,-0.249,all_stage3_ats_Strategy159Optimized_NG_e68de72b46
+ZC,12,ATS,Strategy 159 Optimized,Strategy159Optimized,loses money,,-2.4124,-2.024,-2.8,,,-9702.22,9702.22,46.8,0,accurate,72,-3.065,all_stage3_ats_Strategy159Optimized_ZC_d205ff892d
+MNQ,50,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-0.2217,-0.223,-0.22,,,-4540.3,8512.24,155.2,3,accurate,3,0.148,all_stage3_ats_Strategy182PortfolioAcceleration_MNQ_2e96cfe1c5
+ZN,34,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-3.6407,-2.937,-4.345,,,-48467.78,49392.75,154.8,0,accurate,3,-3.943,all_stage3_ats_Strategy182PortfolioAcceleration_ZN_69b967b7c1
+ZF,34,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-3.2358,-2.684,-3.787,,,-22093.91,22536.33,139.8,0,accurate,3,-3.236,all_stage3_ats_Strategy182PortfolioAcceleration_ZF_0f06b4c796
+ZT,38,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-3.8674,-3.106,-4.629,,,-26819.99,27398.05,155.5,0,accurate,3,-3.597,all_stage3_ats_Strategy182PortfolioAcceleration_ZT_97c8f3ba6e
+ES,48,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-0.6899,-0.621,-0.758,,,-62019.4,63250.36,154.9,0,accurate,3,-0.306,all_stage3_ats_Strategy182PortfolioAcceleration_ES_f947b176df
+MES,48,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-0.8849,-0.789,-0.981,,,-7863.55,7974.12,155.7,1,accurate,3,-0.502,all_stage3_ats_Strategy182PortfolioAcceleration_MES_941fcaefa1
+TN,35,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-2.8957,-2.367,-3.425,,,-49503.01,50787.35,155.2,0,accurate,3,-3.21,all_stage3_ats_Strategy182PortfolioAcceleration_TN_941e493459
+FGBL,31,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-1.6326,-1.286,-1.979,,,-20474.95,21793.29,95.1,0,accurate,3,-1.852,all_stage3_ats_Strategy182PortfolioAcceleration_FGBL_5591d59420
+CL,2,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,"passed, no size can be traded",,0.4376,0.339,0.536,0.034,3,24442.62,22032.82,130.0,0,accurate,15,0.506,all_stage3_ats_Strategy182PortfolioAcceleration_CL_8733eb3a76
+FGBM,27,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-2.7434,-2.18,-3.306,,,-19328.35,19792.59,95.1,0,accurate,3,-3.032,all_stage3_ats_Strategy182PortfolioAcceleration_FGBM_2bc397d3df
+NQ,52,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-0.116,-0.134,-0.098,,,-27283.28,74400.52,153.9,0,accurate,3,0.25,all_stage3_ats_Strategy182PortfolioAcceleration_NQ_07bbae6f93
+UB,35,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-3.3269,-2.708,-3.945,,,-87558.61,89473.01,139.8,0,accurate,3,-3.329,all_stage3_ats_Strategy182PortfolioAcceleration_UB_c0e2288053
+FGBS,28,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-4.493,-3.574,-5.412,,,-12589.14,12696.93,104.6,0,accurate,3,-4.215,all_stage3_ats_Strategy182PortfolioAcceleration_FGBS_23bd9e8b26
+ZB,33,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-3.3257,-2.686,-3.965,,,-87120.85,88513.03,154.8,0,accurate,3,-3.782,all_stage3_ats_Strategy182PortfolioAcceleration_ZB_70fe6dc7bb
+FESX,20,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-0.9235,-0.831,-1.016,,,-13991.04,14166.4,95.1,0,accurate,3,-1.209,all_stage3_ats_Strategy182PortfolioAcceleration_FESX_94984d470e
+ZQ,30,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-11.1045,-8.25,-13.959,,,-22488.2,22488.2,112.2,0,accurate,3,-11.77,all_stage3_ats_Strategy182PortfolioAcceleration_ZQ_f395f2d762
+NG,37,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,loses money,,-0.9864,-0.822,-1.151,,,-33445.06,34909.32,155.3,0,accurate,3,-1.343,all_stage3_ats_Strategy182PortfolioAcceleration_NG_f02edefe56
+ZC,,ATS,Strategy 182 (published rules),Strategy182PortfolioAcceleration,"cannot be tested: every setting closed trades outside the trading hours of its day, so no run counts",,,,,,,,,,,,3,,
+MNQ,34,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,passed,,0.0844,0.107,0.062,0.385,27,1970.72,5784.94,97.0,3,accurate,27,0.14,all_stage3_ats_Strategy184PortfolioMomentum8_MNQ_27b00106e8
+ZN,26,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-2.5861,-2.055,-3.117,,,-28379.6,28574.76,82.9,0,accurate,27,-2.741,all_stage3_ats_Strategy184PortfolioMomentum8_ZN_3faaf57952
+ZF,23,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-2.2866,-1.776,-2.797,,,-15131.69,15238.68,76.1,0,accurate,27,-2.322,all_stage3_ats_Strategy184PortfolioMomentum8_ZF_7b14abe6e5
+ZT,21,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-2.5545,-2.014,-3.095,,,-14260.37,14260.37,76.2,0,accurate,27,-2.584,all_stage3_ats_Strategy184PortfolioMomentum8_ZT_118462434e
+ES,45,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-0.3105,-0.176,-0.445,,,-15875.12,39735.34,77.9,0,accurate,27,-0.201,all_stage3_ats_Strategy184PortfolioMomentum8_ES_2b76b8fbb7
+MES,38,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-0.4206,-0.268,-0.573,,,-2415.54,4374.03,78.3,1,accurate,27,-0.319,all_stage3_ats_Strategy184PortfolioMomentum8_MES_d4e055f2e2
+TN,28,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-2.1464,-1.71,-2.583,,,-30582.73,30793.51,83.0,0,accurate,27,-2.246,all_stage3_ats_Strategy184PortfolioMomentum8_TN_7415111a05
+FGBL,33,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-1.6723,-1.197,-2.147,,,-17749.28,18534.54,48.8,0,accurate,27,-1.667,all_stage3_ats_Strategy184PortfolioMomentum8_FGBL_17491eeefc
+CL,8,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,failed the test over time,,0.7884,0.488,1.089,-0.32,27,22989.24,12083.68,72.4,0,accurate,412,0.792,all_stage3_ats_Strategy184PortfolioMomentum8_CL_468bf91055
+FGBM,25,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-2.2567,-1.709,-2.804,,,-13560.67,13709.49,48.8,0,accurate,27,-2.259,all_stage3_ats_Strategy184PortfolioMomentum8_FGBM_79f2df1ac1
+NQ,39,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,"passed, no size can be traded",,0.1429,0.157,0.129,0.436,27,29064.3,56895.32,96.7,0,accurate,27,0.194,all_stage3_ats_Strategy184PortfolioMomentum8_NQ_fc6a7b95cd
+UB,24,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-2.0031,-1.573,-2.433,,,-58135.6,58533.29,82.9,0,accurate,27,-2.067,all_stage3_ats_Strategy184PortfolioMomentum8_UB_22924efb8f
+FGBS,18,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-2.7631,-2.198,-3.329,,,-6394.42,6420.71,48.8,0,accurate,27,-2.926,all_stage3_ats_Strategy184PortfolioMomentum8_FGBS_812aaef5ca
+ZB,26,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-2.5159,-1.984,-3.047,,,-56313.65,56524.16,82.9,0,accurate,27,-2.626,all_stage3_ats_Strategy184PortfolioMomentum8_ZB_e4261d0206
+FESX,16,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-0.6649,-0.404,-0.926,,,-6460.27,9038.12,44.9,0,accurate,27,-0.79,all_stage3_ats_Strategy184PortfolioMomentum8_FESX_92143ef0a2
+ZQ,21,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-8.6073,-6.64,-10.574,,,-13100.79,13100.79,66.5,0,accurate,27,-8.955,all_stage3_ats_Strategy184PortfolioMomentum8_ZQ_1c567443bc
+NG,41,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,loses money,,-1.2475,-0.989,-1.506,,,-32407.84,36874.54,70.5,0,accurate,27,-1.126,all_stage3_ats_Strategy184PortfolioMomentum8_NG_ad9da4d557
+ZC,,ATS,Strategy 184 (published rules),Strategy184PortfolioMomentum8,"cannot be tested: every setting closed trades outside the trading hours of its day, so no run counts",,,,,,,,,,,,27,,
+MNQ,47,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,failed the test over time,,0.1933,0.149,0.238,-0.714,27,3665.86,5377.62,61.3,3,accurate,27,0.263,all_stage3_ats_Strategy185PortfolioMomentum36_MNQ_a863fdbe4f
+ZN,12,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-1.7459,-1.329,-2.163,,,-19267.71,19727.02,58.1,0,accurate,27,-1.72,all_stage3_ats_Strategy185PortfolioMomentum36_ZN_7e36106398
+ZF,12,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-1.7005,-1.373,-2.028,,,-14499.03,14954.29,64.9,0,accurate,27,-1.461,all_stage3_ats_Strategy185PortfolioMomentum36_ZF_abbfd2887a
+ZT,12,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-1.9894,-1.631,-2.348,,,-14928.71,14928.71,64.9,0,accurate,27,-1.761,all_stage3_ats_Strategy185PortfolioMomentum36_ZT_3265aee140
+ES,27,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,failed the test over time,,0.3437,0.215,0.473,-0.373,27,25684.88,23410.96,45.8,0,accurate,27,0.136,all_stage3_ats_Strategy185PortfolioMomentum36_ES_c65ee76887
+MES,20,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,failed the test over time,,0.2945,0.174,0.415,-0.441,27,2074.46,2502.47,46.1,1,accurate,27,0.079,all_stage3_ats_Strategy185PortfolioMomentum36_MES_25c04a54f0
+TN,7,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-0.4617,-0.152,-0.771,,,-1694.44,6174.69,32.6,0,accurate,371,-0.634,all_stage3_ats_Strategy185PortfolioMomentum36_TN_6047de7d10
+FGBL,17,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-0.8595,-0.577,-1.142,,,-10946.12,14244.41,50.1,0,accurate,27,-0.802,all_stage3_ats_Strategy185PortfolioMomentum36_FGBL_e6ee34d9d2
+CL,7,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,failed the test over time,,0.8826,0.572,1.194,-1.344,27,30047.68,15872.26,95.8,0,accurate,417,0.73,all_stage3_ats_Strategy185PortfolioMomentum36_CL_cffd28148c
+FGBM,14,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-1.4582,-1.093,-1.823,,,-11542.83,12574.27,50.1,0,accurate,27,-1.407,all_stage3_ats_Strategy185PortfolioMomentum36_FGBM_d66a3ee340
+NQ,50,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,failed the test over time,,0.231,0.18,0.282,-0.694,27,44368.22,52740.32,61.1,0,accurate,27,0.283,all_stage3_ats_Strategy185PortfolioMomentum36_NQ_ca2fa970da
+UB,11,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-1.0114,-0.752,-1.271,,,-29653.31,38138.48,58.1,0,accurate,27,-1.081,all_stage3_ats_Strategy185PortfolioMomentum36_UB_111b1ac49d
+FGBS,3,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-0.8653,-0.668,-1.063,,,-2150.46,3195.77,30.5,0,accurate,413,-1.099,all_stage3_ats_Strategy185PortfolioMomentum36_FGBS_b8a666e9eb
+ZB,10,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-1.4357,-1.07,-1.801,,,-31987.24,34180.03,58.1,0,accurate,27,-1.494,all_stage3_ats_Strategy185PortfolioMomentum36_ZB_a7519b8b25
+FESX,2,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,failed the test over time,,0.4302,0.31,0.55,-0.942,27,7445.7,3881.46,36.1,0,accurate,429,0.242,all_stage3_ats_Strategy185PortfolioMomentum36_FESX_0edcd4d535
+ZQ,16,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,loses money,,-6.2861,-4.909,-7.663,,,-9258.59,9258.59,44.0,0,accurate,27,-6.934,all_stage3_ats_Strategy185PortfolioMomentum36_ZQ_ffc7c27130
+NG,10,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,failed the test over time,,0.3942,0.369,0.419,-0.553,27,14991.7,9803.92,49.5,0,accurate,27,-0.011,all_stage3_ats_Strategy185PortfolioMomentum36_NG_216b78fd9a
+ZC,,ATS,Strategy 185 (published rules),Strategy185PortfolioMomentum36,"cannot be tested: every setting closed trades outside the trading hours of its day, so no run counts",,,,,,,,,,,,27,,
+MNQ,33,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,passed,,0.1498,0.256,0.044,0.462,1,973.22,1174.58,55.3,1,accurate,1,0.341,all_stage3_ats_Strategy2EnhancedOptimized_MNQ_17bc2d2021
+ZN,15,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-1.9638,-2.081,-1.846,,,-11741.17,11815.32,52.7,1,accurate,36,-2.618,all_stage3_ats_Strategy2EnhancedOptimized_ZN_fdd97a03ab
+ZF,10,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-1.4487,-1.734,-1.163,,,-6147.56,6238.08,51.6,2,accurate,54,-1.987,all_stage3_ats_Strategy2EnhancedOptimized_ZF_529068ed72
+ZT,22,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-2.5704,-2.579,-2.562,,,-6454.72,6454.72,41.3,0,accurate,54,-2.999,all_stage3_ats_Strategy2EnhancedOptimized_ZT_df27a9965e
+ES,3,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,passed,,1.4049,0.903,1.907,0.84,1,15324.84,3359.22,50.5,1,accurate,153,1.37,all_stage3_ats_Strategy2EnhancedOptimized_ES_7d229721b1
+MES,15,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,passed,,0.1854,0.032,0.339,0.319,1,59.26,471.5,51.2,1,accurate,1,0.21,all_stage3_ats_Strategy2EnhancedOptimized_MES_d5853414f3
+TN,12,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-1.4248,-1.671,-1.178,,,-9798.51,9854.67,36.9,1,accurate,54,-2.091,all_stage3_ats_Strategy2EnhancedOptimized_TN_85d77cbdbb
+FGBL,26,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-1.3297,-1.255,-1.405,,,-7105.89,7307.43,32.0,0,accurate,36,-1.703,all_stage3_ats_Strategy2EnhancedOptimized_FGBL_4fd94e7ae1
+CL,18,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-0.0532,-0.081,-0.026,,,-1922.22,7407.42,74.9,0,accurate,54,-0.239,all_stage3_ats_Strategy2EnhancedOptimized_CL_891aadde67
+FGBM,10,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-1.3362,-1.373,-1.299,,,-4245.32,4362.16,32.3,0,accurate,36,-1.831,all_stage3_ats_Strategy2EnhancedOptimized_FGBM_b26fc80de2
+NQ,36,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,"passed, no size can be traded",,0.308,0.536,0.08,0.616,1,20432.84,8423.4,56.9,0,accurate,1,0.672,all_stage3_ats_Strategy2EnhancedOptimized_NQ_956c64cef8
+UB,19,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-1.5089,-1.699,-1.319,,,-20948.81,20948.81,38.8,0,accurate,54,-1.86,all_stage3_ats_Strategy2EnhancedOptimized_UB_fbd01a0c66
+FGBS,20,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-2.995,-2.93,-3.06,,,-3736.77,3736.77,33.6,0,accurate,36,-3.598,all_stage3_ats_Strategy2EnhancedOptimized_FGBS_2bea21e8de
+ZB,17,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-1.8773,-1.958,-1.796,,,-19508.31,19812.57,40.2,0,accurate,36,-2.541,all_stage3_ats_Strategy2EnhancedOptimized_ZB_83fd75a579
+FESX,28,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-1.1542,-0.968,-1.341,,,-7116.1,9186.16,38.2,0,accurate,54,-1.567,all_stage3_ats_Strategy2EnhancedOptimized_FESX_1a9065cf6c
+ZQ,10,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-4.455,-4.339,-4.571,,,-4694.61,4694.61,22.7,0,accurate,54,-4.836,all_stage3_ats_Strategy2EnhancedOptimized_ZQ_5120d0a69a
+NG,32,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-0.6459,-0.731,-0.56,,,-14185.84,15631.92,83.4,0,accurate,54,-0.876,all_stage3_ats_Strategy2EnhancedOptimized_NG_65ecf90d28
+ZC,13,ATS,Strategy 2 Enhanced Optimized,Strategy2EnhancedOptimized,loses money,,-2.439,-2.329,-2.549,,,-8318.28,8318.28,32.5,0,accurate,36,-2.593,all_stage3_ats_Strategy2EnhancedOptimized_ZC_1201c35720
+MNQ,22,ATS,Strategy 210A Optimized,Strategy210AOptimized,passed,,0.8616,0.778,0.945,0.788,1,19952.58,4685.54,228.8,2,accurate,1,0.861,all_stage3_ats_Strategy210AOptimized_MNQ_db7e04d1be
+ZN,30,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-3.2878,-2.647,-3.929,,,-60602.23,60641.15,212.2,1,accurate,54,-3.524,all_stage3_ats_Strategy210AOptimized_ZN_c075f6fc52
+ZF,36,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-3.3919,-2.87,-3.914,,,-54959.11,55010.12,318.5,0,accurate,54,-3.485,all_stage3_ats_Strategy210AOptimized_ZF_654ab0d693
+ZT,32,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-3.2029,-2.761,-3.645,,,-33895.15,33899.28,214.9,0,accurate,54,-3.344,all_stage3_ats_Strategy210AOptimized_ZT_07155642b3
+ES,34,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,0.0993,-0.152,0.35,-0.408,1,-22260.4,57307.02,238.2,1,accurate,1,0.099,all_stage3_ats_Strategy210AOptimized_ES_2c5cbf962d
+MES,31,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-0.0263,-0.33,0.277,,,-4844.65,8386.73,232.3,1,accurate,1,-0.026,all_stage3_ats_Strategy210AOptimized_MES_f7df40093f
+TN,32,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-2.7013,-1.914,-3.488,,,-64321.73,64321.73,247.9,1,accurate,54,-2.87,all_stage3_ats_Strategy210AOptimized_TN_42570dc104
+FGBL,11,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-0.535,-0.307,-0.763,,,-12652.09,17950.88,185.7,0,accurate,54,-0.676,all_stage3_ats_Strategy210AOptimized_FGBL_9f58ae46bf
+CL,21,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-0.1672,-0.355,0.021,,,-28021.02,42315.24,256.6,0,accurate,54,-0.359,all_stage3_ats_Strategy210AOptimized_CL_a63c7c9c62
+FGBM,9,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-1.2897,-0.925,-1.654,,,-19194.17,19305.24,153.4,0,accurate,54,-1.451,all_stage3_ats_Strategy210AOptimized_FGBM_3d2743216c
+NQ,24,ATS,Strategy 210A Optimized,Strategy210AOptimized,"passed, no size can be traded",,0.9463,0.865,1.028,0.836,1,225936.32,46586.88,232.0,0,accurate,1,0.947,all_stage3_ats_Strategy210AOptimized_NQ_c58813159a
+UB,25,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-2.0517,-1.314,-2.789,,,-122239.0,129209.98,247.5,0,accurate,54,-2.254,all_stage3_ats_Strategy210AOptimized_UB_6a60eaaee8
+FGBS,7,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-1.3422,-1.113,-1.572,,,-8758.03,8974.24,125.7,0,accurate,68,-1.325,all_stage3_ats_Strategy210AOptimized_FGBS_8f6a772ca7
+ZB,32,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-3.233,-2.45,-4.016,,,-129421.13,129421.13,234.4,0,accurate,54,-3.504,all_stage3_ats_Strategy210AOptimized_ZB_ec049d08fe
+FESX,17,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-0.7262,-0.715,-0.737,,,-24784.76,30004.93,190.9,0,accurate,54,-0.85,all_stage3_ats_Strategy210AOptimized_FESX_8a4c1001c5
+ZQ,34,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-12.1596,-11.48,-12.839,,,-53626.29,53626.3,235.9,0,accurate,54,-12.964,all_stage3_ats_Strategy210AOptimized_ZQ_157c11a665
+NG,4,ATS,Strategy 210A Optimized,Strategy210AOptimized,"passed, no size can be traded",,0.1572,0.223,0.091,0.297,54,18555.44,17113.74,287.1,0,accurate,54,0.018,all_stage3_ats_Strategy210AOptimized_NG_e0c76cad1a
+ZC,19,ATS,Strategy 210A Optimized,Strategy210AOptimized,loses money,,-2.8103,-2.028,-3.592,,,-32302.32,33562.5,171.7,0,accurate,54,-3.097,all_stage3_ats_Strategy210AOptimized_ZC_b3e44d9133
+MNQ,25,ATS,Strategy 210B Optimized,Strategy210BOptimized,passed,,0.739,0.648,0.83,0.974,1,21644.26,6072.96,310.7,1,accurate,1,0.715,all_stage3_ats_Strategy210BOptimized_MNQ_1b0d4b2674
+ZN,29,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-2.8851,-2.203,-3.567,,,-65158.56,65177.87,255.9,1,accurate,54,-3.102,all_stage3_ats_Strategy210BOptimized_ZN_16cc2961c4
+ZF,28,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-2.9089,-2.472,-3.346,,,-49530.87,49590.15,304.3,1,accurate,54,-3.028,all_stage3_ats_Strategy210BOptimized_ZF_8306b88620
+ZT,26,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-2.7371,-2.413,-3.062,,,-29385.05,29389.18,198.4,0,accurate,54,-2.896,all_stage3_ats_Strategy210BOptimized_ZT_7abeba9fc1
+ES,29,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,0.3235,-0.053,0.7,0.054,1,-10121.04,84142.72,311.9,1,accurate,1,0.317,all_stage3_ats_Strategy210BOptimized_ES_6af60115c9
+MES,27,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,0.0701,-0.341,0.482,-0.189,1,-6361.36,11733.97,308.5,1,accurate,1,0.071,all_stage3_ats_Strategy210BOptimized_MES_b741f63f6e
+TN,30,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-2.4027,-1.583,-3.223,,,-53287.82,53287.82,229.6,1,accurate,54,-2.525,all_stage3_ats_Strategy210BOptimized_TN_41aa077669
+FGBL,13,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-0.629,-0.38,-0.878,,,-17104.43,18835.48,158.8,0,accurate,54,-0.694,all_stage3_ats_Strategy210BOptimized_FGBL_703e145a49
+CL,25,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-0.2525,-0.329,-0.176,,,-25047.48,37411.74,223.0,0,accurate,54,-0.317,all_stage3_ats_Strategy210BOptimized_CL_33eb802ca7
+FGBM,5,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-1.0715,-0.741,-1.402,,,-16178.62,16289.69,144.3,0,accurate,54,-1.141,all_stage3_ats_Strategy210BOptimized_FGBM_c8485d9bed
+NQ,25,ATS,Strategy 210B Optimized,Strategy210BOptimized,"passed, no size can be traded",,0.8976,0.801,0.994,1.085,1,269492.84,55724.62,313.0,0,accurate,1,0.873,all_stage3_ats_Strategy210BOptimized_NQ_c698e08d97
+UB,23,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-1.8208,-1.116,-2.526,,,-104348.7,111447.67,230.1,0,accurate,54,-1.944,all_stage3_ats_Strategy210BOptimized_UB_0de3612245
+FGBS,6,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-1.2869,-1.111,-1.462,,,-8265.91,8768.85,123.3,0,accurate,68,-1.285,all_stage3_ats_Strategy210BOptimized_FGBS_d80937ba64
+ZB,29,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-2.8599,-2.266,-3.454,,,-118841.92,118841.92,217.3,0,accurate,54,-3.102,all_stage3_ats_Strategy210BOptimized_ZB_c7473ae276
+FESX,18,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-0.7488,-0.681,-0.817,,,-24417.03,29950.29,179.9,0,accurate,54,-0.796,all_stage3_ats_Strategy210BOptimized_FESX_175a22aa82
+ZQ,33,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-11.8679,-11.196,-12.54,,,-47075.06,47075.06,214.9,0,accurate,54,-12.564,all_stage3_ats_Strategy210BOptimized_ZQ_51c840c25c
+NG,5,ATS,Strategy 210B Optimized,Strategy210BOptimized,"passed, no size can be traded",,0.1142,0.273,-0.044,0.769,54,29372.24,32742.32,292.3,0,accurate,66,0.1,all_stage3_ats_Strategy210BOptimized_NG_c76ef447ed
+ZC,17,ATS,Strategy 210B Optimized,Strategy210BOptimized,loses money,,-2.5698,-1.746,-3.393,,,-29106.94,30103.76,159.7,0,accurate,54,-2.704,all_stage3_ats_Strategy210BOptimized_ZC_97937f1aae
+MNQ,42,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,failed the test over time,,0.3553,0.226,0.484,-0.024,27,1615.06,2222.24,49.8,3,accurate,27,0.064,all_stage3_ats_Strategy223WednesdayShort_MNQ_e39df107d4
+ZN,6,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-0.9079,-1.127,-0.689,,,-10165.56,11334.62,50.2,5,accurate,27,-1.161,all_stage3_ats_Strategy223WednesdayShort_ZN_7f52ec8924
+ZF,3,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-0.6309,-0.8,-0.462,,,-5384.19,6509.23,50.3,5,accurate,27,-0.784,all_stage3_ats_Strategy223WednesdayShort_ZF_56aabe6bdc
+ZT,5,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-0.5352,-0.906,-0.164,,,-6130.51,7281.82,50.1,1,accurate,137,-0.6,all_stage3_ats_Strategy223WednesdayShort_ZT_d61db08968
+ES,33,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,0.1819,-0.048,0.412,0.321,27,-1924.46,15342.38,49.8,2,accurate,27,0.186,all_stage3_ats_Strategy223WednesdayShort_ES_2cf279873e
+MES,28,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,0.0543,-0.189,0.298,0.265,27,-761.93,1731.95,49.7,1,accurate,27,0.069,all_stage3_ats_Strategy223WednesdayShort_MES_98dc1a4ba2
+TN,5,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-0.3877,-0.74,-0.035,,,-10907.6,15055.58,50.1,1,accurate,137,-0.413,all_stage3_ats_Strategy223WednesdayShort_TN_08b69f5838
+FGBL,7,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-0.1827,-0.895,0.53,,,-8849.02,10600.91,50.5,0,accurate,133,-0.183,all_stage3_ats_Strategy223WednesdayShort_FGBL_54d19bc430
+CL,22,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,failed the test over time,,-0.1703,0.272,-0.613,-0.509,27,5642.38,7606.0,50.3,0,accurate,27,-0.458,all_stage3_ats_Strategy223WednesdayShort_CL_106111819f
+FGBM,16,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-1.4942,-1.903,-1.085,,,-8813.92,8904.08,50.5,0,accurate,27,-1.888,all_stage3_ats_Strategy223WednesdayShort_FGBM_7673511972
+NQ,45,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,failed the test over time,,0.4358,0.323,0.549,-0.112,27,22915.82,20842.08,49.6,0,accurate,27,0.155,all_stage3_ats_Strategy223WednesdayShort_NQ_ac0d449c53
+UB,1,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-0.3116,-0.323,-0.3,,,-9829.73,18379.51,50.3,1,accurate,27,-0.616,all_stage3_ats_Strategy223WednesdayShort_UB_68f9f12535
+FGBS,12,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-2.5211,-2.83,-2.212,,,-5365.31,5399.92,50.4,0,accurate,27,-2.946,all_stage3_ats_Strategy223WednesdayShort_FGBS_4cc4712ef7
+ZB,4,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-0.8746,-1.015,-0.734,,,-16829.67,18464.7,50.2,1,accurate,27,-1.178,all_stage3_ats_Strategy223WednesdayShort_ZB_5e8c7bb387
+FESX,34,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-1.5678,-1.086,-2.05,,,-9292.5,9398.86,50.4,0,accurate,27,-1.337,all_stage3_ats_Strategy223WednesdayShort_FESX_2366b65890
+ZQ,9,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-4.3174,-4.444,-4.191,,,-7459.47,7459.47,36.9,0,accurate,27,-5.505,all_stage3_ats_Strategy223WednesdayShort_ZQ_58495198b3
+NG,24,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-0.4038,-0.307,-0.501,,,-4977.36,6647.92,50.4,0,accurate,27,-0.861,all_stage3_ats_Strategy223WednesdayShort_NG_46d0d20fbd
+ZC,25,ATS,Strategy 223 (published rules),Strategy223WednesdayShort,loses money,,-3.8008,-3.119,-4.483,,,-10854.34,10911.68,51.3,1,accurate,27,-3.317,all_stage3_ats_Strategy223WednesdayShort_ZC_e902622159
+MNQ,39,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,failed the test over time,,0.5821,0.363,0.801,-0.318,81,13710.82,8749.72,235.5,3,accurate,81,0.338,all_stage3_ats_Strategy287AdaptiveCrude_MNQ_1b9a756856
+ZN,17,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-2.149,-1.654,-2.644,,,-43239.63,43859.17,247.4,0,accurate,81,-2.171,all_stage3_ats_Strategy287AdaptiveCrude_ZN_e95e3e0dc6
+ZF,9,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-1.4227,-1.114,-1.732,,,-19642.88,21188.22,249.6,0,accurate,81,-1.416,all_stage3_ats_Strategy287AdaptiveCrude_ZF_5c7e9bb88c
+ZT,11,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-1.6801,-1.288,-2.072,,,-21033.96,22285.71,249.2,0,accurate,81,-1.856,all_stage3_ats_Strategy287AdaptiveCrude_ZT_64cccbd7c7
+ES,39,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-0.1239,-0.161,-0.087,,,-29886.7,81707.68,227.9,0,accurate,81,-0.152,all_stage3_ats_Strategy287AdaptiveCrude_ES_00281b6c8d
+MES,37,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-0.32,-0.309,-0.331,,,-5804.58,9764.83,230.5,1,accurate,81,-0.343,all_stage3_ats_Strategy287AdaptiveCrude_MES_853ca88fe4
+TN,18,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-1.6183,-1.243,-1.993,,,-43119.79,44309.79,249.9,0,accurate,81,-1.642,all_stage3_ats_Strategy287AdaptiveCrude_TN_2645f16046
+FGBL,10,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-0.4883,-0.499,-0.478,,,-16073.3,17571.08,182.3,0,accurate,81,-0.721,all_stage3_ats_Strategy287AdaptiveCrude_FGBL_d3efe2f849
+CL,27,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-0.3691,-0.356,-0.383,,,-40726.68,92841.52,272.1,0,accurate,81,-0.268,all_stage3_ats_Strategy287AdaptiveCrude_CL_0192e976ae
+FGBM,20,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-1.792,-1.623,-1.961,,,-29727.76,30043.18,193.7,0,accurate,81,-2.079,all_stage3_ats_Strategy287AdaptiveCrude_FGBM_fca7d7b375
+NQ,42,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,failed the test over time,,0.8156,0.544,1.088,-0.009,81,204939.64,80543.52,233.6,0,accurate,81,0.475,all_stage3_ats_Strategy287AdaptiveCrude_NQ_b0a67a3750
+UB,21,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-1.6923,-1.314,-2.07,,,-84562.23,86804.96,243.1,0,accurate,81,-1.711,all_stage3_ats_Strategy287AdaptiveCrude_UB_bdbc0b5041
+FGBS,26,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-3.6153,-2.918,-4.312,,,-20016.43,20048.49,192.6,0,accurate,81,-3.496,all_stage3_ats_Strategy287AdaptiveCrude_FGBS_0344117871
+ZB,27,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-2.6128,-2.152,-3.073,,,-107828.0,108264.49,244.2,0,accurate,81,-2.579,all_stage3_ats_Strategy287AdaptiveCrude_ZB_9508c5fd53
+FESX,29,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-1.1923,-1.082,-1.302,,,-41302.16,44305.22,182.2,0,accurate,81,-1.596,all_stage3_ats_Strategy287AdaptiveCrude_FESX_ead6d768ca
+ZQ,35,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-12.5508,-8.967,-16.135,,,-33605.01,33605.01,174.2,0,accurate,81,-12.663,all_stage3_ats_Strategy287AdaptiveCrude_ZQ_d7ceb4372e
+NG,27,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,loses money,,-0.4688,-0.43,-0.508,,,-30243.2,49528.46,262.4,0,accurate,81,-0.552,all_stage3_ats_Strategy287AdaptiveCrude_NG_06f3ef584e
+ZC,,ATS,Strategy 287 (published rules),Strategy287AdaptiveCrude,"cannot be tested: every setting closed trades outside the trading hours of its day, so no run counts",,,,,,,,,,,,81,,
+MNQ,54,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-2.6624,-3.008,-2.317,,,-33604.92,34036.9,1415.0,2,accurate,81,-2.812,all_stage3_ats_Strategy292ConfirmedFlow_MNQ_46dc7304f3
+ZN,55,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-34.1708,-32.831,-35.511,,,-327377.61,327377.61,1073.2,2,accurate,81,-35.421,all_stage3_ats_Strategy292ConfirmedFlow_ZN_f52267e2c0
+ZF,,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,"cannot be tested: every setting closed trades outside the trading hours of its day, so no run counts",,,,,,,,,,,,81,,
+ZT,52,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-15.6224,-15.725,-15.52,,,-102312.4,102312.41,632.4,1,accurate,81,-17.058,all_stage3_ats_Strategy292ConfirmedFlow_ZT_983c40efd4
+ES,54,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-4.4394,-5.278,-3.601,,,-327323.86,328049.68,1421.2,1,accurate,81,-4.779,all_stage3_ats_Strategy292ConfirmedFlow_ES_e081985175
+MES,54,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-6.4172,-7.554,-5.281,,,-46125.69,46125.69,1417.4,1,accurate,81,-6.817,all_stage3_ats_Strategy292ConfirmedFlow_MES_23a23af304
+TN,52,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-15.0377,-14.942,-15.134,,,-201715.92,201715.92,710.8,1,accurate,81,-16.507,all_stage3_ats_Strategy292ConfirmedFlow_TN_544ac35be4
+FGBL,50,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-21.8153,-17.165,-26.466,,,-248341.91,248341.92,1144.9,6,accurate,81,-22.983,all_stage3_ats_Strategy292ConfirmedFlow_FGBL_d419ab5285
+CL,53,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-4.6449,-4.567,-4.723,,,-193091.56,193091.56,1321.6,0,accurate,81,-4.972,all_stage3_ats_Strategy292ConfirmedFlow_CL_d88fe96e8a
+FGBM,49,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-14.5618,-13.371,-15.753,,,-118932.7,118932.7,531.0,3,accurate,81,-16.081,all_stage3_ats_Strategy292ConfirmedFlow_FGBM_4e792be3f4
+NQ,54,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-1.2237,-1.444,-1.004,,,-153368.42,166832.0,1434.5,0,accurate,81,-1.394,all_stage3_ats_Strategy292ConfirmedFlow_NQ_ce7d94d0f8
+UB,45,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-14.5581,-14.157,-14.96,,,-424244.2,424244.2,773.4,0,accurate,81,-16.035,all_stage3_ats_Strategy292ConfirmedFlow_UB_5e653fa1c7
+FGBS,40,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-7.1841,-7.783,-6.586,,,-24811.67,24811.66,205.9,1,accurate,81,-7.824,all_stage3_ats_Strategy292ConfirmedFlow_FGBS_efa56c67c6
+ZB,53,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-16.1634,-16.656,-15.67,,,-384961.54,384961.54,702.5,0,accurate,81,-18.121,all_stage3_ats_Strategy292ConfirmedFlow_ZB_e1f63a2171
+FESX,54,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-25.1924,-25.178,-25.207,,,-302958.93,303088.82,1402.3,1,accurate,81,-26.163,all_stage3_ats_Strategy292ConfirmedFlow_FESX_0a2c81e856
+ZQ,,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+NG,53,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-8.7045,-7.874,-9.535,,,-270506.16,270506.16,1318.8,0,accurate,81,-8.738,all_stage3_ats_Strategy292ConfirmedFlow_NG_5b5801a351
+ZC,44,ATS,Strategy 292 (published rules),Strategy292ConfirmedFlow,loses money,,-21.0994,-20.958,-21.241,,,-164566.04,164566.04,621.8,0,accurate,81,-24.465,all_stage3_ats_Strategy292ConfirmedFlow_ZC_45d8a4ad42
+MNQ,31,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,passed,,0.4732,0.413,0.533,0.696,1,16170.48,10147.56,340.4,1,accurate,1,0.473,all_stage3_ats_Strategy3EnhJulyOptimized_MNQ_09e36f5818
+ZN,24,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-2.5338,-2.188,-2.88,,,-84753.67,84753.67,346.7,3,accurate,36,-2.534,all_stage3_ats_Strategy3EnhJulyOptimized_ZN_e366cc9e36
+ZF,21,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-2.1826,-1.911,-2.455,,,-46792.09,46792.09,344.6,3,accurate,36,-2.182,all_stage3_ats_Strategy3EnhJulyOptimized_ZF_d08edcac5b
+ZT,33,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-3.288,-3.233,-3.343,,,-82947.37,82947.37,560.2,0,accurate,72,-3.156,all_stage3_ats_Strategy3EnhJulyOptimized_ZT_65f61430c2
+ES,20,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,passed,,0.406,0.258,0.554,0.152,1,55840.68,59925.9,337.8,1,accurate,1,0.405,all_stage3_ats_Strategy3EnhJulyOptimized_ES_e8e39ce4bc
+MES,14,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,passed,,0.2674,0.096,0.439,0.005,1,2078.72,6683.43,338.6,1,accurate,1,0.267,all_stage3_ats_Strategy3EnhJulyOptimized_MES_cf33f8be88
+TN,21,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-1.714,-1.345,-2.083,,,-74780.94,81937.47,347.1,1,accurate,42,-1.715,all_stage3_ats_Strategy3EnhJulyOptimized_TN_a76a6f0a34
+FGBL,19,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-0.9499,-0.636,-1.264,,,-50391.33,56441.84,312.4,0,accurate,40,-0.951,all_stage3_ats_Strategy3EnhJulyOptimized_FGBL_d843cf4fa3
+CL,34,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-0.5568,-0.887,-0.226,,,-128717.22,150435.06,327.3,0,accurate,36,-0.557,all_stage3_ats_Strategy3EnhJulyOptimized_CL_61b161f6a0
+FGBM,23,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-2.0031,-1.712,-2.295,,,-67232.76,67607.0,310.1,0,accurate,36,-2.002,all_stage3_ats_Strategy3EnhJulyOptimized_FGBM_ce0244ef4e
+NQ,33,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,"passed, no size can be traded",,0.609,0.554,0.664,0.92,1,215953.72,99332.36,339.6,0,accurate,1,0.608,all_stage3_ats_Strategy3EnhJulyOptimized_NQ_41800060e1
+UB,,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,36,,
+FGBS,13,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-2.578,-2.187,-2.969,,,-29455.31,29545.7,316.1,0,accurate,72,-2.585,all_stage3_ats_Strategy3EnhJulyOptimized_FGBS_a56b140b93
+ZB,28,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-2.8055,-2.321,-3.29,,,-197095.78,197095.78,355.8,0,accurate,36,-2.806,all_stage3_ats_Strategy3EnhJulyOptimized_ZB_b9b358ef89
+FESX,22,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-0.9497,-0.908,-0.991,,,-53888.24,64076.72,369.2,0,accurate,36,-0.95,all_stage3_ats_Strategy3EnhJulyOptimized_FESX_d9fba5a5cb
+ZQ,28,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-10.2554,-7.691,-12.82,,,-39939.96,39939.96,195.6,0,accurate,36,-18.089,all_stage3_ats_Strategy3EnhJulyOptimized_ZQ_1112904f3a
+NG,13,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,0.0384,-0.224,0.301,-0.176,36,-29334.48,59613.42,315.9,0,accurate,37,0.038,all_stage3_ats_Strategy3EnhJulyOptimized_NG_439c64b0b9
+ZC,22,ATS,Strategy 3 Enhanced (July) Optimized,Strategy3EnhJulyOptimized,loses money,,-3.2019,-2.482,-3.922,,,-87015.38,87232.84,375.6,0,accurate,36,-3.201,all_stage3_ats_Strategy3EnhJulyOptimized_ZC_d89cbfa28f
+MNQ,51,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-0.2893,-0.483,-0.096,,,-6676.1,7782.04,653.4,1,accurate,1,-0.319,all_stage3_ats_Strategy3EnhancedOptimized_MNQ_14963a6e44
+ZN,54,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-19.1551,-18.545,-19.766,,,-188520.58,188520.58,634.8,0,accurate,54,-21.035,all_stage3_ats_Strategy3EnhancedOptimized_ZN_7bcaf3298a
+ZF,47,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-13.5675,-14.103,-13.032,,,-66934.9,66939.49,441.0,0,accurate,54,-15.478,all_stage3_ats_Strategy3EnhancedOptimized_ZF_dc662a990d
+ZT,54,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-17.4842,-17.642,-17.327,,,-62655.31,62655.31,417.6,0,accurate,72,-19.969,all_stage3_ats_Strategy3EnhancedOptimized_ZT_f6c918ef64
+ES,52,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-1.4282,-1.579,-1.278,,,-87396.92,91086.54,429.3,1,accurate,1,-0.999,all_stage3_ats_Strategy3EnhancedOptimized_ES_11b95daf38
+MES,53,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-2.7757,-2.743,-2.808,,,-19135.17,19135.17,664.0,1,accurate,1,-2.339,all_stage3_ats_Strategy3EnhancedOptimized_MES_99cd939c79
+TN,54,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-15.3866,-14.802,-15.972,,,-115618.67,116027.12,411.6,0,accurate,72,-15.982,all_stage3_ats_Strategy3EnhancedOptimized_TN_6a25ee199f
+FGBL,46,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-8.1241,-7.985,-8.263,,,-81506.18,81617.25,355.8,6,accurate,54,-7.509,all_stage3_ats_Strategy3EnhancedOptimized_FGBL_61bb33e7fa
+CL,48,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-1.8471,-2.063,-1.632,,,-67158.66,67810.48,426.5,0,accurate,54,-2.501,all_stage3_ats_Strategy3EnhancedOptimized_CL_cc54b9468d
+FGBM,51,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-16.4364,-16.417,-16.456,,,-80998.43,81059.74,359.7,0,accurate,72,-16.487,all_stage3_ats_Strategy3EnhancedOptimized_FGBM_4bfadef1ed
+NQ,43,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,failed the test over time,,0.6763,0.258,1.094,-0.163,1,28889.04,52833.52,430.8,0,accurate,1,0.061,all_stage3_ats_Strategy3EnhancedOptimized_NQ_3bd0cc4177
+UB,,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,"lost money in the first search, no valid accurate run: two trades closed on 9 February 2026, a day that is missing in the study's minute bars of UB, so the accurate run does not count",,,,,,,,,,,,72,-14.409,
+FGBS,49,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-18.3794,-18.457,-18.301,,,-42633.1,42635.98,346.8,0,accurate,72,-20.753,all_stage3_ats_Strategy3EnhancedOptimized_FGBS_5c8ad0e743
+ZB,54,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-16.2646,-16.221,-16.308,,,-229872.12,229872.12,421.0,0,accurate,54,-17.461,all_stage3_ats_Strategy3EnhancedOptimized_ZB_773fc20c63
+FESX,51,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-6.1283,-5.746,-6.511,,,-62580.54,62659.07,298.5,1,accurate,54,-7.592,all_stage3_ats_Strategy3EnhancedOptimized_FESX_117391289d
+ZQ,41,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-35.1501,-33.837,-36.464,,,-66729.96,66729.96,315.3,0,accurate,36,-38.211,all_stage3_ats_Strategy3EnhancedOptimized_ZQ_9cf8b7ce79
+NG,50,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-3.0903,-2.98,-3.201,,,-74627.56,75150.6,460.8,0,accurate,54,-3.306,all_stage3_ats_Strategy3EnhancedOptimized_NG_5a119ae5b9
+ZC,43,ATS,Strategy 3 Enhanced Optimized,Strategy3EnhancedOptimized,loses money,,-18.3675,-18.489,-18.246,,,-103642.08,103642.08,433.8,0,accurate,54,-19.493,all_stage3_ats_Strategy3EnhancedOptimized_ZC_0618366ddb
+MNQ,20,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,passed,,0.8974,0.745,1.049,0.627,1,14648.96,2892.28,49.1,3,accurate,1,0.897,all_stage3_ats_Strategy4EnhancedOptimized_MNQ_b4363a2f3f
+ZN,1,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-0.4803,-0.533,-0.428,-0.825,64,-8630.03,9947.38,36.0,1,accurate,88,-0.607,stage3_ats_Strategy4EnhancedOptimized_ZN_08d15b93d9
+ZF,2,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-0.3708,-0.394,-0.348,-0.458,32,-4570.73,5720.85,48.6,0,accurate,56,-0.363,stage3_ats_Strategy4EnhancedOptimized_ZF_d2e8d25ac0
+ZT,2,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-0.0548,-0.426,0.316,-1.141,32,-4113.8,6473.93,44.1,0,accurate,57,-0.202,stage3_ats_Strategy4EnhancedOptimized_ZT_72ca79d938
+ES,28,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,0.3264,-0.171,0.824,-0.42,1,-18277.62,68762.58,45.8,1,accurate,1,0.326,all_stage3_ats_Strategy4EnhancedOptimized_ES_95e5ef272f
+MES,21,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,0.2937,-0.217,0.804,-0.57,1,-2327.45,6963.55,47.0,1,accurate,1,0.294,all_stage3_ats_Strategy4EnhancedOptimized_MES_6d73728835
+TN,2,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,failed the test over time,,0.0568,0.355,-0.242,-0.078,32,8871.59,6152.86,40.0,0,accurate,56,-0.199,stage3_ats_Strategy4EnhancedOptimized_TN_17e2a51bc4
+FGBL,21,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-1.0223,-0.739,-1.306,,,-16858.29,16858.3,81.1,0,accurate,56,-1.033,all_stage3_ats_Strategy4EnhancedOptimized_FGBL_d397ae628b
+CL,12,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,failed the test over time,,0.245,0.096,0.394,-0.046,48,3784.02,9616.08,53.5,0,accurate,65,0.182,all_stage3_ats_Strategy4EnhancedOptimized_CL_fbbcd0d3f3
+FGBM,15,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-1.4907,-1.173,-1.808,,,-11714.47,11825.53,75.7,0,accurate,32,-1.443,all_stage3_ats_Strategy4EnhancedOptimized_FGBM_b27d837f86
+NQ,32,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,"passed, no size can be traded",,0.7479,0.552,0.943,0.274,1,110375.54,45446.2,49.8,0,accurate,1,0.748,all_stage3_ats_Strategy4EnhancedOptimized_NQ_1c7e619f94
+UB,4,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-0.4898,-0.461,-0.519,-1.001,32,-26967.16,44276.79,47.8,0,accurate,32,-0.489,stage3_ats_Strategy4EnhancedOptimized_UB_0e53f8bac7
+FGBS,11,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-2.2205,-2.404,-2.037,,,-11474.45,11576.23,84.7,0,accurate,32,-2.207,all_stage3_ats_Strategy4EnhancedOptimized_FGBS_4b4b77d6b3
+ZB,1,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-0.11,-0.255,0.035,-0.65,64,-8015.54,17100.12,37.5,0,accurate,88,-0.207,stage3_ats_Strategy4EnhancedOptimized_ZB_19fb009d70
+FESX,13,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-0.4218,-0.481,-0.362,,,-11091.21,18590.36,73.8,0,accurate,72,-0.451,all_stage3_ats_Strategy4EnhancedOptimized_FESX_de451baa0e
+ZQ,11,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-4.6271,-4.482,-4.773,,,-11382.83,11382.83,55.3,0,accurate,48,-4.447,all_stage3_ats_Strategy4EnhancedOptimized_ZQ_ef25bc1386
+NG,21,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,loses money,,-0.2494,-0.533,0.034,,,-40656.36,50370.46,56.9,0,accurate,48,-0.25,all_stage3_ats_Strategy4EnhancedOptimized_NG_2dfc13e417
+ZC,,ATS,Strategy 4 Enhanced Optimized,Strategy4EnhancedOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,64,,
+MNQ,49,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,0.0779,-0.046,0.202,-0.134,1,-342.06,2475.0,33.6,2,accurate,1,0.079,all_stage3_ats_Strategy4455Optimized_MNQ_175ae49f81
+ZN,3,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.7006,-0.583,-0.818,-0.326,64,-5929.99,6422.76,20.9,0,accurate,88,-0.563,stage3_ats_Strategy4455Optimized_ZN_ac540bccb9
+ZF,6,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.752,-0.533,-0.972,,,-940.42,1085.67,22.8,0,accurate,64,-0.816,all_stage3_ats_Strategy4455Optimized_ZF_796ac522ba
+ZT,3,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.0916,-0.333,0.15,-1.067,64,-3149.04,5737.57,21.8,0,accurate,79,-0.098,stage3_ats_Strategy4455Optimized_ZT_ff96b51c30
+ES,44,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.2295,-0.205,-0.254,,,-7986.98,15079.2,36.1,0,accurate,1,-0.23,all_stage3_ats_Strategy4455Optimized_ES_d7fd4b226a
+MES,34,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.2206,-0.295,-0.147,,,-1182.67,1719.94,36.6,0,accurate,1,-0.221,all_stage3_ats_Strategy4455Optimized_MES_3a66cbddc8
+TN,4,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.1213,-0.531,0.288,,,-3199.16,4159.35,27.2,0,accurate,78,-0.483,all_stage3_ats_Strategy4455Optimized_TN_7806b1038f
+FGBL,8,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.4315,-0.186,-0.677,,,-4844.0,8384.56,67.3,0,accurate,47,-0.429,all_stage3_ats_Strategy4455Optimized_FGBL_d58ae2f252
+CL,5,ATS,Strategy 4455 Optimized,Strategy4455Optimized,failed the test over time,,1.8096,0.933,2.686,-0.381,32,10756.4,3215.38,31.7,0,accurate,37,1.822,all_stage3_ats_Strategy4455Optimized_CL_e6098ec550
+FGBM,19,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-1.7787,-1.385,-2.172,,,-19490.88,19834.99,71.9,0,accurate,32,-1.709,all_stage3_ats_Strategy4455Optimized_FGBM_8272d8f0a2
+NQ,37,ATS,Strategy 4455 Optimized,Strategy4455Optimized,"passed, no size can be traded",,0.2527,0.07,0.436,0.147,1,5009.3,21842.0,32.7,0,accurate,1,0.253,all_stage3_ats_Strategy4455Optimized_NQ_857885fca6
+UB,5,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.5696,-0.547,-0.592,,,-6919.38,7471.62,22.0,0,accurate,64,-0.642,all_stage3_ats_Strategy4455Optimized_UB_104287fe15
+FGBS,14,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-2.6217,-2.469,-2.774,,,-13464.1,13522.52,77.2,0,accurate,32,-2.72,all_stage3_ats_Strategy4455Optimized_FGBS_1eee8baebe
+ZB,6,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.9606,-0.898,-1.023,,,-8585.35,8650.26,23.1,0,accurate,64,-1.135,all_stage3_ats_Strategy4455Optimized_ZB_c9af02d295
+FESX,12,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.349,-0.811,0.112,,,-18088.66,22027.08,57.6,0,accurate,30,-0.349,all_stage3_ats_Strategy4455Optimized_FESX_7c409b36a9
+ZQ,13,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-5.1247,-4.85,-5.4,,,-12269.83,12269.83,58.8,0,accurate,32,-5.202,all_stage3_ats_Strategy4455Optimized_ZQ_f52697164f
+NG,9,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,0.4522,-0.062,0.966,-0.182,32,-1477.16,14484.24,26.0,0,accurate,47,0.409,all_stage3_ats_Strategy4455Optimized_NG_b1ef14a6ac
+ZC,3,ATS,Strategy 4455 Optimized,Strategy4455Optimized,loses money,,-0.7726,-0.254,-1.291,-0.652,64,-3047.04,7602.72,20.2,0,accurate,64,-0.766,stage3_ats_Strategy4455Optimized_ZC_26d12031ba
+MNQ,45,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,failed the test over time,,0.2377,0.028,0.447,-0.572,1,495.9,6196.14,140.4,2,accurate,1,0.237,all_stage3_ats_Strategy5EnhancedOptimized_MNQ_3c7630ff46
+ZN,16,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-2.1101,-2.018,-2.202,,,-49971.62,50240.93,175.2,0,accurate,73,-2.112,all_stage3_ats_Strategy5EnhancedOptimized_ZN_894f258698
+ZF,8,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-1.3803,-1.322,-1.439,,,-18203.07,18301.41,148.8,1,accurate,32,-1.39,all_stage3_ats_Strategy5EnhancedOptimized_ZF_ff29db7842
+ZT,19,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-2.4722,-2.394,-2.551,,,-25225.15,25256.86,149.5,0,accurate,32,-2.477,all_stage3_ats_Strategy5EnhancedOptimized_ZT_a3a2338927
+ES,12,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,passed,,0.8003,0.614,0.987,0.695,1,62381.64,16648.0,147.1,1,accurate,1,0.799,all_stage3_ats_Strategy5EnhancedOptimized_ES_aad09e4bb2
+MES,13,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,passed,,0.5168,0.331,0.702,0.407,1,3290.54,2058.18,147.0,1,accurate,1,0.516,all_stage3_ats_Strategy5EnhancedOptimized_MES_62defc9e81
+TN,15,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-1.52,-1.483,-1.557,,,-43145.99,43317.57,145.7,0,accurate,39,-1.517,all_stage3_ats_Strategy5EnhancedOptimized_TN_a4aeba897a
+FGBL,6,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,failed the test over time,,-0.0829,0.128,-0.294,-0.112,64,2219.89,5546.11,38.7,0,accurate,71,-0.052,all_stage3_ats_Strategy5EnhancedOptimized_FGBL_231db41399
+CL,24,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-0.2503,-0.253,-0.248,,,-20355.56,44673.06,138.8,0,accurate,32,-0.25,all_stage3_ats_Strategy5EnhancedOptimized_CL_17ae3bb97a
+FGBM,12,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-1.421,-1.492,-1.35,,,-12716.19,12757.07,42.1,0,accurate,64,-1.337,all_stage3_ats_Strategy5EnhancedOptimized_FGBM_c7c33b0f26
+NQ,47,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,failed the test over time,,0.3072,0.101,0.514,-0.456,1,17608.1,55670.58,138.9,0,accurate,1,0.307,all_stage3_ats_Strategy5EnhancedOptimized_NQ_c71bd10c12
+UB,7,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-0.706,-1.021,-0.391,,,-75256.78,79491.07,144.8,0,accurate,32,-0.707,all_stage3_ats_Strategy5EnhancedOptimized_UB_7c52487085
+FGBS,8,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-1.6069,-1.625,-1.589,,,-5407.38,5570.94,44.5,0,accurate,64,-2.448,all_stage3_ats_Strategy5EnhancedOptimized_FGBS_371b24db7a
+ZB,25,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-2.2729,-2.044,-2.502,,,-93578.33,93947.5,145.7,0,accurate,64,-2.265,all_stage3_ats_Strategy5EnhancedOptimized_ZB_e5baf9d630
+FESX,10,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-0.2584,-0.56,0.043,,,-10261.43,14453.33,47.1,0,accurate,71,-0.405,all_stage3_ats_Strategy5EnhancedOptimized_FESX_29984bf5f1
+ZQ,23,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-8.7012,-8.752,-8.651,,,-18412.39,18412.38,95.6,0,accurate,48,-7.713,all_stage3_ats_Strategy5EnhancedOptimized_ZQ_d552833500
+NG,22,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,loses money,,-0.3206,-0.233,-0.409,,,-6912.26,10523.94,134.7,0,accurate,32,-0.323,all_stage3_ats_Strategy5EnhancedOptimized_NG_62fe01bf51
+ZC,,ATS,Strategy 5 Enhanced Optimized,Strategy5EnhancedOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,64,,
+MNQ,44,NinjaBot,Impulse,OpenImpulse,loses money,,0.2531,-0.191,0.697,-0.377,1,-1260.18,3482.1,293.2,2,accurate,1,0.253,all_stage3_ninjabot_OpenImpulse_MNQ_2a5a7fefd0
+ZN,48,NinjaBot,Impulse,OpenImpulse,loses money,,-10.0618,-10.169,-9.955,,,-84728.6,84728.6,330.3,0,accurate,1,-10.127,all_stage3_ninjabot_OpenImpulse_ZN_78431164e9
+ZF,,NinjaBot,Impulse,OpenImpulse,no setting trades at least 20 times a year,,,,,,,,,,,,1,,
+ZT,47,NinjaBot,Impulse,OpenImpulse,loses money,,-10.4135,-10.292,-10.535,,,-42403.22,42403.22,307.9,0,accurate,1,-10.71,all_stage3_ninjabot_OpenImpulse_ZT_f9b2c8918d
+ES,53,NinjaBot,Impulse,OpenImpulse,loses money,,-1.6062,-1.463,-1.749,,,-49735.44,51579.72,290.8,1,accurate,1,-1.659,all_stage3_ninjabot_OpenImpulse_ES_786755fbd5
+MES,52,NinjaBot,Impulse,OpenImpulse,loses money,,-2.2143,-2.092,-2.337,,,-7080.13,7142.53,292.9,1,accurate,1,-2.296,all_stage3_ninjabot_OpenImpulse_MES_d343b3990b
+TN,48,NinjaBot,Impulse,OpenImpulse,loses money,,-9.6204,-9.54,-9.701,,,-82071.76,82071.76,329.7,0,accurate,1,-9.959,all_stage3_ninjabot_OpenImpulse_TN_278ddf73c7
+FGBL,43,NinjaBot,Impulse,OpenImpulse,loses money,,-4.5496,-4.731,-4.369,,,-19999.58,20008.31,90.1,2,accurate,1,-4.531,all_stage3_ninjabot_OpenImpulse_FGBL_d5ce07baf4
+CL,51,NinjaBot,Impulse,OpenImpulse,loses money,,-2.4297,-2.716,-2.144,,,-53969.2,55237.92,337.5,0,accurate,1,-2.276,all_stage3_ninjabot_OpenImpulse_CL_dfb9464d0b
+FGBM,44,NinjaBot,Impulse,OpenImpulse,loses money,,-6.0353,-6.033,-6.038,,,-17296.08,17296.08,87.5,1,accurate,1,-6.222,all_stage3_ninjabot_OpenImpulse_FGBM_bff93244c9
+NQ,48,NinjaBot,Impulse,OpenImpulse,loses money,,0.2739,-0.026,0.574,-0.049,1,-1784.9,27678.56,292.6,0,accurate,1,0.275,all_stage3_ninjabot_OpenImpulse_NQ_b7c5ca462b
+UB,42,NinjaBot,Impulse,OpenImpulse,loses money,,-9.0789,-9.342,-8.816,,,-164518.77,164518.77,345.1,0,accurate,1,-9.234,all_stage3_ninjabot_OpenImpulse_UB_1b389f49e3
+FGBS,42,NinjaBot,Impulse,OpenImpulse,loses money,,-7.7844,-7.537,-8.032,,,-10345.24,10348.12,84.1,0,accurate,1,-7.915,all_stage3_ninjabot_OpenImpulse_FGBS_b7b5adefd2
+ZB,47,NinjaBot,Impulse,OpenImpulse,loses money,,-9.4449,-9.515,-9.374,,,-149709.98,149709.98,328.2,0,accurate,1,-9.691,all_stage3_ninjabot_OpenImpulse_ZB_21db0ecb85
+FESX,48,NinjaBot,Impulse,OpenImpulse,loses money,,-3.9909,-4.214,-3.768,,,-22379.3,22479.34,123.6,0,accurate,1,-4.001,all_stage3_ninjabot_OpenImpulse_FESX_6d79e1f891
+ZQ,12,NinjaBot,Impulse,OpenImpulse,loses money,,-4.7115,-4.705,-4.718,,,-6988.73,6988.73,43.1,0,accurate,1,-4.862,all_stage3_ninjabot_OpenImpulse_ZQ_63b38ea56a
+NG,51,NinjaBot,Impulse,OpenImpulse,loses money,,-3.9541,-3.8,-4.108,,,-58808.78,59197.4,326.9,0,accurate,1,-3.991,all_stage3_ninjabot_OpenImpulse_NG_5490d76f2e
+ZC,41,NinjaBot,Impulse,OpenImpulse,loses money,,-9.8627,-9.881,-9.845,,,-61666.76,61666.76,281.9,0,accurate,1,-10.039,all_stage3_ninjabot_OpenImpulse_ZC_7afdcf88cc
+MNQ,15,NinjaBot,Impulse Optimized,OpenImpulseOptimized,passed,,1.1797,0.989,1.371,0.973,1,29926.56,4513.3,152.4,2,accurate,1,1.18,all_stage3_ninjabot_OpenImpulseOptimized_MNQ_29cd280ae4
+ZN,9,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-1.2686,-0.705,-1.832,,,-18690.21,20047.51,140.8,2,accurate,1138,-1.434,all_stage3_ninjabot_OpenImpulseOptimized_ZN_af1e13ac2a
+ZF,7,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-1.1159,-0.724,-1.508,,,-10098.14,10450.1,93.0,3,accurate,54,-1.121,all_stage3_ninjabot_OpenImpulseOptimized_ZF_4b78566f58
+ZT,8,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-1.0186,-0.724,-1.314,,,-7613.77,7760.33,92.9,1,accurate,1162,-1.059,all_stage3_ninjabot_OpenImpulseOptimized_ZT_71db92535c
+ES,11,NinjaBot,Impulse Optimized,OpenImpulseOptimized,passed,,0.8059,0.625,0.987,0.668,1,96929.88,42629.04,141.9,1,accurate,1,0.806,all_stage3_ninjabot_OpenImpulseOptimized_ES_0218589e86
+MES,6,NinjaBot,Impulse Optimized,OpenImpulseOptimized,passed,,0.9211,0.837,1.005,0.789,1,12814.11,2660.29,135.5,1,accurate,1117,0.85,all_stage3_ninjabot_OpenImpulseOptimized_MES_b6f9175b09
+TN,13,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-1.4284,-1.212,-1.645,,,-31372.97,31435.17,91.9,1,accurate,54,-1.602,all_stage3_ninjabot_OpenImpulseOptimized_TN_e8ddc6c713
+FGBL,1,NinjaBot,Impulse Optimized,OpenImpulseOptimized,failed the test over time,,0.4492,0.072,0.826,-0.084,81,1304.0,5029.95,20.8,0,accurate,1170,0.008,all_stage3_ninjabot_OpenImpulseOptimized_FGBL_10f17cd7fe
+CL,6,NinjaBot,Impulse Optimized,OpenImpulseOptimized,failed the test over time,,0.9822,0.755,1.209,-0.514,54,54733.22,9302.92,76.6,0,accurate,1228,0.892,stage3_ninjabot_OpenImpulseOptimized_CL_1a06f8cedd
+FGBM,6,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-1.084,-0.81,-1.358,,,-10194.52,10869.83,50.5,0,accurate,81,-1.182,all_stage3_ninjabot_OpenImpulseOptimized_FGBM_9821d3039f
+NQ,17,NinjaBot,Impulse Optimized,OpenImpulseOptimized,"passed, no size can be traded",,1.2156,1.002,1.429,0.996,1,300753.68,43045.26,152.1,0,accurate,1,1.216,all_stage3_ninjabot_OpenImpulseOptimized_NQ_fe28b01205
+UB,13,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-1.1512,-0.332,-1.971,,,-32774.72,57434.67,150.9,0,accurate,54,-1.264,all_stage3_ninjabot_OpenImpulseOptimized_UB_ecdb8b9787
+FGBS,5,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-1.2625,-0.877,-1.648,,,-4616.59,4721.72,50.7,0,accurate,1171,-1.262,all_stage3_ninjabot_OpenImpulseOptimized_FGBS_b24da17304
+ZB,9,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-1.3791,-0.988,-1.77,,,-39808.83,40832.23,84.7,0,accurate,54,-1.519,all_stage3_ninjabot_OpenImpulseOptimized_ZB_bd98737b16
+FESX,15,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-0.624,-0.932,-0.316,,,-22952.28,30003.04,66.9,0,accurate,54,-0.726,all_stage3_ninjabot_OpenImpulseOptimized_FESX_dad0aa6407
+ZQ,,NinjaBot,Impulse Optimized,OpenImpulseOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,54,,
+NG,7,NinjaBot,Impulse Optimized,OpenImpulseOptimized,failed the test over time,,0.7229,0.619,0.827,-0.047,54,25991.68,9609.28,26.2,0,accurate,1138,0.899,stage3_ninjabot_OpenImpulseOptimized_NG_e10ef0a2fc
+ZC,2,NinjaBot,Impulse Optimized,OpenImpulseOptimized,loses money,,-0.6895,-0.951,-0.428,-1.85,54,-16990.22,21115.74,93.1,0,accurate,54,-0.912,stage3_ninjabot_OpenImpulseOptimized_ZC_4643adff32
+MNQ,8,NinjaBot,Momentum,OpenMomentum,passed,,1.7698,0.749,2.791,0.422,1,7732.2,5022.0,135.9,8,accurate,1,1.77,all_stage3_ninjabot_OpenMomentum_MNQ_f6e34a5cd1
+ZN,41,NinjaBot,Momentum,OpenMomentum,loses money,,-4.5795,-4.67,-4.489,,,-36346.6,36490.61,120.7,9,accurate,1,-4.667,all_stage3_ninjabot_OpenMomentum_ZN_2d2c8f58ab
+ZF,38,NinjaBot,Momentum,OpenMomentum,loses money,,-3.8261,-3.887,-3.766,,,-19865.96,19949.58,122.8,8,accurate,1,-3.88,all_stage3_ninjabot_OpenMomentum_ZF_b15e21e620
+ZT,41,NinjaBot,Momentum,OpenMomentum,loses money,,-4.5812,-4.615,-4.548,,,-19055.33,19126.1,123.9,4,accurate,1,-4.561,all_stage3_ninjabot_OpenMomentum_ZT_5f0769bb42
+ES,22,NinjaBot,Momentum,OpenMomentum,passed,,0.1507,0.031,0.27,0.171,1,1593.18,13812.6,129.7,3,accurate,1,0.053,all_stage3_ninjabot_OpenMomentum_ES_9498b369db
+MES,33,NinjaBot,Momentum,OpenMomentum,loses money,,-0.1385,-0.28,0.003,,,-1439.34,1789.12,127.8,3,accurate,1,-0.139,all_stage3_ninjabot_OpenMomentum_MES_d35fa44c20
+TN,39,NinjaBot,Momentum,OpenMomentum,loses money,,-3.2095,-3.374,-3.045,,,-33252.55,33602.19,120.3,3,accurate,1,-3.283,all_stage3_ninjabot_OpenMomentum_TN_5ce4116fc2
+FGBL,40,NinjaBot,Momentum,OpenMomentum,loses money,,-2.8979,-2.814,-2.981,,,-26256.82,26461.49,120.9,2,accurate,1,-2.948,all_stage3_ninjabot_OpenMomentum_FGBL_8535a70b47
+CL,47,NinjaBot,Momentum,OpenMomentum,loses money,,-1.463,-1.715,-1.211,,,-49032.3,52251.78,120.4,1,accurate,1,-1.478,all_stage3_ninjabot_OpenMomentum_CL_eee238e2ea
+FGBM,40,NinjaBot,Momentum,OpenMomentum,loses money,,-4.7855,-4.849,-4.722,,,-25072.0,25077.61,120.2,1,accurate,1,-4.807,all_stage3_ninjabot_OpenMomentum_FGBM_67fbe89cdf
+NQ,8,NinjaBot,Momentum,OpenMomentum,passed,,1.904,0.863,2.945,0.456,1,89080.9,46392.8,136.4,1,accurate,2,1.854,all_stage3_ninjabot_OpenMomentum_NQ_98736d2d29
+UB,31,NinjaBot,Momentum,OpenMomentum,loses money,,-2.9006,-3.15,-2.652,,,-63542.02,64832.71,123.3,1,accurate,1,-2.91,all_stage3_ninjabot_OpenMomentum_UB_73facdf077
+FGBS,41,NinjaBot,Momentum,OpenMomentum,loses money,,-7.5347,-7.75,-7.32,,,-14715.26,14741.3,112.9,0,accurate,1,-7.633,all_stage3_ninjabot_OpenMomentum_FGBS_ff4a61447c
+ZB,37,NinjaBot,Momentum,OpenMomentum,loses money,,-3.6565,-3.71,-3.603,,,-60480.62,60632.75,122.2,2,accurate,1,-3.661,all_stage3_ninjabot_OpenMomentum_ZB_31253ca292
+FESX,42,NinjaBot,Momentum,OpenMomentum,loses money,,-2.2161,-2.337,-2.095,,,-20795.41,22596.51,84.0,1,accurate,1,-2.276,all_stage3_ninjabot_OpenMomentum_FESX_14c939ae77
+ZQ,31,NinjaBot,Momentum,OpenMomentum,loses money,,-11.2889,-10.85,-11.728,,,-30751.63,30751.63,148.9,0,accurate,1,-11.689,all_stage3_ninjabot_OpenMomentum_ZQ_74e4a3d4ca
+NG,45,NinjaBot,Momentum,OpenMomentum,loses money,,-1.5959,-1.348,-1.844,,,-28556.98,28556.98,106.9,0,accurate,1,-1.701,all_stage3_ninjabot_OpenMomentum_NG_c45dd4e737
+ZC,33,NinjaBot,Momentum,OpenMomentum,loses money,,-4.9578,-4.673,-5.243,,,-30160.68,30216.5,122.4,0,accurate,1,-5.134,all_stage3_ninjabot_OpenMomentum_ZC_7f98b98efa
+MNQ,4,NinjaBot,Momentum Optimized,OpenMomentumOptimized,passed,,2.043,1.112,2.974,0.058,1,8663.04,3779.68,79.1,10,accurate,36,2.042,all_stage3_ninjabot_OpenMomentumOptimized_MNQ_af0ee0a67e
+ZN,13,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-1.7587,-1.944,-1.573,,,-20486.03,21001.36,91.4,14,accurate,116,-1.818,all_stage3_ninjabot_OpenMomentumOptimized_ZN_f4bcf745db
+ZF,11,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-1.6681,-1.505,-1.832,,,-5262.48,5302.45,52.8,8,accurate,81,-1.933,all_stage3_ninjabot_OpenMomentumOptimized_ZF_7f419d9307
+ZT,13,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-2.0735,-2.049,-2.097,,,-6746.86,6794.18,52.8,6,accurate,81,-2.248,all_stage3_ninjabot_OpenMomentumOptimized_ZT_cdcd333612
+ES,24,NinjaBot,Momentum Optimized,OpenMomentumOptimized,failed the test over time,,0.8223,0.322,1.322,-0.206,1,12003.14,14228.12,70.3,4,accurate,1,0.822,all_stage3_ninjabot_OpenMomentumOptimized_ES_e02b118d12
+MES,17,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,0.4665,-0.005,0.937,-0.632,1,-17.11,2123.46,70.4,4,accurate,1,0.466,all_stage3_ninjabot_OpenMomentumOptimized_MES_26f4d852c0
+TN,16,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-1.5656,-1.658,-1.473,,,-26449.33,27183.11,102.4,3,accurate,81,-1.755,all_stage3_ninjabot_OpenMomentumOptimized_TN_fcca82b916
+FGBL,27,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-1.3688,-1.124,-1.613,,,-20114.0,20915.05,119.8,2,accurate,81,-1.459,all_stage3_ninjabot_OpenMomentumOptimized_FGBL_09af29f208
+CL,32,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-0.4853,-0.649,-0.321,,,-23759.1,26480.04,100.3,1,accurate,81,-0.586,all_stage3_ninjabot_OpenMomentumOptimized_CL_eeae5696da
+FGBM,30,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-3.2474,-2.73,-3.765,,,-25306.96,25593.37,123.3,1,accurate,81,-3.231,all_stage3_ninjabot_OpenMomentumOptimized_FGBM_8eb4145527
+NQ,4,NinjaBot,Momentum Optimized,OpenMomentumOptimized,passed,,2.1379,1.205,3.071,0.25,1,94272.78,37844.32,79.8,2,accurate,36,2.138,all_stage3_ninjabot_OpenMomentumOptimized_NQ_4f35de7238
+UB,12,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-1.0758,-0.979,-1.173,,,-35072.57,36675.76,98.9,2,accurate,81,-1.144,all_stage3_ninjabot_OpenMomentumOptimized_UB_9e08bde563
+FGBS,30,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-4.948,-4.713,-5.183,,,-14675.9,14734.17,118.1,0,accurate,81,-4.998,all_stage3_ninjabot_OpenMomentumOptimized_FGBS_022979be08
+ZB,18,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-1.9106,-2.094,-1.727,,,-56528.04,57532.86,117.8,2,accurate,81,-2.11,all_stage3_ninjabot_OpenMomentumOptimized_ZB_2a0aace28e
+FESX,14,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-0.5892,-0.885,-0.293,,,-6124.89,7631.88,48.7,1,accurate,81,-0.72,all_stage3_ninjabot_OpenMomentumOptimized_FESX_1386fe3a3c
+ZQ,17,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-6.3329,-5.824,-6.842,,,-8320.84,8320.84,41.8,0,accurate,81,-6.958,all_stage3_ninjabot_OpenMomentumOptimized_ZQ_870a499bd8
+NG,35,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-0.9116,-0.226,-1.597,,,-8166.44,20836.04,92.4,0,accurate,81,-0.996,all_stage3_ninjabot_OpenMomentumOptimized_NG_024b475acc
+ZC,16,NinjaBot,Momentum Optimized,OpenMomentumOptimized,loses money,,-2.5051,-1.944,-3.066,,,-18187.12,18187.12,103.7,1,accurate,54,-2.544,all_stage3_ninjabot_OpenMomentumOptimized_ZC_1a34cd77d3
+MNQ,46,NinjaBot,Range,OpenRange,loses money,,0.201,-0.32,0.722,,,-3470.56,9301.34,363.8,2,accurate,1,0.201,all_stage3_ninjabot_OpenRange_MNQ_9f421dc2ed
+ZN,45,NinjaBot,Range,OpenRange,loses money,,-7.3724,-7.432,-7.313,,,-108400.18,108505.28,329.7,0,accurate,1,-7.384,all_stage3_ninjabot_OpenRangePF_ZN_81fa3b09fb
+ZF,,NinjaBot,Range,OpenRange,"lost money in the first search, no valid accurate run: the strategy's scheduled exit did not fill in time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,1,-7.782,
+ZT,,NinjaBot,Range,OpenRange,"lost money in the first search, no valid accurate run: a trade filled after the strategy's own cut-off time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,1,-7.93,
+ES,49,NinjaBot,Range,OpenRange,loses money,,-0.7017,-1.095,-0.308,,,-67269.1,71752.98,360.5,0,accurate,1,-0.702,all_stage3_ninjabot_OpenRange_ES_830faa9460
+MES,49,NinjaBot,Range,OpenRange,loses money,,-1.2252,-1.495,-0.955,,,-9177.68,9620.14,358.6,0,accurate,1,-1.226,all_stage3_ninjabot_OpenRange_MES_3693e751e5
+TN,,NinjaBot,Range,OpenRange,"lost money in the first search, no valid accurate run: a trade filled after the strategy's own cut-off time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,1,-7.222,
+FGBL,,NinjaBot,Range,OpenRange,"lost money in the first search, no valid accurate run: a trade filled after the strategy's own cut-off time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,1,-3.061,
+CL,,NinjaBot,Range,OpenRange,no setting trades at least 20 times a year,,,,,,,,,,,,1,,
+FGBM,41,NinjaBot,Range,OpenRange,loses money,,-5.5483,-5.085,-6.011,,,-78171.12,78372.34,363.5,1,accurate,1,-5.555,all_stage3_ninjabot_OpenRangePF_FGBM_b736ee7937
+NQ,49,NinjaBot,Range,OpenRange,loses money,,0.2337,-0.164,0.632,,,-17758.58,76176.62,364.6,0,accurate,1,0.234,all_stage3_ninjabot_OpenRange_NQ_aac869b3c7
+UB,,NinjaBot,Range,OpenRange,"lost money in the first search, no valid accurate run: the strategy's scheduled exit did not fill in time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,1,-5.649,
+FGBS,,NinjaBot,Range,OpenRange,"lost money in the first search, no valid accurate run: a trade filled after the strategy's own cut-off time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,1,-7.131,
+ZB,,NinjaBot,Range,OpenRange,"lost money in the first search, no valid accurate run: a trade filled after the strategy's own cut-off time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,1,-6.953,
+FESX,,NinjaBot,Range,OpenRange,no setting trades at least 20 times a year,,,,,,,,,,,,1,,
+ZQ,,NinjaBot,Range,OpenRange,"cannot be tested: ran, but a trade filled after the strategy's own cut-off time (too few one-minute bars), so no run counts",,,,,,,,,,,,0,,
+NG,,NinjaBot,Range,OpenRange,"lost money in the first search, no valid accurate run: a trade filled after the strategy's own cut-off time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,1,-1.041,
+ZC,39,NinjaBot,Range,OpenRange,loses money,,-7.6727,-7.227,-8.118,,,-69752.28,69788.92,287.0,0,accurate,1,-7.843,all_stage3_ninjabot_OpenRange_ZC_7567e7b6dc
+MNQ,17,NinjaBot,Range Optimized,OpenRangeOptimized,passed,,0.9518,0.608,1.296,0.448,1,18053.14,5856.0,823.6,2,accurate,1,0.945,all_stage3_ninjabot_OpenRangeOptimized_MNQ_adb2ed4f78
+ZN,39,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-4.0671,-3.715,-4.419,,,-40341.01,40582.46,151.8,0,accurate,81,-4.519,all_stage3_ninjabot_OpenRangeOptimized_ZN_b9c09261c4
+ZF,39,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-4.7874,-4.444,-5.131,,,-35453.48,35626.71,264.0,0,accurate,81,-5.275,all_stage3_ninjabot_OpenRangeOptimized_ZF_e18b1128af
+ZT,43,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-5.5225,-4.954,-6.091,,,-34866.73,35048.23,251.0,0,accurate,81,-6.123,all_stage3_ninjabot_OpenRangeOptimized_ZT_50f2694d9d
+ES,35,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-0.0656,-0.408,0.277,,,-64209.24,91665.22,792.8,0,accurate,1,-0.063,all_stage3_ninjabot_OpenRangeOptimized_ES_abc1b2a00f
+MES,40,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-0.4883,-0.928,-0.049,,,-14595.11,15362.46,791.1,0,accurate,1,-0.487,all_stage3_ninjabot_OpenRangeOptimized_MES_4e140873b7
+TN,44,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-5.1531,-4.79,-5.516,,,-90563.96,90911.1,350.2,0,accurate,81,-5.599,all_stage3_ninjabot_OpenRangeOptimized_TN_cb11c6f9df
+FGBL,34,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-1.6904,-1.723,-1.658,,,-38572.81,38940.32,155.1,2,accurate,81,-1.55,all_stage3_ninjabot_OpenRangeOptimized_FGBL_78de0102b9
+CL,40,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-0.7584,-0.902,-0.614,,,-86304.18,109135.28,686.8,0,accurate,81,-0.845,all_stage3_ninjabot_OpenRangeOptimized_CL_822bb0ad20
+FGBM,29,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-2.9925,-2.615,-3.37,,,-27298.12,27338.99,120.9,1,accurate,81,-2.76,all_stage3_ninjabot_OpenRangeOptimized_FGBM_3be2af881c
+NQ,16,NinjaBot,Range Optimized,OpenRangeOptimized,"passed, no size can be traded",,1.2663,0.941,1.592,0.851,1,274556.34,39994.58,821.9,0,accurate,1,1.261,all_stage3_ninjabot_OpenRangeOptimized_NQ_661f9f462e
+UB,34,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-3.3094,-3.011,-3.608,,,-131090.66,131390.32,282.5,0,accurate,81,-3.796,all_stage3_ninjabot_OpenRangeOptimized_UB_38ca7fb974
+FGBS,24,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-3.5473,-3.15,-3.944,,,-10976.08,10996.52,81.0,0,accurate,81,-3.363,all_stage3_ninjabot_OpenRangeOptimized_FGBS_e97e21698d
+ZB,41,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-4.8053,-4.527,-5.084,,,-126718.08,126924.47,248.5,0,accurate,81,-5.235,all_stage3_ninjabot_OpenRangeOptimized_ZB_5a2c069219
+FESX,30,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-1.4265,-1.406,-1.447,,,-14956.13,16249.79,77.6,0,accurate,81,-1.499,all_stage3_ninjabot_OpenRangeOptimized_FESX_e3a3de863d
+ZQ,2,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-2.354,-2.437,-2.271,-3.031,81,-4295.6,4295.6,21.7,0,accurate,205,-2.39,stage3_ninjabot_OpenRangeOptimized_ZQ_13fa27a45c
+NG,44,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-1.3964,-0.969,-1.824,,,-104316.64,106066.04,888.6,0,accurate,81,-1.501,all_stage3_ninjabot_OpenRangeOptimized_NG_77a781f42c
+ZC,24,NinjaBot,Range Optimized,OpenRangeOptimized,loses money,,-3.5911,-3.55,-3.632,,,-31648.6,31648.6,151.4,0,accurate,81,-4.101,all_stage3_ninjabot_OpenRangeOptimized_ZC_4e8705a126
+MNQ,12,NinjaBot,TS4,OpenTS4,passed,,1.2789,0.506,2.052,0.152,1,3352.74,1768.76,343.3,3,accurate,1,,all_stage3_ninjabot_OpenTS4PF_MNQ_5aff085a34
+ZN,52,NinjaBot,TS4,OpenTS4,loses money,,-14.3503,-14.437,-14.264,,,-120153.48,120153.48,471.6,4,accurate,1,-14.35,all_stage3_ninjabot_OpenTS4PF_ZN_283e51a37d
+ZF,46,NinjaBot,TS4,OpenTS4,loses money,,-13.3746,-13.617,-13.132,,,-67115.55,67115.55,476.0,4,accurate,1,-13.375,all_stage3_ninjabot_OpenTS4PF_ZF_ee7492ea14
+ZT,34,NinjaBot,TS4,OpenTS4,loses money,,-3.4593,-6.919,0.0,,,-19711.49,19711.49,137.2,0,accurate,1,-3.459,all_stage3_ninjabot_OpenTS4PF_ZT_e62f0b2fb3
+ES,50,NinjaBot,TS4,OpenTS4,loses money,,-0.8145,-0.872,-0.757,-1.482,1,-32160.66,35794.18,380.2,3,accurate,1,,all_stage3_ninjabot_OpenTS4PF_ES_63092efe41
+MES,51,NinjaBot,TS4,OpenTS4,loses money,,-2.0518,-2.113,-1.991,-2.531,1,-7403.59,7468.32,382.0,2,accurate,1,,all_stage3_ninjabot_OpenTS4PF_MES_0a736a72e4
+TN,51,NinjaBot,TS4,OpenTS4,loses money,,-12.2633,-12.534,-11.992,,,-123609.4,123624.73,484.1,1,accurate,1,-12.263,all_stage3_ninjabot_OpenTS4PF_TN_cef3320400
+FGBL,48,NinjaBot,TS4,OpenTS4,loses money,,-10.993,-11.236,-10.75,,,-100177.54,100197.98,502.2,2,accurate,1,-10.993,all_stage3_ninjabot_OpenTS4PF_FGBL_8bf49546ba
+CL,52,NinjaBot,TS4,OpenTS4,loses money,,-3.7157,-3.441,-3.99,,,-69564.5,70146.14,436.3,0,accurate,1,-3.716,all_stage3_ninjabot_OpenTS4PF_CL_4cea357561
+FGBM,48,NinjaBot,TS4,OpenTS4,loses money,,-13.4653,-13.98,-12.951,,,-92774.18,92774.18,473.0,1,accurate,1,-13.465,all_stage3_ninjabot_OpenTS4PF_FGBM_9c7bcf8ea1
+NQ,21,NinjaBot,TS4,OpenTS4,passed,,1.0964,0.709,1.484,0.651,1,51373.64,15174.4,380.8,1,accurate,1,,all_stage3_ninjabot_OpenTS4PF_NQ_de0d07b7a4
+UB,,NinjaBot,TS4,OpenTS4,no setting trades at least 20 times a year,,,,,,,,,,,,1,,
+FGBS,47,NinjaBot,TS4,OpenTS4,loses money,,-14.4093,-14.582,-14.237,,,-44715.34,44715.34,412.3,0,accurate,1,-14.409,all_stage3_ninjabot_OpenTS4PF_FGBS_7013e06eaa
+ZB,51,NinjaBot,TS4,OpenTS4,loses money,,-13.6628,-13.661,-13.665,,,-226674.66,226674.66,471.4,0,accurate,1,-13.663,all_stage3_ninjabot_OpenTS4PF_ZB_d39dcc8220
+FESX,50,NinjaBot,TS4,OpenTS4,loses money,,-5.3042,-6.3,-4.309,,,-49029.01,49029.01,279.3,0,accurate,1,-5.304,all_stage3_ninjabot_OpenTS4PF_FESX_bdfc942d5d
+ZQ,18,NinjaBot,TS4,OpenTS4,loses money,,-6.7794,-6.159,-7.399,,,-10401.1,10401.1,54.9,0,accurate,1,-6.779,all_stage3_ninjabot_OpenTS4PF_ZQ_d9309ef23f
+NG,52,NinjaBot,TS4,OpenTS4,loses money,,-5.9787,-5.752,-6.205,,,-96889.08,97070.02,492.2,0,accurate,1,-5.979,all_stage3_ninjabot_OpenTS4PF_NG_cbdff1c6a9
+ZC,,NinjaBot,TS4,OpenTS4,no setting trades at least 20 times a year,,,,,,,,,,,,1,,
+MNQ,24,NinjaBot,TS4 Optimized,OpenTS4Optimized,passed,,0.7606,0.61,0.911,0.707,1,8098.52,3969.76,230.3,2,accurate,1,0.761,all_stage3_ninjabot_OpenTS4Optimized_MNQ_a8e8de6214
+ZN,33,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-3.575,-3.011,-4.139,,,-51746.85,51840.01,239.5,2,accurate,81,-3.702,all_stage3_ninjabot_OpenTS4Optimized_ZN_d81ff62c80
+ZF,33,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-3.2213,-2.72,-3.722,,,-30051.55,30051.55,237.1,2,accurate,81,-3.38,all_stage3_ninjabot_OpenTS4Optimized_ZF_3d329f741f
+ZT,36,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-3.6179,-3.298,-3.937,,,-29432.76,29453.42,229.0,0,accurate,81,-3.726,all_stage3_ninjabot_OpenTS4Optimized_ZT_03012b0b8c
+ES,23,NinjaBot,TS4 Optimized,OpenTS4Optimized,failed the test over time,,0.9713,0.639,1.304,-0.152,1,46749.4,24150.48,229.2,2,accurate,1,0.971,all_stage3_ninjabot_OpenTS4Optimized_ES_443cc0d6fd
+MES,16,NinjaBot,TS4 Optimized,OpenTS4Optimized,failed the test over time,,0.7075,0.289,1.126,-0.362,1,2083.01,2808.98,228.2,1,accurate,1,0.707,all_stage3_ninjabot_OpenTS4Optimized_MES_2c92eedd6f
+TN,36,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-2.8987,-2.132,-3.665,,,-51440.24,51440.24,236.6,0,accurate,81,-2.951,all_stage3_ninjabot_OpenTS4Optimized_TN_17d4b75b10
+FGBL,20,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-0.9826,-1.205,-0.76,,,-25340.69,25535.03,128.4,1,accurate,81,-1.004,all_stage3_ninjabot_OpenTS4Optimized_FGBL_4eaf727c91
+CL,31,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-0.4498,-0.58,-0.32,,,-36498.82,50896.1,229.2,0,accurate,81,-0.526,all_stage3_ninjabot_OpenTS4Optimized_CL_9fce70655a
+FGBM,13,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-1.4379,-1.524,-1.351,,,-15225.8,15350.1,127.6,0,accurate,81,-1.513,all_stage3_ninjabot_OpenTS4Optimized_FGBM_fad133c977
+NQ,27,NinjaBot,TS4 Optimized,OpenTS4Optimized,"passed, no size can be traded",,0.8583,0.721,0.996,0.671,1,96368.14,34030.36,230.4,0,accurate,1,0.858,all_stage3_ninjabot_OpenTS4Optimized_NQ_21529df36f
+UB,,NinjaBot,TS4 Optimized,OpenTS4Optimized,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+FGBS,27,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-3.7351,-3.513,-3.958,,,-12628.08,12628.08,126.6,0,accurate,81,-3.866,all_stage3_ninjabot_OpenTS4Optimized_FGBS_b7c2f630ca
+ZB,35,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-3.4123,-2.663,-4.162,,,-105435.9,105563.31,233.9,0,accurate,81,-3.464,all_stage3_ninjabot_OpenTS4Optimized_ZB_7eec5e5518
+FESX,39,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-1.9858,-2.035,-1.937,,,-39866.69,40075.26,205.9,0,accurate,81,-2.063,all_stage3_ninjabot_OpenTS4Optimized_FESX_bd10a1da3b
+ZQ,,NinjaBot,TS4 Optimized,OpenTS4Optimized,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+NG,28,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-0.4708,-0.345,-0.597,,,-20717.8,26163.42,245.7,0,accurate,81,-0.531,all_stage3_ninjabot_OpenTS4Optimized_NG_07212454c0
+ZC,26,NinjaBot,TS4 Optimized,OpenTS4Optimized,loses money,,-4.049,-3.349,-4.749,,,-51697.36,51832.28,254.8,0,accurate,81,-4.159,all_stage3_ninjabot_OpenTS4Optimized_ZC_68ce371a61
+MNQ,21,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,passed,,0.8795,0.587,1.172,0.411,1,5496.16,3131.62,233.1,3,accurate,1,0.88,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_MNQ_07e0055627
+ZN,32,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-3.5366,-2.876,-4.197,,,-47161.8,47516.6,247.9,1,accurate,81,-3.677,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_ZN_87769e6f12
+ZF,29,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-2.9415,-2.459,-3.424,,,-25418.97,25452.03,245.8,2,accurate,81,-3.16,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_ZF_50f2a151b0
+ZT,35,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-3.5451,-3.159,-3.931,,,-26935.78,26944.95,238.4,1,accurate,81,-3.73,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_ZT_60a3a44d0a
+ES,30,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,failed the test over time,,0.2238,0.098,0.349,-0.53,1,5307.7,25516.98,233.0,3,accurate,1,0.224,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_ES_834fb92549
+MES,36,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-0.2665,-0.478,-0.055,,,-2557.75,3354.83,231.7,2,accurate,1,-0.266,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_MES_1e269124e3
+TN,37,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-2.9002,-2.22,-3.58,,,-51875.68,52296.97,246.6,0,accurate,81,-2.99,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_TN_3d229f1976
+FGBL,14,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-0.6338,-0.71,-0.557,,,-17200.46,18916.08,128.5,0,accurate,81,-0.706,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_FGBL_37b6e82a33
+CL,41,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-0.8747,-1.005,-0.744,,,-60850.28,73560.24,231.7,0,accurate,81,-0.954,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_CL_e83a5c5a15
+FGBM,8,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-1.2051,-1.325,-1.085,,,-15796.14,15970.04,127.5,0,accurate,81,-1.299,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_FGBM_c63b21a2c6
+NQ,22,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,"passed, no size can be traded",,0.988,0.732,1.244,0.565,1,69635.06,29685.08,233.2,0,accurate,1,0.988,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_NQ_a4ec8f0da2
+UB,,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+FGBS,21,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-3.0228,-2.828,-3.217,,,-11665.72,11668.6,126.5,0,accurate,81,-3.104,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_FGBS_7112735223
+ZB,34,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-3.3984,-2.63,-4.167,,,-100618.19,101396.02,242.5,0,accurate,81,-3.46,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_ZB_84374b6402
+FESX,36,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-1.6698,-1.934,-1.405,,,-37720.75,38400.54,207.1,0,accurate,81,-1.762,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_FESX_87c5c801cb
+ZQ,,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,no setting trades at least 20 times a year,,,,,,,,,,,,81,,
+NG,38,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-1.0389,-0.937,-1.141,,,-49632.6,49840.06,253.4,0,accurate,81,-1.121,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_NG_200afc220d
+ZC,29,NinjaBot,TS4 Optimized Hold-Limited,OpenTS4OptimizedHoldLimited,loses money,,-4.1889,-3.586,-4.791,,,-55327.72,55487.64,258.3,0,accurate,81,-4.331,all_stage3_ninjabot_OpenTS4OptimizedHoldLimited_ZC_1e3af9b06f
+MNQ,13,NinjaBot,Trend,OpenTrend,passed,,1.2218,0.537,1.907,0.337,36,5995.8,4573.52,181.5,12,accurate,36,0.844,all_stage3_ninjabot_OpenTrend_MNQ_921fbfbb20
+ZN,44,NinjaBot,Trend,OpenTrend,loses money,,-6.0292,-6.144,-5.914,,,-47208.35,47208.35,165.6,4,accurate,36,-6.477,all_stage3_ninjabot_OpenTrend_ZN_6d0908e27b
+ZF,42,NinjaBot,Trend,OpenTrend,loses money,,-5.6086,-5.808,-5.409,,,-26463.36,26495.06,171.8,5,accurate,36,-6.078,all_stage3_ninjabot_OpenTrend_ZF_bda9be111e
+ZT,45,NinjaBot,Trend,OpenTrend,loses money,,-7.052,-7.234,-6.87,,,-25773.62,25809.01,157.4,2,accurate,36,-7.447,all_stage3_ninjabot_OpenTrend_ZT_b54b774f48
+ES,38,NinjaBot,Trend,OpenTrend,loses money,,-0.1086,-0.532,0.315,,,-28714.58,41353.22,175.7,9,accurate,36,-0.371,all_stage3_ninjabot_OpenTrend_ES_603b05a2d6
+MES,35,NinjaBot,Trend,OpenTrend,loses money,,-0.2441,-0.651,0.162,,,-3493.04,4812.09,174.8,7,accurate,36,-0.609,all_stage3_ninjabot_OpenTrend_MES_ec5989e33b
+TN,42,NinjaBot,Trend,OpenTrend,loses money,,-5.0566,-5.208,-4.905,,,-49584.68,49635.24,175.0,2,accurate,36,-5.589,all_stage3_ninjabot_OpenTrend_TN_b97e6fbec9
+FGBL,44,NinjaBot,Trend,OpenTrend,loses money,,-4.9,-5.157,-4.643,,,-49652.22,49757.19,191.6,2,accurate,36,-5.164,all_stage3_ninjabot_OpenTrend_FGBL_c003b8da91
+CL,39,NinjaBot,Trend,OpenTrend,loses money,,-0.7565,-1.009,-0.504,,,-29752.14,30248.34,173.5,0,accurate,36,-0.87,all_stage3_ninjabot_OpenTrend_CL_d49262166a
+FGBM,46,NinjaBot,Trend,OpenTrend,loses money,,-9.0916,-9.203,-8.98,,,-46183.4,46183.41,192.4,1,accurate,36,-9.4,all_stage3_ninjabot_OpenTrend_FGBM_e14ad0271c
+NQ,14,NinjaBot,Trend,OpenTrend,passed,,1.463,0.946,1.98,0.571,36,108708.6,20898.9,193.4,3,accurate,36,1.085,all_stage3_ninjabot_OpenTrend_NQ_d7749161a7
+UB,37,NinjaBot,Trend,OpenTrend,loses money,,-4.6612,-4.186,-5.136,,,-89365.59,89412.26,199.7,1,accurate,36,-4.973,all_stage3_ninjabot_OpenTrend_UB_fc93258a73
+FGBS,46,NinjaBot,Trend,OpenTrend,loses money,,-12.2466,-12.387,-12.106,,,-35918.78,35918.77,275.4,0,accurate,36,-12.674,all_stage3_ninjabot_OpenTrend_FGBS_a0123ed27a
+ZB,42,NinjaBot,Trend,OpenTrend,loses money,,-5.0151,-5.414,-4.616,,,-88563.4,88578.17,169.6,0,accurate,36,-5.677,all_stage3_ninjabot_OpenTrend_ZB_ca2076f4ec
+FESX,46,NinjaBot,Trend,OpenTrend,loses money,,-3.2734,-3.299,-3.247,,,-31085.34,31554.81,153.5,1,accurate,36,-3.543,all_stage3_ninjabot_OpenTrend_FESX_de01dbf987
+ZQ,36,NinjaBot,Trend,OpenTrend,loses money,,-14.2382,-14.229,-14.248,,,-57801.5,57801.5,284.3,0,accurate,36,-15.245,all_stage3_ninjabot_OpenTrend_ZQ_4b9604cdeb
+NG,36,NinjaBot,Trend,OpenTrend,loses money,,-0.9129,-1.13,-0.696,,,-23055.84,23959.44,147.7,0,accurate,36,-1.325,all_stage3_ninjabot_OpenTrend_NG_730b2390f6
+ZC,37,NinjaBot,Trend,OpenTrend,loses money,,-6.9454,-6.642,-7.248,,,-42665.88,42665.88,174.0,0,accurate,36,-7.483,all_stage3_ninjabot_OpenTrend_ZC_526ff9bb85
+MNQ,19,NinjaBot,Trend Optimized,OpenTrendOptimized,passed,,0.9161,0.597,1.235,0.676,1,10206.2,3515.1,174.4,10,accurate,1,0.916,all_stage3_ninjabot_OpenTrendOptimized_MNQ_3a838b7bd4
+ZN,14,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-1.9467,-1.94,-1.953,,,-22980.14,23413.36,94.7,14,accurate,54,-2.265,all_stage3_ninjabot_OpenTrendOptimized_ZN_7a0189a00a
+ZF,15,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-1.9276,-1.978,-1.877,,,-18053.46,18297.46,122.8,8,accurate,54,-2.065,all_stage3_ninjabot_OpenTrendOptimized_ZF_4bb5773165
+ZT,29,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-2.8512,-2.263,-3.439,,,-15564.6,15746.09,109.7,5,accurate,54,-2.98,all_stage3_ninjabot_OpenTrendOptimized_ZT_4f6b4953d9
+ES,31,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,0.2118,-0.143,0.567,-0.263,1,-12361.32,43042.26,168.1,4,accurate,1,0.212,all_stage3_ninjabot_OpenTrendOptimized_ES_39e8728aa1
+MES,29,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,0.0164,-0.275,0.308,-0.276,1,-2341.41,4267.15,165.0,4,accurate,1,0.017,all_stage3_ninjabot_OpenTrendOptimized_MES_3b8f9519c9
+TN,24,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-1.8863,-1.932,-1.841,,,-33136.84,33667.79,116.1,3,accurate,54,-2.035,all_stage3_ninjabot_OpenTrendOptimized_TN_42e680d41f
+FGBL,36,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-2.0009,-1.525,-2.477,,,-38853.52,39303.89,183.4,2,accurate,54,-2.129,all_stage3_ninjabot_OpenTrendOptimized_FGBL_8e24da8a34
+CL,16,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-0.026,-0.277,0.225,,,-13877.26,20288.74,133.7,1,accurate,54,-0.253,all_stage3_ninjabot_OpenTrendOptimized_CL_6449e6e415
+FGBM,33,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-3.5002,-3.1,-3.9,,,-34535.76,34696.44,143.8,1,accurate,54,-3.598,all_stage3_ninjabot_OpenTrendOptimized_FGBM_a92d87c285
+NQ,19,NinjaBot,Trend Optimized,OpenTrendOptimized,passed,,1.1722,0.859,1.485,0.877,1,147897.78,29730.6,175.8,2,accurate,1,1.172,all_stage3_ninjabot_OpenTrendOptimized_NQ_c072dc3bdb
+UB,20,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-1.5703,-1.515,-1.626,,,-66880.61,67798.0,126.9,2,accurate,54,-1.725,all_stage3_ninjabot_OpenTrendOptimized_UB_399b0ee6cc
+FGBS,29,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-4.8959,-4.416,-5.375,,,-16000.56,16020.84,126.5,0,accurate,54,-5.085,all_stage3_ninjabot_OpenTrendOptimized_FGBS_a6e09c47eb
+ZB,22,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-2.1747,-1.928,-2.421,,,-52045.61,52645.89,109.6,2,accurate,54,-2.196,all_stage3_ninjabot_OpenTrendOptimized_ZB_362a987439
+FESX,33,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-1.5489,-1.655,-1.442,,,-24077.41,25305.63,123.2,1,accurate,54,-1.956,all_stage3_ninjabot_OpenTrendOptimized_FESX_7a64cbdbc5
+ZQ,19,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-7.5901,-6.939,-8.241,,,-14734.39,14734.39,72.7,0,accurate,54,-8.061,all_stage3_ninjabot_OpenTrendOptimized_ZQ_26167ac14c
+NG,29,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-0.4829,-0.437,-0.529,,,-21303.08,21303.08,144.8,0,accurate,54,-0.602,all_stage3_ninjabot_OpenTrendOptimized_NG_f51ee74e50
+ZC,14,NinjaBot,Trend Optimized,OpenTrendOptimized,loses money,,-2.4666,-2.196,-2.737,,,-28276.82,28354.2,125.5,1,accurate,72,-2.599,all_stage3_ninjabot_OpenTrendOptimized_ZC_3a34a5e38a
+MNQ,48,NinjaBot,Volatility,OpenVolatility,loses money,,0.0821,-0.099,0.264,,,-1222.86,6121.34,243.3,36,accurate,54,-0.276,all_stage3_ninjabot_OpenVolatility_MNQ_520d47e0b0
+ZN,36,NinjaBot,Volatility,OpenVolatility,loses money,,-3.7169,-3.687,-3.746,,,-67463.83,67463.83,236.5,15,accurate,54,-3.941,all_stage3_ninjabot_OpenVolatility_ZN_6601c3ea3f
+ZF,31,NinjaBot,Volatility,OpenVolatility,loses money,,-3.056,-3.171,-2.941,,,-38025.33,38029.47,236.4,9,accurate,54,-3.052,all_stage3_ninjabot_OpenVolatility_ZF_1f31a65f55
+ZT,27,NinjaBot,Volatility,OpenVolatility,loses money,,-2.7629,-2.824,-2.702,,,-30200.38,30226.02,234.5,6,accurate,54,-3.053,all_stage3_ninjabot_OpenVolatility_ZT_86c604261f
+ES,42,NinjaBot,Volatility,OpenVolatility,loses money,,-0.1599,-0.643,0.323,,,-45041.7,65005.24,243.9,22,accurate,54,-0.366,all_stage3_ninjabot_OpenVolatility_ES_c8cdd881d9
+MES,45,NinjaBot,Volatility,OpenVolatility,loses money,,-0.6839,-1.079,-0.289,,,-8344.95,9850.7,240.0,20,accurate,54,-0.759,all_stage3_ninjabot_OpenVolatility_MES_0d6cf6d946
+TN,34,NinjaBot,Volatility,OpenVolatility,loses money,,-2.7623,-2.697,-2.827,,,-62572.02,62599.29,234.8,4,accurate,54,-2.992,all_stage3_ninjabot_OpenVolatility_TN_113b96d7fb
+FGBL,41,NinjaBot,Volatility,OpenVolatility,loses money,,-3.1349,-2.919,-3.351,,,-49528.71,49592.66,218.0,2,accurate,54,-3.384,all_stage3_ninjabot_OpenVolatility_FGBL_293b790711
+CL,50,NinjaBot,Volatility,OpenVolatility,loses money,,-2.0885,-1.777,-2.4,,,-35281.92,37156.08,228.5,1,accurate,54,-2.257,all_stage3_ninjabot_OpenVolatility_CL_a5ab131fc3
+FGBM,43,NinjaBot,Volatility,OpenVolatility,loses money,,-6.0208,-5.613,-6.428,,,-46662.21,46679.36,218.0,1,accurate,54,-6.416,all_stage3_ninjabot_OpenVolatility_FGBM_429637e741
+NQ,51,NinjaBot,Volatility,OpenVolatility,loses money,,0.2203,-0.168,0.609,,,-26819.44,102626.78,543.7,9,accurate,54,-0.102,all_stage3_ninjabot_OpenVolatility_NQ_98e9bdfb86
+UB,33,NinjaBot,Volatility,OpenVolatility,loses money,,-3.2729,-2.786,-3.76,,,-143711.68,143890.62,235.4,2,accurate,54,-3.44,all_stage3_ninjabot_OpenVolatility_UB_8cf459e575
+FGBS,45,NinjaBot,Volatility,OpenVolatility,loses money,,-9.2507,-8.873,-9.629,,,-24159.35,24159.35,205.8,0,accurate,54,-9.55,all_stage3_ninjabot_OpenVolatility_FGBS_34f3c2b275
+ZB,39,NinjaBot,Volatility,OpenVolatility,loses money,,-3.801,-3.767,-3.835,,,-127165.61,127223.99,238.1,3,accurate,54,-4.029,all_stage3_ninjabot_OpenVolatility_ZB_37450ce44f
+FESX,52,NinjaBot,Volatility,OpenVolatility,loses money,,-6.6269,-6.395,-6.859,,,-50635.15,50635.15,235.1,2,accurate,54,-7.18,all_stage3_ninjabot_OpenVolatility_FESX_2450f0a625
+ZQ,15,NinjaBot,Volatility,OpenVolatility,loses money,,-6.2617,-5.48,-7.044,,,-10027.53,10027.54,50.2,0,accurate,54,-6.292,all_stage3_ninjabot_OpenVolatility_ZQ_a647a27c63
+NG,49,NinjaBot,Volatility,OpenVolatility,loses money,,-2.3148,-1.569,-3.061,,,-59883.44,60479.3,240.3,1,accurate,54,-2.491,all_stage3_ninjabot_OpenVolatility_NG_2da0219584
+ZC,35,NinjaBot,Volatility,OpenVolatility,loses money,,-5.6932,-4.693,-6.694,,,-57640.74,57640.74,247.0,1,accurate,54,-6.094,all_stage3_ninjabot_OpenVolatility_ZC_9f5d6dd301
+MNQ,18,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,passed,,0.9232,0.607,1.239,0.838,1,15308.66,5624.6,322.9,11,accurate,1,0.923,all_stage3_ninjabot_OpenVolatilityOptimized_MNQ_6af1a1e75a
+ZN,31,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-3.5023,-3.033,-3.972,,,-63408.85,63888.65,242.7,4,accurate,81,-3.693,all_stage3_ninjabot_OpenVolatilityOptimized_ZN_7fde787e74
+ZF,32,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-3.0882,-2.657,-3.519,,,-35388.0,35712.83,239.0,5,accurate,81,-3.188,all_stage3_ninjabot_OpenVolatilityOptimized_ZF_9161c461fb
+ZT,37,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-3.6364,-3.411,-3.862,,,-35417.83,35431.58,237.5,2,accurate,81,-3.781,all_stage3_ninjabot_OpenVolatilityOptimized_ZT_2e93ae098a
+ES,14,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,passed,,0.7512,0.183,1.319,0.215,1,24739.18,67644.76,350.6,10,accurate,1,0.751,all_stage3_ninjabot_OpenVolatilityOptimized_ES_50975fd972
+MES,18,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,0.4243,-0.237,1.086,-0.368,1,-3295.47,11347.78,349.9,6,accurate,1,0.424,all_stage3_ninjabot_OpenVolatilityOptimized_MES_7fbf15679a
+TN,31,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-2.5558,-1.883,-3.229,,,-56569.37,57990.07,243.8,2,accurate,81,-2.708,all_stage3_ninjabot_OpenVolatilityOptimized_TN_925954a2c5
+FGBL,30,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-1.6225,-1.442,-1.803,,,-50714.56,51231.68,250.6,4,accurate,81,-1.887,all_stage3_ninjabot_OpenVolatilityOptimized_FGBL_4dcc67be2d
+CL,28,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-0.3755,-0.1,-0.651,,,-9978.06,44232.54,373.2,0,accurate,81,-0.46,all_stage3_ninjabot_OpenVolatilityOptimized_CL_7a404d0c65
+FGBM,38,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-3.9722,-3.533,-4.411,,,-58878.35,58968.51,251.0,2,accurate,81,-4.338,all_stage3_ninjabot_OpenVolatilityOptimized_FGBM_bcac684c21
+NQ,23,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,passed,,0.9612,0.802,1.12,1.159,1,197877.48,38628.92,322.4,4,accurate,1,0.961,all_stage3_ninjabot_OpenVolatilityOptimized_NQ_3471383b00
+UB,29,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-2.5776,-1.941,-3.214,,,-149666.65,150936.35,248.1,1,accurate,81,-2.746,all_stage3_ninjabot_OpenVolatilityOptimized_UB_4f4ee058cf
+FGBS,39,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-6.2001,-5.712,-6.688,,,-31055.59,31055.6,250.4,0,accurate,81,-6.78,all_stage3_ninjabot_OpenVolatilityOptimized_FGBS_7569c5604d
+ZB,31,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-3.0335,-2.433,-3.634,,,-114370.91,115504.85,246.5,1,accurate,81,-3.229,all_stage3_ninjabot_OpenVolatilityOptimized_ZB_a0715cd14f
+FESX,32,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-1.5261,-1.783,-1.27,,,-40121.21,40506.75,219.8,2,accurate,81,-1.624,all_stage3_ninjabot_OpenVolatilityOptimized_FESX_81863002c5
+ZQ,29,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-10.6728,-9.514,-11.832,,,-34018.51,34018.51,165.1,0,accurate,81,-10.918,all_stage3_ninjabot_OpenVolatilityOptimized_ZQ_651589ff6f
+NG,19,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-0.2044,-0.371,-0.038,,,-28633.52,30657.86,340.1,0,accurate,81,-0.295,all_stage3_ninjabot_OpenVolatilityOptimized_NG_cdd1777dea
+ZC,23,NinjaBot,Volatility Optimized,OpenVolatilityOptimized,loses money,,-3.388,-2.784,-3.993,,,-57497.08,57723.6,235.5,0,accurate,81,-3.7,all_stage3_ninjabot_OpenVolatilityOptimized_ZC_15c6aff214
+MNQ,40,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,0.5642,-0.041,1.169,-0.356,1,-929.5,16529.6,807.9,15,accurate,1,0.582,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_MNQ_5a8e59a6d0
+ZN,35,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-3.6438,-3.747,-3.54,,,-72236.83,72236.83,249.3,15,accurate,81,-4.158,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_ZN_45105c2ef4
+ZF,27,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-2.7972,-2.906,-2.689,,,-37462.74,37553.72,249.8,9,accurate,81,-2.849,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_ZF_01963af546
+ZT,28,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-2.7899,-2.86,-2.719,,,-31840.91,31846.34,247.9,6,accurate,81,-3.415,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_ZT_4f5cdd224f
+ES,51,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-1.0241,-1.21,-0.838,,,-150595.16,173122.78,834.8,12,accurate,1,-1.01,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_ES_5a5848ad4f
+MES,50,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-1.7189,-2.03,-1.408,,,-25051.26,26508.9,820.7,10,accurate,1,-1.705,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_MES_6a67013c70
+TN,33,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-2.7565,-2.726,-2.788,,,-66466.63,66711.77,248.5,3,accurate,81,-3.186,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_TN_c4b66e9e99
+FGBL,39,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-2.8666,-2.647,-3.086,,,-56958.92,57008.04,248.9,2,accurate,81,-3.254,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_FGBL_567036288e
+CL,42,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-1.1832,-1.089,-1.278,,,-61068.74,67103.02,472.1,1,accurate,81,-1.425,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_CL_025a68a425
+FGBM,42,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-5.5528,-5.401,-5.704,,,-54940.58,54940.58,248.6,1,accurate,81,-6.316,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_FGBM_e20b9158da
+NQ,34,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,passed,,0.5949,0.194,0.996,0.173,1,44935.44,92234.94,813.6,4,accurate,1,0.613,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_NQ_0f5fd8c9aa
+UB,32,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-3.2353,-2.651,-3.819,,,-151186.76,151540.36,249.7,2,accurate,81,-3.527,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_UB_a4dc127763
+FGBS,44,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-8.9146,-8.621,-9.208,,,-29445.8,29445.81,247.1,0,accurate,81,-9.993,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_FGBS_ce45ff892d
+ZB,38,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-3.7755,-3.735,-3.816,,,-132915.53,133180.3,249.8,3,accurate,81,-4.25,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_ZB_8d635d8cfe
+FESX,45,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-2.6063,-2.475,-2.738,,,-43362.65,43391.03,245.2,2,accurate,81,-3.136,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_FESX_f30f44fb2c
+ZQ,24,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-8.7558,-7.659,-9.853,,,-22398.08,22398.08,111.7,0,accurate,81,-8.904,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_ZQ_227c52ff69
+NG,43,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-1.3621,-1.242,-1.482,,,-92200.18,92675.54,498.0,0,accurate,81,-1.452,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_NG_a3fa0a7ee8
+ZC,32,NinjaBot,Volatility Optimized Hold-Limited,OpenVolatilityOptimizedHoldLimited,loses money,,-4.9308,-3.89,-5.971,,,-57121.1,57151.92,250.5,1,accurate,81,-5.712,all_stage3_ninjabot_OpenVolatilityOptimizedHoldLimited_ZC_6c166737cc
+MNQ,35,OrderFlox,MORB V1,OpenMORBV1,failed the test over time,,1.4178,0.811,2.025,-0.159,72,13492.76,5716.44,464.6,2,accurate,72,1.001,all_stage3_orderflox_OpenMORBV1_MNQ_c717c89186
+ZN,51,OrderFlox,MORB V1,OpenMORBV1,loses money,,-13.6924,-12.374,-15.01,,,-142244.87,142244.87,481.1,0,accurate,72,-16.105,all_stage3_orderflox_OpenMORBV1_ZN_6fa3db69ce
+ZF,49,OrderFlox,MORB V1,OpenMORBV1,loses money,,-16.8874,-14.677,-19.098,,,-40633.26,40633.26,250.6,0,accurate,72,-20.904,all_stage3_orderflox_OpenMORBV1_ZF_5a5916c35f
+ZT,50,OrderFlox,MORB V1,OpenMORBV1,loses money,,-15.0253,-13.186,-16.864,,,-74316.23,74316.23,470.5,0,accurate,72,-17.168,all_stage3_orderflox_OpenMORBV1_ZT_632fcd1d69
+ES,40,OrderFlox,MORB V1,OpenMORBV1,loses money,,-0.133,-0.445,0.18,,,-29407.46,57033.48,251.5,0,accurate,72,-0.332,all_stage3_orderflox_OpenMORBV1_ES_5d00d5d6d1
+MES,43,OrderFlox,MORB V1,OpenMORBV1,loses money,,-0.6261,-0.944,-0.308,,,-6193.52,8027.5,251.5,0,accurate,72,-0.856,all_stage3_orderflox_OpenMORBV1_MES_6d65821092
+TN,50,OrderFlox,MORB V1,OpenMORBV1,loses money,,-11.5283,-9.515,-13.541,,,-140125.77,140125.77,478.5,0,accurate,72,-12.861,all_stage3_orderflox_OpenMORBV1_TN_a916279d67
+FGBL,28,OrderFlox,MORB V1,OpenMORBV1,loses money,,-1.5626,-1.622,-1.503,,,-53034.44,53165.95,251.7,0,accurate,36,-1.872,all_stage3_orderflox_OpenMORBV1PF_FGBL_ddb95245a7
+CL,44,OrderFlox,MORB V1,OpenMORBV1,loses money,,-1.3046,-1.54,-1.069,,,-54567.34,56188.98,251.4,0,accurate,72,-1.511,all_stage3_orderflox_OpenMORBV1_CL_e7b34761a9
+FGBM,34,OrderFlox,MORB V1,OpenMORBV1,loses money,,-3.6152,-3.781,-3.449,,,-58591.95,58817.05,251.7,0,accurate,36,-3.975,all_stage3_orderflox_OpenMORBV1PF_FGBM_d5762dc6f4
+NQ,10,OrderFlox,MORB V1,OpenMORBV1,"passed, no size can be traded",,1.6765,1.012,2.341,0.128,72,150954.56,56009.08,466.9,0,accurate,72,1.331,all_stage3_orderflox_OpenMORBV1_NQ_f149a8d825
+UB,43,OrderFlox,MORB V1,OpenMORBV1,loses money,,-13.0306,-10.277,-15.784,,,-137875.96,137875.96,251.6,0,accurate,72,-14.931,all_stage3_orderflox_OpenMORBV1_UB_677913e31c
+FGBS,35,OrderFlox,MORB V1,OpenMORBV1,loses money,,-5.6915,-5.974,-5.409,,,-31307.54,31310.35,251.7,0,accurate,36,-6.616,all_stage3_orderflox_OpenMORBV1PF_FGBS_d0d9167445
+ZB,50,OrderFlox,MORB V1,OpenMORBV1,loses money,,-13.0977,-11.143,-15.052,,,-264319.17,264431.81,480.7,0,accurate,72,-15.285,all_stage3_orderflox_OpenMORBV1_ZB_2094014b28
+FESX,40,OrderFlox,MORB V1,OpenMORBV1,loses money,,-2.0685,-2.407,-1.73,,,-68872.99,69586.41,251.7,1,accurate,36,-2.266,all_stage3_orderflox_OpenMORBV1PF_FESX_490acce997
+ZQ,6,OrderFlox,MORB V1,OpenMORBV1,loses money,,-3.7275,-3.781,-3.674,,,-5344.31,5360.85,24.4,0,accurate,48,-3.724,all_stage3_orderflox_OpenMORBV1_ZQ_bc0219e782
+NG,47,OrderFlox,MORB V1,OpenMORBV1,loses money,,-1.8106,-1.846,-1.775,,,-63493.32,67102.88,251.4,0,accurate,72,-2.229,all_stage3_orderflox_OpenMORBV1_NG_96dd091243
+ZC,,OrderFlox,MORB V1,OpenMORBV1,"cannot be tested: corn stops trading between the entry time and the closing time of this version, so it cannot run as written",,,,,,,,,,,,0,,
+MNQ,36,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,failed the test over time,,1.4177,0.811,2.025,-0.182,1,13485.76,5716.94,464.6,2,accurate,37,1.418,all_stage3_orderflox_OpenMORBV1Optimized_MNQ_afcb76056c
+ZN,50,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-13.5856,-12.337,-14.834,,,-141588.03,141588.03,480.1,0,accurate,72,-15.997,all_stage3_orderflox_OpenMORBV1Optimized_ZN_d840dfa1df
+ZF,50,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-16.9108,-14.724,-19.098,,,-40637.39,40637.39,250.5,0,accurate,72,-20.916,all_stage3_orderflox_OpenMORBV1Optimized_ZF_1e37cd8ac8
+ZT,51,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-15.0633,-13.157,-16.97,,,-74103.42,74103.42,469.3,0,accurate,72,-17.303,all_stage3_orderflox_OpenMORBV1Optimized_ZT_1661fa1d38
+ES,47,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-0.5792,-1.0,-0.158,,,-83725.72,101533.88,467.1,0,accurate,1,-0.579,all_stage3_orderflox_OpenMORBV1Optimized_ES_d9ecf1f3b8
+MES,47,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-0.8473,-1.443,-0.251,,,-12662.51,13916.93,466.8,0,accurate,1,-0.847,all_stage3_orderflox_OpenMORBV1Optimized_MES_45da527de3
+TN,49,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-11.3584,-9.386,-13.331,,,-138410.41,138410.41,477.6,0,accurate,72,-12.714,all_stage3_orderflox_OpenMORBV1Optimized_TN_76c8d8195f
+FGBL,29,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-1.5626,-1.622,-1.503,,,-53034.44,53165.95,251.7,0,accurate,72,-1.81,all_stage3_orderflox_OpenMORBV1OptimizedPF_FGBL_c579c666a8
+CL,45,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-1.3046,-1.54,-1.069,,,-54567.34,56188.98,251.4,0,accurate,72,-1.511,all_stage3_orderflox_OpenMORBV1Optimized_CL_4934ca6ece
+FGBM,35,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-3.6152,-3.781,-3.449,,,-58591.95,58817.05,251.7,0,accurate,72,-3.903,all_stage3_orderflox_OpenMORBV1OptimizedPF_FGBM_1f90eada1f
+NQ,9,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,"passed, no size can be traded",,1.6849,1.052,2.318,0.165,1,173017.64,46813.92,464.0,0,accurate,31,1.685,all_stage3_orderflox_OpenMORBV1Optimized_NQ_f85ec195fb
+UB,44,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-13.0318,-10.256,-15.807,,,-137688.46,137688.46,251.6,0,accurate,72,-14.934,all_stage3_orderflox_OpenMORBV1Optimized_UB_7afff83823
+FGBS,36,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-5.6915,-5.974,-5.409,,,-31307.54,31310.35,251.7,0,accurate,72,-6.431,all_stage3_orderflox_OpenMORBV1OptimizedPF_FGBS_2ad7449f19
+ZB,49,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-13.092,-11.209,-14.975,,,-264540.33,264540.33,479.8,0,accurate,72,-15.232,all_stage3_orderflox_OpenMORBV1Optimized_ZB_db52e5b158
+FESX,41,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-2.0685,-2.407,-1.73,,,-68872.99,69586.41,251.7,1,accurate,72,-2.226,all_stage3_orderflox_OpenMORBV1OptimizedPF_FESX_c7ef2c706d
+ZQ,7,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-3.7553,-3.8,-3.711,,,-5300.16,5316.69,24.0,0,accurate,48,-3.739,all_stage3_orderflox_OpenMORBV1Optimized_ZQ_0cd312ecbb
+NG,46,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-1.79,-1.831,-1.749,,,-63083.32,66692.88,251.4,0,accurate,72,-2.222,all_stage3_orderflox_OpenMORBV1Optimized_NG_77398207fe
+ZC,40,OrderFlox,MORB V1 Optimized,OpenMORBV1Optimized,loses money,,-9.6565,-8.79,-10.523,,,-72157.34,72157.34,246.3,0,accurate,72,-10.792,all_stage3_orderflox_OpenMORBV1Optimized_ZC_e749269d99
+MNQ,11,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,passed,,1.3669,1.118,1.615,1.082,1,22819.44,2100.76,184.3,7,accurate,259,1.367,all_stage3_orderflox_OpenMORBV1OvernightOptimized_MNQ_40fcdf2b13
+ZN,27,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-2.6398,-2.552,-2.728,,,-25938.56,25938.56,76.7,0,accurate,36,-2.768,all_stage3_orderflox_OpenMORBV1OvernightOptimized_ZN_52d427921e
+ZF,26,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-2.446,-2.254,-2.638,,,-15173.13,15173.13,79.2,0,accurate,36,-2.62,all_stage3_orderflox_OpenMORBV1OvernightOptimized_ZF_2a8637a1a7
+ZT,9,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-1.4028,-1.924,-0.881,,,-8283.93,8793.25,47.3,0,accurate,290,-1.476,all_stage3_orderflox_OpenMORBV1OvernightOptimized_ZT_8dae952d42
+ES,5,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,passed,,1.1749,1.019,1.331,0.574,1,80346.04,13513.88,88.2,1,accurate,307,1.161,all_stage3_orderflox_OpenMORBV1OvernightOptimized_ES_d47030e28d
+MES,5,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,passed,,1.0742,1.028,1.12,0.349,1,8454.73,1150.9,87.4,2,accurate,307,1.021,all_stage3_orderflox_OpenMORBV1OvernightOptimized_MES_cf2d3496aa
+TN,27,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-2.0043,-1.807,-2.202,,,-26273.76,26696.37,75.5,0,accurate,36,-1.972,all_stage3_orderflox_OpenMORBV1OvernightOptimized_TN_228f79f0d6
+FGBL,,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,"lost money in the first search, no valid accurate run: a trade filled after the strategy's own cut-off time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,36,-1.759,
+CL,26,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-0.3176,-0.439,-0.196,,,-11953.68,16224.8,77.3,0,accurate,36,-0.247,all_stage3_orderflox_OpenMORBV1OvernightOptimized_CL_c96e775d3d
+FGBM,,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,"lost money in the first search, no valid accurate run: the strategy's scheduled exit did not fill in time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,36,-4.053,
+NQ,13,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,passed,,1.5354,1.264,1.806,1.19,1,259349.1,20217.28,183.8,1,accurate,1,1.535,all_stage3_orderflox_OpenMORBV1OvernightOptimized_NQ_71bc8c35c6
+UB,16,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-1.2339,-1.424,-1.043,,,-46541.91,48830.55,73.5,0,accurate,36,-1.196,all_stage3_orderflox_OpenMORBV1OvernightOptimized_UB_f54424668b
+FGBS,,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,"lost money in the first search, no valid accurate run: a trade filled after the strategy's own cut-off time (missing one-minute bars), so the accurate run does not count",,,,,,,,,,,,60,-7.144,
+ZB,23,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-2.1845,-2.101,-2.268,,,-50587.36,50676.99,80.7,0,accurate,36,-2.151,all_stage3_orderflox_OpenMORBV1OvernightOptimized_ZB_058294b7b6
+FESX,31,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-1.5067,-1.42,-1.594,,,-24792.02,25957.4,118.3,1,accurate,36,-1.768,all_stage3_orderflox_OpenMORBV1OvernightOptimized_FESX_d435bbea4f
+ZQ,32,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-11.8265,-11.211,-12.442,,,-24476.57,24476.57,102.8,0,accurate,36,-12.59,all_stage3_orderflox_OpenMORBV1OvernightOptimized_ZQ_e7abcce281
+NG,12,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,0.0719,-0.179,0.323,-0.052,36,-4030.22,9742.62,65.5,0,accurate,36,-0.027,all_stage3_orderflox_OpenMORBV1OvernightOptimized_NG_c64bfdb29d
+ZC,15,OrderFlox,MORB V1 Overnight Optimized,OpenMORBV1OvernightOptimized,loses money,,-2.4669,-2.429,-2.505,,,-24177.06,24257.02,94.8,0,accurate,72,-2.842,all_stage3_orderflox_OpenMORBV1OvernightOptimized_ZC_7df7ad4b0c
+MNQ,37,OrderFlox,MORB V2,OpenMORBV2,failed the test over time,,1.3504,0.712,1.989,-0.75,72,11438.32,6378.08,466.3,2,accurate,72,1.161,all_stage3_orderflox_OpenMORBV2_MNQ_490453a87b
+ZN,49,OrderFlox,MORB V2,OpenMORBV2,loses money,,-12.7082,-11.197,-14.22,,,-147128.27,147128.27,475.3,0,accurate,72,-14.55,all_stage3_orderflox_OpenMORBV2_ZN_e69292abfa
+ZF,45,OrderFlox,MORB V2,OpenMORBV2,loses money,,-13.1394,-11.086,-15.193,,,-40801.45,41048.68,250.5,0,accurate,72,-17.274,all_stage3_orderflox_OpenMORBV2_ZF_23f5386fa1
+ZT,49,OrderFlox,MORB V2,OpenMORBV2,loses money,,-13.4168,-11.966,-14.868,,,-77833.55,77924.07,465.1,0,accurate,72,-15.216,all_stage3_orderflox_OpenMORBV2_ZT_25bbe184c0
+ES,43,OrderFlox,MORB V2,OpenMORBV2,loses money,,-0.1659,-0.408,0.076,,,-32344.96,61400.42,251.5,0,accurate,72,-0.179,all_stage3_orderflox_OpenMORBV2_ES_27684ec4bc
+MES,41,OrderFlox,MORB V2,OpenMORBV2,loses money,,-0.5161,-0.734,-0.298,,,-5252.27,7259.2,251.5,0,accurate,72,-0.669,all_stage3_orderflox_OpenMORBV2_MES_097ba2bf66
+TN,47,OrderFlox,MORB V2,OpenMORBV2,loses money,,-8.6243,-7.498,-9.751,,,-137735.29,137894.93,472.0,0,accurate,72,-10.25,all_stage3_orderflox_OpenMORBV2_TN_68f2a62c3a
+FGBL,25,OrderFlox,MORB V2,OpenMORBV2,loses money,,-1.2208,-1.429,-1.013,,,-55903.91,56000.31,251.9,0,accurate,61,-1.29,all_stage3_orderflox_OpenMORBV2PF_FGBL_81e64691ca
+CL,33,OrderFlox,MORB V2,OpenMORBV2,loses money,,-0.5184,-0.711,-0.325,,,-38807.34,44615.2,251.4,0,accurate,72,-0.744,all_stage3_orderflox_OpenMORBV2_CL_927b59043e
+FGBM,31,OrderFlox,MORB V2,OpenMORBV2,loses money,,-3.3479,-3.608,-3.088,,,-59867.24,60173.77,251.7,0,accurate,36,-3.644,all_stage3_orderflox_OpenMORBV2PF_FGBM_6ec9dd8987
+NQ,40,OrderFlox,MORB V2,OpenMORBV2,failed the test over time,,1.4032,0.877,1.929,-0.34,72,139480.12,36464.9,466.4,0,accurate,72,1.213,all_stage3_orderflox_OpenMORBV2_NQ_15b6f417e2
+UB,41,OrderFlox,MORB V2,OpenMORBV2,loses money,,-6.9746,-5.739,-8.21,,,-132550.62,133073.31,251.2,0,accurate,72,-9.843,all_stage3_orderflox_OpenMORBV2_UB_9a38c9f3d3
+FGBS,38,OrderFlox,MORB V2,OpenMORBV2,loses money,,-6.1495,-6.685,-5.614,,,-35452.23,35472.59,251.6,0,accurate,36,-6.291,all_stage3_orderflox_OpenMORBV2PF_FGBS_2f89490695
+ZB,48,OrderFlox,MORB V2,OpenMORBV2,loses money,,-10.6841,-9.767,-11.601,,,-274867.29,274963.45,474.4,0,accurate,72,-12.529,all_stage3_orderflox_OpenMORBV2_ZB_d8a7d1a1d5
+FESX,35,OrderFlox,MORB V2,OpenMORBV2,loses money,,-1.647,-2.033,-1.261,,,-55675.39,55745.31,251.7,0,accurate,36,-1.798,all_stage3_orderflox_OpenMORBV2PF_FESX_9a28752e2f
+ZQ,5,OrderFlox,MORB V2,OpenMORBV2,loses money,,-3.442,-3.463,-3.421,,,-4752.16,4752.15,22.0,0,accurate,48,-3.81,all_stage3_orderflox_OpenMORBV2_ZQ_4a4a716f26
+NG,34,OrderFlox,MORB V2,OpenMORBV2,loses money,,-0.8788,-1.007,-0.751,,,-46462.16,51231.72,251.1,0,accurate,72,-1.26,all_stage3_orderflox_OpenMORBV2_NG_8e9df7b81e
+ZC,,OrderFlox,MORB V2,OpenMORBV2,"cannot be tested: corn stops trading between the entry time and the closing time of this version, so it cannot run as written",,,,,,,,,,,,0,,
+MNQ,38,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,failed the test over time,,0.9019,0.359,1.445,-0.293,1,8587.7,10277.48,446.9,2,accurate,1,0.902,all_stage3_orderflox_OpenMORBV2Optimized_MNQ_78e4655fa1
+ZN,47,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-9.8063,-9.083,-10.53,,,-145938.26,145938.26,464.2,0,accurate,72,-11.014,all_stage3_orderflox_OpenMORBV2Optimized_ZN_4908f8c4c8
+ZF,44,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-9.5631,-8.614,-10.512,,,-42811.59,42906.7,251.4,0,accurate,72,-11.431,all_stage3_orderflox_OpenMORBV2Optimized_ZF_1d99db63d3
+ZT,48,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-10.9431,-9.677,-12.209,,,-74304.5,74356.86,461.6,0,accurate,72,-12.082,all_stage3_orderflox_OpenMORBV2Optimized_ZT_ee00ab2a85
+ES,36,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-0.0816,-0.585,0.422,,,-70957.52,115053.44,450.5,0,accurate,1,-0.082,all_stage3_orderflox_OpenMORBV2Optimized_ES_8f084dd4a2
+MES,42,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-0.5887,-0.974,-0.203,,,-11804.33,14907.04,449.3,0,accurate,1,-0.589,all_stage3_orderflox_OpenMORBV2Optimized_MES_de838da6d3
+TN,46,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-6.9345,-5.965,-7.904,,,-130192.24,130195.63,465.0,0,accurate,72,-7.921,all_stage3_orderflox_OpenMORBV2Optimized_TN_78f2947322
+FGBL,22,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-1.0458,-0.84,-1.251,-0.923,72,-36016.71,38484.23,251.5,0,accurate,97,-1.005,stage3_orderflox_OpenMORBV2OptimizedPF_FGBL_a079ae61ab
+CL,35,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-0.5816,-0.802,-0.362,,,-45107.34,55570.58,251.4,0,accurate,72,-0.727,all_stage3_orderflox_OpenMORBV2Optimized_CL_83b74d412a
+FGBM,28,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-2.9766,-2.891,-3.062,-2.585,72,-55523.58,55853.5,251.6,0,accurate,72,-3.214,stage3_orderflox_OpenMORBV2OptimizedPF_FGBM_aae765ef51
+NQ,41,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,failed the test over time,,1.0608,0.553,1.568,-0.057,1,132211.12,88344.16,447.1,0,accurate,1,1.061,all_stage3_orderflox_OpenMORBV2Optimized_NQ_abca884ec0
+UB,40,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-5.3652,-4.499,-6.231,,,-129750.96,130229.56,251.6,0,accurate,72,-7.248,all_stage3_orderflox_OpenMORBV2Optimized_UB_ba6ae0f7ba
+FGBS,31,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-5.0533,-5.119,-4.987,-4.255,72,-31945.12,31945.12,251.5,0,accurate,72,-5.371,stage3_orderflox_OpenMORBV2OptimizedPF_FGBS_c5467663bc
+ZB,46,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-7.9721,-7.447,-8.497,,,-131719.09,131913.12,251.5,0,accurate,72,-9.254,all_stage3_orderflox_OpenMORBV2Optimized_ZB_447d7d2fc0
+FESX,27,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-1.1501,-1.549,-0.751,,,-52758.73,55710.64,251.6,1,accurate,72,-1.463,all_stage3_orderflox_OpenMORBV2OptimizedPF_FESX_52a612030a
+ZQ,4,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-3.4082,-3.415,-3.401,,,-4486.09,4486.09,20.5,0,accurate,48,-3.73,all_stage3_orderflox_OpenMORBV2Optimized_ZQ_cfb477d2e3
+NG,30,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-0.5475,-0.664,-0.431,,,-35343.32,41672.88,251.4,0,accurate,72,-0.749,all_stage3_orderflox_OpenMORBV2Optimized_NG_0de700c7e6
+ZC,38,OrderFlox,MORB V2 Optimized,OpenMORBV2Optimized,loses money,,-7.4521,-7.051,-7.853,,,-73794.18,73794.18,248.0,0,accurate,72,-8.213,all_stage3_orderflox_OpenMORBV2Optimized_ZC_dc997a385a
+MNQ,23,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,passed,,0.8194,0.592,1.047,0.553,1,12717.5,3799.58,153.9,8,accurate,1,0.819,all_stage3_orderflox_OpenMORBV2OvernightOptimized_MNQ_d66ef2b0f2
+ZN,18,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-2.2242,-1.855,-2.594,,,-26225.72,27247.97,114.2,2,accurate,54,-2.534,all_stage3_orderflox_OpenMORBV2OvernightOptimized_ZN_d958d0254a
+ZF,22,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-2.2729,-1.629,-2.917,,,-13329.2,14016.0,105.9,1,accurate,54,-2.332,all_stage3_orderflox_OpenMORBV2OvernightOptimized_ZF_3130ad2114
+ZT,24,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-2.6241,-2.475,-2.773,,,-26381.76,26381.76,195.8,0,accurate,54,-2.774,all_stage3_orderflox_OpenMORBV2OvernightOptimized_ZT_60dd8ec07f
+ES,9,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,passed,,0.9646,0.706,1.224,0.276,1,79932.46,24325.06,148.7,2,accurate,168,0.965,all_stage3_orderflox_OpenMORBV2OvernightOptimized_ES_294d0b6852
+MES,8,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,passed,,0.8333,0.552,1.115,0.057,1,6244.86,2607.76,148.4,3,accurate,168,0.833,all_stage3_orderflox_OpenMORBV2OvernightOptimized_MES_d1b7126b45
+TN,26,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-1.9137,-1.378,-2.45,,,-25522.44,28763.74,107.3,0,accurate,54,-2.115,all_stage3_orderflox_OpenMORBV2OvernightOptimized_TN_9fe30b8348
+FGBL,35,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-1.7882,-1.66,-1.916,-1.277,36,-48497.99,48497.99,214.4,3,accurate,36,-2.004,stage3_orderflox_OpenMORBV2OvernightOptimized_FGBL_1f78afea0c
+CL,30,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-0.4197,-0.444,-0.396,,,-35015.58,41605.12,186.2,0,accurate,54,-0.57,all_stage3_orderflox_OpenMORBV2OvernightOptimized_CL_6993fb3bb7
+FGBM,36,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-3.7247,-3.487,-3.963,-2.926,36,-40202.88,40471.82,157.8,3,accurate,36,-3.958,stage3_orderflox_OpenMORBV2OvernightOptimized_FGBM_a6f476dd75
+NQ,28,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,passed,,0.8371,0.642,1.033,0.641,1,137397.0,34873.92,153.7,1,accurate,1,0.837,all_stage3_orderflox_OpenMORBV2OvernightOptimized_NQ_5167af74cd
+UB,22,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-1.7055,-1.253,-2.158,,,-54200.5,63086.29,109.3,0,accurate,54,-1.668,all_stage3_orderflox_OpenMORBV2OvernightOptimized_UB_f85a5c2a0b
+FGBS,32,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-5.1412,-5.334,-4.948,-5.137,36,-21322.36,21322.36,168.5,1,accurate,36,-5.612,stage3_orderflox_OpenMORBV2OvernightOptimized_FGBS_5877275467
+ZB,21,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-2.1437,-1.563,-2.724,,,-46973.86,51665.56,106.4,0,accurate,54,-2.314,all_stage3_orderflox_OpenMORBV2OvernightOptimized_ZB_674dd4bece
+FESX,25,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-1.0875,-1.128,-1.047,,,-21189.26,21700.91,123.7,1,accurate,54,-1.202,all_stage3_orderflox_OpenMORBV2OvernightOptimized_FESX_7c05273103
+ZQ,20,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-8.5529,-8.187,-8.919,,,-14635.26,14635.26,59.4,0,accurate,54,-9.182,all_stage3_orderflox_OpenMORBV2OvernightOptimized_ZQ_9de4651a87
+NG,14,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,0.0,-0.585,0.585,-0.939,54,-25196.92,35779.94,112.4,0,accurate,54,-0.078,all_stage3_orderflox_OpenMORBV2OvernightOptimized_NG_6dab6f6030
+ZC,9,OrderFlox,MORB V2 Overnight Optimized,OpenMORBV2OvernightOptimized,loses money,,-1.9952,-1.723,-2.268,,,-20056.36,21233.34,96.1,0,accurate,54,-2.278,all_stage3_orderflox_OpenMORBV2OvernightOptimized_ZC_17b0f12c83
+MNQ,5,OrderFlox,PressureFlow,OpenPressureFlow,passed,,2.0112,1.756,2.266,1.677,54,36218.9,2476.36,102.0,1,accurate,54,1.691,all_stage3_orderflox_OpenPressureFlow_MNQ_ba8754226b
+ZN,7,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,-1.0037,-0.992,-1.016,,,-7602.75,9459.17,22.5,0,accurate,328,-1.151,all_stage3_orderflox_OpenPressureFlow_ZN_28dfecc41f
+ZF,5,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,-0.687,-0.467,-0.907,,,-2115.01,2824.23,21.2,0,accurate,54,-0.937,all_stage3_orderflox_OpenPressureFlow_ZF_092dc50708
+ZT,6,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,-0.5606,-0.294,-0.827,,,-1120.5,1914.09,20.3,0,accurate,436,-0.66,all_stage3_orderflox_OpenPressureFlow_ZT_8d282c625a
+ES,16,OrderFlox,PressureFlow,OpenPressureFlow,passed,,0.693,0.643,0.743,1.589,54,71058.1,20471.36,106.9,1,accurate,54,0.692,all_stage3_orderflox_OpenPressureFlow_ES_ef2497ad0b
+MES,9,OrderFlox,PressureFlow,OpenPressureFlow,passed,,0.7556,0.648,0.863,1.227,54,7195.2,2155.42,107.5,1,accurate,54,0.601,all_stage3_orderflox_OpenPressureFlow_MES_d43859082c
+TN,1,OrderFlox,PressureFlow,OpenPressureFlow,failed the test over time,,0.1079,0.156,0.06,-0.93,54,1798.93,4165.1,23.7,0,accurate,490,-0.205,stage3_orderflox_OpenPressureFlow_TN_acea24fcec
+FGBL,4,OrderFlox,PressureFlow,OpenPressureFlow,failed the test over time,,0.0324,0.206,-0.142,-0.403,54,4137.82,5233.58,51.1,0,accurate,331,-0.033,all_stage3_orderflox_OpenPressureFlowPF_FGBL_5c5a1ff61c
+CL,1,OrderFlox,PressureFlow,OpenPressureFlow,"passed, no size can be traded",,0.7817,0.752,0.811,1.014,54,31624.52,5214.2,93.2,0,accurate,466,0.618,all_stage3_orderflox_OpenPressureFlow_CL_ddfb0cdabe
+FGBM,4,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,-1.0495,-0.571,-1.528,-1.256,54,-5096.53,6191.12,41.9,0,accurate,54,-1.149,stage3_orderflox_OpenPressureFlowPF_FGBM_f8dc7bbef2
+NQ,3,OrderFlox,PressureFlow,OpenPressureFlow,"passed, no size can be traded",,2.1888,1.823,2.554,1.459,54,304339.3,15633.22,64.7,0,accurate,464,1.996,all_stage3_orderflox_OpenPressureFlow_NQ_0a8124e713
+UB,2,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,-0.354,-0.016,-0.692,-1.219,54,-459.13,19248.12,31.6,0,accurate,54,-0.418,stage3_orderflox_OpenPressureFlow_UB_796cce555d
+FGBS,4,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,-0.8977,-1.282,-0.513,-2.151,54,-3256.03,3504.22,20.7,0,accurate,490,-1.117,stage3_orderflox_OpenPressureFlowPF_FGBS_44db7be786
+ZB,2,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,-0.3859,-0.201,-0.571,-1.076,54,-4253.88,12712.37,35.2,0,accurate,54,-0.61,stage3_orderflox_OpenPressureFlow_ZB_b4760c20f5
+FESX,1,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,0.6866,-0.021,1.395,,,-327.79,11058.1,34.0,2,accurate,421,0.669,all_stage3_orderflox_OpenPressureFlowPF_FESX_b0b4e73b5c
+ZQ,,OrderFlox,PressureFlow,OpenPressureFlow,no setting trades at least 20 times a year,,,,,,,,,,,,54,,
+NG,1,OrderFlox,PressureFlow,OpenPressureFlow,"passed, no size can be traded",,0.838,0.603,1.073,0.255,54,42501.04,14201.38,117.3,0,accurate,466,0.699,stage3_orderflox_OpenPressureFlow_NG_6ad7c58297
+ZC,5,OrderFlox,PressureFlow,OpenPressureFlow,loses money,,-0.9917,-0.666,-1.318,,,-4787.72,5936.66,27.0,0,accurate,36,-1.255,all_stage3_orderflox_OpenPressureFlow_ZC_dcbde74908
+MNQ,6,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,passed,,1.9097,1.604,2.216,1.812,1,19927.88,1836.96,67.2,12,accurate,253,1.772,all_stage3_orderflox_OpenPressureFlowOptimized_MNQ_a0a6770f3d
+ZN,8,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-1.0256,-0.962,-1.089,,,-5310.15,7105.84,23.1,8,accurate,270,-1.19,all_stage3_orderflox_OpenPressureFlowOptimized_ZN_790d9f3154
+ZF,14,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-1.8754,-1.909,-1.842,,,-12952.57,13970.67,80.2,5,accurate,54,-1.975,all_stage3_orderflox_OpenPressureFlowOptimized_ZF_82bfb6810b
+ZT,7,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-0.9077,-1.092,-0.723,,,-3110.94,3317.23,23.5,2,accurate,296,-0.971,all_stage3_orderflox_OpenPressureFlowOptimized_ZT_53aa6659db
+ES,1,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,passed,,1.4596,0.998,1.921,1.326,1,65485.62,15231.86,72.6,9,accurate,241,1.26,stage3_orderflox_OpenPressureFlowOptimized_ES_4e9d11d2b6
+MES,1,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,passed,6,1.3344,0.924,1.745,1.131,1,6155.06,1681.55,78.9,7,accurate,241,1.173,stage3_orderflox_OpenPressureFlowOptimized_MES_53dc965c5c
+TN,8,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-0.5455,-0.382,-0.709,,,-3230.84,7274.18,21.1,1,accurate,288,-0.627,all_stage3_orderflox_OpenPressureFlowOptimized_TN_4664a0bd71
+FGBL,18,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-0.9338,-0.869,-0.999,,,-19380.84,22381.42,85.0,0,accurate,54,-1.049,all_stage3_orderflox_OpenPressureFlowOptimizedPF_FGBL_104b861421
+CL,4,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,"passed, no size can be traded",,-0.2611,0.007,-0.529,0.182,54,274.26,16260.8,61.0,0,accurate,54,-0.322,all_stage3_orderflox_OpenPressureFlowOptimized_CL_6446e8fa0b
+FGBM,18,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-1.6855,-1.185,-2.186,,,-12345.47,12619.54,73.1,0,accurate,54,-1.807,all_stage3_orderflox_OpenPressureFlowOptimizedPF_FGBM_875c3a72ba
+NQ,7,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,passed,,2.045,1.779,2.311,1.947,1,223602.06,13227.24,66.7,3,accurate,253,1.893,all_stage3_orderflox_OpenPressureFlowOptimized_NQ_15fffb011e
+UB,8,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-0.8515,-0.66,-1.043,,,-21306.16,27344.74,54.3,0,accurate,54,-0.865,all_stage3_orderflox_OpenPressureFlowOptimized_UB_4a49e672f9
+FGBS,19,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-2.8156,-2.753,-2.879,,,-8115.76,8121.45,63.0,0,accurate,54,-2.948,all_stage3_orderflox_OpenPressureFlowOptimizedPF_FGBS_70c58e0845
+ZB,7,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-1.2093,-0.999,-1.419,,,-19348.56,22384.32,49.9,1,accurate,54,-1.295,all_stage3_orderflox_OpenPressureFlowOptimized_ZB_652618d530
+FESX,24,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-1.0769,-1.256,-0.898,,,-19755.86,21614.27,84.5,1,accurate,54,-1.128,all_stage3_orderflox_OpenPressureFlowOptimizedPF_FESX_425fc20d0e
+ZQ,,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,no setting trades at least 20 times a year,,,,,,,,,,,,54,,
+NG,8,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,failed the test over time,,0.5194,0.188,0.851,-0.458,54,6053.86,15494.36,55.7,0,accurate,275,0.428,all_stage3_orderflox_OpenPressureFlowOptimized_NG_26073638a6
+ZC,7,OrderFlox,PressureFlow Optimized,OpenPressureFlowOptimized,loses money,,-1.4854,-1.137,-1.834,,,-6787.72,7259.08,27.0,0,accurate,72,-1.564,all_stage3_orderflox_OpenPressureFlowOptimized_ZC_4e6be6eab5
+MNQ,10,OrderFlox,VBreak1,OpenVBreak1,passed,,1.4004,1.447,1.353,1.325,54,25764.22,2327.86,122.6,13,accurate,6,1.4,all_stage3_orderflox_OpenVBreak1_MNQ_55c7d1453b
+ZN,10,OrderFlox,VBreak1,OpenVBreak1,loses money,,-1.4097,-1.315,-1.504,,,-15119.27,15119.27,51.3,4,accurate,416,-1.502,all_stage3_orderflox_OpenVBreak1_ZN_c9c19bf687
+ZF,17,OrderFlox,VBreak1,OpenVBreak1,loses money,,-1.9634,-1.595,-2.332,,,-15833.3,16401.23,88.1,4,accurate,54,-2.155,all_stage3_orderflox_OpenVBreak1_ZF_9a510e2bef
+ZT,15,OrderFlox,VBreak1,OpenVBreak1,loses money,,-2.1008,-2.051,-2.151,,,-18383.1,18706.07,110.8,2,accurate,54,-2.316,all_stage3_orderflox_OpenVBreak1_ZT_4e08135364
+ES,6,OrderFlox,VBreak1,OpenVBreak1,passed,,1.1613,1.082,1.241,0.826,54,89399.02,10687.26,128.9,9,accurate,421,1.068,all_stage3_orderflox_OpenVBreak1_ES_50cfe68060
+MES,7,OrderFlox,VBreak1,OpenVBreak1,passed,,0.8832,0.798,0.968,0.248,54,5632.17,1309.52,105.0,7,accurate,6,0.883,all_stage3_orderflox_OpenVBreak1_MES_9eb64d5d93
+TN,9,OrderFlox,VBreak1,OpenVBreak1,loses money,,-1.1639,-0.879,-1.449,,,-18281.14,22007.54,88.4,1,accurate,54,-1.481,all_stage3_orderflox_OpenVBreak1_TN_34e8b1bae4
+FGBL,24,OrderFlox,VBreak1,OpenVBreak1,loses money,,-1.2109,-0.597,-1.825,-0.913,54,-19814.12,24998.99,133.9,0,accurate,54,-1.416,stage3_orderflox_OpenVBreak1PF_FGBL_9c594aa532
+CL,17,OrderFlox,VBreak1,OpenVBreak1,loses money,,-0.0279,-0.345,0.289,,,-22726.94,47242.04,95.6,0,accurate,54,-0.1,all_stage3_orderflox_OpenVBreak1_CL_3b76c8b2df
+FGBM,24,OrderFlox,VBreak1,OpenVBreak1,loses money,,-2.0273,-1.556,-2.499,-1.314,18,-25332.27,26011.6,129.6,0,accurate,18,-2.348,stage3_orderflox_OpenVBreak1PF_FGBM_ca6e1b3c75
+NQ,12,OrderFlox,VBreak1,OpenVBreak1,passed,,1.5513,1.588,1.514,1.69,54,273417.8,21323.92,125.5,3,accurate,54,1.437,all_stage3_orderflox_OpenVBreak1_NQ_4ddc473e48
+UB,14,OrderFlox,VBreak1,OpenVBreak1,loses money,,-1.2019,-0.83,-1.574,,,-40293.9,45520.45,97.1,1,accurate,54,-1.475,all_stage3_orderflox_OpenVBreak1_UB_83d4d046ef
+FGBS,25,OrderFlox,VBreak1,OpenVBreak1,loses money,,-3.6069,-3.253,-3.96,,,-20222.0,20258.87,166.7,0,accurate,36,-4.096,all_stage3_orderflox_OpenVBreak1PF_FGBS_4f90c365c1
+ZB,15,OrderFlox,VBreak1,OpenVBreak1,loses money,,-1.8084,-1.45,-2.167,,,-48750.06,51948.99,91.6,0,accurate,54,-1.986,all_stage3_orderflox_OpenVBreak1_ZB_4474d9cf50
+FESX,11,OrderFlox,VBreak1,OpenVBreak1,loses money,,-0.3088,-0.54,-0.077,-1.103,54,-15272.14,24023.34,122.0,1,accurate,54,-0.633,stage3_orderflox_OpenVBreak1PF_FESX_2762f137d0
+ZQ,,OrderFlox,VBreak1,OpenVBreak1,no setting trades at least 20 times a year,,,,,,,,,,,,3,,
+NG,6,OrderFlox,VBreak1,OpenVBreak1,"passed, no size can be traded",,0.0486,0.025,0.072,0.018,54,1520.58,14835.78,96.3,0,accurate,54,-0.025,all_stage3_orderflox_OpenVBreak1_NG_2f68e5e86d
+ZC,4,OrderFlox,VBreak1,OpenVBreak1,loses money,,-0.9304,-0.692,-1.169,,,-8342.38,10549.9,64.9,0,accurate,72,-1.194,all_stage3_orderflox_OpenVBreak1PF_ZC_83fb63cf30
+MNQ,9,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,passed,,1.5638,1.597,1.531,1.898,1,27004.28,2103.66,127.5,13,accurate,397,1.564,all_stage3_orderflox_OpenVBreak1Optimized_MNQ_be27ef1bd1
+ZN,11,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-1.5137,-1.285,-1.743,,,-13359.54,13359.54,47.9,4,accurate,416,-1.573,all_stage3_orderflox_OpenVBreak1Optimized_ZN_c9f1f7be11
+ZF,19,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-2.0512,-1.503,-2.599,,,-13483.82,13550.45,80.2,4,accurate,54,-2.152,all_stage3_orderflox_OpenVBreak1Optimized_ZF_3e96dec7dd
+ZT,16,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-2.1661,-2.001,-2.331,,,-13419.39,13800.27,76.8,1,accurate,54,-2.384,all_stage3_orderflox_OpenVBreak1Optimized_ZT_90de2c6fe7
+ES,7,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,passed,4,1.1575,1.092,1.223,1.055,1,91434.66,11202.68,135.2,9,accurate,433,1.157,all_stage3_orderflox_OpenVBreak1Optimized_ES_a0bd3f1ba7
+MES,3,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,passed,,1.1314,1.099,1.164,1.064,1,6985.58,864.48,65.5,8,accurate,433,1.001,all_stage3_orderflox_OpenVBreak1Optimized_MES_8de8d6cc94
+TN,10,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-1.2043,-1.002,-1.406,,,-17685.76,20379.0,78.8,1,accurate,54,-1.457,all_stage3_orderflox_OpenVBreak1Optimized_TN_682dca0e9a
+FGBL,32,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-1.6396,-0.952,-2.327,,,-24143.04,27822.22,124.1,0,accurate,54,-1.807,all_stage3_orderflox_OpenVBreak1OptimizedPF_FGBL_37d7e68ca8
+CL,10,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,failed the test over time,,0.5492,0.333,0.765,-0.016,54,14177.12,12846.76,54.2,0,accurate,432,0.415,all_stage3_orderflox_OpenVBreak1Optimized_CL_5f87c11347
+FGBM,26,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-2.7065,-2.278,-3.135,,,-28093.24,28557.15,119.3,0,accurate,54,-2.894,all_stage3_orderflox_OpenVBreak1OptimizedPF_FGBM_407e238c9f
+NQ,11,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,passed,,1.6505,1.701,1.6,1.895,1,262116.78,21854.2,131.0,3,accurate,397,1.651,all_stage3_orderflox_OpenVBreak1Optimized_NQ_729cfac9c6
+UB,15,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-1.2333,-1.35,-1.117,,,-54198.04,55127.45,92.3,1,accurate,54,-1.345,all_stage3_orderflox_OpenVBreak1Optimized_UB_ff020e8b9a
+FGBS,23,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-3.5269,-3.128,-3.925,-2.976,18,-13533.15,13533.16,111.6,0,accurate,18,-3.733,stage3_orderflox_OpenVBreak1OptimizedPF_FGBS_cb4237dd16
+ZB,13,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-1.6639,-1.598,-1.73,,,-44357.26,44992.91,83.3,0,accurate,54,-1.917,all_stage3_orderflox_OpenVBreak1Optimized_ZB_8be07da1a2
+FESX,9,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-0.2533,-0.521,0.014,,,-13452.76,20282.48,127.2,1,accurate,54,-0.653,all_stage3_orderflox_OpenVBreak1OptimizedPF_FESX_8daca1ba86
+ZQ,,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,no setting trades at least 20 times a year,,,,,,,,,,,,3,,
+NG,15,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-0.0372,-0.094,0.019,,,-4759.54,11441.36,85.3,0,accurate,54,-0.093,all_stage3_orderflox_OpenVBreak1Optimized_NG_cf008c3e43
+ZC,8,OrderFlox,VBreak1 Optimized,OpenVBreak1Optimized,loses money,,-1.5847,-1.472,-1.697,,,-13329.34,13329.34,51.3,0,accurate,72,-1.533,all_stage3_orderflox_OpenVBreak1OptimizedPF_ZC_67a4dd9efa
+MNQ,3,OrderFlox,VBreak2,OpenVBreak2,passed,11,2.1635,2.066,2.261,1.388,54,38128.3,2044.24,482.8,12,accurate,54,1.923,all_stage3_orderflox_OpenVBreak2_MNQ_a12bc8dab2
+ZN,46,OrderFlox,VBreak2,OpenVBreak2,loses money,,-7.4406,-7.716,-7.165,,,-76446.46,76481.39,301.5,4,accurate,54,-8.289,all_stage3_orderflox_OpenVBreak2_ZN_451013305c
+ZF,43,OrderFlox,VBreak2,OpenVBreak2,loses money,,-6.6557,-6.708,-6.603,,,-41238.95,41274.78,283.8,4,accurate,54,-7.235,all_stage3_orderflox_OpenVBreak2_ZF_380b65725f
+ZT,46,OrderFlox,VBreak2,OpenVBreak2,loses money,,-7.6306,-7.857,-7.405,,,-37217.93,37230.32,271.1,1,accurate,54,-8.277,all_stage3_orderflox_OpenVBreak2_ZT_8b5fe4615c
+ES,25,OrderFlox,VBreak2,OpenVBreak2,failed the test over time,,0.5161,0.217,0.815,-0.703,54,14803.56,28677.0,278.0,9,accurate,54,0.47,all_stage3_orderflox_OpenVBreak2_ES_7ac3711bd8
+MES,32,OrderFlox,VBreak2,OpenVBreak2,loses money,,-0.0269,-0.242,0.188,,,-1650.3,3151.06,281.2,7,accurate,54,-0.084,all_stage3_orderflox_OpenVBreak2_MES_7a242c4bfe
+TN,45,OrderFlox,VBreak2,OpenVBreak2,loses money,,-5.2746,-5.806,-4.743,,,-71206.47,71276.64,278.5,1,accurate,54,-5.805,all_stage3_orderflox_OpenVBreak2_TN_e94c4ac295
+FGBL,47,OrderFlox,VBreak2,OpenVBreak2,loses money,,-10.2744,-10.151,-10.398,,,-273846.36,274211.39,1511.2,0,accurate,54,-10.48,all_stage3_orderflox_OpenVBreak2PF_FGBL_722a38e54c
+CL,43,OrderFlox,VBreak2,OpenVBreak2,loses money,,-1.2455,-1.466,-1.025,,,-64070.68,68519.14,387.4,0,accurate,54,-1.507,all_stage3_orderflox_OpenVBreak2_CL_cadde33bdb
+FGBM,50,OrderFlox,VBreak2,OpenVBreak2,loses money,,-16.1845,-15.561,-16.808,,,-256279.2,256287.94,1369.7,0,accurate,54,-16.536,all_stage3_orderflox_OpenVBreak2PF_FGBM_52a44b9267
+NQ,6,OrderFlox,VBreak2,OpenVBreak2,passed,,2.116,2.003,2.229,1.379,54,253366.4,13629.34,190.8,3,accurate,318,2.042,stage3_orderflox_OpenVBreak2_NQ_d1e1d39a5b
+UB,39,OrderFlox,VBreak2,OpenVBreak2,loses money,,-5.1655,-5.758,-4.573,,,-155409.02,156265.2,303.3,0,accurate,54,-5.826,all_stage3_orderflox_OpenVBreak2_UB_27b2b80d2f
+FGBS,50,OrderFlox,VBreak2,OpenVBreak2,loses money,,-19.0764,-17.773,-20.38,,,-134099.26,134099.27,1303.8,0,accurate,27,-19.421,all_stage3_orderflox_OpenVBreak2PF_FGBS_71581aefb7
+ZB,45,OrderFlox,VBreak2,OpenVBreak2,loses money,,-6.9517,-7.198,-6.705,,,-147076.59,147157.98,299.7,0,accurate,54,-7.652,all_stage3_orderflox_OpenVBreak2_ZB_5d2d8bc953
+FESX,49,OrderFlox,VBreak2,OpenVBreak2,loses money,,-4.8669,-4.779,-4.955,,,-78777.01,79192.81,377.0,1,accurate,54,-5.223,all_stage3_orderflox_OpenVBreak2PF_FESX_781ccb8857
+ZQ,,OrderFlox,VBreak2,OpenVBreak2,"cannot be tested: ran, but a trade filled after the strategy's own cut-off time (too few one-minute bars), so no run counts",,,,,,,,,,,,0,,
+NG,40,OrderFlox,VBreak2,OpenVBreak2,loses money,,-1.0831,-1.204,-0.963,,,-36007.62,36978.84,326.6,0,accurate,54,-1.32,all_stage3_orderflox_OpenVBreak2_NG_cf4c304fa4
+ZC,34,OrderFlox,VBreak2,OpenVBreak2,loses money,,-5.1269,-5.257,-4.997,,,-26656.18,26673.64,119.1,0,accurate,72,-6.374,all_stage3_orderflox_OpenVBreak2PF_ZC_8569ca2c2b
+MNQ,7,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,passed,,1.8809,2.001,1.761,2.456,1,26806.02,1008.14,345.7,12,accurate,265,1.782,all_stage3_orderflox_OpenVBreak2Optimized_MNQ_3f99320f57
+ZN,43,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-5.7585,-6.015,-5.502,,,-41511.11,41511.11,148.7,5,accurate,54,-6.16,all_stage3_orderflox_OpenVBreak2Optimized_ZN_157cec520c
+ZF,41,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-5.1794,-5.283,-5.076,,,-24025.08,24025.08,143.4,4,accurate,54,-5.465,all_stage3_orderflox_OpenVBreak2Optimized_ZF_3a1083479c
+ZT,44,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-5.6596,-5.698,-5.621,,,-20516.57,20516.57,134.8,2,accurate,54,-6.009,all_stage3_orderflox_OpenVBreak2Optimized_ZT_1156829926
+ES,4,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,passed,,1.3687,1.284,1.454,1.193,1,113509.78,12815.26,137.4,9,accurate,241,1.268,all_stage3_orderflox_OpenVBreak2Optimized_ES_000cde4005
+MES,2,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,passed,,1.1837,1.026,1.341,1.009,1,9472.09,1950.47,139.3,7,accurate,193,1.102,stage3_orderflox_OpenVBreak2Optimized_MES_7b70bef208
+TN,41,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-3.9985,-4.304,-3.693,,,-36222.49,36222.49,136.0,1,accurate,54,-4.283,all_stage3_orderflox_OpenVBreak2Optimized_TN_c6add374f2
+FGBL,45,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-5.9998,-5.902,-6.098,,,-98030.36,98190.87,482.4,0,accurate,54,-6.131,all_stage3_orderflox_OpenVBreak2OptimizedPF_FGBL_83d7bd4716
+CL,46,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-1.3826,-1.583,-1.182,,,-39208.7,39948.12,160.8,0,accurate,54,-1.497,all_stage3_orderflox_OpenVBreak2Optimized_CL_7972157263
+FGBM,45,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-8.1853,-8.13,-8.241,,,-99711.4,99711.4,460.6,0,accurate,54,-8.395,all_stage3_orderflox_OpenVBreak2OptimizedPF_FGBM_8eb95f5ca6
+NQ,5,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,passed,,2.1211,2.207,2.035,2.484,1,299197.7,10548.54,345.1,3,accurate,265,2.002,all_stage3_orderflox_OpenVBreak2Optimized_NQ_407619f9e9
+UB,36,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-3.738,-4.142,-3.334,,,-72889.93,73347.13,142.2,1,accurate,54,-4.184,all_stage3_orderflox_OpenVBreak2Optimized_UB_c8caaf4f3a
+FGBS,43,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-8.8135,-8.88,-8.747,,,-62198.23,62198.22,489.0,0,accurate,27,-9.085,all_stage3_orderflox_OpenVBreak2OptimizedPF_FGBS_11f9b4868e
+ZB,43,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-5.296,-5.541,-5.051,,,-77065.97,77065.97,145.3,0,accurate,54,-5.693,all_stage3_orderflox_OpenVBreak2Optimized_ZB_6bcfb797cf
+FESX,47,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-3.3827,-3.392,-3.373,,,-30700.17,30977.19,126.8,1,accurate,54,-3.677,all_stage3_orderflox_OpenVBreak2OptimizedPF_FESX_f1f187009e
+ZQ,,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,"cannot be tested: ran, but a trade filled after the strategy's own cut-off time (too few one-minute bars), so no run counts",,,,,,,,,,,,0,,
+NG,42,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-1.2917,-1.089,-1.495,,,-20207.88,21428.0,152.6,0,accurate,54,-1.487,all_stage3_orderflox_OpenVBreak2Optimized_NG_94253d0bda
+ZC,30,OrderFlox,VBreak2 Optimized,OpenVBreak2Optimized,loses money,,-4.2967,-4.219,-4.374,,,-16245.96,16245.96,75.6,0,accurate,72,-4.906,all_stage3_orderflox_OpenVBreak2OptimizedPF_ZC_fdb30baace
+MNQ,2,OrderFlox,VORB,OpenVORB,passed,,2.3819,2.305,2.459,2.898,1,54762.12,2077.72,221.3,12,accurate,1,,all_stage3_orderflox_OpenVORB_MNQ_28828a17d1
+ZN,28,OrderFlox,VORB,OpenVORB,loses money,,-2.6894,-2.215,-3.164,,,-49350.75,49893.06,196.0,4,accurate,1,-2.689,all_stage3_orderflox_OpenVORBPF_ZN_3d30be42f7
+ZF,24,OrderFlox,VORB,OpenVORB,loses money,,-2.3437,-1.744,-2.943,,,-22058.8,22125.88,166.4,4,accurate,1,-2.344,all_stage3_orderflox_OpenVORBPF_ZF_bc982b73cb
+ZT,14,OrderFlox,VORB,OpenVORB,loses money,,-2.075,-1.549,-2.601,,,-13930.85,14032.35,92.5,1,accurate,2,-2.075,all_stage3_orderflox_OpenVORBPF_ZT_4a0b007a37
+ES,15,OrderFlox,VORB,OpenVORB,passed,,0.7311,0.763,0.699,0.95,1,112619.72,21723.36,224.3,9,accurate,1,,all_stage3_orderflox_OpenVORB_ES_ecc80a53c7
+MES,10,OrderFlox,VORB,OpenVORB,passed,,0.7369,0.808,0.666,0.887,1,11906.97,2467.17,222.8,7,accurate,1,,all_stage3_orderflox_OpenVORB_MES_13df711536
+TN,22,OrderFlox,VORB,OpenVORB,loses money,,-1.7248,-1.258,-2.192,,,-28338.19,30468.19,99.4,1,accurate,1,-1.725,all_stage3_orderflox_OpenVORBPF_TN_fddad383ed
+FGBL,,OrderFlox,VORB,OpenVORB,cannot be tested: needs 120 earlier days with every one-minute bar of its trading window; the data has only 22 before 2021,,,,,,,,,,,,0,,
+CL,36,OrderFlox,VORB,OpenVORB,loses money,,-0.5825,-0.336,-0.829,,,-30632.92,82963.98,221.3,0,accurate,1,-0.582,all_stage3_orderflox_OpenVORBPF_CL_6ebf3487fd
+FGBM,,OrderFlox,VORB,OpenVORB,cannot be tested: needs 120 earlier days with every one-minute bar of its trading window; the data has only 6,,,,,,,,,,,,0,,
+NQ,1,OrderFlox,VORB,OpenVORB,passed,3,2.3867,2.386,2.388,2.959,1,563771.26,22901.16,222.9,3,accurate,1,,all_stage3_orderflox_OpenVORB_NQ_6108c56389
+UB,26,OrderFlox,VORB,OpenVORB,loses money,,-2.0677,-1.631,-2.504,,,-96764.52,98569.34,139.4,0,accurate,1,-2.068,all_stage3_orderflox_OpenVORBPF_UB_fbc37c36fd
+FGBS,,OrderFlox,VORB,OpenVORB,cannot be tested: needs 120 earlier days with every one-minute bar of its trading window; the data has none,,,,,,,,,,,,0,,
+ZB,19,OrderFlox,VORB,OpenVORB,loses money,,-2.0278,-1.759,-2.296,,,-68083.54,69578.41,137.1,0,accurate,1,-2.028,all_stage3_orderflox_OpenVORBPF_ZB_6c20a402d2
+FESX,23,OrderFlox,VORB,OpenVORB,loses money,,-1.0138,-1.238,-0.789,-1.7,1,-41028.06,45098.82,226.0,1,accurate,1,-1.014,stage3_orderflox_OpenVORBPF_FESX_a1e476ac7c
+ZQ,,OrderFlox,VORB,OpenVORB,cannot be tested: needs 120 earlier days with every one-minute bar of its trading window; the data has none,,,,,,,,,,,,0,,
+NG,33,OrderFlox,VORB,OpenVORB,loses money,,-0.7306,-0.509,-0.953,,,-36034.7,44720.46,188.5,0,accurate,1,-0.731,all_stage3_orderflox_OpenVORBPF_NG_d1d928b6d1
+ZC,11,OrderFlox,VORB,OpenVORB,loses money,,-2.4119,-2.334,-2.49,,,-50914.18,51237.26,198.5,0,accurate,1,-2.412,all_stage3_orderflox_OpenVORBPF_ZC_944749d45a
+MNQ,1,OrderFlox,VORB Optimized,OpenVORBOptimized,passed,,2.3952,2.186,2.604,2.601,1,46507.12,1857.32,221.3,12,accurate,514,2.335,stage3_orderflox_OpenVORBOptimized_MNQ_60a3fa0c81
+ZN,37,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-3.9031,-3.811,-3.995,,,-56609.15,56921.06,190.2,4,accurate,72,-3.92,all_stage3_orderflox_OpenVORBOptimizedPF_ZN_64885838a5
+ZF,30,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-3.029,-2.741,-3.317,,,-23068.75,23334.26,160.7,4,accurate,72,-3.246,all_stage3_orderflox_OpenVORBOptimizedPF_ZF_18ae611afa
+ZT,20,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-2.5324,-1.996,-3.068,,,-12034.56,12034.56,86.9,2,accurate,72,-2.731,all_stage3_orderflox_OpenVORBOptimizedPF_ZT_06ddbc16b9
+ES,2,OrderFlox,VORB Optimized,OpenVORBOptimized,passed,,1.4067,1.095,1.718,0.89,1,141441.8,26996.14,224.7,9,accurate,487,1.375,stage3_orderflox_OpenVORBOptimized_ES_5ba0a62bf2
+MES,4,OrderFlox,VORB Optimized,OpenVORBOptimized,passed,,1.1113,0.817,1.406,0.595,1,10405.7,2199.81,223.3,7,accurate,487,1.1,stage3_orderflox_OpenVORBOptimized_MES_53af72ee24
+TN,29,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-2.3512,-1.69,-3.012,,,-24975.27,27690.48,93.2,1,accurate,72,-2.532,all_stage3_orderflox_OpenVORBOptimizedPF_TN_c6b022c1a8
+FGBL,,OrderFlox,VORB Optimized,OpenVORBOptimized,cannot be tested: needs 120 earlier days with every one-minute bar of its trading window; the data has only 22 before 2021,,,,,,,,,,,,0,,
+CL,23,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-0.2478,-0.317,-0.179,,,-20650.64,34297.1,220.4,0,accurate,72,-0.401,all_stage3_orderflox_OpenVORBOptimizedPF_CL_06a797fa6b
+FGBM,,OrderFlox,VORB Optimized,OpenVORBOptimized,cannot be tested: needs 120 earlier days with every one-minute bar of its trading window; the data has only 6,,,,,,,,,,,,0,,
+NQ,2,OrderFlox,VORB Optimized,OpenVORBOptimized,passed,,2.3455,2.251,2.44,2.735,1,513051.26,19412.94,222.9,3,accurate,514,2.345,stage3_orderflox_OpenVORBOptimized_NQ_53920149b0
+UB,28,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-2.4606,-2.004,-2.917,,,-76808.61,80988.84,139.8,1,accurate,72,-2.608,all_stage3_orderflox_OpenVORBOptimizedPF_UB_17484539a1
+FGBS,,OrderFlox,VORB Optimized,OpenVORBOptimized,cannot be tested: needs 120 earlier days with every one-minute bar of its trading window; the data has none,,,,,,,,,,,,0,,
+ZB,30,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-2.9854,-2.765,-3.206,,,-69140.6,69565.74,129.1,0,accurate,72,-3.094,all_stage3_orderflox_OpenVORBOptimizedPF_ZB_b5485c02a2
+FESX,38,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-1.9668,-1.871,-2.063,,,-44193.36,44671.11,223.5,1,accurate,72,-2.134,all_stage3_orderflox_OpenVORBOptimizedPF_FESX_7c6142b9d3
+ZQ,,OrderFlox,VORB Optimized,OpenVORBOptimized,cannot be tested: needs 120 earlier days with every one-minute bar of its trading window; the data has none,,,,,,,,,,,,0,,
+NG,18,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-0.1746,-0.336,-0.013,,,-15448.9,24093.88,187.2,0,accurate,72,-0.382,all_stage3_orderflox_OpenVORBOptimizedPF_NG_33d42012dd
+ZC,27,OrderFlox,VORB Optimized,OpenVORBOptimized,loses money,,-4.1403,-4.006,-4.274,,,-50702.08,50892.82,202.4,0,accurate,36,-4.225,all_stage3_orderflox_OpenVORBOptimizedPF_ZC_3bbb62b094

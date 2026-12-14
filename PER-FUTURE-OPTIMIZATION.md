@@ -1,5 +1,9 @@
 # Per-future optimization and the $50 million basket
 
+<!-- per-future-current:start -->
+> **This page is history. The current results of 13 December 2026 are in [PER-FUTURE-RESULTS.md](PER-FUTURE-RESULTS.md) (basket, capital, sizes) and [PER-FUTURE-RANKINGS.md](PER-FUTURE-RANKINGS.md) (ranking for each future).** The tables below, with the words "recommended" and "in the basket", show the selection of 12 December, made before every strategy had been tested on every future. The runs were made in the same way; the rules for the selection and the sizes on the current pages are newer. The addendum on the published rules at the end is dated 13 December.
+<!-- per-future-current:end -->
+
 Status: Results recorded for Per&#45;future optimization of ATS&#44; NinjaBot and OrderFlox &#40;full&#45;history finalist figures are in&#45;sample&#41; (2026-12-08).
 
 ## Strategy per future

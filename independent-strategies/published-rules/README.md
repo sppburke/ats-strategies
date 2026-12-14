@@ -35,10 +35,10 @@ The input files are not in this repository. The command below rebuilds all five 
 | `seven_daily.csv` | Completed daily portfolio results per strategy, used by the Python rules. |
 | `seven_roster.csv` | Fixed seven-strategy comparison universe. For the S1 example, all seven are eligible Front Page candidates, a local assumption. |
 
-To reproduce these files on the shared workspace, run this command in this directory, using a new output directory.
+To reproduce these files, set `ARCHIVE_ROOT` to the folder of the back-tests of 17 November 2026 and run this command in this directory, using a new output directory.
 
 ```sh
-python3 prepare_archive_inputs.py /mnt/data/ats-strategies-backtests/2026-11-17 ./research-inputs
+python3 prepare_archive_inputs.py "$ARCHIVE_ROOT" ./research-inputs
 ```
 
 The preparation script names every original run. It writes temporary files next to the output directory and in the system's temporary directory and removes them. The input ledger uses the exported one-contract simulated P&L less the archive's round-turn commission and one tick per contract. For FDAX it converts using the last available ECB EUR/USD observation **before** the exit date, then rounds to USD cents. This prevents an intraday signal from seeing an exchange rate released later that day. The seven-strategy membership is fixed retrospectively. Evaluation of strategy selection should account for that choice. The CL example uses a separate 5,091-trade history.
@@ -82,7 +82,9 @@ A review on December 11, 2026 changed six of the eight C# files. The changed ver
 
 ## Per-future study (December 13, 2026)
 
-The [published-rule addendum](../../PER-FUTURE-OPTIMIZATION.md#published-rule-addendum--december-13-2026) of the per-future study screened the six classes on 18 futures. None is recommended on any of them. The study's versions are in [`../per-future/`](../per-future/), one file for each class and future with a usable setting, each marked "not recommended, not in the basket".
+The [published-rule addendum](../../PER-FUTURE-OPTIMIZATION.md#published-rule-addendum--december-13-2026) of the per-future study screened the six classes on 18 futures. That screening recommended none of them. The study's versions are in [`../per-future/`](../per-future/), one file for each class and future with a usable setting, each marked "not recommended, not in the basket".
+
+Later the same day the best settings also ran at the study's accurate fill setting, next to all other strategies. The current results are in the [ranking for each future](../../PER-FUTURE-RANKINGS.md).
 
 - The classes run on any instrument. NQ (182, 184, 185, 292) and CL (287) are the markets the rules were described for. On other instruments 182, 184, 185 and 287 still follow the same input file.
 - The base `Strategy292ConfirmedFlow` exposes `MinimumStopPoints` (default 1.0) and `OrderQuantity` (default 1) through the hooks in [Strategy210AIndep.cs](../Strategy210AIndep.cs). The per-future files use the values recorded in the manifest. Standalone 210A retains its one-point stop floor and one-contract entry size.

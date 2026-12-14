@@ -1,14 +1,16 @@
 # Catalogue of the open-source ATS strategies
 
+**Which strategy for which future, with which settings?** See the [ranking for each future](../PER-FUTURE-RANKINGS.md) and the [basket for the $50 million pool](../PER-FUTURE-RESULTS.md) (13 December 2026).
+
 Written 2026-12-02 21:04 Central by `optimized/tools/catalogue_ats.py`, from the decisions and run folders of the optimization study as they stood then. It is rewritten whenever a strategy is decided.
 
-**What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
+**What is in it.** Every open-source ATS strategy class. First the classes of this folder: the independent NinjaTrader 8 classes written here to do what the author's licensed builds do (the *replicas*), the *optimized* versions made from them (`optimized/`), the six classes written from published rules (`published-rules/`), and the indicators and research records beside them. Then [the author's own open-source classes](#the-authors-open-source-strategies), which have one page for each strategy number under [`catalogue/`](catalogue/README.md). For each class: its name, what it does, its versions, its figures and where to read more.
 
 **What is not in it.** The author's licensed builds (compiled, run only with the reader's key; never opened here) are not open source and have no entry. The author's source releases are subscriber material: this catalogue describes them and links to the archived files, and the archive's generated catalog lists every post, file and forward-test row of a number ([`strategies/README.md`](../strategies/README.md)).
 
-**How to read the figures.** Most optimization figures come from back-tests on historical bars. The 121A, 121B and 121C searches used a simulator on exported ticks. The 132 search used quotes from Market Replay sessions. None is a live result and none is advice. The cost and score conventions below describe the bar studies. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. One contract means one base unit (a class that scales in or trades a pair holds more; its page says how many). The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
+**How to read the figures.** Most optimization figures come from back-tests on historical bars. The 121A, 121B and 121C searches used a simulator on exported ticks. The 132 search used quotes from Market Replay sessions. None is a live result and none is advice. The [strategies written from published rules](#strategies-written-from-published-rules) use the per-future study's score and include separate 2025–2026 replays. The cost and score conventions below describe the replica and original-class bar studies. "After modeled costs" means the per-fill cost model of the study ([how the optimization was done](optimized/README.md#how-the-optimization-was-done)). Sharpe is the annualized Sharpe ratio of the daily net profit of one contract. A replica's recipe and its optimized version are measured in the same class on the same data, so the rows of one strategy can be compared with each other. The optimized settings were chosen on the same history the figures show, so they are not out-of-sample results; each section of the optimized folder gives the tests of that choice. The verdicts quote the study's *score*, a range-normalized Sharpe ratio averaged over NQ and ES (for the author's own classes over NQ, MNQ, ES and MES) and over the whole history and 2024 to 2026; it is not the plain Sharpe ratio of the tables. One contract means one base unit (a class that scales in or trades a pair holds more; its page says how many). The forward-test figures are the author's simulation on live data before costs and are not comparable with either.
 
-**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130, 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131, 1 Enhanced, 112, 120b (June) and 120c (June). The queue is empty. Optimized outside the Strategy Analyzer, with short and weak evidence: 121 A, B and C and 132. Two groups of classes have no optimized version; their entries say why. The author's own classes: 205 of 205 described, 204 with a decided optimized version (worked in descending order of the net Sharpe ratio of an earlier back-test study of this archive, Strategy 57 first); the remaining one, `ShowcaseFeed`, sends no orders. Four pairs of a delivered bar-close class and a micro contract have no run (the README of [`optimized-originals/`](optimized-originals/README.md) names them and says why).
+**State.** Optimized and delivered: 115, 134, 2 Enhanced, 159, 210A, 5 Enhanced, 210B, 130, 4 Enhanced, 4455, 133, 101v2, 120a Enhanced (July), 3 Enhanced (February), 3 Enhanced (July), 120a (June), 131, 1 Enhanced, 112, 120b (June) and 120c (June). The queue is empty. Optimized outside the Strategy Analyzer, with short and weak evidence: 121 A, B and C and 132. The per-future study screened six published-rule classes on 18 futures. The screening recommended none; the accurate runs made later are in [their section](#strategies-written-from-published-rules). Two groups of classes have no optimized version; their entries say why. The author's own classes: 205 of 205 described, 204 with a decided optimized version (worked in descending order of the net Sharpe ratio of an earlier back-test study of this archive, Strategy 57 first); the remaining one, `ShowcaseFeed`, sends no orders. Four pairs of a delivered bar-close class and a micro contract have no run (the README of [`optimized-originals/`](optimized-originals/README.md) names them and says why).
 
 ## Index
 
@@ -37,6 +39,12 @@ Written 2026-12-02 21:04 Central by `optimized/tools/catalogue_ats.py`, from the
 | [120c (June)](#strategy-120c-june) | `Strategy120cIndep`, `Strategy120cOptimized` | Partial. On NT8.1.9.1 on 2026-11-25/26, all 94 NQ windows matched 42 completed licensed rows in aggregate and the next fill's bar. | `Strategy120cOptimized`, label `s1` | −0.45, −$69 → −0.32, −$56 | −0.74, −$65 → −0.17, −$16 |
 | [121 A, B and C](#121-a-b-and-c) | `Strategy121AIndep`, `Strategy121BIndep`, `Strategy121CIndep`, `Strategy121AOptimized`, `Strategy121BOptimized`, `Strategy121COptimized` | 2026-11-25, 2/2 byte-identical NQ exports. | `Strategy121AOptimized`, `Strategy121BOptimized`, `Strategy121COptimized` (weak evidence) | A −1.50, −$41 → −0.45, −$10; B −1.64, −$57 → 0.66, $17; C −2.48, −$63 → −0.35, −$7 (12 months) | A −9.42, −$166 → −1.79, −$32; B −6.86, −$114 → −0.92, −$12; C −6.15, −$85 → −1.68, −$18 (12 months) |
 | [132](#132) | `Strategy132Indep`, `Strategy132Optimized` | Execution parity in Market Replay (2026-11-22 23:00 to 11-25 22:59 CT, NQ 12-26): 2,505 of 2,505 executions equal the licensed build's in order, time, order name, action, price and quantity in seven set-ups (time filter on with and without the flatten, off, long only, short only, one-minute volumetric bars, plain five-minute bars). | `Strategy132Optimized` (weak evidence) | 2.26, $491 → 0.35, $46 (60 sessions) | −5.82, −$712 → 2.75, $249 (60 sessions) |
+| [Strategy182PortfolioAcceleration](#strategy182portfolioacceleration) | `Strategy182PortfolioAcceleration` | No licensed build available for comparison. | None recommended by the screening | see the entry | see the entry |
+| [Strategy184PortfolioMomentum8](#strategy184portfoliomomentum8) | `Strategy184PortfolioMomentum8` | No licensed build available for comparison. | None recommended by the screening | see the entry | see the entry |
+| [Strategy185PortfolioMomentum36](#strategy185portfoliomomentum36) | `Strategy185PortfolioMomentum36` | No licensed build available for comparison. | None recommended by the screening | see the entry | see the entry |
+| [Strategy223WednesdayShort](#strategy223wednesdayshort) | `Strategy223WednesdayShort` | No licensed build available for comparison. | None recommended by the screening | see the entry | see the entry |
+| [Strategy287AdaptiveCrude](#strategy287adaptivecrude) | `Strategy287AdaptiveCrude` | No licensed build available for comparison. | None recommended by the screening | see the entry | see the entry |
+| [Strategy292ConfirmedFlow](#strategy292confirmedflow) | `Strategy292ConfirmedFlow` | No licensed build available for comparison. | None recommended by the screening | see the entry | see the entry |
 | [Strategy45Indep (superseded)](#strategy45indep-superseded) | `Strategy45Indep` | Superseded, partial. For 2023-01-01 through 2026-11-13, Mode4 shared 796 of its 1,006 entry times with licensed 4's 1,238 trades. | none | | |
 | [SessionPfeMomentum (superseded)](#sessionpfemomentum-superseded) | `SessionPfeMomentum` | Superseded, partial. On 2026-11-23, over 2023-01-01 through 2026-11-13, the February build shared 3,948 of the class's 4,596 entry times on 30-minute bars and 2,721 of 2,824 on 60-minute bars. | none | | |
 
@@ -1307,6 +1315,305 @@ Searched on 60 Market Replay days (2026-09-03 to 2026-11-30; quote sizes have no
 | fills 0.05, 0.25, 1 and 5 s after the trade (NQ / ES) | | $2,875 / $14,900, $2,605 / $14,925, $2,520 / $14,825, $2,420 / $14,738 |
 | score by bar length | | 1 min 1.10, 2 min 1.55, 3 min 1.62, 4 min 1.35, 5 min 1.09 |
 | chosen on the first 31 sessions alone | | 15-minute bars, 09:45 to 11:45, long only, difference 2: score 0.79 in the rest |
+
+## Strategies written from published rules
+
+These six NinjaTrader 8 classes implement rules the author published in December. No licensed build is available here for comparison. The [per-future study's addendum](../PER-FUTURE-OPTIMIZATION.md#published-rule-addendum--december-13-2026) tested the classes across 18 futures on December 13, 2026 using the study's screening method. **The screening recommended none on any future.** None made that study's list for full-history finalist testing. In the separate 2025–2026 replays, five of the seven selected settings lost money after modeled costs. The two that made money had Sharpe ratios below 0.05.
+
+The screening tables report the best usable one-contract settings after modeled costs. The screening score averages full-history and 2024-onward Sharpe, then averages that value with those of scorable settings one step away in the search grid. The study used the best usable Stage 2 setting, or Stage 1 when Stage 2 had none. The ranking gave priority to settings with at least 20 trades per 252 eligible sessions. Rows below that trade floor are marked in the table. The CSV inputs cover 2023-05-15 to 2026-11-13. Their screening figures use the eligible session calendar, including sessions in cash outside that coverage. The [2025–2026 cash-start replays](../PER-FUTURE-OPTIMIZATION.md#pre-2025-selection-and-20252026-cash-start-replay) use settings selected retrospectively on data through 2024. The replays start flat and cover January 1, 2025 through December 8, 2026. The CSV-fed classes could generate signals through November 13, 2026. The study chose the rules and reference books retrospectively. The [published-rule README](published-rules/README.md) gives the setup and publication links.
+
+**Accurate runs, December 13, 2026.** On every future where a class can be tested and trades often enough, its best setting then ran with High fill resolution, next to the other strategy versions ([ranking](../PER-FUTURE-RANKINGS.md), [all results](../PER-FUTURE-ALL-RESULTS.csv)). Of the 102 pairs, 86 lost money, 13 failed the 2021–2024 walk-forward test and 3 passed: `Strategy182PortfolioAcceleration` on CL (score 0.44, place 2 of 54 ranked there; the size limit is 0 contracts); `Strategy184PortfolioMomentum8` on NQ (score 0.14, place 39 of 55 ranked there; the size limit is 0 contracts); `Strategy184PortfolioMomentum8` on MNQ (score 0.08, place 34 of 55 ranked there). None of those that passed is the first of its future. First in the ranking of a future on which no strategy passed, so not to be traded: `Strategy223WednesdayShort` on UB (lost money). None is in the recommended basket.
+
+### Strategy182PortfolioAcceleration
+
+Trades in the direction of two successive gains or losses in hourly portfolio P&L when the newer move is larger.
+
+- **Published rule:** The December 6 array description follows portfolio P&L when gains or losses accelerate.
+- **Entry rule:** At each eligible chart close, sum realized portfolio P&L in each of two adjacent blocks of `ComparisonHours=6`. Buy if both sums are positive and the recent sum is greater. Sell short if both sums are negative and the recent sum is more negative. Other cases signal flat.
+- **Exits:** A flat signal, missing input or the terminal session bar requests a market exit. An opposite signal uses a managed market reversal. NinjaTrader session-close handling is enabled with `IsExitOnSessionCloseStrategy=true` and `ExitOnSessionCloseSeconds=30`.
+- **Filters and limits:** Both blocks must fit in the same uninterrupted run of hourly input. At `ContractsPerEntry=1` and `MaxContracts=1`, the class holds at most one contract. Raising the cap allows additions on later same-direction signals up to the cap.
+- **Documented set-up:** NQ with 60-minute Last bars and decisions at bar close. Use extended trading hours with sessions starting on whole UTC hours. Session ends on the reference instrument must also align to a whole UTC hour.
+- **Needs:** [`PublishedPortfolioCsvStrategyBase.cs`](published-rules/PublishedPortfolioCsvStrategyBase.cs) and `seven_hourly.csv`, built from seven archived deployments. The hourly CSV is absent from the repository. To rebuild it, run `python3 prepare_archive_inputs.py "$ARCHIVE_ROOT" ./research-inputs` from `published-rules/` (`ARCHIVE_ROOT`: the folder of the back-tests of 17 November 2026) and set `InputCsvPath` to the absolute path of the resulting file. The standalone default is `InputCsvPath=""`. For a different book, use [`build_hourly_pnl.py`](published-rules/build_hourly_pnl.py) with a closed-trade ledger containing offset-aware timestamps and the interval of continuous observation.
+- **Limits:** The published deployment used the author's forward-test book. The study uses a fixed, retrospectively chosen book of seven archived deployments on every tested future. The hourly matching and order handling are choices made here.
+- **Source lines at commit `c714808d26c1`.** `published-rules/Strategy182PortfolioAcceleration.cs:1-3`, `published-rules/Strategy182PortfolioAcceleration.cs:10-37`, `published-rules/README.md:9-14`, `published-rules/prepare_archive_inputs.py:17-29`, `published-rules/prepare_archive_inputs.py:93-101`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:45-103`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:116-182`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:218-272`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:343-409`, `published-rules/README.md:20-24`, `published-rules/README.md:26-52`, `published-rules/README.md:83-88`, `published-rules/build_hourly_pnl.py:23-62`, `../PER-FUTURE-OPTIMIZATION.md:176-178`.
+
+**Versions**
+
+| Version | Class and file | State |
+|---|---|---|
+| Published-rule class | `Strategy182PortfolioAcceleration` ([`Strategy182PortfolioAcceleration.cs`](published-rules/Strategy182PortfolioAcceleration.cs)) | No licensed comparison. |
+| Per-future files | [MNQ](../independent-strategies/per-future/MNQ/Strategy182PortfolioAcceleration_MNQ.cs), [ZN](../independent-strategies/per-future/ZN/Strategy182PortfolioAcceleration_ZN.cs), [ZF](../independent-strategies/per-future/ZF/Strategy182PortfolioAcceleration_ZF.cs), [ZT](../independent-strategies/per-future/ZT/Strategy182PortfolioAcceleration_ZT.cs), [ES](../independent-strategies/per-future/ES/Strategy182PortfolioAcceleration_ES.cs), [MES](../independent-strategies/per-future/MES/Strategy182PortfolioAcceleration_MES.cs), [TN](../independent-strategies/per-future/TN/Strategy182PortfolioAcceleration_TN.cs), [FGBL](../independent-strategies/per-future/FGBL/Strategy182PortfolioAcceleration_FGBL.cs), [CL](../independent-strategies/per-future/CL/Strategy182PortfolioAcceleration_CL.cs), [FGBM](../independent-strategies/per-future/FGBM/Strategy182PortfolioAcceleration_FGBM.cs), [NQ](../independent-strategies/per-future/NQ/Strategy182PortfolioAcceleration_NQ.cs), [UB](../independent-strategies/per-future/UB/Strategy182PortfolioAcceleration_UB.cs), [FGBS](../independent-strategies/per-future/FGBS/Strategy182PortfolioAcceleration_FGBS.cs), [ZB](../independent-strategies/per-future/ZB/Strategy182PortfolioAcceleration_ZB.cs), [FESX](../independent-strategies/per-future/FESX/Strategy182PortfolioAcceleration_FESX.cs), [ZQ](../independent-strategies/per-future/ZQ/Strategy182PortfolioAcceleration_ZQ.cs), [NG](../independent-strategies/per-future/NG/Strategy182PortfolioAcceleration_NG.cs) | Best usable screening settings. The screening recommended none. |
+| Study manifest | [`PER-FUTURE-MANIFEST.addendum.json`](../PER-FUTURE-MANIFEST.addendum.json) | Settings, statistics and source hashes. |
+
+**Figures** (best screening setting, full-history in-sample)
+
+| Future | Screening evidence | Score | Sharpe | Trades a year | Net USD a day | Max drawdown (USD) |
+|---|---|---:|---:|---:|---:|---:|
+| MNQ | Stage 1 | 0.1480 | −0.2232 | 155.2 | −2.31 | 8,512.24 |
+| ZN | Stage 1 | −3.9428 | −2.9585 | 154.8 | −24.88 | 49,720.87 |
+| ZF | Stage 1 | −3.2363 | −2.6837 | 139.8 | −11.26 | 22,497.27 |
+| ZT | Stage 1 | −3.5966 | −3.1155 | 155.5 | −13.70 | 27,437.12 |
+| ES | Stage 1 | −0.3060 | −0.6215 | 154.9 | −31.51 | 63,250.36 |
+| MES | Stage 1 | −0.5016 | −0.7890 | 155.7 | −4.02 | 7,974.12 |
+| TN | Stage 1 | −3.2099 | −2.3804 | 155.2 | −25.45 | 51,115.48 |
+| FGBL | Stage 1 | −1.8515 | −1.2850 | 95.1 | −10.57 | 21,769.89 |
+| CL | Stage 2b | 0.5064 | 0.3402 | 130.0 | 14.04 | 22,022.82 |
+| FGBM | Stage 1 | −3.0319 | −2.1877 | 95.1 | −10.03 | 19,862.79 |
+| NQ | Stage 1 | 0.2501 | −0.1344 | 153.9 | −13.86 | 74,400.52 |
+| UB | Stage 1 | −3.3287 | −2.7161 | 139.8 | −44.77 | 89,660.51 |
+| FGBS | Stage 1 | −4.2150 | −3.5624 | 104.6 | −6.48 | 12,650.13 |
+| ZB | Stage 1 | −3.7816 | −2.7089 | 154.8 | −44.79 | 89,263.03 |
+| FESX | Stage 1 | −1.2089 | −0.8326 | 95.1 | −7.25 | 14,201.50 |
+| ZQ | Stage 1 | −11.7701 | −8.3575 | 112.8 | −11.58 | 22,588.74 |
+| NG | Stage 1 | −1.3432 | −0.8278 | 155.3 | −17.19 | 35,080.26 |
+| ZC | All Stage 1 settings excluded for exits outside the dated trading-hours template | — | — | — | — | — |
+
+**2025–2026 cash-start replay of the pre-2025 selection**
+
+| Future | Pre-2025 score | Conditional 2021–2024 walk-forward Sharpe | Replay Sharpe | Replay net USD | Replay trades | Replay net USD a day | Replay max drawdown (USD) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CL | 0.1576 | 0.0339 | 0.0466 | 1,334.5200 | 646 | 2.67 | 20,924.44 |
+
+### Strategy184PortfolioMomentum8
+
+Uses hourly portfolio results to take long, short or flat positions on the chart instrument.
+
+- **Published rule:** The December 6 array description follows eight-hour portfolio momentum when it clears a noise threshold.
+- **Entry rule:** At each eligible chart close, sum portfolio P&L over `LookbackHours=8`. Estimate hourly noise as the sample standard deviation over `NoiseWindowHours=168`. Buy above the positive threshold and sell short below the negative threshold. The threshold magnitude is `NoiseMultiplier=1` times that deviation times the square root of the lookback in hours.
+- **Exits:** A sum at or inside the threshold, missing input or the terminal session bar requests a market exit. An opposite signal uses a managed market reversal. NinjaTrader session-close handling is enabled with `IsExitOnSessionCloseStrategy=true` and `ExitOnSessionCloseSeconds=30`.
+- **Filters and limits:** The lookback and noise windows must both be complete. A signal needs contiguous hourly input. At `ContractsPerEntry=1` and `MaxContracts=1`, the class holds at most one contract. Raising the cap allows additions on later same-direction signals up to the cap.
+- **Documented set-up:** NQ with 60-minute Last bars and decisions at bar close. Use extended trading hours with sessions starting on whole UTC hours. Session ends on the reference instrument must also align to a whole UTC hour.
+- **Needs:** [`PublishedPortfolioCsvStrategyBase.cs`](published-rules/PublishedPortfolioCsvStrategyBase.cs) and `seven_hourly.csv`, built from seven archived deployments. The hourly CSV is absent from the repository. To rebuild it, run `python3 prepare_archive_inputs.py "$ARCHIVE_ROOT" ./research-inputs` from `published-rules/` (`ARCHIVE_ROOT`: the folder of the back-tests of 17 November 2026) and set `InputCsvPath` to the absolute path of the resulting file. The standalone default is `InputCsvPath=""`. For a different book, use [`build_hourly_pnl.py`](published-rules/build_hourly_pnl.py) with a closed-trade ledger containing offset-aware timestamps and the interval of continuous observation.
+- **Limits:** The sample standard deviation, its estimation window and order handling are choices made here. The published deployment used the author's forward-test book. The study uses a fixed, retrospectively chosen book of seven archived deployments on every tested future.
+- **Source lines at commit `c714808d26c1`.** `published-rules/Strategy184PortfolioMomentum8.cs:1-4`, `published-rules/Strategy184PortfolioMomentum8.cs:11-42`, `published-rules/README.md:9-14`, `published-rules/prepare_archive_inputs.py:17-29`, `published-rules/prepare_archive_inputs.py:93-101`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:45-103`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:116-182`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:218-272`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:343-409`, `published-rules/README.md:20-24`, `published-rules/README.md:26-52`, `published-rules/README.md:83-88`, `published-rules/build_hourly_pnl.py:23-62`, `../PER-FUTURE-OPTIMIZATION.md:176-178`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:205-211`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:411-428`.
+
+**Versions**
+
+| Version | Class and file | State |
+|---|---|---|
+| Published-rule class | `Strategy184PortfolioMomentum8` ([`Strategy184PortfolioMomentum8.cs`](published-rules/Strategy184PortfolioMomentum8.cs)) | No licensed comparison. |
+| Per-future files | [MNQ](../independent-strategies/per-future/MNQ/Strategy184PortfolioMomentum8_MNQ.cs), [ZN](../independent-strategies/per-future/ZN/Strategy184PortfolioMomentum8_ZN.cs), [ZF](../independent-strategies/per-future/ZF/Strategy184PortfolioMomentum8_ZF.cs), [ZT](../independent-strategies/per-future/ZT/Strategy184PortfolioMomentum8_ZT.cs), [ES](../independent-strategies/per-future/ES/Strategy184PortfolioMomentum8_ES.cs), [MES](../independent-strategies/per-future/MES/Strategy184PortfolioMomentum8_MES.cs), [TN](../independent-strategies/per-future/TN/Strategy184PortfolioMomentum8_TN.cs), [FGBL](../independent-strategies/per-future/FGBL/Strategy184PortfolioMomentum8_FGBL.cs), [CL](../independent-strategies/per-future/CL/Strategy184PortfolioMomentum8_CL.cs), [FGBM](../independent-strategies/per-future/FGBM/Strategy184PortfolioMomentum8_FGBM.cs), [NQ](../independent-strategies/per-future/NQ/Strategy184PortfolioMomentum8_NQ.cs), [UB](../independent-strategies/per-future/UB/Strategy184PortfolioMomentum8_UB.cs), [FGBS](../independent-strategies/per-future/FGBS/Strategy184PortfolioMomentum8_FGBS.cs), [ZB](../independent-strategies/per-future/ZB/Strategy184PortfolioMomentum8_ZB.cs), [FESX](../independent-strategies/per-future/FESX/Strategy184PortfolioMomentum8_FESX.cs), [ZQ](../independent-strategies/per-future/ZQ/Strategy184PortfolioMomentum8_ZQ.cs), [NG](../independent-strategies/per-future/NG/Strategy184PortfolioMomentum8_NG.cs) | Best usable screening settings. The screening recommended none. |
+| Study manifest | [`PER-FUTURE-MANIFEST.addendum.json`](../PER-FUTURE-MANIFEST.addendum.json) | Settings, statistics and source hashes. |
+
+**Figures** (best screening setting, full-history in-sample)
+
+| Future | Screening evidence | Score | Sharpe | Trades a year | Net USD a day | Max drawdown (USD) |
+|---|---|---:|---:|---:|---:|---:|
+| MNQ | Stage 1 | 0.1402 | 0.1065 | 97.0 | 1.00 | 5,784.94 |
+| ZN | Stage 1 | −2.7414 | −2.0558 | 82.9 | −14.48 | 28,590.39 |
+| ZF | Stage 1 | −2.3220 | −1.7775 | 76.1 | −7.73 | 15,254.30 |
+| ZT | Stage 1 | −2.5835 | −2.0153 | 76.2 | −7.27 | 14,260.37 |
+| ES | Stage 1 | −0.2012 | −0.1762 | 77.9 | −8.07 | 39,735.34 |
+| MES | Stage 1 | −0.3186 | −0.2683 | 78.3 | −1.23 | 4,372.78 |
+| TN | Stage 1 | −2.2460 | −1.7177 | 83.0 | −15.68 | 30,902.89 |
+| FGBL | Stage 1 | −1.6670 | −1.1977 | 48.8 | −9.17 | 18,534.54 |
+| CL | Stage 2b | 0.7922 | 0.4894 | 72.4 | 13.20 | 12,103.68 |
+| FGBM | Stage 1 | −2.2591 | −1.7066 | 48.8 | −7.00 | 13,697.79 |
+| NQ | Stage 1 | 0.1944 | 0.1571 | 96.7 | 14.77 | 56,895.32 |
+| UB | Stage 1 | −2.0667 | −1.5631 | 82.9 | −29.45 | 58,127.04 |
+| FGBS | Stage 1 | −2.9262 | −2.2045 | 48.8 | −3.31 | 6,438.26 |
+| ZB | Stage 1 | −2.6259 | −1.9761 | 82.9 | −28.62 | 56,336.66 |
+| FESX | Stage 1 | −0.7899 | −0.4043 | 44.9 | −3.34 | 9,026.42 |
+| ZQ | Stage 1 | −8.9552 | −6.5510 | 66.9 | −6.67 | 13,019.93 |
+| NG | Stage 1 | −1.1260 | −0.9909 | 70.5 | −16.58 | 36,804.54 |
+| ZC | All Stage 1 settings excluded for exits outside the dated trading-hours template | — | — | — | — | — |
+
+**2025–2026 cash-start replay of the pre-2025 selection**
+
+| Future | Pre-2025 score | Conditional 2021–2024 walk-forward Sharpe | Replay Sharpe | Replay net USD | Replay trades | Replay net USD a day | Replay max drawdown (USD) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| MNQ | 0.3406 | 0.3846 | −0.0352 | −292.1800 | 411 | −0.58 | 5,784.94 |
+| NQ | 0.4221 | 0.4358 | 0.0223 | 1,847.6000 | 410 | 3.69 | 56,895.32 |
+
+### Strategy185PortfolioMomentum36
+
+Uses the same momentum rule and order handling as 184 with a longer lookback.
+
+- **Published rule:** The December 6 array description specifies the longer, 36-hour version of the portfolio momentum rule.
+- **Entry rule:** At each eligible chart close, sum portfolio P&L over `LookbackHours=36`. Estimate hourly noise as the sample standard deviation over `NoiseWindowHours=168`. Buy above the positive threshold and sell short below the negative threshold. The threshold magnitude is `NoiseMultiplier=1` times that deviation times the square root of the lookback in hours.
+- **Exits:** A sum at or inside the threshold, missing input or the terminal session bar requests a market exit. An opposite signal uses a managed market reversal. NinjaTrader session-close handling is enabled with `IsExitOnSessionCloseStrategy=true` and `ExitOnSessionCloseSeconds=30`.
+- **Filters and limits:** The lookback and noise windows must both be complete. A signal needs contiguous hourly input. At `ContractsPerEntry=1` and `MaxContracts=1`, the class holds at most one contract. Raising the cap allows additions on later same-direction signals up to the cap.
+- **Documented set-up:** NQ with 60-minute Last bars and decisions at bar close. Use extended trading hours with sessions starting on whole UTC hours. Session ends on the reference instrument must also align to a whole UTC hour.
+- **Needs:** [`PublishedPortfolioCsvStrategyBase.cs`](published-rules/PublishedPortfolioCsvStrategyBase.cs), [`Strategy184PortfolioMomentum8.cs`](published-rules/Strategy184PortfolioMomentum8.cs), and `seven_hourly.csv`, built from seven archived deployments. The hourly CSV is absent from the repository. To rebuild it, run `python3 prepare_archive_inputs.py "$ARCHIVE_ROOT" ./research-inputs` from `published-rules/` (`ARCHIVE_ROOT`: the folder of the back-tests of 17 November 2026) and set `InputCsvPath` to the absolute path of the resulting file. The standalone default is `InputCsvPath=""`. For a different book, use [`build_hourly_pnl.py`](published-rules/build_hourly_pnl.py) with a closed-trade ledger containing offset-aware timestamps and the interval of continuous observation.
+- **Limits:** The class inherits the noise estimate and order handling from 184. Those are choices made here. The published deployment used the author's forward-test book. The study uses a fixed, retrospectively chosen book of seven archived deployments on every tested future.
+- **Source lines at commit `c714808d26c1`.** `published-rules/Strategy185PortfolioMomentum36.cs:1-13`, `published-rules/Strategy184PortfolioMomentum8.cs:1-4`, `published-rules/Strategy184PortfolioMomentum8.cs:11-42`, `published-rules/README.md:9-14`, `published-rules/prepare_archive_inputs.py:17-29`, `published-rules/prepare_archive_inputs.py:93-101`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:45-103`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:116-182`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:218-272`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:343-409`, `published-rules/README.md:20-24`, `published-rules/README.md:26-52`, `published-rules/README.md:83-88`, `published-rules/build_hourly_pnl.py:23-62`, `../PER-FUTURE-OPTIMIZATION.md:176-178`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:205-211`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:411-428`.
+
+**Versions**
+
+| Version | Class and file | State |
+|---|---|---|
+| Published-rule class | `Strategy185PortfolioMomentum36` ([`Strategy185PortfolioMomentum36.cs`](published-rules/Strategy185PortfolioMomentum36.cs)) | No licensed comparison. |
+| Per-future files | [MNQ](../independent-strategies/per-future/MNQ/Strategy185PortfolioMomentum36_MNQ.cs), [ZN](../independent-strategies/per-future/ZN/Strategy185PortfolioMomentum36_ZN.cs), [ZF](../independent-strategies/per-future/ZF/Strategy185PortfolioMomentum36_ZF.cs), [ZT](../independent-strategies/per-future/ZT/Strategy185PortfolioMomentum36_ZT.cs), [ES](../independent-strategies/per-future/ES/Strategy185PortfolioMomentum36_ES.cs), [MES](../independent-strategies/per-future/MES/Strategy185PortfolioMomentum36_MES.cs), [TN](../independent-strategies/per-future/TN/Strategy185PortfolioMomentum36_TN.cs), [FGBL](../independent-strategies/per-future/FGBL/Strategy185PortfolioMomentum36_FGBL.cs), [CL](../independent-strategies/per-future/CL/Strategy185PortfolioMomentum36_CL.cs), [FGBM](../independent-strategies/per-future/FGBM/Strategy185PortfolioMomentum36_FGBM.cs), [NQ](../independent-strategies/per-future/NQ/Strategy185PortfolioMomentum36_NQ.cs), [UB](../independent-strategies/per-future/UB/Strategy185PortfolioMomentum36_UB.cs), [FGBS](../independent-strategies/per-future/FGBS/Strategy185PortfolioMomentum36_FGBS.cs), [ZB](../independent-strategies/per-future/ZB/Strategy185PortfolioMomentum36_ZB.cs), [FESX](../independent-strategies/per-future/FESX/Strategy185PortfolioMomentum36_FESX.cs), [ZQ](../independent-strategies/per-future/ZQ/Strategy185PortfolioMomentum36_ZQ.cs), [NG](../independent-strategies/per-future/NG/Strategy185PortfolioMomentum36_NG.cs) | Best usable screening settings. The screening recommended none. |
+| Study manifest | [`PER-FUTURE-MANIFEST.addendum.json`](../PER-FUTURE-MANIFEST.addendum.json) | Settings, statistics and source hashes. |
+
+**Figures** (best screening setting, full-history in-sample)
+
+| Future | Screening evidence | Score | Sharpe | Trades a year | Net USD a day | Max drawdown (USD) |
+|---|---|---:|---:|---:|---:|---:|
+| MNQ | Stage 1 | 0.2633 | 0.1482 | 61.3 | 1.86 | 5,387.12 |
+| ZN | Stage 1 | −1.7198 | −1.3358 | 58.1 | −9.87 | 19,820.77 |
+| ZF | Stage 1 | −1.4614 | −1.3756 | 64.9 | −7.41 | 14,993.36 |
+| ZT | Stage 1 | −1.7606 | −1.6305 | 64.9 | −7.60 | 14,913.09 |
+| ES | Stage 1 | 0.1357 | 0.2150 | 45.8 | 13.08 | 23,360.96 |
+| MES | Stage 1 | 0.0793 | 0.1737 | 46.1 | 1.06 | 2,502.47 |
+| TN | Stage 2a | −0.6339 | −0.1828 | 32.6 | −1.04 | 6,487.19 |
+| FGBL | Stage 1 | −0.8018 | −0.5760 | 50.1 | −5.65 | 14,232.71 |
+| CL | Stage 2b | 0.7298 | 0.5712 | 95.8 | 17.19 | 15,882.26 |
+| FGBM | Stage 1 | −1.4068 | −1.0905 | 50.1 | −5.95 | 12,539.17 |
+| NQ | Stage 1 | 0.2826 | 0.1789 | 61.1 | 22.46 | 52,740.32 |
+| UB | Stage 1 | −1.0815 | −0.7507 | 58.1 | −15.11 | 38,232.23 |
+| FGBS | Stage 2a | −1.0986 | −0.6667 | 30.5 | −1.11 | 3,195.77 |
+| ZB | Stage 1 | −1.4939 | −1.0688 | 58.1 | −16.28 | 34,117.53 |
+| FESX | Stage 2b | 0.2421 | 0.3102 | 36.1 | 3.85 | 3,881.46 |
+| ZQ | Stage 1 | −6.9344 | −4.9121 | 44.2 | −4.82 | 9,408.74 |
+| NG | Stage 1 | −0.0106 | 0.3692 | 49.5 | 7.66 | 9,803.92 |
+| ZC | All Stage 1 settings excluded for exits outside the dated trading-hours template | — | — | — | — | — |
+
+**2025–2026 cash-start replay of the pre-2025 selection**
+
+| Future | Pre-2025 score | Conditional 2021–2024 walk-forward Sharpe | Replay Sharpe | Replay net USD | Replay trades | Replay net USD a day | Replay max drawdown (USD) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ZF | 0.3190 | 0.0113 | −3.1954 | −13,087.2575 | 374 | −26.17 | 13,148.67 |
+| TN | 0.1234 | 0.0069 | −3.2092 | −26,354.2350 | 407 | −52.60 | 26,689.73 |
+
+### Strategy223WednesdayShort
+
+Shorts the chart instrument during a weekly UTC window and targets flat outside it.
+
+- **Published rule:** The December 6 array description calls for a multi-asset short from Wednesday 19:00 to 20:00 UTC and leaves the basket unspecified.
+- **Entry rule:** At each one-minute bar close, convert the platform timestamp to UTC. If flat with no active entry or exit, submit a market short for `OrderQuantity=1` inside the window. The start is inclusive and the end is exclusive.
+- **Exits:** Outside the window, cancel a working entry and flatten any short at market. The execution handler also rechecks the window to close a late fill. NinjaTrader session-close handling is enabled with `IsExitOnSessionCloseStrategy=true` and `ExitOnSessionCloseSeconds=30`. There is no price stop or target.
+- **Filters and limits:** `TradingDayUtc=Wednesday`, `StartHourUtc=19`, `StartMinuteUtc=0`, `DurationMinutes=60` and `BarsRequiredToTrade=0`. Skip fresh entries on the terminal session bar. An ambiguous or invalid platform timestamp signals flat.
+- **Documented set-up:** One instrument per run on one-minute Last bars. The calendar uses UTC even when the platform runs on US Central time.
+- **Needs:** NinjaTrader price bars and the platform time-zone setting.
+- **Limits:** The repository chooses the chart instrument, order size and bar-close execution. A missing boundary bar can delay a historical market fill. Native session-close handling can leave the trade before the window ends.
+- **Source lines at commit `c714808d26c1`.** `published-rules/Strategy223WednesdayShort.cs:1-8`, `published-rules/Strategy223WednesdayShort.cs:26-65`, `published-rules/Strategy223WednesdayShort.cs:76-126`, `published-rules/Strategy223WednesdayShort.cs:129-146`, `published-rules/README.md:9-18`, `../PER-FUTURE-OPTIMIZATION.md:176-178`.
+
+**Versions**
+
+| Version | Class and file | State |
+|---|---|---|
+| Published-rule class | `Strategy223WednesdayShort` ([`Strategy223WednesdayShort.cs`](published-rules/Strategy223WednesdayShort.cs)) | No licensed comparison. |
+| Per-future files | [MNQ](../independent-strategies/per-future/MNQ/Strategy223WednesdayShort_MNQ.cs), [ZN](../independent-strategies/per-future/ZN/Strategy223WednesdayShort_ZN.cs), [ZF](../independent-strategies/per-future/ZF/Strategy223WednesdayShort_ZF.cs), [ZT](../independent-strategies/per-future/ZT/Strategy223WednesdayShort_ZT.cs), [ES](../independent-strategies/per-future/ES/Strategy223WednesdayShort_ES.cs), [MES](../independent-strategies/per-future/MES/Strategy223WednesdayShort_MES.cs), [TN](../independent-strategies/per-future/TN/Strategy223WednesdayShort_TN.cs), [FGBL](../independent-strategies/per-future/FGBL/Strategy223WednesdayShort_FGBL.cs), [CL](../independent-strategies/per-future/CL/Strategy223WednesdayShort_CL.cs), [FGBM](../independent-strategies/per-future/FGBM/Strategy223WednesdayShort_FGBM.cs), [NQ](../independent-strategies/per-future/NQ/Strategy223WednesdayShort_NQ.cs), [UB](../independent-strategies/per-future/UB/Strategy223WednesdayShort_UB.cs), [FGBS](../independent-strategies/per-future/FGBS/Strategy223WednesdayShort_FGBS.cs), [ZB](../independent-strategies/per-future/ZB/Strategy223WednesdayShort_ZB.cs), [FESX](../independent-strategies/per-future/FESX/Strategy223WednesdayShort_FESX.cs), [ZQ](../independent-strategies/per-future/ZQ/Strategy223WednesdayShort_ZQ.cs), [NG](../independent-strategies/per-future/NG/Strategy223WednesdayShort_NG.cs), [ZC](../independent-strategies/per-future/ZC/Strategy223WednesdayShort_ZC.cs) | Best usable screening settings. The screening recommended none. |
+| Study manifest | [`PER-FUTURE-MANIFEST.addendum.json`](../PER-FUTURE-MANIFEST.addendum.json) | Settings, statistics and source hashes. |
+
+**Figures** (best screening setting, full-history in-sample)
+
+| Future | Screening evidence | Score | Sharpe | Trades a year | Net USD a day | Max drawdown (USD) |
+|---|---|---:|---:|---:|---:|---:|
+| MNQ | Stage 1 | 0.0643 | 0.2264 | 49.8 | 0.82 | 2,222.24 |
+| ZN | Stage 1 | −1.1613 | −1.1270 | 50.2 | −5.18 | 11,334.62 |
+| ZF | Stage 1 | −0.7840 | −0.8001 | 50.3 | −2.75 | 6,509.23 |
+| ZT | Stage 2b | −0.6003 | −0.9059 | 50.1 | −3.13 | 7,281.82 |
+| ES | Stage 1 | 0.1864 | −0.0478 | 49.8 | −0.98 | 15,342.38 |
+| MES | Stage 1 | 0.0686 | −0.1895 | 49.7 | −0.39 | 1,731.95 |
+| TN | Stage 2b | −0.4132 | −0.7402 | 50.1 | −5.57 | 15,055.58 |
+| FGBL | Stage 2a | −0.1827 | −0.8951 | 50.5 | −4.57 | 10,600.91 |
+| CL | Stage 1 | −0.4584 | 0.2725 | 50.3 | 3.23 | 7,606.00 |
+| FGBM | Stage 1 | −1.8884 | −1.9029 | 50.5 | −4.55 | 8,904.08 |
+| NQ | Stage 1 | 0.1549 | 0.3229 | 49.6 | 11.64 | 20,842.08 |
+| UB | Stage 1 | −0.6162 | −0.3230 | 50.3 | −5.02 | 18,379.51 |
+| FGBS | Stage 1 | −2.9456 | −2.8302 | 50.4 | −2.77 | 5,399.92 |
+| ZB | Stage 1 | −1.1783 | −1.0151 | 50.2 | −8.58 | 18,464.70 |
+| FESX | Stage 1 | −1.3368 | −1.0860 | 50.4 | −4.80 | 9,398.86 |
+| ZQ | Stage 1 | −5.5046 | −4.4440 | 36.9 | −3.82 | 7,459.47 |
+| NG | Stage 1 | −0.8610 | −0.3067 | 50.4 | −2.54 | 6,647.92 |
+| ZC | Stage 1 | −3.3166 | −3.1190 | 51.3 | −5.69 | 10,911.68 |
+
+**2025–2026 cash-start replay of the pre-2025 selection**
+
+| Future | Pre-2025 score | Conditional 2021–2024 walk-forward Sharpe | Replay Sharpe | Replay net USD | Replay trades | Replay net USD a day | Replay max drawdown (USD) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ES | 0.6194 | 0.3209 | −0.3250 | −5,246.3600 | 99 | −10.47 | 19,547.54 |
+| MES | 0.5458 | 0.2650 | −0.4121 | −664.8700 | 99 | −1.33 | 2,016.43 |
+
+### Strategy287AdaptiveCrude
+
+Builds 25 signals from hourly P&L of a CL book and follows the candidate with the highest recent score.
+
+- **Published rule:** The December 6 array description uses CL-strategy P&L to generate momentum signals and chooses a signal by recent performance.
+- **Entry rule:** At each eligible close, sum `cl_pnl` over five lookbacks. Each is `LookbackBaseHours=3` times 1, 2, 4, 8 or 16. For each lookback, test five multipliers starting at `NoiseStart=0` and increasing by `NoiseStep=0.5`. The threshold is that multiplier times the sample standard deviation over `NoiseWindowHours=168` times the square root of the lookback. Positive and negative sums beyond the threshold signal long and short. A sum at or inside the threshold signals flat.
+- **Exits:** A flat signal, missing input or the terminal session bar requests a market exit. An opposite signal uses a managed market reversal. NinjaTrader session-close handling is enabled with `IsExitOnSessionCloseStrategy=true` and `ExitOnSessionCloseSeconds=30`.
+- **Filters and limits:** Score each previously issued candidate by multiplying its direction by the following contiguous chart bar's close minus open. Skip rewards across breaks and gaps. Rank by summed gross points over the latest `TrainingBars=120` eligible rewards. Wait for `MinimumTrainingBars=24` rewards before trading. Ties favor the shorter lookback, then the smaller noise multiplier. Missing input or an incomplete signal window clears the training history, as does an invalid or partial hourly bar on CL. At `ContractsPerEntry=1` and `MaxContracts=1`, the class holds at most one contract. Raising the cap allows additions on later same-direction signals up to the cap.
+- **Documented set-up:** CL with 60-minute Last bars and decisions at bar close. Use extended trading hours with sessions starting on whole UTC hours. Session ends on the reference instrument must also align to a whole UTC hour. On another future the signal input is still the CL book, and scoring uses the traded chart.
+- **Needs:** [`PublishedPortfolioCsvStrategyBase.cs`](published-rules/PublishedPortfolioCsvStrategyBase.cs) and `cl_example_hourly.csv`, built from archived CL runs of Strategies 3, 30 and 31. The hourly CSV is absent from the repository. To rebuild it, run `python3 prepare_archive_inputs.py "$ARCHIVE_ROOT" ./research-inputs` from `published-rules/` (`ARCHIVE_ROOT`: the folder of the back-tests of 17 November 2026) and set `InputCsvPath` to the absolute path of the resulting file. The standalone default is `InputCsvPath=""`. For a different book, use [`build_hourly_pnl.py`](published-rules/build_hourly_pnl.py) with `--cl-feed`, a closed-trade ledger with offset-aware timestamps, and the interval of continuous observation.
+- **Limits:** The grid, sample deviation, training length, tie rule and use of gross chart points are choices made here. The study uses an illustrative CL book. The candidate score excludes commissions and slippage.
+- **Source lines at commit `c714808d26c1`.** `published-rules/Strategy287AdaptiveCrude.cs:1-7`, `published-rules/Strategy287AdaptiveCrude.cs:15-48`, `published-rules/Strategy287AdaptiveCrude.cs:50-105`, `published-rules/README.md:9-22`, `published-rules/prepare_archive_inputs.py:17-33`, `published-rules/prepare_archive_inputs.py:120-126`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:45-103`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:116-182`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:218-272`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:343-409`, `published-rules/README.md:20-24`, `published-rules/README.md:26-52`, `published-rules/README.md:83-88`, `published-rules/build_hourly_pnl.py:23-62`, `../PER-FUTURE-OPTIMIZATION.md:176-178`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:205-211`, `published-rules/PublishedPortfolioCsvStrategyBase.cs:411-428`.
+
+**Versions**
+
+| Version | Class and file | State |
+|---|---|---|
+| Published-rule class | `Strategy287AdaptiveCrude` ([`Strategy287AdaptiveCrude.cs`](published-rules/Strategy287AdaptiveCrude.cs)) | No licensed comparison. |
+| Per-future files | [MNQ](../independent-strategies/per-future/MNQ/Strategy287AdaptiveCrude_MNQ.cs), [ZN](../independent-strategies/per-future/ZN/Strategy287AdaptiveCrude_ZN.cs), [ZF](../independent-strategies/per-future/ZF/Strategy287AdaptiveCrude_ZF.cs), [ZT](../independent-strategies/per-future/ZT/Strategy287AdaptiveCrude_ZT.cs), [ES](../independent-strategies/per-future/ES/Strategy287AdaptiveCrude_ES.cs), [MES](../independent-strategies/per-future/MES/Strategy287AdaptiveCrude_MES.cs), [TN](../independent-strategies/per-future/TN/Strategy287AdaptiveCrude_TN.cs), [FGBL](../independent-strategies/per-future/FGBL/Strategy287AdaptiveCrude_FGBL.cs), [CL](../independent-strategies/per-future/CL/Strategy287AdaptiveCrude_CL.cs), [FGBM](../independent-strategies/per-future/FGBM/Strategy287AdaptiveCrude_FGBM.cs), [NQ](../independent-strategies/per-future/NQ/Strategy287AdaptiveCrude_NQ.cs), [UB](../independent-strategies/per-future/UB/Strategy287AdaptiveCrude_UB.cs), [FGBS](../independent-strategies/per-future/FGBS/Strategy287AdaptiveCrude_FGBS.cs), [ZB](../independent-strategies/per-future/ZB/Strategy287AdaptiveCrude_ZB.cs), [FESX](../independent-strategies/per-future/FESX/Strategy287AdaptiveCrude_FESX.cs), [ZQ](../independent-strategies/per-future/ZQ/Strategy287AdaptiveCrude_ZQ.cs), [NG](../independent-strategies/per-future/NG/Strategy287AdaptiveCrude_NG.cs) | Best usable screening settings. The screening recommended none. |
+| Study manifest | [`PER-FUTURE-MANIFEST.addendum.json`](../PER-FUTURE-MANIFEST.addendum.json) | Settings, statistics and source hashes. |
+
+**Figures** (best screening setting, full-history in-sample)
+
+| Future | Screening evidence | Score | Sharpe | Trades a year | Net USD a day | Max drawdown (USD) |
+|---|---|---:|---:|---:|---:|---:|
+| MNQ | Stage 1 | 0.3375 | 0.3572 | 235.5 | 6.87 | 8,749.72 |
+| ZN | Stage 1 | −2.1708 | −1.6557 | 247.4 | −22.09 | 44,017.63 |
+| ZF | Stage 1 | −1.4157 | −1.1094 | 249.6 | −9.98 | 21,094.47 |
+| ZT | Stage 1 | −1.8558 | −1.2836 | 249.2 | −10.68 | 22,199.77 |
+| ES | Stage 1 | −0.1522 | −0.1693 | 227.9 | −15.99 | 81,707.68 |
+| MES | Stage 1 | −0.3429 | −0.3087 | 230.5 | −2.96 | 9,764.83 |
+| TN | Stage 1 | −1.6422 | −1.2394 | 249.9 | −21.94 | 44,153.54 |
+| FGBL | Stage 1 | −0.7213 | −0.4980 | 182.3 | −8.30 | 17,547.68 |
+| CL | Stage 1 | −0.2679 | −0.3544 | 272.1 | −23.24 | 92,861.52 |
+| FGBM | Stage 1 | −2.0787 | −1.6213 | 193.7 | −15.35 | 30,019.78 |
+| NQ | Stage 1 | 0.4747 | 0.5378 | 233.6 | 103.12 | 80,548.52 |
+| UB | Stage 1 | −1.7108 | −1.3175 | 243.1 | −43.27 | 87,086.21 |
+| FGBS | Stage 1 | −3.4964 | −2.9145 | 192.6 | −10.32 | 20,007.54 |
+| ZB | Stage 1 | −2.5789 | −2.1418 | 244.2 | −54.73 | 107,795.74 |
+| FESX | Stage 1 | −1.5956 | −1.0830 | 182.2 | −21.36 | 44,328.62 |
+| ZQ | Stage 1 | −12.6632 | −8.9183 | 175.1 | −17.31 | 33,780.95 |
+| NG | Stage 1 | −0.5518 | −0.4491 | 262.4 | −16.03 | 49,008.46 |
+| ZC | All Stage 1 settings excluded for exits outside the dated trading-hours template | — | — | — | — | — |
+
+### Strategy292ConfirmedFlow
+
+Adds a higher-timeframe direction check to the independent 210A flow entry.
+
+- **Published rule:** The December 4 description calls for one-minute 210A entries confirmed by longer-timeframe flow. It leaves the confirmation settings unpublished.
+- **Entry rule:** While flat at a one-minute close, use the sign of Close[0] minus Close[Window] with `Window=8`. Require positive ATR(14) and mean absolute close-to-close change divided by ATR within `MinFlowAtr=0.55` to `MaxFlowAtr=1.5`, inclusive. Enter with `OrderQuantity=1` only if the sign agrees with the nonzero close-to-close displacement across `ConfirmationWindow=8` completed intervals of `ConfirmationMinutes=15`.
+- **Exits:** The inherited flow exit triggers when primary displacement turns strictly against the position. The stop is the greater of `MinimumStopPoints=1.0` and `StopAtrMult=1` times signal ATR. The target is `TargetAtrMult=4` times signal ATR. Round both distances to the nearest tick, with ties away from zero and a one-tick minimum. `IsExitOnSessionCloseStrategy=true` and `ExitOnSessionCloseSeconds=30`. Higher-timeframe confirmation gates entries only.
+- **Filters and limits:** Wait for `BarsRequiredToTrade=40` and enough primary history. Use `StartTime=93500` to `EndTime=155500`, inclusive on the platform clock. Historical runs skip new entries on the last bar of the session. Per platform date, allow `MaxTradesPerDay=6` qualifying attempts and block new ones at realized P&L of minus `DailyLossLimit=1000` or lower. The inherited historical target-conflict rule can block an attempt and still count it. Default confirmation needs nine full higher bars and first takes effect on a subsequent primary minute. A new session or a gap in primary minutes clears it. `LaminarRe=99` and `TurbulentRe=199` have no effect on orders.
+- **Documented set-up:** NQ, one-minute Last bars with bar-close calculation and a trading-hours template. The default inherited entry window is 09:35–15:55 on the platform clock. The study used US Central time.
+- **Needs:** The supplied [`Strategy210AIndep.cs`](Strategy210AIndep.cs) with the `AllowEntry`, `MinimumStopDistance` and `EntryQuantity` hooks. NinjaTrader supplies ATR and the session iterator.
+- **Limits:** The session-aligned aggregation, displacement lookback, delayed confirmation and reset policy are choices made here. The inherited bracket and exit rules come from the repository's 210A implementation.
+- **Source lines at commit `c714808d26c1`.** `published-rules/Strategy292ConfirmedFlow.cs:1-9`, `published-rules/Strategy292ConfirmedFlow.cs:31-87`, `published-rules/Strategy292ConfirmedFlow.cs:89-152`, `Strategy210AIndep.cs:22-27`, `Strategy210AIndep.cs:40-88`, `Strategy210AIndep.cs:91-156`, `Strategy210AIndep.cs:158-197`, `published-rules/README.md:9-18`, `published-rules/README.md:83-88`, `../PER-FUTURE-OPTIMIZATION.md:176-178`.
+
+**Versions**
+
+| Version | Class and file | State |
+|---|---|---|
+| Published-rule class | `Strategy292ConfirmedFlow` ([`Strategy292ConfirmedFlow.cs`](published-rules/Strategy292ConfirmedFlow.cs)) | No licensed comparison. |
+| Per-future files | [MNQ](../independent-strategies/per-future/MNQ/Strategy292ConfirmedFlow_MNQ.cs), [ZN](../independent-strategies/per-future/ZN/Strategy292ConfirmedFlow_ZN.cs), [ZT](../independent-strategies/per-future/ZT/Strategy292ConfirmedFlow_ZT.cs), [ES](../independent-strategies/per-future/ES/Strategy292ConfirmedFlow_ES.cs), [MES](../independent-strategies/per-future/MES/Strategy292ConfirmedFlow_MES.cs), [TN](../independent-strategies/per-future/TN/Strategy292ConfirmedFlow_TN.cs), [FGBL](../independent-strategies/per-future/FGBL/Strategy292ConfirmedFlow_FGBL.cs), [CL](../independent-strategies/per-future/CL/Strategy292ConfirmedFlow_CL.cs), [FGBM](../independent-strategies/per-future/FGBM/Strategy292ConfirmedFlow_FGBM.cs), [NQ](../independent-strategies/per-future/NQ/Strategy292ConfirmedFlow_NQ.cs), [UB](../independent-strategies/per-future/UB/Strategy292ConfirmedFlow_UB.cs), [FGBS](../independent-strategies/per-future/FGBS/Strategy292ConfirmedFlow_FGBS.cs), [ZB](../independent-strategies/per-future/ZB/Strategy292ConfirmedFlow_ZB.cs), [FESX](../independent-strategies/per-future/FESX/Strategy292ConfirmedFlow_FESX.cs), [ZQ](../independent-strategies/per-future/ZQ/Strategy292ConfirmedFlow_ZQ.cs), [NG](../independent-strategies/per-future/NG/Strategy292ConfirmedFlow_NG.cs), [ZC](../independent-strategies/per-future/ZC/Strategy292ConfirmedFlow_ZC.cs) | Best usable screening settings. The screening recommended none. |
+| Study manifest | [`PER-FUTURE-MANIFEST.addendum.json`](../PER-FUTURE-MANIFEST.addendum.json) | Settings, statistics and source hashes. |
+
+**Figures** (best screening setting, full-history in-sample)
+
+| Future | Screening evidence | Score | Sharpe | Trades a year | Net USD a day | Max drawdown (USD) |
+|---|---|---:|---:|---:|---:|---:|
+| MNQ | Stage 1 | −2.8123 | −3.0081 | 1,415.0 | −17.10 | 34,036.90 |
+| ZN | Stage 1 | −35.4213 | −32.8305 | 1,073.2 | −166.94 | 327,377.61 |
+| ZF | All Stage 1 settings excluded for exits outside the dated trading-hours template | — | — | — | — | — |
+| ZT | Stage 1 | −17.0582 | −15.7250 | 632.4 | −52.17 | 102,312.41 |
+| ES | Stage 1 | −4.7788 | −5.2778 | 1,421.2 | −166.32 | 328,049.68 |
+| MES | Stage 1 | −6.8175 | −7.5535 | 1,417.4 | −23.56 | 46,125.69 |
+| TN | Stage 1 | −16.5067 | −14.9418 | 710.8 | −103.02 | 201,715.92 |
+| FGBL | Stage 1 | −22.9825 | −17.1645 | 1,144.9 | −128.34 | 248,341.92 |
+| CL | Stage 1 | −4.9723 | −4.5666 | 1,321.6 | −110.53 | 193,091.56 |
+| FGBM | Stage 1 | −16.0809 | −13.3711 | 531.0 | −61.46 | 118,932.70 |
+| NQ | Stage 1 | −1.3936 | −1.4439 | 1,434.5 | −77.93 | 166,832.00 |
+| UB | Stage 1 | −16.0345 | −14.1568 | 773.4 | −216.45 | 424,244.20 |
+| FGBS | Stage 1 | −7.8239 | −7.7825 | 205.9 | −12.82 | 24,811.66 |
+| ZB | Stage 1 | −18.1209 | −16.6565 | 702.5 | −196.31 | 384,961.54 |
+| FESX | Stage 1 | −26.1627 | −25.1780 | 1,402.3 | −156.57 | 303,088.82 |
+| ZQ | Stage 1 (below trade floor) | −0.4676 | −0.3594 | 0.1 | −0.02 | 35.55 |
+| NG | Stage 1 | −8.7376 | −7.8741 | 1,318.8 | −138.08 | 270,506.16 |
+| ZC | Stage 1 | −24.4653 | −20.9576 | 621.8 | −86.34 | 164,566.04 |
 
 ## Replicas without an optimized version
 
