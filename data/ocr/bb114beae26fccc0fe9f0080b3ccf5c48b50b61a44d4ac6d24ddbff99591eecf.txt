@@ -1,0 +1,14 @@
+RULE NET PROFIT GREEN WORST LAST FOUR
+FACTOR WEEKS DRAWDOWN WEEKS
+
+Positive to date $76,162 dbs 7) 11 of 18 $38,658 $14,605
+Top 10 by total $75,423 ab 2/53 11 of 18 $37,342 $20,032
+Top 5 by total $70,880 1.88 10 of 18 $32,430 $19, 250
+Positive to date, not red last $48, 482 1.49 11 of 18 $65,649 -$21,790
+week
+
+Positive to date, red last week $27,680 1.64 11 of 18 $24,452 $36,395
+Top 5 over the last four weeks $12,339 1.09 9 of 18 $72,257 -$25,652
+Current model $5,850 1.04 9 of 18 $79,371 -$36,837
+Green last week -$17, 404 0.88 8 of 18 $100,294 -$61,237
+Full Roster, no selection -$48,994 0.78 9 of 18 $138,493 -$25,926

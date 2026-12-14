@@ -1,0 +1,6298 @@
+{
+ "about": "ATS Forward Test is a live, ongoing forward test of automated futures trading strategies built for NinjaTrader 8. Every strategy trades simulated capital against real, live market data, and its record is kept forward from the day it started: these are not backtests and not customer results. This feed lists exactly the strategies on the front page of atsforwardtest.com, with each one's record to date, and is rewritten every hour.",
+ "name": "ATS Forward Test - live record of automated NinjaTrader strategies",
+ "url": "https://atsforwardtest.com/forward-test.json",
+ "front_page": "https://atsforwardtest.com/",
+ "generated_utc": "2026-12-10T15:47:54.779499Z",
+ "updated": "hourly",
+ "record_start": "2026-07-26",
+ "forward_test": {
+  "kind": "simulated forward test on live market data",
+  "platform": "NinjaTrader 8 (every strategy is built for NinjaTrader 8 and requires it to run)",
+  "markets": "futures",
+  "daily_flatten": "all positions are flattened daily at about 3:01 pm CT (between 3:00 and 3:05 pm CT); strategies are re-enabled at about 5:01 pm CT",
+  "costs": "results are before commissions and slippage; live execution will differ",
+  "front_page_rule": "strategies enter and leave the front page by fixed rules applied to their own forward-test record; this list is exactly the front page at generated_utc and changes as records change",
+  "record_per_strategy": "each strategy's record runs from the day it entered the forward test, so start dates differ"
+ },
+ "front_page_totals": {
+  "strategies": 54,
+  "net_profit_usd": 1023617,
+  "closed_trades": 5086,
+  "in_trade_now": 16
+ },
+ "fields": {
+  "profit_factor": "dollars won per dollar lost over the closed trades; \"infinite\" means no losing trade yet",
+  "net_profit_usd": "net result of the closed trades, in US dollars, simulated",
+  "days_running": "trading days since the strategy's first trade in the forward test",
+  "days_traded": "distinct trading sessions with at least one closed trade",
+  "win_rate_pct": "share of closed trades that made money",
+  "in_trade_now": "true if the strategy holds a position at generated_utc (direction and size are not published)",
+  "page": "the strategy's own page on atsforwardtest.com",
+  "substack_writeup": "own_post: the strategy has its own write-up on the ATS Substack; variant_post: it is a variant of a strategy with a write-up (variant_of names it); none: only on ATS Forward Test"
+ },
+ "subscribe": {
+  "substack": "https://automatedtradingstrategies.substack.com",
+  "note": "Strategy write-ups and the ATS Research Lab (the members-only analysis of the same record) come with a paid subscription to the ATS Substack."
+ },
+ "disclaimer": "Research notes of a trader, for educational purposes only; not investment advice. Results are simulated on live market data, before commissions and slippage. Trading futures carries substantial risk of loss. Past performance does not indicate future results.",
+ "cftc_rule_4_41": "HYPOTHETICAL OR SIMULATED PERFORMANCE RESULTS HAVE CERTAIN LIMITATIONS. UNLIKE AN ACTUAL PERFORMANCE RECORD, SIMULATED RESULTS DO NOT REPRESENT ACTUAL TRADING. ALSO, SINCE THE TRADES HAVE NOT ACTUALLY BEEN EXECUTED, THE RESULTS MAY HAVE UNDER-OR-OVER COMPENSATED FOR THE IMPACT, IF ANY, OF CERTAIN MARKET FACTORS, SUCH AS LACK OF LIQUIDITY. SIMULATED TRADING PROGRAMS IN GENERAL ARE ALSO SUBJECT TO THE FACT THAT THEY ARE DESIGNED WITH THE BENEFIT OF HINDSIGHT. NO REPRESENTATION IS BEING MADE THAT ANY ACCOUNT WILL OR IS LIKELY TO ACHIEVE PROFIT OR LOSSES SIMILAR TO THOSE SHOWN.",
+ "strategies": [
+  {
+   "name": "Strategy 9",
+   "market": "NQ",
+   "profit_factor": 1.29,
+   "net_profit_usd": 57015,
+   "closed_trades": 120,
+   "days_running": 138,
+   "days_traded": 77,
+   "win_rate_pct": 46.7,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-9",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-9",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 115",
+   "market": "NQ",
+   "profit_factor": 1.3,
+   "net_profit_usd": 33705,
+   "closed_trades": 139,
+   "days_running": 138,
+   "days_traded": 57,
+   "win_rate_pct": 42.4,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-115",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 134",
+   "market": "NQ",
+   "profit_factor": 1.49,
+   "net_profit_usd": 8455,
+   "closed_trades": 30,
+   "days_running": 138,
+   "days_traded": 28,
+   "win_rate_pct": 46.7,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-134",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 3 D",
+   "market": "NQ",
+   "profit_factor": 1.32,
+   "net_profit_usd": 95240,
+   "closed_trades": 225,
+   "days_running": 137,
+   "days_traded": 92,
+   "win_rate_pct": 45.3,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-3-d",
+   "substack_writeup": "variant_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-3",
+   "variant_of": "Strategy 3"
+  },
+  {
+   "name": "Strategy 14 B",
+   "market": "ES",
+   "profit_factor": 1.49,
+   "net_profit_usd": 35200,
+   "closed_trades": 97,
+   "days_running": 137,
+   "days_traded": 68,
+   "win_rate_pct": 47.4,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-14-b",
+   "substack_writeup": "variant_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-14",
+   "variant_of": "Strategy 14"
+  },
+  {
+   "name": "Strategy 5 Enhanced",
+   "market": "NQ",
+   "profit_factor": 1.35,
+   "net_profit_usd": 6995,
+   "closed_trades": 151,
+   "days_running": 137,
+   "days_traded": 71,
+   "win_rate_pct": 36.4,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-5-enhanced",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-4-enhanced",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 47 A",
+   "market": "CL",
+   "profit_factor": 4.04,
+   "net_profit_usd": 3040,
+   "closed_trades": 40,
+   "days_running": 137,
+   "days_traded": 29,
+   "win_rate_pct": 92.5,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-47-a",
+   "substack_writeup": "variant_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-47",
+   "variant_of": "Strategy 47"
+  },
+  {
+   "name": "Strategy 115 B",
+   "market": "NQ",
+   "profit_factor": 1.28,
+   "net_profit_usd": 107725,
+   "closed_trades": 362,
+   "days_running": 136,
+   "days_traded": 92,
+   "win_rate_pct": 45.9,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-115-b",
+   "substack_writeup": "variant_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/wave-3-takes-the-seat-twelve-strategies",
+   "variant_of": "Strategy 115"
+  },
+  {
+   "name": "Strategy 134 B",
+   "market": "NQ",
+   "profit_factor": 1.34,
+   "net_profit_usd": 45115,
+   "closed_trades": 107,
+   "days_running": 136,
+   "days_traded": 71,
+   "win_rate_pct": 29.0,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-134-b",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 150",
+   "market": "MNQ",
+   "profit_factor": 1.3,
+   "net_profit_usd": 11930,
+   "closed_trades": 1411,
+   "days_running": 136,
+   "days_traded": 91,
+   "win_rate_pct": 5.6,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-150",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 4 Enhanced",
+   "market": "NQ",
+   "profit_factor": 1.97,
+   "net_profit_usd": 4055,
+   "closed_trades": 27,
+   "days_running": 136,
+   "days_traded": 20,
+   "win_rate_pct": 25.9,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-4-enhanced",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-4-enhanced",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 158 BTC",
+   "market": "BTC",
+   "profit_factor": 1.72,
+   "net_profit_usd": 2475,
+   "closed_trades": 7,
+   "days_running": 135,
+   "days_traded": 6,
+   "win_rate_pct": 57.1,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-158-btc",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 159",
+   "market": "NQ",
+   "profit_factor": 4.28,
+   "net_profit_usd": 24225,
+   "closed_trades": 17,
+   "days_running": 133,
+   "days_traded": 10,
+   "win_rate_pct": 70.6,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-159",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-159-the",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 4",
+   "market": "ES",
+   "profit_factor": 2.08,
+   "net_profit_usd": 12175,
+   "closed_trades": 15,
+   "days_running": 129,
+   "days_traded": 15,
+   "win_rate_pct": 33.3,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-4",
+   "substack_writeup": "variant_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategies-4-enhanced",
+   "variant_of": "Strategy 4 Enhanced"
+  },
+  {
+   "name": "Strategy 162",
+   "market": "NQ",
+   "profit_factor": 1.7,
+   "net_profit_usd": 6425,
+   "closed_trades": 18,
+   "days_running": 127,
+   "days_traded": 17,
+   "win_rate_pct": 66.7,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-162",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 99",
+   "market": "NQ",
+   "profit_factor": 1.49,
+   "net_profit_usd": 4560,
+   "closed_trades": 27,
+   "days_running": 119,
+   "days_traded": 13,
+   "win_rate_pct": 55.6,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-99",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 196",
+   "market": "MHG",
+   "profit_factor": 3.64,
+   "net_profit_usd": 1744,
+   "closed_trades": 55,
+   "days_running": 91,
+   "days_traded": 10,
+   "win_rate_pct": 69.1,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-196",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 185",
+   "market": "NQ",
+   "profit_factor": 1.29,
+   "net_profit_usd": 43505,
+   "closed_trades": 87,
+   "days_running": 87,
+   "days_traded": 50,
+   "win_rate_pct": 49.4,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-185",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 181",
+   "market": "NQ",
+   "profit_factor": 1.45,
+   "net_profit_usd": 24555,
+   "closed_trades": 30,
+   "days_running": 87,
+   "days_traded": 27,
+   "win_rate_pct": 53.3,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-181",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 184",
+   "market": "NQ",
+   "profit_factor": 1.61,
+   "net_profit_usd": 91470,
+   "closed_trades": 134,
+   "days_running": 86,
+   "days_traded": 53,
+   "win_rate_pct": 53.0,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-184",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 182",
+   "market": "NQ",
+   "profit_factor": 1.44,
+   "net_profit_usd": 48020,
+   "closed_trades": 148,
+   "days_running": 86,
+   "days_traded": 56,
+   "win_rate_pct": 43.9,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-182",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 287",
+   "market": "CL",
+   "profit_factor": 1.53,
+   "net_profit_usd": 7040,
+   "closed_trades": 51,
+   "days_running": 81,
+   "days_traded": 35,
+   "win_rate_pct": 47.1,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-287",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 245",
+   "market": "ES",
+   "profit_factor": 1.26,
+   "net_profit_usd": 21788,
+   "closed_trades": 94,
+   "days_running": 80,
+   "days_traded": 51,
+   "win_rate_pct": 56.4,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-245",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 206",
+   "market": "NQ",
+   "profit_factor": 1.97,
+   "net_profit_usd": 11335,
+   "closed_trades": 55,
+   "days_running": 80,
+   "days_traded": 55,
+   "win_rate_pct": 50.9,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-206",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 247",
+   "market": "MNQ",
+   "profit_factor": 1.64,
+   "net_profit_usd": 10490,
+   "closed_trades": 89,
+   "days_running": 80,
+   "days_traded": 51,
+   "win_rate_pct": 64.0,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-247",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 149",
+   "market": "YM",
+   "profit_factor": 4.97,
+   "net_profit_usd": 5615,
+   "closed_trades": 73,
+   "days_running": 80,
+   "days_traded": 48,
+   "win_rate_pct": 95.9,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-149",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 279",
+   "market": "NQ",
+   "profit_factor": 1.92,
+   "net_profit_usd": 17830,
+   "closed_trades": 161,
+   "days_running": 79,
+   "days_traded": 42,
+   "win_rate_pct": 38.5,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-279",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 102",
+   "market": "NQ",
+   "profit_factor": 2.09,
+   "net_profit_usd": 2690,
+   "closed_trades": 9,
+   "days_running": 72,
+   "days_traded": 8,
+   "win_rate_pct": 33.3,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-102",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-102-honne",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 249",
+   "market": "NQ",
+   "profit_factor": 1.7,
+   "net_profit_usd": 9095,
+   "closed_trades": 32,
+   "days_running": 70,
+   "days_traded": 14,
+   "win_rate_pct": 28.1,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-249",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 93",
+   "market": "NQ",
+   "profit_factor": 1.3,
+   "net_profit_usd": 39805,
+   "closed_trades": 37,
+   "days_running": 68,
+   "days_traded": 32,
+   "win_rate_pct": 51.4,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-93",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-93-set",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 98",
+   "market": "NQ",
+   "profit_factor": 1.39,
+   "net_profit_usd": 10920,
+   "closed_trades": 43,
+   "days_running": 67,
+   "days_traded": 24,
+   "win_rate_pct": 60.5,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-98",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 48",
+   "market": "NQ",
+   "profit_factor": 3.03,
+   "net_profit_usd": 14160,
+   "closed_trades": 31,
+   "days_running": 65,
+   "days_traded": 18,
+   "win_rate_pct": 19.4,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-48",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-48",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 81",
+   "market": "NQ",
+   "profit_factor": 4.09,
+   "net_profit_usd": 5345,
+   "closed_trades": 21,
+   "days_running": 63,
+   "days_traded": 16,
+   "win_rate_pct": 71.4,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-81",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-81",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 242",
+   "market": "MYM",
+   "profit_factor": 1.46,
+   "net_profit_usd": 636,
+   "closed_trades": 43,
+   "days_running": 63,
+   "days_traded": 43,
+   "win_rate_pct": 58.1,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-242",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 228 A",
+   "market": "NQ",
+   "profit_factor": 1.5,
+   "net_profit_usd": 510,
+   "closed_trades": 11,
+   "days_running": 63,
+   "days_traded": 7,
+   "win_rate_pct": 54.5,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-228-a",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 244",
+   "market": "YM",
+   "profit_factor": 2.57,
+   "net_profit_usd": 13075,
+   "closed_trades": 43,
+   "days_running": 60,
+   "days_traded": 30,
+   "win_rate_pct": 51.2,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-244",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 25",
+   "market": "NQ",
+   "profit_factor": 1.67,
+   "net_profit_usd": 26145,
+   "closed_trades": 16,
+   "days_running": 28,
+   "days_traded": 14,
+   "win_rate_pct": 43.8,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-25",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-25",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 59",
+   "market": "NQ",
+   "profit_factor": 11.98,
+   "net_profit_usd": 17670,
+   "closed_trades": 5,
+   "days_running": 26,
+   "days_traded": 5,
+   "win_rate_pct": 60.0,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-59",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-59",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 50",
+   "market": "NQ",
+   "profit_factor": 1.67,
+   "net_profit_usd": 6050,
+   "closed_trades": 28,
+   "days_running": 24,
+   "days_traded": 10,
+   "win_rate_pct": 67.9,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-50",
+   "substack_writeup": "own_post",
+   "substack_post_url": "https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-50",
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 16",
+   "market": "NQ",
+   "profit_factor": 1.69,
+   "net_profit_usd": 36285,
+   "closed_trades": 45,
+   "days_running": 22,
+   "days_traded": 15,
+   "win_rate_pct": 40.0,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-16",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 19",
+   "market": "NQ",
+   "profit_factor": 1.49,
+   "net_profit_usd": 33440,
+   "closed_trades": 75,
+   "days_running": 22,
+   "days_traded": 14,
+   "win_rate_pct": 45.3,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-19",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 255",
+   "market": "NQ",
+   "profit_factor": 1.26,
+   "net_profit_usd": 10590,
+   "closed_trades": 41,
+   "days_running": 21,
+   "days_traded": 13,
+   "win_rate_pct": 56.1,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-255",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 16 v2",
+   "market": "NQ",
+   "profit_factor": 4.83,
+   "net_profit_usd": 1895,
+   "closed_trades": 25,
+   "days_running": 21,
+   "days_traded": 12,
+   "win_rate_pct": 92.0,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-16-v2",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 134 C",
+   "market": "NQ",
+   "profit_factor": 4.89,
+   "net_profit_usd": 13550,
+   "closed_trades": 5,
+   "days_running": 18,
+   "days_traded": 5,
+   "win_rate_pct": 60.0,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-134-c",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 147 A",
+   "market": "MNQ",
+   "profit_factor": 1.35,
+   "net_profit_usd": 1780,
+   "closed_trades": 179,
+   "days_running": 18,
+   "days_traded": 10,
+   "win_rate_pct": 4.5,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-147-a",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 152 A",
+   "market": "MNQ",
+   "profit_factor": 1.35,
+   "net_profit_usd": 1777,
+   "closed_trades": 179,
+   "days_running": 18,
+   "days_traded": 10,
+   "win_rate_pct": 4.5,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-152-a",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 150 A",
+   "market": "MNQ",
+   "profit_factor": 1.34,
+   "net_profit_usd": 1749,
+   "closed_trades": 180,
+   "days_running": 18,
+   "days_traded": 10,
+   "win_rate_pct": 4.4,
+   "in_trade_now": true,
+   "page": "https://atsforwardtest.com/strategy/strategy-150-a",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 112 Stop Exit",
+   "market": "NQ",
+   "profit_factor": 1.26,
+   "net_profit_usd": 4360,
+   "closed_trades": 98,
+   "days_running": 12,
+   "days_traded": 8,
+   "win_rate_pct": 14.3,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-112-stop-exit",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 210 G",
+   "market": "NQ",
+   "profit_factor": 1.63,
+   "net_profit_usd": 8815,
+   "closed_trades": 38,
+   "days_running": 9,
+   "days_traded": 7,
+   "win_rate_pct": 42.1,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-210-g",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 210 H",
+   "market": "NQ",
+   "profit_factor": 1.6,
+   "net_profit_usd": 7815,
+   "closed_trades": 31,
+   "days_running": 9,
+   "days_traded": 7,
+   "win_rate_pct": 35.5,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-210-h",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 210 F",
+   "market": "NQ",
+   "profit_factor": 1.37,
+   "net_profit_usd": 6050,
+   "closed_trades": 38,
+   "days_running": 9,
+   "days_traded": 7,
+   "win_rate_pct": 31.6,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-210-f",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 220",
+   "market": "Multi-asset",
+   "profit_factor": 3.15,
+   "net_profit_usd": 5380,
+   "closed_trades": 15,
+   "days_running": 9,
+   "days_traded": 6,
+   "win_rate_pct": 66.7,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-220",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 178 E",
+   "market": "NQ",
+   "profit_factor": 1.45,
+   "net_profit_usd": 1985,
+   "closed_trades": 42,
+   "days_running": 9,
+   "days_traded": 7,
+   "win_rate_pct": 50.0,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-178-e",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  },
+  {
+   "name": "Strategy 253",
+   "market": "MNQ",
+   "profit_factor": 1.49,
+   "net_profit_usd": 318,
+   "closed_trades": 6,
+   "days_running": 9,
+   "days_traded": 6,
+   "win_rate_pct": 50.0,
+   "in_trade_now": false,
+   "page": "https://atsforwardtest.com/strategy/strategy-253",
+   "substack_writeup": "none",
+   "substack_post_url": null,
+   "variant_of": null
+  }
+ ],
+ "selection_picks": {
+  "what": "Selection models choose which forward-tested strategies to run next, by fixed rules, and lock their picks before the period opens: weekly models on Friday at about 4:30 pm CT, daily models at 4:30 pm CT the evening before. Each pick is scored after its period closes.",
+  "open_periods_note": "While a period is open only the lock time and the number of picks are published; the names are for ATS Research Lab members. Names and results appear here once the period is scored.",
+  "open": [
+   {
+    "cadence": "daily",
+    "period": "2026-12-10",
+    "model": "DB0",
+    "locked_ct": "2026-12-09 16:30",
+    "picks": 21
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-10",
+    "model": "DF1",
+    "locked_ct": "2026-12-09 16:30",
+    "picks": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-10",
+    "model": "DF2",
+    "locked_ct": "2026-12-09 16:30",
+    "picks": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-10",
+    "model": "DF3",
+    "locked_ct": "2026-12-09 16:30",
+    "picks": 5
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-10",
+    "model": "DL1",
+    "locked_ct": "2026-12-09 16:30",
+    "picks": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-10",
+    "model": "DL2",
+    "locked_ct": "2026-12-09 16:30",
+    "picks": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-10",
+    "model": "DM1",
+    "locked_ct": "2026-12-09 16:30",
+    "picks": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V1.5",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 9
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V1.7",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V1.8",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 42
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.1",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.2",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.3",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.4",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.5",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.6",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.7",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.8",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V2.9",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.1",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.2",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.3",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.4",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.5",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.6",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.7",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.8",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V3.9",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V4.1",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V4.2",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "V4.3",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VB0",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 20
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VC1",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VC3",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VE1",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VH1",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VL1",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VM1",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VR2",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W50",
+    "model": "VR3",
+    "locked_ct": "2026-12-04 16:35",
+    "picks": 5
+   }
+  ],
+  "recently_scored": [
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VR3",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -368,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VR2",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 115",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 48"
+    ],
+    "result_usd": 23210,
+    "picks_won": 2,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VM1",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": 232,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VL1",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 78 A"
+    ],
+    "result_usd": -625,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VH1",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 206",
+     "Strategy 23",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 78 A",
+     "Strategy 81"
+    ],
+    "result_usd": -2365,
+    "picks_won": 3,
+    "picks_made": 10
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VE1",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -368,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VC3",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 134",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 48"
+    ],
+    "result_usd": 5708,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VC1",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 134",
+     "Strategy 242",
+     "Strategy 48"
+    ],
+    "result_usd": 5518,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "VB0",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 159",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 23",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 47 A",
+     "Strategy 48",
+     "Strategy 5 Enhanced",
+     "Strategy 78 A",
+     "Strategy 81"
+    ],
+    "result_usd": -2534,
+    "picks_won": 7,
+    "picks_made": 20
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V4.3",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -368,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V4.2",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -908,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V4.1",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 149",
+     "Strategy 3 D"
+    ],
+    "result_usd": 10120,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.9",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A",
+     "Strategy 81"
+    ],
+    "result_usd": 1578,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.8",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": 232,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.7",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -368,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.6",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 159",
+     "Strategy 169",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -3499,
+    "picks_won": 3,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.5",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 115",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 48"
+    ],
+    "result_usd": 23210,
+    "picks_won": 2,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.4",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 14 B",
+     "Strategy 206",
+     "Strategy 23",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 81"
+    ],
+    "result_usd": -2340,
+    "picks_won": 2,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.3",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 134",
+     "Strategy 47 A",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": 6545,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.2",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 242",
+     "Strategy 48",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": 4758,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V3.1",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 134"
+    ],
+    "result_usd": 5950,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.9",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -908,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.8",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -368,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.7",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -908,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.6",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 159",
+     "Strategy 242",
+     "Strategy 48"
+    ],
+    "result_usd": -3058,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.5",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 48"
+    ],
+    "result_usd": 5165,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.4",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 134",
+     "Strategy 159"
+    ],
+    "result_usd": 3325,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.3",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -368,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.2",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1532,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V2.1",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -368,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V1.7",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 243",
+     "Strategy 47 A",
+     "Strategy 48",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": -1372,
+    "picks_won": 3,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W49",
+    "model": "V1.5",
+    "locked_ct": "2026-11-27 16:32",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 28",
+     "Strategy 64 A",
+     "Strategy 81",
+     "Strategy 82 Short",
+     "Strategy 94",
+     "Strategy 97"
+    ],
+    "result_usd": -16386,
+    "picks_won": 3,
+    "picks_made": 10
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VR3",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1086,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VR2",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 3 D",
+     "Strategy 48",
+     "Strategy 5 Enhanced",
+     "Strategy 81"
+    ],
+    "result_usd": 30005,
+    "picks_won": 2,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VM1",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1086,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VL1",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 242"
+    ],
+    "result_usd": -176,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VH1",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 78 A"
+    ],
+    "result_usd": 13199,
+    "picks_won": 6,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VE1",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1086,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VC3",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 14 B",
+     "Strategy 242",
+     "Strategy 78 A"
+    ],
+    "result_usd": 9856,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VC1",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 14 B",
+     "Strategy 242"
+    ],
+    "result_usd": 9766,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "VB0",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 3 D",
+     "Strategy 47 A",
+     "Strategy 48",
+     "Strategy 5 Enhanced",
+     "Strategy 78 A",
+     "Strategy 81"
+    ],
+    "result_usd": 100327,
+    "picks_won": 10,
+    "picks_made": 16
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V4.3",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1086,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V4.2",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -1346,
+    "picks_won": 0,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V4.1",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 3 D"
+    ],
+    "result_usd": 78200,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V3.9",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A",
+     "Strategy 81"
+    ],
+    "result_usd": 2028,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V3.8",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -576,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V3.7",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1086,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V3.6",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 5 Enhanced",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1052,
+    "picks_won": 2,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V3.5",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 3 D",
+     "Strategy 48",
+     "Strategy 5 Enhanced",
+     "Strategy 81"
+    ],
+    "result_usd": 30005,
+    "picks_won": 2,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V3.4",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 5 Enhanced",
+     "Strategy 78 A",
+     "Strategy 81"
+    ],
+    "result_usd": 1090,
+    "picks_won": 5,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V3.3",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 14 B",
+     "Strategy 3 D"
+    ],
+    "result_usd": 88312,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V3.2",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 130",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 3 D"
+    ],
+    "result_usd": 98522,
+    "picks_won": 4,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.9",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -1346,
+    "picks_won": 0,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.8",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 78 A",
+     "Strategy 81"
+    ],
+    "result_usd": 1298,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.7",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 81"
+    ],
+    "result_usd": 1718,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.6",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 48"
+    ],
+    "result_usd": 20198,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.5",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134",
+     "Strategy 14 B"
+    ],
+    "result_usd": 57312,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.4",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 134"
+    ],
+    "result_usd": -720,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.3",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1086,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.2",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -1256,
+    "picks_won": 1,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V2.1",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 78 A"
+    ],
+    "result_usd": -256,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V1.7",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 196",
+     "Strategy 48",
+     "Strategy 85"
+    ],
+    "result_usd": -5681,
+    "picks_won": 3,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W48",
+    "model": "V1.5",
+    "locked_ct": "2026-11-20 16:32",
+    "picks": [
+     "Strategy 11",
+     "Strategy 145 B",
+     "Strategy 169",
+     "Strategy 198",
+     "Strategy 204",
+     "Strategy 210 C",
+     "Strategy 212",
+     "Strategy 81"
+    ],
+    "result_usd": -14774,
+    "picks_won": 5,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "VR3",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 454,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "VR2",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 108 v2 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 3 D",
+     "Strategy 4 Enhanced",
+     "Strategy 48",
+     "Strategy 81"
+    ],
+    "result_usd": -34425,
+    "picks_won": 1,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "VM1",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 654,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "VL1",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 242"
+    ],
+    "result_usd": 74,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "VE1",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 454,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "VC3",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 159",
+     "Strategy 242",
+     "Strategy 4 Enhanced",
+     "Strategy 48"
+    ],
+    "result_usd": -1396,
+    "picks_won": 2,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "VC1",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 159",
+     "Strategy 4 Enhanced"
+    ],
+    "result_usd": -410,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "VB0",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 108 v2 A",
+     "Strategy 108 v2 B",
+     "Strategy 115 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 159",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 237",
+     "Strategy 242",
+     "Strategy 3 D",
+     "Strategy 4",
+     "Strategy 4 Enhanced",
+     "Strategy 47 A",
+     "Strategy 48",
+     "Strategy 5 Enhanced",
+     "Strategy 81"
+    ],
+    "result_usd": -97306,
+    "picks_won": 11,
+    "picks_made": 22
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V4.3",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 169",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 985,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V4.2",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 1678,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V4.1",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 3 D",
+     "Strategy 4"
+    ],
+    "result_usd": -20078,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.9",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 206",
+     "Strategy 237",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -2992,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.8",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 654,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.7",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 654,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.6",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 159",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 2126,
+    "picks_won": 5,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.5",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 108 v2 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 3 D",
+     "Strategy 4 Enhanced",
+     "Strategy 48",
+     "Strategy 81"
+    ],
+    "result_usd": -34425,
+    "picks_won": 1,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.4",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 108 v2 A",
+     "Strategy 108 v2 B",
+     "Strategy 134 B",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 3 D"
+    ],
+    "result_usd": -89568,
+    "picks_won": 3,
+    "picks_made": 7
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.3",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 237",
+     "Strategy 4 Enhanced"
+    ],
+    "result_usd": -4545,
+    "picks_won": 0,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.2",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 134",
+     "Strategy 14 B",
+     "Strategy 237",
+     "Strategy 4 Enhanced",
+     "Strategy 48"
+    ],
+    "result_usd": -4585,
+    "picks_won": 1,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V3.1",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 159",
+     "Strategy 4 Enhanced"
+    ],
+    "result_usd": -410,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.9",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 2418,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.8",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 237",
+     "Strategy 242"
+    ],
+    "result_usd": -3452,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.7",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 81"
+    ],
+    "result_usd": 2038,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.6",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 159",
+     "Strategy 242",
+     "Strategy 48"
+    ],
+    "result_usd": -376,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.5",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 159",
+     "Strategy 237"
+    ],
+    "result_usd": -3725,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.4",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 102",
+     "Strategy 159",
+     "Strategy 4 Enhanced"
+    ],
+    "result_usd": -410,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.3",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 454,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.2",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 130",
+     "Strategy 169",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 2210,
+    "picks_won": 4,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V2.1",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 2418,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V1.7",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 134",
+     "Strategy 14 B",
+     "Strategy 196",
+     "Strategy 237",
+     "Strategy 4 Enhanced",
+     "Strategy 48"
+    ],
+    "result_usd": -4681,
+    "picks_won": 1,
+    "picks_made": 6
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W47",
+    "model": "V1.5",
+    "locked_ct": "2026-11-13 16:32",
+    "picks": [
+     "Strategy 108 v2 B",
+     "Strategy 115 B",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 204 5x",
+     "Strategy 210 A",
+     "Strategy 251",
+     "Strategy 96",
+     "Strategy 98"
+    ],
+    "result_usd": -5115,
+    "picks_won": 5,
+    "picks_made": 9
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "VR3",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 822,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "VR2",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 102",
+     "Strategy 108 v2 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 175",
+     "Strategy 3 D",
+     "Strategy 4 Enhanced",
+     "Strategy 81"
+    ],
+    "result_usd": 17030,
+    "picks_won": 4,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "VM1",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 149",
+     "Strategy 170",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -2344,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "VL1",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 242"
+    ],
+    "result_usd": 2,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "VE1",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170",
+     "Strategy 241"
+    ],
+    "result_usd": -9169,
+    "picks_won": 0,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "VC3",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 130",
+     "Strategy 170",
+     "Strategy 241",
+     "Strategy 81"
+    ],
+    "result_usd": -8114,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "VC1",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170",
+     "Strategy 241"
+    ],
+    "result_usd": -9169,
+    "picks_won": 0,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "VB0",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 102",
+     "Strategy 108 v2 B",
+     "Strategy 115 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 160",
+     "Strategy 170",
+     "Strategy 175",
+     "Strategy 206",
+     "Strategy 237",
+     "Strategy 241",
+     "Strategy 242",
+     "Strategy 3 D",
+     "Strategy 4",
+     "Strategy 4 Enhanced",
+     "Strategy 47 A",
+     "Strategy 48",
+     "Strategy 5 Enhanced",
+     "Strategy 81"
+    ],
+    "result_usd": 28419,
+    "picks_won": 12,
+    "picks_made": 22
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V4.3",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -3144,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V4.2",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 1076,
+    "picks_won": 4,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V4.1",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 149",
+     "Strategy 4"
+    ],
+    "result_usd": 10632,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.9",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170",
+     "Strategy 237",
+     "Strategy 241",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -9836,
+    "picks_won": 2,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.8",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 149",
+     "Strategy 170",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -2344,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.7",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 822,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.6",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -1834,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.5",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 102",
+     "Strategy 108 v2 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 175",
+     "Strategy 3 D",
+     "Strategy 4 Enhanced",
+     "Strategy 81"
+    ],
+    "result_usd": 17030,
+    "picks_won": 4,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.4",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 108 v2 B",
+     "Strategy 115 B",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 206",
+     "Strategy 3 D",
+     "Strategy 4"
+    ],
+    "result_usd": 33875,
+    "picks_won": 5,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.3",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170",
+     "Strategy 241"
+    ],
+    "result_usd": -9169,
+    "picks_won": 0,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.2",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 102",
+     "Strategy 130",
+     "Strategy 175",
+     "Strategy 241",
+     "Strategy 81"
+    ],
+    "result_usd": -6809,
+    "picks_won": 2,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V3.1",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170",
+     "Strategy 4 Enhanced"
+    ],
+    "result_usd": -3630,
+    "picks_won": 0,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.9",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 81"
+    ],
+    "result_usd": 1056,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.8",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 237",
+     "Strategy 241",
+     "Strategy 242"
+    ],
+    "result_usd": -6691,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.7",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 241",
+     "Strategy 242",
+     "Strategy 81"
+    ],
+    "result_usd": -5507,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.6",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 102",
+     "Strategy 241"
+    ],
+    "result_usd": -6494,
+    "picks_won": 0,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.5",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170",
+     "Strategy 241"
+    ],
+    "result_usd": -9169,
+    "picks_won": 0,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.4",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 170"
+    ],
+    "result_usd": -3165,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.3",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 822,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.2",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 130",
+     "Strategy 170",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": -2088,
+    "picks_won": 4,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W46",
+    "model": "V2.1",
+    "locked_ct": "2026-11-06 16:34",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 81"
+    ],
+    "result_usd": 1056,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "VR3",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 633,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "VR2",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 633,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "VM1",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 933,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "VL1",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 242"
+    ],
+    "result_usd": 348,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "VE1",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 633,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "VC3",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 102",
+     "Strategy 115",
+     "Strategy 134",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": -6242,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "VC1",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 134",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 4453,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "VB0",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 102",
+     "Strategy 115",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 159",
+     "Strategy 170",
+     "Strategy 175",
+     "Strategy 206",
+     "Strategy 237",
+     "Strategy 241",
+     "Strategy 242",
+     "Strategy 3 D",
+     "Strategy 4",
+     "Strategy 4 Enhanced",
+     "Strategy 47 A",
+     "Strategy 48",
+     "Strategy 5 Enhanced",
+     "Strategy 81",
+     "Strategy 82 Short"
+    ],
+    "result_usd": 11400,
+    "picks_won": 13,
+    "picks_made": 22
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V4.3",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 633,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V4.2",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 423,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V4.1",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 149"
+    ],
+    "result_usd": 4470,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.9",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 237",
+     "Strategy 241",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": -96,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.8",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 933,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.7",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 958,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.6",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 159",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": -1487,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.5",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 102",
+     "Strategy 115",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 3 D",
+     "Strategy 4 Enhanced",
+     "Strategy 5 Enhanced",
+     "Strategy 82 Short"
+    ],
+    "result_usd": -22890,
+    "picks_won": 4,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.4",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 134 B",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 4",
+     "Strategy 47 A",
+     "Strategy 5 Enhanced",
+     "Strategy 82 Short"
+    ],
+    "result_usd": -17664,
+    "picks_won": 6,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.3",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 134",
+     "Strategy 14 B",
+     "Strategy 4 Enhanced"
+    ],
+    "result_usd": 24228,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.2",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 102",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 14 B",
+     "Strategy 4 Enhanced"
+    ],
+    "result_usd": 23772,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V3.1",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 134"
+    ],
+    "result_usd": -6655,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.9",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 633,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.8",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 81"
+    ],
+    "result_usd": 623,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.7",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 81"
+    ],
+    "result_usd": 623,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.6",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 102",
+     "Strategy 134",
+     "Strategy 159"
+    ],
+    "result_usd": 1130,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.5",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 134",
+     "Strategy 14 B",
+     "Strategy 82 Short"
+    ],
+    "result_usd": -22,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.4",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 134"
+    ],
+    "result_usd": -6655,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.3",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A"
+    ],
+    "result_usd": 958,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.2",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 723,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V2.1",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 47 A",
+     "Strategy 81"
+    ],
+    "result_usd": 633,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V1.7",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 102",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 14 B",
+     "Strategy 204",
+     "Strategy 247",
+     "Strategy 4 Enhanced"
+    ],
+    "result_usd": 22320,
+    "picks_won": 3,
+    "picks_made": 7
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W45",
+    "model": "V1.5",
+    "locked_ct": "2026-10-30 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 175",
+     "Strategy 3 D",
+     "Strategy 44",
+     "Strategy 48",
+     "Strategy 82 Short",
+     "Strategy 9",
+     "Strategy 93"
+    ],
+    "result_usd": 42625,
+    "picks_won": 5,
+    "picks_made": 9
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "VR3",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 4",
+     "Strategy 47 A"
+    ],
+    "result_usd": 1624,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "VR2",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 169",
+     "Strategy 47 A"
+    ],
+    "result_usd": -544,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "VM1",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 169",
+     "Strategy 47 A"
+    ],
+    "result_usd": -544,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "VL1",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 169",
+     "Strategy 204"
+    ],
+    "result_usd": -938,
+    "picks_won": 0,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "VE1",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 169",
+     "Strategy 47 A"
+    ],
+    "result_usd": -544,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "VC3",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 169",
+     "Strategy 47 A"
+    ],
+    "result_usd": 741,
+    "picks_won": 2,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "VC1",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 134",
+     "Strategy 47 A"
+    ],
+    "result_usd": 1465,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "VB0",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 102",
+     "Strategy 108 v2 A",
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 159",
+     "Strategy 169",
+     "Strategy 175",
+     "Strategy 204",
+     "Strategy 204 5x",
+     "Strategy 206",
+     "Strategy 3 D",
+     "Strategy 4",
+     "Strategy 4 Enhanced",
+     "Strategy 47 A",
+     "Strategy 5 Enhanced",
+     "Strategy 82 Short"
+    ],
+    "result_usd": 24030,
+    "picks_won": 13,
+    "picks_made": 21
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V4.3",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 47 A"
+    ],
+    "result_usd": -109,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V4.2",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 47 A"
+    ],
+    "result_usd": -364,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V4.1",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 149",
+     "Strategy 175"
+    ],
+    "result_usd": 12490,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.9",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 204 5x",
+     "Strategy 47 A"
+    ],
+    "result_usd": -4495,
+    "picks_won": 1,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.8",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 47 A"
+    ],
+    "result_usd": -578,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.7",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 47 A"
+    ],
+    "result_usd": -758,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.6",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 159",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 47 A"
+    ],
+    "result_usd": -572,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.5",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 108 v2 A",
+     "Strategy 115",
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 206",
+     "Strategy 3 D",
+     "Strategy 4 Enhanced",
+     "Strategy 82 Short"
+    ],
+    "result_usd": 9250,
+    "picks_won": 5,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.4",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 4 Enhanced",
+     "Strategy 47 A",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": -912,
+    "picks_won": 3,
+    "picks_made": 7
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.3",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 134",
+     "Strategy 82 Short"
+    ],
+    "result_usd": 5885,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.2",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 108 v2 A",
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 14 B"
+    ],
+    "result_usd": 16262,
+    "picks_won": 4,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V3.1",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 134"
+    ],
+    "result_usd": 1285,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.9",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 169",
+     "Strategy 47 A"
+    ],
+    "result_usd": -544,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.8",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204"
+    ],
+    "result_usd": -758,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.7",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 206"
+    ],
+    "result_usd": 361,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.6",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 134",
+     "Strategy 14 B",
+     "Strategy 206"
+    ],
+    "result_usd": -2642,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.5",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 206",
+     "Strategy 82 Short"
+    ],
+    "result_usd": 7415,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.4",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 134"
+    ],
+    "result_usd": 1285,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.3",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 47 A"
+    ],
+    "result_usd": -758,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.2",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 4",
+     "Strategy 47 A"
+    ],
+    "result_usd": 1624,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V2.1",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 169",
+     "Strategy 47 A"
+    ],
+    "result_usd": -544,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V1.7",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 130",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 185",
+     "Strategy 196",
+     "Strategy 206",
+     "Strategy 223"
+    ],
+    "result_usd": -78,
+    "picks_won": 2,
+    "picks_made": 8
+   },
+   {
+    "cadence": "weekly",
+    "period": "2026-W44",
+    "model": "V1.5",
+    "locked_ct": "2026-10-23 16:30",
+    "picks": [
+     "Strategy 1",
+     "Strategy 14 A",
+     "Strategy 149",
+     "Strategy 151 NQ",
+     "Strategy 175",
+     "Strategy 3 D",
+     "Strategy 43",
+     "Strategy 5 Enhanced",
+     "Strategy 93"
+    ],
+    "result_usd": 3790,
+    "picks_won": 7,
+    "picks_made": 9
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-09",
+    "model": "DM1",
+    "locked_ct": "2026-12-08 16:30",
+    "picks": [
+     "Strategy 206",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": 435,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-09",
+    "model": "DL2",
+    "locked_ct": "2026-12-08 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 134 B"
+    ],
+    "result_usd": 6485,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-09",
+    "model": "DL1",
+    "locked_ct": "2026-12-08 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 200,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-09",
+    "model": "DF3",
+    "locked_ct": "2026-12-08 16:30",
+    "picks": [
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D"
+    ],
+    "result_usd": -14109,
+    "picks_won": 2,
+    "picks_made": 5
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-09",
+    "model": "DF2",
+    "locked_ct": "2026-12-08 16:30",
+    "picks": [
+     "Strategy 206",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": 435,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-09",
+    "model": "DF1",
+    "locked_ct": "2026-12-08 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D"
+    ],
+    "result_usd": -8322,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-09",
+    "model": "DB0",
+    "locked_ct": "2026-12-08 16:30",
+    "picks": [
+     "Strategy 102",
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": -6494,
+    "picks_won": 6,
+    "picks_made": 11
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-08",
+    "model": "DM1",
+    "locked_ct": "2026-12-07 16:30",
+    "picks": [
+     "Strategy 242"
+    ],
+    "result_usd": 36,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-08",
+    "model": "DL2",
+    "locked_ct": "2026-12-07 16:30",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 3 D"
+    ],
+    "result_usd": -1175,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-08",
+    "model": "DL1",
+    "locked_ct": "2026-12-07 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 300,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-08",
+    "model": "DF3",
+    "locked_ct": "2026-12-07 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 206"
+    ],
+    "result_usd": -125,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-08",
+    "model": "DF2",
+    "locked_ct": "2026-12-07 16:30",
+    "picks": [
+     "Strategy 242"
+    ],
+    "result_usd": 36,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-08",
+    "model": "DF1",
+    "locked_ct": "2026-12-07 16:30",
+    "picks": [
+     "Strategy 206"
+    ],
+    "result_usd": -425,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-08",
+    "model": "DB0",
+    "locked_ct": "2026-12-07 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": -9700,
+    "picks_won": 5,
+    "picks_made": 10
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-07",
+    "model": "DM1",
+    "locked_ct": "2026-12-04 16:30",
+    "picks": [
+     "Strategy 242"
+    ],
+    "result_usd": -96,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-07",
+    "model": "DL2",
+    "locked_ct": "2026-12-04 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 206",
+     "Strategy 3 D"
+    ],
+    "result_usd": -27915,
+    "picks_won": 1,
+    "picks_made": 6
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-07",
+    "model": "DL1",
+    "locked_ct": "2026-12-04 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 100,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-07",
+    "model": "DF3",
+    "locked_ct": "2026-12-04 16:30",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 149",
+     "Strategy 206",
+     "Strategy 3 D"
+    ],
+    "result_usd": -18070,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-07",
+    "model": "DF2",
+    "locked_ct": "2026-12-04 16:30",
+    "picks": [
+     "Strategy 242"
+    ],
+    "result_usd": -96,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-07",
+    "model": "DF1",
+    "locked_ct": "2026-12-04 16:30",
+    "picks": [
+     "Strategy 206",
+     "Strategy 3 D"
+    ],
+    "result_usd": -7650,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-07",
+    "model": "DB0",
+    "locked_ct": "2026-12-04 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 3 D",
+     "Strategy 4",
+     "Strategy 48",
+     "Strategy 81"
+    ],
+    "result_usd": -29872,
+    "picks_won": 3,
+    "picks_made": 12
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-04",
+    "model": "DM1",
+    "locked_ct": "2026-12-03 16:30",
+    "picks": [
+     "Strategy 279"
+    ],
+    "result_usd": -630,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-04",
+    "model": "DL2",
+    "locked_ct": "2026-12-03 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 206",
+     "Strategy 23",
+     "Strategy 3 D"
+    ],
+    "result_usd": 8940,
+    "picks_won": 2,
+    "picks_made": 5
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-04",
+    "model": "DL1",
+    "locked_ct": "2026-12-03 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 100,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-04",
+    "model": "DF3",
+    "locked_ct": "2026-12-03 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 206",
+     "Strategy 3 D"
+    ],
+    "result_usd": 11675,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-04",
+    "model": "DF2",
+    "locked_ct": "2026-12-03 16:30",
+    "picks": [
+     "Strategy 279"
+    ],
+    "result_usd": -630,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-04",
+    "model": "DF1",
+    "locked_ct": "2026-12-03 16:30",
+    "picks": [
+     "Strategy 206",
+     "Strategy 3 D"
+    ],
+    "result_usd": 19270,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-04",
+    "model": "DB0",
+    "locked_ct": "2026-12-03 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 159",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 23",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 5 Enhanced",
+     "Strategy 81"
+    ],
+    "result_usd": 2475,
+    "picks_won": 4,
+    "picks_made": 13
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-03",
+    "model": "DL2",
+    "locked_ct": "2026-12-02 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 3 D"
+    ],
+    "result_usd": 14175,
+    "picks_won": 5,
+    "picks_made": 6
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-03",
+    "model": "DL1",
+    "locked_ct": "2026-12-02 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 100,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-03",
+    "model": "DF3",
+    "locked_ct": "2026-12-02 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 14 B",
+     "Strategy 206",
+     "Strategy 279",
+     "Strategy 3 D"
+    ],
+    "result_usd": 7222,
+    "picks_won": 3,
+    "picks_made": 5
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-03",
+    "model": "DF1",
+    "locked_ct": "2026-12-02 16:30",
+    "picks": [
+     "Strategy 206",
+     "Strategy 279",
+     "Strategy 3 D"
+    ],
+    "result_usd": 8085,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-03",
+    "model": "DB0",
+    "locked_ct": "2026-12-02 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D"
+    ],
+    "result_usd": 19108,
+    "picks_won": 7,
+    "picks_made": 10
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-02",
+    "model": "DM1",
+    "locked_ct": "2026-12-01 16:30",
+    "picks": [
+     "Strategy 206",
+     "Strategy 242"
+    ],
+    "result_usd": 1056,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-02",
+    "model": "DL2",
+    "locked_ct": "2026-12-01 16:30",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 206",
+     "Strategy 242"
+    ],
+    "result_usd": -358,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-02",
+    "model": "DL1",
+    "locked_ct": "2026-12-01 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 100,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-02",
+    "model": "DF3",
+    "locked_ct": "2026-12-01 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 279"
+    ],
+    "result_usd": -612,
+    "picks_won": 2,
+    "picks_made": 4
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-02",
+    "model": "DF2",
+    "locked_ct": "2026-12-01 16:30",
+    "picks": [
+     "Strategy 206",
+     "Strategy 242"
+    ],
+    "result_usd": 1056,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-02",
+    "model": "DF1",
+    "locked_ct": "2026-12-01 16:30",
+    "picks": [
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 279"
+    ],
+    "result_usd": -712,
+    "picks_won": 1,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-02",
+    "model": "DB0",
+    "locked_ct": "2026-12-01 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 5 Enhanced",
+     "Strategy 78 A"
+    ],
+    "result_usd": -10544,
+    "picks_won": 5,
+    "picks_made": 13
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-01",
+    "model": "DM1",
+    "locked_ct": "2026-11-30 16:30",
+    "picks": [
+     "Strategy 206"
+    ],
+    "result_usd": -410,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-01",
+    "model": "DL2",
+    "locked_ct": "2026-11-30 16:30",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 279"
+    ],
+    "result_usd": -3145,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-01",
+    "model": "DL1",
+    "locked_ct": "2026-11-30 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 100,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-01",
+    "model": "DF3",
+    "locked_ct": "2026-11-30 16:30",
+    "picks": [
+     "Strategy 149",
+     "Strategy 204"
+    ],
+    "result_usd": 856,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-01",
+    "model": "DF2",
+    "locked_ct": "2026-11-30 16:30",
+    "picks": [
+     "Strategy 206"
+    ],
+    "result_usd": -410,
+    "picks_won": 0,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-01",
+    "model": "DF1",
+    "locked_ct": "2026-11-30 16:30",
+    "picks": [
+     "Strategy 204",
+     "Strategy 242"
+    ],
+    "result_usd": 751,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-12-01",
+    "model": "DB0",
+    "locked_ct": "2026-11-30 16:30",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 149",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 47 A",
+     "Strategy 78 A"
+    ],
+    "result_usd": -2489,
+    "picks_won": 5,
+    "picks_made": 8
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-30",
+    "model": "DL2",
+    "locked_ct": "2026-11-27 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 134 B"
+    ],
+    "result_usd": -2370,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-30",
+    "model": "DL1",
+    "locked_ct": "2026-11-27 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 200,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-30",
+    "model": "DF3",
+    "locked_ct": "2026-11-27 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 14 B",
+     "Strategy 23",
+     "Strategy 279",
+     "Strategy 3 D"
+    ],
+    "result_usd": -6520,
+    "picks_won": 0,
+    "picks_made": 5
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-30",
+    "model": "DF1",
+    "locked_ct": "2026-11-27 16:30",
+    "picks": [
+     "Strategy 23",
+     "Strategy 279",
+     "Strategy 3 D"
+    ],
+    "result_usd": -2645,
+    "picks_won": 0,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-30",
+    "model": "DB0",
+    "locked_ct": "2026-11-27 16:30",
+    "picks": [
+     "Strategy 115",
+     "Strategy 115 B",
+     "Strategy 130",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 23",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 48"
+    ],
+    "result_usd": -10913,
+    "picks_won": 3,
+    "picks_made": 14
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-27",
+    "model": "DM1",
+    "locked_ct": "2026-11-26 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 279"
+    ],
+    "result_usd": 924,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-27",
+    "model": "DL2",
+    "locked_ct": "2026-11-26 16:30",
+    "picks": [
+     "Strategy 134 B",
+     "Strategy 242",
+     "Strategy 279"
+    ],
+    "result_usd": 194,
+    "picks_won": 2,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-27",
+    "model": "DL1",
+    "locked_ct": "2026-11-26 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 100,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-27",
+    "model": "DF3",
+    "locked_ct": "2026-11-26 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 14 B",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 3 D"
+    ],
+    "result_usd": 6352,
+    "picks_won": 4,
+    "picks_made": 5
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-27",
+    "model": "DF2",
+    "locked_ct": "2026-11-26 16:30",
+    "picks": [
+     "Strategy 242",
+     "Strategy 279"
+    ],
+    "result_usd": 924,
+    "picks_won": 2,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-27",
+    "model": "DF1",
+    "locked_ct": "2026-11-26 16:30",
+    "picks": [
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 3 D"
+    ],
+    "result_usd": 9515,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-27",
+    "model": "DB0",
+    "locked_ct": "2026-11-26 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 169",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": 6826,
+    "picks_won": 8,
+    "picks_made": 11
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-26",
+    "model": "DL2",
+    "locked_ct": "2026-11-25 16:30",
+    "picks": [
+     "Strategy 206",
+     "Strategy 3 D",
+     "Strategy 5 Enhanced"
+    ],
+    "result_usd": 5470,
+    "picks_won": 3,
+    "picks_made": 3
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-26",
+    "model": "DL1",
+    "locked_ct": "2026-11-25 16:30",
+    "picks": [
+     "Strategy 149"
+    ],
+    "result_usd": 100,
+    "picks_won": 1,
+    "picks_made": 1
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-26",
+    "model": "DF3",
+    "locked_ct": "2026-11-25 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 149",
+     "Strategy 279"
+    ],
+    "result_usd": 3250,
+    "picks_won": 3,
+    "picks_made": 4
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-26",
+    "model": "DF1",
+    "locked_ct": "2026-11-25 16:30",
+    "picks": [
+     "Strategy 279",
+     "Strategy 78 A"
+    ],
+    "result_usd": -660,
+    "picks_won": 1,
+    "picks_made": 2
+   },
+   {
+    "cadence": "daily",
+    "period": "2026-11-26",
+    "model": "DB0",
+    "locked_ct": "2026-11-25 16:30",
+    "picks": [
+     "Strategy 115 B",
+     "Strategy 134 B",
+     "Strategy 14 B",
+     "Strategy 149",
+     "Strategy 204",
+     "Strategy 206",
+     "Strategy 242",
+     "Strategy 279",
+     "Strategy 3 D",
+     "Strategy 5 Enhanced",
+     "Strategy 78 A"
+    ],
+    "result_usd": 9184,
+    "picks_won": 9,
+    "picks_made": 11
+   }
+  ],
+  "fields": {
+   "locked_ct": "when the picks were locked, Central time, before the period opened",
+   "result_usd": "net result of all of the model's picks over the period, simulated, before costs",
+   "picks_won": "picks that made money over the period"
+  }
+ },
+ "verification": {
+  "daily_book_totals": {
+   "what": "One row per trading day (5 pm CT to 5 pm CT), summed across every strategy account in the measured record, managers excluded: net result, closed trades and accounts that traded. All results simulated, before costs.",
+   "days": [
+    {
+     "trading_day": "2026-07-27",
+     "net_usd": 1886,
+     "closed_trades": 163,
+     "accounts_traded": 37
+    },
+    {
+     "trading_day": "2026-07-28",
+     "net_usd": -29629,
+     "closed_trades": 115,
+     "accounts_traded": 32
+    },
+    {
+     "trading_day": "2026-07-29",
+     "net_usd": -42819,
+     "closed_trades": 1155,
+     "accounts_traded": 71
+    },
+    {
+     "trading_day": "2026-07-30",
+     "net_usd": 56358,
+     "closed_trades": 610,
+     "accounts_traded": 54
+    },
+    {
+     "trading_day": "2026-07-31",
+     "net_usd": 31553,
+     "closed_trades": 779,
+     "accounts_traded": 58
+    },
+    {
+     "trading_day": "2026-08-03",
+     "net_usd": 7011,
+     "closed_trades": 680,
+     "accounts_traded": 60
+    },
+    {
+     "trading_day": "2026-08-04",
+     "net_usd": 117825,
+     "closed_trades": 544,
+     "accounts_traded": 53
+    },
+    {
+     "trading_day": "2026-08-05",
+     "net_usd": 21877,
+     "closed_trades": 610,
+     "accounts_traded": 57
+    },
+    {
+     "trading_day": "2026-08-06",
+     "net_usd": -25178,
+     "closed_trades": 665,
+     "accounts_traded": 48
+    },
+    {
+     "trading_day": "2026-08-07",
+     "net_usd": 19511,
+     "closed_trades": 657,
+     "accounts_traded": 55
+    },
+    {
+     "trading_day": "2026-08-10",
+     "net_usd": -16020,
+     "closed_trades": 546,
+     "accounts_traded": 56
+    },
+    {
+     "trading_day": "2026-08-11",
+     "net_usd": -70353,
+     "closed_trades": 501,
+     "accounts_traded": 57
+    },
+    {
+     "trading_day": "2026-08-12",
+     "net_usd": 1892,
+     "closed_trades": 460,
+     "accounts_traded": 48
+    },
+    {
+     "trading_day": "2026-08-13",
+     "net_usd": -1731,
+     "closed_trades": 361,
+     "accounts_traded": 54
+    },
+    {
+     "trading_day": "2026-08-14",
+     "net_usd": -26856,
+     "closed_trades": 388,
+     "accounts_traded": 56
+    },
+    {
+     "trading_day": "2026-08-17",
+     "net_usd": 10469,
+     "closed_trades": 404,
+     "accounts_traded": 54
+    },
+    {
+     "trading_day": "2026-08-18",
+     "net_usd": 2811,
+     "closed_trades": 658,
+     "accounts_traded": 47
+    },
+    {
+     "trading_day": "2026-08-19",
+     "net_usd": -23450,
+     "closed_trades": 669,
+     "accounts_traded": 54
+    },
+    {
+     "trading_day": "2026-08-20",
+     "net_usd": -22316,
+     "closed_trades": 666,
+     "accounts_traded": 57
+    },
+    {
+     "trading_day": "2026-08-21",
+     "net_usd": -6629,
+     "closed_trades": 477,
+     "accounts_traded": 52
+    },
+    {
+     "trading_day": "2026-08-24",
+     "net_usd": 10467,
+     "closed_trades": 341,
+     "accounts_traded": 31
+    },
+    {
+     "trading_day": "2026-08-25",
+     "net_usd": -21601,
+     "closed_trades": 615,
+     "accounts_traded": 56
+    },
+    {
+     "trading_day": "2026-08-26",
+     "net_usd": -19302,
+     "closed_trades": 663,
+     "accounts_traded": 57
+    },
+    {
+     "trading_day": "2026-08-27",
+     "net_usd": -22601,
+     "closed_trades": 634,
+     "accounts_traded": 57
+    },
+    {
+     "trading_day": "2026-08-28",
+     "net_usd": -46858,
+     "closed_trades": 676,
+     "accounts_traded": 54
+    },
+    {
+     "trading_day": "2026-08-31",
+     "net_usd": -34942,
+     "closed_trades": 618,
+     "accounts_traded": 54
+    },
+    {
+     "trading_day": "2026-09-01",
+     "net_usd": 48975,
+     "closed_trades": 684,
+     "accounts_traded": 63
+    },
+    {
+     "trading_day": "2026-09-02",
+     "net_usd": 26505,
+     "closed_trades": 672,
+     "accounts_traded": 64
+    },
+    {
+     "trading_day": "2026-09-03",
+     "net_usd": -21576,
+     "closed_trades": 676,
+     "accounts_traded": 63
+    },
+    {
+     "trading_day": "2026-09-04",
+     "net_usd": -14819,
+     "closed_trades": 568,
+     "accounts_traded": 71
+    },
+    {
+     "trading_day": "2026-09-07",
+     "net_usd": 2760,
+     "closed_trades": 2,
+     "accounts_traded": 1
+    },
+    {
+     "trading_day": "2026-09-08",
+     "net_usd": 177683,
+     "closed_trades": 541,
+     "accounts_traded": 68
+    },
+    {
+     "trading_day": "2026-09-09",
+     "net_usd": -29127,
+     "closed_trades": 907,
+     "accounts_traded": 86
+    },
+    {
+     "trading_day": "2026-09-10",
+     "net_usd": 55642,
+     "closed_trades": 1119,
+     "accounts_traded": 90
+    },
+    {
+     "trading_day": "2026-09-11",
+     "net_usd": -20089,
+     "closed_trades": 925,
+     "accounts_traded": 81
+    },
+    {
+     "trading_day": "2026-09-14",
+     "net_usd": 30032,
+     "closed_trades": 859,
+     "accounts_traded": 87
+    },
+    {
+     "trading_day": "2026-09-15",
+     "net_usd": -40209,
+     "closed_trades": 956,
+     "accounts_traded": 87
+    },
+    {
+     "trading_day": "2026-09-16",
+     "net_usd": -169031,
+     "closed_trades": 930,
+     "accounts_traded": 86
+    },
+    {
+     "trading_day": "2026-09-17",
+     "net_usd": -7668,
+     "closed_trades": 736,
+     "accounts_traded": 80
+    },
+    {
+     "trading_day": "2026-09-18",
+     "net_usd": 246615,
+     "closed_trades": 856,
+     "accounts_traded": 99
+    },
+    {
+     "trading_day": "2026-09-21",
+     "net_usd": 12253,
+     "closed_trades": 585,
+     "accounts_traded": 81
+    },
+    {
+     "trading_day": "2026-09-22",
+     "net_usd": -120070,
+     "closed_trades": 921,
+     "accounts_traded": 99
+    },
+    {
+     "trading_day": "2026-09-23",
+     "net_usd": 65116,
+     "closed_trades": 898,
+     "accounts_traded": 92
+    },
+    {
+     "trading_day": "2026-09-24",
+     "net_usd": -82434,
+     "closed_trades": 1205,
+     "accounts_traded": 97
+    },
+    {
+     "trading_day": "2026-09-25",
+     "net_usd": -2248,
+     "closed_trades": 982,
+     "accounts_traded": 94
+    },
+    {
+     "trading_day": "2026-09-28",
+     "net_usd": -286179,
+     "closed_trades": 1105,
+     "accounts_traded": 99
+    },
+    {
+     "trading_day": "2026-09-29",
+     "net_usd": -16483,
+     "closed_trades": 1743,
+     "accounts_traded": 114
+    },
+    {
+     "trading_day": "2026-09-30",
+     "net_usd": -356677,
+     "closed_trades": 1723,
+     "accounts_traded": 127
+    },
+    {
+     "trading_day": "2026-10-02",
+     "net_usd": 70209,
+     "closed_trades": 1782,
+     "accounts_traded": 113
+    },
+    {
+     "trading_day": "2026-10-05",
+     "net_usd": 40307,
+     "closed_trades": 1563,
+     "accounts_traded": 133
+    },
+    {
+     "trading_day": "2026-10-06",
+     "net_usd": 24942,
+     "closed_trades": 1535,
+     "accounts_traded": 122
+    },
+    {
+     "trading_day": "2026-10-07",
+     "net_usd": 28794,
+     "closed_trades": 1578,
+     "accounts_traded": 134
+    },
+    {
+     "trading_day": "2026-10-08",
+     "net_usd": -89012,
+     "closed_trades": 2005,
+     "accounts_traded": 146
+    },
+    {
+     "trading_day": "2026-10-09",
+     "net_usd": 28300,
+     "closed_trades": 1571,
+     "accounts_traded": 152
+    },
+    {
+     "trading_day": "2026-10-12",
+     "net_usd": -29958,
+     "closed_trades": 1520,
+     "accounts_traded": 147
+    },
+    {
+     "trading_day": "2026-10-13",
+     "net_usd": -14101,
+     "closed_trades": 1622,
+     "accounts_traded": 145
+    },
+    {
+     "trading_day": "2026-10-14",
+     "net_usd": -65287,
+     "closed_trades": 2205,
+     "accounts_traded": 164
+    },
+    {
+     "trading_day": "2026-10-15",
+     "net_usd": 58757,
+     "closed_trades": 2458,
+     "accounts_traded": 170
+    },
+    {
+     "trading_day": "2026-10-16",
+     "net_usd": -9267,
+     "closed_trades": 2369,
+     "accounts_traded": 170
+    },
+    {
+     "trading_day": "2026-10-19",
+     "net_usd": -88219,
+     "closed_trades": 2042,
+     "accounts_traded": 170
+    },
+    {
+     "trading_day": "2026-10-20",
+     "net_usd": 37624,
+     "closed_trades": 2280,
+     "accounts_traded": 168
+    },
+    {
+     "trading_day": "2026-10-21",
+     "net_usd": -120744,
+     "closed_trades": 2197,
+     "accounts_traded": 175
+    },
+    {
+     "trading_day": "2026-10-22",
+     "net_usd": -170392,
+     "closed_trades": 2622,
+     "accounts_traded": 164
+    },
+    {
+     "trading_day": "2026-10-23",
+     "net_usd": -64531,
+     "closed_trades": 2470,
+     "accounts_traded": 168
+    },
+    {
+     "trading_day": "2026-10-26",
+     "net_usd": 88042,
+     "closed_trades": 2210,
+     "accounts_traded": 160
+    },
+    {
+     "trading_day": "2026-10-27",
+     "net_usd": 73534,
+     "closed_trades": 1922,
+     "accounts_traded": 170
+    },
+    {
+     "trading_day": "2026-10-28",
+     "net_usd": -79736,
+     "closed_trades": 2100,
+     "accounts_traded": 176
+    },
+    {
+     "trading_day": "2026-10-29",
+     "net_usd": -182328,
+     "closed_trades": 2069,
+     "accounts_traded": 166
+    },
+    {
+     "trading_day": "2026-10-30",
+     "net_usd": -2398,
+     "closed_trades": 2216,
+     "accounts_traded": 160
+    },
+    {
+     "trading_day": "2026-11-02",
+     "net_usd": -15724,
+     "closed_trades": 2364,
+     "accounts_traded": 163
+    },
+    {
+     "trading_day": "2026-11-03",
+     "net_usd": -54155,
+     "closed_trades": 2235,
+     "accounts_traded": 173
+    },
+    {
+     "trading_day": "2026-11-04",
+     "net_usd": 72046,
+     "closed_trades": 705,
+     "accounts_traded": 45
+    },
+    {
+     "trading_day": "2026-11-05",
+     "net_usd": 24501,
+     "closed_trades": 786,
+     "accounts_traded": 49
+    },
+    {
+     "trading_day": "2026-11-06",
+     "net_usd": 104604,
+     "closed_trades": 2754,
+     "accounts_traded": 172
+    },
+    {
+     "trading_day": "2026-11-09",
+     "net_usd": 441960,
+     "closed_trades": 2590,
+     "accounts_traded": 178
+    },
+    {
+     "trading_day": "2026-11-10",
+     "net_usd": 45728,
+     "closed_trades": 2380,
+     "accounts_traded": 167
+    },
+    {
+     "trading_day": "2026-11-11",
+     "net_usd": 335885,
+     "closed_trades": 1817,
+     "accounts_traded": 169
+    },
+    {
+     "trading_day": "2026-11-12",
+     "net_usd": 15168,
+     "closed_trades": 2266,
+     "accounts_traded": 165
+    },
+    {
+     "trading_day": "2026-11-13",
+     "net_usd": -157957,
+     "closed_trades": 2432,
+     "accounts_traded": 187
+    },
+    {
+     "trading_day": "2026-11-16",
+     "net_usd": -5113,
+     "closed_trades": 2820,
+     "accounts_traded": 170
+    },
+    {
+     "trading_day": "2026-11-17",
+     "net_usd": -201953,
+     "closed_trades": 3021,
+     "accounts_traded": 149
+    },
+    {
+     "trading_day": "2026-11-18",
+     "net_usd": -412901,
+     "closed_trades": 2911,
+     "accounts_traded": 178
+    },
+    {
+     "trading_day": "2026-11-19",
+     "net_usd": -200207,
+     "closed_trades": 2947,
+     "accounts_traded": 161
+    },
+    {
+     "trading_day": "2026-11-20",
+     "net_usd": -383239,
+     "closed_trades": 3641,
+     "accounts_traded": 185
+    },
+    {
+     "trading_day": "2026-11-23",
+     "net_usd": 224916,
+     "closed_trades": 3081,
+     "accounts_traded": 180
+    },
+    {
+     "trading_day": "2026-11-24",
+     "net_usd": -232618,
+     "closed_trades": 1956,
+     "accounts_traded": 182
+    },
+    {
+     "trading_day": "2026-11-25",
+     "net_usd": 140400,
+     "closed_trades": 2135,
+     "accounts_traded": 172
+    },
+    {
+     "trading_day": "2026-11-26",
+     "net_usd": -22850,
+     "closed_trades": 888,
+     "accounts_traded": 144
+    },
+    {
+     "trading_day": "2026-11-27",
+     "net_usd": 197160,
+     "closed_trades": 1368,
+     "accounts_traded": 176
+    },
+    {
+     "trading_day": "2026-11-30",
+     "net_usd": -47412,
+     "closed_trades": 1796,
+     "accounts_traded": 171
+    },
+    {
+     "trading_day": "2026-12-01",
+     "net_usd": -92555,
+     "closed_trades": 1161,
+     "accounts_traded": 141
+    },
+    {
+     "trading_day": "2026-12-02",
+     "net_usd": -63287,
+     "closed_trades": 1586,
+     "accounts_traded": 182
+    },
+    {
+     "trading_day": "2026-12-03",
+     "net_usd": 144433,
+     "closed_trades": 2433,
+     "accounts_traded": 201
+    },
+    {
+     "trading_day": "2026-12-04",
+     "net_usd": -214446,
+     "closed_trades": 2265,
+     "accounts_traded": 212
+    },
+    {
+     "trading_day": "2026-12-07",
+     "net_usd": -275645,
+     "closed_trades": 2353,
+     "accounts_traded": 219
+    },
+    {
+     "trading_day": "2026-12-08",
+     "net_usd": -47352,
+     "closed_trades": 2247,
+     "accounts_traded": 202
+    },
+    {
+     "trading_day": "2026-12-09",
+     "net_usd": -138044,
+     "closed_trades": 2457,
+     "accounts_traded": 221
+    }
+   ]
+  },
+  "front_page_log": {
+   "what": "The date each strategy joined or left the Front Page, by public name, from hourly snapshots of the page kept since 2026-11-30. Entry and exit follow fixed rules on each strategy's own record.",
+   "events": [
+    {
+     "date_ct": "2026-11-30",
+     "strategy": "Strategy 243",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-11-30",
+     "strategy": "Strategy 23",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-11-30",
+     "strategy": "Strategy 5 B",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-11-30",
+     "strategy": "Strategy 130",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-01",
+     "strategy": "Strategy 242 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-01",
+     "strategy": "Strategy 3 C",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-01",
+     "strategy": "Strategy 255",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-01",
+     "strategy": "Strategy 43",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-01",
+     "strategy": "Strategy 43",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-01",
+     "strategy": "Strategy 59",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-01",
+     "strategy": "Strategy 192",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-01",
+     "strategy": "Strategy 43",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-02",
+     "strategy": "Strategy 78 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-02",
+     "strategy": "Strategy 3 F",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-02",
+     "strategy": "Strategy 23",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-02",
+     "strategy": "Strategy 14 C",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-02",
+     "strategy": "Strategy 9 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-02",
+     "strategy": "Strategy 179 D",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-02",
+     "strategy": "Strategy 9 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 112 Stop Exit",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 130 All Session Stop Exit",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 9 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 78 D",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 14 C",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 28",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 243",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 14 C",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 3 E",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 14 C",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 228 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 3 E",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 130 All Session Stop Exit",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 3 C",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 204",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 3 E",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Strategy 255",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-03",
+     "strategy": "Auto Strategy 111",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 3 E",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 9 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 23",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 178 C",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 242 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 9 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 210 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 243",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 245",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 93",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-04",
+     "strategy": "Strategy 198",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-06",
+     "strategy": "Strategy 220",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-06",
+     "strategy": "Strategy 178 E",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-06",
+     "strategy": "Strategy 210 G",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-06",
+     "strategy": "Strategy 266",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-06",
+     "strategy": "Strategy 266",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-06",
+     "strategy": "Strategy 3 E",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 151",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 14 C",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 210 F",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 210 C",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 210 F",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 147 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 150 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 151",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 152 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 261",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 147 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 150 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-07",
+     "strategy": "Strategy 152 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-08",
+     "strategy": "Strategy 261",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-08",
+     "strategy": "Strategy 257",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-08",
+     "strategy": "Strategy 151",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-08",
+     "strategy": "Strategy 78 D",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-08",
+     "strategy": "Strategy 112 Stop Exit",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-08",
+     "strategy": "Strategy 236",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-08",
+     "strategy": "Strategy 112 Stop Exit",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 112 Stop Exit",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 257",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 253",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 178 C",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 195",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 255",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 249",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 204",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 147 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 150 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 152 A",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 223",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 236",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 112 Stop Exit",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Auto Strategy 111",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-09",
+     "strategy": "Strategy 134 C",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-10",
+     "strategy": "Strategy 112 Stop Exit",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-10",
+     "strategy": "Strategy 112 Stop Exit",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-10",
+     "strategy": "Strategy 204",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-10",
+     "strategy": "Strategy 210 F",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-10",
+     "strategy": "Strategy 210 H",
+     "event": "entered"
+    },
+    {
+     "date_ct": "2026-12-10",
+     "strategy": "Strategy 3 C",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-10",
+     "strategy": "Strategy 42 A",
+     "event": "left"
+    },
+    {
+     "date_ct": "2026-12-10",
+     "strategy": "Strategy 110",
+     "event": "left"
+    }
+   ]
+  },
+  "record_continuity": {
+   "what": "When the latest trade in the record was entered, each Front Page strategy's latest closed trade, and every stretch of at least two hours with no trade recorded while futures were open and strategies were expected to trade (the daily 3 pm to 5 pm CT flatten and restart, weekends and the daily halt are excluded). Holidays with shortened sessions can appear here too.",
+   "latest_entry_utc": "2026-12-10T15:45:23Z",
+   "front_page_latest_closed_trade": [
+    {
+     "strategy": "Strategy 102",
+     "latest_closed_trade_utc": "2026-12-09T19:37:49Z"
+    },
+    {
+     "strategy": "Strategy 112 Stop Exit",
+     "latest_closed_trade_utc": "2026-12-10T11:35:19Z"
+    },
+    {
+     "strategy": "Strategy 115",
+     "latest_closed_trade_utc": "2026-12-09T11:10:01Z"
+    },
+    {
+     "strategy": "Strategy 115 B",
+     "latest_closed_trade_utc": "2026-12-10T14:49:00Z"
+    },
+    {
+     "strategy": "Strategy 134",
+     "latest_closed_trade_utc": "2026-12-10T05:14:00Z"
+    },
+    {
+     "strategy": "Strategy 134 B",
+     "latest_closed_trade_utc": "2026-12-10T14:52:00Z"
+    },
+    {
+     "strategy": "Strategy 134 C",
+     "latest_closed_trade_utc": "2026-12-10T05:10:57Z"
+    },
+    {
+     "strategy": "Strategy 14 B",
+     "latest_closed_trade_utc": "2026-12-10T14:30:00Z"
+    },
+    {
+     "strategy": "Strategy 147 A",
+     "latest_closed_trade_utc": "2026-12-09T21:01:09Z"
+    },
+    {
+     "strategy": "Strategy 149",
+     "latest_closed_trade_utc": "2026-12-10T13:14:37Z"
+    },
+    {
+     "strategy": "Strategy 150",
+     "latest_closed_trade_utc": "2026-12-09T21:01:09Z"
+    },
+    {
+     "strategy": "Strategy 150 A",
+     "latest_closed_trade_utc": "2026-12-09T21:01:09Z"
+    },
+    {
+     "strategy": "Strategy 152 A",
+     "latest_closed_trade_utc": "2026-12-09T21:01:09Z"
+    },
+    {
+     "strategy": "Strategy 158 BTC",
+     "latest_closed_trade_utc": "2026-11-08T22:31:39Z"
+    },
+    {
+     "strategy": "Strategy 159",
+     "latest_closed_trade_utc": "2026-12-04T11:36:00Z"
+    },
+    {
+     "strategy": "Strategy 16",
+     "latest_closed_trade_utc": "2026-12-10T08:11:00Z"
+    },
+    {
+     "strategy": "Strategy 16 v2",
+     "latest_closed_trade_utc": "2026-12-10T05:12:08Z"
+    },
+    {
+     "strategy": "Strategy 162",
+     "latest_closed_trade_utc": "2026-11-27T03:30:00Z"
+    },
+    {
+     "strategy": "Strategy 178 E",
+     "latest_closed_trade_utc": "2026-12-10T14:51:34Z"
+    },
+    {
+     "strategy": "Strategy 181",
+     "latest_closed_trade_utc": "2026-12-09T01:00:00Z"
+    },
+    {
+     "strategy": "Strategy 182",
+     "latest_closed_trade_utc": "2026-12-10T07:00:00Z"
+    },
+    {
+     "strategy": "Strategy 184",
+     "latest_closed_trade_utc": "2026-12-10T08:00:01Z"
+    },
+    {
+     "strategy": "Strategy 185",
+     "latest_closed_trade_utc": "2026-12-09T21:01:06Z"
+    },
+    {
+     "strategy": "Strategy 19",
+     "latest_closed_trade_utc": "2026-12-09T21:01:09Z"
+    },
+    {
+     "strategy": "Strategy 196",
+     "latest_closed_trade_utc": "2026-11-23T21:01:03Z"
+    },
+    {
+     "strategy": "Strategy 206",
+     "latest_closed_trade_utc": "2026-12-10T13:32:23Z"
+    },
+    {
+     "strategy": "Strategy 210 F",
+     "latest_closed_trade_utc": "2026-12-10T15:18:20Z"
+    },
+    {
+     "strategy": "Strategy 210 G",
+     "latest_closed_trade_utc": "2026-12-10T14:55:32Z"
+    },
+    {
+     "strategy": "Strategy 210 H",
+     "latest_closed_trade_utc": "2026-12-10T15:39:00Z"
+    },
+    {
+     "strategy": "Strategy 220",
+     "latest_closed_trade_utc": "2026-12-10T12:00:00Z"
+    },
+    {
+     "strategy": "Strategy 228 A",
+     "latest_closed_trade_utc": "2026-12-03T17:41:30Z"
+    },
+    {
+     "strategy": "Strategy 242",
+     "latest_closed_trade_utc": "2026-12-10T15:30:00Z"
+    },
+    {
+     "strategy": "Strategy 244",
+     "latest_closed_trade_utc": "2026-12-09T19:39:07Z"
+    },
+    {
+     "strategy": "Strategy 245",
+     "latest_closed_trade_utc": "2026-12-09T21:01:04Z"
+    },
+    {
+     "strategy": "Strategy 247",
+     "latest_closed_trade_utc": "2026-12-10T03:00:01Z"
+    },
+    {
+     "strategy": "Strategy 249",
+     "latest_closed_trade_utc": "2026-12-09T21:01:06Z"
+    },
+    {
+     "strategy": "Strategy 25",
+     "latest_closed_trade_utc": "2026-12-04T21:01:07Z"
+    },
+    {
+     "strategy": "Strategy 253",
+     "latest_closed_trade_utc": "2026-12-10T14:15:00Z"
+    },
+    {
+     "strategy": "Strategy 255",
+     "latest_closed_trade_utc": "2026-12-10T14:06:12Z"
+    },
+    {
+     "strategy": "Strategy 279",
+     "latest_closed_trade_utc": "2026-12-10T15:31:03Z"
+    },
+    {
+     "strategy": "Strategy 287",
+     "latest_closed_trade_utc": "2026-12-08T20:00:00Z"
+    },
+    {
+     "strategy": "Strategy 3 D",
+     "latest_closed_trade_utc": "2026-12-10T09:16:02Z"
+    },
+    {
+     "strategy": "Strategy 4",
+     "latest_closed_trade_utc": "2026-12-07T21:01:02Z"
+    },
+    {
+     "strategy": "Strategy 4 Enhanced",
+     "latest_closed_trade_utc": "2026-11-20T13:40:06Z"
+    },
+    {
+     "strategy": "Strategy 47 A",
+     "latest_closed_trade_utc": "2026-12-01T12:18:00Z"
+    },
+    {
+     "strategy": "Strategy 48",
+     "latest_closed_trade_utc": "2026-12-07T21:01:05Z"
+    },
+    {
+     "strategy": "Strategy 5 Enhanced",
+     "latest_closed_trade_utc": "2026-12-10T15:08:03Z"
+    },
+    {
+     "strategy": "Strategy 50",
+     "latest_closed_trade_utc": "2026-12-08T21:01:07Z"
+    },
+    {
+     "strategy": "Strategy 59",
+     "latest_closed_trade_utc": "2026-12-01T21:01:05Z"
+    },
+    {
+     "strategy": "Strategy 81",
+     "latest_closed_trade_utc": "2026-12-07T14:32:43Z"
+    },
+    {
+     "strategy": "Strategy 9",
+     "latest_closed_trade_utc": "2026-12-09T21:01:03Z"
+    },
+    {
+     "strategy": "Strategy 93",
+     "latest_closed_trade_utc": "2026-12-07T21:01:06Z"
+    },
+    {
+     "strategy": "Strategy 98",
+     "latest_closed_trade_utc": "2026-12-10T01:47:17Z"
+    },
+    {
+     "strategy": "Strategy 99",
+     "latest_closed_trade_utc": "2026-10-12T23:52:52Z"
+    }
+   ],
+   "gaps": [
+    {
+     "from_utc": "2026-09-04T20:35:00Z",
+     "to_utc": "2026-09-07T20:07:22Z",
+     "hours_while_open": 22.0,
+     "cause": "Labor Day holiday weekend (CME holiday hours)"
+    },
+    {
+     "from_utc": "2026-09-08T13:16:03Z",
+     "to_utc": "2026-09-08T22:00:00Z",
+     "hours_while_open": 6.8
+    },
+    {
+     "from_utc": "2026-09-28T20:00:00Z",
+     "to_utc": "2026-09-29T00:55:12Z",
+     "hours_while_open": 3.0
+    },
+    {
+     "from_utc": "2026-09-30T19:05:01Z",
+     "to_utc": "2026-10-02T00:11:47Z",
+     "hours_while_open": 25.2,
+     "cause": "trading platform failure and recovery"
+    },
+    {
+     "from_utc": "2026-11-11T07:00:02Z",
+     "to_utc": "2026-11-11T12:42:08Z",
+     "hours_while_open": 5.8
+    },
+    {
+     "from_utc": "2026-11-26T17:45:00Z",
+     "to_utc": "2026-11-26T23:00:00Z",
+     "hours_while_open": 3.5,
+     "cause": "Thanksgiving (CME holiday hours)"
+    },
+    {
+     "from_utc": "2026-11-27T17:45:00Z",
+     "to_utc": "2026-11-29T23:01:23Z",
+     "hours_while_open": 3.5,
+     "cause": "day after Thanksgiving: CME early close, then the weekend"
+    },
+    {
+     "from_utc": "2026-11-30T21:01:01Z",
+     "to_utc": "2026-12-01T11:02:56Z",
+     "hours_while_open": 12.2,
+     "cause": "price feed from the data provider stopped; trading resumed after the connection was restored"
+    }
+   ]
+  }
+ }
+}

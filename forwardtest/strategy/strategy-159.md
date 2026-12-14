@@ -1,15 +1,15 @@
 ---
-title: 'Strategy 159: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test'
+title: 'Strategy 159: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test'
 url: https://atsforwardtest.com/strategy/strategy-159
 kind: forwardtest-strategy
 section: Forward test
 source: atsforwardtest.com (simulated forward test on live market data)
-fetched_at: '2026-11-17T01:42:14Z'
+fetched_at: '2026-12-10T16:02:06Z'
 strategies:
 - '159'
 ---
 
-> Saved from [atsforwardtest.com/strategy/strategy-159](https://atsforwardtest.com/strategy/strategy-159) on 2026-11-17. Simulated results on live market data, before commissions and slippage, as the site states.
+> Saved from [atsforwardtest.com/strategy/strategy-159](https://atsforwardtest.com/strategy/strategy-159) on 2026-12-10. Simulated results on live market data, before commissions and slippage, as the site states.
 >
 > [Strategy 159 in the catalog](../../strategies/strategy-159.md): its posts and files; code in this archive: needs license key.
 
@@ -19,35 +19,31 @@ strategies:
 
 # Strategy 159
 
-NQ · Incubator · simulated forward test on live market data · running 109 days since Jul 31, 2026
+NQ · Incubator · simulated forward test on live market data · running 133 days since Jul 31, 2026 · [ATS subscriber write-up ↗](https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-159-the?utm_source=atsforwardtest&utm_medium=strategy_page&utm_campaign=strategy-159 "The full write-up is on the ATS Substack, for ATS subscribers.")
 
 Net
 
-$26,240
+$24,225
 
 | Measure | Value |
 | --- | --- |
 | Right now | Flat |
-| Profit factor (dollars won per dollar lost) | 10.17 |
-| Closed trades | 13 |
-| Days running | 109 |
-| Win rate | 85% |
-| Median trade | $1,335 |
-| Days traded | 8 |
-| Worst stretch | −$2,420 |
+| Profit factor (dollars won per dollar lost) | 4.28 |
+| Closed trades | 17 |
+| Days running | 133 |
+| Win rate | 71% |
+| Average trade | $1,425 |
+| Days traded | 10 |
+| Worst stretch | −$4,530 |
 | Best day | $19,910 |
-| Worst day | −$2,420 |
-| Longest losing run | 1 trade |
-| Average win | $2,645 |
-| Average loss | −$1,430 |
-| Profitable days | 88% |
-| Last 15 trading days | $26,240 · profit factor 10.17 |
+| Worst day | −$2,625 |
+| Longest losing run | 3 trades |
+| Average win | $2,635 |
+| Average loss | −$1,478 |
+| Profitable days | 80% |
+| Last 15 trading days | $24,225 · profit factor 4.28 |
 
 ## Last 5 Trading Days
-
-Fri Sep 18$940
-
-Fri Sep 25$1,050
 
 Fri Oct 2$1,400
 
@@ -55,20 +51,24 @@ Fri Oct 30$5
 
 Fri Nov 6−$2,420
 
+Fri Nov 20$610
+
+Fri Dec 4−$2,625
+
 Closed trades only. "Right now" is the position as of the last hourly update and is not shown between 4:00 and 5:00 pm CT. Simulated results on live market data, before commissions, other trading fees and slippage; live execution will differ. Past performance does not indicate future results. Nothing here is investment advice. See the [FAQ](../faq.md).
 
 ### Also Doing Well Right Now the best three other strategies over their last 15 trading days
 
-[**Strategy 195**Multi-asset$324,365last 15 trading days · profit factor 1.86 · 242 trades](strategy-195.md)[**Strategy 192**Multi-asset$234,345last 15 trading days · profit factor 1.75 · 215 trades](strategy-192.md)[**Strategy 188**NQ$116,285last 15 trading days · profit factor 1.36 · 268 trades](strategy-188.md)
+[**Strategy 184**NQ$58,395last 15 trading days · profit factor 2.17 · 36 trades](strategy-184.md)[**Strategy 16**NQ$36,285last 15 trading days · profit factor 1.69 · 45 trades](strategy-16.md)[**Strategy 19**NQ$33,440last 15 trading days · profit factor 1.49 · 75 trades](strategy-19.md)
 
 ### Same Instrument (NQ)
 
-[**Strategy 3 C**NQ$67,380last 15 trading days · profit factor 1.62 · 114 trades](strategy-3-c.md)[**Strategy 9**NQ$58,810last 15 trading days · profit factor 2.49 · 24 trades](strategy-9.md)[**Strategy 93**NQ$50,540last 15 trading days · profit factor 2.69 · 17 trades](strategy-93.md)
+[**Strategy 25**NQ$26,145last 15 trading days · profit factor 1.67 · 16 trades](strategy-25.md)[**Strategy 115 B**NQ$25,610last 15 trading days · profit factor 1.29 · 54 trades](strategy-115-b.md)[**Strategy 279**NQ$19,330last 15 trading days · profit factor 3.90 · 53 trades](strategy-279.md)
 
 ### Newest on the Front Page
 
-[**Strategy 29**NQ$4,700running 5 days · profit factor 1.29 · 6 trades](strategy-29.md)[**Strategy 96**NQ$18,690running 12 days · profit factor 1.88 · 34 trades](strategy-96.md)[**Strategy 244**YM$5,535running 36 days · profit factor 2.33 · 23 trades](strategy-244.md)
+[**Strategy 220**Multi-asset$5,380running 9 days · profit factor 3.15 · 15 trades](strategy-220.md)[**Strategy 178 E**NQ$1,985running 9 days · profit factor 1.45 · 42 trades](strategy-178-e.md)[**Strategy 210 H**NQ$7,815running 9 days · profit factor 1.60 · 31 trades](strategy-210-h.md)
 
 ### Longest Record
 
-[**Strategy 134**NQ$11,385running 114 days · profit factor 2.89 · 22 trades](strategy-134.md)[**Strategy 108 v2 A**NQ$41,080running 113 days · profit factor 1.39 · 799 trades](strategy-108-v2-a.md)[**Strategy 108 v2 B**NQ$28,455running 113 days · profit factor 1.32 · 830 trades](strategy-108-v2-b.md)
+[**Strategy 115**NQ$33,705running 138 days · profit factor 1.30 · 139 trades](strategy-115.md)[**Strategy 134**NQ$8,455running 138 days · profit factor 1.49 · 30 trades](strategy-134.md)[**Strategy 9**NQ$57,015running 138 days · profit factor 1.29 · 120 trades](strategy-9.md)

@@ -1,7 +1,7 @@
 # ATS Research
 
 
-The goal of ATS is to find the holy grail of automated trade strategy. The goal of ATS Research is to add value to strategies in ATS.
+The goal of ATS is to find the holy grail of automated trade strategy. The goal of ATS Research is to add value to strategies in ATS. https://atsforwardtest.com/members#fullbook
 
 109 posts, 2021-02-09 → 2026-07-16. Newest first.
 

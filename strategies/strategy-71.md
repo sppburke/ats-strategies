@@ -34,6 +34,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategies/Strategy71Equities.cs](../downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/src/Strategies/Strategy71Equities.cs)
   - source: [src/Strategies/Strategy71Metals.cs](../downloads/gdrive/strategy71__17ILqu_ZXTu55o-agCJmLn5tauFKbFUAo/src/Strategies/Strategy71Metals.cs)
 
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 71 | NQ | Qualified | 25 | 376 | 91.8 % | 0.72 | −$5,955 | −$7,150 |  |
+
 ## Also mentioned in (2 other posts)
 
 - 2024-07-29 — [The Mudder Report: 28 Mudder Strategies Survived Last Week's Sell-Off, And Some Thrived](../content/the-mudder-report/2024-07-29-the-mudder-report-28-mudder-strategies/index.md)

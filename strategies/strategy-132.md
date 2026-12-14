@@ -32,17 +32,24 @@ Not listed in the publisher's Strategy Links index. The post about it is linked 
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 132 — All Session | NQ | Core | 33 | 454 | 51.3 % | 1.13 | $23,550 | −$32,255 |  |
-| Strategy 132 Profit Target | NQ | Core | 46 | 206 | 73.3 % | 1 | −$115 | −$7,520 |  |
-| Strategy 132 All Session Reversed | NQ | Core | 33 | 1099 | 49.2 % | 0.92 | −$33,920 | −$69,730 |  |
-| Strategy 132 | NQ | Core | 113 | 472 | 47.2 % | 0.74 | −$45,000 | −$57,145 |  |
+| Strategy 132 — All Session | NQ | Core | 57 | 1066 | 51.9 % | 1.04 | $23,995 | −$71,280 |  |
+| Strategy 132 Profit Target | NQ | Core | 70 | 311 | 74.6 % | 0.97 | −$1,620 | −$7,520 |  |
 
-## Also mentioned in (5 other posts)
+## Tested and retired
 
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
+
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 132 | NQ | Nov 23 | Profit factor 0.5 to 0.85 after 30+ days - removed |
+
+## Also mentioned in (6 other posts)
+
+- 2026-11-29 — [Wave 4, 19 Weeks Into a 24-Week Test: The Selection Model Crumbles, and Bernie Bernoulli Becomes the APM to Beat](../content/newsletter/2026-11-29-wave-4-19-weeks-into-a-24-week-test/index.md)
 - 2026-08-23 — [Wave 4, 5 Weeks In: The Intermittent Portfolio Is Up $37K, The APMs Are Up $52,314](../content/strategy-descriptions/2026-08-23-wave-4-5-weeks-in-the-intermittent/index.md)
 - 2026-08-16 — [Wave 4, 4 Weeks In: The Intermittent Portfolio Is Up $35K, The APMs Are Up $68,155](../content/strategy-descriptions/2026-08-16-wave-4-4-weeks-in-the-intermittent/index.md)
 - 2026-08-09 — [Wave 4, 3 Weeks In: The Intermittent Portfolio Is Up $54K, The APMs Are Up $231,253](../content/strategy-descriptions/2026-08-09-wave-4-3-weeks-in-the-intermittent/index.md)

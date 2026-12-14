@@ -20,8 +20,8 @@ No file for this strategy is in the archive: no archived post or comment links o
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 200 | ZN | Core | 71 | 248 | 60.1 % | 1.24 | $4,641 | −$4,672 |  |
+| Strategy 200 | ZN | Core | 95 | 315 | 59 % | 1.09 | $2,297 | −$7,047 |  |

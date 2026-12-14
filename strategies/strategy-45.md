@@ -32,6 +32,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy45.cs](../downloads/gdrive/copy-of-strategy-45__1iOALQ0-D9NncyaH6T6QDaDk3Q_iCOl1r/src/Strategies/Strategy45.cs)
 
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 45 | NQ | Observe | 18 | 4 | 25 % | 0.15 | −$19,395 | −$19,395 |  |
+
 ## Also mentioned in (12 other posts)
 
 - 2023-08-02 — [The Mudder Report 3.0: 7/9/23 - 7/28/23 (Week 23-25)](../content/the-mudder-report/2023-08-02-the-mudder-report-30-7923-72823-week/index.md)

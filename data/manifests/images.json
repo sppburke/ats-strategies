@@ -50,7 +50,10 @@
     "2021-08-06-strategy-descriptions",
     "2026-10-08-automated-trading-strategy-210-the",
     "2026-10-25-ats-selection-models-out-of-209-strategies",
-    "2026-11-11-the-thorp-shuffle-hunting-the-order"
+    "2026-11-11-the-thorp-shuffle-hunting-the-order",
+    "2026-11-22-ats-selection-models-what-the-best",
+    "2026-12-04-navier-stokes-update-is-the-singularity",
+    "2026-12-06-array-strategies-the-most-asked-about"
    ]
   },
   "https://substack-post-media.s3.amazonaws.com/public/images/4d9b9bf0-28d1-44f0-892d-51d9d0452b54_1323x561.png": {
@@ -65,7 +68,8 @@
     "2026-11-01-wave-4-15-weeks-into-a-24-week-test",
     "2026-11-05-the-first-100-days-of-the-ats-forward",
     "2026-11-08-wave-4-16-weeks-into-a-24-week-test",
-    "2026-11-15-wave-4-17-weeks-into-a-24-week-test"
+    "2026-11-15-wave-4-17-weeks-into-a-24-week-test",
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
    ]
   },
   "https://substack-post-media.s3.amazonaws.com/public/images/a43e9a09-2ff2-4ebd-9769-92e65f1ea4cc_851x459.png": {
@@ -21331,7 +21335,257 @@
    "posts": [
     "2026-02-17-if-ninjatrader-has-ever-eaten-your"
    ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/05c295ae-2366-41eb-91b1-171b5639faec_1201x394.png": {
+   "file": "05c295ae-2366-41eb-91b1-171b5639faec_1201x394.png",
+   "bytes": 37137,
+   "sha256": "477f0a3253f85c4d9ff7f283b2e34601109fe1e9e4d047c460b8ff1ced38101e",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/209d12cf-3967-4c32-96c2-7027b3419dd1_1283x794.png": {
+   "file": "209d12cf-3967-4c32-96c2-7027b3419dd1_1283x794.png",
+   "bytes": 70657,
+   "sha256": "b9504a5827db5c1e8bd6b26570a22d3c30d3cb9bd3875ee1b719de2722d20a1e",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-06-array-strategies-the-most-asked-about"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/2edaa591-9fe6-4d53-8cf2-0d4166b4b5b3_1432x398.png": {
+   "file": "2edaa591-9fe6-4d53-8cf2-0d4166b4b5b3_1432x398.png",
+   "bytes": 59948,
+   "sha256": "c07fd21da3ce295f8d358a2ebd144843ce00d2f20c468bf6f63a0d2329ebdf18",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/4d00ab1b-ba01-4ad1-9b12-86f30c280b59_1298x790.png": {
+   "file": "4d00ab1b-ba01-4ad1-9b12-86f30c280b59_1298x790.png",
+   "bytes": 373796,
+   "sha256": "bb114beae26fccc0fe9f0080b3ccf5c48b50b61a44d4ac6d24ddbff99591eecf",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/5918996d-5f88-4a45-93aa-d3c6ca6d7e5f_1089x824.png": {
+   "file": "5918996d-5f88-4a45-93aa-d3c6ca6d7e5f_1089x824.png",
+   "bytes": 69349,
+   "sha256": "f62e6b55b473cb7bcf5c5b95d7f428fc3c89b9485cf78c7add833c5b4cf6cc05",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-22-ats-selection-models-what-the-best"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/5b1a21b8-95ad-4b86-82ce-f3f8731af0e9_1400x680.jpeg": {
+   "file": "5b1a21b8-95ad-4b86-82ce-f3f8731af0e9_1400x680.jpg",
+   "bytes": 173014,
+   "sha256": "cfc89b33056c16baad975d1b356422faa0aabc7c94aa10d06cc73a28a0af9a61",
+   "content_type": "image/jpeg",
+   "via": "origin",
+   "posts": [
+    "2026-11-22-ats-selection-models-what-the-best"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/5c300397-1f57-4636-9742-7856f0464b74_1203x677.png": {
+   "file": "5c300397-1f57-4636-9742-7856f0464b74_1203x677.png",
+   "bytes": 1961439,
+   "sha256": "3483d6bce2a65edddf145437abf0592d98be7e4d01913eaba322de9f9fb1d86c",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/5e49700f-f7d7-4b2e-8d4b-31cb9252ecd2_3624x2884.png": {
+   "file": "5e49700f-f7d7-4b2e-8d4b-31cb9252ecd2_3624x2884.png",
+   "bytes": 395888,
+   "sha256": "97b288eefa5b7a0973a28cd2f6f192a73c3068188e0e3bb9304c509f3815ed0c",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/5b2b5039-1702-466b-a130-41a8cf63399c_640x400.gif": {
+   "file": "5b2b5039-1702-466b-a130-41a8cf63399c_640x400.gif",
+   "bytes": 3266401,
+   "sha256": "d441e0d44f1b951068344a36bf4fcbf3ebd8be0aa80bfff150002d0ff048f727",
+   "content_type": "image/gif",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/64b17fce-1ddc-4c46-b0d7-8603c65f391b_1229x689.jpeg": {
+   "file": "64b17fce-1ddc-4c46-b0d7-8603c65f391b_1229x689.jpg",
+   "bytes": 147480,
+   "sha256": "549d4525fc70ecba8c5e37cbb79196b8b0737d51b9e16c43a2d8f61b6e7843f3",
+   "content_type": "image/jpeg",
+   "via": "origin",
+   "posts": [
+    "2026-12-06-array-strategies-the-most-asked-about"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/673c9317-8bf0-4b54-99d7-11d03baa46da_1203x481.png": {
+   "file": "673c9317-8bf0-4b54-99d7-11d03baa46da_1203x481.png",
+   "bytes": 165042,
+   "sha256": "f1dbec5ad4d018e3dbc0a8ff84351d2ba50e3848d8fad01b57443deac7adc4b3",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/7dd299ae-38f1-408f-80f8-50664e1ab6d1_1225x1474.png": {
+   "file": "7dd299ae-38f1-408f-80f8-50664e1ab6d1_1225x1474.png",
+   "bytes": 168429,
+   "sha256": "5e98e6165dd32e60a2c5a8b17d1396a8a64bfbc7d6bfcb55de3ac3e1fa65303c",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-06-array-strategies-the-most-asked-about"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/8be567a2-92d0-4d8a-8aa8-591e694a8842_1207x574.png": {
+   "file": "8be567a2-92d0-4d8a-8aa8-591e694a8842_1207x574.png",
+   "bytes": 49568,
+   "sha256": "a942d5544f75f1fe6519b2f8b0c3f5775505378689d855204cdad1a4d669153e",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/8e199572-134e-4d10-ad22-5ec858378d80_1400x1636.jpeg": {
+   "file": "8e199572-134e-4d10-ad22-5ec858378d80_1400x1636.jpg",
+   "bytes": 484438,
+   "sha256": "bab71de864d716e12055b99df87a9629eaea0aece962cc538725e138d40427fc",
+   "content_type": "image/jpeg",
+   "via": "origin",
+   "posts": [
+    "2026-11-22-ats-selection-models-what-the-best"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/a8f56e6c-a50a-4a66-8386-7f50dedd615e_1987x888.png": {
+   "file": "a8f56e6c-a50a-4a66-8386-7f50dedd615e_1987x888.png",
+   "bytes": 300825,
+   "sha256": "bb7f5ed1ad121c0289988eecd4ca02e41ae2450acca54b7c50a57d41436ab21a",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/afa50dcc-99c6-466c-8fa0-95770ab33a4c_1432x866.png": {
+   "file": "afa50dcc-99c6-466c-8fa0-95770ab33a4c_1432x866.png",
+   "bytes": 103947,
+   "sha256": "e3c965b0b14f698fed42b7ee8b9242a65b7b752edf2933abbd94a3871570fd7a",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/bb664c28-173f-4cde-8a23-d9adbbe4a0bc_1280x1180.png": {
+   "file": "bb664c28-173f-4cde-8a23-d9adbbe4a0bc_1280x1180.png",
+   "bytes": 168878,
+   "sha256": "25ef17bf9a06aabe7f7a1498696885450d2c2a6560f870dc7fdabf220302b732",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-06-array-strategies-the-most-asked-about"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/ce83c725-4605-4a20-8545-933931673cf9_1432x396.png": {
+   "file": "ce83c725-4605-4a20-8545-933931673cf9_1432x396.png",
+   "bytes": 46953,
+   "sha256": "dd892063bbf60280867579cdf9f9e860c93af46cbbd6c9f2dfaf72dad8a7c3b1",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/c777e33d-5831-4de1-b4df-0d0da0c32020_1432x690.png": {
+   "file": "c777e33d-5831-4de1-b4df-0d0da0c32020_1432x690.png",
+   "bytes": 143533,
+   "sha256": "e993f035ab133c0bc48f2108343ba40198ec72ddef83c519042ce833e3f177ad",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/cd2b3ac1-04f9-42b7-be1c-f71840e16e23_1432x1626.png": {
+   "file": "cd2b3ac1-04f9-42b7-be1c-f71840e16e23_1432x1626.png",
+   "bytes": 273435,
+   "sha256": "d817ce3c2500c9f522172486a93972c1d644d91733768aa9726319cb0a731a0e",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/d051b3bc-9276-482a-81ac-e870e179ff12_1432x1006.png": {
+   "file": "d051b3bc-9276-482a-81ac-e870e179ff12_1432x1006.png",
+   "bytes": 201084,
+   "sha256": "1ff25fdc22efdf3eda4e65566b7110201beaf0b6b9afaa94fe9492347ef4341f",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/d5eae605-a45c-4074-a1b7-f0f6e8433a38_1312x612.png": {
+   "file": "d5eae605-a45c-4074-a1b7-f0f6e8433a38_1312x612.png",
+   "bytes": 200312,
+   "sha256": "1aae0dec05e4bd67a6e0ab1c641f9318cbb9571368e5519b30ffb96804376db8",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/f9259606-24f5-4398-bcb4-e21a2c96c9ac_1432x318.png": {
+   "file": "f9259606-24f5-4398-bcb4-e21a2c96c9ac_1432x318.png",
+   "bytes": 72204,
+   "sha256": "d02e010289d3c40ae6aebdbdaf3f38546009e18966d7cdb7b162c064dbc03a1e",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-04-navier-stokes-update-is-the-singularity"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/efe59d0d-ce3c-4781-98d4-b715e0c213df_1344x1180.png": {
+   "file": "efe59d0d-ce3c-4781-98d4-b715e0c213df_1344x1180.png",
+   "bytes": 145655,
+   "sha256": "7d5de4d4c3bd1b4af81feb9b183ab57355a67f45edf9767a497803bb906bcc0d",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-12-06-array-strategies-the-most-asked-about"
+   ]
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/fdce7914-8590-4d47-9a9c-aedc6059ee07_1987x832.png": {
+   "file": "fdce7914-8590-4d47-9a9c-aedc6059ee07_1987x832.png",
+   "bytes": 273515,
+   "sha256": "88addef97f1da74932b1f2c3714dc71f3402c3bf35e7c5d60f27a599945dd14d",
+   "content_type": "image/png",
+   "via": "origin",
+   "posts": [
+    "2026-11-29-wave-4-19-weeks-into-a-24-week-test"
+   ]
   }
  },
- "updated_at": "2026-11-17T01:55:48Z"
+ "updated_at": "2026-12-10T16:02:51Z"
 }

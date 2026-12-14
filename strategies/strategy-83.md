@@ -2,6 +2,7 @@
 title: 'Strategy 83 (variants: 83c)'
 kind: catalog
 strategies:
+- '83'
 - 83c
 strategy: '83'
 date: '2025-02-28'
@@ -39,6 +40,14 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
   - source: [src/Indicators/@RSS.cs](../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Indicators/%40RSS.cs)
   - source: [src/Indicators/@SMA.cs](../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Indicators/%40SMA.cs)
   - source: [src/Strategies/Strategy83b.cs](../downloads/gdrive/strategy-83b__1g5RjKjgDgNfnmR_My8ccVJq8S2zZIDP5/src/Strategies/Strategy83b.cs)
+
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 83 A | NQ | Qualified | 22 | 67 | 29.9 % | 0.46 | −$17,905 | −$17,905 |  |
 
 ## Also mentioned in (27 other posts)
 

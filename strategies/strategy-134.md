@@ -32,12 +32,13 @@ Not listed in the publisher's Strategy Links index. The post about it is linked 
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 134 B | NQ | Core | 112 | 87 | 29.9 % | 1.69 | $62,835 | −$20,715 | [page](../forwardtest/strategy/strategy-134-b.md) |
-| Strategy 134 | NQ | Incubator | 114 | 22 | 50 % | 2.89 | $11,385 | −$2,675 | [page](../forwardtest/strategy/strategy-134.md) |
+| Strategy 134 B | NQ | Core | 136 | 106 | 29.2 % | 1.42 | $51,925 | −$20,715 | [page](../forwardtest/strategy/strategy-134-b.md) |
+| Strategy 134 C | NQ | Observe | 18 | 5 | 60 % | 4.89 | $13,550 | −$1,950 | [page](../forwardtest/strategy/strategy-134-c.md) |
+| Strategy 134 | NQ | Qualified | 138 | 30 | 46.7 % | 1.49 | $8,455 | −$8,280 | [page](../forwardtest/strategy/strategy-134.md) |
 
 ## Also mentioned in (4 other posts)
 

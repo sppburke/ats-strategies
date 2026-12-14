@@ -65,6 +65,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy50-reversed__1SBXCa7HRWWBHMf0CDJEMI3s8JqO6-IQ-/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy50c1rev.cs](../downloads/gdrive/copy-of-strategy50-reversed__1SBXCa7HRWWBHMf0CDJEMI3s8JqO6-IQ-/src/Strategies/Strategy50c1rev.cs)
 
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 50 | NQ | Incubator | 24 | 28 | 67.9 % | 1.67 | $6,050 | −$3,745 | [page](../forwardtest/strategy/strategy-50.md) |
+
 ## Also mentioned in (6 other posts)
 
 - 2023-08-02 — [The Mudder Report 3.0: 7/9/23 - 7/28/23 (Week 23-25)](../content/the-mudder-report/2023-08-02-the-mudder-report-30-7923-72823-week/index.md)

@@ -15,7 +15,7 @@ files:
 
 # Strategy 159
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #159.
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #159 🔑.
 
 **Code in this archive:** needs license key; see [files that need your license key](license-keys.md).
 
@@ -31,13 +31,13 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 159 | NQ | Incubator | 109 | 13 | 84.6 % | 10.17 | $26,240 | −$2,420 | [page](../forwardtest/strategy/strategy-159.md) |
-| Strategy 159 Event Gate | Multi-asset | Observe | 46 | 3 | 66.7 % | 0.58 | −$1,025 | −$2,430 |  |
-| Strategy 159 No Window | NQ | Observe | 32 | 5 | 0 % | 0 | −$13,755 | −$13,755 |  |
+| Strategy 159 | NQ | Incubator | 133 | 17 | 70.6 % | 4.28 | $24,225 | −$4,530 | [page](../forwardtest/strategy/strategy-159.md) |
+| Strategy 159 Event Gate | Multi-asset | Observe | 70 | 7 | 42.9 % | 0.57 | −$3,015 | −$4,505 |  |
+| Strategy 159 No Window | NQ | Incubator | 56 | 12 | 33.3 % | 0.14 | −$60,035 | −$63,115 |  |
 
 ## Also mentioned in (2 other posts)
 

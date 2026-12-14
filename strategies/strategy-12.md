@@ -35,13 +35,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@VMA.cs](../downloads/gdrive/copy-of-strategy-12-nt8__1cPyIPfD9ac5and-BKPPguohMmTG2xJA5/src/Indicators/%40VMA.cs)
   - source: [src/Strategies/Strategy12.cs](../downloads/gdrive/copy-of-strategy-12-nt8__1cPyIPfD9ac5and-BKPPguohMmTG2xJA5/src/Strategies/Strategy12.cs)
 
-## Forward test (atsforwardtest.com)
+## Tested and retired
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
 
-| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 12 | NQ | Core | 50 | 1531 | 36.6 % | 0.86 | −$78,200 | −$83,725 |  |
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 12 | NQ | Nov 19 | Below zero - removed |
+
+## Historical forward-test presence
+
+The [roster saved on 2026-11-17](../data/raw/forwardtest/history/2026-11-17-book.csv) lists this family's deployments and simulated results.
 
 ## Also mentioned in (25 other posts)
 

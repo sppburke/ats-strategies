@@ -64,13 +64,17 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
   - source: [src/Strategy94_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy94_Enhanced.cs)
   - source: [src/Strategy9_Enhanced.cs](../downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/src/Strategy9_Enhanced.cs)
 
-## Forward test (atsforwardtest.com)
+## Tested and retired
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
 
-| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 15 C | NQ | Observe | 114 | 9 | 22.2 % | 0.23 | −$24,695 | −$31,660 |  |
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 15 C | NQ | Sep 17 (last trade) | Removed |
+
+## Historical forward-test presence
+
+The [roster saved on 2026-11-17](../data/raw/forwardtest/history/2026-11-17-book.csv) lists this family's deployments and simulated results.
 
 ## Also mentioned in (44 other posts)
 

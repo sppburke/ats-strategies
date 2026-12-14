@@ -18,7 +18,7 @@ files:
 
 # Strategy 5
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 (re-published on 6/22/26); Automated Trading Strategies: Strategy #5 (unlocked); Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455.
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 (re-published on 6/22/26)🔑; Automated Trading Strategies: Strategy #5 (unlocked); Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 🔑.
 
 **Code in this archive:** open source + needs license key; see [files that need your license key](license-keys.md).
 
@@ -83,12 +83,13 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 5 Enhanced | NQ | Core | 113 | 123 | 39 % | 1.56 | $8,590 | −$2,240 | [page](../forwardtest/strategy/strategy-5-enhanced.md) |
-| Strategy 5 A | NQ | Core | 113 | 85 | 32.9 % | 0.76 | −$32,220 | −$39,150 |  |
+| Strategy 5 Enhanced | NQ | Core | 137 | 150 | 36.7 % | 1.37 | $7,210 | −$2,240 | [page](../forwardtest/strategy/strategy-5-enhanced.md) |
+| Strategy 5 B | NQ | Qualified | 17 | 45 | 33.3 % | 0.99 | −$35 | −$1,410 |  |
+| Strategy 5 A | NQ | Core | 137 | 104 | 34.6 % | 0.96 | −$6,505 | −$39,150 |  |
 
 ## Also mentioned in (23 other posts)
 

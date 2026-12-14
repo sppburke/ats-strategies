@@ -5,11 +5,14 @@ kind: forwardtest-strategy
 section: Forward test
 source: atsforwardtest.com (simulated forward test on live market data)
 fetched_at: '2026-11-17T01:42:56Z'
+removed_upstream: '2026-12-10'
 strategies:
 - '3'
 ---
 
 > Saved from [atsforwardtest.com/strategy/strategy-3-c](https://atsforwardtest.com/strategy/strategy-3-c) on 2026-11-17. Simulated results on live market data, before commissions and slippage, as the site states.
+>
+> **No longer on the site** since 2026-12-10; this is the last copy saved.
 >
 > [Strategy 3 in the catalog](../../strategies/strategy-3.md): its posts and files; code in this archive: open source + needs license key.
 

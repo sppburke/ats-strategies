@@ -1,0 +1,31 @@
+¢ A3 — Looks at every strategy in the forward test that has run at least 20 days, keeps those that have won half their weeks or more, and takes the 3
+with the smallest average week. A fixed rule, scored forward from the week of Oct 26.
+« A4— Looks at every strategy in the forward test that has run at least 20 days and has at least four weeks of record, keeps those that have won half
+their weeks or more, and takes the 6 with the lowest profit factor. A fixed rule, scored forward from the week of Oct 26.
+© A2— Looks at every strategy in the forward test that has run at least 20 days, leaving out the E-mini S&P and Dow, keeps those that have won half
+their weeks or more, and takes the 3 with the smallest average week. A fixed rule, scored forward from the week of Oct 26.
+the-6-withthe-lowest-profit factor,A-fixed_rule,scored-forward-fromtheweekof Oct26,
+C1. Takes the-2-strategies-that the-most-fixed-tules-agree.on,
+ae f f £Oct 26
+F fit fi f f £Oct26
+fol p : ition f f fi
+iyof. , ; f
+ee f fi F f £ Oct 26.
+« V4.2 — Among strategies with a profit factor above 2, takes the 4 with the smallest average week. A fixed rule, scored forward from the week of
+Oct 26.
+26
+¢ V2.1 — Among strategies with a profit factor above 1, takes the 3 with the smallest average week. A fixed rule.
+G1—R ‘ é fini ' ;
+¢ V2.9 — Among strategies with a profit factor above 2, takes the 3 with the smallest average week. A fixed rule, scored forward from the week of
+Oct 26.
+* G6 — Blends the small-winner rule with weekly reliability.
+¢ V2.3 — Takes the 3 strategies (profit factor above 1.2) with the smallest week-to-week swing. A fixed rule.
+© V3.7 — Takes the 3 strategies with the smallest best week so far. A fixed rule, scored forward from the week of Oct 26.
+, ;
+¢ V2.2 — Among strategies with a profit factor above 1, takes the 5 with the smallest average week. A fixed rule.
+weelc-of-Oct26-
+the-weelc-efOct26-
+e é m G1,G2.G3, GA G5, G6 G7 CB1G5,GZ GE
+« DF2 —A fixed daily rule: among yesterday's losers, the two with the smallest average day.
+D 4 5 Sat ane 4 ‘ e
+* D3 — A daily selector: each day it follows whichever daily model has the best hit rate so far.

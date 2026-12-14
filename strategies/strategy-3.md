@@ -20,7 +20,7 @@ files:
 
 # Strategy 3
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #3; Automated Trading Strategies: Strategy #3 Enhanced (Updated Feb 26, 2026).
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #3; Automated Trading Strategies: Strategy #3 Enhanced (Updated Feb 26, 2026) 🔑.
 
 **Code in this archive:** open source + needs license key; see [files that need your license key](license-keys.md).
 
@@ -86,17 +86,26 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 3 C | NQ | Core | 68 | 363 | 37.5 % | 1.33 | $92,135 | −$23,525 | [page](../forwardtest/strategy/strategy-3-c.md) |
-| Strategy 3 D | NQ | Core | 113 | 183 | 44.8 % | 1.42 | $90,770 | −$49,140 | [page](../forwardtest/strategy/strategy-3-d.md) |
-| Strategy 3 A | NQ | Core | 114 | 387 | 37.2 % | 1.06 | $22,710 | −$50,540 |  |
-| Strategy 3 B | ZN | Core | 114 | 320 | 28.8 % | 0.56 | −$10,844 | −$11,281 |  |
+| Strategy 3 C | NQ | Core | 92 | 508 | 39.4 % | 1.29 | $122,840 | −$28,350 | [page](../forwardtest/strategy/strategy-3-c.md) |
+| Strategy 3 D | NQ | Core | 137 | 225 | 45.3 % | 1.32 | $95,240 | −$49,140 | [page](../forwardtest/strategy/strategy-3-d.md) |
+| Strategy 3 E | NQ | Qualified | 18 | 161 | 42.9 % | 1.15 | $21,670 | −$26,580 |  |
+| Strategy 3 A | NQ | Core | 138 | 473 | 37.2 % | 0.98 | −$13,125 | −$62,340 |  |
 
-## Also mentioned in (90 other posts)
+## Tested and retired
 
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
+
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 3 B | ZN | Nov 23 | Profit factor 0.5 to 0.85 after 30+ days - removed |
+
+## Also mentioned in (91 other posts)
+
+- 2026-11-29 — [Wave 4, 19 Weeks Into a 24-Week Test: The Selection Model Crumbles, and Bernie Bernoulli Becomes the APM to Beat](../content/newsletter/2026-11-29-wave-4-19-weeks-into-a-24-week-test/index.md)
 - 2026-11-15 — [Wave 4, 17 Weeks Into a 24-Week Test: Automated Portfolio Manager Bernie Bernoulli HMM Takes a Seat](../content/newsletter/2026-11-15-wave-4-17-weeks-into-a-24-week-test/index.md)
 - 2026-11-08 — [Wave 4, 16 Weeks Into a 24-Week Test: It Worked](../content/newsletter/2026-11-08-wave-4-16-weeks-into-a-24-week-test/index.md)
 - 2026-11-05 — [The First 100 Days of the ATS Forward Test](../content/newsletter/2026-11-05-the-first-100-days-of-the-ats-forward/index.md)
@@ -136,5 +145,4 @@ Every deployment of this number in the author's simulated forward test on live m
 - 2025-06-29 — [The Holy Grail Is A Process Not A Strategy](../content/ats-research/2025-06-29-the-holy-grail-is-a-process-not-a/index.md)
 - 2025-06-01 — [Using Information Theory To Determine Bar Type & Frequency (Part 1)](../content/ats-research/2025-06-01-using-information-theory-to-determine/index.md)
 - 2025-05-14 — [Q2 2025 Forward Test Results (Week 7)](../content/the-mudder-report/2025-05-14-q2-2025-forward-test-results/index.md)
-- 2025-04-20 — [Automated Trading Strategy #93: Set Your Trading Strategies On FIRE](../content/strategy-descriptions/2025-04-20-automated-trading-strategy-93-set/index.md)
-- … and 50 earlier posts (search the index with `ats search --strategy 3 …`).
+- … and 51 earlier posts (search the index with `ats search --strategy 3 …`).

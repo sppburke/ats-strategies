@@ -1,57 +1,82 @@
 name,slug,ats_id,variant,series,instrument,stage,since,days_running,net,profit_factor,closed_trades,win_rate_pct,median_trade,average_win,average_loss,worst_stretch,best_day,worst_day,longest_losing_run,days_traded,profitable_days_pct,last15_net,last15_profit_factor,position_now,url
 Strategy 188,strategy-188,188,,ATS,NQ,Core,"Sep 7, 2026",71,353380,1.44,743,43,-180,3624,-1867,-149340,60105,-70400,30,47,64,116285,1.36,Flat,https://atsforwardtest.com/strategy/strategy-188
-Strategy 195 IN TRADE,strategy-195,195,IN TRADE,ATS,Multi-asset,Core,"Sep 9, 2026",69,324890,1.72,314,60,600,4120,-3598,-106120,106605,-77030,20,23,61,324365,1.86,In a trade,https://atsforwardtest.com/strategy/strategy-195
-Strategy 192 IN TRADE,strategy-192,192,IN TRADE,ATS,Multi-asset,Core,"Sep 9, 2026",69,259785,1.79,253,59,640,3946,-3186,-126315,114400,-46560,19,19,53,234345,1.75,In a trade,https://atsforwardtest.com/strategy/strategy-192
+Strategy 195,strategy-195,195,,ATS,Multi-asset,Core,"Sep 9, 2026",69,324890,1.72,314,60,600,4120,-3598,-106120,106605,-77030,20,23,61,324365,1.86,In a trade,https://atsforwardtest.com/strategy/strategy-195
+Strategy 192,strategy-192,192,,ATS,Multi-asset,Core,"Sep 9, 2026",69,259785,1.79,253,59,640,3946,-3186,-126315,114400,-46560,19,19,53,234345,1.75,In a trade,https://atsforwardtest.com/strategy/strategy-192
+Strategy 115 B,strategy-115-b,115,B,ATS,NQ,Core,"Jul 28, 2026",136,107725,1.28,362,46,,2927,-1929,-37890,35115,-11280,7,92,57,25610,1.29,In a trade,https://atsforwardtest.com/strategy/strategy-115-b
+Strategy 3 D,strategy-3-d,3,D,ATS,NQ,Core,"Jul 27, 2026",137,95240,1.32,225,45,,3873,-2438,-49140,28315,-18980,8,92,50,11610,1.15,In a trade,https://atsforwardtest.com/strategy/strategy-3-d
 Strategy 3 C,strategy-3-c,3,C,ATS,NQ,Core,"Sep 10, 2026",68,92135,1.33,363,38,-280,2717,-1222,-23525,37165,-14740,11,46,57,67380,1.62,Flat,https://atsforwardtest.com/strategy/strategy-3-c
-Strategy 3 D,strategy-3-d,3,D,ATS,NQ,Core,"Jul 27, 2026",113,90770,1.42,183,45,-305,3731,-2130,-49140,28315,-13445,8,76,50,24635,1.39,Flat,https://atsforwardtest.com/strategy/strategy-3-d
-Strategy 115 B,strategy-115-b,115,B,ATS,NQ,Core,"Jul 28, 2026",112,90500,1.33,302,47,-125,2605,-1719,-37890,35115,-11280,7,76,59,44185,1.72,Flat,https://atsforwardtest.com/strategy/strategy-115-b
-Strategy 134 B,strategy-134-b,134,B,ATS,NQ,Core,"Jul 28, 2026",112,62835,1.69,87,30,-820,5935,-1500,-20715,17050,-7120,11,56,41,18490,1.64,Flat,https://atsforwardtest.com/strategy/strategy-134-b
-Strategy 93,strategy-93,93,,ATS,NQ,Incubator,"Oct 4, 2026",44,58240,2.36,25,56,1405,7219,-3894,-14675,22200,-14675,3,22,59,50540,2.69,Flat,https://atsforwardtest.com/strategy/strategy-93
-Strategy 9,strategy-9,9,,ATS,NQ,Core,"Jul 26, 2026",114,56720,1.37,102,47,-232,4392,-2854,-38510,31355,-12890,7,65,52,58810,2.49,Flat,https://atsforwardtest.com/strategy/strategy-9
+Strategy 184,strategy-184,184,,ATS,NQ,Core,"Sep 16, 2026",86,91470,1.61,134,53,,3418,-2400,-27145,27870,-10300,5,53,57,58395,2.17,Flat,https://atsforwardtest.com/strategy/strategy-184
+Strategy 9,strategy-9,9,,ATS,NQ,Core,"Jul 26, 2026",138,57015,1.29,120,47,,4525,-3068,-38510,31355,-12890,7,77,52,835,1.02,In a trade,https://atsforwardtest.com/strategy/strategy-9
+Strategy 182,strategy-182,182,,ATS,NQ,Core,"Sep 16, 2026",86,48020,1.44,148,44,,2434,-1344,-33115,24200,-6645,7,56,48,18970,1.43,Flat,https://atsforwardtest.com/strategy/strategy-182
+Strategy 134 B,strategy-134-b,134,B,ATS,NQ,Core,"Jul 28, 2026",136,45115,1.34,107,29,,5688,-1726,-27295,17050,-10520,11,71,38,-17720,0.55,In a trade,https://atsforwardtest.com/strategy/strategy-134-b
+Strategy 185,strategy-185,185,,ATS,NQ,Core,"Sep 15, 2026",87,43505,1.29,87,49,,4493,-3402,-33850,27655,-25830,6,50,54,-9940,0.86,In a trade,https://atsforwardtest.com/strategy/strategy-185
 Strategy 108 v2 A,strategy-108-v2-a,108,v2 A,ATS,NQ,Core,"Jul 27, 2026",113,41080,1.39,799,3,-105,6383,-136,-32915,17130,-10810,150,65,31,19445,1.79,Flat,https://atsforwardtest.com/strategy/strategy-108-v2-a
-Strategy 185,strategy-185,185,,ATS,NQ,Qualified,"Sep 15, 2026",63,36840,1.39,69,49,-95,3885,-2721,-25060,13800,-9950,5,37,54,865,1.02,Flat,https://atsforwardtest.com/strategy/strategy-185
-Strategy 14 B,strategy-14-b,14,B,ATS,ES,Qualified,"Jul 27, 2026",113,36588,1.78,73,53,112,2134,-1372,-8725,16862,-5200,6,54,54,18862,2.03,Flat,https://atsforwardtest.com/strategy/strategy-14-b
+Strategy 93,strategy-93,93,,ATS,NQ,Qualified,"Oct 4, 2026",68,39805,1.3,37,51,,9034,-7324,-74080,31390,-51670,5,32,53,13150,1.14,In a trade,https://atsforwardtest.com/strategy/strategy-93
+Strategy 16,strategy-16,16,,ATS,NQ,Qualified,"Nov 19, 2026",22,36285,1.69,45,40,,4919,-1935,-18720,24915,-11850,4,15,53,36285,1.69,Flat,https://atsforwardtest.com/strategy/strategy-16
+Strategy 14 B,strategy-14-b,14,B,ATS,ES,Core,"Jul 27, 2026",137,35200,1.49,97,47,,2342,-1451,-15400,16862,-5988,8,68,51,-2662,0.9,Flat,https://atsforwardtest.com/strategy/strategy-14-b
 Strategy 85,strategy-85,85,,ATS,NQ,Incubator,"Oct 4, 2026",44,34845,2.13,22,68,942,4377,-4401,-23180,22130,-11410,2,22,68,38250,3.54,Flat,https://atsforwardtest.com/strategy/strategy-85
-Strategy 184 IN TRADE,strategy-184,184,IN TRADE,ATS,NQ,Core,"Sep 16, 2026",62,33075,1.33,98,51,38,2688,-2111,-27145,19560,-10300,5,38,53,14840,1.36,In a trade,https://atsforwardtest.com/strategy/strategy-184
-Strategy 182 IN TRADE,strategy-182,182,IN TRADE,ATS,NQ,Core,"Sep 16, 2026",62,28700,1.43,105,43,-180,2116,-1108,-17190,14240,-6580,7,39,51,21405,1.74,In a trade,https://atsforwardtest.com/strategy/strategy-182
+Strategy 115,strategy-115,115,,ATS,NQ,Core,"Jul 26, 2026",138,33705,1.3,139,42,,2450,-1403,-19520,23840,-10790,6,57,44,14075,1.42,Flat,https://atsforwardtest.com/strategy/strategy-115
+Strategy 19,strategy-19,19,,ATS,NQ,Qualified,"Nov 19, 2026",22,33440,1.49,75,45,,2979,-1655,-13630,17645,-12410,7,14,79,33440,1.49,In a trade,https://atsforwardtest.com/strategy/strategy-19
 Strategy 108 v2 B,strategy-108-v2-b,108,v2 B,ATS,NQ,Core,"Jul 27, 2026",113,28455,1.32,830,3,-100,4181,-111,-28365,16130,-7080,140,42,38,35790,2.34,Flat,https://atsforwardtest.com/strategy/strategy-108-v2-b
-Strategy 159,strategy-159,159,,ATS,NQ,Incubator,"Jul 31, 2026",109,26240,10.17,13,85,1335,2645,-1430,-2420,19910,-2420,1,8,88,26240,10.17,Flat,https://atsforwardtest.com/strategy/strategy-159
+Strategy 25,strategy-25,25,,ATS,NQ,Incubator,"Nov 13, 2026",28,26145,1.67,16,44,,9329,-4351,-18495,24945,-15030,3,14,50,26145,1.67,In a trade,https://atsforwardtest.com/strategy/strategy-25
+Strategy 181,strategy-181,181,,ATS,NQ,Qualified,"Sep 15, 2026",87,24555,1.45,30,53,,4925,-3874,-20950,24015,-9600,4,27,52,11595,1.29,Flat,https://atsforwardtest.com/strategy/strategy-181
+Strategy 159,strategy-159,159,,ATS,NQ,Incubator,"Jul 31, 2026",133,24225,4.28,17,71,,2635,-1478,-4530,19910,-2625,3,10,80,24225,4.28,Flat,https://atsforwardtest.com/strategy/strategy-159
+Strategy 245,strategy-245,245,,ATS,ES,Core,"Sep 22, 2026",80,21788,1.26,94,56,,1972,-2017,-22250,13325,-12275,7,51,53,-1037,0.97,In a trade,https://atsforwardtest.com/strategy/strategy-245
 Strategy 95,strategy-95,95,,ATS,NQ,Incubator,"Sep 29, 2026",49,19330,1.26,27,59,2245,5888,-6808,-32555,22130,-18965,3,26,58,27545,1.72,Flat,https://atsforwardtest.com/strategy/strategy-95
 Strategy 96,strategy-96,96,,ATS,NQ,Incubator,"Nov 5, 2026",12,18690,1.88,34,41,-210,2851,-1061,-11005,9650,9040,9,2,100,18690,1.88,Flat,https://atsforwardtest.com/strategy/strategy-96
-Strategy 245 IN TRADE,strategy-245,245,IN TRADE,ATS,ES,Qualified,"Sep 22, 2026",56,18650,1.36,73,58,162,1691,-1689,-22250,13325,-11450,7,35,54,-10775,0.67,In a trade,https://atsforwardtest.com/strategy/strategy-245
-Strategy 246 IN TRADE,strategy-246,246,IN TRADE,ATS,ES,Qualified,"Sep 22, 2026",56,18588,1.35,72,57,125,1733,-1692,-22362,13338,-11450,7,35,54,-10900,0.67,In a trade,https://atsforwardtest.com/strategy/strategy-246
-Strategy 181,strategy-181,181,,ATS,NQ,Incubator,"Sep 15, 2026",63,18045,1.64,18,67,1078,3859,-4711,-9600,15015,-9600,2,17,65,20935,1.84,Flat,https://atsforwardtest.com/strategy/strategy-181
+Strategy 246,strategy-246,246,,ATS,ES,Qualified,"Sep 22, 2026",56,18588,1.35,72,57,125,1733,-1692,-22362,13338,-11450,7,35,54,-10900,0.67,In a trade,https://atsforwardtest.com/strategy/strategy-246
+Strategy 279,strategy-279,279,,ATS,NQ,Core,"Sep 23, 2026",79,17830,1.92,161,38,,600,-196,-4250,20605,-865,7,42,38,19330,3.9,Flat,https://atsforwardtest.com/strategy/strategy-279
+Strategy 59,strategy-59,59,,ATS,NQ,Observe,"Nov 15, 2026",26,17670,11.98,5,60,,6427,-805,-1610,15170,-845,2,5,60,17670,11.98,Flat,https://atsforwardtest.com/strategy/strategy-59
 Strategy 210 C,strategy-210-c,210,C,ATS,NQ,Core,"Oct 2, 2026",46,17295,1.56,155,36,-120,876,-309,-3630,5405,-1450,6,30,50,14680,1.88,Flat,https://atsforwardtest.com/strategy/strategy-210-c
 Strategy 14 A,strategy-14-a,14,A,ATS,GC,Qualified,"Jul 27, 2026",113,16270,1.36,35,49,-220,3593,-2489,-23690,8830,-9700,8,28,57,11890,1.79,Flat,https://atsforwardtest.com/strategy/strategy-14-a
-Strategy 48,strategy-48,48,,ATS,NQ,Incubator,"Oct 7, 2026",41,16265,4.51,21,24,-135,4180,-309,-2230,8200,-1105,6,12,42,16265,4.51,Flat,https://atsforwardtest.com/strategy/strategy-48
+Strategy 48,strategy-48,48,,ATS,NQ,Qualified,"Oct 7, 2026",65,14160,3.03,31,19,,3521,-290,-3120,8200,-1105,11,18,28,2955,1.45,Flat,https://atsforwardtest.com/strategy/strategy-48
 Strategy 214,strategy-214,214,,ATS,MNQ,Core,"Sep 7, 2026",71,13678,1.33,291,41,-56,457,-240,-9484,8496,-4950,17,47,60,1905,1.1,Flat,https://atsforwardtest.com/strategy/strategy-214
-Strategy 4,strategy-4,4,,ATS,ES,Incubator,"Aug 4, 2026",105,13062,2.38,13,31,-338,5638,-1054,-4550,10862,-2225,6,13,31,13062,2.38,Flat,https://atsforwardtest.com/strategy/strategy-4
+Strategy 134 C,strategy-134-c,134,C,ATS,NQ,Observe,"Nov 23, 2026",18,13550,4.89,5,60,,5678,-1742,-1950,10510,-1950,1,5,60,13550,4.89,Flat,https://atsforwardtest.com/strategy/strategy-134-c
+Strategy 244,strategy-244,244,,ATS,YM,Qualified,"Oct 12, 2026",60,13075,2.57,43,51,,973,-397,-2315,3740,-1320,7,30,57,8425,2.81,Flat,https://atsforwardtest.com/strategy/strategy-244
+Strategy 4,strategy-4,4,,ATS,ES,Incubator,"Aug 4, 2026",129,12175,2.08,15,33,,4688,-1126,-4550,10862,-2225,6,15,33,12175,2.08,Flat,https://atsforwardtest.com/strategy/strategy-4
 Strategy 160,strategy-160,160,,ATS,NQ,Observe,"Sep 17, 2026",61,11940,4.9,4,75,5000,5000,-3060,-3060,5000,-3060,1,4,75,11940,4.9,Flat,https://atsforwardtest.com/strategy/strategy-160
-Strategy 134,strategy-134,134,,ATS,NQ,Incubator,"Jul 26, 2026",114,11385,2.89,22,50,32,1584,-549,-2675,6995,-1445,5,22,50,1630,1.34,Flat,https://atsforwardtest.com/strategy/strategy-134
+Strategy 150,strategy-150,150,,ATS,MNQ,Core,"Jul 28, 2026",136,11930,1.3,1411,6,,654,-30,-4219,3953,-1906,64,91,47,5688,1.83,In a trade,https://atsforwardtest.com/strategy/strategy-150
+Strategy 206,strategy-206,206,,ATS,NQ,Qualified,"Sep 22, 2026",80,11335,1.97,55,51,,823,-434,-2715,1525,-790,5,55,51,5505,2.74,Flat,https://atsforwardtest.com/strategy/strategy-206
 Strategy 210 A,strategy-210-a,210,A,ATS,NQ,Core,"Oct 2, 2026",46,11080,1.35,155,35,-130,788,-312,-7655,4855,-1365,8,30,47,13615,1.82,Flat,https://atsforwardtest.com/strategy/strategy-210-a
-Strategy 98,strategy-98,98,,ATS,NQ,Incubator,"Oct 5, 2026",43,8885,1.9,22,64,408,1337,-1229,-5285,4385,-4915,2,14,71,8885,1.9,Flat,https://atsforwardtest.com/strategy/strategy-98
-Strategy 5 Enhanced,strategy-5-enhanced,5,Enhanced,ATS,NQ,Core,"Jul 27, 2026",113,8590,1.56,123,39,-200,500,-205,-2240,5145,-625,8,59,51,2650,1.58,Flat,https://atsforwardtest.com/strategy/strategy-5-enhanced
+Strategy 98,strategy-98,98,,ATS,NQ,Qualified,"Oct 5, 2026",67,10920,1.39,43,60,,1505,-1660,-7210,8175,-5740,3,24,58,10795,1.51,Flat,https://atsforwardtest.com/strategy/strategy-98
+Strategy 255,strategy-255,255,,ATS,NQ,Qualified,"Nov 20, 2026",21,10590,1.26,41,56,,2244,-2279,-13730,11130,-8020,3,13,62,10590,1.26,In a trade,https://atsforwardtest.com/strategy/strategy-255
+Strategy 247,strategy-247,247,,ATS,MNQ,Core,"Sep 22, 2026",80,10490,1.64,89,64,,470,-509,-5038,2770,-2592,7,51,57,3527,1.63,In a trade,https://atsforwardtest.com/strategy/strategy-247
+Strategy 249,strategy-249,249,,ATS,NQ,Qualified,"Oct 2, 2026",70,9095,1.7,32,28,,2463,-568,-5865,9705,-2210,8,14,43,9095,1.7,Flat,https://atsforwardtest.com/strategy/strategy-249
+Strategy 210 G,strategy-210-g,210,G,ATS,NQ,Incubator,"Dec 2, 2026",9,8815,1.63,38,42,,1422,-633,-4785,6645,-1440,8,7,43,8815,1.63,Flat,https://atsforwardtest.com/strategy/strategy-210-g
 Strategy 210 B,strategy-210-b,210,B,ATS,NQ,Core,"Oct 5, 2026",43,8475,1.27,151,34,-125,784,-315,-6330,3675,-1835,10,29,45,11945,1.66,Flat,https://atsforwardtest.com/strategy/strategy-210-b
-Strategy 152 IN TRADE,strategy-152,152,IN TRADE,ATS,MNQ,Core,"Jul 28, 2026",112,7786,1.25,1173,6,-22,589,-29,-3440,3953,-1906,64,77,45,8646,2.3,In a trade,https://atsforwardtest.com/strategy/strategy-152
+Strategy 134,strategy-134,134,,ATS,NQ,Qualified,"Jul 26, 2026",138,8455,1.49,30,47,,1840,-1082,-8280,6995,-8280,5,28,50,-3660,0.77,Flat,https://atsforwardtest.com/strategy/strategy-134
+Strategy 210 H,strategy-210-h,210,H,ATS,NQ,Incubator,"Dec 2, 2026",9,7815,1.6,31,36,,1891,-649,-4185,8235,-1195,5,7,43,7815,1.6,Flat,https://atsforwardtest.com/strategy/strategy-210-h
+Strategy 152,strategy-152,152,,ATS,MNQ,Core,"Jul 28, 2026",112,7786,1.25,1173,6,-22,589,-29,-3440,3953,-1906,64,77,45,8646,2.3,In a trade,https://atsforwardtest.com/strategy/strategy-152
+Strategy 287,strategy-287,287,,ATS,CL,Qualified,"Sep 21, 2026",81,7040,1.53,51,47,,849,-494,-3580,2740,-1450,4,35,49,1660,1.22,In a trade,https://atsforwardtest.com/strategy/strategy-287
+Strategy 5 Enhanced,strategy-5-enhanced,5,Enhanced,ATS,NQ,Core,"Jul 27, 2026",137,6995,1.35,151,36,,487,-206,-2240,5145,-830,8,71,48,-810,0.85,Flat,https://atsforwardtest.com/strategy/strategy-5-enhanced
 Strategy 179,strategy-179,179,,ATS,CL,Qualified,"Sep 21, 2026",57,6840,1.69,37,51,70,878,-547,-3580,2740,-1450,4,25,52,5780,1.95,Flat,https://atsforwardtest.com/strategy/strategy-179
-Strategy 247 IN TRADE,strategy-247,247,IN TRADE,ATS,MNQ,Qualified,"Sep 22, 2026",56,5985,1.56,65,62,22,416,-426,-5038,2452,-2234,7,34,56,-1473,0.79,In a trade,https://atsforwardtest.com/strategy/strategy-247
-Strategy 206,strategy-206,206,,ATS,NQ,Qualified,"Sep 22, 2026",56,5965,1.8,37,49,-200,748,-394,-2715,965,-790,5,37,49,3370,1.97,Flat,https://atsforwardtest.com/strategy/strategy-206
-Strategy 244,strategy-244,244,,ATS,YM,Incubator,"Oct 12, 2026",36,5535,2.33,23,44,-60,969,-320,-2315,2305,-1320,7,17,53,3880,1.93,Flat,https://atsforwardtest.com/strategy/strategy-244
+Strategy 162,strategy-162,162,,ATS,NQ,Incubator,"Aug 6, 2026",127,6425,1.7,18,67,,1299,-1527,-8430,4560,-4135,5,17,65,9925,2.85,Flat,https://atsforwardtest.com/strategy/strategy-162
+Strategy 210 F,strategy-210-f,210,F,ATS,NQ,Incubator,"Dec 2, 2026",9,6050,1.37,38,32,,1867,-629,-5000,4810,-1480,4,7,57,6050,1.37,Flat,https://atsforwardtest.com/strategy/strategy-210-f
+Strategy 50,strategy-50,50,,ATS,NQ,Incubator,"Nov 17, 2026",24,6050,1.67,28,68,,793,-1001,-3745,3060,-2430,2,10,70,6050,1.67,Flat,https://atsforwardtest.com/strategy/strategy-50
+Strategy 149,strategy-149,149,,ATS,YM,Qualified,"Sep 22, 2026",80,5615,4.97,73,96,,100,-472,-990,400,-990,1,48,96,,,Flat,https://atsforwardtest.com/strategy/strategy-149
 Strategy 243,strategy-243,243,,ATS,NQ,Incubator,"Oct 2, 2026",46,5420,1.67,28,43,-350,1123,-503,-2190,2375,-855,3,28,43,2660,1.52,Flat,https://atsforwardtest.com/strategy/strategy-243
+Strategy 220,strategy-220,220,,ATS,Multi-asset,Incubator,"Dec 2, 2026",9,5380,3.15,15,67,,788,-500,-1720,3190,-1350,2,6,67,5380,3.15,Flat,https://atsforwardtest.com/strategy/strategy-220
+Strategy 81,strategy-81,81,,ATS,NQ,Incubator,"Oct 9, 2026",63,5345,4.09,21,71,,472,-288,-805,1465,-545,2,16,62,5290,4.06,Flat,https://atsforwardtest.com/strategy/strategy-81
 Strategy 29,strategy-29,29,,ATS,NQ,Observe,"Nov 12, 2026",5,4700,1.29,6,50,-1262,6970,-5403,-16210,18045,-13345,3,2,50,4700,1.29,Flat,https://atsforwardtest.com/strategy/strategy-29
 Strategy 130,strategy-130,130,,ATS,NQ,Core,"Jul 28, 2026",112,4595,1.38,75,43,-250,525,-284,-2735,2035,-1625,5,45,47,510,1.11,Flat,https://atsforwardtest.com/strategy/strategy-130
-Strategy 99,strategy-99,99,,ATS,NQ,Incubator,"Aug 14, 2026",95,4560,1.49,27,56,175,930,-853,-5005,2310,-1665,3,13,62,4560,1.49,Flat,https://atsforwardtest.com/strategy/strategy-99
-Strategy 4 Enhanced,strategy-4-enhanced,4,Enhanced,ATS,NQ,Incubator,"Jul 28, 2026",112,4265,2.07,26,27,-200,1179,-210,-1970,5635,-465,5,19,32,-1735,0.48,Flat,https://atsforwardtest.com/strategy/strategy-4-enhanced
+Strategy 99,strategy-99,99,,ATS,NQ,Incubator,"Aug 14, 2026",119,4560,1.49,27,56,,930,-853,-5005,2310,-1665,3,13,62,4560,1.49,Flat,https://atsforwardtest.com/strategy/strategy-99
+Strategy 112 Stop Exit,strategy-112-stop-exit,112,Stop Exit,ATS,NQ,Incubator,"Nov 29, 2026",12,4360,1.26,98,14,,1523,-202,-6400,4635,-2540,30,8,62,4360,1.26,Flat,https://atsforwardtest.com/strategy/strategy-112-stop-exit
 Strategy 178,strategy-178,178,,ATS,RTY,Qualified,"Sep 16, 2026",62,4215,1.3,45,56,115,735,-708,-3030,2570,-2445,4,31,52,3735,1.54,Flat,https://atsforwardtest.com/strategy/strategy-178
-Strategy 149,strategy-149,149,,ATS,YM,Qualified,"Sep 22, 2026",56,3605,3.55,53,94,100,100,-472,-990,400,-990,1,33,94,1780,5.19,Flat,https://atsforwardtest.com/strategy/strategy-149
+Strategy 4 Enhanced,strategy-4-enhanced,4,Enhanced,ATS,NQ,Incubator,"Jul 28, 2026",136,4055,1.97,27,26,,1179,-210,-2180,5635,-465,5,20,30,-1935,0.38,Flat,https://atsforwardtest.com/strategy/strategy-4-enhanced
 Strategy 204,strategy-204,204,,ATS,6E,Core,"Sep 14, 2026",64,3500,1.29,181,45,-12,192,-126,-2438,969,-912,5,43,65,1012,1.21,Flat,https://atsforwardtest.com/strategy/strategy-204
-Strategy 47 A,strategy-47-a,47,A,ATS,CL,Qualified,"Jul 27, 2026",113,3470,,37,95,70,99,,,470,0,0,26,92,,,Flat,https://atsforwardtest.com/strategy/strategy-47-a
 Strategy 223,strategy-223,223,,ATS,Multi-asset,Observe,"Sep 9, 2026",69,3085,2.02,9,44,-10,1528,-605,-3015,4575,-1880,4,9,44,3085,2.02,Flat,https://atsforwardtest.com/strategy/strategy-223
-Strategy 102,strategy-102,102,,ATS,NQ,Observe,"Sep 30, 2026",48,2805,2.7,7,29,-215,2228,-330,-1055,2925,-595,4,6,33,2805,2.7,Flat,https://atsforwardtest.com/strategy/strategy-102
-Strategy 158 — BTC,strategy-158-btc,158,BTC,ATS,BTC,Observe,"Jul 29, 2026",111,2475,1.72,7,57,500,1475,-1142,-2075,3125,-2075,2,7,57,2475,1.72,Flat,https://atsforwardtest.com/strategy/strategy-158-btc
-Strategy 81,strategy-81,81,,ATS,NQ,Incubator,"Oct 9, 2026",39,1495,1.9,14,64,60,351,-333,-805,1465,-545,2,10,50,1495,1.9,Flat,https://atsforwardtest.com/strategy/strategy-81
+Strategy 47 A,strategy-47-a,47,A,ATS,CL,Qualified,"Jul 27, 2026",137,3040,4.04,40,92,,109,-1000,-1000,470,-1000,1,29,90,940,1.94,Flat,https://atsforwardtest.com/strategy/strategy-47-a
+Strategy 102,strategy-102,102,,ATS,NQ,Observe,"Sep 30, 2026",72,2690,2.09,9,33,,1717,-410,-1865,2925,-810,5,8,38,2690,2.09,Flat,https://atsforwardtest.com/strategy/strategy-102
+Strategy 158 BTC,strategy-158-btc,158,BTC,ATS,BTC,Observe,"Jul 29, 2026",135,2475,1.72,7,57,,1475,-1142,-2075,3125,-825,2,6,50,2475,1.72,Flat,https://atsforwardtest.com/strategy/strategy-158-btc
+Strategy 178 E,strategy-178-e,178,E,ATS,NQ,Incubator,"Dec 2, 2026",9,1985,1.45,42,50,,303,-208,-945,805,-245,4,7,71,1985,1.45,Flat,https://atsforwardtest.com/strategy/strategy-178-e
+Strategy 16 v2,strategy-16-v2,16,v2,ATS,NQ,Incubator,"Nov 20, 2026",21,1895,4.83,25,92,,104,-248,-420,510,-120,1,12,92,1895,4.83,Flat,https://atsforwardtest.com/strategy/strategy-16-v2
+Strategy 147 A,strategy-147-a,147,A,ATS,MNQ,Qualified,"Nov 23, 2026",18,1780,1.35,179,4,,858,-30,-2040,1617,-1326,56,10,60,1780,1.35,In a trade,https://atsforwardtest.com/strategy/strategy-147-a
+Strategy 152 A,strategy-152-a,152,A,ATS,MNQ,Qualified,"Nov 23, 2026",18,1777,1.35,179,4,,857,-30,-2040,1618,-1324,56,10,60,1777,1.35,In a trade,https://atsforwardtest.com/strategy/strategy-152-a
+Strategy 150 A,strategy-150-a,150,A,ATS,MNQ,Qualified,"Nov 23, 2026",18,1749,1.34,180,4,,857,-30,-2078,1617,-1324,56,10,50,1749,1.34,In a trade,https://atsforwardtest.com/strategy/strategy-150-a
+Strategy 196,strategy-196,196,,ATS,MHG,Qualified,"Sep 11, 2026",91,1744,3.64,55,69,,63,-44,-416,1059,-211,5,10,60,1744,3.64,Flat,https://atsforwardtest.com/strategy/strategy-196
 Strategy 228,strategy-228,228,,ATS,NQ,Observe,"Oct 9, 2026",39,1445,15.45,4,75,255,515,-100,-100,1035,25,1,3,100,1445,15.45,Flat,https://atsforwardtest.com/strategy/strategy-228
 Strategy 240,strategy-240,240,,ATS,MNQ,Incubator,"Oct 9, 2026",39,1124,1.39,25,52,136,307,-239,-1811,998,-650,4,25,52,1602,2.04,Flat,https://atsforwardtest.com/strategy/strategy-240
-Strategy 242,strategy-242,242,,ATS,MYM,Incubator,"Oct 9, 2026",39,1090,3.67,25,60,22,100,-41,-172,268,-104,2,25,60,664,3.31,Flat,https://atsforwardtest.com/strategy/strategy-242
-Strategy 196 IN TRADE,strategy-196,196,IN TRADE,ATS,MHG,Qualified,"Sep 11, 2026",67,781,2.38,44,68,15,45,-47,-320,360,-211,5,8,62,781,2.38,In a trade,https://atsforwardtest.com/strategy/strategy-196
+Strategy 242,strategy-242,242,,ATS,MYM,Qualified,"Oct 9, 2026",63,636,1.46,43,58,,80,-81,-597,268,-250,2,43,58,-347,0.52,Flat,https://atsforwardtest.com/strategy/strategy-242
 Strategy 87,strategy-87,87,,ATS,NQ,Observe,"Sep 29, 2026",49,540,1.98,5,60,35,363,-275,-515,1055,-515,1,2,50,540,1.98,Flat,https://atsforwardtest.com/strategy/strategy-87
+Strategy 228 A,strategy-228-a,228,A,ATS,NQ,Incubator,"Oct 9, 2026",63,510,1.5,11,54,,256,-205,-725,720,-460,2,7,57,510,1.5,Flat,https://atsforwardtest.com/strategy/strategy-228-a
+Strategy 253,strategy-253,253,,ATS,MNQ,Observe,"Dec 2, 2026",9,318,1.49,6,50,,324,-218,-275,338,-275,1,6,50,318,1.49,Flat,https://atsforwardtest.com/strategy/strategy-253

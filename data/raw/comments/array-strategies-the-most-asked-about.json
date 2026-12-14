@@ -1,0 +1,40 @@
+{
+ "post_id": 228120887,
+ "slug": "array-strategies-the-most-asked-about",
+ "listed_comment_count": 2,
+ "total": 2,
+ "fetched_at": "2026-12-10T16:02:36Z",
+ "comments": [
+  {
+   "id": 406120532,
+   "date": "2026-12-07T01:54:40.827Z",
+   "edited_at": null,
+   "name": "Kevin Lytle",
+   "body": "Does your brain ever slow down?!  The ideas and strategies you come up with are pretty impressive. ",
+   "deleted": false,
+   "type": "comment",
+   "ancestor_path": "",
+   "reaction_count": 1,
+   "children_count": 1,
+   "is_author": false,
+   "pinned": false,
+   "children": [
+    {
+     "id": 406574579,
+     "date": "2026-12-07T16:22:30.754Z",
+     "edited_at": null,
+     "name": "Celan Bryant (CB)",
+     "body": "Ha Ha, thanks Kevin! I'm obsessed.",
+     "deleted": false,
+     "type": "comment",
+     "ancestor_path": "406120532",
+     "reaction_count": 0,
+     "children_count": 0,
+     "is_author": true,
+     "pinned": false,
+     "children": []
+    }
+   ]
+  }
+ ]
+}

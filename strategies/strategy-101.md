@@ -20,7 +20,7 @@ files:
 
 # Strategy 101 (variants: 101v2)
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #101; Automated Trading Strategies: Strategy #101v2.
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #101; Automated Trading Strategies: Strategy #101v2 🔑.
 
 **Code in this archive:** open source + needs license key; see [files that need your license key](license-keys.md).
 
@@ -76,16 +76,18 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 - [Strategy101v2_LIC.zip](../downloads/gdrive/strategy101v2-lic__1EJuXBeW70zpEJagi0Ret_XWtmy4SdP3Y/Strategy101v2_LIC.zip) — 3.1 MB; linked in “Strategy 101v2: Using AI To Develop Prop Firm Strategies (Part 4b)” — **protected build (compiled, no source): needs your license key**
   - source: [src/Strategy101v2.cs](../downloads/gdrive/strategy101v2-lic__1EJuXBeW70zpEJagi0Ret_XWtmy4SdP3Y/src/Strategy101v2.cs)
 
-## Forward test (atsforwardtest.com)
+## Tested and retired
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
 
-| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 101 V3 | NQ | Observe | 113 | 8 | 12.5 % | 0.18 | −$1,260 | −$1,535 |  |
-| Strategy 101 V2 | NQ | Observe | 113 | 8 | 12.5 % | 0.18 | −$1,290 | −$1,565 |  |
-| Strategy 101 V3 — Reversed | NQ | Core | 55 | 108 | 39.8 % | 0.88 | −$1,500 | −$4,250 |  |
-| Strategy 101 V2 — Reversed | NQ | Core | 55 | 112 | 40.2 % | 0.87 | −$1,720 | −$4,395 |  |
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 101 V2 | NQ | Sep 22 | Reversed - the opposite now trades |
+| Strategy 101 V3 | NQ | Sep 22 | Reversed - the opposite now trades |
+
+## Historical forward-test presence
+
+The [roster saved on 2026-11-17](../data/raw/forwardtest/history/2026-11-17-book.csv) lists this family's deployments and simulated results.
 
 ## Also mentioned in (3 other posts)
 

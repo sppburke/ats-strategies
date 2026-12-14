@@ -10,6 +10,8 @@ slug: about
 
 > [Original page](https://automatedtradingstrategies.substack.com/about)
 
+The forward test now has a home at [atsforwardtest.com](https://atsforwardtest.com/#shelf). The Front Page shows a selected list of strategies, each with its running record since the test began on July 26, 2026, its trade count, and the date and time of its last trade, so you can check your own setup against it
+
 I am a trader, not a coder. My primary goal is to find the *holy grail of automated trading strategies*. My secondary goal is to demystify the process of creating automated trading strategies for programmers and traders alike.
 
 We have yet to find this elusive automated trade strategy, but we’re on the hunt!

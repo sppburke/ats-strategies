@@ -4,10 +4,10 @@ url: https://atsforwardtest.com/model/m-a2
 kind: forwardtest-model
 section: Forward test
 source: atsforwardtest.com (simulated forward test on live market data)
-fetched_at: '2026-11-17T01:41:05Z'
+fetched_at: '2026-12-10T16:01:24Z'
 ---
 
-> Saved from [atsforwardtest.com/model/m-a2](https://atsforwardtest.com/model/m-a2) on 2026-11-17. Simulated results on live market data, before commissions and slippage, as the site states.
+> Saved from [atsforwardtest.com/model/m-a2](https://atsforwardtest.com/model/m-a2) on 2026-12-10. Simulated results on live market data, before commissions and slippage, as the site states.
 
 [← Selection models](../members.md)
 
@@ -19,7 +19,7 @@ Weekly selection model · On the board · first scored week ending Aug 21 · sco
 
 Net profit, all picks (cumulative)
 
-+$169,920
+$97,675
 
 Looks at every strategy in the forward test that has run at least 20 days, leaving out the E-mini S&P and Dow, keeps those that have won half their weeks or more, and picks the 3 with the smallest average week. A fixed rule found in hindsight, scored forward from the week of Oct 26.
 
@@ -27,13 +27,13 @@ A2The front page, same weeks
 
 | Measure | Value |
 | --- | --- |
-| Hit rate | 66% |
-| Weeks up | 85% |
-| Income ÷ drawdown | 5.9 |
-| Max weekly drawdown | $28,790 |
-| Worst week | −$28,790 |
-| Best week | +$45,570 |
-| Weeks | 13 |
+| Hit rate | 61% |
+| Weeks up | 69% |
+| Income ÷ drawdown | 1.4 |
+| Max weekly drawdown | $72,245 |
+| Worst week | −$40,840 |
+| Best week | $45,570 |
+| Weeks | 16 |
 | Picks from | all strategies |
 
 ### How it chooses
@@ -42,9 +42,9 @@ Looks at every strategy in the forward test that has run at least 20 days, leavi
 
 The rule and its settings are set in advance; only the data changes. Picks are declared Friday at 4:30 pm Central, using only the results up to that moment, and scored when the week is over.
 
-### Last week's picks week ending Nov 13 · declared in advance
+### Last week's picks week ending Dec 4 · declared in advance
 
-The model's week: **+$45,570** in total, 2 of 2 picks that traded finished up. The front page, same week: **+$28,419**.
+The model's week: **−$6,215** in total, 2 of 3 picks that traded finished up. The front page, same week: **−$2,534**.
 
 None of this period's picks is on the front page, so none is named here.
 
@@ -52,9 +52,9 @@ None of this period's picks is on the front page, so none is named here.
 
 Same weeks: the front page
 
-Hit rate **55%** · Weeks up **69%**
+Hit rate **54%** · Weeks up **62%**
 
-Income ÷ drawdown -0.2 · max weekly drawdown $168,498
+Income ÷ drawdown -0.2 · max weekly drawdown $201,956
 
 How it is made
 

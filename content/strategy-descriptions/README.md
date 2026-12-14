@@ -3,10 +3,13 @@
 
 These are all strategies published by Automated Trading Strategies
 
-124 posts, 2021-01-14 → 2026-11-11. Newest first.
+127 posts, 2021-01-14 → 2026-12-06. Newest first.
 
 | Date | Title | Access | Words | 💬 |
 |---|---|---|---:|---:|
+| 2026-12-06 | [Array Strategies: The Most Asked About Strategies In The Forward Test](2026-12-06-array-strategies-the-most-asked-about/index.md) | paid | 2570 | 2 |
+| 2026-12-04 | [Navier-Stokes Update: Is the Singularity Wyckoff's Springboard? What Worked, What Didn't](2026-12-04-navier-stokes-update-is-the-singularity/index.md) | paid | 2359 |  |
+| 2026-11-22 | [ATS Selection Models: What the Best Models Have in Common](2026-11-22-ats-selection-models-what-the-best/index.md) | paid | 1102 |  |
 | 2026-11-11 | [The Thorp Shuffle: Hunting the Order the Market Hasn’t Erased](2026-11-11-the-thorp-shuffle-hunting-the-order/index.md) | paid | 2475 |  |
 | 2026-10-25 | [ATS Selection Models: Out of 209 Strategies, Which Should You Run?](2026-10-25-ats-selection-models-out-of-209-strategies/index.md) | paid | 1134 |  |
 | 2026-10-18 | [Wave 4, 13 Weeks Into a 24-Week Test: Fleet’s Down $75K, W4 Portfolio Down $6K, the Second-Highest Volume Week of the Test Finishes Red & Three Seats Retire](2026-10-18-wave-4-13-weeks-into-a-24-week-test/index.md) | paid | 1035 |  |
@@ -111,7 +114,7 @@ These are all strategies published by Automated Trading Strategies
 | 2021-08-27 | [Automated Trading Strategy #30](2021-08-27-automated-trading-strategy-30-subscribers/index.md) | paid | 969 |  |
 | 2021-08-10 | [Automated Trading Strategy #29](2021-08-10-automated-trading-strategy-29/index.md) | paid | 1008 |  |
 | 2021-08-10 | [Automated Trading Strategy #28](2021-08-10-automated-trading-strategy-28/index.md) | paid | 905 |  |
-| 2021-08-06 | [Strategy Links, The Forward Test, & What's Coming In 2026](2021-08-06-strategy-descriptions/index.md) | paid | 993 | 6 |
+| 2021-08-06 | [Strategy Links, The Forward Test](2021-08-06-strategy-descriptions/index.md) | paid | 993 | 6 |
 | 2021-08-06 | [Automated Trading Strategy #26](2021-08-06-automated-trading-strategy-26/index.md) | paid | 1056 |  |
 | 2021-08-04 | [Automated Trading Strategy #25](2021-08-04-automated-trading-strategy-25/index.md) | paid | 1089 | 3 |
 | 2021-07-27 | [Automated Trading Strategy #24](2021-07-27-automated-trading-strategy-24/index.md) | paid | 970 |  |

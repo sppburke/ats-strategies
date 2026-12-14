@@ -25,6 +25,7 @@ Outputs:
 
 from __future__ import annotations
 
+import csv
 import os
 import re
 from collections import defaultdict
@@ -34,7 +35,7 @@ from urllib.parse import urlsplit
 from .htmlutil import soup_of, visible_word_count  # noqa: F401  (visible_word_count re-exported for callers)
 from .paths import PUBLICATION_HOST, Layout
 from .mdutil import front_matter, md_path
-from .strategy_ids import base_id, find_strategy_ids, sort_ids, sort_key
+from .strategy_ids import base_id, find_strategy_ids, normalize_id, sort_ids, sort_key
 from .sync import read_json, resolve_alias, write_json
 from .forwardtest import load_forwardtest, money, render_forwardtest
 
@@ -240,6 +241,27 @@ def load_manual(layout: Layout) -> dict:
     return {"files": list(data.get("files") or []), "posts": list(data.get("posts") or [])}
 
 
+def _roster_base(row: dict) -> str | None:
+    """An ATS family from a roster, keeping Strategy 0 distinct from Strategy 00."""
+    if row.get("series") != "ATS":
+        return None
+    sid = base_id(normalize_id(str(row.get("ats_id") or "")))
+    return sid if re.fullmatch(r"\d{1,4}|x", sid) else None
+
+
+def historical_forwardtest(layout: Layout) -> dict[str, dict[str, str]]:
+    """Latest dated roster evidence for each family; never counts it as a current deployment."""
+    found: dict[str, dict[str, str]] = {}
+    for path in sorted((layout.raw_forwardtest / "history").glob("*-book.csv")):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:-[0-9a-f]+)?-book\.csv", path.name):
+            continue
+        with path.open(encoding="utf-8", newline="") as handle:
+            for row in csv.DictReader(handle):
+                if sid := _roster_base(row):
+                    found[sid] = {"date": path.name[:10], "path": layout.rel(path)}
+    return found
+
+
 def _pct(value) -> str:
     return "" if value is None else f"{value:g} %"
 
@@ -281,9 +303,15 @@ def build_catalog(layout: Layout) -> dict:
     for row in forward["pages"].values():
         if row.get("ats_id"):
             ft_pages[row["ats_id"]].append(row)
+    retired: dict[str, list[dict]] = defaultdict(list)
+    for row in forward.get("retired", []):
+        if sid := _roster_base(row):
+            retired[sid].append(row)
+    historical = historical_forwardtest(layout)
     saved = (forward.get("book_fetched_at") or forward.get("updated_at") or "")[:10]
 
-    known_ids = sort_ids({i for ids in post_ids.values() for i in ids} | set(manual_files) | set(ft_rows) | set(ft_pages))
+    known_ids = sort_ids({i for ids in post_ids.values() for i in ids} | set(manual_files)
+                         | set(ft_rows) | set(ft_pages) | set(retired) | set(historical))
     bases = sort_ids({base_id(i) for i in known_ids})
     known_bases = set(bases)
 
@@ -397,7 +425,9 @@ def build_catalog(layout: Layout) -> dict:
         deployments = ft_rows.get(base, [])
         in_table = {r["page_slug"] for r in deployments if r["page_slug"]}
         page_only = [p for p in ft_pages.get(base, []) if p["slug"] not in in_table]
-        if not slugs and not deployments and not page_only and base not in manual_files:
+        retired_rows = retired.get(base, [])
+        history = historical.get(base)
+        if not slugs and not deployments and not page_only and not retired_rows and not history and base not in manual_files:
             continue
         name = f"strategy-{base}.md"
         page = out_dir / name
@@ -429,6 +459,8 @@ def build_catalog(layout: Layout) -> dict:
                      + "; ".join(why for why in manual_posts[base].values() if why) + ".", ""]
         elif slugs:
             body += ["Not listed in the publisher's Strategy Links index; identified from post titles.", ""]
+        elif not deployments and not page_only and (retired_rows or history):
+            body += ["This strategy appears in the historical forward-test records.", ""]
         else:
             body += ["No archived post introduces this strategy. It has a page here because it runs in the author's "
                      f"forward test ([atsforwardtest.com]({md_path(os.path.relpath(forward_dir / 'README.md', out_dir))})).", ""]
@@ -475,6 +507,20 @@ def build_catalog(layout: Layout) -> dict:
                             f"{_num(p['days_running'])} | {_num(p['closed_trades'])} | {_pct(p['win_rate_pct'])} | "
                             f"{_num(p['profit_factor'])} | {money(p['net'])} | {money(p['worst_stretch'])} | "
                             f"{forward_page(p['slug'], out_dir)} |")
+        if retired_rows:
+            retired_link = md_path(os.path.relpath(forward_dir / "members.md", out_dir)) + "#tested-and-retired"
+            body += ["", "## Tested and retired", "",
+                     f"The author listed these deployments in the [Tested and Retired roster]({retired_link}) "
+                     f"saved on {saved}.", "",
+                     "| Deployment | Instrument | Removed | Reason |", "|---|---|---|---|"]
+            for row in retired_rows:
+                body.append(f"| {_cell(row.get('name'))} | {_cell(row.get('instrument'))} | "
+                            f"{_cell(row.get('removed'))} | {_cell(row.get('reason'))} |")
+        if history and not deployments and not page_only:
+            history_link = md_path(os.path.relpath(layout.root / history["path"], out_dir))
+            body += ["", "## Historical forward-test presence", "",
+                     f"The [roster saved on {history['date']}]({history_link}) lists this family's "
+                     "deployments and simulated results."]
         if mention_slugs:
             body += ["", f"## Also mentioned in ({len(mention_slugs)} other post{'s' if len(mention_slugs) != 1 else ''})", ""]
             for slug in mention_slugs[:MAX_MENTIONS_LISTED]:
@@ -489,7 +535,8 @@ def build_catalog(layout: Layout) -> dict:
         page.write_text(front_matter(meta) + "\n" + "\n".join(body) + "\n", encoding="utf-8")
         summary[base] = {"ids": ids, "page": rel_page, "first_post": first_slug, "posts": slugs,
                          "files": [downloads[k]["path"] for k in file_keys], "mentions": len(mention_slugs),
-                         "code": code, "has_code": any(kinds), "forwardtest": forward_info}
+                         "code": code, "has_code": any(kinds), "forwardtest": forward_info,
+                         "retired": retired_rows, "historical_forwardtest": history}
 
     for stale in out_dir.glob("strategy-*.md"):
         if stale.name not in wanted_pages:
@@ -535,6 +582,11 @@ def build_catalog(layout: Layout) -> dict:
         ft = info["forwardtest"]
         ft_cell = (f"{ft['deployments']} · best {money(ft['best_net'])}" if ft and ft["deployments"]
                    else ("page only" if ft else ""))
+        if not ft:
+            if info["retired"]:
+                ft_cell = "retired"
+            elif info["historical_forwardtest"]:
+                ft_cell = f"historical {info['historical_forwardtest']['date']}"
         lines.append(f"| [{base}](strategy-{base}.md) | {variants} | {row['post_date'][:10] if row else ''} | "
                      f"{post_link(info['first_post'], out_dir) + more if row else 'forward test only'} | "
                      f"{access(row) if row else ''} | {len(info['files']) or ''} | "

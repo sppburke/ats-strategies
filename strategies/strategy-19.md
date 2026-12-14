@@ -26,6 +26,14 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
 
 No downloadable file was linked for this strategy in the archived posts (early strategies are described as rules and screenshots inside the post).
 
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 19 | NQ | Qualified | 22 | 75 | 45.3 % | 1.49 | $33,440 | −$13,630 | [page](../forwardtest/strategy/strategy-19.md) |
+
 ## Also mentioned in (3 other posts)
 
 - 2021-10-25 — [How Much Do You Need To Start Trading An Automated Trading Strategy?](../content/ats-research/2021-10-25-how-much-do-you-need-to-trade-an/index.md)

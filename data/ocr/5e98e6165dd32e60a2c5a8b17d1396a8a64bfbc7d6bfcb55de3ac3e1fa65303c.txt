@@ -1,0 +1,28 @@
+Strategy Market What It Reads Buys When Sells When
+184 NQ All results, last 8 The totalisup more The total is down
+hours than normal noise more than normal
+noise
+185 NQ All results, last 36 The totalisup more The total is down
+hours than normal noise more than normal
+noise
+182 NQ All results, last 6 Both areup andthe Both are down and
+hours against the6 _last 6 are bigger the last 6 are bigger
+before
+181 NQ All results, by It's the standout It's the standout
+weekday weekday and that weekday and that
+day has made day has lost money
+money
+223 Multi- _— All results, by day Never Wednesday at
+asset and hour 19:00 UTC
+287 CL Results of the CL The totalisup more The total is down
+strategies than normal noise more than normal
+noise
+195 Multi- All results, througha The forward test is It's in the quiet
+asset three-state regime in its winning state _ state or the large-
+model loss state
+196 MHG Forward test fillsin The forward test is The forward test is
+MHG active in copper idle in copper
+245 ES Forward test fillsin The forward test is The forward test is
+ES idle in ES active in ES
+247 MNQ Forward test fillsin The forward test is The forward test is
+MNQ idle in MNQ active in MNQ

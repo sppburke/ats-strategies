@@ -1,0 +1,8 @@
+NinjaTrader Set To Start Time End Time
+
+Eastern 093500 155500 (the defaults)
+Central 083500 145500
+
+Mountain 073500 135500
+
+Pacific 063500 125500

@@ -15,7 +15,7 @@ files:
 
 # Strategy 4455
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 (re-published on 6/22/26); Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455.
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 (re-published on 6/22/26)🔑; Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 🔑.
 
 **Code in this archive:** needs license key; see [files that need your license key](license-keys.md).
 
@@ -31,8 +31,8 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 4455 | NQ | Core | 49 | 120 | 35 % | 1.05 | $820 | −$2,815 |  |
+| Strategy 4455 | NQ | Core | 73 | 196 | 36.2 % | 1.12 | $3,020 | −$2,815 |  |

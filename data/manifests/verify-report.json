@@ -1,20 +1,20 @@
 {
  "posts": {
-  "total": 418,
+  "total": 422,
   "by_entitlement": {
-   "full": 412,
+   "full": 416,
    "preview": 6
   },
   "by_audience": {
-   "only_paid": 335,
+   "only_paid": 339,
    "only_subscribers": 1,
    "everyone": 74,
    "founding": 1,
    "only_free": 7
   },
   "by_folder": {
-   "newsletter": 82,
-   "strategy-descriptions": 124,
+   "strategy-descriptions": 127,
+   "newsletter": 83,
    "ats-research": 109,
    "the-mudder-report": 96,
    "pages": 2,
@@ -47,7 +47,10 @@
    "automated-trading-strategies-16-22",
    "automated-trading-strategy-15"
   ],
-  "removed_upstream": [],
+  "removed_upstream": [
+   "license-status",
+   "revoked-licenses"
+  ],
   "sitemap_posts_not_archived": [],
   "not_rendered": [],
   "raw_missing": [],
@@ -67,8 +70,8 @@
   "update-strategy-front-month"
  ],
  "comments": {
-  "threads": 87,
-  "comments": 298,
+  "threads": 88,
+  "comments": 300,
   "posts_with_fewer_than_listed": [],
   "lost_with_deleted_posts": [
    {
@@ -78,13 +81,13 @@
   ]
  },
  "images": {
-  "unique": 2098,
-  "files_checked": 2450,
+  "unique": 2123,
+  "files_checked": 2479,
   "download_errors": 0,
   "missing_or_damaged": [],
   "missing_or_damaged_count": 0,
   "referenced_but_not_in_manifest": 0,
-  "bytes_unique": 922002303
+  "bytes_unique": 931355230
  },
  "media": {
   "files": 10,
@@ -110,16 +113,18 @@
   "bytes": 94661218
  },
  "forwardtest": {
-  "pages": 98,
+  "pages": 129,
   "missing_or_damaged": [],
-  "gone_upstream": []
+  "gone_upstream": [
+   "/strategy/strategy-3-c"
+  ]
  },
  "index": {
   "built": true,
-  "docs": 1261,
-  "chunks": 6927,
+  "docs": 1333,
+  "chunks": 7274,
   "embedding_model": "BAAI/bge-small-en-v1.5",
-  "files_covered": 1667,
+  "files_covered": 1739,
   "changed": [],
   "not_indexed": [],
   "gone": [],
@@ -129,16 +134,16 @@
   "problems": []
  },
  "links": {
-  "relative_links_checked": 12140,
+  "relative_links_checked": 12811,
   "broken": 0,
   "examples": []
  },
  "files_too_large_for_git": [],
  "secrets": {
-  "files_scanned": 7151,
+  "files_scanned": 7313,
   "text_files_skipped_over_40MB": 0,
-  "reader_values_checked": false,
-  "hars_checked": 0,
+  "reader_values_checked": true,
+  "hars_checked": 2,
   "findings": []
  },
  "problems": [],

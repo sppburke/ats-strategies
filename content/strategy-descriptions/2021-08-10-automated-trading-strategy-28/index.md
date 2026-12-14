@@ -2,7 +2,7 @@
 title: 'Automated Trading Strategy #28'
 subtitle: 'Strategy 28 made $67K in the last 12 months, makes $579 per trade and has a Profit Factor of 1.85. '
 date: '2021-08-10'
-updated: '2023-04-07'
+updated: '2026-11-20'
 url: https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-28
 slug: automated-trading-strategy-28
 post_id: 39570997
@@ -45,6 +45,8 @@ Click on the table to enlarge.
 ## **Strategy #28 Description:**
 
 *Futures Contract: NQ*
+
+<!-- paywall-break: everything below was behind the subscriber paywall -->
 
 Strategy #28 is a duplicate of Strategy #26, except it uses a longer time frame — 60 min instead of 30 min. This strategy is the fourth to evolve out of our conditional strategies segment. To read more about conditional strategies, read the following post: [Research Request - Part 1: Can you create strategies that only trade during certain market conditions?](../../ats-research/2021-08-03-research-request-can-you-create-strategies/index.md)
 

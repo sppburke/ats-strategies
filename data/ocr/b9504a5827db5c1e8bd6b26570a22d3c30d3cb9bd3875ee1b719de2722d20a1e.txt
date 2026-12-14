@@ -1,0 +1,11 @@
+Strategy Market Profit Factor Net Trades Days Running
+Strategy195 _ Multi-asset 1.29 $226,740 456 88
+Strategy184 NQ 1.64 $91,590 126 81
+Strategy 182 NQ 1.65 $62,125 137 81
+Strategy 185 NQ 1.38 $51, 200 82 82
+Strategy 181 NQ 1.67 $31,495 27 82
+Strategy 245 ES 1.29 $22,500 87 75
+Strategy 247, MNQ 1.59 $8,842 78 75
+Strategy 287. CL 1.63 $7,860 49 76
+Strategy196 MHG 3.64 $1,744 55 86
+Strategy 223 Multi-asset 1.28 $1,325 10 88

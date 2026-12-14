@@ -1,6 +1,8 @@
 {
  "about": "Links the archive states in words but that no file name, title or index label carries, so the catalog cannot work them out. Edited by hand. Every entry gives the file and line that states it (line numbers of the rendered Markdown under content/); `ats catalog` applies them. files: a download that belongs to a strategy. posts: a post that introduces a strategy.",
  "files": [
+  {"strategy": "100", "download": "gdrive:1isx6xkXMVOafi7co_5o4CMd8NRNKUVp7",
+   "why": "content/newsletter/2025-07-09-llm-trading-strategies-update-plus/index.md:121 (Strategy 100 is available for download below) and line 153 (Click here to download Strategy 100)"},
   {"strategy": "00", "download": "gdrive:1OUOeu_YuOd8g8dyRORWu4RZe1mS0aeXQ",
    "why": "content/strategy-descriptions/2023-06-29-automated-trading-strategy-00-the/index.md:184 (“Note: Strategy3v2 = Strategy 00”); the file is Strategy 3v2.zip"},
   {"strategy": "68", "download": "gdrive:1trAj5zHtvAHJfXa95MrY4EJEB7oGStbq",

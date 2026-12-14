@@ -1,7 +1,7 @@
 ---
-title: 'Comments on: Strategy Links, The Forward Test, & What''s Coming In 2026'
+title: 'Comments on: Strategy Links, The Forward Test'
 post: index.md
-post_title: Strategy Links, The Forward Test, & What's Coming In 2026
+post_title: Strategy Links, The Forward Test
 url: https://automatedtradingstrategies.substack.com/p/strategy-descriptions/comments
 slug: strategy-descriptions
 date: '2021-08-06'
@@ -10,7 +10,7 @@ kind: comments
 comment_count: 6
 ---
 
-# Comments — Strategy Links, The Forward Test, & What's Coming In 2026
+# Comments — Strategy Links, The Forward Test
 
 **Darik** · 2022-11-14
 

@@ -77,12 +77,15 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 14 B | ES | Qualified | 113 | 73 | 53.4 % | 1.78 | $36,588 | −$8,725 | [page](../forwardtest/strategy/strategy-14-b.md) |
-| Strategy 14 A | GC | Qualified | 113 | 35 | 48.6 % | 1.36 | $16,270 | −$23,690 | [page](../forwardtest/strategy/strategy-14-a.md) |
+| Strategy 14 B | ES | Core | 137 | 97 | 47.4 % | 1.49 | $35,200 | −$15,400 | [page](../forwardtest/strategy/strategy-14-b.md) |
+| Strategy 14 C | ES | Qualified | 18 | 68 | 42.6 % | 1.12 | $4,125 | −$10,988 |  |
+| Strategy 14 D | MES | Incubator | 10 | 14 | 14.3 % | 0.16 | −$1,516 | −$1,516 |  |
+| Strategy 14 A | GC | Qualified | 137 | 44 | 45.5 % | 0.95 | −$3,450 | −$23,690 |  |
+| Strategy 14 A | GC | Qualified | 113 | 35 | 49 % | 1.36 | $16,270 | −$23,690 | [page](../forwardtest/strategy/strategy-14-a.md) |
 
 ## Also mentioned in (28 other posts)
 

@@ -52,15 +52,22 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 78 A | NQ | Core | 111 | 96 | 96.9 % | 1.23 | $475 | −$1,425 |  |
-| Strategy 78 B | NQ | Incubator | 102 | 26 | 88.5 % | 1.61 | $265 | −$435 |  |
-| Strategy 78 C | NQ | Observe | 111 | 9 | 77.8 % | 1.33 | $70 | −$215 |  |
-| Strategy 78 B 5x | NQ | Incubator | 26 | 15 | 80 % | 0.73 | −$145 | −$545 |  |
-| Strategy 78 C2 | NQ | Observe | 99 | 6 | 66.7 % | 0.76 | −$1,425 | −$6,040 |  |
+| Strategy 78 D | NQ | Incubator | 17 | 29 | 96.6 % | 1.23 | $165 | −$705 |  |
+| Strategy 78 A | NQ | Core | 135 | 110 | 96.4 % | 1.06 | $160 | −$1,585 |  |
+| Strategy 78c Event Gate | NQ | Observe | 14 | 2 | 0 % | 0 | −$120 | −$120 |  |
+| Strategy 78 C2 | NQ | Observe | 123 | 8 | 50 % | 0.31 | −$10,400 | −$12,900 |  |
+
+## Tested and retired
+
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
+
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 78 C | NQ | Sep 22 | Removed |
 
 ## Also mentioned in (1 other post)
 

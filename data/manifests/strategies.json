@@ -85,6 +85,7 @@
   "79",
   "81",
   "82",
+  "83",
   "83c",
   "84",
   "85",
@@ -103,6 +104,7 @@
   "97",
   "98",
   "99",
+  "100",
   "101",
   "101v2",
   "102",
@@ -114,6 +116,8 @@
   "105",
   "106",
   "108",
+  "109",
+  "110",
   "112",
   "115",
   "120",
@@ -196,6 +200,7 @@
   "213",
   "214",
   "218",
+  "220",
   "221",
   "223",
   "224",
@@ -227,6 +232,40 @@
   "251",
   "252",
   "253",
+  "254",
+  "255",
+  "256",
+  "257",
+  "258",
+  "259",
+  "260",
+  "261",
+  "263",
+  "265",
+  "266",
+  "267",
+  "269",
+  "270",
+  "271",
+  "272",
+  "275",
+  "276",
+  "277",
+  "278",
+  "279",
+  "280",
+  "281",
+  "282",
+  "283",
+  "284",
+  "285",
+  "286",
+  "287",
+  "288",
+  "289",
+  "290",
+  "291",
+  "292",
   "4455",
   "x"
  ],
@@ -728,8 +767,8 @@
   "79": "strategies/strategy-79.md",
   "81": "strategies/strategy-81.md",
   "82": "strategies/strategy-82.md",
-  "83c": "strategies/strategy-83.md",
   "83": "strategies/strategy-83.md",
+  "83c": "strategies/strategy-83.md",
   "84": "strategies/strategy-84.md",
   "85": "strategies/strategy-85.md",
   "86": "strategies/strategy-86.md",
@@ -747,6 +786,7 @@
   "97": "strategies/strategy-97.md",
   "98": "strategies/strategy-98.md",
   "99": "strategies/strategy-99.md",
+  "100": "strategies/strategy-100.md",
   "101": "strategies/strategy-101.md",
   "101v2": "strategies/strategy-101.md",
   "102": "strategies/strategy-102.md",
@@ -758,6 +798,8 @@
   "105": "strategies/strategy-105.md",
   "106": "strategies/strategy-106.md",
   "108": "strategies/strategy-108.md",
+  "109": "strategies/strategy-109.md",
+  "110": "strategies/strategy-110.md",
   "112": "strategies/strategy-112.md",
   "115": "strategies/strategy-115.md",
   "120": "strategies/strategy-120.md",
@@ -840,6 +882,7 @@
   "213": "strategies/strategy-213.md",
   "214": "strategies/strategy-214.md",
   "218": "strategies/strategy-218.md",
+  "220": "strategies/strategy-220.md",
   "221": "strategies/strategy-221.md",
   "223": "strategies/strategy-223.md",
   "224": "strategies/strategy-224.md",
@@ -871,6 +914,40 @@
   "251": "strategies/strategy-251.md",
   "252": "strategies/strategy-252.md",
   "253": "strategies/strategy-253.md",
+  "254": "strategies/strategy-254.md",
+  "255": "strategies/strategy-255.md",
+  "256": "strategies/strategy-256.md",
+  "257": "strategies/strategy-257.md",
+  "258": "strategies/strategy-258.md",
+  "259": "strategies/strategy-259.md",
+  "260": "strategies/strategy-260.md",
+  "261": "strategies/strategy-261.md",
+  "263": "strategies/strategy-263.md",
+  "265": "strategies/strategy-265.md",
+  "266": "strategies/strategy-266.md",
+  "267": "strategies/strategy-267.md",
+  "269": "strategies/strategy-269.md",
+  "270": "strategies/strategy-270.md",
+  "271": "strategies/strategy-271.md",
+  "272": "strategies/strategy-272.md",
+  "275": "strategies/strategy-275.md",
+  "276": "strategies/strategy-276.md",
+  "277": "strategies/strategy-277.md",
+  "278": "strategies/strategy-278.md",
+  "279": "strategies/strategy-279.md",
+  "280": "strategies/strategy-280.md",
+  "281": "strategies/strategy-281.md",
+  "282": "strategies/strategy-282.md",
+  "283": "strategies/strategy-283.md",
+  "284": "strategies/strategy-284.md",
+  "285": "strategies/strategy-285.md",
+  "286": "strategies/strategy-286.md",
+  "287": "strategies/strategy-287.md",
+  "288": "strategies/strategy-288.md",
+  "289": "strategies/strategy-289.md",
+  "290": "strategies/strategy-290.md",
+  "291": "strategies/strategy-291.md",
+  "292": "strategies/strategy-292.md",
   "4455": "strategies/strategy-4455.md",
   "x": "strategies/strategy-x.md"
  },
@@ -892,9 +969,24 @@
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": -1870,
+    "deployments": 1,
+    "best_net": -5365,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 0 A",
+     "ats_id": "0",
+     "variant": "A",
+     "series": "ATS",
+     "instrument": "GC",
+     "removed": "Nov 19",
+     "reason": "Profit factor 0.5 to 1 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "00": {
@@ -912,7 +1004,9 @@
    "mentions": 0,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "1": {
    "ids": [
@@ -935,8 +1029,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -3020,
+    "best_net": -10180,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "2": {
@@ -960,8 +1059,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 26605,
+    "best_net": -7355,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "3": {
@@ -981,16 +1085,31 @@
     "downloads/gdrive/strategy3-enhanced-licn__1Fc8IolJceR9ldQcxNyelazvjOFcYbvBG/Strategy3_Enhanced_LICN.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 90,
+   "mentions": 91,
    "code": "open source + needs license key",
    "has_code": true,
    "forwardtest": {
     "deployments": 4,
-    "best_net": 92135,
+    "best_net": 122840,
     "pages": [
      "strategy-3-c",
      "strategy-3-d"
     ]
+   },
+   "retired": [
+    {
+     "name": "Strategy 3 B",
+     "ats_id": "3",
+     "variant": "B",
+     "series": "ATS",
+     "instrument": "ZN",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "4": {
@@ -1010,12 +1129,17 @@
    "code": "needs license key",
    "has_code": true,
    "forwardtest": {
-    "deployments": 3,
-    "best_net": 13062.5,
+    "deployments": 4,
+    "best_net": 12175,
     "pages": [
      "strategy-4",
      "strategy-4-enhanced"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "5": {
@@ -1037,11 +1161,16 @@
    "code": "open source + needs license key",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": 8590,
+    "deployments": 3,
+    "best_net": 7210,
     "pages": [
      "strategy-5-enhanced"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "6": {
@@ -1063,8 +1192,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 2,
-    "best_net": -11035,
+    "best_net": -31980,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "7": {
@@ -1084,8 +1218,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 34630,
+    "best_net": 12301,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "8": {
@@ -1106,8 +1245,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -10840,
+    "best_net": -71825,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "9": {
@@ -1127,11 +1271,16 @@
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 1,
-    "best_net": 56720,
+    "deployments": 2,
+    "best_net": 57015,
     "pages": [
      "strategy-9"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "10": {
@@ -1149,10 +1298,21 @@
    "mentions": 47,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -67160,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 10",
+     "ats_id": "10",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "11": {
@@ -1170,10 +1330,21 @@
    "mentions": 18,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -72110,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 11",
+     "ats_id": "11",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Dec 2",
+     "reason": "Reversed - the opposite now trades"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "12": {
@@ -1191,10 +1362,21 @@
    "mentions": 25,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -78200,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 12",
+     "ats_id": "12",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 19",
+     "reason": "Below zero - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "13": {
@@ -1214,8 +1396,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -52065,
+    "best_net": 16525,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "14": {
@@ -1235,12 +1422,17 @@
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": 36587.5,
+    "deployments": 4,
+    "best_net": 35200,
     "pages": [
      "strategy-14-a",
      "strategy-14-b"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "15": {
@@ -1258,10 +1450,21 @@
    "mentions": 44,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -24695,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 15 C",
+     "ats_id": "15",
+     "variant": "C",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 17 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "16": {
@@ -1277,7 +1480,16 @@
    "mentions": 11,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": 36285,
+    "pages": [
+     "strategy-16",
+     "strategy-16-v2"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "17": {
    "ids": [
@@ -1292,7 +1504,13 @@
    "mentions": 9,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -9185,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "18": {
    "ids": [
@@ -1307,7 +1525,9 @@
    "mentions": 4,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "19": {
    "ids": [
@@ -1322,7 +1542,15 @@
    "mentions": 3,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 33440,
+    "pages": [
+     "strategy-19"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "20": {
    "ids": [
@@ -1337,7 +1565,9 @@
    "mentions": 5,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "21": {
    "ids": [
@@ -1352,7 +1582,9 @@
    "mentions": 1,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "22": {
    "ids": [
@@ -1367,7 +1599,9 @@
    "mentions": 4,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "23": {
    "ids": [
@@ -1386,8 +1620,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 1890,
+    "best_net": 3415,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "24": {
@@ -1407,8 +1646,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -22855,
+    "best_net": -53070,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "25": {
@@ -1428,8 +1672,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 3140,
-    "pages": []
+    "best_net": 26145,
+    "pages": [
+     "strategy-25"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "26": {
@@ -1449,8 +1700,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -8780,
+    "best_net": 6385,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "28": {
@@ -1470,8 +1726,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 655,
+    "best_net": -7885,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "29": {
@@ -1495,6 +1756,11 @@
     "pages": [
      "strategy-29"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "30": {
@@ -1515,8 +1781,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -1740,
+    "best_net": -6885,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "31": {
@@ -1537,8 +1808,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -31140,
+    "best_net": -24765,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "32": {
@@ -1557,10 +1833,21 @@
    "mentions": 35,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -11770,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 32",
+     "ats_id": "32",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 19",
+     "reason": "Profit factor 0.5 to 1 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "33": {
@@ -1581,8 +1868,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -485,
+    "best_net": -74360,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "34": {
@@ -1601,10 +1893,11 @@
    "mentions": 8,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -485,
-    "pages": []
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "35": {
@@ -1623,10 +1916,11 @@
    "mentions": 6,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -485,
-    "pages": []
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "36": {
@@ -1644,7 +1938,13 @@
    "mentions": 10,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -5445,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "37": {
    "ids": [
@@ -1663,8 +1963,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -1535,
+    "best_net": -2755,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "38": {
@@ -1684,8 +1989,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -1530,
+    "best_net": -2420,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "39": {
@@ -1706,8 +2016,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -7362.5,
+    "best_net": 3312.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "40": {
@@ -1731,8 +2046,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 22115,
+    "best_net": 12835,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "41": {
@@ -1753,10 +2073,21 @@
    "mentions": 27,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -1562.5,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 41",
+     "ats_id": "41",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "ES",
+     "removed": "Sep 3 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "42": {
@@ -1777,8 +2108,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 2,
-    "best_net": 8570,
-    "pages": []
+    "best_net": 20600,
+    "pages": [
+     "strategy-42-a"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "43": {
@@ -1798,8 +2136,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 8205,
+    "best_net": 53700,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "44": {
@@ -1820,8 +2163,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -25880,
+    "best_net": -21410,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "45": {
@@ -1840,7 +2188,13 @@
    "mentions": 12,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -19395,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "46": {
    "ids": [
@@ -1860,7 +2214,9 @@
    "mentions": 6,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "47": {
    "ids": [
@@ -1880,11 +2236,26 @@
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 4,
-    "best_net": 3470,
+    "deployments": 3,
+    "best_net": 3040,
     "pages": [
      "strategy-47-a"
     ]
+   },
+   "retired": [
+    {
+     "name": "Strategy 47 C",
+     "ats_id": "47",
+     "variant": "C",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Aug 26 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "48": {
@@ -1907,10 +2278,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 16265,
+    "best_net": 14160,
     "pages": [
      "strategy-48"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "49": {
@@ -1929,10 +2305,30 @@
    "mentions": 24,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 2,
-    "best_net": -2437.5,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 49 B",
+     "ats_id": "49",
+     "variant": "B",
+     "series": "ATS",
+     "instrument": "ZB",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 49 A",
+     "ats_id": "49",
+     "variant": "A",
+     "series": "ATS",
+     "instrument": "ZB",
+     "removed": "Sep 2 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "50": {
@@ -1959,7 +2355,15 @@
    "mentions": 6,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 6050,
+    "pages": [
+     "strategy-50"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "51": {
    "ids": [
@@ -1976,7 +2380,13 @@
    "mentions": 10,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -4315,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "52": {
    "ids": [
@@ -1995,8 +2405,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -42175,
+    "best_net": -16590,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "53": {
@@ -2016,8 +2431,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -29555,
+    "best_net": -50475,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "54": {
@@ -2037,9 +2457,24 @@
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": -9255,
+    "deployments": 1,
+    "best_net": -54600,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 54 A",
+     "ats_id": "54",
+     "variant": "A",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "55": {
@@ -2055,7 +2490,9 @@
    "mentions": 17,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "56": {
    "ids": [
@@ -2075,8 +2512,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -15310,
+    "best_net": -21710,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "57": {
@@ -2096,8 +2538,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -10375,
+    "best_net": -30495,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "58": {
@@ -2115,7 +2562,9 @@
    "mentions": 7,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "59": {
    "ids": [
@@ -2135,8 +2584,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 15170,
-    "pages": []
+    "best_net": 17670,
+    "pages": [
+     "strategy-59"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "60": {
@@ -2157,7 +2613,9 @@
    "mentions": 14,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "61": {
    "ids": [
@@ -2178,8 +2636,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -4910,
+    "best_net": -685,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "62": {
@@ -2200,8 +2663,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 19610,
+    "best_net": 27985,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "63": {
@@ -2227,7 +2695,9 @@
    "mentions": 17,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "64": {
    "ids": [
@@ -2248,8 +2718,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -14895,
+    "best_net": -11060,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "65": {
@@ -2270,8 +2745,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 1405,
+    "best_net": 750,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "66": {
@@ -2292,7 +2772,9 @@
    "mentions": 1,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "67": {
    "ids": [
@@ -2309,10 +2791,11 @@
    "mentions": 3,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -55140,
-    "pages": []
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "68": {
@@ -2331,7 +2814,9 @@
    "mentions": 7,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "69": {
    "ids": [
@@ -2348,10 +2833,11 @@
    "mentions": 4,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -4845,
-    "pages": []
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "70": {
@@ -2369,7 +2855,9 @@
    "mentions": 4,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "71": {
    "ids": [
@@ -2386,7 +2874,13 @@
    "mentions": 2,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -5955,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "72": {
    "ids": [
@@ -2405,10 +2899,21 @@
    "mentions": 1,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -1837.5,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 72 Equities",
+     "ats_id": "72",
+     "variant": "Equities",
+     "series": "ATS",
+     "instrument": "ES",
+     "removed": "Sep 11 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "73": {
@@ -2432,7 +2937,9 @@
    "mentions": 8,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "74": {
    "ids": [
@@ -2451,8 +2958,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 640,
+    "best_net": -47070,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "75": {
@@ -2471,10 +2983,21 @@
    "mentions": 2,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -149335,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 75",
+     "ats_id": "75",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "76": {
@@ -2494,7 +3017,9 @@
    "mentions": 2,
    "code": "open source + compiled build",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "77": {
    "ids": [
@@ -2515,7 +3040,9 @@
    "mentions": 23,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "78": {
    "ids": [
@@ -2536,9 +3063,24 @@
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 5,
-    "best_net": 475,
+    "deployments": 4,
+    "best_net": 165,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 78 C",
+     "ats_id": "78",
+     "variant": "C",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 22",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "79": {
@@ -2557,10 +3099,21 @@
    "mentions": 1,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 2,
-    "best_net": -15795,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 79",
+     "ats_id": "79",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 12",
+     "reason": "Reversed - the opposite now trades"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "81": {
@@ -2582,10 +3135,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 1495,
+    "best_net": 5345,
     "pages": [
      "strategy-81"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "82": {
@@ -2605,13 +3163,19 @@
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": -350,
+    "deployments": 3,
+    "best_net": -4140,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "83": {
    "ids": [
+    "83",
     "83c"
    ],
    "page": "strategies/strategy-83.md",
@@ -2626,7 +3190,13 @@
    "mentions": 27,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -17905,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "84": {
    "ids": [
@@ -2644,7 +3214,13 @@
    "mentions": 8,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 685,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "85": {
    "ids": [
@@ -2668,6 +3244,11 @@
     "pages": [
      "strategy-85"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "86": {
@@ -2686,7 +3267,9 @@
    "mentions": 0,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "87": {
    "ids": [
@@ -2709,6 +3292,11 @@
     "pages": [
      "strategy-87"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "88": {
@@ -2726,7 +3314,9 @@
    "mentions": 2,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "89": {
    "ids": [
@@ -2747,8 +3337,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -30770,
+    "best_net": -48850,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "90": {
@@ -2770,8 +3365,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -27925,
+    "best_net": -46235,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "91": {
@@ -2789,7 +3389,13 @@
    "mentions": 2,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1980,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "92": {
    "ids": [
@@ -2806,7 +3412,9 @@
    "mentions": 1,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "93": {
    "ids": [
@@ -2827,10 +3435,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 58240,
+    "best_net": 39805,
     "pages": [
      "strategy-93"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "94": {
@@ -2860,8 +3473,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -22995,
+    "best_net": -31220,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "95": {
@@ -2885,6 +3503,11 @@
     "pages": [
      "strategy-95"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "96": {
@@ -2908,6 +3531,11 @@
     "pages": [
      "strategy-96"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "97": {
@@ -2923,8 +3551,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -5595,
+    "best_net": -23515,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "98": {
@@ -2940,10 +3573,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 8885,
+    "best_net": 10920,
     "pages": [
      "strategy-98"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "99": {
@@ -2963,7 +3601,33 @@
     "pages": [
      "strategy-99"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
+  },
+  "100": {
+   "ids": [
+    "100"
+   ],
+   "page": "strategies/strategy-100.md",
+   "first_post": null,
+   "posts": [],
+   "files": [
+    "downloads/gdrive/strategy100__1isx6xkXMVOafi7co_5o4CMd8NRNKUVp7/Strategy100.zip"
+   ],
+   "mentions": 3,
+   "code": "open source",
+   "has_code": true,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1345,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "101": {
    "ids": [
@@ -2985,10 +3649,30 @@
    "mentions": 3,
    "code": "open source + needs license key",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 4,
-    "best_net": -1260,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 101 V2",
+     "ats_id": "101",
+     "variant": "V2",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 22",
+     "reason": "Reversed - the opposite now trades"
+    },
+    {
+     "name": "Strategy 101 V3",
+     "ats_id": "101",
+     "variant": "V3",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 22",
+     "reason": "Reversed - the opposite now trades"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "102": {
@@ -3011,10 +3695,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 2805,
+    "best_net": 2690,
     "pages": [
      "strategy-102"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "103": {
@@ -3032,10 +3721,21 @@
    "mentions": 1,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": 5060,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 103",
+     "ats_id": "103",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Oct 2 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "104": {
@@ -3054,10 +3754,21 @@
    "mentions": 9,
    "code": "open source",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -30005,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 104",
+     "ats_id": "104",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "105": {
@@ -3077,8 +3788,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 36720,
+    "best_net": 11370,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "106": {
@@ -3099,9 +3815,24 @@
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": -1563.75,
+    "deployments": 1,
+    "best_net": -2560,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 106 A",
+     "ats_id": "106",
+     "variant": "A",
+     "series": "ATS",
+     "instrument": "MGC",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "108": {
@@ -3117,17 +3848,62 @@
     "downloads/gdrive/ats-strategy108zip__1eGTZACVW59XSDvpgfvsQkhwRVGmRBPmD/ATS_Strategy108zip.zip",
     "downloads/gdrive/w4-forwardtest-package-v4__1xEEZlXv4v8Uo2ByDiTWwRq9euSUsaUg6/W4_ForwardTest_Package_v4.zip"
    ],
-   "mentions": 6,
+   "mentions": 7,
    "code": "open source",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
+    "deployments": 4,
     "best_net": 41080,
     "pages": [
      "strategy-108-v2-a",
      "strategy-108-v2-b"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
+  },
+  "109": {
+   "ids": [
+    "109"
+   ],
+   "page": "strategies/strategy-109.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -220,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "110": {
+   "ids": [
+    "110"
+   ],
+   "page": "strategies/strategy-110.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 229075,
+    "pages": [
+     "strategy-110"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "112": {
    "ids": [
@@ -3146,8 +3922,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -11255,
-    "pages": []
+    "best_net": 4360,
+    "pages": [
+     "strategy-112-stop-exit"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "115": {
@@ -3168,10 +3951,16 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 2,
-    "best_net": 90500,
+    "best_net": 111830,
     "pages": [
+     "strategy-115",
      "strategy-115-b"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "120": {
@@ -3193,10 +3982,21 @@
    "mentions": 2,
    "code": "needs license key + compiled build",
    "has_code": true,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -2625,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 120 A",
+     "ats_id": "120",
+     "variant": "A",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 10 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "121": {
@@ -3215,9 +4015,60 @@
    "code": "needs license key",
    "has_code": true,
    "forwardtest": {
-    "deployments": 6,
-    "best_net": -550,
+    "deployments": 1,
+    "best_net": -2205,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 121 A — All Session",
+     "ats_id": "121",
+     "variant": "A — All Session",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 121 B — All Session",
+     "ats_id": "121",
+     "variant": "B — All Session",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 121 C",
+     "ats_id": "121",
+     "variant": "C",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 121 C — All Session",
+     "ats_id": "121",
+     "variant": "C — All Session",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 121 B",
+     "ats_id": "121",
+     "variant": "B",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 19",
+     "reason": "Profit factor 0.5 to 1 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "130": {
@@ -3236,11 +4087,16 @@
    "code": "needs license key",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
+    "deployments": 4,
     "best_net": 4595,
     "pages": [
      "strategy-130"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "131": {
@@ -3258,7 +4114,9 @@
    "mentions": 0,
    "code": "needs license key",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   },
   "132": {
    "ids": [
@@ -3272,13 +4130,28 @@
    "files": [
     "downloads/gdrive/atsq3q4licstrategies__14GvyKG5NqDFnc0CLvD1ZHf9X2OlH3ulD/ATSQ3Q4LICStrategies.zip"
    ],
-   "mentions": 5,
+   "mentions": 6,
    "code": "needs license key",
    "has_code": true,
    "forwardtest": {
-    "deployments": 4,
-    "best_net": 23550,
+    "deployments": 2,
+    "best_net": 23995,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 132",
+     "ats_id": "132",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "133": {
@@ -3298,8 +4171,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 170,
+    "best_net": 135,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "134": {
@@ -3318,12 +4196,18 @@
    "code": "needs license key",
    "has_code": true,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": 62835,
+    "deployments": 3,
+    "best_net": 51925,
     "pages": [
      "strategy-134",
-     "strategy-134-b"
+     "strategy-134-b",
+     "strategy-134-c"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "141": {
@@ -3339,8 +4223,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -15740,
+    "best_net": -6455,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "142": {
@@ -3356,8 +4245,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -23860,
+    "best_net": -16050,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "143": {
@@ -3373,8 +4267,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -1375,
+    "best_net": -1880,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "144": {
@@ -3390,8 +4289,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -5522,
+    "best_net": -9254.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "145": {
@@ -3406,9 +4310,24 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": 36980,
+    "deployments": 1,
+    "best_net": 32280,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 145",
+     "ats_id": "145",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 18 (last trade)",
+     "reason": "Replaced by a variant"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "146": {
@@ -3424,8 +4343,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -15940,
+    "best_net": -75670,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "147": {
@@ -3440,9 +4364,16 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 1,
-    "best_net": 7061.5,
-    "pages": []
+    "deployments": 2,
+    "best_net": 10792,
+    "pages": [
+     "strategy-147-a"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "148": {
@@ -3456,10 +4387,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -570,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 148",
+     "ats_id": "148",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 22 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "149": {
@@ -3474,11 +4416,26 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": 3605,
+    "deployments": 1,
+    "best_net": 5615,
     "pages": [
      "strategy-149"
     ]
+   },
+   "retired": [
+    {
+     "name": "Strategy 149 — Original",
+     "ats_id": "149",
+     "variant": "Original",
+     "series": "ATS",
+     "instrument": "YM",
+     "removed": "Sep 18 (last trade)",
+     "reason": "Replaced by a variant"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "150": {
@@ -3493,9 +4450,17 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 1,
-    "best_net": 6190.5,
-    "pages": []
+    "deployments": 2,
+    "best_net": 11930.5,
+    "pages": [
+     "strategy-150",
+     "strategy-150-a"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "151": {
@@ -3510,9 +4475,33 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": -18255,
+    "deployments": 1,
+    "best_net": -9860,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 151 — NQ",
+     "ats_id": "151",
+     "variant": "NQ",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Below zero - reversed"
+    },
+    {
+     "name": "Strategy 151 — YM",
+     "ats_id": "151",
+     "variant": "YM",
+     "series": "ATS",
+     "instrument": "YM",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "152": {
@@ -3527,11 +4516,17 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 1,
-    "best_net": 7786.5,
+    "deployments": 2,
+    "best_net": 11680,
     "pages": [
-     "strategy-152"
+     "strategy-152",
+     "strategy-152-a"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "155": {
@@ -3545,10 +4540,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -16640,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 155",
+     "ats_id": "155",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 17 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "156": {
@@ -3563,9 +4569,24 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 2,
-    "best_net": 3240,
+    "deployments": 1,
+    "best_net": -285,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 156",
+     "ats_id": "156",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "157": {
@@ -3581,8 +4602,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -4085,
+    "best_net": -4235,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "158": {
@@ -3597,11 +4623,26 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 2,
+    "deployments": 1,
     "best_net": 2475,
     "pages": [
      "strategy-158-btc"
     ]
+   },
+   "retired": [
+    {
+     "name": "Strategy 158 — MBT",
+     "ats_id": "158",
+     "variant": "MBT",
+     "series": "ATS",
+     "instrument": "MBT",
+     "removed": "Sep 15 (last trade)",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "159": {
@@ -3621,10 +4662,15 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 3,
-    "best_net": 26240,
+    "best_net": 24225,
     "pages": [
      "strategy-159"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "160": {
@@ -3644,6 +4690,11 @@
     "pages": [
      "strategy-160"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "161": {
@@ -3659,8 +4710,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -2200,
+    "best_net": -5079,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "162": {
@@ -3676,8 +4732,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 1865,
-    "pages": []
+    "best_net": 6425,
+    "pages": [
+     "strategy-162"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "163": {
@@ -3693,8 +4756,23 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 45,
+    "best_net": 50,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 163",
+     "ats_id": "163",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 22",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "164": {
@@ -3708,10 +4786,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -5475,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 164",
+     "ats_id": "164",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "167": {
@@ -3729,6 +4818,11 @@
     "deployments": 1,
     "best_net": 130,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "169": {
@@ -3743,9 +4837,51 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 7,
-    "best_net": 79930,
+    "deployments": 4,
+    "best_net": 52785,
     "pages": []
+   },
+   "retired": [
+    {
+     "name": "Strategy 169 PL",
+     "ats_id": "169",
+     "variant": "PL",
+     "series": "ATS",
+     "instrument": "PL",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 169 6A",
+     "ats_id": "169",
+     "variant": "6A",
+     "series": "ATS",
+     "instrument": "6A",
+     "removed": "Nov 19",
+     "reason": "Profit factor 0.5 to 1 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 169 6B",
+     "ats_id": "169",
+     "variant": "6B",
+     "series": "ATS",
+     "instrument": "6B",
+     "removed": "Nov 19",
+     "reason": "Profit factor 0.5 to 1 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 169 6J",
+     "ats_id": "169",
+     "variant": "6J",
+     "series": "ATS",
+     "instrument": "6J",
+     "removed": "Nov 19",
+     "reason": "Profit factor 0.5 to 1 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "170": {
@@ -3761,8 +4897,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -480,
+    "best_net": -5090,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "171": {
@@ -3776,10 +4917,30 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 2,
-    "best_net": -6115,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 171 ESFix",
+     "ats_id": "171",
+     "variant": "ESFix",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    },
+    {
+     "name": "Strategy 171",
+     "ats_id": "171",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 18 (last trade)",
+     "reason": "Replaced by a variant"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "172": {
@@ -3793,10 +4954,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -16312.5,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 172",
+     "ats_id": "172",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "ES",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "173": {
@@ -3810,10 +4982,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -6075,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 173",
+     "ats_id": "173",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "YM",
+     "removed": "Nov 23",
+     "reason": "Profit factor 0.5 to 0.85 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "174": {
@@ -3829,8 +5012,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -3025,
+    "best_net": -9065,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "175": {
@@ -3846,8 +5034,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 38090,
+    "best_net": 19870,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "176": {
@@ -3863,8 +5056,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -12130,
+    "best_net": -13500,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "178": {
@@ -3879,11 +5077,17 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 5,
-    "best_net": 4215,
+    "deployments": 8,
+    "best_net": 5305,
     "pages": [
-     "strategy-178"
+     "strategy-178",
+     "strategy-178-e"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "179": {
@@ -3898,11 +5102,16 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 5,
+    "deployments": 8,
     "best_net": 6840,
     "pages": [
      "strategy-179"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "180": {
@@ -3917,9 +5126,14 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 5,
-    "best_net": 775,
+    "deployments": 8,
+    "best_net": 1045,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "181": {
@@ -3930,15 +5144,20 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 0,
+   "mentions": 1,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 18045,
+    "best_net": 24555,
     "pages": [
      "strategy-181"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "182": {
@@ -3949,15 +5168,20 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 0,
+   "mentions": 1,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 28700,
+    "best_net": 48020,
     "pages": [
      "strategy-182"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "183": {
@@ -3973,8 +5197,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -17580,
+    "best_net": 1805,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "184": {
@@ -3985,15 +5214,20 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 0,
+   "mentions": 1,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 33075,
+    "best_net": 91470,
     "pages": [
      "strategy-184"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "185": {
@@ -4004,15 +5238,20 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 0,
+   "mentions": 1,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 36840,
+    "best_net": 43505,
     "pages": [
      "strategy-185"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "186": {
@@ -4028,8 +5267,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -34205,
+    "best_net": -48690,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "187": {
@@ -4043,10 +5287,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -715,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 187",
+     "ats_id": "187",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Sep 22",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "188": {
@@ -4066,6 +5321,11 @@
     "pages": [
      "strategy-188"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "189": {
@@ -4079,10 +5339,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -9650,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 189",
+     "ats_id": "189",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "ES",
+     "removed": "Sep 22",
+     "reason": "Reversed - the opposite now trades"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "190": {
@@ -4096,10 +5367,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -9537.5,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 190",
+     "ats_id": "190",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "ES",
+     "removed": "Sep 22",
+     "reason": "Reversed - the opposite now trades"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "191": {
@@ -4115,8 +5397,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -14650,
+    "best_net": -16737.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "192": {
@@ -4136,6 +5423,11 @@
     "pages": [
      "strategy-192"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "193": {
@@ -4150,9 +5442,14 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 1,
-    "best_net": 76835,
+    "deployments": 2,
+    "best_net": 103015,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "194": {
@@ -4168,8 +5465,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 18490,
+    "best_net": 7270,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "195": {
@@ -4180,7 +5482,7 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 1,
+   "mentions": 2,
    "code": "none",
    "has_code": false,
    "forwardtest": {
@@ -4189,6 +5491,11 @@
     "pages": [
      "strategy-195"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "196": {
@@ -4199,15 +5506,20 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 0,
+   "mentions": 1,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 781.25,
+    "best_net": 1743.75,
     "pages": [
      "strategy-196"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "197": {
@@ -4223,8 +5535,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -10026.25,
+    "best_net": -16496.25,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "198": {
@@ -4240,8 +5557,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 18540,
+    "best_net": 48240,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "199": {
@@ -4255,10 +5577,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -60790,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 199",
+     "ats_id": "199",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "Multi-asset",
+     "removed": "Sep 22 (last trade)",
+     "reason": "Reversed - the opposite now trades"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "200": {
@@ -4274,8 +5607,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 4640.62,
+    "best_net": 2296.88,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "201": {
@@ -4289,10 +5627,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 2,
-    "best_net": -4905,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 201",
+     "ats_id": "201",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "Multi-asset",
+     "removed": "Sep 22 (last trade)",
+     "reason": "Lost more than its capital - reversed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "202": {
@@ -4306,10 +5655,11 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -51170,
-    "pages": []
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "203": {
@@ -4323,10 +5673,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -95620,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 203",
+     "ats_id": "203",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 23",
+     "reason": "Long in every state, so buy-and-hold - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "204": {
@@ -4342,10 +5703,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 2,
-    "best_net": 7512.5,
+    "best_net": 6200,
     "pages": [
      "strategy-204"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "205": {
@@ -4359,10 +5725,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -1520,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 205",
+     "ats_id": "205",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 19",
+     "reason": "Profit factor 0.5 to 1 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "206": {
@@ -4378,10 +5755,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 5965,
+    "best_net": 11335,
     "pages": [
      "strategy-206"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "207": {
@@ -4397,8 +5779,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -790,
+    "best_net": -1595,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "208": {
@@ -4414,8 +5801,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -3250,
+    "best_net": -2770,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "210": {
@@ -4432,17 +5824,25 @@
    "files": [
     "downloads/gdrive/ats210ab__1pAzMxKZy2kZKqvnx-ocmOqsSRnX0oSs_/ATS210AB.zip"
    ],
-   "mentions": 0,
+   "mentions": 1,
    "code": "needs license key",
    "has_code": true,
    "forwardtest": {
-    "deployments": 3,
+    "deployments": 10,
     "best_net": 17295,
     "pages": [
      "strategy-210-a",
      "strategy-210-b",
-     "strategy-210-c"
+     "strategy-210-c",
+     "strategy-210-f",
+     "strategy-210-g",
+     "strategy-210-h"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "211": {
@@ -4458,8 +5858,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -1195,
+    "best_net": -7280,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "212": {
@@ -4475,8 +5880,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -11570,
+    "best_net": -8940,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "213": {
@@ -4490,10 +5900,11 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": 5640,
-    "pages": []
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "214": {
@@ -4509,10 +5920,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 13677.5,
+    "best_net": 13678,
     "pages": [
      "strategy-214"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "218": {
@@ -4528,9 +5944,35 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -929,
+    "best_net": -1160,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
+  },
+  "220": {
+   "ids": [
+    "220"
+   ],
+   "page": "strategies/strategy-220.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 5380,
+    "pages": [
+     "strategy-220"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "221": {
    "ids": [
@@ -4543,10 +5985,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -23140,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 221",
+     "ats_id": "221",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "GC",
+     "removed": "Dec 5",
+     "reason": "Removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "223": {
@@ -4557,7 +6010,7 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 0,
+   "mentions": 1,
    "code": "none",
    "has_code": false,
    "forwardtest": {
@@ -4566,6 +6019,11 @@
     "pages": [
      "strategy-223"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "224": {
@@ -4583,6 +6041,11 @@
     "deployments": 1,
     "best_net": -3945,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "225": {
@@ -4596,10 +6059,11 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -7625,
-    "pages": []
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "227": {
@@ -4613,10 +6077,11 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -60062.5,
-    "pages": []
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "228": {
@@ -4627,15 +6092,21 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 1,
+   "mentions": 2,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 3,
     "best_net": 1445,
     "pages": [
-     "strategy-228"
+     "strategy-228",
+     "strategy-228-a"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "229": {
@@ -4646,13 +6117,18 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 1,
+   "mentions": 2,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 4,
-    "best_net": 3025,
+    "best_net": 5410,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "230": {
@@ -4668,8 +6144,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -998.5,
+    "best_net": -1794.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "231": {
@@ -4685,8 +6166,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -2321.5,
+    "best_net": -3681.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "232": {
@@ -4701,9 +6187,14 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 1,
-    "best_net": -255,
+    "deployments": 2,
+    "best_net": -872.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "233": {
@@ -4718,9 +6209,14 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 1,
-    "best_net": -28.5,
+    "deployments": 2,
+    "best_net": -210,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "234": {
@@ -4736,8 +6232,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -1601.5,
+    "best_net": -805,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "235": {
@@ -4753,8 +6254,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -510,
+    "best_net": -582.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "236": {
@@ -4770,8 +6276,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -210.5,
+    "best_net": 20.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "237": {
@@ -4787,8 +6298,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 1437.5,
+    "best_net": 417.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "238": {
@@ -4804,8 +6320,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -601.25,
+    "best_net": -412.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "239": {
@@ -4821,8 +6342,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -105.5,
+    "best_net": -53,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "240": {
@@ -4838,10 +6364,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 1124.5,
+    "best_net": 1124,
     "pages": [
      "strategy-240"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "241": {
@@ -4857,8 +6388,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -5350,
+    "best_net": -55,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "242": {
@@ -4873,11 +6409,16 @@
    "code": "none",
    "has_code": false,
    "forwardtest": {
-    "deployments": 1,
-    "best_net": 1090,
+    "deployments": 2,
+    "best_net": 885,
     "pages": [
      "strategy-242"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "243": {
@@ -4897,6 +6438,11 @@
     "pages": [
      "strategy-243"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "244": {
@@ -4912,10 +6458,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 5535,
+    "best_net": 13075,
     "pages": [
      "strategy-244"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "245": {
@@ -4926,15 +6477,20 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 0,
+   "mentions": 1,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 18650,
+    "best_net": 21788,
     "pages": [
      "strategy-245"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "246": {
@@ -4950,10 +6506,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 18587.5,
+    "best_net": 21713,
     "pages": [
      "strategy-246"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "247": {
@@ -4964,15 +6525,20 @@
    "first_post": null,
    "posts": [],
    "files": [],
-   "mentions": 1,
+   "mentions": 2,
    "code": "none",
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 5985,
+    "best_net": 10489.5,
     "pages": [
      "strategy-247"
     ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "248": {
@@ -4986,10 +6552,21 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": {
-    "deployments": 1,
-    "best_net": -770,
-    "pages": []
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 248",
+     "ats_id": "248",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Dec 5",
+     "reason": "Below zero - removed"
+    }
+   ],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "249": {
@@ -5005,8 +6582,15 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 790,
-    "pages": []
+    "best_net": 9095,
+    "pages": [
+     "strategy-249"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "250": {
@@ -5022,8 +6606,13 @@
    "has_code": false,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -332,
+    "best_net": -693.5,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "251": {
@@ -5043,8 +6632,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": -6455,
+    "best_net": 14105,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "252": {
@@ -5062,7 +6656,13 @@
    "mentions": 0,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -649.5,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "253": {
    "ids": [
@@ -5079,7 +6679,691 @@
    "mentions": 0,
    "code": "open source",
    "has_code": true,
-   "forwardtest": null
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 318,
+    "pages": [
+     "strategy-253"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "254": {
+   "ids": [
+    "254"
+   ],
+   "page": "strategies/strategy-254.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -618,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "255": {
+   "ids": [
+    "255"
+   ],
+   "page": "strategies/strategy-255.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 10590,
+    "pages": [
+     "strategy-255"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "256": {
+   "ids": [
+    "256"
+   ],
+   "page": "strategies/strategy-256.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 3155,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "257": {
+   "ids": [
+    "257"
+   ],
+   "page": "strategies/strategy-257.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -2115,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "258": {
+   "ids": [
+    "258"
+   ],
+   "page": "strategies/strategy-258.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -2762.5,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "259": {
+   "ids": [
+    "259"
+   ],
+   "page": "strategies/strategy-259.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -24260,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "260": {
+   "ids": [
+    "260"
+   ],
+   "page": "strategies/strategy-260.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -11220,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "261": {
+   "ids": [
+    "261"
+   ],
+   "page": "strategies/strategy-261.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -17410,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "263": {
+   "ids": [
+    "263"
+   ],
+   "page": "strategies/strategy-263.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 2,
+    "best_net": -530,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "265": {
+   "ids": [
+    "265"
+   ],
+   "page": "strategies/strategy-265.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -36235,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "266": {
+   "ids": [
+    "266"
+   ],
+   "page": "strategies/strategy-266.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -8770,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "267": {
+   "ids": [
+    "267"
+   ],
+   "page": "strategies/strategy-267.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1010,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "269": {
+   "ids": [
+    "269"
+   ],
+   "page": "strategies/strategy-269.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -2580,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "270": {
+   "ids": [
+    "270"
+   ],
+   "page": "strategies/strategy-270.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -4040,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "271": {
+   "ids": [
+    "271"
+   ],
+   "page": "strategies/strategy-271.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 1020,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "272": {
+   "ids": [
+    "272"
+   ],
+   "page": "strategies/strategy-272.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -899,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "275": {
+   "ids": [
+    "275"
+   ],
+   "page": "strategies/strategy-275.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -11130,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "276": {
+   "ids": [
+    "276"
+   ],
+   "page": "strategies/strategy-276.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 520,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "277": {
+   "ids": [
+    "277"
+   ],
+   "page": "strategies/strategy-277.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -70465,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "278": {
+   "ids": [
+    "278"
+   ],
+   "page": "strategies/strategy-278.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -2510,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "279": {
+   "ids": [
+    "279"
+   ],
+   "page": "strategies/strategy-279.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 18040,
+    "pages": [
+     "strategy-279"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "280": {
+   "ids": [
+    "280"
+   ],
+   "page": "strategies/strategy-280.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 280",
+     "ats_id": "280",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "NQ",
+     "removed": "Nov 25",
+     "reason": "Losing reverse of a profitable strategy - removed"
+    }
+   ],
+   "historical_forwardtest": null
+  },
+  "281": {
+   "ids": [
+    "281"
+   ],
+   "page": "strategies/strategy-281.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -47370,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "282": {
+   "ids": [
+    "282"
+   ],
+   "page": "strategies/strategy-282.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 282",
+     "ats_id": "282",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "Multi-asset",
+     "removed": "Nov 19",
+     "reason": "Profit factor 0.5 to 1 after 30+ days - removed"
+    }
+   ],
+   "historical_forwardtest": null
+  },
+  "283": {
+   "ids": [
+    "283"
+   ],
+   "page": "strategies/strategy-283.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 283",
+     "ats_id": "283",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "GC",
+     "removed": "Nov 19",
+     "reason": "Below zero - removed"
+    }
+   ],
+   "historical_forwardtest": null
+  },
+  "284": {
+   "ids": [
+    "284"
+   ],
+   "page": "strategies/strategy-284.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 11380,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "285": {
+   "ids": [
+    "285"
+   ],
+   "page": "strategies/strategy-285.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -8686.25,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "286": {
+   "ids": [
+    "286"
+   ],
+   "page": "strategies/strategy-286.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": null,
+   "retired": [
+    {
+     "name": "Strategy 286",
+     "ats_id": "286",
+     "variant": "",
+     "series": "ATS",
+     "instrument": "ES",
+     "removed": "Nov 23",
+     "reason": "Losing reverse of a losing strategy - removed"
+    }
+   ],
+   "historical_forwardtest": null
+  },
+  "287": {
+   "ids": [
+    "287"
+   ],
+   "page": "strategies/strategy-287.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 7040,
+    "pages": [
+     "strategy-287"
+    ]
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "288": {
+   "ids": [
+    "288"
+   ],
+   "page": "strategies/strategy-288.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -460,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "289": {
+   "ids": [
+    "289"
+   ],
+   "page": "strategies/strategy-289.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -2218.75,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "290": {
+   "ids": [
+    "290"
+   ],
+   "page": "strategies/strategy-290.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 3,
+    "best_net": -1015,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "291": {
+   "ids": [
+    "291"
+   ],
+   "page": "strategies/strategy-291.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 0,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": -1110,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
+  },
+  "292": {
+   "ids": [
+    "292"
+   ],
+   "page": "strategies/strategy-292.md",
+   "first_post": null,
+   "posts": [],
+   "files": [],
+   "mentions": 1,
+   "code": "none",
+   "has_code": false,
+   "forwardtest": {
+    "deployments": 1,
+    "best_net": 95,
+    "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": null
   },
   "4455": {
    "ids": [
@@ -5098,8 +7382,13 @@
    "has_code": true,
    "forwardtest": {
     "deployments": 1,
-    "best_net": 820,
+    "best_net": 3020,
     "pages": []
+   },
+   "retired": [],
+   "historical_forwardtest": {
+    "date": "2026-11-17",
+    "path": "data/raw/forwardtest/history/2026-11-17-book.csv"
    }
   },
   "x": {
@@ -5115,7 +7404,9 @@
    "mentions": 0,
    "code": "none",
    "has_code": false,
-   "forwardtest": null
+   "forwardtest": null,
+   "retired": [],
+   "historical_forwardtest": null
   }
  },
  "index_entries": [
@@ -5128,9 +7419,9 @@
    ]
   },
   {
-   "label": "Automated Trading Strategies: Strategy #1 Enhanced (updated January 30, 2026)",
+   "label": "Automated Trading Strategies: Strategy #1 Enhanced (updated Jan 30, 2026",
    "slug": "revisiting-automated-trading-strategy",
-   "note": "",
+   "note": ")🔑",
    "ids": [
     "1"
    ]
@@ -5144,9 +7435,9 @@
    ]
   },
   {
-   "label": "Automated Trading Strategies: Strategy #2 Enhanced (updated January 8, 2026)",
+   "label": "Automated Trading Strategies: Strategy #2 Enhanced (updated Jan 8, 2026)",
    "slug": "automated-trading-strategy-2-updated",
-   "note": "",
+   "note": "🔑",
    "ids": [
     "2"
    ]
@@ -5162,7 +7453,7 @@
   {
    "label": "Automated Trading Strategies: Strategy #3 Enhanced (Updated Feb 26, 2026)",
    "slug": "can-an-automated-trading-strategy",
-   "note": "",
+   "note": "🔑",
    "ids": [
     "3"
    ]
@@ -5170,7 +7461,7 @@
   {
    "label": "Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455",
    "slug": "automated-trading-strategies-4-enhanced",
-   "note": "(re-published on 6/22/26)",
+   "note": "(re-published on 6/22/26)🔑",
    "ids": [
     "4",
     "5",
@@ -5883,7 +8174,7 @@
   {
    "label": "Automated Trading Strategies: Strategy #101v2",
    "slug": "strategy-101v2-using-ai-to-develop",
-   "note": "",
+   "note": "🔑",
    "ids": [
     "101v2"
    ]
@@ -5955,7 +8246,7 @@
   {
    "label": "The Bar Frequency Curve Indicator",
    "slug": "the-bar-frequency-curve",
-   "note": "",
+   "note": "🔑",
    "ids": []
   },
   {
@@ -5969,7 +8260,7 @@
   {
    "label": "Automated Trading Strategies: Strategy #112 (108v2)",
    "slug": "automated-trading-strategy-112-108v2",
-   "note": "",
+   "note": "🔑",
    "ids": [
     "112"
    ]
@@ -5977,7 +8268,7 @@
   {
    "label": "Automated Trading Strategies: Strategy #115",
    "slug": "wave-3-takes-the-seat-twelve-strategies",
-   "note": "(Includes 5 APMs)",
+   "note": "(Includes 5 APMs) 🔑",
    "ids": [
     "115"
    ]
@@ -5985,7 +8276,7 @@
   {
    "label": "Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455",
    "slug": "automated-trading-strategies-4-enhanced",
-   "note": "",
+   "note": "🔑",
    "ids": [
     "4",
     "5",
@@ -5995,7 +8286,7 @@
   {
    "label": "Automated Trading Strategies: 120a, 120b and 120c",
    "slug": "automated-trading-strategy-120-this",
-   "note": "",
+   "note": "🔑",
    "ids": [
     "120a",
     "120b",
@@ -6011,19 +8302,19 @@
   {
    "label": "Auction Translator Indicator",
    "slug": "the-auction-translator-reading-order",
-   "note": "",
+   "note": "🔑",
    "ids": []
   },
   {
    "label": "9 Automated Portfolio Managers",
    "slug": "wave-4-prep-automated-portfolio-managers",
-   "note": "",
+   "note": "🔑",
    "ids": []
   },
   {
    "label": "Automated Trading Strategies: Strategy #159",
    "slug": "automated-trading-strategy-159-the",
-   "note": "",
+   "note": "🔑",
    "ids": [
     "159"
    ]
@@ -6031,13 +8322,13 @@
   {
    "label": "Auction Translator Indicator v2",
    "slug": "loop-development-tokenizing-market",
-   "note": "",
+   "note": "🔑",
    "ids": []
   },
   {
    "label": "Automated Trading Strategies: 210 A & 210B",
    "slug": "automated-trading-strategy-210-the",
-   "note": "",
+   "note": "🔑",
    "ids": [
     "210a",
     "210b"
@@ -6056,12 +8347,12 @@
   {
    "label": "Automated Portfolio Manager Bernie Bernoulli (HMM)",
    "slug": "wave-4-17-weeks-into-a-24-week-test",
-   "note": "",
+   "note": "🔑 License required",
    "ids": []
   }
  ],
  "forwardtest": {
-  "saved": "2026-11-17",
+  "saved": "2026-12-10",
   "numbers": [
    "0",
    "1",
@@ -6073,12 +8364,11 @@
    "7",
    "8",
    "9",
-   "10",
-   "11",
-   "12",
    "13",
    "14",
-   "15",
+   "16",
+   "17",
+   "19",
    "23",
    "24",
    "25",
@@ -6087,21 +8377,20 @@
    "29",
    "30",
    "31",
-   "32",
    "33",
-   "34",
-   "35",
+   "36",
    "37",
    "38",
    "39",
    "40",
-   "41",
    "42",
    "43",
    "44",
+   "45",
    "47",
    "48",
-   "49",
+   "50",
+   "51",
    "52",
    "53",
    "54",
@@ -6112,19 +8401,18 @@
    "62",
    "64",
    "65",
-   "67",
-   "69",
-   "72",
+   "71",
    "74",
-   "75",
    "78",
-   "79",
    "81",
    "82",
+   "83",
+   "84",
    "85",
    "87",
    "89",
    "90",
+   "91",
    "93",
    "94",
    "95",
@@ -6132,16 +8420,15 @@
    "97",
    "98",
    "99",
-   "101",
+   "100",
    "102",
-   "103",
-   "104",
    "105",
    "106",
    "108",
+   "109",
+   "110",
    "112",
    "115",
-   "120",
    "121",
    "130",
    "132",
@@ -6154,12 +8441,10 @@
    "145",
    "146",
    "147",
-   "148",
    "149",
    "150",
    "151",
    "152",
-   "155",
    "156",
    "157",
    "158",
@@ -6168,13 +8453,9 @@
    "161",
    "162",
    "163",
-   "164",
    "167",
    "169",
    "170",
-   "171",
-   "172",
-   "173",
    "174",
    "175",
    "176",
@@ -6187,10 +8468,7 @@
    "184",
    "185",
    "186",
-   "187",
    "188",
-   "189",
-   "190",
    "191",
    "192",
    "193",
@@ -6199,27 +8477,19 @@
    "196",
    "197",
    "198",
-   "199",
    "200",
-   "201",
-   "202",
-   "203",
    "204",
-   "205",
    "206",
    "207",
    "208",
    "210",
    "211",
    "212",
-   "213",
    "214",
    "218",
-   "221",
+   "220",
    "223",
    "224",
-   "225",
-   "227",
    "228",
    "229",
    "230",
@@ -6240,10 +8510,41 @@
    "245",
    "246",
    "247",
-   "248",
    "249",
    "250",
    "251",
+   "252",
+   "253",
+   "254",
+   "255",
+   "256",
+   "257",
+   "258",
+   "259",
+   "260",
+   "261",
+   "263",
+   "265",
+   "266",
+   "267",
+   "269",
+   "270",
+   "271",
+   "272",
+   "275",
+   "276",
+   "277",
+   "278",
+   "279",
+   "281",
+   "284",
+   "285",
+   "287",
+   "288",
+   "289",
+   "290",
+   "291",
+   "292",
    "4455"
   ]
  }

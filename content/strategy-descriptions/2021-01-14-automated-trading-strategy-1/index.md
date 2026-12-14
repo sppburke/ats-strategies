@@ -2,7 +2,7 @@
 title: 'Automated Trading Strategy #1'
 subtitle: Momentum-based strategy that tries to capture directional price movements by combining trend analysis.
 date: '2021-01-14'
-updated: '2026-08-19'
+updated: '2026-12-08'
 url: https://automatedtradingstrategies.substack.com/p/automated-trading-strategy-1
 slug: automated-trading-strategy-1
 post_id: 31265648
@@ -16,7 +16,7 @@ strategies:
 - '1'
 wordcount: 563
 comments: 6
-reactions: 21
+reactions: 23
 description: 'Strategy #1 made over $215K last year.'
 cover_image: images/b5a59f9b-c610-4443-9f24-ba4b0598b0ee_700x700.png
 downloads:
@@ -35,6 +35,8 @@ downloads:
 ---
 
 **[For links to all strategies click here](../2021-08-06-strategy-descriptions/index.md)**
+
+**[To See The ATS Forward Test Click Here](https://atsforwardtest.com/)**
 
 As a quick reminder, we’re on **the hunt for the holy grail of automated trading strategy**. If you have any questions, start with the [FAQs](../../newsletter/2022-05-26-frequently-asked-questions/index.md) and if you still have questions, feel free to reach out to me (Celan) directly at [AutomatedTradingStrategies@protonmail.com](mailto:AutomatedTradingStrategies@protonmail.com).
 

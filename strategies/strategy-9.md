@@ -72,11 +72,12 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 9 | NQ | Core | 114 | 102 | 47.1 % | 1.37 | $56,720 | −$38,510 | [page](../forwardtest/strategy/strategy-9.md) |
+| Strategy 9 | NQ | Core | 138 | 120 | 46.7 % | 1.29 | $57,015 | −$38,510 | [page](../forwardtest/strategy/strategy-9.md) |
+| Strategy 9 A | NQ | Qualified | 18 | 63 | 38.1 % | 0.9 | −$9,275 | −$44,835 |  |
 
 ## Also mentioned in (29 other posts)
 

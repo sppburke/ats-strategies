@@ -1,0 +1,40 @@
+Array Strategies
+An Array strategy takes its entries from a shared signal, built from the array of strategy records and refreshed hourly, instead of from rules inside the strategy itself: the same strategies marked
+Array on the Front Page. Beside each one, what the rest of the record says about it: where it ranks by net among every running strategy, whether it made money in both halves of its own record,
+and how closely its daily result moves with the rest of the book (a correlation from minus 1 to 1; one that moves on its own adds the most to a portfolio). Signal now is what each one's signal
+says this hour: Buying, Selling or Flat. Itis refreshed every hour, the same moment the strategy reads it, and the time it last changed shows once one is on record.
+Strategy 195. Muit-asset Strategy 184 No. Strategy 182 Na.
+Signal now: Selling signal now: Buying ‘Signal now: Flat
+$226,740 $91,590 $62,125
+Profit factor 129° Profit factor 1.64 Profit factor 1.65
+Trading days 33 Trading days, 49 Trading days 52
+Worst stretch $251395 Worst stretch $27.145 Worst stretch $19,010
+Weeks up Bof13 Weeks up Toft2 Weeks up Toft2
+Up week vs down week 12x Up week vs down week 27x Up week vs down week 28x
+First half, second half $164,435, $62,305 First half, second half $15,370, $76,220 First half, second half $9,370, $52,755
+Rank in the book 20f318 Rank in the book 8of318 Rank in the book 13 of 318
+With the book loosely with the book (0.28) With the book moves on its own (-0.13) With the book ‘moves on its own (-0.10)
+Latest trade Won $4,480, Dec 4, 3:01pm CT _ Latest trade Lost $1,190, Dec 4, 3:01pm CT —_Latest trade Lost $140, Dec 4, 12pm CT
+Strategy 185 No. Strategy 181 Na. Strategy 245 55
+Signal now: Flat signal now: Selling Signal now: Selling
+$51,200 $31,495 $22,500
+Profit factor 138 Profit factor 1.67 Profit factor 129
+Trading days 47 Trading days 23 Trading days co
+Worst stretch $33,850 Worst stretch $16,350 Worst stretch $22,250
+Weeks up Toft2 Weeks up Soft! Weeks up Toft
+Up week vs down week 16x Up week vs down week 25x Up week vs down week 09x
+First half, second half $34,020, $17.180 First half, second half $8,500, $22,995 First half, second half ‘$28,150, -$5,650
+Rank in the book 150f318 Rank in the book 240f318 Rank inthe book 32 of 318
+With the book moves against the book (-0.23) With the book moves on its own (-0.19) With the book moves against the book (-0.47)
+Latest trade ‘Won $2,590, Dec 4, 12pmcT _Latest trade ‘Won $2,340, Dec.4,ipmcT —_Latest trade Won $5,762, Dec 4, 3:01pm CT
+Strategy 247 MNa Strategy 287 cL Strategy 196 MHG
+Signal now: Selling Signal now: Flat Signal now: Buying
+$8,842 $7,860 $1,744
+Profit factor 159 Profit factor 163 Profit factor 364.
+Trading days 46 Trading days 33 Trading days 9
+Worst stretch $5,038 Worst stretch $3,580 Worst stretch S416
+Weeks up Gof! = Weeks up 7of10 Weeks up 5ofs
+Up week vs down week 2x Up week vs down week 20x Up week vs down week 5.7K
+First half, second half $4570,$4272 First half, second half $4,370, $3,490 First half, second half $932, $311
+Rank in the book S60f318 Rankin the book G10f318 Rankin the book 99 of 318
+With the book moves against the book (-0.58) With the book ‘moves on its own (0.02) With the book ‘moves on its own (0.16)

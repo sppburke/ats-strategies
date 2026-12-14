@@ -16,7 +16,7 @@ files:
 
 # Strategy 4
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 (re-published on 6/22/26); Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455.
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 (re-published on 6/22/26)🔑; Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455 🔑.
 
 **Code in this archive:** needs license key; see [files that need your license key](license-keys.md).
 
@@ -34,13 +34,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 4 | ES | Incubator | 105 | 13 | 30.8 % | 2.38 | $13,062 | −$4,550 | [page](../forwardtest/strategy/strategy-4.md) |
-| Strategy 4 Enhanced | NQ | Incubator | 112 | 26 | 26.9 % | 2.07 | $4,265 | −$1,970 | [page](../forwardtest/strategy/strategy-4-enhanced.md) |
-| Strategy 4 B | ES | Observe | 25 | 3 | 66.7 % | 1.13 | $275 | −$2,050 |  |
+| Strategy 4 | ES | Incubator | 129 | 15 | 33.3 % | 2.08 | $12,175 | −$4,550 | [page](../forwardtest/strategy/strategy-4.md) |
+| Strategy 4 Enhanced | NQ | Incubator | 136 | 27 | 25.9 % | 1.97 | $4,055 | −$2,180 | [page](../forwardtest/strategy/strategy-4-enhanced.md) |
+| Strategy 4 C | NQ | Observe | 17 | 9 | 33.3 % | 1 | −$5 | −$420 |  |
+| Strategy 4 B | ES | Observe | 49 | 7 | 57.1 % | 0.4 | −$7,612 | −$10,788 |  |
 
 ## Also mentioned in (36 other posts)
 

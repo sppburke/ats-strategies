@@ -32,11 +32,11 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 25 | NQ | Observe | 4 | 2 | 50 % | 1.78 | $3,140 | −$4,035 |  |
+| Strategy 25 | NQ | Incubator | 28 | 16 | 43.8 % | 1.67 | $26,145 | −$18,495 | [page](../forwardtest/strategy/strategy-25.md) |
 
 ## Also mentioned in (17 other posts)
 
