@@ -10,7 +10,7 @@ code: none
 
 # Strategy 199
 
-No archived post introduces this strategy. It has a page here because it runs in the author's forward test ([atsforwardtest.com](../forwardtest/README.md)).
+This strategy appears in the historical forward-test records.
 
 **Code in this archive:** none.
 
@@ -18,10 +18,14 @@ No archived post introduces this strategy. It has a page here because it runs in
 
 No file for this strategy is in the archive: no archived post or comment links one.
 
-## Forward test (atsforwardtest.com)
+## Tested and retired
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
 
-| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 199 | Multi-asset | Qualified | 71 | 40 | 27.5 % | 0.25 | −$60,790 | −$70,880 |  |
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 199 | Multi-asset | Sep 22 (last trade) | Reversed - the opposite now trades |
+
+## Historical forward-test presence
+
+The [roster saved on 2026-11-17](../data/raw/forwardtest/history/2026-11-17-book.csv) lists this family's deployments and simulated results.

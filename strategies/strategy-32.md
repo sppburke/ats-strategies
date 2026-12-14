@@ -36,13 +36,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@VWMA.cs](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/src/Indicators/%40VWMA.cs)
   - source: [src/Strategies/Strategy32.cs](../downloads/gdrive/copy-of-strategy-32-nt8__1jcHPZXp0Vprvuq9iQvNsQ4KpfmkJsIJP/src/Strategies/Strategy32.cs)
 
-## Forward test (atsforwardtest.com)
+## Tested and retired
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
 
-| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 32 | NQ | Core | 49 | 347 | 34.3 % | 0.92 | −$11,770 | −$20,535 |  |
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 32 | NQ | Nov 19 | Profit factor 0.5 to 1 after 30+ days - removed |
+
+## Historical forward-test presence
+
+The [roster saved on 2026-11-17](../data/raw/forwardtest/history/2026-11-17-book.csv) lists this family's deployments and simulated results.
 
 ## Also mentioned in (35 other posts)
 

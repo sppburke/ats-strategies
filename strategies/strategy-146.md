@@ -20,11 +20,11 @@ No file for this strategy is in the archive: no archived post or comment links o
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 146 ESFix | NQ | Core | 57 | 4693 | 92.9 % | 0.97 | −$15,940 | −$40,340 |  |
+| Strategy 146 ESFix | NQ | Core | 81 | 7485 | 93.1 % | 0.9 | −$75,670 | −$99,690 |  |
 
 ## Also mentioned in (3 other posts)
 

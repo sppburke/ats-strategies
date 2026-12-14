@@ -3,10 +3,11 @@
 
 Posts sent to the main newsletter without a section: strategy releases, portfolio and forward-test updates, announcements.
 
-82 posts, 2021-01-02 → 2026-11-15. Newest first.
+83 posts, 2021-01-02 → 2026-11-29. Newest first.
 
 | Date | Title | Access | Words | 💬 |
 |---|---|---|---:|---:|
+| 2026-11-29 | [Wave 4, 19 Weeks Into a 24-Week Test: The Selection Model Crumbles, and Bernie Bernoulli Becomes the APM to Beat](2026-11-29-wave-4-19-weeks-into-a-24-week-test/index.md) | paid | 2836 |  |
 | 2026-11-15 | [Wave 4, 17 Weeks Into a 24-Week Test: Automated Portfolio Manager Bernie Bernoulli HMM Takes a Seat](2026-11-15-wave-4-17-weeks-into-a-24-week-test/index.md) | paid | 1272 |  |
 | 2026-11-08 | [Wave 4, 16 Weeks Into a 24-Week Test: It Worked](2026-11-08-wave-4-16-weeks-into-a-24-week-test/index.md) | paid | 767 |  |
 | 2026-11-05 | [The First 100 Days of the ATS Forward Test](2026-11-05-the-first-100-days-of-the-ats-forward/index.md) | subscribers | 1452 |  |

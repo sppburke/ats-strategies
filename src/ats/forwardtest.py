@@ -20,6 +20,8 @@ import io
 import json
 import os
 import re
+import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -38,6 +40,7 @@ SESSION_COOKIES = ("ats_member", "cf_clearance", "__cf_bm")
 # The members' area first, so that an expired session is noticed before anything is stored.
 SEEDS = ("/members", "/", "/start", "/faq", "/terms")
 EXTRAS = ("/robots.txt", "/sitemap.xml")
+PUBLIC_RESOURCES = {"/forward-test.json": "application/json", "/llms.txt": "text/plain"}
 MAX_PAGES = 1500
 REQUEST_INTERVAL = 1.5          # seconds between two requests
 ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
@@ -104,6 +107,8 @@ def local_name(path: str) -> str | None:
         return "index.html"
     if len(parts) > 3 or not all(is_safe_component(p) for p in parts) or parts[-1] == "index":
         return None
+    if "/" + "/".join(parts) in PUBLIC_RESOURCES:
+        return parts[0]
     if parts[-1] in ("robots.txt", "sitemap.xml"):
         return "/".join(parts)
     return "/".join(parts) + ".html"
@@ -248,6 +253,21 @@ class ForwardTestSync:
                     self._error(path, f"expected a web page, got {resp.content_type or 'an empty answer'}; "
                                       "nothing stored under it was changed")
                     continue
+                if path in PUBLIC_RESOURCES:
+                    valid = resp.content_type == PUBLIC_RESOURCES[path] and bool(text.strip())
+                    if path == "/forward-test.json":
+                        try:
+                            json.loads(text)
+                        except ValueError:
+                            valid = False
+                    elif (re.search(r"<!doctype\s+html\b", text, re.I)
+                          or BeautifulSoup(text, "html.parser").find(["html", "head", "body", "form"])):
+                        valid = False
+                    if not valid:
+                        counts["failed"] += 1
+                        self._error(path, f"expected a valid {PUBLIC_RESOURCES[path]} resource; "
+                                          "nothing stored under it was changed")
+                        continue
                 if is_html:
                     links = site_paths(text, path)
                 elif name == "sitemap.xml":
@@ -271,6 +291,9 @@ class ForwardTestSync:
                 if held and hashlib.sha256(held).hexdigest() == sha:
                     counts["unchanged"] += 1
                 else:
+                    if path == "/members" and held:
+                        _preserve_book_history(self.layout, held.decode("utf-8"), text,
+                                               entry.get("fetched_at") or manifest.get("updated_at") or now_iso())
                     target.parent.mkdir(parents=True, exist_ok=True)
                     tmp = target.with_name(target.name + ".part")
                     tmp.write_bytes(data)
@@ -337,6 +360,8 @@ def strategy_slug_id(slug: str) -> tuple[str | None, str]:
 def parse_strategy_page(html: str, slug: str) -> dict:
     soup = BeautifulSoup(html, "html.parser")
     name = soup.find("h1")
+    for badge in name.select(".tradechip") if name else []:
+        badge.decompose()
     meta = soup.find(class_="meta")
     meta_text = " ".join(meta.get_text(" ").split()) if meta else ""
     bits = [b.strip() for b in meta_text.split("·")]
@@ -435,6 +460,63 @@ def parse_book(html: str) -> list[dict]:
     return rows
 
 
+def _preserve_book_history(layout: Layout, previous_html: str, current_html: str, fetched_at: str) -> None:
+    """Keep the previous book before a refresh removes any named deployment."""
+    previous = parse_book(previous_html)
+    current_names = {(r["name"], r["instrument"]) for r in parse_book(current_html)}
+    if not any((r["name"], r["instrument"]) not in current_names for r in previous):
+        return
+    stamp = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    day = stamp.astimezone(timezone.utc).date().isoformat()
+    history = layout.raw_forwardtest / "history"
+    history.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=history, suffix=".part", delete=False) as handle:
+        temporary = Path(handle.name)
+    try:
+        _write_csv(temporary, BOOK_COLUMNS, previous)
+        data = temporary.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()[:16]
+        for name in (f"{day}-book.csv", f"{day}-{digest}-book.csv"):
+            target = history / name
+            try:
+                os.link(temporary, target)        # publish a complete snapshot without replacing another
+                return
+            except FileExistsError:
+                if target.read_bytes() == data:
+                    return
+        raise FileExistsError(f"Different book history already exists at {target}")
+    finally:
+        temporary.unlink()
+
+
+def parse_retired(html: str) -> list[dict]:
+    """The separately labeled historical table, preserving its own removal notes."""
+    soup = BeautifulSoup(html, "html.parser")
+    heading = next((h for h in soup.find_all(re.compile(r"^h[1-6]$"))
+                    if " ".join(h.get_text(" ").split()).casefold() == "tested and retired"), None)
+    table = heading.find_next(["table", "h1", "h2", "h3", "h4", "h5", "h6"]) if heading else None
+    if table is None or table.name != "table":
+        return []
+    header = table.find("tr")
+    labels = [" ".join(c.get_text(" ").split()).casefold() for c in header.find_all(["th", "td"])] if header else []
+    if "strategy" not in labels or "market" not in labels:
+        return []
+    rows = []
+    for tr in table.find_all("tr")[1:]:
+        values = [" ".join(c.get_text(" ").split()) for c in tr.find_all("td", recursive=False)]
+        if len(values) != len(labels):
+            continue
+        fields = dict(zip(labels, values))
+        ats_id, variant, series = book_identity(fields["strategy"])
+        if series:
+            rows.append({"name": fields["strategy"], "ats_id": ats_id, "variant": variant, "series": series,
+                         "instrument": fields["market"], "removed": fields.get("removed", ""),
+                         "reason": fields.get("why", "")})
+    return rows
+
+
 def book_stages(html: str) -> dict[str, str]:
     """What each evidence stage means, in the site's words (the tooltip of the stage badges)."""
     table = _book_table(BeautifulSoup(html, "html.parser"))
@@ -449,13 +531,14 @@ def load_forwardtest(layout: Layout) -> dict:
     deployment in the members' table, the stage definitions, and every strategy page."""
     manifest = read_json(layout.manifests / "forwardtest.json", {}) or {}
     pages: dict[str, dict] = manifest.get("pages") or {}
-    data: dict = {"updated_at": manifest.get("updated_at"), "book": [], "stages": {}, "pages": {},
+    data: dict = {"updated_at": manifest.get("updated_at"), "book": [], "retired": [], "stages": {}, "pages": {},
                   "book_fetched_at": None}
     members = pages.get("/members") or {}
     members_file = stored_page(layout, "/members", members)
     if members_file:
         html = members_file.read_text(encoding="utf-8")
         data["book"], data["stages"] = parse_book(html), book_stages(html)
+        data["retired"] = parse_retired(html)
         data["book_fetched_at"] = members.get("fetched_at")
     for path, entry in sorted(pages.items()):
         target = stored_page(layout, path, entry)
@@ -506,6 +589,8 @@ def _rewrite_links(soup: BeautifulSoup, page_path: str, md_rel: str, archived: s
         name = local_name(path)
         if path in archived and name and name.endswith(".html"):
             a["href"] = md_path(os.path.relpath(_md_name(name), here or "."))
+        elif path in archived and path in PUBLIC_RESOURCES:
+            a["href"] = md_path(os.path.relpath("../data/raw/forwardtest/" + name, here or "."))
         else:
             a["href"] = f"{FT_URL}{path}" + (f"#{parts.fragment}" if parts.fragment else "")
 
@@ -581,6 +666,7 @@ def render_forwardtest(layout: Layout, catalog: dict[str, dict] | None = None, d
     catalog = catalog if catalog is not None else _stored_catalog(layout)
     out = layout.forwardtest
     archived = {p for p, e in pages.items() if (e.get("file") or "").endswith(".html") and stored_page(layout, p, e)}
+    resources = {p for p in PUBLIC_RESOURCES if stored_page(layout, p, pages.get(p, {}))}
     saved = (manifest.get("updated_at") or "")[:10]
 
     def catalog_link(base: str | None, here: Path, text: str | None = None) -> str:
@@ -620,7 +706,7 @@ def render_forwardtest(layout: Layout, catalog: dict[str, dict] | None = None, d
             models.append({"name": " ".join(h1.get_text(" ").split()) if h1 else path, "page": md_rel,
                            "net": " ".join(net.get_text(" ").split()) if net else "",
                            "measures": cells(soup)})
-        body = page_markdown(html, path, md_rel, archived)
+        body = page_markdown(html, path, md_rel, archived | resources)
         target.parent.mkdir(parents=True, exist_ok=True)
         quoted = "".join(f"> {note}\n>\n" for note in notes[:-1]) + f"> {notes[-1]}\n\n"
         target.write_text(front_matter(meta) + "\n" + quoted + body, encoding="utf-8")
@@ -737,7 +823,9 @@ def render_forwardtest(layout: Layout, catalog: dict[str, dict] | None = None, d
         lines.append("")
     others = sorted(p for p in archived if p.count("/") < 2 or p == "/members")
     lines += ["## Other pages", ""] + [f"- [{_cell(pages[p].get('title') or p)}]({md_path(_md_name(pages[p]['file']))})"
-                                       for p in others] + [""]
+                                       for p in others]
+    lines += [f"- [{p}](../data/raw/forwardtest/{pages[p]['file']})" for p in sorted(resources)]
+    lines.append("")
     (out / "README.md").write_text(re.sub(r"\n{3,}", "\n\n", "\n".join(lines)), encoding="utf-8")
     written.add(out / "README.md")
 

@@ -1,0 +1,42 @@
+Navier-Stokes: Every Strategy and Its Number
+The number is the version of the logic. The letter is the data series, or a copy that starts at another time (data series are not shown for running strategies). Original window: 9:35am to 3:55pm CT. New York open copies: same rules and chart, started an hour earlier, 9:35am New York time. Every row
+trades 1 NQ.
+Strategy Window Net PF Days This week
+178 Navier-Stokes NQ
+Strategy 178 A Original $785 1.04 35 $4,275
+Strategy 178 B Original -$2,465 0.90 35 -$1,070
+Strategy 178 C Original $5,535 1.26 35 $2,970
+Strategy 178 D Original $3,860 1.17 35 -$90
+Strategy 178 E New York open (copy of 178 D) $1,380 1.82 3 $1,380
+Strategy 178 F New York open (copy of 178 A) Starts at the next NinjaTrader close
+Strategy 178 G New York open (copy of 178 B) Starts at the next NinjaTrader close
+Strategy 178 H New York open (copy of 178 C) Starts at the next NinjaTrader close
+179 Navier-Stokes, naive
+Strategy 179 A Original -$1,025 0.95 35 $3,475
+Strategy 179 B Original -$1,140 0.95 35 -$535
+Strategy 179 C Original $1,355 1.06 35 $550
+Strategy 179 D Original $3,630 1.16 35 -$895
+Strategy 179 E New York open (copy of 179 D) -$145 0.94 3 -$145
+Strategy 179 F New York open (copy of 179 A) Starts at the next NinjaTrader close
+Strategy 179 G New York open (copy of 179 B) Starts at the next NinjaTrader close
+Strategy 179 H New York open (copy of 179 C) Starts at the next NinjaTrader close
+180 Navier-Stokes, iterative
+Strategy 180 A Original -$5,330 0.80 35 $1,110
+Strategy 180 B Original -$2,685 0.89 35 -$185
+Strategy 180 C Original -$40 1.00 35 -$1,555
+Strategy 180 D Original -$735 0.97 35 -$615
+Strategy 180 E New York open (copy of 180 A) Starts at the next NinjaTrader close
+Strategy 180 F New York open (copy of 180 B) Starts at the next NinjaTrader close
+Strategy 180 G New York open (copy of 180 C) Starts at the next NinjaTrader close
+Strategy 180 H New York open (copy of 180 D) Starts at the next NinjaTrader close
+210 Reynolds number (210 B: ladder)
+Strategy 210A Original $12,190 1.23 44 -$4,290
+Strategy 210 B Original -$3,175 0.94 43 -$6,605
+Strategy 210 C Original $12,885 1.25 44 $3,545
+Strategy 210 D Original -$4,920 0.60 8 -$2,120
+Strategy 210 E Original $485 1.04 9 $675
+Strategy 210 F New York open (copy of 210 A) $660 1.11 3 $660
+Strategy 210 G New York open (copy of 210 C) $4,825 1.91 3 $4,825
+Strategy 210 H New York open (copy of 210 B) -$1,315 0.69 3 -$1,315
+Strategy 210 | New York open (copy of 210 E) Starts at the next NinjaTrader close
+Strategy 210 J New York open (copy of 210 D) Starts at the next NinjaTrader close

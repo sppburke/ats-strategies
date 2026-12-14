@@ -32,12 +32,15 @@ Not listed in the publisher's Strategy Links index. The post about it is linked 
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 130 | NQ | Core | 112 | 75 | 42.7 % | 1.38 | $4,595 | −$2,735 | [page](../forwardtest/strategy/strategy-130.md) |
-| Strategy 130 — All Session | NQ | Core | 112 | 754 | 33.4 % | 0.87 | −$19,425 | −$29,265 |  |
+| Strategy 130 | NQ | Core | 136 | 104 | 35.6 % | 1.03 | $515 | −$5,110 |  |
+| Strategy 130 Stop Exit | NQ | Incubator | 11 | 16 | 12.5 % | 0.22 | −$2,435 | −$2,435 |  |
+| Strategy 130 All Session Stop Exit | NQ | Incubator | 12 | 125 | 28 % | 0.73 | −$5,875 | −$9,015 |  |
+| Strategy 130 — All Session | NQ | Core | 136 | 1030 | 33 % | 0.88 | −$23,710 | −$29,265 |  |
+| Strategy 130 | NQ | Core | 112 | 75 | 43 % | 1.38 | $4,595 | −$2,735 | [page](../forwardtest/strategy/strategy-130.md) |
 
 ## Also mentioned in (6 other posts)
 

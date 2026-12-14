@@ -74,14 +74,21 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 47 A | CL | Qualified | 113 | 37 | 94.6 % | 999 | $3,470 | $0 | [page](../forwardtest/strategy/strategy-47-a.md) |
-| Strategy 47 B Event Gate | RTY | Observe | 5 | 2 | 50 % | 10 | $45 | −$5 |  |
-| Strategy 47 B | RTY | Incubator | 104 | 14 | 71.4 % | 0.55 | −$450 | −$700 |  |
-| Strategy 47 C | NQ | Observe | 114 | 5 | 40 % | 0.15 | −$5,100 | −$5,100 |  |
+| Strategy 47 A | CL | Qualified | 137 | 40 | 92.5 % | 4.04 | $3,040 | −$1,000 | [page](../forwardtest/strategy/strategy-47-a.md) |
+| Strategy 47 B Event Gate | RTY | Observe | 29 | 2 | 50 % | 10 | $45 | −$5 |  |
+| Strategy 47 B | RTY | Incubator | 128 | 14 | 71.4 % | 0.55 | −$450 | −$700 |  |
+
+## Tested and retired
+
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
+
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 47 C | NQ | Aug 26 (last trade) | Removed |
 
 ## Also mentioned in (20 other posts)
 

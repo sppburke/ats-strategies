@@ -70,12 +70,19 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 0 B | NQ | Core | 113 | 750 | 74.3 % | 0.97 | −$1,870 | −$6,690 |  |
-| Strategy 0 A | GC | Core | 111 | 322 | 72 % | 0.86 | −$7,560 | −$9,090 |  |
+| Strategy 0 B | NQ | Core | 137 | 922 | 73.4 % | 0.93 | −$5,365 | −$6,690 |  |
+
+## Tested and retired
+
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
+
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 0 A | GC | Nov 19 | Profit factor 0.5 to 1 after 30+ days - removed |
 
 ## Also mentioned in (6 other posts)
 

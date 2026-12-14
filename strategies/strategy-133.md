@@ -32,11 +32,11 @@ Not listed in the publisher's Strategy Links index. The post about it is linked 
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 133 — 27 Min | NQ | Incubator | 40 | 13 | 53.8 % | 1.14 | $170 | −$845 |  |
+| Strategy 133 B | NQ | Incubator | 64 | 17 | 52.9 % | 1.08 | $135 | −$845 |  |
 
 ## Also mentioned in (1 other post)
 

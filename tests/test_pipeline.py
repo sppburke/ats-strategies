@@ -3,6 +3,7 @@ raw payloads -> Markdown -> strategy catalog -> search index -> verification."""
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 
@@ -392,6 +393,73 @@ def test_catalog_labels_code_and_joins_the_forward_test(mini):
     data = json.loads((mini.manifests / "strategies.json").read_text())
     assert {"7", "12", "188"} <= set(data["known_ids"]) and "47" not in data["known_ids"]
     assert data["forwardtest"]["numbers"] == ["7", "188"]
+
+
+def test_catalog_retains_families_from_dated_rosters_without_counting_them_as_current(mini):
+    render_all(mini)
+    _forward_test(mini, [("Strategy 188", "ES", -300.0, "")])
+    build_catalog(mini)
+    assert (mini.strategies / "strategy-188.md").is_file()
+
+    history = mini.raw_forwardtest / "history"
+    history.mkdir()
+    rows = [{"name": f"Strategy {sid}", "ats_id": sid, "series": "ATS"} for sid in ("188", "0", "00", "7")]
+    rows.append({"name": "Auto Strategy 47", "ats_id": "47", "series": "AutoStrategy"})
+    for name in ("2026-11-17-book.csv", "2026-12-08-abcdef123456-book.csv"):
+        with (history / name).open("w", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=["name", "ats_id", "series"])
+            writer.writeheader()
+            writer.writerows(rows)
+    (history / "undated-book.csv").write_text("name,ats_id,series\nStrategy 999,999,ATS\n")
+    _forward_test(mini, [("Strategy 7", "NQ", 4200.0, "strategy-7")])
+    result = build_catalog(mini)
+
+    data = json.loads((mini.manifests / "strategies.json").read_text())
+    assert {"188", "0", "00"} <= set(data["known_ids"])
+    assert "47" not in data["known_ids"] and "999" not in data["known_ids"]
+    assert data["forwardtest"]["numbers"] == ["7"]
+    assert result["forwardtest"]["book_numbers"] == 1
+    for sid in ("188", "0", "00"):
+        entry = data["strategies"][sid]
+        assert entry["forwardtest"] is None and entry["posts"] == [] and entry["files"] == []
+        assert entry["historical_forwardtest"]["date"] == "2026-12-08"
+        page = (mini.strategies / f"strategy-{sid}.md").read_text()
+        assert "historical forward-test records" in page
+        assert "../data/raw/forwardtest/history/2026-12-08-abcdef123456-book.csv" in page
+    readme = (mini.strategies / "README.md").read_text()
+    assert "In the forward test: 1 strategy numbers" in readme
+    assert "historical 2026-12-08" in readme
+    assert "## Historical forward-test presence" not in (mini.strategies / "strategy-7.md").read_text()
+
+
+def test_catalog_retains_retired_only_families_with_roster_provenance(mini, monkeypatch):
+    import ats.catalog as catalog
+
+    render_all(mini)
+    _forward_test(mini, [("Strategy 7", "NQ", 4200.0, "strategy-7")])
+    forward = catalog.load_forwardtest(mini)
+    forward["retired"] = [
+        {"name": f"Strategy {sid}", "ats_id": sid, "series": "ATS", "instrument": "NQ",
+         "removed": "2026-12-08", "reason": "Test completed"} for sid in ("280", "282", "283", "286")
+    ] + [{"name": "Auto Strategy 47", "ats_id": None, "series": "AutoStrategy", "instrument": "NQ"}]
+    monkeypatch.setattr(catalog, "load_forwardtest", lambda _layout: forward)
+    result = build_catalog(mini)
+
+    data = json.loads((mini.manifests / "strategies.json").read_text())
+    assert data["forwardtest"]["numbers"] == ["7"]
+    assert result["forwardtest"]["book_numbers"] == 1
+    assert "47" not in data["known_ids"]
+    for sid in ("280", "282", "283", "286"):
+        entry = data["strategies"][sid]
+        assert entry["forwardtest"] is None and entry["posts"] == [] and entry["files"] == []
+        assert entry["historical_forwardtest"] is None
+        page = (mini.strategies / f"strategy-{sid}.md").read_text()
+        assert "../forwardtest/members.md#tested-and-retired" in page
+        assert f"| Strategy {sid} | NQ | 2026-12-08 | Test completed |" in page
+        assert "## Tested and retired" in page
+    readme = (mini.strategies / "README.md").read_text()
+    assert "In the forward test: 1 strategy numbers" in readme
+    assert "| none | retired |" in readme
 
 
 

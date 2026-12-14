@@ -1,8 +1,8 @@
 ---
-title: Strategy Links, The Forward Test, & What's Coming In 2026
+title: Strategy Links, The Forward Test
 subtitle: An updated list of links to all published strategies
 date: '2021-08-06'
-updated: '2026-11-16'
+updated: '2026-11-19'
 url: https://automatedtradingstrategies.substack.com/p/strategy-descriptions
 slug: strategy-descriptions
 post_id: 39420475
@@ -22,7 +22,7 @@ downloads:
   source: https://drive.google.com/file/d/1BmDjve_TehJ3dwTkNgaVDM8tDdOoVDOB/view?usp=sharing
 ---
 
-# Strategy Links, The Forward Test, & What's Coming In 2026
+# Strategy Links, The Forward Test
 
 *An updated list of links to all published strategies*
 
@@ -36,21 +36,19 @@ The forward test now has a home at [atsforwardtest.com](https://atsforwardtest.c
 
 Your subscription also opens the ATS Research Lab on the site. The Research Lab includes the Full Forward Test, Selection Framework, Market State, Calendar & Research, Institutional, and Selection Models. The Full Forward Test tab is where you’ll find every strategy in the test, however, not every strategy in the Full Forward Test is listed below.
 
-## Strategy Links
-
 [Automated Trading Strategies: Strategy #1](../2021-01-14-automated-trading-strategy-1/index.md) (unlocked)
 
-[Automated Trading Strategies: Strategy #1 Enhanced (updated January 30, 2026)](../../newsletter/2026-01-30-revisiting-automated-trading-strategy/index.md)
+[Automated Trading Strategies: Strategy #1 Enhanced (updated Jan 30, 2026](../../newsletter/2026-01-30-revisiting-automated-trading-strategy/index.md))🔑
 
 [Automated Trading Strategies: Strategy #2](../2021-01-14-automated-trading-strategy-2/index.md)
 
-[Automated Trading Strategies: Strategy #2 Enhanced (updated January 8, 2026)](../../newsletter/2026-01-08-automated-trading-strategy-2-updated/index.md)
+[Automated Trading Strategies: Strategy #2 Enhanced (updated Jan 8, 2026)](../../newsletter/2026-01-08-automated-trading-strategy-2-updated/index.md) 🔑
 
 [Automated Trading Strategies: Strategy #3](../2021-01-14-automated-trading-strategy-3/index.md)
 
-[Automated Trading Strategies: Strategy #3 Enhanced (Updated Feb 26, 2026)](../2026-02-26-can-an-automated-trading-strategy/index.md)
+[Automated Trading Strategies: Strategy #3 Enhanced (Updated Feb 26, 2026)](../2026-02-26-can-an-automated-trading-strategy/index.md)🔑
 
-[Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455](../2026-06-11-automated-trading-strategies-4-enhanced/index.md) (re-published on 6/22/26)
+[Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455](../2026-06-11-automated-trading-strategies-4-enhanced/index.md) (re-published on 6/22/26)🔑
 
 [Automated Trading Strategies: Strategy #5](../2021-01-14-automated-trading-strategy-5/index.md) (unlocked)
 
@@ -228,7 +226,7 @@ Your subscription also opens the ATS Research Lab on the site. The Research Lab 
 
 [Automated Trading Strategies: Strategy #101](../../ats-research/2025-06-08-using-ai-to-develop-prop-firm-strategies-86f/index.md)
 
-[Automated Trading Strategies: Strategy #101v2](../2026-05-12-strategy-101v2-using-ai-to-develop/index.md)
+[Automated Trading Strategies: Strategy #101v2](../2026-05-12-strategy-101v2-using-ai-to-develop/index.md) 🔑
 
 [Dollar Volume and Adaptive Dollar Volume Bar Type](../../ats-research/2025-06-01-using-information-theory-to-determine/index.md)
 
@@ -242,35 +240,35 @@ Your subscription also opens the ATS Research Lab on the site. The Research Lab 
 
 [Automated Trading Strategies: Strategy #105](../../newsletter/2025-11-24-automated-trading-strategy-105-the/index.md)
 
-[Automated Trading Strategies:](../../newsletter/2025-12-01-betting-on-the-paradox-automated/index.md) [Automated Trading Strategies: 210 A & 210B](../2026-10-08-automated-trading-strategy-210-the/index.md)
+[Automated Trading Strategies:](../../newsletter/2025-12-01-betting-on-the-paradox-automated/index.md) [Automated Trading Strategies: 210 A & 210B](../2026-10-08-automated-trading-strategy-210-the/index.md) 🔑
 
-[The Bar Frequency Curve Indicator](../../ats-research/2026-03-18-the-bar-frequency-curve/index.md)
+[The Bar Frequency Curve Indicator](../../ats-research/2026-03-18-the-bar-frequency-curve/index.md) 🔑
 
 [Automated Trading Strategies: Strategy #108](../2026-03-27-automated-trading-strategy-108-detecting/index.md)
 
-[Automated Trading Strategies: Strategy #112 (108v2)](../2026-04-22-automated-trading-strategy-112-108v2/index.md)
+[Automated Trading Strategies: Strategy #112 (108v2)](../2026-04-22-automated-trading-strategy-112-108v2/index.md) 🔑
 
-[Automated Trading Strategies: Strategy #115](../../ats-research/2026-05-16-wave-3-takes-the-seat-twelve-strategies/index.md) (Includes 5 APMs)
+[Automated Trading Strategies: Strategy #115](../../ats-research/2026-05-16-wave-3-takes-the-seat-twelve-strategies/index.md) (Includes 5 APMs) 🔑
 
-[Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455](../2026-06-11-automated-trading-strategies-4-enhanced/index.md)
+[Automated Trading Strategies: Strategy #4Enhanced, 5Enhanced and 4455](../2026-06-11-automated-trading-strategies-4-enhanced/index.md) 🔑
 
-[Automated Trading Strategies: 120a, 120b and 120c](../2026-06-21-automated-trading-strategy-120-this/index.md)
+[Automated Trading Strategies: 120a, 120b and 120c](../2026-06-21-automated-trading-strategy-120-this/index.md) 🔑
 
 [Indicator: The Micro/Mini Swap Ratio](../../ats-research/2026-06-05-the-micromini-swap-ratio/index.md)
 
-[Auction Translator Indicator](../2026-06-26-the-auction-translator-reading-order/index.md)
+[Auction Translator Indicator](../2026-06-26-the-auction-translator-reading-order/index.md) 🔑
 
-[9 Automated Portfolio Managers](../../ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md)
+[9 Automated Portfolio Managers](../../ats-research/2026-07-16-wave-4-prep-automated-portfolio-managers/index.md) 🔑
 
-[Automated Trading Strategies: Strategy #159](../2026-09-16-automated-trading-strategy-159-the/index.md)
+[Automated Trading Strategies: Strategy #159](../2026-09-16-automated-trading-strategy-159-the/index.md) 🔑
 
-[Auction Translator Indicator v2](../2026-08-13-loop-development-tokenizing-market/index.md)
+[Auction Translator Indicator v2](../2026-08-13-loop-development-tokenizing-market/index.md) 🔑
 
-[Automated Trading Strategies: 210 A & 210B](../2026-10-08-automated-trading-strategy-210-the/index.md)
+[Automated Trading Strategies: 210 A & 210B](../2026-10-08-automated-trading-strategy-210-the/index.md) 🔑
 
 [Automated Trading Strategies: 251, 252, 253](../2026-11-11-the-thorp-shuffle-hunting-the-order/index.md)
 
-[Automated Portfolio Manager Bernie Bernoulli (HMM)](../../newsletter/2026-11-15-wave-4-17-weeks-into-a-24-week-test/index.md)
+[Automated Portfolio Manager Bernie Bernoulli (HMM)](../../newsletter/2026-11-15-wave-4-17-weeks-into-a-24-week-test/index.md) 🔑 License required
 
 Note: Not all strategies have been forward tested.
 

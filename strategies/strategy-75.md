@@ -55,13 +55,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Strategies/AutoStrategy92.cs](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/AutoStrategy92.cs)
   - source: [src/Strategies/Stddev.cs](../downloads/gdrive/ai-generate-batch3__1a51lTUCIi4cfATrkJkjfgeLwhJ9oqbpb/src/Strategies/Stddev.cs)
 
-## Forward test (atsforwardtest.com)
+## Tested and retired
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
 
-| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 75 | NQ | Core | 49 | 12455 | 70.1 % | 0.86 | −$149,335 | −$153,030 |  |
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 75 | NQ | Nov 23 | Profit factor 0.5 to 0.85 after 30+ days - removed |
+
+## Historical forward-test presence
+
+The [roster saved on 2026-11-17](../data/raw/forwardtest/history/2026-11-17-book.csv) lists this family's deployments and simulated results.
 
 ## Also mentioned in (2 other posts)
 

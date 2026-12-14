@@ -1,0 +1,43 @@
+Verdict What Was Tried Account Net Since Oct
+2
+
+Worked strict flow filter, one fixed Robust (210A) $30,460
+setting
+
+Worked wider stop and target Ladder6 (210B) $26,890
+
+Worked the base settings on the Dow YM $7,865
+
+Worked the base settings on the micro Dow MYM $774
+
+Added adding contracts while the signal Pyramid3 $21,780
+
+nothing holds
+
+Added closing the window at 11:00 Open-Window $21,330
+
+nothing
+
+Added the single best backtest settings 210 C $21,325
+
+nothing
+
+Didn't work forecasting the next bar Original -$310
+
+Didn't work no trade cap or daily loss halt Uncapped -$1,540
+
+Didn't work taking the opposite side Reversed -$2,190
+
+Didn't work picking calendar slots Calendar -$2,225
+
+Didn't work calendar slots plus adding PyrCal -$2,405
+contracts
+
+Didn't work re-picking settings from recent Adaptive -$3,905
+results
+
+Didn't work five other markets combined ES, RTY, MES, M2K, -$7,395
+
+MNQ
+Didn't work a loose flow filter Frozen -$11,245
+Didn't work 30-second bars 30-Second Bars -$15,380

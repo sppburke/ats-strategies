@@ -32,7 +32,7 @@
    "id": 3540,
    "name": "ATS Research",
    "slug": "research",
-   "description": "The goal of ATS is to find the holy grail of automated trade strategy. The goal of ATS Research is to add value to strategies in ATS. ",
+   "description": "The goal of ATS is to find the holy grail of automated trade strategy. The goal of ATS Research is to add value to strategies in ATS. https://atsforwardtest.com/members#fullbook",
    "logo_url": "https://bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com/public/images/3216fe4a-2bfd-4b7f-b6b1-b34905e0dd54_591x591.png",
    "is_podcast": false,
    "created_at": "2021-07-30T19:39:42.518Z"
@@ -95,6 +95,16 @@
    "link_url": null,
    "section_slug": "mudder-report",
    "section_name": "The Mudder Report",
+   "post_id": null,
+   "hidden": false
+  },
+  {
+   "rank": 5,
+   "standard_key": null,
+   "link_title": "The ATS Forward Test",
+   "link_url": "https://atsforwardtest.com/",
+   "section_slug": null,
+   "section_name": null,
    "post_id": null,
    "hidden": false
   }

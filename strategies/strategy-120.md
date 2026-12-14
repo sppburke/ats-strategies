@@ -19,7 +19,7 @@ files:
 
 # Strategy 120 (variants: 120a, 120b, 120c)
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: 120a, 120b and 120c.
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: 120a, 120b and 120c 🔑.
 
 **Code in this archive:** needs license key + compiled build; see [files that need your license key](license-keys.md).
 
@@ -36,13 +36,17 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 - [S120abc.zip](../downloads/gdrive/s120abc__1DT6AkbNQG7mTtrveb27J3nwAF4yp_KJc/S120abc.zip) — 3.1 MB; linked in “Automated Trading Strategy 120: This Is My Favorite Strategy From the Q2 2026 Incubator” — **compiled build (no source); its posts don't say whether it needs a key**
   - source: [src/S120abc.cs](../downloads/gdrive/s120abc__1DT6AkbNQG7mTtrveb27J3nwAF4yp_KJc/src/S120abc.cs)
 
-## Forward test (atsforwardtest.com)
+## Tested and retired
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
 
-| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 120 A | NQ | Qualified | 112 | 31 | 64.5 % | 0.94 | −$2,625 | −$26,490 |  |
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 120 A | NQ | Sep 10 (last trade) | Removed |
+
+## Historical forward-test presence
+
+The [roster saved on 2026-11-17](../data/raw/forwardtest/history/2026-11-17-book.csv) lists this family's deployments and simulated results.
 
 ## Also mentioned in (2 other posts)
 

@@ -1,0 +1,47 @@
+# ATS Forward Test
+
+> A live, ongoing forward test of automated futures trading strategies built for
+> NinjaTrader 8, trading simulated capital against real, live market data,
+> updated hourly. Not backtests, not customer results, not investment advice.
+
+## Pages
+
+- [Front Page](https://atsforwardtest.com/): the strategies currently in profit,
+  each with its live record (net, profit factor, trades, days traded, worst
+  stretch) and the combined equity curve.
+- [Market type, session by session](https://atsforwardtest.com/calls): every completed
+  futures session (Asia, Europe, US) called Trending, Chop or Mixed from the
+  forward test's own fills, newest first. Updated hourly.
+- [Start Here](https://atsforwardtest.com/start): four steps to using the site.
+- [FAQ](https://atsforwardtest.com/faq): what the simulated record is and how to
+  read a strategy card.
+- [Forward-test record as JSON](https://atsforwardtest.com/forward-test.json): every
+  strategy on the front page with its live record (profit factor, net, closed
+  trades, days running, days traded, win rate, in a trade or flat), rewritten
+  hourly; cite this for current figures.
+- [For AI Assistants and Developers](https://atsforwardtest.com/agents): what an
+  assistant can read here, how to cite it, and how to connect the read-only MCP
+  server at https://atsforwardtest.com/mcp.
+- [ATS Research Lab](https://atsforwardtest.com/members): members-only analysis
+  of the same record (market type by session, the full record of every
+  strategy, selection models, behavior, calendar and research). Included with a
+  paid ATS Substack subscription.
+
+## Definitions
+
+- Trending session: ATS strategies that entered at once with market orders
+  earned more a trade than those that waited with limit orders.
+- Chop session: ATS strategies that waited with limit orders earned more a
+  trade than those that entered at once with market orders.
+- Mixed session: the two were within $50 a trade of each other.
+- Each call describes how the ATS strategies' own entries fared in that session.
+  It is not a forecast and does not carry over from one session to the next.
+
+## Facts safe to state
+
+- Results are simulated (forward-tested) on live market data, before
+  commissions and slippage. Not backtests and not live customer results.
+- Trading futures carries substantial risk of loss. Nothing on this site is
+  investment advice.
+- For counts and figures, cite the live pages above; this file is not updated
+  in step with them.

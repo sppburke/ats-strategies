@@ -1,257 +1,285 @@
 name,ats_id,variant,series,instrument,stage,status,position,since,days_running,closed_trades,win_rate_pct,profit_factor,net,total_pnl,floating_pnl,net_per_day,worst_stretch,page_slug
-Strategy 188,188,,ATS,NQ,Core,live,flat,Sep 07,71,743,42.7,1.44,353380,353380,0,4977.18,-149340,strategy-188
-Strategy 195,195,,ATS,Multi-asset,Core,live,open,Sep 09,69,314,59.9,1.72,324890,325080,190,4708.55,-106120,strategy-195
-Strategy 192,192,,ATS,Multi-asset,Core,armed,open,Sep 09,69,253,58.9,1.79,259785,259975,190,3765,-126315,strategy-192
-Strategy 3 C,3,C,ATS,NQ,Core,live,flat,Sep 10,68,363,37.5,1.33,92135,92135,0,1354.93,-23525,strategy-3-c
-Strategy 3 D,3,D,ATS,NQ,Core,armed,flat,Jul 27,113,183,44.8,1.42,90770,90770,0,803.27,-49140,strategy-3-d
-Strategy 115 B,115,B,ATS,NQ,Core,armed,flat,Jul 28,112,302,46.7,1.33,90500,90500,0,808.04,-37890,strategy-115-b
-Strategy 169 NQ,169,NQ,ATS,NQ,Core,live,flat,Jul 28,112,456,46.1,1.21,79930,79930,0,713.66,-53915,
-Strategy 193,193,,ATS,NQ,Core,live,flat,Sep 07,71,480,59.6,1.1,76835,76835,0,1082.18,-209745,
-Strategy 134 B,134,B,ATS,NQ,Core,live,flat,Jul 28,112,87,29.9,1.69,62835,62835,0,561.03,-20715,strategy-134-b
-Strategy 93,93,,ATS,NQ,Incubator,live,flat,Oct 04,44,25,56,2.36,58240,58240,0,1323.64,-14675,strategy-93
-Strategy 9,9,,ATS,NQ,Core,armed,flat,Jul 26,114,102,47.1,1.37,56720,56720,0,497.54,-38510,strategy-9
-Strategy 108 v2 A,108,v2 A,ATS,NQ,Core,armed,flat,Jul 27,113,799,2.9,1.39,41080,41080,0,363.54,-32915,strategy-108-v2-a
-Strategy 175,175,,ATS,GC,Core,live,flat,Aug 31,78,251,43.4,1.22,38090,38090,0,488.33,-17360,
-Strategy 145 B,145,B,ATS,NQ,Core,live,flat,Sep 21,57,2550,96.2,1.17,36980,36980,0,648.77,-17835,
-Strategy 185,185,,ATS,NQ,Qualified,live,flat,Sep 15,63,69,49.3,1.39,36840,36840,0,584.76,-25060,strategy-185
-Strategy 105,105,,ATS,NQ,Core,live,flat,Sep 28,50,789,64.3,1.13,36720,36720,0,734.4,-17020,
-Strategy 14 B,14,B,ATS,ES,Qualified,armed,flat,Jul 27,113,73,53.4,1.78,36587.5,36587.5,0,323.78,-8725,strategy-14-b
-Strategy 85,85,,ATS,NQ,Incubator,live,flat,Oct 04,44,22,68.2,2.13,34845,34845,0,791.93,-23180,strategy-85
-Strategy 7,7,,ATS,NQ,Core,live,flat,Sep 28,50,200,36,1.11,34630,34630,0,692.6,-64750,
-Strategy 184,184,,ATS,NQ,Core,live,open,Sep 16,62,98,51,1.33,33075,33265,190,533.47,-27145,strategy-184
-Strategy 182,182,,ATS,NQ,Core,live,open,Sep 16,62,105,42.9,1.43,28700,28890,190,462.9,-17190,strategy-182
-Strategy 108 v2 B,108,v2 B,ATS,NQ,Core,armed,flat,Jul 27,113,830,3.4,1.32,28455,28455,0,251.81,-28365,strategy-108-v2-b
-Strategy 2 Enhanced,2,Enhanced,ATS,NQ,Core,live,flat,Aug 21,88,1820,38.5,1.05,26605,26605,0,302.33,-49990,
-Strategy 159,159,,ATS,NQ,Incubator,armed,flat,Jul 31,109,13,84.6,10.17,26240,26240,0,240.73,-2420,strategy-159
-Strategy 132 — All Session,132,All Session,ATS,NQ,Core,live,flat,Oct 15,33,454,51.3,1.13,23550,23550,0,713.64,-32255,
-Auto Strategy 47,,47,AutoStrategy,NQ,Core,armed,flat,Jul 28,112,76,53.9,1.12,22910,22910,0,204.55,-73405,
-Strategy 3 A,3,A,ATS,NQ,Core,live,flat,Jul 26,114,387,37.2,1.06,22710,22710,0,199.21,-50540,
-Strategy 169 SI,169,SI,ATS,SI,Core,live,flat,Sep 03,75,253,45.8,1.1,22275,22275,0,297,-30425,
-Strategy 40,40,,ATS,NQ,Core,live,flat,Sep 28,50,235,52.8,1.13,22115,22115,0,442.3,-32780,
-Strategy 62,62,,ATS,NQ,Core,live,flat,Sep 28,50,507,50.3,1.14,19610,19610,0,392.2,-9885,
-Strategy 95,95,,ATS,NQ,Incubator,live,flat,Sep 29,49,27,59.3,1.26,19330,19330,0,394.49,-32555,strategy-95
-Strategy 96,96,,ATS,NQ,Incubator,armed,flat,Nov 05,12,34,41.2,1.88,18690,18690,0,1557.5,-11005,strategy-96
-Strategy 245,245,,ATS,ES,Qualified,live,open,Sep 22,56,73,57.5,1.36,18650,18750,100,333.04,-22250,strategy-245
-Strategy 246,246,,ATS,ES,Qualified,live,open,Sep 22,56,72,56.9,1.35,18587.5,18687.5,100,331.92,-22362.5,strategy-246
-Strategy 198,198,,ATS,Multi-asset,Core,live,flat,Sep 08,70,127,56.7,1.14,18540,18540,0,264.86,-76175,
-Strategy 194,194,,ATS,YM,Core,live,flat,Sep 07,71,236,61,1.15,18490,18490,0,260.42,-34665,
-Strategy 181,181,,ATS,NQ,Incubator,armed,flat,Sep 15,63,18,66.7,1.64,18045,18045,0,286.43,-9600,strategy-181
-Strategy 210 C,210,C,ATS,NQ,Core,live,flat,Oct 02,46,155,35.5,1.56,17295,17295,0,375.98,-3630,strategy-210-c
-Strategy 14 A,14,A,ATS,GC,Qualified,armed,flat,Jul 27,113,35,48.6,1.36,16270,16270,0,143.98,-23690,strategy-14-a
-Strategy 48,48,,ATS,NQ,Incubator,armed,flat,Oct 07,41,21,23.8,4.51,16265,16265,0,396.71,-2230,strategy-48
-Strategy 115,115,,ATS,NQ,Core,armed,flat,Jul 26,114,118,43.2,1.17,16180,16180,0,141.93,-19520,
-Strategy 59,59,,ATS,NQ,Observe,live,flat,Nov 15,2,1,100,999,15170,15170,0,7585,0,
-Strategy 214,214,,ATS,MNQ,Core,live,flat,Sep 07,71,291,41.2,1.33,13677.5,13677.5,0,192.64,-9484.5,strategy-214
-Strategy 4,4,,ATS,ES,Incubator,armed,flat,Aug 04,105,13,30.8,2.38,13062.5,13062.5,0,124.4,-4550,strategy-4
-Strategy 160,160,,ATS,NQ,Observe,armed,flat,Sep 17,61,4,75,4.9,11940,11940,0,195.74,-3060,strategy-160
-Strategy 134,134,,ATS,NQ,Incubator,live,flat,Jul 26,114,22,50,2.89,11385,11385,0,99.87,-2675,strategy-134
-Strategy 210 A,210,A,ATS,NQ,Core,live,flat,Oct 02,46,155,34.8,1.35,11080,11080,0,240.87,-7655,strategy-210-a
-Strategy 98,98,,ATS,NQ,Incubator,live,flat,Oct 05,43,22,63.6,1.9,8885,8885,0,206.63,-5285,strategy-98
-Strategy 5 Enhanced,5,Enhanced,ATS,NQ,Core,armed,flat,Jul 27,113,123,39,1.56,8590,8590,0,76.02,-2240,strategy-5-enhanced
-Strategy 42 A,42,A,ATS,NQ,Qualified,armed,flat,Jul 28,112,37,64.9,1.16,8570,8570,0,76.52,-18550,
-Strategy 210 B,210,B,ATS,NQ,Core,live,flat,Oct 05,43,151,33.8,1.27,8475,8475,0,197.09,-6330,strategy-210-b
-Strategy 43,43,,ATS,NQ,Core,live,flat,Sep 29,49,309,48.5,1.04,8205,8205,0,167.45,-29365,
-Strategy 152,152,,ATS,MNQ,Core,live,open,Jul 28,112,1173,5.7,1.25,7786.5,8021,234.5,69.52,-3440,strategy-152
-Strategy 204 5x,204,5x,ATS,6E,Core,live,flat,Sep 22,56,166,45.2,1.15,7512.5,7512.5,0,134.15,-13475,
-Strategy 147,147,,ATS,MNQ,Core,live,open,Jul 28,112,1164,5.7,1.22,7061.5,7296,234.5,63.05,-3826,
-Strategy 179,179,,ATS,CL,Qualified,live,flat,Sep 21,57,37,51.4,1.69,6840,6840,0,120,-3580,strategy-179
-Strategy 150,150,,ATS,MNQ,Core,live,open,Jul 28,112,1217,5.5,1.19,6190.5,6425,234.5,55.27,-4219,
-Strategy 247,247,,ATS,MNQ,Qualified,live,open,Sep 22,56,65,61.5,1.56,5985,6000.5,15.5,106.88,-5037.5,strategy-247
-Strategy 206,206,,ATS,NQ,Qualified,live,flat,Sep 22,56,37,48.6,1.8,5965,5965,0,106.52,-2715,strategy-206
-Strategy 213 — Reversed,213,Reversed,ATS,GC,Core,live,flat,Oct 07,41,439,57.9,1.02,5640,5640,0,137.56,-58590,
-Strategy 244,244,,ATS,YM,Incubator,live,flat,Oct 12,36,23,43.5,2.33,5535,5535,0,153.75,-2315,strategy-244
-Strategy 243,243,,ATS,NQ,Incubator,live,flat,Oct 02,46,28,42.9,1.67,5420,5420,0,117.83,-2190,strategy-243
-Strategy 42 B,42,B,ATS,ES,Qualified,armed,flat,Jul 27,113,59,50.8,1.12,5237.5,5237.5,0,46.35,-8887.5,
-Strategy 103,103,,ATS,NQ,Qualified,armed,flat,Sep 28,50,74,54.1,1.21,5060,5060,0,101.2,-8090,
-Strategy 29,29,,ATS,NQ,Observe,live,flat,Nov 12,5,6,50,1.29,4700,4700,0,940,-16210,strategy-29
-Strategy 200,200,,ATS,ZN,Core,live,flat,Sep 07,71,248,60.1,1.24,4640.62,4640.62,0,65.36,-4671.88,
-Strategy 130,130,,ATS,NQ,Core,armed,flat,Jul 28,112,75,42.7,1.38,4595,4595,0,41.03,-2735,strategy-130
-Strategy 99,99,,ATS,NQ,Incubator,armed,flat,Aug 14,95,27,55.6,1.49,4560,4560,0,48,-5005,strategy-99
-Strategy 4 Enhanced,4,Enhanced,ATS,NQ,Incubator,armed,flat,Jul 28,112,26,26.9,2.07,4265,4265,0,38.08,-1970,strategy-4-enhanced
-Strategy 178,178,,ATS,RTY,Qualified,live,flat,Sep 16,62,45,55.6,1.3,4215,4215,0,67.98,-3030,strategy-178
-Strategy 149,149,,ATS,YM,Qualified,live,flat,Sep 22,56,53,94.3,3.55,3605,3605,0,64.38,-990,strategy-149
-Strategy 204,204,,ATS,6E,Core,live,flat,Sep 14,64,181,45.3,1.29,3500,3500,0,54.69,-2437.5,strategy-204
-Strategy 47 A,47,A,ATS,CL,Qualified,armed,flat,Jul 27,113,37,94.6,999,3470,3470,0,30.71,0,strategy-47-a
-Strategy 156 ESFix,156,ESFix,ATS,NQ,Core,live,flat,Sep 21,57,385,95.6,1.1,3240,3240,0,56.84,-5065,
-Strategy 25,25,,ATS,NQ,Observe,live,flat,Nov 13,4,2,50,1.78,3140,3140,0,785,-4035,
-Strategy 223,223,,ATS,Multi-asset,Observe,armed,flat,Sep 09,69,9,44.4,2.02,3085,3085,0,44.71,-3015,strategy-223
-Strategy 169,169,,ATS,6E,Core,live,flat,Sep 03,75,203,44.8,1.23,3050,3050,0,40.67,-2506.25,
-Strategy 229 C,229,C,ATS,NQ,Core,live,flat,Oct 09,39,89,42.7,1.14,3025,3025,0,77.56,-5295,
-Strategy 102,102,,ATS,NQ,Observe,armed,flat,Sep 30,48,7,28.6,2.7,2805,2805,0,58.44,-1055,strategy-102
-Strategy 158 — BTC,158,BTC,ATS,BTC,Observe,armed,flat,Jul 29,111,7,57.1,1.72,2475,2475,0,22.3,-2075,strategy-158-btc
-Strategy 179 — 10000 Tick,179,10000 Tick,ATS,NQ,Core,live,flat,Oct 15,33,125,44,1.17,2365,2365,0,71.67,-2305,
-Strategy 23,23,,ATS,NQ,Qualified,live,flat,Sep 30,48,32,40.6,1.16,1890,1890,0,39.38,-5115,
-Strategy 162,162,,ATS,NQ,Incubator,armed,flat,Aug 06,103,17,64.7,1.2,1865,1865,0,18.11,-8430,
-Strategy 178 — 10000 Tick,178,10000 Tick,ATS,NQ,Core,live,flat,Oct 15,33,126,42.9,1.11,1675,1675,0,50.76,-2525,
-Strategy 81,81,,ATS,NQ,Incubator,armed,flat,Oct 09,39,14,64.3,1.9,1495,1495,0,38.33,-805,strategy-81
-Strategy 178 — 1000 Tick,178,1000 Tick,ATS,NQ,Core,live,flat,Oct 15,33,126,41.3,1.1,1455,1455,0,44.09,-1710,
-Strategy 228,228,,ATS,NQ,Observe,armed,flat,Oct 09,39,4,75,15.45,1445,1445,0,37.05,-100,strategy-228
-Strategy 237,237,,ATS,MNQ,Qualified,live,flat,Oct 08,40,59,57.6,1.22,1437.5,1437.5,0,35.94,-2829,
-Strategy 65,65,,ATS,NQ,Observe,live,flat,Nov 13,4,14,100,999,1405,1405,0,351.25,0,
-Strategy 240,240,,ATS,MNQ,Incubator,live,flat,Oct 09,39,25,52,1.39,1124.5,1124.5,0,28.83,-1811,strategy-240
-Strategy 242,242,,ATS,MYM,Incubator,live,flat,Oct 09,39,25,60,3.67,1090,1090,0,27.95,-172.5,strategy-242
-Strategy 4455,4455,,ATS,NQ,Core,live,flat,Sep 29,49,120,35,1.05,820,820,0,16.73,-2815,
-Strategy 249,249,,ATS,NQ,Incubator,armed,flat,Oct 02,46,23,26.1,1.09,790,790,0,17.17,-5865,
-Strategy 196,196,,ATS,MHG,Qualified,armed,open,Sep 11,67,44,68.2,2.38,781.25,773.75,-7.5,11.66,-320,strategy-196
-Strategy 180 — 1000 Tick,180,1000 Tick,ATS,NQ,Core,live,flat,Oct 15,33,125,41.6,1.05,775,775,0,23.48,-2825,
-Strategy 229,229,,ATS,NQ,Core,live,flat,Oct 08,40,95,41.1,1.02,700,700,0,17.5,-4220,
-Strategy 28,28,,ATS,NQ,Observe,live,flat,Nov 13,4,2,50,1.23,655,655,0,163.75,-2870,
-Strategy 74,74,,ATS,NQ,Observe,live,flat,Nov 13,4,2,50,1.1,640,640,0,160,-6675,
-Strategy 87,87,,ATS,NQ,Observe,armed,flat,Sep 29,49,5,60,1.98,540,540,0,11.02,-515,strategy-87
-Strategy 78 A,78,A,ATS,NQ,Core,armed,flat,Jul 29,111,96,96.9,1.23,475,475,0,4.28,-1425,
-Strategy 4 B,4,B,ATS,ES,Observe,armed,flat,Oct 23,25,3,66.7,1.13,275,275,0,11,-2050,
-Strategy 78 B,78,B,ATS,NQ,Incubator,live,flat,Aug 07,102,26,88.5,1.61,265,265,0,2.6,-435,
-Strategy 133 — 27 Min,133,27 Min,ATS,NQ,Incubator,live,flat,Oct 08,40,13,53.8,1.14,170,170,0,4.25,-845,
-Strategy 167,167,,ATS,NQ,Incubator,armed,flat,Jul 30,110,26,96.2,1.26,130,130,0,1.18,-505,
-Strategy 228 A,228,A,ATS,NQ,Incubator,armed,flat,Oct 09,39,10,50,1.11,115,115,0,2.95,-725,
-Strategy 78 C,78,C,ATS,NQ,Observe,armed,flat,Jul 29,111,9,77.8,1.33,70,70,0,0.63,-215,
-Strategy 163,163,,ATS,NQ,Incubator,armed,flat,Jul 30,110,22,95.5,1.09,45,45,0,0.41,-500,
-Strategy 47 B Event Gate,47,B Event Gate,ATS,RTY,Observe,armed,flat,Nov 12,5,2,50,10,45,45,0,9,-5,
-Strategy 179 — 5 Min,179,5 Min,ATS,NQ,Core,live,flat,Oct 15,33,126,39.7,1,10,10,0,0.3,-1600,
-Strategy 179 — 1000 Tick,179,1000 Tick,ATS,NQ,Core,live,flat,Oct 15,33,126,40.5,1,-10,-10,0,-0.3,-2465,
-Strategy 233,233,,ATS,M2K,Qualified,live,flat,Oct 07,41,62,53.2,1,-28.5,-28.5,0,-0.7,-2662.5,
-Strategy 239,239,,ATS,M2K,Incubator,live,flat,Oct 08,40,26,38.5,0.62,-105.5,-105.5,0,-2.64,-152.5,
-Strategy 132 Profit Target,132,Profit Target,ATS,NQ,Core,live,flat,Oct 02,46,206,73.3,1,-115,-115,0,-2.5,-7520,
-Strategy 158 — MBT,158,MBT,ATS,MBT,Observe,armed,flat,Jul 29,111,4,50,0.22,-122,-122,0,-1.1,-155.5,
-Strategy 228 C,228,C,ATS,NQ,Observe,armed,flat,Nov 02,15,1,0,0,-130,-130,0,-8.67,-130,
-Strategy 78 B 5x,78,B 5x,ATS,NQ,Incubator,live,flat,Oct 22,26,15,80,0.73,-145,-145,0,-5.58,-545,
-Strategy 236,236,,ATS,MYM,Incubator,live,flat,Oct 08,40,26,42.3,0.59,-210.5,-210.5,0,-5.26,-237.5,
-Strategy 178 — 5 Min,178,5 Min,ATS,NQ,Core,live,flat,Oct 15,33,123,39,0.98,-230,-230,0,-6.97,-2490,
-Strategy 232,232,,ATS,MES,Incubator,live,flat,Oct 07,41,26,42.3,0.88,-255,-255,0,-6.22,-872.5,
-Strategy 250,250,,ATS,MNQ,Core,live,flat,Oct 02,46,99,38.4,0.9,-332,-332,0,-7.22,-621.5,
-Strategy 82 Short,82,Short,ATS,NQ,Incubator,armed,flat,Jul 29,111,29,58.6,0.99,-350,-350,0,-3.15,-27510,
-Strategy 47 B,47,B,ATS,RTY,Incubator,armed,flat,Aug 05,104,14,71.4,0.55,-450,-450,0,-4.33,-700,
-Strategy 170,170,,ATS,NQ,Incubator,armed,flat,Jul 29,111,14,71.4,0.91,-480,-480,0,-4.32,-4380,
-Strategy 33,33,,ATS,NQ,Observe,armed,flat,Nov 13,4,2,50,0.84,-485,-485,0,-121.25,-3115,
-Strategy 34,34,,ATS,NQ,Observe,armed,flat,Nov 13,4,2,50,0.84,-485,-485,0,-121.25,-3115,
-Strategy 35,35,,ATS,NQ,Observe,armed,flat,Nov 13,4,2,50,0.84,-485,-485,0,-121.25,-3115,
-Strategy 235,235,,ATS,MES,Incubator,live,flat,Oct 08,40,26,38.5,0.49,-510,-510,0,-12.75,-556.25,
-Strategy 121 A,121,A,ATS,NQ,Core,live,flat,Jul 27,113,148,17.6,0.97,-550,-550,0,-4.87,-5080,
-Strategy 148,148,,ATS,NQ,Qualified,armed,flat,Jul 29,111,35,25.7,0.37,-570,-570,0,-5.14,-570,
-Strategy 238,238,,ATS,MES,Incubator,live,flat,Oct 08,40,26,34.6,0.26,-601.25,-601.25,0,-15.03,-635,
-Strategy 187,187,,ATS,NQ,Observe,armed,flat,Sep 15,63,2,0,0,-715,-715,0,-11.35,-715,
-Strategy 248,248,,ATS,NQ,Core,live,flat,Sep 22,56,251,50.6,1,-770,-770,0,-13.75,-71265,
-Strategy 207,207,,ATS,NQ,Core,live,flat,Sep 24,54,86,15.1,0.93,-790,-790,0,-14.63,-3670,
-Strategy 218,218,,ATS,MCL,Core,live,open,Sep 13,65,243,40.7,0.89,-929,-931,-2,-14.29,-2008,
-Strategy 230,230,,ATS,MNQ,Incubator,live,flat,Oct 07,41,26,38.5,0.84,-998.5,-998.5,0,-24.35,-3121.5,
-Strategy 159 Event Gate,159,Event Gate,ATS,Multi-asset,Observe,armed,flat,Oct 02,46,3,66.7,0.58,-1025,-1025,0,-22.28,-2430,
-Strategy 211,211,,ATS,NQ,Incubator,live,flat,Oct 05,43,28,25,0.97,-1195,-1195,0,-27.79,-17995,
-Strategy 101 V3,101,V3,ATS,NQ,Observe,armed,flat,Jul 27,113,8,12.5,0.18,-1260,-1260,0,-11.15,-1535,
-Strategy 180 — 10000 Tick,180,10000 Tick,ATS,NQ,Core,live,flat,Oct 15,33,125,38.4,0.92,-1280,-1280,0,-38.79,-3640,
-Strategy 101 V2,101,V2,ATS,NQ,Observe,armed,flat,Jul 27,113,8,12.5,0.18,-1290,-1290,0,-11.42,-1565,
-Strategy 143,143,,ATS,NQ,Core,live,flat,Jul 26,114,393,59.3,0.98,-1375,-1375,0,-12.06,-11660,
-Strategy 78 C2,78,C2,ATS,NQ,Observe,armed,flat,Aug 10,99,6,66.7,0.76,-1425,-1425,0,-14.39,-6040,
-Strategy 101 V3 — Reversed,101,V3 — Reversed,ATS,NQ,Core,live,flat,Sep 23,55,108,39.8,0.88,-1500,-1500,0,-27.27,-4250,
-Strategy 229 B,229,B,ATS,NQ,Core,live,flat,Oct 09,39,81,39.5,0.96,-1505,-1505,0,-38.59,-9335,
-Strategy 205,205,,ATS,NQ,Core,live,flat,Aug 31,78,158,40.5,0.95,-1520,-1520,0,-19.49,-4935,
-Strategy 38,38,,ATS,NQ,Observe,live,flat,Nov 13,4,6,0,0,-1530,-1530,0,-382.5,-1530,
-Strategy 37,37,,ATS,NQ,Observe,live,flat,Nov 13,4,6,0,0,-1535,-1535,0,-383.75,-1535,
-Strategy 41,41,,ATS,ES,Observe,armed,flat,Jul 27,113,5,0,0,-1562.5,-1562.5,0,-13.83,-1562.5,
-Strategy 106 B,106,B,ATS,MHG,Core,live,flat,Jul 26,114,859,38,0.94,-1563.75,-1563.75,0,-13.72,-3368.75,
-Strategy 234,234,,ATS,MNQ,Incubator,live,flat,Oct 08,40,26,38.5,0.32,-1601.5,-1601.5,0,-40.04,-1744.5,
-Strategy 101 V2 — Reversed,101,V2 — Reversed,ATS,NQ,Core,live,flat,Sep 23,55,112,40.2,0.87,-1720,-1720,0,-31.27,-4395,
-Strategy 30,30,,ATS,NQ,Observe,armed,flat,Nov 13,4,1,0,0,-1740,-1740,0,-435,-1740,
-Strategy 72 Equities,72,Equities,ATS,ES,Incubator,armed,flat,Jul 29,111,10,30,0.4,-1837.5,-1837.5,0,-16.55,-2475,
-Strategy 0 B,0,B,ATS,NQ,Core,live,flat,Jul 27,113,750,74.3,0.97,-1870,-1870,0,-16.55,-6690,
-Strategy 169 6J,169,6J,ATS,6J,Core,live,flat,Sep 03,75,204,39.2,0.83,-1893.75,-1893.75,0,-25.25,-2575,
-Strategy 161,161,,ATS,MNQ,Core,live,open,Jul 28,112,6369,57.5,0.98,-2200,-2207,-7,-19.64,-4073,
-Strategy 231,231,,ATS,MNQ,Incubator,live,flat,Oct 07,41,26,34.6,0.69,-2321.5,-2321.5,0,-56.62,-3793.5,
-Strategy 49 A,49,A,ATS,ZB,Observe,armed,flat,Jul 29,111,8,12.5,0.05,-2437.5,-2437.5,0,-21.96,-2437.5,
-Strategy 120 A,120,A,ATS,NQ,Qualified,armed,flat,Jul 28,112,31,64.5,0.94,-2625,-2625,0,-23.44,-26490,
-Strategy 178 — 1 Min,178,1 Min,ATS,NQ,Core,live,flat,Oct 15,33,123,35.8,0.81,-2855,-2855,0,-86.52,-5940,
-Strategy 49 B,49,B,ATS,ZB,Qualified,live,flat,Jul 27,113,49,40.8,0.74,-2968.75,-2968.75,0,-26.27,-4968.75,
-Strategy 1,1,,ATS,GC,Qualified,armed,flat,Jul 27,113,60,48.3,0.96,-3020,-3020,0,-26.73,-37750,
-Strategy 174,174,,ATS,RTY,Core,live,flat,Aug 31,78,272,45.6,0.94,-3025,-3025,0,-38.78,-10355,
-Strategy 208,208,,ATS,NQ,Incubator,live,flat,Oct 02,46,23,21.7,0.51,-3250,-3250,0,-70.65,-5015,
-Strategy 180,180,,ATS,ZB,Incubator,live,open,Sep 17,61,28,39.3,0.61,-3593.75,-3718.75,-125,-58.91,-6343.75,
-Strategy 180 — 5 Min,180,5 Min,ATS,NQ,Core,live,flat,Oct 15,33,122,34.4,0.77,-3790,-3790,0,-114.85,-4290,
-Strategy 224,224,,ATS,NQ,Observe,armed,flat,Oct 08,40,5,40,0.46,-3945,-3945,0,-98.62,-7260,
-Strategy 157,157,,ATS,NQ,Qualified,armed,flat,Jul 29,111,40,25,0.73,-4085,-4085,0,-36.8,-8960,
-Strategy 179 — 1 Min,179,1 Min,ATS,NQ,Core,live,flat,Oct 15,33,122,33.6,0.73,-4145,-4145,0,-125.61,-6680,
-Strategy 69,69,,ATS,NQ,Core,live,flat,Sep 28,50,152,28.9,0.75,-4845,-4845,0,-96.9,-6065,
-Strategy 201 — Reversed,201,Reversed,ATS,Multi-asset,Core,live,flat,Oct 07,41,107,50.5,0.96,-4905,-4905,0,-119.63,-68455,
-Strategy 61,61,,ATS,NQ,Observe,armed,flat,Oct 08,40,9,33.3,0.29,-4910,-4910,0,-122.75,-6350,
-Strategy 47 C,47,C,ATS,NQ,Observe,armed,flat,Jul 26,114,5,40,0.15,-5100,-5100,0,-44.74,-5100,
-Strategy 241,241,,ATS,MES,Incubator,live,flat,Oct 09,39,29,44.8,0.56,-5350,-5350,0,-137.18,-9267.5,
-Strategy 164,164,,ATS,NQ,Core,armed,flat,Jul 28,112,323,26.9,0.62,-5475,-5475,0,-48.88,-5735,
-Strategy 144,144,,ATS,MNQ,Core,live,flat,Jul 28,112,3763,59.4,0.92,-5522,-5522,0,-49.3,-7118,
-Strategy 97,97,,ATS,NQ,Core,live,flat,Sep 29,49,136,53.7,0.95,-5595,-5595,0,-114.18,-35970,
-Strategy 121 C,121,C,ATS,NQ,Core,live,flat,Jul 27,113,136,14,0.71,-5885,-5885,0,-52.08,-6810,
-Strategy 173,173,,ATS,YM,Core,live,flat,Aug 31,78,245,44.1,0.91,-6075,-6075,0,-77.88,-19265,
-Strategy 171,171,,ATS,NQ,Core,armed,flat,Aug 30,79,966,89.1,0.94,-6115,-6115,0,-77.41,-22150,
-Strategy 251,251,,ATS,NQ,Core,live,flat,Oct 02,46,93,66.7,0.86,-6455,-6455,0,-140.33,-18585,
-Strategy 229 A,229,A,ATS,NQ,Core,live,flat,Oct 09,39,91,35.2,0.76,-6510,-6510,0,-166.92,-9455,
-Strategy 180 — 1 Min,180,1 Min,ATS,NQ,Core,live,flat,Oct 15,33,124,29,0.61,-7000,-7000,0,-212.12,-8225,
-Strategy 39,39,,ATS,ES,Incubator,armed,flat,Jul 27,113,16,31.2,0.58,-7362.5,-7362.5,0,-65.15,-9687.5,
-Strategy 169 PL,169,PL,ATS,PL,Core,live,flat,Sep 03,75,209,41.6,0.87,-7430,-7430,0,-99.07,-13635,
-Strategy 0 A,0,A,ATS,GC,Core,live,flat,Jul 29,111,322,72,0.86,-7560,-7560,0,-68.11,-9090,
-Strategy 225 — Reversed,225,Reversed,ATS,MHG,Core,live,flat,Sep 22,56,393,34.9,0.65,-7625,-7625,0,-136.16,-8738.75,
-Strategy 121 B,121,B,ATS,NQ,Core,live,flat,Jul 27,113,218,15.6,0.73,-7645,-7645,0,-67.65,-9895,
-Strategy 26,26,,ATS,NQ,Observe,live,flat,Nov 13,4,6,33.3,0.48,-8780,-8780,0,-2195,-9470,
-Strategy 54 A,54,A,ATS,NQ,Core,live,flat,Jul 27,113,107,21.5,0.78,-9255,-9255,0,-81.9,-15240,
-Strategy 190,190,,ATS,ES,Incubator,armed,flat,Sep 14,64,16,18.8,0.04,-9537.5,-9537.5,0,-149.02,-9912.5,
-Strategy 189,189,,ATS,ES,Incubator,armed,flat,Sep 14,64,16,18.8,0.04,-9650,-9650,0,-150.78,-10025,
-Strategy 197,197,,ATS,MHG,Core,live,open,Sep 07,71,503,53.7,0.8,-10026.25,-10021.25,5,-141.21,-23731.25,
-Strategy 57,57,,ATS,NQ,Incubator,live,flat,Sep 29,49,27,48.1,0.51,-10375,-10375,0,-211.73,-16935,
-Strategy 8,8,,ATS,NQ,Core,live,flat,Sep 29,49,167,58.7,0.93,-10840,-10840,0,-221.22,-62550,
-Strategy 3 B,3,B,ATS,ZN,Core,live,flat,Jul 26,114,320,28.8,0.56,-10843.75,-10843.75,0,-95.12,-11281.25,
-Strategy 6 B,6,B,ATS,NQ,Core,live,flat,Jul 26,114,442,13.6,0.94,-11035,-11035,0,-96.8,-38485,
-Strategy 112,112,,ATS,NQ,Core,live,flat,Jul 27,113,811,10.4,0.92,-11255,-11255,0,-99.6,-25210,
-Strategy 212,212,,ATS,NQ,Incubator,live,flat,Oct 08,40,18,16.7,0.12,-11570,-11570,0,-289.25,-12980,
-Strategy 32,32,,ATS,NQ,Core,live,flat,Sep 29,49,347,34.3,0.92,-11770,-11770,0,-240.2,-20535,
-Strategy 176,176,,ATS,CL,Core,live,flat,Aug 31,78,271,42.4,0.88,-12130,-12130,0,-155.51,-17220,
-Strategy 106 A,106,A,ATS,MGC,Core,live,flat,Jul 26,114,995,42.3,0.85,-12629,-12629,0,-110.78,-13231,
-Strategy 159 No Window,159,No Window,ATS,NQ,Observe,armed,flat,Oct 16,32,5,0,0,-13755,-13755,0,-429.84,-13755,
-Strategy 149 — Original,149,Original,ATS,YM,Core,armed,flat,Jul 29,111,139,85.6,0.48,-13780,-13780,0,-124.14,-14380,
-Strategy 191,191,,ATS,ES,Core,live,flat,Sep 07,71,252,63.1,0.93,-14650,-14650,0,-206.34,-67262.5,
-Strategy 64 A,64,A,ATS,NQ,Qualified,live,flat,Oct 21,27,390,43.1,0.9,-14895,-14895,0,-551.67,-31155,
-Strategy 56,56,,ATS,NQ,Core,live,flat,Sep 29,49,155,47.7,0.88,-15310,-15310,0,-312.45,-43260,
-Strategy 141,141,,ATS,NQ,Core,live,flat,Jul 26,114,413,55.4,0.88,-15740,-15740,0,-138.07,-28770,
-Strategy 79 — Reversed,79,Reversed,ATS,NQ,Incubator,live,flat,Nov 12,5,192,56.2,0.8,-15795,-15795,0,-3159,-18875,
-Strategy 146 ESFix,146,ESFix,ATS,NQ,Core,live,flat,Sep 21,57,4693,92.9,0.97,-15940,-15940,0,-279.65,-40340,
-Strategy 172,172,,ATS,ES,Core,live,flat,Aug 31,78,253,44.7,0.84,-16312.5,-16312.5,0,-209.13,-27600,
-Strategy 155,155,,ATS,NQ,Observe,armed,flat,Aug 06,103,4,25,0.24,-16640,-16640,0,-161.55,-21965,
-Strategy 183,183,,ATS,NQ,Core,live,flat,Sep 16,62,81,38.3,0.73,-17580,-17580,0,-283.55,-30080,
-Strategy 169 6B,169,6B,ATS,6B,Core,live,flat,Sep 03,75,207,40.1,0.58,-18006.25,-18006.25,0,-240.08,-19000,
-Strategy 151 — YM,151,YM,ATS,YM,Qualified,armed,flat,Jul 30,110,63,50.8,0.54,-18255,-18255,0,-165.95,-21980,
-Strategy 82 Long,82,Long,ATS,NQ,Incubator,live,flat,Jul 31,109,16,43.8,0.17,-18900,-18900,0,-173.39,-18900,
-Strategy 130 — All Session,130,All Session,ATS,NQ,Core,live,flat,Jul 28,112,754,33.4,0.87,-19425,-19425,0,-173.44,-29265,
-Strategy 156,156,,ATS,NQ,Core,armed,flat,Jul 28,112,1016,94.2,0.83,-22100,-22100,0,-197.32,-23200,
-Strategy 24,24,,ATS,NQ,Observe,live,flat,Nov 12,5,5,20,0.04,-22855,-22855,0,-4571,-22855,
-Strategy 94,94,,ATS,NQ,Core,live,flat,Jul 26,114,1648,90.1,0.9,-22995,-22995,0,-201.71,-38255,
-Strategy 169 6A,169,6A,ATS,6A,Core,live,flat,Sep 03,75,200,42,0.52,-23000,-23000,0,-306.67,-24455,
-Strategy 221,221,,ATS,GC,Qualified,armed,flat,Sep 15,63,38,36.8,0.45,-23140,-23140,0,-367.3,-24860,
-Strategy 142,142,,ATS,NQ,Core,live,flat,Jul 26,114,555,56.8,0.9,-23860,-23860,0,-209.3,-46635,
-Strategy 15 C,15,C,ATS,NQ,Observe,armed,flat,Jul 26,114,9,22.2,0.23,-24695,-24695,0,-216.62,-31660,
-Strategy 44,44,,ATS,NQ,Qualified,armed,flat,Jul 28,112,40,40,0.66,-25880,-25880,0,-231.07,-36275,
-Strategy 90 V3,90,V3,ATS,NQ,Core,armed,flat,Jul 29,111,77,44.2,0.76,-27925,-27925,0,-251.58,-59530,
-Strategy 53,53,,ATS,NQ,Core,live,flat,Sep 28,50,907,31.2,0.89,-29555,-29555,0,-591.1,-49475,
-Strategy 104,104,,ATS,NQ,Core,live,flat,Jul 27,113,217,39.2,0.69,-30005,-30005,0,-265.53,-42130,
-Strategy 89,89,,ATS,GC,Core,live,flat,Jul 26,114,3732,61.5,0.97,-30770,-30770,0,-269.91,-80280,
-Strategy 31,31,,ATS,NQ,Core,live,flat,Sep 28,50,639,36.5,0.87,-31140,-31140,0,-622.8,-38760,
-Strategy 5 A,5,A,ATS,NQ,Core,armed,flat,Jul 27,113,85,32.9,0.76,-32220,-32220,0,-285.13,-39150,
-Strategy 54 B,54,B,ATS,NQ,Core,live,flat,Sep 28,50,576,27.3,0.82,-32655,-32655,0,-653.1,-39615,
-Strategy 132 All Session Reversed,132,All Session Reversed,ATS,NQ,Core,live,flat,Oct 15,33,1099,49.2,0.92,-33920,-33920,0,-1027.88,-69730,
-Strategy 186,186,,ATS,NQ,Qualified,live,open,Sep 15,63,50,40,0.68,-34205,-34435,-230,-542.94,-46395,
-Strategy 121 C — All Session,121,C — All Session,ATS,NQ,Core,live,flat,Jul 28,112,1277,13.9,0.8,-36610,-36610,0,-326.88,-37175,
-Strategy 121 B — All Session,121,B — All Session,ATS,NQ,Core,live,flat,Jul 28,112,1276,13.9,0.77,-41750,-41750,0,-372.77,-42290,
-Strategy 52,52,,ATS,NQ,Core,live,flat,Sep 28,50,520,27.9,0.67,-42175,-42175,0,-843.5,-42955,
-Strategy 6 A,6,A,ATS,NQ,Core,armed,flat,Jul 26,114,315,9.8,0.75,-42905,-42905,0,-376.36,-48820,
-Auto Strategy 47 B,,47 B,AutoStrategy,NQ,Incubator,armed,flat,Oct 07,41,19,47.4,0.29,-44635,-44635,0,-1088.66,-54255,
-Strategy 132,132,,ATS,NQ,Core,live,flat,Jul 27,113,472,47.2,0.74,-45000,-45000,0,-398.23,-57145,
-Strategy 145,145,,ATS,NQ,Core,armed,flat,Jul 28,112,3078,94.9,0.86,-48635,-48635,0,-434.24,-54470,
-Strategy 121 A — All Session,121,A — All Session,ATS,NQ,Core,live,flat,Jul 28,112,2308,15.4,0.85,-49165,-49165,0,-438.97,-53330,
-Strategy 202 — Reversed,202,Reversed,ATS,GC,Core,live,open,Oct 08,40,171,42.7,0.74,-51170,-51610,-440,-1279.25,-83170,
-Strategy 13,13,,ATS,NQ,Core,live,flat,Sep 29,49,993,35.2,0.89,-52065,-52065,0,-1062.55,-72580,
-Strategy 67,67,,ATS,NQ,Core,live,flat,Oct 02,46,4484,89.9,0.88,-55140,-55140,0,-1198.7,-61320,
-Strategy 227 — Reversed,227,Reversed,ATS,ES,Core,live,flat,Sep 22,56,892,61.3,0.92,-60062.5,-60062.5,0,-1072.54,-122825,
-Strategy 199,199,,ATS,Multi-asset,Qualified,armed,flat,Sep 07,71,40,27.5,0.25,-60790,-60790,0,-856.2,-70880,
-Strategy 10,10,,ATS,NQ,Core,live,flat,Sep 28,50,1518,34.8,0.79,-67160,-67160,0,-1343.2,-72550,
-Strategy 11,11,,ATS,NQ,Core,live,flat,Sep 29,49,797,34.6,0.83,-72110,-72110,0,-1471.63,-82755,
-Strategy 171 ESFix,171,ESFix,ATS,NQ,Core,live,flat,Sep 21,57,3499,93.5,0.82,-72245,-72245,0,-1267.46,-72860,
-Strategy 12,12,,ATS,NQ,Core,live,flat,Sep 28,50,1531,36.6,0.86,-78200,-78200,0,-1564,-83725,
-Strategy 151 — NQ,151,NQ,ATS,NQ,Core,live,flat,Jul 28,112,439,58.1,0.85,-79060,-79060,0,-705.89,-133755,
-Strategy 203,203,,ATS,NQ,Core,armed,open,Sep 08,70,94,31.9,0.27,-95620,-95850,-230,-1366,-123130,
-Strategy 79,79,,ATS,NQ,Core,armed,flat,Sep 28,50,2271,35,0.85,-103140,-103140,0,-2062.8,-116020,
-Strategy 201,201,,ATS,Multi-asset,Core,armed,flat,Sep 07,71,89,36,0.37,-123790,-123790,0,-1743.52,-132155,
-Strategy 75,75,,ATS,NQ,Core,live,flat,Sep 29,49,12455,70.1,0.86,-149335,-149335,0,-3047.65,-153030,
+Strategy 110,110,,ATS,NQ,Qualified,live,open,Nov 19,22,284,49.3,1.46,229075,167345,-61730,10412.5,-108760,strategy-110
+Strategy 195,195,,ATS,Multi-asset,Core,live,open,Sep 09,93,495,54.5,1.22,192605,203515,10910,2071.02,-261090,
+Strategy 188,188,,ATS,NQ,Core,live,open,Sep 07,95,1067,41.7,1.1,151355,102855,-48500,1593.21,-235785,
+Strategy 3 C,3,C,ATS,NQ,Core,live,open,,92,508,39.4,1.29,122840,114025,-8815,1335.22,-28350,strategy-3-c
+Strategy 115 B,115,B,ATS,NQ,Core,live,open,,136,361,46,1.3,111830,106500,-5330,822.28,-37890,strategy-115-b
+Strategy 193,193,,ATS,NQ,Core,live,open,Sep 07,95,672,61.3,1.09,103015,151325,48310,1084.37,-209745,
+Strategy 3 D,3,D,ATS,NQ,Core,live,open,,137,225,45.3,1.32,95240,87300,-7940,695.18,-49140,strategy-3-d
+Strategy 184,184,,ATS,NQ,Core,live,flat,Sep 16,86,134,53,1.61,91470,91470,0,1063.6,-27145,strategy-184
+Strategy 192,192,,ATS,Multi-asset,Core,live,open,Sep 09,93,419,50.8,1.1,77340,88250,10910,831.61,-238445,
+Strategy 9,9,,ATS,NQ,Core,live,open,Jul 26 · ATS subscriber write-up ↗,138,120,46.7,1.29,57015,50280,-6735,413.15,-38510,strategy-9
+Strategy 43,43,,ATS,NQ,Core,live,flat,Sep 29 · ATS subscriber write-up ↗,73,477,48.8,1.15,53700,53700,0,735.62,-41260,
+Strategy 169 NQ,169,NQ,ATS,NQ,Core,live,open,Jul 28,136,547,45.7,1.1,52785,44295,-8490,388.12,-56900,
+Strategy 134 B,134,B,ATS,NQ,Core,live,open,Jul 28,136,106,29.2,1.42,51925,45730,-6195,381.8,-20715,strategy-134-b
+Strategy 198,198,,ATS,Multi-asset,Core,armed,flat,Sep 08,94,165,52.1,1.2,48240,48240,0,513.19,-88220,
+Strategy 182,182,,ATS,NQ,Core,live,flat,Sep 16,86,148,43.9,1.44,48020,48020,0,558.37,-33115,strategy-182
+Strategy 185,185,,ATS,NQ,Core,live,open,Sep 15,87,87,49.4,1.29,43505,44880,1375,500.06,-33850,strategy-185
+Strategy 93,93,,ATS,NQ,Qualified,armed,open,Oct 04 · ATS subscriber write-up ↗,68,37,51.4,1.3,39805,38430,-1375,585.37,-74080,strategy-93
+Strategy 16,16,,ATS,NQ,Qualified,live,flat,Nov 19,22,45,40,1.69,36285,36285,0,1649.32,-18720,strategy-16
+Strategy 14 B,14,B,ATS,ES,Core,live,flat,,137,97,47.4,1.49,35200,35200,0,256.93,-15400,strategy-14-b
+Strategy 115,115,,ATS,NQ,Core,live,flat,Jul 26,138,139,42.4,1.3,33705,33705,0,244.24,-19520,strategy-115
+Strategy 19,19,,ATS,NQ,Qualified,live,open,Nov 19,22,75,45.3,1.49,33440,41870,8430,1520,-13630,strategy-19
+Strategy 145 B,145,B,ATS,NQ,Core,live,flat,Sep 21,81,4061,96.1,1.09,32280,32280,0,398.52,-19915,
+Strategy 62,62,,ATS,NQ,Core,live,flat,Sep 28 · ATS subscriber write-up ↗,74,811,49.9,1.11,27985,27985,0,378.18,-15025,
+Strategy 25,25,,ATS,NQ,Incubator,armed,open,Nov 13 · ATS subscriber write-up ↗,28,16,43.8,1.67,26145,32870,6725,933.75,-18495,strategy-25
+Strategy 181,181,,ATS,NQ,Qualified,armed,flat,Sep 15,87,30,53.3,1.45,24555,24555,0,282.24,-20950,strategy-181
+Strategy 159,159,,ATS,NQ,Incubator,armed,flat,Jul 31 · ATS subscriber write-up ↗,133,17,70.6,4.28,24225,24225,0,182.14,-4530,strategy-159
+Strategy 132 — All Session,132,All Session,ATS,NQ,Core,live,open,Oct 15,57,1066,51.9,1.04,23995,32525,8530,420.96,-71280,
+Strategy 245,245,,ATS,ES,Core,live,open,Sep 22,80,94,56.4,1.26,21788,23638,1850,272.35,-22250,strategy-245
+Strategy 246,246,,ATS,ES,Core,live,open,Sep 22,80,93,55.9,1.26,21713,23563,1850,271.41,-22362.5,
+Strategy 3 E,3,E,ATS,NQ,Qualified,live,open,,18,161,42.9,1.15,21670,29315,7645,1203.89,-26580,
+Strategy 42 A,42,A,ATS,NQ,Qualified,live,open,,136,43,67.4,1.35,20600,21005,405,151.47,-18550,strategy-42-a
+Strategy 175,175,,ATS,GC,Core,live,open,Aug 31,102,333,44.1,1.07,19870,20250,380,194.8,-37030,
+Strategy 279,279,,ATS,NQ,Core,live,flat,Sep 23,79,160,38.8,1.94,18040,18040,0,228.35,-4250,strategy-279
+Strategy 59,59,,ATS,NQ,Observe,armed,flat,Nov 15 · ATS subscriber write-up ↗,26,5,60,11.98,17670,17670,0,679.62,-1610,strategy-59
+Strategy 13,13,,ATS,NQ,Core,live,open,Sep 29 · ATS subscriber write-up ↗,73,1634,36.5,1.02,16525,17445,920,226.37,-72580,
+Strategy 48,48,,ATS,NQ,Qualified,armed,flat,Oct 07 · ATS subscriber write-up ↗,65,31,19.4,3.03,14160,14160,0,217.85,-3120,strategy-48
+Strategy 251,251,,ATS,NQ,Core,live,flat,Oct 02,70,179,68.7,1.19,14105,14105,0,201.5,-18585,
+Strategy 134 C,134,C,ATS,NQ,Observe,live,flat,Nov 23,18,5,60,4.89,13550,13550,0,752.78,-1950,strategy-134-c
+Strategy 210 G,210,G,ATS,NQ,Incubator,live,open,Dec 02,9,33,48.5,2.38,13185,13630,445,1465,-4785,strategy-210-g
+Strategy 96,96,,ATS,NQ,Core,armed,flat,Nov 05 · ATS subscriber write-up ↗,36,131,38.2,1.17,13110,13110,0,364.17,-18540,
+Strategy 244,244,,ATS,YM,Qualified,live,flat,Oct 12,60,43,51.2,2.57,13075,13075,0,217.92,-2315,strategy-244
+Strategy 40,40,,ATS,NQ,Core,live,open,Sep 28 · ATS subscriber write-up ↗,74,436,52.1,1.04,12835,15950,3115,173.45,-44750,
+Strategy 7,7,,ATS,NQ,Core,live,open,Sep 28 · ATS subscriber write-up ↗,74,294,38.1,1.02,12301,-21644,-33945,166.23,-108369,
+Strategy 4,4,,ATS,ES,Incubator,armed,flat,,129,15,33.3,2.08,12175,12175,0,94.38,-4550,strategy-4
+Auto Strategy 47,,47,AutoStrategy,NQ,Core,live,open,Jul 28,136,96,53.1,1.04,12005,10630,-1375,88.27,-82255,
+Strategy 160,160,,ATS,NQ,Observe,armed,flat,Sep 17,85,4,75,4.9,11940,11940,0,140.47,-3060,
+Strategy 150,150,,ATS,MNQ,Core,live,open,Jul 28,136,1411,5.6,1.3,11930.5,12117,186.5,87.72,-4219,strategy-150
+Strategy 152,152,,ATS,MNQ,Core,live,open,Jul 28,136,1388,5.7,1.29,11680,11866.5,186.5,85.88,-3440,
+Strategy 284,284,,ATS,GC,Core,live,open,Oct 07,65,723,60.4,1.02,11380,15110,3730,175.08,-72510,
+Strategy 105,105,,ATS,NQ,Core,live,flat,Sep 28 · ATS subscriber write-up ↗,74,1309,64.4,1.02,11370,11370,0,153.65,-47655,
+Strategy 206,206,,ATS,NQ,Qualified,live,flat,Sep 22,80,55,50.9,1.97,11335,11335,0,141.69,-2715,strategy-206
+Strategy 98,98,,ATS,NQ,Qualified,live,flat,Oct 05,67,43,60.5,1.39,10920,10920,0,162.99,-7210,strategy-98
+Strategy 147,147,,ATS,MNQ,Core,live,open,Jul 28,136,1383,5.6,1.27,10792,10979,187,79.35,-3826,
+Strategy 255,255,,ATS,NQ,Qualified,live,flat,Nov 20,21,41,56.1,1.26,10590,10590,0,504.29,-13730,strategy-255
+Strategy 247,247,,ATS,MNQ,Core,live,open,Sep 22,80,89,64,1.64,10489.5,8395,-2094.5,131.12,-5037.5,strategy-247
+Strategy 210 A,210,A,ATS,NQ,Core,live,flat,,70,223,33.2,1.18,10335,10335,0,147.64,-13695,
+Strategy 249,249,,ATS,NQ,Qualified,live,flat,Oct 02,70,32,28.1,1.7,9095,9095,0,129.93,-5865,strategy-249
+Strategy 210 C,210,C,ATS,NQ,Core,live,flat,,70,212,33.5,1.16,9020,9020,0,128.86,-18635,
+Strategy 134,134,,ATS,NQ,Qualified,live,flat,Jul 26,138,30,46.7,1.49,8455,8455,0,61.27,-8280,strategy-134
+Strategy 194,194,,ATS,YM,Core,live,open,Sep 07,95,313,60.1,1.04,7270,2600,-4670,76.53,-35500,
+Strategy 5 Enhanced,5,Enhanced,ATS,NQ,Core,live,flat,Jul 27 · ATS subscriber write-up ↗,137,150,36.7,1.37,7210,7210,0,52.63,-2240,strategy-5-enhanced
+Strategy 287,287,,ATS,CL,Qualified,armed,open,Sep 21,81,51,47.1,1.53,7040,6860,-180,86.91,-3580,strategy-287
+Strategy 162,162,,ATS,NQ,Incubator,armed,flat,Aug 06,127,18,66.7,1.7,6425,6425,0,50.59,-8430,strategy-162
+Strategy 26,26,,ATS,NQ,Qualified,live,open,Nov 13 · ATS subscriber write-up ↗,28,57,45.6,1.07,6385,11725,5340,228.04,-20650,
+Strategy 204 5x,204,5x,ATS,6E,Core,live,open,Sep 22,80,245,42.9,1.08,6200,8887.5,2687.5,77.5,-13475,
+Strategy 50,50,,ATS,NQ,Incubator,armed,flat,Nov 17 · ATS subscriber write-up ↗,24,28,67.9,1.67,6050,6050,0,252.08,-3745,strategy-50
+Strategy 149,149,,ATS,YM,Qualified,live,flat,Sep 22,80,73,95.9,4.97,5615,5615,0,70.19,-990,strategy-149
+Strategy 229,229,,ATS,NQ,Core,live,flat,Oct 08,64,160,41.2,1.1,5410,5410,0,84.53,-4220,
+Strategy 220,220,,ATS,Multi-asset,Incubator,live,flat,Dec 02,9,15,66.7,3.15,5380,5380,0,597.78,-1720,strategy-220
+Strategy 81,81,,ATS,NQ,Incubator,armed,flat,Oct 09 · ATS subscriber write-up ↗,63,21,71.4,4.09,5345,5345,0,84.84,-805,strategy-81
+Strategy 178 C,178,C,ATS,NQ,Core,live,flat,Oct 15,57,223,43.9,1.22,5305,5305,0,93.07,-1710,
+Strategy 210 F,210,F,ATS,NQ,Incubator,live,open,Dec 02,9,33,33.3,1.35,4560,5005,445,506.67,-5000,strategy-210-f
+Strategy 210 H,210,H,ATS,NQ,Incubator,live,open,Dec 02,9,26,38.5,1.5,4560,3800,-760,506.67,-4185,strategy-210-h
+Strategy 99,99,,ATS,NQ,Incubator,armed,flat,Aug 14,119,27,55.6,1.49,4560,4560,0,38.32,-5005,strategy-99
+Strategy 112 Stop Exit,112,Stop Exit,ATS,NQ,Incubator,live,flat,Nov 29,12,98,14.3,1.26,4360,4360,0,363.33,-6400,strategy-112-stop-exit
+Strategy 14 C,14,C,ATS,ES,Qualified,live,open,,18,68,42.6,1.12,4125,5650,1525,229.17,-10987.5,
+Strategy 4 Enhanced,4,Enhanced,ATS,NQ,Incubator,armed,flat,Jul 28 · ATS subscriber write-up ↗,136,27,25.9,1.97,4055,4055,0,29.82,-2180,strategy-4-enhanced
+Strategy 204,204,,ATS,6E,Core,live,open,Sep 14,88,250,43.6,1.22,3931.25,4381.25,450,44.67,-2437.5,
+Strategy 178 D,178,D,ATS,NQ,Core,live,flat,Oct 15,57,218,43.6,1.16,3870,3870,0,67.89,-2525,
+Strategy 85,85,,ATS,NQ,Qualified,armed,open,Oct 04 · ATS subscriber write-up ↗,68,30,60,1.04,3525,5395,1870,51.84,-39860,
+Strategy 169,169,,ATS,6E,Core,live,open,Sep 03,99,272,43.4,1.18,3462.5,3912.5,450,34.97,-2506.25,
+Strategy 179 D,179,D,ATS,NQ,Core,live,flat,Oct 15,57,218,43.1,1.14,3455,3455,0,60.61,-2820,
+Strategy 29,29,,ATS,NQ,Qualified,live,open,Nov 12 · ATS subscriber write-up ↗,29,79,44.3,1.03,3455,9445,5990,119.14,-26865,
+Strategy 23,23,,ATS,NQ,Qualified,live,flat,Sep 30 · ATS subscriber write-up ↗,72,51,41.2,1.17,3415,3415,0,47.43,-5115,
+Strategy 39,39,,ATS,ES,Incubator,armed,flat,Jul 27 · ATS subscriber write-up ↗,137,25,32,1.12,3312.5,3312.5,0,24.18,-9687.5,
+Strategy 256,256,,ATS,NQ,Observe,live,flat,Dec 02,9,4,50,2.29,3155,3155,0,350.56,-2445,
+Strategy 214,214,,ATS,MNQ,Core,live,open,Sep 07,95,392,39.3,1.05,3153,322,-2831,33.19,-16220,
+Strategy 47 A,47,A,ATS,CL,Qualified,armed,flat,,137,40,92.5,4.04,3040,3040,0,22.19,-1000,strategy-47-a
+Strategy 4455,4455,,ATS,NQ,Core,live,flat,Sep 29,73,196,36.2,1.12,3020,3020,0,41.37,-2815,
+Strategy 102,102,,ATS,NQ,Observe,live,flat,Sep 30 · ATS subscriber write-up ↗,72,9,33.3,2.09,2690,2690,0,37.36,-1865,strategy-102
+Auto Strategy 47 Event Gate,,47 Event Gate,AutoStrategy,NQ,Incubator,live,open,Nov 19,22,21,52.4,1.04,2600,10600,8000,118.18,-26890,
+Strategy 158 — BTC,158,BTC,ATS,BTC,Observe,armed,flat,Jul 29,135,7,57.1,1.72,2475,2475,0,18.33,-2075,strategy-158-btc
+Strategy 200,200,,ATS,ZN,Core,live,open,Sep 07,95,315,59,1.09,2296.88,2546.88,250,24.18,-7046.88,
+Strategy 16 v2,16,v2,ATS,NQ,Incubator,live,flat,Nov 20,21,25,92,4.83,1895,1895,0,90.24,-420,strategy-16-v2
+Strategy 183,183,,ATS,NQ,Core,live,flat,Sep 16,86,111,45,1.02,1805,1805,0,20.99,-30080,
+Strategy 147 A,147,A,ATS,MNQ,Qualified,live,open,Nov 23,18,179,4.5,1.35,1780,1959,179,98.89,-2039.5,strategy-147-a
+Strategy 152 A,152,A,ATS,MNQ,Qualified,live,open,Nov 23,18,179,4.5,1.35,1777,1955.5,178.5,98.72,-2040.5,strategy-152-a
+Strategy 150 A,150,A,ATS,MNQ,Qualified,live,open,Nov 23,18,180,4.4,1.34,1749,1927.5,178.5,97.17,-2078,strategy-150-a
+Strategy 196,196,,ATS,MHG,Qualified,armed,flat,Sep 11,91,55,69.1,3.64,1743.75,1743.75,0,19.16,-416.25,strategy-196
+Strategy 243,243,,ATS,NQ,Qualified,live,flat,Oct 02,70,43,34.9,1.1,1700,1700,0,24.29,-5270,
+Strategy 210 E,210,E,ATS,NQ,Qualified,live,flat,Nov 24,17,62,35.5,1.09,1680,1680,0,98.82,-3775,
+Strategy 228,228,,ATS,NQ,Observe,armed,flat,Oct 09,63,4,75,15.45,1445,1445,0,22.94,-100,
+Strategy 178 E,178,E,ATS,NQ,Incubator,live,flat,Dec 02,9,40,47.5,1.32,1385,1385,0,153.89,-945,strategy-178-e
+Strategy 179 H,179,H,ATS,NQ,Observe,live,flat,Dec 07,4,21,52.4,1.71,1320,1320,0,330,-860,
+Strategy 179 C,179,C,ATS,NQ,Core,live,flat,Oct 15,57,223,41.7,1.05,1135,1135,0,19.91,-2465,
+Strategy 180 H,180,H,ATS,NQ,Observe,live,flat,Dec 07,4,22,50,1.46,1045,1045,0,261.25,-630,
+Strategy 271,271,,ATS,NQ,Observe,armed,flat,Dec 08,3,1,100,999,1020,1020,0,340,0,
+Strategy 242,242,,ATS,MYM,Qualified,live,open,Oct 09,63,42,59.5,1.78,885,873,-12,14.05,-442,strategy-242
+Strategy 178 A,178,A,ATS,NQ,Core,live,flat,Oct 15,57,216,41.2,1.03,780,780,0,13.68,-7955,
+Strategy 65,65,,ATS,NQ,Qualified,live,flat,Nov 13 · ATS subscriber write-up ↗,28,103,95.1,1.08,750,750,0,26.79,-6920,
+Strategy 180 G,180,G,ATS,NQ,Observe,live,flat,Dec 07,4,23,43.5,1.3,715,715,0,178.75,-1235,
+Strategy 84 F,84,F,ATS,NQ,Observe,armed,flat,,15,3,33.3,1.43,685,685,0,45.67,-1610,
+Strategy 179 F,179,F,ATS,NQ,Observe,live,flat,Dec 07,4,17,41.2,1.42,635,635,0,158.75,-1255,
+Strategy 276,276,,ATS,NQ,Incubator,live,flat,Dec 03,8,98,33.7,1.02,520,520,0,65,-8360,
+Strategy 130,130,,ATS,NQ,Core,live,flat,Jul 28,136,104,35.6,1.03,515,515,0,3.79,-5110,
+Strategy 178 G,178,G,ATS,NQ,Observe,live,flat,Dec 07,4,12,41.7,1.47,510,510,0,127.5,-615,
+Strategy 228 A,228,A,ATS,NQ,Incubator,armed,flat,Oct 09,63,11,54.5,1.5,510,510,0,8.1,-725,strategy-228-a
+Strategy 237,237,,ATS,MNQ,Core,live,flat,Oct 08,64,97,46.4,1.03,417.5,417.5,0,6.52,-6815,
+Strategy 180 F,180,F,ATS,NQ,Observe,live,flat,Dec 07,4,13,30.8,1.41,400,400,0,100,-625,
+Strategy 169 A,169,A,ATS,6E,Observe,armed,flat,Dec 02,9,4,75,2.19,356.25,356.25,0,39.58,-300,
+Strategy 178 H,178,H,ATS,NQ,Observe,live,flat,Dec 07,4,23,43.5,1.13,320,320,0,80,-985,
+Strategy 253,253,,ATS,MNQ,Observe,live,flat,Dec 02,9,6,50,1.49,318,318,0,35.33,-275,strategy-253
+Strategy 78 D,78,D,ATS,NQ,Incubator,live,flat,,17,29,96.6,1.23,165,165,0,9.71,-705,
+Strategy 78 A,78,A,ATS,NQ,Core,live,flat,,135,110,96.4,1.06,160,160,0,1.19,-1585,
+Strategy 133 B,133,B,ATS,NQ,Incubator,armed,flat,Oct 08,64,17,52.9,1.08,135,135,0,2.11,-845,
+Strategy 167,167,,ATS,NQ,Incubator,armed,flat,Jul 30,134,26,96.2,1.26,130,130,0,0.97,-505,
+Strategy 292,292,,ATS,NQ,Observe,live,flat,Dec 09,2,6,16.7,1.07,95,95,0,47.5,-1340,
+Strategy 179 G,179,G,ATS,NQ,Observe,live,flat,Dec 07,4,17,35.3,1.04,70,70,0,17.5,-775,
+Strategy 163 Event Gate,163,Event Gate,ATS,NQ,Observe,armed,flat,Nov 23,18,2,100,999,50,50,0,2.78,0,
+Strategy 47 B Event Gate,47,B Event Gate,ATS,RTY,Observe,armed,flat,,29,2,50,10,45,45,0,1.55,-5,
+Strategy 236,236,,ATS,MYM,Qualified,live,flat,Oct 08,64,40,47.5,1.03,20.5,20.5,0,0.32,-243,
+Strategy 4 C,4,C,ATS,NQ,Observe,live,flat,Nov 24,17,9,33.3,1,-5,-5,0,-0.29,-420,
+Strategy 5 B,5,B,ATS,NQ,Qualified,live,flat,,17,45,33.3,0.99,-35,-35,0,-2.06,-1410,
+Auto Strategy 114,,114,AutoStrategy,NQ,Qualified,live,flat,Nov 19,22,36,47.2,1,-50,-50,0,-2.27,-5730,
+Strategy 239,239,,ATS,M2K,Qualified,live,flat,Oct 08,64,41,43.9,0.87,-53,-53,0,-0.83,-234,
+Strategy 241,241,,ATS,MES,Qualified,live,open,Oct 09,63,51,51,1,-55,55,110,-0.87,-10516.25,
+Strategy 180 C,180,C,ATS,NQ,Core,live,flat,Oct 15,57,219,40.2,1,-90,-90,0,-1.58,-3490,
+Strategy 78c Event Gate,78,c Event Gate,ATS,NQ,Observe,armed,flat,Nov 27,14,2,0,0,-120,-120,0,-8.57,-120,
+Strategy 87,87,,ATS,NQ,Incubator,live,flat,Sep 29 · ATS subscriber write-up ↗,73,16,50,0.96,-125,-125,0,-1.71,-1085,
+Strategy 228 C,228,C,ATS,NQ,Observe,armed,flat,Nov 02,39,1,0,0,-130,-130,0,-3.33,-130,
+Strategy 179 E,179,E,ATS,NQ,Incubator,live,flat,Dec 02,9,40,40,0.97,-140,-140,0,-15.56,-1080,
+Strategy 242 A,242,A,ATS,MYM,Incubator,live,open,Nov 24,17,11,45.5,0.58,-156,-157,-1,-9.18,-321.5,
+Strategy 233 A,233,A,ATS,M2K,Observe,armed,flat,Nov 24,17,7,85.7,0.86,-210,-210,0,-12.35,-1476,
+Strategy 109,109,,ATS,NQ,Observe,armed,flat,Dec 08,3,2,0,0,-220,-220,0,-73.33,-220,
+Auto Strategy 111,,111,AutoStrategy,NQ,Incubator,live,flat,Nov 22,19,10,30,0.94,-280,-280,0,-14.74,-3660,
+Strategy 156 ESFix,156,ESFix,ATS,NQ,Core,live,flat,Sep 21,81,548,95.4,0.99,-285,-285,0,-3.52,-7205,
+Strategy 238,238,,ATS,MES,Qualified,live,flat,Oct 08,64,41,36.6,0.68,-412.5,-412.5,0,-6.45,-767.5,
+Strategy 47 B,47,B,ATS,RTY,Incubator,armed,flat,,128,14,71.4,0.55,-450,-450,0,-3.52,-700,
+Strategy 288,288,,ATS,RTY,Qualified,live,open,Sep 16,86,66,56.1,0.98,-460,-2130,-1670,-5.35,-7850,
+Strategy 263,263,,ATS,NQ,Observe,live,flat,Dec 10,1,2,0,0,-530,-530,0,-530,-530,
+Strategy 235,235,,ATS,MES,Qualified,live,flat,Oct 08,64,40,37.5,0.6,-582.5,-582.5,0,-9.1,-582.5,
+Strategy 178 F,178,F,ATS,NQ,Observe,live,flat,Dec 07,4,19,31.6,0.75,-600,-600,0,-150,-1600,
+Strategy 254,254,,ATS,MNQ,Incubator,live,flat,Nov 27,14,175,45.7,0.86,-618,-618,0,-44.14,-860.5,
+Strategy 252,252,,ATS,MNQ,Observe,live,flat,Nov 30,11,7,57.1,0.41,-649.5,-649.5,0,-59.05,-990.5,
+Strategy 263 5x,263,5x,ATS,NQ,Observe,live,flat,Dec 10,1,2,0,0,-665,-665,0,-665,-665,
+Strategy 61,61,,ATS,NQ,Incubator,live,flat,Oct 08 · ATS subscriber write-up ↗,64,15,46.7,0.93,-685,-685,0,-10.7,-8570,
+Strategy 250,250,,ATS,MNQ,Core,live,flat,Oct 02,70,144,36.8,0.88,-693.5,-693.5,0,-9.91,-1484,
+Strategy 233,233,,ATS,M2K,Core,live,flat,Oct 07,65,96,55.2,0.93,-757.5,-757.5,0,-11.65,-2662.5,
+Strategy 234,234,,ATS,MNQ,Qualified,live,flat,Oct 08,64,40,47.5,0.71,-805,-805,0,-12.58,-1744.5,
+Strategy 223,223,,ATS,Multi-asset,Incubator,live,flat,Sep 09,93,11,36.4,0.88,-810,-810,0,-8.71,-5560,
+Strategy 232,232,,ATS,MES,Qualified,live,flat,Oct 07,65,39,43.6,0.8,-872.5,-872.5,0,-13.42,-1666.25,
+Strategy 272,272,,ATS,MNQ,Observe,armed,flat,Dec 07,4,1,0,0,-899,-899,0,-224.75,-899,
+Strategy 267,267,,ATS,NQ,Observe,live,flat,Dec 03,8,9,0,0,-1010,-1010,0,-126.25,-1010,
+Strategy 290 A,290,A,ATS,NQ,Observe,live,flat,Dec 09,2,2,0,0,-1015,-1015,0,-507.5,-1015,
+Strategy 179 A,179,A,ATS,NQ,Core,live,flat,Oct 15,57,213,39.4,0.96,-1020,-1020,0,-17.89,-7645,
+Strategy 290 B,290,B,ATS,NQ,Observe,live,flat,Dec 09,2,2,0,0,-1040,-1040,0,-520,-1040,
+Strategy 291 B,291,B,ATS,NQ,Observe,live,flat,Dec 09,2,1,0,0,-1110,-1110,0,-555,-1110,
+Strategy 218,218,,ATS,MCL,Core,live,open,Sep 13,89,355,40,0.9,-1160,-1142,18,-13.03,-2008,
+Strategy 210 J,210,J,ATS,NQ,Observe,live,flat,Dec 07,4,20,30,0.8,-1295,-1295,0,-323.75,-2765,
+Strategy 180 E,180,E,ATS,NQ,Observe,live,flat,Dec 07,4,24,25,0.58,-1300,-1300,0,-325,-1405,
+Strategy 210 I,210,I,ATS,NQ,Observe,live,flat,Dec 07,4,22,27.3,0.82,-1300,-1300,0,-325,-2965,
+Strategy 240,240,,ATS,MNQ,Qualified,live,open,Oct 09,63,42,45.2,0.79,-1322.5,-969.5,353,-20.99,-2856,
+Strategy 290 C,290,C,ATS,NQ,Observe,live,flat,Dec 09,2,3,33.3,0.39,-1335,-1335,0,-667.5,-1740,
+Strategy 100,100,,ATS,NQ,Qualified,live,open,Nov 20,21,103,37.9,0.93,-1345,6270,7615,-64.05,-9135,
+Strategy 180 D,180,D,ATS,NQ,Core,live,flat,Oct 15,57,216,38.9,0.95,-1375,-1375,0,-24.12,-3640,
+Strategy 14 D,14,D,ATS,MES,Incubator,live,flat,,10,14,14.3,0.16,-1516.25,-1516.25,0,-151.62,-1516.25,
+Strategy 207,207,,ATS,NQ,Core,live,flat,Sep 24,78,127,15,0.91,-1595,-1595,0,-20.45,-3670,
+Auto Strategy 88,,88,AutoStrategy,NQ,Observe,live,open,Nov 20,21,3,66.7,0.54,-1620,5300,6920,-77.14,-3485,
+Strategy 132 Profit Target,132,Profit Target,ATS,NQ,Core,live,flat,Oct 02,70,311,74.6,0.97,-1620,-1620,0,-23.14,-7520,
+Strategy 179 B,179,B,ATS,NQ,Core,live,flat,Oct 15,57,215,37.2,0.94,-1640,-1640,0,-28.77,-2925,
+Strategy 232 A,232,A,ATS,MES,Incubator,live,flat,Nov 23,18,11,45.5,0.26,-1647.5,-1647.5,0,-91.53,-1647.5,
+Strategy 230,230,,ATS,MNQ,Qualified,live,flat,Oct 07,65,39,38.5,0.84,-1794.5,-1794.5,0,-27.61,-3121.5,
+Strategy 143,143,,ATS,NQ,Core,live,flat,Jul 26,138,499,58.1,0.98,-1880,-1880,0,-13.62,-14460,
+Strategy 95,95,,ATS,NQ,Qualified,live,open,Sep 29 · ATS subscriber write-up ↗,73,41,56.1,0.99,-1955,-2955,-1000,-26.78,-56565,
+Strategy 91,91,,ATS,NQ,Observe,armed,flat,Dec 07 · ATS subscriber write-up ↗,4,19,0,0,-1980,-1980,0,-495,-1980,
+Strategy 257,257,,ATS,NQ,Observe,live,flat,Dec 03,8,7,42.9,0.74,-2115,-2115,0,-264.38,-8255,
+Strategy 121 A,121,A,ATS,NQ,Core,live,flat,Jul 27,137,188,16.5,0.91,-2205,-2205,0,-16.09,-5435,
+Strategy 289,289,,ATS,ZB,Qualified,armed,flat,Sep 17,85,36,50,0.78,-2218.75,-2218.75,0,-26.1,-6343.75,
+Strategy 38,38,,ATS,NQ,Qualified,live,flat,Nov 13 · ATS subscriber write-up ↗,28,33,6.1,0.7,-2420,-2420,0,-86.43,-5405,
+Strategy 130 Stop Exit,130,Stop Exit,ATS,NQ,Incubator,live,flat,Nov 30,11,16,12.5,0.22,-2435,-2435,0,-221.36,-2435,
+Strategy 42 B,42,B,ATS,ES,Qualified,live,open,,137,69,52.2,0.96,-2475,-1750,725,-18.07,-18125,
+Strategy 278,278,,ATS,NQ,Core,live,flat,Sep 23,79,168,38.1,0.88,-2510,-2510,0,-31.77,-4595,
+Strategy 106 B,106,B,ATS,MHG,Core,live,flat,Jul 26,138,913,37.9,0.92,-2560,-2560,0,-18.55,-3593.75,
+Strategy 269,269,,ATS,NQ,Incubator,live,flat,Dec 02,9,29,3.4,0.23,-2580,-2580,0,-286.67,-2580,
+Strategy 37,37,,ATS,NQ,Qualified,live,flat,Nov 13 · ATS subscriber write-up ↗,28,34,5.9,0.67,-2755,-2755,0,-98.39,-5690,
+Strategy 258,258,,ATS,ES,Incubator,live,flat,Dec 03,8,26,23.1,0.42,-2762.5,-2762.5,0,-345.31,-2762.5,
+Strategy 208,208,,ATS,NQ,Qualified,armed,flat,Oct 02,70,34,26.5,0.71,-2770,-2770,0,-39.57,-5015,
+Strategy 178 B,178,B,ATS,NQ,Core,live,flat,Oct 15,57,211,36,0.89,-2925,-2925,0,-51.32,-4480,
+Strategy 159 Event Gate,159,Event Gate,ATS,Multi-asset,Observe,armed,flat,,70,7,42.9,0.57,-3015,-3015,0,-43.07,-4505,
+Strategy 229 A,229,A,ATS,NQ,Core,live,flat,Oct 09,63,153,38.6,0.93,-3125,-3125,0,-49.6,-14245,
+Strategy 14 A,14,A,ATS,GC,Qualified,live,open,,137,44,45.5,0.95,-3450,-3070,380,-25.18,-23690,
+Strategy 231,231,,ATS,MNQ,Qualified,live,flat,Oct 07,65,39,33.3,0.71,-3681.5,-3681.5,0,-56.64,-3793.5,
+Strategy 210 D,210,D,ATS,NQ,Qualified,live,flat,Nov 24,17,55,29.1,0.76,-3820,-3820,0,-224.71,-6345,
+Strategy 224,224,,ATS,NQ,Observe,armed,flat,Oct 08,64,5,40,0.46,-3945,-3945,0,-61.64,-7260,
+Strategy 270,270,,ATS,NQ,Observe,live,flat,Dec 02,9,5,40,0.53,-4040,-4040,0,-448.89,-4510,
+Strategy 82 Tp,82,Tp,ATS,NQ,Observe,live,flat,,2,1,0,0,-4140,-4140,0,-2070,-4140,
+Strategy 157,157,,ATS,NQ,Qualified,armed,flat,Jul 29,135,47,23.4,0.77,-4235,-4235,0,-31.37,-8960,
+Strategy 51,51,,ATS,NQ,Incubator,armed,flat,Nov 20 · ATS subscriber write-up ↗,21,13,30.8,0.55,-4315,-4315,0,-205.48,-7250,
+Strategy 180 A,180,A,ATS,NQ,Core,live,flat,Oct 15,57,219,35.6,0.83,-4795,-4795,0,-84.12,-8225,
+Strategy 180 B,180,B,ATS,NQ,Core,live,flat,Oct 15,57,215,34.9,0.82,-4920,-4920,0,-86.32,-5035,
+Strategy 161,161,,ATS,MNQ,Core,live,open,Jul 28,136,8354,57.5,0.97,-5079,-5147.5,-68.5,-37.35,-6545.5,
+Strategy 170,170,,ATS,NQ,Incubator,armed,flat,Jul 29,135,20,55,0.51,-5090,-5090,0,-37.7,-8990,
+Strategy 0 B,0,B,ATS,NQ,Core,live,flat,,137,922,73.4,0.93,-5365,-5365,0,-39.16,-6690,
+Strategy 36,36,,ATS,NQ,Incubator,live,flat,Nov 16 · ATS subscriber write-up ↗,25,17,47.1,0.87,-5445,-5445,0,-217.8,-23195,
+Strategy 130 All Session Stop Exit,130,All Session Stop Exit,ATS,NQ,Incubator,live,flat,Nov 29,12,125,28,0.73,-5875,-5875,0,-489.58,-9015,
+Strategy 71,71,,ATS,NQ,Qualified,armed,flat,Nov 16 · ATS subscriber write-up ↗,25,376,91.8,0.72,-5955,-5955,0,-238.2,-7150,
+Strategy 229 C,229,C,ATS,NQ,Core,live,flat,Oct 09,63,148,37.8,0.86,-6310,-6310,0,-100.16,-14080,
+Strategy 141,141,,ATS,NQ,Core,live,flat,Jul 26,138,496,56.2,0.96,-6455,-6455,0,-46.78,-31945,
+Strategy 5 A,5,A,ATS,NQ,Core,live,flat,,137,104,34.6,0.96,-6505,-6505,0,-47.48,-39150,
+Strategy 210 B,210,B,ATS,NQ,Core,live,flat,,67,202,30.7,0.88,-6585,-6585,0,-98.28,-19670,
+Auto Strategy 107,,107,AutoStrategy,NQ,Incubator,live,open,Nov 20,21,26,26.9,0.73,-6750,-5465,1285,-321.43,-16000,
+Strategy 30,30,,ATS,NQ,Incubator,live,flat,Nov 13 · ATS subscriber write-up ↗,28,21,38.1,0.86,-6885,-6885,0,-245.89,-32555,
+Strategy 211,211,,ATS,NQ,Qualified,live,flat,Oct 05,67,41,24.4,0.88,-7280,-7280,0,-108.66,-17995,
+Strategy 2 Enhanced,2,Enhanced,ATS,NQ,Core,live,open,,112,2320,38.6,0.99,-7355,-2535,4820,-65.67,-65855,
+Strategy 4 B,4,B,ATS,ES,Observe,armed,flat,Oct 23,49,7,57.1,0.4,-7612.5,-7612.5,0,-155.36,-10787.5,
+Strategy 28,28,,ATS,NQ,Qualified,live,open,Nov 13 · ATS subscriber write-up ↗,28,32,31.2,0.78,-7885,-8260,-375,-281.61,-22730,
+Strategy 285,285,,ATS,MHG,Core,live,open,Sep 22,80,487,33.9,0.69,-8686.25,-8658.75,27.5,-108.58,-10957.5,
+Strategy 266,266,,ATS,NQ,Incubator,live,open,Dec 02,9,28,35.7,0.82,-8770,-1945,6825,-974.44,-28855,
+Strategy 212,212,,ATS,NQ,Incubator,armed,flat,Oct 08,64,28,32.1,0.48,-8940,-8940,0,-139.69,-12980,
+Strategy 174,174,,ATS,RTY,Core,live,open,Aug 31,102,353,44.2,0.87,-9065,-9460,-395,-88.87,-11175,
+Strategy 17,17,,ATS,NQ,Observe,armed,flat,Dec 06,5,1,0,0,-9185,-9185,0,-1837,-9185,
+Strategy 144,144,,ATS,MNQ,Core,live,flat,Jul 28,136,5673,59.2,0.92,-9254.5,-9254.5,0,-68.05,-10835.5,
+Strategy 9 A,9,A,ATS,NQ,Qualified,live,open,,18,63,38.1,0.9,-9275,-6575,2700,-515.28,-44835,
+Strategy 151,151,,ATS,NQ,Qualified,live,open,Nov 25,16,63,41.3,0.88,-9860,-9960,-100,-616.25,-37370,
+Strategy 1,1,,ATS,GC,Qualified,live,open,Jul 27 · ATS subscriber write-up ↗,137,70,50,0.89,-10180,-7180,3000,-74.31,-41310,
+Strategy 78 C2,78,C2,ATS,NQ,Observe,armed,flat,,123,8,50,0.31,-10400,-10400,0,-84.55,-12900,
+Strategy 108 v2 B,108,v2 B,ATS,NQ,Core,live,open,,137,1251,3.1,0.93,-10975,-5475,5500,-80.11,-39870,
+Strategy 64 A,64,A,ATS,NQ,Core,live,flat,,51,834,43.2,0.97,-11060,-11060,0,-216.86,-31155,
+Strategy 275,275,,ATS,NQ,Incubator,live,open,Dec 02,9,149,61.1,0.88,-11130,-16100,-4970,-1236.67,-19840,
+Strategy 260,260,,ATS,NQ,Incubator,live,flat,Dec 02,9,271,79.7,0.67,-11220,-11220,0,-1246.67,-12375,
+Strategy 82 Short,82,Short,ATS,NQ,Qualified,armed,open,,135,33,54.5,0.83,-12395,-4635,7760,-91.81,-32765,
+Strategy 193 Event Gate,193,Event Gate,ATS,NQ,Qualified,live,open,Nov 19,22,159,61,0.96,-12485,-4430,8055,-567.5,-117825,
+Strategy 3 A,3,A,ATS,NQ,Core,live,open,,138,473,37.2,0.98,-13125,-13095,30,-95.11,-62340,
+Strategy 176,176,,ATS,CL,Core,live,open,Aug 31,102,384,42.2,0.89,-13500,-13350,150,-132.35,-17750,
+Strategy 108 v2 A Stop Exit,108,v2 A Stop Exit,ATS,NQ,Incubator,live,open,,11,141,0.7,0.02,-14485,-13860,625,-1316.82,-14485,
+Strategy 142,142,,ATS,NQ,Core,live,flat,Jul 26,138,710,56.8,0.95,-16050,-16050,0,-116.3,-48220,
+Strategy 108 v2 A,108,v2 A,ATS,NQ,Core,live,open,,137,1021,2.5,0.91,-16315,-12720,3595,-119.09,-68005,
+Strategy 197,197,,ATS,MHG,Core,live,open,Sep 07,95,664,53.9,0.8,-16496.25,-15917.5,578.75,-173.64,-26057.5,
+Strategy 52,52,,ATS,NQ,Core,live,flat,Sep 28 · ATS subscriber write-up ↗,74,829,28.5,0.92,-16590,-16590,0,-224.19,-48445,
+Strategy 191,191,,ATS,ES,Core,live,open,Sep 07,95,349,62.2,0.95,-16737.5,-11087.5,5650,-176.18,-91212.5,
+Strategy 261,261,,ATS,NQ,Incubator,live,flat,Dec 02,9,406,71.7,0.62,-17410,-17410,0,-1934.44,-23240,
+Strategy 83 A,83,A,ATS,NQ,Qualified,live,flat,Nov 19,22,67,29.9,0.46,-17905,-17905,0,-813.86,-17905,
+Strategy 45,45,,ATS,NQ,Observe,armed,flat,Nov 23 · ATS subscriber write-up ↗,18,4,25,0.15,-19395,-19395,0,-1077.5,-19395,
+Strategy 82 Long,82,Long,ATS,NQ,Incubator,armed,flat,,133,20,40,0.22,-20685,-20685,0,-155.53,-20685,
+Strategy 44,44,,ATS,NQ,Qualified,armed,flat,Jul 28,136,46,41.3,0.74,-21410,-21410,0,-157.43,-36275,
+Strategy 56,56,,ATS,NQ,Core,live,flat,Sep 29 · ATS subscriber write-up ↗,73,279,45.2,0.92,-21710,-21710,0,-297.4,-43260,
+Strategy 229 B,229,B,ATS,NQ,Core,live,flat,Oct 09,63,121,33.1,0.71,-21785,-21785,0,-345.79,-24140,
+Strategy 97,97,,ATS,NQ,Core,live,open,Sep 29,73,232,48.7,0.9,-23515,-15775,7740,-322.12,-50095,
+Strategy 130 — All Session,130,All Session,ATS,NQ,Core,live,flat,Jul 28,136,1030,33,0.88,-23710,-23710,0,-174.34,-29265,
+Strategy 259,259,,ATS,NQ,Incubator,live,flat,Dec 02,9,1140,60.2,0.74,-24260,-24260,0,-2695.56,-24420,
+Strategy 31,31,,ATS,NQ,Core,live,open,Sep 28 · ATS subscriber write-up ↗,74,1044,35.5,0.95,-24765,-24685,80,-334.66,-59450,
+Strategy 108 v2 B Stop Exit,108,v2 B Stop Exit,ATS,NQ,Incubator,live,open,,12,320,1.2,0.21,-26340,-21200,5140,-2195,-26340,
+Auto Strategy 76,,76,AutoStrategy,NQ,Qualified,live,flat,Nov 19,22,81,45.7,0.82,-28305,-28305,0,-1286.59,-36480,
+Strategy 57,57,,ATS,NQ,Qualified,live,flat,Sep 29 · ATS subscriber write-up ↗,73,46,45.7,0.45,-30495,-30495,0,-417.74,-31520,
+Strategy 94,94,,ATS,NQ,Core,live,flat,Jul 26 · ATS subscriber write-up ↗,138,2026,90.8,0.89,-31220,-31220,0,-226.23,-42320,
+Strategy 6 A,6,A,ATS,NQ,Core,live,flat,,138,376,9.8,0.84,-31980,-31980,0,-231.74,-48820,
+Auto Strategy 113,,113,AutoStrategy,NQ,Qualified,live,open,Nov 19,22,159,49.1,0.8,-32370,-25345,7025,-1471.36,-75415,
+Strategy 169 SI,169,SI,ATS,SI,Core,live,open,Sep 03,99,362,44.5,0.91,-33875,-31775,2100,-342.17,-75150,
+Strategy 265,265,,ATS,NQ,Incubator,live,open,Dec 02,9,14,28.6,0.38,-36235,-29465,6770,-4026.11,-43385,
+Strategy 90 V3,90,V3,ATS,NQ,Core,live,flat,,135,84,42.9,0.68,-46235,-46235,0,-342.48,-72275,
+Strategy 74,74,,ATS,NQ,Incubator,live,open,Nov 13 · ATS subscriber write-up ↗,28,21,47.6,0.47,-47070,-48445,-1375,-1681.07,-76860,
+Strategy 281,281,,ATS,NQ,Core,live,open,Oct 15,57,2007,49.3,0.94,-47370,-54115,-6745,-831.05,-107085,
+Strategy 186,186,,ATS,NQ,Qualified,live,open,Sep 15,87,67,37.3,0.71,-48690,-47315,1375,-559.66,-50245,
+Strategy 89,89,,ATS,GC,Core,live,open,Jul 26 · ATS subscriber write-up ↗,138,4487,61.4,0.96,-48850,-48100,750,-353.99,-80280,
+Strategy 53,53,,ATS,NQ,Core,live,flat,Sep 28 · ATS subscriber write-up ↗,74,1481,29.8,0.89,-50475,-50475,0,-682.09,-51850,
+Strategy 6 B,6,B,ATS,NQ,Core,live,flat,,138,571,11.7,0.8,-51475,-51475,0,-373.01,-69705,
+Strategy 24,24,,ATS,NQ,Incubator,live,open,Nov 12 · ATS subscriber write-up ↗,29,28,42.9,0.46,-53070,-46905,6165,-1830,-53070,
+Strategy 54 B,54,B,ATS,NQ,Core,live,flat,,74,934,26.3,0.83,-54600,-54600,0,-737.84,-57210,
+Auto Strategy 47 B,,47 B,AutoStrategy,NQ,Qualified,armed,flat,Oct 07,65,33,45.5,0.52,-54680,-54680,0,-841.23,-92970,
+Strategy 159 No Window,159,No Window,ATS,NQ,Incubator,armed,flat,,56,12,33.3,0.14,-60035,-60035,0,-1072.05,-63115,
+Strategy 277,277,,ATS,NQ,Qualified,live,open,Nov 12,29,1879,62.6,0.91,-70465,-69680,785,-2429.83,-78470,
+Strategy 8,8,,ATS,NQ,Core,live,open,Sep 29 · ATS subscriber write-up ↗,73,290,55.2,0.78,-71825,-71855,-30,-983.9,-100230,
+Strategy 33,33,,ATS,NQ,Incubator,armed,flat,,28,19,36.8,0.13,-74360,-74360,0,-2655.71,-77830,
+Strategy 146 ESFix,146,ESFix,ATS,NQ,Core,live,flat,Sep 21,81,7485,93.1,0.9,-75670,-75670,0,-934.2,-99690,

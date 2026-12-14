@@ -32,16 +32,23 @@ Not listed in the publisher's Strategy Links index. The post about it is linked 
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 121 A | NQ | Core | 113 | 148 | 17.6 % | 0.97 | −$550 | −$5,080 |  |
-| Strategy 121 C | NQ | Core | 113 | 136 | 14 % | 0.71 | −$5,885 | −$6,810 |  |
-| Strategy 121 B | NQ | Core | 113 | 218 | 15.6 % | 0.73 | −$7,645 | −$9,895 |  |
-| Strategy 121 C — All Session | NQ | Core | 112 | 1277 | 13.9 % | 0.8 | −$36,610 | −$37,175 |  |
-| Strategy 121 B — All Session | NQ | Core | 112 | 1276 | 13.9 % | 0.77 | −$41,750 | −$42,290 |  |
-| Strategy 121 A — All Session | NQ | Core | 112 | 2308 | 15.4 % | 0.85 | −$49,165 | −$53,330 |  |
+| Strategy 121 A | NQ | Core | 137 | 188 | 16.5 % | 0.91 | −$2,205 | −$5,435 |  |
+
+## Tested and retired
+
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
+
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 121 A — All Session | NQ | Nov 23 | Profit factor 0.5 to 0.85 after 30+ days - removed |
+| Strategy 121 B — All Session | NQ | Nov 23 | Profit factor 0.5 to 0.85 after 30+ days - removed |
+| Strategy 121 C | NQ | Nov 23 | Profit factor 0.5 to 0.85 after 30+ days - removed |
+| Strategy 121 C — All Session | NQ | Nov 23 | Profit factor 0.5 to 0.85 after 30+ days - removed |
+| Strategy 121 B | NQ | Nov 19 | Profit factor 0.5 to 1 after 30+ days - removed |
 
 ## Also mentioned in (2 other posts)
 

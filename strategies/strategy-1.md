@@ -19,7 +19,7 @@ files:
 
 # Strategy 1
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #1 (unlocked); Automated Trading Strategies: Strategy #1 Enhanced (updated January 30, 2026).
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #1 (unlocked); Automated Trading Strategies: Strategy #1 Enhanced (updated Jan 30, 2026 )🔑.
 
 **Code in this archive:** open source + needs license key; see [files that need your license key](license-keys.md).
 
@@ -81,11 +81,11 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 1 | GC | Qualified | 113 | 60 | 48.3 % | 0.96 | −$3,020 | −$37,750 |  |
+| Strategy 1 | GC | Qualified | 137 | 70 | 50 % | 0.89 | −$10,180 | −$41,310 |  |
 
 ## Also mentioned in (50 other posts)
 

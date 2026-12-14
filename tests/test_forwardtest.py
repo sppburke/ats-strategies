@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 from email.message import Message
 
@@ -140,6 +141,10 @@ def test_which_addresses_are_kept_and_where():
     assert ft.local_name("/strategy/strategy-149") == "strategy/strategy-149.html"
     assert ft.local_name("/members#selection") == "members.html"
     assert ft.local_name("/sitemap.xml") == "sitemap.xml"
+    assert ft.local_name("/forward-test.json") == "forward-test.json"
+    assert ft.local_name("/llms.txt") == "llms.txt"
+    assert ft.local_name("/nested/forward-test.json") == "nested/forward-test.json.html"
+    assert ft.local_name("/other.json") == "other.json.html"
     assert ft.local_name("/a/../../etc") is None and ft.local_name("/x/y/z/w") is None
     found = ft.site_paths(MEMBERS, "/members")
     assert found == {"/strategy/strategy-149", "/model/m-a1"}          # no sign-in, no CDN, no other site
@@ -173,6 +178,58 @@ def test_an_expired_session_changes_nothing(tmp_path):
     assert sync.client.request_count == 1
 
 
+def test_linked_public_resources_are_stored_and_linked_from_markdown(tmp_path):
+    resources = {
+        "/forward-test.json": (200, '{"generated_utc":"2026-12-10T12:00:00Z","strategies":[]}', "application/json"),
+        "/llms.txt": (200, "# ATS Forward Test\n\nPublic simulated strategy results.\n", "text/plain"),
+    }
+    links = "<a href='/forward-test.json'>Records</a><a href='/llms.txt'>Guide</a>"
+    pages = _pages(**resources)
+    pages["/"] = (200, HOME.replace("</body>", links + "</body>"), "text/html")
+    sync = _sync(tmp_path, pages)
+    assert sync.run()["failed"] == 0
+    raw = tmp_path / "data" / "raw" / "forwardtest"
+    manifest = json.loads((tmp_path / "data" / "manifests" / "forwardtest.json").read_text())["pages"]
+    for path, (_, body, ctype) in resources.items():
+        assert (raw / path[1:]).read_text() == body
+        assert manifest[path]["file"] == path[1:] and manifest[path]["content_type"] == ctype
+        assert not (raw / (path[1:] + ".html")).exists()
+        assert sync.client.seen.count(path) == 1
+    ft.render_forwardtest(Layout(tmp_path), catalog={})
+    home = (tmp_path / "forwardtest" / "index.md").read_text()
+    assert "[Records](../data/raw/forwardtest/forward-test.json)" in home
+    assert "[Guide](../data/raw/forwardtest/llms.txt)" in home
+    nested = ft.page_markdown(links, "/strategy/example", "strategy/example.md", set(resources))
+    assert "[Records](../../data/raw/forwardtest/forward-test.json)" in nested
+    assert "[Guide](../../data/raw/forwardtest/llms.txt)" in nested
+    overview = (tmp_path / "forwardtest" / "README.md").read_text()
+    assert "[/forward-test.json](../data/raw/forwardtest/forward-test.json)" in overview
+
+
+@pytest.mark.parametrize("path,body,ctype", [
+    ("/forward-test.json", "{incomplete", "application/json"),
+    ("/forward-test.json", SIGNIN, "application/json"),
+    ("/forward-test.json", "{}", "text/html"),
+    ("/llms.txt", SIGNIN, "text/plain"),
+    ("/llms.txt", SIGNIN, "text/html"),
+    ("/llms.txt", "<!doctype html>Service unavailable", "text/plain"),
+    ("/llms.txt", "   ", "text/plain"),
+])
+def test_invalid_public_resources_preserve_the_stored_copy(tmp_path, path, body, ctype):
+    link = f"<a href='{path}'>Resource</a>"
+    good_body = "{}" if path.endswith(".json") else "# ATS Forward Test\n"
+    pages = _pages(**{path: (200, good_body, ft.PUBLIC_RESOURCES[path])})
+    pages["/"] = (200, HOME.replace("</body>", link + "</body>"), "text/html")
+    _sync(tmp_path, pages).run()
+    manifest_path = tmp_path / "data" / "manifests" / "forwardtest.json"
+    before = json.loads(manifest_path.read_text())["pages"][path]
+    pages[path] = (200, body, ctype)
+    report = _sync(tmp_path, pages).run()
+    assert report["failed"] == 1 and report["stored"] == 0
+    assert (tmp_path / "data" / "raw" / "forwardtest" / path[1:]).read_text() == good_body
+    assert json.loads(manifest_path.read_text())["pages"][path] == before
+
+
 def test_a_page_is_not_traded_for_a_much_smaller_one_without_its_tables(tmp_path):
     _sync(tmp_path, _pages()).run()
     stored = (tmp_path / "data" / "raw" / "forwardtest" / "members.html").read_text()
@@ -194,6 +251,43 @@ def test_pages_that_go_away_are_kept_and_marked(tmp_path):
     assert (tmp_path / "data" / "raw" / "forwardtest" / "strategy" / "strategy-240.html").is_file()
 
 
+def test_departing_deployments_preserve_books_with_stable_same_day_history(tmp_path, monkeypatch):
+    monkeypatch.setattr(ft, "now_iso", lambda: "2026-11-18T01:30:00+02:00")
+    _sync(tmp_path, _pages()).run()
+    history = tmp_path / "data" / "raw" / "forwardtest" / "history"
+    assert not history.exists()
+    members = ft.BeautifulSoup(MEMBERS, "html.parser")
+    members.find("tr", attrs={"data-name": "Strategy 240"}).decompose()
+    first = str(members)
+    _sync(tmp_path, _pages(**{"/members": (200, first, "text/html")})).run()
+    original = history / "2026-11-17-book.csv"            # date of the saved snapshot, in UTC
+    with original.open() as handle:
+        reader = csv.DictReader(handle)
+        assert reader.fieldnames == list(ft.BOOK_COLUMNS)
+        assert {r["name"] for r in reader} == {r["name"] for r in ft.parse_book(MEMBERS)}
+    before = original.read_bytes()
+    members.find("tr", attrs={"data-name": "Strategy 246 — BTC"}).decompose()
+    second = str(members)
+    _sync(tmp_path, _pages(**{"/members": (200, second, "text/html")})).run()
+    snapshots = sorted(history.glob("*-book.csv"))
+    assert len(snapshots) == 2 and original.read_bytes() == before
+    additional = next(path for path in snapshots if path != original)
+    with additional.open() as handle:
+        assert {r["name"] for r in csv.DictReader(handle)} == {r["name"] for r in ft.parse_book(first)}
+    _sync(tmp_path, _pages(**{"/members": (200, second, "text/html")})).run()
+    ft._preserve_book_history(Layout(tmp_path), first, second, "2026-11-18T01:30:00+02:00")
+    assert sorted(history.glob("*-book.csv")) == snapshots
+    assert not list(history.glob("*.part"))
+
+
+def test_metric_changes_and_failed_refreshes_do_not_create_book_history(tmp_path):
+    _sync(tmp_path, _pages()).run()
+    changed = MEMBERS.replace('data-net="26240.0"', 'data-net="27000.0"')
+    _sync(tmp_path, _pages(**{"/members": (200, changed, "text/html")})).run()
+    _sync(tmp_path, _pages(**{"/members": (503, "Unavailable", "text/html")})).run()
+    assert not (tmp_path / "data" / "raw" / "forwardtest" / "history").exists()
+
+
 # --------------------------------------------------------------------------- reading and rendering
 def test_a_strategy_page_is_read_into_numbers():
     row = ft.parse_strategy_page(strategy_html(149, "$26,240", "10.17", 13, 109), "strategy-149")
@@ -203,6 +297,38 @@ def test_a_strategy_page_is_read_into_numbers():
     assert row["last15_net"] == 1000 and row["last15_profit_factor"] == 2.5
     assert ft.strategy_slug_id("strategy-108-v2-a") == ("108", "v2-a")
     assert ft.parse_strategy_page(strategy_html(240, "−$1,500", "0.80", 40, 30), "strategy-240")["net"] == -1500
+
+
+@pytest.mark.parametrize("name,slug,variant", [
+    ("Strategy 255", "strategy-255", ""),
+    ("Strategy 287", "strategy-287", ""),
+    ("Strategy 108 v2 A", "strategy-108-v2-a", "v2 A"),
+])
+def test_trade_status_badges_do_not_become_strategy_variants(name, slug, variant):
+    html = strategy_html(255, "$100", "1.1", 10, 20).replace(
+        "<h1>Strategy 255</h1>", f'<h1>{name} <span class="tradechip">IN TRADE</span></h1>')
+    row = ft.parse_strategy_page(html, slug)
+    assert row["name"] == name and row["variant"] == variant
+    assert "IN TRADE" in ft.page_markdown(html, "/strategy/" + slug, "strategy/" + slug + ".md", set())
+
+
+def test_retired_table_is_separate_from_running_deployments(tmp_path):
+    table = ('<table><tr><th>Strategy</th><th>Market</th><th>Removed</th><th>Why</th></tr>'
+             '<tr><td>Strategy 280</td><td>NQ</td><td>Nov 25</td><td>Removed</td></tr>'
+             '<tr><td>Auto Strategy 47 B</td><td>NQ</td><td>Nov 26</td><td>Low activity</td></tr></table>')
+    assert ft.parse_retired(table) == []
+    assert ft.parse_retired('<h3>Tested and Retired</h3><p>Empty</p><h3>Other records</h3>' + table) == []
+    retired = '<h3>Tested and <span>Retired</span></h3><p>Previous strategies</p><div>' + table + '</div>'
+    html = MEMBERS.replace("</body>", retired + "</body>")
+    _sync(tmp_path, _pages(**{"/members": (200, html, "text/html")})).run()
+    data = ft.load_forwardtest(Layout(tmp_path))
+    assert len(data["book"]) == 4 and "280" not in {r["ats_id"] for r in data["book"]}
+    assert data["retired"] == [
+        {"name": "Strategy 280", "ats_id": "280", "variant": "", "series": "ATS", "instrument": "NQ",
+         "removed": "Nov 25", "reason": "Removed"},
+        {"name": "Auto Strategy 47 B", "ats_id": None, "variant": "47 B", "series": "AutoStrategy", "instrument": "NQ",
+         "removed": "Nov 26", "reason": "Low activity"},
+    ]
 
 
 def test_the_members_table_is_read_row_by_row():

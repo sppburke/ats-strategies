@@ -20,12 +20,16 @@ No file for this strategy is in the archive: no archived post or comment links o
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 178 | RTY | Qualified | 62 | 45 | 55.6 % | 1.3 | $4,215 | −$3,030 | [page](../forwardtest/strategy/strategy-178.md) |
-| Strategy 178 — 10000 Tick | NQ | Core | 33 | 126 | 42.9 % | 1.11 | $1,675 | −$2,525 |  |
-| Strategy 178 — 1000 Tick | NQ | Core | 33 | 126 | 41.3 % | 1.1 | $1,455 | −$1,710 |  |
-| Strategy 178 — 5 Min | NQ | Core | 33 | 123 | 39 % | 0.98 | −$230 | −$2,490 |  |
-| Strategy 178 — 1 Min | NQ | Core | 33 | 123 | 35.8 % | 0.81 | −$2,855 | −$5,940 |  |
+| Strategy 178 C | NQ | Core | 57 | 223 | 43.9 % | 1.22 | $5,305 | −$1,710 |  |
+| Strategy 178 D | NQ | Core | 57 | 218 | 43.6 % | 1.16 | $3,870 | −$2,525 |  |
+| Strategy 178 E | NQ | Incubator | 9 | 40 | 47.5 % | 1.32 | $1,385 | −$945 | [page](../forwardtest/strategy/strategy-178-e.md) |
+| Strategy 178 A | NQ | Core | 57 | 216 | 41.2 % | 1.03 | $780 | −$7,955 |  |
+| Strategy 178 G | NQ | Observe | 4 | 12 | 41.7 % | 1.47 | $510 | −$615 |  |
+| Strategy 178 H | NQ | Observe | 4 | 23 | 43.5 % | 1.13 | $320 | −$985 |  |
+| Strategy 178 F | NQ | Observe | 4 | 19 | 31.6 % | 0.75 | −$600 | −$1,600 |  |
+| Strategy 178 B | NQ | Core | 57 | 211 | 36 % | 0.89 | −$2,925 | −$4,480 |  |
+| Strategy 178 | RTY | Qualified | 62 | 45 | 56 % | 1.3 | $4,215 | −$3,030 | [page](../forwardtest/strategy/strategy-178.md) |

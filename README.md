@@ -57,20 +57,20 @@ The table is for one contract, in US dollars after modeled fees and slippage: ba
 
 ## What is in it
 
-Counts as of the last sync (2026-11-16); `uv run ats verify` prints the current ones.
+Counts as of the last sync (2026-12-10 UTC); `uv run ats verify` prints the current ones.
 
 | | |
 |---|---|
-| Posts and pages | **418**: Strategy Descriptions 124, ATS Research 109, The Mudder Report 96, newsletter 82, podcast 5, standalone pages 2 (January 2021 to November 2026) |
-| Read in full | 412. Six are previews only (see [Known gaps](#known-gaps)) |
-| Comment threads | 87 threads, 298 comments |
-| Images | 2,098, stored next to the post that uses them; 1,115 screenshots with readable text are OCR'd so their contents are searchable |
+| Posts and pages | **422**: Strategy Descriptions 127, ATS Research 109, The Mudder Report 96, newsletter 83, podcast 5, standalone pages 2 (January 2021 to December 2026) |
+| Read in full | 416. Six are previews only (see [Known gaps](#known-gaps)) |
+| Comment threads | 88 threads, 300 comments |
+| Images | 2,123, stored next to the post that uses them; 1,134 screenshots with readable text are OCR'd so their contents are searchable |
 | Audio and video | 10 files, with Substack's transcripts for the 5 podcast episodes |
 | Linked files | 228 of 231 Google Drive / Sheets / Slides links downloaded: strategy zips, exports, spreadsheets (as `.xlsx` plus one `.csv` per tab), PDFs |
 | Strategy source | 745 NinjaScript `.cs` files unpacked from the zips (347 distinct) |
-| Strategy catalog | 216 strategy numbers (229 counting variants such as 83c or 101v2): 113 introduced in posts, 103 known only from the forward test; 110 with NinjaScript files |
+| Strategy catalog | 254 strategy numbers (268 counting variants such as 83c or 101v2): 119 introduced in posts, 135 known only from the forward test; 111 with NinjaScript files |
 | Code labels | of the downloads, 137 are open source, 19 are protected builds that need your license key, 1 is source code that asks for one, 3 are compiled builds whose posts don't say; 68 hold no code (sheets, PDFs) |
-| Forward test | atsforwardtest.com as saved on 2026-11-17 (UTC): the members' table of 256 deployments of 182 strategy numbers, 56 strategy pages, 35 selection-model pages, the research lab, FAQ and terms |
+| Forward test | atsforwardtest.com as saved on 2026-12-10 (UTC): the members' table of 284 deployments of 192 strategy numbers, 81 strategy pages, 36 selection-model pages (including retained earlier pages), the research lab, FAQ and terms |
 
 ### Layout
 
@@ -147,8 +147,9 @@ Everything the subscription can read was archived. What is missing, and why:
 - **Eight more deleted posts were recovered from the Internet Archive**, marked as such at the top of each. Three are complete (the original *Strategy #4*, *Optimizing Trading Strategy #1* and the original welcome post, *Welcome to Automated Trading Strategies*). Five were paid posts, so only the public preview was ever saved: Strategies #15, #16–22, #44, #77 (back-test post) and one that was re-sent and exists in full under its new address. The 12 comments on #44 are lost.
 - **Three linked files could not be downloaded**: two Google Sheets that are not link-shared (they ask for a Google sign-in) and the Drive file from the deleted *Strategy #4* post, which no longer exists. See the "Not downloaded" table in [`downloads/README.md`](downloads/README.md).
 - **Not archived by design**: Substack's text-to-speech audio, Substack Chat, and third-party sites the posts link to (YouTube videos, other newsletters). Compiled NinjaTrader assemblies (`.dll`) stay inside their zips and are never opened.
-- **Forward test.** atsforwardtest.com has a page only for the strategies on its front page; every other deployment is a row in the members' table (saved, with all its measures, in [`forwardtest/book.csv`](forwardtest/book.csv)). A strategy that leaves the front page loses its page on the site (it answers 404), so only pages saved earlier are kept. Per-purchase pages (orders and their setup guides) are not part of the site anyone can browse and are not archived.
-- **97 forward-tested strategy numbers have no code here**: no archived post or comment links a file for them (most of 141–250, plus 97–99). They are listed in [`forwardtest/README.md`](forwardtest/README.md#forward-tested-strategies-with-no-code-in-this-archive); the site's terms describe leases and purchases outside the Substack.
+- **Forward test.** Detail pages cover only part of the book; every current deployment is a row in the members' table (saved, with all its measures, in [`forwardtest/book.csv`](forwardtest/book.csv)). Pages no longer linked by the site are retained with their earlier capture dates. The members' retired-strategy table is also saved, and the previous book is retained in [`data/raw/forwardtest/history/`](data/raw/forwardtest/history/). Per-purchase pages (orders and their setup guides) are not part of the site anyone can browse and are not archived.
+- **Selection models.** The current members' scoreboard covers 13 models (9 weekly, 4 daily). Their pages are saved alongside 23 earlier model pages that are no longer linked, for 36 archived pages in total; their capture dates distinguish current and historical records.
+- **114 current forward-tested strategy numbers have no code here**: no archived post or comment links a file for them. They are listed in [`forwardtest/README.md`](forwardtest/README.md#forward-tested-strategies-with-no-code-in-this-archive); the site's terms describe leases and purchases outside the Substack.
 
 Seven posts exist on the site but appear in no listing (free-tier "public" versions of early strategy posts and one FAQ). They were found by following links, by probing the address patterns they use, and through the Internet Archive's index, and are marked *unlisted*. Others of that kind may exist that nothing links to.
 

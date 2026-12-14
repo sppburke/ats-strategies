@@ -69,15 +69,20 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 108 v2 A | NQ | Core | 113 | 799 | 2.9 % | 1.39 | $41,080 | −$32,915 | [page](../forwardtest/strategy/strategy-108-v2-a.md) |
-| Strategy 108 v2 B | NQ | Core | 113 | 830 | 3.4 % | 1.32 | $28,455 | −$28,365 | [page](../forwardtest/strategy/strategy-108-v2-b.md) |
+| Strategy 108 v2 B | NQ | Core | 137 | 1251 | 3.1 % | 0.93 | −$10,975 | −$39,870 |  |
+| Strategy 108 v2 A Stop Exit | NQ | Incubator | 11 | 141 | 0.7 % | 0.02 | −$14,485 | −$14,485 |  |
+| Strategy 108 v2 A | NQ | Core | 137 | 1021 | 2.5 % | 0.91 | −$16,315 | −$68,005 |  |
+| Strategy 108 v2 B Stop Exit | NQ | Incubator | 12 | 320 | 1.2 % | 0.21 | −$26,340 | −$26,340 |  |
+| Strategy 108 v2 A | NQ | Core | 113 | 799 | 3 % | 1.39 | $41,080 | −$32,915 | [page](../forwardtest/strategy/strategy-108-v2-a.md) |
+| Strategy 108 v2 B | NQ | Core | 113 | 830 | 3 % | 1.32 | $28,455 | −$28,365 | [page](../forwardtest/strategy/strategy-108-v2-b.md) |
 
-## Also mentioned in (6 other posts)
+## Also mentioned in (7 other posts)
 
+- 2026-11-29 — [Wave 4, 19 Weeks Into a 24-Week Test: The Selection Model Crumbles, and Bernie Bernoulli Becomes the APM to Beat](../content/newsletter/2026-11-29-wave-4-19-weeks-into-a-24-week-test/index.md)
 - 2026-11-01 — [Wave 4, 15 Weeks Into a 24-Week Test: Wrong Thesis, Right Question](../content/newsletter/2026-11-01-wave-4-15-weeks-into-a-24-week-test/index.md)
 - 2026-08-16 — [Wave 4, 4 Weeks In: The Intermittent Portfolio Is Up $35K, The APMs Are Up $68,155](../content/strategy-descriptions/2026-08-16-wave-4-4-weeks-in-the-intermittent/index.md)
 - 2026-08-09 — [Wave 4, 3 Weeks In: The Intermittent Portfolio Is Up $54K, The APMs Are Up $231,253](../content/strategy-descriptions/2026-08-09-wave-4-3-weeks-in-the-intermittent/index.md)

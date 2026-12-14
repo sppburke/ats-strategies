@@ -20,8 +20,12 @@ No file for this strategy is in the archive: no archived post or comment links o
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 196 | MHG | Qualified | 67 | 44 | 68.2 % | 2.38 | $781 | −$320 | [page](../forwardtest/strategy/strategy-196.md) |
+| Strategy 196 | MHG | Qualified | 91 | 55 | 69.1 % | 3.64 | $1,744 | −$416 | [page](../forwardtest/strategy/strategy-196.md) |
+
+## Also mentioned in (1 other post)
+
+- 2026-12-06 — [Array Strategies: The Most Asked About Strategies In The Forward Test](../content/strategy-descriptions/2026-12-06-array-strategies-the-most-asked-about/index.md)

@@ -32,6 +32,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/strategy84filter__1IHDEPFXM-oDhu8YMBkeIcJz97VtfTPjf/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy84filter.cs](../downloads/gdrive/strategy84filter__1IHDEPFXM-oDhu8YMBkeIcJz97VtfTPjf/src/Strategies/Strategy84filter.cs)
 
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 84 F | NQ | Observe | 15 | 3 | 33.3 % | 1.43 | $685 | −$1,610 |  |
+
 ## Also mentioned in (8 other posts)
 
 - 2024-12-09 — [Mudder Report Update: 2024 Q4 Forward Test (week ending Dec. 5, 2024)](../content/ats-research/2024-12-09-mudder-report-update-2024-q4-forward-5c4/index.md)

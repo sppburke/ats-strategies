@@ -26,6 +26,14 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
 
 No downloadable file was linked for this strategy in the archived posts (early strategies are described as rules and screenshots inside the post).
 
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 17 | NQ | Observe | 5 | 1 | 0 % | 0 | −$9,185 | −$9,185 |  |
+
 ## Also mentioned in (9 other posts)
 
 - 2022-01-23 — [The Mudder Report: Weekly Update 01/16/2022 - 01/21/2022 (NT8 Week 4)](../content/the-mudder-report/2022-01-23-the-mudder-report-weekly-update-01162022/index.md)

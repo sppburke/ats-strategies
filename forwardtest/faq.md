@@ -4,10 +4,10 @@ url: https://atsforwardtest.com/faq
 kind: forwardtest-page
 section: Forward test
 source: atsforwardtest.com (simulated forward test on live market data)
-fetched_at: '2026-11-17T01:40:58Z'
+fetched_at: '2026-12-10T16:01:18Z'
 ---
 
-> Saved from [atsforwardtest.com/faq](https://atsforwardtest.com/faq) on 2026-11-17. Simulated results on live market data, before commissions and slippage, as the site states.
+> Saved from [atsforwardtest.com/faq](https://atsforwardtest.com/faq) on 2026-12-10. Simulated results on live market data, before commissions and slippage, as the site states.
 
 [← Back to the forward test](index.md)
 
@@ -23,11 +23,7 @@ Who builds these strategies?
 
 **These are the research notes of a trader. For educational purposes only and not meant to be investment advice.**
 
-Every strategy in this book was developed by Celan Bryant and published on [Automated Trading Strategies](https://automatedtradingstrategies.substack.com), who also owns and runs this website. This website is an extension of that work. Many strategies in the forward test have never appeared on Substack. To follow the writing, [subscribe free on Substack](https://automatedtradingstrategies.substack.com). To reach Celan directly, email [AutomatedTradingStrategies@protonmail.com](mailto:AutomatedTradingStrategies@protonmail.com) or send a DM on Substack.
-
-How can a model win only some of its picks and still be up every week?
-
-A **pick** is one strategy for one week. The **model's week** is all of its picks added together. Winners are usually bigger than losers. Example with made-up numbers: five picks of $900, $700, $600, −$300, −$200. 3 of 5 won (60%), and the week finished **$1,700**. Repeat that every week and the running total only rises. It never falls from a previous high, so the **worst stretch is zero**, even though some picks lost. That is why a model's hit rate and its weeks up are always shown side by side.
+Every strategy in this book was developed by Celan Bryant and published on [Automated Trading Strategies](https://automatedtradingstrategies.substack.com), who also owns and runs this website. This website is an extension of that work. Many strategies in the forward test have never appeared on Substack. To follow the writing, [subscribe free on Substack](https://automatedtradingstrategies.substack.com). To reach Celan directly, email [AutomatedTradingStrategies@protonmail.com](mailto:AutomatedTradingStrategies@protonmail.com) or send a [DM on Substack](https://substack.com/@automatedtradingstrategies).
 
 What is the ATS Forward Test?
 
@@ -61,12 +57,6 @@ How often does it update?
 
 Closed trades and open positions are republished hourly, and the page shows when the record is complete to. Open positions and floating P&L are a live snapshot and stand still when the market is closed, such as on weekends; the closed record is unaffected. Positions are flattened each day at about 3:00–3:05 pm CT, and strategies are re-enabled at about 5:01 pm CT.
 
-What are Trending Days and Snapback Days?
-
-Every session is one of two kinds. On a **Trending Day** price runs one way and keeps going, so the strategies that paid up to get in early did best. On a **Snapback Day** price stretches and comes back, so the strategies that waited for a better price did best. A session that did not lean clearly either way is a **Mixed Day**. Asia, Europe and US each count as a session.
-
-Today’s Call on the Front Page names the kind of day the last completed session was; a session still running is never used. Each card’s Trending or Snapback tag comes from that strategy’s own record: the kind of day on which it has made more a trade. A card with no tag has not traded on both kinds of day yet. The card’s record shows the figures and the number of trades behind each one.
-
 How do I read a strategy card?
 
 - **Net P&L** counts closed round trips only. Open, unrealized profit and loss is excluded; Total P&L adds the current floating result.
@@ -75,9 +65,9 @@ How do I read a strategy card?
 - **$/Day** is net P&L per day running.
 - **Days running** counts every day the strategy has been running, including days it found no setup and did not trade.
 - **NEW** means fewer than 10 days running.
+- **ATS subscriber write-up** opens the strategy’s write-up on the ATS Substack. The full write-up is for ATS subscribers. A card marked **Variant** is a variant of a published strategy, and its link opens the original strategy’s write-up. Variants are not described separately, and not every variant is forward tested.
 - **Contracts traded** shows the contract range the strategy has actually traded. A strategy that adds to a winning position can never exceed a size it has actually reached before.
 - **Micro version** says whether the strategy already trades a micro contract, or whether a micro contract exists for its market.
-- **Trending** or **Snapback** is the kind of day the strategy has made more on, from its own record.
 
 What do Awaiting, Observe, Incubator, Qualified, Core and Probation mean?
 
@@ -96,12 +86,6 @@ What do I need to run a strategy?
 
 NinjaTrader 8. Every strategy and portfolio manager here is built for it, and no other platform is supported.
 
-## The Seed
-
-What is The Seed?
-
-The Seed is only available to Founding subscribers. It includes the top 50 strategies in the forward test, and takes about 5 minutes to install on NinjaTrader 8. Testing takes about a week once the strategies are selected, and deliveries are made every Friday.
-
 ## ATS Research Lab and the Full Forward Test
 
 What is the Full Forward Test, and where is it?
@@ -110,7 +94,7 @@ It is in ATS Research Lab: every strategy running — not only the ones on the F
 
 How do I get in, and what does it cost?
 
-Sign in with your email. There is no password: we email you a link that keeps you signed in on that device for 30 days. Access is **included with a paid subscription to the ATS Substack**, and that is the only way in. Membership is not required to ask about a strategy.
+Sign in with your email. There is no password: the site emails you a link that keeps you signed in on that device for 30 days. Access is **included with a paid subscription to the ATS Substack**, and that is the only way in. Membership is not required to ask about a strategy.
 
 I just subscribed on Substack. Why can’t I get in yet?
 
@@ -118,18 +102,20 @@ Substack access can take up to 24 hours to reach the members’ area. Sign in wi
 
 Is everything unlocked on day one?
 
-Most of it. From day one: the Full Forward Test, Market Type, Who Fits Today, Calendar & Research and Institutional. Selection Models (Experiments) opens at day 35 and Behavior at day 56 (not before November 23). Your clock starts the first time you sign in and pauses if your subscription lapses. Every section arrives with its full history, computed back to the first day of the forward test, July 26.
+Most of it. From day one: the Full Forward Test, Market Type, Who Fits Today, Calendar & Research and Institutional. Selection Models (Experiments) opens at day 35 and Behavior at day 56. Your clock starts the first time you sign in and pauses if your subscription lapses. Every section arrives with its full history, computed back to the first day of the forward test, July 26.
 
 ## About
 
 Are you an adviser?
 
-No. We are not a registered investment adviser, broker or commodity trading advisor. Nothing on atsforwardtest.com is investment advice, a solicitation, or an offer to buy or sell anything. Decisions about what to trade, at what size and with what risk are yours alone. Trading futures carries substantial risk of loss and is not suitable for every investor.
+No. ATS is not a registered investment adviser, broker or commodity trading advisor. Nothing on atsforwardtest.com is investment advice, a solicitation, or an offer to buy or sell anything. Decisions about what to trade, at what size and with what risk are yours alone. Trading futures carries substantial risk of loss and is not suitable for every investor.
 
 How do I get in touch?
 
-Email [AutomatedTradingStrategies@protonmail.com](mailto:AutomatedTradingStrategies@protonmail.com), or send Celan Bryant a DM on Substack.
+Email [AutomatedTradingStrategies@protonmail.com](mailto:AutomatedTradingStrategies@protonmail.com), or send Celan Bryant a [DM on Substack](https://substack.com/@automatedtradingstrategies).
 
 HYPOTHETICAL OR SIMULATED PERFORMANCE RESULTS HAVE CERTAIN LIMITATIONS. UNLIKE AN ACTUAL PERFORMANCE RECORD, SIMULATED RESULTS DO NOT REPRESENT ACTUAL TRADING. ALSO, SINCE THE TRADES HAVE NOT ACTUALLY BEEN EXECUTED, THE RESULTS MAY HAVE UNDER-OR-OVER COMPENSATED FOR THE IMPACT, IF ANY, OF CERTAIN MARKET FACTORS, SUCH AS LACK OF LIQUIDITY. SIMULATED TRADING PROGRAMS IN GENERAL ARE ALSO SUBJECT TO THE FACT THAT THEY ARE DESIGNED WITH THE BENEFIT OF HINDSIGHT. NO REPRESENTATION IS BEING MADE THAT ANY ACCOUNT WILL OR IS LIKELY TO ACHIEVE PROFIT OR LOSSES SIMILAR TO THOSE SHOWN.
 
 Questions not answered here: [AutomatedTradingStrategies@protonmail.com](mailto:AutomatedTradingStrategies@protonmail.com).
+
+[Terms](terms.md) · [Privacy](privacy.md)

@@ -4,10 +4,10 @@ url: https://atsforwardtest.com/model/m-nd1
 kind: forwardtest-model
 section: Forward test
 source: atsforwardtest.com (simulated forward test on live market data)
-fetched_at: '2026-11-17T01:41:35Z'
+fetched_at: '2026-12-10T16:01:30Z'
 ---
 
-> Saved from [atsforwardtest.com/model/m-nd1](https://atsforwardtest.com/model/m-nd1) on 2026-11-17. Simulated results on live market data, before commissions and slippage, as the site states.
+> Saved from [atsforwardtest.com/model/m-nd1](https://atsforwardtest.com/model/m-nd1) on 2026-12-10. Simulated results on live market data, before commissions and slippage, as the site states.
 
 [← Selection models](../members.md)
 
@@ -19,7 +19,7 @@ Daily selection model · On the board · first scored day Sep 14 · scored here 
 
 Net profit, all picks (cumulative)
 
-+$23,732
+$34,507
 
 The daily version of NL1.
 
@@ -27,13 +27,13 @@ ND1 net-aware learnerThe front page, same days
 
 | Measure | Value |
 | --- | --- |
-| Hit rate | 58% |
+| Hit rate | 56% |
 | Days up | 48% |
 | Income ÷ drawdown | 1.2 |
-| Max daily drawdown | $19,060 |
-| Worst day | −$9,360 |
-| Best day | +$28,315 |
-| Days | 31 |
+| Max daily drawdown | $29,339 |
+| Worst day | −$12,905 |
+| Best day | $28,315 |
+| Days | 44 |
 | Picks from | front page |
 
 ### How it chooses
@@ -42,19 +42,19 @@ The daily version of NL1.
 
 It re-chooses its own rule each period from the record so far. Picks are declared 4:30 pm Central each weekday, using only the results up to that moment, and scored when the day is over.
 
-### The previous day's picks Mon Nov 16 · declared in advance
+### The previous day's picks Wed Dec 9 · declared in advance
 
-The model's day: **−$554** in total, 0 of 1 picks that traded finished up. The front page, same day: **−$5,052**.
+The model's day: **$600** in total, 1 of 1 picks that traded finished up. The front page, same day: **−$6,494**.
 
-None of this period's picks is on the front page, so none is named here.
-
-1 more pick is not shown: it was on the front page when picked and has since been taken off. Its result is included in the totals above.
+| Strategy | Result that period |
+| --- | --- |
+| [Strategy 115](../strategy/strategy-115.md) | **$600** won |
 
 Same days: the front page
 
-Hit rate **54%** · Days up **58%**
+Hit rate **53%** · Days up **57%**
 
-Income ÷ drawdown 1.6 · max daily drawdown $60,965
+Income ÷ drawdown 1.2 · max daily drawdown $87,380
 
 How it is made
 

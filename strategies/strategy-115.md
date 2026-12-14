@@ -16,7 +16,7 @@ files:
 
 # Strategy 115
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #115 (Includes 5 APMs).
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #115 (Includes 5 APMs) 🔑.
 
 **Code in this archive:** needs license key; see [files that need your license key](license-keys.md).
 
@@ -34,12 +34,12 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 115 B | NQ | Core | 112 | 302 | 46.7 % | 1.33 | $90,500 | −$37,890 | [page](../forwardtest/strategy/strategy-115-b.md) |
-| Strategy 115 | NQ | Core | 114 | 118 | 43.2 % | 1.17 | $16,180 | −$19,520 |  |
+| Strategy 115 B | NQ | Core | 136 | 361 | 46 % | 1.3 | $111,830 | −$37,890 | [page](../forwardtest/strategy/strategy-115-b.md) |
+| Strategy 115 | NQ | Core | 138 | 139 | 42.4 % | 1.3 | $33,705 | −$19,520 | [page](../forwardtest/strategy/strategy-115.md) |
 
 ## Also mentioned in (7 other posts)
 

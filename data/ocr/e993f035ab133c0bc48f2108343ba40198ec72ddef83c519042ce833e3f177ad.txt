@@ -1,0 +1,17 @@
+Account What It Does Through Since Oct PF Behind
+Oct 1 2 Since 210A
+
+Robust reads the flow, settings from the $16,685 $30,460 1.58 leader
+
+(210A) middle of a stable range
+
+210 C reads the flow, the single best settings $8,705 $21,325 1.40 $9,135
+from the backtest
+
+Original the full equation, forecasts the next bar $1,060 -$310 0.97 $30,770
+
+Adaptive reads the flow, re-picks its own settings $7,000 -$3,905 0.81 $34,365
+from recent results
+
+Frozen reads the flow, first settings, never $7,360 -$11,245 0.66 $41,705
+changed

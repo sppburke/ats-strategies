@@ -20,9 +20,16 @@ No file for this strategy is in the archive: no archived post or comment links o
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 156 ESFix | NQ | Core | 57 | 385 | 95.6 % | 1.1 | $3,240 | −$5,065 |  |
-| Strategy 156 | NQ | Core | 112 | 1016 | 94.2 % | 0.83 | −$22,100 | −$23,200 |  |
+| Strategy 156 ESFix | NQ | Core | 81 | 548 | 95.4 % | 0.99 | −$285 | −$7,205 |  |
+
+## Tested and retired
+
+The author listed these deployments in the [Tested and Retired roster](../forwardtest/members.md#tested-and-retired) saved on 2026-12-10.
+
+| Deployment | Instrument | Removed | Reason |
+|---|---|---|---|
+| Strategy 156 | NQ | Nov 23 | Profit factor 0.5 to 0.85 after 30+ days - removed |

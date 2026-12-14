@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>For AI Assistants and Developers - ATS Forward Test</title><meta name="description" content="What an AI assistant can read on atsforwardtest.com, how to cite it, and how to connect the read-only MCP server."><link rel="canonical" href="https://atsforwardtest.com/agents"><style>:root{color-scheme:dark;--bg:#020a15;--card:#0e2743;--ink:#ffffff;--muted:#d3dded;--faint:#8ea6c4;
+ --rule:rgba(255,255,255,0.16);--brass:#9dc4f5;--brass-soft:#143050;--accent:#a83a52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:44rem;margin:0 auto;padding:3rem 1.4rem 5rem}
+a{color:var(--brass)}
+.back{font-size:.9rem;margin:0 0 1.6rem}
+h1{font:700 2.2rem/1.2 "Times New Roman",Times,serif;color:#fff;margin:0 0 .3rem}
+.dateline{font-family:"Courier New",Courier,ui-monospace,monospace;font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin:0 0 2.2rem}
+h2{font:700 1.35rem/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;margin:2.8rem 0 .4rem;padding-bottom:.4rem;border-bottom:1px solid var(--accent)}
+h3{font-size:1.05rem;margin:1.6rem 0 .4rem}
+ul{padding-left:1.2rem}li{margin:.4rem 0}
+.lede{color:var(--muted);margin:0 0 1.2rem}
+code{background:var(--brass-soft);padding:.1rem .34rem;border-radius:.22rem;font:.88rem ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--rule);border-radius:.45rem;padding:.9rem 1rem;overflow-x:auto;font:.85rem/1.5 ui-monospace,Consolas,monospace}
+table.kv{border-collapse:collapse;width:100%;margin:.6rem 0 1.2rem}
+table.kv th,table.kv td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--rule);font-size:.95rem;vertical-align:top}
+table.kv th{color:var(--muted);font-weight:600;width:9rem}
+footer{margin-top:3rem;padding-top:1.4rem;border-top:1px solid var(--rule);color:var(--faint);font-size:.82rem}
+footer .cftc{color:var(--muted);font-size:.78rem;line-height:1.55}
+</style></head><body><div class="wrap"><p class="back"><a href="/">&larr; Back to the Front Page</a></p>
+<h1>For AI Assistants and Developers</h1><p class="dateline">Automated Trading Strategies &middot; atsforwardtest.com</p>
+<p class="lede">Everything on this page is public and free to read. It is here so assistants, agents and the people who build them can find the record, read it correctly and cite it.</p>
+
+<h2>What ATS Is</h2>
+<p>ATS Forward Test is a live forward test of automated futures trading strategies built for NinjaTrader 8. Every strategy trades simulated money against live market data, and its record is kept forward from the day it started. The site is updated hourly. These are not backtests and not customer results.</p>
+<p>The Front Page shows the strategies currently in profit, each with its live record. The <a href="/calls">market type page</a> calls every completed session (Asia, Europe, US) Trending, Chop or Mixed from the forward test&rsquo;s own fills.</p>
+
+<h2>What You Can Read</h2>
+<ul>
+<li><a href="/llms.txt"><code>/llms.txt</code></a>: a short guide to the site, written for language models.</li>
+<li><a href="/forward-test.json"><code>/forward-test.json</code></a>: every Front Page strategy with its live record (profit factor, net, closed trades, days running, days traded, win rate, in a trade or flat), rewritten hourly. Open to any origin.</li>
+<li><a href="/calls"><code>/calls</code></a>: every completed session called Trending, Chop or Mixed, newest first.</li>
+<li><a href="/faq"><code>/faq</code></a>: what the simulated record is and how to read a strategy card.</li>
+<li><a href="/start"><code>/start</code></a>: four steps to using the site.</li>
+<li><code>/strategy/&lt;slug&gt;</code>: one page for each Front Page strategy, for example <a href="/strategy/strategy-9"><code>/strategy/strategy-9</code></a>. The current list is in <a href="/sitemap.xml"><code>/sitemap.xml</code></a>; a page exists only while its strategy is on the Front Page.</li>
+<li><code>/model/&lt;slug&gt;</code>: public pages for the selection models, also listed in <a href="/sitemap.xml"><code>/sitemap.xml</code></a> while they are published.</li>
+</ul>
+<p>The ATS Research Lab at <code>/members</code> is for paid ATS Substack subscribers. It is not open to crawlers or assistants, and nothing from it is served here or through the MCP server.</p>
+
+<h2>How to Cite It</h2>
+<ul>
+<li>For current figures, cite <a href="/forward-test.json"><code>https://atsforwardtest.com/forward-test.json</code></a> or the <a href="/">Front Page</a>, with the time in its <code>generated_utc</code> field. Figures change every hour.</li>
+<li>Results are simulated on live market data, before commissions and slippage. They are not backtests and not live customer results.</li>
+<li>Nothing on this site is investment advice. Trading futures carries substantial risk of loss.</li>
+<li>Profit factor is dollars won per dollar lost. &ldquo;infinite&rdquo; means no losing trade yet.</li>
+<li>A Trending session is one where ATS strategies that entered at once with market orders earned more a trade than those that waited with limit orders. A Chop session is the reverse. A Mixed session is one where the two were within $50 a trade of each other. Each call describes how the ATS strategies' own entries fared; it is not a forecast and does not carry over to the next session.</li>
+</ul>
+
+<h2>Connect the MCP Server</h2>
+<p>A read-only Model Context Protocol server gives an assistant the same public record as tools. It has no tools that change anything, and it needs no sign-in.</p>
+<table class="kv">
+<tr><th>Endpoint</th><td><code>https://atsforwardtest.com/mcp</code></td></tr>
+<tr><th>Transport</th><td>Streamable HTTP: JSON-RPC 2.0 over POST, every reply in <code>application/json</code> (no SSE stream)</td></tr>
+<tr><th>Sign-in</th><td>None</td></tr>
+<tr><th>Protocol</th><td><code>2025-06-18</code>, <code>2025-03-26</code>, <code>2024-11-05</code></td></tr>
+<tr><th>Limit</th><td>About 120 tool calls an hour per connection</td></tr>
+</table>
+
+<h3>Tools</h3>
+<ul><li><code>get_front_page_strategies</code>: Every strategy on the ATS Forward Test Front Page right now, with its public record: profit factor, net profit (USD, simulated), closed trades, days running, days traded, win rate, and whether it is in a trade or flat. Same data as https://atsforwardtest.com/forward-test.json, rewritten hourly.</li><li><code>get_strategy</code>: One Front Page strategy&#39;s public record, by name (for example &quot;Strategy 9&quot; or &quot;Strategy 14 B&quot;) or slug (&quot;strategy-14-b&quot;). Returns an error if that strategy is not on the Front Page right now.</li><li><code>get_last_session</code>: The market type of the most recent completed futures session (Trending, Chop or Mixed) and what that means, as https://atsforwardtest.com/calls shows it. It describes what happened; it is not a forecast.</li><li><code>get_session_history</code>: Recent completed sessions (Asia, Europe, US), newest first, each called Trending, Chop or Mixed, as https://atsforwardtest.com/calls shows them.</li><li><code>about_ats</code>: What ATS Forward Test is, plain definitions (Trending, Chop, Mixed, profit factor), the simulated-results disclaimer as the site states it, and links to the public pages.</li></ul>
+<p>Every tool result carries a <code>source</code> link and a <code>generated_utc</code> time.</p>
+
+<h3>Example Client Config</h3>
+<p>Most MCP clients that support remote servers take an entry like this:</p>
+<pre>{
+  &quot;mcpServers&quot;: {
+    &quot;ats-forward-test&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://atsforwardtest.com/mcp&quot;
+    }
+  }
+}</pre>
+
+<h3>Quick Check</h3>
+<pre>curl -s https://atsforwardtest.com/mcp -H &quot;content-type: application/json&quot; -H &quot;accept: application/json, text/event-stream&quot; -d &#39;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/list&quot;}&#39;</pre>
+
+<p><b>These are the research notes of a trader. For educational purposes only and not meant to be investment advice.</b> Every result on atsforwardtest.com is simulated, on live market data.</p>
+<footer><p class="cftc">HYPOTHETICAL OR SIMULATED PERFORMANCE RESULTS HAVE CERTAIN LIMITATIONS. UNLIKE AN ACTUAL PERFORMANCE RECORD, SIMULATED RESULTS DO NOT REPRESENT ACTUAL TRADING. ALSO, SINCE THE TRADES HAVE NOT ACTUALLY BEEN EXECUTED, THE RESULTS MAY HAVE UNDER-OR-OVER COMPENSATED FOR THE IMPACT, IF ANY, OF CERTAIN MARKET FACTORS, SUCH AS LACK OF LIQUIDITY. SIMULATED TRADING PROGRAMS IN GENERAL ARE ALSO SUBJECT TO THE FACT THAT THEY ARE DESIGNED WITH THE BENEFIT OF HINDSIGHT. NO REPRESENTATION IS BEING MADE THAT ANY ACCOUNT WILL OR IS LIKELY TO ACHIEVE PROFIT OR LOSSES SIMILAR TO THOSE SHOWN.</p><p>Questions: <a href="mailto:AutomatedTradingStrategies@protonmail.com">AutomatedTradingStrategies@protonmail.com</a> &middot; <a href="/faq">FAQ</a></p></footer></div></body></html>

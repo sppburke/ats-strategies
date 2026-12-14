@@ -1,30 +1,46 @@
 {
  "host": "atsforwardtest.com",
- "updated_at": "2026-11-17T01:43:19Z",
+ "updated_at": "2026-12-10T16:04:00Z",
  "pages": {
   "/": {
    "file": "index.html",
-   "sha256": "8d33bbfac6ffb1cc9e9d8b51073c4441dd76674a99ae80912a2f73730b1a791f",
-   "bytes": 302137,
+   "sha256": "67c20c9de62dd23e4d9d07e5d1ac200a1ae64512faea304cf6db61c02d8e3251",
+   "bytes": 272849,
    "content_type": "text/html",
    "title": "NinjaTrader 8 strategies forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:40:55Z"
+   "fetched_at": "2026-12-10T16:01:15Z"
+  },
+  "/agents": {
+   "file": "agents.html",
+   "sha256": "e8c2882817797d22f418e87dafae75a4647d936b0c95cc9156f7f3121a328918",
+   "bytes": 9149,
+   "content_type": "text/html",
+   "title": "For AI Assistants and Developers - ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:11Z"
+  },
+  "/calls": {
+   "file": "calls.html",
+   "sha256": "a2dcd37299d11db5dc5ec9399dc72b85706ce519171249f9c841b48be0294dad",
+   "bytes": 322,
+   "content_type": "text/html",
+   "title": "ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:12Z"
   },
   "/faq": {
    "file": "faq.html",
-   "sha256": "710169ee6e70a9b70b8fb53de32f6783c603909c8620aa70d9e08a25573335eb",
-   "bytes": 24276,
+   "sha256": "60eac042285b6826a31c1e7a1bdd08ac4a0dfd842c4b2920e1a812e405e3ee94",
+   "bytes": 20901,
    "content_type": "text/html",
    "title": "FAQ - ATS Forward Test",
-   "fetched_at": "2026-11-17T01:40:58Z"
+   "fetched_at": "2026-12-10T16:01:18Z"
   },
   "/members": {
    "file": "members.html",
-   "sha256": "fefcef75fdc7cfe007dfe8369044fd506ea352fb395731b90210a934802b771b",
-   "bytes": 2166973,
+   "sha256": "070b5ee9ef2c3fb8d238f9061543b2d17f911e3a5579305c282c016e3061a8ab",
+   "bytes": 3007421,
    "content_type": "text/html",
    "title": "ATS Research Lab - Members",
-   "fetched_at": "2026-11-17T01:40:54Z"
+   "fetched_at": "2026-12-10T16:01:15Z"
   },
   "/model/m-a1": {
    "file": "model/m-a1.html",
@@ -32,23 +48,24 @@
    "bytes": 11282,
    "content_type": "text/html",
    "title": "A1: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:04Z"
+   "fetched_at": "2026-11-17T01:41:04Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-a2": {
    "file": "model/m-a2.html",
-   "sha256": "9e60efad6776944af3169c672ae1c9ad4a7a8103a5fc2c2daa2e3717aefc8c18",
-   "bytes": 11238,
+   "sha256": "8a8dd5ab7c87056fcd2701152594fa841345de12c44dfe2f3caecef603e1963d",
+   "bytes": 11498,
    "content_type": "text/html",
    "title": "A2: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:05Z"
+   "fetched_at": "2026-12-10T16:01:24Z"
   },
   "/model/m-a3": {
    "file": "model/m-a3.html",
-   "sha256": "6993a87c47b3d50e08d991206b69607b22e0f14be324fffae77cda55e7de07af",
-   "bytes": 11001,
+   "sha256": "7ea9b5cd8963918218b9fcf0d5e93f6a5005ee80ee3cb280c1ca7dfa8a0a22c1",
+   "bytes": 11420,
    "content_type": "text/html",
    "title": "A3: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:07Z"
+   "fetched_at": "2026-12-10T16:01:26Z"
   },
   "/model/m-a4": {
    "file": "model/m-a4.html",
@@ -56,7 +73,8 @@
    "bytes": 11163,
    "content_type": "text/html",
    "title": "A4: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:08Z"
+   "fetched_at": "2026-11-17T01:41:08Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-a5": {
    "file": "model/m-a5.html",
@@ -64,7 +82,8 @@
    "bytes": 11196,
    "content_type": "text/html",
    "title": "A5: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:10Z"
+   "fetched_at": "2026-11-17T01:41:10Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-c1": {
    "file": "model/m-c1.html",
@@ -72,23 +91,24 @@
    "bytes": 10712,
    "content_type": "text/html",
    "title": "C1: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:11Z"
+   "fetched_at": "2026-11-17T01:41:11Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-d3": {
    "file": "model/m-d3.html",
-   "sha256": "53f4929708dae491e1e267cdcf8a60265581ad94f5549b3d9d97affafbc5edbf",
-   "bytes": 11192,
+   "sha256": "50f68cc886fcc334441bb54d29daa72abc0b4e8669244250ee6397b94360c242",
+   "bytes": 11805,
    "content_type": "text/html",
    "title": "D3: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:13Z"
+   "fetched_at": "2026-12-10T16:01:27Z"
   },
   "/model/m-df2": {
    "file": "model/m-df2.html",
-   "sha256": "ea57e1f921ec4d59f47c67e4fba7e0beb4b367465d83a1a5c207c89ff50d44ee",
-   "bytes": 11174,
+   "sha256": "450e53b04484b3691411c17ee1e0d47835e993b478b882bc7808ade2b217b7bd",
+   "bytes": 11942,
    "content_type": "text/html",
    "title": "DF2: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:14Z"
+   "fetched_at": "2026-12-10T16:01:29Z"
   },
   "/model/m-g1-fp": {
    "file": "model/m-g1-fp.html",
@@ -96,7 +116,8 @@
    "bytes": 11007,
    "content_type": "text/html",
    "title": "G1 Bayesian reliability (front page): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:16Z"
+   "fetched_at": "2026-11-17T01:41:16Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g10-fp": {
    "file": "model/m-g10-fp.html",
@@ -104,7 +125,8 @@
    "bytes": 10960,
    "content_type": "text/html",
    "title": "G10 Adaptive consensus (front page): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:17Z"
+   "fetched_at": "2026-11-17T01:41:17Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g2-all": {
    "file": "model/m-g2-all.html",
@@ -112,7 +134,8 @@
    "bytes": 10922,
    "content_type": "text/html",
    "title": "G2 Recent reliability (all strategies): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:19Z"
+   "fetched_at": "2026-11-17T01:41:19Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g2-fp": {
    "file": "model/m-g2-fp.html",
@@ -120,7 +143,8 @@
    "bytes": 10888,
    "content_type": "text/html",
    "title": "G2 Recent reliability (front page): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:20Z"
+   "fetched_at": "2026-11-17T01:41:20Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g3-fp": {
    "file": "model/m-g3-fp.html",
@@ -128,7 +152,8 @@
    "bytes": 10973,
    "content_type": "text/html",
    "title": "G3 Conservative reliability (front page): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:22Z"
+   "fetched_at": "2026-11-17T01:41:22Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g4-all": {
    "file": "model/m-g4-all.html",
@@ -136,7 +161,8 @@
    "bytes": 11099,
    "content_type": "text/html",
    "title": "G4 Conditional reliability (all strategies): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:23Z"
+   "fetched_at": "2026-11-17T01:41:23Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g4-fp": {
    "file": "model/m-g4-fp.html",
@@ -144,7 +170,8 @@
    "bytes": 10933,
    "content_type": "text/html",
    "title": "G4 Conditional reliability (front page): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:25Z"
+   "fetched_at": "2026-11-17T01:41:25Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g5-fp": {
    "file": "model/m-g5-fp.html",
@@ -152,7 +179,8 @@
    "bytes": 10939,
    "content_type": "text/html",
    "title": "G5 Recovery specialist (front page): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:26Z"
+   "fetched_at": "2026-11-17T01:41:26Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g6-all": {
    "file": "model/m-g6-all.html",
@@ -160,7 +188,8 @@
    "bytes": 10724,
    "content_type": "text/html",
    "title": "G6 Small-win reliability (all strategies): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:28Z"
+   "fetched_at": "2026-11-17T01:41:28Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g6-fp": {
    "file": "model/m-g6-fp.html",
@@ -168,7 +197,8 @@
    "bytes": 10933,
    "content_type": "text/html",
    "title": "G6 Small-win reliability (front page): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:29Z"
+   "fetched_at": "2026-11-17T01:41:29Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-g9-fp": {
    "file": "model/m-g9-fp.html",
@@ -176,7 +206,8 @@
    "bytes": 10879,
    "content_type": "text/html",
    "title": "G9 Equal consensus (front page): selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:31Z"
+   "fetched_at": "2026-11-17T01:41:31Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-l1": {
    "file": "model/m-l1.html",
@@ -184,7 +215,8 @@
    "bytes": 10632,
    "content_type": "text/html",
    "title": "L1: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:32Z"
+   "fetched_at": "2026-11-17T01:41:32Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-m1": {
    "file": "model/m-m1.html",
@@ -192,39 +224,48 @@
    "bytes": 10871,
    "content_type": "text/html",
    "title": "M1: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:34Z"
+   "fetched_at": "2026-11-17T01:41:34Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-nd1": {
    "file": "model/m-nd1.html",
-   "sha256": "21c394aabb703df2407d94cc72838bec8f459ca6d456f14ad08ee42739170335",
-   "bytes": 11089,
+   "sha256": "1124c043ed47dc13af8f410e57ae1ca940181fba7cd3e07844a812fe10a332d9",
+   "bytes": 11531,
    "content_type": "text/html",
    "title": "ND1 net-aware learner: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:35Z"
+   "fetched_at": "2026-12-10T16:01:30Z"
+  },
+  "/model/m-s1": {
+   "file": "model/m-s1.html",
+   "sha256": "558f7802fdf6075dced0221e954c642cbecdbafdf171bb0cfbbda35afcd3bcc0",
+   "bytes": 11318,
+   "content_type": "text/html",
+   "title": "S1 front-page winning-days rule: selection model record | ATS Research Lab",
+   "fetched_at": "2026-12-10T16:01:32Z"
   },
   "/model/m-v2-1": {
    "file": "model/m-v2-1.html",
-   "sha256": "d68c5671823f43c75eb15933af076666ab120718083e32877381aa8696b74f57",
-   "bytes": 10817,
+   "sha256": "8a5943925d034b1c7be98959498d4cebaaf3c302fd0e63aa325e18b61d12679f",
+   "bytes": 11459,
    "content_type": "text/html",
    "title": "V2.1: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:37Z"
+   "fetched_at": "2026-12-10T16:01:33Z"
   },
   "/model/m-v2-2": {
    "file": "model/m-v2-2.html",
-   "sha256": "005ff27b97ef73241c345cc239a889baa1627301f01aa05203efce53b3d1b4b5",
-   "bytes": 11087,
+   "sha256": "001ef99c18caaa73933cc0a122c4970a9c8da5165757a5306f3298df7035fbe9",
+   "bytes": 11589,
    "content_type": "text/html",
    "title": "V2.2: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:38Z"
+   "fetched_at": "2026-12-10T16:01:35Z"
   },
   "/model/m-v2-3": {
    "file": "model/m-v2-3.html",
-   "sha256": "be7239a1fa3a1f4ad3af3f5b24b785e7d95db8a0ffed78f0f15c346aea8d0a69",
-   "bytes": 10812,
+   "sha256": "913cf613c3e27f72e383e72666e2f8110c8c4f243b16476986ccf857ef35959e",
+   "bytes": 11456,
    "content_type": "text/html",
    "title": "V2.3: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:40Z"
+   "fetched_at": "2026-12-10T16:01:36Z"
   },
   "/model/m-v2-7": {
    "file": "model/m-v2-7.html",
@@ -232,7 +273,8 @@
    "bytes": 10923,
    "content_type": "text/html",
    "title": "V2.7: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:41Z"
+   "fetched_at": "2026-11-17T01:41:41Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-v2-8": {
    "file": "model/m-v2-8.html",
@@ -240,15 +282,16 @@
    "bytes": 10857,
    "content_type": "text/html",
    "title": "V2.8: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:43Z"
+   "fetched_at": "2026-11-17T01:41:43Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-v2-9": {
    "file": "model/m-v2-9.html",
-   "sha256": "4014272b7a6b367391fcc924a6e342cecb0c97810126f3c6fa433be10e2f8c06",
-   "bytes": 10862,
+   "sha256": "da0520a59d068fe2eb324c8f7193c949b8d90a358a46d2ad0c06aae05a392c71",
+   "bytes": 11506,
    "content_type": "text/html",
    "title": "V2.9: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:44Z"
+   "fetched_at": "2026-12-10T16:01:38Z"
   },
   "/model/m-v3-6": {
    "file": "model/m-v3-6.html",
@@ -256,15 +299,16 @@
    "bytes": 11351,
    "content_type": "text/html",
    "title": "V3.6: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:46Z"
+   "fetched_at": "2026-11-17T01:41:46Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-v3-7": {
    "file": "model/m-v3-7.html",
-   "sha256": "f3c28ace4cf3aff4550d5dfde3139a87cf914b5d95846e3044dd4db7437aeed2",
-   "bytes": 10798,
+   "sha256": "e667e41a0c310b0419d28dc1e94fa6169693cc480d0eaf7356351d67f09d90d3",
+   "bytes": 11442,
    "content_type": "text/html",
    "title": "V3.7: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:47Z"
+   "fetched_at": "2026-12-10T16:01:39Z"
   },
   "/model/m-v3-8": {
    "file": "model/m-v3-8.html",
@@ -272,7 +316,8 @@
    "bytes": 10968,
    "content_type": "text/html",
    "title": "V3.8: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:49Z"
+   "fetched_at": "2026-11-17T01:41:49Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-v3-9": {
    "file": "model/m-v3-9.html",
@@ -280,23 +325,24 @@
    "bytes": 11037,
    "content_type": "text/html",
    "title": "V3.9: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:50Z"
+   "fetched_at": "2026-11-17T01:41:50Z",
+   "not_linked_since": "2026-12-10"
   },
   "/model/m-v4-1": {
    "file": "model/m-v4-1.html",
-   "sha256": "d892f023c03c70a277aa11325a90023e4df6e05901283cb943e4ca12e7bb8352",
-   "bytes": 10732,
+   "sha256": "4f8e60951cdfe85708f030431ada0eddec92857f49c9880b3fcdd2a8153580c9",
+   "bytes": 11312,
    "content_type": "text/html",
    "title": "V4.1: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:52Z"
+   "fetched_at": "2026-12-10T16:01:41Z"
   },
   "/model/m-v4-2": {
    "file": "model/m-v4-2.html",
-   "sha256": "a8a75fde8406c26c8baa8e9b356aa3371f87d26f21391f94c962c70b21da3064",
-   "bytes": 10969,
+   "sha256": "55f6a20cf8093c4f4d4c22c9d0f4d1e26d707a6ed89edcc4120ee6e0b5e34387",
+   "bytes": 11637,
    "content_type": "text/html",
    "title": "V4.2: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:53Z"
+   "fetched_at": "2026-12-10T16:01:42Z"
   },
   "/model/m-v4-3": {
    "file": "model/m-v4-3.html",
@@ -304,39 +350,48 @@
    "bytes": 10952,
    "content_type": "text/html",
    "title": "V4.3: selection model record | ATS Research Lab",
-   "fetched_at": "2026-11-17T01:41:55Z"
+   "fetched_at": "2026-11-17T01:41:55Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/privacy": {
+   "file": "privacy.html",
+   "sha256": "89ee19bcf599a89cbeac027c94148997f5b7b9959c301ee637081438bcfd5f9a",
+   "bytes": 5082,
+   "content_type": "text/html",
+   "title": "Privacy Policy - ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:09Z"
   },
   "/robots.txt": {
    "file": "robots.txt",
-   "sha256": "b05f5c83dab2ffb034e05055f2555ff94557bd21b9f5f51e8a08b24e7f4edf02",
-   "bytes": 2840,
+   "sha256": "ee531f2ef8bfed38df626080c66d050bda2c7fb2c906a955e46a08b055078537",
+   "bytes": 238,
    "content_type": "text/plain",
    "title": "",
-   "fetched_at": "2026-11-17T01:41:01Z"
+   "fetched_at": "2026-12-10T16:01:21Z"
   },
   "/sitemap.xml": {
    "file": "sitemap.xml",
-   "sha256": "ee6a1d536f371569fc06351e0e39e4ca0f943ab7706f1bac7521b0dee09f89c4",
-   "bytes": 9007,
+   "sha256": "cad58f44cde779c924499eccc7475c8dee46b342c89e04e5493fd5109ae9112c",
+   "bytes": 7085,
    "content_type": "application/xml",
    "title": "",
-   "fetched_at": "2026-11-17T01:41:02Z"
+   "fetched_at": "2026-12-10T16:01:23Z"
   },
   "/start": {
    "file": "start.html",
-   "sha256": "f059c3c2479b79a23a9ac5bf4d21784cf52a2d490b864a7d0e47db5350b350fb",
-   "bytes": 5999,
+   "sha256": "3f57857090671b1b688c3e3be6470b9b1b05f0718a9ffec67a43e770c46bfe2b",
+   "bytes": 7976,
    "content_type": "text/html",
    "title": "Start Here - ATS Forward Test",
-   "fetched_at": "2026-11-17T01:40:56Z"
+   "fetched_at": "2026-12-10T16:01:17Z"
   },
   "/strategy/strategy-102": {
    "file": "strategy/strategy-102.html",
-   "sha256": "d957dc490079a823f04e8cf3fa1b9f213c56644f6f61a216b8ff9bc6a326d93e",
-   "bytes": 11801,
+   "sha256": "4c0aacaa5db76455957eed0fac99f41fb79fec7dddba9c4dfe5660f7bbe8c51a",
+   "bytes": 12498,
    "content_type": "text/html",
-   "title": "Strategy 102: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:41:56Z"
+   "title": "Strategy 102: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:44Z"
   },
   "/strategy/strategy-108-v2-a": {
    "file": "strategy/strategy-108-v2-a.html",
@@ -344,7 +399,8 @@
    "bytes": 13259,
    "content_type": "text/html",
    "title": "Strategy 108 v2 A: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:41:58Z"
+   "fetched_at": "2026-11-17T01:41:58Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-108-v2-b": {
    "file": "strategy/strategy-108-v2-b.html",
@@ -352,15 +408,32 @@
    "bytes": 12714,
    "content_type": "text/html",
    "title": "Strategy 108 v2 B: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:41:59Z"
+   "fetched_at": "2026-11-17T01:41:59Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/strategy/strategy-112-stop-exit": {
+   "file": "strategy/strategy-112-stop-exit.html",
+   "sha256": "8a170dfcd4e63f1577b9a5014c8c6a938cbfdfdc148a36a72ad13af5f58e88bb",
+   "bytes": 12171,
+   "content_type": "text/html",
+   "title": "Strategy 112 Stop Exit: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:47Z"
+  },
+  "/strategy/strategy-115": {
+   "file": "strategy/strategy-115.html",
+   "sha256": "6aeea918b59f95bcabc46860f7678a814f8e1400563bae98ba1147d44ba998e0",
+   "bytes": 13290,
+   "content_type": "text/html",
+   "title": "Strategy 115: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:48Z"
   },
   "/strategy/strategy-115-b": {
    "file": "strategy/strategy-115-b.html",
-   "sha256": "209fc85c4e9c09700918200f3eb1951c53aa8ae8f8f7fe873d831fcdb0de6113",
-   "bytes": 13509,
+   "sha256": "9b7afdc729ca56872c4457aed554fe49b80dc695e9c481fb8e67a14c235bedb4",
+   "bytes": 14672,
    "content_type": "text/html",
-   "title": "Strategy 115 B: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:01Z"
+   "title": "Strategy 115 B: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:50Z"
   },
   "/strategy/strategy-130": {
    "file": "strategy/strategy-130.html",
@@ -368,23 +441,32 @@
    "bytes": 12715,
    "content_type": "text/html",
    "title": "Strategy 130: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:02Z"
+   "fetched_at": "2026-11-17T01:42:02Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-134": {
    "file": "strategy/strategy-134.html",
-   "sha256": "d85be29a175d934e0f00d91f9f23cb7e1471e609300d4354e8e98589f8dfab76",
-   "bytes": 12167,
+   "sha256": "37700f417acb6d96cdccfc97e28376b817305ce7704d0b1c695dd61bb839ae69",
+   "bytes": 12547,
    "content_type": "text/html",
-   "title": "Strategy 134: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:04Z"
+   "title": "Strategy 134: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:51Z"
   },
   "/strategy/strategy-134-b": {
    "file": "strategy/strategy-134-b.html",
-   "sha256": "d23956e9c3e92ad94f5abc78594268449f9183be031f529f99d834b1bd7560f3",
-   "bytes": 13023,
+   "sha256": "df8f459a5ee1abc8e20f6aaf97f148070c4e008c2baca2da9043f68b9c7ba44c",
+   "bytes": 13636,
    "content_type": "text/html",
-   "title": "Strategy 134 B: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:05Z"
+   "title": "Strategy 134 B: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:53Z"
+  },
+  "/strategy/strategy-134-c": {
+   "file": "strategy/strategy-134-c.html",
+   "sha256": "bbc7542b07fefb89b3e12171641446388113f5fb3c384f0fe0fd38c84b94895c",
+   "bytes": 12037,
+   "content_type": "text/html",
+   "title": "Strategy 134 C: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:54Z"
   },
   "/strategy/strategy-14-a": {
    "file": "strategy/strategy-14-a.html",
@@ -392,23 +474,48 @@
    "bytes": 11584,
    "content_type": "text/html",
    "title": "Strategy 14 A: GC strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:07Z"
+   "fetched_at": "2026-11-17T01:42:07Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-14-b": {
    "file": "strategy/strategy-14-b.html",
-   "sha256": "d883c7e9525fb3e714c23aa56be6ab733201ec5b60bc854ab4c689136049937d",
-   "bytes": 12969,
+   "sha256": "8ea0aa9c3e4b29ed2e570a0a10d7963601f3444a43731f5d3f8e9807e560f7d5",
+   "bytes": 13796,
    "content_type": "text/html",
-   "title": "Strategy 14 B: ES strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:08Z"
+   "title": "Strategy 14 B: Automated S&amp;P 500 Futures (ES) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:56Z"
+  },
+  "/strategy/strategy-147-a": {
+   "file": "strategy/strategy-147-a.html",
+   "sha256": "2e1ef0ff05842edb0f8955df2ca1788b1e0ee2fda04ae8066b851787c40926ee",
+   "bytes": 12259,
+   "content_type": "text/html",
+   "title": "Strategy 147 A: Automated Micro Nasdaq-100 Futures (MNQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:57Z"
   },
   "/strategy/strategy-149": {
    "file": "strategy/strategy-149.html",
-   "sha256": "827cf2e9380a08f02ac4a59da18891fa97be3c818b95a4d714662a9814773b5a",
-   "bytes": 11942,
+   "sha256": "3cdf67dba0573b7f9a87abed7cea3a0f246ef2443b2add67f544a34b8cf6dab3",
+   "bytes": 12496,
    "content_type": "text/html",
-   "title": "Strategy 149: YM strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:10Z"
+   "title": "Strategy 149: Automated Dow Futures (YM) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:01:59Z"
+  },
+  "/strategy/strategy-150": {
+   "file": "strategy/strategy-150.html",
+   "sha256": "fae1100867fbb63ebfd1c7c7eb0f9ce6766c0a0f1e7646aef7cb9c52c11efa2f",
+   "bytes": 14155,
+   "content_type": "text/html",
+   "title": "Strategy 150: Automated Micro Nasdaq-100 Futures (MNQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:00Z"
+  },
+  "/strategy/strategy-150-a": {
+   "file": "strategy/strategy-150-a.html",
+   "sha256": "0e4a7cdcbe63e1a6d428b64548edf4b2b795ae4fa2887a00093de40ac86bc9bc",
+   "bytes": 12258,
+   "content_type": "text/html",
+   "title": "Strategy 150 A: Automated Micro Nasdaq-100 Futures (MNQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:02Z"
   },
   "/strategy/strategy-152": {
    "file": "strategy/strategy-152.html",
@@ -416,23 +523,48 @@
    "bytes": 13529,
    "content_type": "text/html",
    "title": "Strategy 152: MNQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:11Z"
+   "fetched_at": "2026-11-17T01:42:11Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/strategy/strategy-152-a": {
+   "file": "strategy/strategy-152-a.html",
+   "sha256": "a456a077e0e5237d1b892b5c8da8bf41f1e2b2c358be2d14db7d8e0a2b1bfbcb",
+   "bytes": 12259,
+   "content_type": "text/html",
+   "title": "Strategy 152 A: Automated Micro Nasdaq-100 Futures (MNQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:03Z"
   },
   "/strategy/strategy-158-btc": {
    "file": "strategy/strategy-158-btc.html",
-   "sha256": "a3ac3c1338e008a2852909b521691ab709dfd9799e3a13cb386d6a9ab6b12fc6",
-   "bytes": 11127,
+   "sha256": "78aa9d95e8895e5dbd0bdcd3c50fca9ae3fc1b4c397cb555968efdd72414dfb5",
+   "bytes": 11312,
    "content_type": "text/html",
-   "title": "Strategy 158 — BTC: BTC strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:13Z"
+   "title": "Strategy 158 BTC: Automated Bitcoin Futures (BTC) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:05Z"
   },
   "/strategy/strategy-159": {
    "file": "strategy/strategy-159.html",
-   "sha256": "98324e1b9f1999e8410a3322c13aaee962470a7682fa6a12f4d197d8ebb83505",
-   "bytes": 11858,
+   "sha256": "04de307a435068c579d883a5e0fe72484a15cf9fd0ea901690eaf2597c4e0e9a",
+   "bytes": 12553,
    "content_type": "text/html",
-   "title": "Strategy 159: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:14Z"
+   "title": "Strategy 159: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:06Z"
+  },
+  "/strategy/strategy-16": {
+   "file": "strategy/strategy-16.html",
+   "sha256": "a7fb05ea14243e3e6b1d8d079e36399c1ace1c7df66d7c503d295f7f3553b8dc",
+   "bytes": 12253,
+   "content_type": "text/html",
+   "title": "Strategy 16: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:08Z"
+  },
+  "/strategy/strategy-16-v2": {
+   "file": "strategy/strategy-16-v2.html",
+   "sha256": "c82b1336518e707b768ac0014c17a51fdb02cb4f5d6923f675038d1630a3030f",
+   "bytes": 12165,
+   "content_type": "text/html",
+   "title": "Strategy 16 v2: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:09Z"
   },
   "/strategy/strategy-160": {
    "file": "strategy/strategy-160.html",
@@ -440,7 +572,16 @@
    "bytes": 11671,
    "content_type": "text/html",
    "title": "Strategy 160: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:16Z"
+   "fetched_at": "2026-11-17T01:42:16Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/strategy/strategy-162": {
+   "file": "strategy/strategy-162.html",
+   "sha256": "5924b13b4fdbcbeff3a7b6df2a3cc868b6e3a9bb26736e23c48109b8040b783d",
+   "bytes": 12329,
+   "content_type": "text/html",
+   "title": "Strategy 162: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:11Z"
   },
   "/strategy/strategy-178": {
    "file": "strategy/strategy-178.html",
@@ -448,7 +589,16 @@
    "bytes": 11630,
    "content_type": "text/html",
    "title": "Strategy 178: RTY strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:17Z"
+   "fetched_at": "2026-11-17T01:42:17Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/strategy/strategy-178-e": {
+   "file": "strategy/strategy-178-e.html",
+   "sha256": "a280585c9ae122f7cad259ed3b017ee392b0583762d1babec4506015734deee6",
+   "bytes": 12042,
+   "content_type": "text/html",
+   "title": "Strategy 178 E: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:12Z"
   },
   "/strategy/strategy-179": {
    "file": "strategy/strategy-179.html",
@@ -456,39 +606,40 @@
    "bytes": 11774,
    "content_type": "text/html",
    "title": "Strategy 179: CL strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:19Z"
+   "fetched_at": "2026-11-17T01:42:19Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-181": {
    "file": "strategy/strategy-181.html",
-   "sha256": "967bdc9df19e1ead2dab9ee246256033daae78efc95a73e9c185156bae41663f",
-   "bytes": 12091,
+   "sha256": "48159f0d0b40598fd53f6ea3356815353930538042a03f1f441ce0c20263d1eb",
+   "bytes": 12577,
    "content_type": "text/html",
-   "title": "Strategy 181: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:20Z"
+   "title": "Strategy 181: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:14Z"
   },
   "/strategy/strategy-182": {
    "file": "strategy/strategy-182.html",
-   "sha256": "11a570988d33322f2fe1a6696d12f139987c8f786fec1b41997d33b44eba1e55",
-   "bytes": 12657,
+   "sha256": "0cffbd5fc6a595fea5d519a4ac54b4a74a39e4dd51f0d1664c891f272feaf18d",
+   "bytes": 13235,
    "content_type": "text/html",
-   "title": "Strategy 182: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:22Z"
+   "title": "Strategy 182: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:15Z"
   },
   "/strategy/strategy-184": {
    "file": "strategy/strategy-184.html",
-   "sha256": "08557a52811aaad5e80f51fd2e96c1ab8cfcc9ea22c83447e30e927f52cac29c",
-   "bytes": 12621,
+   "sha256": "c6eec5046935d94199d1b7cc5d826257f558a3e25c90e93bb08ff50ead34b2f2",
+   "bytes": 13156,
    "content_type": "text/html",
-   "title": "Strategy 184: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:23Z"
+   "title": "Strategy 184: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:17Z"
   },
   "/strategy/strategy-185": {
    "file": "strategy/strategy-185.html",
-   "sha256": "b29bf5fe4bb62080e4f83e823d4b7047f93ad25616a4839432af843206dc6aaa",
-   "bytes": 12563,
+   "sha256": "0083cd5767ddb3cfda1f6be6a2eb66dd98656aa8f5776bc365a2ea8810c75e4a",
+   "bytes": 13160,
    "content_type": "text/html",
-   "title": "Strategy 185: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:25Z"
+   "title": "Strategy 185: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:18Z"
   },
   "/strategy/strategy-188": {
    "file": "strategy/strategy-188.html",
@@ -496,7 +647,16 @@
    "bytes": 12798,
    "content_type": "text/html",
    "title": "Strategy 188: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:26Z"
+   "fetched_at": "2026-11-17T01:42:26Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/strategy/strategy-19": {
+   "file": "strategy/strategy-19.html",
+   "sha256": "e0559d3a76dfc334a252f5cdd87a82a7b0efe2f8fb24d6a3b1b9f425f371d7cd",
+   "bytes": 12297,
+   "content_type": "text/html",
+   "title": "Strategy 19: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:20Z"
   },
   "/strategy/strategy-192": {
    "file": "strategy/strategy-192.html",
@@ -504,7 +664,8 @@
    "bytes": 11778,
    "content_type": "text/html",
    "title": "Strategy 192: Multi-asset strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:28Z"
+   "fetched_at": "2026-11-17T01:42:28Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-195": {
    "file": "strategy/strategy-195.html",
@@ -512,15 +673,16 @@
    "bytes": 11872,
    "content_type": "text/html",
    "title": "Strategy 195: Multi-asset strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:29Z"
+   "fetched_at": "2026-11-17T01:42:29Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-196": {
    "file": "strategy/strategy-196.html",
-   "sha256": "9b5f3f141cfa0b5d550a9016476a4c47b62453e14341d4ab7af67033b9eb092a",
-   "bytes": 11101,
+   "sha256": "d3749c1ff924980aeb00f6c3c1c1216c1de3504075aed2db5af98099c95f9b2b",
+   "bytes": 11316,
    "content_type": "text/html",
-   "title": "Strategy 196: MHG strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:31Z"
+   "title": "Strategy 196: Automated MHG futures Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:21Z"
   },
   "/strategy/strategy-204": {
    "file": "strategy/strategy-204.html",
@@ -528,15 +690,16 @@
    "bytes": 11888,
    "content_type": "text/html",
    "title": "Strategy 204: 6E strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:32Z"
+   "fetched_at": "2026-11-17T01:42:32Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-206": {
    "file": "strategy/strategy-206.html",
-   "sha256": "b0f2f3f8f8f88c77071c7e2815a1fbffcb55deb3d1cce6321a2695868c08d9c9",
-   "bytes": 12529,
+   "sha256": "59cf4b996e80602618f48292351e4e09fedca73a89a334c19f76882e02feafb6",
+   "bytes": 13187,
    "content_type": "text/html",
-   "title": "Strategy 206: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:34Z"
+   "title": "Strategy 206: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:23Z"
   },
   "/strategy/strategy-210-a": {
    "file": "strategy/strategy-210-a.html",
@@ -544,7 +707,8 @@
    "bytes": 12396,
    "content_type": "text/html",
    "title": "Strategy 210 A: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:35Z"
+   "fetched_at": "2026-11-17T01:42:35Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-210-b": {
    "file": "strategy/strategy-210-b.html",
@@ -552,7 +716,8 @@
    "bytes": 12375,
    "content_type": "text/html",
    "title": "Strategy 210 B: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:37Z"
+   "fetched_at": "2026-11-17T01:42:37Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-210-c": {
    "file": "strategy/strategy-210-c.html",
@@ -560,7 +725,32 @@
    "bytes": 12396,
    "content_type": "text/html",
    "title": "Strategy 210 C: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:38Z"
+   "fetched_at": "2026-11-17T01:42:38Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/strategy/strategy-210-f": {
+   "file": "strategy/strategy-210-f.html",
+   "sha256": "fb20c709784e131b10700607c5dfc762622397276e3757cf56e579765c100704",
+   "bytes": 12072,
+   "content_type": "text/html",
+   "title": "Strategy 210 F: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:24Z"
+  },
+  "/strategy/strategy-210-g": {
+   "file": "strategy/strategy-210-g.html",
+   "sha256": "da0283b19f2e8db9dc2b5b6286ae50283dd17ad4ae0e284e5a9f6749f173d585",
+   "bytes": 12067,
+   "content_type": "text/html",
+   "title": "Strategy 210 G: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:26Z"
+  },
+  "/strategy/strategy-210-h": {
+   "file": "strategy/strategy-210-h.html",
+   "sha256": "36dc47e638e637e9bf342f45d10b5c395247c0cc3f075c58512151a78a07e4f3",
+   "bytes": 12075,
+   "content_type": "text/html",
+   "title": "Strategy 210 H: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:27Z"
   },
   "/strategy/strategy-214": {
    "file": "strategy/strategy-214.html",
@@ -568,7 +758,16 @@
    "bytes": 12772,
    "content_type": "text/html",
    "title": "Strategy 214: MNQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:40Z"
+   "fetched_at": "2026-11-17T01:42:40Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/strategy/strategy-220": {
+   "file": "strategy/strategy-220.html",
+   "sha256": "68dae740d86a78a6789bbc44bad6a487cab00933c107a758964e1c7fb2c95134",
+   "bytes": 11262,
+   "content_type": "text/html",
+   "title": "Strategy 220: Automated Multi-asset futures Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:29Z"
   },
   "/strategy/strategy-223": {
    "file": "strategy/strategy-223.html",
@@ -576,7 +775,8 @@
    "bytes": 11156,
    "content_type": "text/html",
    "title": "Strategy 223: Multi-asset strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:41Z"
+   "fetched_at": "2026-11-17T01:42:41Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-228": {
    "file": "strategy/strategy-228.html",
@@ -584,7 +784,16 @@
    "bytes": 11530,
    "content_type": "text/html",
    "title": "Strategy 228: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:43Z"
+   "fetched_at": "2026-11-17T01:42:43Z",
+   "not_linked_since": "2026-12-10"
+  },
+  "/strategy/strategy-228-a": {
+   "file": "strategy/strategy-228-a.html",
+   "sha256": "9d8fa5eeb04b5744ca62a3ece49bded846fb4834af612c894607b639072d7db0",
+   "bytes": 12067,
+   "content_type": "text/html",
+   "title": "Strategy 228 A: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:30Z"
   },
   "/strategy/strategy-240": {
    "file": "strategy/strategy-240.html",
@@ -592,15 +801,16 @@
    "bytes": 12247,
    "content_type": "text/html",
    "title": "Strategy 240: MNQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:44Z"
+   "fetched_at": "2026-11-17T01:42:44Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-242": {
    "file": "strategy/strategy-242.html",
-   "sha256": "03b23748877ee99ee916aabde2724aaf578737c5c06e86c122a274011773c655",
-   "bytes": 11454,
+   "sha256": "ce4af3d34d3a5d1ff240c5172401dbef8133dbc3abbdd0216feeb4f6f1c84026",
+   "bytes": 12109,
    "content_type": "text/html",
-   "title": "Strategy 242: MYM strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:46Z"
+   "title": "Strategy 242: Automated Micro Dow Futures (MYM) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:32Z"
   },
   "/strategy/strategy-243": {
    "file": "strategy/strategy-243.html",
@@ -608,23 +818,24 @@
    "bytes": 12330,
    "content_type": "text/html",
    "title": "Strategy 243: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:47Z"
+   "fetched_at": "2026-11-17T01:42:47Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-244": {
    "file": "strategy/strategy-244.html",
-   "sha256": "d6daa5ca7fb5c91cae7c72e39fca26dfbe09124e6ae1308de642b9516a632800",
-   "bytes": 11583,
+   "sha256": "7214f7e47d716af7c0c7191c68086eaa66f5b04ba9d7338420ebc68ce09cb828",
+   "bytes": 12113,
    "content_type": "text/html",
-   "title": "Strategy 244: YM strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:49Z"
+   "title": "Strategy 244: Automated Dow Futures (YM) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:33Z"
   },
   "/strategy/strategy-245": {
    "file": "strategy/strategy-245.html",
-   "sha256": "efddf2aca60f9ccfb7407d77e3e715bfdb4300d36e11bf0c6d6ce047b192e61a",
-   "bytes": 12531,
+   "sha256": "37b41013006b4f4d583d23a3f9a64ce0455b16827397f412cea33c48e574c9df",
+   "bytes": 12929,
    "content_type": "text/html",
-   "title": "Strategy 245: ES strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:50Z"
+   "title": "Strategy 245: Automated S&amp;P 500 Futures (ES) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:35Z"
   },
   "/strategy/strategy-246": {
    "file": "strategy/strategy-246.html",
@@ -632,15 +843,64 @@
    "bytes": 12531,
    "content_type": "text/html",
    "title": "Strategy 246: ES strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:52Z"
+   "fetched_at": "2026-11-17T01:42:52Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-247": {
    "file": "strategy/strategy-247.html",
-   "sha256": "9b87334a1ed635270ed4e38abe1116494cde62403ee6a197e8d8ae35c4f6c141",
-   "bytes": 12501,
+   "sha256": "bfd8a55bc0108484088371057e37e2e4f6b1ab2d9d72b8038c5a073867feb9ad",
+   "bytes": 13173,
    "content_type": "text/html",
-   "title": "Strategy 247: MNQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:53Z"
+   "title": "Strategy 247: Automated Micro Nasdaq-100 Futures (MNQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:36Z"
+  },
+  "/strategy/strategy-249": {
+   "file": "strategy/strategy-249.html",
+   "sha256": "b7b874320771fe4be1a07b6e340b9cac9193d78cfeb144f378be2e5a419c2880",
+   "bytes": 12253,
+   "content_type": "text/html",
+   "title": "Strategy 249: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:38Z"
+  },
+  "/strategy/strategy-25": {
+   "file": "strategy/strategy-25.html",
+   "sha256": "bc64986762305d247c928f94efcd5a1072cbd3d12ea0d3ad493fb3cf11c7fbb6",
+   "bytes": 12701,
+   "content_type": "text/html",
+   "title": "Strategy 25: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:39Z"
+  },
+  "/strategy/strategy-253": {
+   "file": "strategy/strategy-253.html",
+   "sha256": "3cefd8112fbd0599b5239ca6748a29e93a8787adcec9fbfd30dba9ab5ea5dfc4",
+   "bytes": 12035,
+   "content_type": "text/html",
+   "title": "Strategy 253: Automated Micro Nasdaq-100 Futures (MNQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:41Z"
+  },
+  "/strategy/strategy-255": {
+   "file": "strategy/strategy-255.html",
+   "sha256": "523ec4b6f73330ee0ec91b9e75dbd3d9be249ed09d2d1fc16b746f1edacdc48f",
+   "bytes": 12267,
+   "content_type": "text/html",
+   "title": "Strategy 255: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:42Z"
+  },
+  "/strategy/strategy-279": {
+   "file": "strategy/strategy-279.html",
+   "sha256": "d23f690928b33235a5489c42bd40ff6d244daa6956ef34e10edb83b3f4097739",
+   "bytes": 12879,
+   "content_type": "text/html",
+   "title": "Strategy 279: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:44Z"
+  },
+  "/strategy/strategy-287": {
+   "file": "strategy/strategy-287.html",
+   "sha256": "9292552bc67db816e9e994abcfe6f1d84e741a61a82c4aacc4ec3181064ebf8b",
+   "bytes": 12296,
+   "content_type": "text/html",
+   "title": "Strategy 287: Automated Crude Oil Futures (CL) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:45Z"
   },
   "/strategy/strategy-29": {
    "file": "strategy/strategy-29.html",
@@ -648,7 +908,8 @@
    "bytes": 11445,
    "content_type": "text/html",
    "title": "Strategy 29: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:55Z"
+   "fetched_at": "2026-11-17T01:42:55Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-3-c": {
    "file": "strategy/strategy-3-c.html",
@@ -656,63 +917,80 @@
    "bytes": 12785,
    "content_type": "text/html",
    "title": "Strategy 3 C: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:56Z"
+   "fetched_at": "2026-11-17T01:42:56Z",
+   "gone_since": "2026-12-10"
   },
   "/strategy/strategy-3-d": {
    "file": "strategy/strategy-3-d.html",
-   "sha256": "0f4bf79c24252676abbc7264322ea930c07ce59c171b79f3d980f9d55c9a3ff0",
-   "bytes": 13495,
+   "sha256": "32c34dd476d3c1b373e818b9b8a3331a83fcd64dcf6de6f31f5562f749f5b320",
+   "bytes": 14644,
    "content_type": "text/html",
-   "title": "Strategy 3 D: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:58Z"
+   "title": "Strategy 3 D: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:48Z"
   },
   "/strategy/strategy-4": {
    "file": "strategy/strategy-4.html",
-   "sha256": "92a8e6ed3567ba705eb7403a7cc50b3b1d0cbaeff8fe4368b7981b6317211398",
-   "bytes": 11974,
+   "sha256": "9749569bd596a33d93b0dd59969d7d6fb76488f31128ab4adf940ab664c252c9",
+   "bytes": 12568,
    "content_type": "text/html",
-   "title": "Strategy 4: ES strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:42:59Z"
+   "title": "Strategy 4: Automated S&amp;P 500 Futures (ES) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:50Z"
   },
   "/strategy/strategy-4-enhanced": {
    "file": "strategy/strategy-4-enhanced.html",
-   "sha256": "1aed5096f09832c80962902bd7fd8dded1fb1e6d30244eb55ca01abcde6272e9",
-   "bytes": 12152,
+   "sha256": "1ad9ee501fa1c990d9d01796c4353c33ddef9b28cb431bad7909ca70df90f0ad",
+   "bytes": 12837,
    "content_type": "text/html",
-   "title": "Strategy 4 Enhanced: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:01Z"
+   "title": "Strategy 4 Enhanced: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:52Z"
   },
   "/strategy/strategy-47-a": {
    "file": "strategy/strategy-47-a.html",
-   "sha256": "c25fd1ca69bd08d1d6644f8e29902d290fbf8271c9c4848a0b565da30c9e23ae",
-   "bytes": 11781,
+   "sha256": "3e856ff8211d410b073c52b577ac525b599c2c1df001c7bc5982662ffff3e608",
+   "bytes": 12616,
    "content_type": "text/html",
-   "title": "Strategy 47 A: CL strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:02Z"
+   "title": "Strategy 47 A: Automated Crude Oil Futures (CL) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:54Z"
   },
   "/strategy/strategy-48": {
    "file": "strategy/strategy-48.html",
-   "sha256": "23317968b7e6ed2aa7c514d00d26096cb0cfca9ae2c9a0804210e58230b59000",
-   "bytes": 11938,
+   "sha256": "1554f79480ecfbc677a3f9e950764eb037eae25b32b8defa4fffb72b57d4b05d",
+   "bytes": 12712,
    "content_type": "text/html",
-   "title": "Strategy 48: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:04Z"
+   "title": "Strategy 48: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:56Z"
   },
   "/strategy/strategy-5-enhanced": {
    "file": "strategy/strategy-5-enhanced.html",
-   "sha256": "b67b9243908eb02224313e987d3030f5452247d035d626f882ca417a9477a5e6",
-   "bytes": 13054,
+   "sha256": "ccd1e1ffb777587414b3b8e0063a6bbdaf443a6c65f8eda69f416e63098348ae",
+   "bytes": 13960,
    "content_type": "text/html",
-   "title": "Strategy 5 Enhanced: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:05Z"
+   "title": "Strategy 5 Enhanced: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:57Z"
+  },
+  "/strategy/strategy-50": {
+   "file": "strategy/strategy-50.html",
+   "sha256": "5539e131dc3bb51a2c14211537598a7ced3121cd65dd20ae3a47b8ce18cc9208",
+   "bytes": 12524,
+   "content_type": "text/html",
+   "title": "Strategy 50: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:02:59Z"
+  },
+  "/strategy/strategy-59": {
+   "file": "strategy/strategy-59.html",
+   "sha256": "0213d50de84e1fd17f92916c61fd8634be8ae8434737e2259e85096683cf3f99",
+   "bytes": 12420,
+   "content_type": "text/html",
+   "title": "Strategy 59: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:00Z"
   },
   "/strategy/strategy-81": {
    "file": "strategy/strategy-81.html",
-   "sha256": "9e785fb35a05ecf036b92831482d356896945048cf76c6a5959f36c399e8dc3c",
-   "bytes": 11873,
+   "sha256": "f98a7f2a248fb8605231d03043d6ff39e6fb5dbc63a3c6acbc1d457b8c07845f",
+   "bytes": 12669,
    "content_type": "text/html",
-   "title": "Strategy 81: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:07Z"
+   "title": "Strategy 81: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:02Z"
   },
   "/strategy/strategy-85": {
    "file": "strategy/strategy-85.html",
@@ -720,7 +998,8 @@
    "bytes": 12194,
    "content_type": "text/html",
    "title": "Strategy 85: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:08Z"
+   "fetched_at": "2026-11-17T01:43:08Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-87": {
    "file": "strategy/strategy-87.html",
@@ -728,23 +1007,24 @@
    "bytes": 11413,
    "content_type": "text/html",
    "title": "Strategy 87: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:10Z"
+   "fetched_at": "2026-11-17T01:43:10Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-9": {
    "file": "strategy/strategy-9.html",
-   "sha256": "f5fd3f0c774f2596bbd9b35c345dab51812d7fbe947aaf0ab892a17f7a0eebdf",
-   "bytes": 13224,
+   "sha256": "f0dc9687c61cc46400be6822d2202d8251c1954a53006ecfb5f0cd7bef581230",
+   "bytes": 14174,
    "content_type": "text/html",
-   "title": "Strategy 9: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:11Z"
+   "title": "Strategy 9: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:03Z"
   },
   "/strategy/strategy-93": {
    "file": "strategy/strategy-93.html",
-   "sha256": "932b1187a6abd587f41805c38a0987e2bdf00f89f7e43f0de8c1852721cea78b",
-   "bytes": 12205,
+   "sha256": "83805980968b8c9bf92383e8fa97002093c95ab5da5374ef37cf6edfb7117ba7",
+   "bytes": 13141,
    "content_type": "text/html",
-   "title": "Strategy 93: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:13Z"
+   "title": "Strategy 93: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:05Z"
   },
   "/strategy/strategy-95": {
    "file": "strategy/strategy-95.html",
@@ -752,7 +1032,8 @@
    "bytes": 12304,
    "content_type": "text/html",
    "title": "Strategy 95: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:14Z"
+   "fetched_at": "2026-11-17T01:43:14Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-96": {
    "file": "strategy/strategy-96.html",
@@ -760,43 +1041,64 @@
    "bytes": 11437,
    "content_type": "text/html",
    "title": "Strategy 96: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:16Z"
+   "fetched_at": "2026-11-17T01:43:16Z",
+   "not_linked_since": "2026-12-10"
   },
   "/strategy/strategy-98": {
    "file": "strategy/strategy-98.html",
-   "sha256": "01e6b9932c6fa3bdee7aff29f6bcf006e1dceaa93b5cc077c957f5bce096bb1d",
-   "bytes": 11993,
+   "sha256": "e00ba2eec07d674e0bfe36516bcb469069ccc9a158569f584c0a2ed1d6ea46fa",
+   "bytes": 12463,
    "content_type": "text/html",
-   "title": "Strategy 98: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:17Z"
+   "title": "Strategy 98: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:06Z"
   },
   "/strategy/strategy-99": {
    "file": "strategy/strategy-99.html",
-   "sha256": "78026ea584aeef4fd29d05d7a179abc0275ad97abacae1bcd240956849422861",
-   "bytes": 11965,
+   "sha256": "1cfe13fbf3c213e229215c565fca25619771845508e023aac32b1313e7df4162",
+   "bytes": 12221,
    "content_type": "text/html",
-   "title": "Strategy 99: NQ strategy for NinjaTrader 8, forward-tested on live data | ATS Forward Test",
-   "fetched_at": "2026-11-17T01:43:19Z"
+   "title": "Strategy 99: Automated Nasdaq-100 Futures (NQ) Strategy for NinjaTrader 8 | ATS Forward Test",
+   "fetched_at": "2026-12-10T16:03:08Z"
   },
   "/terms": {
    "file": "terms.html",
-   "sha256": "1d2f6b3d3bdd138c9b964ccdb4cf977bd6cbabfe7040c720b8d56c4e613fc77d",
-   "bytes": 6149,
+   "sha256": "654c7c03917f5e7f60b00e1dc22a184ce8c2d423e2e4935f2c2d177f3150fc48",
+   "bytes": 5552,
    "content_type": "text/html",
    "title": "Terms of sale - ATS Forward Test",
-   "fetched_at": "2026-11-17T01:40:59Z"
+   "fetched_at": "2026-12-10T16:01:20Z"
+  },
+  "/forward-test.json": {
+   "file": "forward-test.json",
+   "sha256": "818473949a09798f4a34bdb4b26c38ccf325ed5c85327a9f4416bd94651b1384",
+   "bytes": 141745,
+   "content_type": "application/json",
+   "title": "",
+   "fetched_at": "2026-12-10T16:03:58Z"
+  },
+  "/llms.txt": {
+   "file": "llms.txt",
+   "sha256": "717ecd7d87e337a9a67e7b211f766bd4d20badbf6fb3bfaf1ee3ec82cd79238c",
+   "bytes": 2499,
+   "content_type": "text/plain",
+   "title": "",
+   "fetched_at": "2026-12-10T16:04:00Z"
   }
  },
  "last_run": {
-  "started_at": "2026-11-17T01:40:53Z",
+  "started_at": "2026-12-10T16:01:12Z",
   "errors": [],
-  "finished_at": "2026-11-17T01:43:19Z",
-  "pages_seen": 98,
-  "stored": 98,
+  "finished_at": "2026-12-10T16:04:00Z",
+  "pages_seen": 82,
+  "stored": 79,
   "unchanged": 0,
-  "not_found": 0,
+  "not_found": 3,
   "failed": 0,
   "kept_over_worse": 0,
-  "http_requests": 98
+  "http_requests": 84,
+  "retried_resources": [
+   "/forward-test.json",
+   "/llms.txt"
+  ]
  }
 }

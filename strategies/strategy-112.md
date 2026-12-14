@@ -15,7 +15,7 @@ files:
 
 # Strategy 112
 
-Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #112 (108v2).
+Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021-08-06-strategy-descriptions/index.md) index as: Automated Trading Strategies: Strategy #112 (108v2) 🔑.
 
 **Code in this archive:** needs license key; see [files that need your license key](license-keys.md).
 
@@ -31,8 +31,8 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 112 | NQ | Core | 113 | 811 | 10.4 % | 0.92 | −$11,255 | −$25,210 |  |
+| Strategy 112 Stop Exit | NQ | Incubator | 12 | 98 | 14.3 % | 1.26 | $4,360 | −$6,400 | [page](../forwardtest/strategy/strategy-112-stop-exit.md) |

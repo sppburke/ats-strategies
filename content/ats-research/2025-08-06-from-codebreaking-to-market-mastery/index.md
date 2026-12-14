@@ -18,7 +18,7 @@ tags:
 - Markov
 wordcount: 2996
 comments: 1
-reactions: 13
+reactions: 14
 description: Using dependent, sequential states to find high probability trades
 cover_image: images/6259e301-22e5-452e-830f-aa35691075e4_947x1029.png
 ---

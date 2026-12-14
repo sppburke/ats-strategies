@@ -26,6 +26,15 @@ Not listed in the publisher's Strategy Links index; identified from post titles.
 
 No downloadable file was linked for this strategy in the archived posts (early strategies are described as rules and screenshots inside the post).
 
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 16 | NQ | Qualified | 22 | 45 | 40 % | 1.69 | $36,285 | −$18,720 | [page](../forwardtest/strategy/strategy-16.md) |
+| Strategy 16 v2 | NQ | Incubator | 21 | 25 | 92 % | 4.83 | $1,895 | −$420 | [page](../forwardtest/strategy/strategy-16-v2.md) |
+
 ## Also mentioned in (11 other posts)
 
 - 2024-05-17 — [Analyzing Trade Level Statistics To Identify The Best Entry & Exit Signals in the ATS Portfolio: Part II](../content/ats-research/2024-05-17-strategies-with-the-best-entry-and/index.md)

@@ -1,0 +1,23 @@
+How Six of the Rules Read the Forward Test
+184 and 185: Follow the Running Total 182: Look for Acceleration
+Total of the last 8 hours (184) or 36 hours (185) The last 6 hours against the 6 hours before
+The gray band is normal noise Same direction and bigger: follow it
+A selon mae soto inate
+Flat Buy Flat Sell Buy Flat
+
+181: One Day of the Week 223: One Hour of the Week
+Adds up the forward test by weekday Sells on Wednesday at 19:00 UTC
+Trades the biggest day, in its direction, all day Flat every other hour of the week
+
+Buy Sell
+
+Mon Tue Wed Thu Fri
+Mon Tue Wed Thu Fri
+287: The Same Rule on CL Only 195: Three Kinds of Hours
+Reads only the results of the CL strategies A regime model sorts every hour into a state
+Each hour it tests 25 settings and uses the best Buys in the winning state, sells in the other two
+B 5 lookbacks, from 3 to 48 hours Hl il i
+5 noise lines
+G is the best so fe
+reen Is the best so far Quiet: sell ® Winning: buy —_& Large loss: sell
+The shapes are examples that show how each rule reads. They are not real results.

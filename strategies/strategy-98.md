@@ -20,11 +20,11 @@ No file for this strategy is in the archive: no archived post or comment links o
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 98 | NQ | Incubator | 43 | 22 | 63.6 % | 1.9 | $8,885 | −$5,285 | [page](../forwardtest/strategy/strategy-98.md) |
+| Strategy 98 | NQ | Qualified | 67 | 43 | 60.5 % | 1.39 | $10,920 | −$7,210 | [page](../forwardtest/strategy/strategy-98.md) |
 
 ## Also mentioned in (2 other posts)
 

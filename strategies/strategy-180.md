@@ -20,12 +20,15 @@ No file for this strategy is in the archive: no archived post or comment links o
 
 ## Forward test (atsforwardtest.com)
 
-Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-11-17 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
 
 | Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Strategy 180 — 1000 Tick | NQ | Core | 33 | 125 | 41.6 % | 1.05 | $775 | −$2,825 |  |
-| Strategy 180 — 10000 Tick | NQ | Core | 33 | 125 | 38.4 % | 0.92 | −$1,280 | −$3,640 |  |
-| Strategy 180 | ZB | Incubator | 61 | 28 | 39.3 % | 0.61 | −$3,594 | −$6,344 |  |
-| Strategy 180 — 5 Min | NQ | Core | 33 | 122 | 34.4 % | 0.77 | −$3,790 | −$4,290 |  |
-| Strategy 180 — 1 Min | NQ | Core | 33 | 124 | 29 % | 0.61 | −$7,000 | −$8,225 |  |
+| Strategy 180 H | NQ | Observe | 4 | 22 | 50 % | 1.46 | $1,045 | −$630 |  |
+| Strategy 180 G | NQ | Observe | 4 | 23 | 43.5 % | 1.3 | $715 | −$1,235 |  |
+| Strategy 180 F | NQ | Observe | 4 | 13 | 30.8 % | 1.41 | $400 | −$625 |  |
+| Strategy 180 C | NQ | Core | 57 | 219 | 40.2 % | 1 | −$90 | −$3,490 |  |
+| Strategy 180 E | NQ | Observe | 4 | 24 | 25 % | 0.58 | −$1,300 | −$1,405 |  |
+| Strategy 180 D | NQ | Core | 57 | 216 | 38.9 % | 0.95 | −$1,375 | −$3,640 |  |
+| Strategy 180 A | NQ | Core | 57 | 219 | 35.6 % | 0.83 | −$4,795 | −$8,225 |  |
+| Strategy 180 B | NQ | Core | 57 | 215 | 34.9 % | 0.82 | −$4,920 | −$5,035 |  |

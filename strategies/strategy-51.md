@@ -30,6 +30,14 @@ Listed in the publisher's [Strategy Links](../content/strategy-descriptions/2021
   - source: [src/Indicators/@MACD.cs](../downloads/gdrive/copy-of-strategy51__1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA/src/Indicators/%40MACD.cs)
   - source: [src/Strategies/Strategy51.cs](../downloads/gdrive/copy-of-strategy51__1WwFtrtqAirBQn99O5pLX3NCCN6UTUOwA/src/Strategies/Strategy51.cs)
 
+## Forward test (atsforwardtest.com)
+
+Every deployment of this number in the author's simulated forward test on live market data, as saved on 2026-12-10 ([all strategies](../forwardtest/README.md)). Simulated, before costs; the stage says how much evidence there is, not how good it is.
+
+| Deployment | Instrument | Stage | Days | Trades | Win | Profit factor | Net | Worst stretch | Page |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Strategy 51 | NQ | Incubator | 21 | 13 | 30.8 % | 0.55 | −$4,315 | −$7,250 |  |
+
 ## Also mentioned in (10 other posts)
 
 - 2025-03-02 — [Using Machine Learning To Accelerate Trading Strategy Discovery](../content/the-mudder-report/2025-03-02-using-machine-learning-to-accelerate/index.md)

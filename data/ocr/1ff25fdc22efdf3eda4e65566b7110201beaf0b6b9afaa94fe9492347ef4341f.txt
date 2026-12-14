@@ -1,0 +1,26 @@
+Account What It Changes Through Since Oct PF Behind
+Oct 1 2 Since 210A
+
+Ladder6 wider stop and target, 1.5 and 6.0 $12,285 $26,890 1.47 $3,570
+
+(210B) ATR
+
+Pyramid3 adds contracts while the signal $6,595 $21,780 1.40 $8,680
+holds, up to 3
+
+Open-Window stops taking entries at 11:00 $5,760 $21,330 1.40 $9,130
+
+Uncapped up to 12 trades a day, no daily loss $6,320 -$1,540 0.97 $32,000
+halt
+
+Reversed takes the opposite side of every -$4,345 -$2,190 0.89 $32,650
+signal
+
+Calendar only trades its best weekday and $455 -$2,225 0.90 $32,685
+hour slots
+
+PyrCal Calendar, plus adding contracts $700 -$2,405 0.89 $32,865
+
+30-Second the same rules on 30-second bars -$3,055 -$15,380 0.88 $45,840
+
+Bars
