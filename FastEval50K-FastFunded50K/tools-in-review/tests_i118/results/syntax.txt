@@ -1,2 +1,0 @@
-79 py syntax PASS
-25 sh syntax PASS

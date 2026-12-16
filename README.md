@@ -9,8 +9,8 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 
 **Purpose:** one automated NinjaTrader 8 bot to pass a LucidPro $50K evaluation quickly and then trade the funded account. It
 combines ATS Strategy 6 (night), VORB (open) and VBreak2 (midday) on MNQ, flat at the end of each slot, in two versions:
-**FastEval50K** (formerly FastPass50K) for the evaluation and **FastFunded50K** for the funded account (preset 11: 7.5% of the room
-until the floor locks at +$100, then 10%).
+**FastEval50K** (formerly FastPass50K) for the evaluation and **FastFunded50K** for the funded account (VORB and VBreak2 only,
+preset 11: 7.5% of the room until the floor locks at +$100, then 10%).
 
 Everything about it is in the folder [`FastEval50K-FastFunded50K/`](FastEval50K-FastFunded50K/README.md): every build with its notes
 and tests, the install and test tools, every review, the log and the current state. Start with its

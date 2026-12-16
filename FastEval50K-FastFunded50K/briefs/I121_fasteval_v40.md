@@ -12,6 +12,11 @@ tools' exact log grammar `evidence_1215/log_grammar.py`. Other files: `FastPass5
 `twin.py`, `funded.py`, `funded_select.py`, `funded_versions.json`, `funded_chain_v10.csv`, `funded_payouts_v10.csv`,
 `compare_funded.py`, `rehearsal_settings_fp_*_v18.py`, `src_ref/`.
 Do not start other agents. Do not use the network. Write only inside this folder.
+An earlier attempt at this same round stopped part-way (a service usage limit, 16 Dec 06:23, before its harness, SCENARIOS.md
+and final checks). Its unfinished files are in `attempt1_interrupted/` (its edited FastEval50K.cs, CHANGES.md, RECOVERY.md,
+ANALYZER.md and scratch/). They are unverified: you may consult them, but start again from v39 (`FastEval50K.cs` here is again
+the untouched v39, `RECOVERY.md` the v39 one) and check every change you make against R135 as written. Do not write into
+`attempt1_interrupted/`.
 
 Context: every "payout", "account", "floor" and "reserve" in the funded sections is a variable or a row of the strategy's own
 historical simulation on recorded market data; no real account, money or third-party system is involved.

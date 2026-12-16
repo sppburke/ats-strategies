@@ -1,5 +1,0 @@
-94 py syntax PASS
-26 sh syntax PASS
-B and C runbook unchanged
-tools/RUNBOOK_cal.md 2 A examples syntax PASS
-tools/FLAT_1216_checklist.md 4 A examples syntax PASS

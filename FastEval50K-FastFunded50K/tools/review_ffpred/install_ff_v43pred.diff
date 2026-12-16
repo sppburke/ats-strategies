@@ -1,0 +1,23 @@
+--- install_ff.sh.approved_r145	2026-12-16 11:32:24.281169892 -0600
++++ install_ff.sh.proposed	2026-12-16 11:58:20.229074631 -0600
+@@ -24,14 +24,16 @@
+ V32=f5717ac3230476be3e1829915af5d8ef8c2ee45f3eb56fb607f4dab9dfa64d81
+ V31=dcffcf43fdd50ed78fc4caab6cf71878b871c6be4f4b2e1e7a50beafdd1e6f9f
+ [ -r "$B/install_fe/pins.env" ] || stop "no install_fe/pins.env"
+-fe_pins=$( unset V40 V41; . "$B/install_fe/pins.env" > /dev/null 2>&1 && printf '%s\n%s\n' "${V41:-}" "${V40:-}" ) || stop "install_fe/pins.env unreadable"
+-FE_V41=$(sed -n 1p <<<"$fe_pins"); FE_V40=$(sed -n 2p <<<"$fe_pins")
++fe_pins=$( unset V40 V41 V43; . "$B/install_fe/pins.env" > /dev/null 2>&1 && printf '%s\n%s\n%s\n' "${V41:-}" "${V40:-}" "${V43:-}" ) || stop "install_fe/pins.env unreadable"
++FE_V41=$(sed -n 1p <<<"$fe_pins"); FE_V40=$(sed -n 2p <<<"$fe_pins"); FE_V43=$(sed -n 3p <<<"$fe_pins")
+ [ -z "$FE_V41" ] || [[ "$FE_V41" =~ ^[0-9a-f]{64}$ ]] || stop "V41 in install_fe/pins.env is not a sha256"
+ [ -z "$FE_V40" ] || [[ "$FE_V40" =~ ^[0-9a-f]{64}$ ]] || stop "V40 in install_fe/pins.env is not a sha256"
++[ -z "$FE_V43" ] || [[ "$FE_V43" =~ ^[0-9a-f]{64}$ ]] || stop "V43 in install_fe/pins.env is not a sha256"
+ FE_ALLOW=""
+-[ -n "$FE_V41" ] && FE_ALLOW="'$FE_V41'"
++[ -n "$FE_V43" ] && FE_ALLOW="'$FE_V43'"
++[ -n "$FE_V41" ] && FE_ALLOW="${FE_ALLOW:+$FE_ALLOW, }'$FE_V41'"
+ [ -n "$FE_V40" ] && FE_ALLOW="${FE_ALLOW:+$FE_ALLOW, }'$FE_V40'"
+-[ -n "$FE_ALLOW" ] || stop "no pinned FastEval50K build (V41 or V40) in install_fe/pins.env"
++[ -n "$FE_ALLOW" ] || stop "no pinned FastEval50K build (V43, V41 or V40) in install_fe/pins.env"
+ [[ "${NEW:-}" =~ ^[0-9a-f]{64}$ ]] || stop "NEW is not a sha256"
+ [ -n "${CHECK:-}" ] || stop "CHECK text is empty"
+ [[ "${BUILD:-}" =~ ^v[0-9]+$ ]] || stop "BUILD is not vNN"                     # R105 7.3: the build name the strategy prints

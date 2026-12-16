@@ -6,7 +6,7 @@ the logs and in Wednesday's tools; the rename takes effect with v34 (FastEval50K
 with them before v34's install. Reports, LOG.md and evidence keep the old name. Saved in all three repos (owner, 15 Dec ~23:00):
 folder `FastEval50K-FastFunded50K/` in ats-strategies, ninja-bot and orderflox-strategies (see the end of this file).
 
-Last updated: Wednesday 16 Dec 2026, 06:27 CT, by the Claude session on the owner's main account (the claude-da2 account is no longer
+Last updated: Wednesday 16 Dec 2026, 09:48 CT, by the Claude session on the owner's main account (the claude-da2 account is no longer
 used for this work: owner, 15 Dec ~22:35: "make sure that whatever you do it is accessible to any agent and not tied to 1"). Update this
 file at every milestone. All times are US Central (CT). The owner is "the owner" (they/them).
 
@@ -49,13 +49,21 @@ open, VBreak2 at midday, flat at each slot end), then trade the funded account w
 | FastEval50K v37 | 6f4700027bd0ca797aa4bd30de9cff7b52f13207210076855251670202249949 | I115 IMPLEMENTED 16 Dec 01:59 = R130 §§2.1-2.6 + §3.3 HIGH (histories unchanged; offline compile clean); R130 (v36): regressions YES, flat tests YES conditional, calibration NO, "V36 is preferable to v35"; review R131 |
 | FastEval50K v38 | 550efd26a21d1160f7a15fa1a5748a07a33e3fdc1a25bf3746422d356be9feaf | I117 IMPLEMENTED 16 Dec 03:38 = R131 §§2.1-2.6 + §3.3 HIGH (histories unchanged; offline compile clean); R131 (v37): regressions YES, flat tests YES conditional, calibration NO, "V37 is preferable to v36"; review R133 |
 | FastEval50K v39 | 15042cc43a987cd21ec6e36ccbac3093909fc71d230c31165cafa7440b9e164a | I119 IMPLEMENTED 16 Dec 05:08 = R133 §§2.1-2.6 + §3.3 HIGH (offline compile clean); R133 (v38): regressions YES, flat tests YES conditional, calibration NO (4 items), "V38 is preferable to v37"; review R135 |
-| FastEval50K v40 | (queued) | I121 = R135 §§2.1-2.6 + §3.3 HIGH; R135 (v39): regressions YES, flat tests YES conditional, calibration NO (4 items), "V39 is preferable to v38"; review R137 |
+| **FastEval50K v40** | bb0f4b29a28ec0f26af8c46032061cf31faab14a3b5e682f915898d79a358bf9 | I121 (rerun on Codex da after the first attempt hit the usage limit; the interrupted attempt is kept in `impl_v40/attempt1_interrupted/`) IMPLEMENTED 16 Dec 07:45 = R135 §§2.1-2.6 + §3.3 HIGH (6,054 lines; evaluation 3,853 trades unchanged, funded v10 matched); offline compile clean 07:46 (tag fasteval_1216h, pack review_live37); R137 (08:26): preferred to v39, regressions YES, flat tests YES conditional, calibration NO (§§2.1-2.5, v41 recommended); triaged under the owner's rules: none can add exposure or remove protection on the normal path, all to the backlog, no v41 before the DEMO calibration; pinned in install_fe/pins.env. **The calibration build** (owner: "One more round, then calibrate") |
+| **FastEval50K v41** | 0cee994c9f458e2039ab58d3623876f91ad937e9eecec034aab1ec68478499e5 | I123 IMPLEMENTED 16 Dec 09:35 = R137 §§2.1-2.6 + §3.3 HIGH (compile clean, tag fasteval_1216i, pack review_live38); **R140 (09:44): INSTALL V41 TODAY, no required fixes, YES for regressions, flat tests and the first DEMO calibration**; today's installation build |
+| FastEval50K v42 | 4d1c88b934f1b7d34d7215477be5d92ca807aba67ca57572bf15b6d87ccb8fb3 | I126 (the shared multi-micro round: RFF2 §§4-5 on the ordinary types 2/3, R140 later batch, R135/R137 §§2.7-2.9, multi-micro matrix; 7,059 lines); compile clean (fasteval_1216j, pack review_live39); R143 (10:57): READY FOR ORDINARY DEMO OBSERVATIONS AFTER FIXES (§3.1-3.7, seven HIGH; the 20 changed expectations accepted) |
+| **FastEval50K v43** | f46772fdca325e93d6ee8f8d72426de4a0f1bffe366b3060cf0edd76379ea37b | I129 (Codex, 11:04-11:21) = R143 §3.1-3.7 + go-live C2, C3, C5 (as built 77744951..., kept as `FastEval50K_v43_as_reviewed.cs`); R144 (11:32): READY FOR ORDINARY DEMO OBSERVATIONS AFTER FIXES (one exact correction §2.1 in MatchedPartial) + STAGER DELTA READY; §2.1 applied by the session = R144's tested source byte for byte; box compile fasteval_1216l clean; session harness on it: round43 520, callbacks 10,741 + 10,779, additional, boundary 136, all 0 failures. **Today's 16:00 installation build** (owner 11:14 "v43 if approved, else v41"): stager v43 arm deployed, V43 pinned, staged 11:41 (`src = v43`, header test DONE) |
+| **FastFunded50K v4** | 1ffa8c4fccdccfaa95380b8a6bdb6905e99aabd4b258ca1b78c6921a77e64849 | I130 (agy, 11:22-11:46) = the v3 transformation (RFF1b, RFF2 3.1-3.5, R142 patch) on v43 + go-live C8 (identity/help text, checked in code) + install_ff v4 delta; as built 72e96a85..., + R144 §2.1 (same hunk as v43) 80ef8d51..., then R145 (11:55): CODE V4 AFTER FIXES (§4.1 RememberFundedConflicts on bar callbacks, §4.2 BoundFpx; both inherited from v3) + TOOLS DELTA READY; both applied = R145's tested source byte for byte; compile fastfunded_1216g clean; session harness: preset 11 exact (45/45 payouts, 0 differences, 12 replay CSVs byte-identical to FF3), live suites 520/136/364, tools all pass. **Thursday's Analyzer-check build**: v4 tools deployed (old set install_ff.before_v4_1216_1159), V4 pinned. install_ff.sh accepts the installed FastEval v43 as predecessor (R145 note; delta review_ffpred, R147 DELTA READY AFTER FIXES, applied and deployed 12:05) |
+| **FastFunded50K v3** | d26e1c52fb624b498a9b3279fdf1fb7c89be3f6d6b54401ea02151c6cd08716c | I124 (agy) on FastEval50K v41 + RFF2 §3; R142 (10:38): V3 AFTER FIXES (one exact patch, applied: hash = the reviewer's tested source); compile clean (fastfunded_1216d); **Thursday's Analyzer-check build** (install_ff DELTA READY, deployed, pinned) |
+| FastFunded50K v2 | 30451279a695a0d27e219d5f66f5684f2a19ed0b735815b26dd57ba649191bd4 | FF2 IMPLEMENTED 16 Dec 06:39 = v1's funded transformation on FastEval50K v39 (namespace FastFunded, label `FastFunded50K v2`) + RFF1b's 4.2, 5.2-5.5, 5.7; preset 11 reference matched exactly; R135 §3.3's newest funded fix not yet in (it is v40's); offline compile clean; RFF2 (07:00): READY FOR THE ANALYZER CHECK, a successor needed before broader qualification |
 | FastFunded50K v1 | 3c613183867a1892c216c3e8fec55555da8ccc5991fd52f3b841e96726b25b27 | FF1 IMPLEMENTED 15 Dec 22:45 on the v33 base: preset 11 only, own state folder, R124 §3.3 HIGH guard; v11 reference matched exactly (3,173 trades, 45 payouts, $110,612.00, 0 differences); offline compile clean; RFF1b (16 Dec 01:45): READY FOR THE ANALYZER CHECK (needs an install window on the box); funded defects 5.2-5.7 and the evaluation bot's live corrections (incl. their application to ordinary trade types 2/3) before any live use |
 
 Reviews (all in `2026-12-08-per-future/reports/`): R122 (v32 code), R123 (tools), R124 (v33 code), R125 (tools: READY AFTER FIXES),
 R127 (tools after R125's fixes: **TOOLS READY**, "Required fixes: None"; v33 install YES, flat tests A2-A13 YES).
 
-## Wednesday 16 Dec (runbook v17: `bot/rehearsal/RUNBOOK_1216_evening.md`; checklist `bot/rehearsal/FLAT_1216_checklist.md`)
+## Wednesday 16 Dec: the v33 plan below is SUPERSEDED (owner 09:30: FastEval50K today; see NOTES/PLAN_1216_today.md)
+
+(original v33 plan, runbook v17 `bot/rehearsal/RUNBOOK_1216_evening.md`, not run:)
 
 1. ~14:53 start. Guard windows (weekdays 06:25-06:45, 07:25-07:45, 08:10-08:30): `bash /mnt/data/orderflox-research/box/guard.sh` (exit 0 = blocked).
 2. A0 stage v33: `bash bot/install_1216/stage_v33.sh` (prints `src = v33`, header test ends `INSTALL 1216 DONE`).
@@ -66,73 +74,122 @@ R127 (tools after R125's fixes: **TOOLS READY**, "Required fixes: None"; v33 ins
    NinjaTrader log lines): R122/R124 require a clean scheduled startup before any calibration; if Wednesday's starts show the
    Connecting/Connecting notice again, a scheduled calibration start would hold at once and a further build change is needed first.
 
-## The calibration (first ready evening, Thursday 17 Dec at the earliest)
+7. Two read-only additions for Thursday (they change nothing in the approved procedure): (a) after A4 and after A11, run
+   `python3 -I bot/cal_fe/diag_conn.py <that step's SR file>` (offline; counts and status names only) and log its
+   `CONNECTING AT START` line: precondition P3 of the calibration; on 15 Dec's v31 evidence it prints `yes`. (b) After A13 (or
+   after a completed A-abort), one more SR with the approved tools, no SINCE: `f=bot/rehearsal/1216_sr_end_<HHMMSS>.txt; bash
+   bot/rehearsal/box_ps.sh bot/rehearsal/state_read.ps1 90 "" > $f`, then `python3 bot/rehearsal/runs_check.py $f` (ALL RUNS
+   STOPPED): the reference of Thursday's predecessor check A0a (RUNBOOK_fe.md).
 
-Preconditions: (1) the calibration build (v34 or its successor) approved for the calibration by its code review; (2) that build
-installed, its regressions and flat tests passed; (3) a clean scheduled startup; (4) the calibration tools (R123 B1-B7) and the
-automated supervisor approved by review (brief `prompts/I111_caltools.md`, folder built by `bot/caltools_prep.sh`; not yet run).
-Configuration (R124 §4): baseline $50,565.08, 18:30 bar, long, MaxMicros 1, DrillOnly, stop 40 / target 80 ticks, hold 10 min,
-CostPerMicro 2, VerifiedRoundTurn -1, CashOnlyEntryPerMicro -1. Never an automated Close or dialog press; never remove live protection.
+## The calibration (first ready evening: Thursday 17 Dec at the earliest)
 
-## What runs now and next (one sub-agent at a time)
+Design (owner 16 Dec: "Auto watch, you switch off"): `bot/cal_fe/RUNBOOK_cal_fe.md` **v2** with `cal_watch.sh`, `cal_eval.py`,
+`cal_morning.sh`, `enable_cal.sh` (no rollback OFF), calibration tool copies `cal_fe/tools` and offline tests (`cal_fe/tests`: 57
+decision cases, 5 end-to-end runs on a stubbed box, 3 morning cases). R139 (08:39): READY AFTER FIXES; all fixes applied as v2 at
+08:54 and confirmed by the tests; no further review (owner: avoid review churn).
+Preconditions P1-P5: v40 installed with `install_fe` and its regressions passed; its flat tests A2-A13 passed (RUNBOOK_fe.md); no
+startup HOLD and no Connecting notice at any start so far (Wednesday's v33 diagnostics included); R138 (tools delta) and R139
+(calibration watch) accepted; R137 complete (new rare-case items do not stop it; an item likely on the normal path goes to the
+owner); no guard window, BOXCTL_OFF present. Evening: the agent sets up the row (B1, by 18:05), switches it on and starts the watch
+unit `ats-cal-watch` and the morning poll `ats-cal-morning` (B2, 18:08-18:12); the watch checks the clean scheduled start, the flat
+reconciliation and the account baseline by 18:24:30 (B3) and watches the 18:30 drill until its end (B4-B5); its only possible
+action is ONE manual HOLD request. Next morning before 18:30 the OWNER switches the row off by hand (B6); the poll then runs the
+checks and the CAL reconciliation (B7); the evidence is reviewed before any figure is used (B8). Configuration (R124 §4, R135
+§4.3): 18:30 bar, long, MaxMicros 1, DrillOnly, stop 40 / target 80 ticks, hold 10 min, CostPerMicro 2, VerifiedRoundTurn -1,
+CashOnlyEntryPerMicro -1, starting balance 50,565.08.
 
-- systemd user unit `ats-chain-ff1-v34` (`bot/impl_v34/chain_ff1_v34.sh`): FF1 done 22:45 (compile clean, pack `review_ff1`) ->
-  I112 v34 done 23:00 -> R126 done 23:16 (READY FOR DRILLS AFTER FIXES) -> RFF1 stopped 23:21 by the agent service's content
-  filter ("flagged for possible cybersecurity risk", no report); retry RFF1b (with a context paragraph) queued in unit
-  `ats-chain-rff1b` after the v35 chain.
-- systemd user unit `ats-chain-v35` (`bot/impl_v35/chain_v35.sh`): I113 FastEval50K v35 done 23:38 (compile clean, pack `review_live32`) ->
-  R128 done 23:57 (READY FOR DRILLS AFTER FIXES; v36 needed for the calibration) -> I111 calibration tools (now also the rename of every tool and the next installer; `bot/caltools_prep.sh`).
-- I111 (calibration tools, tools rename, next installer, supervisor) done 00:36: bot/impl_caltools (SUPERVISOR.md, tools/RUNBOOK_cal.md,
-  tools/install_next/); not yet reviewed. Unit `ats-chain-v36`: I114 FastEval50K v36 done 00:50 (compile clean, pack `review_live33`)
-  -> R130 done 01:13 (READY FOR DRILLS AFTER FIXES: v37 needed for the calibration) -> R129 done 01:30: **NOT READY** (installer I1-I4,
-  B3-B5 evidence, supervisor S1 CRITICAL: OFF despite evidence of an open position, S2-S9; neither the next installation nor the
-  automated calibration approved). Then RFF1b done 01:45 (READY FOR THE ANALYZER CHECK), unit `ats-chain-v37` (I115 v37 done 01:59 -> R131 done 02:18: READY FOR DRILLS AFTER FIXES, v38 needed), unit `ats-chain-caltools2`
-  (I116 = R129 corrections done 03:04 -> R132 done 03:23: **NOT READY**, F1 CRITICAL: OFF after the bot's own exposure faults; F2-F12),
-  then unit `ats-chain-v38` (I117 v38 done 03:38 -> R133 done 04:02: 4 items before calibration), then unit `ats-chain-caltools3`
-  (I118 = R132 corrections done 04:36 -> R134 done 04:55: **NOT READY**, two new CRITICAL), then unit `ats-chain-v39`
-  (I119 v39 done 05:08 -> R135 done 05:25: 4 items before calibration), then unit `ats-chain-caltools4` (I120 = Decision A
-  only: installation + flat tests, done 05:55; flat-test OFF at A8/A12 now by the owner by hand -> R136 done 06:11: **NOT READY**,
-  eight more items), then unit `ats-chain-v40` (I121 v40 started 06:12 -> R137), then unit `ats-chain-ff2` (FastFunded50K v2 on v39 +
-  RFF1b's corrections -> RFF2). No further tools round until the owner chooses the approach. Then RFF1b (unit `ats-chain-rff1b`). FastFunded50K v2 (absorbing v36 and
-  RFF1b) later.
+Next installation (owner 16 Dec: "Approved tools + small change"): `bot/install_fe` + `bot/rehearsal_fe` (= the R127-approved
+Wednesday tools + the rename + the old-to-new class switch + the v40/v39 build pin), made by I122 in `bot/impl_toolsfe`, reviewed
+by R138: **DELTA READY** (no required fixes, 08:07); deployed as byte-identical copies `bot/install_fe` and `bot/rehearsal_fe` (41 files).
+Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_checklist.md`. `install_fe/pins.env` V40 is filled after R137.
+
+## What runs now and next (two lanes: one Codex agent + one agy agent)
+
+- Owner 16 Dec ~09:31 "Keep one at a time" (Codex) and ~09:40 "you may also add another sub agent of agy Neon xhigh to help you":
+  lane 1 = Codex via `lib/agent_run_one.sh` (da/da2, one at a time); lane 2 = agy via `lib/agy_run_one.sh` (gemini-4-neon-xhigh, one
+  at a time, `agy --sandbox` inside a read-only bubblewrap: only its bot/impl_* or bot/review_* folder and ~/.gemini are writable,
+  its commands have no network). agy's own AGENTS.md routes subagent work to multicodex: every agy prompt forbids starting agents.
+- The agent slot `lib/agent_run_one.sh` is pinned to Codex da or da2 (owner 16 Dec: "No, use da and da2 only"; AGENT_PROFILE
+  chooses, otherwise the lower weekly use). Other projects of the owner also use da/da2.
+- Units (16 Dec ~09:48): Codex lane: `ats-chain-v42` (I126 = FastEval50K v42, the shared multi-micro round: RFF2 §§4-5 for the
+  ordinary types 2/3, R140 later batch, R135/R137 §§2.7-2.9, multi-micro qualification; folder bot/impl_v42; then compile + pack
+  review_live39); agy lane: `ats-agy-ff3` (I124 = FastFunded50K v3 on v41 + RFF2 §3) then `ats-agy-chain-ff` (I125 = install_ff,
+  FastFunded50K's Analyzer-check installer, folder bot/impl_toolsff); `ats-chain-r142` (after I124: compile + pack review_ff3; after
+  I125: tools into the pack; then R142 in the Codex lane = the single review of v3 + install_ff). After R142: R143 (v42 review).
+- Done this morning: v41 (I123) -> R140 INSTALL V41 TODAY; stager v41 (R141 DELTA READY, deployed, pinned).
+- Units (16 Dec ~11:20): `ats-chain-v43` (I129 = v43 on Codex -> compile + pack review_live40 -> V43_READY); `ats-chain-r144`
+  (V43_READY -> stager v43 arm into the pack -> R144, Codex); `ats-chain-ff4` (V43_READY -> prep_ff4.sh -> I130 FastFunded50K v4 on
+  agy -> after_impl_ff4.sh -> R145 after a patch-free R144, Codex). With R144 patches: apply them to v43 and FF4, then start R145 by hand.
 - Check: `systemctl --user list-units 'ats-chain-*' 'ats-lane-*'`; results appear as `prompts/DONE_<name>` and `reports/<name>.md`.
+- History of the night's rounds (v34-v39, tools I111-I120, reviews R126-R136): LOG.md.
 
-## To ask the owner (morning of 16 Dec)
+## Owner's decisions of 16 Dec, morning (AskUserQuestion, ~07:27)
 
-Each code-review round finds a new set of edge-case defects before the calibration (R126: 9 items, R128: 7, R130: 6, R131: 6, R133: 4, R135: 4; several now about earlier corrections), all
-about inconsistent account evidence; R130 §5: worst simulated DEMO outcome one to three micros of unintended exposure, and "the FPX
-ceiling provides no dollar-loss bound for surviving exposure or an unprotected reversal". Ask with options: keep running rounds
-until a reviewer approves the calibration (current rule; v37 queued), or another stopping rule for the DEMO-only calibration
-(for example: run it with the latest build once the remaining items need inconsistent provider evidence only and the tools are
-approved), keeping full approval before any real-money use.
-Calibration design (tools): three tools reviews, three NOT READY, each with a new CRITICAL in the automated switch-off or settlement
-logic (R129 S1, R132 F1, R134 3.1 + 3.2). Options to offer: (1) keep automated monitoring and the protective HOLD but no automated
-OFF: after the calibration the bot is held anyway (the expected "commission unverified" HOLD and the recovery marker), the row is
-switched off by the owner by hand the next morning, with the stopped reconciliation run by the tools then (removes the automated-OFF
-class of findings; one manual step, no presence at 18:15-18:45); (2) supervised calibration with the owner at a7-max 18:15-18:45
-(the earlier R109 route); (3) keep the fully automated design through more review rounds. Meanwhile Decision A (installation and
-flat tests of the newer build) is corrected and reviewed on its own (I120 -> R136). I120 concluded that a fully safe automated
-OFF needs an interlock inside the strategy (none of the builds has one), so in the new tools the flat tests' two switch-offs (A8,
-A12) default to the owner by hand; a strategy-side interlock (a reviewed code change) would make them automatic again.
-Also tell the owner (RFF1b section 7): most live corrections so far protect the one-micro drill (type 4); ordinary trades (types
-2/3, up to 40 micros funded) and R124 §2.9's multi-fill, multi-pair, partial-FPX, concurrency and reconnection cases still need
-their own qualification before real money.
+1. Next installation tools: "Approved tools + small change (Recommended)": the R127-approved Wednesday tools plus only the rename
+   (FastPass50K -> FastEval50K) and the old-to-new class switch, reviewed as a small delta.
+2. Calibration: "Auto watch, you switch off (Recommended)": automated monitoring and the emergency hold during the trade; nothing
+   switches the bot off automatically; the owner switches it off by hand the next morning (before 18:30), then the tools reconcile.
+3. Code rounds: "One more round, then calibrate (Recommended)": build v40 (R135's items), then run the DEMO calibration on the
+   newest build even if its review lists new rare-case items; reviews continue in parallel; full approval before any real money.
+4. Codex: "No, use da and da2 only": the remaining capacity only for the above, calibration path first.
 
-## Decisions to ask the owner (prepared 16 Dec 06:25; ask when the owner is back, recommended option first)
+## Owner's decisions of 16 Dec ~09:30 (after "i want both FastEval50K and FastFunded50K to be ready as soon as possible")
 
-1. **Next installation tools.** Four tools reviews (R129, R132, R134, R136) were all NOT READY; the rebuilt installer and flat-test
-   route keep drawing new findings. Recommended: build the next installation (FastEval50K v39 or v40, install + flat tests, no
-   calibration) on the R127-approved Wednesday tools plus only the rename and class-migration deltas, reviewed as a small delta.
-   Alternative: keep correcting the rebuilt tools (I122 on R136's nine items), no fixed end.
-2. **Calibration design** (the options above): no automated OFF (owner OFF next morning), or supervised with the owner at a7-max,
-   or keep the fully automated design.
-3. **Code rounds** (items per round 9, 7, 6, 6, 4, 4): keep going until a reviewer approves the calibration, or a stopping rule
-   for the DEMO-only calibration with full approval still required before real money.
+1. "FastEval today, calibrate tonight (Recommended)": today's 16:00 install is FastEval50K (v41 if its single review R140 finds
+   nothing that blocks a normal calibration by ~14:30, otherwise v40), NOT v33; flat tests from 17:00 (RUNBOOK_fe.md; A0a reference =
+   the 15 Dec 20:41 read `bot/rehearsal/1215_sr_diag_stop_204059.txt`, since no Wednesday sequence runs; A0b removes the v31 row);
+   calibration at 18:30 TONIGHT if the flat tests pass by ~18:05 (otherwise Thursday 18:30); the owner switches it off Thursday morning.
+2. "Thursday 16:00 break (Recommended)": FastFunded50K's Analyzer check (compile + historical comparison, no DEMO trading) in
+   Thursday's break: v3 (built on v41) if it passes review today, otherwise v2 (RFF2: READY FOR THE ANALYZER CHECK).
+
+## Owner's decisions of 16 Dec ~10:40 (go-live)
+
+1. "Separate Windows host (Recommended)": the real Lucid account (evaluation, then funded) runs on a separate Windows machine or VPS
+   that the owner provides; the owner does its first NinjaTrader and Lucid logins (credentials only by the owner); a7-max stays the
+   build and test box; the agent prepares the live host's install tools (NOTES/GOLIVE_1216.md I1-I5, M1-M2).
+2. "Existing reply is enough": proceed on Lucid's 14 Dec chat replies on automation consent.
+
+## Owner's decisions of 16 Dec ~11:03 (live host) and ~11:14 (today's build)
+
+1. "Windows VPS (Chicago area)": the owner first checks Lucid's checkout and funded agreements for any VPS clause.
+2. "Restricted read-only SSH (Recommended)": an owner-installed key with a read-only allowlist on the live host.
+3. "Numeric refusal only (Recommended)": the bot refuses an account whose name is only digits (C3, in v43); no AllowedAccount property.
+4. "1 micro first, then full size (Recommended)": MaxMicros 1 for the first live trade, full size after the fee reconciliation.
+5. 11:14 "v43 if approved, else v41 (Recommended)": today's 16:00 install uses FastEval50K v43 if R144 approves it by 14:30 (small
+   patches applied by the session, clean compile) with the stager's v43 arm (R144 part 2), otherwise v41 (NOTES/PLAN_1216_today.md).
+6. ~12:55 "Bot + morning checks (Recommended)" for the ordinary DEMO qualification: the row stays on across sessions, the bot's own
+   holds stop new entries on anomalies, an automated check after each slot and each morning (state, account, reconciliation) reports to
+   the session; tools never switch anything off. Order: one-micro, then multi-micro, then "All drills" (14 Dec: connection cut +
+   NinjaTrader restart during demo trades, forward/paper charts closed/restored). Target start Thursday evening after the 16:00 check.
+
+Thursday 17 Dec: see `NOTES/PLAN_1217_thursday.md` (morning switch-off and B7/B8, the 16:00 FastFunded50K v4 Analyzer check, the owner questions after B8).
+
+## Review rules (owner, 16 Dec ~08:15: "Make sure to avoid review churn")
+
+1. Code: R137 is the last FastEval50K review before the calibration (owner: "One more round, then calibrate"). Its items are
+   triaged once: a defect likely on the calibration's NORMAL path (not a multi-fault rare case) goes to the owner as a question with
+   options; everything else goes to `NOTES/BACKLOG_before_real_money.md`. No v41 round now.
+2. Backlog: worked through in ONE batched round after the calibration evidence (with FastFunded50K's successor), reviewed once;
+   never a round per finding.
+3. Tools: `install_fe`/`rehearsal_fe` are frozen after R138 (DELTA READY). A later change gets a delta-only review of that change.
+4. Calibration watch: R139 is its one review (its brief says so). Its required fixes are applied by the session and confirmed by
+   the offline tests (`cal_fe/tests`), then logged; no re-review, unless R139 finds a defect that can add exposure or lose
+   protection and cannot be fixed locally: then one delta-only review of that change.
+5. Every review brief: scope = the change and the defects it introduces; owner decisions are not reopened; pre-existing
+   behaviour and multi-fault rare cases are short notes, not required fixes; required fixes are stated exactly and kept small;
+   one RESULT line. A second round on the same object only for a defect that can add exposure or lose protection on the normal
+   path.
 
 ## Where things are
 
 | What | Path |
 |---|---|
+| TODAY's plan (owner 09:30: install FastEval50K today, calibrate tonight) | `NOTES/PLAN_1216_today.md` (supersedes PLAN_1217 for the install day) |
+| The earlier Thursday plan (kept for the gates and fallback) | `NOTES/PLAN_1217_install_flat_calibration.md` |
+| Items for before real money (batched, not a round per finding) | `NOTES/BACKLOG_before_real_money.md` |
+| Go-live blockers for both bots (code, configuration, installation, the owner's steps, monitoring, gates) | `NOTES/GOLIVE_1216.md` (agy analysis I127) |
+| Calibration watch (runbook, watch, evaluator, morning checks, tests) | `bot/cal_fe` |
+| Next-install tools (R138 DELTA READY; deployed copies) | `bot/install_fe`, `bot/rehearsal_fe` (made in `bot/impl_toolsfe`) |
 | Study folder (LOG.md, prompts/, reports/, lib/) | `/mnt/data/ats-strategies-backtests/2026-12-08-per-future` (W) |
 | Bot folder (src/, impl_*, review_*, install_1216/, rehearsal/, tests_1216/) | `/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot` (B) |
 | Evening tools and runbooks | `B/rehearsal` (H) |

@@ -1,8 +1,0 @@
-Evidence /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_caltools3/.tmp/tmptnb2cdce/2026-12-16_g804zg9n
-Evidence /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_caltools3/.tmp/tmpcg9z67bh/2026-12-16_xmmtthzs
-Evidence /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_caltools3/.tmp/tmpcg9z67bh/2026-12-16_dmi8kzyl
-Evidence /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_caltools3/.tmp/tmpmrzbgxx_/2026-12-16_eccdl8h9
-F11 interruption before commit, during END, pending delivery and restart PASS
-Evidence /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_caltools3/.tmp/tmpe34ago41/2026-12-16_yjcvyntk
-F10 completed watch status 7 immediately disputed PASS
-F12 production revision and all five margin limits, isolation, first-trial binding and changed transport PASS

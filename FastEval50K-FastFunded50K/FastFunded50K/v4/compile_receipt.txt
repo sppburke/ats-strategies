@@ -1,0 +1,9 @@
+
+Algorithm       Hash                                                                   Path                            
+---------       ----                                                                   ----                            
+SHA256          991E5B78B37A536DED95E1FD353A8AF8EF6B357C071C4B9DAAB7C8099B01FDF3       C:\Users\codexops\Documents\N...
+files: 1  errors: 0  warnings: 0  exit: 0
+script exit: 0
+output: addendum-check.dll 207360 bytes
+
+

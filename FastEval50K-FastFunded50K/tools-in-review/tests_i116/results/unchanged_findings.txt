@@ -1,7 +1,0 @@
-CHANGE B1 miss emergency 0 3
-CHANGE B1 abort emergency 0 3
-CHANGE ordinary target 0 1
-CHANGE ordinary stop 0 1
-CHANGE ordinary fpx 0 1
-CHANGE B4 valid retry 0 1
-48 cases replayed
