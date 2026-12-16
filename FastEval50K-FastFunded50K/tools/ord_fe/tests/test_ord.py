@@ -1,0 +1,318 @@
+"""Offline end-to-end tests. Transport, systemd, time, mask and UI are replaced only in a disposable copy."""
+import ast
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
+from fixture import Fixture, ROOT, FIRST, START, MVID, NAME, datetime
+
+HERE = Path(__file__).resolve().parent
+WEEK = """2026-12-18 16:00
+2026-12-19 closed
+2026-12-20 closed
+2026-12-21 16:00
+2026-12-22 16:00
+2026-12-23 16:00
+2026-12-24 12:15
+"""
+
+
+class Ordinary(unittest.TestCase):
+    def setUp(self):
+        td = tempfile.TemporaryDirectory(dir=HERE)
+        self.addCleanup(td.cleanup)
+        self.root = p = Path(td.name)
+        self.r = p / "run"
+        for src in ROOT.glob("*.*"):
+            if src.suffix in (".py", ".sh"):
+                shutil.copy(src, p)
+        shutil.copy(HERE / "stub_box.py", p)
+        shutil.copy(HERE / "notice.txt", p)
+        (p / "week").write_text(WEEK)
+        (p / "guard.sh").write_text('test "$(cat guard)" = block\n')
+        (p / "guard").write_text("free")
+        (p / "mask.py").write_text('import sys\nsys.stdout.write(sys.stdin.read())\n')
+        (p / "job.sh").write_text('exec /usr/bin/python3 -B stub_box.py "$@"\n')
+        (p / "systemctl").write_text('#!/bin/bash\necho "$@" >> units\n')
+        (p / "systemctl").chmod(0o700)
+        for file in ("controller.py", "box.sh"):
+            path = p / file
+            text = path.read_text().replace("/mnt/data/orderflox-research/box/watch/findings", str(p/"find"))
+            for orig, stub in [("box/guard.sh", "guard.sh"), ("playback/mask.py", "mask.py"), ("box/a7/job.sh", "job.sh")]:
+                text = text.replace("/mnt/data/orderflox-research/"+orig, str(p/stub))
+            text = text.replace("/usr/bin/systemctl", str(p/"systemctl"))
+            text = text.replace("datetime.now(CT).replace(tzinfo=None)", 'datetime.fromisoformat((HERE / "time").read_text())')
+            assert "/mnt/data/orderflox-research" not in text
+            path.write_text(text)
+
+    def call(self, *args, code=0):
+        p = subprocess.run(args, cwd=self.root, env=dict(os.environ, HOME=str(self.root), TMPDIR=str(self.root),
+                           PYTHONDONTWRITEBYTECODE="1"), capture_output=True, text=True, timeout=15)
+        self.assertNotIn(NAME, p.stdout+p.stderr)
+        self.assertEqual(p.returncode, code, (args, p.stdout, p.stderr))
+        return p.stdout.strip()
+
+    def begin(self, size="1", debit="0.45", week=WEEK, case="ok"):
+        self.f = Fixture(self.root, size, debit)
+        self.addCleanup(self.f.conn.close)
+        self.f.save(START, case)
+        (self.root / "week").write_text(week)
+        self.assertIn("disabled", self.call("bash", "row_setup.sh", "run", "50565.08", size, "1", debit, "2"))
+        a,b = [json.loads(p.read_text()) for p in sorted(self.root.glob("fp_*.json"))]
+        self.assertEqual(a,b)
+        props = dict(a)
+        for k, v in dict(DrillOnly=False, DrillAccount="", DrillTimes="", MaxMicros=size, VerifiedRoundTurn="1",
+                         CashOnlyEntryPerMicro=debit, CostPerMicro="2").items():
+            self.assertEqual(props["PropertyGridEditor"+k], v)
+        self.assertEqual(len(self.calls()), 2)
+        self.call("bash", "schedule.sh", "run", "week")
+        self.call("bash", "schedule.sh", "run", "week")
+        service, = self.root.glob(".config/systemd/user/*.service")
+        self.assertIn("ExecStart=/usr/bin/python3 -IB " + str(self.root), service.read_text())
+        self.assertIn("ROW ON", self.call("bash", "enable_row.sh", "run", MVID))
+        self.assertTrue((self.r / "pin.json").exists())
+
+    def calls(self):
+        return (self.root / "calls").read_text().splitlines()
+
+    def poll(self):
+        return self.call("/usr/bin/python3", "-IB", "controller.py", "poll", "run")
+
+    def check(self, slot="midday", case="ok", reason=None, day=FIRST, at=None):
+        at = at or {"night":"08:35", "morning":"08:31", "open":"11:20", "midday":"14:35"}[slot]
+        self.f.save(day+"T"+at, case)
+        n = len(self.calls())
+        out = self.poll()
+        f = self.r / (day+"_"+slot)
+        summary = (f / "summary.txt").read_text().rstrip()
+        file, = (self.root / "find").glob("*_"+day+"_"+slot)
+        self.assertEqual(summary, file.read_text().strip())
+        self.assertIn(summary, out.splitlines())
+        self.assertEqual(len(self.calls()), n+1)
+        self.assertEqual(self.calls()[-1], "demo_reconcile2.py")
+        self.assertEqual(self.poll(), "")
+        self.assertEqual(len(self.calls()), n+1)
+        if reason:
+            self.assertTrue(summary.startswith("ORD ATTENTION " + slot + ": "), summary)
+            self.assertIn(reason, summary)
+        else:
+            self.assertEqual(summary, "ORD OK "+slot)
+        for path in self.r.rglob("*"):
+            if path.is_file():
+                text = path.read_text()
+                self.assertNotIn(NAME, text)
+                self.assertNotIn("recovery marker installed", text)
+        if (f / "evidence.json").exists():
+            return json.loads((f / "evidence.json").read_text())
+
+    def test_full_day(self):
+        self.begin()
+        self.f.trade("night")
+        self.check("morning")
+        e = self.check("night")
+        self.assertEqual(e["slots"]["night"], dict(micros=1, exits=1, pairs=1, entries=1))
+        self.f.trade("open", short=True)
+        self.check("open")
+        self.f.trade("midday")
+        e = self.check()
+        self.assertTrue(e["reconciled"])
+        self.assertEqual(e["dailyMicros"], 3)
+        self.assertEqual(len(list((self.root / "find").glob("FINDING_*"))), 4)
+        self.assertEqual(self.call("bash", "reconcile.sh", "ORD", "run", FIRST), "")
+
+    def test_multi_short_split(self):
+        self.begin("40")
+        self.f.trade(multi=True, short=True)
+        e = self.check()
+        self.assertEqual(e["slots"]["midday"], dict(entries=1, micros=5, pairs=2, exits=2))
+        self.assertTrue(e["reconciled"])
+
+    def test_execution_fees(self):
+        self.begin("40", "-1")
+        self.f.trade(multi=True)
+        self.check()
+
+    def test_flat_zero_signals(self):
+        self.begin()
+        self.assertEqual(self.check()["dailyMicros"], 0)
+
+    def test_hold(self):
+        self.begin()
+        self.f.note(datetime.fromisoformat(FIRST+"T02:10"), "HOLD: synthetic (no new entries until restart)")
+        self.f.note(datetime.fromisoformat(FIRST+"T02:11"), "additional safety fault: trade cash or cleanup unconfirmed for 60 seconds")
+        e = self.check("night", reason="HOLD")
+        self.assertEqual(e["faults"], 1)
+
+    def test_notice_and_no_second_click(self):
+        self.begin(case="notice")
+        self.assertEqual(json.loads((self.r / "confirmation.json").read_text()), {"acknowledged":True})
+        self.call("bash", "enable_row.sh", "run", MVID, code=2)
+        self.assertEqual(self.calls().count("fp_3_enable.py"), 1)
+
+    def test_log_prefix(self):
+        self.begin()
+        self.f.trade("night")
+        self.check("morning")
+        self.f.log[-1] = self.f.log[-1].replace("02:04:00", "02:04:01")
+        self.check("night", reason="log history changed")
+
+    def test_protective_reduction(self):
+        self.begin("40")
+        self.f.trade(multi=True)
+        # The last pair originally protected three contracts. A real FPX filled three.
+        for leg in self.f.orders[-3:-1]:
+            oid, name, _, _, qty, _, _, oco, limit, stop, *_ = leg
+            signal = self.f.orders[-6][1]
+            leg[4] = 2
+            self.f.log.insert(self.f.log.index(next(l for l in self.f.log if "entry return" in l)) + 1,
+                FIRST + " 11:35:00.000 " +
+                f"order {oid} {name} ({signal}) Sell Working qty {qty} filled 0 stop {stop} limit {limit} error NoError  OCO {oco} at {FIRST}T11:35:00")
+        self.check()
+
+    def test_unexplained_reduction(self):
+        self.begin("40")
+        self.f.trade(multi=True)
+        self.f.orders[-3][4] = self.f.orders[-2][4] = 2
+        self.check(reason="protective quantity")
+
+    def test_fee_mismatch(self):
+        self.begin("40")
+        self.f.trade(multi=True)
+        self.f.fills[-1][5] = .5
+        self.check(reason="cash only fee difference")
+
+    def test_week_gap(self):
+        self.begin()
+        (self.root / "week").write_text(WEEK.replace("2026-12-22 16:00\n", ""))
+        self.call("bash", "schedule.sh", "run", "week", code=2)
+
+    def test_connection(self):
+        self.begin()
+        self.f.note(datetime.fromisoformat(FIRST+"T03:02"), "connection update Status=Connecting, PriceStatus=Connecting, PreviousStatus=Connected, PreviousPriceStatus=Connected, live Status=Connected, live PriceStatus=Connected, deferred=True")
+        self.check("night", reason="connection")
+
+    def test_reconciliation(self):
+        self.begin()
+        self.f.trade()
+        self.check(case="cash", reason="reconciliation difference")
+
+    def test_idle_posting_restored(self):
+        self.begin()
+        t = datetime.fromisoformat(FIRST+"T08:00")
+        self.f.note(t, "USD CashValue #1 50000 UTC 2026-12-18T14:00:00.0000000Z")
+        self.f.note(t, "USD CashValue #2 50574.08 UTC 2026-12-18T14:00:00.0000000Z")
+        self.check("morning", reason="idle cash movement")
+
+    def test_trade_posting_restored(self):
+        self.begin()
+        self.f.trade()
+        self.f.log = [l.replace("#2 ", "#3 ").replace("update 50577.08 sequence 2", "update 50577.08 sequence 3")
+                      for l in self.f.log]
+        i = next(i for i,l in enumerate(self.f.log) if "USD CashValue #3" in l)
+        self.f.log.insert(i, FIRST + " 11:39:00.000 USD CashValue #2 50000 UTC 2026-12-18T17:39:00.0000000Z")
+        self.check(reason="unexplained cash movement")
+
+    def test_multiple_night_signals(self):
+        self.begin()
+        self.f.trade("night")
+        self.f.trade("night", short=True, offset=60)
+        self.assertEqual(self.check("night")["slots"]["night"]["entries"], 2)
+
+    def test_protection(self):
+        self.begin()
+        self.f.trade()
+        self.f.orders[-2][7] = "111111_1"
+        self.check(reason="missing or duplicate protection")
+
+    def test_debit(self):
+        self.begin()
+        self.f.trade()
+        self.f.log = [l.replace("50573.63", "50573.93") for l in self.f.log]
+        self.check(reason="entry debit unverified")
+
+    def test_timing_and_holidays(self):
+        self.begin(week=WEEK.replace("2026-12-21 16:00", "2026-12-21 closed"))
+        n = len(self.calls())
+        self.f.save(FIRST + "T08:30")
+        (self.root / "guard").write_text("block")
+        self.assertEqual(self.poll(), "")
+        self.assertEqual(n, len(self.calls()))
+        (self.root / "guard").write_text("free")
+        self.check("morning")
+        self.f.save(FIRST + "T08:39")
+        n = len(self.calls())
+        self.assertEqual(self.poll(), "ORD ATTENTION night: missed check")
+        self.assertEqual(self.poll(), "")
+        self.assertEqual(n, len(self.calls()))
+        self.check("open")
+        self.check()
+        n = len(self.calls())
+        for day in ("19","20","21"):
+            self.f.save("2026-12-"+day+"T14:35")
+            self.assertEqual(self.poll(), "")
+        self.assertEqual(len(self.calls()), n)
+
+    def test_roll_and_early_close(self):
+        self.begin(week=WEEK.replace("2026-12-21 16:00", "2026-12-21 12:15"))
+        self.f.trade()
+        self.check()
+        day = "2026-12-21"
+        self.f.session(datetime.fromisoformat("2026-12-20T17:01"), day)
+        self.f.trade(early=True)
+        self.assertEqual(self.check(day=day, at="12:19")["dailyMicros"], 1)
+
+    def test_shortened_no_midday(self):
+        self.begin(week=WEEK.replace("2026-12-18 16:00", "2026-12-18 11:55"))
+        self.assertTrue(self.check("open")["reconciled"])
+        self.f.save(FIRST + "T14:35")
+        self.assertEqual(self.poll(), "")
+
+    def test_bad_inputs(self):
+        for args in [[], ["2","1",".45","2"], ["1","-1","-1","2"], ["1","1","2","2"], ["40","1","0.45","NaN"]]:
+            self.call("bash","row_setup.sh","run","50565.08",*args,code=2)
+        self.assertFalse((self.root / "calls").exists())
+
+    def test_interrupt(self):
+        self.begin()
+        n = len(self.calls())
+        (self.r / (FIRST + "_morning")).mkdir()
+        self.f.save(FIRST+"T08:31")
+        self.assertEqual(self.poll(), "ORD ATTENTION morning: interrupted check")
+        self.assertEqual(self.poll(), "")
+        self.assertEqual(n, len(self.calls()))
+
+    def test_refuse_off(self):
+        code = (ROOT/"fp_3_enable.py").read_text()
+        tree = ast.parse(code)
+        node, = [n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name == "switch"]
+        self.assertLess(code.index("if not desired:", code.index("def switch(")), code.index("mouse.click("))
+        self.assertNotIn("mouse.click(", (ROOT / "fp_3_inspect_on.py").read_text())
+        ns = dict(Stop=RuntimeError, visible_windows=lambda *a: {}, blockers=lambda *a: [])
+        exec(compile(ast.Module(body=[node], type_ignores=[]), "switch", "exec"), ns)
+        cc = SimpleNamespace(process_id=lambda:1, handle=2, is_enabled=lambda:True)
+        with patch.dict("sys.modules", {"pywinauto": SimpleNamespace(mouse=None)}):
+            with self.assertRaisesRegex(RuntimeError, "no automated switch-off"):
+                ns["switch"](None, None, None, False, None, cc, None, None, None)
+
+
+def failure(case, reason):
+    def test(self):
+        self.begin()
+        self.check(case=case, reason=reason)
+    return test
+
+
+for case, reason in {"stale":"stale heartbeat", "stalled":"heartbeat stalled", "run":"run changed",
+                     "working":"working order", "position":"open position", "unstable":"database or account",
+                     "incomplete":"account or database read", "bad_output":"incomplete check",
+                     "timeout":"incomplete check"}.items():
+    setattr(Ordinary, "test_"+case, failure(case, reason))
+
+
+if __name__ == "__main__":
+    unittest.main()

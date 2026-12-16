@@ -25,7 +25,7 @@ open, VBreak2 at midday, flat at each slot end), then trade the funded account w
 - Sub-agents (13 Dec): "do not use agy neon xhigh anymore for sub agents; you may use astra 6.3 ultra, but only have one sub agent
   running at a time" (enforced by `lib/agent_run_one.sh`).
 - Funded: "Two-level variant" = preset 11 (7.5% of the room until the floor locks at +$100, then 10%); built and reviewed first.
-- Purchase "After the drills pass": the owner decides again. Nothing is bought by an agent.
+- Purchase "After the drills pass": the owner decides again. Nothing is bought by an agent. (16 Dec 15:37: the owner buys on Saturday 19 Dec.)
 - 15 Dec ~17:08: "Tool: OK + disable (Recommended)" (acknowledge NinjaTrader's Order Confirmation notice with conf_ok.py, then disable).
 - 15 Dec ~20:57: Wednesday 16 Dec: "Install + flat + calibration" (calibration only if every precondition holds; see below).
 - 15 Dec ~21:13: FastFunded50K (owner's name), optimized for the funded account: "Build next, Wednesday first (Recommended)".
@@ -117,6 +117,12 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
   FastFunded50K's Analyzer-check installer, folder bot/impl_toolsff); `ats-chain-r142` (after I124: compile + pack review_ff3; after
   I125: tools into the pack; then R142 in the Codex lane = the single review of v3 + install_ff). After R142: R143 (v42 review).
 - Done this morning: v41 (I123) -> R140 INSTALL V41 TODAY; stager v41 (R141 DELTA READY, deployed, pinned).
+- Kit (16 Dec ~15:12): `bot/ord_ff/` = FastFunded50K ordinary DEMO sessions (I136 agy, R151 READY AFTER FIXES, I138 applied F1-F6;
+  fixed 64/64 pass, reviewed copy 22 fail; deployed). Its sessions follow the Thursday Analyzer check; account and timing: owner.
+- Kits (16 Dec ~13:35): `bot/ord_fe/` = ordinary DEMO sessions ("Bot + morning checks"; I132, R148 READY AFTER FIXES, fixes applied and
+  tested, deployed); `bot/drills/` = "All drills" (I133 by agy; R150 NOT READY -> I134 applied F1-F12; R150's completion criterion met in a network-less
+  sandbox: fixed 8/8 suites pass, reviewed 8/8 fail; independent suite I135/I137: 130/130 pass on the fixed kit after one session
+  reorder (duplicates refused before any UI action), 130/130 fail on the reviewed copy; deployed; READY for the drill evenings).
 - Units (16 Dec ~11:20): `ats-chain-v43` (I129 = v43 on Codex -> compile + pack review_live40 -> V43_READY); `ats-chain-r144`
   (V43_READY -> stager v43 arm into the pack -> R144, Codex); `ats-chain-ff4` (V43_READY -> prep_ff4.sh -> I130 FastFunded50K v4 on
   agy -> after_impl_ff4.sh -> R145 after a patch-free R144, Codex). With R144 patches: apply them to v43 and FF4, then start R145 by hand.
@@ -161,6 +167,25 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
    holds stop new entries on anomalies, an automated check after each slot and each morning (state, account, reconciliation) reports to
    the session; tools never switch anything off. Order: one-micro, then multi-micro, then "All drills" (14 Dec: connection cut +
    NinjaTrader restart during demo trades, forward/paper charts closed/restored). Target start Thursday evening after the 16:00 check.
+7. ~13:44 "fix ASAP, doing as much work as you can in parallel, i want this completed ASAP": parallel lanes (Codex one-lane +
+   Codex parallel lane `lib/agent_run_par.sh` on da/da2 + agy), superseding 09:31 "Keep one at a time" for Codex.
+8. ~14:40 drills: "Present both evenings (Recommended)" (first two eligible Sun-Thu evenings after the ordinary sessions reconcile;
+   owner present ~18:15-19:30 CT, switches the ordinary row off, gives D2's restart consent in the session that evening) and "Use the
+   defaults (Recommended)" (18:30 entry, one long micro, 90 s, 60 s cut, 30 s down, one HOLD request, no observation-only start, repeat
+   if unexercised).
+9. ~15:16 FastFunded DEMO: "DEMO, after FastEval's (Recommended)": bot/ord_ff runs on the DEMO account after FastEval50K's sessions and
+   drills, with the calibrated fees; it may overlap the live evaluation on the VPS.
+10. ~15:25 speed-ups: "Yes, tonight ~19:00": the owner switches the calibration row off right after its END tonight; B7 at once, B8
+   (chain_b8), M4, one-micro ordinary sessions from ~20:00 tonight; Thursday = one-micro day, owner switch-off 14:40-15:45, FastFunded
+   check 16:00, multi-micro from Thursday evening through Friday. "Same evening": D1 18:30 + D2 ~20:00 (only after a clean D1). "I'll
+   start the VPS now": the owner sets up the live host in parallel; the session tests verify_live_install.ps1 read-only on a7-max.
+11. ~15:37 "let's do the VPS on saturday, we can also buy an account then as well": the VPS setup AND the LucidPro 50K evaluation
+   purchase are on Saturday 19 Dec (owner); this replaces "Purchase After the drills pass" for the purchase date. The drills follow on
+   Sunday 20 Dec; the first live trade (Stage 2) waits for the drills and the owner's explicit go (R144 §4, INSTALL_LIVE.md gate).
+12. Session correction ~15:45: the ordinary kit starts only at a 17:00 reopen with no earlier activity on that trading date, so the
+   schedule is: Thu 17:02 one-micro ON (Friday date); owner off by Sun 17:00; Sun 17:02 multi-micro ON (Monday date); Mon after
+   14:35 owner off; Mon 18:30 D1 + ~20:00 D2; Sat 19 Dec VPS + purchase (owner); Tue 22 Dec first live trade only with the owner's go.
+   The owner's switch-off tonight is optional now (it moves B7/B8/M4 from Thursday morning to tonight).
 
 Thursday 17 Dec: see `NOTES/PLAN_1217_thursday.md` (morning switch-off and B7/B8, the 16:00 FastFunded50K v4 Analyzer check, the owner questions after B8).
 

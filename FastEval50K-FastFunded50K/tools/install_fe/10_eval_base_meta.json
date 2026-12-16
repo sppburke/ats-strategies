@@ -1,0 +1,219 @@
+{
+ "run_id": "fasteval_eval_base_1216_20261216160953164",
+ "strategy_display": "FastEval50K",
+ "instrument": "MNQ 12-26",
+ "bar_type": "Minute",
+ "bar_value": 1,
+ "trading_hours": "<Use instrument settings>",
+ "backtest_type": "Backtest",
+ "expected_iterations": 1,
+ "params": {
+  "BacktestChain": "True",
+  "Funded": "False",
+  "ProfitTarget": "3000",
+  "MaxMicros": "40",
+  "CostPerMicro": "2",
+  "TradeLogPath": "C:\\ats\\results\\fe_eval_base_1216_20261216160953164.csv",
+  "CashOnlyEntryPerMicro": "-1"
+ },
+ "bool_display": {
+  "BacktestChain": "BacktestChain",
+  "Funded": "Funded"
+ },
+ "params_required": [
+  "BacktestChain",
+  "Funded",
+  "ProfitTarget",
+  "MaxMicros",
+  "CostPerMicro",
+  "TradeLogPath",
+  "CashOnlyEntryPerMicro"
+ ],
+ "fill_resolution": "Standard",
+ "base_settings": {
+  "Slippage": 0,
+  "IsFillLimitOnTouch": false
+ },
+ "log_trades": true,
+ "from": "05/05/2019",
+ "to": "12/08/2026",
+ "timeout": 5400,
+ "capture_output": true,
+ "started": "2026-12-16 16:10:32",
+ "timing": {
+  "idle": 0.1,
+  "mode": 0.1,
+  "select": 7.7,
+  "params": 9.0,
+  "instr": 14.9,
+  "dates": 16.3,
+  "base": 16.3,
+  "settings": 16.7,
+  "run_end": 79.7
+ },
+ "param_class": [
+  "FastEval50K"
+ ],
+ "params_applied": {
+  "BacktestChain": true,
+  "Funded": false,
+  "ProfitTarget": "3000",
+  "MaxMicros": "40",
+  "CostPerMicro": "2",
+  "TradeLogPath": "C:\\ats\\results\\fe_eval_base_1216_20261216160953164.csv",
+  "CashOnlyEntryPerMicro": "-1"
+ },
+ "params_missing": [],
+ "param_mismatch": {},
+ "instrument_applied": "MNQ DEC26",
+ "bar_type_applied": "Minute",
+ "bar_value_applied": "1",
+ "from_applied": "05/05/2019",
+ "to_applied": "12/08/2026",
+ "trading_hours_applied": "<Use instrument settings>",
+ "fill_resolution_applied": "Standard",
+ "tick_replay_applied": false,
+ "base_settings_applied": {
+  "Slippage": "0",
+  "IsFillLimitOnTouch": false
+ },
+ "settings_actual": {
+  "StrategyAnalyzerTabPropertiesPropertyGridEditorBacktestType": "Backtest",
+  "FastEval50KPropertyGridEditorPDEX_AccountStartBalance": "50000",
+  "FastEval50KPropertyGridEditorPDEX_FloorOverride": "0",
+  "FastEval50KPropertyGridEditorPDEX_ProfitTarget": "3000",
+  "FastEval50KPropertyGridEditorPDEX_TrailingDrawdown": "2000",
+  "FastEval50KPropertyGridEditorPDEX_FloorLock": "100",
+  "FastEval50KPropertyGridEditorPDEX_AbandonBelowRoom": "1000",
+  "FastEval50KPropertyGridEditorPDEX_DeadRoom": "60",
+  "FastEval50KPropertyGridEditorPDEX_NewAccountDelayMinutes": "30",
+  "FastEval50KPropertyGridEditorPDEX_VerifiedRoundTurn": "-1",
+  "FastEval50KPropertyGridEditorPDEX_CashOnlyEntryPerMicro": "-1",
+  "FastEval50KPropertyGridEditorPDEX_DrillTimes": "",
+  "FastEval50KPropertyGridEditorPDEX_DrillSide": "0",
+  "FastEval50KPropertyGridEditorPDEX_DrillStopTicks": "40",
+  "FastEval50KPropertyGridEditorPDEX_DrillTargetTicks": "80",
+  "FastEval50KPropertyGridEditorPDEX_DrillHoldMinutes": "10",
+  "FastEval50KPropertyGridEditorPDEX_DrillAccount": "",
+  "FastEval50KPropertyGridEditorPDEX_DrillOnly": false,
+  "FastEval50KPropertyGridEditorPDEX_Funded": false,
+  "FastEval50KPropertyGridEditorPDEX_FundedVersion": "10",
+  "FastEval50KPropertyGridEditorPDEX_FundedEndDate": "",
+  "FastEval50KPropertyGridEditorPDEX_FundedDataExceptions": "",
+  "FastEval50KPropertyGridEditorPDEX_BacktestChain": true,
+  "FastEval50KPropertyGridEditorPDEX_ChainStart": "11/25/2019",
+  "FastEval50KPropertyGridEditorPDEX_TradeLogPath": "C:\\ats\\results\\fe_eval_base_1216_20261216160953164.csv",
+  "FastEval50KPropertyGridEditorPDEX_MaxMicros": "40",
+  "FastEval50KPropertyGridEditorPDEX_CostPerMicro": "2",
+  "FastEval50KPropertyGridEditorPDEX_ShareNight": "0.2",
+  "FastEval50KPropertyGridEditorPDEX_ShareOpen": "0.3",
+  "FastEval50KPropertyGridEditorPDEX_ShareMidday": "0.2",
+  "textBox": "MNQ DEC26",
+  "BarsPeriodPropertyGridEditorPDEX_PDEX_MarketDataType": "Last",
+  "PART_editor": "Minute",
+  "BarsPeriodPropertyGridEditorPDEX_PDEX_Value": "1",
+  "StrategyBasePropertyGridEditorPDEX_IsTickReplay": false,
+  "NinjaScriptBasePropertyGridEditorPDEX_From": "05/05/2019",
+  "NinjaScriptBasePropertyGridEditorPDEX_To": "12/08/2026",
+  "StrategyBasePropertyGridEditorPDEX_TradingHoursInstance": "<Use instrument settings>",
+  "StrategyBasePropertyGridEditorPDEX_IsStableSession": true,
+  "StrategyBasePropertyGridEditorPDEX_IncludeCommission": false,
+  "StrategyBasePropertyGridEditorPDEX_BacktestCommissionTemplate": null,
+  "NinjaScriptBasePropertyGridEditorPDEX_MaximumBarsLookBack": "TwoHundredFiftySix",
+  "StrategyBasePropertyGridEditorPDEX_BarsRequiredToTrade": "20",
+  "StrategyBasePropertyGridEditorPDEX_OrderFillResolution": "Standard",
+  "StrategyBasePropertyGridEditorPDEX_IsFillLimitOnTouch": false,
+  "StrategyBasePropertyGridEditorPDEX_Slippage": "0",
+  "StrategyBasePropertyGridEditorPDEX_EntriesPerDirection": "1",
+  "StrategyBasePropertyGridEditorPDEX_EntryHandling": "UniqueEntries",
+  "StrategyBasePropertyGridEditorPDEX_IsExitOnSessionCloseStrategy": true,
+  "StrategyBasePropertyGridEditorPDEX_SetOrderQuantity": "Strategy",
+  "StrategyBasePropertyGridEditorPDEX_TimeInForce": "Gtc"
+ },
+ "settings_off": {},
+ "run_seconds": 62.4,
+ "run_button_hid": true,
+ "output_lines": 1039,
+ "dump_files": [
+  [
+   "161129183_2_11658250_4112910.csv",
+   3853
+  ],
+  [
+   "161129183_4_29085535_4112910.csv",
+   2021
+  ],
+  [
+   "161129186_5_54979528_4112910.csv",
+   1971
+  ],
+  [
+   "161129182_1_37876519_4112910.csv",
+   1879
+  ],
+  [
+   "161129187_8_50584443_4112910.csv",
+   1832
+  ],
+  [
+   "161129183_3_51310770_4112910.csv",
+   1014
+  ],
+  [
+   "161129186_6_65906180_4112910.csv",
+   1004
+  ],
+  [
+   "161129195_9_25921021_4112910.csv",
+   967
+  ],
+  [
+   "161129187_7_6638502_4112910.csv",
+   865
+  ],
+  [
+   "161130139_10_60104319_4112910.csv",
+   3
+  ],
+  [
+   "161130139_11_33242661_4112910.csv",
+   3
+  ]
+ ],
+ "trades_dumped": 3853,
+ "dump_profit_sum": 430459.0,
+ "summary_total_trades": 3853,
+ "ntlog_errors": [],
+ "status": "ok",
+ "error": "",
+ "notes": [
+  {
+   "title": "",
+   "texts": [],
+   "buttons": [
+    "Minimize",
+    "Maximize",
+    "Close"
+   ]
+  },
+  {
+   "title": "",
+   "texts": [],
+   "buttons": [
+    "Minimize",
+    "Maximize",
+    "Close"
+   ]
+  },
+  {
+   "title": "",
+   "texts": [],
+   "buttons": [
+    "Minimize",
+    "Maximize",
+    "Close"
+   ]
+  }
+ ],
+ "finished": "2026-12-16 16:11:58"
+}

@@ -35,6 +35,7 @@ test DONE). Next: A0a by 15:30, A0b by 15:50, launch_fe.sh before 16:00. The rul
 | before 16:00 | A1 | `bash I/launch_fe.sh` (background; installs once at 16:00:15) | every step 1-12 (RUNBOOK_fe.md A1) |
 | from 17:00 | A2-A13 | `H/FLAT_fe_checklist.md` with `DAY=2026-12-17` | every step; after A4 and A11: `python3 -I C/diag_conn.py <that SR>` -> `CONNECTING AT START: no` |
 | by 18:05 | B0-B1 | RUNBOOK_cal_fe.md: `R=C/run_20261216`, cal.env (EVENING=2026-12-16, DAY=2026-12-17, PREV_RUN = A11's run, PREV_ROUTE=r2, MVID, BUILD, H, CH, START_CASH=50565.08, BASE_EXEC=5, times as in the runbook); `bash H/row_setup.sh cal 50565.08 18:30 1` | `ROW READY (disabled): cal` |
+| right after B0 | B8 chain | `systemd-run --user --unit ats-chain-b8 --working-directory=W /usr/bin/bash C/chain_b8.sh R` (waits for `R/morning_summary.txt`; on ALL CHECKS PASSED builds review_calev and starts R149 = B8 on Codex; otherwise FINDING, owner decides) | unit active |
 | 18:06-18:12 | B2 | start `ats-cal-watch` and `ats-cal-morning` (`--on-calendar='2026-12-17 *:00/10:00'`), wait for the START finding, `bash C/enable_cal.sh cal`, then `touch R/enable.ok` (only on `ROW ON: cal`) or `R/enable.failed` | the watch takes over |
 | 18:12-18:55 | B3-B5 | the watch | END finding; report to the owner |
 | Thu 17 Dec | B6-B8 | the OWNER switches the row off by hand; the poll runs the checks; evidence review | ALL CHECKS PASSED |
@@ -49,3 +50,9 @@ Any A failure: A-abort (RUNBOOK_fe.md) and no calibration.
 - agy: I124 (FastFunded50K v3 on v41) -> then the shared multi-micro round's preparation.
 - Thursday 16:00 break: FastFunded50K's Analyzer check (`install_ff`, v3 if R142 accepts it, else v2); needs the calibration row
   switched off first (no enabled row).
+
+## After the calibration END tonight (owner 15:25 "Yes, tonight ~19:00", optional since the 15:45 correction)
+
+W1-W5 of `NOTES/PLAN_1217_thursday.md` ("Wednesday night"): tell the owner in the session; the owner checks positions and orders and
+switches the calibration row off; `bash C/cal_morning.sh R/cal.env` (B7, manual); `ats-chain-b8` starts R149 (B8) by itself; then M4
+(calibration row removed). No ordinary row tonight: the reviewed ordinary kit starts at a 17:00 reopen (first ordinary date: Friday).

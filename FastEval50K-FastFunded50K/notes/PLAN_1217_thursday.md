@@ -1,36 +1,40 @@
-# Thursday 17 Dec 2026: plan (written 16 Dec ~12:05 CT; adjust after tonight's results)
+# Thursday 17 Dec 2026 and the days after: plan (rewritten 16 Dec ~17:30 CT after tonight's flat tests; earlier versions:
+# PLAN_1217_thursday.md.before_1545, PLAN_1217_thursday.md.before_c4)
 
 Paths: W=`/mnt/data/ats-strategies-backtests/2026-12-08-per-future`, B=`/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot`,
-C=`B/cal_fe`, R=`C/run_20261216` (tonight's calibration run folder), I=`B/install_ff`.
+I=`B/install_fe`, H=`B/rehearsal_fe`, C=`B/cal_fe`, O=`B/ord_fe`, D=`B/drills`, IF=`B/install_ff`.
 
-State going in (16 Dec): FastEval50K **v43** (f46772fd...) installed at 16:00 on 16 Dec (if A1-A13 passed), calibration armed for 18:30
-(RUNBOOK_cal_fe.md B0-B5). FastFunded50K **v4** (1ffa8c4f...) approved by R145 after its two exact fixes, tools deployed, `V4` pinned.
+## What happened on Wednesday 16 Dec
 
-## Morning (owner, then automated)
+- v43 installed at 16:00 (all checks passed); flat tests A2-A13 all PASSED (17:00-17:24).
+- `diag_conn.py`: CONNECTING AT START: yes at A4 and A11 (the documented startup Connecting/Connecting pair, deferred and cleared on the
+  empty-schedule starts). Calibration precondition P3 failed, so the calibration did NOT run (a scheduled start would hold at once).
+- Go-live C4 is therefore required: I141 builds v44 (= v43 + C4), I142 the matching tools (conn_problems on scheduled runs, the upgrade
+  install v43 -> v44, the stager's v44 arm, install_ff's V44 predecessor); `ats-chain-v44` compiles, packs `review_live41` and runs R153.
 
-| Step | Who | What | Pass |
+## Thursday 17 Dec
+
+| Time | Step | What | Pass |
 |---|---|---|---|
-| M1 | owner | Check positions and orders on DEMO, then clear Enabled on the calibration row (RUNBOOK_cal_fe.md B6). Agents never switch it off. | row off |
-| M2 | morning poll | B7 runs by itself once the switch-off is seen (`C/cal_morning.sh`, units from B2; reminders 12:00 and 16:00). Manual rerun: `bash C/cal_morning.sh R/cal.env` | `RESULT: ALL CHECKS PASSED` in `R/morning_summary.txt`; else the owner decides |
-| M3 | Codex | B8: one independent review of the evidence in R (observations, verdicts, reconciliation; commissions and cash checked by hand against the database rows the reconciliation printed: BACKLOG item 4). Output: the fee model (reported commission or cash-only) and the values for `VerifiedRoundTurn`, `CashOnlyEntryPerMicro`, `CostPerMicro` for ordinary DEMO trades, anomalies, YES/NO. Write the brief from RUNBOOK_cal_fe.md B8 once `R/morning_summary.txt` exists. | review done |
-| M4 | session | After B8 and before any next start: the release of a manual switch (if any; `manual_release.ps1` with B7's REL argument) and the removal of the calibration row (UI job). | row removed |
-| M5 | owner (AskUserQuestion) | (a) How the ordinary DEMO qualification runs (GOLIVE R5; R143 §5 items 2-3): one micro first, then multi-micro; unattended with morning checks, or with an automated watch; when to start (after 16:50). (b) GOLIVE R5 / U10 "All drills": are live connection-cut and NinjaTrader-restart drills on v43 still required before the purchase, or does the ordinary DEMO run suffice? Recommended option first, facts in the question. | answers logged |
+| morning | R153 | review of v44 + tools; apply its exact patches (code: impl_v44 + review_live41, keep `_as_reviewed`; recompile; harness) | RESULT lines READY or READY AFTER FIXES (applied) |
+| by 14:30 | G | deploy the I142 tools (stager v44 arm, `V44=` pinned to the approved file, upgrade install, conn_problems, install_ff V44) | deployed = reviewed (+fixes) |
+| 14:35 wake | A0 | log the build choice; `bash I/stage_fe.sh v44` | `src = v44`, header DONE |
+| before 15:30 | A0a/A0b | state read unchanged since tonight's A12; no FastEval50K DEMO row (tonight's A13 removed it) | as RUNBOOK_fe.md |
+| before 16:00 | A1 | `bash I/launch_fe.sh` (upgrade v43 -> v44) | INSTALL DONE, every step passing |
+| 16:52 wake | A2-A13 | flat tests with v44 (`DAY=2026-12-18`); `diag_conn.py` after A4 and A11 (the pair may still appear: C4 defers and clears it) | all PASS |
+| by 18:05 | B0-B2 | calibration for 18:30 (RUNBOOK_cal_fe.md; P3 evaluated with the C4-aware tools); `ats-chain-b8` after B0 | watch running |
+| ~18:50 | W | END finding -> tell the owner -> owner switches the calibration row off -> `bash C/cal_morning.sh R/cal.env` (B7) -> B8 (chain) -> M4 removal | as before |
 
-## 16:00 break: FastFunded50K v4 Analyzer check (owner: "Thursday 16:00 break"; "Newest approved build")
+If v44 is not approved and deployed by ~14:30: keep v43, no calibration Thursday (it would hold), and repeat this plan on Friday's break.
 
-Preconditions: no enabled row (the calibration row off and removed; no ordinary FastEval row enabled before 16:50). Done 16 Dec
-12:05: R147's delta (install_ff.sh accepts the installed FastEval v43 as predecessor) is deployed, so step 4 accepts v43.
+## Friday 18 Dec to Wednesday 23 Dec
 
-| Time | Step | Command | Pass |
-|---|---|---|---|
-| before 15:50 | F0 | log the build choice (v4) in LOG.md; `bash I/stage_ff.sh v4` | `src = v4`, header test DONE, no STOP |
-| before 16:00 | F1 | `bash I/launch_ff.sh` (waits for 16:00, runs install_ff.sh once; RUNBOOK_ff.md) | installer exit 0; check_meta + check_funded OK (`FastFunded50K: funded range COMPLETE ...`, both CSVs equal to the v11 reference with the four exceptions) |
-| after | F2 | record the installed-module and Analyzer evidence (R145 §6: the funded DEMO qualification follows) | logged |
-
-If the owner has not switched the calibration row off by 16:00, the check moves to Friday's break (it needs no enabled row).
-
-## Evening
-
-- Ordinary DEMO observations per M5's answer, after 16:50 only.
-- Go-live C4 (startup deferral for scheduled starts): decide from tonight's `diag_conn.py` after A4 and A11 (`CONNECTING AT START: yes` makes C4
-  a code item for the next round; `no` leaves it to the Lucid flat start).
+- Fri 16:00: FastFunded50K v4 Analyzer check (`IF/stage_ff.sh v4`, `IF/launch_ff.sh`; wake ats-wake-1218f at 15:25).
+- Sat 19 Dec (owner): LucidPro 50K purchase + VPS per `NOTES/SATURDAY_1219.md` (its STOP conditions first).
+- Sun 20 Dec 17:02: one-micro ordinary row ON (`O/RUNBOOK_ord_fe.md`, B8's fee values; Monday's trading date).
+- Mon 21 Dec: owner switches off after the 14:35 check; 17:02 multi-micro row ON (MaxMicros 40; Tuesday's trading date).
+- Tue 22 Dec: owner switches off after the 14:35 check; drills that evening per `D/RUNBOOK_drills_fe.md` (D1 18:30, D2 ~20:00 only after
+  a clean D1; owner present ~18:15-21:30; D2's restart consent in the session).
+- Wed 23 Dec: the first live trade (Stage 2, MaxMicros 1) only with the owner's explicit go after the drills; C4 re-verified on the Lucid
+  connection at its Stage 1 flat start (GOLIVE C4). Thu 24 Dec is a shortened session (GOLIVE P6).
+- FastFunded50K: v5 = v4 + the same C4 change before its DEMO sessions (`B/ord_ff`, after FastEval's sessions and drills).
