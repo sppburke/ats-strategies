@@ -6,7 +6,7 @@ the logs and in Wednesday's tools; the rename takes effect with v34 (FastEval50K
 with them before v34's install. Reports, LOG.md and evidence keep the old name. Saved in all three repos (owner, 15 Dec ~23:00):
 folder `FastEval50K-FastFunded50K/` in ats-strategies, ninja-bot and orderflox-strategies (see the end of this file).
 
-Last updated: Tuesday 15 Dec 2026, 23:02 CT, by the Claude session on the owner's main account (the claude-da2 account is no longer
+Last updated: Wednesday 16 Dec 2026, 00:10 CT, by the Claude session on the owner's main account (the claude-da2 account is no longer
 used for this work: owner, 15 Dec ~22:35: "make sure that whatever you do it is accessible to any agent and not tied to 1"). Update this
 file at every milestone. All times are US Central (CT). The owner is "the owner" (they/them).
 
@@ -44,6 +44,8 @@ open, VBreak2 at midday, flat at each slot end), then trade the funded account w
 | v32 | f5717ac3230476be3e1829915af5d8ef8c2ee45f3eb56fb607f4dab9dfa64d81 | I109; R122: regressions + flat tests yes, calibration no; superseded by v33 |
 | **v33** | f357f723f00b8a43220310f5923cb164059cbbc6de4b3029fcf2505bb99dcdbd | I110; **R124: install for regressions + flat tests YES ("Install v33 over v32 at 16:00 CT"); calibration NO** |
 | v34 | 33d54864bf4c4c67fd10e4a336b1e73a9e149676085e94aaa94935f65ba29df2 | I112 IMPLEMENTED 15 Dec 23:00 = R124 §§2.1-2.8 (A-D) + §3.3 HIGH funded guard (762/762 R124 scenarios, evaluation and funded histories unchanged); offline compile clean; for the calibration; review R126 running; renamed FastEval50K v34 (with the tools) after R126, before its install |
+| **FastEval50K v35** | 46a905f235ab86adf3e6b88b29d2f78e0ae4ab62e76059a299a88f93ff8f3d7a | I113 IMPLEMENTED 15 Dec 23:38 = R126 §§2.1-2.9 (A+B) + §3.3 HIGH + the rename (FastEval50K.cs, label `FastEval50K v35`, state folder `FastEval50K`; histories unchanged; offline compile clean); R126: v34 regressions/flat YES, calibration NO, needs this successor; review R128; the next installed build (the owner's rename applies here, since v34 will not be installed) |
+| FastEval50K v36 | (queued) | I114 = R128 §§2.1-2.7 + §3.3 HIGH + namespace FastPass -> FastEval; R128 (v35): regressions/flat YES, calibration NO, needs v36; review R130; becomes the next installed build if approved (v35 otherwise) |
 | FastFunded50K v1 | 3c613183867a1892c216c3e8fec55555da8ccc5991fd52f3b841e96726b25b27 | FF1 IMPLEMENTED 15 Dec 22:45 on the v33 base: preset 11 only, own state folder, R124 §3.3 HIGH guard; v11 reference matched exactly (3,173 trades, 45 payouts, $110,612.00, 0 differences); offline compile clean; review RFF1 pending; not for live use before it absorbs v34's corrections |
 
 Reviews (all in `2026-12-08-per-future/reports/`): R122 (v32 code), R123 (tools), R124 (v33 code), R125 (tools: READY AFTER FIXES),
@@ -71,8 +73,14 @@ CostPerMicro 2, VerifiedRoundTurn -1, CashOnlyEntryPerMicro -1. Never an automat
 ## What runs now and next (one sub-agent at a time)
 
 - systemd user unit `ats-chain-ff1-v34` (`bot/impl_v34/chain_ff1_v34.sh`): FF1 done 22:45 (compile clean, pack `review_ff1`) ->
-  I112 v34 done 23:00 (compile clean, pack `review_live31`) -> R126 (v34 review, started 23:00) -> RFF1 (FastFunded50K review).
-- Next after it: I111 calibration tools (targets v34 and R126), then its review.
+  I112 v34 done 23:00 -> R126 done 23:16 (READY FOR DRILLS AFTER FIXES) -> RFF1 stopped 23:21 by the agent service's content
+  filter ("flagged for possible cybersecurity risk", no report); retry RFF1b (with a context paragraph) queued in unit
+  `ats-chain-rff1b` after the v35 chain.
+- systemd user unit `ats-chain-v35` (`bot/impl_v35/chain_v35.sh`): I113 FastEval50K v35 done 23:38 (compile clean, pack `review_live32`) ->
+  R128 done 23:57 (READY FOR DRILLS AFTER FIXES; v36 needed for the calibration) -> I111 calibration tools (now also the rename of every tool and the next installer; `bot/caltools_prep.sh`).
+- Unit `ats-chain-v36` after it: I114 FastEval50K v36 -> compile + pack `review_live33` -> R130 (v36 review) -> R129 (tools review of
+  I111's result; prompt and pack written when I111 ends). Then RFF1b (unit `ats-chain-rff1b`). FastFunded50K v2 (absorbing v36 and
+  RFF1b) later.
 - Check: `systemctl --user list-units 'ats-chain-*' 'ats-lane-*'`; results appear as `prompts/DONE_<name>` and `reports/<name>.md`.
 
 ## Where things are

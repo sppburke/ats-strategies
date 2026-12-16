@@ -5,12 +5,17 @@ tested offline with mocks. Do not modify the strategy source.
 
 ## Background
 
-FastPass50K trades a simulated DEMO account on a Windows machine (a7-max, NinjaTrader 8.1.9.1). Before ordinary trading, one
-supervised calibration trade runs at an 18:30 CT bar close on DEMO: long one micro MNQ, stop 40 ticks, target 80 ticks, timed exit
-after 10 minutes. The procedure is `tools/RUNBOOK_1216_evening.md` sections B and C (B and C are not run on 16 Dec; section A
-there is the installation and flat tests). The strategy build for the calibration is v33 (`v33/FastPass50K_v33.cs`, notes
-`v33/CHANGES.md`, recovery guide `v33/RECOVERY.md`), or a successor if its code review (`reviews/R124_code_review_v33.md`, when
-present) requires one.
+The bot trades a simulated DEMO account on a Windows machine (a7-max, NinjaTrader 8.1.9.1). The owner has renamed it **FastEval50K**
+(formerly FastPass50K; its funded counterpart is FastFunded50K). The calibration build is **FastEval50K v35**
+(`v35/FastEval50K.cs`, notes `v35/CHANGES.md` with the rename section and the exact text audit of every changed literal,
+`v35/RECOVERY.md`; its predecessor v34 `v35/FastPass50K_v34.cs`): R126's corrections and the rename (class, `Name`, build label
+`FastEval50K v35, module <id>, Calculate=OnBarClose`, state folder `Documents\NinjaTrader 8\FastEval50K`, Print/Note texts).
+Its code review is `reviews/R128_code_review_v35.md` when present (R126 for v34: `reviews/R126_code_review_v34.md`). Before ordinary
+trading, one supervised calibration trade runs at an 18:30 CT bar close on DEMO: long one micro MNQ, stop 40 ticks, target 80 ticks,
+timed exit after 10 minutes. The procedure so far is `tools/RUNBOOK_1216_evening.md` sections B and C (written for the old name;
+section A there is Wednesday's installation of v33, still named FastPass50K, and its flat tests). The calibration evening also
+installs v35 at the 16:00 break and runs its flat tests first (R126: the successor needs its own installation, regressions and flat
+tests), so every tool for that evening must work with the new name.
 
 The last tools review (`reviews/R123_tools_review.md`, section 5) found seven HIGH defects in section B's tools, B1-B7, and decided
 "Do not run B1-B6 ... with v32". The owner then decided (15 Dec, verbatim): calibration backstop "Automate it, no one needed":
@@ -42,6 +47,19 @@ owner is told. The account is DEMO only (simulated); never any other account.
 
 ## What to do
 
+0. The rename of the tools (owner: the rename goes into the next installed build "together with all tools, runbooks and notes").
+   Every tool under `tools/` that names the bot, its files or its texts moves to FastEval50K, matching v35's exact texts (its
+   CHANGES.md text audit): the state folder in `state_read.ps1`, `manual_on.ps1`, `manual_release.ps1` and `demo_reconcile2.py`;
+   the strategy name the UI scripts select or inspect in NinjaTrader (`fp_*.py`, `conf_ok.py`, `tabs_full.py` and the others);
+   the build-label and Output patterns (`state_eval.py`, `log_grammar.py`, `runs_check.py`, `install_1216/outclear/*.py`,
+   `install_1216/check_meta.py`); the Analyzer queues and their strategy name; the Analyzer picker check (`sa_reopen_fastpass.py`,
+   copied here). Keep each original as `<name>.before_i111`; list every changed line in CHANGES.md. Then derive the next
+   installer `tools/install_next/` from `tools/install_1216/` (date and names as parameters): it places `FastEval50K.cs` as a new
+   strategy file, removes the remaining FastPass50K DEMO row first and moves `FastPass50K.cs` out of NinjaTrader's strategy folder
+   into an archive folder (the old class and its state folder `Documents\NinjaTrader 8\FastPass50K` stay as evidence, never
+   deleted), compiles, verifies the loaded build `FastEval50K v35`, runs the evaluation regressions against the archive as before,
+   and checks that the new state folder holds no DEMO files before the first start (the v31 set-aside step 12 is not needed for a
+   new folder). Write the evening's runbook `tools/RUNBOOK_cal.md` (see 3) to cover the installation and flat tests (A) as well.
 1. Correct B1-B6 exactly as R123 section 5 states them, with the smallest changes, in the copies under `tools/` (keep each
    original beside it as `<name>.before_i111`):
    - B1: runbook commands: `--prev-route r2` at B3; `--drill <time>` on unmarked scheduled handoffs; `--route emergency` on the
@@ -58,9 +76,9 @@ owner is told. The account is DEMO only (simulated); never any other account.
      commissions and aggregate fee evidence checked against the corresponding records; keep `POSTING UNVERIFIED`.
    - B6: B6's accepted log line count and digest passed into CAL; the stop line must remain the final line; the complete log
      rechecked through the second account read (a safety fault appended after the accepted stop must fail).
-   Match every pattern against v33's exact literals (v33/CHANGES.md "Exact text audit"; v33 changed only the build label among
-   existing texts and added the connection notes). If R124 is present and requires changes to the calibration's evidence (e.g. new
-   or changed log texts in a successor), list them as open items; do not guess texts that do not exist.
+   Match every pattern against v35's exact literals (v35/CHANGES.md text audit; v33/v34's earlier audits are in the same notes).
+   If R128 is present and requires changes to the calibration's evidence (new or changed log texts in a successor), list them as
+   open items; do not guess texts that do not exist.
 2. B7, the automated supervisor. Write `tools/cal_supervisor.sh` (bash, runs on the Linux host as a user service; parameters: the
    trading date, the drill time, the reconciled baseline cash, the previous run id and route, the loaded module id and build). It
    owns the calibration timeline of runbook B (switch-on by 18:15, clean start qualified by 18:25 or abort, the drill window,
@@ -92,7 +110,7 @@ owner is told. The account is DEMO only (simulated); never any other account.
    only their hard-coded paths so that they use your copies and write inside this folder), add a negative retest for each of
    R123's B1-B6 scenarios, and test the supervisor against a mock machine (fake `box_ps.sh`, `job.sh` and outputs, a fake clock),
    including: a desktop job that hangs past a deadline (the abort still starts on time), `manual_on.ps1` failing or finding an
-   existing switch, SR failing, SE FAIL at B3, a scheduled startup with a connection exception (v33 HOLDs at once on a scheduled
+   existing switch, SR failing, SE FAIL at B3, a scheduled startup with a connection exception (v35, like v33 and v34, HOLDs at once on a scheduled
    start; R122: no deferral there), a reservation without an entry, an entry with an incomplete bracket, a timed exit refused,
    and a clean calibration end to end.
 5. Write `CHANGES.md` (per finding: what changed, file and lines, the tests) and `SUPERVISOR.md` (the timeline, every rule and
@@ -101,6 +119,6 @@ owner is told. The account is DEMO only (simulated); never any other account.
 
 ## In this folder
 
-`tools/` (the current rehearsal tools, runbook v17 and the flat checklist), `v33/`, `reviews/` (R123 tools review, R121 earlier
-tools review, R122 code review of v32 with its calibration conditions in section 5, R124 when present), `tests_1216/` (current
+`tools/` (the current rehearsal tools, runbook v17, the flat checklist, `install_1216/` and `sa_reopen_fastpass.py`), `v35/`,
+`reviews/` (R123, R125 and R127 tools reviews, R121 earlier tools review, R122/R124/R126 code reviews, R128 when present), `tests_1216/` (current
 tests and results), `harness/` (the shared test kits; `harness/README.md`), `evidence/` (the 15 Dec state reads).

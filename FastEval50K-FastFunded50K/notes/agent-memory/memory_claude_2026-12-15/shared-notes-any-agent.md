@@ -17,3 +17,9 @@ only point to it. Tools, tests and evidence go in the project folders, never onl
 bot/tests_harness; box helpers: /mnt/data/orderflox-research/box/a7, with the old /tmp paths recreated by ats-tmp-links.timer).
 Schedules that must survive the session are systemd user timers (lingering is on); agent wake-ups use box/wake.sh FINDING files,
 session crons are only a convenience. Related: [[fast-pass-50k-takeover]], [[reboot-helper-restore]], [[da2-session-notes]].
+
+**Repos (owner 15 Dec ~23:00):** "all of this work does need to be saved into a repo so saving it into all 3 would be fine for now,
+i'll consolidate later" + "call this new ultimate algo out, along with its purpose, in the README for each and have it stored in a
+special folder". Done 23:0x: folder `FastEval50K-FastFunded50K/` + README section (markers fast50k-bots) in ats-strategies, ninja-bot,
+orderflox-strategies (branch fast50k-bots, fast-forwarded into main, pushed). Refresh at milestones with
+NOTES/build_repo_folder.sh then NOTES/save_to_repos.sh (refuses unless clean, on main, level with origin; never forces).
