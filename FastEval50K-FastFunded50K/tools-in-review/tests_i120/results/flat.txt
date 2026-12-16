@@ -1,0 +1,6 @@
+A checkpoint setup PASS
+Traceback (most recent call last):
+  File "WORK/tests_i118/test_flat.py", line 109, in <module>
+    assert result.returncode==0 and 'PASS '+stage in result.stdout,(stage,result.stdout,result.stderr,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('first', "python3: can't open file 'WORK/.tmp/tmpwfqcdpc8/tools/flat_proof.py': [Errno 2] No such file or directory\n", '', [])

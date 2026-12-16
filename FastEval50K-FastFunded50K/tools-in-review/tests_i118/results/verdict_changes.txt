@@ -1,0 +1,91 @@
+unchanged_se (14 changed from I116)
+  UNRESOLVED -> FAIL  R105: marked stop with the wrong signal
+  UNRESOLVED -> FAIL  R107: fault after cal_done, then a marked stop
+  UNRESOLVED -> FAIL  R107: marked stop carrying a marker from another date
+  UNRESOLVED -> FAIL  R107: marked stop with an incomplete frozen heartbeat
+  UNRESOLVED -> FAIL  R109: commission-HOLD calibration stopped with held=False
+  UNRESOLVED -> FAIL  R110: r3 commission HOLD then MANUAL ON
+  PASS -> FAIL  R113 seq A7 handoff_ack ok
+  PASS -> FAIL  R123 F1: A7 documented+clear
+  PASS -> FAIL  R123 F1: R125 A7 Disconnecting previous values, connected report
+  PASS -> FAIL  R123 F1: R125 A7 two deferred updates, one clearance
+  PASS -> FAIL  handoff_ack marked ok
+  PASS -> FAIL  handoff_ack unmarked ok
+  UNRESOLVED -> FAIL  marked stop, record pendingDate wrong
+  UNRESOLVED -> FAIL  stopped marked ok
+v35_se (36 changed from I116)
+  PASS -> FAIL  A11 after a proper r1 handoff (ok)
+  UNRESOLVED -> FAIL  R105: marked stop with the wrong signal
+  UNRESOLVED -> FAIL  R107: fault after cal_done, then a marked stop
+  UNRESOLVED -> FAIL  R107: marked stop carrying a marker from another date
+  UNRESOLVED -> FAIL  R107: marked stop with an incomplete frozen heartbeat
+  UNRESOLVED -> FAIL  R109: commission-HOLD calibration stopped with held=False
+  UNRESOLVED -> FAIL  R110: r3 commission HOLD then MANUAL ON
+  PASS -> FAIL  R113 F4 control: 'signal skipped' (not trading evidence) in A4
+  PASS -> FAIL  R113 seq A11 clean_restart after r1 ok
+  PASS -> FAIL  R113 seq A4 flat_start ok
+  PASS -> FAIL  R113 seq A7 handoff_ack ok
+  PASS -> FAIL  R114 F4 control: 'USD CashValue' line in A4 (no trade needed)
+  PASS -> FAIL  R115 F1 control: refused fresh manual startup text is not a startup line
+  PASS -> FAIL  R115 F4 control: the all-zero agreeing exposure line in A4
+  PASS -> FAIL  R123 F1: A11 R2 documented+clear, R1 documented+clear
+  PASS -> FAIL  R123 F1: A4 all connected
+  PASS -> FAIL  R123 F1: A4 documented+clear
+  PASS -> FAIL  R123 F1: A7 documented+clear
+  PASS -> FAIL  R123 F1: B3 scheduled run, all connected
+  PASS -> FAIL  R123 F1: R125 A11 R2 Disconnecting previous values, connected report
+  PASS -> FAIL  R123 F1: R125 A11 R2 two deferred updates, one clearance
+  PASS -> FAIL  R123 F1: R125 A11 predecessor R1 Disconnecting previous values, connected report
+  PASS -> FAIL  R123 F1: R125 A11 predecessor R1 two deferred updates, one clearance
+  PASS -> FAIL  R123 F1: R125 A4 Disconnecting previous values, connected report
+  PASS -> FAIL  R123 F1: R125 A4 two deferred updates, one clearance
+  PASS -> FAIL  R123 F1: R125 A7 Disconnecting previous values, connected report
+  PASS -> FAIL  R123 F1: R125 A7 two deferred updates, one clearance
+  PASS -> FAIL  cal_done ok (FPX)
+  PASS -> FAIL  cal_done ok (target)
+  PASS -> FAIL  clean_restart ok
+  PASS -> FAIL  clean_restart with the 18:30 drill ok
+  PASS -> FAIL  flat_start ok
+  PASS -> FAIL  handoff_ack marked ok
+  PASS -> FAIL  handoff_ack unmarked ok
+  UNRESOLVED -> FAIL  marked stop, record pendingDate wrong
+  PASS -> FAIL  stopped marked ok
+unchanged_rc (0 changed from I116)
+v35_rc (0 changed from I116)
+unchanged_t113 (0 changed from I116)
+unchanged_runs (0 changed from I116)
+v35_runs (0 changed from I116)
+unchanged_findings (9 changed from I116)
+  3 -> 1  B1 abort emergency
+  3 -> 1  B1 miss emergency
+  0 -> 1  B1 scheduled
+  0 -> 1  B1 scheduled handoff
+  0 -> 1  B5 active valid
+  3 -> 1  B5 stopped early booking
+  3 -> 1  B5 stopped missing observations
+  0 -> 1  B5 stopped valid
+  3 -> 1  B5 stopped wrong signal
+adapted_findings (13 changed from I116)
+  0 -> 1  B1 abort emergency
+  0 -> 1  B1 miss emergency
+  0 -> 1  B1 scheduled
+  0 -> 1  B1 scheduled handoff
+  0 -> 1  B4 valid retry
+  0 -> 1  B5 active valid
+  3 -> 1  B5 stopped early booking
+  3 -> 1  B5 stopped missing observations
+  0 -> 1  B5 stopped valid
+  3 -> 1  B5 stopped wrong signal
+  0 -> 1  ordinary fpx
+  0 -> 1  ordinary stop
+  0 -> 1  ordinary target
+service (9 changed from I116)
+  new -> exit 3 OFF False  db
+  new -> exit 3 OFF False  fault
+  new -> exit 3 OFF False  latefault
+  new -> exit 3 OFF False  lost
+  exit 1 OFF False -> exit 3 OFF False  nostart
+  new -> exit 3 OFF True  record
+  new -> exit 3 OFF True  regress
+  new -> exit 3 OFF False  switch
+  new -> exit 3 OFF False  watch_guard

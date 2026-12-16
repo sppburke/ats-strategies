@@ -1,0 +1,5 @@
+A checkpoint setup PASS
+A checkpoint first PASS
+A checkpoint second PASS
+A checkpoint finish PASS
+A7, A10, A11 and A12 values propagated and A13 receipt verified

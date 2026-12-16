@@ -1,0 +1,396 @@
+#!/usr/bin/env bash
+# FastEval50K DEMO only. One foreground clock, independent masked workers. Never wait(1) on the UI.
+set -uo pipefail
+umask 077
+export TZ=America/Chicago PYTHONDONTWRITEBYTECODE=1
+H=$(cd -- "$(dirname -- "$0")" && pwd)
+dry=0
+if [[ ${1:-} == --dry-run ]]; then dry=1; shift; fi
+usage() { echo "usage: cal_supervisor.sh [--dry-run] YYYY-MM-DD HH:mm 50565.08 R2_ID r2 LOADED_GUID v35" >&2; exit 2; }
+[[ $# == 7 ]] || usage
+day=$1 drill=$2 cash=$3 prev=$4 route=$5 module=$6 build=$7
+[[ $day =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && $(date -d "$day" +%F) == "$day" &&
+   $drill =~ ^(18|19|20|21|22):[0-5][0-9]$ && $cash == 50565.08 &&
+   $prev =~ ^[0-9a-f]{32}$ && $route == r2 && $build == v35 &&
+   $module =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || usage
+evening=$(date -d "$day -1 day" +%F)
+D=$(date -d "$evening $drill" +%s)
+on=$((D-900)) qualify=$((D-300)) entry=$((D+60)) done_by=$((D+780))
+off_by=$((D+900)) settle=$((D+1320)) last=$((D+1500))
+stamp() { printf '%(%F %T %Z)T' "$1"; }
+if ((dry)); then
+  cat <<EOF
+PLAN ONLY $evening CT FastEval50K $build DEMO Simulation, trading day $day
+$(stamp $((D-3000))) readiness: approval and flat receipts, guard, SR, runs_check, SE stopped r2 and reconcile.sh FLAT $day
+B1 row_setup.sh cal $cash $drill 1, fp_3_inspect_off.py, tabs_full.py
+$(stamp "$on") B2 latest confirmed enable: guarded fp_3_enable.py and fp_3_inspect_on.py
+$(stamp "$qualify") latest B3: box_ps.sh state_read.ps1 20, state_eval.py clean_restart --prev-run $prev --prev-route r2 --drill $drill --mvid $module --build $build and reconcile.sh FLAT $day
+$(stamp "$D") B4 continuous SR + tabs_full.py, submission by $(stamp "$entry"), entry within 30 s, bracket within 15 s, timed exit fill+600 s
+$(stamp "$done_by") latest B5: state_eval.py cal_done --run R3, complete flat tabs_full.py
+$(stamp "$off_by") latest ordinary OFF: guarded fp_4_disable.py, fp_3_inspect_off.py, SR, SE stopped --run R3 --route r3 --expect-recovery True
+$(stamp "$settle") latest B6: reconcile.sh CAL $day ENTRY_CASH R3 COUNT:SHA256 $drill
+Any armed fault/deadline: box_ps.sh manual_on.ps1 20 FIRST, FINDING, SR + SE handoff_ack --run CURRENT --request-utc REQ --drill $drill [--marked], tabs_full.py
+Only proven flat: OFF, SR + SE stopped --route emergency, stopped reconciliation
+$(stamp "$last") final unresolved cutoff, preserve protection and switch, FINDING for owner
+EOF
+  exit 0
+fi
+
+# Mocks supply every transport, clock and evidence destination together. No fallback to a real transport.
+if [[ -n ${CAL_MOCK_DIR:-} ]]; then
+  root=$(realpath -e "$CAL_MOCK_DIR") || exit 2
+  [[ $root == "$H"/../* || $root == "$(dirname "$H")"/* ]] || exit 2
+  export CAL_JOB=$root/job.sh CAL_GUARD=$root/guard.sh CAL_MASK=$root/mask.py
+  box=$root/box_ps.sh findings=$root/findings install=$root/install
+  clock_now() { read -r now < "$root/clock" || exit 2; }
+  pause_tick() { bash "$root/tick.sh"; }
+else
+  export CAL_JOB=/tmp/claude-1000/-mnt-data-ats-strategies/009b0163-9357-4af0-9f3b-29d56c30b290/scratchpad/a7/job.sh
+  export CAL_GUARD=/mnt/data/orderflox-research/box/guard.sh CAL_MASK=/mnt/data/orderflox-research/playback/mask.py
+  root=$H/cal_evidence box=$H/box_ps.sh install=$H/install_next/$evening
+  findings=/mnt/data/orderflox-research/box/watch/findings
+  clock_now() { now=$EPOCHSECONDS; }
+  pause_tick() { sleep .2; }
+fi
+mkdir -p "$root" || exit 2
+exec 8>"$root/supervisor.lock"
+flock -n 8 || { echo "Another supervisor holds the service lock"; exit 2; }
+E=$(mktemp -d "$root/${day}_XXXXXXXX") || exit 2
+export CAL_EVIDENCE=$E TMPDIR=$E
+echo "Evidence $E"
+clock_now
+seq=0 armed=0 aborting=0 next_guard=0 interrupted=0
+run=- signal=- marked=False last_sr=- entry_cash=- fault=unverified-step
+last_good=0 watch=0 started=0 ack=0 alarm=0 blocked=0 exposure_limit=0
+trap 'interrupted=1' INT TERM HUP
+log() { printf '%(%F %T %Z)T %s\n' "$now" "$*" >> "$E/actions.log" || interrupted=1; }
+finding() {
+  local name="FINDING_cal_${E##*/}_${now}_${1}_$seq"
+  log "$name $2"
+  printf 'FastEval50K simulated DEMO %s %s\n%s\nEvidence %s\n' "$(stamp "$now")" "$1" "$2" "$E" > "$E/$name" &&
+    cp "$E/$name" "$findings/$name" || { echo "FINDING delivery failed: $name" >&2; interrupted=1; }
+}
+finish() { finding END "$2"; exit "$1"; }
+residual() {
+  finding RESIDUAL "Owner manual recovery required. $1 Possible position or working orders. Inspect protection and queued jobs. No further automated action."
+  finish 3 "UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch."
+}
+declare -A files limits
+# A worker publishes its status only after its whole masked output has closed.
+begin() {
+  local lane=$1 label=$2 span=$3
+  shift 3
+  ((++seq))
+  local f=$E/${now}_${seq}_$label
+  files[$lane]=$f limits[$lane]=$((now+span))
+  log "START $lane ${f##*/} timeout=$span $*"
+  (
+    timeout -k 2 "$span" "$@" 2>&1 | tr -d '\r' | python3 -I "$CAL_MASK" | sed -E 's/DEMO[0-9]+/DEMO/g' > "$f"
+    status=("${PIPESTATUS[@]}")
+    rc=${status[0]}
+    [[ ${status[*]:1} == "0 0 0" ]] || rc=125
+    printf '%s\n' "$rc" > "$f.rc.tmp" && mv "$f.rc.tmp" "$f.rc"
+  ) </dev/null &
+}
+ready() { [[ -s ${files[$1]}.rc ]]; }
+collect() {
+  file=${files[$1]}
+  read -r rc < "$file.rc" || rc=125
+  log "END $1 ${file##*/} rc=$rc"
+  unset 'files[$1]' 'limits[$1]'
+  [[ $rc == 0 ]]
+}
+guard_start() { begin guard guard 4 bash "$CAL_GUARD"; next_guard=$((now+5)); }
+check() {
+  clock_now
+  if ((now >= last)); then fault="last-deadline"; return 1; fi
+  if ((aborting)); then
+    if ((!alarm && !ack && now>=D-120)); then
+      alarm=1
+      finding RESIDUAL "No verified handoff or OFF yet. Exposure possible. Owner recovery may be required."
+    fi
+    # The protected transport applies its own guard even on the first abort request.
+    # Keep polling during recovery too, and allow no further UI dispatch after a veto.
+    if ((blocked)); then return 0; fi
+  else
+    if ((now>=boundary)); then fault=$stage-deadline; return 1; fi
+    if ((watch && now-last_good>=30)); then fault=SR-unavailable-30s; return 1; fi
+    if ((watch && !started && now>=entry)); then fault=missed-entry; return 1; fi
+    if ((watch && exposure_limit && now>=exposure_limit)); then fault=exposure-deadline; return 1; fi
+    if ((interrupted)); then fault=service-interrupted; return 1; fi
+  fi
+  if [[ -n ${files[guard]:-} ]]; then
+    if ready guard; then
+      collect guard || :
+      [[ $rc == 1 ]] || { blocked=1; fault=guard-blocked-or-unavailable; return 1; }
+    elif ((now >= limits[guard])); then blocked=1; fault=guard-timeout; return 1; fi
+  fi
+  if ((now>=next_guard)); then guard_start; fi
+}
+await_lane() {
+  local lane=$1
+  while check; do
+    if ready "$lane"; then
+      collect "$lane" && return 0
+      fault="$lane-failed-$rc"; return 1
+    fi
+    if ((now>=limits[$lane])) && [[ $lane != eval || -z ${CAL_MOCK_DIR:-} ]]; then fault="$lane-timeout"; return 1; fi
+    pause_tick
+  done
+  return 1
+}
+local_check() {
+  begin eval "$1" 8 python3 "$H/cal_check.py" "$@"
+  await_lane eval || return 1
+  result=$(<"$file")
+}
+se() {
+  local kind=$1
+  shift
+  begin eval "SE_$kind" 8 python3 "$H/state_eval.py" "$kind" "$sr" --day "$day" "$@"
+  if ! await_lane eval; then
+    [[ $fault != eval-failed-* ]] || fault="SE-$kind-$rc"
+    return 1
+  fi
+  grep -q "^VERDICT $kind: PASS | run " "$file" || { fault="SE-$kind-no-PASS"; return 1; }
+}
+sr_start() { begin state SR 23 bash "$box" "$H/state_read.ps1" 20 ""; }
+read_state() {
+  sr_start
+  await_lane state || return 1
+  sr=$file
+}
+identity() {
+  local_check identity "$sr" || return 1
+  read -r current marked signal switch <<<"$result"
+}
+desktop() {
+  if ((blocked)); then residual "Guard blocks desktop recovery."; fi
+  begin desktop "$1" "$(($3+20))" bash "$CAL_JOB" "$2" "$3"
+}
+job_ok() {
+  [[ $(grep -v '^[[:space:]]*$' "$file" | tail -1) == '[exit 0]' ]] &&
+    ! grep -qE '^\[job.sh\] still running|^STOP' "$file" || { fault=desktop-bad-result; return 1; }
+}
+inspect() {
+  desktop "inspect_$1" "$H/fp_3_inspect_$1.py" 570
+  await_lane desktop && job_ok && grep -Fxq "INSPECTION OK: 271 rows, FastEval50K row 1 $1, every other row off" "$file"
+}
+reconcile() {
+  begin desktop "reconcile_$1" 405 bash "$H/reconcile.sh" "$@"
+  await_lane desktop && grep -Fxq 'RESULT: RECONCILED' "$file" &&
+    [[ $1 != CAL || $(grep -c '^POSTING UNVERIFIED' "$file") == 1 ]]
+}
+view_start() {
+  desktop tabs "$H/tabs_full.py" 300
+  if [[ $stage == B4-B5 ]] && ((!aborting)); then limits[desktop]=$((now+60)); fi
+}
+view_end() {
+  job_ok || return 1
+  view=$file
+  local_check tabs "$view" "$signal" "$1" || { [[ $fault != eval-failed-* ]] || fault=unexpected-account-view; return 1; }
+  read -r position amount <<<"$result"
+  log "DEMO view $position cash $amount"
+  if [[ $position == long && $entry_cash == - ]]; then entry_cash=$amount; fi
+}
+switch_row() {
+  local action=$1 expires=$2 phase=$3
+  local job=$E/${now}_${seq}_${action}.py
+  local_check prepare "$action" "$job" "$expires" "$sr" "$view" "$signal" "$phase" "$now" || return 1
+  check && ((now<expires)) || return 1
+  desktop "$action" "$job" 570
+  await_lane desktop && job_ok || return 1
+  if [[ $action == enable ]]; then
+    grep -Fxq "enabled accounts: ['DEMO']" "$file" && inspect on || return 1
+    log "ROW ON confirmed"
+  else
+    grep -Fxq "enabled accounts: []" "$file" && inspect off || return 1
+    log "ROW OFF confirmed"
+  fi
+}
+stopped() {
+  local how=$1
+  read_state && identity || return 1
+  [[ $run == - || $run == "$current" ]] || { fault=changed-run; return 1; }
+  run=$current
+  [[ $how != r3 || $marked == True ]] || return 1
+  begin eval runs_check 8 python3 "$H/runs_check.py" "$sr"
+  await_lane eval || return 1
+  if ! se stopped --run "$current" --expect-recovery "$marked" --route "$how" --drill "$drill"; then
+    # A proven emergency stop with bad settlement still needs a stopped account read.
+    # Never pass a rejected digest to CAL or convert exit 3 to success.
+    if [[ $how == emergency && $rc == 3 ]] && ((now<last)); then
+      log "SE stopped unresolved. Collecting account evidence only."
+      reconcile ACCOUNT - || log "Account requires separate stopped review"
+    fi
+    return 1
+  fi
+  pin=$(sed -n 's/^A10 release argument (log lines:digest): //p' "$file")
+  [[ $pin =~ ^[1-9][0-9]*:[0-9a-f]{64}$ ]] || return 1
+  if [[ $marked == True ]]; then
+    reconcile CAL "$day" "$entry_cash" "$current" "$pin" "$drill"
+  else
+    reconcile FLAT "$day"
+  fi
+}
+startup() {
+  se clean_restart --prev-run "$prev" --prev-route "$route" --drill "$drill" --mvid "$module" --build "$build"
+}
+watch_trade() {
+  # No blocking desktop wait here. A new full SR starts irrespective of an outstanding tabs job.
+  local phase=idle next_view=$now pending_view=0
+  last_good=$now watch=1
+  sr_start
+  while check; do
+    if ready state; then
+      if collect state; then
+        sr=$file
+        local_check active "$sr" "$last_sr" "$run" "$now" "$D" "$day" || { [[ $fault != eval-failed-* ]] || fault=unexpected-SR-evidence; return 1; }
+        read -r phase signal exposure_limit <<<"$result"
+        [[ $exposure_limit =~ ^[0-9]+$ ]] || return 1
+        log "SR $phase exposure deadline $exposure_limit"
+        last_good=$now last_sr=$sr
+        if [[ $phase != idle ]]; then started=1; fi
+        if [[ $phase == "done" ]]; then
+          se cal_done --run "$run" || return 1
+          watch=0
+          if ((pending_view)); then
+            await_lane desktop && view_end "$phase" || return 1
+          fi
+          view_start
+          await_lane desktop && view_end "$phase" || return 1
+          [[ $position == flat ]] || { fault=B5-account; return 1; }
+          return 0
+        fi
+      else
+        log "SR failed, retaining original outage clock"
+      fi
+    fi
+    if ((pending_view)); then
+      if ready desktop; then
+        collect desktop && view_end "$phase" || return 1
+        if [[ $phase == open && $position == empty ]]; then fault=missing-entry; return 1; fi
+        if [[ $position == flat && $phase != closing && $phase != open ]]; then fault=unexpected-close; return 1; fi
+        pending_view=0 next_view=$((now+3))
+      elif ((now>=limits[desktop] || now-view_time>=60)); then fault=desktop-observation-timeout; return 1; fi
+    fi
+    if [[ -z ${files[state]:-} ]]; then sr_start; fi
+    if ((!pending_view && now>=next_view)); then view_start; pending_view=1 view_time=$now; fi
+    pause_tick
+  done
+  return 1
+}
+main() {
+  stage=B1 boundary=$on
+  log "PLAN DEMO $day $drill $cash $prev $route $module $build"
+  [[ -w $findings && -d $findings ]] || { fault="findings-unavailable"; return 1; }
+  for f in "$CAL_JOB" "$CAL_GUARD" "$CAL_MASK" "$box" "$install/qualified" "$install/approved" "$install/10_loaded_mvid.txt"; do
+    [[ -s $f ]] || { fault=missing-readiness-input; return 1; }
+  done
+  [[ $(<"$install/qualified") == "FastEval50K $build $module" && $(<"$install/10_loaded_mvid.txt") == "$module" ]] || return 1
+  read -r approvals audit extra < "$install/approved" || return 1
+  [[ $approvals == "CAL+TOOLS+SUPERVISOR+FLAT/$day/$drill/$cash/$prev/$route/$module/$build" &&
+    -z $extra && $audit =~ ^[0-9T:.Z-]+$ ]] || { fault=no-calibration-approval; return 1; }
+  ((now>=D-3000 && now<on)) || { fault=outside-readiness-window; return 1; }
+  guard_start
+  while [[ -n ${files[guard]:-} ]]; do check || return 1; pause_tick; done
+  check || return 1
+  read_state || return 1
+  begin eval runs_check 8 python3 "$H/runs_check.py" "$sr"
+  await_lane eval && se stopped --run "$prev" --expect-recovery False --route r2 --min-audit "$audit" --mvid "$module" --build "$build" || return 1
+  reconcile FLAT "$day" || return 1
+  begin desktop setup 1550 bash "$H/row_setup.sh" cal "$cash" "$drill" 1
+  await_lane desktop && grep -Fxq 'ROW READY (disabled): cal' "$file" && inspect off || return 1
+  view_start
+  await_lane desktop && view_end idle && [[ $position == empty ]] || return 1
+  read_state && se stopped --run "$prev" --expect-recovery False --route r2 --min-audit "$audit" --mvid "$module" --build "$build" || return 1
+  log "READINESS PASS"
+  stage=B2 armed=1
+  switch_row enable "$on" idle && check || return 1
+  stage=B3 boundary=$qualify
+  read_state && startup || return 1
+  run=$(sed -n 's/^hb2.run=//p' "$sr")
+  last_sr=$sr
+  reconcile FLAT "$day" || return 1
+  check || return 1
+  log "B3 PASS run $run"
+  stage=B4-B5 boundary=$done_by
+  watch_trade || return 1
+  stage=B6-OFF boundary=$off_by
+  switch_row disable "$off_by" "done" && check || return 1
+  stage=B6 boundary=$settle
+  stopped r3 && check || return 1
+  finish 0 "ROW OFF, verified r3 stop, CAL RECONCILED. POSTING UNVERIFIED. Owner review required. Retain marker."
+}
+request_hold() {
+  TZ=UTC printf -v req '%(%Y-%m-%dT%H:%M:%SZ)T' "$now"
+  begin manual manual_on 23 bash "$box" "$H/manual_on.ps1" 20
+}
+abort() {
+  local reason=$fault attempts=0 reported=0
+  aborting=1
+  clock_now
+  # Do not invoke the desktop, the guard, an evaluator or a notifier ahead of the gated request.
+  request_hold
+  finding ABORT "$stage $reason. HOLD requested, not yet verified. Preserve protection. Owner check findings."
+  while ((now<last)); do
+    if [[ -n ${files[manual]:-} ]]; then
+      if ! await_lane manual || ! grep -q '^Request creation completed ' "$file"; then
+        log "Request failed or switch already exists. Do not overwrite."
+      fi
+      ((++attempts))
+    fi
+    if ! read_state || ! identity; then
+      log "SR unavailable or ambiguous in recovery"
+      if ((blocked)); then residual "Guard blocked, authority unverified."; fi
+      pause_tick; clock_now; continue
+    fi
+    if [[ $current != "$prev" && $run == - ]]; then run=$current; fi
+    args=(--run "$current" --request-utc "$req" --drill "$drill")
+    if [[ $marked == True ]]; then args+=(--marked); fi
+    ack=0
+    if se handoff_ack "${args[@]}"; then ack=1; log "Interim HOLD acknowledged"; fi
+    if [[ $run != - && $current != "$run" ]]; then residual "Unexpected change of active run."; fi
+    if ((blocked)); then residual "Guard blocked. Request and SR may be unavailable."; fi
+    if [[ $switch == 0 && $attempts -lt 2 && $ack == 0 ]]; then request_hold; continue; fi
+    # Existing queued switch or view may have run. Never trust its stale result or submit another enable.
+    if [[ -n ${files[desktop]:-} ]]; then
+      if ! ready desktop; then
+        log "Desktop still occupied, continuing independent SR"
+        pause_tick; clock_now; continue
+      fi
+      collect desktop || log "Prior desktop worker failed"
+    fi
+    view_start
+    if ! await_lane desktop || ! view_end abort; then
+      if ((!reported)); then finding RESIDUAL "Exposure or protection unresolved. Owner manual route required if it persists. No cancellation or Close."; reported=1; fi
+      clock_now; continue
+    fi
+    if [[ $position == long ]]; then
+      if ((!reported)); then finding RESIDUAL "Long remains on existing protection. No OFF. Owner manual route if it persists."; reported=1; fi
+      clock_now; continue
+    fi
+    # Fence pre-drill OFF even without acknowledgement. After that require HOLD or terminal round trip.
+    expires=$((last-60))
+    if ((!ack)) && [[ $position != flat ]]; then expires=$((D-5)); fi
+    if ((now>=expires)); then break; fi
+    if [[ $position == empty && $marked == True ]]; then
+      if ((!reported)); then finding RESIDUAL "Reservation without terminal entry proof. No OFF until resolved."; reported=1; fi
+      clock_now; continue
+    fi
+    if ! switch_row disable "$expires" abort; then
+      log "Disable not confirmed. Inspect OFF independently, never retry blind."
+      inspect off || break
+    fi
+    if stopped emergency && check; then
+      finish 1 "ABORT. ROW OFF, verified emergency shutdown and stopped reconciliation. Retain any switch and marker. Owner review."
+    fi
+    break
+  done
+  residual "$stage $reason."
+}
+main || {
+  if ((armed)); then abort; fi
+  finding ABORT "Readiness failed ($fault). No enable issued."
+  finish 2 "Preflight stopped before switch-on. Verify any disabled setup and retain A12."
+}

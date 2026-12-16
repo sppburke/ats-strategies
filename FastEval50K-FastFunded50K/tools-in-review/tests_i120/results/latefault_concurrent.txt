@@ -1,0 +1,12 @@
+latefault exit 3, expected fault-specific assertion was not reached. Captured test trace follows.
+bot/impl_caltools4/.tmp/tmp0xyp_mgp/.tmp/tmpqiv66uim/latefault/box_ps.sh WORK/.tmp/tmp0xyp_mgp/tools/state_read.ps1 20 
+2026-12-15T18:16:09-06:00 END 1797380169.000000_101_guard rc=0
+2026-12-15T18:16:14-06:00 START 1797380174.000000_103_guard budget=5 true
+2026-12-15T18:16:14-06:00 END 1797380174.000000_103_guard rc=0
+2026-12-15T18:16:19-06:00 START 1797380179.000000_104_guard budget=5 true
+2026-12-15T18:16:19-06:00 END 1797380179.000000_104_guard rc=0
+2026-12-15T18:16:19-06:00 END 1797380169.000000_102_SR rc=0
+2026-12-15T18:16:20-06:00 START 1797380180.000000_105_SE-handoff_ack budget=6 python3 WORK/.tmp/tmp0xyp_mgp/tools/state_eval.py handoff_ack WORK/.tmp/tmp0xyp_mgp/.tmp/tmpqiv66uim/latefault/2026-12-16_zhce30rc/1797380169.000000_102_SR --day 2026-12-16 --run 0f1e2d3c4b5a69788796a5b4c3d2e1f0 --request-utc 2026-12-16T00:16:09.0000000Z --drill 18:30 --mvid 4e30931a-0000-4000-8000-123456789abc --build v37
+2026-12-15T18:16:22-06:00 END 1797380180.000000_105_SE-handoff_ack rc=0
+2026-12-15T18:16:22-06:00 FINDING_cal_2026-12-16_zhce30rc_RESIDUAL_106 uncertain earlier operation or evidence dispute Owner manual recovery required. Verify queue, exposure, protection, OFF, shutdown and stopped account. No automated Close.
+2026-12-15T18:16:22-06:00 FINDING_cal_2026-12-16_zhce30rc_END_107 UNRESOLVED. Preserve evidence and switch. uncertain earlier operation or evidence dispute

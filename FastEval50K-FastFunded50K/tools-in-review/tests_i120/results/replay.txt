@@ -1,0 +1,185 @@
+legacy ['v35_runs runs_check cases 31, as intended 31']
+unchanged_findings ['48 cases replayed']
+adapted_findings ['48 cases replayed']
+unchanged_se TOTAL cases 307, as intended 220
+new difference BAD  handoff_ack unmarked ok                                        want PASS       got FAIL       ['complete route and event
+new difference BAD  handoff_ack marked ok                                          want PASS       got FAIL       ['complete route and event
+new difference BAD  R105: marked stop with the wrong signal                        want UNRESOLVED got FAIL       ["--min-audit given; froze
+new difference BAD  marked stop, record pendingDate wrong                          want UNRESOLVED got FAIL       ["--min-audit given; froze
+new difference BAD  R107: marked stop carrying a marker from another date          want UNRESOLVED got FAIL       ["frozen held/manualHold m
+new difference BAD  R107: fault after cal_done, then a marked stop                 want UNRESOLVED got FAIL       ['no additional safety fau
+new difference BAD  R107: marked stop with an incomplete frozen heartbeat          want UNRESOLVED got FAIL       ['frozen heartbeat complet
+new difference BAD  R109: stopped with the safety HOLD retained                    want UNRESOLVED got FAIL       ['no additional safety fau
+new difference BAD  clean stop after a handoff (manual HOLD alone) ok              want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R109: frozen manualHold=True, held=False                       want UNRESOLVED got FAIL       ["frozen held/manualHold m
+new difference BAD  R109: commission-HOLD calibration stopped with held=False      want UNRESOLVED got FAIL       ["frozen held/manualHold m
+new difference BAD  R110: r2 run with an unexpected handoff                        want UNRESOLVED got FAIL       ["r2: no manual transition
+new difference BAD  R110: r1 frozen audit before its handoff                       want UNRESOLVED got FAIL       ['r1: exactly one manual t
+new difference BAD  R110: r1 with the switch already absent                        want UNRESOLVED got FAIL       ['r1: one MANUAL ON for th
+new difference BAD  R110: r3 commission HOLD then MANUAL ON                        want UNRESOLVED got FAIL       ["--min-audit given; froze
+new difference BAD  R112 F3: r1 with a MANUAL OFF before the stop                  want UNRESOLVED got FAIL       ['r1: exactly one manual t
+new difference BAD  R112 F3: r1 frozen audit 1 s before the embedded handoff time  want UNRESOLVED got FAIL       ['r1: exactly one manual t
+new difference BAD  R113 seq A7 handoff_ack ok                                     want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R113 seq A8 stopped r1 ok                                      want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R113 seq A12 stopped r2 ok                                     want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R113 F4: 'order' line in A8                                    want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R113 F4: 'order' line in A12                                   want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R113 F4: 'exit wanted' line in A8                              want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R113 F4: 'exit wanted' line in A12                             want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'retaining account ' in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'retaining account ' in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'account obstacle: ' in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'account obstacle: ' in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'stop coverage 1/1,' in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'stop coverage 1/1,' in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'cash observed 5056' in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'cash observed 5056' in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: drill line in R1's preamble at A8                     want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: drill line in R2's preamble at A12                    want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R115 F4: non-zero exposure line in A8                          want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R115 F4: non-zero exposure line in A12                         want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R116 F4: spaced non-zero exposure in A8                        want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R116 F4: spaced non-zero exposure in A12                       want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R118 F4: reconnect audit line in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R118 F4: reconnect audit line in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R123 F1: A7 documented+clear                                   want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: A8 documented+clear                                   want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: A8 documented, no clearance                           want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: A8 connected report, live Disconnected                want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: A12 R2 documented+clear                               want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: A12 R2 connected report, live Disconnected            want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A8 cut inside the word                           want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 cut inside the word                       want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A8 cut to one letter                             want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 cut to one letter                         want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A8 PreviousStatus=garbage, deferral+clear        want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 PreviousStatus=garbage, deferral+clear    want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A8 PreviousPriceStatus=garbage, connected report want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 PreviousPriceStatus=garbage, connected report want UNRESOLVED got FAIL       ['connection history: 
+new difference BAD  R123 F1: R125 A8 second deferral+clear cycle                   want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 second deferral+clear cycle               want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A7 two deferred updates, one clearance           want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: R125 A8 two deferred updates, one clearance           want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: R125 A12 R2 two deferred updates, one clearance       want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: R125 A8 ConnectionLost report                         want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 ConnectionLost report                     want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A7 Disconnecting previous values, connected report want PASS       got FAIL       ['persistent gate on the
+new difference BAD  R123 F1: R125 A8 Disconnecting previous values, connected report want PASS       got FAIL       ['persistent gate on the
+new difference BAD  R123 F1: R125 A12 R2 Disconnecting previous values, connected report want PASS       got FAIL       ['persistent gate on
+v35_se TOTAL cases 307, as intended 220
+new difference BAD  flat_start ok                                                  want PASS       got FAIL       ['successful current sessi
+new difference BAD  clean_restart ok                                               want PASS       got FAIL       ['successful current sessi
+new difference BAD  clean_restart with the 18:30 drill ok                          want PASS       got FAIL       ['successful current sessi
+new difference BAD  handoff_ack unmarked ok                                        want PASS       got FAIL       ['complete route and event
+new difference BAD  handoff_ack marked ok                                          want PASS       got FAIL       ['complete route and event
+new difference BAD  cal_done ok (target)                                           want PASS       got FAIL       ['complete route and event
+new difference BAD  cal_done ok (FPX)                                              want PASS       got FAIL       ['complete route and event
+new difference BAD  stopped marked ok                                              want PASS       got FAIL       ["--min-audit given; froze
+new difference BAD  R105: marked stop with the wrong signal                        want UNRESOLVED got FAIL       ["--min-audit given; froze
+new difference BAD  marked stop, record pendingDate wrong                          want UNRESOLVED got FAIL       ["--min-audit given; froze
+new difference BAD  R107: marked stop carrying a marker from another date          want UNRESOLVED got FAIL       ["frozen held/manualHold m
+new difference BAD  R107: fault after cal_done, then a marked stop                 want UNRESOLVED got FAIL       ['no additional safety fau
+new difference BAD  R107: marked stop with an incomplete frozen heartbeat          want UNRESOLVED got FAIL       ['frozen heartbeat complet
+new difference BAD  R109: stopped with the safety HOLD retained                    want UNRESOLVED got FAIL       ['no additional safety fau
+new difference BAD  clean stop after a handoff (manual HOLD alone) ok              want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R109: frozen manualHold=True, held=False                       want UNRESOLVED got FAIL       ["frozen held/manualHold m
+new difference BAD  R109: commission-HOLD calibration stopped with held=False      want UNRESOLVED got FAIL       ["frozen held/manualHold m
+new difference BAD  R110: r2 run with an unexpected handoff                        want UNRESOLVED got FAIL       ["r2: no manual transition
+new difference BAD  R110: r1 frozen audit before its handoff                       want UNRESOLVED got FAIL       ['r1: exactly one manual t
+new difference BAD  R110: r1 with the switch already absent                        want UNRESOLVED got FAIL       ['r1: one MANUAL ON for th
+new difference BAD  R110: r3 commission HOLD then MANUAL ON                        want UNRESOLVED got FAIL       ["--min-audit given; froze
+new difference BAD  R112 F3: r1 with a MANUAL OFF before the stop                  want UNRESOLVED got FAIL       ['r1: exactly one manual t
+new difference BAD  R112 F3: r1 frozen audit 1 s before the embedded handoff time  want UNRESOLVED got FAIL       ['r1: exactly one manual t
+new difference BAD  A11 after a proper r1 handoff (ok)                             want PASS       got FAIL       ['successful current sessi
+new difference BAD  R113 seq A4 flat_start ok                                      want PASS       got FAIL       ['successful current sessi
+new difference BAD  R113 seq A7 handoff_ack ok                                     want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R113 seq A8 stopped r1 ok                                      want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R113 seq A11 clean_restart after r1 ok                         want PASS       got FAIL       ['successful current sessi
+new difference BAD  R113 seq A12 stopped r2 ok                                     want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R113 F4: 'order' line in A8                                    want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R113 F4: 'order' line in A12                                   want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R113 F4: 'exit wanted' line in A8                              want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R113 F4: 'exit wanted' line in A12                             want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R113 F4 control: 'signal skipped' (not trading evidence) in A4 want PASS       got FAIL       ['successful current sessi
+new difference BAD  R114 F4: 'retaining account ' in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'retaining account ' in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'account obstacle: ' in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'account obstacle: ' in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'stop coverage 1/1,' in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'stop coverage 1/1,' in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'cash observed 5056' in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: 'cash observed 5056' in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4 control: 'USD CashValue' line in A4 (no trade needed)  want PASS       got FAIL       ['successful current sessi
+new difference BAD  R114 F4: drill line in R1's preamble at A8                     want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R114 F4: drill line in R2's preamble at A12                    want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R115 F1 control: refused fresh manual startup text is not a startup line want PASS       got FAIL       ['successful cur
+new difference BAD  R115 F4: non-zero exposure line in A8                          want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R115 F4: non-zero exposure line in A12                         want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R115 F4 control: the all-zero agreeing exposure line in A4     want PASS       got FAIL       ['successful current sessi
+new difference BAD  R116 F4: spaced non-zero exposure in A8                        want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R116 F4: spaced non-zero exposure in A12                       want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R118 F4: reconnect audit line in A8                            want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R118 F4: reconnect audit line in A12                           want UNRESOLVED got FAIL       ['flat history: only the d
+new difference BAD  R123 F1: A4 documented+clear                                   want PASS       got FAIL       ['successful current sessi
+new difference BAD  R123 F1: A4 all connected                                      want PASS       got FAIL       ['successful current sessi
+new difference BAD  R123 F1: R125 A4 two deferred updates, one clearance           want PASS       got FAIL       ['successful current sessi
+new difference BAD  R123 F1: R125 A4 Disconnecting previous values, connected report want PASS       got FAIL       ['successful current ses
+new difference BAD  R123 F1: A7 documented+clear                                   want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: A8 documented+clear                                   want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: A8 documented, no clearance                           want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: A8 connected report, live Disconnected                want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: A11 R2 documented+clear, R1 documented+clear          want PASS       got FAIL       ['successful current sessi
+new difference BAD  R123 F1: A12 R2 documented+clear                               want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: A12 R2 connected report, live Disconnected            want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: B3 scheduled run, all connected                       want PASS       got FAIL       ['successful current sessi
+new difference BAD  R123 F1: R125 A8 cut inside the word                           want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 cut inside the word                       want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A8 cut to one letter                             want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 cut to one letter                         want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A8 PreviousStatus=garbage, deferral+clear        want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 PreviousStatus=garbage, deferral+clear    want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A8 PreviousPriceStatus=garbage, connected report want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 PreviousPriceStatus=garbage, connected report want UNRESOLVED got FAIL       ['connection history: 
+new difference BAD  R123 F1: R125 A8 second deferral+clear cycle                   want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 second deferral+clear cycle               want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A7 two deferred updates, one clearance           want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: R125 A8 two deferred updates, one clearance           want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: R125 A11 predecessor R1 two deferred updates, one clearance want PASS       got FAIL       ['successful current
+new difference BAD  R123 F1: R125 A11 R2 two deferred updates, one clearance       want PASS       got FAIL       ['successful current sessi
+new difference BAD  R123 F1: R125 A12 R2 two deferred updates, one clearance       want PASS       got FAIL       ['persistent gate on the s
+new difference BAD  R123 F1: R125 A8 ConnectionLost report                         want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A12 R2 ConnectionLost report                     want UNRESOLVED got FAIL       ['connection history: only
+new difference BAD  R123 F1: R125 A7 Disconnecting previous values, connected report want PASS       got FAIL       ['persistent gate on the
+new difference BAD  R123 F1: R125 A8 Disconnecting previous values, connected report want PASS       got FAIL       ['persistent gate on the
+new difference BAD  R123 F1: R125 A11 predecessor R1 Disconnecting previous values, connected report want PASS       got FAIL       ['succes
+new difference BAD  R123 F1: R125 A11 R2 Disconnecting previous values, connected report want PASS       got FAIL       ['successful current
+new difference BAD  R123 F1: R125 A12 R2 Disconnecting previous values, connected report want PASS       got FAIL       ['persistent gate on
+unchanged_rc cases 26, as intended 22
+v35_rc cases 26, as intended 23
+unchanged_t113 old: 6 of 6 as intended
+unchanged_runs runs_check cases 31, as intended 31
+v35_runs runs_check cases 31, as intended 31
+unchanged_findings 48 cases replayed
+new difference CHANGE B1 scheduled 0 1
+new difference CHANGE B1 scheduled handoff 0 1
+new difference CHANGE B1 miss emergency 0 1
+new difference CHANGE B1 abort emergency 0 1
+new difference CHANGE B5 active valid 0 1
+new difference CHANGE B5 stopped valid 0 1
+new difference CHANGE B5 stopped wrong signal 3 1
+new difference CHANGE B5 stopped early booking 3 1
+new difference CHANGE B5 stopped missing observations 3 1
+adapted_findings 48 cases replayed
+new difference CHANGE B1 scheduled 0 1
+new difference CHANGE B1 scheduled handoff 0 1
+new difference CHANGE B1 miss emergency 0 1
+new difference CHANGE B1 abort emergency 0 1
+new difference CHANGE ordinary target 0 1
+new difference CHANGE ordinary stop 0 1
+new difference CHANGE ordinary fpx 0 1
+new difference CHANGE B4 valid retry 0 1
+new difference CHANGE B5 active valid 0 1
+new difference CHANGE B5 stopped valid 0 1
+new difference CHANGE B5 stopped wrong signal 3 1
+new difference CHANGE B5 stopped early booking 3 1
+new difference CHANGE B5 stopped missing observations 3 1

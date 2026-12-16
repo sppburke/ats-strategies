@@ -6,7 +6,7 @@ the logs and in Wednesday's tools; the rename takes effect with v34 (FastEval50K
 with them before v34's install. Reports, LOG.md and evidence keep the old name. Saved in all three repos (owner, 15 Dec ~23:00):
 folder `FastEval50K-FastFunded50K/` in ats-strategies, ninja-bot and orderflox-strategies (see the end of this file).
 
-Last updated: Wednesday 16 Dec 2026, 00:10 CT, by the Claude session on the owner's main account (the claude-da2 account is no longer
+Last updated: Wednesday 16 Dec 2026, 06:27 CT, by the Claude session on the owner's main account (the claude-da2 account is no longer
 used for this work: owner, 15 Dec ~22:35: "make sure that whatever you do it is accessible to any agent and not tied to 1"). Update this
 file at every milestone. All times are US Central (CT). The owner is "the owner" (they/them).
 
@@ -45,8 +45,12 @@ open, VBreak2 at midday, flat at each slot end), then trade the funded account w
 | **v33** | f357f723f00b8a43220310f5923cb164059cbbc6de4b3029fcf2505bb99dcdbd | I110; **R124: install for regressions + flat tests YES ("Install v33 over v32 at 16:00 CT"); calibration NO** |
 | v34 | 33d54864bf4c4c67fd10e4a336b1e73a9e149676085e94aaa94935f65ba29df2 | I112 IMPLEMENTED 15 Dec 23:00 = R124 §§2.1-2.8 (A-D) + §3.3 HIGH funded guard (762/762 R124 scenarios, evaluation and funded histories unchanged); offline compile clean; for the calibration; review R126 running; renamed FastEval50K v34 (with the tools) after R126, before its install |
 | **FastEval50K v35** | 46a905f235ab86adf3e6b88b29d2f78e0ae4ab62e76059a299a88f93ff8f3d7a | I113 IMPLEMENTED 15 Dec 23:38 = R126 §§2.1-2.9 (A+B) + §3.3 HIGH + the rename (FastEval50K.cs, label `FastEval50K v35`, state folder `FastEval50K`; histories unchanged; offline compile clean); R126: v34 regressions/flat YES, calibration NO, needs this successor; review R128; the next installed build (the owner's rename applies here, since v34 will not be installed) |
-| FastEval50K v36 | (queued) | I114 = R128 §§2.1-2.7 + §3.3 HIGH + namespace FastPass -> FastEval; R128 (v35): regressions/flat YES, calibration NO, needs v36; review R130; becomes the next installed build if approved (v35 otherwise) |
-| FastFunded50K v1 | 3c613183867a1892c216c3e8fec55555da8ccc5991fd52f3b841e96726b25b27 | FF1 IMPLEMENTED 15 Dec 22:45 on the v33 base: preset 11 only, own state folder, R124 §3.3 HIGH guard; v11 reference matched exactly (3,173 trades, 45 payouts, $110,612.00, 0 differences); offline compile clean; review RFF1 pending; not for live use before it absorbs v34's corrections |
+| FastEval50K v36 | 110833028e287c9e2014dc1a245f3905d1dc1848cefa6f79a277b2068656d2ef | I114 IMPLEMENTED 16 Dec 00:50 = R128 §§2.1-2.7 + §3.3 HIGH + namespace FastPass -> FastEval (histories unchanged; offline compile clean); R128 (v35): regressions/flat YES, calibration NO, needs v36; review R130; becomes the next installed build if approved (v35 otherwise) |
+| FastEval50K v37 | 6f4700027bd0ca797aa4bd30de9cff7b52f13207210076855251670202249949 | I115 IMPLEMENTED 16 Dec 01:59 = R130 §§2.1-2.6 + §3.3 HIGH (histories unchanged; offline compile clean); R130 (v36): regressions YES, flat tests YES conditional, calibration NO, "V36 is preferable to v35"; review R131 |
+| FastEval50K v38 | 550efd26a21d1160f7a15fa1a5748a07a33e3fdc1a25bf3746422d356be9feaf | I117 IMPLEMENTED 16 Dec 03:38 = R131 §§2.1-2.6 + §3.3 HIGH (histories unchanged; offline compile clean); R131 (v37): regressions YES, flat tests YES conditional, calibration NO, "V37 is preferable to v36"; review R133 |
+| FastEval50K v39 | 15042cc43a987cd21ec6e36ccbac3093909fc71d230c31165cafa7440b9e164a | I119 IMPLEMENTED 16 Dec 05:08 = R133 §§2.1-2.6 + §3.3 HIGH (offline compile clean); R133 (v38): regressions YES, flat tests YES conditional, calibration NO (4 items), "V38 is preferable to v37"; review R135 |
+| FastEval50K v40 | (queued) | I121 = R135 §§2.1-2.6 + §3.3 HIGH; R135 (v39): regressions YES, flat tests YES conditional, calibration NO (4 items), "V39 is preferable to v38"; review R137 |
+| FastFunded50K v1 | 3c613183867a1892c216c3e8fec55555da8ccc5991fd52f3b841e96726b25b27 | FF1 IMPLEMENTED 15 Dec 22:45 on the v33 base: preset 11 only, own state folder, R124 §3.3 HIGH guard; v11 reference matched exactly (3,173 trades, 45 payouts, $110,612.00, 0 differences); offline compile clean; RFF1b (16 Dec 01:45): READY FOR THE ANALYZER CHECK (needs an install window on the box); funded defects 5.2-5.7 and the evaluation bot's live corrections (incl. their application to ordinary trade types 2/3) before any live use |
 
 Reviews (all in `2026-12-08-per-future/reports/`): R122 (v32 code), R123 (tools), R124 (v33 code), R125 (tools: READY AFTER FIXES),
 R127 (tools after R125's fixes: **TOOLS READY**, "Required fixes: None"; v33 install YES, flat tests A2-A13 YES).
@@ -78,10 +82,52 @@ CostPerMicro 2, VerifiedRoundTurn -1, CashOnlyEntryPerMicro -1. Never an automat
   `ats-chain-rff1b` after the v35 chain.
 - systemd user unit `ats-chain-v35` (`bot/impl_v35/chain_v35.sh`): I113 FastEval50K v35 done 23:38 (compile clean, pack `review_live32`) ->
   R128 done 23:57 (READY FOR DRILLS AFTER FIXES; v36 needed for the calibration) -> I111 calibration tools (now also the rename of every tool and the next installer; `bot/caltools_prep.sh`).
-- Unit `ats-chain-v36` after it: I114 FastEval50K v36 -> compile + pack `review_live33` -> R130 (v36 review) -> R129 (tools review of
-  I111's result; prompt and pack written when I111 ends). Then RFF1b (unit `ats-chain-rff1b`). FastFunded50K v2 (absorbing v36 and
+- I111 (calibration tools, tools rename, next installer, supervisor) done 00:36: bot/impl_caltools (SUPERVISOR.md, tools/RUNBOOK_cal.md,
+  tools/install_next/); not yet reviewed. Unit `ats-chain-v36`: I114 FastEval50K v36 done 00:50 (compile clean, pack `review_live33`)
+  -> R130 done 01:13 (READY FOR DRILLS AFTER FIXES: v37 needed for the calibration) -> R129 done 01:30: **NOT READY** (installer I1-I4,
+  B3-B5 evidence, supervisor S1 CRITICAL: OFF despite evidence of an open position, S2-S9; neither the next installation nor the
+  automated calibration approved). Then RFF1b done 01:45 (READY FOR THE ANALYZER CHECK), unit `ats-chain-v37` (I115 v37 done 01:59 -> R131 done 02:18: READY FOR DRILLS AFTER FIXES, v38 needed), unit `ats-chain-caltools2`
+  (I116 = R129 corrections done 03:04 -> R132 done 03:23: **NOT READY**, F1 CRITICAL: OFF after the bot's own exposure faults; F2-F12),
+  then unit `ats-chain-v38` (I117 v38 done 03:38 -> R133 done 04:02: 4 items before calibration), then unit `ats-chain-caltools3`
+  (I118 = R132 corrections done 04:36 -> R134 done 04:55: **NOT READY**, two new CRITICAL), then unit `ats-chain-v39`
+  (I119 v39 done 05:08 -> R135 done 05:25: 4 items before calibration), then unit `ats-chain-caltools4` (I120 = Decision A
+  only: installation + flat tests, done 05:55; flat-test OFF at A8/A12 now by the owner by hand -> R136 done 06:11: **NOT READY**,
+  eight more items), then unit `ats-chain-v40` (I121 v40 started 06:12 -> R137), then unit `ats-chain-ff2` (FastFunded50K v2 on v39 +
+  RFF1b's corrections -> RFF2). No further tools round until the owner chooses the approach. Then RFF1b (unit `ats-chain-rff1b`). FastFunded50K v2 (absorbing v36 and
   RFF1b) later.
 - Check: `systemctl --user list-units 'ats-chain-*' 'ats-lane-*'`; results appear as `prompts/DONE_<name>` and `reports/<name>.md`.
+
+## To ask the owner (morning of 16 Dec)
+
+Each code-review round finds a new set of edge-case defects before the calibration (R126: 9 items, R128: 7, R130: 6, R131: 6, R133: 4, R135: 4; several now about earlier corrections), all
+about inconsistent account evidence; R130 §5: worst simulated DEMO outcome one to three micros of unintended exposure, and "the FPX
+ceiling provides no dollar-loss bound for surviving exposure or an unprotected reversal". Ask with options: keep running rounds
+until a reviewer approves the calibration (current rule; v37 queued), or another stopping rule for the DEMO-only calibration
+(for example: run it with the latest build once the remaining items need inconsistent provider evidence only and the tools are
+approved), keeping full approval before any real-money use.
+Calibration design (tools): three tools reviews, three NOT READY, each with a new CRITICAL in the automated switch-off or settlement
+logic (R129 S1, R132 F1, R134 3.1 + 3.2). Options to offer: (1) keep automated monitoring and the protective HOLD but no automated
+OFF: after the calibration the bot is held anyway (the expected "commission unverified" HOLD and the recovery marker), the row is
+switched off by the owner by hand the next morning, with the stopped reconciliation run by the tools then (removes the automated-OFF
+class of findings; one manual step, no presence at 18:15-18:45); (2) supervised calibration with the owner at a7-max 18:15-18:45
+(the earlier R109 route); (3) keep the fully automated design through more review rounds. Meanwhile Decision A (installation and
+flat tests of the newer build) is corrected and reviewed on its own (I120 -> R136). I120 concluded that a fully safe automated
+OFF needs an interlock inside the strategy (none of the builds has one), so in the new tools the flat tests' two switch-offs (A8,
+A12) default to the owner by hand; a strategy-side interlock (a reviewed code change) would make them automatic again.
+Also tell the owner (RFF1b section 7): most live corrections so far protect the one-micro drill (type 4); ordinary trades (types
+2/3, up to 40 micros funded) and R124 §2.9's multi-fill, multi-pair, partial-FPX, concurrency and reconnection cases still need
+their own qualification before real money.
+
+## Decisions to ask the owner (prepared 16 Dec 06:25; ask when the owner is back, recommended option first)
+
+1. **Next installation tools.** Four tools reviews (R129, R132, R134, R136) were all NOT READY; the rebuilt installer and flat-test
+   route keep drawing new findings. Recommended: build the next installation (FastEval50K v39 or v40, install + flat tests, no
+   calibration) on the R127-approved Wednesday tools plus only the rename and class-migration deltas, reviewed as a small delta.
+   Alternative: keep correcting the rebuilt tools (I122 on R136's nine items), no fixed end.
+2. **Calibration design** (the options above): no automated OFF (owner OFF next morning), or supervised with the owner at a7-max,
+   or keep the fully automated design.
+3. **Code rounds** (items per round 9, 7, 6, 6, 4, 4): keep going until a reviewer approves the calibration, or a stopping rule
+   for the DEMO-only calibration with full approval still required before real money.
 
 ## Where things are
 

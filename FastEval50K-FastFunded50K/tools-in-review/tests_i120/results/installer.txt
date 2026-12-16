@@ -1,0 +1,45 @@
+Analyzer control PASS
+Analyzer existing PASS
+Analyzer modal PASS
+Analyzer foreign PASS
+Analyzer duplicate PASS
+Analyzer foreground PASS
+Analyzer stale PASS
+Analyzer ambiguous PASS
+Analyzer uncertain PASS
+Analyzer wrong-role PASS
+Analyzer wrong-owner PASS
+Analyzer wrong-title PASS
+Analyzer disabled PASS
+Analyzer after-close PASS
+Analyzer picker-owner PASS
+New Strategy control PASS
+New Strategy existing PASS
+New Strategy modal PASS
+New Strategy foreign PASS
+New Strategy duplicate PASS
+New Strategy foreground PASS
+New Strategy stale PASS
+New Strategy ambiguous PASS
+New Strategy uncertain PASS
+New Strategy grid PASS
+New Strategy editor-owner PASS
+steps 5 and 6 conflicting, same-line, repeated, buried, missing and malformed identities refused before paper change
+v38 fresh stage and run_queue both roles and module PASS
+v38 fresh stage and run_queue wrong-output PASS
+v38 fresh stage and run_queue silent PASS
+v38 fresh stage and run_queue stale PASS
+v39 fresh stage and run_queue both roles and module PASS
+v39 fresh stage and run_queue wrong-output PASS
+v39 fresh stage and run_queue silent PASS
+v39 fresh stage and run_queue stale PASS
+v39 fresh stage and run_queue no-end PASS
+v39 fresh stage and run_queue no-start PASS
+v39 fresh stage and run_queue out-of-run PASS
+v39 fresh stage and run_queue truncated PASS
+v39 fresh stage and run_queue rotation PASS
+v39 fresh stage and run_queue error PASS
+v39 fresh stage and run_queue boundary PASS
+v39 fresh stage and run_queue extra PASS
+v39 fresh stage and run_queue reversed PASS
+v39 fresh stage and run_queue badmeta PASS

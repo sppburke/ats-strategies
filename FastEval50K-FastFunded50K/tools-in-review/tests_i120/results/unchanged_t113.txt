@@ -1,0 +1,14 @@
+ok   [new] F2: CRLF line ends                                         want RECONCILED got RECONCILED 
+ok   [new] F2: vertical tab joins two lines                           want NOT        got NOT        ['record belongs to the selected account  -> ', "record has exactly the 17 keys in 17 physical lines, one '=' each, no duplicates  -> (16, ['Fun"]
+ok   [new] F2: form feed joins two lines                              want NOT        got NOT        ['record belongs to the selected account  -> ', "record has exactly the 17 keys in 17 physical lines, one '=' each, no duplicates  -> (16, ['Fun"]
+ok   [new] F2: UTF-8 BOM (the bot's ReadAllLines drops it)            want RECONCILED got RECONCILED 
+ok   [new] F2: no final line break                                    want RECONCILED got RECONCILED 
+ok   [new] F2: blank line after the last (18 physical lines)          want NOT        got NOT        ["record has exactly the 17 keys in 17 physical lines, one '=' each, no duplicates  -> (18, ['Fun"]
+new: 6 of 6 as intended
+ok   [old] F2: CRLF line ends                                         want RECONCILED got RECONCILED 
+ok   [old] F2: vertical tab joins two lines                           want NOT        got NOT        ['record belongs to the selected account  -> ', "record has exactly the 17 keys in 17 physical lines, one '=' each, no duplicates  -> (16, ['Fun"]
+ok   [old] F2: form feed joins two lines                              want NOT        got NOT        ['record belongs to the selected account  -> ', "record has exactly the 17 keys in 17 physical lines, one '=' each, no duplicates  -> (16, ['Fun"]
+ok   [old] F2: UTF-8 BOM (the bot's ReadAllLines drops it)            want RECONCILED got RECONCILED 
+ok   [old] F2: no final line break                                    want RECONCILED got RECONCILED 
+ok   [old] F2: blank line after the last (18 physical lines)          want NOT        got NOT        ["record has exactly the 17 keys in 17 physical lines, one '=' each, no duplicates  -> (18, ['Fun"]
+old: 6 of 6 as intended

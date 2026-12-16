@@ -1,0 +1,12 @@
+PLAN ONLY 2026-12-17 CT FastEval50K v35 DEMO Simulation, trading day 2026-12-18
+2026-12-17 17:40:00 CST readiness: approval and flat receipts, guard, SR, runs_check, SE stopped r2 and reconcile.sh FLAT 2026-12-18
+B1 row_setup.sh cal 50565.08 18:30 1, fp_3_inspect_off.py, tabs_full.py
+2026-12-17 18:15:00 CST B2 latest confirmed enable: guarded fp_3_enable.py and fp_3_inspect_on.py
+2026-12-17 18:25:00 CST latest B3: box_ps.sh state_read.ps1 20, state_eval.py clean_restart --prev-run 22222222222222222222222222222222 --prev-route r2 --drill 18:30 --mvid 4e30931a-0000-4000-8000-123456789abc --build v35 and reconcile.sh FLAT 2026-12-18
+2026-12-17 18:30:00 CST B4 continuous SR + tabs_full.py, submission by 2026-12-17 18:31:00 CST, entry within 30 s, bracket within 15 s, timed exit fill+600 s
+2026-12-17 18:43:00 CST latest B5: state_eval.py cal_done --run R3, complete flat tabs_full.py
+2026-12-17 18:45:00 CST latest ordinary OFF: guarded fp_4_disable.py, fp_3_inspect_off.py, SR, SE stopped --run R3 --route r3 --expect-recovery True
+2026-12-17 18:52:00 CST latest B6: reconcile.sh CAL 2026-12-18 ENTRY_CASH R3 COUNT:SHA256 18:30
+Any armed fault/deadline: box_ps.sh manual_on.ps1 20 FIRST, FINDING, SR + SE handoff_ack --run CURRENT --request-utc REQ --drill 18:30 [--marked], tabs_full.py
+Only proven flat: OFF, SR + SE stopped --route emergency, stopped reconciliation
+2026-12-17 18:55:00 CST final unresolved cutoff, preserve protection and switch, FINDING for owner

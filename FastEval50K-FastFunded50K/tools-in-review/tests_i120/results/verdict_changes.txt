@@ -1,0 +1,112 @@
+unchanged_se (51 changed from I118)
+  UNRESOLVED -> FAIL  R109: frozen manualHold=True, held=False
+  UNRESOLVED -> FAIL  R109: stopped with the safety HOLD retained
+  UNRESOLVED -> FAIL  R110: r1 frozen audit before its handoff
+  UNRESOLVED -> FAIL  R110: r1 with the switch already absent
+  UNRESOLVED -> FAIL  R110: r2 run with an unexpected handoff
+  UNRESOLVED -> FAIL  R112 F3: r1 frozen audit 1 s before the embedded handoff time
+  UNRESOLVED -> FAIL  R112 F3: r1 with a MANUAL OFF before the stop
+  UNRESOLVED -> FAIL  R113 F4: 'exit wanted' line in A12
+  UNRESOLVED -> FAIL  R113 F4: 'exit wanted' line in A8
+  UNRESOLVED -> FAIL  R113 F4: 'order' line in A12
+  UNRESOLVED -> FAIL  R113 F4: 'order' line in A8
+  PASS -> FAIL  R113 seq A12 stopped r2 ok
+  PASS -> FAIL  R113 seq A8 stopped r1 ok
+  UNRESOLVED -> FAIL  R114 F4: 'account obstacle: ' in A12
+  UNRESOLVED -> FAIL  R114 F4: 'account obstacle: ' in A8
+  UNRESOLVED -> FAIL  R114 F4: 'cash observed 5056' in A12
+  UNRESOLVED -> FAIL  R114 F4: 'cash observed 5056' in A8
+  UNRESOLVED -> FAIL  R114 F4: 'retaining account ' in A12
+  UNRESOLVED -> FAIL  R114 F4: 'retaining account ' in A8
+  UNRESOLVED -> FAIL  R114 F4: 'stop coverage 1/1,' in A12
+  UNRESOLVED -> FAIL  R114 F4: 'stop coverage 1/1,' in A8
+  UNRESOLVED -> FAIL  R114 F4: drill line in R1's preamble at A8
+  UNRESOLVED -> FAIL  R114 F4: drill line in R2's preamble at A12
+  UNRESOLVED -> FAIL  R115 F4: non-zero exposure line in A12
+  UNRESOLVED -> FAIL  R115 F4: non-zero exposure line in A8
+  UNRESOLVED -> FAIL  R116 F4: spaced non-zero exposure in A12
+  UNRESOLVED -> FAIL  R116 F4: spaced non-zero exposure in A8
+  UNRESOLVED -> FAIL  R118 F4: reconnect audit line in A12
+  UNRESOLVED -> FAIL  R118 F4: reconnect audit line in A8
+  UNRESOLVED -> FAIL  R123 F1: A12 R2 connected report, live Disconnected
+  PASS -> FAIL  R123 F1: A12 R2 documented+clear
+  UNRESOLVED -> FAIL  R123 F1: A8 connected report, live Disconnected
+  PASS -> FAIL  R123 F1: A8 documented+clear
+  UNRESOLVED -> FAIL  R123 F1: A8 documented, no clearance
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 ConnectionLost report
+  PASS -> FAIL  R123 F1: R125 A12 R2 Disconnecting previous values, connected report
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 PreviousPriceStatus=garbage, connected report
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 PreviousStatus=garbage, deferral+clear
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 cut inside the word
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 cut to one letter
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 second deferral+clear cycle
+  PASS -> FAIL  R123 F1: R125 A12 R2 two deferred updates, one clearance
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 ConnectionLost report
+  PASS -> FAIL  R123 F1: R125 A8 Disconnecting previous values, connected report
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 PreviousPriceStatus=garbage, connected report
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 PreviousStatus=garbage, deferral+clear
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 cut inside the word
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 cut to one letter
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 second deferral+clear cycle
+  PASS -> FAIL  R123 F1: R125 A8 two deferred updates, one clearance
+  PASS -> FAIL  clean stop after a handoff (manual HOLD alone) ok
+v35_se (51 changed from I118)
+  UNRESOLVED -> FAIL  R109: frozen manualHold=True, held=False
+  UNRESOLVED -> FAIL  R109: stopped with the safety HOLD retained
+  UNRESOLVED -> FAIL  R110: r1 frozen audit before its handoff
+  UNRESOLVED -> FAIL  R110: r1 with the switch already absent
+  UNRESOLVED -> FAIL  R110: r2 run with an unexpected handoff
+  UNRESOLVED -> FAIL  R112 F3: r1 frozen audit 1 s before the embedded handoff time
+  UNRESOLVED -> FAIL  R112 F3: r1 with a MANUAL OFF before the stop
+  UNRESOLVED -> FAIL  R113 F4: 'exit wanted' line in A12
+  UNRESOLVED -> FAIL  R113 F4: 'exit wanted' line in A8
+  UNRESOLVED -> FAIL  R113 F4: 'order' line in A12
+  UNRESOLVED -> FAIL  R113 F4: 'order' line in A8
+  PASS -> FAIL  R113 seq A12 stopped r2 ok
+  PASS -> FAIL  R113 seq A8 stopped r1 ok
+  UNRESOLVED -> FAIL  R114 F4: 'account obstacle: ' in A12
+  UNRESOLVED -> FAIL  R114 F4: 'account obstacle: ' in A8
+  UNRESOLVED -> FAIL  R114 F4: 'cash observed 5056' in A12
+  UNRESOLVED -> FAIL  R114 F4: 'cash observed 5056' in A8
+  UNRESOLVED -> FAIL  R114 F4: 'retaining account ' in A12
+  UNRESOLVED -> FAIL  R114 F4: 'retaining account ' in A8
+  UNRESOLVED -> FAIL  R114 F4: 'stop coverage 1/1,' in A12
+  UNRESOLVED -> FAIL  R114 F4: 'stop coverage 1/1,' in A8
+  UNRESOLVED -> FAIL  R114 F4: drill line in R1's preamble at A8
+  UNRESOLVED -> FAIL  R114 F4: drill line in R2's preamble at A12
+  UNRESOLVED -> FAIL  R115 F4: non-zero exposure line in A12
+  UNRESOLVED -> FAIL  R115 F4: non-zero exposure line in A8
+  UNRESOLVED -> FAIL  R116 F4: spaced non-zero exposure in A12
+  UNRESOLVED -> FAIL  R116 F4: spaced non-zero exposure in A8
+  UNRESOLVED -> FAIL  R118 F4: reconnect audit line in A12
+  UNRESOLVED -> FAIL  R118 F4: reconnect audit line in A8
+  UNRESOLVED -> FAIL  R123 F1: A12 R2 connected report, live Disconnected
+  PASS -> FAIL  R123 F1: A12 R2 documented+clear
+  UNRESOLVED -> FAIL  R123 F1: A8 connected report, live Disconnected
+  PASS -> FAIL  R123 F1: A8 documented+clear
+  UNRESOLVED -> FAIL  R123 F1: A8 documented, no clearance
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 ConnectionLost report
+  PASS -> FAIL  R123 F1: R125 A12 R2 Disconnecting previous values, connected report
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 PreviousPriceStatus=garbage, connected report
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 PreviousStatus=garbage, deferral+clear
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 cut inside the word
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 cut to one letter
+  UNRESOLVED -> FAIL  R123 F1: R125 A12 R2 second deferral+clear cycle
+  PASS -> FAIL  R123 F1: R125 A12 R2 two deferred updates, one clearance
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 ConnectionLost report
+  PASS -> FAIL  R123 F1: R125 A8 Disconnecting previous values, connected report
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 PreviousPriceStatus=garbage, connected report
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 PreviousStatus=garbage, deferral+clear
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 cut inside the word
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 cut to one letter
+  UNRESOLVED -> FAIL  R123 F1: R125 A8 second deferral+clear cycle
+  PASS -> FAIL  R123 F1: R125 A8 two deferred updates, one clearance
+  PASS -> FAIL  clean stop after a handoff (manual HOLD alone) ok
+unchanged_rc (0 changed from I118)
+v35_rc (0 changed from I118)
+unchanged_t113 (0 changed from I118)
+unchanged_runs (0 changed from I118)
+v35_runs (0 changed from I118)
+unchanged_findings (0 changed from I118)
+adapted_findings (0 changed from I118)
+service (0 changed from I118)

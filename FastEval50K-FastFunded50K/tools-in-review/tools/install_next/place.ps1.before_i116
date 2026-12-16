@@ -1,0 +1,26 @@
+$ErrorActionPreference = 'Stop'
+$nt = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'NinjaTrader 8'
+$dir = Join-Path $nt 'bin\Custom\Strategies'
+$old = Join-Path $dir '@OLD@.cs'
+$new = Join-Path $dir '@NEW@.cs'
+$save = Join-Path $nt 'StrategyArchive\@DATE@'
+$backup = Join-Path $save '@OLD@.cs'
+$src = 'C:\ats\@NEW@_@DATE@.cs'
+function Digest($p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() }
+if ((Digest $src) -cne '@HASH@') { throw 'staged source differs' }
+if ((Digest $old) -cne 'f357f723f00b8a43220310f5923cb164059cbbc6de4b3029fcf2505bb99dcdbd') { throw 'unexpected predecessor, expected v33' }
+if ((Test-Path -LiteralPath $new) -or (Test-Path -LiteralPath $backup)) { throw 'destination exists' }
+$lock = Join-Path $nt '@OLD@'
+$locks = @(Get-ChildItem -LiteralPath $lock -File -Force | Where-Object { $_.Name -match '^DEMO\d+\.lock$' })
+if ($locks.Count -ne 1) { throw 'missing or ambiguous old lock' }
+$handle = [IO.File]::Open($locks[0].FullName, 'Open', 'ReadWrite', 'None')
+try {
+    [IO.Directory]::CreateDirectory($save) | Out-Null
+    $before = Digest $old
+    [IO.File]::Move($old, $backup)
+    if ((Test-Path -LiteralPath $old) -or (Digest $backup) -cne $before) { throw 'archive mismatch' }
+    "archived: $before"
+    [IO.File]::Copy($src, $new, $false)
+    if ((Digest $new) -cne '@HASH@') { throw 'placed file differs' }
+    "placed: @HASH@"
+} finally { $handle.Dispose() }

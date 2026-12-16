@@ -1,0 +1,47 @@
+fault exit 3 OFF False 29 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+switch exit 3 OFF False 31 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+regress exit 3 OFF True 33 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+watch_guard exit 3 OFF False 74 B4-B5 watch-SR-failed-7. HOLD requested, unverified. Preserve protection and switch.
+unapproved exit 2 OFF False 1 Readiness failed. No enable issued. one complete ASCII receipt required
+db exit 3 OFF False 442 B4-B5 database inventory changed. HOLD requested, unverified. Preserve protection and switch.
+lost exit 3 OFF False 530 B4-B5 protection gap before closure. HOLD requested, unverified. Preserve protection and switch.
+hang exit 3 OFF False 27 B2 B2-deadline. HOLD requested, unverified. Preserve protection and switch.
+hang_b3 exit 3 OFF False 36 B3 B3-deadline. HOLD requested, unverified. Preserve protection and switch.
+manual_fail exit 3 OFF False 32 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+record exit 3 OFF True 547 B6 reconcile_CAL-failed-1. HOLD requested, unverified. Preserve protection and switch.
+existing exit 3 OFF False 31 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+sr_fail exit 3 OFF False 29 B3 SR-failed-75. HOLD requested, unverified. Preserve protection and switch.
+b3 exit 1 OFF True 30 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+connection exit 3 OFF False 31 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+clean exit 0 OFF True 
+timed exit 0 OFF True 
+ui_fail exit 3 OFF False 27 B2 enable-uncertain. HOLD requested, unverified. Preserve protection and switch.
+guard exit 3 OFF False 27 B2 guard-failed-7. HOLD requested, unverified. Preserve protection and switch.
+bracket exit 3 OFF False 436 B4-B5 strategy / account IDs differ. HOLD requested, unverified. Preserve protection and switch.
+reserved exit 3 OFF False 443 B4-B5 entry-fill-deadline. HOLD requested, unverified. Preserve protection and switch.
+exit3 exit 3 OFF True 31 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+last exit 3 OFF False 25 B2 last-deadline. HOLD requested, unverified. Preserve protection and switch.
+watch_sr exit 3 OFF False 94 B4-B5 SR-unavailable-30s. HOLD requested, unverified. Preserve protection and switch.
+back exit 3 OFF False 25 B2 clock-disagreement. HOLD requested, unverified. Preserve protection and switch.
+stall exit 3 OFF False 25 B2 clock-disagreement. HOLD requested, unverified. Preserve protection and switch.
+expired exit 3 OFF False 26 B2 enable-timeout. HOLD requested, unverified. Preserve protection and switch.
+expired_sr exit 3 OFF False 35 B3 watch-SR-timeout. HOLD requested, unverified. Preserve protection and switch.
+kill exit 3 OFF False 2 restart unfinished obligation, recovery only. HOLD requested, unverified. Preserve protection and 
+term exit 3 OFF False 24 B2 service-interrupted. HOLD requested, unverified. Preserve protection and switch.
+stale exit 3 OFF False 29 B3 no distinct post-enable startup. HOLD requested, unverified. Preserve protection and switch.
+stale_ack exit 3 OFF False 30 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+refused exit 3 OFF False 689 B4-B5 malformed FPX outcome. HOLD requested, unverified. Preserve protection and switch.
+miss exit 1 OFF True 489 B4-B5 actual-submission-deadline. HOLD requested, unverified. Preserve protection and switch.
+conflict exit 3 OFF False 493 B4-B5 signed exposure contradiction. HOLD requested, unverified. Preserve protection and switch.
+setup_hang exit 3 OFF False 13 B1 B1-deadline. HOLD requested, unverified. Preserve protection and switch.
+unverified exit 3 OFF False 513 B4-B5 actual-submission-deadline. HOLD requested, unverified. Preserve protection and switch.
+recovery_hang exit 3 OFF False 28 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+term_c exit 3 OFF False 28 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+nostart exit 3 OFF False 16 B1 missing complete account view. HOLD requested, unverified. Preserve protection and switch.
+delivery exit 4 OFF False 28 B3 SE-clean_restart-failed-1. HOLD requested, unverified. Preserve protection and switch.
+changed exit 3 OFF False 21 B2 no exact approval. HOLD requested, unverified. Preserve protection and switch.
+kill_between exit 3 OFF False 2 restart unfinished obligation, recovery only. HOLD requested, unverified. Preserve protection and 
+queued_off exit 3 OFF False 613 B6-OFF watch-SR-timeout. HOLD requested, unverified. Preserve protection and switch.
+kill_recovery exit 3 OFF False 2 restart unfinished obligation, recovery only. HOLD requested, unverified. Preserve protection and 
+inspect_fail exit 3 OFF True 626 B6-OFF inspect_off-uncertain. HOLD requested, unverified. Preserve protection and switch.
+latefault exit 3 OFF False 635 B4-B5 unpermitted HOLD or safety fault. HOLD requested, unverified. Preserve protection and swit

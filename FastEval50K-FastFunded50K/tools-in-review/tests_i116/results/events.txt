@@ -1,0 +1,6 @@
+R129 B3-B5 51 callback, truncation and timestamp negatives, settlement and regression vetoes, synchronous return PASS
+S3/S4 heartbeat, record, cash, identity, coverage, submission and skipped-phase negatives PASS
+S1 shared dispatch and real synthetic SQLite vetoes PASS
+Independent cash stable 22222222222222222222222222222222 events 1 sha256 aa738c28d9c6dcad2394b1bef8bf18eb87e9eab19f22ef86b8378ccf10fac677
+Flat transient independent cash changes and gaps rejected
+S2 pinned FLAT stable pass, changed log and stale stop rejected

@@ -1,0 +1,7 @@
+unchanged_rc cases 26, as intended 22
+unchanged_t113 old: 6 of 6 as intended
+unchanged_se TOTAL cases 307, as intended 284
+unchanged_runs runs_check cases 31, as intended 31
+v35_se 307/307
+v35_runs runs_check cases 31, as intended 31
+v35_rc 23/26, three incomplete histories rejected

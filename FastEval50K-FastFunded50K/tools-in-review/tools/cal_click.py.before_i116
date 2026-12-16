@@ -1,0 +1,40 @@
+"""Included verbatim in a single-use standalone calibration switch job by cal_check.py."""
+def check_cal_click(account, enable, expires, pin, expected_orders, expected_exec, switch):
+    import hashlib
+    import re
+    import sqlite3
+    import time
+    from pathlib import Path
+
+    def require(ok):
+        if not ok:
+            raise RuntimeError("unsafe or stale calibration switch")
+    require(re.fullmatch(r"DEMO\d+", account) and time.time() < expires)
+    root = Path.home() / "Documents" / "NinjaTrader 8"
+    state = root / "FastEval50K"
+    db = (root / "db" / "NinjaTrader.sqlite").resolve().as_uri() + "?mode=ro"
+    con = sqlite3.connect(db, uri=True, timeout=1)
+    try:
+        con.execute("BEGIN")
+        accounts = [(i,n,d) for i,n,d in con.execute("SELECT Id,Name,DisplayName FROM Accounts")
+                    if re.fullmatch(r"DEMO\d+", n or "")]
+        require(len(accounts) == 1 and accounts[0][1:] == (account, account))
+        key = (accounts[0][0],)
+        orders = con.execute("SELECT OrderId,OrderState,Quantity,Filled,Instrument,OrderAction FROM Orders WHERE Account=?", key).fetchall()
+        executions = con.execute("SELECT ExecutionId,OrderId,Quantity,MarketPosition,Instrument FROM Executions WHERE Account=?", key).fetchall()
+    finally:
+        con.close()
+    # Fresh all-account independent check at the click point. Unknown rows and states veto the action.
+    require(sorted(str(r[0]) for r in orders) == expected_orders and
+            sorted(str(r[0]) for r in executions) == expected_exec)
+    require(all(inst == 699839150768377 and side in (0,1) and q > 0 for _,_,q,side,inst in executions))
+    require(sum(q if side == 0 else -q for _,_,q,side,_ in executions) == 0)
+    for oid, st, qty, filled, inst, act in orders:
+        fills = [(q,d) for _,order,q,d,_ in executions if order == oid]
+        require(inst == 699839150768377 and act in (0,2) and
+                ((st == 1 and filled == 0) or (st == 2 and qty == filled > 0))
+                and sum(q for q,d in fills) == filled and all(d * 2 == act for q,d in fills))
+    require(all(str(r[1]) in expected_orders for r in executions))
+    require((state / (account + ".manual")).exists() == switch and (not enable or not switch))
+    require(hashlib.sha256((state / (account + ".log")).read_bytes()).hexdigest() == pin)
+    require(time.time() < expires)

@@ -1,0 +1,4 @@
+OK one-shot stage, hashes, old row jobs, separate paths, archive and installation order (static)
+OK base queue, grid, output identity and four negative controls
+OK extreme queue, grid, output identity and four negative controls
+OK click guard with simulated NT database, expiry, digest, switch, foreign account and nonterminal order

@@ -1,0 +1,8 @@
+Evidence WORK/.tmp/tmpcyvpedpd/2026-12-16_k1hd_mv_
+Evidence WORK/.tmp/tmp79bua8ul/2026-12-16_71_i3d8h
+Evidence WORK/.tmp/tmp79bua8ul/2026-12-16_fax8n0ts
+Evidence WORK/.tmp/tmp4ng1889x/2026-12-16_pvtt0gtl
+F11 interruption before commit, during END, pending delivery and restart PASS
+Evidence WORK/.tmp/tmpzw6db5z2/2026-12-16_242xrkfi
+F10 completed watch status 7 immediately disputed PASS
+F12 production revision and all five margin limits, isolation, first-trial binding and changed transport PASS

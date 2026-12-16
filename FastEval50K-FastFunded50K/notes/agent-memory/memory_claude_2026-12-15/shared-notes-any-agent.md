@@ -23,3 +23,6 @@ i'll consolidate later" + "call this new ultimate algo out, along with its purpo
 special folder". Done 23:0x: folder `FastEval50K-FastFunded50K/` + README section (markers fast50k-bots) in ats-strategies, ninja-bot,
 orderflox-strategies (branch fast50k-bots, fast-forwarded into main, pushed). Refresh at milestones with
 NOTES/build_repo_folder.sh then NOTES/save_to_repos.sh (refuses unless clean, on main, level with origin; never forces).
+Note: `uv run ats verify` in /mnt/data/ats-strategies rewrites the tracked data/manifests/verify-report.json; a run without the
+HAR files records a weaker secret check than the committed one, so restore that file (git checkout) unless the report is meant to
+be committed (16 Dec 00:1x: it blocked the repo refresh until restored).

@@ -1,0 +1,38 @@
+unapproved exit 2
+  ['2026-12-15 18:14:35 CST Readiness failed (no-calibration-approval). No enable issued.', '2026-12-15 18:14:35 CST Preflight stopped before switch-on. Verify any disabled setup and retain A12.']
+clean exit 0
+  ['2026-12-15 18:34:14 CST ROW OFF, verified r3 stop, CAL RECONCILED. POSTING UNVERIFIED. Owner review required. Retain marker.']
+timed exit 0
+  ['2026-12-15 18:40:15 CST ROW OFF, verified r3 stop, CAL RECONCILED. POSTING UNVERIFIED. Owner review required. Retain marker.']
+hang exit 3
+  ['2026-12-15 18:15:00 CST B2 B2-deadline. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:55:00 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']
+hang_b3 exit 3
+  ['2026-12-15 18:25:00 CST B3 B3-deadline. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:55:00 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']
+manual_fail exit 1
+  ['2026-12-15 18:14:35 CST B3 SE-clean_restart-1. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:15:11 CST ABORT. ROW OFF, verified emergency shutdown and stopped reconciliation. Retain any switch and marker. Owner review.']
+existing exit 1
+  ['2026-12-15 18:14:35 CST B3 SE-clean_restart-1. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:14:59 CST ABORT. ROW OFF, verified emergency shutdown and stopped reconciliation. Retain any switch and marker. Owner review.']
+sr_fail exit 1
+  ['2026-12-15 18:14:35 CST B3 state-failed-1. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:14:59 CST ABORT. ROW OFF, verified emergency shutdown and stopped reconciliation. Retain any switch and marker. Owner review.']
+b3 exit 1
+  ['2026-12-15 18:14:35 CST B3 SE-clean_restart-1. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:14:59 CST ABORT. ROW OFF, verified emergency shutdown and stopped reconciliation. Retain any switch and marker. Owner review.']
+connection exit 3
+  ['2026-12-15 18:14:35 CST B3 SE-clean_restart-1. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:14:59 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']
+reserved exit 3
+  ['2026-12-15 18:30:35 CST B4-B5 exposure-deadline. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:55:00 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']
+bracket exit 3
+  ['2026-12-15 18:30:16 CST B4-B5 unexpected-SR-evidence. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:55:00 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']
+refused exit 3
+  ['2026-12-15 18:40:05 CST B4-B5 unexpected-SR-evidence. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:55:00 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']
+ui_fail exit 1
+  ['2026-12-15 18:14:35 CST B2 desktop-bad-result. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:14:59 CST ABORT. ROW OFF, verified emergency shutdown and stopped reconciliation. Retain any switch and marker. Owner review.']
+guard exit 3
+  ['2026-12-15 18:14:41 CST B2 guard-blocked-or-unavailable. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:14:53 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']
+miss exit 1
+  ['2026-12-15 18:31:00 CST B4-B5 missed-entry. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:31:24 CST ABORT. ROW OFF, verified emergency shutdown and stopped reconciliation. Retain any switch and marker. Owner review.']
+exit3 exit 3
+  ['2026-12-15 18:14:35 CST B3 SE-clean_restart-1. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:14:59 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']
+watch_sr exit 1
+  ['2026-12-15 18:21:35 CST B4-B5 SR-unavailable-30s. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:21:59 CST ABORT. ROW OFF, verified emergency shutdown and stopped reconciliation. Retain any switch and marker. Owner review.']
+last exit 3
+  ['2026-12-15 18:55:01 CST B4-B5 last-deadline. HOLD requested, not yet verified. Preserve protection. Owner check findings.', '2026-12-15 18:55:01 CST UNRESOLVED. OFF, verified shutdown and stopped reconciliation remain mandatory. Preserve all evidence and any switch.']

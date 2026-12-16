@@ -1,0 +1,78 @@
+base suite: cases 232, as intended 232
+ok   R123 F1: A4 documented+clear                                   want PASS       got PASS       
+ok   R123 F1: A4 documented, no clearance                           want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 Disconnected deferred+clear                        want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 connected report, live Disconnected                want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 all connected                                      want PASS       got PASS       
+ok   R123 F1: A4 clearance alone                                    want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 cut-off connection line                            want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 v33 live values unreadable                         want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+v33 grammar v33 live values unreadable: ['live service not Connected: connection update Status=Connected, PriceStatus=Connected, PreviousStatus=Connected, PreviousPri']
+ok   R123 F1: A4 v33 live PriceStatus unreadable                    want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+v33 grammar v33 live PriceStatus unreadable: ['live service not Connected: connection update Status=Connected, PriceStatus=Connected, PreviousStatus=Connected, PreviousPri']
+ok   R123 F1: A4 v33 Disconnected report, live values unreadable    want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+v33 grammar v33 Disconnected report, live values unreadable: ['live service not Connected: connection update Status=Disconnected, PriceStatus=Connected, PreviousStatus=Connected, Previous']
+ok   R123 F1: R125 A4 cut inside the word                           want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A4 cut to one letter                             want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A4 PreviousStatus=garbage, deferral+clear        want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A4 PreviousPriceStatus=garbage, connected report want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A4 second deferral+clear cycle                   want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A4 two deferred updates, one clearance           want PASS       got PASS       
+ok   R123 F1: R125 A4 ConnectionLost report                         want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A4 Disconnecting previous values, connected report want PASS       got PASS       
+ok   R123 F1: A7 documented+clear                                   want PASS       got PASS       
+ok   R123 F1: A8 documented+clear                                   want PASS       got PASS       
+ok   R123 F1: A7 documented, no clearance                           want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A8 documented, no clearance                           want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A7 connected report, live Disconnected                want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A8 connected report, live Disconnected                want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A11 R2 documented+clear, R1 documented+clear          want PASS       got PASS       
+ok   R123 F1: A11 R2 clean, predecessor R1 deferral never cleared   want FAIL       got FAIL       ["--prev-run's connection history (R123 F1)  -> ['deferred connection update "]
+ok   R123 F1: A11 R2 Disconnected deferred+clear                    want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A12 R2 documented+clear                               want PASS       got PASS       
+ok   R123 F1: A12 R2 connected report, live Disconnected            want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: B3 scheduled run with the documented deferral and clearance want FAIL       got FAIL       ['connection history: only connected reports (no deferral on a scheduled run)']
+ok   R123 F1: B3 scheduled run, all connected                       want PASS       got PASS       
+ok   R123 F1: B5 cal_done with the documented deferral and clearance want FAIL       got FAIL       ['connection history: only connected reports (no deferral on a scheduled run)']
+ok   R123 F1: R125 A7 cut inside the word                           want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A8 cut inside the word                           want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A11 predecessor R1 cut inside the word           want FAIL       got FAIL       ["--prev-run's connection history (R123 F1)  -> ['malformed connection line: "]
+ok   R123 F1: R125 A11 R2 cut inside the word                       want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A12 R2 cut inside the word                       want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A7 cut to one letter                             want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A8 cut to one letter                             want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A11 predecessor R1 cut to one letter             want FAIL       got FAIL       ["--prev-run's connection history (R123 F1)  -> ['malformed connection line: "]
+ok   R123 F1: R125 A11 R2 cut to one letter                         want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A12 R2 cut to one letter                         want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A7 PreviousStatus=garbage, deferral+clear        want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A8 PreviousStatus=garbage, deferral+clear        want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A11 predecessor R1 PreviousStatus=garbage, deferral+clear want FAIL       got FAIL       ["--prev-run's connection history (R123 F1)  -> ['malformed connection line: "]
+ok   R123 F1: R125 A11 R2 PreviousStatus=garbage, deferral+clear    want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A12 R2 PreviousStatus=garbage, deferral+clear    want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A7 PreviousPriceStatus=garbage, connected report want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A8 PreviousPriceStatus=garbage, connected report want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A11 predecessor R1 PreviousPriceStatus=garbage, connected report want FAIL       got FAIL       ["--prev-run's connection history (R123 F1)  -> ['malformed connection line: "]
+ok   R123 F1: R125 A11 R2 PreviousPriceStatus=garbage, connected report want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A12 R2 PreviousPriceStatus=garbage, connected report want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A7 second deferral+clear cycle                   want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A8 second deferral+clear cycle                   want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A11 predecessor R1 second deferral+clear cycle   want FAIL       got FAIL       ["--prev-run's connection history (R123 F1)  -> ['renewed deferral after the "]
+ok   R123 F1: R125 A11 R2 second deferral+clear cycle               want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A12 R2 second deferral+clear cycle               want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A7 two deferred updates, one clearance           want PASS       got PASS       
+ok   R123 F1: R125 A8 two deferred updates, one clearance           want PASS       got PASS       
+ok   R123 F1: R125 A11 predecessor R1 two deferred updates, one clearance want PASS       got PASS       
+ok   R123 F1: R125 A11 R2 two deferred updates, one clearance       want PASS       got PASS       
+ok   R123 F1: R125 A12 R2 two deferred updates, one clearance       want PASS       got PASS       
+ok   R123 F1: R125 A7 ConnectionLost report                         want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A8 ConnectionLost report                         want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A11 predecessor R1 ConnectionLost report         want FAIL       got FAIL       ["--prev-run's connection history (R123 F1)  -> ['adverse connection report: "]
+ok   R123 F1: R125 A11 R2 ConnectionLost report                     want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A12 R2 ConnectionLost report                     want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: R125 A7 Disconnecting previous values, connected report want PASS       got PASS       
+ok   R123 F1: R125 A8 Disconnecting previous values, connected report want PASS       got PASS       
+ok   R123 F1: R125 A11 predecessor R1 Disconnecting previous values, connected report want PASS       got PASS       
+ok   R123 F1: R125 A11 R2 Disconnecting previous values, connected report want PASS       got PASS       
+ok   R123 F1: R125 A12 R2 Disconnecting previous values, connected report want PASS       got PASS       
+connection cases 75, as intended 75
+TOTAL cases 307, as intended 307
