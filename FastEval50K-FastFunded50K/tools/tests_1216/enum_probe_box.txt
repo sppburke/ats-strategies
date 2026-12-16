@@ -1,0 +1,9 @@
+enum_probe.ps1 via box_ps.sh, 15 Dec 22:26 CT (re-run for this record):
+$ErrorActionPreference = 'Stop'
+$a = [System.Reflection.Assembly]::ReflectionOnlyLoadFrom('C:\Program Files\NinjaTrader 8\bin\NinjaTrader.Core.dll')
+$t = $a.GetType('NinjaTrader.Cbi.ConnectionStatus', $true)
+"assembly version: " + $a.GetName().Version
+"ConnectionStatus: " + (($t.GetFields([Reflection.BindingFlags]'Public,Static') | ForEach-Object { $_.Name + '=' + $_.GetRawConstantValue() }) -join ', ')
+--- output:
+assembly version: 8.1.9.1
+ConnectionStatus: Disconnected=0, Disconnecting=1, ConnectionLost=2, Connected=3, Connecting=4

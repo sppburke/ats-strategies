@@ -1,0 +1,68 @@
+nowUtc=2026-12-16T00:52:00.0Z
+records=1
+files.txt.heartbeat=1
+files.log=1
+files.lock=1
+files.manual=1
+files.manual.gate=0
+stem.txt.heartbeat=True
+stem.log=True
+stem.lock=True
+stem.manual=True
+stem.manual.gate=False
+recmeta.accountLines=1
+recmeta.accountMatchesStem=True
+recmeta.lines=17
+rec.format=9
+rec.mode=evaluation
+rec.FundedVersion=10
+rec.start=50565.08
+rec.floor=-2000
+rec.status=
+rec.lastEod=2026-12-16
+rec.confirmedProfit=0
+rec.confirmedDate=2026-12-16
+rec.modelProfit=0
+rec.modelDate=2026-12-16
+rec.dayPnl=0
+rec.dayPnlDate=2026-12-16
+rec.recoveryRequired=0
+rec.pendingSignal=
+rec.pendingDate=
+hb1.dispatchUtc=2026-12-16T00:44:58.1Z
+hb1.lastCompletedAuditUtc=2026-12-16T00:44:58.2Z
+hb1.run=11111111111111111111111111111111
+hb1.completed=True
+hb1.held=True
+hb1.manualHold=True
+hb1.stateOk=True
+hb1.validated=True
+hb1.recoveryRequired=False
+hb2.dispatchUtc=2026-12-16T00:44:58.1Z
+hb2.lastCompletedAuditUtc=2026-12-16T00:44:58.2Z
+hb2.run=11111111111111111111111111111111
+hb2.completed=True
+hb2.held=True
+hb2.manualHold=True
+hb2.stateOk=True
+hb2.validated=True
+hb2.recoveryRequired=False
+nowUtc2=2026-12-16T00:52:07.2Z
+log.count=10
+log.sha256=5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e
+log.terminated=True
+id.startup=1/1
+id.drill=0/0
+id.manualOn=1/1
+log.since=
+log.sent=10
+log: 2026-12-15 17:05:00.150 session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=unknown, first fill requires reconciliation
+log: 2026-12-15 17:05:00.160 trading hours CME US Index Futures ETH / CME US Index Futures ETH, cash sessions 140, ranges 20, MaxMicros 1, quantity Strategy, brackets PerEntryExecution
+log: 2026-12-15 17:05:00.200 FastPass50K v29, module 4e30931a-0000-4000-8000-123456789abc, Calculate=OnBarClose
+log: 2026-12-15 17:05:00.300 startup DEMO MNQ 03-27, run=11111111111111111111111111111111, stateOk=True, orders and prices connected=True, flat=True, recovery required=False 
+log: 2026-12-15 17:05:00.400 live on MNQ 03-27, start 50565.08, yardstick 540.10, active contract True, mode evaluation, status trading
+log: 2026-12-15 17:05:00.500 watchdog started, heartbeat C:\x\DEMO.txt.heartbeat, run=11111111111111111111111111111111
+log: 2026-12-15 17:05:00.600 connection update Status=Connecting, PriceStatus=Connecting, PreviousStatus=Connected, PreviousPriceStatus=Connected, live Status=Connected, live PriceStatus=Connected, deferred=True
+log: 2026-12-15 18:40:13.900 HOLD: manual recovery, all authored order actions disabled until restart (no new entries until restart)
+log: 2026-12-15 18:40:14.000 MANUAL ON UTC 2026-12-16T00:40:14.0000000Z C:\x\DEMO.manual, run=11111111111111111111111111111111, HOLD, no authored orders until reconciliation and restart
+log: 2026-12-15 18:45:00.000 watchdog stopped, recovery required=False , stateOk=True, validated=True, run=11111111111111111111111111111111

@@ -1,0 +1,24 @@
+base suite: cases 232, as intended 232
+ok   R123 F1: A4 documented+clear                                   want PASS       got PASS       
+ok   R123 F1: A4 documented, no clearance                           want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 Disconnected deferred+clear                        want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 connected report, live Disconnected                want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 all connected                                      want PASS       got PASS       
+ok   R123 F1: A4 clearance alone                                    want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A4 cut-off connection line                            want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A7 documented+clear                                   want PASS       got PASS       
+ok   R123 F1: A8 documented+clear                                   want PASS       got PASS       
+ok   R123 F1: A7 documented, no clearance                           want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A8 documented, no clearance                           want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A7 connected report, live Disconnected                want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A8 connected report, live Disconnected                want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A11 R2 documented+clear, R1 documented+clear          want PASS       got PASS       
+ok   R123 F1: A11 R2 clean, predecessor R1 deferral never cleared   want FAIL       got FAIL       ["--prev-run's connection history (R123 F1)  -> ['deferred connection update "]
+ok   R123 F1: A11 R2 Disconnected deferred+clear                    want FAIL       got FAIL       ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: A12 R2 documented+clear                               want PASS       got PASS       
+ok   R123 F1: A12 R2 connected report, live Disconnected            want UNRESOLVED got UNRESOLVED ['connection history: only connected reports and the documented startup defer']
+ok   R123 F1: B3 scheduled run with the documented deferral and clearance want FAIL       got FAIL       ['connection history: only connected reports (no deferral on a scheduled run)']
+ok   R123 F1: B3 scheduled run, all connected                       want PASS       got PASS       
+ok   R123 F1: B5 cal_done with the documented deferral and clearance want FAIL       got FAIL       ['connection history: only connected reports (no deferral on a scheduled run)']
+connection cases 21, as intended 21
+TOTAL cases 253, as intended 253

@@ -1,0 +1,22 @@
+1c1
+< # FastPass50K rehearsal, Wednesday 16 December 2026 evening (DEMO, Simulation connection only), v16 after R123: build v32, derived from v15 (after R121)
+---
+> # FastPass50K rehearsal, Wednesday 16 December 2026 evening (DEMO, Simulation connection only), v17: build v33 if R124 approved it for the installation and flat tests, otherwise v32; derived from v16 (after R123)
+7a8,13
+> **v17 (owner 15 Dec ~21:13-21:50, AskUserQuestion): "Newest approved build": A0 stages v33 if R124 accepted v33 for the installation
+> and the flat tests, otherwise v32 (as accepted by R122). Section B is NOT run on 16 Dec: R122 did not approve v32 for the calibration,
+> R123's B1-B7 are open, and the owner chose an automated backstop in place of B2's human operator ("Automate it, no one needed").
+> The calibration runs on the first evening when the build, the B1-B7 corrections and the automated backstop are all approved and that
+> build's flat tests have passed (owner: "Yes, first ready evening"), under its own runbook. Tonight ends after A13 or A-abort.**
+> 
+14c20
+< succeeded; an SR file is never reused. BUILD and the module id: `BUILD` in I/target.env and the LOADED module id in I/10_loaded_mvid.txt (step 10; NinjaTrader runs its own in-memory compilation, so the id in I/05_mvid.txt, read from the DLL file, differs: 15 Dec 16:11). v16: install_1216.sh seeds I/10_loaded_mvid.txt from this install's FIRST Analyzer attempt (exactly one Output line `FastPass50K v32, module <id>, Calculate=OnBarClose`) and never reseeds it; that id is used for A1, A4 and A11, and any other id at A4/A11 is a FAIL (A-abort).
+---
+> succeeded; an SR file is never reused. BUILD and the module id: `BUILD` in I/target.env and the LOADED module id in I/10_loaded_mvid.txt (step 10; NinjaTrader runs its own in-memory compilation, so the id in I/05_mvid.txt, read from the DLL file, differs: 15 Dec 16:11). v16: install_1216.sh seeds I/10_loaded_mvid.txt from this install's FIRST Analyzer attempt (exactly one Output line `FastPass50K <BUILD>, module <id>, Calculate=OnBarClose`, BUILD from I/target.env) and never reseeds it; that id is used for A1, A4 and A11, and any other id at A4/A11 is a FAIL (A-abort).
+27c33
+< | A0 | Stage the approved build (after R122's installation approval, before A0a) | `bash I/stage_v32.sh` | `src = v32` and the installer's header test passes (its last line `INSTALL 1216 DONE ...` with no STOP); I/target.env holds NEW=f5717ac3230476be3e1829915af5d8ef8c2ee45f3eb56fb607f4dab9dfa64d81, CHECK 'FastPass50K v32, module ', BUILD=v32 (R123 I3) |
+---
+> | A0 | Stage the approved build (before A0a; v17: the build chosen from R124's result and logged in LOG.md before this step) | v33 if R124 accepted it for the installation and flat tests: `bash I/stage_v33.sh`; otherwise `bash I/stage_v32.sh` | the script prints `src = v33` (or `src = v32`) and the installer's header test passes (its last line `INSTALL 1216 DONE ...` with no STOP); I/target.env holds, for v33, NEW=f357f723f00b8a43220310f5923cb164059cbbc6de4b3029fcf2505bb99dcdbd, CHECK 'FastPass50K v33, module ', BUILD=v33; for v32, NEW=f5717ac3230476be3e1829915af5d8ef8c2ee45f3eb56fb607f4dab9dfa64d81, CHECK 'FastPass50K v32, module ', BUILD=v32 (R123 I3) |
+67a74,75
+> 
+> **v17: section B (and C, which belongs to it) is not run on 16 Dec; kept here unchanged for reference (see the top).**

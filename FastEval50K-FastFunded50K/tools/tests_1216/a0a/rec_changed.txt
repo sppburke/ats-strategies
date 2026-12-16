@@ -1,0 +1,68 @@
+nowUtc=2026-12-16T21:30:01.1000000Z
+records=1
+files.txt.heartbeat=1
+files.log=1
+files.lock=1
+files.manual=0
+files.manual.gate=0
+stem.txt.heartbeat=True
+stem.log=True
+stem.lock=True
+stem.manual=False
+stem.manual.gate=False
+recmeta.lines=17
+recmeta.accountLines=1
+rec.format=9
+recmeta.accountMatchesStem=True
+rec.mode=evaluation
+rec.FundedVersion=10
+rec.start=50565.08
+rec.floor=-2000
+rec.status=
+rec.lastEod=2026-12-16
+rec.confirmedProfit=0
+rec.confirmedDate=2026-12-16
+rec.modelProfit=0
+rec.modelDate=2026-12-16
+rec.dayPnl=0
+rec.dayPnlDate=2026-12-16
+rec.recoveryRequired=1
+rec.pendingSignal=
+rec.pendingDate=
+hb1.dispatchUtc=2026-12-16T02:38:45.9929454Z
+hb1.lastCompletedAuditUtc=2026-12-16T02:38:45.9929454Z
+hb1.completed=True
+hb1.held=True
+hb1.run=72dda778fd5f4a3c8fcc59a9de9cd9e2
+hb1.manualHold=False
+hb1.stateOk=True
+hb1.validated=True
+hb1.recoveryRequired=False
+hb2.dispatchUtc=2026-12-16T02:38:45.9929454Z
+hb2.lastCompletedAuditUtc=2026-12-16T02:38:45.9929454Z
+hb2.completed=True
+hb2.held=True
+hb2.run=72dda778fd5f4a3c8fcc59a9de9cd9e2
+hb2.manualHold=False
+hb2.stateOk=True
+hb2.validated=True
+hb2.recoveryRequired=False
+nowUtc2=2026-12-16T21:30:08.2000000Z
+log.count=10
+log.terminated=True
+log.sha256=6a79f8c9dfa39e8b8b638c4672b47c3299d3ee77262703ca3575a518497db25e
+id.startup=1/1
+id.drill=0/0
+id.manualOn=0/0
+log.since=
+log.sent=10
+log: 2026-12-15 20:36:55.748 session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=unknown, first fill requires reconciliation
+log: 2026-12-15 20:36:55.748 trading hours CME US Index Futures ETH / CME US Index Futures ETH, cash sessions 120, ranges 214, MaxMicros 1, quantity Strategy, brackets PerEntryExecution
+log: 2026-12-15 20:36:55.750 FastPass50K v31, module 86c158b4-3d68-4999-ad23-4f13cb25cee2, Calculate=OnBarClose
+log: 2026-12-15 20:36:55.750 startup DEMO MNQ MAR27, run=72dda778fd5f4a3c8fcc59a9de9cd9e2, stateOk=True, orders and prices connected=True, flat=True, recovery required=False 
+log: 2026-12-15 20:36:55.751 signed strategy 0, PositionAccount 0, account row 0, ledger 0, other exposure False: agree
+log: 2026-12-15 20:36:55.759 session 2026-12-16, confirmed cash 50565.08, model 0.00, floor -2000.00, room 2000.00, daily 0.00, status trading
+log: 2026-12-15 20:36:55.759 live on MNQ MAR27, start 50565.08, yardstick 529.75, active contract True, mode evaluation, status trading
+log: 2026-12-15 20:36:55.759 watchdog started, heartbeat C:\Users\codexops\Documents\NinjaTrader 8\FastPass50K\DEMO.txt.heartbeat, run=72dda778fd5f4a3c8fcc59a9de9cd9e2
+log: 2026-12-15 20:37:00.762 HOLD: connection lost, orders Connecting, prices Connecting, reconcile orders, fills, positions and cash manually before restart (no new entries until restart)
+log: 2026-12-15 20:38:47.855 watchdog stopped, recovery required=False , stateOk=True, validated=True, run=72dda778fd5f4a3c8fcc59a9de9cd9e2

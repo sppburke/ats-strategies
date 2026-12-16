@@ -1,0 +1,6 @@
+stage_v33.sh on a mirror of the bot tree (21:57 CT 15 Dec); B and the installer's B pointed at the mirror, nothing else changed
+PASS normal: reviewed copies present: rc=0 (want 0) target.env BUILD=v33 src=f357f723 last="21:57:48 CT  INSTALL 1216 DONE (review the comparisons above before calling it a pass)"
+PASS review_live30 copy altered: rc=2 (want 2) target.env BUILD=none src=dcffcf43 last="review_live30/FastPass50K_v33.cs is not the reviewed file"
+PASS impl_v33 copy altered: rc=2 (want 2) target.env BUILD=none src=dcffcf43 last="impl_v33/FastPass50K.cs is not the reviewed file"
+PASS stale wrong backup in install_1214: rc=2 (want 2) target.env BUILD=none src=dcffcf43 last="v33 backup is not the reviewed file"
+PASS second run (backup kept, src already v33): rc=0 (want 0) target.env BUILD=v33 src=f357f723 last="21:57:48 CT  INSTALL 1216 DONE (review the comparisons above before calling it a pass)"

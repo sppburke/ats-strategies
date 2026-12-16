@@ -1,0 +1,14 @@
+PASS free file granted
+lock refused, Windows error 32
+PASS second exclusive open while held refused
+PASS python open while held refused
+PASS rename while held refused
+PASS release returns nonzero
+PASS rename after release works
+PASS other process holds the file with no sharing (holder ok)
+lock refused, Windows error 32
+PASS lock held by another process refused
+PASS granted again after the other process ended
+ALL PASS
+
+[exit 0]

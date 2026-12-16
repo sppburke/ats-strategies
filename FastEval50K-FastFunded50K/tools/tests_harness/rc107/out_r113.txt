@@ -1,0 +1,41 @@
+ok   ACCOUNT on the baseline                                          want RECONCILED got RECONCILED 
+ok   FLAT on the baseline with a clean record                         want RECONCILED got RECONCILED 
+ok   R107 2.7: NULL database commission (FLAT)                        want NOT        got NOT        ['execution 747786120007_1: numeric commission and fee in the database  -> (None, 0.0)']
+ok   CAL target close (good)                                          want RECONCILED got RECONCILED 
+ok   CAL stop close (good)                                            want RECONCILED got RECONCILED 
+ok   CAL fpx close (good)                                             want RECONCILED got RECONCILED 
+ok   R107 2.8: whole trade shifted to 18:15, authorisation 18:30      want NOT        got NOT        ["reservation then submission within 60 s of the scheduled 18:30 bar close  -> ('2026-12-15 18:15", "hold deadline = submission + 10 minutes (CT deadline in the submission line)  -> ('2026-12-15 1"]
+ok   R107 2.8: protective updates before the entry                    want NOT        got NOT        ["entry and closing orders updated with their fills (within 2 s)  -> ('2026-12-15 18:30:01', '202", "protective and FPX orders updated after the entry fill  -> ['2026-12-15 18:29:00', '2026-12-15 "]
+ok   R107 2.8: entry order time 58 s after its fill                   want NOT        got NOT        ["entry and closing orders updated with their fills (within 2 s)  -> ('2026-12-15 18:30:59', '202"]
+ok   R107 2.8: log books Stop loss at another price                   want NOT        got NOT        ['booked close = executions: closer name, entry and exit prices, model and daily = gross - 2  -> ', "each new execution observed in the log and every observation agrees with the database  -> [('74"]
+ok   R107 2.8: log without the close and the HOLD                     want NOT        got NOT        ['exactly one HOLD in the run: commission unverified  -> 0', 'one booked close in the run: long 1 micro on 2026-12-16  -> 0']
+ok   R107 2.9: uncertain FPX of another signal                        want NOT        got NOT        ["every FPX outcome line well formed and for the pending signal  -> ['FPX1_FPL9_cdcdcdcdcdcdcdcdc"]
+ok   R107 2.9: additional safety fault after the close                want NOT        got NOT        ['no additional safety fault in the run  -> ']
+ok   R107 2.9: returned null for the signal                           want NOT        got NOT        ["no FPX returned null or uncertain (those need a separate stopped reconciliation)  -> [('FPX1_F'", "every FPX outcome at or after the hold deadline  -> ['2026-12-15 18:33:59']"]
+ok   R107 2.5: the log of another DEMO stem                           want NOT        got NOT        ['exactly one account log, of the selected account  -> 1']
+ok   R107 2.6: zero-fill stop with an average (database side)         want NOT        got NOT        ['order 747786120104: average consistent with its fills (no NULL)  -> (0, 25890.25)']
+ok   one-sided evidence (entry, no exit): evaluated, not reconciled   want NOT        got NOT        ['order 747786120107 fills equal its executions  -> (1, 0)', 'exactly two new executions: one entry and one exit  -> (1, 1, 0)']
+ok   R107 2.10: offsetting commissions (no POSTING CONSISTENT ever)   want RECONCILED got RECONCILED 
+new executions 2, new orders 3
+   exec ['1', '0', '1', '25900.25', '1.0', '0.0', 'FPL1_abababababababababababababababab', '747786120101', '747786120101_1', '0', '699839150768377'] | time 639329778010000000
+   exec ['0', '1', '1', '25920.25', '-1.0', '0.0', 'Profit target', '747786120107', '747786120107_1', '1', '699839150768377'] | time 639329780400000000
+   order ['747786120101', 'FPL1_abababababababababababababababab', '0', '1', '1', '1', '2', '', '0.0', '0.0', '639329778010000000', '699839150768377', '25900.25']
+   order ['747786120104', 'Stop loss', '2', '4', '1', '0', '1', '747786120101_1', '0.0', '25890.25', '639329780400000000', '699839150768377', '0.0']
+   order ['747786120107', 'Profit target', '2', '0', '1', '1', '2', '747786120101_1', '25920.25', '0.0', '639329780400000000', '699839150768377', '25920.25']
+record: format=9 | mode=evaluation | FundedVersion=10 | start=50565.08 | floor=-2000 | status=RECOVERY | lastEod=2026-12-16 | confirmedProfit=0 | confirmedDate=2026-12-16 | modelProfit=0 | modelDate=2026-12-16 | dayPnl=0 | dayPnlDate=2026-12-16 | recoveryRequired=1 | pendingSignal=FPL1_abababababababababababababababab | pendingDate=2026-12-16
+calibration arithmetic: gross 40.00 | every execution commission and fee component zero: False | final cash 50603.20 | charges = 50565.08 + gross - cash = 1.88
+entry-side debit (typed from B4): 0.94 | round turn: 1.88 | cash-only arithmetic consistent: False
+POSTING UNVERIFIED - arithmetic only; no fee setting changes before a stopped review of the kept posting evidence
+view: DEMO orders 12, executions 7, cash 50603.20
+checks: 207, failed 0
+RESULT: RECONCILED
+
+ok   R109 2.8: 18:31 cutoff (not the session cutoff)                  want NOT        got NOT        ['entry cutoff = 2026-12-16 15:30:00 (session cutoff) and the submission before it  -> 2026-12-15']
+ok   R109 2.9: close booked at 18:30:02, exit at 18:34                want NOT        got NOT        ["booked close and commission HOLD logged after the closing fill (within 60 s)  -> ('2026-12-15 1"]
+ok   R109 2.9: cash line gross -10, actual +40                        want NOT        got NOT        ['one cash line: from 50565.08, gross and modeled net (gross - 2) of the executions, execution fe']
+ok   R109 2.9: an unrelated execution line                            want NOT        got NOT        ["every execution line names a new execution  -> ['747786120999_1']"]
+ok   R109 2.9: contradictory entry return ID                          want NOT        got NOT        ["one entry return line: the pending signal and the entry order ID  -> ('FPL1_a', '747786120555')"]
+ok   R109 2.10: three FPX orders with one attempt name                want NOT        got NOT        ['at most two FPX outcomes, each attempt name once, distinct returned IDs  -> (3, 1, 3)', "FPX orders = the run's returned-order outcomes, one order per name  -> (['FPX1_F', 'FPX1_F', 'F"]
+ok   R109 2.10: FPX outcome without its returned ID                   want NOT        got NOT        ["every FPX outcome line well formed and for the pending signal  -> ['FPX2_FPL1_ababababababababa"]
+ok   R109 2.10: FPX return before the reservation                     want NOT        got NOT        ["every FPX outcome at or after the hold deadline  -> ['2026-12-15 18:29:00.100000']"]
+cases 26, as intended 26

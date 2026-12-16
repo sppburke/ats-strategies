@@ -4,6 +4,20 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 
 > **Private archive.** Most of this is paid subscriber content and the publisher's copyright. It is here for the subscriber's own use. Keep the repository private and do not redistribute it.
 
+<!-- fast50k-bots:start -->
+## FastEval50K + FastFunded50K: the combined prop-firm bot
+
+**Purpose:** one automated NinjaTrader 8 bot to pass a LucidPro $50K evaluation quickly and then trade the funded account. It
+combines ATS Strategy 6 (night), VORB (open) and VBreak2 (midday) on MNQ, flat at the end of each slot, in two versions:
+**FastEval50K** (formerly FastPass50K) for the evaluation and **FastFunded50K** for the funded account (preset 11: 7.5% of the room
+until the floor locks at +$100, then 10%).
+
+Everything about it is in the folder [`FastEval50K-FastFunded50K/`](FastEval50K-FastFunded50K/README.md): every build with its notes
+and tests, the install and test tools, every review, the log and the current state. Start with its
+[README](FastEval50K-FastFunded50K/README.md) and [STATE.md](FastEval50K-FastFunded50K/STATE.md). The same folder is kept in all
+three repositories (ats-strategies, ninja-bot, orderflox-strategies) until they are consolidated.
+<!-- fast50k-bots:end -->
+
 <!-- per-future-optimization:start -->
 ## Best strategies for each future, and the $50 million basket
 

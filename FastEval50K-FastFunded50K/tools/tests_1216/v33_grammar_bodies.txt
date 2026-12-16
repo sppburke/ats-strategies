@@ -1,0 +1,6 @@
+template NO MATCH  connection update Status=<Status>, PriceStatus=<PriceStatus>, Previous
+CC ['clearance without a permitted deferral: connection confirmed, deferred update cleared'] connection confirmed, deferred update cleared
+CU ['live service not Connected: connection update Status=Connected, PriceStatus=Connected, PreviousStatus=Connected, PreviousPri'] connection update Status=Connected, PriceStatus=Connected, PreviousSta
+CU ['live service not Connected: connection update Status=Disconnected, PriceStatus=Connected, PreviousStatus=Connected, Previous'] connection update Status=Disconnected, PriceStatus=Connected, Previous
+CU ['live service not Connected: connection update Status=Connected, PriceStatus=Connected, PreviousStatus=Connected, PreviousPri'] connection update Status=Connected, PriceStatus=Connected, PreviousSta
+CU ['live service not Connected: connection update Status=Disconnected, PriceStatus=Connected, PreviousStatus=Connected, Previous'] connection update Status=Disconnected, PriceStatus=Connected, Previous

@@ -1,0 +1,35 @@
+[
+ {
+  "run_id": "fastpass_funded_v11",
+  "strategy_display": "FastPass50K",
+  "instrument": "MNQ 12-26",
+  "bar_type": "Minute",
+  "bar_value": 1,
+  "trading_hours": "<Use instrument settings>",
+  "backtest_type": "Backtest",
+  "expected_iterations": 1,
+  "params": {
+   "BacktestChain": "True",
+   "Funded": "True",
+   "FundedVersion": "11"
+  },
+  "bool_display": {
+   "BacktestChain": "BacktestChain",
+   "Funded": "Funded"
+  },
+  "params_required": [
+   "BacktestChain",
+   "Funded",
+   "FundedVersion"
+  ],
+  "fill_resolution": "Standard",
+  "base_settings": {
+   "Slippage": 0,
+   "IsFillLimitOnTouch": false
+  },
+  "log_trades": true,
+  "from": "05/05/2019",
+  "to": "12/08/2026",
+  "timeout": 5400
+ }
+]

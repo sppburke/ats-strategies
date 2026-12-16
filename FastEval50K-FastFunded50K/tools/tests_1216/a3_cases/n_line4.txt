@@ -1,0 +1,12 @@
+Before switch | rows read 271 of 271 | DEMO rows observed [(1, False), (2, False)] | enabled [] | unreadable [] | scan complete
+Checking click point for one DEMO enable attempt
+Dispatched one DEMO enable click
+Switch could not be confirmed: new NinjaTrader window(s) left open: ['Chart - ES MAR27', 'Order Confirmation']
+After switch | rows read 271 of 271 | DEMO rows observed [(1, True), (2, False)] | enabled [(1, 'DEMO')] | unreadable [] | scan complete
+DEMO final observed state: True
+Rollback could not be confirmed: NinjaTrader dialog blocks the switch: ['Chart - ES MAR27', 'Order Confirmation']
+After rollback | rows read 271 of 271 | DEMO rows observed [(1, True), (2, False)] | enabled [(1, 'DEMO')] | unreadable [] | scan complete
+DEMO after rollback: True
+STOP: enable validation failed; see the observed states above
+
+[exit 1]

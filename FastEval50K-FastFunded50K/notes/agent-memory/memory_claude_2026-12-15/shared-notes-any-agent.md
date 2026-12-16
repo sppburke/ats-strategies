@@ -1,0 +1,19 @@
+---
+name: shared-notes-any-agent
+description: owner 2026-12-15: claude-da2 no longer used; everything must be accessible to any agent, not tied to one account/session; shared notes at /mnt/data/ats-strategies-backtests/NOTES
+metadata:
+  type: feedback
+---
+
+Owner, 2026-12-15 ~22:35 CT: "i won't be using claude-da2 again for this work. i'm currently using claude. so just make sure that
+wahtever you do it is accessible to any agent and not tied to 1".
+
+**Why:** the FastPass50K takeover needed da2's private memory and session scratch folders; the owner switches accounts and wants any
+agent to be able to continue.
+
+**How to apply:** keep the authoritative state in shared files, not in one account's memory: `/mnt/data/ats-strategies-backtests/NOTES/`
+(README.md, FASTPASS50K_STATE.md, archive/ with da2's frozen notes); update FASTPASS50K_STATE.md at each milestone; memory entries
+only point to it. Tools, tests and evidence go in the project folders, never only in a session scratchpad or /tmp (test kits:
+bot/tests_harness; box helpers: /mnt/data/orderflox-research/box/a7, with the old /tmp paths recreated by ats-tmp-links.timer).
+Schedules that must survive the session are systemd user timers (lingering is on); agent wake-ups use box/wake.sh FINDING files,
+session crons are only a convenience. Related: [[fast-pass-50k-takeover]], [[reboot-helper-restore]], [[da2-session-notes]].

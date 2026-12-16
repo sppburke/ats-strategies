@@ -1,0 +1,17 @@
+- [Prop-firm end use](prop-firm-end-use.md) — owner wants the optimized strategies for prop-firm evaluation/funded accounts; judge by prop-rule fit
+- [Backtest data locations](backtest-data-locations.md) — one-minute bars and optimization run folders (trade lists) outside the repo, with the export format
+- [Prop-firm plan of 2026-12-02](prop-firm-plan-2026-12-02.md) — plan, four selection passes (per-future study added 2026-12-14; pick still VORB vendor 1 MNQ at LucidFlex), evidence, page and its builder; Lucid consent given 12-14; buy after one clean demo session
+- [Owner's roll rule](owner-roll-rule.md) — futures roll on NinjaTrader's rollover-table date, not CME's Thursday convention (since 2026-12-07)
+- [Work run from account da2](da2-session-notes.md) — da2 retired 2026-12-15; its notes are copied to /mnt/data/ats-strategies-backtests/NOTES/archive (OrderFlox, paper/forward tests, FastPass50K history)
+- [Per-future optimization and $50M basket](per-future-optimization-50m.md) — owner 2026-12-08: all ATS/NinjaBot/OrderFlox strategies on 18 futures, best per future in each repo (pushed), then max risk-adjusted basket with capital per pair for $50M
+- [Ask with options](ask-with-options.md) — when the owner's input is needed, ask at once with concrete options and a recommendation, never park it as 'waiting'
+- [NT chart job lessons](nt-chart-job-lessons.md) — a7-max NT 8.1.9.1 chart jobs: no bar-distance editor (use Ctrl+Up), stale dialogs, masks hide status, wait for reattach, check installed hash
+- [Box never idle](box-never-idle.md) — owner's rule: a7-max is the bottleneck; maximize concurrent work, never idle (queue ahead, minimal stops, end holds early, throughput)
+- [Package installs allowed](package-install-permission.md) — owner's standing permission (2026-12-09): install any packages the work needs without asking; trusted sources, log it, mind the box
+- [Session crons survive a resume](session-crons-survive-resume.md) — after a reboot + resume, CronList before recreating crons; duplicates fire twice
+- [Helpers restored after a reboot can be stale](reboot-helper-restore.md) — run each helper a box procedure calls and check its output before the hold (12-10 install stopped twice on an old dll.ps1)
+- [Cutover live-step lessons](cutover-live-step-lessons.md) — never-run steps fail live (trace name FGBL MAR27, unzip rc 1); dry-run remaining steps on real artifacts; ask owner before waiving a pre-committed limit
+- [Box runner sticky starvation](box-runner-sticky-starvation.md) — front-of-queue jobs can wait hours behind same-class lookahead + memory limits; use priority-only queues, check they start
+- [NT memory gate and restart](nt-memory-restart.md) — 1 optimization at a time when NT leaves <3.5 GB commit free; attended nt_exit.py + nt_recover.sh restart worked 2026-12-11 (ask first)
+- [FastPass50K takeover](fast-pass-50k-takeover.md) — 2026-12-15 evening: took FastPass50K back from da2 (handover); v31 startup HOLD diagnosed, v32 round, owner: Wed install + flat + calibration
+- [Shared notes for any agent](shared-notes-any-agent.md) — owner 12-15: nothing tied to one agent; state in /mnt/data/ats-strategies-backtests/NOTES (FASTPASS50K_STATE.md first)

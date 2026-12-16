@@ -1,0 +1,7 @@
+fresh: pin A1 (seed role) then seed from its one line      seeded/kept: 86c158b4-3d68-4999-ad23-4f13cb25cee2
+A1 pinned, never seeded; rerun A2 (seed role)              STOP: the pinned first attempt A1 did not establish the loaded module id; no other attempt may (keep its evide
+no seed yet; extreme queue (no seed role)                  STOP: no loaded module id before this queue (E1); only the pinned first baseline attempt may establish it
+seed present; extreme queue needs no pin                   proceeds
+pinned A1, seeding from attempt A2                         STOP: this attempt (A2) is not the pinned first attempt; it cannot establish the loaded module id
+pinned A1, two build lines in its Output                   STOP: first attempt: not exactly one build line in Output 1 (A1)
+pinned A1, build line names v31                            STOP: first attempt: its build line is not 'FastPass50K v32, module <id>, Calculate=OnBarClose' (A1)

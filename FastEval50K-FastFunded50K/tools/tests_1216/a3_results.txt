@@ -1,0 +1,23 @@
+# enable_row.sh line-7 check, 15 Dec 21:1x: new checker (from enable_row.sh) vs old (enable_row.sh.before_a3chart)
+03_enable_b                new=ACCEPT  old=ACCEPT
+1215_flat_enable           new=ACCEPT  old=refuse
+1215_flat_diag_enable      new=ACCEPT  old=refuse
+p_doc                      new=ACCEPT  old=ACCEPT
+p_eseses                   new=ACCEPT  old=refuse
+p_esnq                     new=ACCEPT  old=refuse
+p_es                       new=ACCEPT  old=refuse
+p_nq                       new=ACCEPT  old=refuse
+n_3es                      new=refuse  old=refuse
+n_cl                       new=refuse  old=refuse
+n_empty                    new=refuse  old=refuse
+n_exit0                    new=refuse  old=refuse
+n_jun                      new=refuse  old=refuse
+n_line4                    new=refuse  old=refuse
+n_long                     new=refuse  old=refuse
+n_nqnq                     new=refuse  old=refuse
+n_onlychart                new=refuse  old=refuse
+n_order                    new=refuse  old=refuse
+n_short                    new=refuse  old=refuse
+n_untitled                 new=refuse  old=refuse
+n_warn2                    new=refuse  old=refuse
+n_warn                     new=refuse  old=refuse

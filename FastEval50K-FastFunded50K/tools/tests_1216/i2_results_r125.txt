@@ -1,0 +1,16 @@
+fresh: pin A1 (seed role) then seed from its one line              seeded/kept: 86c158b4-3d68-4999-ad23-4f13cb25cee2
+A1 pinned, never seeded; rerun A2 (seed role)                      STOP: the pinned first attempt A1 did not establish the loaded module id; no other attempt may (keep its evidence; the r
+no seed yet; extreme queue (no seed role)                          STOP: no loaded module id before this queue (E1); only the pinned first baseline attempt may establish it
+seed present; extreme queue needs no pin                           proceeds
+pinned A1, seeding from attempt A2                                 STOP: this attempt (A2) is not the pinned first attempt; it cannot establish the loaded module id
+pinned A1, two build lines in its Output                           STOP: first attempt: not exactly one build line in Output 1 (A1)
+pinned A1, build line names v31                                    STOP: first attempt: its build line is not 'FastPass50K v33, module <id>, Calculate=OnBarClose' (A1)
+R125: empty seed file (interrupted write); baseline rerun A2       STOP: 10_loaded_mvid.txt is not exactly one module id line; nothing of this attempt written or launched (A2)
+R125: empty seed file; extreme queue E1                            STOP: 10_loaded_mvid.txt is not exactly one module id line; nothing of this attempt written or launched (E1)
+R125: partial id in the seed file                                  STOP: 10_loaded_mvid.txt is not exactly one module id line; nothing of this attempt written or launched (E1)
+R125: id plus a second line                                        STOP: 10_loaded_mvid.txt is not exactly one module id line; nothing of this attempt written or launched (E1)
+R125: id without its line break                                    STOP: 10_loaded_mvid.txt is not exactly one module id line; nothing of this attempt written or launched (E1)
+R125: upper-case id                                                STOP: 10_loaded_mvid.txt is not exactly one module id line; nothing of this attempt written or launched (E1)
+R125: valid seed; extreme queue validates and proceeds             proceeds
+R125: seeding keeps A1's Output; a later attempt's Output cannot replace it kept: A1 Output preserved, seed 86c158b4-3d68-4999-ad23-4f13cb25cee2
+R125: seed written whole, no partial file left                     10_eval_base_output_verified.txt 10_loaded_mvid.txt 10_seed_attempt.txt 10_seed_output_verified.txt 

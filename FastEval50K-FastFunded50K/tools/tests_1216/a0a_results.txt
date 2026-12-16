@@ -1,0 +1,9 @@
+fresh_ok        UNCHANGED
+same            UNCHANGED
+hb2_changed     CHANGED
+rec_changed     CHANGED
+manual_present  CHANGED
+logcount        CHANGED
+log_extra       CHANGED
+times_close     CHANGED
+hb2_norun       CHANGED

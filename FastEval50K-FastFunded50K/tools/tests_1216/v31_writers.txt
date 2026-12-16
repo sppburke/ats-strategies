@@ -1,0 +1,23 @@
+# v31 writers of the record and the heartbeat (install_1214/FastPass50K_v31_I108.cs)
+                bool marked = recoveryRequired && !finalSequence.HasValue;
+                string record = string.Format(Inv,
+                    "format=9\naccount={0}\nmode={1}\nFundedVersion={2}\nstart={3:R}\nfloor={4:R}\nstatus={5}\nlastEod={6:yyyy-MM-dd}\n" +
+                    "confirmedProfit={7:R}\nconfirmedDate={6:yyyy-MM-dd}\nmodelProfit={8:R}\nmodelDate={9:yyyy-MM-dd}\n" +
+                    "dayPnl={10:R}\ndayPnlDate={11:yyyy-MM-dd}\nrecoveryRequired={12}\npendingSignal={13}\npendingDate={14}\n",
+                    Account.Name, Funded ? "funded" : "evaluation", FundedVersion, startBalance, floorRel,
+                    marked ? "RECOVERY" : finalStatus ?? status, lastEodDate,
+...
+            string tmp = statePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(record);
+                using (var file = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+...
+                        bool success = SafeWatch();
+                        if (!terminating && run == current)
+                            File.WriteAllText(statePath + ".heartbeat", string.Format(Inv,
+                                "dispatchUtc={0:O}\nlastCompletedAuditUtc={1:O}\ncompleted={2}\nheld={3}\n",
+                                dispatch, lastAuditUtc, success, held) +
+                                "run=" + runId + "\nmanualHold=" + manualHold + "\nstateOk=" + stateOk +
+                                "\nvalidated=" + validated + "\nrecoveryRequired=" + recoveryRequired + "\n");
+                    }

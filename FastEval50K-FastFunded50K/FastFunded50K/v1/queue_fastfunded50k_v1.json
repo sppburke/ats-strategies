@@ -1,0 +1,34 @@
+[
+ {
+  "run_id": "fastfunded50k_v1",
+  "strategy_display": "FastFunded50K",
+  "instrument": "MNQ 12-26",
+  "bar_type": "Minute",
+  "bar_value": 1,
+  "trading_hours": "<Use instrument settings>",
+  "backtest_type": "Backtest",
+  "expected_iterations": 1,
+  "params": {
+   "BacktestChain": "True",
+   "FundedEndDate": "2026-12-08",
+   "FundedDataExceptions": "2020-09-10,2020-09-11,2020-10-23,2025-08-29"
+  },
+  "bool_display": {
+   "BacktestChain": "BacktestChain"
+  },
+  "params_required": [
+   "BacktestChain",
+   "FundedEndDate",
+   "FundedDataExceptions"
+  ],
+  "fill_resolution": "Standard",
+  "base_settings": {
+   "Slippage": 0,
+   "IsFillLimitOnTouch": false
+  },
+  "log_trades": true,
+  "from": "05/05/2019",
+  "to": "12/08/2026",
+  "timeout": 5400
+ }
+]
