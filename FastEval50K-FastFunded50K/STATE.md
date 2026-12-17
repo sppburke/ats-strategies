@@ -242,6 +242,9 @@ Thursday 17 Dec: see `NOTES/PLAN_1217_thursday.md` (morning switch-off and B7/B8
 | Scheduled wake-ups | systemd user timers that write a FINDING file (see `systemctl --user list-timers 'ats-wake-*'`) |
 
 ## Rules (from the handover and the owner; keep them)
+- Clean up after yourself, constantly (owner 16 Dec ~19:30: "be sure to be constantly cleaning up after yourself"): delete temporary
+  test, review-pack and lane copies as soon as their results are recorded; large working data on /mnt/data, not in /tmp scratchpads;
+  archive any result found only in a scratch folder to /mnt/data/ats-strategies-backtests/scratch_archive/ first; check `df -h /`.
 
 - Privacy: "give NOTHING away about our strategy or alpha"; no personal trading data in shareable repos; never send the owner's name or
   e-mail to outside services. Never print or read the key in `C:\ats\secret\orderflox-key` or `/mnt/data/orderflox-strategies/.env`.

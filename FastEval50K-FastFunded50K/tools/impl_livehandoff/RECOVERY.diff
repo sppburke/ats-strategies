@@ -1,21 +1,42 @@
 --- a/review_live41/RECOVERY.md
 +++ b/review_live41/RECOVERY.md
+@@ -53,9 +53,9 @@
+ 
+ **Wait for the first timer check on every live start.** No reservation, stop or target setup, entry, cancellation or FPX is authorized while waiting. Bar audits and Connected reports cannot complete the check. A missed scheduled minute stays skipped. Confirm the run and both advancing heartbeat samples before relying on the next authorized time.
+ 
+-**Read each `connection update` in the current run.** Only an observation run with `DrillOnly=true` and empty `DrillTimes` may show `deferred=True`. The event must report Connecting for both services while the original account and connection remain bound, both live values read Connected, no loss is latched and the first timer sample has yet to begin. After a successful check with no intervening loss, expect one `connection confirmed, deferred update cleared`. The timestamp records the log flush. Clearance cannot establish whether the original report was stale or a genuine interruption.
++**Read each `connection update` in the current run.** For FastEval50K v44 and FastFunded50K v5, C4 permits one startup deferral on observation, scheduled and ordinary starts. Only before the first timer check may `Status=Connecting, PriceStatus=Connecting` show `deferred=True`. Require the original account and connection to remain bound, `live Status=Connected, live PriceStatus=Connected` and no latched loss. Repeated qualifying reports may share this one deferral. If deferred, require exactly one `connection confirmed, deferred update cleared` from that first timer check. This cleared pair alone is no reason to stop. The timestamp records the log flush. Clearance cannot establish whether the original report was stale or a genuine interruption.
+ 
+-**Require a clean scheduled start.** A Connecting / Connecting event on a scheduled or ordinary trade-enabled start latches a loss immediately. A single adverse service, an explicit disconnection or an adverse report during or after sampling also latches a loss. A `?` means the live status was unavailable. Preserve all event, previous and live values. Check the account binding, services and logs even when the event reports Connected.
++**Stop qualification** for any other non-Connected status, a missing clearance, a renewed deferral or any disconnect. This includes a single adverse service, an unavailable live status (`?`) or a Connecting pair during or after the first check. Preserve all event, previous and live values. Check the account binding, services and logs even when the event reports Connected.
+ 
+ A failed first sample, including a read exception, latches a loss with the saved pair or `order or price connection unavailable`. Shutdown with an outstanding deferral also records a loss. Check Output if the account lock was unavailable. Messages can appear on a later flush. After the first check, a failed account or service binding, an unavailable service or an exception reading it also latches loss, even during a flat audit, cancellation, exit or final cash check. A later healthy reading cannot rearm the instance. Do not rely on an automatic exit or marker clearance after that loss. On HOLD or an unexplained connection exception, stop qualification and reconcile orders, executions, positions and cash before restarting. Preserve any marker and follow the handoff below if an action may have reached the account.
+ 
 @@ -99,6 +99,10 @@
  
  ## 2. Request the handoff
  
-+**Owner on the live VPS.** For FastEval50K or FastFunded50K, use the reviewed helpers from `bot/impl_livehandoff` and follow HANDOFF_LIVE.md. Keep NinjaTrader open. In a clean PowerShell window under the same user, from the private tools directory, run `.\manual_on_live.ps1 -Bot FastEval50K` after §1. Substitute `FastFunded50K` throughout for funded. The helper derives the path and performs the gated request below. Use only one request method. Its single LIVE line gives the UTC request interval on success. Require exit zero and continue with §3. A refusal, gate failure or old switch cannot prove acknowledgment.
++**Owner on the live VPS.** For FastEval50K or FastFunded50K, use the reviewed helpers from `bot/impl_livehandoff` and follow HANDOFF_LIVE.md. Keep NinjaTrader open for the emergency request and stopped-row checks through `-CheckStop`. In a clean PowerShell window under the same user, from the private tools directory, run `.\manual_on_live.ps1 -Bot FastEval50K` after §1. Substitute `FastFunded50K` throughout for funded. The helper derives the path and performs the gated request below. Use only one request method. Its single LIVE line gives the UTC request interval on success. Require exit zero and continue with §3. A refusal, gate failure or old switch cannot prove acknowledgment.
 +
 +### Original rehearsal procedure
 +
  For a first-start rehearsal, verify the clean baseline record before requesting a handoff. A switch arriving during initial setup can leave prior-use files without a baseline. Treat that condition as missing state and reconcile it while stopped.
  
  Run the entire PowerShell block together on the strategy host after checking the path. It stops on the first error. Enter the absolute .manual filename when prompted. Do not create the switch with Explorer, an editor, a redirected command or another process that bypasses the gate.
-@@ -324,6 +328,10 @@
+@@ -292,6 +296,8 @@
+ 
+ Here validated records the value just before shutdown. Compare the stopped recovery flag and signal to the record, run and heartbeat. A clean stop requires an empty signal. A marked stop must identify the same reservation and date. A genuine fault can leave the instance stopped with reconciliation unresolved. A false recovery flag cannot certify a clean record, particularly when stateOk or validated is false. Preserve original files. Never edit an in-use record.
+ 
++**Live handoff.** With NinjaTrader open, verify the disabled row, stopped run and stationary heartbeat and capture the stop with `-CheckStop` as described in §6. Then **close NinjaTrader before replacing any durable record** (INSTALL_LIVE §6C). Keep the switch installed and the same PowerShell window open through reconciliation.
++
+ - Verify terminal evidence and matched executions for entries, protective legs, FPX, platform and manual orders. Confirm flatness across instruments. Include outages, amendments, late fills and commissions.
+ - Reconstruct each Chicago trading date, actual gross proceeds, fees, final USD cash and modeled results using the configured cost. Verify the original baseline, confirmed profit, floor, daily results, funded cap if applicable and resulting status.
+ - If marked, install the independently reconciled format-9 record only while stopped. Retain all 17 keys and the correct account, mode, preset, baseline, dates and balances. A reconciled unmarked record has recoveryRequired=0, empty pendingSignal and pendingDate, and the proper resulting status. Never clear flags alone, delete history or reset the baseline. Missing state with prior lock, log or heartbeat evidence requires reconciliation. If any history is uncertain, keep the strategy disabled.
+@@ -324,6 +330,10 @@
  
  ## 6. Release and restart
  
-+**Owner on the live VPS.** Use the same bot as in §2. In the owner PowerShell window, after independently verifying the disabled row, stationary heartbeat and exact stopped run in §5, run `.\manual_release_live.ps1 -Bot FastEval50K -CheckStop`. Leave the switch installed and complete stopped reconciliation. Only then, with the replacement ready, run `.\manual_release_live.ps1 -Bot FastEval50K` in that same window. For funded, use `FastFunded50K` twice. The second call requires the saved log count and SHA-256, matching stop and unchanged heartbeat. It holds both the existing instance lock and gate exclusively through the 20-second check and removal of only the switch. Verify one LIVE success line and exit zero at each step. After any failure preserve the files, verify switch state and review the stop again. See HANDOFF_LIVE.md. No call restarts the row.
++**Owner on the live VPS.** Use the same bot as in §2. In the owner PowerShell window, after independently verifying the disabled row, stationary heartbeat and exact stopped run in §5, run `.\manual_release_live.ps1 -Bot FastEval50K -CheckStop`. Leave the switch installed and close NinjaTrader before replacing any durable record. Complete stopped reconciliation under §5. Only then, with the replacement ready, run `.\manual_release_live.ps1 -Bot FastEval50K` in that same window. For funded, use `FastFunded50K` twice. The second call requires the saved log count and SHA-256, matching stop and unchanged heartbeat. It holds both the existing instance lock and gate exclusively through the 20-second check and removal of only the switch. Verify one LIVE success line and exit zero at each step. After any failure preserve the files, verify switch state and review the stop again. See HANDOFF_LIVE.md. No call restarts the row.
 +
 +### Rehearsal and restart checks
 +

@@ -159,6 +159,16 @@ def main() -> int:
             out = out.replace("nt.running=False\n", "nt.running=True\n").replace(
                 "nt.processCount=0\n", "nt.processCount=1\n"
             )
+            # Replay the real sampling interval and heartbeat ages at the synthetic slot time.
+            from datetime import datetime
+            first = re.search(r"^nowUtc=(.+)$", out, re.M)
+            if first:
+                shift = datetime.fromisoformat(env["LIVE_NOW_UTC"]) - datetime.fromisoformat(first[1])
+                def shifted(m):
+                    dt = datetime.fromisoformat(m[2]) + shift
+                    return m[1] + dt.strftime("%Y-%m-%dT%H:%M:%S.%f") + "0Z"
+                out = re.sub(r"^((?:nowUtc2?|hb[12]\.(?:dispatchUtc|lastCompletedAuditUtc))=)(.+)$",
+                             shifted, out, flags=re.M)
         sys.stdout.write(out)
         sys.stderr.write(p.stderr)
         return p.returncode

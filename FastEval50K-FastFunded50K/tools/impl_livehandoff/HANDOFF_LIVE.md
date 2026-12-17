@@ -1,10 +1,12 @@
 # Manual handoff on the live VPS
 
-**Owner only. Keep NinjaTrader open.** Use this for emergency intervention on the one verified running row. A normal flat shutdown follows INSTALL_LIVE §7A. A switch request cannot cancel orders, flatten the account, recall an earlier action or prove that the bot has stopped. Manual HOLD also suppresses the strategy's emergency exits and cancellations.
+**Owner only. Keep NinjaTrader open for the emergency request and stopped-row checks. Close it before replacing any durable record.** Use this for emergency intervention on the one verified running row. A normal flat shutdown follows INSTALL_LIVE §7A. A switch request cannot cancel orders, flatten the account, recall an earlier action or prove that the bot has stopped. Manual HOLD also suppresses the strategy's emergency exits and cancellations.
 
 ## Prepare once
 
-- Complete the M2/R6 delta review of these two scripts, notes and tests before live use. The reference code is FastEval50K v44 and FastFunded50K v4. The recovery text in `review_live41` still names v43. Verify the actual installed build and user-data directory locally. This packet grants no purchase, installation or start approval.
+- Complete the M2/R6 delta review of these two scripts, notes and tests before live use. The recovery text in `review_live41` still names v43. Verify the actual installed build and user-data directory locally. This packet grants no purchase, installation or start approval. Check the reference source SHA-256 hashes below.
+  - FastEval50K v44 — `5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4`
+  - FastFunded50K v5 — `ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376`
 - Keep the two reviewed scripts together with this guide in a private local tools folder outside NinjaTrader's data tree. Use a clean PowerShell 7 console (`pwsh -NoProfile`) as the Windows desktop user running NinjaTrader. Change to that tools folder. Run scripts with `.\`, never dot-source them. Use no remote agent, redirection or script logging. Keep account data, paths, log text, balances and the full run ID private on the VPS.
 - Verify an independent emergency route and one designated operator before exposure. Check the Control Center account, contract, connection, strategy and exact run against the startup and watchdog evidence, record and advancing heartbeat (RECOVERY §1). Verify no other row, instance or legacy strategy can submit. The scripts see files only. A filename cannot prove provider, account identity or live status. Two different account names can map to the same filename.
 - Use exactly one bot throughout. The commands below show evaluation. For funded, replace **every** `FastEval50K` with `FastFunded50K`. Each call prints one masked `LIVE` result line. Check `$LASTEXITCODE` immediately. Zero means that step completed. Treat a refusal, interruption, missing line or nonzero exit as unresolved. Do not bypass a failed check.
@@ -32,7 +34,7 @@ In the owner console, capture the accepted stop **before** stopped reconciliatio
 
 Expect `LIVE stop captured in this session - switch kept, reconcile before release`. This read-only step records the log line count and SHA-256, digests of the exact account and heartbeat, heartbeat and switch last-write times, and the selected bot in the current PowerShell session. It creates no receipt file. Keep that console open. Do not launch separate `-File` processes for these two steps.
 
-Complete RECOVERY §5 independently. Reconcile positions, orders, executions, fees, cash, history, dates, balances and the full 17-key durable record. Preserve evidence and resolve any marker while stopped under that procedure. Never clear flags alone. The helpers do no reconciliation. Leave the switch in place and the row disabled if anything remains uncertain.
+After `-CheckStop`, **close NinjaTrader before replacing any durable record** (INSTALL_LIVE §6C). Keep the PowerShell console open and the switch in place. Complete RECOVERY §5 independently. Reconcile positions, orders, executions, fees, cash, history, dates, balances and the full 17-key durable record. Preserve evidence and resolve any marker while stopped under that procedure. Never clear flags alone. The helpers do no reconciliation. Leave the switch in place and the row disabled if anything remains uncertain.
 
 ## Release only after reconciliation
 

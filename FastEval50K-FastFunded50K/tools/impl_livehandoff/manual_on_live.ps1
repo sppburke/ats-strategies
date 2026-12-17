@@ -9,6 +9,27 @@ function Refuse($reason) {
     throw 'refused'
 }
 
+function Read-LinesShared($path) {
+    # Allow the running strategy to replace the record during discovery.
+    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $stream = $reader = $null
+        try {
+            $stream = [IO.FileStream]::new($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, $share)
+            $reader = [IO.StreamReader]::new($stream)
+            $lines = [Collections.Generic.List[string]]::new()
+            while ($null -ne ($line = $reader.ReadLine())) { $lines.Add($line) }
+            return ,$lines
+        } catch [IO.IOException] {
+            if ($attempt -eq 3) { throw }
+            Start-Sleep -Milliseconds 100
+        } finally {
+            if ($null -ne $reader) { $reader.Dispose() }
+            if ($null -ne $stream) { $stream.Dispose() }
+        }
+    }
+}
+
 function Get-LiveBase {
     $docs = [Environment]::GetFolderPath('MyDocuments')
     if ($docs -notmatch '\A(?:[a-z]:\\|/(?!/))') { Refuse 'local Documents unavailable' }
@@ -46,7 +67,7 @@ function Get-LiveBase {
 
     $base = [IO.Path]::Combine($dir.FullName, $stem)
     $record = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
-    foreach ($line in [IO.File]::ReadAllLines("$base.txt")) {
+    foreach ($line in (Read-LinesShared "$base.txt")) {
         if ($line -cnotmatch '\A([^=]+)=([^=]*)\z' -or $record.ContainsKey($Matches[1])) {
             Refuse 'malformed or duplicate record field'
         }

@@ -12,6 +12,7 @@ On morning checks the day before a date listed in shortened.txt, adds:
   LIVE REMINDER: <date> shortened, switch the row off before 17:00 CT
 """
 import argparse
+from collections import namedtuple
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 import json
@@ -70,10 +71,21 @@ KEYS17 = [
 ]
 HB_FLAGS = ("completed", "held", "manualHold", "stateOk", "validated", "recoveryRequired")
 HB_ALL = set(HB_FLAGS) | {"run", "dispatchUtc", "lastCompletedAuditUtc"}
+COMMISSION_HOLD = ("HOLD: commission unverified, reconcile calibration trade and cash manually "
+                   "(no new entries until restart)")
+SLOT_BOUNDARY = {"morning": (8, 30), "night": (8, 30), "open": (11, 15),
+                 "midday": (14, 30), "close": (15, 35)}
 TERMINAL_ORDER_STATES = {"Cancelled", "Filled", "Rejected"}
+TRADE_EVENTS = ("submitting ", "entry return ", "execution ", "applied ", "retired ", "closed ",
+                "cash expected ", "cash observed ", "cash confirmed ", "order ", "FPX", "pending ",
+                "retaining account evidence ")
+Order = namedtuple("Order", "oid name link action status qty filled stop limit oco")
+Fill = namedtuple("Fill", "eid oid name action link qty price fee time")
 TRAILING = 2000.0
 FLOOR_LOCK = 100.0
 FIRM_PASS_PROFIT = 3000.0
+DEAD_ROOM = 60.0
+ABANDON_BELOW_ROOM = 1000.0
 STUCK_ROOM = 400.0
 FUNDED_DAY_CAP = 300.0
 PAYOUT_MIN = 500.0
@@ -128,6 +140,7 @@ EXEC_RE = re.compile(
     + NUM
     + r"$"
 )
+APPLIED_RE = re.compile(r"applied (\S+) on (\S+), entry qty (\d+), closed (\d+), remaining (\d+)")
 ORDER_RE = re.compile(
     r"order (\S*) (.+?) \((\S*)\) (\w+) (\w+) qty (\d+) filled (\d+) stop "
     + NUM
@@ -209,6 +222,9 @@ ALLOWED_REASONS = frozenset(
         "heartbeat flags",
         "audit replay",
         "sample interval",
+        "slot boundary",
+        "orphan trade event",
+        "order evidence",
         "HOLD",
         "manual HOLD",
         "safety fault",
@@ -355,6 +371,76 @@ def parse_frac(val):
     return int(m.group(1)), int(m.group(2))
 
 
+def reconcile_orders(tr, need):
+    """Use terminal callbacks in this reservation in place of the ordinary evaluator's DB rows."""
+    signal = tr["signal"]
+    entry_action, exit_action = ("Buy", "Sell") if tr["side"] == 1 else ("SellShort", "BuyToCover")
+    orders = {}
+    last_event = {}
+    blank = []
+    for index, o in enumerate(tr["orders"]):
+        if not o.oid:
+            blank.append((index, o))
+            continue
+        prev = orders.get(o.oid)
+        if prev:
+            need(prev.status not in TERMINAL_ORDER_STATES and compatible_order(prev, o), "order evidence")
+        orders[o.oid] = o
+        last_event[o.oid] = index
+
+    unresolved = sum(o.status not in TERMINAL_ORDER_STATES for o in orders.values())
+    for index, event in blank:
+        # Never collapse two same-named protective legs. An initially absent ID
+        # or OCO is usable only when exactly one identified order fits all terms.
+        matches = [o for o in orders.values() if compatible_order(event, o)]
+        if (len(matches) != 1 or event.status in TERMINAL_ORDER_STATES
+                or last_event[matches[0].oid] <= index):
+            unresolved += 1
+            need(False, "order evidence")
+
+    entries = [o for o in orders.values() if o.name == signal]
+    need(len(entries) == 1, "order evidence")
+    if len(entries) == 1:
+        entry = entries[0]
+        need(entry.qty == tr["qty_req"] and not entry.oco and len(tr["returns"]) == 1, "order evidence")
+        for index, returned in tr["returns"]:
+            need(returned == entry.oid or (not returned and last_event[entry.oid] >= index), "order evidence")
+
+    fills = tr["execs"]
+    entry_fills = {x.eid: x for x in fills if not x.link}
+    for x in fills:
+        o = orders.get(x.oid)
+        need(o and (o.name, o.action, o.link) == (x.name, x.action, x.link), "order evidence")
+        if x.link:
+            need(sum(-f.qty if f.link else f.qty for f in fills if f.time <= x.time) >= 0,
+                 "record inconsistent")
+    for o in orders.values():
+        filled = sum(x.qty for x in fills if x.oid == o.oid)
+        need(o.filled == filled and 0 <= filled <= o.qty and
+             o.status == ("Filled" if filled == o.qty else "Cancelled"), "order evidence")
+        if o.name == signal:
+            need(not o.link and o.action == entry_action, "order evidence")
+        else:
+            need(o.link == signal and o.action == exit_action, "order evidence")
+            if o.name in ("Stop loss", "Profit target"):
+                need(o.oco in entry_fills and o.qty <= entry_fills[o.oco].qty, "order evidence")
+            else:
+                need(not o.oco and re.fullmatch(r"FPX[1-9]\d*_" + signal, o.name), "order evidence")
+    for eid in entry_fills:
+        pair = [o for o in orders.values() if o.oco == eid]
+        need(len(pair) == 2 and {o.name for o in pair} == {"Stop loss", "Profit target"}
+             and sum(o.filled > 0 for o in pair) <= 1, "order evidence")
+    return unresolved
+
+
+def compatible_order(old, new):
+    protective = old.name in ("Stop loss", "Profit target")
+    return ((old.name, old.link, old.action, old.stop, old.limit) ==
+            (new.name, new.link, new.action, new.stop, new.limit)
+            and (not old.oco or old.oco == new.oco) and old.filled <= new.filled
+            and (old.qty >= new.qty if protective else old.qty == new.qty))
+
+
 def evaluate(args, raw_text: str):
     issues = []
 
@@ -368,6 +454,21 @@ def evaluate(args, raw_text: str):
         if not cond:
             add(code)
         return bool(cond)
+
+    def check_status(profit, floor, status, new_day=False):
+        # NextStatus checks the pass and floor thresholds at every confirmation.
+        # Low room matters only when BeginDay makes its decision.
+        room = profit - floor
+        if args.bot == "FastEval50K" and profit >= FIRM_PASS_PROFIT - 1e-6:
+            need(status == "PASSED", "record inconsistent")
+        elif profit <= floor:
+            need(status == "FAILED", "floor breached")
+        elif new_day and args.bot == "FastFunded50K" and room < STUCK_ROOM:
+            need(status == "STUCK", "funded room")
+        elif new_day and args.bot == "FastEval50K" and room < ABANDON_BELOW_ROOM:
+            need(status == ("FAILED" if room < DEAD_ROOM else "REPLACE"), "record inconsistent")
+        elif status == "PASSED" or (new_day and status in ("STUCK", "FAILED", "REPLACE")):
+            add("record inconsistent")
 
     if args.now_utc:
         local_now_utc = parse_utc(args.now_utc)
@@ -515,8 +616,6 @@ def evaluate(args, raw_text: str):
     for idk in ("id.startup", "id.watchdog", "id.manual"):
         fr = parse_frac(kv.get(idk))
         need(fr is not None and fr[0] == fr[1], "identity mismatch")
-        if idk == "id.manual" and fr is not None:
-            need(fr[1] == 0, "manual or drill")
     need(kv.get("id.drill") == "0", "manual or drill")
 
     # Load previous private run state if --run-dir provided
@@ -526,15 +625,23 @@ def evaluate(args, raw_text: str):
         run_dir = Path(args.run_dir)
         state_file = run_dir / "state.json"
         masked_log_file = run_dir / "masked_log.txt"
-        if state_file.is_file():
+        if any(p.exists() or p.is_symlink() for p in (state_file, masked_log_file)):
             try:
+                if not all(p.is_file() and not p.is_symlink() for p in (state_file, masked_log_file)):
+                    raise ValueError()
                 prev_state = json.loads(state_file.read_text(encoding="utf-8"))
-                if masked_log_file.is_file():
-                    raw_prev = masked_log_file.read_text(encoding="utf-8")
-                    prev_logs = raw_prev.splitlines() if raw_prev else []
-            except Exception:
+                raw_prev = masked_log_file.read_bytes()
+                prev_logs = raw_prev.decode("utf-8").splitlines()
+                if not (prev_state["bot"] == args.bot and len(prev_logs) == prev_state["log_lines"] > 0
+                        and hashlib.sha256(raw_prev).hexdigest() == prev_state["masked_log_sha256"]
+                        and re.fullmatch(SHA256_RE, prev_state["log_all_lines_sha256"])
+                        and re.fullmatch(SHA256_RE, prev_state["run_sha256"])
+                        and parse_utc(prev_state["last_audit_utc"])):
+                    raise ValueError()
+            except (OSError, ValueError, KeyError, TypeError):
                 add("log history changed")
-                prev_state = None
+                evidence["verdict"] = "ATTENTION"
+                return evidence, None
 
     # Record checks
     rec = {k[4:]: v for k, v in kv.items() if k.startswith("rec.") and k not in ("rec.sha256", "rec.changed")}
@@ -601,7 +708,11 @@ def evaluate(args, raw_text: str):
     need(not hb_missing, "heartbeat missing")
     rid = ""
     audits = []
+    held_samples = []
     if not hb_missing:
+        for prefix in ("hb1.", "hb2."):
+            keys = {k[len(prefix):] for k in kv if k.startswith(prefix)}
+            need(keys - {"sha256", "ageSeconds"} == HB_ALL, "heartbeat flags")
         h1 = {k: kv.get("hb1." + k) for k in HB_ALL}
         h2 = {k: kv.get("hb2." + k) for k in HB_ALL}
         hb_complete = all(v not in (None, "") for v in list(h1.values()) + list(h2.values()))
@@ -631,16 +742,27 @@ def evaluate(args, raw_text: str):
                     audits.append((d_dt, c_dt))
 
                 # Flag checks
+                need(all(h[k] in ("True", "False") for k in HB_FLAGS), "heartbeat flags")
+                held_samples.append(h["held"])
                 need(h["completed"] == "True" and h["stateOk"] == "True" and h["validated"] == "True", "heartbeat flags")
                 if h["manualHold"] == "True":
                     add("manual HOLD")
-                if h["held"] == "True" and not args.expected_hold:
-                    add("HOLD")
                 if h["recoveryRequired"] == "True":
                     add("recovery required")
 
             if len(audits) == 2:
                 need(audits[0][1] < audits[1][0], "heartbeat stalled")
+                # Require a fresh post-boundary audit of this trading date. The
+                # Sunday night timer watches startup at the preceding 17:00 reopen.
+                day = datetime.fromisoformat(vps_day)
+                hour, minute = SLOT_BOUNDARY[args.slot]
+                boundary = day.replace(hour=hour, minute=minute)
+                if (args.slot == "night" and args.bot == "FastEval50K"
+                        and local_now_ct.weekday() == 6 and local_now_ct.hour >= 17):
+                    boundary = day - timedelta(hours=7)
+                audit_ct = audits[-1][1].astimezone(CT).replace(tzinfo=None)
+                need(day.weekday() < 5 and boundary < audit_ct and trading_day_ct(audit_ct) == vps_day,
+                     "slot boundary")
                 if prev_state and prev_state.get("last_audit_utc"):
                     prev_audit = parse_utc(prev_state["last_audit_utc"])
                     if prev_audit is not None:
@@ -652,6 +774,7 @@ def evaluate(args, raw_text: str):
     full_logs = []
     prev_lines_count = 0
     if not log_missing:
+        need(bool(re.fullmatch(SHA256_RE, kv.get("log.all_lines_sha256", ""))), "log history changed")
         need(kv.get("log.terminated") == "True", "log truncated")
         need(kv.get("log.since_beyond_eof") == "False", "log history changed")
         need(kv.get("log.outputCapped") == "False", "log output capped")
@@ -668,8 +791,13 @@ def evaluate(args, raw_text: str):
             if since_n == 0:
                 full_logs = list(received_logs)
                 need(len(full_logs) == total_n, "log truncated")
-                if prev_state and prev_state.get("log_lines", 0) > 0:
-                    prev_lines_count = int(prev_state["log_lines"])
+                if prev_state:
+                    # No raw prefix digest at offset zero. Only an unchanged
+                    # whole log can prove continuity with an existing pin.
+                    need(full_logs == prev_logs and
+                         kv.get("log.all_lines_sha256") == prev_state["log_all_lines_sha256"],
+                         "log history changed")
+                    prev_lines_count = len(prev_logs)
             else:
                 if prev_state and len(prev_logs) == since_n == int(prev_state.get("log_lines", -1)):
                     need(
@@ -684,6 +812,8 @@ def evaluate(args, raw_text: str):
                     full_logs = list(received_logs)
 
     evidence["counts"]["logLines"] = len(full_logs)
+    manual_count = sum(c_mn(l) for l in full_logs)
+    need(parse_frac(kv.get("id.manual")) == (manual_count, manual_count), "identity mismatch")
 
     # Full log grammar and run interval analysis
     start_idx = None
@@ -744,7 +874,8 @@ def evaluate(args, raw_text: str):
         + r"), Calculate=OnBarClose$"
     )
     build_m = re.fullmatch(build_pat, pre[-1]) if pre else None
-    need(len(pre) >= 3 and build_m is not None, "build or settings mismatch")
+    need(len(pre) == 3 and pre[0].startswith("session close enabled=")
+         and pre[1].startswith("trading hours ") and build_m is not None, "build or settings mismatch")
     if build_m:
         if args.expected_build:
             need(build_m.group(1) == args.expected_build, "build or settings mismatch")
@@ -760,7 +891,7 @@ def evaluate(args, raw_text: str):
             r"session close enabled=True, seconds=(\d+), tick=0\.25, point value=2, fees per micro=(.+)",
             s1_lines[0],
         )
-        need(m_s1 is not None and 1 <= int(m_s1.group(1)) <= 59, "build or settings mismatch")
+        need(m_s1 is not None and m_s1.group(1) == "30", "build or settings mismatch")
         if m_s1:
             fee_str = m_s1.group(2)
             if fee_str != "unknown, first fill requires reconciliation":
@@ -770,6 +901,7 @@ def evaluate(args, raw_text: str):
                     need(same(verified_fee, args.expected_verified_fee, 1e-9), "build or settings mismatch")
             elif args.expected_verified_fee is not None and args.expected_verified_fee >= 0:
                 add("build or settings mismatch")
+    max_micros = 0
     if len(s2_lines) == 1:
         m_s2 = re.fullmatch(
             r"trading hours .+US Index Futures ETH.+, cash sessions (\d+), ranges (\d+), MaxMicros (\d+), quantity Strategy, brackets PerEntryExecution",
@@ -779,17 +911,21 @@ def evaluate(args, raw_text: str):
             m_s2 is not None and int(m_s2.group(1)) >= 120 and int(m_s2.group(2)) >= 10,
             "build or settings mismatch",
         )
-        if m_s2 and args.expected_max_micros is not None:
-            need(int(m_s2.group(3)) == args.expected_max_micros, "build or settings mismatch")
+        if m_s2:
+            max_micros = int(m_s2.group(3))
+            need(max_micros > 0, "build or settings mismatch")
+            if args.expected_max_micros is not None:
+                need(max_micros == args.expected_max_micros, "build or settings mismatch")
     need(
         not any(p.startswith("warning: ") for p in pre),
         "build or settings mismatch",
     )
 
     # Startup and live-on checks
+    contract = re.escape(g_su(segment[0]).group(1))
     need(
         re.fullmatch(
-            r"startup LIVE MNQ (?:\d\d-\d\d|(?:MAR|JUN|SEP|DEC)\d\d), run="
+            r"startup LIVE MNQ " + contract + r", run="
             + re.escape(rid)
             + r", stateOk=True, orders and prices connected=True, flat=True, recovery required=False ",
             segment[0][24:],
@@ -798,11 +934,13 @@ def evaluate(args, raw_text: str):
         "build or settings mismatch",
     )
 
-    live_lines = [l[24:] for l in full_logs[start_idx:watchdog_idx] if l[24:].startswith("live on ")]
+    live_lines = [l[24:] for l in segment if l[24:].startswith("live on ")]
+    startup_lines = [l[24:] for l in full_logs[start_idx:watchdog_idx]]
+    startup_sessions = [SESSION_RE.fullmatch(l) for l in startup_lines if l.startswith("session ")]
     expected_mode_text = "evaluation" if args.bot == "FastEval50K" else "funded 11"
     live_m = (
         re.fullmatch(
-            r"live on MNQ (?:\d\d-\d\d|(?:MAR|JUN|SEP|DEC)\d\d), start "
+            r"live on MNQ " + contract + r", start "
             + MONEY
             + r", yardstick ([0-9.]+), active contract True, mode "
             + re.escape(expected_mode_text)
@@ -814,6 +952,10 @@ def evaluate(args, raw_text: str):
     )
     need(
         live_m is not None
+        and live_lines[0] in startup_lines
+        and len(startup_sessions) == 1 and startup_sessions[0] is not None
+        and live_m.group(3) == startup_sessions[0].group(7)
+        and live_m.group(3) in ("trading", args.expected_status)
         and finite_float(live_m.group(2)) is not None
         and float(live_m.group(2)) > 0
         and (start_val is None or same(live_m.group(1), start_val)),
@@ -838,12 +980,10 @@ def evaluate(args, raw_text: str):
     evidence["counts"]["connections"] = sum(1 for l in segment if c_cn(l))
 
     if args.expected_hold:
-        if len(hold_lines) == 1 and args.expected_hold.lower() in hold_lines[0].lower():
-            pass
-        elif hold_lines:
-            add("HOLD")
+        need(args.expected_hold == "commission unverified" and hold_lines == [COMMISSION_HOLD]
+             and held_samples == ["True", "True"], "HOLD")
     else:
-        need(not hold_lines, "HOLD")
+        need(not hold_lines and "True" not in held_samples, "HOLD")
 
     need(not fault_lines, "safety fault")
     need(not any(c_mn(l) or c_dr(l) for l in full_logs[lo:]), "manual or drill")
@@ -882,9 +1022,10 @@ def evaluate(args, raw_text: str):
                     posts[seq_i] = val_f
 
     # Track order states, executions, exposure, reservations, and accounting
-    order_states = {}  # key -> latest state
-    blank_oid_keys = {}  # (name, link, action) -> key
-    seen_execs = {}  # eid -> (signed_qty, qty, price, fee, is_entry)
+    working_orders = 0
+    seen_terminal = set()
+    seen_execs = {}
+    used_orders = set()
     net_signed_qty = 0
     latest_exposure = None
     open_obstacle_pos = False
@@ -898,7 +1039,7 @@ def evaluate(args, raw_text: str):
     daily = 0.0
     cursor = 0
     active_trade = None  # dict when between recovery marker and retired
-    close_pending = False
+    close_pending = None
     expect_reminder = None
     last_session_avail = None
     trades_count = 0
@@ -936,7 +1077,7 @@ def evaluate(args, raw_text: str):
             if args.expected_status != st_tok:
                 add(f"status {st_tok}")
 
-        if txt.startswith("signed strategy "):
+        if low(line).startswith("signedstrategy"):
             latest_exposure = line
             if not re.fullmatch(EXPO_FLAT, line) and active_trade is None:
                 add("open position")
@@ -948,59 +1089,62 @@ def evaluate(args, raw_text: str):
         elif txt.startswith("account obstacle: unresolved order "):
             open_obstacle_ord = True
 
+        # Like the ordinary ledger, allow only exact execution repeats and
+        # identical identified terminal callbacks outside the reservation.
+        if txt.startswith("duplicate execution "):
+            need(txt.removeprefix("duplicate execution ") in seen_execs, "orphan trade event")
+            continue
         if txt.startswith("order "):
             m = ORDER_RE.fullmatch(txt)
             if not m:
                 add("log grammar")
-            else:
-                oid, oname, olink, oact, ostate, _oqty, _ofill, _ostop, _olim, oerr, _oco, _ots = m.groups()
-                if ostate == "Rejected" or oerr != "NoError":
-                    add("order rejected")
-                sig_key = (oname, olink, oact)
-                if oid:
-                    if sig_key in blank_oid_keys and blank_oid_keys[sig_key] in order_states:
-                        del order_states[blank_oid_keys.pop(sig_key)]
-                    order_states[("id", oid)] = ostate
-                else:
-                    bk = ("blank", oname, olink, oact)
-                    blank_oid_keys[sig_key] = bk
-                    order_states[bk] = ostate
+                continue
+            oid, name, link, action, status, qty, filled, stop, limit, error, oco, _ = m.groups()
+            if status == "Rejected" or error != "NoError":
+                add("order rejected")
+            event = Order(oid, name, link, action, status, int(qty), int(filled), float(stop), float(limit), oco)
+            if oid and status in TERMINAL_ORDER_STATES:
+                if event in seen_terminal:
+                    continue
+                seen_terminal.add(event)
+            need(0 <= event.filled <= event.qty and event.qty > 0 and oid not in used_orders, "order evidence")
+            if active_trade is not None:
+                active_trade["orders"].append(event)
 
         if txt.startswith("execution "):
             m = EXEC_RE.fullmatch(txt)
             if not m:
                 add("log grammar")
-            else:
-                eid, _oid, ename, eact, eqty_s, eprice_s, esig, _ets, efee_s = m.groups()
-                eqty = int(eqty_s)
-                eprice = finite_float(eprice_s)
-                efee = finite_float(efee_s)
-                if eprice is None or efee is None or eqty <= 0:
-                    add("record inconsistent")
-                elif eid not in seen_execs:
-                    sgn = eqty if eact in ("Buy", "BuyToCover") else -eqty
-                    net_signed_qty += sgn
-                    is_entry = esig == ""
-                    seen_execs[eid] = (sgn, eqty, eprice, efee, is_entry, ename)
-                    if active_trade is not None:
-                        active_trade["execs"].append((eid, sgn, eqty, eprice, efee, is_entry))
-                else:
-                    prev_e = seen_execs[eid]
-                    sgn = eqty if eact in ("Buy", "BuyToCover") else -eqty
-                    need(
-                        prev_e[0] == sgn
-                        and prev_e[1] == eqty
-                        and same(prev_e[2], eprice, 1e-7)
-                        and same(prev_e[3], efee, 1e-7),
-                        "record inconsistent",
-                    )
+                continue
+            eid, oid, name, action, qty, price, link, when, fee = m.groups()
+            if eid in seen_execs:
+                need(seen_execs[eid] == txt, "record inconsistent")
+                continue
+            seen_execs[eid] = txt
+            dt = datetime.fromisoformat(when.replace("Z", "+00:00"))
+            if dt.tzinfo:
+                dt = dt.astimezone(CT).replace(tzinfo=None)
+            fill = Fill(eid, oid, name, action, link, int(qty), float(price), float(fee), dt)
+            need(fill.qty > 0 and math.isfinite(fill.price) and fill.price > 0
+                 and math.isfinite(fill.fee) and fill.fee >= 0, "record inconsistent")
+            net_signed_qty += fill.qty if action in ("Buy", "BuyToCover") else -fill.qty
+            if active_trade is not None:
+                need(active_trade["expected"] is None, "record inconsistent")
+                active_trade["execs"].append(fill)
+
+        if txt.startswith(TRADE_EVENTS):
+            if active_trade is None:
+                add("orphan trade event")
+                continue
+            if not txt.startswith("submitting "):
+                need(active_trade["side"] is not None, "open reservation")
 
         if txt.startswith("prior confirmed close"):
             m = PRIOR_CLOSE_RE.fullmatch(txt)
             if not m or active_trade is not None or close_pending:
                 add("record inconsistent")
             else:
-                close_pending = True
+                close_pending = m.groups()
                 pday, pprof = m.groups()
                 if sessions and balance is not None and start_val is not None:
                     need(pday == sessions[-1] and same(pprof, balance - start_val), "record inconsistent")
@@ -1019,6 +1163,13 @@ def evaluate(args, raw_text: str):
             need(trading_day_ct(line_ts(line)) == sday, "record inconsistent")
             if start_val is not None:
                 need(same(srm, min(smod, scash - start_val) - sfl), "model inconsistent")
+                new_day = bool(close_pending) or (not sessions and args.bot == "FastFunded50K")
+                check_status(scash - start_val, sfl, sstat, new_day)
+                if close_pending:
+                    pday, pprof = close_pending
+                    need(pday < sday and same(pprof, scash - start_val)
+                         and sfl + .005001 >= min(float(pprof) - TRAILING, FLOOR_LOCK),
+                         "record inconsistent")
             if not sessions:
                 balance = scash
                 model = smod
@@ -1026,10 +1177,10 @@ def evaluate(args, raw_text: str):
                 daily = sdp
                 cur_day = sday
                 sessions.append(sday)
-                close_pending = False
+                close_pending = None
             elif sday != sessions[-1]:
                 need(close_pending, "record inconsistent")
-                close_pending = False
+                close_pending = None
                 if start_val is not None and balance is not None and floor is not None:
                     floor = max(floor, min(balance - start_val - TRAILING, FLOOR_LOCK))
                     model = balance - start_val
@@ -1061,7 +1212,7 @@ def evaluate(args, raw_text: str):
                 if sstat == "trading" and avail >= PAYOUT_MIN + 0.005:
                     expect_reminder = avail
 
-        elif txt.startswith("recovery marker installed for "):
+        elif txt.startswith("recovery marker"):
             m = MARKER_RE.fullmatch(txt)
             if not m or active_trade is not None or cur_day is None:
                 add("open reservation")
@@ -1071,7 +1222,10 @@ def evaluate(args, raw_text: str):
                     "slot": None,
                     "side": None,
                     "qty_req": None,
+                    "orders": [],
+                    "returns": [],
                     "execs": [],
+                    "applied": {},
                     "expected": None,
                     "confirmed": None,
                     "closed": None,
@@ -1085,7 +1239,9 @@ def evaluate(args, raw_text: str):
                     add("log grammar")
                 else:
                     tslot, tsig, tside, tsize, _tst, _ttg, _tdl, tc0, tm0, tr0 = m.groups()
-                    need(tsig == active_trade["signal"], "open reservation")
+                    need(active_trade["side"] is None and tsig == active_trade["signal"], "open reservation")
+                    need(1 <= int(tsize) <= max_micros and tsig.startswith("FPL" if tside == "1" else "FPS"),
+                         "record inconsistent")
                     if args.bot == "FastFunded50K":
                         need(tslot != "night", "night slot entry")
                         need(daily < FUNDED_DAY_CAP, "funded daily cap")
@@ -1099,27 +1255,44 @@ def evaluate(args, raw_text: str):
                             and same(tr0, min(model, balance - start_val) - floor),
                             "model inconsistent",
                         )
+            elif txt.startswith("entry return "):
+                prefix = "entry return " + active_trade["signal"] + " "
+                need(txt.startswith(prefix), "order evidence")
+                active_trade["returns"].append((len(active_trade["orders"]), txt.removeprefix(prefix)))
+            elif txt.startswith("applied "):
+                m = APPLIED_RE.fullmatch(txt)
+                applied = active_trade["applied"]
+                exits = {x.eid: x for x in active_trade["execs"] if x.link}
+                if not m or m[1] not in exits or m[1] in applied or active_trade["expected"]:
+                    add("record inconsistent")
+                else:
+                    key, day, qty, total, left = m.groups()
+                    applied[key] = exits[key]
+                    closed = sum(x.qty for x in applied.values())
+                    need(day == cur_day and closed == int(total) <= int(qty) <= (active_trade["qty_req"] or 0)
+                         and int(left) == int(qty) - closed, "record inconsistent")
             elif txt.startswith("cash expected "):
                 m = EXPECTED_RE.fullmatch(txt)
-                if m:
+                if m and active_trade["expected"] is None:
                     active_trade["expected"] = m.groups()
                 else:
                     add("model inconsistent")
             elif txt.startswith("cash confirmed "):
                 m = CONFIRMED_RE.fullmatch(txt)
-                if m:
+                if m and active_trade["expected"] and active_trade["confirmed"] is None:
                     active_trade["confirmed"] = m.groups()
                 else:
                     add("model inconsistent")
             elif txt.startswith("closed "):
                 m = CLOSE_RE.fullmatch(txt)
-                if m:
+                if (m and active_trade["expected"] and active_trade["closed"] is None
+                        and not active_trade["confirmed"]):
                     active_trade["closed"] = m.groups()
                 else:
                     add("model inconsistent")
             elif txt.startswith("cash observed "):
                 m = OBSERVED_RE.fullmatch(txt)
-                if m:
+                if m and active_trade["expected"] and not active_trade["confirmed"]:
                     active_trade["observed"] = m.groups()
                 else:
                     add("model inconsistent")
@@ -1133,18 +1306,24 @@ def evaluate(args, raw_text: str):
                         add(f"status {rstat}")
                     # Validate trade arithmetic against running balance/model/daily
                     tr = active_trade
-                    ent = [e for e in tr["execs"] if e[5]]
-                    ext = [e for e in tr["execs"] if not e[5]]
-                    eq = sum(e[2] for e in ent)
-                    xq = sum(e[2] for e in ext)
+                    working_orders += reconcile_orders(tr, need)
+                    used_orders.update(o.oid for o in tr["orders"] if o.oid)
+                    ent = [e for e in tr["execs"] if not e.link]
+                    ext = [e for e in tr["execs"] if e.link]
+                    eq = sum(e.qty for e in ent)
+                    xq = sum(e.qty for e in ext)
                     need(eq == xq, "open position")
+                    need(set(tr["applied"]) == {e.eid for e in ext}, "record inconsistent")
+                    need(eq <= (tr["qty_req"] or 0), "order evidence")
+                    need(eq or not tr["closed"], "model inconsistent")
                     if tr["side"] is not None and balance is not None and model is not None and start_val is not None:
                         side = tr["side"]
-                        paid = sum(e[2] * e[3] for e in ent)
-                        recv = sum(e[2] * e[3] for e in ext)
+                        before = balance
+                        paid = sum(e.qty * e.price for e in ent)
+                        recv = sum(e.qty * e.price for e in ext)
                         gross = (recv - paid) * side * 2.0
                         modeled_net = gross - eq * cost_per_micro
-                        rep_fees = sum(e[4] for e in tr["execs"])
+                        rep_fees = sum(e.fee for e in tr["execs"])
                         new_model = model + modeled_net
                         new_daily = daily + modeled_net
                         if tr["expected"] is not None:
@@ -1158,6 +1337,9 @@ def evaluate(args, raw_text: str):
                             )
                             if verified_fee is not None:
                                 need(same(ecash, balance + gross - eq * verified_fee), "record inconsistent")
+                                need(same(rep_fees, eq * verified_fee), "record inconsistent")
+                            elif eq:
+                                add("record inconsistent")
                             exp_cash_val = float(ecash)
                         else:
                             add("model inconsistent")
@@ -1177,11 +1359,13 @@ def evaluate(args, raw_text: str):
                             add("model inconsistent")
                             balance = exp_cash_val
 
+                        check_status(balance - start_val, floor, rstat)
                         if eq > 0:
                             if tr["closed"] is not None:
-                                cdir, cunits, cep, cxp, _ccloser, cmod2, cdaypnl, cdate = tr["closed"]
+                                cdir, cunits, cep, cxp, closer, cmod2, cdaypnl, cdate = tr["closed"]
                                 need(
                                     cdir == ("long" if side == 1 else "short")
+                                    and tr["applied"] and closer == next(reversed(tr["applied"].values())).name
                                     and int(cunits) == eq
                                     and same(cep, paid / eq, 1e-6)
                                     and same(cxp, recv / eq, 1e-6)
@@ -1192,18 +1376,25 @@ def evaluate(args, raw_text: str):
                                 )
                             else:
                                 add("model inconsistent")
-                            if tr["observed"] is not None:
+                            if tr["observed"] and tr["expected"]:
                                 ocached, oupd, oseq_s, opre_s = tr["observed"]
                                 oseq, opre = int(oseq_s), int(opre_s)
-                                need(
-                                    same(ocached, balance)
-                                    and same(oupd, balance)
-                                    and cursor <= opre < oseq,
-                                    "record inconsistent",
-                                )
-                                if posts:
-                                    need(oseq in posts and same(posts[oseq], balance), "record inconsistent")
-                                cursor = oseq
+                                if need(cursor <= opre <= int(eseq) < oseq <= len(posts), "record inconsistent"):
+                                    need(same(ocached, balance) and same(oupd, balance)
+                                         and same(posts.get(oseq), balance), "record inconsistent")
+                                    need(all(same(posts.get(n), before) for n in range(cursor + 1, opre + 1)),
+                                         "unexplained cash change")
+                                    # CashPathAgrees: a later correction cannot erase an unexplained debit.
+                                    debit = sum(e.fee for e in ent)
+                                    path = [posts.get(n, math.nan) for n in range(opre + 1, oseq + 1)]
+                                    need(all(before - debit - .005001 <= val <= before + .005001 or
+                                             balance - .005001 <= val <= balance + rep_fees + .005001
+                                             for val in path), "unexplained cash change")
+                                    if same(before, balance):
+                                        need(any(not same(val, before) for val in path[:-1]), "unexplained cash change")
+                                    cursor = oseq
+                            else:
+                                add("record inconsistent")
                         model = new_model
                         daily = new_daily
                         trades_count += 1
@@ -1216,9 +1407,10 @@ def evaluate(args, raw_text: str):
     need(not close_pending, "record inconsistent")
 
     # Post-slot / flat / working-order checks
-    working_orders = [k for k, st in order_states.items() if st not in TERMINAL_ORDER_STATES]
+    if active_trade is not None:
+        working_orders += reconcile_orders(active_trade, need)
     evidence["counts"]["trades"] = trades_count
-    evidence["counts"]["workingOrders"] = len(working_orders)
+    evidence["counts"]["workingOrders"] = working_orders
     evidence["counts"]["netSignedQty"] = net_signed_qty
 
     if active_trade is not None:
@@ -1227,7 +1419,7 @@ def evaluate(args, raw_text: str):
         add("working order")
     if net_signed_qty != 0 or open_obstacle_pos:
         add("open position")
-    if latest_exposure is not None and not re.fullmatch(EXPO_FLAT, latest_exposure):
+    if latest_exposure is None or not re.fullmatch(EXPO_FLAT, latest_exposure):
         add("open position")
 
     # Final reconciliation of running ledger vs durable format-9 record
@@ -1251,15 +1443,10 @@ def evaluate(args, raw_text: str):
         need(model_ok, "model inconsistent")
         if posts:
             need(
-                all(same(posts[n], balance) for n in range(cursor + 1, len(posts) + 1)),
+                all(same(posts.get(n), balance) for n in range(cursor + 1, len(posts) + 1)),
                 "unexplained cash change",
             )
-        if rec_status == "":
-            need(conf_profit > floor_val, "floor breached")
-            if args.bot == "FastEval50K":
-                need(conf_profit < FIRM_PASS_PROFIT + 0.005, "record inconsistent")
-            else:
-                need(conf_profit - floor_val >= STUCK_ROOM - 0.005, "funded room")
+        check_status(conf_profit, floor_val, rec_status)
     else:
         add("record inconsistent")
 
@@ -1341,21 +1528,27 @@ def main(argv=None) -> int:
     evidence, next_state = evaluate(args, raw_text)
     status_line, reminder = format_output(args.bot, args.slot, evidence["issues"], evidence["reminder"])
 
-    if args.evidence_dir:
-        ev_dir = Path(args.evidence_dir)
-        ev_dir.mkdir(parents=True, exist_ok=True)
-        os.chmod(ev_dir, 0o700)
-        atomic_write(ev_dir / "evidence.json", json.dumps(evidence, indent=2, sort_keys=True) + "\n")
-        summary_text = status_line + ("\n" + reminder if reminder else "") + "\n"
-        atomic_write(ev_dir / "summary.txt", summary_text)
+    try:
+        if args.evidence_dir:
+            ev_dir = Path(args.evidence_dir)
+            ev_dir.mkdir(parents=True, exist_ok=True)
+            os.chmod(ev_dir, 0o700)
+            atomic_write(ev_dir / "evidence.json", json.dumps(evidence, indent=2, sort_keys=True) + "\n")
+            summary_text = status_line + ("\n" + reminder if reminder else "") + "\n"
+            atomic_write(ev_dir / "summary.txt", summary_text)
 
-    if args.run_dir and next_state is not None:
-        run_dir = Path(args.run_dir)
-        run_dir.mkdir(parents=True, exist_ok=True)
-        os.chmod(run_dir, 0o700)
-        full_logs = next_state.pop("full_logs")
-        atomic_write(run_dir / "masked_log.txt", "\n".join(full_logs) + ("\n" if full_logs else ""))
-        atomic_write(run_dir / "state.json", json.dumps(next_state, indent=2, sort_keys=True) + "\n")
+        if args.run_dir and next_state is not None:
+            run_dir = Path(args.run_dir)
+            run_dir.mkdir(parents=True, exist_ok=True)
+            os.chmod(run_dir, 0o700)
+            full_logs = next_state.pop("full_logs")
+            cache_text = "\n".join(full_logs) + "\n"
+            next_state["masked_log_sha256"] = sha256_text(cache_text)
+            atomic_write(run_dir / "masked_log.txt", cache_text)
+            atomic_write(run_dir / "state.json", json.dumps(next_state, indent=2, sort_keys=True) + "\n")
+    except OSError:
+        status_line = f"LIVE ATTENTION {args.bot} {args.slot}: evidence unavailable"
+        evidence["verdict"] = "ATTENTION"
 
     print(status_line)
     if reminder:

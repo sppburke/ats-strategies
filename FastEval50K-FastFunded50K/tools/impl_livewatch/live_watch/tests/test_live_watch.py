@@ -515,7 +515,7 @@ class LiveWatchTests(unittest.TestCase):
 
     # ---- 10. Real pwsh: live_state_read.ps1 valid shared-read, 7s advancing hb, masking, SinceLine ----
     def test_10_pwsh_live_state_read_shared_and_masked(self):
-        nt_dir = self.tmp / "nt_vps"
+        nt_dir = (self.tmp / "nt_vps").resolve()
         now_utc = datetime.now(timezone.utc)
         now_ct = now_utc.astimezone(CT).replace(tzinfo=None)
         day = (now_ct + timedelta(minutes=420)).date().isoformat()
@@ -627,7 +627,7 @@ class LiveWatchTests(unittest.TestCase):
         ]
         for label, entries, want_err, secrets in cases:
             with self.subTest(case=label):
-                nt_dir = self.tmp / f"bad_{label}"
+                nt_dir = (self.tmp / f"bad_{label}").resolve()
                 sdir = nt_dir / "FastEval50K"
                 sdir.mkdir(parents=True)
                 for stem, acct in entries:
@@ -658,7 +658,7 @@ class LiveWatchTests(unittest.TestCase):
                     self.assertNotIn(sec, p.stdout, f"Stem/account {sec} leaked in {label}")
 
         # Also test 1 valid .txt plus stray second stem .log -> ambiguous_stems
-        nt_dir = self.tmp / "bad_stray_log"
+        nt_dir = (self.tmp / "bad_stray_log").resolve()
         sdir = nt_dir / "FastEval50K"
         sdir.mkdir(parents=True)
         (sdir / "SYNTH_MAIN.txt").write_text("format=9\naccount=SYNTH_MAIN\n", encoding="utf-8")
@@ -783,9 +783,9 @@ class LiveWatchTests(unittest.TestCase):
 
     # ---- 13. Full end-to-end pipeline: live_check.sh -> stub_ssh -> REAL pwsh dispatch -> live_state_read -> live_eval -> stub_wake ----
     def test_13_end_to_end_through_real_pwsh_dispatch(self):
-        nt_dir = self.tmp / "e2e_nt"
+        nt_dir = (self.tmp / "e2e_nt").resolve()
         now_utc = datetime.now(timezone.utc)
-        now_ct = now_utc.astimezone(CT).replace(tzinfo=None)
+        now_ct = datetime(2026, 12, 21, 11, 20)
         day = (now_ct + timedelta(minutes=420)).date().isoformat()
         start_ct = (now_ct - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S")
         fx = LiveFixture(bot="FastEval50K", build="v44", day=day, start_ct=start_ct, startup_conn_pair=True)
@@ -952,6 +952,315 @@ class LiveWatchTests(unittest.TestCase):
         p6 = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx_h)
         self.assertEqual(p6.returncode, 1)
         self.assertIn("HOLD", p6.stdout)
+
+    # R156. Each case starts from its own baseline unless testing cache continuity.
+    def check_case(self, label, fx, reason=None, *, slot="open", at="2026-12-21T11:20:00",
+                   config=None, **kwargs):
+        self.run_dir = self.tmp / label
+        self.write_live_env(config)
+        result = self.run_check(slot, fx.bot, datetime.fromisoformat(at), fx, **kwargs)
+        if reason is None:
+            self.assertEqual((result.returncode, result.stdout.strip()), (0, f"LIVE OK {fx.bot} {slot}"))
+        else:
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertTrue(result.stdout.startswith(f"LIVE ATTENTION {fx.bot} {slot}: "), result.stdout)
+            self.assertIn(reason, result.stdout)
+
+    def test_16_reader_refuses_before_output(self):
+        now = datetime.now(timezone.utc)
+        for case in ("wrong_case", "startup_spaces", "heartbeat_name", "heartbeat_dir",
+                     "manual_dir", "duplicate_account", "stem_mismatch", "bad_value", "linked_log",
+                     "hardlinked_record", "linked_dir", "hb_duplicate", "hb_bool", "hb_extra"):
+            with self.subTest(case=case):
+                fx = LiveFixture()
+                nt = (self.tmp / case).resolve()
+                if case == "manual_dir":
+                    fx.note(fx.start_dt, f"MANUAL ON UTC {fmt_utc7(now)} OTHER/{STEM}.manual, "
+                            f"run={RID}, HOLD, no authored orders until reconciliation and restart")
+                state = fx.write_disk(nt, now, now)
+                rec, log, hb = (state / f"{STEM}.{suffix}" for suffix in ("txt", "log", "txt.heartbeat"))
+                secret = "SYNTH OTHER ACCOUNT"
+                if case == "wrong_case":
+                    rec.write_text(rec.read_text().replace("account=", "Account="))
+                    secret = RAW_ACCOUNT
+                elif case == "startup_spaces":
+                    log.write_text(log.read_text().replace(RAW_ACCOUNT, secret))
+                elif case == "heartbeat_name":
+                    secret = "OTHER_PRIVATE_FILE"
+                    log.write_text(log.read_text().replace(STEM, secret))
+                elif case == "heartbeat_dir":
+                    log.write_text(log.read_text().replace(str(hb), "OTHER/" + hb.name))
+                elif case == "duplicate_account":
+                    rec.write_text(rec.read_text() + f"account={secret}\n")
+                elif case == "stem_mismatch":
+                    rec.write_text(rec.read_text().replace(RAW_ACCOUNT, secret))
+                elif case == "bad_value":
+                    rec.write_text(rec.read_text().replace("status=\n", f"status={secret}\n"))
+                elif case == "linked_log":
+                    log.symlink_to(log.rename(nt / "other.log"))
+                elif case == "hardlinked_record":
+                    os.link(rec, nt / "other.txt")
+                elif case == "linked_dir":
+                    state.symlink_to(state.rename(nt / "other"), target_is_directory=True)
+                elif case == "hb_duplicate":
+                    hb.write_text(hb.read_text().replace("manualHold=False", "held=True"))
+                elif case == "hb_bool":
+                    hb.write_text(hb.read_text().replace("held=False", "held=Tru"))
+                elif case == "hb_extra":
+                    hb.write_text(hb.read_text() + "extra=True\n")
+                p = subprocess.run(
+                    [PWSH_BIN, "-NoProfile", "-NonInteractive", "-File", str(KIT_DIR / "live_state_read.ps1"),
+                     "-Bot", fx.bot, "-SampleWaitSeconds", "0", "-NinjaTraderDir", str(nt)],
+                    env=pwsh_env(), capture_output=True, text=True, timeout=20,
+                )
+                self.assertFalse(secret in p.stdout + p.stderr, "synthetic token exposed")
+                self.assertEqual(p.returncode, 1, "reader accepted invalid input")
+                self.assertEqual(p.stderr, "")
+                self.assertRegex(p.stdout, r"\Aprotocol=live_state_read.v1\nerror=[a-z_]+\n\Z")
+
+    def test_17_flatness_orders_and_reservations(self):
+        for case, reason in (
+            ("no_exposure", "open position"), ("no_orders", "order"), ("other_oco", "working order"),
+            ("orphan_fill", "orphan trade event"), ("orphan_cash", "orphan trade event"),
+            ("duplicate_submission", "open reservation"), ("missing_submission", "open reservation"),
+            ("terminal_qty", "order"), ("missing_terminal", "order"), ("wrong_execution_id", "order"),
+            ("same_oco", None), ("different_terms", "working order"), ("duplicate_terminal", None),
+        ):
+            with self.subTest(case=case):
+                fx = LiveFixture()
+                if case == "no_exposure":
+                    fx.log = [l for l in fx.log if not l[24:].startswith("signed strategy ")]
+                elif case == "orphan_fill":
+                    fx.note(fx.start_dt, f"order EXTRA SYNTH () Buy Filled qty 1 filled 1 stop 0 limit 0 "
+                            f"error NoError  OCO  at {fmt_utc7(ct_to_utc(fx.start_dt))}")
+                elif case == "orphan_cash":
+                    fx.note(fx.start_dt, "cash confirmed 50000.00, real profit 0.00, model 0.00, sizing 0.00")
+                elif case == "missing_submission":
+                    # No balance movement to expose an empty reservation indirectly.
+                    sig = "FPL1_" + RID
+                    fx.note(fx.start_dt, f"recovery marker installed for {sig}, entry cutoff CT 2026-12-21T10:30:00")
+                    fx.note(fx.start_dt, f"retired {sig}, flat and cleaned up, recovery marker cleared, status trading")
+                else:
+                    fx.trade()
+                    i = next(i for i, l in enumerate(fx.log) if l[24:].startswith("submitting "))
+                    if case == "no_orders":
+                        fx.log = [l for l in fx.log if not l[24:].startswith("order ")]
+                    elif case in ("other_oco", "same_oco", "different_terms"):
+                        for n, line in enumerate(fx.log):
+                            if "Stop loss" in line and "Sell Working" in line:
+                                fx.log[n] = line.replace("order TDV-ORD-SL1 ", "order  ")
+                            elif "Sell Cancelled" in line:
+                                if case == "other_oco":
+                                    fx.log[n] = line.replace("OCO TDV-ORD-E1_1", "OCO OTHER")
+                                if case == "different_terms":
+                                    fx.log[n] = line.replace("stop 24995", "stop 24994")
+                    elif case == "duplicate_submission":
+                        fx.log.insert(i, fx.log[i])
+                    elif case == "terminal_qty":
+                        fx.log = [l.replace("Buy Filled qty 2 filled 2", "Buy Filled qty 2 filled 1") for l in fx.log]
+                    elif case == "missing_terminal":
+                        fx.log = [l for l in fx.log if "Buy Filled" not in l]
+                    elif case == "wrong_execution_id":
+                        fx.log = [l.replace("_1 order TDV-ORD-TP1", "_1 order OTHER") for l in fx.log]
+                    elif case == "duplicate_terminal":
+                        fx.log.append(next(l for l in fx.log if "Buy Filled" in l))
+                self.check_case(case, fx, reason)
+
+    def test_18_heartbeat_and_hold(self):
+        for n in (1, 2):
+            for key in ("held", "manualHold", "recoveryRequired", "extra"):
+                with self.subTest(sample=n, key=key):
+                    fx = LiveFixture()
+                    raw = fx.render_state_read(datetime(2026, 12, 21, 11, 20))
+                    field = f"hb{n}.{key}="
+                    raw = raw + field + "True\n" if key == "extra" else raw.replace(field + "False", field + "Tru")
+                    self.check_case(f"hb{n}_{key}", fx, "heartbeat flags", raw_override=raw)
+        for case in ("no_line", "substring", "unrecognized", "not_held", "only_one_held",
+                     "recovery", "exposure"):
+            with self.subTest(case=case):
+                fx = LiveFixture()
+                reason = "commission unverified"
+                text = reason + ", reconcile calibration trade and cash manually (no new entries until restart)"
+                if case == "substring":
+                    text = "other " + text
+                if case != "no_line":
+                    fx.note(fx.start_dt, "HOLD: " + text)
+                if case == "unrecognized":
+                    reason = "commission"
+                if case != "not_held":
+                    fx.hb_overrides["held"] = "True"
+                if case == "recovery":
+                    fx.recovery_required = "1"
+                if case == "exposure":
+                    fx.log = [l for l in fx.log if "signed strategy " not in l]
+                raw = fx.render_state_read(datetime(2026, 12, 21, 11, 20))
+                if case == "only_one_held":
+                    raw = raw.replace("hb2.held=True", "hb2.held=False")
+                want = {"recovery": "recovery required", "exposure": "open position"}.get(case, "HOLD")
+                self.check_case(case, fx, want, config={"LIVE_EXPECTED_HOLD": reason}, raw_override=raw)
+
+    def test_19_startup_boundaries(self):
+        for case, reason in (
+            ("initial_prior_close", None), ("repeated", None), ("same_ms_loss", "connection problem"),
+            ("preamble_hold", "build or settings mismatch"), ("preamble_loss", "build or settings mismatch"),
+            ("wrong_contract", "build or settings mismatch"), ("bad_month", "log grammar"),
+            ("wrong_status", "build or settings mismatch"), ("march_alias", None),
+            ("late_clearance", "connection problem"), ("rollover", "connection problem"),
+        ):
+            with self.subTest(case=case):
+                fx = LiveFixture(startup_conn_pair=True)
+                ts = fx.log[0][:24]
+                if case == "initial_prior_close":
+                    i = next(i for i, l in enumerate(fx.log) if l[24:].startswith("session 2026"))
+                    fx.log.insert(i, ts + "prior confirmed close 2026-12-18 profit 0.00")
+                elif case == "repeated":
+                    fx.log.insert(-1, fx.log[-2])
+                elif case == "same_ms_loss":
+                    fx.log[-2:] = [ts + "connection update Status=Connected, PriceStatus=Connected, "
+                                   "PreviousStatus=ConnectionLost, PreviousPriceStatus=Connected, "
+                                   "live Status=Connected, live PriceStatus=Connected, deferred=False"]
+                elif case.startswith("preamble"):
+                    fx.log.insert(1, ts + ("HOLD: unexpected" if case == "preamble_hold"
+                                          else "connection lost, orders unavailable"))
+                elif case == "wrong_contract":
+                    fx.log = [l.replace("live on MNQ 03-27", "live on MNQ MAR27") for l in fx.log]
+                elif case in ("bad_month", "march_alias"):
+                    fx.log = [l.replace("03-27", "99-27" if case == "bad_month" else "MAR27") for l in fx.log]
+                elif case == "wrong_status":
+                    fx.log = [l.replace("status trading", "status STUCK") if "live on " in l else l for l in fx.log]
+                elif case == "late_clearance":
+                    fx.log.insert(-1, ts + "order activity")
+                elif case == "rollover":
+                    fx.log.insert(-1, ts + "prior confirmed close 2026-12-21 profit 0.00")
+                self.check_case(case, fx, reason)
+
+    def test_20_cash_and_quantity(self):
+        for case, reason in (
+            ("pinned_max", "record inconsistent"), ("oversize_fill", "order"),
+            ("no_cash", "record inconsistent"), ("no_postings", "record inconsistent"),
+            ("no_observation", "record inconsistent"), ("intermediate", "unexplained cash change"),
+            ("execution_sequence", "record inconsistent"), ("duplicate_confirmation", "model inconsistent"),
+            ("late_observation", "model inconsistent"), ("missing_applied", "record inconsistent"),
+        ):
+            with self.subTest(case=case):
+                fx = LiveFixture(max_micros=1 if case == "pinned_max" else 40)
+                fx.trade(qty=4)
+                if case == "oversize_fill":
+                    fx.log = [l.replace("qty 4 stop", "qty 1 stop") for l in fx.log]
+                if case in ("no_cash", "no_postings"):
+                    fx.log = [l for l in fx.log if "USD CashValue " not in l]
+                if case in ("no_cash", "no_observation"):
+                    fx.log = [l for l in fx.log if "cash observed " not in l]
+                if case == "no_observation":
+                    # All available postings agree with final cash but the observation is absent.
+                    fx.log = [l.replace("#1 49998.00", f"#1 {fx.cash:.2f}") for l in fx.log]
+                if case == "intermediate":
+                    fx.log = [l.replace("#1 49998.00", "#1 51000.00") for l in fx.log]
+                if case == "execution_sequence":
+                    fx.log = [l.replace("execution sequence 1", "execution sequence 2") for l in fx.log]
+                if case == "duplicate_confirmation":
+                    fx.log.insert(-1, fx.log[-2])
+                if case == "late_observation":
+                    fx.log[-2], fx.log[-3] = fx.log[-3], fx.log[-2]
+                if case == "missing_applied":
+                    fx.log = [l for l in fx.log if not l[24:].startswith("applied ")]
+                self.check_case(case, fx, reason, config={"LIVE_EXPECTED_MAX_MICROS": str(fx.max_micros)})
+
+    def test_21_terminal_thresholds(self):
+        with self.subTest(case="pass"):
+            self.check_case("pass", LiveFixture(opening_cash=53000, opening_floor=100), "record inconsistent")
+        with self.subTest(case="replace"):
+            fx = LiveFixture(opening_cash=48999)
+            fx.emit_session(datetime(2026, 12, 21, 17, 1), "2026-12-22", rollover=True)
+            self.check_case("replace", fx, "record inconsistent", at="2026-12-22T11:20:00")
+        fx = LiveFixture(bot="FastFunded50K", opening_cash=48400)
+        fx.trade(qty=1, exit_price=24995)
+        with self.subTest(case="intraday_low_room"):
+            self.check_case("intraday", fx)
+        with self.subTest(case="low_room_rollover"):
+            fx.emit_session(datetime(2026, 12, 21, 17, 1), "2026-12-22", rollover=True)
+            fx.trade(qty=4, exit_price=25010)
+            self.check_case("rollover", fx, "funded room", at="2026-12-22T11:20:00")
+
+    def test_22_premature_audits(self):
+        for slot, time in (("morning", "08:29:00"), ("night", "08:29:00"), ("open", "11:14:00"),
+                           ("midday", "14:29:00"), ("close", "08:31:00"), ("close", "15:34:55")):
+            with self.subTest(slot=slot, time=time):
+                self.check_case(slot + time, LiveFixture(), "slot boundary", slot=slot,
+                                at="2026-12-21T" + time)
+
+    def test_23_cache_pair_and_digest(self):
+        for case in ("missing_log", "missing_state", "edited_log", "fresh_read"):
+            with self.subTest(case=case):
+                fx = LiveFixture()
+                self.check_case(case, fx)
+                bot_dir = self.run_dir / fx.bot
+                log = bot_dir / "masked_log.txt"
+                if case == "missing_log":
+                    log.unlink()
+                elif case == "missing_state":
+                    (bot_dir / "state.json").unlink()
+                elif case == "edited_log":
+                    log.write_bytes(log.read_bytes().replace(b"ranges 25", b"ranges 26"))
+                if case != "edited_log":
+                    fx.log[1] = fx.log[1].replace("ranges 25", "ranges 26")
+                self.check_case(case, fx, "log history changed", slot="midday",
+                                at="2026-12-21T14:35:00", dynamic_slice=case != "fresh_read")
+
+    def test_24_historical_manual(self):
+        prior = LiveFixture()
+        prior.note(prior.start_dt, f"MANUAL ON UTC {fmt_utc7(ct_to_utc(prior.start_dt))} "
+                   f"{prior._win_manual_path()}, run={RID}, HOLD, no authored orders until reconciliation and restart")
+        with self.subTest(case="current"):
+            self.check_case("current", prior, "manual or drill")
+        prior.note(prior.start_dt, f"watchdog stopped, recovery required=False , stateOk=True, validated=True, run={RID}")
+        fx = LiveFixture()
+        fx.log = [l.replace(RID, "b" * 32) for l in prior.log] + fx.log
+        with self.subTest(case="authorized_restart"):
+            self.check_case("restart", fx)
+        with self.subTest(case="historical_mismatch"):
+            raw = fx.render_state_read(datetime(2026, 12, 21, 11, 20))
+            self.check_case("mismatch", fx, "identity mismatch", raw_override=raw.replace("id.manual=1/1", "id.manual=0/1"))
+
+    def test_25_wake_failure(self):
+        self.write_live_env()
+        wake = self.tmp / "fail.sh"
+        wake.write_text('echo secret_stderr_marker >&2\nexit 19\n')
+        fx = LiveFixture(day="2026-12-23", start_ct="2026-12-22T17:02:00")
+        p = self.run_check("morning", fx.bot, datetime(2026, 12, 23, 8, 31), fx,
+                           extra_env={"LIVE_WAKE_BIN": str(wake)})
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout.splitlines(), [
+            "LIVE ATTENTION FastEval50K morning: session notification failed",
+            "LIVE REMINDER: 2026-12-24 shortened, switch the row off before 17:00 CT",
+        ])
+        directory = next(self.run_dir.rglob("evidence.json")).parent
+        self.assertEqual((directory / "wake_status.txt").read_text(), "19\n")
+        self.assertIn("secret_stderr_marker", (directory / "wake.log").read_text())
+        self.assertEqual((directory / "summary.txt").read_text(), p.stdout)
+
+    def test_26_evidence_failures(self):
+        for case in ("mkdir", "write"):
+            with self.subTest(case=case):
+                self.run_dir = self.tmp / case
+                self.write_live_env()
+                fx = LiveFixture()
+                bot_dir = self.run_dir / fx.bot
+                checks = bot_dir / "checks"
+                checks.mkdir(parents=True)
+                env = {}
+                if case == "mkdir":
+                    checks.chmod(0o500)
+                    self.addCleanup(checks.chmod, 0o700)
+                else:
+                    # Simulate an I/O failure after the check directory was created.
+                    wake = self.tmp / "block_write.sh"
+                    wake.write_text(f'for dir in "{checks}"/*; do mkdir "$dir/wake_status.txt"; done\n')
+                    env["LIVE_WAKE_BIN"] = str(wake)
+                p = self.run_check("open", fx.bot, datetime(2026, 12, 21, 11, 20), fx, extra_env=env)
+                self.assertEqual(p.returncode, 1)
+                self.assertEqual(p.stdout, "LIVE ATTENTION FastEval50K open: evidence unavailable\n")
+                self.assertEqual(p.stderr, "")
 
 
 if __name__ == "__main__":

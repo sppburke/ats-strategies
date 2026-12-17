@@ -136,19 +136,20 @@ while :; do
   check_dir="$parent"
 done
 
-mkdir -p -m 700 "$LIVE_RUN_DIR/$BOT/checks"
 BOT_RUN_DIR="$LIVE_RUN_DIR/$BOT"
+mkdir -p -m 700 "$BOT_RUN_DIR/checks" 2>/dev/null || fail_early "evidence unavailable"
 
 # Serialize checks per bot
-exec 9> "$BOT_RUN_DIR/.lock"
+{ exec 9> "$BOT_RUN_DIR/.lock"; } 2>/dev/null || fail_early "evidence unavailable"
 flock -w 30 9 || fail_early "check lock busy"
 
 STAMP=$(TZ=America/Chicago date '+%Y%m%d_%H%M%S')
 CHECK_DIR="$BOT_RUN_DIR/checks/${STAMP}_${SLOT}_$$"
-mkdir -p -m 700 "$CHECK_DIR"
+mkdir -m 700 "$CHECK_DIR" 2>/dev/null || fail_early "evidence unavailable"
 RAW_OUT="$CHECK_DIR/state_read.txt"
 SSH_ERR="$CHECK_DIR/ssh_stderr.log"
 WAKE_LOG="$CHECK_DIR/wake.log"
+{ exec 7> "$RAW_OUT" 8> "$SSH_ERR"; } 2>/dev/null || fail_early "evidence unavailable"
 
 # Determine incremental line offset from persisted state.json (0 on fresh run)
 SINCE_LINE=0
@@ -194,8 +195,9 @@ timeout "$((LIVE_SSH_TIMEOUT + 45))" "$SSH_BIN" \
   -i "$LIVE_SSH_KEY" \
   -p "$LIVE_SSH_PORT" \
   -- "${LIVE_SSH_USER}@${LIVE_SSH_HOST}" \
-  "$REMOTE_CMD" > "$RAW_OUT" 2> "$SSH_ERR"
+  "$REMOTE_CMD" >&7 2>&8
 SSH_RC=$?
+exec 7>&- 8>&-
 set -e
 
 EVAL_ARGS=(
@@ -220,7 +222,7 @@ EVAL_ARGS=(
 [[ -n "${LIVE_NOW_UTC:-}" ]] && EVAL_ARGS+=(--now-utc "$LIVE_NOW_UTC")
 
 set +e
-EVAL_OUT=$("$PYTHON_BIN" -IB "$KIT_DIR/live_eval.py" "${EVAL_ARGS[@]}" < "$RAW_OUT" 2> "$CHECK_DIR/eval_stderr.log")
+EVAL_OUT=$({ "$PYTHON_BIN" -IB "$KIT_DIR/live_eval.py" "${EVAL_ARGS[@]}" < "$RAW_OUT" 2> "$CHECK_DIR/eval_stderr.log"; } 2>/dev/null)
 EVAL_RC=$?
 set -e
 
@@ -240,10 +242,23 @@ else
 fi
 
 set +e
-wake_notify "$WAKE_MSG" "$WAKE_LOG"
+wake_notify "$WAKE_MSG" "$WAKE_LOG" 2>/dev/null
 WAKE_RC=$?
 set -e
-printf '%d\n' "$WAKE_RC" > "$CHECK_DIR/wake_status.txt"
+if ! printf '%d\n' "$WAKE_RC" 2>/dev/null > "$CHECK_DIR/wake_status.txt"; then
+  STATUS_LINE="LIVE ATTENTION ${BOT} ${SLOT}: evidence unavailable"
+  EVAL_RC=1
+elif (( WAKE_RC != 0 && EVAL_RC == 0 )); then
+  STATUS_LINE="LIVE ATTENTION ${BOT} ${SLOT}: session notification failed"
+fi
+
+if [[ "$STATUS_LINE" != "${EVAL_OUT%%$'\n'*}" ]]; then
+  # Preserve the evaluator JSON and wake log separately from the outward result.
+  if ! printf '%s\n' "$STATUS_LINE" ${REMINDER_LINE:+"$REMINDER_LINE"} 2>/dev/null > "$CHECK_DIR/summary.txt"; then
+    STATUS_LINE="LIVE ATTENTION ${BOT} ${SLOT}: evidence unavailable"
+    EVAL_RC=1
+  fi
+fi
 
 printf '%s\n' "$STATUS_LINE"
 if [[ -n "$REMINDER_LINE" ]]; then

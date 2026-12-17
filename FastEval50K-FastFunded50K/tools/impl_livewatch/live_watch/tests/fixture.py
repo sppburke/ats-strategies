@@ -119,6 +119,7 @@ class LiveFixture:
             t,
             f"startup {self.raw_account} MNQ 03-27, run={self.rid}, stateOk=True, orders and prices connected=True, flat=True, recovery required=False ",
         )
+        self.note(t, "signed strategy 0, PositionAccount 0, account row 0, ledger 0, other exposure False: agree")
         self.emit_session(t, self.day, rollover=False)
         mode_txt = "evaluation" if self.bot == "FastEval50K" else "funded 11"
         stat_txt = self.status or "trading"
@@ -353,9 +354,11 @@ class LiveFixture:
         (state_dir / f"{self.stem}.txt.heartbeat").write_text(
             self.heartbeat_text(hb_dispatch_utc, hb_audit_utc), encoding="utf-8"
         )
-        (state_dir / f"{self.stem}.log").write_text(
-            "\n".join(self.log) + ("\n" if self.log else ""), encoding="utf-8"
-        )
+        # The reader verifies the actual path in the log, including the directory.
+        disk_log = "\n".join(self.log) + ("\n" if self.log else "")
+        disk_log = disk_log.replace(self._win_hb_path(), str(state_dir / f"{self.stem}.txt.heartbeat"))
+        disk_log = disk_log.replace(self._win_manual_path(), str(state_dir / f"{self.stem}.manual"))
+        (state_dir / f"{self.stem}.log").write_text(disk_log, encoding="utf-8")
         (state_dir / f"{self.stem}.lock").write_bytes(b"")
         if self.gate_present:
             (state_dir / f"{self.stem}.manual.gate").write_bytes(b"")

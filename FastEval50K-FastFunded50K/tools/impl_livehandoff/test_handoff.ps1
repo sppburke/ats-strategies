@@ -164,6 +164,15 @@ foreach ($bad in $record.Replace('format=9','format=90'),$record.Replace('accoun
     Assert-True (![IO.File]::Exists("$b.manual")) 'bad record got switch'
 }
 
+New-Case 'record open with delete sharing'
+$share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+$held = [IO.File]::Open("$b.txt", 'Open', 'ReadWrite', $share)
+try {
+    Invoke-Checked on 'request created UTC'
+    Assert-True ([IO.FileInfo]::new("$b.manual").Length -eq 0) 'missing or nonempty switch'
+} finally { $held.Dispose() }
+Assert-True ([IO.File]::ReadAllText("$b.txt") -ceq $record) 'shared record changed'
+
 New-Case 'held gate'
 $held = [IO.File]::Open("$b.manual.gate",'OpenOrCreate','ReadWrite','None')
 try { Invoke-Checked on 'REFUSED - gate busy' } finally { $held.Dispose() }

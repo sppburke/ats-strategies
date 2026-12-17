@@ -54,6 +54,18 @@ function Get-Utf8Sha256Hex {
     return (Get-BytesSha256Hex -Bytes $bytes)
 }
 
+function Assert-UnlinkedPath {
+    param([string]$LiteralPath)
+    $path = [System.IO.Path]::GetFullPath($LiteralPath)
+    while ($path) {
+        $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
+        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -or $item.LinkType) {
+            throw 'linked input'
+        }
+        $path = [System.IO.Path]::GetDirectoryName($path)
+    }
+}
+
 function Read-AllBytesShared {
     param([string]$LiteralPath)
     $share = [System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete
@@ -61,6 +73,7 @@ function Read-AllBytesShared {
         $fs = $null
         $ms = $null
         try {
+            Assert-UnlinkedPath $LiteralPath
             $fs = [System.IO.FileStream]::new(
                 $LiteralPath,
                 [System.IO.FileMode]::Open,
@@ -89,7 +102,7 @@ function Split-PhysicalLines {
         [byte[]]$Bytes
     )
     if ($Bytes.Length -eq 0) { return ,@() }
-    $text = [System.Text.Encoding]::UTF8.GetString($Bytes)
+    $text = [System.Text.UTF8Encoding]::new($false, $true).GetString($Bytes)
     if ($text.Length -gt 0 -and [int][char]$text[0] -eq 0xFEFF) {
         $text = $text.Substring(1)
     }
@@ -184,7 +197,11 @@ if (-not (Test-Path -LiteralPath $stateDir -PathType Container)) {
 }
 
 # --- 1. Discover single live account stem (refuse 0, >1, DEMO*, Sim*, digits-only) ---
+Assert-UnlinkedPath $stateDir
 $items = @(Get-ChildItem -LiteralPath $stateDir -Force -ErrorAction Stop)
+foreach ($item in $items) {
+    if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'linked input' }
+}
 $files = @($items | Where-Object { -not $_.PSIsContainer } | Sort-Object -Property Name)
 $dirs = @($items | Where-Object { $_.PSIsContainer })
 
@@ -285,17 +302,40 @@ $recLines = Split-PhysicalLines -Bytes $recBytes1
 $rawAccount = ''
 $accountLines = 0
 $recBadLines = 0
+$number = '^-?[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?$'
+$dateField = '^\d{4}-\d\d-\d\d$'
+$recordPatterns = @{
+    format = '^9$'
+    account = '^[^\p{Cc}\p{Zl}\p{Zp}]+$'
+    mode = '^(evaluation|funded)$'
+    FundedVersion = '^(10|11)$'
+    start = $number
+    floor = $number
+    status = '^(PASSED|FAILED|REPLACE|STUCK|RECOVERY)?$'
+    lastEod = $dateField
+    confirmedProfit = $number
+    confirmedDate = $dateField
+    modelProfit = $number
+    modelDate = $dateField
+    dayPnl = $number
+    dayPnlDate = $dateField
+    recoveryRequired = '^[01]$'
+    pendingSignal = '^(FP[LS]\d+_[0-9a-f]{32})?$'
+    pendingDate = '^(\d{4}-\d\d-\d\d)?$'
+}
+$seen = @{}
 foreach ($rl in $recLines) {
-    $eqCount = ([regex]::Matches($rl, '=')).Count
-    if ($eqCount -ne 1) {
-        $recBadLines++
-        continue
+    if ($rl -cnotmatch '^([a-zA-Z]+)=([^=]*)$') { throw 'invalid record' }
+    $key = $Matches[1]
+    $value = $Matches[2]
+    if ($key -cnotin $recordPatterns.Keys -or $seen.ContainsKey($key) -or
+        $value -cnotmatch $recordPatterns[$key]) {
+        throw 'invalid record'
     }
-    if ($rl -clike 'account=*') {
+    $seen[$key] = $true
+    if ($key -ceq 'account') {
         $accountLines++
-        if ($accountLines -eq 1) {
-            $rawAccount = $rl.Substring(8)
-        }
+        $rawAccount = $value
     }
 }
 
@@ -310,9 +350,10 @@ if ($acctReason -ne '') {
     exit 1
 }
 
-$accountMatchesStem = $false
-if ($accountLines -eq 1 -and -not [string]::IsNullOrEmpty($rawAccount)) {
-    $accountMatchesStem = ((ConvertTo-SafeStem -AccountName $rawAccount) -ceq $stem)
+$accountMatchesStem = [string]::Equals((ConvertTo-SafeStem $rawAccount), $stem, [StringComparison]::Ordinal)
+if ($seen.Count -ne $recordPatterns.Count -or $accountLines -ne 1 -or
+    [string]::IsNullOrWhiteSpace($rawAccount) -or -not $accountMatchesStem) {
+    throw 'invalid record'
 }
 
 # --- 3. Build sanitizer (masks paths, raw account name, and stem to LIVE) ---
@@ -384,31 +425,28 @@ function Read-HeartbeatSample {
     $res.missing = $false
     $res.sha256 = Get-BytesSha256Hex -Bytes $bytes
     $lines = Split-PhysicalLines -Bytes $bytes
+    $flags = @('completed','held','manualHold','stateOk','validated','recoveryRequired')
+    $keys = $flags + @('dispatchUtc','lastCompletedAuditUtc','run')
+    if ($lines.Count -ne $keys.Count) { throw 'invalid heartbeat' }
     foreach ($l in $lines) {
-        if ($l -eq '') { continue }
-        $idx = $l.IndexOf('=')
-        if ($idx -gt 0) {
-            $k = $l.Substring(0, $idx)
-            $v = ConvertTo-MaskedText -InputText $l.Substring($idx + 1)
-            $res.fields[$k] = $v
+        if ($l -cnotmatch '^([a-zA-Z]+)=([^=]+)$') { throw 'invalid heartbeat' }
+        $k = $Matches[1]
+        $v = $Matches[2]
+        if ($k -cnotin $keys -or $res.fields.Contains($k)) { throw 'invalid heartbeat' }
+        if ($k -cin $flags) {
+            if ($v -cnotin @('True','False')) { throw 'invalid heartbeat' }
         }
-    }
-    if ($res.fields.Contains('run')) {
-        $res.run = [string]$res.fields['run']
-    }
-    if ($res.fields.Contains('lastCompletedAuditUtc')) {
-        $auditDt = Parse-UtcIso -Value ([string]$res.fields['lastCompletedAuditUtc'])
-        if ($null -ne $auditDt) {
-            $ageSec = ($SampleUtc - $auditDt).TotalSeconds
-            $res.age = $ageSec.ToString('F2', [System.Globalization.CultureInfo]::InvariantCulture)
+        elseif ($k -ceq 'run') {
+            if ($v -cnotmatch '^[0-9a-f]{32}$') { throw 'invalid heartbeat' }
         }
-        else {
-            $res.age = 'invalid'
+        elseif ($null -eq (Parse-UtcIso $v)) {
+            throw 'invalid heartbeat'
         }
+        $res.fields[$k] = $v
     }
-    else {
-        $res.age = 'invalid'
-    }
+    $res.run = $res.fields['run']
+    $auditDt = Parse-UtcIso $res.fields['lastCompletedAuditUtc']
+    $res.age = ($SampleUtc - $auditDt).TotalSeconds.ToString('F2', [System.Globalization.CultureInfo]::InvariantCulture)
     return $res
 }
 
@@ -429,6 +467,7 @@ $hb2 = Read-HeartbeatSample -Path $hbPath -SampleUtc $nowUtc2
 $recBytes2 = Read-AllBytesShared -LiteralPath $recPath
 $recSha2 = Get-BytesSha256Hex -Bytes $recBytes2
 $recChanged = ($recSha1 -cne $recSha2)
+if ($recChanged -or $hb1.run -cne $hb2.run) { throw 'unstable input' }
 
 # --- 5. NinjaTrader process and installed source/DLL hashes ---
 $ntProcs = @(Get-Process -Name 'NinjaTrader' -ErrorAction SilentlyContinue)
@@ -484,39 +523,43 @@ if (Test-Path -LiteralPath $logPath -PathType Leaf) {
         $logPrefixSha256 = Get-Utf8Sha256Hex -Text ($prefixSlice -join "`n")
     }
 
-    $hbEndWin = '\' + $stem + '.txt.heartbeat'
-    $hbEndPosix = '/' + $stem + '.txt.heartbeat'
-    $mnEndWin = '\' + $stem + '.manual'
-    $mnEndPosix = '/' + $stem + '.manual'
-
+    $stamp = '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} '
+    $startup = $stamp + 'startup (.+) MNQ (?:03-27|MAR27), run=([0-9a-f]{32}), stateOk=(?:True|False), orders and prices connected=(?:True|False), flat=(?:True|False), recovery required=(?:False (?:FP[LS]\d+_[0-9a-f]{32})?|True FP[LS]\d+_[0-9a-f]{32} \d{4}-\d\d-\d\d)$'
+    $watchdog = $stamp + 'watchdog started, heartbeat (.+), run=([0-9a-f]{32})$'
+    $manual = $stamp + 'MANUAL (?:ON|OFF) UTC \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{7}Z (.+), run=([0-9a-f]{32}), HOLD, no authored orders until reconciliation and restart$'
+    # Check every raw identity, including the part skipped by an incremental read.
     foreach ($rawLine in $allLogLines) {
-        if ($rawLine -cmatch '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} startup (.+?) MNQ (?:\d\d-\d\d|(?:MAR|JUN|SEP|DEC)\d\d), run=([0-9a-f]{32})\b') {
+        if ($rawLine -imatch '^\S+\s+\S+\s+startup|\bstartup\s+.*\bMNQ') {
+            if ($rawLine -cmatch ($stamp + 'startup requires connected order and price services$')) { continue }
+            if ($rawLine -cnotmatch $startup -or
+                -not [string]::Equals($Matches[1], $rawAccount, [StringComparison]::Ordinal)) {
+                throw 'invalid startup identity'
+            }
             $idSuTot++
-            if ($Matches[1] -ceq $rawAccount) { $idSuOk++ }
+            $idSuOk++
             $logLatestStartupRun = $Matches[2]
         }
-        elseif ($rawLine -cmatch '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} startup (\S+) ') {
-            $idSuTot++
-            if ($Matches[1] -ceq $rawAccount) { $idSuOk++ }
-        }
-        if ($rawLine -cmatch '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} watchdog started, heartbeat (.+), run=[0-9a-f]{32}$') {
+        if ($rawLine -imatch 'watchdog\s*start|,\s*heartbeat\s') {
+            if ($rawLine -cnotmatch $watchdog -or $Matches[2] -cne $logLatestStartupRun -or
+                -not [string]::Equals($Matches[1], $hbPath, [StringComparison]::Ordinal)) {
+                throw 'invalid watchdog identity'
+            }
             $idWsTot++
-            $p = $Matches[1]
-            if ($p -ieq $hbPath -or $p.EndsWith($hbEndWin, [System.StringComparison]::OrdinalIgnoreCase) -or $p.EndsWith($hbEndPosix, [System.StringComparison]::OrdinalIgnoreCase)) {
-                $idWsOk++
-            }
+            $idWsOk++
         }
-        if ($rawLine -cmatch 'MANUAL (?:ON|OFF) UTC \S+ (.+), run=\S+, HOLD') {
+        if ($rawLine -imatch '\bmanual\s*(?:on|off)\b') {
+            if ($rawLine -cnotmatch $manual -or $Matches[2] -cne $logLatestStartupRun -or
+                -not [string]::Equals($Matches[1], $manualPath, [StringComparison]::Ordinal)) {
+                throw 'invalid manual identity'
+            }
             $idMnTot++
-            $p = $Matches[1]
-            if ($p -ieq $manualPath -or $p.EndsWith($mnEndWin, [System.StringComparison]::OrdinalIgnoreCase) -or $p.EndsWith($mnEndPosix, [System.StringComparison]::OrdinalIgnoreCase)) {
-                $idMnOk++
-            }
+            $idMnOk++
         }
-        if ($rawLine -cmatch 'Simulation drills enabled on ') {
-            $idDrTot++
+        if ($rawLine -imatch 'Simulation\s*drills\s*enabled') {
+            throw 'unexpected drill identity'
         }
     }
+    if (-not $hb2.missing -and $logLatestStartupRun -cne $hb2.run) { throw 'invalid run identity' }
 
     if (-not $logBeyondEof -and $SinceLine -lt $logCount) {
         $sentBytes = 0
@@ -569,8 +612,6 @@ Write-Output "recmeta.badLines=$recBadLines"
 Write-Output "recmeta.accountLines=$accountLines"
 Write-Output "recmeta.accountMatchesStem=$accountMatchesStem"
 foreach ($rl in $recLines) {
-    $eqCount = ([regex]::Matches($rl, '=')).Count
-    if ($eqCount -ne 1) { continue }
     if ($rl -clike 'account=*') {
         Write-Output 'rec.account=LIVE'
     }

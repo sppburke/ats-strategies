@@ -10,7 +10,7 @@ from datetime import datetime
 TS = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} "
 RUNID = r"[0-9a-f]{32}"
 SIGF = r"FP[LS]\d+_[0-9a-f]{32}"
-CONTRACT = r"(?:\d\d-\d\d|(?:MAR|JUN|SEP|DEC)\d\d)"
+CONTRACT = r"(?:03-27|MAR27)"
 PATH = r"(?=[^,\s])(?:(?!run=)[^,])+"
 
 GR_SU = (
@@ -185,7 +185,7 @@ def conn_problems(
 
     Permits only fully Connected updates and, during initial startup (before order/trade
     activity, rollover, or prior checks, and within startup_window_sec of watchdog start),
-    a single deferred Connecting/Connecting update while both live services read Connected,
+    one or more deferred Connecting/Connecting reports while both live services read Connected,
     followed by one 'connection confirmed, deferred update cleared' clearance.
     Any later Connecting/Connecting pair or adverse connection report is refused.
     """
@@ -193,6 +193,7 @@ def conn_problems(
     open_ = False
     cleared = False
     past_start = False
+    watchdog_started = False
     sessions_seen = 0
 
     for idx, line in enumerate(lines):
@@ -201,6 +202,11 @@ def conn_problems(
         if "connectionlost,orders" in b or "orderorpriceconnectionunavailable" in b:
             out.append("connection loss logged")
         if not c_cn(line):
+            if g_ws(line):
+                watchdog_started = True
+            # BeginDay may close the prior date at startup, before session one.
+            if b.startswith("priorconfirmedclose") and (sessions_seen or watchdog_started):
+                past_start = True
             if line[24:].startswith("session "):
                 sessions_seen += 1
                 if sessions_seen >= 2:
@@ -213,7 +219,6 @@ def conn_problems(
                     "order",
                     "execution",
                     "watchdogstopped",
-                    "priorconfirmedclose",
                 )
             ):
                 past_start = True
@@ -227,7 +232,7 @@ def conn_problems(
             st, pst, pv, ppv, lst, lpst, d = m.groups()
             if (lst, lpst) != ("Connected", "Connected"):
                 out.append("live service not Connected")
-            elif watchdog_ts is not None and ts is not None and ts > watchdog_ts and "ConnectionLost" in (pv, ppv):
+            elif watchdog_started and "ConnectionLost" in (pv, ppv):
                 out.append("ConnectionLost after watchdog start")
             elif d == "True":
                 if (st, pst) != ("Connecting", "Connecting"):

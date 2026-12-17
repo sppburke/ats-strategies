@@ -15,7 +15,7 @@ on a simulated DEMO account until the drills pass. FastEval50K v44 is the curren
 connection notice deferred on every start; approved 16 Dec, installed on the test machine on 17 Dec for the flat-account tests and the
 one-micro DEMO calibration); FastFunded50K v5 (= v4 + the same C4 change, approved 16 Dec) is the current funded build, for its single
 Strategy Analyzer check on 18 Dec and its DEMO sessions. Live tools (slot and morning checks over a read-only SSH, hand-off helpers)
-are in review. Next: ordinary DEMO sessions (one micro, then several; "Bot + morning checks"), then the drills
+are reviewed and final, for the live host. Next: ordinary DEMO sessions (one micro, then several; "Bot + morning checks"), then the drills
 (connection cut and NinjaTrader restart during DEMO trades). The purchase of the evaluation is the owner's decision. The current
 state, the owner's decisions and the plan are in [STATE.md](STATE.md); it is refreshed at each milestone.
 
