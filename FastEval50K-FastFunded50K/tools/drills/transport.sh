@@ -20,10 +20,11 @@ job_ok() {
     [ "$(grep -v '^[[:space:]]*$' "$1" | tail -1)" = "[exit 0]" ]
 }
 guard_clear() {
-  local guard_rc
-  bash "$GUARD" >/dev/null 2>&1
-  guard_rc=$?
-  [ "$guard_rc" -eq 1 ] || return 7
+  local guard_rc silent_rc
+  # Compare bytes, including trailing newlines, without retaining diagnostics.
+  bash "$GUARD" 2>&1 | cmp -s - /dev/null
+  guard_rc=${PIPESTATUS[0]} silent_rc=${PIPESTATUS[1]}
+  [ "$guard_rc" -eq 1 ] && [ "$silent_rc" -eq 0 ] || return 7
   # Project the current CT guard schedule across the full local cap, including kill grace.
   python3 -I - "${1:-0}" "${DRILL_TEST_CT:-}" <<'PY' || return 7
 import datetime as dt, sys
@@ -38,12 +39,19 @@ for m in range((int(sys.argv[1]) + start.second) // 60 + 1):
         sys.exit(7)
 PY
 }
-job_run() {
+job_header_ok() {
   local f="$1" cap="$2" head
   IFS= read -r head < "$f" || return 8
   [[ "$head" =~ ^#\ timeout=([1-9][0-9]{0,3})$ && ${BASH_REMATCH[1]} -le "$cap" ]] || return 8
+}
+job_run() {
+  # An install job can have a shorter client wait than its declared runtime.
+  # Keep the full runtime in the guard projection even in that case.
+  local f="$1" cap="$2" wait_sec="${3:-$2}"
+  job_header_ok "$f" "$cap" || return 8
+  [[ "$wait_sec" =~ ^[1-9][0-9]{0,3}$ && "$wait_sec" -le "$cap" ]] || return 8
   guard_clear "$((cap+95))" || return 7
-  timeout -k 5 "$((cap+90))" bash "$T/job.sh" "$f" "$cap" 2>&1 | tr -d '\r' | M | python3 -I "$D/job_result.py" "$(basename "$f")"
+  timeout -k 5 "$((wait_sec+90))" bash "$T/job.sh" "$f" "$wait_sec" 2>&1 | tr -d '\r' | M | python3 -I "$D/job_result.py" "$(basename "$f")"
 }
 job_capture() {
   job_run "$1" "$2" > "$3" || return $?

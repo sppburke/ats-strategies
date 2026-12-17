@@ -6,7 +6,7 @@ the logs and in Wednesday's tools; the rename takes effect with v34 (FastEval50K
 with them before v34's install. Reports, LOG.md and evidence keep the old name. Saved in all three repos (owner, 15 Dec ~23:00):
 folder `FastEval50K-FastFunded50K/` in ats-strategies, ninja-bot and orderflox-strategies (see the end of this file).
 
-Last updated: Wednesday 16 Dec 2026, 09:48 CT, by the Claude session on the owner's main account (the claude-da2 account is no longer
+Last updated: Wednesday 16 Dec 2026, 21:15 CT (status block under "What runs now and next"), by the Claude session on the owner's main account (the claude-da2 account is no longer
 used for this work: owner, 15 Dec ~22:35: "make sure that whatever you do it is accessible to any agent and not tied to 1"). Update this
 file at every milestone. All times are US Central (CT). The owner is "the owner" (they/them).
 
@@ -107,6 +107,24 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 
 ## What runs now and next (two lanes: one Codex agent + one agy agent)
 
+**Now (16 Dec 21:15 CT).** Lanes in use tonight: Codex da and da2 through the outer-bwrap lanes `lib/agent_run_par_bw.sh` /
+`lib/agent_run_one_bw.sh` (a stale removable-drive automount broke plain bwrap ~20:30; owner stopped it ~20:42) and agy
+(`lib/agy_run_one.sh`).
+- Deployed tonight (each verified by the session in the offline sandbox; LOG.md 21:00-21:10): tools44 (v44 pinned and staged), the DEMO
+  state archive (v43 files archived), FastFunded50K v5 (pinned, staged; install Wed 23 16:00), the live watch and hand-off tools, the
+  Saturday VPS kit (`bot/impl_vpskit`), calibration-kit fixes (I155), Thursday preflight fixes (I153), the Monday fixes I159b
+  (drills: one HOLD per evening, cash/fee checks, Monday settings) and I160b (ord_fe Sunday/Monday steps, D1 history export, Thursday
+  flat-step receipts, readiness same-evening D1->D2), backups `bot/backup_before_monfix_1216/`.
+- Ready, not applied: C10 contingency (`bot/impl_vpskit/contingency_c10`, APPLY.md) for the owner's Saturday yes/no on a DEMO/Sim prefix.
+- Done later that evening (LOG.md 21:15-22:10): record swap tool READY in place `bot/impl_recswap/recswap` (R157 fixes applied, 60/60);
+  session switch-off/removal tools DEPLOYED `bot/session_off/` with the cal_fe/ord_fe runbooks (I163a + R158 fixes I166, verified);
+  decisions 23-24 recorded; triage I164b: no code needed before Saturday (Tuesday note: supervised trade 1, RECOVERY.md:221 fixed).
+- Drills without the owner DEPLOYED `bot/drills/` (I163b + I165 + R159 fixes I167, verified; LOG.md ~22:45): protected open
+  positions keep their bracket and the switch; `drills/bracket_watch.sh` watches read-only until the bracket closes them; D2 deferred
+  after 19:15 if D1 is still open; cancel/close tools owner-request only. All kits pass together (drills 8/8, ord, readiness, cal, session_off).
+- Next: Thu 17 Dec per `NOTES/PLAN_1217_thursday.md` (09:00 wake, 14:35 stage v44, 16:00 install, 16:52 flat tests, 18:30
+  calibration; the session switches the calibration row off after END, B7, B8, M4 row removal, then the record swap before Sunday).
+
 - Owner 16 Dec ~09:31 "Keep one at a time" (Codex) and ~09:40 "you may also add another sub agent of agy Neon xhigh to help you":
   lane 1 = Codex via `lib/agent_run_one.sh` (da/da2, one at a time); lane 2 = agy via `lib/agy_run_one.sh` (gemini-4-neon-xhigh, one
   at a time, `agy --sandbox` inside a read-only bubblewrap: only its bot/impl_* or bot/review_* folder and ~/.gemini are writable,
@@ -199,7 +217,31 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
    STOP 4).
 16. ~18:20 shortened sessions: "Off for shortened days (Recommended)": the owner switches the live row off before each shortened
    session (for Thu 24 Dec: before 17:00 CT Wed 23 Dec; check CME's holiday calendar); agents remind the owner in the session the
-   day before; no code change (Q11). Q5 (Order Confirmation) and Q6 (backups) are settled during Saturday's VPS setup.
+   day before; no code change (Q11). Q5 and Q6: decisions 18-19.
+17. ~19:55 live date: "Drills Mon, live Tue 22 (Recommended)": the drills move to Monday 21 Dec evening right after the one-micro
+   session (owner present ~18:15-21:30); the first live 1-micro trade can be Tue 22 with the owner's go; the multi-micro DEMO session
+   runs Tue 22 17:02 -> Wed 23 on the test machine and is required before full size; the readiness review runs Monday night.
+18. ~19:55 VPS Order Confirmation: "Keep ON (Recommended)" (the owner clicks OK once when enabling the row) (Q5).
+19. ~19:55 VPS backups: "Snapshots + local copy (Recommended)": weekend VPS disk snapshots with NinjaTrader stopped, plus an
+   encrypted local copy of the FastEval50K/FastFunded50K state folders and the Lucid agreements (Q6).
+20. ~21:00 post-calibration record swap: "Keep NT open, locks held (Recommended)" (Path B: no NinjaTrader restart, so Thursday's
+   loaded module id stays valid; the swap holds the strategy's .lock and .manual.gate exclusively) and, asked when the owner could do
+   it: "i wnat you to do everything; i don't care when, whenever you want to do it": the session performs the record swap itself
+   (computed and verified values, a reviewed tool, before Sunday's ordinary setup).
+21. ~21:05 DEMO switch-offs: "Yes, session switches DEMO off (Recommended)": the session switches the test machine's DEMO rows off
+   (calibration Thu ~18:50, one-micro Mon after 14:35, multi-micro Wed after 14:35), each time after verifying no open position and no
+   working order; the bot's own holds still apply; the live row and every VPS action stay the owner's (agents are read-only there).
+   This replaces "the owner switches off" of decision 6 for the DEMO rows only.
+22. ~21:05 drills: "Run them without me (Recommended)": the session runs Monday's DEMO drills without the owner present; standing
+   consent for Monday 21 Dec's DEMO NinjaTrader restart (D2); the session watches, resolves any leftover DEMO position itself and stops
+   on anything unexpected (simulated account only).
+
+23. ~21:28 D2 login: "Auto-login like installs (Recommended)": Monday's D2 recovery logs NinjaTrader in once with the stored
+   NinjaTrader login file, exactly as restore.sh does after the 16:00 installs (and did on 11 Dec: results/nt_recover.log:21-23);
+   credentials never printed, the file deleted on the box after use; the login window back or the file missing: STOP, no retry.
+24. ~21:28 extra HOLD: "Pre-authorize one more": if D1 used its one HOLD request but then ended fully settled (flat, reconciled,
+   released), the session records ONE extra HOLD allowance for D2 that evening (`owner_extra_hold.ok`, exact format of
+   drills/hold_request.py, with this decision saved beside it); never otherwise.
 
 Thursday 17 Dec: see `NOTES/PLAN_1217_thursday.md` (morning switch-off and B7/B8, the 16:00 FastFunded50K v4 Analyzer check, the owner questions after B8).
 

@@ -1222,6 +1222,15 @@ class LiveWatchTests(unittest.TestCase):
             raw = fx.render_state_read(datetime(2026, 12, 21, 11, 20))
             self.check_case("mismatch", fx, "identity mismatch", raw_override=raw.replace("id.manual=1/1", "id.manual=0/1"))
 
+    def test_26_second_build_line_in_run(self):
+        # As R155 found in the ordinary kits: a second build line during the current run means another instance.
+        for case, reason in (("second_build", "build or settings mismatch"), ("control", None)):
+            with self.subTest(case=case):
+                fx = LiveFixture()
+                if case == "second_build":
+                    fx.log.append(fx.log[-1][:24] + fx.bot + " v999, module 0a1b2c3d-0000-4000-8000-000000000999, Calculate=OnBarClose")
+                self.check_case(case, fx, reason)
+
     def test_25_wake_failure(self):
         self.write_live_env()
         wake = self.tmp / "fail.sh"

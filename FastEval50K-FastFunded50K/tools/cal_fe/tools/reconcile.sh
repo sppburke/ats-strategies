@@ -17,7 +17,7 @@ mode="$1"; day="$2"; [ "$day" = "-" ] && day=""; entry_cash="${3:-}"; [ "$entry_
 if bash /mnt/data/orderflox-research/box/guard.sh; then echo "guard window: not run"; exit 7; fi
 HS=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/cal_fe/tools   # R139 E2: the calibration copy of demo_reconcile2.py
 t=$(mktemp --suffix=.py); sed -e "s/^MODE = \"__MODE__\"$/MODE = \"$mode\"/" -e "s/^DAY = \"__DAY__\"$/DAY = \"$day\"/" -e "s/^ENTRY_CASH = \"__ENTRY_CASH__\"/ENTRY_CASH = \"$entry_cash\"/" -e "s/^RUN = \"__RUN__\"/RUN = \"$run\"/" $HS/demo_reconcile2.py > $t
-out=$H/${DAY}_reconcile_${mode}_$(TZ=America/Chicago date +%H%M%S)_$$.txt
+out=${CAL_EVIDENCE_DIR:-$H}/${DAY}_reconcile_${mode}_$(TZ=America/Chicago date +%H%M%S)_$$.txt
 timeout 400 bash $T/job.sh $t 300 2>&1 | tr -d '\r' | python3 -I /mnt/data/orderflox-research/playback/mask.py | sed -E 's/DEMO[0-9]+/DEMO/g' > $out; rc=$?; rm -f $t
 grep -E "^RESULT|^FAIL|calibration arithmetic|^new executions|^POSTING|^entry-side debit|^checks:" $out | cut -c1-240; echo "evidence: $out"
 [ $rc -eq 0 ] && grep -q "^RESULT: RECONCILED" $out && job_ok $out   # R103 7.7: the pipeline status too

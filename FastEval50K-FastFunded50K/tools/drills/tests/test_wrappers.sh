@@ -13,6 +13,10 @@ export DRILL_TEST_GUARD="$TD/guard_clear.sh" DRILL_TEST_MASK="$HERE/stub_mask.py
 export DRILL_FWD_Q=03-27 DRILL_FWD_M=MAR27
 T="$TD/T"; H="$TD/H"; PB="$TD/R0/paper/box"; F="$TD/R0/fwd"; W="$TD/W"
 mkdir -p "$T" "$H" "$PB/restore" "$PB/upkeep/state" "$F/win" "$F/upkeep" "$W/results"
+export HOME="$TD/home" ATS_NT_LOGIN="$TD/test login" CANARY=DRILL_STUB_PRIVATE_VALUE
+mkdir -p "$HOME/.config/ats"
+printf '%s\n' "$CANARY" > "$ATS_NT_LOGIN"
+printf '%s\n' "$CANARY" > "$HOME/.config/ats/ninjatrader-login.json"
 printf 'exit 1\n' > "$TD/guard_clear.sh"
 printf 'exit 0\n' > "$TD/block"
 printf 'exit 42\n' > "$TD/error"
@@ -71,11 +75,40 @@ case "$bn" in
  *) echo STOP_FLAG_OK ;;
 esac
 EOF
+cat > "$T/put.sh" <<'EOF'
+#!/usr/bin/env bash
+echo put.sh >> "$TD/jobs"
+# Simulate noisy transports without reading or copying a file.
+echo "$CANARY"; echo "$CANARY" >&2
+[[ $# = 2 && "$1" = "${ATS_NT_LOGIN:-$HOME/.config/ats/ninjatrader-login.json}" &&
+   -f "$1" && "$2" = C:/ats/secret/nt-login.json && "$SC" != login_put ]] || exit 8
+EOF
 cat > "$T/job.sh" <<'EOF'
 #!/usr/bin/env bash
 bn="$(basename "$1")"
 echo "$bn" >> "$TD/jobs"
 case "$bn" in
+ order_cancel_any.py|pos_close_dryrun.py|pos_close_close.py)
+   [[ "$1" = "$R/$bn" && -f "$1" ]] && grep -qx "# timeout=$2" "$1" || exit 9
+   echo "DEMO123456 DUMMY_TEST_OFX_KEY" >&2
+   case "$bn" in
+     order_cancel_any.py)
+       echo "final view of the order: masked"
+       echo "account after: masked"
+       echo "RESULT: TERMINAL (terminal: Cancelled; check the positions above)" ;;
+     pos_close_dryrun.py)
+       echo "Basic Entry: instrument MNQ MAR27, account DEMO"
+       echo "RESULT: DRYRUN, nothing pressed (no open DEMO order)" ;;
+     pos_close_close.py)
+       echo "dialog title: masked"
+       echo "RESULT: CONFIRMATION PENDING (one dialog left open; nothing else pressed)"
+       echo '[exit 3]'; exit 0 ;;
+   esac
+   case "$SC" in
+     running) echo '[job.sh] still running after 300 s'; exit 0 ;;
+     transport) echo '[exit 0]'; exit 124 ;;
+     duplicate_exit) echo '[exit 2]' ;;
+   esac ;;
  conn_state_drill.py)
    if [ -e "$TD/click" ]; then
      n=$(wc -l < "$TD/reads"); echo read >> "$TD/reads"
@@ -92,7 +125,7 @@ case "$bn" in
    if [[ "$SC" = retry && ! -e "$TD/retried" ]]; then touch "$TD/retried"; exit 9; fi
    echo yes > "$TD/sim"; echo ACTION=connect_clicked ;;
  nt_exit_drill.py)
-   [[ "$SC" != refuse ]] || { echo 'REFUSED DIALOG: unresolved'; echo '[exit 4]'; exit 0; }
+   [[ "$SC" != refuse ]] || { echo 'REFUSED DIALOG: STOP'; echo '[exit 4]'; exit 0; }
    [[ "$SC" = stuck ]] || echo 0 > "$TD/nt"
    [[ "$SC" != exit_timeout ]] || exit 124
    echo done ;;
@@ -100,11 +133,37 @@ case "$bn" in
  start_nt.py) echo 1 > "$TD/nt"; echo '18:33:00' > "$TD/start"; echo 'launched NT'
    if [[ "$SC" = changed ]]; then printf '%064d\n' 2 > "$TD/dll"; fi
    if [[ "$SC" = badstart ]]; then echo '[exit 1]'; exit 0; fi ;;
- nt_stage.py) echo OVERLAY=0
-   if [[ "$SC" = badmode && ! -e "$TD/mode" ]]; then echo STAGE=welcome_mode; else echo STAGE=control_center; fi
+ nt_stage.py)
+   if [[ "$SC" = ambiguous_* ]]; then
+     [[ "$SC" = ambiguous_missing_overlay ]] || echo OVERLAY=0
+     [[ "$SC" != ambiguous_duplicate_overlay ]] || echo OVERLAY=0
+     [[ "$SC" = ambiguous_missing_stage ]] || echo STAGE=welcome_login
+     [[ "$SC" != ambiguous_duplicate_stage ]] || echo STAGE=welcome_login
+     [[ "$SC" != ambiguous_invalid_stage ]] || echo STAGE=unknown
+   elif [[ "$SC" = launching && ! -e "$TD/mode" ]]; then
+     touch "$TD/mode"; echo OVERLAY=0; echo STAGE=none
+   elif [[ "$SC" = overlay* && ! -e "$TD/mode" ]]; then
+     touch "$TD/mode"; echo OVERLAY=1
+     if [[ "$SC" = overlay_login ]]; then echo STAGE=welcome_login; else echo STAGE=control_center; fi
+   elif [[ "$SC" = login* && ( ! -e "$TD/mode" || "$SC" = login_back ) ]]; then
+     touch "$TD/mode"; echo OVERLAY=0; echo STAGE=welcome_login
+   else
+     echo OVERLAY=0
+     if [[ "$SC" = badmode && ! -e "$TD/mode" || "$SC" = login_mode && ! -e "$TD/continued" ]]; then
+       echo STAGE=welcome_mode
+     else echo STAGE=control_center; fi
+   fi
    [[ "$SC" != badstage ]] || exit 9
    [[ "$SC" != stage_status ]] || { echo '[exit 1]'; exit 0; } ;;
- nt_sim_continue.py) touch "$TD/mode"; echo '[exit 1]'; exit 0 ;;
+ nt_login.py)
+   echo "$CANARY"; echo "$CANARY" >&2
+   [[ "$1" = "$DRILL_TEST_R0/paper/box/restore/nt_login.py" && "$2" = 110 ]] || exit 8
+   [[ "$SC" != login_job ]] || { echo '[exit 2]'; exit 0; }
+   [[ "$SC" != login_running ]] || { echo '[job.sh] still running after 110 s: login'; exit 0; }
+   [[ "$SC" != login_timeout ]] || { echo '[exit 0]'; exit 124; } ;;
+ nt_sim_continue.py)
+   [[ "$SC" = login_mode && "$2" = 150 ]] || { echo '[exit 1]'; exit 0; }
+   touch "$TD/continued" ;;
  close_announcement_drill.py) echo "announcement remaining: 0" ;;
  fp_3_inspect_off.py) echo "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off" ;;
  fp_1_configure_drill.py) echo "missing: []"; echo "mismatched: []" ;;
@@ -126,6 +185,7 @@ case "$bn" in
       elif grep -q "MODE = 'POST'" "$1"; then
         grep -q "^CASH_ONLY = '0.94'" "$1" && grep -q "^ENTRY_CASH = '50689.64'" "$1" || exit 9
         echo 'drill arithmetic: kind D1 | pre_cash 50690.58 | gross -20.00 | final_cash 50668.70 | charges 1.88 | new_confirmedProfit 103.62 | new_modelProfit 103.50 | new_dayPnl -22.00'
+        echo 'fee_check_ok=True'
         echo 'HISTORY_JSON: {}'; echo 'REPLACEMENT_JSON: {}'
       fi
       echo "RESULT: RECONCILED"
@@ -145,7 +205,7 @@ fresh() {
   export SC="$1"
   O="$(mktemp -d "$TD/case.XXXXXX")"; E="$O/drill.env"
   : > "$TD/jobs"; : > "$TD/reads"; : > "$TD/units"
-  rm -f "$TD/click" "$TD/retried" "$TD/resumed" "$TD/paused" "$TD/mode"
+  rm -f "$TD/click" "$TD/retried" "$TD/resumed" "$TD/paused" "$TD/mode" "$TD/continued"
   echo yes > "$TD/sim"; echo 1 > "$TD/nt"; echo 17:30:00 > "$TD/start"
   for k in ES NQ paper; do echo 1 > "$TD/$k"; done
   printf '%064d\n' 1 > "$TD/dll"; printf '%064d\n' 3 > "$TD/labels"
@@ -175,6 +235,7 @@ EXIT_LATEST=18:45:00
 END_BY=19:00:00
 VERIFIED_RT=1.88
 CASH_ONLY=0.94
+COST=2.00
 EOF
   printf 'consented_ct=%s 00:00:00\n' "$today" > "$O/owner_restart_consent.ok"
   echo "supervised_ct=$today" > "$O/owner_recovery.ok"
@@ -184,7 +245,7 @@ EOF
   echo R3abc > "$O/pause.ack"
   printf 'run=R3abc\nkind=%s\nevening=%s\n' "$kind" "$today" > "$O/ready_for_fault.txt"
   now="$(TZ=America/Chicago date +%FT%T)"
-  printf '{"phase":"IN_TRADE","fault_ready":true,"entry":{"id":"900001_1"},"legs":{"stop":"900002","target":"900003"},"exit":null,"hold":null,"end":null,"fault_started":null,"kind":"%s","evening":"%s","deadline":"%sT23:59:59","health_at":"%s","qualified_at":"%s","run":"R3abc"}' "$kind" "$today" "$today" "$now" "$now" > "$O/state.json"
+  printf '{"phase":"IN_TRADE","fault_ready":true,"entry_cash":50689.64,"entry":{"id":"900001_1"},"legs":{"stop":"900002","target":"900003"},"exit":null,"hold":null,"end":null,"fault_started":null,"kind":"%s","evening":"%s","deadline":"%sT23:59:59","health_at":"%s","qualified_at":"%s","run":"R3abc"}' "$kind" "$today" "$today" "$now" "$now" > "$O/state.json"
 }
 invoke() { bash "$D/$1" "${@:2}" > "$TD/result" 2>&1; rc=$?; }
 cutop=cut; [ -e "$D/transport.sh" ] || cutop=disconnect
@@ -199,8 +260,46 @@ for script in 'drill_conn.sh status' 'charts_drill.sh status' 'nt_recover_drill.
 done
 DRILL_TEST_GUARD="$TD/error" invoke drill_conn.sh status "$O"
 assert_ok "unexpected guard failure" '[ "$rc" = 7 ] && [ ! -s "$TD/jobs" ]'
+printf 'echo >&2\nexit 1\n' > "$TD/noisy"
+DRILL_TEST_GUARD="$TD/noisy" invoke drill_conn.sh status "$O"
+assert_ok "guard exit 1 with even a newline blocks dispatch" '[ "$rc" = 7 ] && [ ! -s "$TD/jobs" ]'
+fresh normal
 DRILL_TEST_CT=2026-12-16T06:24:15 invoke drill_conn.sh status "$O"
 assert_ok "job crossing next guard" '[ "$rc" = 7 ] && [ ! -s "$TD/jobs" ]'
+# Execute the actual one-job runbook block with only offline dispatchers.
+sed -n '/^# One requested emergency job$/,/^~~~/p' "$D/RUNBOOK_drills_fe.md" | sed '$d' > "$TD/one.sh"
+for sc in cancel dryrun pending running transport duplicate_exit noisy block error overlap; do
+  fresh "$sc"
+  touch "$O/emergency"
+  echo '{"manual_ids":{"900004":"900004_1"}}' > "$O/history.before.json"
+  tool=order_cancel_any.py; order_id=900005
+  g="$TD/guard_clear.sh"; ct=2026-12-16T18:32:00
+  case "$sc" in
+    dryrun) tool=pos_close_dryrun.py; order_id= ;;
+    pending) tool=pos_close_close.py; order_id= ;;
+    noisy|block|error) g="$TD/$sc" ;;
+    overlap) ct=2026-12-16T06:18:26 ;;
+  esac
+  receipt="$O/${tool%.py}.private"
+  [ -s "$TD/one.sh" ] && DRILL_TEST_GUARD="$g" DRILL_TEST_CT="$ct" R="$O" D="$D" tool="$tool" order_id="$order_id" \
+    bash "$TD/one.sh" > "$TD/result" 2>&1
+  rc=$?
+  case "$sc" in
+    noisy|block|error|overlap)
+      assert_ok "requested tool guard $sc" '[ -s "$TD/one.sh" ] && [ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
+      continue ;;
+    cancel) assert_ok "cancel verdict preserved" '[ "$rc" = 0 ] && grep -q "^final view of the order:" "$receipt" &&
+      grep -q "^account after:" "$receipt" && grep -q "^RESULT: TERMINAL" "$receipt"' ;;
+    dryrun) assert_ok "dry run details preserved" '[ "$rc" = 0 ] && grep -q "^Basic Entry:" "$receipt" &&
+      grep -q "^RESULT: DRYRUN," "$receipt"' ;;
+    pending) assert_ok "pending dialog retained privately and blocked" '[ "$rc" != 0 ] && grep -q "^dialog title:" "$receipt" &&
+      grep -qxF "[exit 3]" "$receipt" && ! grep -q "dialog title" "$TD/result"' ;;
+    *) assert_ok "requested tool refuses $sc" '[ -s "$receipt" ] && [ "$rc" != 0 ]' ;;
+  esac
+  assert_ok "one requested $sc dispatch with both masks" '
+    [ "$(cat "$TD/jobs")" = "$tool" ] && [ "$(stat -c %a "$receipt")" = 600 ] &&
+    grep -qxF "DEMO <OFX_KEY>" "$receipt" && ! grep -E "DEMO[0-9]|DUMMY_TEST_OFX_KEY" "$TD/result" "$receipt"'
+done
 fresh normal
 printf '%03100d\n' 1 > "$H/large.ps1"
 invoke box_ps.sh "$H/large.ps1" 60
@@ -217,6 +316,10 @@ fresh normal D1
 sed -i 's/R3abc/wrong/' "$O/ready_for_fault.txt"
 invoke drill_conn.sh "$cutop" "$O"
 assert_ok "cut rejects mismatched run" '[ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
+fresh normal D1
+rm "$O/owner_recovery.ok"
+invoke drill_conn.sh "$cutop" "$O"
+assert_ok "D1 still requires the session supervision receipt" '[ "$rc" = 3 ] && [ ! -s "$TD/jobs" ]'
 fresh normal D1
 invoke drill_conn.sh "$cutop" "$O"
 assert_ok "D1 cut verified and restored" '[ "$rc" = 0 ] && [ -s "$O/fault_ended.txt" ] && grep -qx yes "$TD/sim"'
@@ -269,11 +372,100 @@ fresh normal
 rm "$O/workspace_saved.ok"
 invoke nt_restart_drill.sh restart "$E"
 assert_ok "workspace preservation required" '[ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
+login_output_clean() {
+  grep -rF -- "$CANARY" "$TD/result" "$O" >/dev/null
+  [ "$?" = 1 ]
+}
+printf 'if grep -qx nt_stage.py "$TD/jobs"; then exit 0; fi\nexit 1\n' > "$TD/block_after_stage"
+for sc in login login_mode launching login_back login_missing login_put login_job login_timeout login_running login_guard login_header overlay overlay_login \
+          ambiguous_missing_overlay ambiguous_duplicate_overlay ambiguous_missing_stage ambiguous_duplicate_stage ambiguous_invalid_stage; do
+  for mode in recover restart; do
+    fresh "$sc"; echo no > "$TD/sim"
+    export ATS_NT_LOGIN="$TD/test login" DRILL_TEST_GUARD="$TD/guard_clear.sh"
+    if [ "$mode" = restart ]; then unset ATS_NT_LOGIN; fi
+    # The real restore job declares 240 seconds, installs wait 110.
+    echo '# timeout=240' > "$PB/restore/nt_login.py"
+    case "$sc" in
+      login_header) echo '# timeout=241' > "$PB/restore/nt_login.py" ;;
+      login_missing) export ATS_NT_LOGIN="$TD/not-present" ;;
+      login_guard) export DRILL_TEST_GUARD="$TD/block_after_stage" ;;
+    esac
+    if [ "$mode" = recover ]; then
+      echo 0 > "$TD/nt"
+      invoke nt_recover_drill.sh "$O"
+    else
+      invoke nt_restart_drill.sh restart "$E"
+    fi
+    assert_ok "$mode $sc keeps output and evidence private" 'login_output_clean'
+    case "$sc" in
+      login|login_back) expected=$'nt_stage.py\nput.sh\nnt_login.py\nnt_stage.py' ;;
+      login_mode) expected=$'nt_stage.py\nput.sh\nnt_login.py\nnt_stage.py\nnt_sim_continue.py\nnt_stage.py' ;;
+      launching) expected=$'nt_stage.py\nnt_stage.py' ;;
+      login_job|login_timeout|login_running) expected=$'nt_stage.py\nput.sh\nnt_login.py' ;;
+      login_put) expected=$'nt_stage.py\nput.sh' ;;
+      *) expected=nt_stage.py ;;
+    esac
+    assert_ok "$mode $sc exact stage and submission sequence" '
+      [ "$(grep -xE "nt_stage[.]py|put[.]sh|nt_login[.]py|nt_sim_continue[.]py" "$TD/jobs")" = "$expected" ]'
+    if [ "$sc" = login_mode ]; then
+      assert_ok "$mode welcome_login -> welcome_mode -> control_center" '
+        [ "$rc" = 0 ] && grep -qx STAGE=welcome_login "$O/recover_stage_1.txt" &&
+        grep -qx STAGE=welcome_mode "$O/recover_stage_2.txt" &&
+        grep -qx STAGE=control_center "$O/recover_stage_3.txt" &&
+        grep -qx yes "$TD/sim" && [ ! -e "$O/fault_failed.txt" ] &&
+        { [ "$mode" = recover ] || [ -s "$O/fault_ended.txt" ]; }'
+      continue
+    fi
+    if [ "$sc" = launching ]; then
+      assert_ok "$mode explicit STAGE=none allows waiting for Control Center" '
+        [ "$rc" = 0 ] && grep -qx STAGE=none "$O/recover_stage_1.txt" &&
+        grep -qx STAGE=control_center "$O/recover_stage_2.txt" && grep -qx yes "$TD/sim"'
+      continue
+    fi
+    if [ "$sc" = login ]; then
+      assert_ok "$mode one login then Control Center and Simulation" '
+        [ "$rc" = 0 ] && grep -qx STAGE=control_center "$O/recover_stage_2.txt" &&
+        grep -qx yes "$TD/sim" && [ ! -e "$O/fault_failed.txt" ] &&
+        { [ "$mode" = recover ] || [ -s "$O/fault_ended.txt" ]; }'
+      continue
+    fi
+    if [ "$mode" = recover ]; then
+      assert_ok "standalone $sc stops with 13" '[ "$rc" = 13 ]'
+    else
+      assert_ok "restart $sc keeps failure evidence" '[ "$rc" != 0 ] && [ -s "$O/fault_failed.txt" ] && [ -s "$O/d2_stopped.txt" ]'
+    fi
+    case "$sc" in
+      login_back) reason="Login window returned" ;;
+      login_missing) reason="Login file missing" ;;
+      login_put) reason="Login hand-over failed" ;;
+      login_job|login_timeout|login_running) reason="Login job failed" ;;
+      ambiguous_*) reason="Ambiguous desktop state" ;;
+      login_guard|login_header) reason="Login blocked" ;;
+      overlay*) reason="Overlay detected" ;;
+    esac
+    last_job="${expected##*$'\n'}"
+    assert_ok "$mode $sc STOP without further dispatch" '
+      grep -qxF "STOP. $reason. Keep everything, report in the session and ask the owner." "$TD/result" &&
+      [ -s "$O/recover_stage_1.txt" ] && [ ! -e "$O/fault_ended.txt" ] &&
+      [ "$(tail -1 "$TD/jobs")" = "$last_job" ] &&
+      grep -qx no "$TD/sim"'
+    if [ "$sc" = login_back ]; then
+      invoke nt_recover_drill.sh "$O"
+      assert_ok "$mode no second submission on re-entry" '
+        [ "$rc" = 13 ] && [ "$(grep -cxF put.sh "$TD/jobs")" = 1 ] &&
+        [ "$(grep -cxF nt_login.py "$TD/jobs")" = 1 ] && login_output_clean'
+    fi
+  done
+done
 for sc in refuse stuck exit_timeout offline nodll changed badstage stage_status badstart badmode unknown normal; do
   fresh "$sc"; echo no > "$TD/sim"
   invoke nt_restart_drill.sh restart "$E"
+  if [ "$sc" = refuse ]; then
+    assert_ok "fixed STOP refusal survives masking" 'grep -qxF "REFUSED DIALOG: STOP" "$O/d2_exit.txt"'
+  fi
   case "$sc" in
-    normal) assert_ok "restart with offline and fresh process evidence" '[ "$rc" = 0 ] && [ -s "$O/fault_ended.txt" ] && [ -s "$O/d2_stopped.txt" ] && grep -qx yes "$TD/sim"' ;;
+    normal) assert_ok "Control Center needs no hand-over or login" '! grep -xE "put[.]sh|nt_login[.]py" "$TD/jobs"'
+      assert_ok "restart with offline and fresh process evidence" '[ "$rc" = 0 ] && [ -s "$O/fault_ended.txt" ] && [ -s "$O/d2_stopped.txt" ] && grep -qx yes "$TD/sim"' ;;
     exit_timeout|offline) assert_ok "D2 $sc restores NT without pass" '[ "$rc" != 0 ] && grep -qx start_nt.py "$TD/jobs" && grep -qx 1 "$TD/nt" && [ ! -f "$O/fault_ended.txt" ]' ;;
     nodll|unknown|refuse|stuck) assert_ok "D2 $sc no launch" '[ "$rc" != 0 ] && ! grep -qx start_nt.py "$TD/jobs" && [ ! -f "$O/fault_ended.txt" ]' ;;
     *) assert_ok "D2 $sc blocks pass" '[ "$rc" != 0 ] && grep -qx start_nt.py "$TD/jobs" && [ ! -f "$O/fault_ended.txt" ]' ;;
@@ -357,5 +549,48 @@ for name,kind,hm in [("fault_started","disconnect","32:00"),("cut_start","discon
 PY
 invoke drill_reconcile.sh POST "$E" R3abc 50689.64
 assert_ok "POST renders both fee inputs and archives results" '[ "$rc" = 0 ] && [ -s "$O/history.json" ] && [ -s "$O/replacement.json" ]'
+assert_ok "POST retains True fee receipt and final status" 'grep -qx fee_check_ok=True "$O"/reconcile_POST.* && grep -qxF "[exit 0]" "$O"/reconcile_POST.*'
+fee_lines=$'fee_check_ok=False\nfee_check_ok=True suffix\n fee_check_ok=False\nfee_check_ok=false\n[exit 1]'
+filtered=$(python3 -I "$D/job_result.py" drill_reconcile.py <<<"$fee_lines")
+other=$(python3 -I "$D/job_result.py" other.py <<<"$fee_lines")
+expected=$'fee_check_ok=False\n[exit 1]'
+assert_ok "only exact reconciliation fee lines including False" '[[ "$filtered" == "$expected" && "$other" == "[exit 1]" ]]'
+
+for rt in -1 0; do
+  fresh normal D1
+  sed -i "s/^VERIFIED_RT=.*/VERIFIED_RT=$rt/;s/^CASH_ONLY=.*/CASH_ONLY=-1/" "$E"
+  invoke row_setup_drill.sh d1 50565.08 18:30 1 10 "$rt" -1 "$O"
+  assert_ok "setup rejects reported fees with RT $rt" '[ "$rc" = 2 ] && [ ! -s "$TD/jobs" ]'
+done
+for cost in missing 1.88; do
+  fresh normal D1
+  sed -i '/^COST=/d' "$E"
+  [ "$cost" = missing ] || echo "COST=$cost" >> "$E"
+  invoke row_setup_drill.sh d1 50565.08 18:30 1 10 1.88 0.94 "$O"
+  assert_ok "setup rejects B8 cost $cost" '[ "$rc" = 2 ] && [ ! -s "$TD/jobs" ]'
+done
+fresh normal D2
+d1="$TD/run_D1_${today//-/}"
+mkdir "$d1"
+mkdir "$d1/bracket"
+echo 'DEFER D2' > "$d1/bracket/defer_d2"
+invoke row_setup_drill.sh d2 50565.08 20:00 1 10 1.88 0.94 "$O"
+assert_ok "late D1 bracket blocks D2 setup before dispatch" '[ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
+rm "$d1/bracket/defer_d2"
+: > "$TD/jobs"
+req="$(TZ=America/Chicago date -d "$today 18:45:15" +%s)"
+req="$(date -u -d "@$req" +%FT%TZ)"
+echo "$req" > "$d1/hold.request"
+. "$HERE/stub_hold_path.sh" || exit 2
+auth="$O/allowance.fixture"
+for mode in absent wrong-request symlink; do
+  case "$mode" in
+    wrong-request) echo "authorize_extra_hold=D2 $today 2000-01-01T00:00:00Z" > "$auth" ;;
+    symlink) echo "authorize_extra_hold=D2 $today $req" > "$TD/mock"; ln -sf "$TD/mock" "$auth" ;;
+  esac
+  invoke row_setup_drill.sh d2 50565.08 20:00 1 10 1.88 0.94 "$O"
+  assert_ok "D2 setup deferred after D1 HOLD with $mode authorization" '[ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
+  : > "$TD/jobs"
+done
 echo "wrapper cases $total, as intended $good"
 [ "$good" = "$total" ]

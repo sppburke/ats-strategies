@@ -180,6 +180,8 @@ def evaluate(state):
     need(len(pre) == 3 and any(pre[-1] == "FastEval50K " + v + ", module " + SETTINGS["mvid"] + ", Calculate=OnBarClose"
                               for v in ("v43", "v44")),
          "build or preamble")
+    # R155 (ord_ff, 16 Dec): a second build line during the current run means another instance; refuse it here too.
+    need(not any(l[24:].startswith("FastEval50K v") for l in segment), "build or preamble")
     fee = re.fullmatch(r"session close enabled=True, seconds=30, tick=0\.25, point value=2, fees per micro=" + NUM, pre[0])
     need(fee and same(fee[1], FEE, 1e-9) and re.fullmatch(
         r"trading hours .+, cash sessions \d+, ranges \d+, MaxMicros " + str(MAX) +

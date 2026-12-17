@@ -19,7 +19,12 @@ fi
 [ -e $R ] && { log "chain b8: $R exists"; exit 1; }
 mkdir -p $R/run $R/ref $R/reviews
 cp -rp "$RUN"/. $R/run/
-cp -p $B/impl_v43/FastEval50K.cs $R/ref/FastEval50K_v43.cs; cp -p $B/impl_v43/RECOVERY.md $R/ref/
+BUILD=$(sed -n 's/^BUILD=//p' $B/install_fe/target.env)   # 16 Dec: the installed build (v44 from Thursday), not a fixed v43
+[[ $BUILD =~ ^v[0-9]+$ && -s $B/impl_$BUILD/FastEval50K.cs ]] || { log "chain b8: no usable BUILD in install_fe/target.env"; exit 1; }
+cp -p $B/impl_$BUILD/FastEval50K.cs $R/ref/FastEval50K_$BUILD.cs; cp -p $B/impl_$BUILD/CHANGES.md $R/ref/CHANGES_$BUILD.md
+# I153 3.1: the recovery guide with the v44/v5 C4 wording (the Saturday kit's reviewed RECOVERY.diff applied) when present
+if [ -s $B/impl_vpskit/docs/RECOVERY.md ]; then cp -p $B/impl_vpskit/docs/RECOVERY.md $R/ref/RECOVERY.md; else cp -p $B/impl_$BUILD/RECOVERY.md $R/ref/; fi
+sed -i "s/FastEval50K v43/FastEval50K $BUILD/g; s/FastEval50K_v43\.cs/FastEval50K_$BUILD.cs/g" prompts/R149_cal_evidence.md
 cp -rp $B/cal_fe $R/ref/cal_fe; rm -rf $R/ref/cal_fe/run_*; find $R -name '__pycache__' -type d -prune -exec rm -rf {} +
 cp -p $B/install_1215/12_reconcile.txt $R/ref/demo_reconcile_1215.txt
 cp -p reports/R139_calfe.md reports/R132_fasteval_tools43.md reports/R134_fasteval_tools44.md $R/reviews/ 2>/dev/null

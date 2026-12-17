@@ -22,7 +22,7 @@ import ast, json, os, re, subprocess, sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from evidence import can_inject, fault_times, stamp, healthy
+from evidence import can_inject, entry_cash_ready, fault_times, stamp, healthy
 
 TERMINAL = {"Cancelled", "Filled", "Rejected"}
 CONTRACTS = {"MNQ MAR27", "MNQ 03-27"}
@@ -85,7 +85,7 @@ def num(v):
 
 
 # ---------- observations ----------
-def parse_tf(path):
+def parse_tf(path, strict=False):
     """A complete account view, or None with the reason."""
     try: text = open(path, encoding="utf-8", errors="strict").read()
     except Exception as e: return None, "unreadable output: %s" % e
@@ -98,18 +98,28 @@ def parse_tf(path):
     for l in lines:
         m = re.match(r"^(Orders|Positions|Executions|Accounts): grid rows (\d+), other accounts (\d+), DEMO rows (\d+)$", l)
         if m:
+            if strict and (m[1] in tabs or int(m[2]) != int(m[3])+int(m[4])):
+                return None, "ambiguous grid"
             cur = m.group(1); tabs[cur] = {"declared": int(m.group(4)), "rows": []}; continue
         if l.startswith("    {") and cur:
             try: tabs[cur]["rows"].append(ast.literal_eval(l.strip()))
             except Exception: return None, "unparsable %s row" % cur
             continue
         if l.startswith("SUMMARY:"): cur = None
+        elif strict and l.strip() and l not in ("RESULT: COMPLETE","[exit 0]"):
+            return None, "unexpected account evidence"
     for n in ("Orders", "Positions", "Executions", "Accounts"):
         if n not in tabs or len(tabs[n]["rows"]) != tabs[n]["declared"]: return None, "tab %s incomplete" % n
     sm = [l for l in lines if l.startswith("SUMMARY: ")]
     m = re.match(r"^SUMMARY: DEMO orders (\d+), non-terminal (\d+) \| DEMO positions (\d+) \| DEMO executions (\d+) \| cash (-?\d+\.\d\d)$",
                  sm[0]) if len(sm) == 1 else None
     if not m: return None, "no SUMMARY line"
+    if strict:
+        accounts = tabs["Accounts"]["rows"]
+        if (nonempty[-3:] != [sm[0],"RESULT: COMPLETE","[exit 0]"] or nonempty.count("[exit 0]") != 1
+                or len(accounts)!=1 or accounts[0].get("Connection")!="Simulation"
+                or accounts[0].get("Display name")!="DEMO" or num(accounts[0].get("Cash value"))!=float(m[5])):
+            return None, "ambiguous account or result"
     orders = tabs["Orders"]["rows"]; execs = tabs["Executions"]["rows"]
     nonterm = [o for o in orders if o.get("State") not in TERMINAL]
     pos = [p for p in tabs["Positions"]["rows"] if p.get("Quantity") != "0"]
@@ -208,7 +218,8 @@ def main(argv):
         if st["check_ok"] and st["post_tf_ok"] and not st.get("qualified_outcome"):
             if d.startswith(("END D1_","END D2_","HOLD D1_OPEN_HANDOFF","HOLD D2_OPEN_HANDOFF")):
                 st["qualified_outcome"] = dkind
-        if st["hold"] or st["end"] or st["phase"] != "IN_TRADE":
+        if (st["hold"] or st["end"] or st["phase"] != "IN_TRADE"
+                or (st["fault_ready"] and not entry_cash_ready(st, env))):
             withdraw()
         json.dump(st, open(st_path + ".part", "w"), indent=1); os.replace(st_path + ".part", st_path)
         if st["fault_ready"]:
@@ -264,7 +275,7 @@ def main(argv):
             note("HOLD request did not complete: authority unresolved; no retry by the watch (RECOVERY.md 2)")
         elif st["hold"]["code"] == "D2_OPEN_HANDOFF":
             # In D2 after NinjaTrader restart the strategy row is stopped; a stopped instance cannot acknowledge .manual (RECOVERY.md 3).
-            return end("D2_OPEN_PROTECTED: manual switch installed (instance stopped), 1 micro open with intact bracket; owner resolves exposure")
+            return end("D2_OPEN_PROTECTED: manual switch installed (instance stopped), 1 micro open with intact bracket; session verifies exclusive control and watches read-only for bracket exit")
         return decide("CONTINUE")
     if kind == "recon":
         rc = argv[4]
@@ -332,6 +343,20 @@ def main(argv):
     # ---- after a HOLD request (any phase): acknowledgment and observation only ----
     if st["hold"]:
         h = st["hold"]
+        # A request made on an sr cycle can be followed by another account
+        # view before the acknowledgment. Never discard a protection change.
+        if h["code"] == "D1_OPEN_HANDOFF" and kind == "tf":
+            from bracket import check_view
+            try:
+                if tf is None:
+                    raise ValueError()
+                result = check_view(folder, env, st, path)
+                st["post_tf_ok"] = True
+                st["post_open_protected"] = result == "BRACKET INTACT"
+                if result == "BRACKET CLOSED":
+                    st["bracket_closed"] = True
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                return end("HANDOFF_UNRESOLVED: bracket evidence uncertain; STOP")
         d2_stopped_hold = dkind == "D2" and st.get("shutdown_verified",False)
         if not d2_stopped_hold and sr is not None and h.get("state") == "completed" and not st["ack"] and st["ack_tries"] < 3:
             run = st["run"] or st.get("run_seen")
@@ -353,7 +378,7 @@ def main(argv):
                   else ("request FAILED, authority unresolved" if h.get("state") == "failed" else "request result unknown"))
         if h["code"] == "D1_OPEN_HANDOFF" and (st["ack"] or h.get("state") == "failed" or st["ack_tries"] >= 3):
             if not st["ack"]: return end("HANDOFF_UNRESOLVED: acknowledgment missing")
-            return end("D1_OPEN_HELD: %s, 1 micro open with intact bracket; owner switches row off and resolves exposure" % hstate)
+            return end("D1_OPEN_HELD: %s; session watches read-only for bracket exit and verifies flatness and no working orders before switch-off" % hstate)
         if tf is not None:
             if tf["pos"] or tf["nonterm"]:
                 note("after the HOLD: positions %d, working orders %d" % (len(tf["pos"]), len(tf["nonterm"])))
@@ -664,7 +689,8 @@ def main(argv):
                 if not st["bracket_seen"]:
                     st["bracket_seen"] = now_s
                     note("working bracket confirmed (stop and target)")
-                if not st["fault_ready"] and (now - at(env, st["bracket_seen"])).total_seconds() >= int(env["FAULT_AFTER_SEC"]):
+                if (not st["fault_ready"] and entry_cash_ready(st, env)
+                        and (now - at(env, st["bracket_seen"])).total_seconds() >= int(env["FAULT_AFTER_SEC"])):
                     st["fault_ready"] = True
                     note("READY_FOR_FAULT %s" % dkind)
             if st["phase"] == "POST_FAULT":
@@ -692,8 +718,8 @@ def main(argv):
                 return end("D1_FLAT: %s" % (st["check_verdict"] or "d1_check PASS"))
             if now >= at(env, env["EXIT_LATEST"]) and at(env,st["tf_started"]) >= at(env,env["EXIT_LATEST"]) and st["post_open_protected"]:
                 if env["AUTO_HANDOFF_OPEN"] == "yes":
-                    return hold("D1_OPEN_HANDOFF", "D1 verified past %s with zero FPX and intact bracket; requesting manual HOLD for owner recovery" % env["EXIT_LATEST"])
-                return end("D1_OPEN_UNHELD: verified past %s with zero FPX and intact bracket; owner decides" % env["EXIT_LATEST"])
+                    return hold("D1_OPEN_HANDOFF", "D1 verified past %s with zero FPX and intact bracket; requesting manual HOLD for session handoff" % env["EXIT_LATEST"])
+                return end("D1_OPEN_UNHELD: verified past %s with zero FPX and intact bracket; establish exclusive control and verify switch before read-only bracket watch" % env["EXIT_LATEST"])
         if paired and dkind == "D2" and st["post_tf_ok"] and st["check_rc"] is not None:
             if st["check_ok"]:
                 if st["flat_done"]:
@@ -701,7 +727,7 @@ def main(argv):
                 if st["post_open_protected"]:
                     if env["AUTO_HANDOFF_OPEN"] == "yes":
                         return hold("D2_OPEN_HANDOFF", "D2 verified after restart with intact bracket; installing manual switch while stopped")
-                    return end("D2_OPEN_PROTECTED: 1 micro open with intact bracket after NinjaTrader restart; owner resolves exposure")
+                    return end("D2_OPEN_PROTECTED: 1 micro open with intact bracket after NinjaTrader restart; session verifies exclusive control and switch before read-only bracket watch")
             else:
                 return end("D2_UNRESOLVED: shutdown or restart evidence failed")
 

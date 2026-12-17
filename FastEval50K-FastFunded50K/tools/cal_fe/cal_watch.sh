@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # cal_watch.sh <run folder>/cal.env: the automated watch of the first one-micro FastEval50K calibration on the simulated DEMO account
-# (owner, 16 Dec 2026: "Auto watch, you switch off (Recommended)"). v2 (16 Dec ~09:15, R139 S1): started as a systemd user unit
+# (switch-off is a separate session step after END). v2 (16 Dec ~09:15, R139 S1): started as a systemd user unit
 # BEFORE the calibration row is switched on; it checks its settings, announces START, then waits (no desktop job) for the agent's
 # switch-on result (R/enable.ok or R/enable.failed). After that it alternates a state read (state_read.ps1) and a complete account
 # view (tabs_full.py), and cal_eval.py decides after each one. Every command is bounded by the next deadline (START_BY before the
-# drill is armed, the hard stop afterwards), and a reached deadline is evaluated before any further observation.
+# drill is armed, END_BY once armed, the hard stop after a HOLD), and a reached deadline is evaluated before any further observation.
 # The only action it can take is the strategy's own manual HOLD request (manual_on.ps1), at most once. It never switches a row off,
 # never cancels, closes or submits an order, never answers a dialog, never releases or removes anything. Evidence: every
 # observation, decision and verdict in the run folder; FINDING files wake the agent session.
@@ -44,8 +44,9 @@ phase() { python3 -I -c 'import json,sys
 try: print(json.load(open(sys.argv[1]))["phase"])
 except Exception: print("PRE")' "$ST"; }
 held() { [ -s "$ST" ] && python3 -I -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("hold") else 1)' "$ST"; }
-left() {   # seconds to the governing deadline (START_BY while unarmed and not held, else the hard stop), never below 1
-  local d=$endsec n; if [ "$(phase)" = PRE ] && ! held; then d=$startsec; fi
+left() {   # seconds to the governing deadline, never below 1
+  local d=$endbysec n
+  if held; then d=$endsec; elif [ "$(phase)" = PRE ]; then d=$startsec; fi
   n=$(( d - $(date +%s) )); [ $n -lt 1 ] && n=1; echo $n; }
 bound() { local cap=$1 l; l=$(left); [ "$cap" -lt "$l" ] && echo "$cap" || echo "$l"; }
 
@@ -66,7 +67,7 @@ act() {
     CONTINUE) return 0 ;;
     "RUN RECONCILE_FLAT")
       f=$OUT/recon_flat_$(TZ=America/Chicago date +%H%M%S).txt
-      timeout -k 5 "$(bound 400)" bash "$CH/reconcile.sh" FLAT "$DAY" > "$f" 2>&1; rc=$?
+      CAL_EVIDENCE_DIR="$OUT" timeout -k 5 "$(bound 400)" bash "$CH/reconcile.sh" FLAT "$DAY" > "$f" 2>&1; rc=$?
       grep -q '^RESULT: RECONCILED' "$f" || [ $rc -ne 0 ] || rc=9
       act "$(decide recon "$rc" "$f")" ;;
     HOLD\ *) hold_request "$d" ;;

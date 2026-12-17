@@ -1,7 +1,7 @@
 # timeout=180
 # DRILL COPY (drills/, 16 Dec 2026): 2026-11-28-optimization/a7/win/nt_exit.py with DEMO-number masking and a strict safe-dialog
 # allowlist. Never clicks any dialog mentioning cancelling orders, closing/flattening positions, active strategies or disabling rows,
-# and refuses any unrecognized dialog (exit 4) so the owner decides. No forced kill.
+# and refuses any unrecognized dialog (exit 4). Leave it untouched and STOP. No forced kill.
 import re, sys, time
 
 FORBIDDEN_RE = re.compile(
@@ -69,7 +69,7 @@ def main():
         action, detail = classify_dialog(w.window_text(), texts, [b.element_info.name for b in buttons])
         hit = [b for b in buttons if b.element_info.name == "Yes"]
         if action != "press" or len(hit) != 1 or not hit[0].is_enabled():
-            print("REFUSED DIALOG: owner required")
+            print("REFUSED DIALOG: STOP")
             return 4
         answered = True
         hit[0].invoke()

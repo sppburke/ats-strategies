@@ -13,10 +13,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; D="$(dirname "$HERE")"
 good=0; total=0
 
 run_case() {
-  local name="$1" sc="$2" TD; total=$((total + 1))
+  local name="$1" sc="$2" TD D="$D"; total=$((total + 1))
   TD="$(mktemp -d)" || exit 2
   mkdir -p "$TD/H" "$TD/T" "$TD/run" "$TD/find"
-  local kind="D1"; [ "$sc" = "d2_open" ] && kind="D2"
+  local kind="D1"; [[ "$sc" = d2_* ]] && kind="D2"
   local guard_rc=1; [ "$sc" = "guard_blocked" ] && guard_rc=0
   printf '#!/usr/bin/env bash\nexit %s\n' "$guard_rc" > "$TD/guard.sh"; chmod +x "$TD/guard.sh"
 
@@ -51,13 +51,15 @@ env = {
     "H": os.path.join(td, "H"), "DH": os.path.join(td, "H"),
     "START_BALANCE": "50565.08", "PRE_FLOOR": "-1874.50", "PRE_CONFIRMED_PROFIT": "125.50",
     "PRE_MODEL_PROFIT": "120.00", "PRE_DAY_PNL": "40.00", "PRE_CASH": "50690.58", "BASE_EXEC": "7",
-    "DRILL": "18:30", "DRILL_SIDE": "1", "HOLD_MIN": "10", "VERIFIED_RT": "1.88", "CASH_ONLY": "0.94",
+    "DRILL": "18:30", "DRILL_SIDE": "1", "HOLD_MIN": "10", "VERIFIED_RT": "1.88", "CASH_ONLY": "0.94", "COST": "2.00",
     "WINDOW_OPEN":"18:29:30","START_BY":"18:10:00" if sc=="expired" else "18:24:30",
     "ENTRY_LATEST":"18:33:00","EXIT_LATEST":"18:45:00","END_BY":"19:00:00","PACE_UNTIL":"18:27",
     "CUT_DURATION_SEC":"60","RESTART_DOWN_SEC":"30",
     "FAULT_AFTER_SEC": "0", "FAULT_MAX_SEC": "120", "AUTO_HANDOFF_OPEN": "yes",
 }
 if sc=="badnumber": env["HOLD_MIN"]="nan"
+if sc=="badcost": env["COST"]="2.01"
+if sc=="unknownrt": env.update(VERIFIED_RT="-1", CASH_ONLY="-1")
 snap=dict(lastEod=env["DAY"],cash=50690.58,start=50565.08,confirmedProfit=125.50,modelProfit=120,dayPnl=40,
           floor=-1874.5,exec_ids=["747786120007_%d"%i for i in range(7)],order_ids=sorted("ho%d"%i for i in range(11)))
 json.dump(snap,open(os.path.join(td,"run","pre_first.json"),"w"))
@@ -84,6 +86,23 @@ EOF
   chmod +x "$TD/H/box_ps.sh" "$TD/H/drill_reconcile.sh" "$TD/T/job.sh"
   echo "$sc" > "$TD/scenario"
 
+  watch_fixture() {
+    PATH="$TD/T:$PATH" DRILL_TEST_CT=2026-12-16T18:30:00 DRILL_TEST_T="$TD/T" DRILL_TEST_FIND="$TD/find" DRILL_TEST_GUARD="$TD/guard.sh" DRILL_TEST_MASK="$HERE/stub_mask.py" DRILL_TEST_SLEEP=0.2 \
+      timeout "$1" bash "$D/drill_watch.sh" "$TD/run/drill.env" > "$TD/out.txt" 2>&1
+  }
+  local d1="$TD/run_D1_20261216" req=2026-12-16T23:05:00Z deferred=0
+  mkdir "$d1" "$TD/run_D1_20261215"
+  echo 2026-12-15T23:05:00Z > "$TD/run_D1_20261215/hold.request"
+  if [ "$sc" = d2_allowance ]; then
+    . "$HERE/stub_hold_path.sh" || exit 2
+    echo "$req" > "$d1/hold.request"
+    echo "consented_ct=2026-12-16 18:10:00" > "$TD/run/owner_restart_consent.ok"
+    watch_fixture 4
+    [ "$?" = 2 ] && [ ! -e "$TD/run/watch.start" ] && [ ! -e "$TD/run/allowance.fixture" ] &&
+      ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && deferred=1
+    # Synthetic owner record in the disposable fixture only.
+    echo "authorize_extra_hold=D2 2026-12-16 $req" > "$TD/run/allowance.fixture"
+  fi
   case "$sc" in
     d1_open|d2_open)
       (
@@ -119,22 +138,27 @@ EOF
       ) & ;;
     missed)
       ( for _ in $(seq 1 80); do ls "$TD"/find/FINDING_drill_*_START >/dev/null 2>&1 && { touch "$TD/run/enable.ok"; break; }; sleep 0.1; done ) & ;;
-    broken_before|broken_after)
+    broken_before|broken_after|d2_fallback|d2_normal)
       ( for _ in $(seq 1 80); do
           if ls "$TD"/find/FINDING_drill_*_START >/dev/null 2>&1; then
-            [ "$sc" != broken_after ] || touch "$TD/run/enable.attempt"
+            if [[ "$sc" = d2_* ]]; then echo "$req" > "$d1/hold.request"; fi
+            [ "$sc" = broken_before ] || touch "$TD/run/enable.attempt"
+            if [ "$sc" = d2_normal ]; then touch "$TD/run/enable.failed"; break; fi
             echo broken > "$TD/run/state.json"
             touch "$TD/run/enable.ok"
             break
           fi
           sleep .1
         done ) & ;;
-    enable_failed)
-      ( for _ in $(seq 1 80); do ls "$TD"/find/FINDING_drill_*_START >/dev/null 2>&1 && { touch "$TD/run/enable.failed"; break; }; sleep 0.1; done ) & ;;
+    enable_failed|d2_allowance|badcost|unknownrt)
+      ( for _ in $(seq 1 80); do
+          ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && [ "$sc" != d2_allowance ] && break
+          ls "$TD"/find/FINDING_drill_*_START >/dev/null 2>&1 && { touch "$TD/run/enable.failed"; break; }
+          sleep 0.1
+        done ) & ;;
   esac
 
-  PATH="$TD/T:$PATH" DRILL_TEST_CT=2026-12-16T18:30:00 DRILL_TEST_T="$TD/T" DRILL_TEST_FIND="$TD/find" DRILL_TEST_GUARD="$TD/guard.sh" DRILL_TEST_MASK="$HERE/stub_mask.py" DRILL_TEST_SLEEP=0.2 \
-    timeout 26 bash "$D/drill_watch.sh" "$TD/run/drill.env" > "$TD/out.txt" 2>&1; rc=$?
+  watch_fixture 26; rc=$?
   wait
   local endf; endf="$(cat "$TD"/find/FINDING_drill_*_END 2>/dev/null || true)"
   local ok=0
@@ -145,7 +169,9 @@ EOF
     enable_failed) [ "$rc" -eq 0 ] && grep -q 'HELD$' <<<"$endf" && grep -q 'HELD START: acknowledged' "$TD/run/state.json" && [ -e "$TD/hold_called" ] && ok=1 ;;
     broken_before) [ "$rc" = 4 ] && [ -f "$TD/run/unresolved" ] && [ ! -e "$TD/hold_called" ] && ok=1 ;;
     broken_after) [ "$rc" = 4 ] && [ -f "$TD/run/unresolved" ] && [ -e "$TD/hold_called" ] && [ -s "$TD/run/hold.request" ] && ok=1 ;;
-    nostart|guard_blocked|expired|badnumber) [ "$rc" -eq 2 ] && ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && [ ! -e "$TD/run/state.json" ] && ok=1 ;;
+    d2_allowance) [ "$deferred" = 1 ] && [ "$rc" = 0 ] && [ -e "$TD/hold_called" ] && [ -s "$TD/run/hold.request" ] && ok=1 ;;
+    d2_normal|d2_fallback) [ "$rc" = 4 ] && [ -e "$TD/run/unresolved" ] && [ ! -e "$TD/hold_called" ] && [ ! -e "$TD/run/hold.request" ] && ok=1 ;;
+    nostart|guard_blocked|expired|badnumber|badcost|unknownrt) [ "$rc" -eq 2 ] && ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && [ ! -e "$TD/run/state.json" ] && ok=1 ;;
   esac
   if [ "$ok" = 1 ]; then echo "ok   $name"; good=$((good + 1))
   else echo "FAIL $name (rc=$rc; end=${endf:-none})"; tail -15 "$TD/run/watch.log" 2>/dev/null; tail -5 "$TD/out.txt"; fi
@@ -162,5 +188,10 @@ run_case "expired START_BY" expired
 run_case "invalid numeric setting" badnumber
 run_case "no fallback HOLD before enable attempt" broken_before
 run_case "one unresolved fallback after enable attempt" broken_after
+run_case "D1 HOLD defers D2 until the extra allowance is recorded" d2_allowance
+run_case "D1 HOLD after START blocks normal D2 request" d2_normal
+run_case "D1 HOLD after START blocks fallback D2 request" d2_fallback
+run_case "watch refuses cost other than 2.00" badcost
+run_case "watch refuses unknown execution-reported RT" unknownrt
 echo "drill_watch e2e cases $total, as intended $good"
 [ "$good" -eq "$total" ]

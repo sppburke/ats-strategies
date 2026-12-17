@@ -1,6 +1,6 @@
+# timeout=1200
 # v18 rehearsal copy (15 Dec 2026): MaxMicros 1, drill settings, explicit start balance; fill __START_BALANCE__, __DRILL_TIME__
 # and __DRILL_SIDE__ first (empty DRILL_TIME for flat tests).
-# timeout=1200
 # 2026-12-14: NinjaTrader runs with multi-provider mode off, so the local Sim101 does not exist in the platform; the simulated account
 # of the "Simulation" connection (DEMO + digits) is used instead. Its exact name is read here and printed only as DEMO.
 import os, re, sqlite3, sys

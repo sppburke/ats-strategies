@@ -3,7 +3,7 @@
 # views, stub state_eval.py, reconcile.sh and manual_on.ps1, and a stub agent that publishes the switch-on result after the watch's
 # START (R139 S1). Scenarios: a normal trade (END NORMAL, no HOLD request); a missed entry (one HOLD request, acknowledged, END HELD
 # MISSED); a failed switch-on (HOLD START, END HELD START); no switch-on result by START_BY (HOLD START); settings for another day
-# (the watch refuses to start: NOSTART, nothing run). Prints "e2e cases 5, as intended N".
+# (the watch refuses to start: NOSTART, nothing run). Also check the FLAT evidence destination and observation deadlines.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); C=$(dirname "$HERE")
 good=0
@@ -35,7 +35,7 @@ case "\$(basename "\$1")" in
   *) echo "unexpected \$1"; exit 1 ;;
 esac
 EOF
-  printf '#!/usr/bin/env bash\necho "RESULT: RECONCILED"; echo "evidence: x"\n' > "$TD/H/reconcile.sh"
+  printf 'echo "RESULT: RECONCILED"; echo "evidence: $CAL_EVIDENCE_DIR/detail.txt"\n' > "$TD/H/reconcile.sh"
   : > "$TD/H/tabs_full.py"
   printf '#!/usr/bin/env bash\npython3 "%s/stub_box.py" "%s" tf\n' "$HERE" "$TD" > "$TD/T/job.sh"
   echo "$sc" > "$TD/scenario"
@@ -55,12 +55,31 @@ EOF
     nostart) [ $rc -eq 2 ] && ls "$TD"/find/FINDING_cal_*_NOSTART > /dev/null 2>&1 && [ ! -e "$TD/run/state.json" ] && [ ! -e "$TD/count_sr" ] && ok=1 ;;
   esac
   if [ $ok = 1 ]; then echo "ok   $name"; good=$((good+1)); else echo "FAIL $name (exit $rc; end: ${endf:-none})"; tail -12 "$TD/run/watch.log" 2>/dev/null; tail -3 "$TD/out.txt"; fi
+  if [ "$sc" = normal ]; then
+    if grep -Fqx "evidence: $TD/run/detail.txt" "$TD"/run/recon_flat_*.txt; then
+      echo "ok   FLAT evidence directed to the run folder"; good=$((good+1))
+    else echo "FAIL FLAT evidence destination"; fi
+  fi
   rm -rf "$TD"
 }
+deadlines() (
+  # Exercise the watch's own left() with a fixed clock. Do not start the watch.
+  source <(sed -n '/^left() /,/^bound() /p' "$C/cal_watch.sh")
+  date() { echo 100; }
+  phase() { echo "$p"; }
+  held() { [ "$h" = yes ]; }
+  startsec=110; endbysec=130; endsec=730
+  p=PRE; h=no; pre=$(left)
+  p=EXITED; armed=$(left)
+  h=yes; post=$(left)
+  echo "deadline seconds PRE=$pre EXITED=$armed post-HOLD=$post"
+  [ "$pre $armed $post" = "10 30 630" ]
+)
+if deadlines; then echo "ok   observation deadlines"; good=$((good+1)); else echo "FAIL observation deadlines"; fi
 run_case "normal trade: END NORMAL, no HOLD request" normal
 run_case "missed entry: one HOLD request, acknowledged, END HELD MISSED" missed
 run_case "switch-on failed: HOLD START, acknowledged, END HELD START" enable_failed
 run_case "no switch-on result by START_BY: HOLD START, END" no_enable
 run_case "settings for another evening: the watch refuses to start" nostart
-echo "e2e cases 5, as intended $good"
-[ $good = 5 ]
+echo "e2e cases 7, as intended $good"
+[ $good = 7 ]

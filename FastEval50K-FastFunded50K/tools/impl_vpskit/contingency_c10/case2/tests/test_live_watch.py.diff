@@ -1,0 +1,30 @@
+--- a/test_live_watch.py
++++ b/test_live_watch.py
+@@ -612,18 +612,22 @@
+         self.assertEqual(int(kv2["log.sent"]), len(fx.log) - half)
+         self.assertEqual(kv2["log.all_lines_sha256"], kv["log.all_lines_sha256"])
+ 
+-    # ---- 11. Real pwsh: live_state_read.ps1 refuses 0, >1, DEMO*, Sim*, digits-only stems/accounts ----
++    # ---- 11. Real pwsh: live_state_read.ps1 refuses 0, >1, local or digits-only stems/accounts ----
+     def test_11_pwsh_live_state_read_refuses_bad_stems(self):
+         cases = [
+             ("zero_stems", [], "error=no_live_stem", []),
+             ("two_stems", [("SYNTH_ONE", "SYNTH-ONE"), ("SYNTH_TWO", "SYNTH-TWO")], "error=ambiguous_stems", ["SYNTH_ONE", "SYNTH_TWO"]),
+-            ("demo_digits", [("DEMO12345", "DEMO12345")], "error=forbidden_stem", ["DEMO12345"]),
+-            ("demo_alpha", [("DemoPropX", "DemoPropX")], "error=forbidden_stem", ["DemoPropX"]),
++            ("playback_stem", [("pLaYbAcK101", "pLaYbAcK101")], "error=forbidden_stem", ["pLaYbAcK101"]),
++            ("local_sim_inside", [("SYNTH_WRAP4", "sIM101")], "error=forbidden_account", ["SYNTH_WRAP4", "sIM101"]),
++            ("local_playback_inside", [("SYNTH_WRAP5", "Playback101")], "error=forbidden_account", ["SYNTH_WRAP5", "Playback101"]),
++            # Allowed prefixes reach record validation. These two-field records remain invalid.
++            ("demo_digits", [("DEMO12345", "DEMO12345")], "error=unexpected_failure", ["DEMO12345"]),
++            ("demo_alpha", [("DemoPropX", "DemoPropX")], "error=unexpected_failure", ["DemoPropX"]),
+             ("sim_stem", [("Sim101", "Sim101")], "error=forbidden_stem", ["Sim101"]),
+             ("digits_only", [("98765432", "98765432")], "error=forbidden_stem", ["98765432"]),
+-            ("valid_stem_demo_inside", [("SYNTH_WRAP", "DEMO7777")], "error=forbidden_account", ["SYNTH_WRAP", "DEMO7777"]),
++            ("valid_stem_demo_inside", [("SYNTH_WRAP", "DEMO7777")], "error=unexpected_failure", ["SYNTH_WRAP", "DEMO7777"]),
+             ("valid_stem_digits_inside", [("SYNTH_WRAP2", "00123456")], "error=forbidden_account", ["SYNTH_WRAP2", "00123456"]),
+-            ("valid_stem_sim_inside", [("SYNTH_WRAP3", "Sim999")], "error=forbidden_account", ["SYNTH_WRAP3", "Sim999"]),
++            ("valid_stem_sim_inside", [("SYNTH_WRAP3", "Sim999")], "error=unexpected_failure", ["SYNTH_WRAP3", "Sim999"]),
+         ]
+         for label, entries, want_err, secrets in cases:
+             with self.subTest(case=label):

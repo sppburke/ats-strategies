@@ -128,11 +128,11 @@ class Case:
         _, d = self.tf("18:13:30"); assert d == "CONTINUE", d
         assert self.state()["phase"] == "ARMED", self.state()["phase"]
 
-    def qualify(self):
+    def qualify(self, cash=50689.64):
         self.sr("18:30:12",rec="True",sig=SIG_L)
-        self.tf("18:30:13",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L])
+        self.tf("18:30:13",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L],cash=cash)
         self.sr("18:31:43",rec="True",sig=SIG_L)
-        self.tf("18:31:45",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L])
+        return self.tf("18:31:45",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L],cash=cash)
 
     def done(self): shutil.rmtree(self.d, ignore_errors=True)
 
@@ -150,7 +150,7 @@ def run_case(name, fn, **kw):
         c.done()
 
 
-def c_d1_open_handoff(c):
+def c_d1_open_handoff(c, intervening=None):
     c.arm()
     _, d = c.tf("18:30:10", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L], cash=50689.64)
     assert d == "CONTINUE"
@@ -167,10 +167,22 @@ def c_d1_open_handoff(c):
     _, d = c.tf("18:45:10", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L], cash=50689.64)
     assert d == "CONTINUE"
     d = c.sr("18:45:25", held="True", rec="True", sig=SIG_L)
-    assert d.startswith("HOLD D1_OPEN_HANDOFF"), d
+    assert d.startswith("HOLD D1_OPEN_HANDOFF") and "session handoff" in d, d
     assert c.call("18:45:30", "hold", "completed", "2026-12-19T00:45:28Z") == "CONTINUE"
+    if intervening:
+        entry = dict(ORDER_BASE, ID="900", Type="Market", Action="Buy", Name=SIG_L,
+                     State="Filled", Filled="1", **{"Avg. price":"21000.00"})
+        orders = [entry,TARGET_L]
+        if intervening=="protected":
+            orders.append(STOP_L)
+        _, decision = c.tf("18:45:35", pos=[{}], orders=orders, new_execs=[ENTRY_L], cash=50689.64)
+        if intervening=="lost stop":
+            return decision.startswith("END HANDOFF_UNRESOLVED"),decision
+        assert decision=="CONTINUE",decision
     d = c.sr("18:45:45", held="True", manual="True", rec="True", sig=SIG_L)
-    return d.startswith("END D1_OPEN_HELD: acknowledged"), d
+    # Acknowledgment gives the session control. Exposure checks still precede switch-off.
+    return (d.startswith("END D1_OPEN_HELD: acknowledged") and "read-only" in d
+            and "flatness and no working orders before switch-off" in d), d
 
 
 def c_d1_bracket_fill(c):
@@ -251,7 +263,8 @@ def c_d2_open_protected(c):
     _, d = c.tf("18:34:30", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L], cash=50689.64)
     assert d.startswith("HOLD D2_OPEN_HANDOFF"), d
     d2 = c.call("18:34:40", "hold", "completed", "2026-12-19T00:34:35Z")
-    return d2.startswith("END D2_OPEN_PROTECTED:"), d2
+    # The stopped D2 instance leaves verification and resolution to the session.
+    return d2.startswith("END D2_OPEN_PROTECTED:") and "session verifies exclusive control" in d2 and "read-only" in d2, d2
 
 
 def c_d2_flat_bracket_during_restart(c):
@@ -332,6 +345,33 @@ def c_orphan_orders(c):
     return d.startswith("HOLD ORPHAN"), d
 
 
+def cash_ready(c):
+    c.arm()
+    c.tf("18:30:10", pos=[{}], orders=[STOP_L,TARGET_L], new_execs=[ENTRY_L])
+    marker = Path(c.d)/"ready_for_fault.txt"
+    out, decision = c.qualify(cash=50690.58)
+    assert decision == "CONTINUE" and c.state()["entry_cash"] is None
+    assert "READY_FOR_FAULT" not in out and not marker.exists() and not c.state()["fault_ready"], "premature READY"
+    out, _ = c.tf("18:31:50",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L],cash=50689.64)
+    return ("READY_FOR_FAULT" in out and marker.is_file() and c.state()["entry_cash"] == 50689.64), out
+
+
+def cash_authorize(c):
+    c.arm()
+    c.tf("18:30:10", pos=[{}], orders=[STOP_L,TARGET_L], new_execs=[ENTRY_L])
+    c.qualify()
+    def authorize():
+        return subprocess.run([sys.executable, "-I", EVAL, c.st, c.env, "authorize", "R3abc",
+                               "--now", "18:31:50"], capture_output=True).returncode
+    assert authorize() == 0
+    # Simulate an old READY and state lacking cash evidence. Recheck at authorization.
+    Path(c.st).write_text(json.dumps(dict(c.state(), entry_cash=None)))
+    assert authorize() == 3, "cash-only injection authorized without entry debit"
+    env = Path(c.env)
+    env.write_text(env.read_text().replace("CASH_ONLY=0.94", "CASH_ONLY=-1"))
+    return authorize() == 0, "execution-reported fees must still qualify"
+
+
 def adverse(c,key):
     c.arm()
     if key=="begin while ARMED":
@@ -341,7 +381,7 @@ def adverse(c,key):
         d=c.call("18:33:05","fault_end")
         return d.startswith("END FAULT_INVALID"),d
     def view(t,orders=None):
-        return c.tf(t,pos=[{}],orders=orders or [STOP_L,TARGET_L],new_execs=[ENTRY_L])[1]
+        return c.tf(t,pos=[{}],orders=orders or [STOP_L,TARGET_L],new_execs=[ENTRY_L],cash=50689.64)[1]
     view("18:30:10")
     if key=="interrupted replaced Accepted stop":
         c.sr("18:30:15",rec="True",sig=SIG_L)
@@ -398,11 +438,117 @@ def adverse(c,key):
     for i in range(3): d=c.sr(f"18:45:3{i}",held="True",rec="True",sig=SIG_L,verdicts={"handoff_ack":"FAIL"})
     return d.startswith("END HANDOFF_UNRESOLVED"),d
 
-tests = [(k,lambda c,k=k:adverse(c,k),{}) for k in (
+def supervised(c, case):
+    """Run the separate interval reader with only state and tabs fixtures available."""
+    root = Path(c.d)
+    box = root/"DH"
+    c.marker("fault_started", "disconnect" if c.kind=="D1" else "nt_exit", "18:32:00")
+    c.marker("fault_ended", "reconnect" if c.kind=="D1" else "nt_restarted", "18:33:10")
+    if c.kind=="D1":
+        c.marker("cut_start","disconnected","18:32:03")
+        c.marker("cut_verified","duration","18:33:04")
+    else:
+        c.marker("d2_nt_exited","zero","18:32:03")
+        c.marker("d2_stopped","stopped","18:32:30")
+    req = "2026-12-19T00:45:25Z"
+    (root/"hold.request").write_text(req+"\n")
+    end = case if case.startswith("D") else "D1_OPEN_HELD"
+    st = dict(kind=c.kind,run="R3abc",evening="2026-12-18",phase="POST_FAULT",end=end+": ok",
+              post_tf_ok=True,post_open_protected=True,entry=dict(id="900_1",order_id="900",name=SIG_L,
+              time=ENTRY_L["Time"],price=ENTRY_L["Price"],commission="$0.00"),exit=None,legs=dict(stop="901",target="902"),
+              hold=None if c.kind=="D1" and end=="D1_OPEN_UNHELD" else
+              dict(code=c.kind+"_OPEN_HANDOFF",state="completed",request_utc=req),
+              ack=c.kind=="D1" and end!="D1_OPEN_UNHELD" and case!="pending",shutdown_verified=True,
+              fault_valid=True,qualified_outcome=c.kind,check_ok=True,down="2026-12-18T18:32:03",
+              fault_started="18:32:00",fault_ended="18:33:10",outage_pair=["2026-12-18T18:32:10","2026-12-18T18:32:17"],
+              base_exec_ids=sorted(e["ID"] for e in BASE_EXEC),base_order_ids=sorted("ho%d"%i for i in range(11)))
+    Path(c.st).write_text(json.dumps(st))
+    if case=="D1_OPEN_HELD":
+        # A HOLD requested on a state read is followed by a tabs job *before*
+        # the next state read can acknowledge it. Exercise that actual sequence.
+        Path(c.st).unlink()
+        for marker in ("fault_started","fault_ended","cut_start","cut_verified"):
+            (root/(marker+".txt")).unlink()
+        ok, detail = c_d1_open_handoff(c,"protected")
+        assert ok, detail
+        st = c.state()
+        req = st["hold"]["request_utc"]
+        (root/"hold.request").write_text(req+"\n")
+    (root/"handoff.json").write_text(json.dumps(dict(run="R3abc",route="owner",exclusive=True,verified=True,
+                                                     authorized_ct="2026-12-18T18:45:50")))
+    (root/"history.before.json").write_text('{"manual_ids":{}}')
+    (box/"state_read.ps1").write_text("state")
+    (box/"runs_check.py").write_text('print("ALL RUNS STOPPED")')
+    (box/"guard").write_text('exit 1\n')
+    (box/"run.sh").write_text('echo "${1##*/}" >> "$DRILL_TEST_T/jobs"\ncat "$DRILL_TEST_T/sr"\n')
+    (box/"job.sh").write_text('''echo "${1##*/}" >> "$DRILL_TEST_T/jobs"
+[[ "${1##*/}" = tabs_full_drill.py && "$2" = 300 ]] || exit 9
+n=$(grep -cx tabs_full_drill.py "$DRILL_TEST_T/jobs")
+cat "$DRILL_TEST_T/tf$n"
+''')
+    (box/"sleep").write_text('#!/bin/bash\necho "sleep $1" >> "$DRILL_TEST_T/jobs"\n')
+    (box/"sleep").chmod(0o700)
+    state = sr(held="True", manual="True", rec="True", sig=SIG_L)+"stem.manual=True\n"
+    if case=="switch": state=state.replace("files.manual=1","files.manual=0")
+    (box/"sr").write_text(state)
+    entry = dict(ORDER_BASE,ID="900",Type="Market",Action="Buy",Name=SIG_L,State="Filled",Filled="1",
+                 **{"Avg. price":"21000.00"})
+    pos, orders = [{}], [entry,dict(STOP_L),dict(TARGET_L)]
+    if case=="unprotected": orders.pop(1)
+    if case=="unpaired": orders.pop()
+    if case=="changed": orders[2]["Limit"]="21019"
+    if case=="replaced": orders[1]["ID"]="999"
+    if case=="oco": orders[1]["OCO"]="another"
+    if case=="unknown": orders.append(dict(FPX_L, State="Cancelled"))
+    if case=="second": pos.append({"Instrument":"MES MAR27"})
+    if case=="contract": pos=[{"Instrument":"MNQ JUN27"}]
+    if case=="quantity": pos=[{"Quantity":"2"}]
+    if case=="side": pos=[{"Side":"Short"}]
+    first=tf(pos=pos,orders=orders,new_execs=[ENTRY_L],cash=50689.64,ok=case!="incomplete")
+    if case=="duplicate grid": first=first.splitlines()[0]+"\n"+first
+    if case=="bad account": first=first.replace("'Display name': 'DEMO'","'Display name': 'Other'")
+    (box/"tf1").write_text(first)
+    target = c.kind=="D2"
+    win, sibling = (TARGET_L,STOP_L) if target else (STOP_L,TARGET_L)
+    fill = dict(EXIT_L_STOP,Time="12/18/2026 7:16:01 PM",ID=win["ID"]+"_1",Name=win["Name"],
+                Price="21020.00" if target else "20990.00",**{"Order ID":win["ID"]})
+    win = dict(win,State="Filled",Filled="1",**{"Avg. price":fill["Price"]})
+    other = dict(sibling,State="Cancelled")
+    if case=="working": other["State"]="Working"
+    if case=="rejected": other["State"]="Rejected"
+    if case=="wrong fill": fill["Order ID"]="999"
+    if case=="wrong average": win["Avg. price"]="21001.00"
+    final = tf(orders=[entry,win,other],new_execs=[ENTRY_L] if case=="missing fill" else [ENTRY_L,fill])
+    (box/"tf2").write_text(final)
+    ct = "2026-12-18T19:14:59" if case=="D1_OPEN_UNHELD" else "2026-12-18T19:15:00"
+    env = dict(os.environ,DRILL_TEST_MODE="offline", DRILL_TEST_CT=ct,DRILL_TEST_T=str(box),
+               DRILL_TEST_MASK=str(Path(HERE)/"stub_mask.py"),DRILL_TEST_GUARD=str(box/"guard"),PATH=str(box)+":"+os.environ["PATH"])
+    p=subprocess.run(["bash",str(Path(D)/"bracket_watch.sh"),c.d],env=env,capture_output=True,text=True,timeout=8)
+    jobs=(box/"jobs").read_text().splitlines() if (box/"jobs").exists() else []
+    assert not (root/"emergency").exists() and c.state()==st and (root/"hold.request").read_text()==req+"\n"
+    assert all(j in ("state_read.ps1","tabs_full_drill.py","sleep 15") for j in jobs)
+    assert SIG_L not in p.stdout+p.stderr
+    if case.startswith("D"):
+        return (p.returncode==0 and p.stdout.splitlines()[-1]=="BRACKET CLOSED" and "BRACKET INTACT" in p.stdout
+                and jobs==["state_read.ps1","tabs_full_drill.py","sleep 15","state_read.ps1","tabs_full_drill.py"]
+                and ("DEFER D2" in p.stdout)==(root/"bracket/defer_d2").exists()==(c.kind=="D1" and case!="D1_OPEN_UNHELD")), jobs
+    expected = 0 if case in ("pending","switch") else 2 if case in ("working","rejected","wrong fill","wrong average","missing fill") else 1
+    return (p.returncode!=0 and "STOP." in p.stdout and "BRACKET CLOSED" not in p.stdout
+            and jobs.count("tabs_full_drill.py")==expected),jobs
+
+tests = [("protected handoff "+k, lambda c,k=k:supervised(c,k),
+          dict(kind="D2" if k.startswith("D2") else "D1",auto_handoff="no" if k=="D1_OPEN_UNHELD" else "yes"))
+         for k in ("D1_OPEN_HELD","D1_OPEN_UNHELD","D1_OPEN_HANDOFF","D2_OPEN_PROTECTED","pending","switch",
+                   "unprotected","unpaired","changed","replaced","oco","unknown","second","contract","quantity",
+                   "side","incomplete","duplicate grid","bad account","working","rejected","wrong fill","wrong average","missing fill")] + [
+    (k,lambda c,k=k:adverse(c,k),{}) for k in (
     "begin while ARMED","end without begin","interrupted replaced Accepted stop","terminal FPX",
     "unusable read withdraws READY","three outage reads BLIND","no valid outage pair","failed HOLD","ack exhausted",
     "late end","deadline withdraws READY","late exit","stale account view","pre-disconnection fill","blank OCO","replaced filled stop","replacement verdict")] + [
+    ("cash-only READY waits for calibrated debit", cash_ready, {}),
+    ("cash-only authorization rechecks entry cash, reported fees exempt", cash_authorize, {"kind": "D2"}),
     ("D1 open past deadline -> d1_check PASS -> manual handoff -> END D1_OPEN_HELD", c_d1_open_handoff, {"kind": "D1"}),
+    ("D1 protection lost between request and acknowledgment stops handoff",lambda c:c_d1_open_handoff(c,"lost stop"),{}),
     ("D1 bracket filled during cut -> END D1_FLAT without manual HOLD", c_d1_bracket_fill, {"kind": "D1"}),
     ("D1 FPX order after cut -> immediate HOLD FPX_AFTER_FAULT", c_d1_fpx_after_cut_holds, {"kind": "D1"}),
     ("D1 missing stop after reconnect -> immediate HOLD NO_STOP", c_d1_missing_stop_after_reconnect_holds_immediately, {"kind": "D1"}),

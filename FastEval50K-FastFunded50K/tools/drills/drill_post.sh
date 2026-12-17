@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # DRILL COPY (drills/, 16 Dec 2026): cal_fe/cal_morning.sh adapted for post-drill stopped verification and reconciliation
-# (D1 and D2). The owner switches the row off by hand (or in D2 confirms row off after restart) and resolves any open exposure
-# before this script reconciles. Tools here NEVER switch a row off, NEVER cancel/close/submit orders, NEVER release switches,
-# NEVER remove rows, NEVER send desktop notifications, and NEVER print NinjaTrader log lines.
+# (D1 and D2). The session verifies the bracket exit, flatness and no working orders before switching the row off.
+# This script only checks the result. NEVER switch a row off, cancel/close/submit orders, release switches, remove rows,
+# send desktop or push notifications, or print NinjaTrader log lines.
 # Usage:
 #   drill_post.sh <run_dir>/drill.env [poll]
 set -uo pipefail
@@ -35,7 +35,7 @@ print(run, "yes" if s.get("entry") else "no", (s.get("hold") or {}).get("code", 
       (s.get("end") or "-").split(":")[0].replace(" ", "_"))
 PY
 )
-[ "$RUN" != "-" ] || { say "no drill run id in state.json"; finding NO_RUN "no drill run id; owner decides"; touch "$DONE"; exit 2; }
+[ "$RUN" != "-" ] || { say "no drill run id in state.json"; finding NO_RUN "STOP. No drill run id. Keep everything, report in the session and ask the owner."; touch "$DONE"; exit 2; }
 
 if [ "$MODE" = poll ]; then
   f="$OUT/post_sr_$(TZ=America/Chicago date +%H%M%S_%N).txt"
@@ -60,7 +60,7 @@ fi
 
 ok=1; out=()
 case "$KIND/$END" in
-  D1/D1_FLAT|D1/D1_OPEN_HELD|D1/D1_OPEN_UNHELD|D2/D2_FLAT_BRACKET|D2/D2_OPEN_PROTECTED) ;;
+  D1/D1_FLAT|D1/D1_OPEN_HELD|D1/D1_OPEN_UNHELD|D1/D1_OPEN_HANDOFF|D2/D2_FLAT_BRACKET|D2/D2_OPEN_PROTECTED) ;;
   *) ok=0 ;;
 esac
 [ "$ENTRY" = yes ] && python3 -I "$D/baseline.py" "$OUT" gate || { ok=0; out+=("fault or handoff unresolved"); }
@@ -95,7 +95,7 @@ vf="$OUT/post_tf_$(TZ=America/Chicago date +%H%M%S_%N).txt"
 tabs > "$vf"; rc=$?
 if [ $rc -eq 0 ] && job_ok "$vf" && grep -q '^RESULT: COMPLETE' "$vf"; then
   sm="$(grep -xE 'SUMMARY: DEMO orders [0-9]+, non-terminal [0-9]+ \| DEMO positions [0-9]+ \| DEMO executions [0-9]+ \| cash -?[0-9]+\.[0-9]{2}' "$vf")"; out+=("account: $sm")
-  echo "$sm" | grep -q 'non-terminal 0 | DEMO positions 0 |' || { ok=0; out+=("NOT FLAT or working orders: owner resolves per RECOVERY.md 4 (nothing automated)"); }
+  echo "$sm" | grep -q 'non-terminal 0 | DEMO positions 0 |' || { ok=0; out+=("NOT FLAT or working orders. Keep the switch. No further action."); }
 else
   ok=0; out+=("account view FAILED ($vf)")
 fi
@@ -121,7 +121,7 @@ fi
 {
   echo "drill post checks ($KIND) $(TZ=America/Chicago date '+%F %T') CT, run $RUN, watch end: $END, hold: $HOLD"
   printf '%s\n' "${out[@]}"
-  echo "RESULT: $([ $ok = 1 ] && echo ALL CHECKS PASSED || echo OWNER DECIDES)"
+  echo "RESULT: $([ $ok = 1 ] && echo ALL CHECKS PASSED || echo 'STOP. Keep everything, report in the session and ask the owner.')"
 } > "$OUT/post_summary.txt"
 say "$(tail -1 "$OUT/post_summary.txt")"
 finding POST "$(tail -1 "$OUT/post_summary.txt") (summary $OUT/post_summary.txt)"

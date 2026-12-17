@@ -402,6 +402,93 @@ def validators(td):
     return True,None
 
 test("both UI validators allow only identified blank manual exit",validators)
+
+def stage(td, tool, oid="", ids=None, emergency=True):
+    root = Path(td)
+    if emergency:
+        (root/"emergency").touch()
+    if ids is None:
+        ids = {"900004": "900004_1"}
+    (root/"history.before.json").write_text(json.dumps({"manual_ids": ids}))
+    return subprocess.run([sys.executable, "-I", "-B", str(Path(D)/"stage_exposure.py"), td, tool, oid],
+                          capture_output=True)
+
+def staged_validator(td, tool):
+    import re, time
+    oid = "900005" if tool == "order_cancel_any.py" else ""
+    path = Path(td)/tool
+    p = stage(td, tool, oid)
+    assert p.returncode == 0 and not p.stdout and not p.stderr and not (path.stat().st_mode & 0o077)
+    text = path.read_text()
+    compile(text, tool, "exec")
+    assert stage(td, tool, oid).returncode != 0 and path.read_text() == text
+    if oid:
+        assert text.startswith("# timeout=300\n") and "__ORDER_ID__" not in text
+    else:
+        assert text.startswith("# timeout=240\n") and 'return 3' in text and 'return 2' in text
+        assert 'MODE = "' + ("DRYRUN" if "dryrun" in tool else "CLOSE") + '"' in text
+    ns = dict(re=re, time=time, Unresolved=ValueError)
+    exec(text[text.index("ACTIONS ="):text.index("def account_view()")], ns)
+    common = {"Account display name":"DEMO", "Instrument":"MNQ MAR27", "Action":"Sell", "Name":"",
+              "Quantity":"1", "Time":"12/18/2026 6:47:05 PM"}
+    order = dict(common, ID="900004", Type="Market", State="Filled", Filled="1", **{"Avg. price":"21000"})
+    fill = dict(common, ID="900004_1", Price="21000", Commission="$0.00", **{"Order ID":"900004", "E/X":"Exit"})
+    ns["_fields"]("Orders", order)
+    ns["_fields"]("Executions", fill)
+    for name, row in (("Orders", dict(order, ID="900005")), ("Executions", dict(fill, ID="900004_2")),
+                      ("Executions", {**fill, "E/X":"Entry"}), ("Executions", {**fill, "Order ID":"900005"})):
+        try: ns["_fields"](name, row)
+        except ValueError: continue
+        return False, None
+    return True, None
+
+def staged_cancel(td):
+    # Exercise the staged run() only with an in-memory grid. Intercept the click before any polling.
+    from unittest.mock import Mock
+    import re
+    name = "order_cancel_any.py"
+    assert stage(td, name, "900005").returncode == 0
+    text = (Path(td)/name).read_text()
+    class Click(BaseException): pass
+    for initial, final, allowed in (("MNQ MAR27","MNQ MAR27",True), ("MNQ 03-27","MNQ 03-27",True),
+                                    ("MES MAR27","MES MAR27",False), ("MNQ 06-27","MNQ 06-27",False),
+                                    ("MNQ MAR27","MES MAR27",False)):
+        row = {"Account display name":"DEMO","ID":"900005","Instrument":initial,"State":"Working"}
+        cols = [*row,"Cancel"]
+        grid, nt, gui, button = Mock(), Mock(), Mock(), Mock()
+        nt.control_center.return_value.descendants.return_value = [grid]
+        gui.GetWindowRect.return_value = (0, 0, 1, 1)
+        hdr = grid.iface_table.GetCurrentColumnHeaders.return_value
+        hdr.Length = len(cols)
+        hdr.GetElement.side_effect = cols.__getitem__
+        cell = Mock()
+        cell.descendants.return_value = [button]
+        grid.iface_grid.GetItem.side_effect = lambda i,j: cell if cols[j]=="Cancel" else dict(row,Instrument=final)[cols[j]]
+        button.iface_invoke.Invoke.side_effect = Click
+        ns = dict(re=re, time=Mock(), ntui=nt, win32gui=gui, Unresolved=ValueError, ACCOUNT="DEMO",
+                  TERMINAL={"Cancelled","Filled","Rejected"}, read_tab=lambda *_: {"rows":[row]},
+                  label=str, text_of=str, W=lambda item:item, locate=lambda *_: [(0,row)], print=Mock())
+        exec(next(l for l in text.splitlines() if l.startswith("ORDER_ID = ")), ns)
+        exec(text[text.index("SHOW = "):text.index("def locate(")] + text[text.index("def run()"):text.index("if __name__")], ns)
+        try: ns["run"]()
+        except (ValueError, Click): pass
+        assert button.iface_invoke.Invoke.call_count == int(allowed)
+    return True, None
+
+def bad_stage(td):
+    tool = "order_cancel_any.py"
+    # Require a working renderer first. A missing program cannot pass negative cases.
+    assert stage(td, "pos_close_dryrun.py").returncode == 0
+    (Path(td)/"emergency").unlink()
+    assert stage(td, tool, "900005", emergency=False).returncode != 0
+    for oid, ids in (("x", {}), ("", {}), ("900005", {"900004":"900005_1"}), ("900005", {"1":"1_1"})):
+        assert stage(td, tool, oid, ids).returncode != 0 and not (Path(td)/tool).exists()
+    return stage(td, tool, "900005", {}).returncode == 0, None
+
+for tool in ("order_cancel_any.py", "pos_close_dryrun.py", "pos_close_close.py"):
+    test("private staged " + tool + " accepts only archived blank closes", lambda td: staged_validator(td,tool))
+test("staged cancel checks MNQ before selection and at the click", staged_cancel)
+test("stage refuses missing emergency and malformed order or history", bad_stage)
 test("installed record verifies all 17 fields",installed)
 print(f"drill_reconcile cases {len(results)}, as intended {sum(results)}")
 sys.exit(0 if all(results) else 1)

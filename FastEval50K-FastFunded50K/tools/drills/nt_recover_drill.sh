@@ -17,11 +17,19 @@ consented() {
       "$consent" || exit 3
   [[ "$(cat "$consent")" != *$'\n'* && "$(cat "$consent")" < "consented_ct=$(TZ=America/Chicago date '+%F %T')Z" ]] || exit 3
 }
+recovery_stop() {
+  echo "STOP. $1. Keep everything, report in the session and ask the owner."
+  return 13
+}
 lock_recovery() {
   consented
   guard_clear || exit 7
   exec 8> "$W/results/.nt_recover.lock" || exit 3
   flock -n 8 && controller_idle || exit 3
+  if [[ -e "$OUT/recover_login.attempt" || -L "$OUT/recover_login.attempt" ]]; then
+    recovery_stop "Login already attempted"
+    exit 13
+  fi
 }
 probe() {
   ps_run "$D/drill_box_state.ps1" 60 > "$1" || return 1
@@ -30,6 +38,23 @@ probe() {
 }
 safe_desktop() {
   grep -qx 'session_active=True' "$1" && grep -qx runner_running=0 "$1" && grep -qx runner_stop_flag=True "$1"
+}
+login_once() {
+  local LOGIN="${ATS_NT_LOGIN:-$HOME/.config/ats/ninjatrader-login.json}"
+  local job="$R/nt_login.py" cap=240
+  # Reserve before hand-over, even on failure. A later invocation must not retry.
+  if ! (set -C; utc_stamp > "$OUT/recover_login.attempt") 2>/dev/null; then
+    recovery_stop "Login window returned"
+  elif [ ! -f "$LOGIN" ]; then
+    recovery_stop "Login file missing"
+  elif ! job_header_ok "$job" "$cap" 2>/dev/null || ! guard_clear "$((125+cap+95))"; then
+    recovery_stop "Login blocked"
+  elif ! timeout -k 5 120 bash "$T/put.sh" "$LOGIN" C:/ats/secret/nt-login.json >/dev/null 2>&1; then
+    recovery_stop "Login hand-over failed"
+  # The restore job deletes the file on the box. Discard all but its final status.
+  elif ! job_run "$job" "$cap" 110 2>/dev/null | tail -1 | grep -qxF '[exit 0]'; then
+    recovery_stop "Login job failed"
+  fi
 }
 recover_nt() {
   local f="$OUT/recover_state_before.txt" i stage ready=0
@@ -48,15 +73,20 @@ recover_nt() {
     f="$OUT/recover_stage_$i.txt"
     job_capture "$R/nt_stage.py" 60 "$f" || return 13
     stage="$(sed -n 's/^STAGE=//p' "$f")"
-    if grep -qx OVERLAY=1 "$f"; then
-      echo "Owner must resolve the local prompt."
-    else
-      case "$stage" in
-        control_center) ready=1; break ;;
-        welcome_login) echo "Owner must complete login locally." ;;
-        welcome_mode) job_capture "$R/nt_sim_continue.py" 150 "$OUT/recover_sim_$i.txt" || return 14 ;;
-      esac
+    if grep -qx 'OVERLAY=1' "$f"; then
+      recovery_stop "Overlay detected"
+      return 13
     fi
+    if [[ "$(sed -n 's/^OVERLAY=//p' "$f")" != 0 ||
+          ! "$stage" =~ ^(none|control_center|welcome_login|welcome_mode)$ ]]; then
+      recovery_stop "Ambiguous desktop state"
+      return 13
+    fi
+    case "$stage" in
+      control_center) ready=1; break ;;
+      welcome_login) login_once || return 13 ;;
+      welcome_mode) job_capture "$R/nt_sim_continue.py" 150 "$OUT/recover_sim_$i.txt" || return 14 ;;
+    esac
     sleep "$poll"
   done
   [ "$ready" = 1 ] || return 15

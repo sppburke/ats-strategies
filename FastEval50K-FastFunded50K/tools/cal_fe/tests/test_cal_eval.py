@@ -354,6 +354,11 @@ CASES = [
     ("different run (either sample): HOLD RUN", hold_case("RUN", [("sr", "18:30:40", dict(run1="R9other"))])),
     ("flat after exit, not held twice: HOLD END_UNHELD", c_end_unheld),
     ("EXITED with failing cal_done until 18:55: HOLD END_BY (S7)", c_end_by),
+    ("successful state read at 18:55:28 after a flat exit: HOLD END_BY", hold_case("END_BY", [
+        ("tf", "18:40:30", dict(new_execs=[ENTRY_X, EXIT_X])),
+        ("sr", "18:55:28", dict(held="True", rec="True", sig=SIG, verdicts={"cal_done": "PASS"},
+                                bnow="2026-12-18T00:55:21Z", bnow2="2026-12-18T00:55:28Z",
+                                d1="2026-12-18T00:55:20Z", d2="2026-12-18T00:55:27Z"))])),
     ("a failing handoff_ack never counts: END says not established (notes 1, 7)", c_ack_fails),
     ("HOLD request failed: END reports it", c_hold_failed),
     ("a second condition after a HOLD: no second request", c_second_hold_suppressed),

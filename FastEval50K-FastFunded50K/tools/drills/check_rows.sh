@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-setup and after owner removal. Only the approved read-only CHECK modes.
+# Before setup and after the session removes the disabled row. Read-only CHECK modes only.
 set -uo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 . "$D/transport.sh" || exit 78

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# DRILL COPY (drills/, 16 Dec 2026): rehearsal_fe/row_setup.sh with optional hold/fee arguments and configurable box/evidence paths.
-# Usage: row_setup_drill.sh <tag> <START_BALANCE> <DRILL_TIME or -> <DRILL_SIDE 1|-1> [HOLD_MIN=10] [VERIFIED_RT=-1] [CASH_ONLY=-1] [OUT_DIR]
+# DRILL COPY (drills/, 16 Dec 2026): rehearsal_fe/row_setup.sh with signed B8 fees and configurable box/evidence paths.
+# Usage: row_setup_drill.sh <tag> <START_BALANCE> <DRILL_TIME or -> <DRILL_SIDE 1|-1> <HOLD_MIN> <VERIFIED_RT> <CASH_ONLY> <OUT_DIR>
 # Creates the disabled one-micro DrillOnly DEMO row. Does not switch the row on. Checks guard.sh; masks all output.
 set -uo pipefail
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$D/transport.sh" || exit 78
 DAY="$(TZ=America/Chicago date +%m%d)"
-[ $# -ge 4 ] || { echo "usage: row_setup_drill.sh <tag> <START_BALANCE> <DRILL_TIME|-> <DRILL_SIDE> [HOLD_MIN] [VERIFIED_RT] [CASH_ONLY] [OUT_DIR]"; exit 2; }
+[ $# -ge 8 ] || { echo "usage: row_setup_drill.sh <tag> <START_BALANCE> <DRILL_TIME|-> <DRILL_SIDE> <HOLD_MIN> <VERIFIED_RT> <CASH_ONLY> <OUT_DIR>"; exit 2; }
 tag="$1"; bal="$2"; dt="$3"; side="$4"; [ "$dt" = "-" ] && dt=""
-hold="${5:-10}"; vrt="${6:--1}"; co="${7:--1}"; OUT="${8:-$D}"
+hold="${5:-10}"; vrt="$6"; co="$7"; OUT="$8"
 [[ "$tag" =~ ^[A-Za-z0-9_-]{1,40}$ ]] || { echo "bad tag"; exit 2; }
 [[ "$bal" =~ ^[0-9]+(\.[0-9]{1,2})?$ ]] || { echo "bad balance"; exit 2; }
 [[ -z "$dt" || "$dt" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "bad drill time"; exit 2; }
@@ -21,6 +21,8 @@ if [ "$co" != "-1" ]; then
     || { echo "bad cash-only calibration: requires VerifiedRoundTurn > 0 and 0 <= CashOnly <= VerifiedRoundTurn"; exit 2; }
 fi
 if ! guard_clear; then echo "guard window: not run"; exit 7; fi
+python3 -I "$D/baseline.py" "$OUT" setup "$vrt" "$co" || { echo "check signed B8 fees and 2.00 model cost"; exit 2; }
+python3 -I "$D/hold_request.py" "$OUT" "$(v DRILL_KIND)" "$(v EVENING)" || { echo "defer drill"; exit 2; }
 mkdir -p "$OUT"
 d="$(mktemp -d)"
 trap 'rm -rf "$d"' EXIT

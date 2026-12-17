@@ -881,6 +881,8 @@ def evaluate(args, raw_text: str):
             need(build_m.group(1) == args.expected_build, "build or settings mismatch")
         if args.expected_mvid:
             need(build_m.group(2).lower() == args.expected_mvid.lower(), "build or settings mismatch")
+    # R155 (ordinary kits, 16 Dec): a second build line during the current run means another instance.
+    need(not any(l[24:].startswith(args.bot + " v") for l in segment), "build or settings mismatch")
 
     s1_lines = [p for p in pre if p.startswith("session close enabled=")]
     s2_lines = [p for p in pre if p.startswith("trading hours ")]

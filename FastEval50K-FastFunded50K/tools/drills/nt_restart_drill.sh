@@ -46,7 +46,7 @@ finish_restart() {
       job_capture "$H/fp_3_inspect_off.py" 570 "$OUT/d2_row.txt" &&
         grep -qx 'INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off' "$OUT/d2_row.txt" || evidence=0
     else
-      echo "ALERT recovery unverified. Owner intervention required."
+      echo "STOP. Recovery unverified. Keep everything, report in the session and ask the owner."
       evidence=0
     fi
   fi

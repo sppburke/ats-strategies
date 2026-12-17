@@ -241,11 +241,12 @@ PY
   # R107 2.2: relevant errors over the complete unfiltered NinjaTrader log window of this attempt (counts only)
   sed 's/FastPass50K/FastFunded50K/g' $O/ntlog_count.ps1 > $I/ntlog_count.ps1 &&
   bash $H/box_ps.sh $I/ntlog_count.ps1 60 "$lsince" > "${4%.csv}_ntlog_count.txt" || stop "NinjaTrader log count failed ($2)"
-  grep -E "^window lines|^unparsed lines|^relevant error lines|^log acquired" "${4%.csv}_ntlog_count.txt"
+  grep -E "^window lines|^unparsed lines|^relevant error lines|^log acquired|^untimed lines" "${4%.csv}_ntlog_count.txt"   # I156 F1: show the untimed-lines check too
   grep -qx "log acquired: True" "${4%.csv}_ntlog_count.txt" && grep -qx "relevant error lines: 0" "${4%.csv}_ntlog_count.txt" \
     && grep -qx "unparsed lines in the window: 0" "${4%.csv}_ntlog_count.txt" && grep -qx "untimed lines at the window boundary: 0" "${4%.csv}_ntlog_count.txt" \
     || stop "NinjaTrader log shows a FastFunded50K error, an unparsed record or was not read ($2)"   # R109 2.2 / R110 2.2
   grep -q "done=1 of 1" <<<"$o" || stop "Analyzer run $2 did not finish"
+  echo 'done=1 of 1'   # I156 F1: the runbook's acceptance line, printed once the check passed
   rm -f "$4"; bash $T/get.sh "$3" "$4" > /dev/null 2>&1 || stop "CSV download failed ($2: $3)"
   rm -f "${4%.csv}_payouts.csv"; bash $T/get.sh "${3%.csv}_payouts.csv" "${4%.csv}_payouts.csv" > /dev/null 2>&1 || stop "payouts CSV download failed ($2: ${3%.csv}_payouts.csv)"
   rm -f "${4%.csv}_meta.json"; bash $T/get.sh "C:/ats/results/$2/meta.json" "${4%.csv}_meta.json" > /dev/null 2>&1 || stop "metadata download failed ($2)"

@@ -1,0 +1,11 @@
+--- a/manual_release_live.ps1
++++ b/manual_release_live.ps1
+@@ -32,7 +32,7 @@
+         $name = $Matches[1]
+         $ext = $Matches[2]
+         if ($file -isnot [IO.FileInfo] -or $name -cnotmatch '\A[\p{L}\p{Nd}_]+\z' -or
+-            $name -match '\A(?:DEMO|Sim|\d+\z)' -or $ext -cne $ext.ToLowerInvariant()) {
++            $name -match '\A(?:Sim101|Playback101|\d+)\z' -or $ext -cne $ext.ToLowerInvariant()) {
+             Refuse 'invalid or excluded account file'
+         }
+         if ($seen.ContainsKey($ext) -or ($null -ne $stem -and !$stem.Equals($name))) {

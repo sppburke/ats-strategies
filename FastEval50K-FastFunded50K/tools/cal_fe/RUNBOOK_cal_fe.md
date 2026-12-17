@@ -3,7 +3,7 @@
 All times US Central (CT). DEMO is NinjaTrader's simulated account; nothing here touches a live account or real money.
 C = `bot/cal_fe`, H = `bot/rehearsal_fe` (the next-install tools: R127-approved tools with the rename and the class switch,
 review R138), CH = `bot/cal_fe/tools` (calibration copies of state_eval.py, demo_reconcile2.py, reconcile.sh with R139 E2's
-overnight-timeout predicate; nothing else differs), I = `bot/install_fe`, J = `bash /mnt/data/orderflox-research/box/a7/job.sh
+overnight-timeout predicate and detailed reconciliation evidence in the run folder), I = `bot/install_fe`, J = `bash /mnt/data/orderflox-research/box/a7/job.sh
 <script> <timeout>` through the key mask and `sed -E 's/DEMO[0-9]+/DEMO/g'`; SR/SE as in RUNBOOK_fe.md. Box output is never shown
 unmasked; NinjaTrader log lines are never printed (counts, times and verdicts only).
 
@@ -15,9 +15,14 @@ confirmed by the offline tests (owner, 16 Dec: "Make sure to avoid review churn"
 
 - 15 Dec ~21:50: "Yes, first ready evening (Recommended)": run the calibration on the first evening when everything it needs is
   approved and that build's flat tests have passed, without asking again; report; the purchase still waits.
-- 16 Dec ~07:27: "Auto watch, you switch off (Recommended)": automated monitoring and the emergency HOLD during the trade; nothing
-  switches the bot off automatically; the owner switches it off by hand the next morning (about 2 minutes, before 18:30), then the
-  tools reconcile. The owner need not be present 18:15-18:45.
+- 16 Dec ~07:27, "Auto watch, you switch off (Recommended)". The watch monitors the trade and can request an emergency HOLD.
+- 16 Dec ~21:00, "Yes, session switches DEMO off (Recommended)" supersedes the switch-off assignment for DEMO only.
+  The session switches off the calibration row on Thu 17 Dec around 18:50 after END, the one-micro row on Mon 21 Dec
+  and the multi-micro row on Wed 23 Dec after their respective 14:35 checks. Each requires a fresh flat account view
+  with zero working orders. Live and VPS actions remain the owner's.
+- 16 Dec ~21:00, "i wnat you to do everything; i don't care when, whenever you want to do it". The session also removes
+  the disabled calibration row at M4 and the disabled one-micro row on Monday before the drills.
+- Report in the session only. No desktop or push notifications.
 - 16 Dec ~07:27: "One more round, then calibrate (Recommended)": build v40 (R135's items), then run the DEMO calibration on the
   newest build even if its review lists new rare-case items; reviews continue; full approval before any real money.
 - Configuration (R124 section 4, R135/R137 section 4.3): 18:30 bar, long, MaxMicros 1, DrillOnly, stop 40 / target 80 ticks, hold
@@ -25,56 +30,141 @@ confirmed by the offline tests (owner, 16 Dec: "Make sure to avoid review churn"
 
 ## What may and may not happen automatically
 
-- Automatic: observing (state reads, complete account views, state_eval verdicts, the flat reconciliation before the drill) and,
-  on a listed condition, ONE request of the strategy's own manual HOLD (`manual_on.ps1`, RECOVERY.md section 2).
+- Watchers observe and report. They never switch off, remove rows, cancel, close, submit orders, release switches or
+  answer dialogs. Keep the existing calibration watch rule for ONE emergency manual HOLD request on a listed condition
+  (`manual_on.ps1`, RECOVERY.md section 2). State reads, complete account views, state_eval verdicts and the pre-drill
+  flat reconciliation may run automatically. The Friday fallback only checks and reconciles.
 - R139 S8: a manual HOLD blocks subsequent strategy-authored order actions, including timed and emergency exits. Earlier requests,
   attached orders, OCO handling and platform actions can still affect exposure. Protection, flatness and exclusive authority remain
   unverified until independently established. Keep the switch installed.
-- Never automatic on the calibration evening and the morning after: switching any row off (`disable_row.sh`; the calibration
-  switch-on uses `C/enable_cal.sh`, whose job `C/fp_3_enable_cal.py` refuses the approved job's rollback switch-off: R139 note 5),
-  cancelling (`order_cancel*.py`), closing (`pos_close*.py`), releasing a switch (`manual_release.ps1`) or removing a row.
-  Dialogs: the only one answered is the documented Order Confirmation notice at switch-on, which the enable wrapper acknowledges with
-  `conf_ok.py` (owner 15 Dec: "Tool: OK + disable"; R139 note 6); `dialog_confirm.py` is never used. The owner may do any of these
-  by hand at any time; the agent never does.
+- The session deliberately runs B6 and M4 under supervision. Never schedule either tool or invoke it from a watcher,
+  poll or the B8 chain. Require exit 0 and the exact success line at each step. Keep all masked receipts, including
+  failures. A guard window, error, missing evidence or any doubt means STOP and Emergency. Never retry a click blindly.
+- B2 still uses `C/enable_cal.sh`. Its job `C/fp_3_enable_cal.py` refuses rollback switch-off (R139 note 5).
+  At switch-on only the documented Order Confirmation notice may be acknowledged with `conf_ok.py` (R139 note 6).
+  Only the reviewed M4 removal job may confirm its own removal prompt. Never use `dialog_confirm.py`.
+- No automatic cancellation, closing or switch release. On Thursday the session must never cancel or close without
+  the owner's answer. Follow RECOVERY.md sections 3-5 only on that answer. Preserve the section 6 release rules.
 
 ## Preconditions (all; each written into LOG.md with its evidence before B1; otherwise no calibration this evening)
 
+Use Thursday's flat-test shell with `B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot`,
+`C="$B/cal_fe"`, `H="$B/rehearsal_fe"`, `I="$B/install_fe"` and `CH="$C/tools"`.
+
 | # | Precondition |
 |---|---|
-| P1 | The calibration build (v40, or the newest build under "One more round, then calibrate") is installed with `I/install_fe.sh` (steps 1-12 passed, the evaluation regressions identical). |
+| P1 | Thursday's calibration build v44 is installed with `"$I/install_fe.sh"` (steps 1-12 passed, the evaluation regressions identical). |
 | P2 | That build's flat tests A2-A13 (RUNBOOK_fe.md) passed this evening or an earlier one, with no A-abort and no other start since. The A11 verdict gives PREV_RUN (its run) and PREV_ROUTE r2 (A12 stopped it). |
-| P3 | Check the complete startup reads for every start of that build (A4, A11). Require no startup HOLD and exit 0 from `python3 -I C/diag_conn.py <the step's SR file>` for each. On v44, `CONNECTING AT START: yes` with exit 0 means the documented pair occurred with both live services Connected and cleared once. Earlier scheduled builds still require `no`. An unknown result (exit 2) or a connection problem (exit 3) fails P3. B3 checks the scheduled start. |
-| P4 | Reviews: R138 accepted the next-install tools; R139's required fixes are applied (v2) and the offline tests pass (`python3 C/tests/test_cal_eval.py`, `bash C/tests/test_watch_e2e.sh`, `bash C/tests/test_morning.sh`); the build's code review is complete. Under the owner's rule, new rare-case items in that code review do not stop the calibration; an item likely on the calibration's normal path goes to the owner first (R137: triaged 16 Dec 08:35, none). |
+| P3 | For A4 and A11, set `SR_FILE` to each complete startup read in turn. Require no startup HOLD and exit 0 from `python3 -I "$C/diag_conn.py" "$SR_FILE"` for each. On v44, `CONNECTING AT START: yes` with exit 0 is acceptable under C4 below. Unknown (exit 2) or a connection problem (exit 3) fails P3. B3 checks the scheduled start. |
+| P4 | Reviews: R138 accepted the next-install tools; R139's required fixes are applied (v2) and the offline tests pass (`python3 "$C/tests/test_cal_eval.py"`, `bash "$C/tests/test_watch_e2e.sh"`, `bash "$C/tests/test_morning.sh"`); the build's code review is complete. Under the owner's rule, new rare-case items in that code review do not stop the calibration; an item likely on the calibration's normal path goes to the owner first (R137: triaged 16 Dec 08:35, none). |
 | P5 | No guard window; `results/BOXCTL_OFF` present (the back-test runner stays off); no other box job planned 18:00-19:00; the agent session present from B1 until the watch has the switch-on result. |
+
+### Thursday recovery qualification (v44)
+
+For the Thursday 17 Dec 2026 reopen at 17:00 CT, use trading date **2026-12-18** for all four record dates and reconciliation.
+These instructions supersede the older date, build, module comparison and scheduled-start qualification in RECOVERY.md.
+Match `FastEval50K v44, module <GUID>, Calculate=OnBarClose` in Analyzer and live Output and once immediately before each
+`startup` in the account log. Use the loaded Analyzer MVID seeded by Thursday's first pinned A1 attempt in
+`"$I/10_loaded_mvid.txt"`. The on-disk DLL ID in `05_mvid.txt` cannot establish the loaded module.
+
+**C4 applies to every v44 start, including the scheduled drill.** Require fully connected reports except for a
+`Connecting/Connecting` pair with `deferred=True` before the first timer sample begins. The original account and connection
+must remain bound, both live services must be `Connected` and there must be no prior loss. Repeated qualifying reports share
+one deferral. If deferred, require exactly one `connection confirmed, deferred update cleared` from the successful first timer
+check before order activity or stop. A healthy callback alone cannot clear it. Reject a clearance without a deferral, extra
+or late clearance, renewed deferral, any adverse update during or after sampling, unavailable services or startup HOLD.
 
 ## Steps
 
+Complete B0 and B1 by 18:05 CT. Run B2 at 18:06-18:12 and qualify B3 by 18:24:30.
+
 | # | When | Who | Command | Pass |
 |---|---|---|---|---|
-| B0 | before B1 | agent | `R=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/cal_fe/run_$(TZ=America/Chicago date +%Y%m%d); mkdir R` (a new, empty folder); write `R/cal.env` (below) | file complete |
-| B1 | by 18:05 | agent | `bash H/row_setup.sh cal 50565.08 18:30 1` | `ROW READY (disabled): cal` |
-| B2 | 18:06-18:12 | agent | R139 S1, in this order: (1) start the watch and the morning poll with absolute paths: `systemd-run --user --unit=ats-cal-watch --collect bash /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/cal_fe/cal_watch.sh R/cal.env` and `systemd-run --user --unit=ats-cal-morning --collect --on-calendar='<DAY> *:00/10:00' bash /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/cal_fe/cal_morning.sh R/cal.env poll`; (2) wait for the watch's START finding (`FINDING_cal_*_START`); a NOSTART finding means no switch-on this evening; (3) `bash C/enable_cal.sh cal`; (4) only after `ROW ON: cal`: `touch R/enable.ok`; on any other result: `touch R/enable.failed` | `ROW ON: cal` and `enable.ok`. Otherwise the watch requests the HOLD (code START), as it does without a result by START_BY; no OFF |
-| B3 | by 18:24:30 | watch | state read + `CH/state_eval.py clean_restart --prev-run PREV_RUN --prev-route r2 --drill 18:30 --mvid MVID --build BUILD`; then `CH/reconcile.sh FLAT DAY` (one retry); complete account views | clean start PASS (run R3), RECONCILED, every view flat, no working order, 5 executions, cash 50,565.08; otherwise HOLD START or PRE_STATE |
+| B0 | before B1, by 18:05 | session | Set `R="$C/run_$(TZ=America/Chicago date +%Y%m%d)"` and run `mkdir "$R"`. Write `"$R/cal.env"` using the template below. | New, empty folder before writing the file, all 17 values supplied |
+| After B0 | before B1 | session | Start the chain with the run directory using `systemd-run --user --unit=ats-chain-b8 --collect bash "$C/chain_b8.sh" "$R"` | Chain waits for B7 |
+| B1 | by 18:05 | session | `bash "$H/row_setup.sh" cal 50565.08 18:30 1` | `ROW READY (disabled): cal` |
+| B2 | 18:06-18:12 | session | Start the watch and schedule Friday's fallback, wait for START, then enable and signal the result in the order below. | `ROW ON: cal` and `"$R/enable.ok"`. A failed or missing result by START_BY triggers HOLD START. No automatic switch-off. |
+| B3 | by 18:24:30 | watch | State read and `"$CH/state_eval.py"` clean_restart with the full A11 run, route r2, drill 18:30, loaded MVID and v44. Then `"$CH/reconcile.sh" FLAT 2026-12-18` (one retry) and complete account views. | Clean start PASS (run R3), RECONCILED, every view flat, no working order, 5 executions, cash 50,565.08. Otherwise HOLD START or PRE_STATE. |
 | B4 | 18:27-18:55 | watch | state read and complete account view alternately (one cycle about 30 s), each command bounded by the next deadline | no HOLD condition (table below) |
-| B5 | after the exit | watch | `CH/state_eval.py cal_done --run R3` on a fresh state read, only while the latest complete view is flat with one entry and one exit | END NORMAL |
-| B5a | at the END finding | agent | report to the owner (PushNotification): outcome, code, counts and times only | sent |
-| B6 | next trading weekday, before 18:30 | OWNER | First check the current DEMO positions and working orders (Control Center: Positions and Orders tabs). If exposure, working orders or uncertainty remain, follow RECOVERY.md sections 3-5 for that condition; do not assume that disabling preserves protection or resolves exposure (R139 S8). Then: Strategies tab -> the row DEMO / FastEval50K / MNQ 03-27 -> clear its Enabled box (if NinjaTrader asks to confirm, confirm). | the morning poll detects the stop (ALL RUNS STOPPED, frozen heartbeat) |
-| B7 | after B6 | morning poll | `C/cal_morning.sh`: row inspection, `CH/state_eval.py stopped` (route r3 after END NORMAL, emergency after a watch HOLD), complete account view, `CH/reconcile.sh CAL DAY <entry cash> R3` (entry cash = the first cash after the entry fill and before the exit, R139 note 2; `-` if none). A manual rerun is allowed: `bash C/cal_morning.sh R/cal.env` | `RESULT: ALL CHECKS PASSED` in `R/morning_summary.txt`; otherwise the owner decides |
-| B8 | after B7 | agent | an independent review of the evidence in R (observations, verdicts, reconciliation; commissions and cash checked by hand against the database: BACKLOG item 4) before any figure from the calibration is used; then, before the next start only: the release of a manual switch (if any; `manual_release.ps1` with the REL argument of B7's stopped verdict) and the removal of the calibration row | review done |
+| B5 | after the exit, before 18:55:00 | watch | `"$CH/state_eval.py"` cal_done on a fresh state read for R3, only while the latest complete view is flat with one entry and one exit | Normal end before END_BY |
+| B5a | at `FINDING_cal_*_END` on Thursday | session | Report immediately in the session with outcome, code, counts and times only. The watch strips the `END ` prefix. The finding body starts with `NORMAL:` or `HELD`. Follow Emergency immediately for HELD or any HOLD, ERROR or TIMEOUT finding. | Outcome reported in the session |
+| B6 | Thu 17 Dec ~18:50, only after END and B5a | session | With no outstanding uncertainty, run `bash "$B/session_off/session_off_fe.sh" "$R" cal_b6`. Require a fresh complete DEMO view with zero positions and zero non-terminal orders before switching off. | `SESSION OFF OK: cal_b6` requires `ROW OFF: cal_b6`, a fresh full state read with `ALL RUNS STOPPED` and a second complete flat view with no working orders. On STOP follow Emergency. |
+| B7 | Thursday evening after B6 passes | session | Run `bash "$C/cal_morning.sh" "$R/cal.env"` and read `tail -n 1 "$R/morning_summary.txt"`. Require row off, stopped checks, a flat account with no working orders and CAL reconciliation as detailed below. | Final summary line must be `RESULT: ALL CHECKS PASSED`. A missing summary, any other verdict or a script exit alone cannot authorize B8. |
+| B8 | after B7 passes | chain and session | Check the independent evidence review verdict before using any calibration figure. Review observations, verdicts and the full masked execution and order rows in `"$R"`, checking commissions and cash by hand against the database (BACKLOG item 4). | Require an affirmative B8 evidence verdict. The runner's exit status alone is insufficient. |
+| M4 | only after an affirmative B8 verdict | session | Run `bash "$B/session_off/session_remove_fe.sh" "$R" cal_m4`. Verify the row is off, every run stopped and DEMO flat with no working orders before removal. Preserve strategy state. | Require `ROW REMOVED OK: cal_m4`. The independent `fp_5_remove_old_check.py` must show 270 rows, zero FastEval50K rows, `enabled accounts: []`, only the expected disabled VORB Open / MNQ MAR27 DEMO row and final `[exit 0]`. |
 
-`R/cal.env` (one `KEY=value` per line; the watch refuses to start unless H and CH are the production folders, EVENING is today, DAY
-is the next day's date, the evening is Sunday to Thursday and R is new):
+**Only after M4 passes**, follow `bot/impl_recswap/recswap/RUNBOOK_record_swap.md` for the separately authorized
+calibration record swap. Leave the tool in place. Run `bash recswap/record_swap_fe.sh cal_recovery_20261218`
+from `bot/impl_recswap` after meeting the swap runbook's prerequisites. If unavailable or uncertain, stop and report in the session.
+
+### Session receipts and attempts
+
+Use the sibling `session_off`, `cal_fe`, `ord_fe` and `rehearsal_fe` directories together. B6 and M4 require
+a silent guard exit 1 and enough time outside the protected windows for each bounded step. B6 checks
+`DEMO final observed state: False`, no enabled accounts, the full 271-row inspection verdict and
+`ROW OFF: <tag>`. It then requires both box times at least seven seconds apart, identical complete heartbeat
+samples, all runs stopped and the fresh second flat view. Only then does it save `$R/<tag>_off_result.txt`
+ending in `SESSION OFF OK: <tag>`. Keep all receipts private.
+
+For B6 or M4, only after a confirmed STOP **before any dispatch** of the change and after the owner has
+resolved the cause, repeat all prerequisites and fresh checks with a new attempt tag in the same directory.
+Use `<tag>_r2`, then `<tag>_r3`, in increasing order. For example, run
+`bash "$B/session_off/session_off_fe.sh" "$R" cal_b6_r2` and require `SESSION OFF OK: cal_b6_r2`.
+For M4 use `cal_m4_r2` and require `ROW REMOVED OK: cal_m4_r2`. Preserve every attempt, never reuse or overwrite
+receipts and make no blind retries. If disable or removal could have started, follow Emergency and establish
+the actual state with the owner. Never issue another change to obtain a receipt.
+
+### B0 environment
+
+Write `"$R/cal.env"` with one unquoted `KEY=value` per line. On Thursday replace both placeholders, including the angle
+brackets, with the full run ID from A11's passing verdict and the loaded Analyzer GUID from `"$I/10_loaded_mvid.txt"`.
+The watch requires the production H and CH folders, today's evening date, the next trading date and a fresh run folder.
 
 ```
-EVENING=<today, YYYY-MM-DD>        DAY=<the trading date of this evening's session = the next day, YYYY-MM-DD>
-PREV_RUN=<A11's run>               PREV_ROUTE=r2
-MVID=<I/10_loaded_mvid.txt>        BUILD=<BUILD in I/target.env>
+EVENING=2026-12-17
+DAY=2026-12-18
+PREV_RUN=<FULL_A11_RUN_ID>
+PREV_ROUTE=r2
+MVID=<LOADED_ANALYZER_MVID>
+BUILD=v44
 H=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/rehearsal_fe
 CH=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/cal_fe/tools
-START_CASH=50565.08                BASE_EXEC=5
-DRILL=18:30   WINDOW_OPEN=18:29:30   ENTRY_LATEST=18:33:00   EXIT_LATEST=18:45:00
-START_BY=18:24:30   END_BY=18:55:00   PACE_UNTIL=18:27
+START_CASH=50565.08
+BASE_EXEC=5
+DRILL=18:30
+WINDOW_OPEN=18:29:30
+ENTRY_LATEST=18:33:00
+EXIT_LATEST=18:45:00
+START_BY=18:24:30
+END_BY=18:55:00
+PACE_UNTIL=18:27
 ```
+
+### B2 watch and switch-on (R139 S1)
+
+Start the watch and schedule the Friday fallback poll.
+
+```bash
+systemd-run --user --unit=ats-cal-watch --collect bash "$C/cal_watch.sh" "$R/cal.env"
+systemd-run --user --unit=ats-cal-morning --collect --on-calendar='2026-12-18 *:00/10:00' bash "$C/cal_morning.sh" "$R/cal.env" poll
+```
+
+Wait for `FINDING_cal_*_START`. On NOSTART, do not switch on this evening. After START, run `bash "$C/enable_cal.sh" cal`.
+Only on `ROW ON: cal` run `touch "$R/enable.ok"`. For any other switch-on result run `touch "$R/enable.failed"`.
+
+### B7 evidence and Friday fallback
+
+The session runs B7 without `poll` on Thursday after successful B6. Friday's poll is a fallback only if B7 did
+not complete. It waits for ALL RUNS STOPPED and a frozen calibration heartbeat. Check the final summary verdict in either case.
+B7 uses `"$CH/state_eval.py"` stopped with route r3 for a normal end or emergency after a watch HOLD. It checks the complete
+account view and, if there was an entry, runs CAL reconciliation for R3 using the first post-entry, pre-exit cash or `-`
+if unavailable (R139 note 2). A held run, missing entry or remaining manual switch requires `RESULT: OWNER DECIDES`.
+In those cases keep collecting emergency evidence and do not proceed to B8.
+
+Both B7 paths require the latest B6 attempt's matching success receipt, step receipts and calibration run ID.
+An incomplete attempt, including a timeout on the second account view, blocks `ALL CHECKS PASSED` even if
+Friday's fresh checks pass. The only alternative B6 evidence is the private emergency record described below.
+It cannot override any failed B7 check. A failed summary stops the B8 chain. Report the outcome in the session.
 
 ## HOLD conditions of the watch (`C/cal_eval.py` v2; one request at most; codes appear in the findings)
 
@@ -105,15 +195,23 @@ After a HOLD request the watch checks the acknowledgment with `handoff_ack` (`--
 otherwise); only its PASS counts (R139 note 1). It keeps observing until a complete flat view or END_BY and never acts again. A
 failed or unacknowledged request is reported as unresolved authority (R139 note 7).
 
-## Emergency (any HOLD finding, or anything the agent sees)
+## Emergency (immediately on HOLD, ERROR, TIMEOUT, HELD or any observed problem)
 
-1. The agent tells the owner at once (PushNotification): code, time, exposure (positions, working orders) and whether the HOLD was
-   acknowledged. Counts and verdicts only.
-2. The owner may act by hand in NinjaTrader at any time (close the position, cancel orders, switch the row off). Afterwards they tell
-   the agent; the morning checks then run on request (`bash C/cal_morning.sh R/cal.env`).
+1. Report immediately in the session with code, time, position and working-order counts and HOLD acknowledgment.
+   Report unknowns explicitly. Use counts, times and verdicts only.
+2. On exposure, a working order or any doubt, **do not switch off or remove**. Stop, keep everything as it is and ask
+   the owner in the session with options to keep observing, intervene personally or authorize a specific applicable
+   RECOVERY.md sections 3-5 action. Wait for the answer before any such action, including cancellation or closing.
+   The owner can intervene at any time and should report any action in the session. Disabling alone cannot prove
+   protection or flatness.
 3. R139 S8: the manual HOLD blocks subsequent strategy-authored order actions, including timed and emergency exits. Earlier
    requests, attached orders, OCO handling and platform actions can still affect exposure. Protection, flatness and exclusive
-   authority remain unverified until independently established. Keep the switch installed. Without the owner's action everything
-   waits for B6.
-4. After B6: residual exposure or working orders are resolved by the owner by hand (RECOVERY.md section 4), then B7 runs again.
+   authority remain unverified until independently established. Keep the switch installed.
+4. If the problem is resolved before switch-off, require END and follow the fresh attempt rule above.
+   After possible dispatch, leave the row as found. If B6 lacks a success receipt, obtain independent fresh evidence
+   of the row off, stopped runs with a stationary heartbeat, flat DEMO and zero working orders. Resolve any exposure
+   or other doubt under the owner's answer. Only after the owner confirms resolution, record the decision and
+   evidence privately and create `$R/cal_b6_emergency.txt` once, mode 0600, with exactly one newline-terminated line
+   `B6 EMERGENCY RESOLVED: <run>` using the full calibration run ID from this folder's `state.json`. Never create
+   the file for an unresolved failure. Run B7 that evening. A held run still goes to the owner.
    Keep every switch, record and evidence file until the stopped reconciliation is complete (RECOVERY.md section 6).

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """cal_eval.py: the decision step of the calibration watch (cal_watch.sh) for the first one-micro calibration of FastEval50K on the
-simulated DEMO account (owner, 16 Dec 2026: "Auto watch, you switch off (Recommended)": automated monitoring and the emergency
-HOLD during the trade; nothing switches the strategy off automatically; the owner switches it off by hand the next morning).
+simulated DEMO account. The session handles switch-off separately after END and a fresh flat check (B6, 16 Dec ~21:00).
 v2 (16 Dec ~09:00): R139's required fixes S2-S7, E1 and notes 1, 2 and 7 applied (v1, as reviewed: cal_eval.py.v1_reviewed_r139).
 
 The watch only observes. The one action it can ask for is the strategy's own documented manual HOLD (manual_on.ps1, RECOVERY.md
@@ -61,7 +60,7 @@ def num(v):
 
 
 # ---------- observations ----------
-def parse_tf(path):
+def parse_tf(path, *, strict=False):
     """A complete account view, or None with the reason."""
     try: text = open(path, encoding="utf-8", errors="strict").read()
     except Exception as e: return None, "unreadable output: %s" % e
@@ -74,11 +73,18 @@ def parse_tf(path):
     for l in lines:
         m = re.match(r"^(Orders|Positions|Executions|Accounts): grid rows (\d+), other accounts (\d+), DEMO rows (\d+)$", l)
         if m:
+            if strict and (m[1] in tabs or int(m[2]) != int(m[3]) + int(m[4])):
+                return None, "duplicate tab or inconsistent grid count"
             cur = m.group(1); tabs[cur] = {"declared": int(m.group(4)), "rows": []}; continue
         if l.startswith("    {") and cur:
-            try: tabs[cur]["rows"].append(ast.literal_eval(l.strip()))
+            try: row = ast.literal_eval(l.strip())
             except Exception: return None, "unparsable %s row" % cur
+            if strict and (not isinstance(row, dict) or not row or not all(isinstance(v, str) for v in row.values())):
+                return None, "invalid %s row" % cur
+            tabs[cur]["rows"].append(row)
             continue
+        if strict and l.lstrip().startswith(("Orders:", "Positions:", "Executions:", "Accounts:", "{")):
+            return None, "malformed tab or unexpected row"
         if l.startswith("SUMMARY:"): cur = None
     for n in ("Orders", "Positions", "Executions", "Accounts"):
         if n not in tabs or len(tabs[n]["rows"]) != tabs[n]["declared"]: return None, "tab %s incomplete" % n
@@ -91,6 +97,12 @@ def parse_tf(path):
     pos = [p for p in tabs["Positions"]["rows"] if p.get("Quantity") != "0"]
     if (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))) != (len(orders), len(nonterm), len(pos), len(execs)):
         return None, "SUMMARY disagrees with the rows"
+    if strict:
+        accounts = tabs["Accounts"]["rows"]
+        if (len(accounts) != 1 or accounts[0].get("Display name") != "DEMO"
+                or accounts[0].get("Connection") != "Simulation"
+                or str(accounts[0].get("Cash value")).replace(",", "") != "$" + m[5]):
+            return None, "Simulation account or cash disagrees with SUMMARY"
     return {"orders": orders, "nonterm": nonterm, "pos": pos, "execs": execs, "cash": float(m.group(5))}, ""
 
 
@@ -276,6 +288,8 @@ def main(argv):
         return decide("CONTINUE")
 
     # ---- ARMED / IN_TRADE / EXITED ----
+    if now >= at(env, env["END_BY"]):   # R139 S7: no accepted normal end and no HOLD by END_BY
+        return hold("END_BY", "the calibration did not reach an accepted end by %s" % env["END_BY"])
     if st["tf_fail"] >= 3 or st["sr_fail"] >= 3:
         return hold("BLIND", "no usable %s for three observations in a row" % ("account view" if st["tf_fail"] >= 3 else "state read"))
 
@@ -459,8 +473,6 @@ def main(argv):
         else:
             seq["orphan"] = []
 
-    if now >= at(env, env["END_BY"]):   # R139 S7: no accepted normal end and no HOLD by END_BY
-        return hold("END_BY", "the calibration did not reach an accepted end by %s" % env["END_BY"])
     return decide("CONTINUE")
 
 

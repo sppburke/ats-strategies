@@ -110,6 +110,37 @@ class Ordinary(unittest.TestCase):
         if (f / "evidence.json").exists():
             return json.loads((f / "evidence.json").read_text())
 
+    def _with_start_edit(self, edit):
+        save = Fixture.save
+        def wrapped(f, when, case="ok"):
+            if when == START and not getattr(f, "_edited", False):
+                f._edited = True
+                edit(f)
+            return save(f, when, case)
+        return patch.object(Fixture, "save", wrapped)
+
+    def test_r155_second_build_line_at_start(self):
+        # As R155 found in ord_ff: a second build line after a valid startup must not pin.
+        with self._with_start_edit(lambda f: f.note(datetime.fromisoformat(START), f"FastEval50K v999, module {MVID}, Calculate=OnBarClose")):
+            with self.assertRaises(AssertionError):
+                self.begin()
+        self.assertIn("build or preamble", json.loads((self.r / "evidence.json").read_text())["issues"])
+
+    def test_r155_second_build_line_later(self):
+        # ... nor pass a later observation.
+        self.begin()
+        self.f.note(datetime.fromisoformat(FIRST + "T08:00"), f"FastEval50K v999, module {MVID}, Calculate=OnBarClose")
+        self.check("morning", reason="build or preamble")
+
+    def test_r155_completed_preceding_run_build_line(self):
+        # A completed preceding run's own build line (before its startup) is still accepted.
+        def edit(f):
+            i, = [i for i, line in enumerate(f.log) if " startup " in line and "run=" + "c" * 32 in line]
+            f.log.insert(i, f.log[i][:24] + "FastEval50K v43, module 0a1b2c3d-0000-4000-8000-000000000043, Calculate=OnBarClose")
+        with self._with_start_edit(edit):
+            self.begin()
+        self.check("morning")
+
     def test_full_day(self):
         self.begin()
         self.f.trade("night")
@@ -140,6 +171,106 @@ class Ordinary(unittest.TestCase):
     def test_flat_zero_signals(self):
         self.begin()
         self.assertEqual(self.check()["dailyMicros"], 0)
+
+    def test_sunday_calendar(self):
+        book = (ROOT / "RUNBOOK_ord_fe.md").read_text()
+        week = book.split("```text\n", 1)[1].split("```", 1)[0]
+        self.assertEqual(week, WEEK.split("\n", 1)[1] + "2026-12-25 closed\n")
+        start, day = "2026-12-20T17:02:00", "2026-12-21"
+        with patch("fixture.START", start), patch("fixture.FIRST", day), patch.dict(globals(), START=start):
+            self.begin(week=week)
+        self.assertEqual(self.poll(), "")
+        self.check("morning", day=day)
+        self.assertEqual([p.name for p in self.r.glob("2026-*")], [day + "_morning"])
+
+    def test_session_retry_instructions(self):
+        book = (ROOT / "RUNBOOK_ord_fe.md").read_text()
+        for expected in ("before any dispatch", "<tag>_r2", "ord_one_r2", "ord_multi_r2",
+                         "never reuse or overwrite", "no blind retries"):
+            self.assertIn(expected, book, expected)
+
+    def test_monday_shutdown_before_drills(self):
+        book = (ROOT / "RUNBOOK_ord_fe.md").read_text().split("## Monday 21 Dec shutdown")[1].split("## Change from 1 to 40")[0]
+        steps = ["zero-trade day", "2026-12-21_midday/summary.txt", "ORD OK midday",
+                 "reconciled=true", 'session_off_fe.sh" "$ONE" ord_one', "SESSION OFF OK: ord_one",
+                 "ALL RUNS STOPPED", "stationary heartbeat", 'systemctl --user disable --now "$timer"',
+                 'session_remove_fe.sh" "$ONE" ord_one', "ROW REMOVED OK: ord_one", "check_rows.sh", "270"]
+        for step in steps:
+            self.assertIn(step, book, step)
+            book = book.split(step, 1)[1]
+
+    def test_wednesday_shutdown(self):
+        book = (ROOT / "RUNBOOK_ord_fe.md").read_text().split("## Wednesday 23 Dec")[1].split("## Box rules")[0]
+        self.assertNotIn("session_remove_fe.sh", book)
+        for step in ("14:35", "2026-12-23_midday/summary.txt", "ORD OK midday", "reconciled=true",
+                     'session_off_fe.sh" "$MULTI" ord_multi', "ALL RUNS STOPPED", "SESSION OFF OK: ord_multi"):
+            self.assertIn(step, book, step)
+            book = book.split(step, 1)[1]
+
+    def test_flat_step_receipts(self):
+        book = (ROOT.parent / "rehearsal_fe/FLAT_fe_checklist.md").read_text()
+        self.assertIn("flat_receipt()", book)
+        helper = book.split("```bash\n", 1)[1].split("```", 1)[0]
+        # Run only the capture function with a synthetic masked producer.
+        for step in ("a5_reconcile", "a6_manual_on", "a9_reconcile", "a10_release",
+                     "a12b_reconcile", "a13_remove"):
+            self.assertEqual(book.count("flat_receipt " + step + " "), 1)
+            output = "Request creation completed at 2026-12-17T23:01:02.1234567Z UTC for DEMO.manual"
+            if step == "a13_remove":
+                output = "rows 271 -> 270\n[exit 0]"
+            rc = 7 if step == "a9_reconcile" else 0
+            script = helper + '\nH=$PWD; TAG=1217; BUILD=v44\nfake() { echo "$1"; return "$2"; }\n'
+            self.call("bash", "-c", script + 'flat_receipt "$1" fake "$2" "$3"', "test", step, output, str(rc), code=rc)
+            path, = self.root.glob("1217_" + step + "_??????.txt")
+            self.assertEqual(path.read_text().splitlines(), [f"command exit {rc}", *output.splitlines()])
+            self.assertEqual(path.stat().st_mode & 0o077, 0)
+
+    def test_zero_trade_history_for_d1(self):
+        self.begin()
+        (self.r / "manual_ids.json").write_text("{}")
+        self.check("morning")
+        self.assertFalse(list(self.r.rglob("history.before.json")))
+        self.check("night")
+        self.check("open")
+        self.assertTrue(self.check()["reconciled"])
+        path = self.r / (FIRST + "_midday/history.before.json")
+        self.assertTrue(path.is_file())
+        self.assertEqual(path.stat().st_mode & 0o077, 0)
+        h = json.loads(path.read_text())
+        self.assertEqual((len(h["exec_terms"]), len(h["order_terms"]), h["manual_ids"]), (7, 13, {}))
+        self.assertEqual(h["order_terms"]["747786120007"][-1], 26435.222222)
+        self.assertEqual(h["order_terms"]["747786120089"][0], "")
+        self.f.session(datetime.fromisoformat("2026-12-20T17:01"), "2026-12-21")
+        self.check(day="2026-12-21", case="unstable", reason="database or account")
+        self.assertEqual(len(list(self.r.rglob("history.before.json"))), 1)
+
+    def test_ord_history_terms_and_independent_manual_ids(self):
+        def prior_close(f):
+            f.orders[-1][1] = f.fills[-1][7] = "Manual"
+        with self._with_start_edit(prior_close):
+            self.begin(debit="-1")
+        manual = {"789103": "789103_1"}
+        (self.r / "manual_ids.json").write_text(json.dumps(manual))
+        self.f.trade()
+        report = self.check()
+        self.assertNotIn("789103", json.dumps(report))
+        path = self.r / (FIRST + "_midday/history.before.json")
+        self.assertTrue(path.is_file())
+        rec = dict(line.split("=") for line in
+                   (self.f.folder / "FastEval50K" / (NAME + ".txt")).read_text().splitlines())
+        orders = {r[0]: r[1:12] + [round(float(r[12]), 6)] for r in self.f.orders}
+        fills = {r[9]: r[:9] + r[10:] for r in self.f.fills}
+        expected = {k: rec[k] for k in ("start", "floor", "confirmedProfit", "modelProfit", "dayPnl", "lastEod")}
+        expected.update(cash=round(self.f.cash, 2), exec_ids=sorted(fills), order_ids=sorted(orders),
+                        order_terms=orders, exec_terms=fills, manual_ids=manual)
+        self.assertEqual(json.loads(path.read_text()), expected)
+        self.assertIsInstance(json.loads(path.read_text())["exec_terms"]["789100_1"][4], float)
+
+    def test_manual_map_must_match_reconciled_exit(self):
+        self.begin()
+        (self.r / "manual_ids.json").write_text('{"789103":"789100_1"}')
+        self.check(reason="incomplete check")
+        self.assertFalse(list(self.r.rglob("history.before.json")))
 
     def test_hold(self):
         self.begin()

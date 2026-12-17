@@ -1,7 +1,7 @@
 DRAFT (16 Dec ~13:20 CT; finalize after `R/morning_summary.txt` exists on 17 Dec: fill the run folder facts, then start it as the B8
 review of RUNBOOK_cal_fe.md).
 
-You are reviewing the evidence of one calibration trade of the owner's NinjaTrader 8 strategy FastEval50K v43 on the owner's simulated
+You are reviewing the evidence of one calibration trade of the owner's NinjaTrader 8 strategy FastEval50K v44 on the owner's simulated
 DEMO account (one micro MNQ, a scheduled drill trade at 18:30 CT on 16 Dec 2026; no real account or money). Your current folder holds
 the run folder copy `run/` and the references. Work read-only. Do not start other agents. Do not use the network.
 
@@ -13,7 +13,7 @@ database rows the reconciliation printed, not only its verdict.
 Files: `run/cal.env` (the settings: START_CASH, BASE_EXEC, DRILL, the deadlines), `run/watch.log` and `run/state.json` (the automated
 watch's observations and decisions), `run/sr_*.txt` (state reads), `run/tf_*.txt` (complete account views), `run/recon_*`, `run/hold_*`
 (if any), `run/enable.ok`, `run/morning_*` (the morning checks: inspection, final state read, account view, reconciliation) and
-`run/morning_summary.txt`; the strategy source `ref/FastEval50K_v43.cs` with `ref/RECOVERY.md`; the calibration tools `ref/cal_fe/`
+`run/morning_summary.txt`; the strategy source `ref/FastEval50K_v44.cs` with `ref/RECOVERY.md`; the calibration tools `ref/cal_fe/`
 (their review `reviews/R139_calfe.md`); the earlier DEMO baseline (`ref/demo_reconcile_1215.txt`: nine historical orders, five
 executions, cash 50,565.08).
 

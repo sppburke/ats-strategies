@@ -317,7 +317,7 @@ def switch(grid, snapshot, row, desired, dispatch, cc, ntui, desktop, foreground
     existing = blockers(baseline, cc.handle)
     if existing or not cc.is_enabled():
         raise Stop("NinjaTrader dialog blocks the switch: " + repr(existing))
-    if not desired:   # R139 note 5, drill copy: tools never switch a row off (the owner switches the row off by hand)
+    if not desired:   # No rollback. The session handles switch-off separately after exposure checks.
         raise Stop("drill copy: no automated switch-off")
     fresh, box = current(grid, snapshot, row)
     if fresh.state is desired:

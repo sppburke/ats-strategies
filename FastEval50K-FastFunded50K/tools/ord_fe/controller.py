@@ -142,6 +142,24 @@ def render(settings):
         "__SETTINGS__", repr(settings))
 
 
+def save_history(out, history, manual_file):
+    # Manual closing IDs come only from the owner's independent settlement evidence.
+    def unique(pairs):
+        ids = dict(pairs)
+        require(len(ids) == len(pairs))
+        return ids
+
+    require(manual_file.is_file() and not manual_file.is_symlink())
+    manual = json.loads(manual_file.read_text(), object_pairs_hook=unique)
+    require(isinstance(manual, dict))
+    for oid, eid in manual.items():
+        require(re.fullmatch(r"\d{6,}", oid) and re.fullmatch(oid + r"_\d+", eid))
+        fill = history["exec_terms"][eid]
+        require(oid in history["order_terms"] and fill[8] == oid and fill[1:3] == [0, 1])
+    history["manual_ids"] = manual
+    write(out / "history.before.json", history)
+
+
 def observe(folder, out, day, slot, mode, calendar):
     cfg = read(folder / "settings.json")
     require(cfg == fees([cfg[k] for k in FEE_KEYS]) == read(folder / "disabled.json"))
@@ -159,11 +177,14 @@ def observe(folder, out, day, slot, mode, calendar):
             if summary.exists() and summary.read_text() == f"ORD OK {s}\n":
                 last = read(earlier / "evidence.json")
         previous = {key: last[key] for key in ("lines", "logDigest", "auditTimes")}
+    manual_file = folder / "manual_ids.json"
     settings = dict(cfg, day=day, slot=slot, mode=mode, calendar=calendar, pin=pin, previous=previous, asked=now().isoformat(),
+                    archive=mode == "ORD" and manual_file.exists(),
                     mvid=request["mvid"], start=request["start"], first=request["day"])
     lines = job(out, "demo_reconcile2.py", render(settings))
     require(len(lines) == 2 and lines[0].startswith("EVIDENCE ") and lines[-1] in ("[exit 0]", "[exit 1]"))
     report = json.loads(lines[0][9:])
+    history = report.pop("history", None)
     require(report["mode"] == mode and report["day"] == day and report["slot"] == slot)
     require(isinstance(report["issues"], list) and all(re.fullmatch("[A-Za-z ]{1,60}", s) for s in report["issues"]))
     write(out / "evidence.json", report)
@@ -173,6 +194,8 @@ def observe(folder, out, day, slot, mode, calendar):
     require(report["complete"] and report["running"] and report["paired"] and not report["differences"])
     require(not report["working"] and not report["positions"])
     require(mode != "ORD" or report["reconciled"])
+    if settings["archive"]:
+        save_history(out, history, manual_file)
     if mode == "START":
         write(folder / "pin.json", report["pin"])
     return ""

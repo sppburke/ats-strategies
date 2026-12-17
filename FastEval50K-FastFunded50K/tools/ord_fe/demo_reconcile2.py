@@ -187,6 +187,21 @@ DBTYPE = {0: "Limit", 1: "Market", 2: "MIT", 3: "Stop Limit", 4: "Stop Market"} 
 # __EVALUATOR__
 
 
+def history_snapshot(rec, cash, ex, od):
+    # Same fields and row layout as drills/drill_reconcile.py snapshot(). No account or log.
+    snap = {k: rec.get(k, "") for k in ("start", "floor", "confirmedProfit", "modelProfit", "dayPnl", "lastEod")}
+    snap["cash"] = round(cash, 2)
+    snap["exec_terms"] = {
+        str(r[9]): [int(r[0]), r[1], r[2], r[3], float(r[4]), float(r[5] or 0), float(r[6] or 0),
+                    r[7] or "", str(r[8]), r[10], r[11]] for r in ex}
+    snap["order_terms"] = {
+        str(r[0]): [r[1] or "", r[2], r[3], r[4], r[5], r[6], r[7] or "", float(r[8] or 0),
+                    float(r[9] or 0), int(r[10]), r[11], round(float(r[12] or 0), 6)] for r in od}
+    snap["exec_ids"] = sorted(snap["exec_terms"])
+    snap["order_ids"] = sorted(snap["order_terms"])
+    return snap
+
+
 def run():
     checks = []
     def ok(name, cond, detail=""):
@@ -314,6 +329,8 @@ def run():
             try:
                 reconcile(state, ex, cash)
                 EVIDENCE["reconciled"] = not EVIDENCE["issues"]
+                if EVIDENCE["reconciled"] and SETTINGS["archive"]:
+                    EVIDENCE["history"] = history_snapshot(state["record"], cash, ex, od)
             except Exception:
                 issue("reconciliation difference")
 

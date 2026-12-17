@@ -1,0 +1,31 @@
+--- a/live_state_read.ps1
++++ b/live_state_read.ps1
+@@ -7,7 +7,7 @@
+     - Uses shared-read file opens (ReadWrite | Delete) so NinjaTrader atomic state saves, heartbeat
+       updates, and log appends are never blocked. Never opens .lock or .manual.gate.
+     - Finds the single live account stem under Documents\NinjaTrader 8\<Bot>\.
+-    - Refuses 0 stems, more than 1 stem, and any DEMO*, Sim*, or digits-only stem/account.
++    - Refuses 0 stems, more than 1 stem, and any Sim101, Playback101, or digits-only stem/account.
+     - Replaces the account stem, raw account name, and user/state directory paths with LIVE / safe
+       tokens before writing any output.
+     - Outputs compact key=value fields (clock, NinjaTrader process status, inventory, record fields,
+@@ -133,8 +133,8 @@
+ function Get-ForbiddenReason {
+     param([string]$Token)
+     if ([string]::IsNullOrEmpty($Token)) { return '' }
+-    if ($Token -imatch '^DEMO') { return 'demo' }
+-    if ($Token -imatch '^Sim') { return 'sim' }
++    # Both local accounts use the existing sim flag. Keep the v1 demo field false.
++    if ($Token -imatch '\A(?:Sim101|Playback101)\z') { return 'sim' }
+     if ($Token -cmatch '^[0-9]+$') { return 'numeric' }
+     return ''
+ }
+@@ -196,7 +196,7 @@
+     exit 1
+ }
+ 
+-# --- 1. Discover single live account stem (refuse 0, >1, DEMO*, Sim*, digits-only) ---
++# --- 1. Discover single live account stem (refuse 0, >1, Sim101, Playback101, digits-only) ---
+ Assert-UnlinkedPath $stateDir
+ $items = @(Get-ChildItem -LiteralPath $stateDir -Force -ErrorAction Stop)
+ foreach ($item in $items) {

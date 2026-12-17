@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# test_drill_post.sh: offline stubbed tests for drill_post.sh (D1 poll while running, D1 poll after owner switch-off,
-# D2 one-shot, not flat -> OWNER DECIDES, manual rerun allowed after post_done, guard window handling).
+# test_drill_post.sh: offline stubbed tests for drill_post.sh (D1 poll while running, D1 poll after session switch-off,
+# D2 one-shot, unexpected post results require STOP, manual rerun allowed after post_done, guard window handling).
 set -uo pipefail
 export DRILL_TEST_MODE=offline
 HERE="$(cd "$(dirname "$0")" && pwd)"; D="$(dirname "$HERE")"; good=0; total=0
@@ -36,6 +36,7 @@ s=dict(run="R3abc",kind=k,evening="2026-12-18",entry={"id":"900_1"},hold=dict(co
        fault_valid=True,qualified_outcome=k,check_ok=True,ack=True,shutdown_verified=True,fault_started="18:32:00",fault_ended="18:33:10",
        down="2026-12-18T18:32:03",outage_pair=["2026-12-18T18:32:10","2026-12-18T18:32:17"])
 (d/"state.json").write_text(json.dumps(s))
+(d/"handoff.json").write_text(json.dumps(dict(run=s["run"],route="owner",authorized_ct="2026-12-18T18:45:30",exclusive=True,verified=True)))
 for f,t,r1,r2 in (("fault_started","32:00","disconnect","nt_exit"),("fault_ended","33:10","reconnect","nt_restarted"),
                   ("cut_start","32:03","disconnected","zero"),("cut_verified","33:04","duration","stopped")):
     if k=="D2":
@@ -78,7 +79,7 @@ t1() { total=$((total+1)); local TD; TD="$(mktemp -d)"; mk "$TD" D1 no yes
 t2() { total=$((total+1)); local TD; TD="$(mktemp -d)"; mk "$TD" D1 yes yes
   run_post "$TD" poll
   if grep -q 'RESULT: ALL CHECKS PASSED' "$TD/run/post_summary.txt" 2>/dev/null && grep -q 'A10 release argument' "$TD/run/post_summary.txt" && grep -q 'drill arithmetic:' "$TD/run/post_summary.txt" && [ -e "$TD/run/post_done" ]; then
-    echo "ok   D1 poll after owner switch-off: ALL CHECKS PASSED + release arg + arithmetic"; good=$((good+1))
+    echo "ok   D1 poll after session switch-off: ALL CHECKS PASSED + release arg + arithmetic"; good=$((good+1))
   else echo "FAIL t2"; cat "$TD/run/post_summary.txt" 2>/dev/null; fi
   rm -rf "$TD"; }
 t3() { total=$((total+1)); local TD; TD="$(mktemp -d)"; mk "$TD" D2 yes yes
@@ -88,9 +89,12 @@ t3() { total=$((total+1)); local TD; TD="$(mktemp -d)"; mk "$TD" D2 yes yes
   else echo "FAIL t3"; cat "$TD/run/post_summary.txt" 2>/dev/null; fi
   rm -rf "$TD"; }
 t4() { total=$((total+1)); local TD; TD="$(mktemp -d)"; mk "$TD" D1 yes no
-  run_post "$TD"
-  if grep -q 'RESULT: OWNER DECIDES' "$TD/run/post_summary.txt" 2>/dev/null && grep -q 'NOT FLAT' "$TD/run/post_summary.txt"; then
-    echo "ok   not flat: OWNER DECIDES"; good=$((good+1))
+  # A surviving position or order after switch-off is unexpected and forbids release.
+  run_post "$TD"; local rc=$?
+  if [ "$rc" != 0 ] && grep -qxF 'RESULT: STOP. Keep everything, report in the session and ask the owner.' "$TD/run/post_summary.txt" &&
+     grep -q 'NOT FLAT or working orders. Keep the switch. No further action.' "$TD/run/post_summary.txt" &&
+     ! grep -q 'A10 release argument' "$TD/run/post_summary.txt"; then
+    echo "ok   not flat: STOP and retain switch"; good=$((good+1))
   else echo "FAIL t4"; fi
   rm -rf "$TD"; }
 t5() { total=$((total+1)); local TD; TD="$(mktemp -d)"; mk "$TD" D1 yes yes
@@ -113,17 +117,22 @@ adverse() {
     missing) rm "$TD/run/fault_started.txt" ;;
     noentry) sed -i 's/"entry": {"id": "900_1"}/"entry": null/' "$TD/run/state.json" ;;
     emergency) touch "$TD/run/emergency" ;;
+    emergency_route) sed -i 's/"owner"/"emergency"/' "$TD/run/handoff.json" ;;
+    missing_authority) rm "$TD/run/handoff.json" ;;
+    premature) sed -i 's/18:45:30/18:32:05/' "$TD/run/handoff.json" ;;
+    manual_closer) sed -i 's/}$/,"order_id":"900004","execution_id":"900004_1"}/' "$TD/run/handoff.json" ;;
     ack) sed -i 's/"ack": true/"ack": false/' "$TD/run/state.json" ;;
     unexpected) sed -i 's/D1_OPEN_HANDOFF/BLIND/' "$TD/run/state.json" ;;
     independent) sed -i 's/AUTO_HANDOFF_OPEN=yes/AUTO_HANDOFF_OPEN=no/' "$TD/run/drill.env" ;;
     unverified) sed -i 's/AUTO_HANDOFF_OPEN=yes/AUTO_HANDOFF_OPEN=no/' "$TD/run/drill.env"
+      rm "$TD/run/handoff.json"
       sed -i 's/D1_OPEN_HELD/D1_OPEN_UNHELD/;s/"hold": {[^}]*}/"hold": null/' "$TD/run/state.json" ;;
     badpost) echo 'exit 1' >> "$TD/H/drill_reconcile.sh" ;;
     unresolved) echo 'echo test.verdict.stopped=UNRESOLVED' >> "$TD/T/run.sh"; cp "$TD/T/run.sh" "$TD/H/box_ps.sh" ;;
     early) sed -i 's/D1_OPEN_HELD/PRE_FAULT_CLOSED/' "$TD/run/state.json" ;;
   esac
   run_post "$TD"; rc=$?
-  if [ "$rc" != 0 ] && grep -qx 'RESULT: OWNER DECIDES' "$TD/run/post_summary.txt" && ! grep -q 'A10 release argument' "$TD/run/post_summary.txt"; then
+  if [ "$rc" != 0 ] && grep -qxF 'RESULT: STOP. Keep everything, report in the session and ask the owner.' "$TD/run/post_summary.txt" && ! grep -q 'A10 release argument' "$TD/run/post_summary.txt"; then
     echo "ok   withhold pass and release $1"; good=$((good+1))
   else echo "FAIL withhold pass and release $1"; fi
   rm -rf "$TD"
@@ -148,6 +157,14 @@ PY
   rm -rf "$TD"
 }
 t1; t2; t3; t4; t5; t6; independent_verified
-for sc in missing noentry emergency ack unexpected independent unverified badpost unresolved early; do adverse "$sc"; done
+TD="$(mktemp -d)"; mk "$TD" D1 yes yes
+sed -i 's/D1_OPEN_HELD/D1_OPEN_HANDOFF/' "$TD/run/state.json"
+total=$((total+1))
+if run_post "$TD" && grep -qx 'RESULT: ALL CHECKS PASSED' "$TD/run/post_summary.txt" &&
+   grep -q 'A10 release argument' "$TD/run/post_summary.txt"; then
+  echo "ok   acknowledged D1_OPEN_HANDOFF with delegated bracket exit"; good=$((good+1))
+else echo "FAIL acknowledged D1_OPEN_HANDOFF with delegated bracket exit"; fi
+rm -rf "$TD"
+for sc in missing noentry emergency emergency_route missing_authority premature manual_closer ack unexpected independent unverified badpost unresolved early; do adverse "$sc"; done
 echo "drill_post cases $total, as intended $good"
 [ "$good" -eq "$total" ]

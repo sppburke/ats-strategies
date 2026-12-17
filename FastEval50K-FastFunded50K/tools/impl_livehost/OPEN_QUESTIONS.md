@@ -48,14 +48,14 @@
   1. **Prepare parameterized, masked host-side `manual_on_live.ps1` and `manual_release_live.ps1` (delta-reviewed under R6) for the owner to run locally (Recommended):** Accepts `-Bot FastEval50K|FastFunded50K`, derives the single non-DEMO account stem without printing it, and enforces the exact `RECOVERY.md` §2/§6 gate and 20-second lock-still protocol (`NOTES/GOLIVE_1216.md` M2).
   2. **Keep pre-saved `RECOVERY.md` §2 and §6 PowerShell snippets on the live host:** Owner runs them interactively and types the full `.manual` path by hand in an emergency.
 
-### Q5. NinjaTrader `Order Confirmation` setting on the live host
+### Q5. [DECIDED — 16 Dec 2026 ~19:55: Keep ON] NinjaTrader `Order Confirmation` setting on the live host
 - **Source:** `2026-12-13-results/demo_trial/STATE.md:23-24`; `bot/rehearsal_fe/conf_ok.py:8`; `2026-12-14-fast-pass/HANDOVER_1215_evening.md:86-88,132`; `SETUP_HOST.md`, Step 8.
 - **Facts:** Strategy orders always submit without confirmation (`conf_ok.py:8`). Leaving Order Confirmation ON pops up a modal `"Order Confirmation"` notice at every strategy enable that **prevents the strategy from starting until `OK` is clicked** (`HANDOVER_1215_evening.md:87`), while protecting manual Control Center clicks from accidental orders. Exact NT `8.1.9.1` menu label to toggle it is **`unknown`** in local files.
 - **Options:**
   1. **Keep Order Confirmation ON (and leave "Don't show again" unchecked) (Recommended):** Preserves accidental-click guard on manual orders; owner clicks `OK` once whenever enabling the strategy row (`demo_trial/STATE.md:24`).
   2. **Turn Order Confirmation OFF:** Eliminates the modal popup when enabling the strategy row, with no confirmation guard on manual Control Center order clicks.
 
-### Q6. Private backup destination and cadence
+### Q6. [DECIDED — 16 Dec 2026 ~19:55: Snapshots + local copy] Private backup destination and cadence
 - **Source:** `SETUP_HOST.md`, Step 11; `NOTES/FASTEVAL50K_STATE.md:186-191`; `/mnt/data/orderflox-research/scratch-009b0163-backup/a7/.backup_nt.ps1:1-7`; `bot/impl_v41/RECOVERY.md:265,275`.
 - **Facts:** Backup destination and retention schedule are **`unknown`** in project files. Backups contain private account IDs / `NinjaTrader.sqlite` and must stay outside git/shared folders (`NOTES/FASTEVAL50K_STATE.md:186-189`). Full `Documents\NinjaTrader 8` snapshots must only run while NinjaTrader is stopped (`.backup_nt.ps1:3`).
 - **Options:**

@@ -66,7 +66,7 @@ check("no pkill -f / notify-send / literal DEMO<digits> in production scripts", 
 BOX_SH = [
     "row_setup_drill.sh", "enable_drill.sh", "drill_conn.sh",
     "nt_recover_drill.sh", "nt_restart_drill.sh", "charts_drill.sh",
-    "drill_watch.sh", "drill_reconcile.sh", "drill_post.sh", "check_rows.sh",
+    "drill_watch.sh", "drill_reconcile.sh", "drill_post.sh", "check_rows.sh", "bracket_watch.sh",
 ]
 def source(name):
     p = D/name
@@ -79,13 +79,19 @@ for name in BOX_SH+["box_ps.sh"]:
 check("guard rc 1 and full local cap", 'bash "$GUARD"' in transport and '"$guard_rc" -eq 1' in transport and transport.count("guard_clear ")>=2)
 check("both masks", "mask.py" in transport and "s/DEMO[0-9]+/DEMO/g" in transport)
 check("suite-wide override", 'export DRILL_TEST_T="$TD/T"' in source("tests/test_wrappers.sh") and "exit 78" in transport)
-check("no login transfer",not any(v in source("nt_recover_drill.sh") for v in ("LOGIN","nt_login.py","put.sh","secret_check.ps1")))
+recovery = source("nt_recover_drill.sh")
+check("D2 uses only the install login hand-over and job", all(t in recovery for t in (
+    '${ATS_NT_LOGIN:-$HOME/.config/ats/ninjatrader-login.json}', '"$T/put.sh" "$LOGIN" C:/ats/secret/nt-login.json',
+    '"$R/nt_login.py"', 'welcome_login)')) and recovery.count("put.sh") == 1 and
+    not any(t in recovery for t in ("secret_check.ps1", "oobe_remind.py")))
+check("login path only used for presence and hand-over", recovery.count("$LOGIN") == 2 and
+      '[ ! -f "$LOGIN" ]' in recovery and '"$T/put.sh" "$LOGIN"' in recovery)
 check("no announcement fallback", "btns[-1]" not in source("close_announcement_drill.py") and "w.close()" not in source("close_announcement_drill.py"))
 check("only exact enable notice","== [NOTE]" in source("conf_ok_drill.py") and "TabItem" not in source("conf_ok_drill.py"))
 check("generic other-account label",'account == ACCOUNT or account.startswith("Playback")' not in source("fp_3_enable_drill.py"))
 check("single Simulation menu",all("sim, =" in source(f) and "[:6]" not in source(f) for f in ("conn_state_drill.py","conn_disconnect_sim_drill.py")))
 check("same blank name exception",all("MANUAL_IDS.get" in source(f) for f in ("tabs_full_drill.py","drill_reconcile.py")))
-check("no credential or automatic removal instructions",all(v not in source("RUNBOOK_drills_fe.md") for v in ("ninjatrader-login","fp_5_remove_old_remove.py","touch R/owner_restart_consent.ok")))
+check("no credential or automatic removal instructions",all(v not in source("RUNBOOK_drills_fe.md") for v in ("ninjatrader-login","nt-login.json","ATS_NT_LOGIN","fp_5_remove_old_remove.py","touch R/owner_restart_consent.ok")))
 check("scope disclosure",all("F"+str(i)+" " in source("DELTA_drills.md") for i in range(1,13)))
 check("owner decisions",all("Q"+str(i)+"." in source("QUESTIONS_drills.md") for i in range(1,13)))
 
@@ -103,25 +109,173 @@ for name,phrases in {
     "comparison limits": ("fourteen","nineteen","absent","UTC−6","MAR27","calibration modes"),
 }.items():
     check("scope "+name,all(t in delta for t in phrases))
+
+solo = "“Run them without me (Recommended)”"
+off = "“Yes, session switches DEMO off (Recommended)”"
+extra = "Pre-authorize one more"
+restoration = "only after saving the workspace and confirming restoration is possible"
+login = "logs in as the 16:00 installs do"
 for name,phrases in {
     "Q1–5 scheduling": ("two eligible","18:30 CT","90 seconds","60 seconds","30 seconds","T minus 5 minutes","T plus 30 minutes"),
     "Q6 fees": ("Which side?","Unverified posting blocks","independent of the side"),
-    "Q7 exposure": ("specific owner request","Unattended overnight exposure is unresolved"),
-    "Q8 authority": ("one request","independent exclusive authority","Sections 2–4"),
+    "Q7 exposure": ("session is the designated operator with exclusive authority", "read-only",
+                    "never cancels", "never closes", "manual switch", "specific owner request", off,
+                    "no open position and no working order", "session_off_fe.sh", "session_remove_fe.sh",
+                    "Unattended overnight exposure is unresolved"),
+    # Only the session records the conditional D2 allowance.
+    "Q8 authority": ("one request per CT evening", "including fallback", "independent exclusive authority",
+                     "Sections 2–4", extra, "D1 used", "fully settled", "D2-0",
+                     "one extra HOLD", "session", "by hand", "owner_extra_hold.ok", "owner_extra_hold.decision.txt"),
     "Q9 observation": ("Defer it","own marker, heartbeat"),
-    "Q10 consent": ("explicit consent","unexpected exit dialog","fixed refusal","exceptional observation"),
-    "Q11 access": ("independent emergency route","log in locally"),
+    # Q10 changes the source of consent, preserving workspace and dialog safeguards.
+    "Q10 consent": (solo, "standing consent", "Monday's DEMO NinjaTrader restart", "D2-0",
+                    "session writes `owner_restart_consent.ok`", restoration, login, "Auto-login like installs (Recommended)", "once", "STOP",
+                    "unexpected exit dialog", "fixed refusal", "exceptional observation"),
+    # Q11 keeps coverage and independent access.
+    "Q11 access": ("session supervises continuously from about 17:45 CT", "through exposure resolution and restoration",
+                   "tested independent emergency route", "inspect and control orders and exposure", "disconnection or downtime"),
     "Q12 repeat": ("repeat on another eligible evening","reconcile the actual outcome"),
     "workspace": ("saving the workspace","preserved_ct="),
     "qualification": ("purchase decision is separate","Callback overlap","collection contention"),
 }.items():
-    check("owner "+name,all(t in questions or (name=="workspace" and t in book) for t in phrases))
+    # Check the changed decisions in their own rows. Fee evidence still follows the table.
+    key = name.split()[0]
+    scope = questions
+    if key in ("Q7", "Q8", "Q10", "Q11"):
+        scope = next((line for line in questions.splitlines() if line.startswith(f"| {key}.")), "")
+    check("owner "+name, all(t in scope or (name=="workspace" and t in book) for t in phrases))
 template=re.search(r"^DRILL_KIND=D1\n(.*?)^AUTO_HANDOFF_OPEN=yes$",book,re.M|re.S)
 check("environment assignments",bool(template and all(re.fullmatch(r"[A-Z_]+=[^#\s]+",l) for l in template[1].splitlines())))
 check("prior startup only", "PRIOR_STARTUP" in book and '"$PREV_RUN"' in book)
-steps=("exclusive authority","pending cancellation remains live","order_cancel_any.py","Recompute the residual","pos_close_dryrun.py","pos_close_close.py","after switch-off")
-ix=[book.find(k) for k in steps]
-check("emergency order and switch retention",min(ix)>=0 and ix==sorted(ix) and "Never delete .manual by hand" in book)
+monday = {
+    "EVENING": ("2026-12-21", "2026-12-21"), "DAY": ("2026-12-22", "2026-12-22"),
+    "BUILD": ("v44", "v44"), "PREV_ROUTE": ("ordinary", "post_drill"), "DRILL": ("18:30", "20:00"),
+    "START_BY": ("18:24:30", "19:54:30"), "PACE_UNTIL": ("18:27", "19:57"),
+    "WINDOW_OPEN": ("18:29:30", "19:59:30"), "ENTRY_LATEST": ("18:33:00", "20:03:00"),
+    "EXIT_LATEST": ("18:45:00", "20:15:00"), "END_BY": ("19:00:00", "20:30:00"),
+    "FAULT_MAX_SEC": ("180", "600"),
+}
+check("Monday settings and matching D1 template", all(
+    f"| {key} | {one} | {two} |" in book and template and f"{key}={one}" in template[1].splitlines()
+    for key, (one, two) in monday.items()) and "v43" not in book and "2026-12-20" not in book)
+# Keep 17:45 as the session's start, so a bare time in the setup command cannot satisfy supervision.
+check("Monday session supervision and defaults", all(
+    all(t in doc for t in ("2026-12-21", "19:15", "20:00", "v44", "owner_extra_hold.ok"))
+    and re.search(r"session [^.\n]*supervises continuously from about (?:\*\*)?17:45", doc)
+    for doc in (book, questions)) and all(t in book for t in (
+        "DRILL_SIDE=1", "FAULT_AFTER_SEC=90", "CUT_DURATION_SEC=60", "RESTART_DOWN_SEC=30",
+        "COST=", "B8", "2.00", "no observation-only startup")))
+check("Monday P3 and independent history chain", all(t in book for t in (
+    "$ONE/startup.state", "sr_*.txt", ".clean_restart.txt", "D1", "pre-fault",
+    "history.before.json", "D1’s verified `history.json`", "post_drill", "daily P&L")))
+check("Monday independent supervision through recovery", all(t in book for t in (
+    "session runs Monday's DEMO drills alone", "| P7 |", "session must have a tested independent route",
+    "session supervises the independent recovery route", 'supervised_ct=%s', 'owner_recovery.ok')))
+check("standing restart consent at P2 and D2-0", all(
+    any(line.startswith(prefix) and solo in line and "standing consent" in line for line in book.splitlines())
+    for prefix in ("| P2 |", "**D2-0 only.")) and
+    "session writes `owner_restart_consent.ok` "+restoration in book and
+    """(set -C; printf 'consented_ct=%s\\n' "$(TZ=America/Chicago date '+%F %T')" > "$R/owner_restart_consent.ok") || exit 3""" in book)
+d2_login = book.partition("**D2-7.**")[2].partition("**D2-8.**")[0]
+check("failed login cleanup belongs to the owner after STOP", all(t in d2_login for t in (
+    "Login job failed", "the owner later checks", "temporary login file was cleared")))
+for line in (11, 20, 32):
+    check(f"DELTA line {line} superseded for Monday", "superseded for Monday" in delta.splitlines()[line-1])
+check("one install login and explicit failure stops", all(t in d2_login for t in (
+    "Auto-login like installs (Recommended)", login, "once", "missing", "hand-over fails",
+    "job fails", "login window returns", "OVERLAY=1", "STOP", "keep everything",
+    "report in the session and ask the owner", "no retry")))
+hold = book.partition("## HOLD table")[2].partition("Before chart closure")[0]
+check("shared evening HOLD includes failed requests and fallback", all(t in hold for t in (
+    "one manual HOLD request per CT evening", "including the evaluator fallback", "Count any `hold.request`",
+    "even if dispatch failed or was uncertain", "Release does not reset the allowance")))
+check("D2-0 requires a used D1 HOLD and full settlement", all(t in hold for t in (
+    "Only if D1 used its one HOLD request", "fully settled", "`drill_post.sh`", "RESULT: ALL CHECKS PASSED",
+    "flat with no working order", "reconciled D1", "released the switch under the stopped reconciliation",
+    "restored the charts")))
+check("D2-0 session records at most one extra HOLD by hand", all(t in hold for t in (
+    "at D2-0", "session", "by hand", "one extra HOLD", "for D2", "never otherwise", "at most one",
+    "No tool or script creates either file", "never permits a retry", "defer D2")))
+check("extra HOLD marker binds the CT evening and D1 request UTC", all(t in hold for t in (
+    "one newline-terminated line", "authorize_extra_hold=D2 <EVENING> <D1-request-UTC>", "exact UTC timestamp",
+    'D1="$D/run_D1_${EVENING//-/}"', 'request="$(cat "$D1/hold.request")" || exit 3',
+    r"""(set -C; printf 'authorize_extra_hold=D2 %s %s\n' "$EVENING" "$request" > "$R/owner_extra_hold.ok") || exit 3""")))
+check("D2 decision is dated and verbatim beside the marker",
+      r"""(set -C; printf '%s\n' '2026-12-16 Pre-authorize one more' > "$R/owner_extra_hold.decision.txt") || exit 3""" in hold)
+check("no superseded HOLD question or manual login rule", all(t not in doc for doc in (book, questions)
+      for t in ("extra-HOLD question", "Do you authorize", "verbatim answer", "upload credentials")))
+scripts = [p for p in prod_files if p.suffix != ".md"]
+# Only the existing checker may reference the marker.
+checker = source("hold_request.py")
+check("only hold_request.py reads the extra HOLD marker",
+      [p.name for p in scripts if "owner_extra_hold" in p.read_text() or "authorize_extra_hold" in p.read_text()]
+      == ["hold_request.py"] and checker.count("owner_extra_hold") == 1 and
+      'auth = root / "owner_extra_hold.ok"' in checker and 'auth.read_text()' in checker and
+      not re.search(r"auth\.(?:open|write\w*|touch)\(|\bopen\(auth\b", checker))
+check("no drill script creates the extra HOLD decision",
+      all("owner_extra_hold.decision.txt" not in p.read_text() and extra not in p.read_text() for p in scripts))
+check("offline fixtures never create either extra HOLD record", all(
+    "owner_extra_hold" not in p.read_text().replace(r'"owner_extra_hold\.ok"/"allowance.fixture"', '')
+    for p in (D/"tests").iterdir()
+    if p.suffix in (".py", ".sh", ".ps1") and p.name != "test_policy.py"))
+check("session reporting and unexpected STOP in both documents", all(
+    all(t in doc for t in ("Report in the session only", "No desktop or push notifications",
+        "STOP on anything unexpected", "another instrument or account", "more than one residual",
+        "unknown or changed order", "failed or ambiguous tool result", "second attempt",
+        "Take no further action", "including the switch", "ask the owner"))
+    for doc in (book, questions)))
+
+# Check all Monday instructions and production messages. Exempt only attribution, evidence
+# codes and an explicit STOP escalation. Report locations only.
+owner_context = re.compile(
+    r"Owner decisions|Owner selection|The owner selected|owner's DEMO account|"
+    r'`owner` for the session|"owner","emergency"|owner/emergency manual close|'
+    r'specific owner request|separate explicit request|the owner later checks|'
+    r'"route": "owner"|\["route"\] == "owner"'
+)
+unexpected = []
+for p in scripts + [D/"RUNBOOK_drills_fe.md", D/"QUESTIONS_drills.md"]:
+    for n, line in enumerate(p.read_text().splitlines(), 1):
+        if "STOP" in line and "report in the session" in line.lower():
+            line = line.replace("ask the owner.", "")
+        if re.search(r"\bowner\b|\b(?:specific|express|separate explicit) request\b|\blog in locally\b",
+                     owner_context.sub("", line), re.I):
+            unexpected.append(f"{p.name}:{n}")
+check("no routine owner presence or action on Monday", not unexpected, ", ".join(unexpected))
+
+# Normal operation and specifically requested emergency actions are separate.
+handoff = book.partition("## Handoff and emergency procedure")[2].partition("## Stopped reconciliation")[0]
+normal, _, emergency = handoff.partition("### Exceptional tools")
+check("protected handoff never cancels or closes", all(t in normal for t in (
+    "D1_OPEN_HELD", "D1_OPEN_UNHELD", "D1_OPEN_HANDOFF", "D2_OPEN_PROTECTED",
+    "one DEMO", "MNQ", "never cancels", "never closes", "manual switch", "handoff_ack",
+    "ALL RUNS STOPPED", "read-only", "complete account view", "15 seconds", "bracket_watch.sh",
+    "BRACKET CLOSED", "Filled", "Cancelled", "zero working orders")) and all(
+    t not in normal for t in ("order_cancel_any.py","pos_close_", "session cancels it first")))
+check("delegated handoff preserves normal POST", all(t in normal for t in (
+    '"route": "owner"', "handoff.json", "never create `$R/emergency`", "authorized_ct", "verified", "exclusive")))
+check("uncertain exposure stops and protected wait defers D2", all(t in normal for t in (
+    "unprotected", "second position", "unknown", "STOP", "ask the owner", "19:15", "defer D2")))
+check("guarded session off with exact receipts", all(t in normal for t in (
+    off, "no open position and no working order", 'bash "$B/session_off/session_off_fe.sh" "$R" "$tag"',
+    "SESSION OFF OK: <tag>", "ROW OFF: <tag>", "INSPECTION OK: 271 rows", "ALL RUNS STOPPED",
+    "second complete flat view", "guard", "exit 1", "exit 0", "Keep the switch and recovery marker")))
+remove = book.partition("manual_release.ps1")[2].partition("## Restore")[0]
+check("approved removal after checks and release", all(t in remove for t in (
+    'bash "$B/session_off/session_remove_fe.sh" "$R" "$tag"', "ROW REMOVED OK: <tag>", "exit 0",
+    "270 rows", "VORB Open", "enabled accounts: []", "zero working orders", "ALL RUNS STOPPED",
+    "guard", "check_rows.sh")) and all(t not in book+questions for t in ("disable_row.sh", "removes the disabled row manually")))
+steps=("specific owner request", "$R/emergency", "independently verified order ID", "order_cancel_any.py",
+       "terminal disposition", "Recompute the residual", "no competing orders", "pos_close_dryrun.py` once",
+       "zero open orders", "separate explicit request", "pos_close_close.py` once", "pending confirmation")
+ix=[emergency.find(k) for k in steps]
+check("emergency order and switch retention", min(ix)>=0 and ix==sorted(ix) and "Never delete .manual by hand" in book
+      and all(t in emergency for t in ("R104 7.10","Leave any dialog untouched","Never retry","Exit 3","withhold")))
+command = emergency.partition("# One requested emergency job")[2].partition("~~~")[0]
+check("guarded private full requested-tool command", all(t in command for t in (
+    "stage_exposure.py", "guard_clear", "cap+95", "timeout -k 5", 'bash "$T/job.sh"', 'python3 -I "$MASK"',
+    "sed -E 's/DEMO[0-9]+/DEMO/g'", "pipefail", "umask 077", "$R/", "job_ok")) and
+    all(t not in command for t in ("job_run", "job_result.py", "job_capture")))
 check("verify installation before release",0<=book.find('verify "$R/installed.state"')<book.find("manual_release.ps1"))
 
 # 6. No script reads C:\ats\secret or .env or ninjatrader-login.json contents
@@ -131,9 +285,16 @@ for f in sorted(D.glob("*.py")) + sorted(D.glob("*.sh")) + sorted(D.glob("*.ps1"
     check(f"no secret/key file read in {f.name}", not bad_secret, "suspicious secret read")
 
 # 7. Containment: no script invokes disable_row.sh, fp_4_disable.py, order_cancel_any.py, pos_close_close.py, manual_release.ps1
-FORBIDDEN_AUTO = ("disable_row.sh", "fp_4_disable.py", "order_cancel_any.py", "pos_close_close.py", "manual_release.ps1")
+FORBIDDEN_AUTO = ("disable_row.sh", "fp_4_disable.py", "order_cancel_any.py", "pos_close_close.py", "pos_close_dryrun.py",
+                  "session_off_fe.sh", "session_remove_fe.sh", "dialog_confirm.py", "manual_release.ps1")
 for f in sorted(D.glob("*.py")) + sorted(D.glob("*.sh")) + sorted(D.glob("*.ps1")):
     txt = f.read_text(encoding="utf-8")
+    if f.name == "stage_exposure.py":
+        # This local renderer may name the three sources, never dispatch or execute them.
+        check("staging only reads and writes source", not re.search(
+            r"subprocess|job\.sh|transport\.sh|os\.(?:system|popen|exec|spawn)|\b(?:exec|eval|__import__)\(",txt))
+        for tool in ("order_cancel_any.py","pos_close_close.py","pos_close_dryrun.py"):
+            txt = txt.replace(tool, "")
     hits = [tok for tok in FORBIDDEN_AUTO if tok in txt]
     check(f"containment (no auto off/cancel/close/release) in {f.name}", not hits, str(hits))
 

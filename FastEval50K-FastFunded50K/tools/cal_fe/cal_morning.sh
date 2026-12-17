@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# cal_morning.sh <run folder>/cal.env [poll]: the morning after the calibration (owner, 16 Dec 2026: "Auto watch, you switch off"):
-# the OWNER switches the calibration row off by hand; these tools only check and reconcile. Nothing here switches, cancels, closes,
+# cal_morning.sh <run folder>/cal.env [poll]: B7 after the session's B6 switch-off, or Friday's fallback poll.
+# These tools only check and reconcile. Nothing here switches, cancels, closes,
 # submits, releases or removes anything.
 #   poll  (systemd timer, every 10 minutes on the next weekday 06:50-17:50): one state read (no desktop job). When every run of the
 #         strategy is stopped (runs_check.py: ALL RUNS STOPPED) and the calibration run's heartbeat no longer changes, the checks
@@ -54,13 +54,14 @@ PY
   else
     hm=$(TZ=America/Chicago date +%H%M)
     if { [ "$hm" -ge 1200 ] && [ "$hm" -lt 1210 ]; } || { [ "$hm" -ge 1600 ] && [ "$hm" -lt 1610 ]; }; then
-      finding REMINDER "the calibration row still runs (held); the owner switches it off by hand before 18:30"
+      finding REMINDER "stop not verified; report in the session and ask the owner with options before 18:30 (Emergency)"
     fi
     rm -f "$f"; exit 0
   fi
 fi
 
 ok=1; out=()
+[[ "$END" == NORMAL && "$HOLD" == - && "$ENTRY" == yes ]] || ok=0
 i=$OUT/morning_inspect_$(TZ=America/Chicago date +%H%M%S).txt
 timeout 650 bash "$T/job.sh" "$H/fp_3_inspect_off.py" 570 2>&1 | tr -d '\r' | M > "$i"; rc=$?
 if [ $rc -eq 0 ] && job_ok "$i" && grep -q '^INSPECTION OK' "$i"; then out+=("row off: INSPECTION OK"); else ok=0; out+=("row inspection FAILED ($i)"); fi
@@ -73,20 +74,84 @@ if [ $rc -eq 0 ]; then
   v=$(grep '^VERDICT' "$s.stopped.txt" | tail -1)
   case $se in 0) out+=("stopped: $v");; 3) ok=0; out+=("stopped, recovery unresolved (proves the stop; the owner decides): $v");; *) ok=0; out+=("stopped check FAILED: $v");; esac
   python3 -I "$H/runs_check.py" "$s" > "$s.runs_check.txt" 2>&1 && out+=("ALL RUNS STOPPED") || { ok=0; out+=("runs_check FAILED"); }
-  grep -qx 'files.manual=0' "$s" || out+=("a manual switch file is present (release only after the stopped reconciliation; RECOVERY.md 6)")
+  grep -qx 'files.manual=0' "$s" || { ok=0; out+=("a manual switch file is present (release only after the stopped reconciliation; RECOVERY.md 6)"); }
 else ok=0; out+=("final state read FAILED"); fi
 v=$OUT/morning_tf_$(TZ=America/Chicago date +%H%M%S).txt
 timeout 330 bash "$T/job.sh" "$H/tabs_full.py" 300 2>&1 | tr -d '\r' | M > "$v"; rc=$?
 if [ $rc -eq 0 ] && job_ok "$v" && grep -q '^RESULT: COMPLETE' "$v"; then
   sm=$(grep '^SUMMARY:' "$v"); out+=("account: $sm")
-  echo "$sm" | grep -q 'non-terminal 0 | DEMO positions 0 |' || { ok=0; out+=("NOT FLAT or working orders: the owner resolves them by hand (RECOVERY.md 4); nothing automated"); }
+  echo "$sm" | grep -q 'non-terminal 0 | DEMO positions 0 |' || { ok=0; out+=("NOT FLAT or working orders: stop and ask the owner in the session with options (RECOVERY.md 3-5 only on the owner's answer)"); }
 else ok=0; out+=("account view FAILED ($v)"); fi
 if [ "$ENTRY" = yes ]; then   # R139 note 2: the first post-entry, pre-exit cash, or '-' when no such view exists
   r=$OUT/morning_reconcile_$(TZ=America/Chicago date +%H%M%S).txt
-  bash "$CH/reconcile.sh" CAL "$DAY" "$ENTRY_CASH" "$RUN" > "$r" 2>&1; rc=$?
+  CAL_EVIDENCE_DIR="$OUT" bash "$CH/reconcile.sh" CAL "$DAY" "$ENTRY_CASH" "$RUN" > "$r" 2>&1; rc=$?
   if [ $rc -eq 0 ]; then out+=("CAL reconciliation: RECONCILED ($(grep -m1 '^evidence:' "$r"))"); else ok=0; out+=("CAL reconciliation FAILED or unresolved (exit $rc; $(grep -m1 '^evidence:' "$r"))"); fi
 else
   out+=("no entry: no CAL reconciliation (missed or held before the entry)")
+fi
+# This is the common publication point for Thursday and Friday. Keep the
+# independent B7 evidence even when B6 stopped or its receipts are incomplete.
+if b6=$(python3 -IB - "$OUT" "$RUN" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+folder, run = Path(sys.argv[1]), sys.argv[2]
+
+def read(name):
+    path = folder / name
+    if path.is_symlink() or not path.is_file():
+        return ""
+    return path.read_bytes().decode("utf-8")
+
+def verified():
+    if read("cal_b6_emergency.txt") == f"B6 EMERGENCY RESOLVED: {run}\n":
+        return "recorded emergency resolution"
+    # Even the guard receipt of a newer attempt supersedes an older success.
+    attempts = {}
+    for path in folder.glob("cal_b6*_off_*.txt"):
+        m = re.fullmatch(r"(cal_b6(?:_r([1-9][0-9]*))?)_off_.*\.txt", path.name)
+        if m and m[2] != "1":
+            attempts[int(m[2] or 1)] = m[1]
+    if not attempts:
+        return
+    tag = attempts[max(attempts)]
+    def receipt(step):
+        return read(f"{tag}_off_{step}.txt")
+
+    if receipt("result") != f"command exit 0\nSESSION OFF OK: {tag}\n":
+        return
+    for step in ("before", "disable", "inspect", "state", "after"):
+        if receipt("guard_" + step) != "command exit 1\n":
+            return
+        data = receipt(step)
+        if not data.startswith("command exit 0\n"):
+            return
+        if step == "state":
+            if [s for s in data.splitlines() if s.startswith("hb2.run=")] != ["hb2.run=" + run]:
+                return
+        elif not data.rstrip("\n").endswith("\n[exit 0]") or data.count("[exit ") != 1:
+            return
+    if not re.fullmatch(r"command exit 0\n(?:.*\n)*ALL RUNS STOPPED(?: \([1-9]\d* runs\))?\n", receipt("runs")):
+        return
+    if receipt("confirm") != ("command exit 0\nINSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off\n"
+                              f"ROW OFF: {tag}\n"):
+        return
+    return "SESSION OFF OK: " + tag
+
+try:
+    result = verified()
+except (OSError, ValueError):
+    result = None
+if not result:
+    sys.exit(1)
+print(result)
+PY
+); then
+  out+=("B6: $b6")
+else
+  ok=0
+  out+=("B6 unresolved or evidence incomplete. Stop and follow Emergency.")
 fi
 { echo "calibration morning checks $(TZ=America/Chicago date '+%F %T') CT, run $RUN, watch end: $END, hold: $HOLD"; printf '%s\n' "${out[@]}"; echo "RESULT: $([ $ok = 1 ] && echo ALL CHECKS PASSED || echo OWNER DECIDES)"; } > "$OUT/morning_summary.txt"
 say "$(tail -1 "$OUT/morning_summary.txt")"

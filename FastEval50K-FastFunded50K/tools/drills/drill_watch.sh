@@ -4,7 +4,8 @@
 # state reads and complete account views bounded by deadlines. Handles planned fault windows (fault_started.txt / fault_ended.txt):
 #   - D1 FAULT_ACTIVE: skips tabs_full.py while Simulation is disconnected; keeps state_read.ps1 running to verify heartbeat & HOLD.
 #   - D2 FAULT_ACTIVE: pauses both state_read.ps1 and tabs_full.py while nt_restart_drill.sh owns NinjaTrader; ticks every 5 s.
-# Containment: at most ONE manual_on.ps1 request per evening. Never switches a row off, never cancels/closes/submits orders, never
+# Containment: one manual_on.ps1 request per evening plus at most one for D2 under the runbook’s D2-0 conditions.
+# Never switches a row off, never cancels/closes/submits orders, never
 # answers dialogs, never releases or removes anything, never sends desktop notifications.
 # Usage: drill_watch.sh <run_dir>/drill.env
 set -uo pipefail
@@ -25,7 +26,7 @@ if [ -z "${DRILL_TEST_T:-}" ]; then
   [ "$H" = /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/rehearsal_fe ] || die "H is not the production rehearsal_fe folder"
   [ "$DH" = "$D" ] || die "DH is not this drills folder"
 fi
-for k in DRILL_SIDE HOLD_MIN VERIFIED_RT CASH_ONLY PRE_CONFIRMED_PROFIT PRE_FLOOR PRE_DAY_PNL PRE_MODEL_PROFIT FAULT_MAX_SEC FAULT_AFTER_SEC CUT_DURATION_SEC RESTART_DOWN_SEC AUTO_HANDOFF_OPEN DRILL_KIND DAY EVENING PREV_RUN PREV_ROUTE MVID BUILD H DH START_BALANCE PRE_CASH BASE_EXEC DRILL WINDOW_OPEN ENTRY_LATEST EXIT_LATEST START_BY END_BY PACE_UNTIL; do
+for k in DRILL_SIDE HOLD_MIN VERIFIED_RT CASH_ONLY COST PRE_CONFIRMED_PROFIT PRE_FLOOR PRE_DAY_PNL PRE_MODEL_PROFIT FAULT_MAX_SEC FAULT_AFTER_SEC CUT_DURATION_SEC RESTART_DOWN_SEC AUTO_HANDOFF_OPEN DRILL_KIND DAY EVENING PREV_RUN PREV_ROUTE MVID BUILD H DH START_BALANCE PRE_CASH BASE_EXEC DRILL WINDOW_OPEN ENTRY_LATEST EXIT_LATEST START_BY END_BY PACE_UNTIL; do
   [ -n "$(v "$k")" ] || die "drill.env misses $k"
 done
 [[ "$KIND" = "D1" || "$KIND" = "D2" ]] || die "DRILL_KIND must be D1 or D2"
@@ -68,10 +69,18 @@ left() {
 }
 bound() { local cap=$1 l; l="$(left)"; [ "$cap" -lt "$l" ] && echo "$cap" || echo "$l"; }
 
+reserve_hold() {
+  python3 -I "$D/hold_request.py" "$OUT" "$KIND" "$EVENING" "$1" || {
+    touch "$OUT/unresolved"
+    finding ERROR "HOLD suppressed; evening allowance unavailable; authority unresolved"
+    exit 4
+  }
+}
+
 hold_request() {
   local d="$1" req f rc r l
   req="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; f="$OUT/hold_$(TZ=America/Chicago date +%H%M%S_%N).txt"
-  (set -C; echo "$req" > "$OUT/hold.request") || { finding ERROR "duplicate HOLD suppressed"; exit 4; }
+  reserve_hold "$req"
   say "requesting the manual HOLD"
   l=$(( endsec - $(date +%s) )); [ $l -gt 60 ] && l=60; [ $l -lt 1 ] && l=1
   timeout -k 5 "$l" bash "$D/box_ps.sh" "$H/manual_on.ps1" 60 > "$f" 2>&1; rc=$?
@@ -98,8 +107,8 @@ act() {
       say "unexpected evaluator decision"
       touch "$OUT/unresolved"
       if [ ! -f "$OUT/enable.attempt" ]; then finding ERROR "evaluator failed before an enable attempt"; exit 4; fi
-      if ! (set -C; utc_stamp > "$OUT/hold.request"); then finding ERROR "evaluator failed; a HOLD had already been requested; watch ended"; exit 4; fi
       local req r; req="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; f="$OUT/hold_$(TZ=America/Chicago date +%H%M%S_%N).txt"
+      reserve_hold "$req"
       timeout -k 5 60 bash "$D/box_ps.sh" "$H/manual_on.ps1" 60 > "$f" 2>&1; rc=$?
       if [ $rc -eq 0 ] && grep -q '^Request creation completed' "$f"; then r=completed; else r=failed; fi
       finding ERROR "evaluator failed; manual HOLD request $r at $req, acknowledgment not checked: authority unresolved; watch ended"; exit 4 ;;
@@ -118,7 +127,7 @@ fault_sync() {
   rm -f "$OUT/pause.ack"
   ph="$(phase)"
   if [ -e "$OUT/fault_failed.txt" ]; then
-    finding ERROR "fault recovery unresolved; independent owner verification required"
+    finding ERROR "STOP. Fault recovery unresolved. Keep everything, report in the session and ask the owner."
     exit 4
   fi
   if [ -e "$OUT/fault_ended.txt" ] && [ "$ph" != POST_FAULT ]; then
@@ -137,6 +146,7 @@ deadline_check() {
 }
 
 python3 -I "$D/baseline.py" "$OUT" validate || die "invalid baseline or settings"
+python3 -I "$D/hold_request.py" "$OUT" "$KIND" "$EVENING" || die "HOLD allowance unavailable; defer drill"
 [ "$(date +%s)" -lt "$startsec" ] || die "START_BY has passed"
 trap 'rm -f "$OUT/ready_for_fault.txt" "$OUT/watch.pid" "$OUT/pause.ack"' EXIT
 echo "$$" > "$OUT/watch.pid" || exit 2

@@ -7,17 +7,20 @@ allowed=re.compile(
     r"(?:SIM_CONNECTED=(?:yes|no)|ACTION=(?:connect_clicked|already_connected|disconnect_clicked)"
     r"|INVENTORY paper=[01] ES=[01] NQ=[01]|INDICATOR=[01]|ROLLOVER_WARNINGS \d+"
     r"|announcement remaining: \d+|windows \d+|acknowledged; still open: (?:True|False)"
-    r"|STAGE=(?:welcome_mode|welcome_login|control_center)|OVERLAY=[01]"
+    r"|STAGE=(?:none|welcome_mode|welcome_login|control_center)|OVERLAY=[01]"
     r"|(?:missing|mismatched): \[\]|Saved: top row DEMO / FastEval50K / MNQ 03-27, disabled \| total grid rows 271"
     r"|INSPECTION OK: 271 rows, FastEval50K row 1 (?:on|off), every other row off"
     r"|DEMO (?:FastPass50K|FastEval50K) rows: 0 \| rows 270|enabled accounts: \[\]"
-    r"|REFUSED DIALOG: owner required|new dialogs: \d+|pressed Yes|done)"
+    r"|REFUSED DIALOG: STOP|new dialogs: \d+|pressed Yes|done)"
 )
 for line in lines[:-1]:
     if line.startswith("[job.sh] still running") or line.startswith("[exit "):
         sys.exit(9)
     if allowed.fullmatch(line):
         print(line)
+    elif name=="nt_stage.py" and line.lstrip().startswith(("STAGE=", "OVERLAY=")):
+        # Preserve ambiguity without retaining arbitrary desktop text.
+        print("STAGE=invalid")
     elif name=="hello.py" and re.match(r"^job agent ok(?: |$)",line):
         print("job agent ok")
     elif name=="check.py" and line.endswith("still open: False"):
@@ -35,7 +38,9 @@ for line in lines[:-1]:
             print(line)
         else:
             print("unrecognized enable detail")
-    elif name=="drill_reconcile.py" and line.startswith(("BASELINE_JSON: ","REPLACEMENT_JSON: ","HISTORY_JSON: ","drill arithmetic: ","RESULT: RECONCILED")):
+    elif name=="drill_reconcile.py" and (
+            line in ("fee_check_ok=True", "fee_check_ok=False") or
+            line.startswith(("BASELINE_JSON: ","REPLACEMENT_JSON: ","HISTORY_JSON: ","drill arithmetic: ","RESULT: RECONCILED"))):
         print(line)
     elif name=="tabs_full_drill.py" and line.startswith(("Orders: grid rows ","Positions: grid rows ","Executions: grid rows ","Accounts: grid rows ","    {","SUMMARY: DEMO orders ","RESULT: COMPLETE")):
         print(line)

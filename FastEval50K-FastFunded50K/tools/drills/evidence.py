@@ -33,8 +33,12 @@ def fault_times(folder, env, st):
             raise ValueError("outage heartbeat")
     return begin, down, end
 
+def entry_cash_ready(st, env):
+    return float(env["CASH_ONLY"]) == -1 or st["entry_cash"] is not None
+
 def can_inject(st, env, now):
     return (st["phase"] == "IN_TRADE" and st["fault_ready"]
+            and entry_cash_ready(st, env)
             and st["entry"] and st["legs"]["stop"] and st["legs"]["target"] and not st["exit"] and not st["hold"] and not st["end"]
             and not st["fault_started"] and st["kind"] == env["DRILL_KIND"] and st["evening"] == env["EVENING"]
             and now < datetime.fromisoformat(st["deadline"])

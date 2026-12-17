@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One supervised cut. The independent recovery route remains staffed until verified.
+# The session monitors the independent route throughout the cut and recovery.
 set -uo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 . "$D/transport.sh" || exit 78
@@ -27,7 +27,7 @@ restore() {
     esac
     sleep "$poll"
   done
-  echo "ALERT Simulation recovery unverified. Owner recovery required."
+  echo "STOP. Simulation recovery unverified. Keep everything, report in the session and ask the owner."
   return 9
 }
 finish_cut() {

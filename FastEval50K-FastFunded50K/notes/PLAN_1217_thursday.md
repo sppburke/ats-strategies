@@ -20,28 +20,49 @@ I=`B/install_fe`, H=`B/rehearsal_fe`, C=`B/cal_fe`, O=`B/ord_fe`, D=`B/drills`, 
 | DONE Wed ~18:05 | G | 22 tool files deployed (backups `B/backup_before_tools44_1216/`), `V44=5457cd1b...` pinned, `stage_fe.sh v44` run once (src = v44, TAG 1216) | done |
 | DONE Wed 18:45 (5 files archived, DEMO files now: 0; window fix after a live STOP) | AR | archive tonight's v43 DEMO state, after R154 approves the tool (reviewed copy `B/review_archive`; fixes applied in place; it runs from where it is, its paths are relative to `B`): `bash B/impl_archive/archive/archive_state_fe.sh v43_1216` (outside the guard windows) | `ARCHIVED <n> files ...`, `DEMO files now: 0`, step 12 job confirms 0 |
 | 14:35 wake | A0 | `bash I/stage_fe.sh v44` again (TAG becomes 1217) | `src = v44`, header DONE |
-| before 15:30 | A0a/A0b | A0a: the predecessor FastPass50K folder with the OLD tools (`B/rehearsal`), REF `H/1216_sr_a0a_142158.txt` (dry run Wed 19:1x: A0A STATE UNCHANGED, ALL RUNS STOPPED (1 runs)); A0b: no DEMO FastPass50K or FastEval50K row (A13 removed it). The FastEval50K folder is empty since AR | as RUNBOOK_fe.md |
-| before 16:00 | A1 | `bash I/launch_fe.sh` (upgrade v43 -> v44) | INSTALL DONE, every step passing |
-| 16:52 wake | A2-A13 | flat tests with v44 (`DAY=2026-12-18`); `diag_conn.py` after A4 and A11 (the pair may still appear: C4 defers and clears it) | all PASS |
-| by 18:05 | B0-B2 | calibration for 18:30 (RUNBOOK_cal_fe.md; P3 evaluated with the C4-aware tools); `ats-chain-b8` after B0 | watch running |
-| ~18:50 | W | END finding -> tell the owner -> owner switches the calibration row off -> `bash C/cal_morning.sh R/cal.env` (B7) -> B8 (chain) -> M4 removal | as before |
+| before 15:30 | A0a/A0b | A0a: the predecessor FastPass50K folder with the OLD tools (`B/rehearsal`), REF `H/1216_sr_a0a_post_190342.txt` (the full OLD read of Wed 19:03, after Wednesday's sequence ended, I153 1.2; it matches the 14:22 read: A0A STATE UNCHANGED, ALL RUNS STOPPED (1 runs)); A0b: no DEMO FastPass50K or FastEval50K row (A13 removed it). The FastEval50K folder is empty since AR | as RUNBOOK_fe.md |
+| before 16:00 | A1 | `bash I/launch_fe.sh` (upgrade v43 -> v44). The v43 step-10 seed files were archived Wed 20:2x to `I/seed_v43_1216/` (I153 1.1), so step 10 seeds v44's own loaded module id: require both first-attempt seed messages in the install log; never re-archive on a v44 retry | INSTALL DONE, every step passing |
+| 16:52 wake | A2-A13 | flat tests with v44 (`DAY=2026-12-18`; `source I/flat_env_1217.sh` only after A1; its SR/SE keep the audit and release lines and real exit codes, I153 1.5); `diag_conn.py` after A4 and A11 (the pair may still appear: C4 defers and clears it). Row setup took ~7m40s on Wednesday: wait for `ROW READY (disabled): flat`. If A3 fails before its first record (records=0): confirm the row is off/absent and refer to the owner (I153 1.6) | all PASS |
+| by 18:05 / 18:06-18:12 | B0-B2 | calibration for 18:30 (RUNBOOK_cal_fe.md as fixed by I155; P3 with the C4-aware tools): B0/B1 by 18:05, B2 18:06-18:12, B3 qualified by 18:24:30; cal.env one assignment per line (EVENING=2026-12-17, DAY=2026-12-18, BUILD=v44, PREV_ROUTE=r2, the A11 run id, the new loaded MVID); after B0 `systemd-run --user --unit=ats-chain-b8 --collect bash "$C/chain_b8.sh" "$R"` | watch running |
+| ~18:50 | W | END finding (its body starts `NORMAL:` or `HELD`) -> report in the session -> the SESSION checks positions and working orders and switches the calibration row off (decision 21; tool from I163a, `session_off_fe.sh`; on any exposure, working order or doubt: no switch-off, ask the owner) -> `bash "$C/cal_morning.sh" "$R/cal.env"` (B7; final summary verdict required) -> B8 (chain) -> M4: the SESSION removes the disabled calibration row (decision 20; `session_remove_fe.sh`, verified with J `"$H/fp_5_remove_old_check.py" 300`; I153 2.3, 3.3) -> the record swap (decision 20, Path B; `recswap/` after R157), any time before Sun ~16:45 outside the guard windows. HOLD, ERROR or TIMEOUT: the emergency instructions at once | as before |
 
 If v44 is not approved and deployed by ~14:30: keep v43, no calibration Thursday (it would hold), and repeat this plan on Friday's break.
 
 ## Friday 18 Dec to Wednesday 23 Dec
 
-- Fri 16:00: FastFunded50K v5 Analyzer check (`IF/stage_ff.sh v5` at the 15:25 wake ats-wake-1218f, then `IF/launch_ff.sh`): v5 approved
-  (R155 FF5 READY), its tools deployed and V5 pinned on Wed 16 Dec ~18:58 (RUNBOOK_ff.md, Friday heading).
+- Fri 18 Dec: no box install. The FastFunded50K v5 Analyzer install moves to **Wed 23 Dec 16:00** (wake ats-wake-1223f at 15:25;
+  `IF/stage_ff.sh v5`, `IF/launch_ff.sh`, RUNBOOK_ff.md): it recompiles NinjaTrader.Custom.dll and would change FastEval50K's loaded
+  module id in the middle of its DEMO evidence (I156 S1, I157 1.1); after the multi-micro session ends Wednesday the FastEval chain is
+  complete. FastFunded's DEMO sessions still start Sun 27 Dec. The Friday break is free for the post-calibration record recovery (I161).
 - Sat 19 Dec (owner): LucidPro 50K purchase + VPS per `NOTES/SATURDAY_1219.md` (its STOP conditions first).
-- Sun 20 Dec 17:02: one-micro ordinary row ON (`O/RUNBOOK_ord_fe.md`, B8's fee values; Monday's trading date).
-- Mon 21 Dec: owner switches off after the 14:35 check; 17:02 multi-micro row ON (MaxMicros 40; Tuesday's trading date).
-- Tue 22 Dec: owner switches off after the 14:35 check; drills that evening per `D/RUNBOOK_drills_fe.md` (D1 18:30, D2 ~20:00 only after
-  a clean D1; owner present ~18:15-21:30; D2's restart consent in the session).
-- Wed 23 Dec: the first live trade (Stage 2, MaxMicros 1) only with the owner's explicit go after the drills; C4 re-verified on the Lucid
-  connection at its Stage 1 flat start (GOLIVE C4). Thu 24 Dec is a shortened session (GOLIVE P6).
-- FastFunded50K: v5 = v4 + the same C4 change before its DEMO sessions (`B/ord_ff`, after FastEval's sessions and drills): I144.
+- Sun 20 Dec 17:02: one-micro ordinary row ON (`O/RUNBOOK_ord_fe.md`, B8's fee values; Monday's trading date). Loaded module id: Thursday's
+  `install_fe/10_loaded_mvid.txt` (nothing recompiles until the FastFunded install on Wed 23; I161 Q9 caught the earlier stale
+  line); an NinjaTrader restart before Sunday is decided with the record recovery (I161 Q1/Q2). Sunday/Monday runbook fixes (S1-S4, calendar example,
+  startup evidence for D1, Monday switch-off/row removal/timer retirement) follow in one round with I157's Monday findings.
+- Mon 21 Dec (owner decision 17, "Drills Mon, live Tue 22"): the SESSION switches the one-micro row off after the 14:35 check and removes it
+  (decisions 20-21); drills that evening per `D/RUNBOOK_drills_fe.md` (D1 18:30, D2 ~20:00 only after a clean D1), run by the session
+  ALONE (decision 22, "Run them without me": standing consent for D2's DEMO restart; the session resolves a leftover DEMO position and
+  stops on anything unexpected; the owner is NOT needed Monday); then the readiness review (I151's tools) on the calibration, one-micro and drill evidence.
+- Tue 22 Dec: the first live trade (Stage 2, MaxMicros 1) only with the owner's explicit go after the drills and the readiness review;
+  C4 re-verified on the Lucid connection at its Stage 1 flat start (GOLIVE C4). 17:02: the multi-micro DEMO row ON on the test machine
+  (MaxMicros 40; Wednesday's trading date), required before full size.
+- Sat 19 - Mon 21 Dec: live-host qualification on the VPS (R144 §4 item 4): `verify_live_install.ps1` over the restricted SSH, one
+  live-watch check cycle, the hand-off helpers with the row off (owner runs them on the VPS).
+- Mon 21 Dec night: one real-money readiness evidence review (R144 §4 item 2 and backlog 1b/1d; use the item-by-item checklist in
+  `2026-12-08-per-future/reports/I164b_latertriage.md` §5, 16 Dec: no code needed before Saturday's VPS install): resolve the later-list items against
+  the actual provider evidence of the calibration, the one-micro session and the drills (multi-micro evidence before full size) (cash postings, competitive
+  executions, reconnect replay); a code round only if an item applies (it would move the first live trade).
+- Wed 23 Dec: live continues at 1 micro; the SESSION switches the DEMO multi-micro row off after the 14:35 check (decision 21); the owner switches the live row off
+  before 17:00 CT (Thu 24 is a shortened session, GOLIVE P6; check CME's calendar). Full size after the multi-micro evidence and the
+  fee reconciliation (owner decision 4), next after the holiday break.
+- FastFunded50K: v5 (approved) for its DEMO sessions (`B/ord_ff`) after FastEval's sessions and drills: from the first full session
+  after the drills (Thu 24 is shortened, Fri 25 closed: realistically Sun 27 Dec 17:02, one-micro then multi-micro); needed when the
+  evaluation is passed; R145's funded notes (backlog 1e) before funded real money.
 - Live tools (owner 16 Dec ~18:20, decisions 13-14): FINAL Wed 19:30 (R156 READY AFTER FIXES; I148/I149 applied, confirmed): slot +
   morning checks `B/impl_livewatch/live_watch/` and hand-off helpers `B/impl_livehandoff/`; set up with the VPS from Saturday
   (SETUP_HOST.diff, INSTALL_LIVE.diff, RECOVERY.diff; live.env with an absolute LIVE_ENV path), in use from the first live trade.
+- Holiday calendar (16 Dec ~20:40, web search, secondary sources NOT yet verified against CME's own table, which did not render: crosstrade.io, quantvps.com, lpfutures.com, docs.atomiktrading.io, pipback.com, marketframework.com): Thu 24 Dec equity index early close 12:15 CT (one source lists regular hours); Fri 25 Dec closed, reopen Sun 27 Dec 17:00 CT; Thu 31 Dec regular 16:00 close with no evening session; Fri 1 Jan closed, reopen Sun 3 Jan 17:00 CT. So the live evaluation pauses from Wed 23 Dec 17:00 (row off) to Sun 27 Dec 17:00 (owner switches it back on); verify on cmegroup.com/trading-hours during Saturday's setup.
 - Shortened sessions (decision 16): Thu 24 Dec (check CME's calendar): the owner switches the live row off before 17:00 CT Wed 23 Dec;
   remind the owner in the session on Tue 22 Dec evening and Wed 23 Dec morning. Fee cap (decision 15): 4 attempts (~$625).
+
+Wake timers (16 Dec 21:15; `systemctl --user list-timers 'ats-wake-*'`): Thu 09:00 / 14:35 / 16:52, Sun 20 15:30, Mon 21 14:40, Tue 22 15:30, Wed 23 14:40 and 15:25. Each writes a FINDING that wakes the session's waiter. They are transient: after a reboot run `bash NOTES/wake_timers_1217.sh`.

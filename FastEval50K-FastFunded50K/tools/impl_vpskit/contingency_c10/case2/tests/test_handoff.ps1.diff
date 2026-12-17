@@ -1,0 +1,20 @@
+--- a/test_handoff.ps1
++++ b/test_handoff.ps1
+@@ -14,7 +14,7 @@
+ $account = 'QX-private-672985164'
+ $stem = 'QX_private_672985164'
+ $second = 'HX_second_45732109'
+-$canaries = @($account, $stem, $second, $run, 'POISON', 'QX', '07890241293', 'dEmOforbid', 'sIMforbid', $docs)
++$canaries = @($account, $stem, $second, $run, 'POISON', 'QX', '07890241293', 'pLaYbAcK101', 'sIM101', 'sIMforbid', $docs)
+ $stop = "2026-12-16 17:00:01.000 watchdog stopped, recovery required=False , stateOk=True, validated=True, run=$run"
+ $log = "2026-12-16 17:00:00.000 POISON $account`r`n$stop`r`n"
+ $hb = "dispatchUtc=2026-12-16T22:59:59.0000000Z`nlastCompletedAuditUtc=2026-12-16T22:59:59.0000000Z`ncompleted=True`nheld=True`nrun=$run`nmanualHold=True`nstateOk=True`nvalidated=True`nrecoveryRequired=False`n"
+@@ -141,7 +141,7 @@
+ Invoke-Checked off 'REFUSED - use' '../FastEval50K'
+ Assert-True (![IO.Directory]::GetFileSystemEntries($dir).Length) 'created something without a record'
+ 
+-foreach ($bad in 'dEmOforbid','sIMforbid','07890241293') {
++foreach ($bad in 'pLaYbAcK101','sIM101','07890241293') {
+     New-Case 'forbidden stem' -Empty
+     [IO.File]::WriteAllText("$dir/$bad.txt",$record.Replace($account,$bad))
+     Invoke-Checked on 'REFUSED - invalid'
