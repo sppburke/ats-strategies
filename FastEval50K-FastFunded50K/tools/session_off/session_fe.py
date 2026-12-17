@@ -1,6 +1,8 @@
 """Local controller for the two supervised FastEval50K DEMO row operations."""
-from datetime import datetime, timedelta
+from datetime import datetime
 import fcntl
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -11,36 +13,24 @@ import tempfile
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-from cal_fe.cal_eval import FLAGS, parse_sr, parse_tf, utc
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from cal_fe.cal_eval import parse_tf
+from cal_fe.evidence import (Stop, require, read, field, INSPECTION, FAILURES, job, flat_view,
+                             disabled, inspected, heartbeat, stopped, watch, normal,
+                             accepted, affirmative)
 from ord_fe.slots import after_guard
 
+HERE = Path(__file__).resolve().parent
 H = HERE.parent / "rehearsal_fe"
 GUARD = "/mnt/data/orderflox-research/box/guard.sh"
 JOB = "/mnt/data/orderflox-research/box/a7/job.sh"
 MASK = "/mnt/data/orderflox-research/playback/mask.py"
 CT = ZoneInfo("America/Chicago")
-INSPECTION = "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off"
+REPORT = HERE.parent.parents[1] / "2026-12-08-per-future/reports/R149_cal_evidence.md"
 KILL_GRACE = 5
 MASK_LIMIT = 30
 SCAN_LIMIT = 650
 MASK_BOUND = MASK_LIMIT + KILL_GRACE
-
-
-class Stop(Exception):
-    """Only fixed messages and local step labels may reach the terminal."""
-
-
-def require(condition, reason):
-    if not condition:
-        raise Stop(reason)
-
-
-def field(lines, prefix):
-    matches = [line for line in lines if line.lstrip().startswith(prefix)]
-    require(len(matches) == 1, "missing or ambiguous " + prefix.rstrip(": "))
-    return matches[0]
 
 
 # Keep decimals (including fractional seconds), ISO dates/times and hex IDs.
@@ -55,6 +45,46 @@ NUMBER = re.compile(
 def redact(data):
     data = LABEL.sub(rb"\1", data)
     return NUMBER.sub(lambda m: b"[redacted]" if m[1] else m[0], data)
+
+
+def unique(pairs):
+    data = dict(pairs)
+    require(len(data) == len(pairs), "duplicate evidence key")
+    return data
+
+
+def load(path):
+    return json.loads(read(path), object_pairs_hook=unique)
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def account_history(masked):
+    # Only parse a complete masked view. Never persist its diagnostics or account row.
+    with tempfile.NamedTemporaryFile() as tmp:
+        tmp.write(LABEL.sub(rb"\1", masked))
+        tmp.flush()
+        view, _ = parse_tf(tmp.name, strict=True)
+    require(view and not view["nonterm"] and not view["pos"], "incomplete history")
+    history = {"cash": view["cash"]}
+    for key, fields in (
+        ("orders", ("Instrument", "Action", "Type", "Quantity", "Limit", "Stop", "State",
+                    "Filled", "Avg. price", "Name", "OCO", "Time")),
+        ("execs", ("Instrument", "Action", "Quantity", "Price", "Time", "E/X", "Order ID", "Name", "Commission")),
+    ):
+        rows = history[key] = {}
+        for row in view[key]:
+            ident = row.get("ID", "")
+            if key == "orders":
+                require(re.fullmatch(r"[0-9]{6,}", ident), "invalid order ID")
+            else:
+                oid = row.get("Order ID", "")
+                require(oid in history["orders"] and re.fullmatch(oid + r"_[0-9]+", ident), "invalid fill ID")
+            require(ident not in rows, "duplicate transaction")
+            rows[ident] = {k: row[k] for k in fields if k in row}
+    return history
 
 
 def clear_interval(seconds):
@@ -89,12 +119,39 @@ def private_launcher():
 
 
 class Session:
-    def __init__(self, folder, mode, tag):
+    def __init__(self, folder, mode, tag, expected):
         self.folder = Path(folder)
-        self.folder.mkdir(parents=True, exist_ok=True)
+        require(self.folder.is_dir() and not self.folder.is_symlink(), "existing run directory required")
         self.tag = tag
         self.prefix = f"{tag}_{mode}"
-        require(not any(self.folder.glob(self.prefix + "_*.txt")), "existing receipts for this tag")
+        self.mode = mode
+        self.history_path = self.folder / f"{self.prefix}_history.json"
+        self.views = {}
+        self.expected = expected
+        if tag.startswith("cal_"):
+            require(tag.startswith("cal_b6" if mode == "off" else "cal_m4"), "wrong calibration operation")
+        require(self.expected and re.fullmatch("[0-9a-f]{32}", self.expected), "full expected run required")
+        self.check_run()
+        require(not any(self.folder.glob(self.prefix + "_*")), "existing receipts for this tag")
+
+    def check_run(self):
+        require(self.folder.is_dir() and not self.folder.is_symlink(), "invalid run directory")
+        if self.tag.startswith("ord_"):
+            require(re.fullmatch(r"ord_(?:one|multi)(?:_r[0-9]+)?", self.tag), "wrong ordinary operation")
+            pin = load(self.folder / "pin.json")
+            require(isinstance(pin, dict) and pin.get("run") == digest(self.expected), "ordinary pin mismatch")
+            if self.tag.startswith("ord_one"):
+                require(pin["day"] == "2026-12-21", "wrong ordinary date")
+            else:
+                require(self.mode == "off", "multi switch-off only")
+            return
+        state = watch(self.folder)
+        require(state["run"] == self.expected, "watch run mismatch")
+        if self.tag.startswith("cal_"):
+            normal(state)
+            if self.mode == "remove":
+                accepted(self.folder, state["run"])
+                affirmative(REPORT)
 
     def receipt(self, step):
         return self.folder / f"{self.prefix}_{step}.txt"
@@ -107,7 +164,7 @@ class Session:
                                   stderr=subprocess.STDOUT)
             out.write(f"command exit {proc.returncode}\n".encode())
             raw = proc.stdout.replace(b"\r", b"")
-            if step == "state":  # Same PowerShell framing filter as box_ps.sh.
+            if step in ("state", "prestate"):  # Same PowerShell framing filter as box_ps.sh.
                 raw = b"\n".join(s for s in raw.split(b"\n") if b"<Objs" not in s and not s.startswith(b"#< CLIXML"))
             mask = subprocess.run(["timeout", "-k", str(KILL_GRACE), str(MASK_LIMIT), sys.executable, "-IB", MASK],
                                   input=raw, stdout=subprocess.PIPE,
@@ -124,14 +181,20 @@ class Session:
             return
         lines = [s for s in data.decode().split("\n") if s.strip()]
         require(proc.returncode == 0, step + " command failed")
-        failures = ("STOP:", "[job.sh] still running", "NOT VERIFIED:", "Traceback ")
-        require(lines and not any(s.lstrip().startswith(failures) for s in lines),
+        require(lines and not any(s.lstrip().startswith(FAILURES) for s in lines),
                 step + " incomplete or failed")
+        if step in ("before", "after"):
+            self.views[step] = account_history(mask.stdout)
         return lines
 
     def box(self, step, seconds, *command, reserve=0):
+        self.check_run()
         self.run("guard_" + step, 10, "bash", GUARD, guard=True)
         clear_interval(max(seconds + KILL_GRACE + MASK_BOUND, reserve))
+        self.check_run()
+        if step in ("disable", "remove"):
+            sample = "prestate" if step == "disable" else "state"
+            heartbeat(self.receipt(sample), self.expected, frozen=step == "remove")
         return self.run(step, seconds, *command)
 
     def job(self, step, name, seconds=300, reserve=0):
@@ -146,20 +209,40 @@ class Session:
             # Include transport headroom as in ord_fe/controller.py.
             lines = self.box(step, SCAN_LIMIT if seconds == 570 else 330,
                              "bash", launcher, script, str(seconds), reserve=max(seconds + 159, reserve))
-        require(lines[-1] == "[exit 0]" and sum(s.count("[exit ") for s in lines) == 1,
-                step + " job not confirmed")
+        job(lines)
         return lines
 
     def flat(self, step):
         lines = self.job(step, "tabs_full.py")
-        require(field(lines, "RESULT:") == "RESULT: COMPLETE", step + " account view unresolved")
-        field(lines, "SUMMARY:")
-        view, _ = parse_tf(self.receipt(step), strict=True)
-        require(view and not view["nonterm"] and not view["pos"]
-                and not any(s.lstrip().startswith(("POSITION:", "NON-TERMINAL:")) for s in lines),
-                step + " position, working order or uncertain account view")
+        flat_view(self.receipt(step), lines)
+        view = self.views[step]
+        comparison = dict(run=self.expected, views=self.views, matched=False)
+        try:
+            if self.tag.startswith("ord_one"):
+                from session_off.history import compare_archive
+                final = self.folder / "2026-12-21_midday"
+                archive = load(final / "history.before.json")
+                report = load(final / "evidence.json")
+                require(read(final / "summary.txt") == "ORD OK midday\n" and report["reconciled"] is True
+                        and report["archive"] == digest(archive)
+                        and archive["manual_ids"] == load(self.folder / "manual_ids.json"),
+                        "ORD archive not confirmed")
+                compare_archive(view, archive)
+                comparison["archive"] = report["archive"]
+            previous = self.folder / f"{self.tag}_off_history.json"
+            if self.mode == "remove" and previous.exists():
+                off = load(previous)
+                require(off["run"] == self.expected and off["matched"] is True
+                        and off["views"]["after"] == view, "switch-off history mismatch")
+            require(view == self.views["before"], "account history changed")
+            comparison["matched"] = True
+        finally:
+            if step == "after" or self.mode == "remove" or not comparison["matched"]:
+                with self.history_path.open("x") as out:
+                    json.dump(comparison, out, sort_keys=True)
+                    out.write("\n")
 
-    def stopped(self):
+    def read_state(self, step):
         # One strict guard and one receipt writer. Request the full log with
         # empty SINCE, as in box_ps.sh, without its second permissive guard.
         source = (H / "state_read.ps1").read_bytes()
@@ -167,36 +250,28 @@ class Session:
         with tempfile.TemporaryDirectory() as tmp:
             reader = Path(tmp) / f"state_read_{uuid4().hex}.ps1"
             reader.write_bytes(source.replace(b"__SINCE__", b""))
-            lines = self.box("state", 120, "env", "A7_TIMEOUT=90", "bash", Path(JOB).with_name("run.sh"), reader)
-        state = self.receipt("state")
-        kv, _ = parse_sr(state)
-        keys = [s.partition("=")[0] for s in lines if s.startswith(("hb1.", "hb2.", "nowUtc", "log."))]
-        require(kv and len(keys) == len(set(keys)), "incomplete or ambiguous state read")
-        first, second = utc(kv["nowUtc"]), utc(kv["nowUtc2"])
-        require(second - first >= timedelta(seconds=7), "invalid box times")
-        require(all(kv["hb1." + k] == kv["hb2." + k] for k in ("run", "dispatchUtc", "lastCompletedAuditUtc") + FLAGS),
-                "heartbeat still changing")
-        dispatch, audit = utc(kv["hb1.dispatchUtc"]), utc(kv["hb1.lastCompletedAuditUtc"])
-        require(max(dispatch, audit) <= first + timedelta(seconds=2)
-                and (kv["hb1.completed"] != "True" or dispatch <= audit), "invalid frozen heartbeat")
+            self.box(step, 120, "env", "A7_TIMEOUT=90", "bash", Path(JOB).with_name("run.sh"), reader)
+        state = self.receipt(step)
+        heartbeat(state, self.expected, frozen=step == "state")
+        return state
+
+    def stopped(self):
+        state = self.read_state("state")
         lines = self.run("runs", 30, sys.executable, "-IB", H / "runs_check.py", state)
-        verdict = field(lines, "ALL RUNS")
-        require(lines[-1] == verdict and re.fullmatch(r"ALL RUNS STOPPED(?: \([1-9]\d* runs\))?", verdict),
-                "runs not confirmed stopped")
+        stopped(lines)
 
     def inspect(self):
-        lines = self.job("inspect", "fp_3_inspect_off.py", 570)
-        require(field(lines, "INSPECTION OK") == INSPECTION, "disabled row not confirmed")
+        inspected(self.job("inspect", "fp_3_inspect_off.py", 570))
 
     def off(self):
         self.flat("before")
+        # Both live samples must name the independently identified run.
+        self.read_state("prestate")
         # Reserve the post-disable mask, guard (including its mask) and inspection
         # before committing to the pair. The inspection also gets a fresh guard.
         reserve = SCAN_LIMIT + KILL_GRACE + MASK_BOUND + 10 + KILL_GRACE + MASK_BOUND + 570 + 159
         lines = self.job("disable", "fp_4_disable.py", 570, reserve=reserve)
-        require(sum(line in ("DEMO off", "DEMO already off") for line in lines) == 1
-                and field(lines, "DEMO final observed state:") == "DEMO final observed state: False"
-                and field(lines, "enabled accounts:") == "enabled accounts: []", "disable not confirmed")
+        disabled(lines)
         self.inspect()
         lines = self.run("confirm", 10, "bash", HERE / "confirm_off.sh", self.tag,
                          self.receipt("disable"), self.receipt("inspect"))
@@ -225,14 +300,18 @@ class Session:
 
 def main():
     os.umask(0o077)
-    require(len(sys.argv) == 4, "expected evidence directory and tag")
-    mode, folder, tag = sys.argv[1:]
+    require(len(sys.argv) in (4, 5), "expected run directory, tag and full run ID")
+    mode, folder, tag, *expected = sys.argv[1:]
     require(mode in ("off", "remove") and folder and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", tag)
             and redact(tag.encode()) == tag.encode() and not tag.isdigit(), "invalid arguments")
     # Serialize both operations even if the caller uses different evidence folders.
     with open(__file__) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        session = Session(folder, mode, tag)
+        if not expected:
+            # B6, M4 and drill runbooks supply the independent full ID via their saved watch.
+            require(re.fullmatch(r"(cal_b6|cal_m4|d1|d2)(?:_r[0-9]+)?", tag), "full expected run required")
+            expected = [watch(Path(folder))["run"]]
+        session = Session(folder, mode, tag, expected[0])
         if mode == "off":
             session.off()
             print("SESSION OFF OK: " + tag)
@@ -247,6 +326,6 @@ if __name__ == "__main__":
     except Stop as exc:
         print("STOP: " + str(exc))
         sys.exit(1)
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError, subprocess.SubprocessError):
         print("STOP: busy, invalid evidence or local command failure")
         sys.exit(1)

@@ -542,7 +542,7 @@ if a.stage == "d2_check":
         settle("verified disabled row",row[-1]=="[exit 0]" and
                "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off" in row and
                not any(l.startswith("[job.sh] still running") for l in row))
-        args = [sys.executable,"-I",__file__,"stopped",str(offline),*sys.argv[3:],"--route","d2","--expect-recovery","True"]
+        args = [sys.executable,"-IB",__file__,"stopped",str(offline),*sys.argv[3:],"--route","d2","--expect-recovery","True"]
         settle("offline stopped chronology and settlement",subprocess.run(args,capture_output=True,timeout=60).returncode==0)
         def snapshot(lines):
             return sorted(l for l in lines if l.startswith(("hb1.","hb2.","rec.","recmeta.","log.sha256=")))

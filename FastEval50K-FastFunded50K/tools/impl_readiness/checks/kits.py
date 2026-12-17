@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 BOT = Path(__file__).resolve().parents[2]
 ORD = BOT / "ord_fe"
 sys.dont_write_bytecode = True
-sys.path[:0] = [str(BOT / d) for d in ("cal_fe", "drills", "rehearsal_fe", "ord_fe")]
+sys.path[:0] = [str(BOT / d) for d in ("cal_fe", "drills", "rehearsal_fe", "ord_fe", "")]
 import cal_eval as cal
 import drill_eval as drill
 import baseline
@@ -23,6 +23,7 @@ import evidence
 import observations
 import log_grammar as grammar
 import slots
+import sunday
 
 CT = ZoneInfo("America/Chicago")
 HEX = r"[a-f0-9]{64}"
@@ -57,6 +58,16 @@ def read(path):
     return path.read_text(encoding="utf-8-sig")
 
 
+def absent(path):
+    need(not path.exists() and not path.is_symlink())
+
+
+def local(value):
+    """Convert a UTC receipt timestamp to the naive CT used in the kits."""
+    need(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,7})?(?:Z|\+00:00)", value))
+    return drill.utc(value).astimezone(CT).replace(tzinfo=None)
+
+
 def data(path):
     def invalid(_):
         raise ValueError()
@@ -80,14 +91,39 @@ def only(folder, pattern):
 def receipt(path, expected):
     lines = read(path).rstrip().splitlines()
     need([s for s in lines if s.startswith("RESULT:")] == ["RESULT: " + expected])
-    need(not any(s.startswith(("FAIL", "[job.sh] still running")) for s in lines))
+    need(not any(s.lstrip().startswith(("FAIL", "STOP", "[job.sh] still running", "Traceback ")) for s in lines))
+    exits = [s for s in lines if "[exit " in s]
+    need(not exits or exits == lines[-1:] == ["[exit 0]"])
     return lines
 
 
 def stage(path, name, rid):
     lines = read(path).splitlines()
-    need([s for s in lines if s.startswith("VERDICT")] == [f"VERDICT {name}: PASS | run {rid}"])
-    need(not any(s.startswith("FAIL") for s in lines))
+    need([s for s in lines if s.startswith("VERDICT")] == lines[-1:] == [f"VERDICT {name}: PASS | run {rid}"])
+    need(all(s.startswith(("PASS ", "accepted audit (the next stop's --min-audit): ",
+                           "A10 release argument (log lines:digest): ")) for s in lines[:-1]))
+
+
+def diagnostic(path, rid, deferred):
+    """Replay P3 from the retained read. The kit prints its verdict to stdout only."""
+    script = BOT / "cal_fe/diag_conn.py"
+    argv, search = sys.argv, sys.path[:]
+    out, err = StringIO(), StringIO()
+    try:
+        sys.argv = [str(script), str(path), rid]
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                runpy.run_path(str(script))
+            except SystemExit as exc:
+                need(exc.code == 0)
+            else:
+                raise ValueError()
+    finally:
+        sys.argv, sys.path[:] = argv, search
+    lines = out.getvalue().splitlines()
+    expected = "CONNECTING AT START: " + ("yes" if deferred else "no")
+    need(not err.getvalue() and [s for s in lines if s.startswith("CONNECTING AT START")] == lines[-1:] == [expected])
+    need(one(s for s in lines if s.startswith("run ")).startswith(f"run {rid[:8]}: "))
 
 
 def offline_stage(script, path, name, day, *args):
@@ -96,11 +132,16 @@ def offline_stage(script, path, name, day, *args):
     argv, search = sys.argv, sys.path[:]
     try:
         sys.argv = [str(script), name, str(path), "--day", day, *args]
-        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
             try:
                 runpy.run_path(str(script))
             except SystemExit as e:
-                need(e.code == 0)
+                need(e.code == 0 and not err.getvalue())
+                rid = state(path)[0]["hb2.run"]
+                verdict = f"VERDICT {name}: PASS | run {rid}"
+                lines = out.getvalue().splitlines()
+                need([s for s in lines if s.startswith("VERDICT")] == lines[-1:] == [verdict])
                 return
         raise ValueError()
     finally:

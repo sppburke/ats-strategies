@@ -160,10 +160,17 @@ t1; t2; t3; t4; t5; t6; independent_verified
 TD="$(mktemp -d)"; mk "$TD" D1 yes yes
 sed -i 's/D1_OPEN_HELD/D1_OPEN_HANDOFF/' "$TD/run/state.json"
 total=$((total+1))
-if run_post "$TD" && grep -qx 'RESULT: ALL CHECKS PASSED' "$TD/run/post_summary.txt" &&
-   grep -q 'A10 release argument' "$TD/run/post_summary.txt"; then
-  echo "ok   acknowledged D1_OPEN_HANDOFF with delegated bracket exit"; good=$((good+1))
-else echo "FAIL acknowledged D1_OPEN_HANDOFF with delegated bracket exit"; fi
+if ! run_post "$TD" && ! grep -q 'A10 release argument' "$TD/run/post_summary.txt"; then
+  echo "ok   D1_OPEN_HANDOFF is a HOLD code only"; good=$((good+1))
+else echo "FAIL HOLD code accepted as END"; fi
+rm -rf "$TD"
+TD="$(mktemp -d)"; mk "$TD" D1 yes yes
+exec 7> "$TD/run/.post.lock"; flock -n 7 || exit 2
+total=$((total+1))
+if ! run_post "$TD" && [ ! -e "$TD/run/post_summary.txt" ]; then
+  echo "ok   busy POST lock exits nonzero"; good=$((good+1))
+else echo "FAIL busy POST lock"; fi
+exec 7>&-
 rm -rf "$TD"
 for sc in missing noentry emergency emergency_route missing_authority premature manual_closer ack unexpected independent unverified badpost unresolved early; do adverse "$sc"; done
 echo "drill_post cases $total, as intended $good"

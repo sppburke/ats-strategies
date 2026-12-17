@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from slots import after_guard, due, MINUTE, trading_day
+import sunday
 
 FINDINGS = Path("/mnt/data/orderflox-research/box/watch/findings")
 GUARD = "/mnt/data/orderflox-research/box/guard.sh"
@@ -35,7 +36,7 @@ def require(test):
 
 
 def read(path):
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(), object_pairs_hook=sunday.unique)
 
 
 def write(path, data):
@@ -49,34 +50,51 @@ def fees(values):
     balance, size, verified, debit, cost = values
     require(size in ("1", "40") and Decimal(balance) == Decimal("50565.08"))
     for v in (balance, verified, debit, cost):
-        require(re.fullmatch(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)", v) or (v == debit == "-1"))
+        require(re.fullmatch(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)", v))
         require(math.isfinite(float(v)) and Decimal(str(float(v))) == Decimal(v))
-    require(Decimal(verified) >= 0 and Decimal(cost) >= 0)
-    require(debit == "-1" or 0 <= Decimal(debit) <= Decimal(verified) and Decimal(verified) > 0)
+    require(Decimal(verified) > 0 and Decimal(cost) >= 0 and 0 <= Decimal(debit) <= Decimal(verified))
     return dict(zip(FEE_KEYS, values))
 
 
 def guard():
-    rc = subprocess.run(["/bin/bash", GUARD], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                        timeout=10).returncode
-    require(rc in (0, 1))
-    return rc == 0
+    result = subprocess.run(["/bin/bash", GUARD], capture_output=True, timeout=10)
+    if result.returncode == 0:
+        return True
+    require(result.returncode == 1 and not result.stdout and not result.stderr)
+    return False
 
 
-def job(folder, filename, source):
+def finish_by(when, slot):
+    # Leave a minute for polling and three guards before night admission closes.
+    if slot in ("morning", "night"):
+        return when.replace(hour=8, minute=37 if slot == "morning" else 44)
+    return when + LATE + timedelta(seconds=435)
+
+
+def job(folder, filename, source, admission=None, finish=None):
     # Also refuse to start when the full bounded wait would overlap a future guard.
     timeout = int(re.fullmatch(r"# timeout=(\d+)", source.splitlines()[0])[1])
+    require(not guard())
     start = now()
-    for minute in range((timeout + 159) // 60 + 1):
+    args = []
+    if admission:
+        require(start < admission)
+        args = [str(int(admission.replace(tzinfo=CT).timestamp()))]
+        # Bound the desktop header, launcher wait and outer controller together.
+        timeout = min(timeout, int((finish - start).total_seconds()) - 115)
+        require(timeout > 0)
+        source = f"# timeout={timeout}\n" + source.split("\n", 1)[1]
+    for minute in range((start.second + timeout + 159) // 60 + 1):
         at = start + minute * MINUTE
         require(at == after_guard(at))
-    require(not guard())
     compile(source, filename, "exec")
     with tempfile.TemporaryDirectory(dir=folder) as scratch:
         path = Path(scratch) / filename
         path.write_text(source)
-        p = subprocess.run(["/bin/bash", str(HERE / "box.sh"), str(path)], stdout=subprocess.PIPE,
+        require(not admission or now() < admission)
+        p = subprocess.run(["/bin/bash", str(HERE / "box.sh"), str(path), *args], stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, timeout=timeout + 115, text=True)
+    require(not finish or now() < finish)
     lines = [s.rstrip() for s in p.stdout.splitlines() if s.strip()]
     require(p.returncode == 0 and lines and not any(s.startswith("[job.sh] still running") for s in lines))
     return lines
@@ -88,6 +106,9 @@ def clean(lines):
 
 
 def setup(folder, *values):
+    if len(values) == 5 and re.fullmatch(r"-1(?:\.0+)?", values[3]):
+        print("STOP. Execution-reported charges are unsupported. Require the verified cash-only entry debit.")
+        sys.exit(2)
     config = fees(values)
     folder.mkdir(mode=0o700)
     write(folder / "settings.json", config)
@@ -142,25 +163,34 @@ def render(settings):
         "__SETTINGS__", repr(settings))
 
 
-def save_history(out, history, manual_file):
+def save_history(out, history, manual, report):
     # Manual closing IDs come only from the owner's independent settlement evidence.
-    def unique(pairs):
-        ids = dict(pairs)
-        require(len(ids) == len(pairs))
-        return ids
-
-    require(manual_file.is_file() and not manual_file.is_symlink())
-    manual = json.loads(manual_file.read_text(), object_pairs_hook=unique)
-    require(isinstance(manual, dict))
+    for name, count in (("order", "orders"), ("exec", "executions")):
+        ids = history[name + "_ids"]
+        require(ids == sorted(history[name + "_terms"]) and len(ids) == report[count] > 0)
     for oid, eid in manual.items():
-        require(re.fullmatch(r"\d{6,}", oid) and re.fullmatch(oid + r"_\d+", eid))
         fill = history["exec_terms"][eid]
         require(oid in history["order_terms"] and fill[8] == oid and fill[1:3] == [0, 1])
     history["manual_ids"] = manual
-    write(out / "history.before.json", history)
+    path = out / "history.before.json"
+    write(path, history)
+    require(read(path) == history)
+    report["archive"] = sunday.digest(history)
 
 
-def observe(folder, out, day, slot, mode, calendar):
+def sunday_run(folder, cfg, first):
+    if folder.name == "run_20261220_one":
+        require(first == sunday.DAY and cfg["MAX_MICROS"] == "1")
+    return first == sunday.DAY and cfg["MAX_MICROS"] == "1"
+
+
+def approved(folder, cfg):
+    binding = sunday.binding(folder, cfg)
+    require(binding == read(folder / "sunday.json"))
+    return binding
+
+
+def observe(folder, out, day, slot, mode, calendar, when=None):
     cfg = read(folder / "settings.json")
     require(cfg == fees([cfg[k] for k in FEE_KEYS]) == read(folder / "disabled.json"))
     pin = {} if mode == "START" else read(folder / "pin.json")
@@ -178,24 +208,36 @@ def observe(folder, out, day, slot, mode, calendar):
                 last = read(earlier / "evidence.json")
         previous = {key: last[key] for key in ("lines", "logDigest", "auditTimes")}
     manual_file = folder / "manual_ids.json"
+    bound = sunday_run(folder, cfg, request["day"])
+    mandatory = bound and mode == "ORD" and day == sunday.DAY
+    if mandatory:
+        manual = sunday.manual_ids(manual_file, strict=True)
+        require(sunday.digest(manual) == read(folder / "sunday.json")["manual"])
+    admission = when + LATE if when else None
     settings = dict(cfg, day=day, slot=slot, mode=mode, calendar=calendar, pin=pin, previous=previous, asked=now().isoformat(),
-                    archive=mode == "ORD" and manual_file.exists(),
+                    archive=mandatory or mode == "ORD" and manual_file.exists(),
+                    admission=admission.isoformat() if admission else None,
                     mvid=request["mvid"], start=request["start"], first=request["day"])
-    lines = job(out, "demo_reconcile2.py", render(settings))
+    if bound and mode == "START":
+        settings["swap"] = approved(folder, cfg)
+    lines = job(out, "demo_reconcile2.py", render(settings), admission, finish_by(when, slot) if when else None)
     require(len(lines) == 2 and lines[0].startswith("EVIDENCE ") and lines[-1] in ("[exit 0]", "[exit 1]"))
     report = json.loads(lines[0][9:])
     history = report.pop("history", None)
     require(report["mode"] == mode and report["day"] == day and report["slot"] == slot)
     require(isinstance(report["issues"], list) and all(re.fullmatch("[A-Za-z ]{1,60}", s) for s in report["issues"]))
-    write(out / "evidence.json", report)
     if report["issues"]:
+        write(out / "evidence.json", report)
         return ", ".join(report["issues"])
     clean(lines)
     require(report["complete"] and report["running"] and report["paired"] and not report["differences"])
     require(not report["working"] and not report["positions"])
     require(mode != "ORD" or report["reconciled"])
     if settings["archive"]:
-        save_history(out, history, manual_file)
+        current = sunday.manual_ids(manual_file, strict=mandatory)
+        require(not mandatory or current == manual)
+        save_history(out, history, current, report)
+    write(out / "evidence.json", report)
     if mode == "START":
         write(folder / "pin.json", report["pin"])
     return ""
@@ -209,6 +251,8 @@ def enable(folder, mvid):
     stamp = now()
     day = trading_day(stamp)
     require(day == min(d for d, close in calendar.items() if close != "closed"))
+    if sunday_run(folder, cfg, day):
+        approved(folder, cfg)
     require(stamp < min(t for d, _, t, _ in due(calendar) if d == day))
     require(not (folder / "attempt.json").exists() and not guard())
     write(folder / "attempt.json", dict(day=day, start=stamp.isoformat(), mvid=mvid, config=cfg))
@@ -250,6 +294,13 @@ def schedule(folder, path):
     if calendar and not added.keys() <= calendar.keys():
         require(min(added) == (datetime.fromisoformat(max(calendar)) + timedelta(days=1)).date().isoformat())
     calendar.update(added)
+    cfg = read(folder / "disabled.json")
+    first = min(d for d, close in calendar.items() if close != "closed")
+    if sunday_run(folder, cfg, first):
+        if (folder / "sunday.json").exists():
+            approved(folder, cfg)
+        else:
+            write(folder / "sunday.json", sunday.binding(folder, cfg))
     name = unit_name(folder)
     service = f"""[Unit]
 Description=FastEval50K DEMO read-only ordinary checks
@@ -286,7 +337,9 @@ WantedBy=timers.target
 
 def publish(folder, out, day, slot, reason):
     summary = out / "summary.txt"
-    if not summary.exists():
+    # A partial claim may have a summary without a completed publication.
+    # Do not revive a stale OK after an interruption or an archive failure.
+    if not summary.exists() or reason and summary.read_text() == f"ORD OK {slot}\n":
         line = f"ORD ATTENTION {slot}: {reason}" if reason else f"ORD OK {slot}"
         write(summary, line + "\n")
     if not (out / "sent").exists():
@@ -321,13 +374,18 @@ def poll(folder, only_day=None):
             try:
                 if after_guard(stamp) != stamp or guard():
                     continue
+                stamp = now()
+                if not when <= stamp < when + LATE:
+                    reason = "missed check"
             except Exception:
                 reason = "guard unavailable"
         out.mkdir()
         write(out / "due.json", dict(day=day, slot=slot, due=when.isoformat(), observed=stamp.isoformat(), mode=mode))
         if not reason:
             try:
-                reason = observe(folder, out, day, slot, mode, calendar)
+                reason = observe(folder, out, day, slot, mode, calendar, when)
+                if now() >= finish_by(when, slot):
+                    reason = "completion deadline"
             except Exception:
                 reason = "incomplete check"
         publish(folder, out, day, slot, reason)

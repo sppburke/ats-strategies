@@ -85,6 +85,10 @@ R127 (tools after R125's fixes: **TOOLS READY**, "Required fixes: None"; v33 ins
 
 ## The calibration (first ready evening: Thursday 17 Dec at the earliest)
 
+**HISTORICAL from here to the next heading (written 16 Dec morning: v40, owner switch-off, older order of steps). For Thursday use
+ONLY `NOTES/PLAN_1217_thursday.md`, `bot/rehearsal_fe/FLAT_fe_checklist.md` (A2-A13), `bot/cal_fe/RUNBOOK_cal_fe.md` (B0-B8, M4; the
+session switches the row off at B6 and removes it at M4, decisions 20-21) and `bot/impl_recswap/recswap/RUNBOOK_record_swap.md`.**
+
 Design (owner 16 Dec: "Auto watch, you switch off"): `bot/cal_fe/RUNBOOK_cal_fe.md` **v2** with `cal_watch.sh`, `cal_eval.py`,
 `cal_morning.sh`, `enable_cal.sh` (no rollback OFF), calibration tool copies `cal_fe/tools` and offline tests (`cal_fe/tests`: 57
 decision cases, 5 end-to-end runs on a stubbed box, 3 morning cases). R139 (08:39): READY AFTER FIXES; all fixes applied as v2 at
@@ -107,6 +111,19 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 
 ## What runs now and next (two lanes: one Codex agent + one agy agent)
 
+**Now (17 Dec 00:30 CT): nothing running; everything below is deployed and verified (LOG.md 22:10-00:30).**
+- Read-only preflights I168 (Thursday) and I169 (Sunday-Monday) found ~60 items; fixed and deployed: I170a (flat checklist A2-A13
+  executable, removal job no-fallback), I170b (cal.env validator `cal_fe/check_env.py`, enable deadline, strict B7 with attempt folders,
+  B6/M4 bound to R3, B8 pack builder), I171 (record swap: fresh account view before the write, normal B6/M4 only, cash-only proof),
+  I172 (ordinary Sunday/Monday blocks, `ord_fe/startup_pin.py`, strict guard, session_off bound to the expected run), I173 (drills:
+  D1 completion receipt, 19:15 hard gate, READY clock and cash fixes), I175 + R160 READY (drill record installer
+  `bot/impl_drillrec/drillrec`, spliced into the drill runbook), I174 (readiness: HAND evidence, completion receipts, cost = 2.00,
+  `--b8`). Session-side: plan, wake prompts (+ Fri 16:05 record-swap wake), state doc, B8 prompt.
+- Windows PowerShell 5.1 check on a7-max (00:17, synthetic folder): PS51 ALL PASS for the record swap and the drill installer.
+- Deferred to the backlog: shared `box/a7/job.sh` exit/name handling (items 10), watch trading-time logic 6.2/6.3, two clock-dependent
+  tests that fail around midnight (item 11; also drills' "clean enable skips notice"/"documented notice" after midnight).
+- Owner question still open (below): P7 for the DEMO drills.
+
 **Now (16 Dec 21:15 CT).** Lanes in use tonight: Codex da and da2 through the outer-bwrap lanes `lib/agent_run_par_bw.sh` /
 `lib/agent_run_one_bw.sh` (a stale removable-drive automount broke plain bwrap ~20:30; owner stopped it ~20:42) and agy
 (`lib/agy_run_one.sh`).
@@ -122,6 +139,12 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 - Drills without the owner DEPLOYED `bot/drills/` (I163b + I165 + R159 fixes I167, verified; LOG.md ~22:45): protected open
   positions keep their bracket and the switch; `drills/bracket_watch.sh` watches read-only until the bracket closes them; D2 deferred
   after 19:15 if D1 is still open; cancel/close tools owner-request only. All kits pass together (drills 8/8, ord, readiness, cal, session_off).
+- OPEN OWNER QUESTION (ask with AskUserQuestion when the owner is next present; found 16 Dec ~23:10 by the read-only preflight
+  I169 D1): the drill runbook's P7 requires a tested independent route to inspect and control the DEMO account while the
+  Simulation connection is cut (D1) or NinjaTrader is down (D2). NinjaTrader's simulated account has no route outside
+  NinjaTrader; protection during the fault is the bracket held in NinjaTrader's simulation. Options: waive P7 for the DEMO drills
+  (recommended: simulated money only; the session watches and stops on anything unexpected), defer the drills to an evening the
+  owner is present, or skip them. Waiving a pre-committed rule is the owner's decision (memory: cutover-live-step-lessons).
 - Next: Thu 17 Dec per `NOTES/PLAN_1217_thursday.md` (09:00 wake, 14:35 stage v44, 16:00 install, 16:52 flat tests, 18:30
   calibration; the session switches the calibration row off after END, B7, B8, M4 row removal, then the record swap before Sunday).
 

@@ -109,6 +109,11 @@ def run_rec(td, docs, vp, *, mode, day=DAY, run_id=RUN_ID, drill="18:30", kind="
         h=dict(run=RUN_ID,exclusive=True,verified=True,route="owner",order_id="900004",execution_id="900004_1",authorized_ct="2026-12-18T18:46:01")
         ev=dict(begin="2026-12-18T18:32:00",down="2026-12-18T18:32:05",end="2026-12-18T18:33:06",latest="18:33:00",
                 entry=base+"0001_1",legs=dict(stop=base+"0002",target=base+"0003"),handoff=h)
+        ev.update(cash_series=[["18:30:10",50690.58],["18:30:20",50689.64],["18:31:55",50689.64]],
+                  entry_seen="18:30:10",exit_seen=None)
+        if mutate=="intervening cash reversal":
+            ev["cash_series"].insert(2,["18:31:20",50690.58])
+        if mutate=="missing cash series": ev["cash_series"]=[]
         if mutate=="wrong protective IDs": ev["legs"]["stop"]="123456"
         if mutate=="missing manual evidence": ev["handoff"]={}
         text=text.replace("EVIDENCE = {}","EVIDENCE = "+repr(ev))
@@ -369,7 +374,7 @@ def pre_missing(td):
     docs,vp=make_env(td,orders=PRE_ORDERS,execs=PRE_EXECS,cash=50690.58,rec_fields=PRE_REC,log_lines=[])
     rc,_=run_rec(td,docs,vp,mode="PRE")
     return rc!=0,rc
-for mutate in ("fourth cancelled","wrong average","prior day fills","55 commission","wrong target","wrong protective IDs",
+for mutate in ("intervening cash reversal","missing cash series","fourth cancelled","wrong average","prior day fills","55 commission","wrong target","wrong protective IDs",
                "wrong entry debit","reported fees","name mismatch","blank execution","missing manual evidence","daily carry","missing history"):
     test(mutate,pre_missing if mutate=="missing history" else t_d1_owner_manual_close_verified_fees if mutate=="missing manual evidence" else t_d2_short_target_fill)
 def installed(td):
@@ -490,5 +495,8 @@ for tool in ("order_cancel_any.py", "pos_close_dryrun.py", "pos_close_close.py")
 test("staged cancel checks MNQ before selection and at the click", staged_cancel)
 test("stage refuses missing emergency and malformed order or history", bad_stage)
 test("installed record verifies all 17 fields",installed)
+sys.path.insert(0, HERE)
+import monday_cases
+monday_cases.run(test, json.loads(PRE_JSON), PRE_REC)
 print(f"drill_reconcile cases {len(results)}, as intended {sum(results)}")
 sys.exit(0 if all(results) else 1)

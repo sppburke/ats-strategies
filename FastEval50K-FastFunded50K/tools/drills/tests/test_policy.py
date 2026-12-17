@@ -144,6 +144,28 @@ for name,phrases in {
     if key in ("Q7", "Q8", "Q10", "Q11"):
         scope = next((line for line in questions.splitlines() if line.startswith(f"| {key}.")), "")
     check("owner "+name, all(t in scope or (name=="workspace" and t in book) for t in phrases))
+# Monday choreography and the independent D8 insertion point.
+prep = book.partition("## D1-0 or D2-0")[2].partition("## Common steps")[0]
+chain = ('mkdir "$R"', 'D1="$R"', 'Write `$R/drill.env`',
+         'cat "$ONE/2026-12-21_midday/history.before.json" > "$R/history.before.json"',
+         'cat "$D1/history.json" > "$R/history.before.json"',
+         'bash "$D/check_rows.sh" "$R"', 'bash "$D/drill_reconcile.sh" PRE "$R/drill.env" -')
+positions = [prep.find(line) for line in chain]
+check("one D1 folder, exclusive archive copy, P6 then first PRE", min(positions)>=0 and positions==sorted(positions)
+      and all(prep.count(line)==1 for line in chain) and prep.count('set -C; cat')==2
+      and 'run_D1_20261221' in prep and 'run_20261220_one' in prep)
+# 17 Dec: the D8 installer section (bot/impl_drillrec/drillrec, review R160 READY) replaced the insertion marker.
+installer = 'bash "$B/impl_drillrec/drillrec/record_install_drill.sh" "$R"'
+check("one D8 installer step between POST and the installed record read", "<!-- D8 INSERT HERE -->" not in book and
+      book.count(installer)==1 and "DRILL INSTALL VERIFIED" in book and
+      0 < book.find('bash "$D/drill_post.sh"') < book.find(installer) < book.find('> "$R/installed.state"'))
+check("Monday completion and admission commands", 'python3 -IB "$D/monday.py" "$R" start' in prep and
+      'python3 -IB "$D/monday.py" "$D1" complete' in book and all(f"D1-{i}=PASS" in book for i in range(11)))
+check("watch follows actual ROW READY", "Only after ROW READY" in book and "18:06" not in book and "19:36" not in book)
+check("fractional CT observation clock", '--now "$(TZ=America/Chicago date +%T.%6N)"' in source("drill_watch.sh"))
+check("D1_OPEN_HANDOFF only names the HOLD", "D1_OPEN_HANDOFF is the HOLD code" in book and
+      all("D1_OPEN_UNHELD, D1_OPEN_HANDOFF" not in doc and "or D1_OPEN_HANDOFF" not in doc for doc in (book,questions)))
+
 template=re.search(r"^DRILL_KIND=D1\n(.*?)^AUTO_HANDOFF_OPEN=yes$",book,re.M|re.S)
 check("environment assignments",bool(template and all(re.fullmatch(r"[A-Z_]+=[^#\s]+",l) for l in template[1].splitlines())))
 check("prior startup only", "PRIOR_STARTUP" in book and '"$PREV_RUN"' in book)
@@ -198,7 +220,7 @@ check("D2-0 session records at most one extra HOLD by hand", all(t in hold for t
     "No tool or script creates either file", "never permits a retry", "defer D2")))
 check("extra HOLD marker binds the CT evening and D1 request UTC", all(t in hold for t in (
     "one newline-terminated line", "authorize_extra_hold=D2 <EVENING> <D1-request-UTC>", "exact UTC timestamp",
-    'D1="$D/run_D1_${EVENING//-/}"', 'request="$(cat "$D1/hold.request")" || exit 3',
+    '[[ "$D1" = "$D/run_D1_${EVENING//-/}" ]] || exit 3', 'request="$(cat "$D1/hold.request")" || exit 3',
     r"""(set -C; printf 'authorize_extra_hold=D2 %s %s\n' "$EVENING" "$request" > "$R/owner_extra_hold.ok") || exit 3""")))
 check("D2 decision is dated and verbatim beside the marker",
       r"""(set -C; printf '%s\n' '2026-12-16 Pre-authorize one more' > "$R/owner_extra_hold.decision.txt") || exit 3""" in hold)
@@ -209,13 +231,17 @@ scripts = [p for p in prod_files if p.suffix != ".md"]
 checker = source("hold_request.py")
 check("only hold_request.py reads the extra HOLD marker",
       [p.name for p in scripts if "owner_extra_hold" in p.read_text() or "authorize_extra_hold" in p.read_text()]
-      == ["hold_request.py"] and checker.count("owner_extra_hold") == 1 and
-      'auth = root / "owner_extra_hold.ok"' in checker and 'auth.read_text()' in checker and
+      == ["hold_request.py"] and checker.count("owner_extra_hold") == 2 and
+      'auth = root / "owner_extra_hold.ok"' in checker and 'private(auth)' in checker and
       not re.search(r"auth\.(?:open|write\w*|touch)\(|\bopen\(auth\b", checker))
 check("no drill script creates the extra HOLD decision",
-      all("owner_extra_hold.decision.txt" not in p.read_text() and extra not in p.read_text() for p in scripts))
+      all("owner_extra_hold.decision.txt" not in p.read_text() and extra not in p.read_text()
+          for p in scripts if p.name != "hold_request.py") and
+      'decision = root / "owner_extra_hold.decision.txt"' in checker and 'private(decision)' in checker and
+      not re.search(r"decision\.(?:open|write\w*|touch)\(|\bopen\(decision\b", checker))
 check("offline fixtures never create either extra HOLD record", all(
-    "owner_extra_hold" not in p.read_text().replace(r'"owner_extra_hold\.ok"/"allowance.fixture"', '')
+    "owner_extra_hold" not in p.read_text().replace(r'"owner_extra_hold\.ok"/"allowance.fixture"', '').replace(
+        r'"owner_extra_hold\.decision\.txt"/"decision.fixture"', '')
     for p in (D/"tests").iterdir()
     if p.suffix in (".py", ".sh", ".ps1") and p.name != "test_policy.py"))
 check("session reporting and unexpected STOP in both documents", all(

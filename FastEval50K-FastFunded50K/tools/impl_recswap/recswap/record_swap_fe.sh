@@ -14,6 +14,7 @@ import base64
 import datetime as dt
 from decimal import Decimal
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -40,6 +41,7 @@ number = r"-?[0-9]{1,4}(?:\.[0-9]{1,2})?"
 keys = ("format account mode FundedVersion start floor status lastEod confirmedProfit "
         "confirmedDate modelProfit modelDate dayPnl dayPnlDate recoveryRequired pendingSignal pendingDate").split()
 hb_keys = "dispatchUtc lastCompletedAuditUtc completed held run manualHold stateOk validated recoveryRequired".split()
+INSPECT_OK = "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off"
 stage = "setup"
 
 class Stop(Exception):
@@ -169,7 +171,138 @@ def verdict(lines, name):
     require(len(lines) >= 2 and lines[-1] == f"VERDICT {name}: PASS"
             and all(re.fullmatch(r"PASS [^\r\n]+", line) for line in lines[:-1]))
 
-def plan(path):
+def load_cal_eval():
+    spec = importlib.util.spec_from_file_location("cal_eval", cal / "cal_eval.py")
+    require(spec and spec.loader)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+def regular_text(path):
+    require(not path.is_symlink() and path.is_file())
+    return path.read_bytes().decode("utf-8")
+
+def check_emergency_b6():
+    emerg = run / "cal_b6_emergency.txt"
+    if emerg.is_symlink() or emerg.exists() or list(run.glob("cal_b6*emergency*")):
+        raise Stop("separate reconciliation")
+    ms = run / "morning_summary.txt"
+    if not ms.is_symlink() and ms.is_file():
+        for line in ms.read_text().splitlines():
+            if line.startswith("B6: ") and "emergency" in line.lower():
+                raise Stop("separate reconciliation")
+
+def check_session_state(path, run_id, cal_eval):
+    data = regular_text(path)
+    require(data.startswith("command exit 0\n"))
+    lines = data.splitlines()
+    require([s for s in lines if s.startswith("hb2.run=")] == ["hb2.run=" + run_id])
+    kv, err = cal_eval.parse_sr(path)
+    keys_seen = [s.partition("=")[0] for s in lines if s.startswith(("hb1.", "hb2.", "nowUtc", "log."))]
+    require(kv and not err and len(keys_seen) == len(set(keys_seen)))
+    first, second = cal_eval.utc(kv["nowUtc"]), cal_eval.utc(kv["nowUtc2"])
+    require(first and second and (second - first).total_seconds() >= 7)
+    require(all(kv["hb1." + k] == kv["hb2." + k] for k in ("run", "dispatchUtc", "lastCompletedAuditUtc") + cal_eval.FLAGS)
+            and kv["hb2.run"] == run_id)
+
+def check_session_flat(path, cal_eval):
+    data = regular_text(path)
+    require(data.startswith("command exit 0\n") and data.rstrip("\n").endswith("\n[exit 0]")
+            and data.count("[exit ") == 1)
+    view, err = cal_eval.parse_tf(path, strict=True)
+    require(view and not err and not view["pos"] and not view["nonterm"])
+
+def verify_b6(run_id, summary, cal_eval):
+    attempts = {}
+    allowed_steps = {"guard_before", "before", "guard_disable", "disable", "guard_inspect", "inspect",
+                     "confirm", "guard_state", "state", "runs", "guard_after", "after", "result"}
+    seen_steps = {}
+    for path in sorted(run.glob("cal_b6*_off_*")):
+        require(not path.is_symlink() and path.is_file())
+        match = re.fullmatch(r"(cal_b6(?:_r([1-9][0-9]*))?)_off_(.+)\.txt", path.name)
+        require(match and match[2] != "1")
+        num = int(match[2] or 1)
+        attempts[num] = match[1]
+        seen_steps.setdefault(num, set()).add(match[3])
+    require(attempts)
+    latest = max(attempts)
+    b6_tag = attempts[latest]
+    require(seen_steps[latest] <= allowed_steps)
+    require(regular_text(run / f"{b6_tag}_off_result.txt") == f"command exit 0\nSESSION OFF OK: {b6_tag}\n")
+    require(regular_text(run / f"{b6_tag}_off_confirm.txt") == f"command exit 0\n{INSPECT_OK}\nROW OFF: {b6_tag}\n")
+    require(re.fullmatch(r"command exit 0\n(?:.*\n)*ALL RUNS STOPPED(?: \([1-9]\d* runs\))?\n",
+                         regular_text(run / f"{b6_tag}_off_runs.txt")))
+    bad_prefix = ("STOP:", "[job.sh] still running", "NOT VERIFIED:", "Traceback ")
+    for step in ("before", "disable", "inspect", "state", "after"):
+        require(regular_text(run / f"{b6_tag}_off_guard_{step}.txt") == "command exit 1\n")
+        step_path = run / f"{b6_tag}_off_{step}.txt"
+        if step == "state":
+            check_session_state(step_path, run_id, cal_eval)
+        elif step in ("before", "after"):
+            check_session_flat(step_path, cal_eval)
+        else:
+            data = regular_text(step_path)
+            lines = [s for s in data.splitlines() if s.strip()]
+            require(data.startswith("command exit 0\n") and data.rstrip("\n").endswith("\n[exit 0]")
+                    and data.count("[exit ") == 1
+                    and not any(l.lstrip().startswith(bad_prefix) for l in lines))
+            if step == "disable":
+                require(sum(1 for l in lines if l in ("DEMO off", "DEMO already off")) == 1
+                        and "DEMO final observed state: False" in lines and "enabled accounts: []" in lines)
+            else:
+                require(INSPECT_OK in lines)
+    require([l for l in summary if l.startswith("B6: ")] == [f"B6: SESSION OFF OK: {b6_tag}"])
+
+def verify_m4(run_id, cal_eval):
+    attempts = {}
+    allowed_steps = {"guard_inspect", "inspect", "guard_state", "state", "runs",
+                     "guard_before", "before", "guard_remove", "remove", "guard_check", "check", "result"}
+    seen_steps = {}
+    for path in sorted(run.glob("cal_m4*_remove_*")):
+        require(not path.is_symlink() and path.is_file())
+        match = re.fullmatch(r"(cal_m4(?:_r([1-9][0-9]*))?)_remove_(.+)\.txt", path.name)
+        require(match and match[2] != "1")
+        num = int(match[2] or 1)
+        attempts[num] = match[1]
+        seen_steps.setdefault(num, set()).add(match[3])
+    require(attempts)
+    latest = max(attempts)
+    m4_tag = attempts[latest]
+    require(seen_steps[latest] <= allowed_steps)
+    for step in ("inspect", "state", "before", "remove", "check"):
+        require(regular_text(run / f"{m4_tag}_remove_guard_{step}.txt") == "command exit 1\n")
+    check_session_state(run / f"{m4_tag}_remove_state.txt", run_id, cal_eval)
+    require(re.fullmatch(r"command exit 0\n(?:.*\n)*ALL RUNS STOPPED(?: \([1-9]\d* runs\))?\n",
+                         regular_text(run / f"{m4_tag}_remove_runs.txt")))
+    check_session_flat(run / f"{m4_tag}_remove_before.txt", cal_eval)
+    bad_prefix = ("STOP:", "[job.sh] still running", "NOT VERIFIED:", "Traceback ")
+    inspect_data = regular_text(run / f"{m4_tag}_remove_inspect.txt")
+    inspect_lines = [s for s in inspect_data.splitlines() if s.strip()]
+    require(inspect_data.startswith("command exit 0\n") and inspect_data.rstrip("\n").endswith("\n[exit 0]")
+            and inspect_data.count("[exit ") == 1 and INSPECT_OK in inspect_lines
+            and not any(l.lstrip().startswith(bad_prefix) for l in inspect_lines))
+    rem_data = regular_text(run / f"{m4_tag}_remove_remove.txt")
+    rem_lines = [s for s in rem_data.splitlines() if s.strip()]
+    require(rem_data.startswith("command exit 0\n") and rem_data.rstrip("\n").endswith("\n[exit 0]")
+            and rem_data.count("[exit ") == 1
+            and not any(l.lstrip().startswith(bad_prefix) for l in rem_lines)
+            and "other DEMO rows: [('VORB Open', 'MNQ MAR27', False)]" in rem_lines
+            and "RESULT: old DEMO FastEval50K row removed; rows 271 -> 270; every other row unchanged and off" in rem_lines)
+    chk_data = regular_text(run / f"{m4_tag}_remove_check.txt")
+    chk_lines = [s for s in chk_data.splitlines() if s.strip()]
+    inv_matches = [m for l in chk_lines if (m := re.fullmatch(r"DEMO inventory: \[\(([1-9]\d*), 'VORB Open', 'MNQ MAR27', False\)\]", l))]
+    require(chk_data.startswith("command exit 0\n") and chk_data.rstrip("\n").endswith("\n[exit 0]")
+            and chk_data.count("[exit ") == 1
+            and not any(l.lstrip().startswith(bad_prefix) for l in chk_lines)
+            and "DEMO FastEval50K rows: 0 | rows 270" in chk_lines
+            and "enabled accounts: []" in chk_lines
+            and len(inv_matches) == 1 and int(inv_matches[0][1]) <= 270)
+    res_path = run / f"{m4_tag}_remove_result.txt"
+    if res_path.is_symlink() or res_path.exists():
+        require(regular_text(res_path) == f"command exit 0\nROW REMOVED OK: {m4_tag}\n")
+
+def plan(path, cal_eval):
+    check_emergency_b6()
     b8 = report.read_text().rstrip().splitlines()
     require(b8 and [line for line in b8 if line.startswith(("RESULT: FEE MODEL VERIFIED:", "RESULT: NOT VERIFIED:"))] == [b8[-1]]
             and b8[-1].startswith("RESULT: FEE MODEL VERIFIED: "))
@@ -183,9 +316,11 @@ def plan(path):
             and re.fullmatch("[0-9a-f]{32}", data["run"])
             and re.fullmatch("FPL[0-9]+_[0-9a-f]{32}", data["pending_signal"])
             and preview["status"] == "" and preview["liveStatus"] == "trading")
-    summary = (run / "morning_summary.txt").read_text().splitlines()
+    summary = regular_text(run / "morning_summary.txt").splitlines()
     require("stopped: VERDICT stopped: PASS | run " + data["run"] in summary
             and [x for x in summary if x.startswith("RESULT:")] == ["RESULT: ALL CHECKS PASSED"])
+    verify_b6(data["run"], summary, cal_eval)
+    verify_m4(data["run"], cal_eval)
     c, m = clean["confirmedProfit"], clean["modelProfit"]
     require(re.fullmatch(number, c) and re.fullmatch(number, m))
     require(clean == dict(format="9", mode="evaluation", FundedVersion="10", start="50565.08",
@@ -273,7 +408,9 @@ def state(reader, path, data, record, wanted, after, post=False):
     hb_hash = hashlib.sha256(("\n".join(hb) + "\n").encode()).hexdigest()
     return end, record_hash, hb_hash
 
-def account(receipt, cash):
+def account(tmp, receipt, data, cal_eval):
+    cash = data["arithmetic"]["final_cash"]
+    inv = data["inventory"]
     text = job(home / "tabs_full.py")
     lines = iter(x for x in text.split("\n") if x)
     for name in ("Orders", "Positions", "Executions", "Accounts"):
@@ -284,29 +421,52 @@ def account(receipt, cash):
         for _ in range(int(header[3])):
             row = next(lines)
             require(re.fullmatch(r"    \{.*\}", row))
-            if name == "Accounts":
+            if name == "Positions":
+                values = ast.literal_eval(row.strip())
+                require(isinstance(values, dict) and values.get("Quantity") == "0"
+                        and values.get("Side", "") in ("", "-", "Flat"))
+            elif name == "Accounts":
                 values = ast.literal_eval(row.strip())
                 require(values["Display name"] == "DEMO" and values["Connection"] == "Simulation"
-                        and re.fullmatch(r"\$[0-9,]+\.[0-9]{2}", values["Cash value"])
+                        and re.fullmatch(r"\$-?[0-9,]+\.[0-9]{2}", values["Cash value"])
                         and Decimal(values["Cash value"][1:].replace(",", "")) == Decimal(cash))
-    require(next(lines).startswith("SUMMARY: ") and list(lines) == ["RESULT: COMPLETE", "[exit 0]"])
+    summary_line = next(lines)
+    sm = re.fullmatch(
+        r"SUMMARY: DEMO orders (\d+), non-terminal (\d+) \| DEMO positions (\d+) \| "
+        r"DEMO executions (\d+) \| cash (-?\d+\.\d\d)",
+        summary_line,
+    )
+    require(sm and Decimal(sm[5]) == Decimal(cash) and list(lines) == ["RESULT: COMPLETE", "[exit 0]"])
+    probe = tmp / "tf_probe.txt"
+    probe.write_text(text)
+    view, err = cal_eval.parse_tf(probe, strict=True)
+    require(view and not err and not view["pos"] and not view["nonterm"])
+    order_ids = [o.get("ID", "") for o in view["orders"]]
+    exec_ids = [x.get("ID", "") for x in view["execs"]]
+    require(all(order_ids) and len(set(order_ids)) == len(order_ids) == inv["expected_orders"]
+            and sorted(order_ids) == inv["order_ids"])
+    require(all(exec_ids) and len(set(exec_ids)) == len(exec_ids) == inv["expected_execs"]
+            and sorted(exec_ids) == inv["exec_ids"])
     receipt.write_text(text)
 
 def main(tmp):
     global stage
     for file in (mover, checker, home / "box_ps.sh", home / "runs_check.py", home / "log_grammar.py",
-                 cal / "tools/state_eval.py", cal / "tools/log_grammar.py", tools / "box/guard.sh",
-                 tools / "box/a7/job.sh", tools / "playback/mask.py", home / "tabs_full.py"):
+                 cal / "cal_eval.py", cal / "tools/state_eval.py", cal / "tools/log_grammar.py",
+                 tools / "box/guard.sh", tools / "box/a7/job.sh", tools / "playback/mask.py", home / "tabs_full.py"):
         require(file.is_file() and file.stat().st_size)
+    cal_eval = load_cal_eval()
     guard(400)
     receipts = Path(tempfile.mkdtemp(prefix="receipt-", dir=here))
     expected = receipts / "expected_replacement.json"
     stage = "plan"
-    data, marked, clean = plan(expected)
+    data, marked, clean = plan(expected, cal_eval)
     grid, reader = make_jobs(tmp, marked, clean)
     print("VERDICT PLAN: PASS", flush=True)
     stage = "grid"
     old, new = rows(grid, receipts / "m4_rows.txt")
+    stage = "account view"
+    account(tmp, receipts / "pre_tf.txt", data, cal_eval)
     pre = data["pre_sr"]
     end, current, hb = state(reader, receipts / "pre_sr.txt", data, marked, old, stamp(pre["nowUtc2"]))
     print("GRID CLEAR | ALL RUNS STOPPED | SWITCH ABSENT", flush=True)
@@ -320,7 +480,7 @@ def main(tmp):
     state(reader, post, data, clean, new, end, post=True)
     stage = "account view"
     tf = receipts / "post_tf.txt"
-    account(tf, data["arithmetic"]["final_cash"])
+    account(tmp, tf, data, cal_eval)
     stage = "grid"
     final_rows = receipts / "post_rows.txt"
     require(rows(grid, final_rows) == (old, new))

@@ -28,6 +28,10 @@ import json
 from pathlib import Path
 import re
 import sys
+from zoneinfo import ZoneInfo
+
+CT_TZ = ZoneInfo("America/Chicago")
+INSPECTION_OK_LINE = "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off"
 
 KEYS17 = (
     "format",
@@ -115,6 +119,17 @@ CASH_EXP_RE = re.compile(
     TS + r"cash expected (\S+) from (-?[0-9.]+), gross (-?[0-9.]+), "
     r"modeled net (-?[0-9.]+), execution fees (\S+), execution sequence (\d+)$"
 )
+SUB_DRILL_RE = re.compile(
+    TS + r"submitting drill entry (FPL\d+_[0-9a-f]{32}) side 1 qty 1 "
+)
+EXEC_LOG_RE = re.compile(
+    TS + r"execution (\S+) order (\S+) (.+) (Buy|Sell|SellShort|BuyToCover) qty (\d+) "
+    r"price (\S+) signal (\S*) at (\S+) commission (\S+)$"
+)
+CASH_EVENT_PREFIX_RE = re.compile(TS + r"USD CashValue\b")
+CASH_EVENT_RE = re.compile(
+    TS + r"USD CashValue #(\d+) (\S+) UTC (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,7})?Z)$"
+)
 B8_OK_RE = re.compile(
     r"^RESULT: FEE MODEL VERIFIED: VerifiedRoundTurn=(\S+) CashOnlyEntryPerMicro=(\S+) CostPerMicro=(\S+)$"
 )
@@ -170,6 +185,35 @@ def parse_utc(value: object) -> datetime | None:
         return dt.astimezone(timezone.utc)
     except ValueError:
         return None
+
+
+def parse_ct_log_ts(line: str) -> datetime | None:
+    try:
+        naive = datetime.strptime(line[:23], "%Y-%m-%d %H:%M:%S.%f")
+    except ValueError:
+        return None
+    return naive.replace(tzinfo=CT_TZ).astimezone(timezone.utc)
+
+
+def parse_tab_ct_to_utc(value: object) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        naive = datetime.strptime(value, "%m/%d/%Y %I:%M:%S %p")
+    except ValueError:
+        return None
+    return naive.replace(tzinfo=CT_TZ).astimezone(timezone.utc)
+
+
+def parse_iso_ct_or_utc(value: str) -> datetime | None:
+    try:
+        norm = re.sub(r"(\.\d{6})\d*", r"\1", value.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(norm)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=CT_TZ)
+    return dt.astimezone(timezone.utc)
 
 
 def next_status(profit: Decimal, floor_rel: Decimal, new_day: bool) -> str:
@@ -330,15 +374,15 @@ def check_all_runs_stopped(logs: list[str], hb_run: str | None) -> tuple[bool, l
 
 
 def parse_tf(path: Path) -> tuple[dict | None, str]:
-    """Parse masked tabs_full.py output (matching cal_eval.parse_tf)."""
+    """Parse masked tabs_full.py output strictly (matching cal_eval.parse_tf(strict=True))."""
     try:
         text = read_regular_text(path)
     except Exception as exc:
         return None, str(exc)
     lines = text.splitlines()
     nonempty = [l for l in lines if l.strip()]
-    if not nonempty or nonempty[-1] != "[exit 0]":
-        return None, "tabs_full did not end with [exit 0]"
+    if not nonempty or nonempty[-1] != "[exit 0]" or text.count("[exit ") != 1:
+        return None, "tabs_full did not end with a single [exit 0]"
     if any(l.startswith("[job.sh] still running") for l in lines):
         return None, "tabs_full timed out"
     if sum(1 for l in lines if l == "RESULT: COMPLETE") != 1:
@@ -348,15 +392,22 @@ def parse_tf(path: Path) -> tuple[dict | None, str]:
     for l in lines:
         m = re.match(r"^(Orders|Positions|Executions|Accounts): grid rows (\d+), other accounts (\d+), DEMO rows (\d+)$", l)
         if m:
+            if m.group(1) in tabs or int(m.group(2)) != int(m.group(3)) + int(m.group(4)):
+                return None, "duplicate tab or inconsistent grid count"
             cur = m.group(1)
             tabs[cur] = {"declared": int(m.group(4)), "rows": []}
             continue
         if l.startswith("    {") and cur:
             try:
-                tabs[cur]["rows"].append(ast.literal_eval(l.strip()))
+                row = ast.literal_eval(l.strip())
             except Exception:
                 return None, f"unparsable {cur} row"
+            if not isinstance(row, dict) or not row or not all(isinstance(v, str) for v in row.values()):
+                return None, f"invalid {cur} row"
+            tabs[cur]["rows"].append(row)
             continue
+        if l.lstrip().startswith(("Orders:", "Positions:", "Executions:", "Accounts:", "{")):
+            return None, "malformed tab or unexpected row"
         if l.startswith("SUMMARY:"):
             cur = None
     for name in ("Orders", "Positions", "Executions", "Accounts"):
@@ -385,6 +436,14 @@ def parse_tf(path: Path) -> tuple[dict | None, str]:
         len(execs),
     ):
         return None, "SUMMARY counts disagree with rows"
+    accounts = tabs["Accounts"]["rows"]
+    if (
+        len(accounts) != 1
+        or accounts[0].get("Display name") != "DEMO"
+        or accounts[0].get("Connection") != "Simulation"
+        or str(accounts[0].get("Cash value")).replace(",", "") != "$" + m.group(5)
+    ):
+        return None, "Simulation account or cash disagrees with SUMMARY"
     cash = dec(m.group(5))
     if cash is None:
         return None, "invalid cash in SUMMARY"
@@ -395,6 +454,99 @@ def parse_tf(path: Path) -> tuple[dict | None, str]:
         "execs": execs,
         "cash": cash,
     }, ""
+
+
+def _read_exact_regular(path: Path) -> str | None:
+    if path.is_symlink() or not path.is_file():
+        return None
+    try:
+        return path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def verify_normal_b6(cal_run: Path, run_id: str, summary_lines: list[str]) -> tuple[bool, bool, str]:
+    """Validate normal B6 receipts and detect emergency B6 resolution.
+
+    Returns (is_emergency, ok, detail).
+    """
+    emerg_files = list(cal_run.glob("cal_b6*emergency*"))
+    emerg_path = cal_run / "cal_b6_emergency.txt"
+    b6_sum = [l for l in summary_lines if l.startswith("B6: ")]
+    if (
+        emerg_files
+        or emerg_path.is_symlink()
+        or emerg_path.exists()
+        or any("emergency" in l.lower() for l in b6_sum)
+    ):
+        return True, False, "emergency B6 resolution requires separate stopped reconciliation"
+
+    attempts: dict[int, str] = {}
+    for p in sorted(cal_run.glob("cal_b6*_off_*")):
+        if p.is_symlink() or not p.is_file():
+            return False, False, f"non-regular B6 receipt: {p.name}"
+        m = re.fullmatch(r"(cal_b6(?:_r([1-9][0-9]*))?)_off_(.+)\.txt", p.name)
+        if not m or m.group(2) == "1":
+            return False, False, f"unexpected B6 receipt name: {p.name}"
+        attempts[int(m.group(2) or 1)] = m.group(1)
+    if not attempts:
+        return False, False, "missing normal B6 cal_b6*_off_* receipts"
+    tag = attempts[max(attempts)]
+
+    def need_file(step: str) -> str | None:
+        return _read_exact_regular(cal_run / f"{tag}_off_{step}.txt")
+
+    if need_file("result") != f"command exit 0\nSESSION OFF OK: {tag}\n":
+        return False, False, f"{tag}_off_result.txt missing or does not confirm SESSION OFF OK: {tag}"
+    if need_file("confirm") != f"command exit 0\n{INSPECTION_OK_LINE}\nROW OFF: {tag}\n":
+        return False, False, f"{tag}_off_confirm.txt missing or invalid"
+    runs_txt = need_file("runs")
+    if not runs_txt or not re.fullmatch(r"command exit 0\n(?:.*\n)*ALL RUNS STOPPED(?: \([1-9]\d* runs\))?\n", runs_txt):
+        return False, False, f"{tag}_off_runs.txt missing or does not confirm ALL RUNS STOPPED"
+
+    for step in ("before", "disable", "inspect", "state", "after"):
+        if need_file("guard_" + step) != "command exit 1\n":
+            return False, False, f"{tag}_off_guard_{step}.txt missing or not silent exit 1"
+        data = need_file(step)
+        if not data or not data.startswith("command exit 0\n"):
+            return False, False, f"{tag}_off_{step}.txt missing or non-zero command exit"
+        lines = [s for s in data.splitlines() if s.strip()]
+        if step == "state":
+            if [s for s in lines if s.startswith("hb2.run=")] != ["hb2.run=" + run_id]:
+                return False, False, f"{tag}_off_state.txt hb2.run does not match {run_id[:8]}"
+            sr = parse_sr(cal_run / f"{tag}_off_state.txt")
+            t1, t2 = parse_utc(sr["kv"].get("nowUtc")), parse_utc(sr["kv"].get("nowUtc2"))
+            if (
+                sr["dup"]
+                or t1 is None
+                or t2 is None
+                or (t2 - t1).total_seconds() < 7
+                or any(sr["h1"].get(k) in (None, "") for k in HB_KEYS)
+                or sr["h1"] != sr["h2"]
+                or sr["h2"].get("run") != run_id
+            ):
+                return False, False, f"{tag}_off_state.txt incomplete or non-frozen heartbeat"
+        else:
+            if not data.rstrip("\n").endswith("\n[exit 0]") or data.count("[exit ") != 1:
+                return False, False, f"{tag}_off_{step}.txt missing single final [exit 0]"
+            if step in ("before", "after"):
+                tf, err = parse_tf(cal_run / f"{tag}_off_{step}.txt")
+                if tf is None or tf["pos"] or tf["nonterm"]:
+                    return False, False, f"{tag}_off_{step}.txt not flat or invalid: {err}"
+            elif step == "disable":
+                if (
+                    sum(1 for l in lines if l in ("DEMO off", "DEMO already off")) != 1
+                    or "DEMO final observed state: False" not in lines
+                    or "enabled accounts: []" not in lines
+                ):
+                    return False, False, f"{tag}_off_disable.txt missing confirmed off lines"
+            elif step == "inspect":
+                if INSPECTION_OK_LINE not in lines:
+                    return False, False, f"{tag}_off_inspect.txt missing exact INSPECTION OK line"
+
+    if b6_sum != [f"B6: SESSION OFF OK: {tag}"]:
+        return False, False, f"morning_summary.txt B6 line does not match {tag}: {b6_sum}"
+    return False, True, tag
 
 
 def parse_cal_reconcile(path: Path) -> dict:
@@ -536,6 +688,11 @@ def compute_plan(
            and "ALL RUNS STOPPED" in nonempty_sum
            and any(l.startswith("account: SUMMARY: ") and "non-terminal 0 | DEMO positions 0 |" in l for l in nonempty_sum)
            and any(l.startswith("CAL reconciliation: RECONCILED") for l in nonempty_sum))
+    b6_emerg, b6_ok, b6_detail = verify_normal_b6(cal_run, run_id, nonempty_sum)
+    chk.ok("no emergency B6 resolution (normal swap excludes emergency B6 -> separate reconciliation)",
+           not b6_emerg, b6_detail)
+    chk.ok("normal matching B6 evidence (cal_b6*_off_result.txt SESSION OFF OK and matching receipts)",
+           b6_ok, b6_detail)
 
     pre_sr_path = only_glob(cal_run, "morning_sr_*_final.txt")
     pre_sr = parse_sr(pre_sr_path)
@@ -743,6 +900,42 @@ def compute_plan(
         chk.ok("B8 VerifiedRoundTurn matches actual settled charges (50565.08 + gross - final_cash)",
                b8_rt > 0 and charges >= 0 and charges == b8_rt,
                (str(b8_rt), str(charges)))
+        # Parse any strategy timestamped USD CashValue events in the calibration run log.
+        cash_event_lines = [l for l in seg if CASH_EVENT_PREFIX_RE.match(l)]
+        cash_events: list[tuple[int, Decimal, datetime]] = []
+        cash_events_valid = True
+        for line in cash_event_lines:
+            cm = CASH_EVENT_RE.match(line)
+            if not cm:
+                cash_events_valid = False
+                continue
+            seq_no = int(cm.group(1))
+            val = strict_state_dec(cm.group(2))
+            ev_utc = parse_utc(cm.group(3))
+            if seq_no < 1 or val is None or val <= 0 or ev_utc is None:
+                cash_events_valid = False
+                continue
+            cash_events.append((seq_no, val, ev_utc))
+        if cash_events:
+            seqs = [s for s, _, _ in cash_events]
+            ev_times = [t for _, _, t in cash_events]
+            if seqs != list(range(1, len(cash_events) + 1)):
+                cash_events_valid = False
+            if any(ev_times[i] > ev_times[i + 1] for i in range(len(ev_times) - 1)):
+                cash_events_valid = False
+
+        # Check cash_series and USD CashValue events contain only explained balances
+        allowed_cash = {BASE_CASH, final_cash}
+        if b8_co != Decimal("-1"):
+            allowed_cash.add(BASE_CASH - b8_co)
+        elif fees_entry > 0:
+            allowed_cash.add(BASE_CASH - fees_entry)
+
+        if cash_event_lines:
+            chk.ok("strategy USD CashValue events in calibration log are well-formed and explained",
+                   cash_events_valid and all(v in allowed_cash for _, v, _ in cash_events),
+                   f"valid={cash_events_valid}, values={[str(v) for _, v, _ in cash_events[:6]]}")
+
         if b8_co == Decimal("-1"):
             chk.ok("execution-reported mode: DB commissions+fees equal VerifiedRoundTurn",
                    db_fees == b8_rt, (str(db_fees), str(b8_rt)))
@@ -751,16 +944,86 @@ def compute_plan(
             chk.ok("cash-only mode: 0 <= CashOnlyEntryPerMicro <= VerifiedRoundTurn and DB fees == 0",
                    Decimal("0") <= b8_co <= b8_rt and db_fees == Decimal("0"),
                    (str(b8_co), str(b8_rt), str(db_fees)))
+            obs_entry_ok = False
             if entry_cash_val is not None:
                 obs_debit = BASE_CASH - entry_cash_val
+                obs_entry_ok = obs_debit == b8_co
                 chk.ok("cash-only mode: observed B4 entry debit matches CashOnlyEntryPerMicro",
-                       obs_debit == b8_co, (str(obs_debit), str(b8_co)))
-        # Check cash_series contains only baseline, entry_cash (if any), and final_cash
-        allowed_cash = {BASE_CASH, final_cash}
-        if b8_co != Decimal("-1"):
-            allowed_cash.add(BASE_CASH - b8_co)
-        elif fees_entry > 0:
-            allowed_cash.add(BASE_CASH - fees_entry)
+                       obs_entry_ok, (str(obs_debit), str(b8_co)))
+
+            # Determine entry/exit UTC bounds from log execution lines or morning_tf tab times.
+            exec_times_utc: dict[str, datetime] = {}
+            for line in seg:
+                em = EXEC_LOG_RE.match(line)
+                if em:
+                    et = parse_iso_ct_or_utc(em.group(8))
+                    if et is not None and em.group(1) not in exec_times_utc:
+                        exec_times_utc[em.group(1)] = et
+            sub_matches = [parse_ct_log_ts(l) for l in seg if (sm := SUB_DRILL_RE.match(l)) and sm.group(1) == sig]
+            sub_utc = sub_matches[0] if len(sub_matches) == 1 and sub_matches[0] is not None else None
+            entry_exec_utc = exec_times_utc.get(entry_row[8])
+            exit_exec_utc = exec_times_utc.get(exit_row[8])
+            entry_tab_utc = parse_tab_ct_to_utc(tf_exec_by_id[entry_row[8]].get("Time"))
+            exit_tab_utc = parse_tab_ct_to_utc(tf_exec_by_id[exit_row[8]].get("Time"))
+            if entry_exec_utc is not None and exit_exec_utc is not None:
+                entry_lo, exit_lo, exit_hi = entry_exec_utc, exit_exec_utc, exit_exec_utc
+            elif entry_tab_utc is not None and exit_tab_utc is not None:
+                entry_lo, exit_lo, exit_hi = entry_tab_utc, exit_tab_utc, exit_tab_utc + timedelta(seconds=1)
+            else:
+                entry_lo = exit_lo = exit_hi = None
+
+            expected_entry_cash = BASE_CASH - b8_co
+            events_entry_ok = False
+            events_chrono_ok = True
+            if cash_events and cash_events_valid and entry_lo is not None and exit_lo is not None and exit_hi is not None:
+                start_lo = min(entry_lo, sub_utc) if sub_utc is not None else (entry_lo - timedelta(seconds=1))
+                post_exit_final_seqs = [
+                    seq_no for seq_no, val, ev_utc in cash_events
+                    if val == final_cash and ev_utc >= exit_lo - timedelta(seconds=2)
+                ]
+                first_final_seq = post_exit_final_seqs[0] if post_exit_final_seqs else None
+                if first_final_seq is not None and any(
+                    val != final_cash for seq_no, val, _ in cash_events if seq_no > first_final_seq
+                ):
+                    events_chrono_ok = False
+                if b8_co == Decimal("0"):
+                    matching_entry_events = [
+                        (seq_no, val, ev_utc) for seq_no, val, ev_utc in cash_events
+                        if val == expected_entry_cash and entry_lo <= ev_utc < exit_lo
+                        and (first_final_seq is None or seq_no < first_final_seq)
+                    ]
+                elif expected_entry_cash == final_cash:
+                    matching_entry_events = [
+                        (seq_no, val, ev_utc) for seq_no, val, ev_utc in cash_events
+                        if val == expected_entry_cash and start_lo <= ev_utc < exit_lo
+                    ]
+                else:
+                    matching_entry_events = [
+                        (seq_no, val, ev_utc) for seq_no, val, ev_utc in cash_events
+                        if val == expected_entry_cash and start_lo <= ev_utc and (
+                            (ev_utc < exit_lo and (first_final_seq is None or seq_no < first_final_seq))
+                            or (ev_utc <= exit_hi + timedelta(seconds=2) and first_final_seq is not None and seq_no < first_final_seq)
+                        )
+                    ]
+                events_entry_ok = events_chrono_ok and bool(matching_entry_events)
+
+            if cash_events:
+                chk.ok("strategy USD CashValue events have valid post-exit settlement chronology",
+                       events_chrono_ok, [(s, str(v)) for s, v, _ in cash_events[:6]])
+
+            established = (obs_entry_ok or events_entry_ok) and (not cash_event_lines or (cash_events_valid and events_chrono_ok))
+            if not established:
+                if entry_cash_val is None and not cash_event_lines:
+                    est_reason = "missing entry_cash and no strategy USD CashValue events in calibration log to establish entry debit"
+                elif entry_cash_val is None:
+                    est_reason = f"missing entry_cash and strategy USD CashValue events do not establish CashOnlyEntryPerMicro={b8_co}"
+                else:
+                    est_reason = f"observed entry_cash debit ({BASE_CASH - entry_cash_val}) disagrees with CashOnlyEntryPerMicro={b8_co}"
+            else:
+                est_reason = ""
+            chk.ok("cash-only mode: entry debit established by observed entry_cash or strategy timestamped cash events",
+                   established, est_reason)
+
         series = st.get("cash_series") or []
         chk.ok("state.json cash_series contains only explained balances",
                all(dec(v) in allowed_cash for _, v in series))

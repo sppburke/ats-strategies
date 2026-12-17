@@ -51,11 +51,10 @@ def load_env(path):
         if k in env or "#" in v or not _ or k.strip()!=k or v.strip()!=v: raise ValueError("ambiguous environment")
         env[k] = v
     need = ("DRILL_KIND", "DAY", "EVENING", "PREV_RUN", "PREV_ROUTE", "MVID", "BUILD", "H", "DH", "START_BALANCE", "PRE_CASH",
-            "BASE_EXEC", "DRILL", "WINDOW_OPEN", "ENTRY_LATEST", "EXIT_LATEST", "START_BY", "END_BY")
+            "BASE_EXEC", "DRILL", "DRILL_SIDE", "WINDOW_OPEN", "ENTRY_LATEST", "EXIT_LATEST", "START_BY", "END_BY")
     miss = [k for k in need if not env.get(k)]
     if miss: sys.exit("drill.env misses " + ", ".join(miss))
     if env["DRILL_KIND"] not in ("D1", "D2"): sys.exit("DRILL_KIND must be D1 or D2")
-    env.setdefault("DRILL_SIDE", "1")
     if env["DRILL_SIDE"] not in ("1", "-1"): sys.exit("DRILL_SIDE must be 1 or -1")
     env.setdefault("PRE_FLOOR", "-2000")
     env.setdefault("PRE_CONFIRMED_PROFIT", "0")
@@ -69,14 +68,14 @@ def load_env(path):
 
 
 def at(env, hhmmss):   # a time of the calibration evening (naive, Central)
-    return datetime.strptime(env["EVENING"] + " " + (hhmmss if hhmmss.count(":") == 2 else hhmmss + ":00"), "%Y-%m-%d %H:%M:%S")
+    return datetime.fromisoformat(env["EVENING"] + "T" + hhmmss)
 
 
 def now_ct(argv):
     if "--now" in argv:
         i = argv.index("--now"); v = argv[i + 1]; del argv[i:i + 2]
         return v
-    return datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-6))).strftime("%H:%M:%S")   # CST in December
+    return datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-6))).strftime("%H:%M:%S.%f")   # CST in December
 
 
 def num(v):
@@ -230,6 +229,9 @@ def main(argv):
         print(d); return 0
 
     def hold(code, text):
+        if (folder/"pause.request").exists() and (folder/"fault_started.txt").exists():
+            (folder/"unresolved").touch()
+            return end("FAULT_UNRESOLVED: " + code + " during supervised recovery")
         if st["hold"]:   # never a second request
             note("would HOLD %s (%s) but a HOLD was already requested" % (code, text)); return decide("CONTINUE")
         st["hold"] = {"code": code, "text": text, "asked": now_s, "state": "asked"}
@@ -262,6 +264,8 @@ def main(argv):
     if kind == "enable":
         st["enable"] = argv[4]
         note("switch-on result: %s" % argv[4])
+        if argv[4] == "failed" and not os.path.lexists(folder/"enable.attempt"):
+            return end("ENABLE_NOT_DISPATCHED: switch-on blocked before attempt")
         if argv[4] != "ok" and not st["hold"]:
             return hold("START", "the drill row was not confirmed on (enable result %s)" % argv[4])
         return decide("CONTINUE")
@@ -297,7 +301,7 @@ def main(argv):
         except (ValueError, OSError, KeyError, TypeError):
             return end("FAULT_INVALID: out of sequence begin")
         st["phase"] = "FAULT_ACTIVE"
-        st["fault_started"] = begin.strftime("%H:%M:%S")
+        st["fault_started"] = begin.time().isoformat()
         st["tf_fail"] = st["sr_fail"] = st["stale"] = 0
         return decide("CONTINUE")
     if kind == "fault_end":
@@ -308,7 +312,7 @@ def main(argv):
             if begin != at(env,st["fault_started"]) or finish>now: raise ValueError()
         except (ValueError, OSError, KeyError, TypeError):
             return end("FAULT_INVALID: timing or recovery evidence missing")
-        st.update(phase="POST_FAULT", fault_ended=finish.strftime("%H:%M:%S"), down=down.isoformat(), fault_valid=True)
+        st.update(phase="POST_FAULT", fault_ended=finish.time().isoformat(), down=down.isoformat(), fault_valid=True)
         return decide("CONTINUE")
 
     # ---- observations ----
@@ -318,7 +322,7 @@ def main(argv):
         st["post_open_protected"] = False
         st["flat_done"] = False
         path, rc, started = argv[4], argv[5], argv[6]
-        tf, why = parse_tf(path) if rc == "0" else (None, "job pipeline exit %s" % rc)
+        tf, why = parse_tf(path, strict=True) if rc == "0" else (None, "job pipeline exit %s" % rc)
         if tf is None:
             withdraw()
             if not st["hold"]: st.update(check_ok=False,check_rc=None)
@@ -353,8 +357,10 @@ def main(argv):
                 result = check_view(folder, env, st, path)
                 st["post_tf_ok"] = True
                 st["post_open_protected"] = result == "BRACKET INTACT"
+                st["cash_series"].append([now_s, tf["cash"]])
                 if result == "BRACKET CLOSED":
                     st["bracket_closed"] = True
+                    st.setdefault("exit_seen", now_s)
             except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
                 return end("HANDOFF_UNRESOLVED: bracket evidence uncertain; STOP")
         d2_stopped_hold = dkind == "D2" and st.get("shutdown_verified",False)
@@ -418,7 +424,13 @@ def main(argv):
                 snap = json.loads(saved.read_text())
                 if st["base_order_ids"] != snap["order_ids"] or sorted(e["ID"] for e in tf["execs"]) != snap["exec_ids"]:
                     return hold("PRE_STATE", "baseline IDs changed")
-                st["baseline_ok"] = True; st["base_exec_ids"] = sorted(e.get("ID") for e in tf["execs"])
+                st["base_exec_ids"] = snap["exec_ids"]
+                from bracket import check_history
+                try:
+                    check_history(folder, tf, st)
+                except (OSError, ValueError, KeyError, TypeError, OverflowError):
+                    return hold("PRE_STATE", "baseline terms changed")
+                st["baseline_ok"] = True
                 note("pre-drill account baseline: flat, no working order, %d executions, cash %.2f" % (len(tf["execs"]), tf["cash"]))
         if st["start_ok"] and not st["recon_ok"] and not st["recon_asked"]:
             st["recon_asked"] = True; return decide("RUN RECONCILE_PRE")
@@ -511,7 +523,12 @@ def main(argv):
     if tf is not None:
         st["tf_started"] = tf["started"]
         seq = st["seq"]
-        fresh_orders = [o for o in tf["orders"] if o["ID"] not in st["base_order_ids"]]
+        from bracket import check_history, check_trade
+        try:
+            current_orders, current_fills = check_history(folder, tf, st)
+        except (OSError, ValueError, KeyError, TypeError, OverflowError):
+            return hold("PRE_STATE", "archived history missing or changed")
+        fresh_orders = list(current_orders.values())
         if any((o.get("Name") or "").startswith("FPX") for o in fresh_orders):
             return hold("FPX_AFTER_FAULT" if st["fault_started"] else "ORDER", "new FPX order")
         if any((o.get("Name") or "") not in ("Stop loss","Profit target") and not ENTRY_RE.fullmatch(o.get("Name") or "") for o in fresh_orders):
@@ -520,15 +537,12 @@ def main(argv):
         for p in tf["pos"]:
             if p.get("Instrument") not in CONTRACTS or p.get("Side") != exp_pos_side or p.get("Quantity") != "1" or len(tf["pos"]) > 1:
                 return hold("EXPOSURE", "unexpected position %s" % {k: p.get(k) for k in ("Instrument", "Side", "Quantity")})
-        base = set(st["base_exec_ids"] or [])
-        ids = {e.get("ID") for e in tf["execs"]}
-        new = [e for e in tf["execs"] if e.get("ID") not in base]
-        if not base<=ids or not set(st["base_order_ids"])<={o.get("ID") for o in tf["orders"]}:
-            return hold("PRE_STATE", "archived history missing from current account")
+        ids = set(current_fills)
+        new = list(current_fills.values())
         for key, acts in (("entry", entry_actions), ("exit", exit_actions)):
             rec_ = st[key]
             if rec_ and rec_["id"] not in ids:
-                if any(e.get("Action") in acts for e in new):
+                if st.get("legs") or any(e.get("Action") in acts for e in new):
                     return hold("EXECUTIONS", "the recorded %s was replaced by another execution" % key)
                 withdraw()
                 st.update(check_ok=False,check_rc=None)
@@ -567,10 +581,13 @@ def main(argv):
             e = entries[0]
             if st["entry"] and (e.get("ID"), e.get("Order ID"), e.get("Name")) != (st["entry"]["id"], st["entry"]["order_id"], st["entry"]["name"]):
                 return hold("EXECUTIONS", "the recorded entry was replaced by another execution")
+            if st["entry"] and (e["Time"] != st["entry"]["time"] or e["Commission"] != st["entry"]["commission"]
+                                or num(e["Price"]) != num(st["entry"]["price"]) or e["Action"] != st["entry"]["action"]):
+                return hold("EXECUTIONS", "entry terms changed")
             if not st["entry"]:
                 et = tab_time(e.get("Time"))
                 st["entry"] = {"id": e.get("ID"), "order_id": e.get("Order ID"), "name": e.get("Name"), "time": e.get("Time"),
-                               "price": e.get("Price"), "commission": e.get("Commission"), "seen": now_s}
+                               "price": e.get("Price"), "commission": e.get("Commission"), "action": e["Action"], "seen": now_s}
                 first_entry_view = True
                 if et is None:
                     return hold("ENTRY_TIME", "unreadable entry time %r" % e.get("Time"))
@@ -585,31 +602,36 @@ def main(argv):
             if not st["exit"]:
                 st["exit"] = {"id": x.get("ID"), "order_id": x.get("Order ID"), "name": x.get("Name"), "time": x.get("Time"),
                               "price": x.get("Price"), "commission": x.get("Commission"), "seen": now_s}
+                st["exit_seen"] = now_s
                 note("exit %s (%s) at %s, price %s" % (st["exit"]["id"], st["exit"]["name"], st["exit"]["time"], st["exit"]["price"]))
         st["cash_series"].append([now_s, tf["cash"]])
         if st["entry"] and not st["exit"] and st["entry_cash"] is None:
             debit = float(env.get("CASH_ONLY","-1"))
             if debit == -1 or abs(float(env["PRE_CASH"])-tf["cash"]-debit)<=.005:
                 st["entry_cash"] = tf["cash"]
+        # The initial debit may still be posting. A later reversal invalidates
+        # this sequence even if a subsequent sample happens to match again.
+        if (st["entry"] and not st["exit"] and not entry_cash_ready(st, env)
+                and (st["entry_cash"] is not None or abs(tf["cash"] - float(env["PRE_CASH"])) > .005)):
+            st["cash_invalid"] = True
+            withdraw()
+            if st["phase"] == "POST_FAULT":
+                return hold("PRE_STATE", "unexplained cash change while open")
         legs = [o for o in fresh_orders if o["Name"] in ("Stop loss","Profit target")]
         if st["entry"]:
             if len({o["ID"] for o in fresh_orders}) != len(fresh_orders) or any(
                     o["Name"] not in ("Stop loss","Profit target") and
                     (o["ID"]!=st["entry"]["order_id"] or o["Name"]!=st["entry"]["name"]) for o in fresh_orders):
                 return hold("ORDER","duplicate order or competing entry")
-            for o in legs:
-                key = "stop" if o["Name"]=="Stop loss" else "target"
-                if st.get("legs") and (o["ID"] != st["legs"][key] or not terms(o,key,st["entry"],side_int,exit_actions)):
-                    return hold("ORDER","protective identity or terms changed")
-            if st["exit"] and st.get("legs"):
-                x = st["exit"]
-                if (len(legs)!=2 or not all(o["State"]==("Filled" if o["ID"]==x["order_id"] else "Cancelled")
-                        and o["Filled"]==("1" if o["ID"]==x["order_id"] else "0") for o in legs)
-                        or not any(o["ID"]==x["order_id"] and o["Name"]==x["name"] for o in legs)):
-                    return hold("ORDER","terminal protective pair unverified")
-                if st.get("down") and tab_time(x["time"]) < datetime.fromisoformat(st["down"]):
-                    st["fault_valid"]=False
+            if st.get("legs"):
+                if st["exit"] and st.get("down") and tab_time(st["exit"]["time"]) < datetime.fromisoformat(st["down"]):
+                    st["fault_valid"] = False
                     return end("PRE_FAULT_CLOSED: fill before verified outage")
+                try:
+                    check_trade(env, st, tf, current_orders, current_fills)
+                except (ValueError, KeyError, TypeError, OverflowError):
+                    code = "NO_STOP" if tf["pos"] and st["legs"]["stop"] not in current_orders else "ORDER"
+                    return hold(code, "qualified entry or protective pair missing or changed")
         roles = {}
         for o in tf["nonterm"]:
             name = o.get("Name") or ""
@@ -681,9 +703,19 @@ def main(argv):
                 if not protected or now >= datetime.fromisoformat(st["deadline"]):
                     withdraw()
                     return decide("CONTINUE")
-                st.setdefault("legs",{k:roles[k][0]["ID"] for k in ("stop","target")})
+                if not st.get("legs"):
+                    st["legs"] = {k:roles[k][0]["ID"] for k in ("stop","target")}
+                    st["leg_actions"] = {k:roles[k][0]["Action"] for k in st["legs"]}
+                    try:
+                        st["entry"]["order_time"] = current_orders[st["entry"]["order_id"]]["Time"]
+                        check_trade(env, st, tf, current_orders, current_fills)
+                    except (ValueError, KeyError, TypeError, OverflowError):
+                        return hold("ORDER", "strict entry and bracket verification failed")
+                if st.get("cash_invalid"):
+                    withdraw()
+                    return decide("CONTINUE")
                 st["qualified_at"] = now.isoformat()
-                if not st.get("health_at") or (now-datetime.fromisoformat(st["health_at"])).total_seconds()>60:
+                if not st.get("health_at") or not 0 <= (now-datetime.fromisoformat(st["health_at"])).total_seconds() <= 60:
                     withdraw()
                     return decide("CONTINUE")
                 if not st["bracket_seen"]:

@@ -40,11 +40,11 @@ finish_cut() {
   fi
   if restore; then
     mark cut_end.txt D1_connected || rc=9
-    if ((rc==0)); then mark fault_ended.txt D1_reconnect || rc=9; fi
+    if ((rc==0)); then complete_fault D1_reconnect || rc=9; fi
   else
     ((rc!=0)) || rc=9
   fi
-  if ((rc!=0)); then mark fault_failed.txt D1_failed; else echo "SIMULATION CONNECTED"; fi
+  if ((rc!=0)); then touch "$OUT/unresolved"; mark fault_failed.txt D1_failed; else echo "SIMULATION CONNECTED"; fi
   rm -f "$OUT/pause.request"
   exit "$rc"
 }
@@ -68,7 +68,7 @@ trap finish_cut EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
-mark fault_started.txt D1_disconnect || exit 9
+begin_fault D1_disconnect || exit 9
 dispatch=$SECONDS; uncertain=1
 job_capture "$D/conn_disconnect_sim_drill.py" 60 "$OUT/conn_disconnect.txt" &&
   grep -qx ACTION=disconnect_clicked "$OUT/conn_disconnect.txt" || exit 9

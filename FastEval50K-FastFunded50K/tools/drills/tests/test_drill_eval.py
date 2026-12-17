@@ -34,6 +34,22 @@ STOP_S = dict(ORDER_BASE, Action="Buy to cover", Name="Stop loss", Stop="21010.0
 TARGET_S = dict(ORDER_BASE, Action="Buy to cover", Name="Profit target", Type="Limit", Limit="20980.00", OCO="910_1", ID="912")
 
 
+def base_terms():
+    def ticks(clock):
+        d = dt.datetime.strptime(clock, "%m/%d/%Y %I:%M:%S %p") + dt.timedelta(hours=6)
+        return int((d-dt.datetime.min).total_seconds())*10_000_000
+    return dict(
+        order_terms={"ho%d"%i:["hist",2,1,1,1,2,"",0.,0.,ticks("12/17/2026 8:30:00 AM"),1,0.] for i in range(11)},
+        exec_terms={e["ID"]:[ticks(e["Time"]),int(e["E/X"]=="Entry"),int(e["E/X"]=="Exit"),1,
+                             21000.,0.,0.,"FPL1",e["Order ID"],int(e["Action"]=="Sell"),1] for e in BASE_EXEC},
+        manual_ids={})
+
+
+def entry_order(entry):
+    return dict(ORDER_BASE, ID=entry["Order ID"], Type="Market", Action=entry["Action"], Name=entry["Name"],
+                State="Filled", Filled="1", Time=entry["Time"], **{"Avg. price":entry["Price"]})
+
+
 def tf(pos=(), orders=(), new_execs=(), cash=50690.58, ok=True, side="Long"):
     o_rows = [dict(ORDER_BASE, Name="hist", Type="Market", State="Filled", Filled="1", ID="ho%d" % i, Time="12/17/2026 8:30:00 AM") for i in range(11)]
     o_rows += [dict(o) for o in orders]
@@ -84,7 +100,7 @@ class Case:
             "WINDOW_OPEN=18:29:30", "ENTRY_LATEST=18:33:00", "EXIT_LATEST=18:45:00", "START_BY=18:24:30", "END_BY=19:00:00", "PACE_UNTIL=18:27",
             "CUT_DURATION_SEC=60","RESTART_DOWN_SEC=30","FAULT_AFTER_SEC=90", "FAULT_MAX_SEC=180", "AUTO_HANDOFF_OPEN=" + auto_handoff]) + "\n")
         self.st = os.path.join(self.d, "state.json")
-        (Path(self.d)/"pre_baseline.json").write_text(json.dumps(dict(exec_ids=sorted(e["ID"] for e in BASE_EXEC),order_ids=sorted("ho%d"%i for i in range(11)))))
+        (Path(self.d)/"pre_baseline.json").write_text(json.dumps(dict(**base_terms(),exec_ids=sorted(e["ID"] for e in BASE_EXEC),order_ids=sorted("ho%d"%i for i in range(11)))))
 
     def call_full(self, now, *args):
         p = subprocess.run([sys.executable, "-I", EVAL, self.st, self.env] + list(args) + ["--now", now], capture_output=True, text=True)
@@ -113,11 +129,16 @@ class Case:
             kw.setdefault(k,(t-dt.timedelta(seconds=delay)).isoformat()+"Z")
         self.n += 1; f = os.path.join(self.d, "sr%d.txt" % self.n); open(f, "w").write(sr(**kw)); return self.call(now, "sr", f, rc)
 
-    def tf(self, now, rc="0", started=None, **kw):
+    def tf(self, now, rc="0", started=None, omit_entry=False, edit=None, **kw):
         if EXIT_L_STOP in kw.get("new_execs",[]) and not kw.get("orders"):
-            kw["orders"]=[dict(STOP_L,State="Filled",Filled="1"),dict(TARGET_L,State="Cancelled")]
+            kw["orders"]=[dict(STOP_L,State="Filled",Filled="1",**{"Avg. price":"20990"}),dict(TARGET_L,State="Cancelled")]
+        for e in kw.get("new_execs",[]):
+            if e["E/X"] == "Entry" and not omit_entry and not any(o["ID"] == e["Order ID"] for o in kw.get("orders",[])):
+                kw["orders"] = [entry_order(e), *kw.get("orders",[])]
 
-        self.n += 1; f = os.path.join(self.d, "tf%d.txt" % self.n); open(f, "w").write(tf(**kw)); return self.call_full(now, "tf", f, rc, started or now)
+        self.n += 1; f = os.path.join(self.d, "tf%d.txt" % self.n); text = tf(**kw)
+        Path(f).write_text(edit(text) if edit else text)
+        return self.call_full(now, "tf", f, rc, started or now)
 
     def state(self): return json.load(open(self.st))
 
@@ -155,7 +176,7 @@ def c_d1_open_handoff(c, intervening=None):
     _, d = c.tf("18:30:10", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L], cash=50689.64)
     assert d == "CONTINUE"
     c.sr("18:30:12",rec="True",sig=SIG_L)
-    c.tf("18:30:13",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L])
+    c.tf("18:30:13",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L],cash=50689.64)
     c.sr("18:31:43",rec="True",sig=SIG_L)
     out, d = c.tf("18:31:45", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L], cash=50689.64)
     assert "NOTE READY_FOR_FAULT D1" in out and d == "CONTINUE", (out, d)
@@ -234,7 +255,7 @@ def c_d1_short_side(c):
     _, d = c.tf("18:30:10", pos=[{}], orders=[STOP_S, TARGET_S], new_execs=[ENTRY_S], cash=50689.64, side="Short")
     assert d == "CONTINUE", d
     c.sr("18:30:12",rec="True",sig=SIG_S)
-    c.tf("18:30:13",pos=[{}],orders=[STOP_S,TARGET_S],new_execs=[ENTRY_S],side="Short")
+    c.tf("18:30:13",pos=[{}],orders=[STOP_S,TARGET_S],new_execs=[ENTRY_S],cash=50689.64,side="Short")
     c.sr("18:31:43",rec="True",sig=SIG_S)
     out, d = c.tf("18:31:45", pos=[{}], orders=[STOP_S, TARGET_S], new_execs=[ENTRY_S], cash=50689.64, side="Short")
     return "NOTE READY_FOR_FAULT D1" in out and d == "CONTINUE", (out, d)
@@ -251,7 +272,7 @@ def c_d2_open_protected(c):
     c.arm()
     c.tf("18:30:10", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L], cash=50689.64)
     c.sr("18:30:12",rec="True",sig=SIG_L)
-    c.tf("18:30:13",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L])
+    c.tf("18:30:13",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L],cash=50689.64)
     c.sr("18:31:43",rec="True",sig=SIG_L)
     out, _ = c.tf("18:31:45", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L], cash=50689.64)
     assert "NOTE READY_FOR_FAULT D2" in out
@@ -285,7 +306,7 @@ def c_d2_abrupt_exit_unresolved(c):
     c.call("18:32:00", "fault_begin")
     c.call("18:34:00", "fault_end")
     c.sr("18:34:15", d1="2026-12-19T00:32:00Z", d2="2026-12-19T00:32:00Z", rec="True", sig=SIG_L, verdicts={"d2_check": "UNRESOLVED"})
-    _, d = c.tf("18:34:30", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L])
+    _, d = c.tf("18:34:30", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L], cash=50689.64)
     return d.startswith("END D2_UNRESOLVED:") and not c.state()["hold"],d
 
 
@@ -339,7 +360,7 @@ def c_run_replaced(c):
 
 def c_orphan_orders(c):
     c.arm()
-    c.tf("18:30:10", pos=[{}], orders=[STOP_L, TARGET_L], new_execs=[ENTRY_L])
+    c.tf("18:30:10", pos=[{}], orders=[STOP_L], new_execs=[ENTRY_L])
     assert c.tf("18:31:00", pos=[], orders=[STOP_L], new_execs=[ENTRY_L])[1] == "CONTINUE"
     _, d = c.tf("18:31:25", pos=[], orders=[STOP_L], new_execs=[ENTRY_L])
     return d.startswith("HOLD ORPHAN"), d
@@ -455,7 +476,8 @@ def supervised(c, case):
     end = case if case.startswith("D") else "D1_OPEN_HELD"
     st = dict(kind=c.kind,run="R3abc",evening="2026-12-18",phase="POST_FAULT",end=end+": ok",
               post_tf_ok=True,post_open_protected=True,entry=dict(id="900_1",order_id="900",name=SIG_L,
-              time=ENTRY_L["Time"],price=ENTRY_L["Price"],commission="$0.00"),exit=None,legs=dict(stop="901",target="902"),
+              time=ENTRY_L["Time"],order_time=ENTRY_L["Time"],action="Buy",price=ENTRY_L["Price"],commission="$0.00"),
+              exit=None,leg_actions=dict(stop="Sell",target="Sell"),legs=dict(stop="901",target="902"),
               hold=None if c.kind=="D1" and end=="D1_OPEN_UNHELD" else
               dict(code=c.kind+"_OPEN_HANDOFF",state="completed",request_utc=req),
               ack=c.kind=="D1" and end!="D1_OPEN_UNHELD" and case!="pending",shutdown_verified=True,
@@ -507,6 +529,8 @@ cat "$DRILL_TEST_T/tf$n"
     first=tf(pos=pos,orders=orders,new_execs=[ENTRY_L],cash=50689.64,ok=case!="incomplete")
     if case=="duplicate grid": first=first.splitlines()[0]+"\n"+first
     if case=="bad account": first=first.replace("'Display name': 'DEMO'","'Display name': 'Other'")
+    if case=="old order changed": first=first.replace("'hist'","'other'",1)
+    if case=="old price changed": first=first.replace("'Price': '21000.00'","'Price': '21001.00'",1)
     (box/"tf1").write_text(first)
     target = c.kind=="D2"
     win, sibling = (TARGET_L,STOP_L) if target else (STOP_L,TARGET_L)
@@ -528,6 +552,8 @@ cat "$DRILL_TEST_T/tf$n"
     assert not (root/"emergency").exists() and c.state()==st and (root/"hold.request").read_text()==req+"\n"
     assert all(j in ("state_read.ps1","tabs_full_drill.py","sleep 15") for j in jobs)
     assert SIG_L not in p.stdout+p.stderr
+    if case=="D1_OPEN_HANDOFF":
+        return p.returncode!=0 and not jobs and "BRACKET CLOSED" not in p.stdout,jobs
     if case.startswith("D"):
         return (p.returncode==0 and p.stdout.splitlines()[-1]=="BRACKET CLOSED" and "BRACKET INTACT" in p.stdout
                 and jobs==["state_read.ps1","tabs_full_drill.py","sleep 15","state_read.ps1","tabs_full_drill.py"]
@@ -536,10 +562,76 @@ cat "$DRILL_TEST_T/tf$n"
     return (p.returncode!=0 and "STOP." in p.stdout and "BRACKET CLOSED" not in p.stdout
             and jobs.count("tabs_full_drill.py")==expected),jobs
 
-tests = [("protected handoff "+k, lambda c,k=k:supervised(c,k),
+def continuity(c, change):
+    c.arm()
+    def view(now, entry=ENTRY_L, orders=(STOP_L,TARGET_L), **kwargs):
+        kwargs.setdefault("cash", 50689.64)
+        return c.tf(now, pos=[{}], orders=orders, new_execs=[entry], **kwargs)[1]
+    view("18:30:10")
+    if change.startswith("precision"):
+        c.sr("18:30:11.900000", rec="True", sig=SIG_L, bnow2="2026-12-19T00:30:11.6000000Z",
+             bnow="2026-12-19T00:30:04.6000000Z")
+        view("18:30:12.900000")
+        c.sr("18:31:42.800000", rec="True", sig=SIG_L)
+        view("18:31:42.800000")
+        assert not c.state()["fault_ready"]
+        view("18:31:42.900000")
+        assert c.state()["fault_ready"]
+        if change == "precision future":
+            c.sr("18:31:43.200000", rec="True", sig=SIG_L, bnow2="2026-12-19T00:31:43.300000Z")
+            return not c.state()["fault_ready"], "accepted future sample"
+        return c.state()["bracket_seen"] == "18:30:12.900000", "elapsed interval"
+    c.qualify()
+    assert c.state()["fault_ready"]
+    if change == "authorize cash drift":
+        st = c.state()
+        st["cash_series"].append(["18:31:46", 50680.00])
+        Path(c.st).write_text(json.dumps(st))
+        p = subprocess.run([sys.executable,"-IB",EVAL,c.st,c.env,"authorize","R3abc","--now","18:31:47"])
+        return p.returncode == 3, "stale debit authorized"
+    if change == "READY cash drift":
+        view("18:31:46", cash=50690.58)
+        st = c.state()
+        assert st["entry_cash"] == 50689.64 and not st["fault_ready"] and not st["bracket_seen"]
+        view("18:31:48")
+        return not c.state()["fault_ready"] and not Path(c.d,"ready_for_fault.txt").exists(), "stale qualification"
+    t="18:31:46"
+    if change == "missing entry order":
+        d=view(t,omit_entry=True)
+    elif change == "wrong entry average":
+        d=view(t,orders=[dict(entry_order(ENTRY_L), **{"Avg. price":"20999"}),STOP_L,TARGET_L])
+    elif change in ("Price","Time","Commission"):
+        d=view(t,entry=dict(ENTRY_L, **{change:{"Price":"21001","Time":"12/18/2026 6:30:02 PM","Commission":"$1.00"}[change]}))
+    elif change == "history order":
+        d=view(t,edit=lambda s:s.replace("'hist'","'other'",1))
+    elif change == "history execution":
+        d=view(t,edit=lambda s:s.replace("'FPL1'","'other'",1))
+    elif change == "missing qualified target":
+        d=view(t,orders=[STOP_L])
+    elif change == "changed working average":
+        d=view(t,orders=[STOP_L,dict(TARGET_L, **{"Avg. price":"1"})])
+    else:
+        assert c.call("18:32:00","fault_begin") == "CONTINUE"
+        if change == "timeout while owned":
+            Path(c.d,"pause.request").write_text("R3abc\n")
+            d=c.call("18:35:00","tick")
+            return d.startswith("END FAULT_UNRESOLVED") and not c.state()["hold"], d
+        c.sr("18:32:30",held="True",rec="True",sig=SIG_L)
+        assert c.call("18:33:05","fault_end") == "CONTINUE"
+        d=view("18:33:20",orders=[STOP_L] if change=="missing post target" else [STOP_L,dict(TARGET_L,State="Accepted")])
+    return (d.startswith("HOLD ") and not c.state()["fault_ready"] and
+            not Path(c.d,"ready_for_fault.txt").exists() and not c.state()["post_tf_ok"]),d
+
+
+tests = [("continuity "+k, lambda c,k=k:continuity(c,k), {}) for k in (
+    "precision elapsed","precision future","authorize cash drift","READY cash drift",
+    "missing entry order","wrong entry average","Price","Time","Commission",
+    "history order","history execution","missing qualified target","changed working average",
+    "missing post target","changed post target","timeout while owned")] + [
+         ("protected handoff "+k, lambda c,k=k:supervised(c,k),
           dict(kind="D2" if k.startswith("D2") else "D1",auto_handoff="no" if k=="D1_OPEN_UNHELD" else "yes"))
          for k in ("D1_OPEN_HELD","D1_OPEN_UNHELD","D1_OPEN_HANDOFF","D2_OPEN_PROTECTED","pending","switch",
-                   "unprotected","unpaired","changed","replaced","oco","unknown","second","contract","quantity",
+                   "old order changed","old price changed","unprotected","unpaired","changed","replaced","oco","unknown","second","contract","quantity",
                    "side","incomplete","duplicate grid","bad account","working","rejected","wrong fill","wrong average","missing fill")] + [
     (k,lambda c,k=k:adverse(c,k),{}) for k in (
     "begin while ARMED","end without begin","interrupted replaced Accepted stop","terminal FPX",

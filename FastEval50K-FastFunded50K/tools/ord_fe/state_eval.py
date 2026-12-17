@@ -112,6 +112,9 @@ def evaluate(state):
                          for h in (h1, h2)]
     elapsed = n1.astimezone().replace(tzinfo=None) - datetime.fromisoformat(SETTINGS["asked"])
     need(-TOL <= elapsed <= timedelta(seconds=300), "box clock or replay")
+    if SETTINGS.get("admission"):
+        deadline = datetime.fromisoformat(SETTINGS["admission"])
+        need(deadline - 3 * MINUTE <= n1.astimezone().replace(tzinfo=None) < deadline, "outside admission window")
     rid = h1["run"]
     need(re.fullmatch(RUNID, rid) and rid == h2["run"] and (MODE == "START" or digest(rid) == PIN["run"]),
          "run changed")
@@ -160,6 +163,11 @@ def evaluate(state):
     if not need(current == rid and watch and rid in starts, "run absent or stopped"):
         return
     pre = [l[24:] for l in logs[lo:start]]
+    if MODE == "START" and MAX == 1 and FIRST == "2026-12-21":
+        swap = SETTINGS["swap"]
+        stop = g_st(logs[lo - 1]) if lo else None
+        need(stop and stop.groups() == ("True", swap["signal"], "True", "True", swap["predecessor"])
+             and lo == swap["lines"] and pre[-1].startswith("FastEval50K v44,"), "swap predecessor")
     segment = logs[start:]
     state["segment"] = segment
     EVIDENCE.update(holds=sum(low(l).startswith("hold:") for l in segment),
@@ -440,6 +448,23 @@ def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, 
     return cash, model, daily, cursor
 
 
+def opening_check(rec, ex, od, cash):
+    # The approved baseline is already compared column by column in run().
+    # Compare all additional rows against CAL's printed SQL columns, including ticks.
+    swap = SETTINGS["swap"]
+    inventory = dict(expected_execs=len(ex), expected_orders=len(od),
+                     exec_ids=sorted(str(r[9]) for r in ex), order_ids=sorted(str(r[0]) for r in od))
+    need(digest(inventory) == swap["inventory"], "swap inventory")
+    terms = [sorted(list(map(str, r)) for r in ex if str(r[9]) not in BASE_EXEC),
+             sorted(list(map(str, r)) for r in od if str(r[0]) not in BASE_ORDERS)]
+    need(digest(terms) == swap["terms"], "calibration history changed")
+    preview = swap["preview"]
+    need(preview["to_day"] == FIRST and rec["status"] == preview["status"] == ""
+         and preview["liveStatus"] == "trading" and same(cash, swap["cash"], 1e-9)
+         and all(same(rec[k], preview[k], 1e-9) for k in ("floor", "confirmedProfit", "modelProfit", "dayPnl"))
+         and float(rec["dayPnl"]) == 0, "swap rollover")
+
+
 def ledger(state, ex, od, cash):
     rec, segment = state["record"], state["segment"]
     # Cover the whole open run at each check. Isolate the stopped calibration and
@@ -453,10 +478,10 @@ def ledger(state, ex, od, cash):
          and all(o.instrument == BASE_INSTRUMENT for o in orders.values()), "contract or orphan fill")
     if MODE == "START":
         need(not orders and not fills and len(prior_ex) > len(BASE_EXEC), "opening inventory")
+        if MAX == 1 and FIRST == "2026-12-21":
+            opening_check(rec, prior_ex, prior_od, cash)
         floor = float(rec["floor"])
         opening = cash
-        EVIDENCE["pin"] = dict(day=FIRST, run=state["run"], prefix=state["prefix"], history=prior,
-                               cash=opening, floor=floor)
     else:
         need(PIN["history"] == prior, "prior history changed")
         opening, floor = PIN["cash"], PIN["floor"]
@@ -522,6 +547,9 @@ def ledger(state, ex, od, cash):
     need(amounts([cash, rec["confirmedProfit"], rec["modelProfit"], rec["dayPnl"], rec["floor"]],
                  [balance, balance - BASE, model, daily, floor]), "state cash difference")
     EVIDENCE["paired"] = not EVIDENCE["issues"]
+    if MODE == "START" and EVIDENCE["paired"]:
+        EVIDENCE["pin"] = dict(day=FIRST, run=state["run"], prefix=state["prefix"], history=prior,
+                               cash=opening, floor=floor)
 
 
 def reconcile(state, ex, cash):

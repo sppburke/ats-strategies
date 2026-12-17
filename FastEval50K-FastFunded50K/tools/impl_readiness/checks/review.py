@@ -57,7 +57,7 @@ class Parser(argparse.ArgumentParser):
 
 def arguments(argv):
     p = Parser(add_help=False, allow_abbrev=False)
-    for key in ("install", "flat", "cal", "cal-install", "cal-flat"):
+    for key in ("install", "flat", "cal", "cal-install", "cal-flat", "b8"):
         p.add_argument("--" + key, type=Path)
     p.add_argument("--ordinary", nargs=2, action="append", default=[])
     p.add_argument("--drill", type=Path, action="append", default=[])
@@ -65,10 +65,11 @@ def arguments(argv):
 
 
 def collect(args, inspect=None):
-    from kits import need, number
+    from kits import data, need, number, only, read, sunday
     from ordinary import ordinary
-    from receipts import calibration, installed, rehearsal
+    from receipts import calibration, installed, rehearsal, signed_fees
     from recovery import before, recovery
+    from completion import admission
 
     failed, seen, flags = set(), set(), set()
     # A rejected folder cannot be cleared by another passing attempt.
@@ -85,7 +86,11 @@ def collect(args, inspect=None):
                           "check_trade": "trade", "demonstrations": "callbacks", "segment": "run",
                           "startup": "startup", "before": "PRE", "complete_history": "history",
                           "evaluate_drill": "drill", "fault_times": "timing", "working_pair": "bracket",
-                          "restart": "restart", "post_trade": "POST", "stopped": "stop"}
+                          "restart": "restart", "post_trade": "POST", "stopped": "stop",
+                          "signed_fees": "fees", "saved_start": "startup", "diagnostic": "P3",
+                          "row_receipts": "rows", "admission": "admission", "watch": "watch",
+                          "protected_wait": "bracket", "paired_reads": "watch", "control": "HOLD", "installation": "record",
+                          "restoration": "restore", "post_checks": "POST"}
                 trace, hint = exc.__traceback__, "inputs"
                 while trace:
                     hint = labels.get(trace.tb_frame.f_code.co_name, hint)
@@ -123,7 +128,7 @@ def collect(args, inspect=None):
     # Recover ordinary history from the earliest drill PRE, before fault injection.
     sources = []
     for root in args.drill:
-        snap = check("D1 D2 L08 R4 G3", before, root)
+        snap = check("D1 D2 HAND L08 R4 G3", before, root)
         if snap:
             env, before_db, history = snap
             sources.append(((env["EVENING"], env["DRILL"]), root, env, before_db, history))
@@ -135,6 +140,18 @@ def collect(args, inspect=None):
                        sources[0][4] if sources else [], sources[0][3] if sources else {})
         if result:
             run, fees, observed = result
+            if through == sunday.DAY and sources and sources[0][0][0] == sunday.DAY:
+                def original_history():
+                    # Rollover resets dayPnl and can hide a substituted predecessor.
+                    archive = Path(path) / (sunday.DAY + "_midday") / "history.before.json"
+                    need(data(archive) == data(sources[0][1] / "history.before.json"))
+                check("O D1 D2 HAND L08 G3", original_history)
+            if through == sunday.DAY and args.cal:
+                def calibration_link():
+                    plan = data(Path(path) / "expected_replacement.json")
+                    need(plan["run"] == data(args.cal / "state.json")["run"])
+                    need(read(Path(path) / "cal_reconcile.txt") == read(only(args.cal, "*_reconcile_CAL_*.txt")))
+                check("C O B4 G3", calibration_link)
             if run in runs:
                 failed.update(("O", "B7"))
             runs.add(run)
@@ -143,41 +160,42 @@ def collect(args, inspect=None):
             seen.update(("O", "B7"))
     seen.update(coverage(flags))
     if args.ordinary and sources:
-        from kits import evaluator, grammar
+        from kits import grammar
         def complete_history():
             # Every ordinary startup since calibration in this stored history needs a folder.
-            api = evaluator(dict(START_BALANCE="50565.08", MAX_MICROS="1", VERIFIED="0",
-                                 DEBIT="-1", COST="2"), "", {})
             logs = sources[0][4]
             expected = []
             for i, s in enumerate(logs):
                 start = grammar.g_su(s)
                 if start and i >= 3 and re.search(r"fees per micro=[0-9.]+$", logs[i-3]):
                     if i < 4 or not grammar.g_dr(logs[i-4]):
-                        expected.append(api.digest(start[2]))
+                        expected.append(sunday.digest(start[2]))
             need(len(expected) == len(runs) and set(expected) == runs)
-            need(api.digest(sources[0][2]["PREV_RUN"]) in runs)
+            need(sunday.digest(sources[0][2]["PREV_RUN"]) in runs)
         check("O R2 R3 B7 G3", complete_history)
     previous = None
     for index, (when, root, env, pre, _) in enumerate(sources):
         kind = env["DRILL_KIND"]
         def evaluate_drill():
             if index == 0:
-                need(env["PREV_ROUTE"] == "ordinary")
+                need(kind == "D1" and env["PREV_ROUTE"] == "ordinary")
             else:
                 # Only a completed recovery (including stopped and POST) can be the predecessor.
                 need(previous is not None)
-                earlier, prior_kind, rid, hist = previous
+                earlier, prior_kind, rid, hist, previous_root = previous
                 need(earlier < when)
                 if earlier[0] == when[0]:
                     need((prior_kind, kind) == ("D1", "D2"))
                 need(env["PREV_RUN"] == rid and env["PREV_ROUTE"] == "post_drill")
                 need(all(hist[k] == pre[k] for k in ("exec_terms", "order_terms", "manual_ids", "cash")))
+                if kind == "D2" and when[0] == sunday.DAY:
+                    need(earlier[0] == when[0] and prior_kind == "D1")
+                    admission(previous_root, root, env, pre, hist)
             return recovery(root, identity)
         result = check(kind + " L08 L11 R4 H3 G3", evaluate_drill)
         if result:
             _, rid, hist, handed = result
-            previous = (when, kind, rid, hist)
+            previous = (when, kind, rid, hist, root)
             seen.add(kind)
             if handed:
                 seen.add("HAND")
@@ -186,14 +204,22 @@ def collect(args, inspect=None):
             failed.add("HAND")
 
     def fee_match():
-        need(len(terms) == 1)
-        rt, debit, _ = next(iter(terms))
+        signed = signed_fees(args.b8)
+        if terms:
+            need(terms == {signed})
         if args.cal:
-            need(amounts is not None and amounts == (rt, debit))
+            need(amounts == signed[:2])
         for _, _, env, _, _ in sources:
-            need((number(env["VERIFIED_RT"]), number(env["CASH_ONLY"])) == (rt, debit))
-    if terms:
-        check("C O L03 L04 L05 B4 R2", fee_match)
+            need(tuple(number(env[k]) for k in ("VERIFIED_RT", "CASH_ONLY", "COST")) == signed)
+    if args.cal or terms or sources or args.b8:
+        affected = {"L03", "L04", "L05", "B4", "G3"}
+        if args.cal:
+            affected.add("C")
+        if terms:
+            affected.update(("O", "R2"))
+        for _, _, env, _, _ in sources:
+            affected.update((env["DRILL_KIND"], "HAND"))
+        check(" ".join(affected), fee_match)
     if {"I", "F", "C", "O", "D1", "D2"} <= seen:
         seen.add("G3")
     # Blocking findings also reach their source rollups. No summary ever grants authority.
@@ -233,7 +259,7 @@ def main(argv):
     pending = sum(v != OK and not (k in LATER and v == NO) for k, v in result.items())
     print(f"SUMMARY  resolved={counts[OK]}  not-exercised={counts[NO]}  manual={counts[MAN]}  "
           f"attention={counts[BAD]}  pending-review={pending}  "
-          f"inspect={','.join(sorted(inspect)) or '-'}  NO AUTHORIZATION")
+          f"inspect={','.join(sorted(inspect)) or '-'}  EVEN EXIT 0 REQUIRES MANUAL REVIEW  NO AUTHORIZATION")
     return 2 if counts[BAD] else 1 if any(v == NO and k not in LATER for k, v in result.items()) else 0
 
 

@@ -1,5 +1,5 @@
 """Evaluate private post-handoff evidence without changing the drill watch state."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import re
 import subprocess
@@ -47,13 +47,53 @@ def new_rows(rows, base):
     return {k: by_id[k] for k in by_id.keys() - set(base)}
 
 
+def check_history(root, view, st):
+    """Project the reconciled database tuples onto the fields in a masked tab read."""
+    pre = read(root / "pre_baseline.json")
+    require(pre["order_ids"] == st["base_order_ids"] == sorted(pre["order_terms"])
+            and pre["exec_ids"] == st["base_exec_ids"] == sorted(pre["exec_terms"]))
+    orders = new_rows(view["orders"], pre["order_ids"])
+    fills = new_rows(view["execs"], pre["exec_ids"])
+
+    def ct(ticks):
+        return datetime(1, 1, 1) + timedelta(seconds=ticks // 10_000_000, hours=-6)
+
+    def price(s):
+        return 0 if s in ("", "-") else num(s)
+
+    for r in view["orders"]:
+        if r["ID"] in orders:
+            continue
+        name, action, typ, qty, filled, state, oco, limit, stop, ticks, _, avg = pre["order_terms"][r["ID"]]
+        require(r["Instrument"] in CONTRACTS and tab_time(r["Time"]) == ct(ticks)
+                and r["Name"] == name and r["OCO"] == oco and num(r["Quantity"]) == qty
+                and num(r["Filled"]) == filled and price(r["Stop"]) == stop and price(r["Limit"]) == limit
+                and abs(price(r["Avg. price"]) - avg) < 1e-6
+                and r["Action"] == {0:"Buy", 1:"Buy to cover", 2:"Sell", 3:"Sell short"}[action]
+                and r["Type"] == {0:"Limit", 1:"Market", 2:"MIT", 3:"Stop Limit", 4:"Stop Market"}[typ]
+                and r["State"] == {1:"Cancelled", 2:"Filled", 8:"Rejected"}[state])
+    for r in view["execs"]:
+        if r["ID"] in fills:
+            continue
+        ticks, entry, exit_, qty, fill, commission, fee, name, oid, direction, _ = pre["exec_terms"][r["ID"]]
+        require(r["Instrument"] in CONTRACTS and tab_time(r["Time"]) == ct(ticks)
+                and r["Order ID"] == oid and r["Name"] == name and num(r["Quantity"]) == qty
+                and num(r["Price"]) == fill and abs(num(r["Commission"]) - commission - fee) < .005
+                and r["E/X"] == {(1,0):"Entry", (0,1):"Exit"}[entry, exit_]
+                and r["Action"] in {0:("Buy", "Buy to cover"), 1:("Sell", "Sell short")}[direction])
+    return orders, fills
+
+
 def check_view(root, env, st, path):
     view, _ = parse_tf(path, strict=True)
     require(view)
-    pre = read(root / "pre_baseline.json")
-    require(pre["order_ids"] == st["base_order_ids"] and pre["exec_ids"] == st["base_exec_ids"])
-    orders = new_rows(view["orders"], pre["order_ids"])
-    fills = new_rows(view["execs"], pre["exec_ids"])
+    result = check_trade(env, st, view, *check_history(root, view, st), handoff=True)
+    if result == "BRACKET INTACT" and float(env["CASH_ONLY"]) != -1:
+        require(abs(float(env["PRE_CASH"]) - view["cash"] - float(env["CASH_ONLY"])) <= .005)
+    return result
+
+
+def check_trade(env, st, view, orders, fills, handoff=False):
     entry, legs, side = st["entry"], st["legs"], env["DRILL_SIDE"]
     require(len(orders) == 3 and set(orders) == {entry["order_id"], legs["stop"], legs["target"]})
     require(all(r["Instrument"] in CONTRACTS and r["Quantity"] == "1" for r in [*orders.values(), *fills.values()]))
@@ -64,11 +104,14 @@ def check_view(root, env, st, path):
             and ENTRY_RE_BY_SIDE[side].fullmatch(e["Name"]) and e["E/X"] == "Entry"
             and e["Action"] == eo["Action"] and (e["Action"] in actions["entry"][0])
             and eo["Type"] == "Market" and eo["State"] == "Filled" and eo["Filled"] == "1"
-            and not eo["OCO"] and e["Time"] == entry["time"] and e["Commission"] == entry["commission"]
+            and not eo["OCO"] and num(eo["Stop"]) == num(eo["Limit"]) == 0
+            and re.fullmatch(re.escape(eo["ID"]) + r"_\d+", e["ID"])
+            and tab_time(eo["Time"]) and eo["Time"] == entry["order_time"]
+            and e["Action"] == entry["action"] and e["Time"] == entry["time"] and e["Commission"] == entry["commission"]
             and num(e["Price"]) == num(eo["Avg. price"]) == num(entry["price"]))
     for key, name in (("stop", "Stop loss"), ("target", "Profit target")):
         o = orders[legs[key]]
-        require(o["Name"] == name and terms(o, key, entry, int(side), actions[key][0]))
+        require(o["Action"] == st["leg_actions"][key] and o["Name"] == name and terms(o, key, entry, int(side), actions[key][0]))
 
     if view["pos"]:
         require(not st.get("bracket_closed"))
@@ -83,8 +126,10 @@ def check_view(root, env, st, path):
     x, = fills.values()
     require(x["Order ID"] in (legs["stop"], legs["target"]) and x["E/X"] == "Exit"
             and re.fullmatch(re.escape(x["Order ID"]) + r"_\d+", x["ID"])
-            and tab_time(e["Time"]) < datetime.fromisoformat(st["down"]) <= tab_time(x["Time"]))
-    if st.get("tf_started"):
+            and tab_time(e["Time"]) <= tab_time(x["Time"]))
+    if st.get("down"):
+        require(tab_time(e["Time"]) < datetime.fromisoformat(st["down"]) <= tab_time(x["Time"]))
+    if handoff and st.get("tf_started"):
         require(tab_time(x["Time"]) >= at(env, st["tf_started"]))
     winner = orders[x["Order ID"]]
     sibling = orders[legs["stop"] if winner["ID"] == legs["target"] else legs["target"]]

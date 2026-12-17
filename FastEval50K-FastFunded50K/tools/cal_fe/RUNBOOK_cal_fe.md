@@ -76,20 +76,20 @@ or late clearance, renewed deferral, any adverse update during or after sampling
 
 ## Steps
 
-Complete B0 and B1 by 18:05 CT. Run B2 at 18:06-18:12 and qualify B3 by 18:24:30.
+Prepare B0 for 18:00 CT. Complete B0 and B1 by 18:05. Start B2 at 18:06 and qualify B3 by 18:24:30.
 
 | # | When | Who | Command | Pass |
 |---|---|---|---|---|
-| B0 | before B1, by 18:05 | session | Set `R="$C/run_$(TZ=America/Chicago date +%Y%m%d)"` and run `mkdir "$R"`. Write `"$R/cal.env"` using the template below. | New, empty folder before writing the file, all 17 values supplied |
+| B0 | before B1, by 18:05 | session | Set `R="$C/run_$(TZ=America/Chicago date +%Y%m%d)"` and run `umask 077` and `mkdir "$R"`. Write `"$R/cal.env"` using the template below. Run `python3 -IB "$C/check_env.py" "$R/cal.env"` and the identity checks below. | Require a new folder and exit 0 on every check. On any failure STOP before the chain or B1. |
 | After B0 | before B1 | session | Start the chain with the run directory using `systemd-run --user --unit=ats-chain-b8 --collect bash "$C/chain_b8.sh" "$R"` | Chain waits for B7 |
 | B1 | by 18:05 | session | `bash "$H/row_setup.sh" cal 50565.08 18:30 1` | `ROW READY (disabled): cal` |
-| B2 | 18:06-18:12 | session | Start the watch and schedule Friday's fallback, wait for START, then enable and signal the result in the order below. | `ROW ON: cal` and `"$R/enable.ok"`. A failed or missing result by START_BY triggers HOLD START. No automatic switch-off. |
+| B2 | 18:06 | session | Start the watch and schedule Friday's fallback, wait for START, then enable and signal the result in the order below. | `ROW ON: cal` and `"$R/enable.ok"`. A failed or missing result by START_BY triggers HOLD START. No automatic switch-off. |
 | B3 | by 18:24:30 | watch | State read and `"$CH/state_eval.py"` clean_restart with the full A11 run, route r2, drill 18:30, loaded MVID and v44. Then `"$CH/reconcile.sh" FLAT 2026-12-18` (one retry) and complete account views. | Clean start PASS (run R3), RECONCILED, every view flat, no working order, 5 executions, cash 50,565.08. Otherwise HOLD START or PRE_STATE. |
 | B4 | 18:27-18:55 | watch | state read and complete account view alternately (one cycle about 30 s), each command bounded by the next deadline | no HOLD condition (table below) |
 | B5 | after the exit, before 18:55:00 | watch | `"$CH/state_eval.py"` cal_done on a fresh state read for R3, only while the latest complete view is flat with one entry and one exit | Normal end before END_BY |
-| B5a | at `FINDING_cal_*_END` on Thursday | session | Report immediately in the session with outcome, code, counts and times only. The watch strips the `END ` prefix. The finding body starts with `NORMAL:` or `HELD`. Follow Emergency immediately for HELD or any HOLD, ERROR or TIMEOUT finding. | Outcome reported in the session |
+| B5a | at `FINDING_cal_*_END` on Thursday | session | Report immediately in the session with outcome, code, counts and times only. Expect `<date> <time> CT calibration watch: NORMAL: ...` or `<date> <time> CT calibration watch: HELD ...`. Match the payload with `state.json` end and check the HOLD status. Act when END arrives, even before 18:50. Follow Emergency immediately for HELD or any HOLD, ERROR or TIMEOUT finding. | Outcome reported in the session |
 | B6 | Thu 17 Dec ~18:50, only after END and B5a | session | With no outstanding uncertainty, run `bash "$B/session_off/session_off_fe.sh" "$R" cal_b6`. Require a fresh complete DEMO view with zero positions and zero non-terminal orders before switching off. | `SESSION OFF OK: cal_b6` requires `ROW OFF: cal_b6`, a fresh full state read with `ALL RUNS STOPPED` and a second complete flat view with no working orders. On STOP follow Emergency. |
-| B7 | Thursday evening after B6 passes | session | Run `bash "$C/cal_morning.sh" "$R/cal.env"` and read `tail -n 1 "$R/morning_summary.txt"`. Require row off, stopped checks, a flat account with no working orders and CAL reconciliation as detailed below. | Final summary line must be `RESULT: ALL CHECKS PASSED`. A missing summary, any other verdict or a script exit alone cannot authorize B8. |
+| B7 | Thursday evening after B6 passes | session | Require exit 0. Run `bash "$C/cal_morning.sh" "$R/cal.env"` and read `tail -n 1 "$R/morning_summary.txt"`. Require row off, stopped checks, a flat account with no working orders and CAL reconciliation as detailed below. | Final summary line must be `RESULT: ALL CHECKS PASSED`. A missing summary, any other verdict or a script exit alone cannot authorize B8. |
 | B8 | after B7 passes | chain and session | Check the independent evidence review verdict before using any calibration figure. Review observations, verdicts and the full masked execution and order rows in `"$R"`, checking commissions and cash by hand against the database (BACKLOG item 4). | Require an affirmative B8 evidence verdict. The runner's exit status alone is insufficient. |
 | M4 | only after an affirmative B8 verdict | session | Run `bash "$B/session_off/session_remove_fe.sh" "$R" cal_m4`. Verify the row is off, every run stopped and DEMO flat with no working orders before removal. Preserve strategy state. | Require `ROW REMOVED OK: cal_m4`. The independent `fp_5_remove_old_check.py` must show 270 rows, zero FastEval50K rows, `enabled accounts: []`, only the expected disabled VORB Open / MNQ MAR27 DEMO row and final `[exit 0]`. |
 
@@ -100,7 +100,13 @@ from `bot/impl_recswap` after meeting the swap runbook's prerequisites. If unava
 ### Session receipts and attempts
 
 Use the sibling `session_off`, `cal_fe`, `ord_fe` and `rehearsal_fe` directories together. B6 and M4 require
-a silent guard exit 1 and enough time outside the protected windows for each bounded step. B6 checks
+a silent guard exit 1 and enough time outside the protected windows for each bounded step.
+For all calibration attempts require the normal END for R3 in `$R/state.json` with no watch HOLD.
+B6 takes a guarded pre-disable state read (`<tag>_off_prestate.txt`). Both heartbeat samples must
+name R3 before disable and again in the frozen read. M4 checks R3 in the stopped read before
+removal. It also requires the accepted B7 summary for R3 and the single affirmative final
+`RESULT: FEE MODEL VERIFIED:` line with all three values in `W/reports/R149_cal_evidence.md`.
+B6 checks
 `DEMO final observed state: False`, no enabled accounts, the full 271-row inspection verdict and
 `ROW OFF: <tag>`. It then requires both box times at least seven seconds apart, identical complete heartbeat
 samples, all runs stopped and the fresh second flat view. Only then does it save `$R/<tag>_off_result.txt`
@@ -140,31 +146,89 @@ END_BY=18:55:00
 PACE_UNTIL=18:27
 ```
 
-### B2 watch and switch-on (R139 S1)
+Run these checks in the flat-test shell with `R2` set from the passing A11 verdict.
+The validator enforces the 17 exact Thursday settings and formats. Compare the two identifiers
+against the source receipts as well. Stop on failure, including a missing file or an unset R2.
 
-Start the watch and schedule the Friday fallback poll.
+```bash
+python3 -IB "$C/check_env.py" "$R/cal.env" || exit 1
+grep -Fxq "PREV_RUN=${R2:?missing A11 run}" "$R/cal.env" || exit 1
+loaded=$(cat "$I/10_loaded_mvid.txt") || exit 1
+grep -Fxq "MVID=$loaded" "$R/cal.env" || exit 1
+```
+
+### B2 watch and switch-on
+
+Start the watch at 18:06. Schedule the fallback for Friday 08:40-17:50 CT only.
 
 ```bash
 systemd-run --user --unit=ats-cal-watch --collect bash "$C/cal_watch.sh" "$R/cal.env"
-systemd-run --user --unit=ats-cal-morning --collect --on-calendar='2026-12-18 *:00/10:00' bash "$C/cal_morning.sh" "$R/cal.env" poll
+systemd-run --user --unit=ats-cal-morning --collect \
+  --on-calendar='2026-12-18 08:40,50:00 America/Chicago' \
+  --on-calendar='2026-12-18 09..17:00/10:00 America/Chicago' \
+  bash "$C/cal_morning.sh" "$R/cal.env" poll
 ```
 
-Wait for `FINDING_cal_*_START`. On NOSTART, do not switch on this evening. After START, run `bash "$C/enable_cal.sh" cal`.
-Only on `ROW ON: cal` run `touch "$R/enable.ok"`. For any other switch-on result run `touch "$R/enable.failed"`.
+Wait for this evening's `FINDING_cal_*_START`. On NOSTART or unclear watch status do not enable.
+After START run `bash "$C/enable_cal.sh" cal "$R/cal.env"` once. Require exit 0 and `ROW ON: cal`
+before touching `"$R/enable.ok"`. For any other result touch `"$R/enable.failed"`, report
+immediately in the session and follow Emergency. Never signal a late success. An interrupted
+job may still be in flight. Keep the receipts and `enable.started`. Never retry a possible click.
+
+B2 ends before 18:21:30 CT. This reserves 180 seconds for B3 ahead of START_BY, without
+guaranteeing qualification. Each dispatch must still fit its entire timeout and margin.
+The desktop job checks again at launch in case it was queued. A slow enable can leave the
+row on without time for inspection. Treat that as uncertain and stop.
 
 ### B7 evidence and Friday fallback
 
-The session runs B7 without `poll` on Thursday after successful B6. Friday's poll is a fallback only if B7 did
-not complete. It waits for ALL RUNS STOPPED and a frozen calibration heartbeat. Check the final summary verdict in either case.
-B7 uses `"$CH/state_eval.py"` stopped with route r3 for a normal end or emergency after a watch HOLD. It checks the complete
-account view and, if there was an entry, runs CAL reconciliation for R3 using the first post-entry, pre-exit cash or `-`
-if unavailable (R139 note 2). A held run, missing entry or remaining manual switch requires `RESULT: OWNER DECIDES`.
-In those cases keep collecting emergency evidence and do not proceed to B8.
+After successful B6 run `bash "$C/cal_morning.sh" "$R/cal.env"`. Check its status immediately.
 
-Both B7 paths require the latest B6 attempt's matching success receipt, step receipts and calibration run ID.
-An incomplete attempt, including a timeout on the second account view, blocks `ALL CHECKS PASSED` even if
-Friday's fresh checks pass. The only alternative B6 evidence is the private emergency record described below.
-It cannot override any failed B7 check. A failed summary stops the B8 chain. Report the outcome in the session.
+- Exit 0 requires the accepted `$R/morning_summary.txt` ending in `RESULT: ALL CHECKS PASSED`.
+- Exit 2 means deferred, including lock contention, a guard, a pending stop or a finished run.
+  A prior failure also blocks automatic reruns. Check the existing evidence.
+- Exit 1 means failure. Read the finding and `$R/morning_failed` for the affected attempt.
+  Missing or invalid watch state or R3 is terminal. Report in session and stop the chain.
+
+The Friday poll first waits for ALL RUNS STOPPED and a frozen heartbeat. Every remote operation
+requires a fresh silent guard exit 1 and enough clear time for the full operation. An overlapping
+operation defers the attempt. No automatic switch-off or removal is authorized.
+
+B7 checks the latest B6 attempt, including both complete flat Simulation views, the exact disable
+and inspection results, the R3 reads and the stopped verdict replayed from the frozen state.
+Keep the emergency evidence rule below. A new incomplete attempt supersedes an old success.
+B7 independently inspects the row, runs `state_eval.py stopped` for R3 (route r3 or emergency
+after a HOLD), checks every run stopped and checks another complete flat view with no working orders.
+For an entry, reconcile CAL with the first post-entry, pre-exit cash or `-` if unavailable.
+A held run, missing entry, manual switch or failed check requires `RESULT: OWNER DECIDES`.
+
+**CAL rejects nonzero execution commissions or fees by design.** On 15 Dec DEMO charged through
+cash with zero execution commissions and fees. The cash difference was 16.92 over nine micros,
+or 1.88 per micro round turn (`bot/install_1215/12_reconcile.txt:4,36-37`). A nonzero execution
+fee means stopped review by the owner. Do not retry CAL or advance to B8, M4 or the swap.
+
+Each B7 attempt keeps its own receipts under `$R/b7_attempts/`. Failed summaries stay there.
+The first complete pass publishes one final state and verdicts, inspection, account view, short
+and full CAL receipts, summary and done marker together at the run root. An atomic directory
+exchange retains the previous tree in a hidden sibling `.run_20261217.b7-*`. Use the absolute
+`$R` path and reopen it after B7. Keep evidence private and leave published files in place.
+
+### B8 and supervised chain restart
+
+The chain waits up to 25 hours for B7 and stops on a terminal failure. It builds
+`$B/review_calev` from the accepted run, verifies the source against `install_fe/pins.env`,
+includes the matching END and five setup and enable receipts, and runs the local final prompt
+with `lib/agent_run_one_bw.sh`. Inspect the final report even after a successful launch.
+
+Never repeat B6 to recreate evidence. After the owner resolves a recoverable failure, confirm the
+old chain has exited and no review is running. Preserve every attempt. For a failed B7 only,
+supervise one fresh manual B7 and require exit 0 and the accepted verdict before restarting the chain.
+If B7 already passed, use that set. Resolve any existing review directory or report with the owner
+and preserve them separately before restarting. Never overwrite them or the shared prompt.
+
+```bash
+systemd-run --user --unit=ats-chain-b8 --collect bash "$C/chain_b8.sh" "$R"
+```
 
 ## HOLD conditions of the watch (`C/cal_eval.py` v2; one request at most; codes appear in the findings)
 

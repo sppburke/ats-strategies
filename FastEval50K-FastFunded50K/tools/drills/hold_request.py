@@ -41,10 +41,17 @@ def check(root, kind, evening, utc=None):
             if (kind != "D2" or prior != "D1" or marker.is_symlink() or not marker.is_file()
                     or auth.is_symlink() or not auth.is_file()):
                 raise ValueError("no extra allowance")
-            stamp = datetime.strptime(marker.read_text(), "%Y-%m-%dT%H:%M:%SZ\n")
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from monday import admission, EVENING, private
+            decision = root / "owner_extra_hold.decision.txt"
+            if (evening != EVENING or marker.parent.name != "run_D1_20261221" or
+                    private(decision) != "2026-12-16 Pre-authorize one more\n"):
+                raise ValueError("decision mismatch")
+            settlement = admission(root)
+            stamp = datetime.strptime(private(marker), "%Y-%m-%dT%H:%M:%SZ\n")
             when = stamp.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo("America/Chicago"))
-            if (when.date().isoformat() != evening or
-                    auth.read_text() != f"authorize_extra_hold=D2 {evening} {stamp:%Y-%m-%dT%H:%M:%SZ}\n"):
+            if (when.date().isoformat() != evening or settlement["request"] != stamp.strftime("%Y-%m-%dT%H:%M:%SZ") or
+                    private(auth) != f"authorize_extra_hold=D2 {evening} {stamp:%Y-%m-%dT%H:%M:%SZ}\n"):
                 raise ValueError("authorization mismatch")
         if utc is not None:
             datetime.strptime(utc, "%Y-%m-%dT%H:%M:%SZ")
@@ -57,5 +64,5 @@ def check(root, kind, evening, utc=None):
 if __name__ == "__main__":
     try:
         check(Path(sys.argv[1]).resolve(strict=True), *sys.argv[2:])
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, KeyError, IndexError):
         sys.exit("HOLD allowance unavailable")

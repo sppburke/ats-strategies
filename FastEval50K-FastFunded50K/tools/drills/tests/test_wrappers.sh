@@ -43,7 +43,8 @@ case "$1" in
  list-units) [[ "$*" != *type=timer* ]] || echo 'ats-paper-morning.timer loaded active waiting' ;;
  show) echo inactive ;;
  stop) touch "$TD/paused" ;;
- start) touch "$TD/resumed" ;;
+ start) touch "$TD/resumed"
+        cat "$DRILL_TEST_R0/paper/box/upkeep/state/verified_nt_start.txt" > "$TD/start_at_resume" 2>/dev/null || : ;;
  is-active) [ -e "$TD/resumed" ] ;;
 esac
 EOF
@@ -52,7 +53,15 @@ cat > "$T/sleep" <<'EOF'
 if [[ "$SC" = interrupt && "$1" = 1 ]]; then kill -TERM "$PPID"; exit 1; fi
 /bin/sleep "$@"
 EOF
-chmod +x "$T/systemctl" "$T/sleep"
+cat > "$T/date" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  +%F) echo "$TEST_EVENING" ;;
+  "+%F %T") echo "$TEST_EVENING 20:00:00" ;;
+  *) exec /bin/date "$@" ;;
+esac
+EOF
+chmod +x "$T/systemctl" "$T/sleep" "$T/date"
 export PATH="$T:$PATH"
 cat > "$T/run.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -123,6 +132,7 @@ case "$bn" in
    [[ "$SC" != timeout && "$SC" != retry ]] || exit 124 ;;
  conn_sim_connect_drill.py)
    if [[ "$SC" = retry && ! -e "$TD/retried" ]]; then touch "$TD/retried"; exit 9; fi
+   [[ "$SC" != overrun ]] || /bin/sleep 2
    echo yes > "$TD/sim"; echo ACTION=connect_clicked ;;
  nt_exit_drill.py)
    [[ "$SC" != refuse ]] || { echo 'REFUSED DIALOG: STOP'; echo '[exit 4]'; exit 0; }
@@ -165,7 +175,7 @@ case "$bn" in
    [[ "$SC" = login_mode && "$2" = 150 ]] || { echo '[exit 1]'; exit 0; }
    touch "$TD/continued" ;;
  close_announcement_drill.py) echo "announcement remaining: 0" ;;
- fp_3_inspect_off.py) echo "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off" ;;
+ fp_3_inspect_off.py) [[ "$SC" != overrun ]] || /bin/sleep 2; echo "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off" ;;
  fp_1_configure_drill.py) echo "missing: []"; echo "mismatched: []" ;;
  fp_2_press_ok_drill.py) echo "Saved: top row DEMO / FastEval50K / MNQ 03-27, disabled | total grid rows 271" ;;
  fp_3_enable_drill.py) if [ "$SC" = notice ]; then cat "$HERE/notice.fixture"; exit 0; fi; echo "enabled accounts: ['DEMO']" ;;
@@ -198,8 +208,7 @@ esac
 echo '[exit 0]'
 EOF
 chmod +x "$T/job.sh" "$T/run.sh"
-export DAY="$(TZ=America/Chicago date -d tomorrow +%F)"
-today="$(TZ=America/Chicago date +%F)"
+
 export SC=normal
 fresh() {
   export SC="$1"
@@ -210,6 +219,9 @@ fresh() {
   for k in ES NQ paper; do echo 1 > "$TD/$k"; done
   printf '%064d\n' 1 > "$TD/dll"; printf '%064d\n' 3 > "$TD/labels"
   kind="${2:-D2}"
+  today=2026-12-21
+  [[ "$kind" != D1 && "$SC" != otherdate ]] || today=2026-12-16
+  export TEST_EVENING="$today" DAY="$(date -d "$today +1 day" +%F)"
   cat > "$E" <<EOF
 DRILL_KIND=$kind
 H=$H
@@ -229,6 +241,7 @@ PRE_CASH=50690.58
 BASE_EXEC=5
 DRILL=18:30
 DRILL_SIDE=1
+HOLD_MIN=10
 WINDOW_OPEN=18:29:30
 ENTRY_LATEST=18:33:00
 EXIT_LATEST=18:45:00
@@ -244,8 +257,8 @@ EOF
   echo "$$" > "$O/watch.pid"; echo "$today $kind $$" > "$O/watch.start"
   echo R3abc > "$O/pause.ack"
   printf 'run=R3abc\nkind=%s\nevening=%s\n' "$kind" "$today" > "$O/ready_for_fault.txt"
-  now="$(TZ=America/Chicago date +%FT%T)"
-  printf '{"phase":"IN_TRADE","fault_ready":true,"entry_cash":50689.64,"entry":{"id":"900001_1"},"legs":{"stop":"900002","target":"900003"},"exit":null,"hold":null,"end":null,"fault_started":null,"kind":"%s","evening":"%s","deadline":"%sT23:59:59","health_at":"%s","qualified_at":"%s","run":"R3abc"}' "$kind" "$today" "$today" "$now" "$now" > "$O/state.json"
+  now="${today}T$(TZ=America/Chicago date +%T)"
+  printf '{"phase":"IN_TRADE","fault_ready":true,"entry_cash":50689.64,"cash_series":[["18:30:05",50689.64]],"entry":{"id":"900001_1","seen":"18:30:05"},"legs":{"stop":"900002","target":"900003"},"exit":null,"hold":null,"end":null,"fault_started":null,"kind":"%s","evening":"%s","deadline":"%sT23:59:59","health_at":"%s","qualified_at":"%s","run":"R3abc"}' "$kind" "$today" "$today" "$now" "$now" > "$O/state.json"
 }
 invoke() { bash "$D/$1" "${@:2}" > "$TD/result" 2>&1; rc=$?; }
 cutop=cut; [ -e "$D/transport.sh" ] || cutop=disconnect
@@ -323,6 +336,16 @@ assert_ok "D1 still requires the session supervision receipt" '[ "$rc" = 3 ] && 
 fresh normal D1
 invoke drill_conn.sh "$cutop" "$O"
 assert_ok "D1 cut verified and restored" '[ "$rc" = 0 ] && [ -s "$O/fault_ended.txt" ] && grep -qx yes "$TD/sim"'
+for kind in D1 D2; do
+  fresh overrun "$kind"
+  sed -i 's/^FAULT_MAX_SEC=.*/FAULT_MAX_SEC=2/' "$E"
+  if [ "$kind" = D1 ]; then invoke drill_conn.sh cut "$O"
+  else invoke nt_restart_drill.sh restart "$E"; fi
+  assert_ok "$kind late recovery withholds completion" '
+    [ "$rc" != 0 ] && grep -qx yes "$TD/sim" && grep -qx 1 "$TD/nt" &&
+    [ -e "$O/unresolved" ] && [ -s "$O/fault_failed.txt" ] && [ ! -e "$O/fault_ended.txt" ] &&
+    ! grep -xE "SIMULATION CONNECTED|D2 restart verified" "$TD/result"'
+done
 for sc in timeout reads interrupt retry delayed; do
   fresh "$sc" D1
   invoke drill_conn.sh "$cutop" "$O"
@@ -339,7 +362,7 @@ assert_ok "cut requires READY" '[ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
 fresh normal D1; sed -i 's/CUT_DURATION_SEC=1/CUT_DURATION_SEC=-1/' "$E"
 invoke drill_conn.sh "$cutop" "$O"
 assert_ok "invalid duration before transport" '[ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
-for sc in missing empty stale wrong-evening future symlink; do
+for sc in otherdate missing empty stale wrong-evening future symlink; do
   fresh "$sc"; c="$O/owner_restart_consent.ok"
   case "$sc" in
     missing) rm "$c" ;;
@@ -372,6 +395,16 @@ fresh normal
 rm "$O/workspace_saved.ok"
 invoke nt_restart_drill.sh restart "$E"
 assert_ok "workspace preservation required" '[ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
+for mode in missing wrong symlink; do
+  fresh normal
+  case "$mode" in
+    missing) rm "$O/owner_recovery.ok" ;;
+    wrong) echo supervised_ct=2026-12-20 > "$O/owner_recovery.ok" ;;
+    symlink) mv "$O/owner_recovery.ok" "$O/f"; ln -s f "$O/owner_recovery.ok" ;;
+  esac
+  invoke nt_restart_drill.sh restart "$E"
+  assert_ok "D2 restart rejects $mode supervision" '[ "$rc" = 3 ] && [ ! -s "$TD/jobs" ]'
+done
 login_output_clean() {
   grep -rF -- "$CANARY" "$TD/result" "$O" >/dev/null
   [ "$?" = 1 ]
@@ -491,26 +524,41 @@ done
 fresh normal
 invoke charts_drill.sh close "$O"
 assert_ok "close saves active timer and digest" '[ "$rc" = 0 ] && [ -s "$O/timers.before" ] && [ -e "$TD/paused" ] && cmp "$TD/labels" "$O/paper_labels_before.sha256"'
+echo 'ninjatrader_started_ct=2026-12-16 17:30:00' > "$O/recover_state_after.txt"
+echo stale > "$PB/upkeep/state/verified_nt_start.txt"
 invoke charts_drill.sh restore "$O"
+assert_ok "D2 timestamp verified before timer resume" 'grep -qx "2026-12-16 17:30:00" "$TD/start_at_resume" && [ -s "$O/charts.restored" ]'
 assert_ok "restore both, verify new start and leave inactive units alone" '[ "$rc" = 0 ] && [ -e "$TD/resumed" ] && ! grep -q "start ats-fwd" "$TD/units" && [ -s "$PB/upkeep/state/verified_nt_start.txt" ]'
-for sc in partial stale badhb rollover digest missing; do
+for sc in partial stale badhb rollover digest missing wrongstart; do
   fresh normal; invoke charts_drill.sh close "$O"
   SC="$sc"
+  echo 'ninjatrader_started_ct=2026-12-16 17:30:00' > "$O/recover_state_after.txt"
+  [[ "$sc" != wrongstart ]] || echo 'ninjatrader_started_ct=2026-12-16 17:30:01' > "$O/recover_state_after.txt"
   if [ "$sc" = digest ]; then
     printf '%064d\n' 99 > "$TD/labels"
     invoke charts_drill.sh close "$O"
     assert_ok "digest write once" '[ "$rc" != 0 ] && ! cmp -s "$TD/labels" "$O/paper_labels_before.sha256"'
   elif [ "$sc" = missing ]; then rm -f "$O/paper_labels_before.sha256"; fi
   invoke charts_drill.sh restore "$O"
-  assert_ok "restore rejects $sc" '[ "$rc" != 0 ] && [ -f "$TD/resumed" ]'
+  assert_ok "restore rejects $sc without timer start" '[ "$rc" != 0 ] && [ ! -f "$TD/resumed" ] && [ -f "$O/charts.failed" ] && [ ! -e "$O/charts.restored" ]'
   if [ "$sc" = partial ]; then assert_ok "forward attempted despite paper failure" 'grep -qx up.py "$TD/jobs"'; fi
+done
+fresh normal
+invoke charts_drill.sh close "$O"
+invoke charts_drill.sh abort "$O"
+assert_ok "abort recovers without qualified restoration" '[ "$rc" = 0 ] && [ -e "$TD/resumed" ] && [ ! -e "$O/charts.restored" ] && grep -q "ABORT RECOVERY ONLY" "$TD/result"'
+for pair in START_BALANCE=50565.09 DRILL=20:00 DRILL_SIDE=-1 HOLD_MIN=11 VERIFIED_RT=1.89 CASH_ONLY=0.95; do
+  fresh normal D1
+  sed -i "s/^${pair%=*}=.*/$pair/" "$E"
+  invoke row_setup_drill.sh d1 50565.08 18:30 1 10 1.88 0.94 "$O"
+  assert_ok "setup refuses $pair mismatch before dispatch" '[ "$rc" = 2 ] && [ ! -s "$TD/jobs" ]'
 done
 fresh normal D1
 DRILL_TEST_T="$TD/T" DRILL_TEST_GUARD="$TD/guard_clear.sh" DRILL_TEST_MASK="$HERE/stub_mask.py" \
   bash "$D/row_setup_drill.sh" d1 50565.08 18:30 1 10 -1 0.94 "$O" >/dev/null 2>&1; rc=$?
 assert_ok "invalid fee pair" '[ "$rc" = 2 ]'
 invoke row_setup_drill.sh d1 50565.08 18:30 1 10 1.88 0.94 "$O"
-assert_ok "row setup" '[ "$rc" = 0 ]'
+assert_ok "row setup" '[ "$rc" = 0 ] && sha256sum < "$E" | cmp -s - "$O/row.ready"'
 invoke enable_drill.sh d1 "$O"
 assert_ok "clean enable skips notice" '[ "$rc" = 0 ] && ! grep -q conf_ok "$TD/jobs"'
 fresh notice D1
@@ -569,7 +617,8 @@ for cost in missing 1.88; do
   invoke row_setup_drill.sh d1 50565.08 18:30 1 10 1.88 0.94 "$O"
   assert_ok "setup rejects B8 cost $cost" '[ "$rc" = 2 ] && [ ! -s "$TD/jobs" ]'
 done
-fresh normal D2
+fresh otherdate D2
+sed -i 's/DRILL=18:30/DRILL=20:00/' "$E"
 d1="$TD/run_D1_${today//-/}"
 mkdir "$d1"
 mkdir "$d1/bracket"

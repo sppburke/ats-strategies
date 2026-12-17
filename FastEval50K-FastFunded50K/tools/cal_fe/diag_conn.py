@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""diag_conn.py <state read file> [run id prefix]: the startup connection diagnostics of the strategy (v33 and later: FastPass50K /
+"""diag_conn.py <state read file> [full run id]: the startup connection diagnostics of the strategy (v33 and later: FastPass50K /
 FastEval50K), read OFFLINE from a state read already saved by state_read.ps1 (no box access). Prints counts and connection-status
 names only, never a log line. P3 permits the documented startup deferral on every v44 start.
 
@@ -13,17 +13,22 @@ complete read holding the run's startup line, R139 note 4). Exit 0 = clean, incl
 import os, re, sys
 from collections import Counter, OrderedDict
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
-from log_grammar import CU_RE, CC_RE, conn_problems
+from log_grammar import CU_RE, CC_RE, RUNID, conn_problems, g_su
 
-path = sys.argv[1]; want = sys.argv[2] if len(sys.argv) > 2 else ""
+if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and not re.fullmatch(RUNID, sys.argv[2])):
+    print("CONNECTING AT START: unknown (expected a complete run id)")
+    sys.exit(2)
+path = sys.argv[1]; want = sys.argv[2] if len(sys.argv) == 3 else ""
 logs = [l[5:].rstrip("\r\n") for l in open(path, encoding="utf-8", errors="replace") if l.startswith("log: ")]
 UPD = re.compile(r"connection update Status=(\w+), PriceStatus=(\w+), PreviousStatus=(\w+), PreviousPriceStatus=(\w+), "
                  r"live Status=([\w?]+), live PriceStatus=([\w?]+), deferred=(True|False)")
-SU = re.compile(r"^\S+ \S+ startup \S+ .*run=([0-9a-f]+)")
+starts = Counter()
 runs = OrderedDict(); cur = "(before any startup)"
 for l in logs:
-    m = SU.search(l)
-    if m: cur = m.group(1)   # Never use one run's clearance for another with the same printed prefix.
+    m = g_su(l)
+    if m:
+        cur = m[2]
+        starts[cur] += 1
     r = runs.setdefault(cur, {"lines": [], "updates": Counter(), "cleared": 0, "lost": 0, "lost_status": Counter(), "unavailable": 0})
     r["lines"].append(l)
     u = UPD.search(l)
@@ -37,14 +42,14 @@ kv = {}
 for l in open(path, encoding="utf-8", errors="replace"):
     if not l.startswith("log: ") and "=" in l:
         k, _, v = l.rstrip("\r\n").partition("="); kv.setdefault(k, v)
-started = [k for k in runs if not k.startswith("(") and (not want or k.startswith(want[:8]))]
+started = [k for k in runs if not k.startswith("(") and (not want or k == want)]
 print("log lines read: %d, runs: %d" % (len(logs), len([k for k in runs if not k.startswith("(")])))
 # R139 note 4: only a successful complete read with the run's own startup line can say "no"
-if not kv.get("nowUtc") or not kv.get("log.count", "").isdigit() or int(kv.get("log.count", "0")) != len(logs) or not logs or not started:
+if not kv.get("nowUtc") or not kv.get("log.count", "").isdigit() or int(kv.get("log.count", "0")) != len(logs) or not logs or not started or any(starts[k] != 1 for k in started):
     print("CONNECTING AT START: unknown (no complete read with %s startup line)" % ("the run's" if want else "a"))
     sys.exit(2)
 for k, r in runs.items():
-    if want and not k.startswith(want[:8]): continue
+    if want and k != want: continue
     n = sum(r["updates"].values())
     # Keep the occurrence report separate from qualification. Substring counts alone cannot prove a valid sequence.
     if (r["lost"] or r["unavailable"] or conn_problems(r["lines"], scheduled=True)

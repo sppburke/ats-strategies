@@ -2,16 +2,18 @@
 from datetime import date, datetime, timedelta
 import re
 
-from kits import (BASE, HEX, archive, banner, data, evaluator, grammar, need, number, one,
-                  read, segment, slots, startup, ticks)
+from kits import (BASE, CT, HEX, archive, banner, baseline, data, diagnostic, evaluator, grammar,
+                  local, need, number, one, read, segment, slots, startup, state, sunday, ticks)
+from completion import row_receipts
+from startup_pin import startup_id
 
 
 def settings(root):
     cfg = data(root / "settings.json")
     need(cfg == data(root / "disabled.json") and cfg["MAX_MICROS"] in ("1", "40"))
     rt, debit, cost = (number(cfg[k]) for k in ("VERIFIED", "DEBIT", "COST"))
-    need(number(cfg["START_BALANCE"]) == number(BASE["BASE_CASH"]) and rt >= 0 and cost >= 0)
-    need(debit == -1 or (0 <= debit <= rt and rt > 0))
+    need(number(cfg["START_BALANCE"]) == number(BASE["BASE_CASH"]) and rt > 0 and cost == 2)
+    need(debit == -1 or 0 <= debit <= rt)
     return cfg, (rt, debit, cost)
 
 
@@ -66,9 +68,17 @@ def schedule(root, through, identity, cfg):
         expected.add(folder.name)
         due = data(folder / "due.json")
         need((due["day"], due["slot"], due["mode"], due["due"]) == (day, slot, mode, when.isoformat()))
-        need(0 <= (datetime.fromisoformat(due["observed"]) - when).total_seconds() < 180)
+        observed = datetime.fromisoformat(due["observed"])
+        need(0 <= (observed - when).total_seconds() < 180)
         need(read(folder / "summary.txt") == f"ORD OK {slot}\n")
         current = report(folder, day, slot, mode, prev)
+        t1, t2 = (datetime.fromisoformat(t).astimezone(CT).replace(tzinfo=None) for t in current["sampleTimes"])
+        sent = datetime.fromisoformat(read(folder / "sent").strip())
+        # Match the admission and finish limits in controller.py and monitor.py.
+        limit = (when.replace(hour=8, minute=37 if slot == "morning" else 44)
+                 if slot in ("morning", "night") else when + timedelta(seconds=615))
+        need(observed <= t1 < when + timedelta(minutes=3) and t2 <= sent < limit)
+        need(current.get("pin", pin) == pin)
         if prev["day"] == day:
             for name in slots.SLOTS:
                 need(all(current["slots"][name][k] >= v for k, v in prev["slots"][name].items()))
@@ -78,6 +88,37 @@ def schedule(root, through, identity, cfg):
     observed = {p.name for p in root.iterdir() if re.match(r"^\d{4}-\d\d-\d\d_", p.name)}
     need(observed == expected and through in days)
     return cal, pin, days, initial, attempt
+
+
+def saved_start(root, identity, rid, logs, initial, cfg, pin, snap, reports):
+    path = root / "startup.state"
+    kv, early = state(path)
+    need(kv["hb2.run"] == rid and logs[:len(early)] == early and len(early) >= initial)
+    pre, rows = segment(early, rid, banner(*identity), False)
+    diagnostic(path, rid, startup(rows, identity[0], True))
+    need(slots.trading_day(local(kv["nowUtc"])) == pin["day"])
+    need(local(kv["nowUtc2"]) >= local(kv["nowUtc"]) + timedelta(seconds=7))
+    if identity[0] == "v44":
+        need(startup_id(root, identity[1]) == rid)
+    if pin["day"] != sunday.DAY:
+        return
+    need(cfg["MAX_MICROS"] == "1" and number(cfg["DEBIT"]) >= 0)
+    binding = sunday.binding(root, cfg)
+    need(binding == data(root / "sunday.json"))
+    need(0 < binding["lines"] == len(early) - len(pre) - len(rows))
+    previous = grammar.g_st(early[binding["lines"] - 1])
+    need(previous and previous.groups() == ("True", binding["signal"], "True", "True", binding["predecessor"]))
+    need(number(pin["cash"]) == number(binding["cash"]) and number(pin["floor"]) == number(binding["preview"]["floor"]))
+    need(local(kv["nowUtc"]).date().isoformat() == "2026-12-20")
+    for key in ("floor", "confirmedProfit", "modelProfit", "dayPnl"):
+        need(number(kv["rec." + key]) == number(binding["preview"][key]))
+    need(kv["rec.lastEod"] == sunday.DAY and kv["rec.status"] == "" and kv["rec.recoveryRequired"] == "0")
+    folder = root / (sunday.DAY + "_midday")
+    history = data(folder / "history.before.json")
+    need(sunday.digest(history) == reports[sunday.DAY]["archive"] and history["lastEod"] == sunday.DAY)
+    need(history["manual_ids"] == data(root / "manual_ids.json"))
+    baseline.same_snapshot(snap, baseline.rolled(history, snap["lastEod"]))
+    row_receipts(root, "ord_one", rid, history, datetime.fromisoformat(read(folder / "sent").strip()))
 
 
 def posting_check(api, lines, posts, qty, entry_fees):
@@ -179,6 +220,7 @@ def ordinary(root, through, identity, logs, snap):
     calendar, pin, reports, initial, attempt = schedule(root, through, identity, cfg)
     api = evaluator(cfg, pin["day"], calendar)
     rid = one(grammar.g_su(s)[2] for s in logs if grammar.g_su(s) and api.digest(grammar.g_su(s)[2]) == pin["run"])
+    saved_start(root, identity, rid, logs, initial, cfg, pin, snap, reports)
     pre, rows = segment(logs, rid, banner(*identity), True)
     need(len(pre) == 3 and pre[0][24:].startswith("session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro="))
     need(number(pre[0].split("=")[-1]) == fees[0])

@@ -1,35 +1,57 @@
 #!/usr/bin/env bash
-# chain_b8.sh <run folder> (16 Dec ~14:35 CT): RUNBOOK_cal_fe.md B7 -> B8 without waiting for the session: when <run>/morning_summary.txt
-# exists and ends "RESULT: ALL CHECKS PASSED", build the evidence pack review_calev and start R149 (the B8 evidence review) in the Codex
-# one-lane. Any other morning result: log + FINDING, no review (the owner decides). Never touches the box.
-set -uo pipefail
-W=/mnt/data/ats-strategies-backtests/2026-12-08-per-future; B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot
-RUN=$(cd "${1:?run folder}" && pwd); R=$B/review_calev; FIND=/mnt/data/orderflox-research/box/watch/findings
-cd "$W" || exit 1
-log() { printf -- '- %s: %s\n' "$(TZ=America/Chicago date '+%H:%M CT %-d %b')" "$*" >> LOG.md; }
-slot() { for i in $(seq 1 1440); do bash lib/agent_run_one.sh "$@"; rc=$?; [ $rc -ne 3 ] && return $rc; sleep 30; done; return 3; }
-until [ -s "$RUN/morning_summary.txt" ]; do sleep 60; done
-sleep 5
-last=$(grep -v '^[[:space:]]*$' "$RUN/morning_summary.txt" | tail -1)
-if [ "$last" != "RESULT: ALL CHECKS PASSED" ]; then
-  log "chain b8: morning summary is not ALL CHECKS PASSED ($last): no B8 review started; the owner decides"
-  mkdir -p "$FIND"; printf '%s CT chain b8: morning summary: %s; B8 not started\n' "$(TZ=America/Chicago date '+%F %T')" "$last" > "$FIND/FINDING_cal_b8_$(TZ=America/Chicago date +%H%M%S)"
-  exit 1
-fi
-[ -e $R ] && { log "chain b8: $R exists"; exit 1; }
-mkdir -p $R/run $R/ref $R/reviews
-cp -rp "$RUN"/. $R/run/
-BUILD=$(sed -n 's/^BUILD=//p' $B/install_fe/target.env)   # 16 Dec: the installed build (v44 from Thursday), not a fixed v43
-[[ $BUILD =~ ^v[0-9]+$ && -s $B/impl_$BUILD/FastEval50K.cs ]] || { log "chain b8: no usable BUILD in install_fe/target.env"; exit 1; }
-cp -p $B/impl_$BUILD/FastEval50K.cs $R/ref/FastEval50K_$BUILD.cs; cp -p $B/impl_$BUILD/CHANGES.md $R/ref/CHANGES_$BUILD.md
-# I153 3.1: the recovery guide with the v44/v5 C4 wording (the Saturday kit's reviewed RECOVERY.diff applied) when present
-if [ -s $B/impl_vpskit/docs/RECOVERY.md ]; then cp -p $B/impl_vpskit/docs/RECOVERY.md $R/ref/RECOVERY.md; else cp -p $B/impl_$BUILD/RECOVERY.md $R/ref/; fi
-sed -i "s/FastEval50K v43/FastEval50K $BUILD/g; s/FastEval50K_v43\.cs/FastEval50K_$BUILD.cs/g" prompts/R149_cal_evidence.md
-cp -rp $B/cal_fe $R/ref/cal_fe; rm -rf $R/ref/cal_fe/run_*; find $R -name '__pycache__' -type d -prune -exec rm -rf {} +
-cp -p $B/install_1215/12_reconcile.txt $R/ref/demo_reconcile_1215.txt
-cp -p reports/R139_calfe.md reports/R132_fasteval_tools43.md reports/R134_fasteval_tools44.md $R/reviews/ 2>/dev/null
-sed '1,2d' prompts/R149_cal_evidence.md > prompts/R149_cal_evidence.final.md
-log "chain b8: morning summary ALL CHECKS PASSED; evidence pack review_calev built ($(find $R -type f | wc -l) files); starting R149 (B8)"
-slot R149_cal_evidence prompts/R149_cal_evidence.final.md reports/R149_cal_evidence.md read-only $R; rc=$?
-log "chain b8: R149 finished (exit $rc): $(tail -c 400 reports/R149_cal_evidence.md 2>/dev/null | grep -o -E 'RESULT: [^\"]*' | tail -1 | cut -c1-200)"
-exit $rc
+# B0 starts this local waiter. Only an accepted B7 can launch R149.
+set -euo pipefail
+umask 077
+export TZ=America/Chicago
+W=/mnt/data/ats-strategies-backtests/2026-12-08-per-future
+B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot
+FIND=/mnt/data/orderflox-research/box/watch/findings
+phase="initialization"
+log() { printf -- '- %s chain B8 %s\n' "$(date '+%F %T CT')" "$*" >> "$W/LOG.md"; }
+finish() {
+  local rc=$?
+  if (( rc != 0 )); then
+    set +e
+    local message="stopped during $phase (exit $rc). Review in session before proceeding."
+    echo "B8 $message" >&2
+    mkdir -p "$FIND"
+    printf '%s CT chain B8 %s\n' "$(date '+%F %T')" "$message" > "$FIND/FINDING_cal_b8_$(date +%H%M%S)_$$"
+    log "$message"
+  fi
+}
+trap finish EXIT
+trap 'exit 1' INT TERM HUP
+[[ $# == 1 && -n $1 && -d $1 && ! -L $1 ]]
+RUN=$(cd -- "$1" && pwd -P)
+R="$B/review_calev"
+cd "$W"
+exec 8>> "$RUN/.chain_b8.lock"
+flock -n 8
+phase="B7 wait"
+# Covers the full Friday fallback even if the chain starts early on Thursday.
+until [[ -e $RUN/morning_summary.txt ]]; do
+  if [[ -e $RUN/morning_failed || -e $RUN/morning_done ]]; then
+    # B7 exchanges the whole directory. Re-read in case it committed between tests.
+    [[ -e $RUN/morning_summary.txt ]] && break
+    phase="B7 terminal failure"
+    exit 1
+  fi
+  if (( SECONDS >= 90000 )); then phase="B7 wait timeout"; exit 1; fi
+  sleep 30
+done
+phase="B7 acceptance and evidence pack"
+report=reports/R149_cal_evidence.md
+[[ ! -e $report && ! -L $report && -s lib/agent_run_one_bw.sh ]]
+python3 -IB "$B/cal_fe/pack_b8.py" "$RUN" "$R" "$FIND"
+log "accepted B7, review pack ready"
+phase="R149 runner"
+for ((i=0; i<1440; i++)); do
+  rc=0
+  bash lib/agent_run_one_bw.sh R149_cal_evidence "$R/R149_cal_evidence.final.md" "$report" read-only "$R" || rc=$?
+  (( rc == 3 )) || break
+  sleep 30
+done
+(( rc == 0 )) || exit "$rc"
+phase="R149 verdict"
+python3 -IB "$B/cal_fe/pack_b8.py" --verdict "$report"
+log "R149 completed with an affirmative fee verdict"

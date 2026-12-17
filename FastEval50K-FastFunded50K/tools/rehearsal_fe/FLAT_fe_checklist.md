@@ -1,55 +1,162 @@
-# FastEval50K flat tests A3-A13 (RUNBOOK_fe.md, DEMO, simulated)
+# FastEval50K flat tests A2–A13 · Thursday 17 December 2026
 
-Set DAY to the evening session's trading date. The example is for installation on Thursday 17 Dec.
+This is the authoritative procedure after A1 in [RUNBOOK_fe.md](RUNBOOK_fe.md). Use the simulated DEMO account on the Simulation connection only. All times are CT. Supervise each step directly. Run **one Bash block at a time**, require exit 0 and check the stated evidence before continuing. Never repeat a step to replace evidence. From A3 onward, any failure, exit 3, timeout, missing evidence or uncertainty means **stop and follow A-abort in the runbook immediately**. No calibration on that route.
 
-    DAY=2026-12-18
-    H=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/rehearsal_fe
-    MVID=$(cat /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/install_fe/10_loaded_mvid.txt)   # seeded by A1's first attempt; never reseed
-    BUILD=$(sed -n 's/^BUILD=//p' /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/install_fe/target.env)   # require v44
-    TAG=$(sed -n 's/^TAG=//p' /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/install_fe/target.env)
-    SR:  f=$H/${TAG}_sr_<step>_<HHMMSS>.txt; bash $H/box_ps.sh $H/state_read.ps1 90 "" > $f   (counts only if exit 0; a new file each time)
-    SE:  python3 $H/state_eval.py <stage> $f --day $DAY ...
+## After A1 passes
 
-Use Bash with Thursday's `TAG=1217`, `BUILD=v44` and A1's loaded MVID. Define these helpers before A3. Capture the complete masked output once per step under `$H`. The first line records the actual command exit code, leaving the job's last line intact. Retain failures, all SRs and the other row receipts for procedure F. Do not repeat a step to replace a receipt.
+Wait for Thursday's completed install, including the first-attempt loaded module seed. In a new shell, repeat only this source command and resume at the next uncompleted step after checking the receipts.
 
 ```bash
-flat_receipt() (
-    umask 077
-    set -C
-    local step=$1 file output rc=0
-    shift
-    [[ $TAG == 1217 && $BUILD == v44 ]] || return 2
-    file="$H/${TAG}_${step}_$(TZ=America/Chicago date +%H%M%S).txt"
-    if compgen -G "$H/${TAG}_${step}_*.txt" >/dev/null; then return 2; fi
-    exec 3>"$file" || return 2
-    output=$("$@" 2>&1) || rc=$?
-    printf 'command exit %d\n%s\n' "$rc" "$output" >&3 || return 2
-    printf '%s exit %d\n' "${file##*/}" "$rc"
-    return "$rc"
-)
-
-flat_remove() (
-    set -o pipefail
-    bash /mnt/data/orderflox-research/box/a7/job.sh "$H/fp_5_remove_old_remove.py" 300 2>&1 |
-        tr -d '\r' | python3 -I /mnt/data/orderflox-research/playback/mask.py | sed -E 's/DEMO[0-9]+/DEMO/g'
-)
+source /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/install_fe/flat_env_1217.sh
 ```
 
-For each step require exit 0 and verify its private receipt before continuing. The six files are `1217_a5_reconcile_<HHMMSS>.txt`, `1217_a6_manual_on_<HHMMSS>.txt`, `1217_a9_reconcile_<HHMMSS>.txt`, `1217_a10_release_<HHMMSS>.txt`, `1217_a12b_reconcile_<HHMMSS>.txt` and `1217_a13_remove_<HHMMSS>.txt` (CT). Keep the underlying reconciliation detail too.
+Require a successful source. It sets `B` to the bot directory, `I="$B/install_fe"`, `H="$B/rehearsal_fe"`, `C="$B/cal_fe"`, `CH="$C/tools"` and trading date `DAY=2026-12-18`. It reads `BUILD=v44` and `TAG=1217` from `$I/target.env` and `MVID` from `$I/10_loaded_mvid.txt`. Never reseed it or use the DLL file ID.
 
-| Step | Command | Pass |
-|---|---|---|
-| A3 (>= 17:00) | `bash $H/enable_row.sh flat` | `ROW ON: flat`; anything else = A-abort |
-| A4 | SR; SE `flat_start --mvid $MVID --build $BUILD` | VERDICT PASS; R1 = run in the VERDICT line |
-| A5 | `flat_receipt a5_reconcile bash "$H/reconcile.sh" FLAT "$DAY"` | RESULT: RECONCILED |
-| A6 | `REQ=$(date -u +%Y-%m-%dT%H:%M:%SZ)` then `flat_receipt a6_manual_on bash "$H/box_ps.sh" "$H/manual_on.ps1" 60` | Preserve the entire `Request creation completed at … UTC` line including fractional seconds. Keep REQ for A7. |
-| A7 | SR; SE `handoff_ack --run R1 --request-utc $REQ` | PASS; AUD7 = accepted audit |
-| A8 | `bash $H/disable_row.sh flat_a8`; SR; SE `stopped --run R1 --expect-recovery False --route r1 --min-audit AUD7` | ROW OFF; PASS; REL = A10 release argument |
-| A9 | `flat_receipt a9_reconcile bash "$H/reconcile.sh" FLAT "$DAY"` | RECONCILED |
-| A10 | `flat_receipt a10_release bash "$H/box_ps.sh" "$H/manual_release.ps1" 90 "$REL"` | removed: DEMO.manual while holding the instance lock, gate and lock kept |
-| A11 | `bash $H/enable_row.sh flat_a11`; SR; SE `clean_restart --prev-run R1 --prev-route r1 --mvid $MVID --build $BUILD` | ROW ON; PASS; R2, AUD11 |
-| A12 | `bash $H/disable_row.sh flat_a12`; SR; SE `stopped --run R2 --expect-recovery False --route r2 --min-audit AUD11` | ROW OFF; PASS |
-| A12b | `flat_receipt a12b_reconcile bash "$H/reconcile.sh" FLAT "$DAY"` | RECONCILED |
-| A13 | `flat_receipt a13_remove flat_remove` (masked J) | rows 271 -> 270, every other row unchanged and off, other DEMO row VORB Open / MNQ MAR27 off. Require no timeout and the job's own final nonempty line `[exit 0]`. |
+- `SR` takes a new complete read with empty SINCE. On success it sets `SR_FILE="$f"` to the private `$H/1217_sr_<step>_<HHMMSS>.txt`. Keep each SR and its SE together in the same shell. `SE` consumes that read once. Require the exact stage's `VERDICT …: PASS | run …` and exit 0.
+- The helpers save the values described below in `$H/1217_flat.env` and restore them on source. The two saved startup paths are for connection diagnostics and P3. Never reuse a read for another SE.
+- `flat_receipt` saves six masked receipts in `$H`, each named `1217_<step>_<HHMMSS>.txt` with the step argument shown below. Inspect each file it names. Require first line `command exit 0` and the step's evidence. Keep failures, all SRs, row receipts and underlying reconciliation detail for readiness F.
 
-Any FAIL, exit 3 or uncertain step: A-abort (RUNBOOK_fe.md) and nothing else.
+## A2 · Set up the disabled flat row at the 16:52 wake
+
+```bash
+bash "$H/row_setup.sh" flat 50565.08 - 1
+```
+
+Wait for `ROW READY (disabled): flat`. Wednesday took about 7m40s. If setup fails or is uncertain, stop before enabling. The clock alone never authorizes A3.
+
+## A3 · Switch on at or after 17:00
+
+```bash
+bash "$H/enable_row.sh" flat
+```
+
+Require `ROW ON: flat` and `INSPECTION OK` with 271 rows, FastEval50K row 1 on and all others off. Only the documented Order Confirmation interruption handled by the helper is allowed. Its rollback blocker list may include up to two Chart - ES MAR27 and one Chart - NQ MAR27 before the notice. Any other ending means possibly enabled. Go to A-abort immediately.
+
+## A4 · Verify the first clean startup
+
+```bash
+SR a4 && SE flat_start --mvid "$MVID" --build "$BUILD"
+```
+
+Require the pinned build and loaded module immediately before the first startup and no drill. Check the following in the read and verdict.
+
+- Session close enabled at 30 s, tick 0.25, point value 2, fees unknown, MaxMicros 1, quantity Strategy and brackets PerEntryExecution.
+- Startup stateOk, connected, flat and no recovery. Live on MNQ MAR27, start 50565.08, active contract True and evaluation mode before the watchdog starts.
+- Clean 17-key record with all four dates equal to `$DAY`. Fresh ordered samples at least 7 s apart with advancing audits and flags T/F/F/T/T/F.
+
+SE saves the full run ID after `| run` as `R1` and the successful SR path as `A4_FILE`.
+
+```bash
+SR_FILE="$A4_FILE"
+python3 -I "$C/diag_conn.py" "$SR_FILE"
+```
+
+For both A4 and A11 require no startup HOLD and diagnostic exit 0. Under v44 C4, `CONNECTING AT START: yes` is acceptable with exit 0 for the documented deferred and cleared pair. Unknown (2) and connection problems (3) fail.
+
+## A5 · Reconcile while flat
+
+```bash
+flat_receipt a5_reconcile bash "$H/reconcile.sh" FLAT "$DAY"
+```
+
+Require `new executions 0, new orders 0` and `RESULT: RECONCILED` here, at A9 and at A12b.
+
+## A6 · Request manual handoff
+
+```bash
+flat_receipt a6_manual_on bash "$H/box_ps.sh" "$H/manual_on.ps1" 60
+```
+
+Require exactly one `Request creation completed at <timestamp> UTC for …` line. The wrapper saves that receipt's timestamp as `REQ`, including all seven fractional digits and the final Z.
+
+## A7 · Verify acknowledgment
+
+```bash
+SR a7 && SE handoff_ack --run "$R1" --request-utc "$REQ"
+```
+
+Require the switch present, exactly one MANUAL ON for R1 on DEMO.manual after the request and before both samples, flags T/T/T/T/T/F, a clean baseline and no reservation. SE saves the timestamp on its `accepted audit (the next stop's --min-audit)` line as `AUD7`.
+
+## A8 · Switch off and verify R1 stopped
+
+```bash
+bash "$H/disable_row.sh" flat_a8
+```
+
+Require `ROW OFF: flat_a8` before reading state.
+
+```bash
+SR a8 && SE stopped --run "$R1" --expect-recovery False \
+  --route r1 --min-audit "$AUD7"
+```
+
+Require the manual-recovery HOLD alone and switch present. The valid frozen heartbeat must precede R1's stop, show held/manualHold True and have an audit at least AUD7. Require stateOk and validated True, no pending signal, a clean record and no later log line. SE saves `<lines>:<sha256>` from its `A10 release argument (log lines:digest)` line as `REL`.
+
+## A9 · Reconcile while stopped
+
+```bash
+flat_receipt a9_reconcile bash "$H/reconcile.sh" FLAT "$DAY"
+```
+
+Apply the A5 checks before release.
+
+## A10 · Release under the exclusive lock
+
+```bash
+flat_receipt a10_release bash "$H/box_ps.sh" "$H/manual_release.ps1" 90 "$REL"
+```
+
+The log must match A8's count and digest and end with R1's stop throughout the 20 s still check. Require `removed: DEMO.manual while holding the instance lock` and `gate kept: True | lock kept: True`.
+
+## A11 · Start the same empty schedule again
+
+```bash
+bash "$H/enable_row.sh" flat_a11
+```
+
+Apply the A3 inspection rules and require `ROW ON: flat_a11` before the read.
+
+```bash
+SR a11 && SE clean_restart --prev-run "$R1" --prev-route r1 \
+  --mvid "$MVID" --build "$BUILD"
+```
+
+Require R1's clean route r1 stop, no trade activity, only the expected preamble before the new startup, and no switch transition in the new run. SE saves its full PASS run as `R2`, its accepted audit as `AUD11`, and the successful SR path as `A11_FILE`.
+
+```bash
+SR_FILE="$A11_FILE"
+python3 -I "$C/diag_conn.py" "$SR_FILE"
+```
+
+Apply the A4 diagnostic checks. Keep both startup paths for P3.
+
+## A12 · Switch off and verify R2 stopped
+
+```bash
+bash "$H/disable_row.sh" flat_a12
+```
+
+Require `ROW OFF: flat_a12` before reading state.
+
+```bash
+SR a12 && SE stopped --run "$R2" --expect-recovery False \
+  --route r2 --min-audit "$AUD11"
+```
+
+Require no MANUAL ON, HOLD or switch, frozen held/manualHold False and audit at least AUD11. Keep A8's REL unchanged.
+
+## A12b · Reconcile the final stopped state
+
+```bash
+flat_receipt a12b_reconcile bash "$H/reconcile.sh" FLAT "$DAY"
+```
+
+Apply the A5 checks and require cash 50,565.08 and a clean record.
+
+## A13 · Remove the disabled flat row once
+
+```bash
+flat_receipt a13_remove flat_remove
+```
+
+Require `rows 271 -> 270; every other row unchanged and off`, only VORB Open / MNQ MAR27 off on DEMO, no timeout and the job's own last nonempty line `[exit 0]`. The recorded removal had no confirmation prompt. Leave any dialog open, stop and report in the session. Never retry an uncertain removal. On success retain R2 as the full predecessor run for calibration, with route `r2`.

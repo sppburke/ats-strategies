@@ -63,7 +63,8 @@ def stop(rid, t, signal=""):
     return t + f"watchdog stopped, recovery required={bool(signal)} {signal}, stateOk=True, validated=True, run={rid}"
 
 
-def sr(path, logs, rid, when, frozen=False, manual=False, marker="", held=False):
+def sr(path, logs, rid, when, frozen=False, manual=False, marker="", held=False,
+       override=None, frozen_at=None, switch=None):
     t = datetime.fromisoformat(when)
     a, b = t, t if frozen else t + timedelta(seconds=7)
     day = slots.trading_day(t)
@@ -71,13 +72,17 @@ def sr(path, logs, rid, when, frozen=False, manual=False, marker="", held=False)
                   lastEod=day, confirmedProfit=0, confirmedDate=day, modelProfit=0, modelDate=day,
                   dayPnl=0, dayPnlDate=day, pendingSignal=marker, pendingDate=day if marker else "",
                   recoveryRequired=int(bool(marker)), status="RECOVERY" if marker else "")
+    if override:
+        record.update(override)
+    if frozen_at:
+        a = b = frozen_at
     kv = {"rec." + k: v for k, v in record.items()}
-    kv.update({"nowUtc": fx.iso(a), "nowUtc2": fx.iso(t + timedelta(seconds=7)), "records": 1,
+    kv.update({"nowUtc": fx.iso(t), "nowUtc2": fx.iso(t + timedelta(seconds=7)), "records": 1,
                "recmeta.accountLines": 1, "recmeta.accountMatchesStem": True, "recmeta.lines": 17,
                "log.sent": len(logs), "log.count": len(logs), "log.since": "", "log.terminated": True,
                "log.sha256": hashlib.sha256(("\n".join(logs) + "\n").encode()).hexdigest()})
     for n in ("log", "lock", "manual", "manual.gate", "txt.heartbeat"):
-        kv["stem." + n] = n != "manual" or manual
+        kv["stem." + n] = n != "manual" or (manual if switch is None else switch)
         kv["files." + n] = int(kv["stem." + n])
     for k, prefix in (("startup", "startup "), ("drill", "Simulation drills "), ("manualOn", "MANUAL ON ")):
         count = sum(s[24:].startswith(prefix) for s in logs)
@@ -141,11 +146,13 @@ def ordinary_day(root, f, slot="midday", multi=False, extra=False):
                   dailyMicros=sum(s["micros"] for s in counts.values()), dailyExecutions=len(f.fills)-7)
         put(folder / "evidence.json", ev)
     write(root, "start", "START", datetime.fromisoformat(fx.START))
+    sr(root / "startup.state", [s.replace(fx.NAME, "DEMO") for s in f.log], fx.RID, fx.START)
     for day, key, t, mode in slots.due(CAL):
         folder = root / (day + "_" + key)
         folder.mkdir()
         put(folder / "due.json", dict(day=day, mode=mode, slot=key, due=t.isoformat(), observed=t.isoformat()))
         put(folder / "summary.txt", f"ORD OK {key}\n")
+        put(folder / "sent", (t + timedelta(seconds=30)).isoformat() + "\n")
         if key == slot:
             f.trade(slot, multi=multi)
             counts[key] = dict(entries=1, micros=5 if multi else 1, pairs=2 if multi else 1, exits=2 if multi else 1)
@@ -174,3 +181,9 @@ def enhance(f, multi):
         f.log[idx] = f.log[idx].replace("qty 5", "qty 6")
         f.orders[13][4], f.orders[13][6] = 6, 1
         f.log.insert(idx+2, f.log[idx][:24] + "cancellation requested for remaining " + sig)
+
+
+def b8(root, rt="1", debit="0.45", cost="2.00"):
+    path = root / "R149_cal_evidence.md"
+    put(path, f"RESULT: FEE MODEL VERIFIED: VerifiedRoundTurn={rt} CashOnlyEntryPerMicro={debit} CostPerMicro={cost}\n")
+    return path

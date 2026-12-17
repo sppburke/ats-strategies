@@ -49,7 +49,7 @@ say() { echo "$(ts) $*" >> "$LOG"; }
 finding() { local k="$1"; shift; mkdir -p "$FIND"; printf '%s CT drill watch (%s): %s\n' "$(TZ=America/Chicago date '+%F %T')" "$KIND" "$*" > "$FIND/FINDING_drill_$(TZ=America/Chicago date +%H%M%S)_$k"; }
 decide() {
   local d
-  d="$(python3 -I "$D/drill_eval.py" "$ST" "$ENV" "$@" --now "$(ts)" 2>&1)"
+  d="$(python3 -I "$D/drill_eval.py" "$ST" "$ENV" "$@" --now "$(TZ=America/Chicago date +%T.%6N)" 2>&1)"
   echo "$d" | sed "s/^/$(ts) /" >> "$LOG"
   if grep -q '^NOTE READY_FOR_FAULT ' <<<"$d" && [ -s "$OUT/ready_for_fault.txt" ]; then
     finding READY "entry and working bracket confirmed; ready for $KIND fault injection"
@@ -70,6 +70,12 @@ left() {
 bound() { local cap=$1 l; l="$(left)"; [ "$cap" -lt "$l" ] && echo "$cap" || echo "$l"; }
 
 reserve_hold() {
+  if [[ -e "$OUT/fault_failed.txt" || ( -e "$OUT/pause.request" &&
+        ( -e "$OUT/pause.ack" || -e "$OUT/fault_started.txt" ) ) ]]; then
+    touch "$OUT/unresolved"
+    finding ERROR "Recovery owns the operation. No conflicting HOLD. Supervise independently."
+    exit 4
+  fi
   python3 -I "$D/hold_request.py" "$OUT" "$KIND" "$EVENING" "$1" || {
     touch "$OUT/unresolved"
     finding ERROR "HOLD suppressed; evening allowance unavailable; authority unresolved"
@@ -102,7 +108,12 @@ act() {
     END\ *)
       say "$d"; code="$(cut -d' ' -f2 <<<"$d" | cut -d: -f1)"
       [[ "$code" =~ ^[A-Z0-9_]+$ ]] || code=UNRESOLVED
-      finding END "$code"; exit 0 ;;
+      finding END "$code" || exit 4
+      case "$KIND/$code" in
+        D1/D1_FLAT|D1/D1_OPEN_HELD|D1/D1_OPEN_UNHELD|D2/D2_FLAT_BRACKET|D2/D2_OPEN_PROTECTED)
+          [[ ! -e "$OUT/unresolved" && ! -e "$OUT/fault_failed.txt" ]] && exit 0 ;;
+      esac
+      exit 4 ;;
     *)
       say "unexpected evaluator decision"
       touch "$OUT/unresolved"
@@ -131,6 +142,10 @@ fault_sync() {
     exit 4
   fi
   if [ -e "$OUT/fault_ended.txt" ] && [ "$ph" != POST_FAULT ]; then
+    while [ -e "$OUT/pause.request" ]; do
+      [ "$(date +%s)" -lt "$endsec" ] || { touch "$OUT/unresolved"; exit 4; }
+      sleep "$LOOP_SLEEP"
+    done
     act "$(decide fault_end)"
   elif [ -e "$OUT/fault_started.txt" ] && [[ "$ph" != FAULT_ACTIVE && "$ph" != POST_FAULT ]]; then
     act "$(decide fault_begin)"
@@ -145,6 +160,7 @@ deadline_check() {
   return 0
 }
 
+[ -s "$OUT/row.ready" ] && sha256sum < "$ENV" | cmp -s - "$OUT/row.ready" || die "ROW READY missing or settings changed"
 python3 -I "$D/baseline.py" "$OUT" validate || die "invalid baseline or settings"
 python3 -I "$D/hold_request.py" "$OUT" "$KIND" "$EVENING" || die "HOLD allowance unavailable; defer drill"
 [ "$(date +%s)" -lt "$startsec" ] || die "START_BY has passed"

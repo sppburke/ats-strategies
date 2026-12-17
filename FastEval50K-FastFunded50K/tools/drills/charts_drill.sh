@@ -21,6 +21,10 @@ cleanup() {
   local rc=$?
   trap - EXIT
   if ((resume)); then restore_timers || { echo "ALERT timer restoration incomplete"; rc=9; }; fi
+  if [[ "$CMD" = restore || "$CMD" = abort ]] && ((rc!=0)); then
+    touch "$OUT/charts.failed"
+    echo "STOP. Restoration unresolved. Check timer state under supervision."
+  fi
   rm -rf "$td"
   exit "$rc"
 }
@@ -106,7 +110,6 @@ PY
 }
 full="INVENTORY paper=1 ES=1 NQ=1"
 digest="$OUT/paper_labels_before.sha256"
-if [[ "$CMD" = restore || "$CMD" = abort ]]; then resume=1; fi
 guard_clear || exit 7
 contracts || exit 3
 case "$CMD" in
@@ -122,22 +125,28 @@ case "$CMD" in
   resume=0
   echo "CHARTS CLOSED OK" ;;
  restore|abort)
+  if [[ "$CMD" = restore && ( -e "$OUT/charts.failed" || -e "$OUT/charts.restored" ) ]]; then exit 9; fi
   bash "$D/drill_conn.sh" status "$OUT" || exit 9
   bad=0
   restore_paper || bad=1
   restore_forward || bad=1
   [ "$(inventory)" = "$full" ] && state_digest "$OUT/charts_after.txt" && [ "$sha" = "$(cat "$digest")" ] || bad=1
-  restore_timers && resume=0 || bad=1
   [ "$bad" = 0 ] || exit 9
   if [ "$(v DRILL_KIND)" = D2 ]; then
     start="$(sed -n 's/^ninjatrader_started_ct=//p' "$OUT/charts_after.txt")"
     target="$PU/state/verified_nt_start.txt"
     valid_start "$start" "$OUT/charts_after.txt" || exit 9
-    if [ -f "$OUT/recover_state_after.txt" ]; then
-      grep -qxF "ninjatrader_started_ct=$start" "$OUT/recover_state_after.txt" || exit 9
+    if [[ "$CMD" = restore || -e "$OUT/recover_state_after.txt" ]]; then
+      [ "$(sed -n 's/^ninjatrader_started_ct=//p' "$OUT/recover_state_after.txt")" = "$start" ] || exit 9
     fi
     temp="$(mktemp "$target.XXXXXX")" &&
       echo "$start" > "$temp" && mv -f "$temp" "$target" && [ "$(cat "$target")" = "$start" ] || exit 9
   fi
-  echo "CHARTS RESTORED OK" ;;
+  restore_timers || exit 9
+  if [[ "$CMD" = abort ]]; then
+    echo "ABORT RECOVERY ONLY. Charts and timers restored."
+  else
+    (set -C; echo "CHARTS RESTORED OK" > "$OUT/charts.restored") || exit 9
+    echo "CHARTS RESTORED OK"
+  fi ;;
 esac

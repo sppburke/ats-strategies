@@ -89,7 +89,7 @@ valid_start() {
 }
 utc_stamp() { date -u +%FT%TZ; }
 mark() {
-  printf 'utc=%s\nkind=%s\nrun=%s\nevening=%s\n' "$(utc_stamp)" "$2" "$RUN" "$today" > "$OUT/$1.part" &&
+  printf 'utc=%s\nkind=%s\nrun=%s\nevening=%s\n' "${3:-$(date -u +%FT%T.%6NZ)}" "$2" "$RUN" "$today" > "$OUT/$1.part" &&
     mv "$OUT/$1.part" "$OUT/$1"
 }
 v() { sed -n "s/^$1=//p" "$OUT/drill.env"; }
@@ -130,4 +130,35 @@ tabs() {
   else rc=9; fi
   rm -rf "$dir"
   return "$rc"
+}
+
+# A single elapsed budget covers dispatch through the last recovery check.
+# Keep the wall-clock markers for replay, including same-second authorization.
+begin_fault() {
+  fault_clock="$(python3 -I -c 'import time; print(time.monotonic_ns())')" &&
+    mark fault_started.txt "$1"
+}
+complete_fault() {
+  local finished
+  finished="$(date -u +%FT%T.%6NZ)" || return 9
+  if ! python3 -I - "$fault_clock" "$limit" "$OUT" "$finished" <<'PY'
+import sys, time
+from datetime import datetime
+from pathlib import Path
+start, limit, folder, end = sys.argv[1:]
+elapsed = time.monotonic_ns() - int(start)
+root = Path(folder)
+begin = (root / "fault_started.txt").read_text().splitlines()[0].removeprefix("utc=")
+wall = (datetime.fromisoformat(end.replace("Z","+00:00")) -
+        datetime.fromisoformat(begin.replace("Z","+00:00"))).total_seconds()
+if (not 0 <= elapsed < int(limit)*10**9 or not 0 <= wall < int(limit)
+        or (root/"fault_failed.txt").exists() or (root/"unresolved").exists()):
+    sys.exit(1)
+PY
+  then
+    touch "$OUT/unresolved"
+    echo "STOP. Fault budget exceeded or evidence unresolved."
+    return 9
+  fi
+  mark fault_ended.txt "$1" "$finished"
 }

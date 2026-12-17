@@ -145,7 +145,7 @@ def call_se(sr_text, stage, *extra, row=True, change=False):
         (d/"sr_d2_down_0.txt").write_text(sr_text.replace("00:46:10.","00:32:12.").replace("00:46:17.","00:32:19.").replace("rec.floor=-1874.5","rec.floor=-999" if change else "rec.floor=-1874.5"))
         if row: (d/"d2_row.txt").write_text("INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off\n[exit 0]\n")
         args=["--evidence",td] if "--evidence" in Path(SE).read_text() else []
-        r=subprocess.run([sys.executable,"-I",SE,stage,str(p)]+BASE_ARGS+list(extra)+args,capture_output=True,text=True)
+        r=subprocess.run([sys.executable,"-IB",SE,stage,str(p)]+BASE_ARGS+list(extra)+args,capture_output=True,text=True)
         return r.returncode,r.stdout+r.stderr
 
 cases = []

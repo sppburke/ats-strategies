@@ -224,6 +224,39 @@ def cash_of(view):
     return float(view["Accounts"]["rows"][0]["Cash value"].replace("$", "").replace(",", ""))
 # ---- end of the hardened view ----
 
+def cash_sequence(pre_cash, debit, final, begin, closed):
+    # A posting may lag an execution. After the observed entry debit, only
+    # the independently reconciled exit can explain a different balance.
+    def when(clock):
+        return datetime.fromisoformat(begin.date().isoformat()+"T"+clock)
+    entered = when(EVIDENCE["entry_seen"])
+    exited = when(EVIDENCE["exit_seen"]) if EVIDENCE["exit_seen"] else None
+    previous = None
+    posted = settled = False
+    seen = set()
+    for clock, cash in EVIDENCE["cash_series"]:
+        t = when(clock)
+        if previous is not None and t < previous:
+            return False
+        previous = t
+        seen.add(t)
+        if exited and t >= exited:
+            if t < closed or not posted:
+                return False
+            if abs(cash-final) <= .005:
+                settled = True
+                continue
+        if settled:
+            return False
+        if t >= entered and abs(pre_cash - cash - debit) <= .005:
+            if not posted and t > begin:
+                return False
+            posted = True
+        elif posted or not abs(cash-pre_cash) <= .005:
+            return False
+    return posted and entered in seen and (exited is None or exited in seen)
+
+
 DBSTATE = {1: "Cancelled", 2: "Filled", 8: "Rejected"}
 DBACTION = {0: "Buy", 1: "Buy to cover", 2: "Sell", 3: "Sell short"}
 DBTYPE = {0: "Limit", 1: "Market", 2: "MIT", 3: "Stop Limit", 4: "Stop Market"}
@@ -551,6 +584,7 @@ def run():
                 fee_ok=fee_ok and abs(posted-rt)<=.005
             else:
                 fee_ok=fee_ok and posted==0 and 0<=co<=rt and bool(ENTRY_CASH) and abs(pre_cash-float(ENTRY_CASH)-co)<=.005
+                fee_ok=fee_ok and cash_sequence(pre_cash,co,cash2,begin,ct(x[0]))
             ok("verified fee posting",fee_ok)
             print("fee_check_ok=%s" % fee_ok)
             if not fee_ok:

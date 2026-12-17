@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
+import sunday_fixture
 from fixture import Fixture, ROOT, FIRST, START, MVID, NAME, datetime
 
 HERE = Path(__file__).resolve().parent
@@ -47,6 +48,7 @@ class Ordinary(unittest.TestCase):
                 text = text.replace("/mnt/data/orderflox-research/"+orig, str(p/stub))
             text = text.replace("/usr/bin/systemctl", str(p/"systemctl"))
             text = text.replace("datetime.now(CT).replace(tzinfo=None)", 'datetime.fromisoformat((HERE / "time").read_text())')
+            text = text.replace("$(date +%s)", '$(TZ=America/Chicago date -d "$(cat time)" +%s)')
             assert "/mnt/data/orderflox-research" not in text
             path.write_text(text)
 
@@ -70,6 +72,8 @@ class Ordinary(unittest.TestCase):
                          CashOnlyEntryPerMicro=debit, CostPerMicro="2").items():
             self.assertEqual(props["PropertyGridEditor"+k], v)
         self.assertEqual(len(self.calls()), 2)
+        if START == sunday_fixture.START:
+            sunday_fixture.stage(self.r, self.f)
         self.call("bash", "schedule.sh", "run", "week")
         self.call("bash", "schedule.sh", "run", "week")
         service, = self.root.glob(".config/systemd/user/*.service")
@@ -164,9 +168,12 @@ class Ordinary(unittest.TestCase):
         self.assertTrue(e["reconciled"])
 
     def test_execution_fees(self):
-        self.begin("40", "-1")
+        self.call("bash", "row_setup.sh", "run", "50565.08", "40", "1", "-1", "2", code=2)
+        self.assertFalse(self.r.exists())
+        self.begin("40")
+        self.f.debit = "-1"  # The database and log agree on positive charges.
         self.f.trade(multi=True)
-        self.check()
+        self.check(reason="cash only fee difference")
 
     def test_flat_zero_signals(self):
         self.begin()
@@ -194,7 +201,7 @@ class Ordinary(unittest.TestCase):
         steps = ["zero-trade day", "2026-12-21_midday/summary.txt", "ORD OK midday",
                  "reconciled=true", 'session_off_fe.sh" "$ONE" ord_one', "SESSION OFF OK: ord_one",
                  "ALL RUNS STOPPED", "stationary heartbeat", 'systemctl --user disable --now "$timer"',
-                 'session_remove_fe.sh" "$ONE" ord_one', "ROW REMOVED OK: ord_one", "check_rows.sh", "270"]
+                 'session_remove_fe.sh" "$ONE" ord_one', "ROW REMOVED OK: ord_one", "270", "history.before.json", "D1-0"]
         for step in steps:
             self.assertIn(step, book, step)
             book = book.split(step, 1)[1]
@@ -209,8 +216,11 @@ class Ordinary(unittest.TestCase):
 
     def test_flat_step_receipts(self):
         book = (ROOT.parent / "rehearsal_fe/FLAT_fe_checklist.md").read_text()
-        self.assertIn("flat_receipt()", book)
-        helper = book.split("```bash\n", 1)[1].split("```", 1)[0]
+        self.assertIn("install_fe/flat_env_1217.sh", book)
+        source = (ROOT.parent / "install_fe/flat_env_1217.sh").read_text()
+        helper = (source[source.index("_flat_state="):source.index("_flat_load()")] +
+                  source[source.index("flat_receipt()"):source.index("flat_remove()")])
+        helper += '\n_flat_state="$PWD/1217_flat.env"\n'
         # Run only the capture function with a synthetic masked producer.
         for step in ("a5_reconcile", "a6_manual_on", "a9_reconcile", "a10_release",
                      "a12b_reconcile", "a13_remove"):
@@ -248,7 +258,7 @@ class Ordinary(unittest.TestCase):
         def prior_close(f):
             f.orders[-1][1] = f.fills[-1][7] = "Manual"
         with self._with_start_edit(prior_close):
-            self.begin(debit="-1")
+            self.begin()
         manual = {"789103": "789103_1"}
         (self.r / "manual_ids.json").write_text(json.dumps(manual))
         self.f.trade()

@@ -8,21 +8,21 @@ poll="${DRILL_TEST_SLEEP:-10}"
 consented() {
   consent="$OUT/owner_restart_consent.ok"
   today="$(TZ=America/Chicago date +%F)"
-  [ -f "$OUT/drill.env" ] || exit 3
-  [ "$(sed -n 's/^DRILL_KIND=//p' "$OUT/drill.env")" = D2 ] || exit 3
-  [ "$(sed -n 's/^EVENING=//p' "$OUT/drill.env")" = "$today" ] || exit 3
-  [ -f "$consent" ] && [ ! -L "$consent" ] || exit 3
-  [ "$(wc -l < "$consent")" -eq 1 ] || exit 3
+  [ "$today" = 2026-12-21 ] && [ -f "$OUT/drill.env" ] || return 3
+  [ "$(sed -n 's/^DRILL_KIND=//p' "$OUT/drill.env")" = D2 ] || return 3
+  [ "$(sed -n 's/^EVENING=//p' "$OUT/drill.env")" = "$today" ] || return 3
+  [ -f "$consent" ] && [ ! -L "$consent" ] || return 3
+  [ "$(wc -l < "$consent")" -eq 1 ] || return 3
   grep -qxE "consented_ct=$today ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]" \
-      "$consent" || exit 3
-  [[ "$(cat "$consent")" != *$'\n'* && "$(cat "$consent")" < "consented_ct=$(TZ=America/Chicago date '+%F %T')Z" ]] || exit 3
+      "$consent" || return 3
+  [[ "$(cat "$consent")" != *$'\n'* && "$(cat "$consent")" < "consented_ct=$(TZ=America/Chicago date '+%F %T')Z" ]] || return 3
 }
 recovery_stop() {
   echo "STOP. $1. Keep everything, report in the session and ask the owner."
   return 13
 }
 lock_recovery() {
-  consented
+  consented || exit 3
   guard_clear || exit 7
   exec 8> "$W/results/.nt_recover.lock" || exit 3
   flock -n 8 && controller_idle || exit 3
@@ -64,7 +64,9 @@ recover_nt() {
   fi
   job_capture "$R/hello.py" 60 "$OUT/recover_hello.txt" && grep -q 'job agent ok' "$OUT/recover_hello.txt" || return 11
   if [ "$count" = 0 ]; then
-    consented
+    # Return through restart cleanup so an invalidated consent cannot skip
+    # failure evidence or strand the watch pause.
+    consented || return 3
     probe "$OUT/recover_prelaunch.txt" && safe_desktop "$OUT/recover_prelaunch.txt" && [ "$count" = 0 ] || return 11
     job_capture "$R/start_nt.py" 200 "$OUT/recover_start_nt.txt" || return 12
     sleep "$poll"

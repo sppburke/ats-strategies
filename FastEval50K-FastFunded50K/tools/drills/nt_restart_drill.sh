@@ -8,7 +8,15 @@ OUT="$(cd "$(dirname "$2")" && pwd)"
 lock_recovery
 down="$(v RESTART_DOWN_SEC)"; limit="$(v FAULT_MAX_SEC)"; H="$(v H)"
 [[ "$down" =~ ^[0-9]{1,4}$ && "$limit" =~ ^[1-9][0-9]{0,3}$ && 10#$down -lt "$limit" ]] || exit 2
-grep -qxF "preserved_ct=$today" "$OUT/workspace_saved.ok" || exit 3
+supervised() {
+  local file
+  for file in workspace_saved.ok owner_recovery.ok; do
+    [[ -f "$OUT/$file" && ! -L "$OUT/$file" ]] || return 1
+  done
+  printf 'preserved_ct=%s\n' "$today" | cmp -s - "$OUT/workspace_saved.ok" &&
+    printf 'supervised_ct=%s\n' "$today" | cmp -s - "$OUT/owner_recovery.ok"
+}
+supervised || exit 3
 pause_watch D2 || exit 3
 before="$OUT/d2_state_before_exit.txt"
 probe "$before" && [ "$count" = 1 ] && safe_desktop "$before" || exit 3
@@ -50,9 +58,10 @@ finish_restart() {
       evidence=0
     fi
   fi
-  if (( rc==0 && evidence && zero )) && mark fault_ended.txt D2_nt_restarted; then
+  if (( rc==0 && evidence && zero )) && complete_fault D2_nt_restarted; then
     echo "D2 restart verified"
   else
+    touch "$OUT/unresolved"
     mark fault_failed.txt D2_unresolved
     ((rc!=0)) || rc=9
     echo "D2 unresolved"
@@ -62,15 +71,15 @@ finish_restart() {
 }
 probed=0
 guard_clear "$((limit+300))" || exit 7
-consented
-controller_idle && fault_ready D2 || exit 3
+consented || exit 3
+supervised && controller_idle && fault_ready D2 || exit 3
 exit_file="$OUT/nt_exit_drill.py"
 trap finish_restart EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 sed 's/__CONSENTED_RESTART__/workspace-preserved/' "$D/nt_exit_drill.py" > "$exit_file" || exit 3
-mark fault_started.txt D2_nt_exit || exit 9
+begin_fault D2_nt_exit || exit 9
 job_capture "$exit_file" 180 "$OUT/d2_exit.txt" || { echo "Exit refused or unresolved"; exit 9; }
 check_zero || { probed=1; exit 9; }
 offline="$OUT/sr_d2_down_$(date +%s).txt"

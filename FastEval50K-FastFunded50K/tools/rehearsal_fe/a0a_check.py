@@ -20,8 +20,8 @@ bad = []
 if strip(rk) != strip(fk):
     a, b = strip(rk), strip(fk)
     diff = [(i, a[i] if i < len(a) else None, b[i] if i < len(b) else None) for i in range(max(len(a), len(b))) if (a[i] if i < len(a) else None) != (b[i] if i < len(b) else None)]
-    bad.append("key lines differ from 20:41 (%d): %s" % (len(diff), diff[:3]))
-if rl != fl: bad.append("log lines differ from 20:41 (%d vs %d lines)" % (len(rl), len(fl)))
+    bad.append("key lines differ from reference read (%d): %s" % (len(diff), diff[:3]))
+if rl != fl: bad.append("log lines differ from reference read (%d vs %d lines)" % (len(rl), len(fl)))
 try:
     t1, t2 = (datetime.fromisoformat(times[k][:26].rstrip("Z") if len(times[k]) > 26 else times[k].rstrip("Z")) for k in ("nowUtc", "nowUtc2"))
     if (t2 - t1).total_seconds() < 7: bad.append("box times less than 7 s apart")

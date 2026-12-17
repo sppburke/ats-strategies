@@ -23,16 +23,16 @@ if kind == "sr":
         kw=dict(held="True",rec="True",sig=SIG_L)
     elif held:
         kw = dict(held="True", manual="True", rec="True", sig=SIG_L)
-    elif sc == "d2_open" and fault_ended:
+    elif sc in ("d2_open","d2_timeout") and fault_ended:
         # Frozen heartbeat after D2 NinjaTrader restart
         kw = dict(d1=iso(u - dt.timedelta(seconds=40)), d2=iso(u - dt.timedelta(seconds=40)), rec="True", sig=SIG_L)
-    elif sc in ("d1_open", "d2_open"):
+    elif sc in ("d1_open", "d2_open","d2_timeout"):
         kw = dict(held="True" if (sc == "d1_open" and fault_ended) else "False", rec="True" if n >= 1 else "False", sig=SIG_L if n >= 1 else None)
     else:
         kw = dict()
     sys.stdout.write(sr(**dict(times, **kw)).replace("2026-12-19","2026-12-17"))
 else:
-    if sc in ("d1_open", "d2_open"):
+    if sc in ("d1_open", "d2_open","d2_timeout"):
         if n == 0:
             sys.stdout.write(tf())
         else:

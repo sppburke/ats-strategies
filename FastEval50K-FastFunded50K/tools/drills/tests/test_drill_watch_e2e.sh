@@ -36,7 +36,7 @@ if [ "$1" = 25 ]; then
 else /bin/sleep "$1"; fi
 SLEEP
   chmod +x "$TD/T/date" "$TD/T/sleep"
-  python3 -I - "$TD" "$sc" "$kind" "$D" <<'PY'
+  python3 -IB - "$TD" "$sc" "$kind" "$D" <<'PY'
 import json, os, sys, datetime as dt
 td, sc, kind, ddir = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 now=dt.datetime(2026,12,16,18,30,1)
@@ -60,7 +60,9 @@ env = {
 if sc=="badnumber": env["HOLD_MIN"]="nan"
 if sc=="badcost": env["COST"]="2.01"
 if sc=="unknownrt": env.update(VERIFIED_RT="-1", CASH_ONLY="-1")
-snap=dict(lastEod=env["DAY"],cash=50690.58,start=50565.08,confirmedProfit=125.50,modelProfit=120,dayPnl=40,
+sys.path.insert(0, os.path.join(ddir,"tests"))
+from test_drill_eval import base_terms
+snap=dict(**base_terms(),lastEod=env["DAY"],cash=50690.58,start=50565.08,confirmedProfit=125.50,modelProfit=120,dayPnl=40,
           floor=-1874.5,exec_ids=["747786120007_%d"%i for i in range(7)],order_ids=sorted("ho%d"%i for i in range(11)))
 json.dump(snap,open(os.path.join(td,"run","pre_first.json"),"w"))
 json.dump(snap,open(os.path.join(td,"run","pre_baseline.json"),"w"))
@@ -68,6 +70,8 @@ open(os.path.join(td, "run", "drill.env"), "w").write("".join("%s=%s\n" % kv for
 open(os.path.join(td, "entry_time.txt"), "w").write(now.strftime("%m/%d/%Y %I:%M:%S %p"))
 PY
 
+  [[ "$sc" = norow ]] || sha256sum < "$TD/run/drill.env" > "$TD/run/row.ready"
+  [[ "$sc" != altered ]] || echo '# change' >> "$TD/run/drill.env"
   cp "$HERE/stub_drill_state_eval.py" "$TD/H/drill_state_eval.py"
   cat > "$TD/H/box_ps.sh" <<EOF
 #!/usr/bin/env bash
@@ -104,7 +108,7 @@ EOF
     echo "authorize_extra_hold=D2 2026-12-16 $req" > "$TD/run/allowance.fixture"
   fi
   case "$sc" in
-    d1_open|d2_open)
+    d1_open|d2_open|d2_timeout)
       (
         for _ in $(seq 1 80); do ls "$TD"/find/FINDING_drill_*_START >/dev/null 2>&1 && { touch "$TD/run/enable.ok"; break; }; sleep 0.1; done
         for _ in $(seq 1 120); do [ -e "$TD/run/ready_for_fault.txt" ] && break; sleep 0.1; done
@@ -129,6 +133,10 @@ EOF
           echo 18:30:50 > "$TD/clock"
           marker fault_started nt_exit 30:31
           for _ in $(seq 1 100); do grep -q FAULT_ACTIVE "$TD/run/state.json" && break; sleep .1; done
+          if [ "$sc" = d2_timeout ]; then
+            echo 18:32:31 > "$TD/clock"
+            exit 0
+          fi
           marker d2_nt_exited zero 30:35
           marker d2_stopped stopped 30:45
           echo 18:31:40 > "$TD/clock"
@@ -150,10 +158,17 @@ EOF
           fi
           sleep .1
         done ) & ;;
-    enable_failed|d2_allowance|badcost|unknownrt)
+    enable_failed|no_attempt|d2_allowance|badcost|unknownrt|norow|altered|early_end|bad_end)
       ( for _ in $(seq 1 80); do
-          ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && [ "$sc" != d2_allowance ] && break
-          ls "$TD"/find/FINDING_drill_*_START >/dev/null 2>&1 && { touch "$TD/run/enable.failed"; break; }
+          ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && break
+          ls "$TD"/find/FINDING_drill_*_START >/dev/null 2>&1 && {
+            [[ "$sc" = no_attempt ]] || touch "$TD/run/enable.attempt"
+            if [[ "$sc" = early_end || "$sc" = bad_end ]]; then
+              code=PRE_FAULT_CLOSED
+              [[ "$sc" != bad_end ]] || code=FAULT_INVALID
+              printf '{"phase":"IN_TRADE","check_ok":false,"end":"%s: test","hold":null,"fault_ready":false}\n' "$code" > "$TD/run/state.json"
+            fi
+            touch "$TD/run/enable.failed"; break; }
           sleep 0.1
         done ) & ;;
   esac
@@ -165,13 +180,16 @@ EOF
   case "$sc" in
     d1_open) [ "$rc" -eq 0 ] && grep -q 'D1_OPEN_HELD$' <<<"$endf" && grep -q 'D1_OPEN_HELD: acknowledged' "$TD/run/state.json"  && [ -e "$TD/hold_called" ] && [ ! -e "$TD/run/ready_for_fault.txt" ] && ok=1 ;;
     d2_open) [ "$rc" -eq 0 ] && grep -q 'D2_OPEN_PROTECTED$' <<<"$endf" && [ -e "$TD/hold_called" ] && [ ! -e "$TD/run/ready_for_fault.txt" ] && ok=1 ;;
-    missed) [ "$rc" -eq 0 ] && grep -q 'HELD$' <<<"$endf" && grep -q 'HELD MISSED: acknowledged' "$TD/run/state.json" && [ -e "$TD/hold_called" ] && ok=1 ;;
-    enable_failed) [ "$rc" -eq 0 ] && grep -q 'HELD$' <<<"$endf" && grep -q 'HELD START: acknowledged' "$TD/run/state.json" && [ -e "$TD/hold_called" ] && ok=1 ;;
+    missed) [ "$rc" -eq 4 ] && grep -q 'HELD$' <<<"$endf" && grep -q 'HELD MISSED: acknowledged' "$TD/run/state.json" && [ -e "$TD/hold_called" ] && ok=1 ;;
+    enable_failed) [ "$rc" -eq 4 ] && grep -q 'HELD$' <<<"$endf" && grep -q 'HELD START: acknowledged' "$TD/run/state.json" && [ -e "$TD/hold_called" ] && ok=1 ;;
     broken_before) [ "$rc" = 4 ] && [ -f "$TD/run/unresolved" ] && [ ! -e "$TD/hold_called" ] && ok=1 ;;
     broken_after) [ "$rc" = 4 ] && [ -f "$TD/run/unresolved" ] && [ -e "$TD/hold_called" ] && [ -s "$TD/run/hold.request" ] && ok=1 ;;
-    d2_allowance) [ "$deferred" = 1 ] && [ "$rc" = 0 ] && [ -e "$TD/hold_called" ] && [ -s "$TD/run/hold.request" ] && ok=1 ;;
+    d2_allowance) [ "$deferred" = 1 ] && [ "$rc" = 2 ] && [ ! -e "$TD/run/watch.start" ] && [ ! -e "$TD/run/hold.request" ] && ok=1 ;;
+    d2_timeout) [ "$rc" = 4 ] && [ -e "$TD/run/unresolved" ] && grep -q 'FAULT_UNRESOLVED$' <<<"$endf" && [ ! -e "$TD/run/hold.request" ] && [ ! -e "$TD/hold_called" ] && ok=1 ;;
+    no_attempt) [ "$rc" = 4 ] && grep -q 'ENABLE_NOT_DISPATCHED$' <<<"$endf" && [ ! -e "$TD/run/hold.request" ] && [ ! -e "$TD/hold_called" ] && ok=1 ;;
+    early_end|bad_end) [ "$rc" = 4 ] && grep -qE '(PRE_FAULT_CLOSED|FAULT_INVALID)$' <<<"$endf" && [ ! -e "$TD/run/hold.request" ] && ok=1 ;;
     d2_normal|d2_fallback) [ "$rc" = 4 ] && [ -e "$TD/run/unresolved" ] && [ ! -e "$TD/hold_called" ] && [ ! -e "$TD/run/hold.request" ] && ok=1 ;;
-    nostart|guard_blocked|expired|badnumber|badcost|unknownrt) [ "$rc" -eq 2 ] && ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && [ ! -e "$TD/run/state.json" ] && ok=1 ;;
+    norow|altered|nostart|guard_blocked|expired|badnumber|badcost|unknownrt) [ "$rc" -eq 2 ] && ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && [ ! -e "$TD/run/state.json" ] && ok=1 ;;
   esac
   if [ "$ok" = 1 ]; then echo "ok   $name"; good=$((good + 1))
   else echo "FAIL $name (rc=$rc; end=${endf:-none})"; tail -15 "$TD/run/watch.log" 2>/dev/null; tail -5 "$TD/out.txt"; fi
@@ -182,13 +200,19 @@ run_case "D1 end-to-end: ready -> fault_started -> fault_ended -> END D1_OPEN_HE
 run_case "D2 end-to-end: ready -> NT down pause -> restarted -> END D2_OPEN_PROTECTED" d2_open
 run_case "missed entry: HOLD MISSED, acknowledged, END HELD MISSED" missed
 run_case "switch-on failed: HOLD START, acknowledged, END HELD START" enable_failed
+run_case "confirmed enable non-dispatch preserves HOLD" no_attempt
+run_case "no watch before ROW READY" norow
+run_case "no watch with a changed row configuration" altered
+run_case "pre-fault close exits nonzero" early_end
+run_case "invalid fault exits nonzero" bad_end
+run_case "D2 timeout during recovery cannot dispatch HOLD" d2_timeout
 run_case "wrong evening: refuses to start (NOSTART)" nostart
 run_case "guard window active: refuses to start (NOSTART)" guard_blocked
 run_case "expired START_BY" expired
 run_case "invalid numeric setting" badnumber
 run_case "no fallback HOLD before enable attempt" broken_before
 run_case "one unresolved fallback after enable attempt" broken_after
-run_case "D1 HOLD defers D2 until the extra allowance is recorded" d2_allowance
+run_case "non-Monday extra allowance cannot admit D2" d2_allowance
 run_case "D1 HOLD after START blocks normal D2 request" d2_normal
 run_case "D1 HOLD after START blocks fallback D2 request" d2_fallback
 run_case "watch refuses cost other than 2.00" badcost

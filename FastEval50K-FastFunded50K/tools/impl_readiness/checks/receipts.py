@@ -3,8 +3,9 @@ import ast
 import hashlib
 import re
 
-from kits import (BASE, BOT, GUID, HEX, PINS, banner, cal, data, fields, grammar, need,
+from kits import (BASE, BOT, GUID, HEX, PINS, absent, banner, cal, data, fields, grammar, need,
                   number, offline_stage, one, only, read, receipt, segment, stage, startup, state)
+from cal_fe import evidence as session
 
 CSV_HASH = "43e68cf7bf40c582506365d6296b4b2e083e0c76399cc727beb5fbdde9fcc937"
 
@@ -87,27 +88,29 @@ def rehearsal(root, tag, identity):
 
 
 def accepted(root, name, rid, parser):
-    matches = []
-    for file in sorted(root.glob(f"sr_*.txt.{name}.txt")):
-        if f"VERDICT {name}: PASS | run {rid}" in read(file).splitlines():
-            stage(file, name, rid)
-            path = file.with_name(file.name.removesuffix("." + name + ".txt"))
-            kv, logs = state(path, parser)
-            need(kv["hb2.run"] == rid)
-            matches.append((path, logs))
-    need(matches)
-    return matches[-1]
+    # Earlier attempts can fail while a condition is still pending. The last
+    # stage run must itself pass, with its own complete SR and full identity.
+    suffix = "." + name + ".txt"
+    latest = max(root.glob("sr_*.txt" + suffix))
+    stage(latest, name, rid)
+    path = latest.with_name(latest.name.removesuffix(suffix))
+    kv, logs = state(path, parser)
+    need(kv["hb2.run"] == rid)
+    return path, logs
 
 
 def stopped(root, prefix, rid, parser):
     summary = receipt(root / (prefix + "_summary.txt"), "ALL CHECKS PASSED")
-    need(f"run {rid}," in summary[0] and "ALL RUNS STOPPED" in summary and "row off: INSPECTION OK" in summary)
+    need(summary[-1] == session.PASS and f"run {rid}," in summary[0] and "ALL RUNS STOPPED" in summary
+         and "row off: INSPECTION OK" in summary)
     final = only(root, prefix + "_sr_*_final.txt")
     stage(final.with_name(final.name + ".stopped.txt"), "stopped", rid)
     kv, logs = state(final, parser)
     need(kv["hb2.run"] == rid and grammar.g_st(logs[-1])[5] == rid)
     need(all(kv["hb2." + k] == kv["hb1." + k] for k in (*parser.FLAGS, "dispatchUtc", "lastCompletedAuditUtc")))
-    view, _ = parser.parse_tf(only(root, prefix + "_tf_*.txt"))
+    tf = only(root, prefix + "_tf_*.txt")
+    need(receipt(tf, "COMPLETE")[-1] == "[exit 0]")
+    view, _ = parser.parse_tf(tf, strict=True)
     need(view and not view["nonterm"] and not view["pos"])
     recon = receipt(only(root, prefix + "_reconcile_*.txt"), "RECONCILED")
     return summary, final, logs, view, recon
@@ -118,7 +121,11 @@ def calibration(root, flat, identity, previous):
     rid = st["run"]
     need((env["BUILD"], env["MVID"]) == identity and env["PREV_RUN"] == previous and env["PREV_ROUTE"] == "r2")
     need(env["DRILL"] == "18:30" and number(env["START_CASH"]) == number(BASE["BASE_CASH"]) and env["BASE_EXEC"] == "5")
-    need(st["enable"] == "ok" and not st["hold"] and st["end"].startswith("NORMAL:"))
+    need(not st["hold"])
+    session.normal(st)
+    need(st["enable"] == "ok" and read(root / "morning_done") == "")
+    absent(root / "morning_failed")
+    session.accepted(root, rid)
     need(all(st[k] is True for k in ("start_ok", "baseline_ok", "recon_ok", "flat_done")))
     parser = BOT / "cal_fe/tools/state_eval.py"
     p, early = accepted(root, "clean_restart", rid, cal)
@@ -131,14 +138,19 @@ def calibration(root, flat, identity, previous):
     done, done_logs = accepted(root, "cal_done", rid, cal)
     offline_stage(parser, done, "cal_done", env["DAY"], "--run", rid)
     summary, final, logs, view, report = stopped(root, "morning", rid, cal)
-    need("watch end: NORMAL, hold: -" in summary[0] and any(s.startswith("CAL reconciliation: RECONCILED") for s in summary))
+    need(re.fullmatch(r"calibration morning checks \d{4}-\d\d-\d\d \d\d:\d\d:\d\d CT, run " + rid +
+                      ", watch end: NORMAL, hold: -", summary[0]))
+    need(re.fullmatch(r"B6: SESSION OFF OK: cal_b6(?:_r[23])?", session.field(summary, "B6:")))
     offline_stage(parser, final, "stopped", env["DAY"], "--run", rid, "--expect-recovery", "True", "--route", "r3")
     need(logs[:len(done_logs)] == done_logs and done_logs[:len(early)] == early)
     segment(logs, rid, banner(*identity), True)
     # CAL_EVIDENCE_DIR is the calibration run. Keep only the constrained basename.
     ref = one(s for s in report if s.startswith("evidence: ")).split("/")[-1]
     need(re.fullmatch(r"\d{4}_reconcile_CAL_\d{6}_\d+\.txt", ref))
+    need(only(root, "*_reconcile_CAL_*.txt").name == ref)
+    need(session.field(summary, "CAL reconciliation:").endswith("/" + ref + ")"))
     full = receipt(root / ref, "RECONCILED")
+    session.cal_detail([s for s in full if s.strip()])
     need(full[-1] == "[exit 0]" and one(s for s in full if s.startswith("new executions "))
          in ("new executions 2, new orders 3", "new executions 2, new orders 4"))
     need(all(s in full for s in report if not s.startswith("evidence: ")))
@@ -165,10 +177,23 @@ def calibration_amounts(st, view, full):
     base = number(BASE["BASE_CASH"])
     gross = 2 * (number(rows[1][3]) - number(rows[0][3]))
     rt = base + gross - number(view["cash"])
-    need(rt >= 0 and (sum(fees) == 0 or sum(fees) == rt))
+    need(rt > 0 and (sum(fees) == 0 or sum(fees) == rt))
     debit = base - number(st["entry_cash"]) if st["entry_cash"] is not None else None
+    need(sum(fees) or debit is not None)
     if debit is not None:
         need(0 <= debit <= rt and (not sum(fees) or debit == fees[0]))
     need(all(number(v) in {base, number(view["cash"]), base - debit if debit is not None else base}
              for _, v in st["cash_series"]))
     return rt, number(-1) if sum(fees) else debit
+
+
+def signed_fees(path):
+    lines = [s for s in read(path).splitlines() if s.strip()]
+    need(session.field(lines, "RESULT:") == lines[-1])
+    amount = r"(-?[0-9]+(?:\.[0-9]+)?)"
+    match = re.fullmatch(r"RESULT: FEE MODEL VERIFIED: VerifiedRoundTurn=" + amount +
+                         " CashOnlyEntryPerMicro=" + amount + " CostPerMicro=" + amount, lines[-1])
+    need(match)
+    rt, debit, cost = map(number, match.groups())
+    need(rt > 0 and (debit == -1 or 0 <= debit <= rt) and cost == 2)
+    return rt, debit, cost

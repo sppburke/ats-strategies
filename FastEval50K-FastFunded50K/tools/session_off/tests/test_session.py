@@ -1,4 +1,5 @@
 """Offline only. Run both entry points with stubbed transport, time, guard and mask."""
+import json
 import os
 from pathlib import Path
 import re
@@ -8,8 +9,12 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-KIT = HERE.parent
-REFERENCE = KIT.parent / "rehearsal_fe"
+KIT = Path(os.environ.get("THU_KIT", HERE.parents[1])).resolve() / "session_off"
+REFERENCE = HERE.parents[1] / "rehearsal_fe"
+# This isolated implementation folder has a read-only sibling production slots.py.
+SLOTS = HERE.parents[1] / "ord_fe/slots.py"
+if not SLOTS.exists():
+    SLOTS = HERE.parents[2] / "ord_fe/slots.py"
 WRAPPER = Path("/mnt/data/orderflox-research/box/a7/job.sh")
 NUMBER = "876543210"
 NAME = "DEMO" + NUMBER
@@ -58,7 +63,7 @@ log.sent=2
 log: 2026-12-17 18:10:00.000 watchdog started, heartbeat C:\\demo\\{NAME}.txt.heartbeat, run={RUN}
 log: 2026-12-17 18:50:00.000 watchdog stopped, recovery required=False , stateOk=True, validated=True, run={RUN}
 """
-OFF = ["before", "disable", "inspect", "state", "after"]
+OFF = ["before", "state", "disable", "inspect", "state", "after"]
 REMOVE = ["inspect", "state", "before", "remove", "check"]
 
 # No desktop code is copied. The transport stub identifies the script by its
@@ -115,11 +120,17 @@ class SessionTest(unittest.TestCase):
         h = p / "rehearsal_fe"
         h.mkdir()
         kit.mkdir()
+        if (KIT / "history.py").is_file():
+            shutil.copy(KIT / "history.py", kit)
         for script in KIT.glob("*.sh"):
             shutil.copy(script, kit)
-        for rel in ("cal_fe/cal_eval.py", "ord_fe/slots.py"):
-            (p / rel).parent.mkdir()
-            shutil.copy(KIT.parent / rel, p / rel)
+        (p / "cal_fe").mkdir()
+        for name in ("cal_eval.py", "evidence.py"):
+            src = KIT.parent / "cal_fe" / name
+            if src.exists():
+                shutil.copy(src, p / "cal_fe")
+        (p / "ord_fe").mkdir()
+        shutil.copy(SLOTS, p / "ord_fe/slots.py")
         code = (KIT / "session_fe.py").read_text()
         for path, stub in (("box/guard.sh", "guard.sh"), ("box/a7/job.sh", "a7/job.sh"),
                            ("playback/mask.py", "mask.py")):
@@ -127,6 +138,7 @@ class SessionTest(unittest.TestCase):
         self.assertNotIn("/mnt/data/orderflox-research/", code)
         code = code.replace("datetime.now(CT)", 'datetime.fromisoformat(Path("clock").read_text()).replace(tzinfo=CT)')
         (p / "clock").write_text("2026-12-17T18:50:00")
+        code = re.sub(r"(?m)^REPORT = .*$", 'REPORT = HERE.parent / "report.md"', code)
         (kit / "session_fe.py").write_text(code)
         (p / "mask.py").write_text(
             'import sys\nsys.stdout.write(sys.stdin.read().replace("private-token", "masked"))\n')
@@ -175,9 +187,13 @@ class SessionTest(unittest.TestCase):
     def invoke(self, mode, steps, success=False, tag=TAG):
         p = self.root
         (p / "calls").write_text("")
-        result = subprocess.run(["bash", f"session_off/session_{mode}_fe.sh", self.evidence, tag],
+        if tag.startswith(TAG):
+            self.evidence.mkdir(exist_ok=True)
+            (self.evidence / "state.json").write_text(json.dumps(dict(run=RUN)))
+        expected = [] if tag.startswith("cal_") else [RUN]
+        result = subprocess.run(["bash", f"session_off/session_{mode}_fe.sh", self.evidence, tag, *expected],
                                 cwd=p, capture_output=True, text=True, timeout=15, env=dict(os.environ, TMPDIR=str(p)))
-        files = list(self.evidence.glob("*"))
+        files = [f for f in self.evidence.glob("*.txt") if f.name not in ("state.json", "morning_summary.txt")]
         for data in [result.stdout, result.stderr, *(f.read_text() for f in files)]:
             self.assertFalse(any(token in data for token in (NUMBER, "private-token")), "privacy failure")
         self.assertFalse(result.stderr)
@@ -207,7 +223,7 @@ class SessionTest(unittest.TestCase):
                 if (self.root / "old_wrapper").exists():
                     expected -= {"inspect", "guard_inspect"}
                 else:
-                    expected |= {"confirm", "result"}
+                    expected |= {"confirm", "result", "prestate", "guard_prestate"}
             self.assertEqual(set(receipts), expected)
             for step in expected:
                 self.assertTrue(receipts[step].startswith("command exit %d\n" % step.startswith("guard_")))
@@ -268,7 +284,7 @@ class SessionTest(unittest.TestCase):
             waiter = (self.root / ("wait_" + Path(path).name)).read_text()
             self.assertIn(Path(path).stem + ".done", waiter.split("Move-Item")[0])
         readers = (self.root / "readers").read_text().splitlines()
-        self.assertEqual(len(set(readers)), 2)
+        self.assertEqual(len(set(readers)), 3)
         self.assertTrue(all(not Path(line.split(" ", 1)[1]).exists() for line in readers))
         self.assertFalse(list((self.root / "a7").glob(".wait_*")))
 
@@ -285,36 +301,36 @@ class SessionTest(unittest.TestCase):
 
     def test_disable_two_exit_markers(self):
         self.stub("disable", "[exit 2]\n" + DISABLE)
-        self.check("off", OFF[:2])
+        self.check("off", OFF[:3])
 
     def test_disable_unconfirmed_final_state(self):
         self.stub("disable", DISABLE.replace("False", "True"))
-        self.check("off", OFF[:2])
+        self.check("off", OFF[:3])
 
     def test_post_disable_inspection_missing(self):
         self.stub("confirm", "ROW OFF: " + TAG + "\n")
-        self.check("off", OFF[:3])
+        self.check("off", OFF[:4])
 
     def test_post_disable_inspection_truncated(self):
         self.stub("confirm", CONFIRM.replace(INSPECTION, "INSPECTION OK: 271 rows"))
-        self.check("off", OFF[:3])
+        self.check("off", OFF[:4])
 
     def test_post_disable_inspection_bad_exit(self):
         self.stub("inspect", INSPECT.replace("[exit 0]", "[exit 3]"))
-        self.check("off", OFF[:3])
+        self.check("off", OFF[:4])
 
     def test_post_disable_inspection_bad_verdict(self):
         self.stub("inspect", INSPECT.replace("271 rows", "270 rows"))
-        self.check("off", OFF[:3])
+        self.check("off", OFF[:4])
 
     def test_post_disable_guard(self):
         (self.root / "block_after").write_text("disable\n")
-        self.check("off", OFF[:2], blocked=True)
+        self.check("off", OFF[:3], blocked=True)
 
     def test_log_only_is_not_a_state_read(self):
         self.stub("state", STATE.removeprefix(SAMPLES))
         self.check("remove", REMOVE[:2])
-        self.check("off", OFF[:4])
+        self.check("off", OFF[:2])
 
     def test_missing_second_box_time(self):
         self.stub("state", STATE.replace("nowUtc2=", "lost="))
@@ -330,7 +346,7 @@ class SessionTest(unittest.TestCase):
 
     def test_moving_heartbeat(self):
         self.stub("state", STATE.replace("hb2.held=False", "hb2.held=True"))
-        self.check("off", OFF[:4])
+        self.check("off", OFF[:5])
         self.check("remove", REMOVE[:2])
 
     def test_duplicate_heartbeat(self):
@@ -357,7 +373,7 @@ class SessionTest(unittest.TestCase):
 
     def test_guard_overlap_disable_pair(self):
         (self.root / "clock").write_text("2026-12-18T07:05:00")
-        self.check("off", OFF[:1], blocked=True)
+        self.check("off", OFF[:2], blocked=True)
 
     def test_guard_overlap_saturday(self):
         (self.root / "clock").write_text("2026-12-19T09:45:00")
@@ -365,7 +381,7 @@ class SessionTest(unittest.TestCase):
 
     def test_disable_failure_privacy(self):
         self.stub("disable", "Before switch | enabled [(2, 'Playback101')] | unreadable [(5, 'Sim938')] | account 90123456.\n", 9)
-        data = self.check("off", OFF[:2])["disable"]
+        data = self.check("off", OFF[:3])["disable"]
         self.assertIn("unreadable", data)
         data += "".join(f.read_text() for f in (self.root / "rehearsal_fe").glob("*.txt"))
         self.assertNotRegex(data, r"Playback101|Sim938|90123456")
@@ -447,31 +463,31 @@ class SessionTest(unittest.TestCase):
 
     def test_disable_failed_even_with_marker(self):
         self.stub("disable", DISABLE, 9)
-        self.assertIn("command exit 9", self.check("off", OFF[:2])["disable"])
+        self.assertIn("command exit 9", self.check("off", OFF[:3])["disable"])
 
     def test_disable_missing_marker(self):
         self.stub("confirm", INSPECTION + "\n")
-        self.check("off", OFF[:3])
+        self.check("off", OFF[:4])
 
     def test_wrong_tag(self):
         self.stub("confirm", INSPECTION + "\nROW OFF: another\n")
-        self.check("off", OFF[:3])
+        self.check("off", OFF[:4])
 
     def test_state_failure(self):
         self.stub("state", STATE, 7)
-        self.assertNotIn("runs", self.check("off", OFF[:4]))
+        self.assertNotIn("runs", self.check("off", OFF[:2]))
         self.assertNotIn("runs", self.check("remove", REMOVE[:2]))
 
     def test_open_run(self):
         self.stub("state", STATE.replace("=2\n", "=1\n").split("log: 2026-12-17 18:50")[0])
-        for mode, steps in (("off", OFF[:4]), ("remove", REMOVE[:2])):
+        for mode, steps in (("off", OFF[:5]), ("remove", REMOVE[:2])):
             runs = self.check(mode, steps)["runs"]
             self.assertIn("command exit 1", runs)
             self.assertIn("has no stop line", runs)
 
     def test_runs_marker_required(self):
         (self.root / "rehearsal_fe/runs_check.py").write_text("print('incomplete')\n")
-        self.check("off", OFF[:4])
+        self.check("off", OFF[:5])
 
     def test_second_view_not_flat(self):
         self.stub("after", VIEW.replace("positions 0", "positions 1"))

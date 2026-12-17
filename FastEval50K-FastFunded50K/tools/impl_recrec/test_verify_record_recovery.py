@@ -9,6 +9,7 @@ import hashlib
 from io import StringIO
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -50,6 +51,92 @@ def _baseline_orders_and_execs() -> tuple[list[dict], list[dict]]:
     return orders, execs
 
 
+_SESS_NUMBER_RE = re.compile(
+    r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b"
+    r"|(?:run=|log\.sha256=|FP[LS][0-9]+_)(?:[0-9a-f]{32}|[0-9a-f]{64})\b"
+    r"|(?<![a-z0-9])(?<![0-9]\.)([0-9]{5,})(?![a-z0-9]|\.[0-9])",
+    re.I,
+)
+
+
+def _session_redact(text: str) -> str:
+    return _SESS_NUMBER_RE.sub(lambda m: "[redacted]" if m.group(1) else m.group(0), text)
+
+
+def write_b6_receipts(cal_run: Path, tag: str, tf_text: str, sr_text: str) -> None:
+    """Write a complete passing B6 session_off_fe.sh receipt set (matching session_fe.py)."""
+    inspect_ok = "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off"
+    for step in ("before", "disable", "inspect", "state", "after"):
+        (cal_run / f"{tag}_off_guard_{step}.txt").write_text("command exit 1\n", encoding="utf-8")
+    red_tf = "command exit 0\n" + _session_redact(tf_text)
+    (cal_run / f"{tag}_off_before.txt").write_text(red_tf, encoding="utf-8")
+    (cal_run / f"{tag}_off_after.txt").write_text(red_tf, encoding="utf-8")
+    (cal_run / f"{tag}_off_disable.txt").write_text(
+        "command exit 0\nDEMO off\nDEMO final observed state: False\nenabled accounts: []\n\n[exit 0]\n",
+        encoding="utf-8",
+    )
+    (cal_run / f"{tag}_off_inspect.txt").write_text(
+        f"command exit 0\n{inspect_ok}\n\n[exit 0]\n",
+        encoding="utf-8",
+    )
+    (cal_run / f"{tag}_off_confirm.txt").write_text(
+        f"command exit 0\n{inspect_ok}\nROW OFF: {tag}\n",
+        encoding="utf-8",
+    )
+    (cal_run / f"{tag}_off_state.txt").write_text("command exit 0\n" + _session_redact(sr_text), encoding="utf-8")
+    (cal_run / f"{tag}_off_runs.txt").write_text(
+        "command exit 0\n"
+        f"run {RUN1[:8]}: stop 17:08:00.000 (recovery required=False, stateOk=True, validated=True)\n"
+        f"run {RUN2[:8]}: stop 17:18:00.000 (recovery required=False, stateOk=True, validated=True)\n"
+        f"run {RUN3[:8]}: stop 18:52:00.000 (recovery required=True, stateOk=True, validated=True)\n"
+        "ALL RUNS STOPPED (3 runs)\n",
+        encoding="utf-8",
+    )
+    (cal_run / f"{tag}_off_result.txt").write_text(
+        f"command exit 0\nSESSION OFF OK: {tag}\n",
+        encoding="utf-8",
+    )
+
+
+def write_m4_receipts(cal_run: Path, tag: str, tf_text: str, sr_text: str, *, write_result: bool = False) -> None:
+    """Write a complete passing M4 session_remove_fe.sh receipt set (matching session_fe.py)."""
+    inspect_ok = "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off"
+    for step in ("inspect", "state", "before", "remove", "check"):
+        (cal_run / f"{tag}_remove_guard_{step}.txt").write_text("command exit 1\n", encoding="utf-8")
+    (cal_run / f"{tag}_remove_inspect.txt").write_text(
+        f"command exit 0\n{inspect_ok}\n\n[exit 0]\n",
+        encoding="utf-8",
+    )
+    (cal_run / f"{tag}_remove_state.txt").write_text("command exit 0\n" + _session_redact(sr_text), encoding="utf-8")
+    (cal_run / f"{tag}_remove_runs.txt").write_text(
+        "command exit 0\n"
+        f"run {RUN1[:8]}: stop 17:08:00.000 (recovery required=False, stateOk=True, validated=True)\n"
+        f"run {RUN2[:8]}: stop 17:18:00.000 (recovery required=False, stateOk=True, validated=True)\n"
+        f"run {RUN3[:8]}: stop 18:52:00.000 (recovery required=True, stateOk=True, validated=True)\n"
+        "ALL RUNS STOPPED (3 runs)\n",
+        encoding="utf-8",
+    )
+    (cal_run / f"{tag}_remove_before.txt").write_text("command exit 0\n" + _session_redact(tf_text), encoding="utf-8")
+    (cal_run / f"{tag}_remove_remove.txt").write_text(
+        "command exit 0\n"
+        "other DEMO rows: [('VORB Open', 'MNQ MAR27', False)]\n"
+        "RESULT: old DEMO FastEval50K row removed; rows 271 -> 270; every other row unchanged and off\n\n[exit 0]\n",
+        encoding="utf-8",
+    )
+    (cal_run / f"{tag}_remove_check.txt").write_text(
+        "command exit 0\n"
+        "DEMO FastEval50K rows: 0 | rows 270\n"
+        "DEMO inventory: [(12, 'VORB Open', 'MNQ MAR27', False)]\n"
+        "enabled accounts: []\n\n[exit 0]\n",
+        encoding="utf-8",
+    )
+    if write_result:
+        (cal_run / f"{tag}_remove_result.txt").write_text(
+            f"command exit 0\nROW REMOVED OK: {tag}\n",
+            encoding="utf-8",
+        )
+
+
 def build_synthetic_case(
     root: Path,
     *,
@@ -61,6 +148,8 @@ def build_synthetic_case(
     b8_cost: Decimal = Decimal("2"),
     include_overnight_timeout_fault: bool = False,
     manual_switch_present: bool = False,
+    omit_entry_cash: bool = False,
+    cash_events: list[str] | None = None,
 ) -> dict[str, Path]:
     """Build a complete synthetic calibration run folder, B8 report, and post-recovery fixtures."""
     cal_run = root / "run_20261217"
@@ -69,7 +158,7 @@ def build_synthetic_case(
     gross = (p_out - p_in) * Decimal("2")
     final_cash = vrr.BASE_CASH + gross - rt_fee
     cal_model = gross - Decimal("2")
-    entry_cash = (vrr.BASE_CASH - cash_only_debit) if cash_only_debit >= 0 else None
+    entry_cash = (vrr.BASE_CASH - cash_only_debit) if (cash_only_debit >= 0 and not omit_entry_cash) else None
     is_exec_reported = cash_only_debit == Decimal("-1")
     com_each = (rt_fee / Decimal("2")) if is_exec_reported else Decimal("0.0")
     db_fees = rt_fee if is_exec_reported else Decimal("0")
@@ -163,6 +252,8 @@ def build_synthetic_case(
         "2026-12-17 18:40:02.101 HOLD: commission unverified, reconcile calibration trade and cash manually (no new entries until restart)",
         f"2026-12-17 18:40:02.102 closed long 1 micros, {p_in:.2f} -> {p_out:.2f} ({closer}), model {cal_model:.2f}, daily {cal_model:.2f} on {DAY}",
     ]
+    if cash_events:
+        logs.extend(cash_events)
     if include_overnight_timeout_fault:
         logs.append("2026-12-17 18:41:03.000 additional safety fault: trade cash or cleanup unconfirmed for 60 seconds")
     logs.append(f"2026-12-17 18:52:00.000 watchdog stopped, recovery required=True {SIG}, stateOk=True, validated=True, run={RUN3}")
@@ -337,7 +428,11 @@ def build_synthetic_case(
         encoding="utf-8",
     )
 
-    # 6. morning_summary.txt
+    # 6. morning_summary.txt + normal B6 & M4 receipts
+    tf_text = "\n".join(tf_lines) + "\n"
+    sr_text = pre_sr.read_text(encoding="utf-8")
+    write_b6_receipts(cal_run, "cal_b6", tf_text, sr_text)
+    write_m4_receipts(cal_run, "cal_m4", tf_text, sr_text)
     (cal_run / "morning_summary.txt").write_text(
         "\n".join([
             f"calibration morning checks 2026-12-17 18:54:30 CT, run {RUN3}, watch end: NORMAL, hold: -",
@@ -346,6 +441,7 @@ def build_synthetic_case(
             "ALL RUNS STOPPED",
             f"account: SUMMARY: DEMO orders {len(all_orders)}, non-terminal 0 | DEMO positions 0 | DEMO executions 7 | cash {final_cash:.2f}",
             f"CAL reconciliation: RECONCILED (evidence: {cal_rec_path})",
+            "B6: SESSION OFF OK: cal_b6",
             "RESULT: ALL CHECKS PASSED",
         ]) + "\n",
         encoding="utf-8",
@@ -743,6 +839,190 @@ class RecordRecoveryTests(unittest.TestCase):
                 )
                 self.assertEqual(rc_proc.returncode, 0, rc_proc.stdout + rc_proc.stderr)
                 self.assertIn("ALL RUNS STOPPED (3 runs)", rc_proc.stdout)
+
+    def test_cash_only_missing_entry_cash_fails_without_cash_events(self) -> None:
+        """I168 9.4 regression: missing entry_cash with no strategy cash events must fail plan."""
+        for debit in (Decimal("0.94"), Decimal("0.50"), Decimal("0")):
+            with tempfile.TemporaryDirectory() as td:
+                fx = build_synthetic_case(Path(td), cash_only_debit=debit, omit_entry_cash=True)
+                rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+                self.assertEqual(rc, 1, f"expected fail for missing entry_cash debit={debit}: {out}{err}")
+                self.assertIn("FAIL cash-only mode: entry debit established", out)
+                self.assertIn("missing entry_cash", out)
+
+    def test_cash_only_missing_entry_cash_with_only_post_exit_cash_event_fails(self) -> None:
+        """I168 9.4 regression: a post-exit final cash event alone cannot establish entry debit."""
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(
+                Path(td),
+                cash_only_debit=Decimal("0.94"),
+                omit_entry_cash=True,
+                cash_events=["2026-12-17 18:40:05.000 USD CashValue #1 50603.2 UTC 2026-12-18T00:40:02.2000000Z"],
+            )
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("FAIL cash-only mode: entry debit established", out)
+
+    def test_cash_only_missing_entry_cash_established_by_timestamped_cash_events(self) -> None:
+        """I168 9.4: timestamped USD CashValue events establish entry debit when entry_cash is absent."""
+        # Valid entry debit event between entry (00:30:01Z) and exit (00:40:02Z) + post-exit final cash -> PASS
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(
+                Path(td),
+                cash_only_debit=Decimal("0.94"),
+                omit_entry_cash=True,
+                cash_events=[
+                    "2026-12-17 18:30:05.000 USD CashValue #1 50564.14 UTC 2026-12-18T00:30:01.2000000Z",
+                    "2026-12-17 18:40:05.000 USD CashValue #2 50603.2 UTC 2026-12-18T00:40:02.2000000Z",
+                ],
+            )
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 0, out + err)
+            self.assertIn("VERDICT PLAN: PASS", out)
+
+        # Unsupported supplied split (0.50) disagrees with strategy cash event (50564.14 -> 0.94) -> FAIL
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(
+                Path(td),
+                cash_only_debit=Decimal("0.50"),
+                omit_entry_cash=True,
+                cash_events=[
+                    "2026-12-17 18:30:05.000 USD CashValue #1 50564.14 UTC 2026-12-18T00:30:01.2000000Z",
+                    "2026-12-17 18:40:05.000 USD CashValue #2 50603.2 UTC 2026-12-18T00:40:02.2000000Z",
+                ],
+            )
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("FAIL cash-only mode: entry debit established", out)
+
+        # Pre-entry timestamped cash event (before submission/entry) cannot establish entry debit -> FAIL
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(
+                Path(td),
+                cash_only_debit=Decimal("0.94"),
+                omit_entry_cash=True,
+                cash_events=[
+                    "2026-12-17 18:25:05.000 USD CashValue #1 50564.14 UTC 2026-12-18T00:25:00.0000000Z",
+                    "2026-12-17 18:40:05.000 USD CashValue #2 50603.2 UTC 2026-12-18T00:40:02.2000000Z",
+                ],
+            )
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("FAIL cash-only mode: entry debit established", out)
+
+        # Reversed post-exit order (final_cash then entry_cash) -> FAIL
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(
+                Path(td),
+                cash_only_debit=Decimal("0.94"),
+                omit_entry_cash=True,
+                cash_events=[
+                    "2026-12-17 18:40:05.000 USD CashValue #1 50603.2 UTC 2026-12-18T00:40:02.2000000Z",
+                    "2026-12-17 18:40:10.000 USD CashValue #2 50564.14 UTC 2026-12-18T00:40:05.0000000Z",
+                ],
+            )
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("FAIL cash-only mode: entry debit established", out)
+
+        # Zero entry debit (CashOnlyEntryPerMicro=0) established only by an in-trade BASE_CASH event
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(
+                Path(td),
+                cash_only_debit=Decimal("0"),
+                omit_entry_cash=True,
+                cash_events=[
+                    "2026-12-17 18:35:00.000 USD CashValue #1 50565.08 UTC 2026-12-18T00:35:00.0000000Z",
+                    "2026-12-17 18:40:05.000 USD CashValue #2 50603.2 UTC 2026-12-18T00:40:02.2000000Z",
+                ],
+            )
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 0, out + err)
+
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(
+                Path(td),
+                cash_only_debit=Decimal("0"),
+                omit_entry_cash=True,
+                cash_events=[
+                    "2026-12-17 18:25:00.000 USD CashValue #1 50565.08 UTC 2026-12-18T00:25:00.0000000Z",
+                    "2026-12-17 18:40:05.000 USD CashValue #2 50603.2 UTC 2026-12-18T00:40:02.2000000Z",
+                ],
+            )
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+
+    def test_rejects_emergency_b6_and_requires_normal_matching_b6(self) -> None:
+        """I168 10.4 regression: emergency B6 resolution and missing/mismatched B6 receipts fail plan."""
+        # Emergency B6 resolution file + summary line -> FAIL
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(Path(td))
+            (fx["cal_run"] / "cal_b6_off_result.txt").unlink()
+            (fx["cal_run"] / "cal_b6_emergency.txt").write_text(f"B6 EMERGENCY RESOLVED: {RUN3}\n", encoding="utf-8")
+            ms = fx["cal_run"] / "morning_summary.txt"
+            ms.write_text(ms.read_text().replace("B6: SESSION OFF OK: cal_b6", "B6: recorded emergency resolution"), encoding="utf-8")
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("FAIL no emergency B6 resolution", out)
+
+        # Missing B6 result -> FAIL
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(Path(td))
+            (fx["cal_run"] / "cal_b6_off_result.txt").unlink()
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("FAIL normal matching B6 evidence", out)
+
+        # Wrong run in B6 state receipt -> FAIL
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(Path(td))
+            st = fx["cal_run"] / "cal_b6_off_state.txt"
+            st.write_text(st.read_text().replace(f"hb2.run={RUN3}", f"hb2.run={RUN2}"), encoding="utf-8")
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("FAIL normal matching B6 evidence", out)
+
+        # Incomplete newer retry attempt cal_b6_r2 invalidates cal_b6 -> FAIL
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(Path(td))
+            (fx["cal_run"] / "cal_b6_r2_off_guard_before.txt").write_text("command exit 1\n", encoding="utf-8")
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("FAIL normal matching B6 evidence", out)
+
+        # Complete newer retry attempt cal_b6_r2 matching morning_summary -> PASS
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(Path(td))
+            tf_text = (fx["cal_run"] / "morning_tf_185320.txt").read_text(encoding="utf-8")
+            sr_text = fx["pre_sr"].read_text(encoding="utf-8")
+            write_b6_receipts(fx["cal_run"], "cal_b6_r2", tf_text, sr_text)
+            ms = fx["cal_run"] / "morning_summary.txt"
+            ms.write_text(ms.read_text().replace("B6: SESSION OFF OK: cal_b6", "B6: SESSION OFF OK: cal_b6_r2"), encoding="utf-8")
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]))
+            self.assertEqual(rc, 0, out + err)
+            self.assertIn("VERDICT PLAN: PASS", out)
+
+    def test_strict_parse_tf_rejects_non_simulation_and_duplicate_tab(self) -> None:
+        """Strict parse_tf parity with cal_eval.parse_tf(strict=True)."""
+        with tempfile.TemporaryDirectory() as td:
+            fx = build_synthetic_case(Path(td))
+            plan_json = fx["post_dir"] / "expected.json"
+            rc, out, err = run_cli("plan", "--cal-run", str(fx["cal_run"]), "--b8-report", str(fx["b8"]), "--out-json", str(plan_json))
+            self.assertEqual(rc, 0, out + err)
+
+            # Non-Simulation connection rejected
+            bad_conn = fx["post_dir"] / "bad_conn_tf.txt"
+            bad_conn.write_text(fx["post_tf"].read_text().replace("'Connection': 'Simulation'", "'Connection': 'Playback'"), encoding="utf-8")
+            rc, out, _ = run_cli("verify", "--expected", str(plan_json), "--post-sr", str(fx["post_sr"]), "--post-tf", str(bad_conn))
+            self.assertEqual(rc, 1)
+            self.assertIn("FAIL fresh post-recovery tabs_full", out)
+
+            # Duplicate tab header rejected
+            dup_tab = fx["post_dir"] / "dup_tab_tf.txt"
+            dup_tab.write_text("Positions: grid rows 0, other accounts 0, DEMO rows 0\n" + fx["post_tf"].read_text(), encoding="utf-8")
+            rc, out, _ = run_cli("verify", "--expected", str(plan_json), "--post-sr", str(fx["post_sr"]), "--post-tf", str(dup_tab))
+            self.assertEqual(rc, 1)
+            self.assertIn("FAIL fresh post-recovery tabs_full", out)
 
 
 if __name__ == "__main__":

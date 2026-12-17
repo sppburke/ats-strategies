@@ -7,9 +7,9 @@ def stamp(folder, filename, kind, run, evening):
     lines = (Path(folder) / filename).read_text().splitlines()
     fields = dict(x.split("=", 1) for x in lines)
     if (len(lines) != 4 or fields.get("run") != run or fields.get("kind") != kind
-            or fields.get("evening") != evening or not re.fullmatch(r"[\d-]{10}T[\d:]{8}Z", fields.get("utc", ""))):
+            or fields.get("evening") != evening or not re.fullmatch(r"[\d-]{10}T[\d:]{8}(?:\.\d{6})?Z", fields.get("utc", ""))):
         raise ValueError("marker mismatch")
-    t = datetime.strptime(fields["utc"], "%Y-%m-%dT%H:%M:%SZ") - timedelta(hours=6)
+    t = datetime.fromisoformat(fields["utc"][:-1]) - timedelta(hours=6)
     if t.date().isoformat() != evening:
         raise ValueError("marker date")
     return t
@@ -34,7 +34,13 @@ def fault_times(folder, env, st):
     return begin, down, end
 
 def entry_cash_ready(st, env):
-    return float(env["CASH_ONLY"]) == -1 or st["entry_cash"] is not None
+    debit = float(env["CASH_ONLY"])
+    if debit == -1:
+        return True
+    series = st.get("cash_series")
+    return bool(series and not st.get("cash_invalid") and st["entry_cash"] is not None and
+                all(abs(float(env["PRE_CASH"]) - cash - debit) <= .005
+                    for cash in (st["entry_cash"], series[-1][1])))
 
 def can_inject(st, env, now):
     return (st["phase"] == "IN_TRADE" and st["fault_ready"]

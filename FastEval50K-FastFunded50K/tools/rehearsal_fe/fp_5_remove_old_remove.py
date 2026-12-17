@@ -309,7 +309,7 @@ def blockers(windows, control_center_handle):
 
 # ---- Check for or remove the switched-off FastEval50K row (DEMO, MNQ 03-27). ----
 # MODE "DISCOVER": select only the target row, right-click its Strategy cell, list the context menu, close it with Escape.
-# MODE "REMOVE":   the same, then invoke "Remove" once for that one selected row; a dialog is confirmed only if it speaks of removing.
+# MODE "REMOVE": invoke "Remove" once for the selected row. The recorded A13 had no confirmation dialog.
 # Before and after: complete scans. Removal is accepted only if the row count fell by exactly one, no DEMO FastEval50K row remains,
 # every other row is unchanged (account, DEMO strategy and contract, state), and nothing is enabled.
 MODE = "REMOVE"
@@ -428,42 +428,30 @@ def remove(grid, snapshot, row, cc, ntui, desktop, foreground):
     baseline, new, items, item = open_menu(grid, snapshot, row, cc, ntui, desktop, foreground)
     names = [(label(i), i.is_enabled()) for i in items]
     print("context menu:", names, flush=True)
+    if len(new) != 1 or not cc.is_enabled():
+        raise Stop("unexpected window alongside the context menu; left open")
     if MODE != "REMOVE":
         left = close_menu(ntui, cc, baseline)
         print("menu closed with Escape; windows left:", left, flush=True)
         return "discovered"
     chosen = [i for i in items if label(i) == "Remove" and i.is_enabled()]
     if len(chosen) != 1:
-        close_menu(ntui, cc, baseline)
-        raise Stop("exactly one enabled 'Remove' item expected; menu closed, nothing removed")
+        raise Stop("exactly one enabled 'Remove' item expected; nothing removed")
     if not selection_is_only(grid, item, row.index):
-        close_menu(ntui, cc, baseline)
         raise Stop("the selection changed while the menu was open; nothing removed")
+    if visible_windows(ntui, cc.process_id()).keys() - baseline.keys() != new.keys():
+        raise Stop("windows changed before Remove; left open")
     try:
         chosen[0].iface_invoke.Invoke()
-        how = "invoke"
-    except Exception:
-        chosen[0].click_input()
-        how = "click"
-    print("Remove dispatched once via", how, flush=True)
+    except Exception as exc:
+        # UIA can fail after NinjaTrader has already acted. Never dispatch a second action.
+        raise Stop("Remove invocation uncertain; inspect the grid and any open dialog, do not retry") from exc
+    print("Remove dispatched once via invoke", flush=True)
     time.sleep(2.0)
-    from pywinauto.keyboard import send_keys
-    for _ in range(3):
-        dialogs = {h: w for h, w in visible_windows(ntui, cc.process_id()).items() if h not in baseline}
-        dialogs = {h: w for h, w in dialogs.items() if not menu_items({h: w})}
-        if not dialogs:
-            break
-        for h, w in dialogs.items():
-            words = [t for t in ntui.texts(w, 12) if t and "licen" not in t.lower()]
-            print("dialog:", repr(w.window_text()), words[:6], flush=True)
-            yes = [b for b in w.descendants(control_type="Button") if label(b) in ("Yes", "OK")]
-            if any("remov" in t.lower() for t in words + [w.window_text() or ""]) and yes:
-                yes[0].click_input()
-                print("dialog confirmed with", label(yes[0]), flush=True)
-            else:
-                send_keys("{ESC}")
-                raise Stop("unexpected dialog after Remove; closed with Escape")
-        time.sleep(1.5)
+    # There is no verified title/body identifying this row in the kit or its removal receipts.
+    # Leave every unverified window untouched, including dialogs containing menu items.
+    if visible_windows(ntui, cc.process_id()).keys() - baseline.keys() or not cc.is_enabled():
+        raise Stop("unexpected window or blocked Control Center after Remove; left for inspection")
     return "removed"
 
 

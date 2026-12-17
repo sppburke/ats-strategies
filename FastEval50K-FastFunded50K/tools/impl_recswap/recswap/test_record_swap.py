@@ -3,6 +3,7 @@ import base64
 import datetime as dt
 from decimal import Decimal
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -12,6 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = Path(__file__).resolve().parent
@@ -69,8 +71,13 @@ case $1 in
         echo "[exit $rc]";;
     "$HOME"/*/tabs_full.py)
         echo tabs >> "$HOME/calls"
-        cat "$HOME/tabs"
-        if [[ $FAULT == tabs_noise ]]; then echo 'PRIVATE'; fi;;
+        if grep -qx swap "$HOME/calls" && [[ -f "$HOME/post_tabs" ]]; then
+            cat "$HOME/post_tabs"
+        else
+            cat "$HOME/tabs"
+        fi
+        if grep -qx swap "$HOME/calls" && [[ $FAULT == post_tabs_noise ]]; then echo 'PRIVATE'; fi
+        if ! grep -qx swap "$HOME/calls" && [[ $FAULT == tabs_noise ]]; then echo 'PRIVATE'; fi;;
     *) exit 1;;
 esac
 '''
@@ -192,7 +199,19 @@ class RecordSwap(unittest.TestCase):
         cls.addClassCleanup(ps.stdout.close)
         cls.addClassCleanup(ps.wait, timeout=15)
         cls.addClassCleanup((cls.base / "end").touch)
-        if not select.select([ps.stdout], [], [], 150)[0] or ps.stdout.readline().strip() != b"ready":
+        deadline = time.monotonic() + 150
+        ready = False
+        while time.monotonic() < deadline:
+            remaining = max(0.1, deadline - time.monotonic())
+            if not select.select([ps.stdout], [], [], remaining)[0]:
+                break
+            line = ps.stdout.readline()
+            if not line:
+                break
+            if line.strip() == b"ready":
+                ready = True
+                break
+        if not ready:
             raise RuntimeError("offline PowerShell stub did not start")
 
     def setUp(self):
@@ -218,7 +237,8 @@ class RecordSwap(unittest.TestCase):
         db.close()
         for name in ("runs_check.py", "log_grammar.py", "fp_5_remove_old_check.py", "state_read.ps1"):
             shutil.copyfile(BOT / "rehearsal_fe" / name, h / name)
-        for name in ("impl_recrec/verify_record_recovery.py", "cal_fe/tools/state_eval.py", "cal_fe/tools/log_grammar.py"):
+        for name in ("impl_recrec/verify_record_recovery.py", "cal_fe/cal_eval.py",
+                     "cal_fe/tools/state_eval.py", "cal_fe/tools/log_grammar.py"):
             shutil.copyfile(BOT / name, bot / name)
         self.checker = bot / "impl_recrec/verify_record_recovery.py"
         self.launch = swap / "record_swap_fe.sh"
@@ -325,14 +345,21 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
         self.assertNotEqual(self.rc, 0)
         self.assertEqual(self.output.splitlines()[-1], "STOP: " + reason)
         self.assertTrue(before == self.snapshot(self.nt))
-        self.assertNotIn("tabs", self.calls)
+        self.assertLessEqual(self.calls.count("tabs"), 1)
+        if "swap" in self.calls:
+            self.assertEqual(self.calls[-1], "swap")
 
     def test_normal(self):
         before = self.snapshot(self.nt)
         self.invoke(FAULT="both")
         self.assertEqual(self.rc, 0, self.output)
         self.assertEqual(self.output, SUCCESS)
-        self.assertEqual(self.calls, ["rows", "check", "read", "swap", "check", "read", "tabs", "rows"])
+        self.assertEqual(self.calls, ["rows", "tabs", "check", "read", "swap", "check", "read", "tabs", "rows"])
+        receipt_dirs = list(self.swap.glob("receipt-*"))
+        self.assertEqual(len(receipt_dirs), 1)
+        for name in ("expected_replacement.json", "m4_rows.txt", "pre_tf.txt", "pre_sr.txt",
+                     "post_sr.txt", "post_tf.txt", "post_rows.txt"):
+            self.assertTrue((receipt_dirs[0] / name).is_file(), name)
         self.assertEqual((self.root / "window").read_text().splitlines(),
                          ["7 0 0 1900 950", "7 10 20 800 600"] * 2)
         before[self.backup.relative_to(self.nt)] = self.original
@@ -399,7 +426,7 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
     def test_manual_before_read(self):
         (self.src / (STEM + ".manual")).touch()
         self.refused("inventory")
-        self.assertEqual(self.calls, ["rows", "check"])
+        self.assertEqual(self.calls, ["rows", "tabs", "check"])
 
     def test_second_stem(self):
         (self.src / (STEM + "0.log")).touch()
@@ -436,7 +463,7 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
         self.invoke(FAULT=fault)
         self.assertNotEqual(self.rc, 0)
         self.assertTrue(self.output.endswith("STOP: " + reason + "\n"), self.output)
-        self.assertEqual(self.calls, ["rows", "check", "read", "swap"])
+        self.assertEqual(self.calls, ["rows", "tabs", "check", "read", "swap"])
         self.assertFalse(self.dest.exists())
         if fault != "record":
             self.assertTrue(self.record.read_bytes() == self.original)
@@ -472,12 +499,12 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
             self.assertEqual(self.calls, [])
 
     def test_guard_rechecked(self):
-        self.refused("guard", WHEN="5", GUARD="0")
-        self.assertEqual(self.calls, ["rows", "check", "read"])
+        self.refused("guard", WHEN="6", GUARD="0")
+        self.assertEqual(self.calls, ["rows", "tabs", "check", "read"])
 
     def test_guard_reserves_post_checks(self):
         self.refused("guard", GUARD_CT="2026-12-18T06:09:00")
-        self.assertEqual(self.calls, ["rows", "check", "read"])
+        self.assertEqual(self.calls, ["rows", "tabs", "check", "read"])
 
     def test_box_guard_endpoints(self):
         for day, hour, minute in ((14, 5, 45), (18, 6, 25), (18, 7, 45), (18, 8, 10), (19, 10, 20)):
@@ -619,17 +646,187 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
         self.post_stop("state", POST_EDIT="/^rec.status=/s/$/RECOVERY/")
 
     def test_post_history_failure(self):
-        tf = self.root / "tabs"
-        tf.write_text(tf.read_text().replace("790001_1", "890001_1"))
-        self.post_stop("verification")
+        tf = self.root / "post_tabs"
+        tf.write_text((self.root / "tabs").read_text().replace("790001_1", "890001_1"))
+        self.post_stop("account view")
 
     def test_account_cash_mismatch(self):
-        tf = self.root / "tabs"
-        tf.write_text(tf.read_text().replace("$50,603.20", "$50,600.00"))
+        tf = self.root / "post_tabs"
+        tf.write_text((self.root / "tabs").read_text().replace("$50,603.20", "$50,600.00"))
         self.post_stop("account view")
 
     def test_post_job_noise(self):
-        self.post_stop("account view", FAULT="tabs_noise")
+        self.post_stop("account view", FAULT="post_tabs_noise")
+
+    def test_pre_write_open_position_stops_before_swap(self):
+        # I168 10.3: open position on fresh pre-write view stops BEFORE state read and swap.
+        orig = (self.root / "tabs").read_text()
+        pos_row = "    {'Account display name': 'DEMO', 'Instrument': 'MNQ MAR27', 'Side': 'Long', 'Quantity': '1'}\n"
+        for text in (
+            orig.replace(
+                "Positions: grid rows 0, other accounts 0, DEMO rows 0\n",
+                "Positions: grid rows 1, other accounts 0, DEMO rows 1\n" + pos_row,
+            ).replace("DEMO positions 0", "DEMO positions 1"),
+            # Lying SUMMARY claiming 0 positions despite non-zero position row
+            orig.replace(
+                "Positions: grid rows 0, other accounts 0, DEMO rows 0\n",
+                "Positions: grid rows 1, other accounts 0, DEMO rows 1\n" + pos_row,
+            ),
+        ):
+            (self.root / "tabs").write_text(text)
+            self.refused("account view")
+            self.assertEqual(self.calls, ["rows", "tabs"])
+
+    def test_pre_write_working_order_stops_before_swap(self):
+        # I168 10.3: working order on fresh pre-write view stops BEFORE state read and swap.
+        orig = (self.root / "tabs").read_text()
+        (self.root / "tabs").write_text(
+            orig.replace("'State': 'Cancelled'", "'State': 'Working'", 1)
+                .replace("non-terminal 0", "non-terminal 1")
+        )
+        self.refused("account view")
+        self.assertEqual(self.calls, ["rows", "tabs"])
+
+    def test_pre_write_identity_and_cash_mismatch_stops_before_swap(self):
+        # I168 10.3: changed execution ID, order ID, or cash stops BEFORE state read and swap.
+        orig = (self.root / "tabs").read_text()
+        for mutated in (
+            orig.replace("790001_1", "890001_1"),
+            orig.replace("'ID': '790003'", "'ID': '890003'"),
+            orig.replace("$50,603.20", "$50,600.00").replace("cash 50603.20", "cash 50600.00"),
+            orig.replace("$50,603.20", "$50,600.00"),
+            orig.replace("'Connection': 'Simulation'", "'Connection': 'Playback'"),
+            "Positions: grid rows 0, other accounts 0, DEMO rows 0\n" + orig,
+        ):
+            (self.root / "tabs").write_text(mutated)
+            self.refused("account view")
+            self.assertEqual(self.calls, ["rows", "tabs"])
+        (self.root / "tabs").write_text(orig)
+        self.refused("account view", FAULT="tabs_noise")
+        self.assertEqual(self.calls, ["rows", "tabs"])
+
+    def test_emergency_b6_stops_separate_reconciliation(self):
+        # I168 10.4: emergency B6 resolution file sends normal swap to STOP: separate reconciliation.
+        # Case 1: emergency file + morning_summary "B6: recorded emergency resolution" (cal_morning.sh PASS path)
+        (self.run_dir / "cal_b6_off_result.txt").unlink()
+        (self.run_dir / "cal_b6_emergency.txt").write_text(f"B6 EMERGENCY RESOLVED: {fixtures.RUN3}\n")
+        ms = self.run_dir / "morning_summary.txt"
+        orig_ms = ms.read_text()
+        ms.write_text(orig_ms.replace("B6: SESSION OFF OK: cal_b6", "B6: recorded emergency resolution"))
+        self.refused("separate reconciliation")
+        self.assertEqual(self.calls, [])
+
+        # Case 2: emergency file present even alongside normal B6 receipts & normal summary
+        ms.write_text(orig_ms)
+        (self.run_dir / "cal_b6_off_result.txt").write_text("command exit 0\nSESSION OFF OK: cal_b6\n")
+        self.refused("separate reconciliation")
+        self.assertEqual(self.calls, [])
+
+        # Case 3: emergency summary line even without file
+        (self.run_dir / "cal_b6_emergency.txt").unlink()
+        ms.write_text(orig_ms.replace("B6: SESSION OFF OK: cal_b6", "B6: recorded emergency resolution"))
+        self.refused("separate reconciliation")
+        self.assertEqual(self.calls, [])
+
+    def test_b6_normal_evidence_required_and_retry_supported(self):
+        # I168 10.4: missing, wrong-run, or superseded B6 receipts stop before any box call.
+        res = self.run_dir / "cal_b6_off_result.txt"
+        res_text = res.read_text()
+        res.unlink()
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+
+        res.write_text("command exit 0\nSESSION OFF OK: other\n")
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+        res.write_text(res_text)
+
+        st = self.run_dir / "cal_b6_off_state.txt"
+        st_text = st.read_text()
+        st.write_text(st_text.replace(f"hb2.run={fixtures.RUN3}", f"hb2.run={fixtures.RUN2}"))
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+        st.write_text(st_text)
+
+        # Incomplete newer retry cal_b6_r2 invalidates cal_b6
+        r2_guard = self.run_dir / "cal_b6_r2_off_guard_before.txt"
+        r2_guard.write_text("command exit 1\n")
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+
+        # Complete newer retry cal_b6_r2 matching morning_summary succeeds
+        tf_text = (self.run_dir / "morning_tf_185320.txt").read_text()
+        sr_text = (self.run_dir / "morning_sr_185300_final.txt").read_text()
+        fixtures.write_b6_receipts(self.run_dir, "cal_b6_r2", tf_text, sr_text)
+        ms = self.run_dir / "morning_summary.txt"
+        ms.write_text(ms.read_text().replace("B6: SESSION OFF OK: cal_b6", "B6: SESSION OFF OK: cal_b6_r2"))
+        self.invoke()
+        self.assertEqual(self.rc, 0, self.output)
+        self.assertEqual(self.output, SUCCESS)
+
+    def test_m4_confirmed_receipts_required_and_retry_supported(self):
+        # I168 10.4: confirmed M4 receipts (cal_m4*_remove_*) required; optional _remove_result.txt must say ROW REMOVED OK.
+        chk = self.run_dir / "cal_m4_remove_check.txt"
+        chk_text = chk.read_text()
+        chk.unlink()
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+        chk.write_text(chk_text)
+
+        rem = self.run_dir / "cal_m4_remove_remove.txt"
+        rem_text = rem.read_text()
+        rem.write_text("command exit 1\nSTOP: removal not confirmed\n")
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+        rem.write_text(rem_text)
+
+        m4_st = self.run_dir / "cal_m4_remove_state.txt"
+        m4_st_text = m4_st.read_text()
+        m4_st.write_text(m4_st_text.replace(f"hb2.run={fixtures.RUN3}", f"hb2.run={fixtures.RUN2}"))
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+        m4_st.write_text(m4_st_text)
+
+        # Bad _remove_result.txt rejected
+        m4_res = self.run_dir / "cal_m4_remove_result.txt"
+        m4_res.write_text("command exit 0\nROW REMOVED OK: wrong_tag\n")
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+        m4_res.unlink()
+
+        # Incomplete newer retry cal_m4_r2 invalidates cal_m4
+        (self.run_dir / "cal_m4_r2_remove_guard_inspect.txt").write_text("command exit 1\n")
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+
+        # Complete newer retry cal_m4_r2 (with ROW REMOVED OK result file) succeeds
+        tf_text = (self.run_dir / "morning_tf_185320.txt").read_text()
+        sr_text = (self.run_dir / "morning_sr_185300_final.txt").read_text()
+        fixtures.write_m4_receipts(self.run_dir, "cal_m4_r2", tf_text, sr_text, write_result=True)
+        self.invoke()
+        self.assertEqual(self.rc, 0, self.output)
+        self.assertEqual(self.output, SUCCESS)
+
+    def test_cash_only_missing_entry_cash_blocks_swap_unless_events_establish_debit(self):
+        # I168 9.4 end-to-end through record_swap_fe.sh
+        shutil.rmtree(self.run_dir)
+        shutil.rmtree(self.bot / "cal_fe/recovery_20261218")
+        self.case(omit_entry_cash=True)
+        self.refused("plan")
+        self.assertEqual(self.calls, [])
+
+        shutil.rmtree(self.run_dir)
+        shutil.rmtree(self.bot / "cal_fe/recovery_20261218")
+        self.case(
+            omit_entry_cash=True,
+            cash_events=[
+                "2026-12-17 18:30:05.000 USD CashValue #1 50564.14 UTC 2026-12-18T00:30:01.2000000Z",
+                "2026-12-17 18:40:05.000 USD CashValue #2 50603.2 UTC 2026-12-18T00:40:02.2000000Z",
+            ],
+        )
+        self.invoke()
+        self.assertEqual(self.rc, 0, self.output)
+        self.assertEqual(self.output, SUCCESS)
 
     def test_noisy_verify(self):
         with self.checker.open("r") as f:

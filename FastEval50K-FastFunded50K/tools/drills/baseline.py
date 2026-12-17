@@ -9,6 +9,30 @@ from drill_eval import load_env, at
 def require(value):
     if not value: raise ValueError("inconsistent evidence")
 
+MONEY = ("cash", "start", "floor", "confirmedProfit", "modelProfit", "dayPnl")
+ROW = ("START_BALANCE", "DRILL", "DRILL_SIDE", "HOLD_MIN", "VERIFIED_RT", "CASH_ONLY")
+
+def same_snapshot(actual, expected):
+    # Only monetary representation may change across the record writer.
+    for key in MONEY:
+        require(abs(float(actual[key])-float(expected[key])) < 1e-6)
+    require({k:v for k,v in actual.items() if k not in MONEY} ==
+            {k:v for k,v in expected.items() if k not in MONEY})
+
+def predecessor(root, env, snap):
+    arch = history(root)
+    if env["EVENING"] == "2026-12-21":
+        if env["DRILL_KIND"] == "D2":
+            require(snap["lastEod"] == env["DAY"])
+            same_snapshot(arch, read(root.parent/"run_D1_20261221"/"history.json"))
+        else:
+            require(env["PREV_ROUTE"] == "ordinary")
+    elif not arch and len(snap["exec_ids"]) == 5 and len(snap["order_ids"]) == 9:
+        return
+    for key in ("lastEod", "exec_ids", "order_ids", "exec_terms", "order_terms", "manual_ids"):
+        require(key in arch)
+    same_snapshot(snap, arch)
+
 def rolled(s, day):
     before = date.fromisoformat(s["lastEod"])
     today = date.fromisoformat(day)
@@ -64,7 +88,8 @@ def render(root, src, dest, mode, day, ec, run, drill, kind, side, vrt, co):
         require(st["run"]==run and st["kind"]==kind and st["evening"]==env["EVENING"])
         begin,down,end=fault_times(root,env,st)
         ev=dict(begin=begin.isoformat(),down=down.isoformat(),end=end.isoformat(),legs=st["legs"],
-                entry=st["entry"]["id"],handoff=handoff(root),latest=env["ENTRY_LATEST"])
+                entry=st["entry"]["id"],handoff=handoff(root),latest=env["ENTRY_LATEST"],
+                cash_series=st["cash_series"],entry_seen=st["entry"]["seen"],exit_seen=st.get("exit_seen"))
     if mode=="TABS":
         text=text.replace('MANUAL_IDS = {}','MANUAL_IDS = '+repr(manual(root)))
     else:
@@ -127,7 +152,7 @@ def gate(root):
             and st["fault_valid"] and st["qualified_outcome"]==kind and st["check_ok"]
             and not (root/"unresolved").exists() and not (root/"emergency").exists())
     begin,down,end=fault_times(root,cfg,st)
-    require(begin.strftime("%H:%M:%S")==st["fault_started"] and end.strftime("%H:%M:%S")==st["fault_ended"])
+    require(begin.time().isoformat()==st["fault_started"] and end.time().isoformat()==st["fault_ended"])
     if kind=="D2": require(st["shutdown_verified"])
     if st.get("exit"): require(datetime.strptime(st["exit"]["time"],"%m/%d/%Y %I:%M:%S %p")>=down)
     h=st.get("hold")
@@ -141,12 +166,12 @@ def gate(root):
                 datetime.fromisoformat(authority["authorized_ct"])>=end)
         if cfg["AUTO_HANDOFF_OPEN"]=="yes":
             require(h and h["code"]==kind+"_OPEN_HANDOFF" and h["state"]=="completed" and
-                    ((kind=="D1" and st["ack"] is True and outcome in ("D1_OPEN_HELD","D1_OPEN_HANDOFF"))
+                    ((kind=="D1" and st["ack"] is True and outcome=="D1_OPEN_HELD")
                      or (kind=="D2" and outcome=="D2_OPEN_PROTECTED")))
         else:
             require(cfg["AUTO_HANDOFF_OPEN"]=="no" and not h and
                     outcome==("D1_OPEN_UNHELD" if kind=="D1" else "D2_OPEN_PROTECTED"))
-    else: require(not h and st.get("exit"))
+    else: require(not h and st.get("exit") and outcome==("D1_FLAT" if kind=="D1" else "D2_FLAT_BRACKET"))
     return st
 
 def main(root,op,args):
@@ -163,28 +188,31 @@ def main(root,op,args):
     if op=="gate": return gate(root)
     first=root/"pre_first.json"
     env=load_env(root/"drill.env")
-    if env["DRILL_KIND"]=="D2" and op in ("setup","validate"):
+    if env["DRILL_KIND"]=="D2":
         prior=root.parent/("run_D1_"+env["EVENING"].replace("-",""))
         require(not (prior/"bracket"/"defer_d2").exists())
+        if env["EVENING"] == "2026-12-21":
+            from monday import admission
+            admission(root, env)
+    if op=="validate" or (op=="setup" and env["EVENING"] == "2026-12-21"):
+        initial=read(first)
+        if env["EVENING"] == "2026-12-21":
+            predecessor(root,env,initial)
+        validate(env,initial)
+        if op=="validate": return
     if op=="setup":
         validate_fees(env)
-        return require(args==[env["VERIFIED_RT"],env["CASH_ONLY"]])
-    if op=="validate": return validate(env,read(first))
+        return require(args==[env[k] for k in ROW])
     snap=extract(Path(args[0]),"BASELINE_JSON: ")
     if op=="first":
-        arch=history(root)
-        if arch or len(snap["exec_ids"])!=5 or len(snap["order_ids"])!=9:
-            for k in ("order_terms","exec_terms"):
-                require(arch[k]==snap[k])
+        predecessor(root,env,snap)
         expected=rolled(snap,env["DAY"])
         save(first,snap)
         print("Startup baseline",*(f"{k}={expected[k]}" for k in ("cash","start","floor","confirmedProfit","modelProfit","dayPnl")), "executions="+str(len(snap["exec_ids"])))
     else:
         expected=rolled(read(first),env["DAY"])
-        for k in ("start","floor","confirmedProfit","modelProfit","dayPnl"):
-            require(abs(float(snap.pop(k))-float(expected.pop(k)))<1e-6)
-        require(snap==expected)
-        save(root/"pre_baseline.json",extract(Path(args[0]),"BASELINE_JSON: "))
+        same_snapshot(snap,expected)
+        save(root/"pre_baseline.json",snap)
 
 if __name__=="__main__":
     try: main(Path(sys.argv[1]),sys.argv[2],sys.argv[3:])

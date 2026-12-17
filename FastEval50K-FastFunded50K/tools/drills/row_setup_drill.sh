@@ -8,7 +8,7 @@ D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DAY="$(TZ=America/Chicago date +%m%d)"
 [ $# -ge 8 ] || { echo "usage: row_setup_drill.sh <tag> <START_BALANCE> <DRILL_TIME|-> <DRILL_SIDE> <HOLD_MIN> <VERIFIED_RT> <CASH_ONLY> <OUT_DIR>"; exit 2; }
 tag="$1"; bal="$2"; dt="$3"; side="$4"; [ "$dt" = "-" ] && dt=""
-hold="${5:-10}"; vrt="$6"; co="$7"; OUT="$8"
+hold="$5"; vrt="$6"; co="$7"; OUT="$8"
 [[ "$tag" =~ ^[A-Za-z0-9_-]{1,40}$ ]] || { echo "bad tag"; exit 2; }
 [[ "$bal" =~ ^[0-9]+(\.[0-9]{1,2})?$ ]] || { echo "bad balance"; exit 2; }
 [[ -z "$dt" || "$dt" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "bad drill time"; exit 2; }
@@ -21,9 +21,10 @@ if [ "$co" != "-1" ]; then
     || { echo "bad cash-only calibration: requires VerifiedRoundTurn > 0 and 0 <= CashOnly <= VerifiedRoundTurn"; exit 2; }
 fi
 if ! guard_clear; then echo "guard window: not run"; exit 7; fi
-python3 -I "$D/baseline.py" "$OUT" setup "$vrt" "$co" || { echo "check signed B8 fees and 2.00 model cost"; exit 2; }
+python3 -I "$D/baseline.py" "$OUT" setup "$bal" "$dt" "$side" "$hold" "$vrt" "$co" || { echo "check row settings, signed B8 fees and 2.00 model cost"; exit 2; }
 python3 -I "$D/hold_request.py" "$OUT" "$(v DRILL_KIND)" "$(v EVENING)" || { echo "defer drill"; exit 2; }
-mkdir -p "$OUT"
+env_digest="$(sha256sum < "$OUT/drill.env")" || exit 2
+[ ! -e "$OUT/row.ready" ] || exit 2
 d="$(mktemp -d)"
 trap 'rm -rf "$d"' EXIT
 for f in fp_1_configure_drill fp_2_press_ok_drill; do
@@ -46,4 +47,6 @@ grep -q "^missing: \[\]" "$cfg_out" && grep -q "^mismatched: \[\]" "$cfg_out" ||
 job_run "$d/fp_2_press_ok_drill.py" 180 > "$ok_out"; rc=$?
 [ "$rc" = "0" ] && job_ok "$ok_out" && ! grep -q "^STOP" "$ok_out" || { echo "press-OK job failed"; exit 9; }
 grep -q "^Saved: top row DEMO / FastEval50K / MNQ 03-27, disabled | total grid rows 271" "$ok_out" || { echo "row not saved as expected"; exit 9; }
+[ "$(sha256sum < "$OUT/drill.env")" = "$env_digest" ] &&
+  (set -C; echo "$env_digest" > "$OUT/row.ready") || exit 9
 echo "ROW READY (disabled): $tag"

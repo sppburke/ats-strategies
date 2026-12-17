@@ -17,7 +17,7 @@ from cases import fixture
 from ordinary import ordinary
 from receipts import calibration, installed, rehearsal
 from recovery import before, recovery
-from samples import CONFIG, DAY, ID, RID, STAMP, flat, fx, ordinary_day, put, setup_install, sr, start, stop
+from samples import CONFIG, DAY, ID, RID, STAMP, b8, flat, fx, ordinary_day, put, setup_install, sr, start, stop
 
 
 class Review(unittest.TestCase):
@@ -114,7 +114,7 @@ class Review(unittest.TestCase):
 
     def test_review_requires_one_loaded_v44_identity(self):
         opts = review.arguments(["--install", "i", "--flat", "f", "--cal", "c",
-                                 "--cal-install", "i2", "--cal-flat", "f2"])
+                                 "--cal-install", "i2", "--cal-flat", "f2", "--b8", str(b8(self.root, debit="-1"))])
         current = ("v44", ID[1])
         def collect(first, second):
             with patch("receipts.installed", side_effect=[(first, "1217"), (second, "1217")]), \
@@ -127,17 +127,21 @@ class Review(unittest.TestCase):
     def test_startup_state_full_run_pin(self):
         book = kits.read(kits.ORD / "RUNBOOK_ord_fe.md")
         self.assertIn('90 "" > "$ONE/startup.state"', book)
-        code = book.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+        # 16 Dec (I172): the inline check moved to ord_fe/startup_pin.py; the runbook calls it with the folder and the MVID.
+        self.assertIn('startup_pin.py" "$ONE" "$MVID"', book)
         logs = [s.replace("v43", "v44") for s in start()]
         path = self.root / "startup.state"
         sr(path, logs, RID, "2026-12-17T18:00:00")
         put(self.root / "settings.json", CONFIG)
         put(self.root / "calendar.json", {DAY: "16:00"})
-        api = kits.evaluator(CONFIG, DAY, {})
+        api = kits.evaluator(CONFIG, DAY, {DAY: "16:00"})
         def verify(rid):
-            put(self.root / "pin.json", dict(day=DAY, run=api.digest(rid)))
-            return subprocess.run([sys.executable, "-IB", "-", str(HERE), str(self.root), ID[1]],
-                                  input=code, capture_output=True, text=True)
+            pin = dict(day=DAY, run=api.digest(rid))
+            put(self.root / "pin.json", pin)
+            put(self.root / "attempt.json", dict(mvid=ID[1], config=CONFIG, day=DAY))
+            put(self.root / "evidence.json", dict(pin=pin))
+            return subprocess.run([sys.executable, "-IB", str(kits.ORD / "startup_pin.py"), str(self.root), ID[1]],
+                                  capture_output=True, text=True)
         ok = verify(RID)
         self.assertEqual((ok.returncode, ok.stdout.strip()), (0, RID))
         self.assertNotEqual(verify(RID[:-1] + "c").returncode, 0)
@@ -282,7 +286,7 @@ class Review(unittest.TestCase):
         # Same trading date, so both PREs already contain the same round-trip doubles.
         pre = kits.data(self.root / "pre_baseline.json")
         pre.update(modelProfit="8.999999999995343", dayPnl="0.000000000004657")
-        for name in ("pre_first.json", "pre_baseline.json"):
+        for name in ("pre_first.json", "pre_baseline.json", "history.before.json"):
             put(self.root / name, pre)
         self.assertEqual(recovery(self.root, ID)[0], "D2")
         raw = kits.only(self.root, "reconcile_POST.*")
@@ -292,7 +296,8 @@ class Review(unittest.TestCase):
 
     def test_same_evening_d1_then_d2(self):
         first, second = Path("D1"), Path("D2")
-        d1 = dict(EVENING="2026-12-21", DRILL="18:30", DRILL_KIND="D1", PREV_ROUTE="ordinary", PREV_RUN=fx.RID)
+        d1 = dict(EVENING="2026-12-21", DRILL="18:30", DRILL_KIND="D1", PREV_ROUTE="ordinary", PREV_RUN=fx.RID,
+                  VERIFIED_RT="1", CASH_ONLY="0.45", COST="2.00")
         d2 = dict(d1, DRILL="20:00", DRILL_KIND="D2", PREV_ROUTE="post_drill", PREV_RUN=RID)
         hist = dict(order_terms={"910000": [1]}, exec_terms={"910000_1": [1]}, manual_ids={}, cash=50613.08)
         def collect(env=d2, pre=hist, stopped=True):
@@ -304,8 +309,8 @@ class Review(unittest.TestCase):
                 return env["DRILL_KIND"], "d"*32, {}, False
             sources = {first: (d1, {}, []), second: (env, pre, [])}
             # Deliberately supply the later folder first.
-            with patch("recovery.before", side_effect=sources.__getitem__), patch("recovery.recovery", recover):
-                return review.collect(review.arguments(["--drill", "D2", "--drill", "D1"]))
+            with patch("completion.admission"), patch("recovery.before", side_effect=sources.__getitem__), patch("recovery.recovery", recover):
+                return review.collect(review.arguments(["--drill", "D2", "--drill", "D1", "--b8", str(b8(self.root))]))
         result = collect()
         self.assertEqual((result["D1"], result["D2"]), (review.OK, review.OK))
         self.assertEqual(collect(dict(d2, EVENING="2026-12-22"))["D2"], review.OK)
@@ -356,13 +361,13 @@ class Review(unittest.TestCase):
             recovery(self.root, ID)
 
     def test_combined_and_prior_failure_persists(self):
-        opts = review.arguments(["--install","i","--flat","f","--cal","c","--ordinary","o",DAY,"--drill","d"])
+        opts = review.arguments(["--b8",str(b8(self.root)),"--install","i","--flat","f","--cal","c","--ordinary","o",DAY,"--drill","d"])
         logs = start(fx.RID)
         logs[0] = logs[0].split("fees per micro=")[0]+"fees per micro=1"
         api = kits.evaluator(CONFIG,DAY,{})
         flags = {"single-working","single-sibling","one","entry-cancel","single-timed","exact-debit"}
         env = dict(EVENING="2026-12-20",DRILL="18:30",PREV_ROUTE="ordinary",PREV_RUN=fx.RID,DRILL_KIND="D1",
-                   VERIFIED_RT="1",CASH_ONLY="0.45")
+                   VERIFIED_RT="1",CASH_ONLY="0.45",COST="2")
         fees = (1,kits.number("0.45"),2)
         with patch("receipts.installed",return_value=(("v44", ID[1]),"1217")), patch("receipts.rehearsal",return_value=RID), \
              patch("receipts.calibration",return_value=fees[:2]), patch("recovery.before",return_value=(env,{},logs)), \
@@ -380,6 +385,8 @@ class Review(unittest.TestCase):
 if __name__ == "__main__":
     # Keep exception payloads and file paths private, even for a changed kit.
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Review)
+    import regressions
+    suite.addTests(regressions.suite())
     result = unittest.TestResult()
     with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
         suite.run(result)

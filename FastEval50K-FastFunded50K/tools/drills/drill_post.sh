@@ -22,8 +22,8 @@ VRT="$(v VERIFIED_RT)"; [ -n "$VRT" ] || VRT="-1"
 ST="$OUT/state.json"; LOG="$OUT/post.log"; DONE="$OUT/post_done"
 say() { echo "$(TZ=America/Chicago date '+%F %T') $*" >> "$LOG"; }
 finding() { local k="$1"; shift; mkdir -p "$FIND"; printf '%s CT drill post (%s): %s\n' "$(TZ=America/Chicago date '+%F %T')" "$KIND" "$*" > "$FIND/FINDING_drillp_$(TZ=America/Chicago date +%H%M%S_%N)_$k"; }
+exec 8> "$OUT/.post.lock" && flock -n 8 || exit 3
 [ "$MODE" = poll ] && [ -e "$DONE" ] && exit 0
-exec 8> "$OUT/.post.lock"; flock -n 8 || exit 0
 [ -s "$ST" ] || { say "no state.json: the drill watch did not run"; exit 2; }
 if ! guard_clear; then [ "$MODE" = poll ] && exit 0 || { echo "guard window: not run"; exit 7; }; fi
 
@@ -60,7 +60,7 @@ fi
 
 ok=1; out=()
 case "$KIND/$END" in
-  D1/D1_FLAT|D1/D1_OPEN_HELD|D1/D1_OPEN_UNHELD|D1/D1_OPEN_HANDOFF|D2/D2_FLAT_BRACKET|D2/D2_OPEN_PROTECTED) ;;
+  D1/D1_FLAT|D1/D1_OPEN_HELD|D1/D1_OPEN_UNHELD|D2/D2_FLAT_BRACKET|D2/D2_OPEN_PROTECTED) ;;
   *) ok=0 ;;
 esac
 [ "$ENTRY" = yes ] && python3 -I "$D/baseline.py" "$OUT" gate || { ok=0; out+=("fault or handoff unresolved"); }
