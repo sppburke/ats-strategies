@@ -1,4 +1,4 @@
-"""Synthetic, structurally complete funded DEMO history for FastFunded50K v4 offline tests."""
+"""Synthetic, structurally complete funded DEMO history for FastFunded50K v5 offline tests."""
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
@@ -83,7 +83,7 @@ class Fixture:
         t = datetime.fromisoformat(START)
         self.note(t, "session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=1")
         self.note(t, f"trading hours CME US Index Futures ETH / CME US Index Futures ETH, cash sessions 120, ranges 125, MaxMicros {size}, quantity Strategy, brackets PerEntryExecution")
-        self.note(t, f"FastFunded50K v4, module {MVID}, Calculate=OnBarClose")
+        self.note(t, f"FastFunded50K v5, module {MVID}, Calculate=OnBarClose")
         self.note(t, f"startup {account} MNQ 03-27, run={RID}, stateOk=True, orders and prices connected=True, flat=True, recovery required=False ")
         self.cash = self.start_balance if opening_cash is None and fresh else (OPEN if opening_cash is None else float(opening_cash))
         if opening_floor is None:

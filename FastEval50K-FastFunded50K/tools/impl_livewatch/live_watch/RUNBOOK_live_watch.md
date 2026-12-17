@@ -1,0 +1,152 @@
+# Live Watch Runbook — `FastEval50K` & `FastFunded50K`
+
+**Owner decisions in force (16 Dec 2026):**
+- **Q2:** `"Restricted read-only SSH (Recommended)"` — dedicated non-administrator Windows user on the VPS with an owner-installed SSH key and strict forced-command allowlist.
+- **Q3:** `"Slot + morning checks (Recommended)"` — automated read-only checks after each slot end (`08:35`, `11:20`, `14:35`, `15:35 CT`) and each morning (`08:31 CT`), plus Sunday evening start (`17:05 CT`) for the `FastEval50K` night slot; reports in the session via `/mnt/data/orderflox-research/box/wake.sh live "<line>"`.
+- **Q11:** `"Off for shortened days"` — `shortened.txt` lists shortened CME holiday sessions (starting with `2026-12-24`; check CME's holiday calendar). On the morning before a listed date, the morning check adds `LIVE REMINDER: <date> shortened, switch the row off before 17:00 CT`.
+- **Hard rules:** No popups or desktop notifications of any kind. Tools never switch anything off, never submit or cancel orders, never flatten positions, never create `.manual` switches, and never write on the VPS. All times are **US Central (`America/Chicago`)**.
+
+---
+
+## 1. Kit Contents
+
+| File | Side | Purpose |
+|---|---|---|
+| `live_state_read.ps1` | VPS (read-only) | Shared-read (`ReadWrite \| Delete`) reader for the single live account stem in `Documents\NinjaTrader 8\<Bot>\`; refuses 0, >1, `DEMO*`, `Sim*`, and digits-only stems; replaces stem, raw account name, and paths with `LIVE` / safe tokens before emitting. |
+| `ssh_dispatch.ps1` | VPS (`ForceCommand`) | Accepts **only** exact `verify`, `state FastEval50K [offset]`, or `state FastFunded50K [offset]` (`offset` = `0` or `[1-9][0-9]{0,7}`); refuses everything else (`REFUSED: disallowed request`, exit `126`) without echoing or evaluating input. |
+| `SETUP_HOST.diff` | Documentation | Minimal unified diff updating `bot/impl_livehost/SETUP_HOST.md` Step 10 for `ssh_dispatch.ps1` and `live_state_read.ps1`. |
+| `live_check.sh` | Local (`quantum`) | Reads private `live.env`, connects via fail-closed `ssh` (`BatchMode=yes`, `StrictHostKeyChecking=yes`, pinned `known_hosts`), pipes output to `live_eval.py`, saves evidence privately outside any repo, prints one line (`LIVE OK` / `LIVE ATTENTION`, plus `LIVE REMINDER` when due), and calls `wake.sh live`. |
+| `live_eval.py` & `log_grammar.py` | Local (`quantum`) | Evaluates heartbeats, log grammar, startup vs. later connection pairs, post-slot flatness/working orders, record/model consistency, eval/funded status, hashes, and `shortened.txt`. |
+| `live.env.example` | Local template | Template filled on Saturday and saved privately outside any git repository (`~/.config/live_watch/live.env`, `chmod 600`). |
+| `shortened.txt` | Local calendar | Shortened CME holiday sessions (starts with `2026-12-24`, marked to check CME's holiday calendar). |
+| `systemd/*.timer`, `*.service` | Local templates | Systemd user unit templates for the five checks (**not installed** by this kit). |
+
+---
+
+## 2. Saturday Setup Steps (Owner)
+
+Complete `SETUP_HOST.md` Precondition 1 and Steps 1–9 first, and verify that any real-money build has passed full review and owner approval before enabling live entries.
+
+### 2A. VPS Side (Windows VPS, Owner Admin Session)
+
+1. **Apply `SETUP_HOST.diff` to Step 10 controls:** Review `SETUP_HOST.diff` alongside `bot/impl_livehost/SETUP_HOST.md` Step 10.
+2. **Place the three owner-controlled PowerShell scripts** in an administrator-writable, read-only-user-non-writable folder outside `Documents\NinjaTrader 8\`, e.g. `C:\ats-live\`:
+   - `C:\ats-live\verify_live_install.ps1`
+   - `C:\ats-live\live_state_read.ps1`
+   - `C:\ats-live\ssh_dispatch.ps1`
+   Lock NTFS ACLs on `C:\ats-live\` and its scripts so the dedicated read-only SSH user has **Read & Execute only** (no Write, Modify, or Delete).
+3. **Configure dedicated read-only Windows SSH user (e.g. `livewatch_ro`):**
+   - Non-administrator local user; no RDP / interactive desktop logon rights.
+   - Grant **Read-Only** NTFS permissions strictly to:
+     - `C:\Users\<trading_user>\Documents\NinjaTrader 8\bin\Custom\Strategies\` (list + read `.cs`)
+     - `C:\Users\<trading_user>\Documents\NinjaTrader 8\bin\Custom\NinjaTrader.Custom.dll` (read)
+     - `C:\Users\<trading_user>\Documents\NinjaTrader 8\FastEval50K\` (list + read)
+     - `C:\Users\<trading_user>\Documents\NinjaTrader 8\FastFunded50K\` (list + read)
+   - Grant **NO access** to `db\NinjaTrader.sqlite`, NinjaTrader `log\`, credentials, desktop, or backups, and **NO write/modify/create/delete permission anywhere**.
+4. **Configure Windows OpenSSH Server (`sshd_config`):**
+   - Enable key-only auth (`PasswordAuthentication no`, `PubkeyAuthentication yes`), install the local agent's dedicated public key for `livewatch_ro`, and restrict SSH port access in the VPS firewall/security group to the owner's management host only.
+   - Add a `Match User livewatch_ro` block with PTY, forwarding, and subsystems disabled, and `ForceCommand` pointing to `ssh_dispatch.ps1` with owner-fixed paths and pins (verify exact Windows OpenSSH quoting on the chosen Windows Server/Desktop edition):
+     ```text
+     Match User livewatch_ro
+         AllowTcpForwarding no
+         AllowAgentForwarding no
+         X11Forwarding no
+         PermitTTY no
+         PermitTunnel no
+         ForceCommand powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "C:\ats-live\ssh_dispatch.ps1" -NinjaTraderDir "C:\Users\<trading_user>\Documents\NinjaTrader 8" -VerifyScript "C:\ats-live\verify_live_install.ps1" -StateScript "C:\ats-live\live_state_read.ps1" -VerifyBot "FastEval50K" -VerifyBuild "<BUILD>" -VerifySha256 "<PIN_SHA256>"
+     ```
+     *(When transitioning to `FastFunded50K`, update `-VerifyBot`, `-VerifyBuild`, and `-VerifySha256`.)*
+5. **Record the VPS SSH host key fingerprint directly on the VPS** (e.g. `ssh-keygen -lf C:\ProgramData\ssh\ssh_host_ed25519_key.pub`) for out-of-band verification on the local machine.
+
+### 2B. Local Side (`quantum`, Owner)
+
+1. **Generate a dedicated keypair for read-only watch only:**
+   ```bash
+   mkdir -p -m 700 ~/.config/live_watch ~/.local/state/live_watch
+   ssh-keygen -t ed25519 -N "" -C "live_watch_ro" -f ~/.ssh/live_watch_ro_ed25519
+   chmod 600 ~/.ssh/live_watch_ro_ed25519
+   ```
+   Install `~/.ssh/live_watch_ro_ed25519.pub` on the VPS for `livewatch_ro`.
+2. **Pin the VPS host key (fail closed):**
+   Capture the VPS host key into `~/.config/live_watch/known_hosts`, verify its SHA-256 fingerprint matches Step 2A.5 **exact character-for-character**, and set `chmod 600 ~/.config/live_watch/known_hosts`.
+3. **Create private `live.env` outside any git repository:**
+   ```bash
+   cp live_watch/live.env.example ~/.config/live_watch/live.env
+   chmod 600 ~/.config/live_watch/live.env
+   ```
+   Fill in `LIVE_SSH_HOST`, `LIVE_SSH_USER`, `LIVE_SSH_PORT`, `LIVE_SSH_KEY`, `LIVE_KNOWN_HOSTS`, and `LIVE_RUN_DIR` (e.g. `/home/<user>/.local/state/live_watch` — `live_check.sh` refuses any path inside a `.git` repository). After Stage 1/2 verification, fill optional consistency pins (`LIVE_EXPECTED_START_BALANCE`, `LIVE_EXPECTED_VERIFIED_FEE`, `LIVE_EXPECTED_MAX_MICROS`, `LIVE_EXPECTED_BUILD`, `LIVE_EXPECTED_MVID`, `LIVE_EXPECTED_SOURCE_SHA256`, `LIVE_EXPECTED_DLL_SHA256`).
+4. **Verify positive and negative SSH dispatcher controls from `quantum`:**
+   - `verify` returns only sanitized `verify_live_install.ps1` output (`RESULT: PASS`).
+   - `state FastEval50K` returns `LIVE`-masked output (never any real account ID, stem, or owner username).
+   - Interactive SSH (`ssh ... livewatch_ro@<host>`), `whoami`, `state FastEval50K -1`, `state FastEval50K 0; whoami`, `sftp`, and port forwarding are all denied (`REFUSED: disallowed request`).
+5. **Check `shortened.txt` against CME's holiday calendar:**
+   Confirm `2026-12-24` and add any upcoming CME Equity Index Futures ETH early-close dates.
+6. **Install and enable the systemd user timers (only when ready to monitor a live session):**
+   Substitute `__LIVE_WATCH_DIR__` (absolute path to deployed `live_watch/`) and `__LIVE_ENV_PATH__` (e.g. `~/.config/live_watch/live.env`) when copying templates from `live_watch/systemd/` into `~/.config/systemd/user/`, then reload and enable:
+   - For **`FastEval50K`** (all 5 checks, including Sunday `17:05 CT` night-slot start):
+     ```bash
+     systemctl --user daemon-reload
+     systemctl --user enable --now \
+       live-watch-morning@FastEval50K.timer \
+       live-watch-night@FastEval50K.timer \
+       live-watch-open@FastEval50K.timer \
+       live-watch-midday@FastEval50K.timer \
+       live-watch-close@FastEval50K.timer
+     systemctl --user list-timers 'live-watch-*'
+     ```
+   - For **`FastFunded50K`** (4 checks — **do NOT enable `night`**, preset 11 has no night slot):
+     ```bash
+     systemctl --user daemon-reload
+     systemctl --user enable --now \
+       live-watch-morning@FastFunded50K.timer \
+       live-watch-open@FastFunded50K.timer \
+       live-watch-midday@FastFunded50K.timer \
+       live-watch-close@FastFunded50K.timer
+     ```
+   Confirm user linger (`loginctl show-user "$USER" -p Linger`) and that the session's `box/watch/wait_finding.sh` waiter is armed so `wake.sh live` findings wake the session.
+
+---
+
+## 3. Schedule & Routine Operations
+
+| Check | Bot(s) | Timer (CT) | Window Covered |
+|---|---|---|---|
+| `morning` | Eval + Funded | `Mon..Fri 08:31 CT` | Daily running-state & rollover check + day-before `shortened.txt` reminder |
+| `night` | **Eval only** | `Sun 17:05 CT`, `Mon..Fri 08:35 CT` | Sunday evening night-slot start (`17:00 CT` CME reopen before `17:59 CT` S6 bar) & post-slot check after `08:30 CT` flat |
+| `open` | Eval + Funded | `Mon..Fri 11:20 CT` | Post-slot check 5 min after `11:15 CT` VORB flat |
+| `midday` | Eval + Funded | `Mon..Fri 14:35 CT` | Post-slot check 5 min after `14:30 CT` VBreak2 flat |
+| `close` | Eval + Funded | `Mon..Fri 15:35 CT` | Pre-cutoff flat check 10 min before Lucid's `15:45 CT` cutoff |
+
+- **Shortened holiday days:** When `morning` prints `LIVE REMINDER: <date> shortened, switch the row off before 17:00 CT`, the owner verifies flat & zero working orders and manually disables the row before `17:00 CT` that evening (`INSTALL_LIVE.md` §7A). Disable/pause the timers while the row is intentionally off, then re-enable when the next full session starts.
+- **Planned restart / new run:** Because `live_eval.py` pins the active `run` ID and log hash chain in `$LIVE_RUN_DIR/<bot>/state.json`, an unexpected NinjaTrader restart raises `LIVE ATTENTION ...: run changed`. After an intentional owner restart (e.g., Stage 2 -> Stage 3 or new account), archive or move aside `$LIVE_RUN_DIR/<bot>/state.json` and `masked_log.txt` so the new run starts a clean pin.
+- **Stage 2 first live trade (`MaxMicros=1`, `VerifiedRoundTurn=-1`):** The bot intentionally HOLDS after trade 1 (`commission unverified`). Leave `LIVE_EXPECTED_HOLD` unset unless temporarily acknowledging that exact HOLD while waiting for manual switch-off; the default `LIVE ATTENTION ...: HOLD, recovery required` promptly notifies the session that trade 1 completed and needs manual fee reconciliation.
+
+---
+
+## 4. What Each Check Proves
+
+A `LIVE OK <bot> <slot>` result proves **at sampling time**:
+
+1. **Authenticated read-only transport & VPS health:** `ssh` connected with `BatchMode=yes` and the pinned `known_hosts` key; `ssh_dispatch.ps1` ran the fixed `live_state_read.ps1`; NinjaTrader is running (`processCount=1`); VPS timezone is Central (`Central Standard Time`) and clock matches local UTC within tolerance (`<= 60s`).
+2. **Single valid live account & masking:** Exactly one live stem exists in `Documents\NinjaTrader 8\<Bot>\` (no `0`/multiple stems, no `DEMO*`, `Sim*`, or plain-numeric stems or `account=` values), `account=` sanitizes to the filename stem, raw box-side startup/watchdog/manual identity fractions are `N/N`, and all stem/account/path strings were replaced by `LIVE` / safe tokens on the VPS.
+3. **Fresh, advancing watchdog:** Two shared-read heartbeat samples taken `>= 7s` apart are both fresh (`<= 30s` old, within `2s` forward tolerance), strictly advancing (`d1 <= c1 < d2 <= c2`), newer than the prior check's last audit (no replay), from the pinned `run` ID, with `completed=True`, `stateOk=True`, `validated=True`, `held=False`, `manualHold=False`, `recoveryRequired=False`.
+4. **Append-only log integrity & exact grammar:** On incremental reads (`state <Bot> <offset>`), the VPS `log.prefix_sha256` matches the prior check's full-log line hash; every log line passes `log_grammar.py`; the active run has valid build/settings preamble (`Calculate=OnBarClose`, `>= 120` cash sessions, `>= 10` ranges, no startup warnings), no `watchdog stopped`, no `HOLD:` (unless explicitly expected), no `additional safety fault:`, no `MANUAL` switch or `Simulation drills`, no `FPX exhausted`, and no `cash changed outside a trade`.
+5. **Permitted startup connection pair only:** Only fully `Connected` connection updates and at most one startup `Connecting/Connecting` deferral (`live Status=Connected`, `live PriceStatus=Connected`, `deferred=True`, within `60s` of `watchdog started`, before any trade/rollover/prior check) cleared once by `connection confirmed, deferred update cleared` are accepted. Any later `Connecting/Connecting` pair, uncleared deferral, `ConnectionLost`, `Disconnected`, or `?` live status fails with `connection problem`.
+6. **Strategy-reported flatness & zero working orders after slot end:** `recoveryRequired=0`, empty `pendingSignal`/`pendingDate`, no unretired `recovery marker`, zero net signed executions, all logged order callbacks in terminal state (`Filled`/`Cancelled`, none `Rejected`), latest `signed strategy ...` is all-zero `agree`, and no unresolved `account obstacle`.
+7. **Record, model, and evaluation/funded consistency:** All 17 format-9 keys are present and unchanged during the 7-second read; `mode`/`FundedVersion` match (`evaluation`/`10` for `FastEval50K`, `funded`/`11` for `FastFunded50K`); all four dates match the current CT trading day; trade-by-trade cash, modeled net, daily P&L, EOD floor ratchet, and funded payout reminders match `<stem>.txt`; no unexpected terminal status (`PASSED`/`FAILED`/`REPLACE`/`STUCK`) and no `night` entry on `FastFunded50K`. Optional `source.sha256`, `dll.sha256`, build, MVID, start balance, verified fee, and `MaxMicros` match if pinned in `live.env`.
+8. **Shortened-session check:** `shortened.txt` parsed cleanly; the current trading date is not a shortened day; on `morning` the day before a shortened date, `LIVE REMINDER: <date> shortened, switch the row off before 17:00 CT` is emitted and delivered via `wake.sh`.
+
+---
+
+## 5. What This Kit NEVER Does (Hard Boundaries & Operational Limits)
+
+1. **Zero write or trading authority:** Never enables or disables a strategy row, never submits/modifies/cancels orders, never closes positions, never creates/removes `.manual` files, never opens `.lock` or `.manual.gate`, never edits `<stem>.txt`, and never writes any file on the VPS.
+2. **Non-blocking reads:** Opens strategy state/heartbeat/log files exclusively with `FileShare.ReadWrite | FileShare.Delete` so NinjaTrader's atomic `SaveState` replacement, heartbeat write, and log append are never blocked.
+3. **Zero UI, database, or credential access:** Never runs `pywinauto` / Control Center automation, never opens `NinjaTrader.sqlite` or NinjaTrader's platform `log\`, and never sees or stores NinjaTrader, Lucid, Tradovate, or Windows credentials.
+4. **Zero secret or log leakage:** Never prints account names, account numbers, balances, VPS paths/usernames, SSH stderr, or raw log lines to stdout, stderr, `wake.sh`, or `evidence.json`. All raw masked reads stay inside `0700`/`0600` private directories outside any git repository.
+5. **Zero desktop popups:** Never invokes `notify-send` or any desktop notification tool.
+6. **Honest visibility limits:**
+   - Checks are **point-in-time** at the scheduled slot/morning times and can miss intratrade anomalies between checks.
+   - Flatness and zero working orders are proven from the **strategy's own state files and advancing audits**, NOT from a direct Tradovate broker API or NinjaTrader UI scan. An external order placed directly on Tradovate web/mobile while the strategy is disconnected or stopped would not be independently queried until the strategy audits or the owner checks directly.
+   - A stopped local systemd user manager or broken network cannot alert on its own outage (though an unreachable VPS when the timer runs produces `LIVE ATTENTION ...: ssh failed`).
+   - A later `LIVE OK` **never** clears an unresolved `LIVE ATTENTION`. On any `LIVE ATTENTION`, the owner inspects NinjaTrader Control Center and Tradovate web/mobile directly and follows `RECOVERY.md`.

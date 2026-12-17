@@ -58,9 +58,7 @@ def trading(l):
 # 16 Dec (R123 F1): v32 writes one note per connection-status update and one when a deferred startup update is settled
 # (v32 CHANGES.md lines 27-38); v33 writes the same two texts and "?" for a live value it could not read (v33 CHANGES.md 27-42),
 # reported below as a live service not Connected. The connection history of a qualification interval may hold only fully connected reports and,
-# on an observation-only (unscheduled) run, the documented startup deferral: Connecting/Connecting reported while both live values
-# are Connected, followed by its clearance. Everything else is a problem: other adverse reports, live services not Connected, a
-# deferral on a scheduled run, a deferral never cleared, a clearance without a permitted deferral, a malformed connection line.
+# on any start (v44 C4), Connecting/Connecting deferred while both live values are Connected, followed by one clearance.
 # R125 F1: every status token must be a value of NinjaTrader.Cbi.ConnectionStatus as installed (8.1.9.1, read by reflection,
 # tests_1216/enum_probe_box.txt: Disconnected, Disconnecting, ConnectionLost, Connected, Connecting); "?" only for a live value v33 could not read.
 CS = r"(Disconnected|Disconnecting|ConnectionLost|Connected|Connecting)"
@@ -71,19 +69,25 @@ CC_RE = re.compile(TS + r"connection confirmed, deferred update cleared$")
 def c_cn(l): return low(l).startswith("connection") or cut(l, "connection")   # R125 F1: also a line cut off inside the word
 def conn_problems(lines, scheduled=False):
     out, open_, cleared = [], False, False
+    past_start = False
     for l in lines:
-        if not c_cn(l): continue
+        if not c_cn(l):
+            if not past_start and low(l).startswith((
+                    "recoverymarkerinstalledfor", "submitting",
+                    "entryreturn", "order", "execution", "watchdogstopped")):
+                past_start = True
+            continue
         m, c = CU_RE.match(l), CC_RE.match(l)
         if m:
             st, pst, _pv, _ppv, lst, lpst, d = m.groups()
             if (lst, lpst) != ("Connected", "Connected"): out.append("live service not Connected: " + l[24:120])
             elif d == "True":
-                if scheduled: out.append("deferred connection exception on a scheduled run: " + l[24:120])
-                elif (st, pst) != ("Connecting", "Connecting"): out.append("deferral other than the documented Connecting pair: " + l[24:120])
+                if (st, pst) != ("Connecting", "Connecting"): out.append("deferral other than the documented Connecting pair: " + l[24:120])
                 elif cleared: out.append("renewed deferral after the clearance (the startup check completes once): " + l[24:120])   # R125 F1
                 else: open_ = True
             elif (st, pst) != ("Connected", "Connected"): out.append("adverse connection report: " + l[24:120])
         elif c:
+            if past_start: out.append("startup clearance after order activity or stop")
             if not open_: out.append("clearance without a permitted deferral: " + l[24:120])
             open_, cleared = False, True
         else: out.append("malformed connection line: " + l[24:120])

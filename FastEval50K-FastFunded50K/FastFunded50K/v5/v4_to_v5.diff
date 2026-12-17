@@ -1,0 +1,50 @@
+--- FastFunded50K_v4.cs
++++ FastFunded50K.cs
+@@ -1,16 +1,6 @@
+-// FastFunded50K v4 from FastEval50K v43. New namespace, class, Name and build IDs.
+-// Separate state and default exports. Explicit CSV exports exclude evaluation directories.
+-// Fixed funded preset 11 only (VORB and VBreak2). Risk 7.5% of room below FloorLock,
+-// 10% at or above it. No mode or preset selector.
+-// RFF1b: use execution totals for historical P&L, bind managed entries, reject conflicting
+-// counts and latch submission exceptions. First startup requires a known baseline, no floor
+-// override and no unexplained profit (stricter than v43's evaluation check).
+-// RFF2 section 3 and R142: inspect managed returns on binding, retain nonterminal fill
+-// evidence, verify intermediate cumulative averages on callbacks and order objects against
+-// executions, require order IDs, order types and single-fill planned target limits, final
+-// secondary close at sessionEnd and post-payout balance above floor. Section 3.6 unchanged.
+-// C8: FastFunded50K identity text, funded descriptions and evaluation-only property notes.
+-// Inherits v42/v43 ordinary live protection, multi-micro, C2, C3 and C5; format 9 unchanged.
++// FastFunded50K v5 (C4). Extend the startup Connecting/Connecting deferral to
++// ordinary and scheduled drill starts when both live services are Connected.
++// Only the first timer check can clear it. Connection losses remain latched.
+ using Stopwatch = System.Diagnostics.Stopwatch;
+ #region Using declarations
+ using System;
+@@ -1898,7 +1888,7 @@
+             }
+             else if (State == State.DataLoaded)
+             {
+-                Print("FastFunded50K v4, module " +
++                Print("FastFunded50K v5, module " +
+                     typeof(FastFunded50K).Module.ModuleVersionId +
+                     ", Calculate=" + Calculate);
+                 barTimeZone = NinjaTrader.Core.Globals.GeneralOptions.TimeZoneInfo;
+@@ -4605,7 +4595,7 @@
+             stateOk = LoadState();
+             bool connected = Connected();
+             bool flat = AccountFlat();
+-            Note("FastFunded50K v4, module " +
++            Note("FastFunded50K v5, module " +
+                 typeof(FastFunded50K).Module.ModuleVersionId +
+                 ", Calculate=" + Calculate);
+             Note("startup " + Account.Name + " " + Instrument.FullName + ", run=" + runId +
+@@ -6938,8 +6928,7 @@
+                     connectionCheck != ConnectionCheck.Complete &&
+                     (run == null || !run.Checking) &&
+                     update.Status == ConnectionStatus.Connecting &&
+-                    update.PriceStatus == ConnectionStatus.Connecting &&
+-                    DrillOnly && string.IsNullOrEmpty(DrillTimes);
++                    update.PriceStatus == ConnectionStatus.Connecting;
+                 if (defer)
+                 {
+                     deferredStatus = update.Status;

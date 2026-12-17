@@ -1,10 +1,10 @@
-"""v43 observations shared with the staged, standalone SQLite reader."""
+"""D1 observations shared with the staged, standalone SQLite reader."""
 import re
 from datetime import datetime, timedelta
 
 STATUS = r"(Disconnected|Disconnecting|ConnectionLost|Connected|Connecting)"
 UPDATE = re.compile(r"connection update Status="+STATUS+r", PriceStatus="+STATUS+r", PreviousStatus="+STATUS+
-                    r", PreviousPriceStatus="+STATUS+r", live Status="+STATUS+r", live PriceStatus="+STATUS+r", deferred=False")
+                    r", PreviousPriceStatus="+STATUS+r", live Status="+STATUS+r", live PriceStatus="+STATUS+r", deferred=(True|False)")
 RECONNECT = re.compile(r"reconnect (?:[1-9]\d*, new order callback=(?:True|False), position callback=(?:True|False), "
                        r"changed cash=(?:True|False), (?:matching views=(?:True|False)|matching executions \d+, "
                        r"replay completion unverified), manual reconciliation required|history or positions unresolved)")
@@ -28,11 +28,24 @@ def observations(lines, entry, begin, end, until, closed=None):
         return False
     if holds[0][1].groups()==("Connected","Connected"):
         return False
-    for t,msg in rows:
-        if msg.startswith("connection "):
+    pending = cleared = reserved = False
+    for line,(t,msg) in zip(lines,rows):
+        if msg.startswith(("recovery marker installed for ", "submitting ")):
+            reserved = True
+        candidate = "".join(msg.lower().split())
+        if candidate.startswith("connection") or (candidate and "connection".startswith(candidate)):
+            if line[24:] == "connection confirmed, deferred update cleared":
+                if not pending or reserved or t >= entry: return False
+                pending, cleared = False, True
+                continue
             m = UPDATE.fullmatch(msg)
             if not m: return False
-            o,p,_,_,lo,lp = m.groups()
+            o,p,_,_,lo,lp,defer = m.groups()
+            if defer == "True":
+                if cleared or reserved or t >= entry or msg != line[24:]: return False
+                if (o,p,lo,lp) != ("Connecting","Connecting","Connected","Connected"): return False
+                pending = True
+                continue
             if (o,p,lo,lp)!=("Connected",)*4:
                 if not begin <= t < end + timedelta(seconds=1): return False
                 if (o,p)!=("Connected","Connected"): loss = loss or t
@@ -42,7 +55,7 @@ def observations(lines, entry, begin, end, until, closed=None):
         if msg.startswith("reconnect "):
             if not RECONNECT.fullmatch(msg) or not reconnect or t < reconnect: return False
             audit = t
-    if not (loss and reconnect and audit and loss <= reconnect < end + timedelta(seconds=1)): return False
+    if pending or not (loss and reconnect and audit and loss <= reconnect < end + timedelta(seconds=1)): return False
     deadlines = [(t,msg.split()[-1]) for t,msg in rows if msg.startswith("drill deadline CT ")]
     if len(deadlines)!=1 or not entry <= deadlines[0][0] <= begin: return False
     due = datetime.fromisoformat(deadlines[0][1])

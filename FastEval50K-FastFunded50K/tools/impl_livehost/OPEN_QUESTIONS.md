@@ -34,14 +34,14 @@
   1. **No remote agent access — owner-only live host** *(not chosen)*.
   2. **Restricted read-only OpenSSH (owner-installed key + unprivileged read-only account / `ForceCommand` allowlist) *(Chosen)*:** Allows an agent to run `verify_live_install.ps1` and (once built and delta-reviewed under R6) a masked read-only live watcher without any write or UI authority.
 
-### Q3. Live monitoring & alerting for unattended sessions (especially overnight Strategy 6 `17:00–08:30 CT`)
+### Q3. [DECIDED — 16 Dec 2026 ~18:20: Slot + morning checks] Live monitoring & alerting for unattended sessions (especially overnight Strategy 6 `17:00–08:30 CT`)
 - **Source:** `NOTES/GOLIVE_1216.md` M1, I5, R6; `bot/impl_v41/FastEval50K.cs:24,37-38`; `bot/impl_v41/RECOVERY.md:155-199`.
 - **Facts:** Neither `ats-watch.service` nor `cal_fe/cal_watch.sh` monitors `FastEval50K` / `FastFunded50K` live sessions (`NOTES/GOLIVE_1216.md` M1, I5). Without a live watcher, an overnight disconnect, HOLD, `FPX exhausted`, or missed flat (`08:30`, `11:15`, `14:30`, `15:30 CT`) could go unnoticed. Alert channel on the live host (e.g., PushNotification / email / SMS) is **`unknown`**.
 - **Options:**
   1. **Lightweight masked read-only live watcher running locally on the live host (or via Q2 read-only SSH), delta-reviewed before live use (Recommended):** Polls `<stem>.txt.heartbeat` and strategy log flags only, alerting the owner immediately on stale heartbeat (`> 30 s`), HOLD, disconnect, `FPX exhausted`, terminal status (`PASSED`/`FAILED`/`REPLACE`/`STUCK`), or post-slot non-flat exposure (`NOTES/GOLIVE_1216.md` M1).
   2. **Owner manual monitoring only:** No automated live alerts; owner checks manually before/after each slot (`08:35`, `11:20`, `14:35`, `15:35 CT`, `NOTES/GOLIVE_1216.md` P6). Higher risk during overnight Strategy 6 (`17:00–08:30 CT`).
 
-### Q4. Emergency manual handoff helper (`manual_on` / `manual_release`) on the live host
+### Q4. [DECIDED — 16 Dec 2026 ~18:20: Live helpers] Emergency manual handoff helper (`manual_on` / `manual_release`) on the live host
 - **Source:** `NOTES/GOLIVE_1216.md` M2, R6; `bot/rehearsal_fe/manual_on.ps1:5-6`; `bot/rehearsal_fe/manual_release.ps1:8-16`; `bot/impl_v41/RECOVERY.md:84-106,301`.
 - **Facts:** Existing `manual_on.ps1` and `manual_release.ps1` hardcode `DEMO\d+` and `FastEval50K` (`NOTES/GOLIVE_1216.md` M2). Creating `.manual` without holding `.manual.gate` exclusively can race an active order (`bot/impl_v41/RECOVERY.md:82,110`).
 - **Options:**
@@ -62,7 +62,7 @@
   1. **VPS disk snapshots (weekend stopped-NT) + encrypted local copy of `FastEval50K\`/`FastFunded50K\` records and Lucid agreements (Recommended).**
   2. **Stopped-NT `robocopy` archive copied off-VPS to an owner local/external encrypted drive + immediate archive after every eval end / payout** *(direct host-attached external drive is not applicable on a VPS)*.
 
-### Q7. Evaluation fee budget cap and route exclusivity confirmation
+### Q7. [DECIDED — 16 Dec 2026 ~18:20: Cap at 4 attempts] Evaluation fee budget cap and route exclusivity confirmation
 - **Source:** `NOTES/GOLIVE_1216.md` P2; `2026-12-14-fast-pass/README.md:39-40`; `firm-rules/lucid-report.md:183`; `prop-firm-plan-2026-12-02.md:214`.
 - **Facts:** Backtest average to pass is `2.4` accounts (`~$380` at `$156.10` with VAULT; `4` accounts `~$624` at 84–87% 7-day pass; `6` accounts `~$937` at 93–95%; `2026-12-14-fast-pass/README.md:39-40`; actual current checkout price is **`unknown`**, `NOTES/GOLIVE_1216.md` U7). Lucid prohibits cross-account and cross-firm hedging on correlated instruments (MNQ/NQ/MES/ES, `firm-rules/lucid-report.md:183`).
 - **Options:**
@@ -92,7 +92,7 @@
   1. **`MaxMicros = 1` on trade 1, then switch to `MaxMicros = 40` in Stage 3 after fee reconciliation *(Chosen)*:** Minimizes dollar risk while verifying Lucid's Tradovate/CQG order/execution/cash/fee behavior for the first time (`NOTES/GOLIVE_1216.md` G1, P5).
   2. **`MaxMicros = 40` from trade 1** *(not chosen)*.
 
-### Q11. Shortened holiday session policy (starting with Dec 24, 2026)
+### Q11. [DECIDED — 16 Dec 2026 ~18:20: Off for shortened days] Shortened holiday session policy (starting with Dec 24, 2026)
 - **Source:** `NOTES/GOLIVE_1216.md` C7.4, P6; `prop-firm-plan-2026-12-02.md:251`; `firm-rules/lucid-report.md:96`.
 - **Facts:** Lucid requires all positions closed before market close on altered-hours holidays (`firm-rules/lucid-report.md:96`). VORB suppresses entries when `shortened` (`sessionEnd <= 15:00 CT`), **but Strategy 6 and VBreak2 do NOT check `shortened`** and depend solely on NinjaTrader's `CME US Index Futures ETH` template (`NOTES/GOLIVE_1216.md` C7.4).
 - **Options:**

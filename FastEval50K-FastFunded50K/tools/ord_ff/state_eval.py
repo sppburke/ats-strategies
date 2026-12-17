@@ -17,7 +17,7 @@ COST = float(SETTINGS["COST"])
 FIRST = SETTINGS["first"]
 MAX = int(SETTINGS["MAX_MICROS"])
 TOL = timedelta(seconds=2)
-# FastFunded50K.cs:1762, 1871-1872, 2470, 2474 (preset 11 economic and status constants).
+# FastFunded50K.cs:1752, 1861-1862, 2460, 2464 (preset 11 economic and status constants).
 TRAILING = 2000.0
 FLOOR_LOCK = 100.0
 STUCK_ROOM = 400.0
@@ -112,7 +112,7 @@ def state_read():
 
 def evaluate(state):
     rec = state["record"]
-    # FastFunded50K.cs:4753-4756, 4816-4819, 7193-7194: funded mode and FundedVersion 11 are fixed.
+    # FastFunded50K.cs:4743-4746, 4806-4809, 7182-7183: funded mode and FundedVersion 11 are fixed.
     need(rec["mode"] == "funded" and rec["FundedVersion"] == "11", "funded mode or version")
     if rec["status"] in ("STUCK", "FAILED"):
         issue("funded status " + rec["status"].lower())
@@ -182,14 +182,19 @@ def evaluate(state):
     need(not EVIDENCE["holds"], "HOLD")
     need(not EVIDENCE["faults"], "safety fault")
     need(not conn_problems(segment, scheduled=True), "connection")
+    if SETTINGS["previous"]:
+        need(not any(CC_RE.fullmatch(l)
+                     for l in logs[SETTINGS["previous"]["lines"]:]),
+             "connection")
     for line in logs[watchdog + 1:]:
         m = CU_RE.fullmatch(line)
         if m and "ConnectionLost" in m.group(3, 4):
             issue("connection")
     need(not any(c_mn(l) or c_dr(l) for l in logs[lo:]), "manual or drill")
-    # FastFunded50K.cs:4608-4610: build line immediately before startup.
-    need(len(pre) == 3 and pre[-1] == "FastFunded50K v4, module " + SETTINGS["mvid"] + ", Calculate=OnBarClose",
+    # FastFunded50K.cs:4598-4600: build line immediately before startup.
+    need(len(pre) == 3 and pre[-1] == "FastFunded50K v5, module " + SETTINGS["mvid"] + ", Calculate=OnBarClose",
          "build or preamble")
+    need(not any(l[24:].startswith("FastFunded50K v") for l in segment), "build or preamble")
     fee = re.fullmatch(r"session close enabled=True, seconds=30, tick=0\.25, point value=2, fees per micro=" + NUM, pre[0])
     need(fee and same(fee[1], FEE, 1e-9) and re.fullmatch(
         r"trading hours .+, cash sessions \d+, ranges \d+, MaxMicros " + str(MAX) +
@@ -197,7 +202,7 @@ def evaluate(state):
     need(re.fullmatch(r"startup DEMO MNQ (?:03-27|MAR27), run=" + rid +
                       r", stateOk=True, orders and prices connected=True, flat=True, recovery required=False ", segment[0][24:]),
          "startup")
-    # FastFunded50K.cs:4635-4637: funded live on line uses "mode funded 11".
+    # FastFunded50K.cs:4625-4627: funded live on line uses "mode funded 11".
     live = [l[24:] for l in segment if l[24:].startswith("live on ")]
     need(len(live) == 1 and re.fullmatch(
         r"live on MNQ (?:03-27|MAR27), start " + re.escape(f"{BASE:.2f}") +
@@ -358,7 +363,7 @@ def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, 
     need(marker == (signal, cutoff.isoformat()) and deadline == flat.isoformat() and
          start - TOL <= stamp(lines[0]) <= submitted < cutoff and
          submitted <= stamp(lines[-1]) and trading_day(submitted) == day, "slot timing")
-    # FastFunded50K.cs:2470, 2482, 2489-2503: preset 11 daily cap, stop/target bounds, two-level risk sizing and $100 margin.
+    # FastFunded50K.cs:2460, 2472, 2479-2493: preset 11 daily cap, stop/target bounds, two-level risk sizing and $100 margin.
     need(daily < FUNDED_DAY_CAP, "funded daily cap")
     need(signal.startswith("FPL" if side == 1 else "FPS") and 1 <= size <= MAX and st >= 1 and 1 <= tg <= 2 * st,
          "entry settings")
@@ -510,10 +515,10 @@ def ledger(state, ex, od, cash):
         need(not orders and not fills, "opening inventory")
         floor = float(rec["floor"])
         opening = cash
-        # FastFunded50K.cs:5441-5447 (RFF1b 5.7): a brand-new account starts at BASE with floor -2000.
+        # FastFunded50K.cs:5431-5437 (RFF1b 5.7): a brand-new account starts at BASE with floor -2000.
         if not prior_ex and not prior_od:
             need(same(opening, BASE) and same(floor, -TRAILING), "funded first startup")
-        # FastFunded50K.cs:5343-5345, 5362: BeginDay evaluates FAILED and STUCK (< 400 room) on first start too.
+        # FastFunded50K.cs:5333-5335, 5352: BeginDay evaluates FAILED and STUCK (< 400 room) on first start too.
         need(opening - BASE > floor and opening - BASE - floor >= STUCK_ROOM, "funded room")
         EVIDENCE["pin"] = dict(day=FIRST, run=state["run"], prefix=state["prefix"], history=prior,
                                cash=opening, floor=floor)
@@ -542,7 +547,7 @@ def ledger(state, ex, od, cash):
     used, close_pending, last_session = set(), False, None
     for line in segment:
         text = line[24:]
-        # FastFunded50K.cs:5470-5472: informational payout reminder follows session immediately; never deducts cash.
+        # FastFunded50K.cs:5460-5462: informational payout reminder follows session immediately; never deducts cash.
         if text.startswith("funded: "):
             m = re.fullmatch(FUNDED_REMINDER, text)
             need(not active and last_session_avail is not None and bool(m) and
@@ -585,10 +590,10 @@ def ledger(state, ex, od, cash):
             close_pending = False
             if not sessions or day != sessions[-1]:
                 if sessions:
-                    # FastFunded50K.cs:5357: EOD trailing floor ratchet uses confirmedProfit; FundedDayEnd is Analyzer-only.
+                    # FastFunded50K.cs:5347: EOD trailing floor ratchet uses confirmedProfit; FundedDayEnd is Analyzer-only.
                     floor = max(floor, min(balance - BASE - TRAILING, FLOOR_LOCK))
                 model, daily = balance - BASE, 0
-                # FastFunded50K.cs:5343-5345, 5362: BeginDay checks FAILED and STUCK (< 400 room).
+                # FastFunded50K.cs:5333-5335, 5352: BeginDay checks FAILED and STUCK (< 400 room).
                 need(balance - BASE > floor and balance - BASE - floor >= STUCK_ROOM, "funded room")
                 sessions.append(day)
             room = min(model, balance - BASE) - floor

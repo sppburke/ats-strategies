@@ -1,4 +1,4 @@
-"""Offline end-to-end tests for FastFunded50K v4 ordinary DEMO kit.
+"""Offline end-to-end tests for FastFunded50K v5 ordinary DEMO kit.
 Transport, systemd, time, mask and UI are replaced only in a disposable copy.
 """
 import ast
@@ -134,7 +134,7 @@ class OrdinaryFunded(unittest.TestCase):
         if (f / "evidence.json").exists():
             return json.loads((f / "evidence.json").read_text())
 
-    # ---- Base cases adapted to FastFunded50K v4 funded mode ----
+    # ---- Base cases adapted to FastFunded50K v5 funded mode ----
 
     def test_full_day(self):
         self.begin()
@@ -219,6 +219,52 @@ class OrdinaryFunded(unittest.TestCase):
         self.begin()
         (self.root / "week").write_text(WEEK.replace("2026-12-22 16:00\n", ""))
         self.call("bash", "schedule.sh", "run", "week", code=2)
+
+    def prepare_c4_start(self):
+        self.prepare_start()
+        t = datetime.fromisoformat(START)
+        self.f.note(t, "connection update Status=Connecting, PriceStatus=Connecting, PreviousStatus=Disconnected, PreviousPriceStatus=Disconnected, live Status=Connected, live PriceStatus=Connected, deferred=True")
+        self.f.note(t, "connection update Status=Connected, PriceStatus=Connected, PreviousStatus=Connecting, PreviousPriceStatus=Connecting, live Status=Connected, live PriceStatus=Connected, deferred=False")
+        self.f.note(t + timedelta(seconds=5), "connection confirmed, deferred update cleared")
+
+    def test_c4_ordinary_start(self):
+        self.prepare_c4_start()
+        self.f.save(START)
+        self.call("bash", "row_setup.sh", "run", "DEMO", f"{BASE_CASH:.2f}", "1", "1", "0.45", "2")
+        self.call("bash", "schedule.sh", "run", "week")
+        self.assertIn("ROW ON", self.call("bash", "enable_row.sh", "run", MVID))
+        self.assertTrue((self.r / "pin.json").exists())
+        self.assertEqual(self.check("morning")["connections"], 3)
+
+    def test_c4_unknown_build(self):
+        self.prepare_c4_start()
+        i, = [i for i, line in enumerate(self.f.log) if "FastFunded50K v5, module " in line]
+        self.f.log[i] = self.f.log[i].replace("FastFunded50K v5,", "FastFunded50K v999,")
+        self.refused_start("build or preamble")
+
+    def test_r155_second_build_line_at_start(self):
+        # R155: a second build line after a valid startup must not pin (an inherited gap).
+        self.prepare_start()
+        self.f.note(datetime.fromisoformat(START), f"FastFunded50K v999, module {MVID}, Calculate=OnBarClose")
+        self.refused_start("build or preamble")
+
+    def test_r155_second_build_line_later(self):
+        # R155: nor pass a later observation.
+        self.begin()
+        self.f.note(datetime.fromisoformat(FIRST + "T08:00"), f"FastFunded50K v999, module {MVID}, Calculate=OnBarClose")
+        self.check("morning", reason="build or preamble")
+
+    def test_r155_completed_preceding_v4_run(self):
+        # R155: a completed preceding v4 run (its build line before its own startup) is still accepted.
+        self.prepare_start()
+        i, = [i for i, line in enumerate(self.f.log) if " startup " in line and "run=" + "c" * 32 in line]
+        self.f.log.insert(i, self.f.log[i][:24] + "FastFunded50K v4, module 0a1b2c3d-0000-4000-8000-000000000004, Calculate=OnBarClose")
+        self.f.save(START)
+        self.call("bash", "row_setup.sh", "run", "DEMO", f"{BASE_CASH:.2f}", "1", "1", "0.45", "2")
+        self.call("bash", "schedule.sh", "run", "week")
+        self.assertIn("ROW ON", self.call("bash", "enable_row.sh", "run", MVID))
+        self.assertTrue((self.r / "pin.json").exists())
+        self.check("morning")
 
     def test_connection(self):
         self.begin()

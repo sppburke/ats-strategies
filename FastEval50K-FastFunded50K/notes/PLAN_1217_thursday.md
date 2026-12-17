@@ -16,10 +16,11 @@ I=`B/install_fe`, H=`B/rehearsal_fe`, C=`B/cal_fe`, O=`B/ord_fe`, D=`B/drills`, 
 
 | Time | Step | What | Pass |
 |---|---|---|---|
-| morning | R153 | review of v44 + tools; apply its exact patches (code: impl_v44 + review_live41, keep `_as_reviewed`; recompile; harness) | RESULT lines READY or READY AFTER FIXES (applied) |
-| by 14:30 | G | deploy the I142 tools (stager v44 arm, `V44=` pinned to the approved file, upgrade install, conn_problems, install_ff V44) | deployed = reviewed (+fixes) |
-| 14:35 wake | A0 | log the build choice; `bash I/stage_fe.sh v44` | `src = v44`, header DONE |
-| before 15:30 | A0a/A0b | state read unchanged since tonight's A12; no FastEval50K DEMO row (tonight's A13 removed it) | as RUNBOOK_fe.md |
+| DONE Wed 17:4x | R153 | RESULT: V44 READY (no code fixes); RESULT TOOLS: DELTA READY AFTER FIXES: 2.1-2.3 applied by the session, confirmed offline (all suites + `impl_tools44/tests/r153_adverse.py`: each adverse case passes the delivered tools, refused by the corrected ones) | done |
+| DONE Wed ~18:05 | G | 22 tool files deployed (backups `B/backup_before_tools44_1216/`), `V44=5457cd1b...` pinned, `stage_fe.sh v44` run once (src = v44, TAG 1216) | done |
+| DONE Wed 18:45 (5 files archived, DEMO files now: 0; window fix after a live STOP) | AR | archive tonight's v43 DEMO state, after R154 approves the tool (reviewed copy `B/review_archive`; fixes applied in place; it runs from where it is, its paths are relative to `B`): `bash B/impl_archive/archive/archive_state_fe.sh v43_1216` (outside the guard windows) | `ARCHIVED <n> files ...`, `DEMO files now: 0`, step 12 job confirms 0 |
+| 14:35 wake | A0 | `bash I/stage_fe.sh v44` again (TAG becomes 1217) | `src = v44`, header DONE |
+| before 15:30 | A0a/A0b | state read: after AR the FastEval50K DEMO folder holds no DEMO files (else unchanged since A12); no FastEval50K DEMO row (A13 removed it) | as RUNBOOK_fe.md |
 | before 16:00 | A1 | `bash I/launch_fe.sh` (upgrade v43 -> v44) | INSTALL DONE, every step passing |
 | 16:52 wake | A2-A13 | flat tests with v44 (`DAY=2026-12-18`); `diag_conn.py` after A4 and A11 (the pair may still appear: C4 defers and clears it) | all PASS |
 | by 18:05 | B0-B2 | calibration for 18:30 (RUNBOOK_cal_fe.md; P3 evaluated with the C4-aware tools); `ats-chain-b8` after B0 | watch running |
@@ -29,7 +30,8 @@ If v44 is not approved and deployed by ~14:30: keep v43, no calibration Thursday
 
 ## Friday 18 Dec to Wednesday 23 Dec
 
-- Fri 16:00: FastFunded50K v4 Analyzer check (`IF/stage_ff.sh v4`, `IF/launch_ff.sh`; wake ats-wake-1218f at 15:25).
+- Fri 16:00: FastFunded50K v5 Analyzer check (`IF/stage_ff.sh v5` at the 15:25 wake ats-wake-1218f, then `IF/launch_ff.sh`): v5 approved
+  (R155 FF5 READY), its tools deployed and V5 pinned on Wed 16 Dec ~18:58 (RUNBOOK_ff.md, Friday heading).
 - Sat 19 Dec (owner): LucidPro 50K purchase + VPS per `NOTES/SATURDAY_1219.md` (its STOP conditions first).
 - Sun 20 Dec 17:02: one-micro ordinary row ON (`O/RUNBOOK_ord_fe.md`, B8's fee values; Monday's trading date).
 - Mon 21 Dec: owner switches off after the 14:35 check; 17:02 multi-micro row ON (MaxMicros 40; Tuesday's trading date).
@@ -37,4 +39,8 @@ If v44 is not approved and deployed by ~14:30: keep v43, no calibration Thursday
   a clean D1; owner present ~18:15-21:30; D2's restart consent in the session).
 - Wed 23 Dec: the first live trade (Stage 2, MaxMicros 1) only with the owner's explicit go after the drills; C4 re-verified on the Lucid
   connection at its Stage 1 flat start (GOLIVE C4). Thu 24 Dec is a shortened session (GOLIVE P6).
-- FastFunded50K: v5 = v4 + the same C4 change before its DEMO sessions (`B/ord_ff`, after FastEval's sessions and drills).
+- FastFunded50K: v5 = v4 + the same C4 change before its DEMO sessions (`B/ord_ff`, after FastEval's sessions and drills): I144.
+- Live tools (owner 16 Dec ~18:20, decisions 13-14): slot + morning checks over the read-only SSH (I145, agy, `B/impl_livewatch`) and
+  the live hand-off helpers (I146, Codex, `B/impl_livehandoff`); one review of both before the first live trade; set up on the VPS.
+- Shortened sessions (decision 16): Thu 24 Dec (check CME's calendar): the owner switches the live row off before 17:00 CT Wed 23 Dec;
+  remind the owner in the session on Tue 22 Dec evening and Wed 23 Dec morning. Fee cap (decision 15): 4 attempts (~$625).

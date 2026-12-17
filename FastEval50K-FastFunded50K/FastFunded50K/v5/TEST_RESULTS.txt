@@ -1,0 +1,143 @@
+FastFunded50K v5 C4 | Offline test results | 2026-12-16 CT
+
+All commands ran under bot/impl_ff5. Only local stubs, synthetic fixtures and
+offline replay inputs were used. No deployment, network access or machine jobs.
+SDK 8.0.428, .NET 8.0.34, C# 7.3 with warnings as errors.
+NumPy 2.4.4, pandas 3.0.3.
+
+Inputs and outputs (SHA-256)
+1ffa8c4fccdccfaa95380b8a6bdb6905e99aabd4b258ca1b78c6921a77e64849  FastFunded50K_v4.cs
+ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376  FastFunded50K.cs
+74b1c6039f7bb862663b31f2017a0db82c2f082e8275ff19f122870518b5d6d9  ref/harness_ff4.zip
+9d4e9fbebf01e498c257c498a42b62b9951ff3bca11646d1d32d9539aade7c6c  ref/v44_harness.zip
+
+Exact commands from impl_ff5 (Bash)
+-----------------------------------
+unzip -qo ref/harness_ff4.zip
+unzip -qo ref/v44_harness.zip
+sha256sum FastFunded50K_v4.cs FastFunded50K.cs
+cmp <(sed -n '6695,6864p' ref/FastEval50K_v43.cs) <(sed -n '6814,6983p' FastFunded50K_v4.cs)
+cmp <(sed -n '6693,6861p' ref/FastEval50K_v44.cs) <(sed -n '6804,6972p' FastFunded50K.cs)
+mkdir -p .test-kits
+cp -Rp tools_now/{install_ff,ord_ff} .test-kits/
+cp -Rp tools/{install_ff,ord_ff} .test-kits/
+bash tests/regression.sh >.test-kits/regression.txt 2>&1
+bash tests/run_c4.sh >.test-kits/c4-strategy.txt 2>&1
+export TMPDIR="$PWD/.test-kits" PYTHONDONTWRITEBYTECODE=1
+python3 -B .test-kits/ord_ff/tests/test_ord.py -v -k test_c4_ > .test-kits/c4.txt 2>&1
+python3 -B .test-kits/ord_ff/tests/test_ord.py -v > .test-kits/ord.txt 2>&1
+bash tests/kit_delta.sh
+
+The four captured text outputs are saved in tests/receipts/.
+All top-level test commands exited 0. The v4 C4 executable must exit 1.
+The wrappers contain the complete build, driver and checker commands. They
+use scratch copies under impl_ff5 and leave the extracted harnesses intact.
+The FF4 replay needs the existing ../../ctx/rawV_MNQ.npz and the local FF4
+dependencies listed in tests/regression.sh. Those dependency files are read
+from ../impl_ff4 and copied here before use. Input hashes match receipts/inputs.log.
+Generated bars SHA-256
+7ab0bdde2b6f977cdbde7d9ef191f84ce22035d1e6afb3da8bffa0651117c4f2
+
+Source and inherited FastFunded suite
+-------------------------------------
+PASS 388 FF4 and 165 v44 manifest entries. Both cmp commands passed.
+The 170-line pre-change and 169-line post-change blocks span SavedLoss through
+ConnectionLost. The v5 byte comparison allows exactly the C4 header, the two
+version prefixes and deletion of the final schedule restriction.
+
+The FF4 archive records an earlier build (72e96a85...). It predates the
+partial-cash correction and the four historical FPX edits. The supplied
+v43_to_ff4.diff also omits those four FPX edits. tests/prepare.py adapts the
+archived fork and literal expectations, build names, and installer test
+expectations in scratch space. The historical fork comparison accounts for
+the four edits separately. Every build uses the unmodified approved v4 or
+candidate v5 and the supplied corrected v43 control. FF4 is the driver's
+funded compilation flag for both versions.
+
+Per build, v4 and v5
+  PASS standalone and joint compilation, grid and chart checks (27 properties).
+  PASS 813 string literals per funded build. Against v43, 770 unchanged in
+       order, 19 replaced, 24 added, 6 removed. Only the two build literals
+       differ between v4 and v5.
+  PASS preset 10 control 11 PASS lines and preset 11 funded 175 PASS lines.
+       Includes 10 FPX cases per preset, both sizing directions, C8 identity,
+       isolation, empty-schedule deferral, manual latch and funded drill refusal.
+       42 RFF1b histories, 66 exports (64 refusals and 2 accepted pairs),
+       15 startups, 38 target histories (34 withheld and 4 clean), and 66
+       RFF2/R137/R142 histories (54 refusals, 2 floor blocks, 10 clean).
+  PASS Multi42       520 groups   2356 assertions
+  PASS Boundary42    136 groups    584 assertions
+  PASS Round43       364 groups   2026 assertions
+  Total             1020 groups   4966 assertions   0 failures
+
+Replay per build
+  Each preset ran the prefix, incomplete session and full diagnostic.
+  Full replay used 2,670,437 bars over 1,965 days with 4 exception markers.
+  Preset 11  prefix 441 trades, incomplete 442, full 3173 trades and 45 payouts.
+  Preset 10  prefix 431 trades, incomplete 432, full 3163 trades and 45 payouts.
+  Both incomplete sessions stopped on 2020-09-10 and withheld final settlement.
+  Full diagnostic compared 38,076 + 180 values for preset 11 and 37,956 + 180
+  for preset 10. Prefixes compared 5,292 and 5,172 values. Zero differences.
+  PASS 344/344 CSVs byte-identical across v4, v5 and archived FF4 receipts
+       (12 replay, 40 FPX, 292 review). All eight case, replay, chart and
+       callback logs matched after excluding build/module lines.
+
+C4 positive and negative controls
+---------------------------------
+tests/StartupFF5.cs and tests/C4Support.cs port all 80 Startup44 cases in
+the original order. The v44 stub gains Disconnecting to cover all five status
+values. The same tests compile against both strategies. The checker requires
+the exact set and reason of failures and equal PASS lines on all other cases.
+
+  Scenario                         v5 pass    v4 pass    v4 immediate HOLD
+  Ordinary                              20          6                   14
+  Ordinary with cash-only calibration   20          6                   14
+  Scheduled callback fixture            20          6                   14
+  Empty observation                     20         20                    0
+  Extra adverse status pairs            92         92                    0
+  Extra live service pairs              96         96                    0
+  Configured funded schedule refusal     2          2                    0
+  Total                                270        228                   42
+
+  v5 C4 groups=270 failures=0 checks=2316
+  v4 C4 groups=228 failures=42 checks=2019
+  PASS 42 expected differences, 0 unexpected differences.
+
+Each affected profile has six clear sequences and eight pending-fault cases.
+On v4 these fail the first eligible pair after verifying the original loss
+reason and blocked state. On v5, single, healthy-follow-up and repeated
+reports defer until the first tick. No pending reservation, managed action or
+replay occurs. Only a new eligible ordinary signal can enter after clearance.
+The suite checks the exact diagnostics, one clearance, failed first sampling,
+arrival during sampling, renewed pairs, audit loss, either service failing,
+and persistent HOLD after reconnect. Across four profiles the extra cases
+cover 23 adverse callback pairs and 24 unhealthy live combinations each.
+
+A real nonempty DrillOnly schedule fails FastFunded validation before timer
+creation because Funded is fixed true. Both directions still refuse it.
+The scheduled callback fixture sets DrillTimes after a validated observation
+start, before any callback or timer tick. This exercises deferral and one
+clearance with scheduled settings without enabling scheduled funded entries.
+
+Kits
+----
+PASS ord_ff 66/66 tests, 0 failures or errors. Both focused tests also passed
+     separately and are included in 66. The v5 startup pair, healthy follow-up
+     and single clearance produced a startup pin and successful morning check.
+     With only the build changed to v999 the same sequence was refused for
+     "build or preamble" with no pin.
+
+install_ff has no standalone test directory. The FF4 test_tools.py suite ran
+on the combined installer copies in tests/regression.sh with a local header
+stub and temporary pin files. No installer or transport ran on a machine.
+  PASS shell and Python syntax, three changed installer files, unchanged
+       v2/v3/v4 stage arms, forwarded --build and Output prefix isolation.
+  PASS 13 stage invocations per version including usage, unknown build, empty
+       and invalid pin, missing or mismatched review, mismatched implementation,
+       valid staging and header, v3 success/mismatch and v2 mismatch.
+  PASS check_funded.py 14/14 original and 16/16 extended prefix cases using
+       fresh preset 11 CSVs. The extended set includes both v5 controls.
+  PASS all seven kit diffs and the strategy diff applied with zero fuzz and
+       reproduced the delivered bytes. V5= remains empty. V3/V4 are preserved.
+       The deployed and tested log_grammar.py SHA-256 is unchanged
+       0837de0740cf7f251bbbb5444cb81c92516e4ce5d5f30e079a29ab737329e994

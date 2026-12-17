@@ -11,9 +11,11 @@ open and VBreak2 at midday. It comes in two versions:
   from FastEval50K's, and cannot run the evaluation bot's scheduled drills.
 
 **Status (16 Dec 2026).** Not yet trading with real money. Every build is reviewed independently before it is installed, and runs only
-on a simulated DEMO account until the drills pass. FastEval50K v43 is the current evaluation build (installed on the test machine on
-16 Dec for the flat-account tests and the one-micro DEMO calibration); FastFunded50K v4 is the current funded build (approved for its
-single Strategy Analyzer check). Next: ordinary DEMO sessions (one micro, then several; "Bot + morning checks"), then the drills
+on a simulated DEMO account until the drills pass. FastEval50K v44 is the current evaluation build (v43 + go-live C4, the startup
+connection notice deferred on every start; approved 16 Dec, installed on the test machine on 17 Dec for the flat-account tests and the
+one-micro DEMO calibration); FastFunded50K v5 (= v4 + the same C4 change, approved 16 Dec) is the current funded build, for its single
+Strategy Analyzer check on 18 Dec and its DEMO sessions. Live tools (slot and morning checks over a read-only SSH, hand-off helpers)
+are in review. Next: ordinary DEMO sessions (one micro, then several; "Bot + morning checks"), then the drills
 (connection cut and NinjaTrader restart during DEMO trades). The purchase of the evaluation is the owner's decision. The current
 state, the owner's decisions and the plan are in [STATE.md](STATE.md); it is refreshed at each milestone.
 
@@ -23,8 +25,8 @@ together with all tools and runbooks; v36 also renames the code namespace.
 
 | Folder | What |
 |---|---|
-| [`FastEval50K/`](FastEval50K) | Every build from `v31` (installed 15 Dec) to `v43` (the current build, installed 16 Dec); `v35` is the first named FastEval50K. Each with its source, notes (CHANGES, SCENARIOS, ANALYZER, RECOVERY), test harness and compile receipt; where a review required a patch, the reviewed file is kept beside the patched one (`*_as_reviewed.cs`). The reviews are in `reviews/`. |
-| [`FastFunded50K/`](FastFunded50K) | `v1` to `v4` (each the funded transformation of the evaluation build of its day; `v4` on v43 is current, with its earlier files kept) and `preset11-reference/` (the funded model, the reference trade chain and payouts it must reproduce). |
+| [`FastEval50K/`](FastEval50K) | Every build from `v31` (installed 15 Dec) to `v44` (the current build; v43 installed 16 Dec, v44 on 17 Dec); `v35` is the first named FastEval50K. Each with its source, notes (CHANGES, SCENARIOS, ANALYZER, RECOVERY), test harness and compile receipt; where a review required a patch, the reviewed file is kept beside the patched one (`*_as_reviewed.cs`). The reviews are in `reviews/`. |
+| [`FastFunded50K/`](FastFunded50K) | `v1` to `v5` (each the funded transformation of the evaluation build of its day; `v5` = `v4` on v43 + C4 is current, with earlier files kept) and `preset11-reference/` (the funded model, the reference trade chain and payouts it must reproduce). |
 | [`tools/`](tools) | The current tool sets for the test machine: `install_fe/` (installing FastEval50K), `rehearsal_fe/` (flat-account tests, state checks, emergency tools), `cal_fe/` (the DEMO calibration with its automated watch), `install_ff/` (FastFunded50K's Analyzer check), the reviewed deltas (`review_stagev43/`, `review_ffpred/`) and the live-host notes (`impl_livehost/`: Windows VPS setup, installation, read-only verifier). Older tool generations (`rehearsal/`, `install_1216/`) and their test kits are kept. Scripts, runbooks, pins and tests only; no box evidence. |
 | [`reviews/`](reviews) | Every independent code review, tools review and build report, in order. |
 | [`briefs/`](briefs) | The briefs that produced them. |

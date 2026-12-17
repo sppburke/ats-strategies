@@ -1,0 +1,19 @@
+--- a/impl_livehost/INSTALL_LIVE.md
++++ b/impl_livehost/INSTALL_LIVE.md
+@@ -221,6 +221,16 @@
+ 
+ ## 7. Switch-Off and Evaluation End (`NOTES/GOLIVE_1216.md` P7; `bot/impl_v41/RECOVERY.md` §§2–6)
+ 
++### Owner emergency helpers on the live VPS
++
++Before exposure, complete the M2/R6 delta review of `bot/impl_livehandoff`. Keep the reviewed `manual_on_live.ps1`, `manual_release_live.ps1` and `HANDOFF_LIVE.md` together in a private local tools directory outside NinjaTrader data and the read-only agent route. Verify local Documents, the single account, the loaded bot and independent emergency access. Open a clean PowerShell window as the NinjaTrader desktop user in that tools directory. Use the same window for both release steps. Substitute `FastFunded50K` throughout for the funded row.
++
++- For an emergency handoff, verify the exact running row, stem and run locally. Run `.\manual_on_live.ps1 -Bot FastEval50K` once. A successful request still requires the current run's acknowledgment and both heartbeat checks in RECOVERY §3. Manual HOLD suppresses strategy exits too.
++- Keep the switch through shutdown and reconciliation. After verifying the disabled row and its final stop, run `.\manual_release_live.ps1 -Bot FastEval50K -CheckStop`. This keeps the switch and captures the stopped evidence in memory.
++- Only after independent reconciliation under RECOVERY §5 and replacement setup, run `.\manual_release_live.ps1 -Bot FastEval50K`. Allow the full 20 seconds. Follow RECOVERY §6 before any restart.
++
++Expect one masked LIVE line per call and `$LASTEXITCODE` zero on success. Treat failure or missing evidence as unresolved. Preserve files and follow HANDOFF_LIVE.md. Never use the DEMO scripts on this host.
++
+ ### 7A. Normal Switch-Off Procedure
+ 
+ 1. **Before disabling:** Check Control Center `Positions` and `Orders` tabs (and Tradovate web/mobile if anything is uncertain) (`bot/cal_fe/RUNBOOK_cal_fe.md:61`; `NOTES/GOLIVE_1216.md` P7).

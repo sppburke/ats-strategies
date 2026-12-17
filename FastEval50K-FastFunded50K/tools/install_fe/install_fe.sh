@@ -66,6 +66,19 @@ if step 3 "paper chart close"; then
 fi
 
 if step 4 "place the new strategy file alongside the old one"; then
+  FE_ALLOW=$(
+    unset V43 V41 V40
+    [ ! -e "$I/pins.env" ] || . "$I/pins.env" >/dev/null 2>&1 || exit 1
+    sep=
+    for version in 43 41 40; do
+      name=V$version; pin=${!name:-}
+      [ -n "$pin" ] || continue
+      [[ "$pin" =~ ^[0-9a-f]{64}$ ]] || exit 1
+      (( version < 10#${BUILD#v} )) || continue   # staging an older target must not authorize a downgrade
+      printf "%s'%s'" "$sep" "$pin"
+      sep=", "
+    done
+  ) || stop "unreadable or invalid predecessor pins.env"
   bash $T/put.sh $B/src/FastEval50K.cs C:/ats/fasteval_FastEval50K_${TAG}.cs > $I/04_put.log 2>&1 || stop "upload failed"
   cat > $I/04_place.ps1 <<PS
 \$ErrorActionPreference = 'Stop'
@@ -74,14 +87,25 @@ if step 4 "place the new strategy file alongside the old one"; then
 "installed before: \$old"
 if (\$old -notin '$V33', '$V32', '$V31') { throw 'unknown installed FastPass50K.cs' }
 \$dst = Join-Path \$dir 'FastEval50K.cs'
+\$src = 'C:\ats\fasteval_FastEval50K_${TAG}.cs'
 if (Test-Path -LiteralPath \$dst) {
-    if ((Get-FileHash -LiteralPath \$dst -Algorithm SHA256).Hash.ToLowerInvariant() -ne '$NEW') { throw 'existing FastEval50K.cs is not NEW' }
+    \$current = (Get-FileHash -LiteralPath \$dst -Algorithm SHA256).Hash.ToLowerInvariant()
+    if (\$current -ne '$NEW') {
+        if (\$current -notin @($FE_ALLOW)) { throw 'existing FastEval50K.cs is not NEW or a pinned predecessor' }
+        if ((Get-FileHash -LiteralPath \$src -Algorithm SHA256).Hash.ToLowerInvariant() -ne '$NEW') { throw 'upload is not NEW' }
+        [IO.File]::Copy(\$src, \$dst, \$true)
+        "replaced FastEval50K: \$current"
+    }
 } else {
-    [IO.File]::Copy('C:\ats\fasteval_FastEval50K_${TAG}.cs', \$dst, \$false)
+    [IO.File]::Copy(\$src, \$dst, \$false)
 }
 "placed: " + (Get-FileHash -LiteralPath \$dst -Algorithm SHA256).Hash.ToLowerInvariant()
 PS
-  o=$(A7_TIMEOUT=90 bash $T/run.sh $I/04_place.ps1 2>&1 | tr -d '\r' | grep -v -E 'CLIXML|<Objs' | M) || { echo "$o" | grep "^installed before: "; stop "file placement command failed"; }; echo "$o" | tail -2   # R107 2.3
+  o=$(A7_TIMEOUT=90 bash $T/run.sh $I/04_place.ps1 2>&1 | tr -d '\r' | grep -v -E 'CLIXML|<Objs' | M); rc=$?
+  if grep -q '^replaced FastEval50K: ' <<<"$o"; then
+    grep -xE 'replaced FastEval50K: [0-9a-f]{64}' <<<"$o" | cut -d' ' -f3 >> $I/04_fe_replaced_sha256.txt || stop "replaced FastEval50K hash not saved"
+  fi
+  [ "$rc" = 0 ] || { echo "$o" | grep "^installed before: "; stop "file placement command failed"; }; echo "$o" | tail -3   # R107 2.3
   grep -xE 'installed before: [0-9a-f]{64}' <<<"$o" | cut -d' ' -f3 > $I/04_old_sha256.txt || stop "old source hash not saved"
   grep -q "^placed: $NEW" <<<"$o" || stop "file not placed"
 fi

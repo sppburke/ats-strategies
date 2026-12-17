@@ -79,7 +79,7 @@ def render(root, src, dest, mode, day, ec, run, drill, kind, side, vrt, co):
 
 def validate(env,s):
     require(env["AUTO_HANDOFF_OPEN"] in ("yes","no"))
-    require(env["PREV_ROUTE"] in ("ordinary","post_drill","r1","r2") and re.fullmatch("[0-9a-f-]{36}",env["MVID"]) and env["BUILD"]=="v43")
+    require(env["PREV_ROUTE"] in ("ordinary","post_drill","r1","r2") and re.fullmatch("[0-9a-f-]{36}",env["MVID"]) and env["BUILD"] in ("v43","v44"))
     for k in ("HOLD_MIN","BASE_EXEC","CUT_DURATION_SEC","FAULT_AFTER_SEC","FAULT_MAX_SEC","RESTART_DOWN_SEC"):
         require(re.fullmatch(r"0|[1-9]\d{0,3}",env[k]))
     require(int(env["HOLD_MIN"])>0 and int(env["BASE_EXEC"])==len(s["exec_ids"]))

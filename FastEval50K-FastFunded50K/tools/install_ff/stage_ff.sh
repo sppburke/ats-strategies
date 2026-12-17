@@ -2,15 +2,17 @@
 # Stage the reviewed FastFunded50K build for the 16:00 CT install.
 set -euo pipefail
 B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot; I=$B/install_ff
-[ "$#" = 1 ] || { echo "usage: stage_ff.sh v4|v3|v2"; exit 2; }
+[ "$#" = 1 ] || { echo "usage: stage_ff.sh v5|v4|v3|v2"; exit 2; }
 BUILD=$1
 case "$BUILD" in
+  v5) V5=""; . "$I/pins_ff.env"; V=$V5; review=review_ff5; impl=impl_ff5; req_review=1
+      [[ "$V" =~ ^[0-9a-f]{64}$ ]] || { echo "v5 has no reviewed sha256 in pins_ff.env"; exit 2; } ;;
   v4) V4=""; . "$I/pins_ff.env"; V=$V4; review=review_ff4; impl=impl_ff4; req_review=1
       [[ "$V" =~ ^[0-9a-f]{64}$ ]] || { echo "v4 has no reviewed sha256 in pins_ff.env"; exit 2; } ;;
   v3) V3=""; . "$I/pins_ff.env"; V=$V3; review=review_ff3; impl=impl_ff3; req_review=1
       [[ "$V" =~ ^[0-9a-f]{64}$ ]] || { echo "v3 has no reviewed sha256 in pins_ff.env"; exit 2; } ;;
   v2) V=30451279a695a0d27e219d5f66f5684f2a19ed0b735815b26dd57ba649191bd4; review=review_ff2; impl=impl_ff2; req_review=0 ;;
-  *) echo "usage: stage_ff.sh v4|v3|v2"; exit 2 ;;
+  *) echo "usage: stage_ff.sh v5|v4|v3|v2"; exit 2 ;;
 esac
 TAG=$(TZ=America/Chicago date +%m%d)
 keep=$I/FastFunded50K_${BUILD}_${TAG}.cs

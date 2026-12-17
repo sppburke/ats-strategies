@@ -69,25 +69,26 @@ def d2_fault_disqualifiers(lines):
 
 
 def d1_conn_audit(lines, cu_re, cc_re, c_cn_fn):
-    """Verify D1 connection-update sequence: valid enum tokens, zero deferred=True, at least one loss followed by Connected/Connected."""
-    bad = []
+    """Check startup separately so a deferred pair cannot count as the D1 loss."""
+    start = next((i for i, l in enumerate(lines) if trading(l)), len(lines))
+    bad = conn_problems(lines[:start], scheduled=True)
     saw_loss = False
     saw_reconnect = False
-    for l in lines:
+    for l in lines[start:]:
         if not c_cn_fn(l):
             continue
         m = cu_re.match(l)
         if m:
             st, pst, _pv, _ppv, lst, lpst, defer = m.groups()
             if defer == "True":
-                bad.append("deferred=True on scheduled drill")
+                bad.append("deferral after drill activity")
             if st != "Connected" or pst != "Connected":
                 saw_loss = True
             elif saw_loss and (lst, lpst) == ("Connected", "Connected"):
                 saw_reconnect = True
             if (st,pst,lst,lpst)!=("Connected",)*4: saw_reconnect=False
         elif cc_re.match(l):
-            bad.append("unexpected deferred clearance on scheduled drill")
+            bad.append("clearance after drill activity")
         else:
             bad.append("malformed connection line")
     return saw_loss, saw_reconnect, bad
@@ -229,7 +230,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _here)
 from observations import observations, no_requests
 from evidence import fault_times
-_rehearsal = "/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/rehearsal_fe"
+_rehearsal = os.path.join(os.path.dirname(_here), "rehearsal_fe")
 if os.path.isdir(_rehearsal) and _rehearsal not in sys.path:
     sys.path.append(_rehearsal)
 from log_grammar import TS, RUNID, SIGF, STOP_RE, GR_SU, GR_DR, GR_MN, GR_WS, CU_RE, CC_RE, c_su, c_dr, c_mn, c_st, c_ws, c_wd, c_cn, g_su, g_ws, g_st, malformed, trading, conn_problems
@@ -418,11 +419,11 @@ sched = bool(a.drill) or a.stage in ("cal_done", "d1_check", "d2_check") or (a.s
 cspan = after[:stopped[0] + 1] if (a.stage in ("stopped", "d2_check") and len(stopped) == 1) else after
 if is_d1:
     saw_loss, saw_rec, cbad = d1_conn_audit(cspan, CU_RE, CC_RE, c_cn)
-    (settle if a.stage == "stopped" else ok)("D1 connection history: loss observed, reconnect observed, no deferral, valid status tokens",
+    (settle if a.stage == "stopped" else ok)("D1 connection history: clean startup, loss observed, reconnect observed, valid status tokens",
                                              saw_loss and saw_rec and not cbad, (saw_loss, saw_rec, len(cbad)))
 else:
     cprob = conn_problems(cspan, scheduled=sched)
-    (settle if a.stage in ("stopped", "d2_check") else ok)("connection history: only connected reports%s (R123 F1)" % (" (no deferral on a scheduled run)" if sched else " and the documented startup deferral with its clearance"), not cprob, "conn_problems=%d" % len(cprob))
+    (settle if a.stage in ("stopped", "d2_check") else ok)("connection history: only connected reports and the documented startup deferral with its clearance (R123 F1)", not cprob, "conn_problems=%d" % len(cprob))
 if a.stage == "clean_restart" and a.prev_run and s_idx is not None and a.prev_route in ("r1", "r2"):
     pprob = conn_problems(prevseg)
     ok("--prev-run's connection history (R123 F1)", not pprob, "prev_conn_problems=%d" % len(pprob))

@@ -168,12 +168,17 @@ def evaluate(state):
     need(not EVIDENCE["holds"], "HOLD")
     need(not EVIDENCE["faults"], "safety fault")
     need(not conn_problems(segment, scheduled=True), "connection")
+    if SETTINGS["previous"]:
+        need(not any(CC_RE.fullmatch(l)
+                     for l in logs[SETTINGS["previous"]["lines"]:]),
+             "connection")
     for line in logs[watchdog + 1:]:
         m = CU_RE.fullmatch(line)
         if m and "ConnectionLost" in m.group(3, 4):
             issue("connection")
     need(not any(c_mn(l) or c_dr(l) for l in logs[lo:]), "manual or drill")
-    need(len(pre) == 3 and pre[-1] == "FastEval50K v43, module " + SETTINGS["mvid"] + ", Calculate=OnBarClose",
+    need(len(pre) == 3 and any(pre[-1] == "FastEval50K " + v + ", module " + SETTINGS["mvid"] + ", Calculate=OnBarClose"
+                              for v in ("v43", "v44")),
          "build or preamble")
     fee = re.fullmatch(r"session close enabled=True, seconds=30, tick=0\.25, point value=2, fees per micro=" + NUM, pre[0])
     need(fee and same(fee[1], FEE, 1e-9) and re.fullmatch(

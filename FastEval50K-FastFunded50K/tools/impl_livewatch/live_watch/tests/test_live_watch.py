@@ -1,0 +1,958 @@
+#!/usr/bin/env python3
+"""Comprehensive offline tests for live_watch/ using stubs and real pwsh (no network, no real VPS/wake)."""
+from datetime import datetime, timedelta, timezone
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from zoneinfo import ZoneInfo
+
+TESTS_DIR = Path(__file__).resolve().parent
+KIT_DIR = TESTS_DIR.parent
+sys.path.insert(0, str(TESTS_DIR))
+sys.path.insert(0, str(KIT_DIR))
+
+from fixture import (
+    LiveFixture,
+    MVID,
+    RAW_ACCOUNT,
+    RID,
+    START_BALANCE,
+    STEM,
+    SYNTH_USER,
+    ct_to_utc,
+    fmt_utc7,
+    sha256_bytes,
+)
+
+CT = ZoneInfo("America/Chicago")
+PWSH_BIN = str(Path.home() / ".local/pwsh/pwsh")
+DOTNET_ROOT = str(Path.home() / ".dotnet-sdk")
+SETUP_HOST_MD = Path("/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_livehost/SETUP_HOST.md")
+
+
+def pwsh_env(extra=None):
+    env = dict(os.environ)
+    env["DOTNET_ROOT"] = DOTNET_ROOT
+    env["PATH"] = DOTNET_ROOT + os.pathsep + env.get("PATH", "")
+    if extra:
+        env.update(extra)
+    return env
+
+
+class LiveWatchTests(unittest.TestCase):
+    def setUp(self):
+        # Strictly outside any git repo (under /tmp) so live_check.sh's outside-repo guard passes
+        self._td = tempfile.TemporaryDirectory(prefix="live_watch_test_")
+        self.addCleanup(self._td.cleanup)
+        self.tmp = Path(self._td.name)
+        self.run_dir = self.tmp / "private_run"
+        self.cfg_dir = self.tmp / "cfg"
+        self.cfg_dir.mkdir(mode=0o700)
+        self.key_file = self.cfg_dir / "ro_key"
+        self.key_file.write_text("SYNTHETIC-KEY-NOT-REAL\n", encoding="utf-8")
+        self.key_file.chmod(0o600)
+        self.known_hosts = self.cfg_dir / "known_hosts"
+        self.known_hosts.write_text("192.0.2.10 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAISYNTHETIC\n", encoding="utf-8")
+        self.known_hosts.chmod(0o600)
+        self.ssh_log = self.tmp / "ssh_calls.jsonl"
+        self.wake_log = self.tmp / "wake_calls.tsv"
+        self.stdout_file = self.tmp / "stub_state_read.txt"
+        self.raw_log_file = self.tmp / "stub_raw_log.txt"
+        self.env_file = self.cfg_dir / "live.env"
+
+    def write_live_env(self, extra: dict = None, run_dir: Path = None):
+        cfg = {
+            "LIVE_SSH_HOST": "192.0.2.10",
+            "LIVE_SSH_USER": "livewatch_ro",
+            "LIVE_SSH_PORT": "22",
+            "LIVE_SSH_KEY": str(self.key_file),
+            "LIVE_KNOWN_HOSTS": str(self.known_hosts),
+            "LIVE_RUN_DIR": str(run_dir or self.run_dir),
+            "LIVE_SSH_TIMEOUT": "15",
+            "LIVE_SHORTENED_FILE": str(KIT_DIR / "shortened.txt"),
+            "LIVE_EXPECTED_START_BALANCE": "50000",
+            "LIVE_EXPECTED_COST_PER_MICRO": "2.0",
+            "LIVE_MAX_HB_AGE": "30",
+        }
+        if extra:
+            cfg.update(extra)
+        text = "".join(f"{k}={v}\n" for k, v in cfg.items())
+        self.env_file.write_text(text, encoding="utf-8")
+        self.env_file.chmod(0o600)
+
+    def assert_no_leaks(self, text: str, extra_secrets=()):
+        forbidden = [
+            RAW_ACCOUNT,
+            STEM,
+            SYNTH_USER,
+            "recovery marker installed",
+            "cash expected ",
+            "watchdog started",
+            "submitting ",
+            "secret_stderr_marker",
+            "synthetic_secret_hold",
+        ] + list(extra_secrets)
+        for tok in forbidden:
+            self.assertNotIn(tok, text, f"Leaked forbidden token {tok!r} in output:\n{text}")
+
+    def run_check(
+        self,
+        slot: str,
+        bot: str,
+        now_ct: datetime,
+        fixture: LiveFixture = None,
+        ssh_mode: str = "file",
+        ssh_rc: int = 0,
+        hb_age_sec: float = 4.0,
+        stalled: bool = False,
+        hb_missing: bool = False,
+        rec_overrides: dict = None,
+        dynamic_slice: bool = True,
+        extra_env: dict = None,
+        raw_override: str = None,
+    ):
+        if raw_override is not None:
+            self.stdout_file.write_text(raw_override, encoding="utf-8")
+            dynamic_slice = False
+        elif fixture is not None and ssh_mode == "file":
+            self.stdout_file.write_text(
+                fixture.render_state_read(
+                    now_ct,
+                    since_line=0,
+                    hb_age_sec=hb_age_sec,
+                    stalled=stalled,
+                    hb_missing=hb_missing,
+                    rec_overrides=rec_overrides,
+                ),
+                encoding="utf-8",
+            )
+            self.raw_log_file.write_text("\n".join(fixture.log) + ("\n" if fixture.log else ""), encoding="utf-8")
+
+        env = pwsh_env(
+            {
+                "LIVE_ENV": str(self.env_file),
+                "LIVE_SSH_BIN": str(TESTS_DIR / "stub_ssh.py"),
+                "LIVE_WAKE_BIN": str(TESTS_DIR / "stub_wake.sh"),
+                "LIVE_PYTHON_BIN": sys.executable,
+                "LIVE_NOW_UTC": fmt_utc7(ct_to_utc(now_ct)),
+                "STUB_SSH_LOG": str(self.ssh_log),
+                "STUB_WAKE_LOG": str(self.wake_log),
+                "STUB_SSH_MODE": ssh_mode,
+                "STUB_SSH_RC": str(ssh_rc),
+                "STUB_SSH_STDOUT_FILE": str(self.stdout_file),
+                "STUB_SSH_RAW_LOG_FILE": str(self.raw_log_file),
+                "STUB_SSH_DYNAMIC_SLICE": "1" if dynamic_slice else "0",
+            }
+        )
+        if extra_env:
+            env.update(extra_env)
+
+        p = subprocess.run(
+            ["/bin/bash", str(KIT_DIR / "live_check.sh"), slot, bot],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        # Never leak account, username, or log lines to stdout, stderr, wake.sh, or evidence.json
+        self.assert_no_leaks(p.stdout + "\n" + p.stderr)
+        if self.wake_log.exists():
+            self.assert_no_leaks(self.wake_log.read_text(encoding="utf-8"))
+        for ev in self.run_dir.rglob("evidence.json"):
+            self.assert_no_leaks(ev.read_text(encoding="utf-8"))
+        for sm in self.run_dir.rglob("summary.txt"):
+            self.assert_no_leaks(sm.read_text(encoding="utf-8"))
+        return p
+
+    def wake_entries(self):
+        if not self.wake_log.exists():
+            return []
+        out = []
+        for ln in self.wake_log.read_text(encoding="utf-8").splitlines():
+            kind, msg = ln.split("\t", 1)
+            out.append((kind, msg))
+        return out
+
+    def ssh_calls(self):
+        if not self.ssh_log.exists():
+            return []
+        return [json.loads(ln) for ln in self.ssh_log.read_text(encoding="utf-8").splitlines()]
+
+    # ---- 1. Normal day (FastEval50K, Sun evening start + all 5 weekday checks + incremental offsets) ----
+    def test_01_normal_day_fasteval(self):
+        fx = LiveFixture(bot="FastEval50K", build="v44", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        self.write_live_env(
+            {
+                "LIVE_EXPECTED_VERIFIED_FEE": "1.00",
+                "LIVE_EXPECTED_MAX_MICROS": "40",
+                "LIVE_EXPECTED_BUILD": "v44",
+                "LIVE_EXPECTED_MVID": MVID,
+                "LIVE_EXPECTED_SOURCE_SHA256": sha256_bytes(fx.source_bytes),
+                "LIVE_EXPECTED_DLL_SHA256": sha256_bytes(fx.dll_bytes),
+            }
+        )
+
+        # Sunday 17:05 CT night-slot start check
+        p = self.run_check("night", "FastEval50K", datetime.fromisoformat("2026-12-20T17:05:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K night"])
+
+        # Night trade completes before 08:30 CT
+        fx.trade("night", datetime.fromisoformat("2026-12-21T02:10:00"), side=1, qty=3, entry_price=25000.0, exit_price=25015.0)
+        p = self.run_check("morning", "FastEval50K", datetime.fromisoformat("2026-12-21T08:31:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K morning"])
+
+        p = self.run_check("night", "FastEval50K", datetime.fromisoformat("2026-12-21T08:35:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K night"])
+
+        # Open short trade + midday long trade
+        fx.trade("open", datetime.fromisoformat("2026-12-21T09:15:00"), side=-1, qty=2, entry_price=25100.0, exit_price=25085.0)
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K open"])
+
+        fx.trade("midday", datetime.fromisoformat("2026-12-21T12:30:00"), side=1, qty=4, entry_price=25050.0, exit_price=25060.0)
+        p = self.run_check("midday", "FastEval50K", datetime.fromisoformat("2026-12-21T14:35:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K midday"])
+
+        p = self.run_check("close", "FastEval50K", datetime.fromisoformat("2026-12-21T15:35:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K close"])
+
+        # Verify incremental SSH commands advanced SinceLine and wake.sh received every line
+        cmds = [c["cmd"] for c in self.ssh_calls()]
+        self.assertEqual(cmds[0], "state FastEval50K")
+        self.assertTrue(all(c.startswith("state FastEval50K ") for c in cmds[1:]), cmds)
+        offsets = [int(c.split()[2]) for c in cmds[1:]]
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertGreater(offsets[-1], offsets[0])
+
+        wakes = self.wake_entries()
+        self.assertEqual(len(wakes), 6)
+        self.assertTrue(all(k == "live" and m.startswith("LIVE OK FastEval50K ") for k, m in wakes))
+
+    # ---- 2. Normal day (FastFunded50K v5 preset 11 + payout reminder + night slot refused) ----
+    def test_02_normal_day_fastfunded_and_payout_reminder(self):
+        fx = LiveFixture(
+            bot="FastFunded50K",
+            build="v5",
+            day="2026-12-21",
+            start_ct="2026-12-20T17:02:00",
+            opening_cash=54700.0,
+            opening_floor=100.0,
+            startup_conn_pair=True,
+        )
+        self.write_live_env({"LIVE_EXPECTED_BUILD": "v5", "LIVE_EXPECTED_VERIFIED_FEE": "1.00"})
+
+        p = self.run_check("morning", "FastFunded50K", datetime.fromisoformat("2026-12-21T08:31:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastFunded50K morning"])
+
+        fx.trade("open", datetime.fromisoformat("2026-12-21T09:15:00"), side=1, qty=2, entry_price=25000.0, exit_price=25010.0)
+        p = self.run_check("open", "FastFunded50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+
+        p = self.run_check("close", "FastFunded50K", datetime.fromisoformat("2026-12-21T15:35:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+
+        # Verify payout reminder counted in evidence.json
+        evs = sorted(self.run_dir.rglob("evidence.json"))
+        ev_data = json.loads(evs[-1].read_text(encoding="utf-8"))
+        self.assertGreaterEqual(ev_data["counts"]["payoutReminders"], 1)
+
+        # Funded night slot must fail closed
+        p = self.run_check("night", "FastFunded50K", datetime.fromisoformat("2026-12-21T08:35:00"), fx)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("invalid slot for funded", p.stdout)
+
+    # ---- 3. HOLD, manual HOLD, safety fault, terminal status (unexpected vs expected) ----
+    def test_03_hold_and_terminal_statuses(self):
+        fx = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx.note(datetime.fromisoformat("2026-12-21T08:10:00"), "HOLD: synthetic_secret_hold reason (no new entries until restart)")
+        fx.hb_overrides["held"] = "True"
+        self.write_live_env()
+
+        p = self.run_check("night", "FastEval50K", datetime.fromisoformat("2026-12-21T08:35:00"), fx)
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(len(p.stdout.splitlines()), 1)
+        self.assertTrue(p.stdout.startswith("LIVE ATTENTION FastEval50K night: "))
+        self.assertIn("HOLD", p.stdout)
+        self.assertNotIn("synthetic_secret_hold", p.stdout)
+
+        # Manual switch present + manualHold
+        fx2 = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx2.manual_present = True
+        fx2.hb_overrides["held"] = "True"
+        fx2.hb_overrides["manualHold"] = "True"
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx2)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("manual switch present", p.stdout)
+        self.assertIn("manual HOLD", p.stdout)
+
+        # Unexpected terminal status PASSED -> ATTENTION; expected PASSED -> OK
+        fx3 = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00", opening_cash=53050.0, opening_floor=100.0)
+        fx3.status = "PASSED"
+        fx3.log.clear()
+        fx3._emit_startup(startup_conn_pair=False)
+        p = self.run_check("close", "FastEval50K", datetime.fromisoformat("2026-12-21T15:35:00"), fx3)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("status PASSED", p.stdout)
+
+        self.write_live_env({"LIVE_EXPECTED_STATUS": "PASSED"})
+        p = self.run_check("close", "FastEval50K", datetime.fromisoformat("2026-12-21T15:35:00"), fx3)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K close"])
+
+    # ---- 4. Stale heartbeat, stalled heartbeat, missing heartbeat, NT not running ----
+    def test_04_stale_stalled_missing_heartbeat_and_nt_down(self):
+        fx = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        self.write_live_env()
+
+        # Stale (> 30s)
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx, hb_age_sec=45.0)
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE ATTENTION FastEval50K open: stale heartbeat"])
+
+        # Stalled (identical hb1/hb2)
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx, hb_age_sec=4.0, stalled=True)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("heartbeat stalled", p.stdout)
+
+        # Missing heartbeat
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx, hb_missing=True)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("heartbeat missing", p.stdout)
+
+        # NinjaTrader process down
+        fx.nt_running = False
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("NinjaTrader not running", p.stdout)
+
+    # ---- 5. Position or working order after a slot end ----
+    def test_05_position_or_working_order_after_slot_end(self):
+        self.write_live_env()
+
+        # Open position still held after open slot end (11:20 CT)
+        fx_pos = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx_pos.trade("open", datetime.fromisoformat("2026-12-21T10:15:00"), side=1, qty=2, leave_open_position=True)
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx_pos)
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(len(p.stdout.splitlines()), 1)
+        self.assertIn("open position", p.stdout)
+        self.assertIn("working order", p.stdout)
+        self.assertIn("recovery required", p.stdout)
+
+        # Flat position but surviving working protective order after midday slot end (14:35 CT)
+        fx_ord = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx_ord.trade("midday", datetime.fromisoformat("2026-12-21T12:00:00"), side=1, qty=2, leave_working_order=True)
+        p = self.run_check("midday", "FastEval50K", datetime.fromisoformat("2026-12-21T14:35:00"), fx_ord)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("working order", p.stdout)
+
+        # Account obstacle unresolved order after close
+        fx_obs = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx_obs.note(datetime.fromisoformat("2026-12-21T15:31:00"), "account obstacle: unresolved order TDV-999 Stop loss Working MNQ 03-27")
+        p = self.run_check("close", "FastEval50K", datetime.fromisoformat("2026-12-21T15:35:00"), fx_obs)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("working order", p.stdout)
+
+    # ---- 6. Connection pair at startup (accepted) and later (refused) ----
+    def test_06_connection_pair_startup_accepted_and_later_refused(self):
+        self.write_live_env()
+
+        # Startup Connecting/Connecting deferred + cleared -> ACCEPTED
+        fx = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00", startup_conn_pair=True)
+        p = self.run_check("morning", "FastEval50K", datetime.fromisoformat("2026-12-21T08:31:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K morning"])
+
+        # Subsequent incremental check with a NEW Connecting/Connecting pair -> REFUSED
+        fx.note(
+            datetime.fromisoformat("2026-12-21T08:33:00"),
+            "connection update Status=Connecting, PriceStatus=Connecting, PreviousStatus=Connected, PreviousPriceStatus=Connected, live Status=Connected, live PriceStatus=Connected, deferred=True",
+        )
+        fx.note(datetime.fromisoformat("2026-12-21T08:33:05"), "connection confirmed, deferred update cleared")
+        p = self.run_check("night", "FastEval50K", datetime.fromisoformat("2026-12-21T08:35:00"), fx)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("connection problem", p.stdout)
+
+        # Fresh run (no prior check) with Connecting/Connecting deferred=True + cleared 20 min AFTER startup -> REFUSED
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+        fx_late = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00", startup_conn_pair=False)
+        fx_late.note(
+            datetime.fromisoformat("2026-12-20T17:25:00"),
+            "connection update Status=Connecting, PriceStatus=Connecting, PreviousStatus=Connected, PreviousPriceStatus=Connected, live Status=Connected, live PriceStatus=Connected, deferred=True",
+        )
+        fx_late.note(datetime.fromisoformat("2026-12-20T17:25:05"), "connection confirmed, deferred update cleared")
+        p = self.run_check("morning", "FastEval50K", datetime.fromisoformat("2026-12-21T08:31:00"), fx_late)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("connection problem", p.stdout)
+
+        # Connecting/Connecting deferred=False later -> REFUSED
+        fx_nondef = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00", startup_conn_pair=False)
+        fx_nondef.note(
+            datetime.fromisoformat("2026-12-21T10:00:00"),
+            "connection update Status=Connecting, PriceStatus=Connecting, PreviousStatus=Connected, PreviousPriceStatus=Connected, live Status=Connected, live PriceStatus=Connected, deferred=False",
+        )
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx_nondef)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("connection problem", p.stdout)
+
+        # Uncleared startup deferral -> REFUSED
+        fx_open = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00", startup_conn_pair=False)
+        fx_open.note(
+            datetime.fromisoformat("2026-12-20T17:02:02"),
+            "connection update Status=Connecting, PriceStatus=Connecting, PreviousStatus=Connected, PreviousPriceStatus=Connected, live Status=Connected, live PriceStatus=Connected, deferred=True",
+        )
+        p = self.run_check("morning", "FastEval50K", datetime.fromisoformat("2026-12-21T08:31:00"), fx_open)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("connection problem", p.stdout)
+
+    # ---- 7. Record & model inconsistency, tampered incremental log, wrong mode ----
+    def test_07_record_model_consistency_and_log_tamper(self):
+        self.write_live_env()
+        fx = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx.trade("open", datetime.fromisoformat("2026-12-21T09:15:00"), side=1, qty=2)
+
+        # Model mismatch in record
+        p = self.run_check(
+            "open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx, rec_overrides={"modelProfit": "999.00"}
+        )
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("model inconsistent", p.stdout)
+
+        # Wrong mode in record (funded record checked as FastEval50K)
+        p = self.run_check(
+            "open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx, rec_overrides={"mode": "funded", "FundedVersion": "11"}
+        )
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("evaluation or funded mode mismatch", p.stdout)
+
+        # Clean check 1, then tamper earlier log line before incremental check 2 -> log history changed
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        fx.log[0] = fx.log[0].replace("seconds=30", "seconds=31")
+        p = self.run_check("midday", "FastEval50K", datetime.fromisoformat("2026-12-21T14:35:00"), fx)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("log history changed", p.stdout)
+
+    # ---- 8. Shortened sessions reminder (day before 2026-12-24) and shortened-day active guard ----
+    def test_08_shortened_sessions_reminder(self):
+        self.write_live_env()
+        fx = LiveFixture(bot="FastEval50K", day="2026-12-23", start_ct="2026-12-22T17:02:00")
+
+        # Day before 2026-12-24 -> morning check adds exact LIVE REMINDER
+        p = self.run_check("morning", "FastEval50K", datetime.fromisoformat("2026-12-23T08:31:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(
+            p.stdout.splitlines(),
+            [
+                "LIVE OK FastEval50K morning",
+                "LIVE REMINDER: 2026-12-24 shortened, switch the row off before 17:00 CT",
+            ],
+        )
+        wakes = self.wake_entries()
+        self.assertEqual(len(wakes), 1)
+        self.assertEqual(wakes[0][0], "live")
+        self.assertIn("LIVE OK FastEval50K morning", wakes[0][1])
+        self.assertIn("LIVE REMINDER: 2026-12-24 shortened, switch the row off before 17:00 CT", wakes[0][1])
+
+        # Non-morning check on 2026-12-23 -> NO reminder (strictly 1 line)
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-23T11:20:00"), fx)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K open"])
+
+        # Two days before (2026-12-22 morning) -> NO reminder
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+        fx22 = LiveFixture(bot="FastEval50K", day="2026-12-22", start_ct="2026-12-21T17:02:00")
+        p = self.run_check("morning", "FastEval50K", datetime.fromisoformat("2026-12-22T08:31:00"), fx22)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K morning"])
+
+        # Running on 2026-12-24 itself -> ATTENTION shortened day active
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+        fx24 = LiveFixture(bot="FastEval50K", day="2026-12-24", start_ct="2026-12-23T17:02:00")
+        p = self.run_check("morning", "FastEval50K", datetime.fromisoformat("2026-12-24T08:31:00"), fx24)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("shortened day active", p.stdout)
+
+    # ---- 9. SSH failure -> ATTENTION, dispatcher refusal, fail-closed config & git-repo guard ----
+    def test_09_ssh_failure_and_fail_closed_config(self):
+        self.write_live_env()
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), ssh_mode="fail", ssh_rc=255)
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE ATTENTION FastEval50K open: ssh failed"])
+        self.assertEqual(self.wake_entries()[-1], ("live", "LIVE ATTENTION FastEval50K open: ssh failed"))
+
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), ssh_mode="refused", ssh_rc=126)
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE ATTENTION FastEval50K open: state read refused"])
+
+        # LIVE_RUN_DIR inside a git repo -> fail closed
+        fake_repo = self.tmp / "fake_repo"
+        (fake_repo / ".git").mkdir(parents=True)
+        self.write_live_env(run_dir=fake_repo / "sub" / "run")
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), ssh_mode="fail")
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE ATTENTION FastEval50K open: run dir inside repository"])
+
+        # Missing live.env -> fail closed
+        self.env_file.unlink()
+        p = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), ssh_mode="fail")
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE ATTENTION FastEval50K open: config missing"])
+
+    # ---- 10. Real pwsh: live_state_read.ps1 valid shared-read, 7s advancing hb, masking, SinceLine ----
+    def test_10_pwsh_live_state_read_shared_and_masked(self):
+        nt_dir = self.tmp / "nt_vps"
+        now_utc = datetime.now(timezone.utc)
+        now_ct = now_utc.astimezone(CT).replace(tzinfo=None)
+        day = (now_ct + timedelta(minutes=420)).date().isoformat()
+        start_ct = (now_ct - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S")
+        fx = LiveFixture(bot="FastEval50K", day=day, start_ct=start_ct)
+        fx.trade("open", now_ct - timedelta(minutes=6), side=1, qty=1)
+        state_dir = fx.write_disk(nt_dir, now_utc - timedelta(seconds=3), now_utc - timedelta(seconds=2))
+        hb_path = state_dir / f"{fx.stem}.txt.heartbeat"
+        rec_path = state_dir / f"{fx.stem}.txt"
+
+        # Background thread simulates NinjaTrader's periodic watchdog (updates heartbeat every 2s
+        # while holding the record open for read, verifying non-blocking shared read & 7s advance)
+        stop_ev = threading.Event()
+
+        def updater():
+            with open(rec_path, "rb") as _fh:
+                while not stop_ev.wait(2.0):
+                    t_now = datetime.now(timezone.utc)
+                    hb_path.write_text(
+                        fx.heartbeat_text(t_now - timedelta(milliseconds=200), t_now),
+                        encoding="utf-8",
+                    )
+
+        th = threading.Thread(target=updater)
+        th.start()
+        try:
+            p = subprocess.run(
+                [
+                    PWSH_BIN,
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-File",
+                    str(KIT_DIR / "live_state_read.ps1"),
+                    "-Bot",
+                    "FastEval50K",
+                    "-SinceLine",
+                    "0",
+                    "-NinjaTraderDir",
+                    str(nt_dir),
+                ],
+                env=pwsh_env(),
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        finally:
+            stop_ev.set()
+            th.join()
+
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        # Account name, stem, and username MUST NOT appear anywhere in stdout
+        self.assertNotIn(RAW_ACCOUNT, p.stdout)
+        self.assertNotIn(STEM, p.stdout)
+        self.assertNotIn(SYNTH_USER, p.stdout)
+        self.assertIn("protocol=live_state_read.v1\n", p.stdout)
+        self.assertIn("rec.account=LIVE\n", p.stdout)
+        self.assertIn("recmeta.accountMatchesStem=True\n", p.stdout)
+        self.assertIn("rec.changed=False\n", p.stdout)
+        self.assertIn("log.terminated=True\n", p.stdout)
+
+        # Verify hb1 and hb2 actually advanced across the real 7s sleep
+        kv = dict(ln.split("=", 1) for ln in p.stdout.splitlines() if "=" in ln and not ln.startswith("log: "))
+        self.assertNotEqual(kv["hb1.lastCompletedAuditUtc"], kv["hb2.lastCompletedAuditUtc"])
+        self.assertEqual(kv["id.startup"], "1/1")
+        self.assertEqual(kv["id.watchdog"], "1/1")
+        self.assertEqual(kv["id.manual"], "0/0")
+        self.assertEqual(kv["id.drill"], "0")
+
+        # Test incremental -SinceLine with fast 0s wait
+        half = len(fx.log) // 2
+        p2 = subprocess.run(
+            [
+                PWSH_BIN,
+                "-NoProfile",
+                "-NonInteractive",
+                "-File",
+                str(KIT_DIR / "live_state_read.ps1"),
+                "-Bot",
+                "FastEval50K",
+                "-SinceLine",
+                str(half),
+                "-SampleWaitSeconds",
+                "0",
+                "-NinjaTraderDir",
+                str(nt_dir),
+            ],
+            env=pwsh_env(),
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        self.assertEqual(p2.returncode, 0, p2.stdout + p2.stderr)
+        kv2 = dict(ln.split("=", 1) for ln in p2.stdout.splitlines() if "=" in ln and not ln.startswith("log: "))
+        self.assertEqual(int(kv2["log.sent"]), len(fx.log) - half)
+        self.assertEqual(kv2["log.all_lines_sha256"], kv["log.all_lines_sha256"])
+
+    # ---- 11. Real pwsh: live_state_read.ps1 refuses 0, >1, DEMO*, Sim*, digits-only stems/accounts ----
+    def test_11_pwsh_live_state_read_refuses_bad_stems(self):
+        cases = [
+            ("zero_stems", [], "error=no_live_stem", []),
+            ("two_stems", [("SYNTH_ONE", "SYNTH-ONE"), ("SYNTH_TWO", "SYNTH-TWO")], "error=ambiguous_stems", ["SYNTH_ONE", "SYNTH_TWO"]),
+            ("demo_digits", [("DEMO12345", "DEMO12345")], "error=forbidden_stem", ["DEMO12345"]),
+            ("demo_alpha", [("DemoPropX", "DemoPropX")], "error=forbidden_stem", ["DemoPropX"]),
+            ("sim_stem", [("Sim101", "Sim101")], "error=forbidden_stem", ["Sim101"]),
+            ("digits_only", [("98765432", "98765432")], "error=forbidden_stem", ["98765432"]),
+            ("valid_stem_demo_inside", [("SYNTH_WRAP", "DEMO7777")], "error=forbidden_account", ["SYNTH_WRAP", "DEMO7777"]),
+            ("valid_stem_digits_inside", [("SYNTH_WRAP2", "00123456")], "error=forbidden_account", ["SYNTH_WRAP2", "00123456"]),
+            ("valid_stem_sim_inside", [("SYNTH_WRAP3", "Sim999")], "error=forbidden_account", ["SYNTH_WRAP3", "Sim999"]),
+        ]
+        for label, entries, want_err, secrets in cases:
+            with self.subTest(case=label):
+                nt_dir = self.tmp / f"bad_{label}"
+                sdir = nt_dir / "FastEval50K"
+                sdir.mkdir(parents=True)
+                for stem, acct in entries:
+                    (sdir / f"{stem}.txt").write_text(f"format=9\naccount={acct}\n", encoding="utf-8")
+                    (sdir / f"{stem}.log").write_text("", encoding="utf-8")
+                p = subprocess.run(
+                    [
+                        PWSH_BIN,
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-File",
+                        str(KIT_DIR / "live_state_read.ps1"),
+                        "-Bot",
+                        "FastEval50K",
+                        "-SampleWaitSeconds",
+                        "0",
+                        "-NinjaTraderDir",
+                        str(nt_dir),
+                    ],
+                    env=pwsh_env(),
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                )
+                self.assertEqual(p.returncode, 1, (label, p.stdout, p.stderr))
+                self.assertIn(want_err, p.stdout, (label, p.stdout))
+                for sec in secrets:
+                    self.assertNotIn(sec, p.stdout, f"Stem/account {sec} leaked in {label}")
+
+        # Also test 1 valid .txt plus stray second stem .log -> ambiguous_stems
+        nt_dir = self.tmp / "bad_stray_log"
+        sdir = nt_dir / "FastEval50K"
+        sdir.mkdir(parents=True)
+        (sdir / "SYNTH_MAIN.txt").write_text("format=9\naccount=SYNTH_MAIN\n", encoding="utf-8")
+        (sdir / "SYNTH_EXTRA.log").write_text("", encoding="utf-8")
+        p = subprocess.run(
+            [
+                PWSH_BIN, "-NoProfile", "-NonInteractive", "-File", str(KIT_DIR / "live_state_read.ps1"),
+                "-Bot", "FastEval50K", "-SampleWaitSeconds", "0", "-NinjaTraderDir", str(nt_dir),
+            ],
+            env=pwsh_env(), capture_output=True, text=True, timeout=20,
+        )
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("error=ambiguous_stems", p.stdout)
+        self.assertNotIn("SYNTH_MAIN", p.stdout)
+        self.assertNotIn("SYNTH_EXTRA", p.stdout)
+
+    # ---- 12. Real pwsh: ssh_dispatch.ps1 allowlist & refusal of every other request ----
+    def test_12_pwsh_ssh_dispatch_allowlist_and_refusals(self):
+        nt_dir = self.tmp / "disp_nt"
+        nt_dir.mkdir()
+        called_log = self.tmp / "disp_called.txt"
+        stub_verify = self.tmp / "stub_verify.ps1"
+        stub_state = self.tmp / "stub_state.ps1"
+        stub_verify.write_text(
+            "param([string]$Bot,[string]$Build,[string]$ExpectedSha256,[string]$NinjaTraderDir)\n"
+            f"Add-Content -LiteralPath '{called_log}' -Value \"VERIFY:${{Bot}}:${{Build}}:${{ExpectedSha256}}\"\n"
+            "Write-Output 'RESULT: PASS'\n",
+            encoding="utf-8",
+        )
+        stub_state.write_text(
+            "param([string]$Bot,[int]$SinceLine,[string]$NinjaTraderDir)\n"
+            f"Add-Content -LiteralPath '{called_log}' -Value \"STATE:${{Bot}}:${{SinceLine}}\"\n"
+            "Write-Output \"STATE_OK:${Bot}:${SinceLine}\"\n",
+            encoding="utf-8",
+        )
+
+        def run_disp(cmd_val):
+            env = pwsh_env()
+            if cmd_val is None:
+                env.pop("SSH_ORIGINAL_COMMAND", None)
+            else:
+                env["SSH_ORIGINAL_COMMAND"] = cmd_val
+            return subprocess.run(
+                [
+                    PWSH_BIN,
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-File",
+                    str(KIT_DIR / "ssh_dispatch.ps1"),
+                    "-NinjaTraderDir",
+                    str(nt_dir),
+                    "-VerifyScript",
+                    str(stub_verify),
+                    "-StateScript",
+                    str(stub_state),
+                    "-VerifyBot",
+                    "FastEval50K",
+                    "-VerifyBuild",
+                    "v44",
+                    "-VerifySha256",
+                    "a" * 64,
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+
+        # Allowed exact commands
+        allowed = [
+            ("verify", "RESULT: PASS", f"VERIFY:FastEval50K:v44:{'a'*64}"),
+            ("state FastEval50K", "STATE_OK:FastEval50K:0", "STATE:FastEval50K:0"),
+            ("state FastFunded50K", "STATE_OK:FastFunded50K:0", "STATE:FastFunded50K:0"),
+            ("state FastEval50K 0", "STATE_OK:FastEval50K:0", "STATE:FastEval50K:0"),
+            ("state FastEval50K 42", "STATE_OK:FastEval50K:42", "STATE:FastEval50K:42"),
+            ("state FastFunded50K 12345", "STATE_OK:FastFunded50K:12345", "STATE:FastFunded50K:12345"),
+        ]
+        for req, expect_out, expect_call in allowed:
+            with self.subTest(allowed=req):
+                if called_log.exists():
+                    called_log.unlink()
+                p = run_disp(req)
+                self.assertEqual(p.returncode, 0, (req, p.stdout, p.stderr))
+                self.assertEqual(p.stdout.strip(), expect_out)
+                self.assertEqual(called_log.read_text(encoding="utf-8").strip(), expect_call)
+
+        # Disallowed requests MUST be refused (exit 126, exact static message, never invoke child, never echo input)
+        disallowed = [
+            None,
+            "",
+            "VERIFY",
+            "verify ",
+            " verify",
+            "verify extra",
+            "verify\n",
+            "verify; whoami",
+            "state",
+            "state OtherBot",
+            "state FastEval50K -1",
+            "state FastEval50K 01",
+            "state FastEval50K 99999999999",
+            "state  FastEval50K",
+            "state FastEval50K 10 ",
+            "state FastEval50K 10\n",
+            "state FastEval50K 10; whoami",
+            "state FastEval50K 10 | cat",
+            "state FastEval50K $(id)",
+            "whoami",
+            "powershell",
+            "sftp",
+            "scp -t /tmp/x",
+            "cmd /c dir",
+        ]
+        for req in disallowed:
+            with self.subTest(disallowed=repr(req)):
+                if called_log.exists():
+                    called_log.unlink()
+                p = run_disp(req)
+                self.assertEqual(p.returncode, 126, (req, p.stdout, p.stderr))
+                self.assertEqual(p.stdout.strip(), "REFUSED: disallowed request")
+                self.assertFalse(called_log.exists(), f"Child script was executed for disallowed request {req!r}")
+
+    # ---- 13. Full end-to-end pipeline: live_check.sh -> stub_ssh -> REAL pwsh dispatch -> live_state_read -> live_eval -> stub_wake ----
+    def test_13_end_to_end_through_real_pwsh_dispatch(self):
+        nt_dir = self.tmp / "e2e_nt"
+        now_utc = datetime.now(timezone.utc)
+        now_ct = now_utc.astimezone(CT).replace(tzinfo=None)
+        day = (now_ct + timedelta(minutes=420)).date().isoformat()
+        start_ct = (now_ct - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S")
+        fx = LiveFixture(bot="FastEval50K", build="v44", day=day, start_ct=start_ct, startup_conn_pair=True)
+        state_dir = fx.write_disk(nt_dir, now_utc - timedelta(seconds=3), now_utc - timedelta(seconds=2))
+        hb_path = state_dir / f"{fx.stem}.txt.heartbeat"
+
+        self.write_live_env(
+            {
+                "LIVE_EXPECTED_BUILD": "v44",
+                "LIVE_EXPECTED_MVID": MVID,
+                "LIVE_EXPECTED_SOURCE_SHA256": sha256_bytes(fx.source_bytes),
+                "LIVE_EXPECTED_DLL_SHA256": sha256_bytes(fx.dll_bytes),
+            }
+        )
+
+        # Background thread simulates NinjaTrader's periodic watchdog heartbeat every 2s
+        stop_ev = threading.Event()
+
+        def tick():
+            while not stop_ev.wait(2.0):
+                t_now = datetime.now(timezone.utc)
+                hb_path.write_text(
+                    fx.heartbeat_text(t_now - timedelta(milliseconds=200), t_now),
+                    encoding="utf-8",
+                )
+
+        th = threading.Thread(target=tick)
+        th.start()
+        try:
+            p = self.run_check(
+                "open",
+                "FastEval50K",
+                now_ct,
+                ssh_mode="dispatch_pwsh",
+                extra_env={
+                    "STUB_PWSH_BIN": PWSH_BIN,
+                    "STUB_DISPATCH_PS1": str(KIT_DIR / "ssh_dispatch.ps1"),
+                    "STUB_VERIFY_PS1": str(KIT_DIR / "live_state_read.ps1"),
+                    "STUB_STATE_PS1": str(KIT_DIR / "live_state_read.ps1"),
+                    "STUB_NT_DIR": str(nt_dir),
+                    "STUB_SSH_SIMULATE_NT": "1",
+                },
+            )
+        finally:
+            stop_ev.set()
+            th.join()
+
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(p.stdout.splitlines(), ["LIVE OK FastEval50K open"])
+        self.assertEqual(self.wake_entries()[-1], ("live", "LIVE OK FastEval50K open"))
+
+        # Now drop a DEMO stem file into the VPS folder and re-run -> ATTENTION: ambiguous or forbidden stem
+        (state_dir / "DEMO99999.txt").write_text("format=9\naccount=DEMO99999\n", encoding="utf-8")
+        p2 = self.run_check(
+            "midday",
+            "FastEval50K",
+            now_ct + timedelta(seconds=10),
+            ssh_mode="dispatch_pwsh",
+            extra_env={
+                "STUB_PWSH_BIN": PWSH_BIN,
+                "STUB_DISPATCH_PS1": str(KIT_DIR / "ssh_dispatch.ps1"),
+                "STUB_VERIFY_PS1": str(KIT_DIR / "live_state_read.ps1"),
+                "STUB_STATE_PS1": str(KIT_DIR / "live_state_read.ps1"),
+                "STUB_NT_DIR": str(nt_dir),
+                "STUB_SSH_SIMULATE_NT": "1",
+            },
+        )
+        self.assertEqual(p2.returncode, 1)
+        self.assertEqual(p2.stdout.splitlines(), ["LIVE ATTENTION FastEval50K midday: ambiguous or forbidden stem"])
+        self.assertNotIn("DEMO99999", p2.stdout)
+
+    # ---- 14. SETUP_HOST.diff applies cleanly & systemd templates valid & not installed ----
+    def test_14_setup_host_diff_and_systemd_templates(self):
+        # Apply SETUP_HOST.diff to a temp copy of SETUP_HOST.md
+        dst_root = self.tmp / "patch_check"
+        dst_file = dst_root / "bot/impl_livehost/SETUP_HOST.md"
+        dst_file.parent.mkdir(parents=True)
+        shutil.copy2(SETUP_HOST_MD, dst_file)
+
+        p = subprocess.run(
+            ["patch", "-p1", "--dry-run", "-i", str(KIT_DIR / "SETUP_HOST.diff")],
+            cwd=dst_root,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+        # Verify all 5 systemd timer + service templates exist and contain no desktop notifications
+        sd = KIT_DIR / "systemd"
+        expected_slots = {
+            "morning": ["Mon..Fri *-*-* 08:31:00 America/Chicago"],
+            "night": ["Sun *-*-* 17:05:00 America/Chicago", "Mon..Fri *-*-* 08:35:00 America/Chicago"],
+            "open": ["Mon..Fri *-*-* 11:20:00 America/Chicago"],
+            "midday": ["Mon..Fri *-*-* 14:35:00 America/Chicago"],
+            "close": ["Mon..Fri *-*-* 15:35:00 America/Chicago"],
+        }
+        for slot, calendars in expected_slots.items():
+            timer = sd / f"live-watch-{slot}@.timer"
+            svc = sd / f"live-watch-{slot}@.service"
+            self.assertTrue(timer.is_file(), timer)
+            self.assertTrue(svc.is_file(), svc)
+            t_txt = timer.read_text(encoding="utf-8")
+            s_txt = svc.read_text(encoding="utf-8")
+            for cal in calendars:
+                self.assertIn(f"OnCalendar={cal}", t_txt)
+            self.assertIn("UMask=0077", s_txt)
+            self.assertIn(f"live_check.sh {slot} %i", s_txt)
+            self.assertNotIn("notify-send", t_txt + s_txt)
+
+        # Verify none of these templates are installed in ~/.config/systemd/user
+        user_sd = Path.home() / ".config/systemd/user"
+        if user_sd.exists():
+            installed = list(user_sd.glob("live-watch-*"))
+            self.assertEqual(installed, [], f"Timers must NOT be installed: {installed}")
+
+        # Verify zero notify-send anywhere in the entire kit
+        for f in KIT_DIR.rglob("*"):
+            if f.is_file() and f.name != "test_live_watch.py" and f.name != "RUNBOOK_live_watch.md":
+                self.assertNotIn("notify-send", f.read_text(encoding="utf-8", errors="ignore"), str(f))
+
+    # ---- 15. Multi-day rollover ratchet, funded night entry refusal, STUCK status, expected HOLD ----
+    def test_15_rollover_funded_night_and_expected_hold(self):
+        self.write_live_env()
+
+        # Multi-day rollover: Day 1 gain -> Day 2 EOD trailing floor ratchet -> LIVE OK
+        fx = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx.trade("open", datetime.fromisoformat("2026-12-21T09:15:00"), side=1, qty=10, entry_price=25000.0, exit_price=25025.0)
+        p1 = self.run_check("close", "FastEval50K", datetime.fromisoformat("2026-12-21T15:35:00"), fx)
+        self.assertEqual(p1.returncode, 0, p1.stdout)
+        fx.emit_session(datetime.fromisoformat("2026-12-21T17:01:00"), "2026-12-22", rollover=True)
+        self.assertAlmostEqual(fx.floor, -1510.0, places=2)  # +490 confirmedProfit - 2000 = -1510
+        p2 = self.run_check("morning", "FastEval50K", datetime.fromisoformat("2026-12-22T08:31:00"), fx)
+        self.assertEqual(p2.returncode, 0, p2.stdout)
+        self.assertEqual(p2.stdout.splitlines(), ["LIVE OK FastEval50K morning"])
+
+        # Funded bot with night slot trade logged -> ATTENTION: night slot entry
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+        fx_ff = LiveFixture(bot="FastFunded50K", build="v5", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx_ff.trade("night", datetime.fromisoformat("2026-12-21T02:00:00"), side=1, qty=1)
+        p3 = self.run_check("morning", "FastFunded50K", datetime.fromisoformat("2026-12-21T08:31:00"), fx_ff)
+        self.assertEqual(p3.returncode, 1)
+        self.assertIn("night slot entry", p3.stdout)
+
+        # Funded STUCK status -> ATTENTION unless expected
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+        fx_stuck = LiveFixture(bot="FastFunded50K", build="v5", day="2026-12-21", start_ct="2026-12-20T17:02:00", opening_cash=48350.0, opening_floor=-2000.0)
+        fx_stuck.status = "STUCK"
+        fx_stuck.log.clear()
+        fx_stuck._emit_startup(startup_conn_pair=False)
+        p4 = self.run_check("morning", "FastFunded50K", datetime.fromisoformat("2026-12-21T08:31:00"), fx_stuck)
+        self.assertEqual(p4.returncode, 1)
+        self.assertIn("status STUCK", p4.stdout)
+
+        # Expected HOLD accepted ONLY when matching exact single HOLD; wrong HOLD still alerts
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+        fx_h = LiveFixture(bot="FastEval50K", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx_h.note(datetime.fromisoformat("2026-12-21T09:20:00"), "HOLD: commission unverified, reconcile calibration trade and cash manually (no new entries until restart)")
+        fx_h.hb_overrides["held"] = "True"
+        self.write_live_env({"LIVE_EXPECTED_HOLD": "commission unverified"})
+        p5 = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx_h)
+        self.assertEqual(p5.returncode, 0, p5.stdout)
+        self.write_live_env({"LIVE_EXPECTED_HOLD": "other expected reason"})
+        p6 = self.run_check("open", "FastEval50K", datetime.fromisoformat("2026-12-21T11:20:00"), fx_h)
+        self.assertEqual(p6.returncode, 1)
+        self.assertIn("HOLD", p6.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -1,0 +1,24 @@
+--- a/review_live41/RECOVERY.md
++++ b/review_live41/RECOVERY.md
+@@ -99,6 +99,10 @@
+ 
+ ## 2. Request the handoff
+ 
++**Owner on the live VPS.** For FastEval50K or FastFunded50K, use the reviewed helpers from `bot/impl_livehandoff` and follow HANDOFF_LIVE.md. Keep NinjaTrader open. In a clean PowerShell window under the same user, from the private tools directory, run `.\manual_on_live.ps1 -Bot FastEval50K` after §1. Substitute `FastFunded50K` throughout for funded. The helper derives the path and performs the gated request below. Use only one request method. Its single LIVE line gives the UTC request interval on success. Require exit zero and continue with §3. A refusal, gate failure or old switch cannot prove acknowledgment.
++
++### Original rehearsal procedure
++
+ For a first-start rehearsal, verify the clean baseline record before requesting a handoff. A switch arriving during initial setup can leave prior-use files without a baseline. Treat that condition as missing state and reconcile it while stopped.
+ 
+ Run the entire PowerShell block together on the strategy host after checking the path. It stops on the first error. Enter the absolute .manual filename when prompted. Do not create the switch with Explorer, an editor, a redirected command or another process that bypasses the gate.
+@@ -324,6 +328,10 @@
+ 
+ ## 6. Release and restart
+ 
++**Owner on the live VPS.** Use the same bot as in §2. In the owner PowerShell window, after independently verifying the disabled row, stationary heartbeat and exact stopped run in §5, run `.\manual_release_live.ps1 -Bot FastEval50K -CheckStop`. Leave the switch installed and complete stopped reconciliation. Only then, with the replacement ready, run `.\manual_release_live.ps1 -Bot FastEval50K` in that same window. For funded, use `FastFunded50K` twice. The second call requires the saved log count and SHA-256, matching stop and unchanged heartbeat. It holds both the existing instance lock and gate exclusively through the 20-second check and removal of only the switch. Verify one LIVE success line and exit zero at each step. After any failure preserve the files, verify switch state and review the stop again. See HANDOFF_LIVE.md. No call restarts the row.
++
++### Rehearsal and restart checks
++
+ Verify that the exact row is disabled, the current run's `watchdog stopped` line is present, the account and durable record are reconciled, and the replacement configuration is ready. A stationary heartbeat alone can indicate a stalled dispatcher. For this rehearsal require exactly one DEMO record, switch, heartbeat, lock and log, all for the verified stem. Confirm the retained .manual.gate exists. Reject missing, duplicate or mismatched files. Open the matching existing .lock exclusively, verify that the matching .txt.heartbeat for the stopped run remains stationary for 20 seconds and remove **only** the verified .manual file while holding that lock. If any check fails, leave the switch in place. See [R103 §7.6](R103_twenty-third_review.md) for the release guard. Preserve the gate and lock files. Normal stopped removal produces no OFF acknowledgment. An observed premature removal logs `MANUAL OFF UTC` with the path and run ID. HOLD persists. Restore the switch through the gate if recovery is still in progress.
+ 
+ Verify the new startup account, contract, different run ID, stateOk=True, connected services, flat=True and recovery required=False. Check balances, floor, status, live-on message and the watchdog. Require the new run’s actual `watchdog started` line, absent switch and two recent advancing successful heartbeat samples with stateOk=True, validated=True, recoveryRequired=False, held=False and manualHold=False before relying on ordinary operation. A marker, terminal status or new HOLD calls for further review.

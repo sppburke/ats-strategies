@@ -1,0 +1,556 @@
+"""Bundled on the desktop with log_grammar, slots and the approved account reader.
+Keep raw state, event text and account/transaction identifiers inside this process.
+"""
+from collections import namedtuple
+import hashlib
+import json
+import math
+from datetime import timezone
+
+EVIDENCE = dict(day=DAY, mode=MODE, slot=SETTINGS["slot"], issues=[], complete=False,
+                running=False, paired=False, reconciled=False)
+PIN = SETTINGS["pin"]
+BASE = float(SETTINGS["START_BALANCE"])
+FEE = float(SETTINGS["VERIFIED"])
+DEBIT = float(SETTINGS["DEBIT"])
+COST = float(SETTINGS["COST"])
+FIRST = SETTINGS["first"]
+MAX = int(SETTINGS["MAX_MICROS"])
+TOL = timedelta(seconds=2)
+FLAGS = dict(completed="True", held="False", manualHold="False", stateOk="True",
+             validated="True", recoveryRequired="False")
+SAMPLE = set(FLAGS) | {"run", "dispatchUtc", "lastCompletedAuditUtc"}
+NUM = r"(-?(?:[0-9]+(?:\.[0-9]+)?)(?:[Ee][+-]?[0-9]+)?)"
+MONEY = r"(-?[0-9]+\.[0-9]{2})"
+
+
+def issue(code):
+    if code not in EVIDENCE["issues"]:
+        EVIDENCE["issues"].append(code)
+
+
+def need(test, code):
+    if not test:
+        issue(code)
+    return test
+
+
+def same(x, y, eps=.005001):
+    return math.isfinite(float(x)) and abs(float(x) - float(y)) <= eps
+
+
+def amounts(observed, expected):
+    return len(observed) == len(expected) and all(same(a, b) for a, b in zip(observed, expected))
+
+
+def digest(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()
+
+
+def utc_time(value):
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{7}Z", value):
+        raise ValueError()
+    return datetime.fromisoformat(value[:-2] + "+00:00")
+
+
+def local_ticks(ticks):
+    # Windows and NT are both configured for Central. Use the date's offset.
+    stamp = datetime(1, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=int(ticks) // 10)
+    return stamp.astimezone().replace(tzinfo=None)
+
+
+def stamp(line):
+    return datetime.strptime(line[:23], "%Y-%m-%d %H:%M:%S.%f")
+
+
+def physical(raw):
+    return re.split(r"\r\n|\r|\n", raw.decode("utf-8-sig").removesuffix("\n").removesuffix("\r"))
+
+
+def fields(file, keys):
+    lines = physical(file.read_bytes())
+    values = dict(s.split("=") for s in lines)
+    if set(values) != set(keys) or len(lines) != len(keys):
+        raise ValueError()
+    return values
+
+
+def state_read():
+    folder = DOCS / "FastEval50K"
+    names = [f.name for f in folder.iterdir() if f.is_file()]
+    for ext in ("txt", "txt.heartbeat", "log", "manual.gate", "lock", "manual"):
+        files = [n for n in names if re.fullmatch(r"DEMO\d+\." + re.escape(ext), n, re.I)]
+        need(files == ([] if ext == "manual" else [ACCOUNT + "." + ext]), "manual switch or state inventory")
+    record = folder / (ACCOUNT + ".txt")
+    heartbeat = folder / (ACCOUNT + ".txt.heartbeat")
+    rec = fields(record, KEYS17)
+    t1 = datetime.now(timezone.utc)
+    h1 = fields(heartbeat, SAMPLE)
+    time.sleep(7)
+    h2 = fields(heartbeat, SAMPLE)
+    t2 = datetime.now(timezone.utc)
+    need(rec == fields(record, KEYS17), "record changed")
+    raw = (folder / (ACCOUNT + ".log")).read_bytes()
+    need(raw.endswith(b"\n"), "truncated log")
+    logs = physical(raw)
+    EVIDENCE.update(lines=len(logs), sampleTimes=[t1.isoformat(), t2.isoformat()], logDigest=digest(logs))
+    previous = SETTINGS["previous"]
+    if previous:
+        need(digest(logs[:previous["lines"]]) == previous["logDigest"], "log history changed")
+    return dict(record=rec, samples=((t1, h1), (t2, h2)), logs=logs)
+
+
+def evaluate(state):
+    rec = state["record"]
+    required = dict(format="9", account=ACCOUNT, mode="evaluation", FundedVersion="10", status="",
+                    lastEod=DAY, confirmedDate=DAY, modelDate=DAY, dayPnlDate=DAY,
+                    recoveryRequired="0", pendingDate="", pendingSignal="")
+    need(all(rec[k] == v for k, v in required.items()) and float(rec["start"]) == BASE, "record or recovery")
+    need(-2000 <= float(rec["floor"]) <= 100, "floor")
+    (n1, h1), (n2, h2) = state["samples"]
+    EVIDENCE["flags"] = [{k: h[k] == "True" if h[k] in ("True", "False") else None for k in FLAGS}
+                         for h in (h1, h2)]
+    elapsed = n1.astimezone().replace(tzinfo=None) - datetime.fromisoformat(SETTINGS["asked"])
+    need(-TOL <= elapsed <= timedelta(seconds=300), "box clock or replay")
+    rid = h1["run"]
+    need(re.fullmatch(RUNID, rid) and rid == h2["run"] and (MODE == "START" or digest(rid) == PIN["run"]),
+         "run changed")
+    need((n2 - n1).total_seconds() >= 7 and trading_day(n2.astimezone().replace(tzinfo=None)) == DAY,
+         "sample time")
+    audits = []
+    for acquired, h in state["samples"]:
+        need(all(h[k] == v for k, v in FLAGS.items()), "heartbeat flags")
+        dispatch, audit = (utc_time(h[k]) for k in ("dispatchUtc", "lastCompletedAuditUtc"))
+        need(acquired - timedelta(seconds=60) <= dispatch <= audit <= acquired + TOL, "stale heartbeat")
+        audits.append((dispatch, audit))
+    need(audits[0][1] < audits[1][0], "heartbeat stalled")
+    EVIDENCE["auditTimes"] = [a.isoformat() for _, a in audits]
+    if SETTINGS["previous"]:
+        need(audits[0][0] > datetime.fromisoformat(SETTINGS["previous"]["auditTimes"][-1]), "audit replay")
+
+    # Match the raw account first. Apply the approved grammar only to the account-normalized copy.
+    logs = []
+    current = None
+    starts = set()
+    watch = False
+    lo = 0
+    for index, raw in enumerate(state["logs"]):
+        line = raw.replace(ACCOUNT, "DEMO")
+        logs.append(line)
+        if malformed(line):
+            issue("log grammar")
+            continue
+        su, ws, stop = g_su(line), g_ws(line), g_st(line)
+        if su:
+            key = su[2]
+            need(current is None and key not in starts and raw[24:].startswith("startup " + ACCOUNT + " "),
+                 "startup history")
+            starts.add(key)
+            current, watch = key, False
+            if key == rid:
+                start = index
+        if ws:
+            need(current == ws[1] and not watch and ACCOUNT + ".txt.heartbeat, run=" in raw, "watchdog history")
+            watch = True
+            if ws[1] == rid:
+                watchdog = index
+        if stop:
+            need(current == stop[5] and current != rid and watch, "unexpected stop")
+            current, watch, lo = None, False, index + 1
+    if not need(current == rid and watch and rid in starts, "run absent or stopped"):
+        return
+    pre = [l[24:] for l in logs[lo:start]]
+    segment = logs[start:]
+    state["segment"] = segment
+    EVIDENCE.update(holds=sum(low(l).startswith("hold:") for l in segment),
+                    faults=sum(low(l).startswith("additionalsafetyfault:") for l in segment),
+                    connections=sum(c_cn(l) for l in segment))
+    need(not EVIDENCE["holds"], "HOLD")
+    need(not EVIDENCE["faults"], "safety fault")
+    need(not conn_problems(segment, scheduled=True), "connection")
+    if SETTINGS["previous"]:
+        need(not any(CC_RE.fullmatch(l)
+                     for l in logs[SETTINGS["previous"]["lines"]:]),
+             "connection")
+    for line in logs[watchdog + 1:]:
+        m = CU_RE.fullmatch(line)
+        if m and "ConnectionLost" in m.group(3, 4):
+            issue("connection")
+    need(not any(c_mn(l) or c_dr(l) for l in logs[lo:]), "manual or drill")
+    need(len(pre) == 3 and any(pre[-1] == "FastEval50K " + v + ", module " + SETTINGS["mvid"] + ", Calculate=OnBarClose"
+                              for v in ("v43", "v44")),
+         "build or preamble")
+    fee = re.fullmatch(r"session close enabled=True, seconds=30, tick=0\.25, point value=2, fees per micro=" + NUM, pre[0])
+    need(fee and same(fee[1], FEE, 1e-9) and re.fullmatch(
+        r"trading hours .+, cash sessions \d+, ranges \d+, MaxMicros " + str(MAX) +
+        r", quantity Strategy, brackets PerEntryExecution", pre[1]), "settings")
+    need(re.fullmatch(r"startup DEMO MNQ (?:03-27|MAR27), run=" + rid +
+                      r", stateOk=True, orders and prices connected=True, flat=True, recovery required=False ", segment[0][24:]),
+         "startup")
+    live = [l[24:] for l in segment if l[24:].startswith("live on ")]
+    need(len(live) == 1 and re.fullmatch(
+        r"live on MNQ (?:03-27|MAR27), start 50565\.08, yardstick [0-9.]+, active contract True, mode evaluation, status trading",
+        live[0]) and live[0] in [l[24:] for l in logs[start:watchdog]], "live settings")
+    when = stamp(segment[0])
+    need(when >= datetime.fromisoformat(SETTINGS["start"]) - TOL and trading_day(when) == FIRST and
+         when <= stamp(logs[watchdog]) <= audits[0][0].astimezone().replace(tzinfo=None) + TOL, "startup time")
+    need(all(stamp(l) <= n2.astimezone().replace(tzinfo=None) + TOL for l in segment), "log time")
+    state["run"] = digest(rid)
+    state["prefix"] = digest(logs[:watchdog + 1])
+    if MODE != "START":
+        need(state["prefix"] == PIN["prefix"], "log history")
+    EVIDENCE["running"] = not EVIDENCE["issues"]
+
+Fill = namedtuple("Fill", "ticks entry exit qty price commission fee name order id direction instrument")
+Order = namedtuple("Order", "id name action type qty filled status oco limit stop ticks instrument average")
+ACTIONS_CS = ["Buy", "BuyToCover", "Sell", "SellShort"]
+SESSION = r"session (\d{4}-\d\d-\d\d), confirmed cash " + MONEY + ", model " + MONEY + ", floor " + MONEY + ", room " + MONEY + ", daily " + MONEY + ", status trading"
+SUBMIT = (r"submitting (night|open|midday) entry (" + SIGF + r") side (1|-1) qty (\d+) stop (\d+) target (\d+) ticks, CT deadline (\S+), cash " +
+          MONEY + ", model " + MONEY + ", room " + MONEY)
+EXEC = (r"execution (\d{6,}_\d+) order (\d{6,}) (.+) (Buy|Sell|SellShort|BuyToCover) qty (\d+) price " +
+        NUM + r" signal (\S*) at (\S+) commission " + NUM)
+APPLIED = r"applied (\S+) on (\S+), entry qty (\d+), closed (\d+), remaining (\d+)"
+EXPECTED = (r"cash expected " + MONEY + " from " + MONEY + ", gross " + MONEY + ", modeled net " +
+            MONEY + ", execution fees " + NUM + r", execution sequence (\d+)")
+CONFIRMED = r"cash confirmed " + MONEY + ", real profit " + MONEY + ", model " + MONEY + ", sizing " + MONEY
+CLOSE = (r"closed (long|short) (\d+) micros, " + NUM + " -> " + NUM + r" \((.+)\), model " +
+         MONEY + ", daily " + MONEY + r" on (\S+)")
+POSTING = r"USD CashValue #(\d+) " + NUM + r" UTC (\S+)"
+OBSERVED = r"cash observed " + MONEY + ", update " + MONEY + r" sequence (\d+), pre-trade sequence (\d+)"
+
+
+def parse(pattern, line):
+    found = re.fullmatch(pattern, line[24:])
+    if not found:
+        raise ValueError()
+    return found.groups()
+
+
+def executions(lines, fills, orders, signal, day, qty):
+    """Match every observation to a fill. Only identical duplicate callbacks may repeat."""
+    by_id = {x.id: x for x in fills}
+    by_order = {o.id: o for o in orders}
+    seen, applied = {}, []
+    closed = 0
+    for line in lines:
+        if line[24:].startswith("execution "):
+            row = parse(EXEC, line)
+            key, oid, name, action, q, price, link, when, fee = row
+            x = by_id[key]
+            o = by_order[oid]
+            ct = datetime.fromisoformat(re.sub(r"(\.\d{6})\d*", r"\1", when).replace("Z", "+00:00"))
+            if ct.tzinfo:
+                ct = ct.astimezone().replace(tzinfo=None)
+            need(x.order == oid and name == x.name and action == ACTIONS_CS[o.action] and
+                 int(q) == x.qty and float(price) == x.price and link == ("" if x.entry else signal)
+                 and abs(ct - local_ticks(x.ticks)) <= timedelta(seconds=1)
+                 and same(fee, x.commission + x.fee, 1e-7) and seen.setdefault(key, row) == row,
+                 "execution mismatch")
+        elif line[24:].startswith("applied "):
+            key, date_, q, total, left = parse(APPLIED, line)
+            x = by_id[key]
+            closed += x.qty
+            need(x.exit and key in seen and key not in applied and day == date_ and
+                 closed == int(total) <= int(q) <= qty and int(left) == int(q) - closed, "closing quantity")
+            applied.append(key)
+    need(set(seen) == set(by_id) and closed == qty, "execution coverage")
+    return by_id[applied[-1]].name if applied else ""
+
+
+def protection(entries, orders, exits, signal, side, st, tg, returned, initial):
+    """PerEntryExecution. Do not net across OCO groups or infer protection from aggregate size."""
+    action = 2 if side == 1 else 1
+    used = set()
+    reduced = 0
+    for e in entries:
+        pair = [o for o in orders if o.oco == e.id]
+        need(len(pair) == 2 and {o.name for o in pair} == {"Stop loss", "Profit target"},
+             "missing or duplicate protection")
+        if pair:
+            need(len({o.qty for o in pair}) == 1 and sum(o.filled > 0 for o in pair) <= 1,
+                 "conflicting protective siblings")
+            reduced += e.qty - pair[0].qty
+        for o in pair:
+            used.add(o.id)
+            # v43 PairsAgree requires the original size and equal final quantities.
+            need(o.action == action and 0 < o.qty <= e.qty and initial.get(o.id, o.qty) == e.qty and
+                 o.ticks >= e.ticks - 20000000, "protective quantity")
+            if o.name == "Stop loss":
+                need(o.type == 4 and o.stop == e.price - side * st * .25 and not o.limit, "stop terms")
+            else:
+                need(o.type == 0 and o.limit == e.price + side * tg * .25 and not o.stop and
+                     all(side * (x.price - o.limit) >= 0 for x in exits if x.order == o.id), "target terms")
+            need(all(x.ticks >= e.ticks for x in exits if x.order == o.id), "exit before entry")
+    fpx = [o for o in orders if o.name.startswith("FPX")]
+    need(reduced <= sum(o.filled for o in fpx), "unexplained protective reduction")
+    need(len(returned) == len(set(n for n, _ in returned)) and
+         sorted(returned) == sorted((o.name, o.id) for o in fpx), "exit returns")
+    for o in fpx:
+        used.add(o.id)
+        need(re.fullmatch(r"FPX[1-9]\d*_" + signal, o.name) and o.action == action and
+             o.type == 1 and not o.oco and not o.limit and not o.stop and
+             0 < o.qty <= sum(e.qty for e in entries), "exit terms")
+    need(used == {o.id for o in orders}, "unpaired order")
+
+
+ORDER_EVENT = (r"order (\S*) (.+?) \((\S*)\) (\w+) (\w+) qty (\d+) filled (\d+) stop " + NUM +
+               " limit " + NUM + r" error NoError .* OCO (\S*) at (\S+)")
+
+
+def order_events(lines, group, signal):
+    initial = {}
+    for line in lines:
+        if not line[24:].startswith("order "):
+            continue
+        oid, name, link, action, status, qty, filled, stop, limit, oco, _ = parse(ORDER_EVENT, line)
+        # The first platform callback can precede assignment of the final ID or OCO.
+        matches = [o for o in group if (not oid or o.id == oid) and o.name == name and
+                   link == ("" if name == signal else signal) and action == ACTIONS_CS[o.action] and
+                   (not oco or oco == o.oco) and float(stop) == (o.stop or 0) and float(limit) == (o.limit or 0)
+                   and int(filled) <= o.filled and int(qty) >= o.qty]
+        need(matches and status != "Rejected", "order callback mismatch")
+        if len(matches) == 1:
+            o = matches[0]
+            if name in ("Stop loss", "Profit target"):
+                need(int(qty) <= initial.setdefault(o.id, int(qty)), "protective increase")
+            else:
+                need(int(qty) == o.qty, "order quantity")
+            if status in TERMINAL:
+                need(DBSTATE[o.status] == status and o.filled == int(filled) and o.qty == int(qty), "terminal order")
+    return initial
+
+
+def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, floor):
+    marker = parse(r"recovery marker installed for (\S+), entry cutoff CT (\S+)", lines[0])
+    slot, signal, side, size, st, tg, deadline, cash0, model0, room = parse(SUBMIT, lines[1])
+    side, size, st, tg = map(int, (side, size, st, tg))
+    start, cutoff, flat = session(day, SETTINGS["calendar"][day])[slot]
+    submitted = stamp(lines[1])
+    by = min(stamp(lines[-1]), after_guard(flat + 5 * MINUTE)) + TOL
+    need(marker == (signal, cutoff.isoformat()) and deadline == flat.isoformat() and
+         start - TOL <= stamp(lines[0]) <= submitted < cutoff and
+         submitted <= stamp(lines[-1]) and trading_day(submitted) == day, "slot timing")
+    need(signal.startswith("FPL" if side == 1 else "FPS") and 1 <= size <= MAX and st >= 2 and tg >= 1,
+         "entry settings")
+    need(amounts([cash0, model0, room], [before, model, min(model, before - BASE) - floor]), "submission balances")
+    need(lines[-1][24:] == "retired " + signal + ", flat and cleaned up, recovery marker cleared, status trading",
+         "retirement")
+    entry, = [o for o in orders.values() if o.name == signal]
+    entries = [x for x in fills if x.order == entry.id]
+    keys = {x.id for x in entries}
+    others = [o for o in orders.values() if o.oco in keys or re.fullmatch(r"FPX\d+_" + signal, o.name)]
+    group = [entry] + others
+    ids = {o.id for o in group}
+    relevant = [x for x in fills if x.order in ids]
+    exits = [x for x in relevant if x.order != entry.id]
+    qty = sum(x.qty for x in entries)
+    need(entry.action == (0 if side == 1 else 3) and entry.type == 1 and not entry.oco and not entry.stop and
+         not entry.limit and entry.qty == size and entry.filled == qty and sum(x.qty for x in exits) == qty,
+         "entry or exit quantity")
+    for o in group:
+        xs = [x for x in relevant if x.order == o.id]
+        need(o.filled == sum(x.qty for x in xs) and 0 <= o.filled <= o.qty and
+             (o.status == 2 if o.qty == o.filled else o.status == 1) and
+             (not xs or same(o.average, sum(x.qty * x.price for x in xs) / o.filled, 1e-6)) and
+             submitted - TOL <= local_ticks(o.ticks) <= by, "order evidence")
+        for x in xs:
+            need(x.name == o.name and x.id.startswith(o.id + "_") and x.qty > 0 and x.price > 0 and
+                 x.price * 4 == round(x.price * 4) and x.direction == (0 if o.action in (0, 1) else 1) and
+                 (x.entry, x.exit) == ((1, 0) if o == entry else (0, 1)) and
+                 submitted - TOL <= local_ticks(x.ticks) <= by and
+                 (o != entry or local_ticks(x.ticks) < cutoff), "execution terms")
+    for x in exits:
+        need(sum(f.qty if f.entry else -f.qty for f in relevant if f.ticks <= x.ticks) >= 0, "exit before entry")
+    texts = [l[24:] for l in lines]
+    need([t for t in texts if t.startswith("entry return ")] == ["entry return " + signal + " " + entry.id],
+         "entry return")
+    returned = [parse(r"(FPX[1-9]\d*_\S+) returned order (\d+)", l)
+                for l in lines if re.match(r"FPX\S* (?:returned|submission uncertain)", l[24:])]
+    attempts = {o.name: o for o in others if o.name.startswith("FPX")}
+    need(len(returned) <= 2, "exit attempts")
+    for t in texts:
+        if t.startswith("FPX"):
+            name, _, result = t.partition(" ")
+            o = attempts.get(name)
+            need(o and (result == f"returned order {o.id}" or
+                        result == f"settled, terminal={o.filled} executed={o.filled}" or
+                        (o.status == 1 and result.startswith("refused, "))), "exit outcome")
+        elif t.startswith("pending "):
+            need(any(t == f"pending {x.id} awaiting entry executions" for x in exits), "pending exit")
+        elif t.startswith("retaining account evidence "):
+            name, oid, status, n = re.fullmatch(
+                r"retaining account evidence (.+?) (\S*) (\w+) filled (\d+)", t).groups()
+            need(any(o.name == name and (not oid or oid == o.id) and int(n) <= o.filled and
+                     (status not in TERMINAL or (DBSTATE[o.status] == status and int(n) == o.filled))
+                     for o in group), "unpaired order")
+    initial = order_events(lines, group, signal)
+    protection(entries, others, exits, signal, side, st, tg, returned, initial)
+    last = executions(lines, relevant, group, signal, day, qty)
+    fees = sum(x.commission + x.fee for x in relevant)
+    if DEBIT >= 0:
+        need(all(x.commission == x.fee == 0 for x in relevant), "cash only fee difference")
+    else:
+        need(same(fees, qty * FEE), "execution fee difference")
+    paid = sum(x.qty * x.price for x in entries)
+    received = sum(x.qty * x.price for x in exits)
+    gross = (received - paid) * side * 2
+    net = gross - qty * COST
+    cash = before + gross - qty * FEE
+    daily += net
+    model += net
+    expected, = [parse(EXPECTED, l) for l in lines if l[24:].startswith("cash expected ")]
+    confirmed, = [parse(CONFIRMED, l) for l in lines if l[24:].startswith("cash confirmed ")]
+    need(amounts(expected[:-1], [cash, before, gross, net, fees]) and
+         amounts(confirmed, [cash, cash - BASE, model, min(cash - BASE, model)]), "booked cash difference")
+    closed = [parse(CLOSE, l) for l in lines if l[24:].startswith("closed ")]
+    if qty:
+        (direction, units, ep, xp, closer, balance, pnl, date_), = closed
+        need(direction == ("long" if side == 1 else "short") and int(units) == qty and closer == last and
+             same(ep, paid / qty, 1e-6) and same(xp, received / qty, 1e-6) and
+             amounts([balance, pnl], [model, daily]) and date_ == day, "booked close difference")
+        observed = [l for l in lines if l[24:].startswith("cash observed ")]
+        cached, update, seq, pre = parse(OBSERVED, observed[-1])
+        seq, pre = int(seq), int(pre)
+        if not need(cursor <= pre <= int(expected[-1]) < seq <= len(posts), "cash sequence"):
+            raise ValueError()
+        need(amounts([cached, update, posts[seq]], [cash] * 3), "cash posting")
+        need(all(same(posts[n], before) for n in range(cursor + 1, pre + 1)), "idle cash movement")
+        # CashPathAgrees in v43. A later correction cannot erase an unexplained posting.
+        debit = qty * DEBIT if DEBIT >= 0 else sum(x.commission + x.fee for x in entries)
+        need(all(before - debit - .005001 <= posts[n] <= before + .005001 or
+                 cash - .005001 <= posts[n] <= cash + fees + .005001 for n in range(pre + 1, seq + 1)),
+             "unexplained cash movement")
+        if same(before, cash):
+            need(any(not same(posts[n], before) for n in range(pre + 1, seq)), "cash movement unverified")
+        if DEBIT >= 0:
+            need(any(same(posts[n], before - debit) for n in range(pre + 1, seq)) or DEBIT == 0,
+                 "entry debit unverified")
+        cursor = seq
+    else:
+        need(not closed and not others, "zero fill activity")
+    for oid in ids:
+        del orders[oid]
+    if day == DAY:
+        EVIDENCE["slots"][slot]["entries"] += int(qty > 0)
+        EVIDENCE["slots"][slot]["micros"] += qty
+        EVIDENCE["slots"][slot]["pairs"] += len(entries)
+        EVIDENCE["slots"][slot]["exits"] += len(exits)
+    return cash, model, daily, cursor
+
+
+def ledger(state, ex, od, cash):
+    rec, segment = state["record"], state["segment"]
+    # Cover the whole open run at each check. Isolate the stopped calibration and
+    # earlier rows by the first trading date and freeze that history on enable.
+    prior_ex = [r for r in ex if trading_day(local_ticks(r[0])) < FIRST]
+    prior_od = [r for r in od if trading_day(local_ticks(r[10])) < FIRST]
+    prior = digest([prior_ex, prior_od])
+    fills = [Fill(*r)._replace(order=str(r[8])) for r in ex if trading_day(local_ticks(r[0])) >= FIRST]
+    orders = {str(r[0]): Order(*r)._replace(id=str(r[0])) for r in od if trading_day(local_ticks(r[10])) >= FIRST}
+    need(all(x.instrument == BASE_INSTRUMENT and x.order in orders for x in fills)
+         and all(o.instrument == BASE_INSTRUMENT for o in orders.values()), "contract or orphan fill")
+    if MODE == "START":
+        need(not orders and not fills and len(prior_ex) > len(BASE_EXEC), "opening inventory")
+        floor = float(rec["floor"])
+        opening = cash
+        EVIDENCE["pin"] = dict(day=FIRST, run=state["run"], prefix=state["prefix"], history=prior,
+                               cash=opening, floor=floor)
+    else:
+        need(PIN["history"] == prior, "prior history changed")
+        opening, floor = PIN["cash"], PIN["floor"]
+    days = sorted(d for d, v in SETTINGS["calendar"].items() if FIRST <= d <= DAY and v != "closed")
+    need(days and days[0] == FIRST and days[-1] == DAY, "calendar")
+    posts = {}
+    for line in segment:
+        if line[24:].startswith("USD CashValue"):
+            seq, value, utc = parse(POSTING, line)
+            need(int(seq) == len(posts) + 1 and math.isfinite(float(value)) and utc_time(utc) <= state["samples"][1][0] + TOL,
+                 "cash event history")
+            posts[int(seq)] = float(value)
+    EVIDENCE["slots"] = {k: dict(entries=0, micros=0, pairs=0, exits=0) for k in SLOTS}
+    seen_ids, repeats = set(), set()
+    sessions = []
+    active = []
+    day = None
+    cursor = 0
+    balance = opening
+    model, daily = opening - BASE, 0
+    for line in segment:
+        text = line[24:]
+        if text.startswith("execution "):
+            seen_ids.add(parse(EXEC, line)[0])
+            if text in repeats:
+                continue
+            repeats.add(text)
+        elif text.startswith("duplicate execution "):
+            need(text.removeprefix("duplicate execution ") in seen_ids, "unpaired execution")
+        elif text.startswith("order "):
+            ev = parse(ORDER_EVENT, line)[:-1]
+            if ev[0] and ev[4] in TERMINAL:
+                if ev in repeats:
+                    continue
+                repeats.add(ev)
+        if text.startswith("session "):
+            need(not active, "reservation crosses session")
+            day, *numbers = parse(SESSION, line)
+            if not sessions or day != sessions[-1]:
+                if sessions:
+                    floor = max(floor, min(balance - BASE - 2000, 100))
+                model, daily = balance - BASE, 0
+                sessions.append(day)
+            room = min(model, balance - BASE) - floor
+            need(trading_day(stamp(line)) == day and
+                 amounts(numbers, [balance, model, floor, room, daily]), "session balances")
+        if text.startswith("recovery marker"):
+            need(not active and day is not None, "unpaired reservation")
+            active = [line]
+        elif active:
+            active.append(line)
+            if text.startswith("retired "):
+                need(sum(l[24:].startswith("submitting ") for l in active) == 1, "duplicate submission")
+                balance, model, daily, cursor = check_trade(active, day, orders, fills, posts, cursor,
+                                                           balance, model, daily, floor)
+                active = []
+        elif text.startswith(("submitting ", "entry return ", "execution ", "applied ", "retired ", "closed ",
+                              "cash expected ", "cash confirmed ", "order ", "FPX", "pending ", "retaining account evidence ")):
+            issue("orphan trade event")
+    need(not active and not orders, "entry or order not closed")
+    need(sessions == days, "session history")
+    need(all(same(posts[n], balance) for n in range(cursor + 1, len(posts) + 1)), "idle cash movement")
+    need(amounts([cash, rec["confirmedProfit"], rec["modelProfit"], rec["dayPnl"], rec["floor"]],
+                 [balance, balance - BASE, model, daily, floor]), "state cash difference")
+    EVIDENCE["paired"] = not EVIDENCE["issues"]
+
+
+def reconcile(state, ex, cash):
+    """Independent daily arithmetic using signed database executions, no logged trade totals."""
+    rec = state["record"]
+    proceeds = {}
+    for row in ex:
+        x = Fill(*row)
+        day = trading_day(local_ticks(x.ticks))
+        if day < FIRST:
+            continue
+        if day not in proceeds:
+            proceeds[day] = [0, 0, 0, 0]
+        p = proceeds[day]
+        signed = (1 if x.direction == 0 else -1) * x.qty
+        p[0] += signed
+        p[1] -= signed * x.price * 2
+        p[2] += x.qty * x.entry
+        p[3] += x.commission + x.fee
+    total = PIN["cash"]
+    floor = PIN["floor"]
+    days = [day for day, value in sorted(SETTINGS["calendar"].items()) if FIRST <= day <= DAY and value != "closed"]
+    need(not set(proceeds).difference(days), "unexpected trading date")
+    for day in days:
+        if day > FIRST:
+            floor = max(floor, min(total - BASE - 2000, 100))
+        signed, gross, units, reported = proceeds.get(day, (0, 0, 0, 0))
+        need(signed == 0 and same(reported, 0 if DEBIT >= 0 else units * FEE), "daily quantity or fees")
+        pnl = gross - COST * units
+        model = total - BASE + pnl
+        total += gross - units * FEE
+    need(amounts([cash, rec["confirmedProfit"], rec["modelProfit"], rec["dayPnl"], rec["floor"]],
+                 [total, total - BASE, model, pnl, floor]), "reconciliation difference")
+    EVIDENCE.update(dailyMicros=units, dailyExecutions=sum(trading_day(local_ticks(e[0])) == DAY for e in ex))

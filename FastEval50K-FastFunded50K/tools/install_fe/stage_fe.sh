@@ -2,9 +2,11 @@
 # Stage the reviewed FastEval50K build for the 16:00 CT install.
 set -euo pipefail
 B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot; I=$B/install_fe
-[ "$#" = 1 ] || { echo "usage: stage_fe.sh v43|v41|v40|v39"; exit 2; }
+[ "$#" = 1 ] || { echo "usage: stage_fe.sh v44|v43|v41|v40|v39"; exit 2; }
 BUILD=$1
 case "$BUILD" in
+  v44) unset V44; . "$I/pins.env"; V=${V44:-}; review=review_live41
+       [[ "$V" =~ ^[0-9a-f]{64}$ ]] || { echo "v44 has no reviewed sha256 in pins.env"; exit 2; } ;;
   v43) . "$I/pins.env"; V=${V43:-}; review=review_live40
        [[ "$V" =~ ^[0-9a-f]{64}$ ]] || { echo "v43 has no reviewed sha256 in pins.env"; exit 2; } ;;
   v41) . "$I/pins.env"; V=${V41:-}; review=review_live38
@@ -12,7 +14,7 @@ case "$BUILD" in
   v40) . "$I/pins.env"; V=$V40; review=review_live37
        [[ "$V" =~ ^[0-9a-f]{64}$ ]] || { echo "v40 has no reviewed sha256 in pins.env"; exit 2; } ;;
   v39) V=15042cc43a987cd21ec6e36ccbac3093909fc71d230c31165cafa7440b9e164a; review=review_live36 ;;
-  *) echo "usage: stage_fe.sh v43|v41|v40|v39"; exit 2 ;;
+  *) echo "usage: stage_fe.sh v44|v43|v41|v40|v39"; exit 2 ;;
 esac
 TAG=$(TZ=America/Chicago date +%m%d)
 keep=$I/FastEval50K_${BUILD}_${TAG}.cs

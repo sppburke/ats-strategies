@@ -1,4 +1,4 @@
-# FastEval50K v43 supervised Simulation drills
+# FastEval50K v43 and v44 supervised Simulation drills
 
 Run D1 and D2 on separate eligible evenings after calibration and ordinary simulated sessions reconcile. Use only the owner's DEMO account on Simulation. One MNQ micro, DrillOnly, MaxMicros 1, evaluation mode, Strategy quantity and PerEntryExecution brackets. Every chart reference to Live means the capture indicator mode. Never select a live trading connection.
 
@@ -7,7 +7,7 @@ Run D1 and D2 on separate eligible evenings after calibration and ordinary simul
 Set these local shell variables in the operator session.
 
 ~~~bash
-D=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_drills/drills
+D=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/drills
 H=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/rehearsal_fe
 C=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/cal_fe
 umask 077
@@ -21,9 +21,9 @@ Require box/guard.sh exit 1 immediately before each dispatch. Exit 0 blocks work
 
 | Step | Required evidence |
 |---|---|
-| P1 | Verify installed v43 and loaded MVID, prior reconciliation and complete shutdown. Use the approved strategy state reader through the drill PowerShell wrapper. Require the complete runs check, a single same-stem 17-key format-9 evaluation record, FundedVersion 10, empty status and pending fields, recoveryRequired 0, no manual switch, flat account and no working orders. Preserve the start balance and the prior history archive. |
+| P1 | Verify the installed v43 or v44 build (set `BUILD` to match) and loaded MVID, prior reconciliation and complete shutdown. Use the approved strategy state reader through the drill PowerShell wrapper. Require the complete runs check, a single same-stem 17-key format-9 evaluation record, FundedVersion 10, empty status and pending fields, recoveryRequired 0, no manual switch, flat account and no working orders. Preserve the start balance and the prior history archive. |
 | P2 | Confirm the owner decisions and access. Obtain separate D2 consent that evening and use D2-0 only. |
-| P3 | Use the saved complete startup read from the relevant prior run, captured before any planned fault. Run `python3 -I "$C/diag_conn.py" "$PRIOR_STARTUP" "$PREV_RUN"` with the run prefix and require exit 0 and CONNECTING AT START equal to no. A full later history includes the planned reconnect. |
+| P3 | Use the saved complete startup read from the relevant prior run, captured before any planned fault. Run `python3 -I "$C/diag_conn.py" "$PRIOR_STARTUP" "$PREV_RUN"` with the run prefix and require exit 0. For v43 also require `CONNECTING AT START: no`. On v44 a `yes` with exit 0 identifies the deferred startup pair with both live services Connected and one clearance. A full later history includes the planned reconnect. |
 | P4 | Use a Sun–Thu evening, DAY equal to the following trading date, outside holidays. Confirm guard clear, no competing box work, BOXCTL_OFF present, ats-boxctl.timer inactive, controller service idle, runner count zero, runner stop flag present and active desktop. Reserve enough time for recovery. The drill never stops or resumes the controller timer. |
 | P5 | Save workspace changes before closing anything. Confirm preservation with the owner and record it below before permitting the unsaved-workspace warning. Verify the 5-minute ES MAR27 AtsRangeForecastLabel(0815 CT) and exactly one 1-minute ES and one NQ MAR27 AtsOwnResultCapture in Live mode with the correct roots. |
 | P6 | Require `bash "$D/check_rows.sh" "$R"` to confirm 270 rows off and no prior drill class or row. Only the expected VORB Open row may remain on DEMO, disabled. |
@@ -63,7 +63,7 @@ PREV_ROUTE=ordinary
 MVID=<verified-module-guid>
 BUILD=v43
 H=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/rehearsal_fe
-DH=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_drills/drills
+DH=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/drills
 START_BALANCE=50565.08
 PRE_FLOOR=-1874.50
 PRE_CONFIRMED_PROFIT=125.50

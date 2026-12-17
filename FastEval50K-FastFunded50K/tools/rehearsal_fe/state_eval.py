@@ -292,11 +292,11 @@ if flat_stage:
     tb = [l for l in pre + span if trading(l)] + ([] if drl_ok else (drl or (["(declared drill line missing)"] if a.drill else [])))
     (settle if a.stage == "stopped" else ok)("flat run: no drill, reservation, submission, entry return, execution, closing request or booking", not tb, [l[24:80] for l in tb[:2]])
 # 16 Dec (R123 F1): the connection history of this run's interval and, at a restart, of the predecessor's (log_grammar.conn_problems):
-# only fully connected reports and, on an unscheduled run, the documented startup deferral followed by its clearance.
+# only fully connected reports and the documented startup deferral followed by its clearance.
 sched = bool(a.drill) or a.stage == "cal_done" or (a.stage == "stopped" and a.route == "r3") or (a.stage == "handoff_ack" and a.marked)
 cspan = after[:stopped[0] + 1] if (a.stage == "stopped" and len(stopped) == 1) else after
 cprob = conn_problems(cspan, scheduled=sched)
-(settle if a.stage == "stopped" else ok)("connection history: only connected reports%s (R123 F1)" % (" (no deferral on a scheduled run)" if sched else " and the documented startup deferral with its clearance"), not cprob, cprob[:2])
+(settle if a.stage == "stopped" else ok)("connection history: only connected reports and the documented startup deferral with its clearance (R123 F1)", not cprob, cprob[:2])
 if a.stage == "clean_restart" and a.prev_run and s_idx is not None:
     pprob = conn_problems(prevseg)
     ok("--prev-run's connection history (R123 F1)", not pprob, pprob[:2])
