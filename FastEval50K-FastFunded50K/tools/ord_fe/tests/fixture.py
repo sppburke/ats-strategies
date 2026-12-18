@@ -148,6 +148,47 @@ class Fixture:
         self.note(end, f"cash confirmed {self.cash:.2f}, real profit {self.cash-BASE_CASH:.2f}, model {self.model:.2f}, sizing {min(self.model,self.cash-BASE_CASH):.2f}")
         self.note(end, f"retired {signal}, flat and cleaned up, recovery marker cleared, status trading")
 
+    def submission(self, temp, fpx=False, case="valid"):
+        """Replay a v44 return for the last single-lot trade. Keep DB and execution IDs final."""
+        order = self.orders[-1 if fpx else -4]
+        oid, name, action = order[:3]
+        link = self.orders[-4][1] if fpx else ""
+        prefix = f"{name} returned order " if fpx else f"entry return {name} "
+        i = next(i for i, line in enumerate(self.log) if line[24:] == prefix + oid)
+        stamp = self.log[i][:24]
+        when = stamp[:19].replace(" ", "T")
+        ret = stamp + prefix + temp
+        retained = stamp + f"retaining account evidence {name} {temp} Initialized filled 0"
+        events = [stamp + f"order {oid} {name} ({link}) {CS[action]} {state} qty 1 filled 0 "
+                  f"stop 0 limit 0 error NoError  OCO  at {when}.0000000" for state in ("Submitted", "Accepted")]
+        rows = [ret, retained, *events]
+        if case == "no_evidence":
+            rows.remove(retained)
+        elif case == "wrong_return":
+            wrong = "FPX2_" + link if fpx else "FPL9_" + "c"*32
+            rows[0] = ret.replace(name, wrong)
+        elif case == "other_name":
+            rows[1] = retained.replace(name, "Other")
+        elif case == "duplicate":
+            rows.insert(0, ret)
+        elif case == "late":
+            rows.append(retained)
+        elif case == "state":
+            rows[1] = retained.replace("Initialized", "Submitted")
+        elif case == "different":
+            rows[1] = retained.replace(temp, "c"*32)
+        elif case == "numeric":
+            rows = [stamp + prefix + "799999", *events]
+        elif case == "missing":
+            rows = [ret, retained]
+        elif case == "earlier":
+            rows.insert(0, events[0])
+        elif case == "ambiguous":
+            rows[-1] = events[-1].replace(oid, "799999")
+        elif case == "collision":
+            self.db_collision = temp
+        self.log[i:i+1] = rows
+
     def save(self, when, case="ok"):
         def put(ext, text):
             (self.folder / "FastEval50K" / (NAME+"."+ext)).write_text(text)
@@ -187,6 +228,9 @@ pendingDate=
         self.conn.execute("DELETE FROM Executions")
         self.conn.executemany("INSERT INTO Orders VALUES(NULL,7,?,?,?,?,?,?,?,?,?,?,?,?,?)", self.orders)
         self.conn.executemany("INSERT INTO Executions VALUES(NULL,7,?,?,?,?,?,?,?,?,?,?,?,?)", self.fills)
+        if getattr(self, "db_collision", None):
+            # Keep the tab parseable so the ledger also sees the conflicting DB ID.
+            self.conn.execute("UPDATE Orders SET OrderId=? WHERE OrderId=?", (self.db_collision, self.orders[-3][0]))
         self.conn.commit()
         a = "Account display name"
         rows = {"Orders": [], "Executions": [], "Positions": [], "Accounts": [

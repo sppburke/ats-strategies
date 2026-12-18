@@ -1,5 +1,5 @@
 {
- "run_id": "fasteval_eval_extreme_1216_20261216161224030",
+ "run_id": "fasteval_eval_extreme_1217_20261217161248600",
  "strategy_display": "FastEval50K",
  "instrument": "MNQ 12-26",
  "bar_type": "Minute",
@@ -13,7 +13,7 @@
   "ProfitTarget": "3000",
   "MaxMicros": "40",
   "CostPerMicro": "2",
-  "TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1216_20261216161224030.csv",
+  "TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1217_20261217161248600.csv",
   "DrillOnly": "True",
   "DrillAccount": "DEMO1",
   "DrillTimes": "99:99,abc",
@@ -62,16 +62,16 @@
  "to": "12/08/2026",
  "timeout": 5400,
  "capture_output": true,
- "started": "2026-12-16 16:12:40",
+ "started": "2026-12-17 16:13:04",
  "timing": {
   "idle": 0.1,
   "mode": 0.6,
-  "select": 9.9,
-  "params": 15.5,
-  "instr": 21.8,
-  "dates": 23.3,
-  "base": 23.3,
-  "settings": 23.6,
+  "select": 8.5,
+  "params": 14.2,
+  "instr": 21.6,
+  "dates": 23.0,
+  "base": 23.0,
+  "settings": 23.3,
   "run_end": 52.4
  },
  "param_class": [
@@ -83,7 +83,7 @@
   "ProfitTarget": "3000",
   "MaxMicros": "40",
   "CostPerMicro": "2",
-  "TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1216_20261216161224030.csv",
+  "TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1217_20261217161248600.csv",
   "DrillOnly": true,
   "DrillAccount": "DEMO1",
   "DrillTimes": "99:99,abc",
@@ -136,7 +136,7 @@
   "FastEval50KPropertyGridEditorPDEX_FundedDataExceptions": "x,y",
   "FastEval50KPropertyGridEditorPDEX_BacktestChain": true,
   "FastEval50KPropertyGridEditorPDEX_ChainStart": "11/25/2019",
-  "FastEval50KPropertyGridEditorPDEX_TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1216_20261216161224030.csv",
+  "FastEval50KPropertyGridEditorPDEX_TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1217_20261217161248600.csv",
   "FastEval50KPropertyGridEditorPDEX_MaxMicros": "40",
   "FastEval50KPropertyGridEditorPDEX_CostPerMicro": "2",
   "FastEval50KPropertyGridEditorPDEX_ShareNight": "0.2",
@@ -165,52 +165,52 @@
   "StrategyBasePropertyGridEditorPDEX_TimeInForce": "Gtc"
  },
  "settings_off": {},
- "run_seconds": 28.2,
+ "run_seconds": 28.4,
  "run_button_hid": true,
  "output_lines": 692,
  "dump_files": [
   [
-   "161307795_13_29651276_4116404.csv",
+   "161332115_13_28330982_4140164.csv",
    3853
   ],
   [
-   "161307796_15_53285606_4116404.csv",
+   "161332115_15_8684745_4140164.csv",
    2021
   ],
   [
-   "161307796_16_31467757_4116404.csv",
+   "161332115_16_64542164_4140164.csv",
    1971
   ],
   [
-   "161307795_12_40647889_4116404.csv",
+   "161332115_12_54922866_4140164.csv",
    1879
   ],
   [
-   "161307798_19_37674262_4116404.csv",
+   "161332117_19_7368441_4140164.csv",
    1832
   ],
   [
-   "161307796_14_17680584_4116404.csv",
+   "161332115_14_6439944_4140164.csv",
    1014
   ],
   [
-   "161307796_17_30497153_4116404.csv",
+   "161332115_17_32954024_4140164.csv",
    1004
   ],
   [
-   "161307806_20_23258542_4116404.csv",
+   "161332159_20_23979937_4140164.csv",
    967
   ],
   [
-   "161307798_18_35358646_4116404.csv",
+   "161332117_18_2475803_4140164.csv",
    865
   ],
   [
-   "161308686_21_48650491_4116404.csv",
+   "161332977_21_19097316_4140164.csv",
    3
   ],
   [
-   "161308686_22_66351418_4116404.csv",
+   "161332977_22_64631260_4140164.csv",
    3
   ]
  ],
@@ -231,5 +231,5 @@
    ]
   }
  ],
- "finished": "2026-12-16 16:13:37"
+ "finished": "2026-12-17 16:14:02"
 }

@@ -316,6 +316,79 @@ ORDER_EVENT = (r"order (\S*) (.+?) \((\S*)\) (\w+) (\w+) qty (\d+) filled (\d+) 
                " limit " + NUM + r" error NoError .* OCO (\S*) at (\S+)")
 
 
+def submission_aliases(lines, od, ex, issue):
+    """Resolve only return IDs. Keep every callback, fill and OCO on its original ID."""
+    returns = {}
+    for i, line in enumerate(lines):
+        m = re.fullmatch(r"(?:entry return (\S+)|(FPX\S+) returned order) (\S*)", line[24:])
+        if m:
+            returns.setdefault(m[1] or m[2], []).append((i, m[3]))
+
+    aliases = {}
+    db_ids = {str(o[0]) for o in od} | {str(v) for x in ex for v in x[8:10]}
+    for name, outcomes in returns.items():
+        if len(outcomes) != 1:
+            issue("duplicate order return")
+            continue
+        start, temp = outcomes[0]
+        # A different numeric ID is a mismatch, even if padded to 32 digits.
+        if temp.isdigit() or not re.fullmatch(r"[0-9a-f]{32}", temp):
+            continue
+        matches = [o for o in od if o[1] == name]
+        if len(matches) != 1:
+            issue("return name missing or ambiguous")
+            continue
+        final = str(matches[0][0])
+        if temp == final:
+            continue
+        if temp in db_ids:
+            issue("temporary ID conflicts with database")
+            continue
+
+        # Check the whole run, including earlier reservations and repeated callbacks.
+        retained = f"retaining account evidence {name} {temp} Initialized filled 0"
+        token = re.compile(r"\b" + temp + r"\b")
+        observed = seen_final = False
+        for i, line in enumerate(lines):
+            text = line[24:]
+            if i != start and token.search(text):
+                if not (start < i and not seen_final and text == retained):
+                    issue("temporary ID reused or inconsistent evidence")
+                    break
+            if text.startswith("execution ") and " order " + final + " " in text:
+                if i <= start:
+                    issue("execution before temporary return")
+                    break
+                seen_final = True
+            if text.startswith("retaining account evidence " + name + " "):
+                if text != retained and not (seen_final and re.fullmatch(
+                        r"retaining account evidence " + re.escape(name + " " + final) + r" \w+ filled \d+", text)):
+                    issue("inconsistent retained order ID")
+                    break
+            if not text.startswith("order "):
+                continue
+            event = re.fullmatch(ORDER_EVENT, text)
+            if not event:
+                issue("malformed order callback")
+                break
+            oid, label = event[1], event[2]
+            if oid == final and label != name:
+                issue("final order ID used for another name")
+                break
+            if label != name or not oid:
+                continue
+            if oid != final or i <= start:
+                issue("conflicting or earlier final order ID")
+                break
+            observed = seen_final = True
+        else:
+            if observed:
+                aliases[name, temp] = final
+            else:
+                issue("temporary ID missing later final order")
+    return aliases
+
+
 def order_events(lines, group, signal):
     initial = {}
     for line in lines:
@@ -339,7 +412,17 @@ def order_events(lines, group, signal):
     return initial
 
 
-def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, floor, used):
+# The offline reviewer loads a fresh evaluator per run and calls check_trade
+# one reservation at a time. Keep its previously resolved IDs private.
+_review_return_ids = set()
+
+
+def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, floor, used, aliases=None):
+    if aliases is None:
+        aliases = submission_aliases(lines, orders.values(), fills, issue)
+        for _, temp in aliases:
+            need(temp not in _review_return_ids, "temporary ID reused across reservations")
+            _review_return_ids.add(temp)
     marker = parse(r"recovery marker installed for (\S+), entry cutoff CT (\S+)", lines[0])
     slot, signal, side, size, st, tg, deadline, cash0, model0, room = parse(SUBMIT, lines[1])
     if not need(slot in SLOTS, "night slot entry"):
@@ -411,12 +494,11 @@ def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, 
             if any(ev[:2] == (order.id, name) and ev[4] in TERMINAL for ev in later):
                 lines[i] += order.id
     texts = [l[24:] for l in lines]
-    need([t for t in texts if t.startswith("entry return ")] == ["entry return " + signal + " " + entry.id],
-         "entry return")
-    returned = [parse(r"(FPX[1-9]\d*_\S+) returned order (\d+)", l)
-                for l in lines if re.match(r"FPX\S* (?:returned|submission uncertain)", l[24:])]
+    er = [re.fullmatch(r"entry return (\S+) (\S+)", t) for t in texts if t.startswith("entry return ")]
+    need(len(er) == 1 and er[0] and er[0][1] == signal and
+         aliases.get((signal, er[0][2]), er[0][2]) == entry.id, "entry return")
+    returned = []
     attempts = {o.name: o for o in others if o.name.startswith("FPX")}
-    need(len(returned) <= 2, "exit attempts")
     requests, left = {}, qty
     for t in texts:
         if t.startswith("applied "):
@@ -430,17 +512,23 @@ def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, 
             o = attempts.get(name)
             if result.startswith("returned order "):
                 need(o and requests.get(name) == o.qty, "exit quantity")
-            need(o and (result == f"returned order {o.id}" or
-                        result == f"settled, terminal={o.filled} executed={o.filled}" or
-                        (o.status == 1 and result.startswith("refused, "))), "exit outcome")
+                rid = result.removeprefix("returned order ")
+                final = aliases.get((name, rid), rid)
+                need(o and re.fullmatch(r"\d+", final) and final == o.id, "exit return")
+                returned.append((name, final))
+            else:
+                need(o and (result == f"settled, terminal={o.filled} executed={o.filled}" or
+                            (o.status == 1 and result.startswith("refused, "))), "exit outcome")
         elif t.startswith("pending "):
             need(any(t == f"pending {x.id} awaiting entry executions" for x in exits), "pending exit")
         elif t.startswith("retaining account evidence "):
             name, oid, status, n = re.fullmatch(
                 r"retaining account evidence (.+?) (\S*) (\w+) filled (\d+)", t).groups()
+            oid = aliases.get((name, oid), oid)
             need(any(o.name == name and (not oid or oid == o.id) and int(n) <= o.filled and
                      (status not in TERMINAL or (DBSTATE[o.status] == status and int(n) == o.filled))
                      for o in group), "unpaired order")
+    need(len(returned) <= 2, "exit attempts")
     initial = order_events(lines, group, signal)
     protection(entries, others, exits, signal, side, st, tg, returned, initial)
     last = executions(lines, relevant, group, signal, day, qty)
@@ -502,6 +590,7 @@ def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, 
 
 def ledger(state, ex, od, cash):
     rec, segment = state["record"], state["segment"]
+    aliases = submission_aliases(segment, od, ex, issue)
     # Cover the whole open run at each check. Isolate earlier rows by the first trading date
     # and freeze that history on enable. Works for both fresh and previously reconciled DEMO accounts.
     prior_ex = [r for r in ex if trading_day(local_ticks(r[0])) < FIRST]
@@ -615,7 +704,7 @@ def ledger(state, ex, od, cash):
             if text.startswith("retired "):
                 need(sum(l[24:].startswith("submitting ") for l in active) == 1, "duplicate submission")
                 balance, model, daily, cursor = check_trade(active, day, orders, fills, posts, cursor,
-                                                           balance, model, daily, floor, used)
+                                                           balance, model, daily, floor, used, aliases)
                 active = []
         elif text.startswith("prior confirmed close "):
             need(not close_pending, "rollover close mismatch")

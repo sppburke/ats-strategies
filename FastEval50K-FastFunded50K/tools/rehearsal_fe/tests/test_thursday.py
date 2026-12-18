@@ -15,6 +15,10 @@ H = (Path(sys.argv.pop(1)).resolve() if sys.argv[1:] else ROOT) / "rehearsal_fe"
 JOB = H / "fp_5_remove_old_remove.py"
 
 
+SubmissionReturns = runpy.run_path(str(Path(__file__).with_name("test_submission.py")))["SubmissionReturns"]
+SubmissionReturns.source = H / "demo_reconcile2.py"
+
+
 class Instructions(unittest.TestCase):
     def test_only_one_flat_procedure(self):
         book = (H / "RUNBOOK_fe.md").read_text().split("### A-abort")[0]

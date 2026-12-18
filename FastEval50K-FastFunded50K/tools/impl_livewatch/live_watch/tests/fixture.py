@@ -167,6 +167,7 @@ class LiveFixture:
         retire: bool = True,
         leave_working_order: bool = False,
         leave_open_position: bool = False,
+        fpx: bool = False,
     ) -> str:
         self.trade_seq += 1
         self.gate_present = True
@@ -177,7 +178,7 @@ class LiveFixture:
         cutoff_hm = {"night": "08:00", "open": "10:30", "midday": "14:15"}[slot]
         flat_hm = {"night": "08:30", "open": "11:15", "midday": "14:30"}[slot]
         sig = ("FPL" if side == 1 else "FPS") + f"{n}_{n:032x}"
-        oid_e = f"TDV-ORD-E{n}"
+        oid_e = str(700000000100 + 10 * (n-1)) if fpx else f"TDV-ORD-E{n}"
         oid_sl = f"TDV-ORD-SL{n}"
         oid_tp = f"TDV-ORD-TP{n}"
         e_act = "Buy" if side == 1 else "SellShort"
@@ -229,20 +230,27 @@ class LiveFixture:
             return sig
 
         end_ct = dt_ct + timedelta(minutes=5)
+        closer, oid_x = "Profit target", oid_tp
+        target_status = "Cancelled" if fpx else "Filled"
         self.note(
             end_ct,
-            f"order {oid_tp} Profit target ({sig}) {x_act} Filled qty {qty} filled {qty} stop 0 limit {tp_price} error NoError  OCO {oid_e}_1 at {fmt_utc7(ct_to_utc(end_ct))}",
+            f"order {oid_tp} Profit target ({sig}) {x_act} {target_status} qty {qty} filled {0 if fpx else qty} stop 0 limit {tp_price} error NoError  OCO {oid_e}_1 at {fmt_utc7(ct_to_utc(end_ct))}",
         )
         if not leave_working_order:
             self.note(
                 end_ct,
                 f"order {oid_sl} Stop loss ({sig}) {x_act} Cancelled qty {qty} filled 0 stop {sl_price} limit 0 error NoError  OCO {oid_e}_1 at {fmt_utc7(ct_to_utc(end_ct))}",
             )
+        if fpx:
+            closer, oid_x = "FPX1_" + sig, str(int(oid_e) + 3)
+            self.note(end_ct, f"{closer} returned order {oid_x}")
+            self.note(end_ct, f"order {oid_x} {closer} ({sig}) {x_act} Filled qty {qty} filled {qty} "
+                      f"stop 0 limit 0 error NoError  OCO  at {fmt_utc7(ct_to_utc(end_ct))}")
         self.note(
             end_ct,
-            f"execution {oid_tp}_1 order {oid_tp} Profit target {x_act} qty {qty} price {exit_price} signal {sig} at {fmt_utc7(ct_to_utc(end_ct))} commission {fee_side * qty:g}",
+            f"execution {oid_x}_1 order {oid_x} {closer} {x_act} qty {qty} price {exit_price} signal {sig} at {fmt_utc7(ct_to_utc(end_ct))} commission {fee_side * qty:g}",
         )
-        self.note(end_ct, f"applied {oid_tp}_1 on {self.day}, entry qty {qty}, closed {qty}, remaining 0")
+        self.note(end_ct, f"applied {oid_x}_1 on {self.day}, entry qty {qty}, closed {qty}, remaining 0")
         self.note(
             end_ct,
             "signed strategy 0, PositionAccount 0, account row 0, ledger 0, other exposure False: agree",
@@ -260,7 +268,7 @@ class LiveFixture:
         self.cash = new_cash
         self.note(
             end_ct,
-            f"closed {'long' if side == 1 else 'short'} {qty} micros, {entry_price:g} -> {exit_price:g} (Profit target), model {self.model:.2f}, daily {self.daily:.2f} on {self.day}",
+            f"closed {'long' if side == 1 else 'short'} {qty} micros, {entry_price:g} -> {exit_price:g} ({closer}), model {self.model:.2f}, daily {self.daily:.2f} on {self.day}",
         )
         self.seq += 1
         self.note(

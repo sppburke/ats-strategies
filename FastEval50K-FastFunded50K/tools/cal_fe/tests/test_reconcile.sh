@@ -34,3 +34,5 @@ else
   echo "FAIL full CAL evidence expected in run folder, got ${file#"$td"/}"
   exit 1
 fi
+
+python3 -IB "$tools/../tests/test_submission.py"

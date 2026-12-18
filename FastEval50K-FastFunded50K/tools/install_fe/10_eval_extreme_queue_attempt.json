@@ -1,6 +1,6 @@
 [
  {
-  "run_id": "fasteval_eval_extreme_1216_20261216161224030",
+  "run_id": "fasteval_eval_extreme_1217_20261217161248600",
   "strategy_display": "FastEval50K",
   "instrument": "MNQ 12-26",
   "bar_type": "Minute",
@@ -14,7 +14,7 @@
    "ProfitTarget": "3000",
    "MaxMicros": "40",
    "CostPerMicro": "2",
-   "TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1216_20261216161224030.csv",
+   "TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1217_20261217161248600.csv",
    "DrillOnly": "True",
    "DrillAccount": "DEMO1",
    "DrillTimes": "99:99,abc",

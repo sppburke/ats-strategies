@@ -22,8 +22,12 @@ open, VBreak2 at midday, flat at each slot end), then trade the funded account w
 ## The owner's decisions in force (verbatim where quoted; nothing here is re-asked)
 
 - "One combined bot"; "Flat at each end"; "10% version"; "All drills"; "Fix, drill, then buy"; "Yes, $3,025"; random entry delays declined.
-- Sub-agents (13 Dec): "do not use agy neon xhigh anymore for sub agents; you may use astra 6.3 ultra, but only have one sub agent
-  running at a time" (enforced by `lib/agent_run_one.sh`).
+- Sub-agents (17 Dec ~13:08; replaces the 16 Dec agy lane and the 11/13 Dec "astra 6.3 ultra" pin): "make sure to not usage agy
+  neon xhigh anymore for sub agents and that you only use the default multicodex sub agent now going forward".
+  So: Codex only, through the `lib/agent_run_*` lanes on da/da2. Since 17 Dec they pass no model and no effort: the multicodex
+  launcher adds its defaults, nested subagents included (now gpt-6.3-astra, xhigh). `lib/agy_run_one.sh` refuses (exit 4).
+  Earlier, 13 Dec: "do not use agy neon xhigh anymore for sub agents; you may use astra 6.3 ultra, but only have one sub agent
+  running at a time".
 - Funded: "Two-level variant" = preset 11 (7.5% of the room until the floor locks at +$100, then 10%); built and reviewed first.
 - Purchase "After the drills pass": the owner decides again. Nothing is bought by an agent. (16 Dec 15:37: the owner buys on Saturday 19 Dec.)
 - 15 Dec ~17:08: "Tool: OK + disable (Recommended)" (acknowledge NinjaTrader's Order Confirmation notice with conf_ok.py, then disable).
@@ -109,9 +113,65 @@ Wednesday tools + the rename + the old-to-new class switch + the v40/v39 build p
 by R138: **DELTA READY** (no required fixes, 08:07); deployed as byte-identical copies `bot/install_fe` and `bot/rehearsal_fe` (41 files).
 Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_checklist.md`. `install_fe/pins.env` V40 is filled after R137.
 
-## What runs now and next (two lanes: one Codex agent + one agy agent)
+## What runs now and next (Codex lanes only; the agy lane is retired since 17 Dec ~13:08)
 
-**Now (17 Dec 00:30 CT): nothing running; everything below is deployed and verified (LOG.md 22:10-00:30).**
+**Now (17 Dec 20:55 CT): calibration COMPLETE (B6, B7, B8 FEE MODEL VERIFIED, M4); owner decision 27 "Fix in v45 first": I178 + I179 running.**
+- B8: R149 20:20:49-20:25:20, "RESULT: FEE MODEL VERIFIED: VerifiedRoundTurn=1.88 CashOnlyEntryPerMicro=0.94 CostPerMicro=2"; session
+  by-hand check (DB commission/fee 0.0; 50565.08 - 20.50 - 1.88 = 50542.70). R149 §4 finding: DEMO posts each side's 0.94 as four cash
+  changes in ~1 ms (0.35/0.19/0.01/0.39); v44's ordinary cash handling sets closeHint on the 2nd component (can block its own timed and
+  slot-end exits) and CashPathAgrees rejects the exit-side intermediate balances (can block booking). Calibration path unaffected.
+- M4 20:26-20:31: ROW REMOVED OK: cal_m4; independent check 270 rows, no FastEval50K row, enabled [], DEMO flat.
+- Decision 27 (~20:44): "Fix in v45 first (Recommended)". I178 v45 implementation (`bot/impl_v45`, Codex da, one-lane) started 20:46:55;
+  I179 read-only planner (`prompts/I179_v45_plan.md`, Codex da2, parallel lane) started 20:48:03: every v44/fresh-state assumption,
+  the Fri-Tue sequence, owner decision points. Correction: flat tests can't run Friday evening (market closed Fri 16:00 - Sun 17:00);
+  installer step 12 expects fresh DEMO state but the calibration record exists. Record swap HELD until the I179 plan.
+
+**Earlier (17 Dec 20:25 CT): fresh B7 PASSED; B8 chain running R149.**
+- I177 done 19:59 (IMPLEMENTED); session caught one regression the Codex sandbox could not run (live_eval reused `rid`, the run ID,
+  for the return ID -> false "run changed"; renamed `return_id`); deployed 19 files (backups `bot/backup_before_entryret_1217/`);
+  all 24 suites rc=0 (drills still "ALL 8"); fixed CAL reconcile proven on the real data first (206/0). Fresh B7 20:18-20:20: exit 0,
+  RESULT: ALL CHECKS PASSED (CAL RECONCILED 206/0; gross -20.50, execution charges zero, cash-only 1.88 round turn, 0.94 entry side).
+  Next: R149 verdict (`RESULT: FEE MODEL VERIFIED:` in `reports/R149_cal_evidence.md`; the chain checks it), then M4
+  (`bash bot/session_off/session_remove_fe.sh <R> cal_m4` + J fp_5_remove_old_check.py 300), then the record swap
+  (`cd bot/impl_recswap && bash recswap/record_swap_fe.sh cal_recovery_20261218`, before Sun ~16:45, outside guard windows).
+
+**Earlier (17 Dec 19:45 CT): calibration done; B7 failed on a checker assumption; owner decision 26 fix round I177.**
+- Flat tests A2-A13 ALL PASSED with v44 (17:00-17:21; R1 f28e2de1..., R2 f3d896ad565d4dcdb59fcde3d6188cae = PREV_RUN, route r2).
+- Calibration (run folder `bot/cal_fe/run_20261217`): B0 (17 settings) and the chain, B1 17:31, B2 enable once 18:06:58-18:11:20 (ROW ON: cal,
+  enable.ok), B3 18:11:55 (clean start PASS, R3 = `3d1908efa9ea4bbb8bae5d40e043288a`, RECONCILED, flat, 5 executions, 50565.08).
+  END 18:30:35 NORMAL (cal_done PASS, no HOLD): one micro long 18:30:00 @27465.25, stop loss 18:30:13 @27455.00; execution commission
+  $0.00 both; cash 50565.08 -> 50564.14 (entry) -> 50542.70 = loss 20.50 + 1.88 through cash (0.94 per side, as 15 Dec). B6 SESSION
+  OFF OK 18:35:47 (row off, ALL RUNS STOPPED, flat, no working order; R3 recovery required=True as expected for the swap).
+  ats-buildsnap recreated 18:4x (transient: stop deletes it; command in memory `transient-timers-vanish-on-stop`).
+- B7 FAILED 18:38:55 (attempt `b7_attempts/20261217_183650_lev_mqnx`, RESULT: OWNER DECIDES; chain B8 stopped by design): 205/206
+  checks passed; failed "one entry return line: the pending signal and the entry order ID". Cause verified: v44 logs `entry return`
+  right after submission (src 3064; OrderObservation Id = o.OrderId, 1693) while the order is Initialized with a temporary 32-hex ID;
+  0.1 s later the same named order is 747786120100 (DB Orders Id 7616 / OrderId 747786120100; no DB column holds the temporary ID).
+  Same assumption in rehearsal_fe + cal_fe/tools demo_reconcile2.py, drills/drill_reconcile.py, ord_fe + ord_ff state_eval.py,
+  impl_livewatch live_eval.py, and for FPX "returned order" lines (src 6518).
+- Owner decision 26 (~19:35): "Fix everywhere, rerun B7 (Recommended)". I177 (`prompts/I177_entryret.md`, folder
+  `bot/impl_entryret`, unit ats-lane-I177_entryret, Codex da, multicodex defaults) started 19:41. Then: verify old vs new, deploy with
+  backups, `bash NOTES/run_all_suites.sh` (24), ONE fresh supervised B7 (`bash cal_fe/cal_morning.sh run_20261217/cal.env`, exit 0 +
+  ALL CHECKS PASSED), restart the chain (`systemd-run --user --unit=ats-chain-b8 --collect bash cal_fe/chain_b8.sh <R>`), R149, M4, record
+  swap before Sun ~16:45. Friday fallback timer ats-cal-morning stays (poll returns 2 while morning_failed exists).
+
+**Earlier (17 Dec 16:30 CT): Thursday sequence on v44 (PLAN_1217_thursday.md; LOG.md 14:36 onward).**
+- A0 (stage v44, pin 5457cd1b...), A0a (old state unchanged, ALL RUNS STOPPED) and A0b (no DEMO FastPass50K/FastEval50K row) PASSED 14:36-14:38.
+- A1 PASSED: installer 16:00:22-16:14:30, exit 0, log `install_fe/install_run_160022.log` (Wednesday's 160024 kept, copy in
+  `change_records/install_run_160024_wed1216.log`). v43 f46772fd replaced by v44 5457cd1b; FastPass50K.cs left in place; DLL module
+  7a72e383; loaded module id seeded from the first baseline attempt: `1697bf0c-e3e9-4c67-b55a-407f358093bb` (`install_fe/10_loaded_mvid.txt`);
+  both regressions IDENTICAL; step 12 RECONCILED (orders 9, executions 5, cash 50565.08, flat, no working order), DEMO files 0.
+- A2 PASSED 16:24:51 (ROW READY (disabled): flat, 271 rows). Next: A3-A13 from 17:00 (FLAT_fe_checklist.md), then
+  `systemctl --user stop ats-buildsnap.timer`, B0 + chain_b8 + B1 by 18:05, B2 18:06, calibration drill 18:30 (cal_fe/RUNBOOK_cal_fe.md).
+
+**Earlier (17 Dec 09:25 CT).** 09:00 wake done: overnight rounds confirmed deployed; full combined run on copies of the 17 deployed kits
+(`bash NOTES/run_all_suites.sh`, 24 suites): 21 passed, 3 TEST-ONLY breaks fixed, proved old-vs-new and deployed 09:22 (drills enable fixture
+dated 16 Dec vs the real clock; flat-env test vs I174's stricter stderr check; drillrec test using the retired END name D1_OPEN_HANDOFF);
+no production file changed (backlog 12-13, LOG 09:00-09:22). Clock sweep (`NOTES/clock_sweep.sh`) of all suites at Thu 18:15 .. Tue
+15:35: no other fixture expires before its day (livewatch test_10/13 fail under libfaketime even at offset +0: tool artefact).
+Next: 14:35 wake (staging v44 per PLAN_1217_thursday.md).
+
+**Earlier (17 Dec 00:30 CT): nothing running; everything below is deployed and verified (LOG.md 22:10-00:30).**
 - Read-only preflights I168 (Thursday) and I169 (Sunday-Monday) found ~60 items; fixed and deployed: I170a (flat checklist A2-A13
   executable, removal job no-fallback), I170b (cal.env validator `cal_fe/check_env.py`, enable deadline, strict B7 with attempt folders,
   B6/M4 bound to R3, B8 pack builder), I171 (record swap: fresh account view before the write, normal B6/M4 only, cash-only proof),
@@ -121,8 +181,11 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
   `--b8`). Session-side: plan, wake prompts (+ Fri 16:05 record-swap wake), state doc, B8 prompt.
 - Windows PowerShell 5.1 check on a7-max (00:17, synthetic folder): PS51 ALL PASS for the record swap and the drill installer.
 - Deferred to the backlog: shared `box/a7/job.sh` exit/name handling (items 10), watch trading-time logic 6.2/6.3, two clock-dependent
-  tests that fail around midnight (item 11; also drills' "clean enable skips notice"/"documented notice" after midnight).
-- Owner question still open (below): P7 for the DEMO drills.
+  tests that fail around midnight (item 11). The drills "clean enable" pair was NOT a midnight artefact: fixed 09:22 (item 12).
+- P7 for the DEMO drills: answered ~13:27, waived for Monday's DEMO drills only (decision 25).
+- 13:17: owner ~13:08: no more agy sub-agents; only the default multicodex sub-agent (see the decisions in force). The four Codex
+  lanes no longer pin a model or effort (backups `lib/*.before_defaults_1217`). `lib/agy_run_one.sh` refuses with exit 4 (backup
+  `.before_retire_1217`).
 
 **Now (16 Dec 21:15 CT).** Lanes in use tonight: Codex da and da2 through the outer-bwrap lanes `lib/agent_run_par_bw.sh` /
 `lib/agent_run_one_bw.sh` (a stale removable-drive automount broke plain bwrap ~20:30; owner stopped it ~20:42) and agy
@@ -139,7 +202,7 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 - Drills without the owner DEPLOYED `bot/drills/` (I163b + I165 + R159 fixes I167, verified; LOG.md ~22:45): protected open
   positions keep their bracket and the switch; `drills/bracket_watch.sh` watches read-only until the bracket closes them; D2 deferred
   after 19:15 if D1 is still open; cancel/close tools owner-request only. All kits pass together (drills 8/8, ord, readiness, cal, session_off).
-- OPEN OWNER QUESTION (ask with AskUserQuestion when the owner is next present; found 16 Dec ~23:10 by the read-only preflight
+- ANSWERED 17 Dec ~13:27 (decision 25: "Waive P7 for DEMO (Recommended)"). Was an open owner question, found 16 Dec ~23:10 by the read-only preflight
   I169 D1): the drill runbook's P7 requires a tested independent route to inspect and control the DEMO account while the
   Simulation connection is cut (D1) or NinjaTrader is down (D2). NinjaTrader's simulated account has no route outside
   NinjaTrader; protection during the fault is the bracket held in NinjaTrader's simulation. Options: waive P7 for the DEMO drills
@@ -152,6 +215,7 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
   lane 1 = Codex via `lib/agent_run_one.sh` (da/da2, one at a time); lane 2 = agy via `lib/agy_run_one.sh` (gemini-4-neon-xhigh, one
   at a time, `agy --sandbox` inside a read-only bubblewrap: only its bot/impl_* or bot/review_* folder and ~/.gemini are writable,
   its commands have no network). agy's own AGENTS.md routes subagent work to multicodex: every agy prompt forbids starting agents.
+  **Lane 2 (agy) is revoked: owner 17 Dec ~13:08 (see the decisions in force).**
 - The agent slot `lib/agent_run_one.sh` is pinned to Codex da or da2 (owner 16 Dec: "No, use da and da2 only"; AGENT_PROFILE
   chooses, otherwise the lower weekly use). Other projects of the owner also use da/da2.
 - Units (16 Dec ~09:48): Codex lane: `ats-chain-v42` (I126 = FastEval50K v42, the shared multi-micro round: RFF2 §§4-5 for the
@@ -211,7 +275,7 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
    the session; tools never switch anything off. Order: one-micro, then multi-micro, then "All drills" (14 Dec: connection cut +
    NinjaTrader restart during demo trades, forward/paper charts closed/restored). Target start Thursday evening after the 16:00 check.
 7. ~13:44 "fix ASAP, doing as much work as you can in parallel, i want this completed ASAP": parallel lanes (Codex one-lane +
-   Codex parallel lane `lib/agent_run_par.sh` on da/da2 + agy), superseding 09:31 "Keep one at a time" for Codex.
+   Codex parallel lane `lib/agent_run_par.sh` on da/da2 + agy), superseding 09:31 "Keep one at a time" for Codex. agy revoked 17 Dec.
 8. ~14:40 drills: "Present both evenings (Recommended)" (first two eligible Sun-Thu evenings after the ordinary sessions reconcile;
    owner present ~18:15-19:30 CT, switches the ordinary row off, gives D2's restart consent in the session that evening) and "Use the
    defaults (Recommended)" (18:30 entry, one long micro, 90 s, 60 s cut, 30 s down, one HOLD request, no observation-only start, repeat
@@ -265,6 +329,21 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 24. ~21:28 extra HOLD: "Pre-authorize one more": if D1 used its one HOLD request but then ended fully settled (flat, reconciled,
    released), the session records ONE extra HOLD allowance for D2 that evening (`owner_extra_hold.ok`, exact format of
    drills/hold_request.py, with this decision saved beside it); never otherwise.
+25. 17 Dec ~13:27 P7 (drills): "Waive P7 for DEMO (Recommended)". For Monday 21 Dec's DEMO drills only, the runbook P7 requirement
+   of a tested independent route to inspect and control the DEMO account during the cut (D1) and the restart (D2) is waived:
+   NinjaTrader's simulated account has no route outside NinjaTrader, and during the fault the bracket in its simulation protects it.
+   The session watches throughout and stops on anything unexpected. The rest of P7 stands: all eight offline suites must pass.
+   `owner_recovery.ok` keeps its exact format (`supervised_ct=<evening>`, checked by drill_conn.sh:60 and nt_restart_drill.sh:17)
+   and records the P7 check under this waiver. The session notes the waiver in LOG.md at D1-0 and D2-0. Never for anything live.
+26. 17 Dec ~19:35 B7 failure (entry return ID check): "Fix everywhere, rerun B7 (Recommended)". One Codex fix round (default multicodex
+   lane) for all six checker copies: accept the submission-time ID only if it is that order's single return line and the same uniquely
+   named order then appears with its final ID; tonight's real line shape becomes a test case (synthetic values); all 24 suites must pass.
+   Then one fresh supervised B7, the B8 chain (its R149 review also sees the change), row removal (M4) and the record swap. No other re-review.
+27. 17 Dec ~20:44 R149's ordinary-session finding (v44 misreads DEMO's four-part fee postings): "Fix in v45 first (Recommended)". One
+   Codex fix round on the default lane: tonight's exact four-part postings become a replay test; a burst of fee components counts as one
+   posting; every other cash check stays; then one scoped review; then the v45 install (Friday's 16:00 break) and its tests, then the record
+   swap; Sunday's ordinary session runs on v45; the round checks whether the 17 Dec v44 calibration evidence still counts for v45 (if not:
+   back to the owner). Session correction: flat tests cannot run Friday evening (market closed until Sunday 17:00); sequence per I179.
 
 Thursday 17 Dec: see `NOTES/PLAN_1217_thursday.md` (morning switch-off and B7/B8, the 16:00 FastFunded50K v4 Analyzer check, the owner questions after B8).
 

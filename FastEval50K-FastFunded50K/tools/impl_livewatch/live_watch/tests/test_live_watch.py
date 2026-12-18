@@ -1272,5 +1272,82 @@ class LiveWatchTests(unittest.TestCase):
                 self.assertEqual(p.stderr, "")
 
 
+def submission_case(fpx, case, reason):
+    def test(self):
+        fx = LiveFixture()
+        signal = fx.trade(qty=1, fpx=True, exit_price=25005)
+        temp = "9f00e1d2c3b4a5968778695a4b3c2d1e"
+        name = "FPX1_" + signal if fpx else signal
+        prefix = name + " returned order " if fpx else "entry return " + name + " "
+        i = next(i for i, l in enumerate(fx.log) if l[24:].startswith(prefix))
+        ret, filled = fx.log[i:i+2]
+        oid = ret.split()[-1]
+        retained = ret[:24] + f"retaining account evidence {name} {temp} Initialized filled 0"
+        submitted = filled.replace("Filled qty 1 filled 1", "Submitted qty 1 filled 0")
+        rows = [ret.replace(oid, temp), retained, submitted, submitted.replace("Submitted", "Accepted"), filled]
+        if case == "no_evidence":
+            rows.remove(retained)
+        elif case == "wrong_return":
+            wrong = "FPX2_" + signal if fpx else "FPL9_" + "c"*32
+            rows[0] = rows[0].replace(name, wrong)
+        elif case == "mixed":
+            null = (name + " returned null, requires terminal acknowledgement and executions"
+                    if fpx else prefix + "null")
+            rows.insert(0, ret[:24] + null)
+        elif case == "other_name":
+            rows[1] = retained.replace(name, "Other")
+        elif case == "duplicate":
+            rows.insert(0, rows[0])
+        elif case == "late":
+            rows.insert(-1, retained)
+        elif case == "different":
+            rows[1] = retained.replace(temp, "a"*32)
+        elif case == "state":
+            rows[1] = retained.replace("Initialized", "Submitted")
+        elif case == "missing":
+            rows = rows[:2]
+        elif case == "earlier":
+            rows.insert(0, submitted)
+        elif case == "ambiguous":
+            rows[3] = rows[3].replace(oid, "700000000199")
+        elif case == "numeric":
+            rows = [ret.replace(oid, "700000000199"), filled]
+        elif case == "collision":
+            fx.log = [l.replace("TDV-ORD-SL1", temp) for l in fx.log]
+        elif case == "execution":
+            fx.log = [l.replace("700000000103_1", temp) for l in fx.log]
+        fx.log[i:i+2] = rows
+        if case == "reuse":
+            sig2 = fx.trade(dt_ct=datetime(2026, 12, 21, 9, 45), fpx=True)
+            j = next(i for i, l in enumerate(fx.log) if "entry return " + sig2 in l)
+            fx.log[j] = fx.log[j].rsplit(" ", 1)[0] + " " + temp
+
+        now = datetime(2026, 12, 21, 11, 20)
+        result = subprocess.run(
+            [sys.executable, "-IB", KIT_DIR / "live_eval.py", "--bot", fx.bot, "--slot", "open",
+             "--now-utc", fmt_utc7(ct_to_utc(now)), "--shortened-file", KIT_DIR / "shortened.txt",
+             "--evidence-dir", self.run_dir],
+            input=fx.render_state_read(now), text=True, capture_output=True)
+        output = result.stdout + result.stderr + (self.run_dir / "evidence.json").read_text()
+        self.assert_no_leaks(output, [temp])
+        self.assertEqual(result.returncode, int(reason is not None), result.stdout)
+        self.assertIn(reason or "LIVE OK", result.stdout)
+    return test
+
+
+for fpx in (False, True):
+    for case, reason in {
+        "wrong_return": "missing or ambiguous terminal order", "mixed": "duplicate order return",
+        "valid": None, "no_evidence": None, "other_name": "temporary ID reused",
+        "duplicate": "duplicate order return", "late": "temporary ID reused",
+        "different": "inconsistent retained", "state": "temporary ID reused",
+        "numeric": "FPX return mismatch" if fpx else "entry return mismatch",
+        "missing": "missing or ambiguous terminal order", "earlier": "conflicting or earlier",
+        "ambiguous": "conflicting or earlier", "collision": "temporary ID reused",
+        "execution": "temporary ID reused", "reuse": "temporary ID reused",
+    }.items():
+        setattr(LiveWatchTests, "test_submission_" + ("fpx_" if fpx else "entry_") + case, submission_case(fpx, case, reason))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

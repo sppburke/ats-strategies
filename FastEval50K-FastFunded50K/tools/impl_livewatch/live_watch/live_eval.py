@@ -225,6 +225,18 @@ ALLOWED_REASONS = frozenset(
         "slot boundary",
         "orphan trade event",
         "order evidence",
+        "duplicate order return",
+        "missing or ambiguous terminal order",
+        "ambiguous temporary order IDs",
+        "temporary ID reused or inconsistent evidence",
+        "execution before temporary return",
+        "inconsistent retained order ID",
+        "malformed order callback",
+        "final order ID used for another name",
+        "conflicting or earlier final order ID",
+        "temporary ID missing later final order",
+        "entry return mismatch",
+        "FPX return mismatch",
         "HOLD",
         "manual HOLD",
         "safety fault",
@@ -371,6 +383,87 @@ def parse_frac(val):
     return int(m.group(1)), int(m.group(2))
 
 
+def submission_aliases(lines, issue):
+    """Resolve only return IDs. Keep every callback, fill and OCO on its original ID."""
+    returns = {}
+    for i, line in enumerate(lines):
+        m = re.fullmatch(r"(?:entry return (\S+)|(FPX\S+) returned order) (\S*)", line[24:])
+        if m:
+            returns.setdefault(m[1] or m[2], []).append((i, m[3]))
+        elif re.match(r"FPX\S+ returned null\b", line[24:]):
+            # A null outcome cannot accompany a second return for this attempt.
+            returns.setdefault(line[24:].split()[0], []).append((i, ""))
+
+    aliases = {}
+    # Live has terminal callbacks instead of database rows.
+    finals = {}
+    for line in lines:
+        event = ORDER_RE.fullmatch(line[24:])
+        if event and event[1] and event[5] in TERMINAL_ORDER_STATES:
+            finals.setdefault(event[2], set()).add(event[1])
+    for name, outcomes in returns.items():
+        if len(outcomes) != 1:
+            issue("duplicate order return")
+            continue
+        start, temp = outcomes[0]
+        # A different numeric ID is a mismatch, even if padded to 32 digits.
+        if temp.isdigit() or not re.fullmatch(r"[0-9a-f]{32}", temp):
+            continue
+        matches = finals.get(name, set())
+        if len(matches) != 1:
+            issue("missing or ambiguous terminal order")
+            continue
+        final, = matches
+        if temp == final:
+            continue
+        if re.fullmatch(r"[0-9a-f]{32}", final) and not final.isdigit():
+            issue("ambiguous temporary order IDs")
+            continue
+
+        # Check the whole run, including earlier reservations and repeated callbacks.
+        retained = f"retaining account evidence {name} {temp} Initialized filled 0"
+        token = re.compile(r"\b" + temp + r"\b")
+        observed = seen_final = False
+        for i, line in enumerate(lines):
+            text = line[24:]
+            if i != start and token.search(text):
+                if not (start < i and not seen_final and text == retained):
+                    issue("temporary ID reused or inconsistent evidence")
+                    break
+            if text.startswith("execution ") and " order " + final + " " in text:
+                if i <= start:
+                    issue("execution before temporary return")
+                    break
+                seen_final = True
+            if text.startswith("retaining account evidence " + name + " "):
+                if text != retained and not (seen_final and re.fullmatch(
+                        r"retaining account evidence " + re.escape(name + " " + final) + r" \w+ filled \d+", text)):
+                    issue("inconsistent retained order ID")
+                    break
+            if not text.startswith("order "):
+                continue
+            event = ORDER_RE.fullmatch(text)
+            if not event:
+                issue("malformed order callback")
+                break
+            oid, label = event[1], event[2]
+            if oid == final and label != name:
+                issue("final order ID used for another name")
+                break
+            if label != name or not oid:
+                continue
+            if oid != final or i <= start:
+                issue("conflicting or earlier final order ID")
+                break
+            observed = seen_final = True
+        else:
+            if observed:
+                aliases[name, temp] = final
+            else:
+                issue("temporary ID missing later final order")
+    return aliases
+
+
 def reconcile_orders(tr, need):
     """Use terminal callbacks in this reservation in place of the ordinary evaluator's DB rows."""
     signal = tr["signal"]
@@ -402,9 +495,14 @@ def reconcile_orders(tr, need):
     need(len(entries) == 1, "order evidence")
     if len(entries) == 1:
         entry = entries[0]
-        need(entry.qty == tr["qty_req"] and not entry.oco and len(tr["returns"]) == 1, "order evidence")
+        need(entry.qty == tr["qty_req"] and not entry.oco, "order evidence")
+        need(len(tr["returns"]) == 1, "entry return mismatch")
         for index, returned in tr["returns"]:
-            need(returned == entry.oid or (not returned and last_event[entry.oid] >= index), "order evidence")
+            need(returned == entry.oid or (not returned and last_event[entry.oid] >= index), "entry return mismatch")
+
+    for name, returned in tr["exit_returns"]:
+        matches = [o for o in orders.values() if o.name == name]
+        need(len(matches) == 1 and matches[0].oid == returned, "FPX return mismatch")
 
     fills = tr["execs"]
     entry_fills = {x.eid: x for x in fills if not x.link}
@@ -1024,6 +1122,7 @@ def evaluate(args, raw_text: str):
                     posts[seq_i] = val_f
 
     # Track order states, executions, exposure, reservations, and accounting
+    aliases = submission_aliases(segment, add)
     working_orders = 0
     seen_terminal = set()
     seen_execs = {}
@@ -1226,6 +1325,7 @@ def evaluate(args, raw_text: str):
                     "qty_req": None,
                     "orders": [],
                     "returns": [],
+                    "exit_returns": [],
                     "execs": [],
                     "applied": {},
                     "expected": None,
@@ -1259,8 +1359,15 @@ def evaluate(args, raw_text: str):
                         )
             elif txt.startswith("entry return "):
                 prefix = "entry return " + active_trade["signal"] + " "
-                need(txt.startswith(prefix), "order evidence")
-                active_trade["returns"].append((len(active_trade["orders"]), txt.removeprefix(prefix)))
+                need(txt.startswith(prefix), "entry return mismatch")
+                # Session fix 17 Dec: not "rid" (the run ID of this function, saved as run_sha256).
+                return_id = txt.removeprefix(prefix)
+                final = aliases.get((active_trade["signal"], return_id), return_id)
+                active_trade["returns"].append((len(active_trade["orders"]), final))
+            elif re.match(r"FPX\S* returned order", txt):
+                m = re.fullmatch(r"(FPX[1-9]\d*_" + active_trade["signal"] + r") returned order (\S+)", txt)
+                if need(m, "FPX return mismatch"):
+                    active_trade["exit_returns"].append((m[1], aliases.get((m[1], m[2]), m[2])))
             elif txt.startswith("applied "):
                 m = APPLIED_RE.fullmatch(txt)
                 applied = active_trade["applied"]

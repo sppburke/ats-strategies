@@ -492,8 +492,12 @@ grep -E '^(drill arithmetic:|RESULT:)' "$dir/reconcile_POST.XXXXXX"
         self.success()
 
     def test_d1_handoff_end(self):
+        # Since I173 D1_OPEN_HANDOFF is a HOLD code only (drills/QUESTIONS_drills.md Q7); the drills gate refuses it as END.
         self.fixture(manual=True, outcome="D1_OPEN_HANDOFF")
-        self.success()
+        self.invoke("route")
+        self.assertFalse((self.folder/"calls").exists())
+        self.assertFalse(self.archive.exists())
+        self.assertEqual(self.record.read_bytes(), self.old)
 
     def test_d1_terminal_failed(self):
         self.fixture(terminal="FAILED")

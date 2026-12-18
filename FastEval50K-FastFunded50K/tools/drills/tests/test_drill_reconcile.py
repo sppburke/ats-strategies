@@ -236,7 +236,7 @@ def t_d1_stop_unverified(td):
     return rc != 0 and "POSTING UNVERIFIED" in out and ACCT not in out, (rc, out[-300:])
 
 
-def t_d1_owner_manual_close_verified_fees(td):
+def t_d1_owner_manual_close_verified_fees(td, submission=(), reason=None):
     orders = PRE_ORDERS + [
         ("900001", SIG_L, 0, 1, 1, 1, 2, "", 0.0, 0.0, ct_to_ticks("2026-12-18 18:30:01"), INSTR, 21000.0),
         ("900002", "Stop loss", 2, 4, 1, 0, 1, "900001_1", 0.0, 20990.0, ct_to_ticks("2026-12-18 18:46:10"), INSTR, 0.0),
@@ -248,8 +248,12 @@ def t_d1_owner_manual_close_verified_fees(td):
         (ct_to_ticks("2026-12-18 18:46:10"), 0, 1, 1, 21005.0, 0.0, 0.0, "", "900004", "900004_1", 1, INSTR),
     ]
     rec = dict(PRE_REC, status="RECOVERY", recoveryRequired="1", pendingSignal=SIG_L, pendingDate=DAY)
-    docs, vp = make_env(td, orders=orders, execs=execs, cash=50698.70, rec_fields=rec, log_lines=d1_log())
+    log = d1_log()
+    log[4:4] = submission
+    docs, vp = make_env(td, orders=orders, execs=execs, cash=50698.70, rec_fields=rec, log_lines=log)
     rc, out = run_rec(td, docs, vp, mode="POST", kind="D1", side="1", vrt="1.88", pre_json=PRE_JSON)
+    if reason:
+        return rc == 1 and "FAIL " + reason in out, rc
     if mutate=="missing manual evidence": return rc!=0,rc
     return rc == 0 and "RESULT: RECONCILED" in out and "fee_check_ok=True" in out, (rc, out[-300:])
 
@@ -369,6 +373,19 @@ for nm, fn in [
     ("POST rejects verified fee mismatch", t_reject_verified_fee_mismatch),
 ]:
     test(nm, fn)
+
+temp = "ab19" * 8
+post_return = [
+    f"2026-12-18 18:30:00.217 entry return {SIG_L} {temp}",
+    f"2026-12-18 18:30:00.220 retaining account evidence {SIG_L} {temp} Initialized filled 0",
+    f"2026-12-18 18:30:00.320 order 900001 {SIG_L} () Buy Submitted qty 1 filled 0 stop 0 limit 0 error NoError  OCO  at 2026-12-18T18:30:00.3200000",
+]
+test("POST preserves an entry null return", lambda td: t_d1_owner_manual_close_verified_fees(
+    td, [post_return[0].replace(temp, "null")]))
+test("POST accepts a confirmed temporary entry ID", lambda td: t_d1_owner_manual_close_verified_fees(td, post_return))
+test("POST requires a later callback for temporary ID", lambda td: t_d1_owner_manual_close_verified_fees(
+    td, post_return[:2], "temporary ID missing later final order"))
+
 
 def pre_missing(td):
     docs,vp=make_env(td,orders=PRE_ORDERS,execs=PRE_EXECS,cash=50690.58,rec_fields=PRE_REC,log_lines=[])

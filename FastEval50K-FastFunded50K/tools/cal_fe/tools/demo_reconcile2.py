@@ -210,6 +210,95 @@ def cash_of(view):
 DBSTATE = {1: "Cancelled", 2: "Filled"}   # established from the 15 Dec rows the Orders tab shows Cancelled / Filled (R102 7.9)
 DBACTION = {0: "Buy", 1: "Buy to cover", 2: "Sell", 3: "Sell short"}   # NinjaTrader OrderAction; 0/2 checked against the tab on 15 Dec
 DBTYPE = {0: "Limit", 1: "Market", 2: "MIT", 3: "Stop Limit", 4: "Stop Market"}   # NinjaTrader OrderType; 0/1/4 checked on 15 Dec
+
+# v44 OnOrderUpdate. Only a full callback can prove the transition to a final ID.
+NUM = r"-?[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?"
+ORDER_EVENT = (r"order (\S*) (.+?) \((\S*)\) (\w+) (\w+) qty (\d+) filled (\d+) stop (" + NUM +
+               r") limit (" + NUM + r") error NoError .* OCO (\S*) at (\S+)")
+
+
+def submission_aliases(lines, od, ex, ts, issue):
+    """Resolve only return IDs. Keep every callback, fill and OCO on its original ID."""
+    returns = {}
+    for i, line in enumerate(lines):
+        m = re.fullmatch(r"(?:entry return (\S+)|(FPX\S+) returned order) (\S*)", line[24:])
+        if m:
+            returns.setdefault(m[1] or m[2], []).append((i, m[3]))
+
+    aliases = {}
+    db_ids = {str(o[0]) for o in od} | {str(v) for x in ex for v in x[8:10]}
+    for name, outcomes in returns.items():
+        if len(outcomes) != 1:
+            issue("duplicate order return")
+            continue
+        start, temp = outcomes[0]
+        # A different numeric ID is a mismatch, even if padded to 32 digits.
+        if temp.isdigit() or not re.fullmatch(r"[0-9a-f]{32}", temp):
+            continue
+        matches = [o for o in od if o[1] == name]
+        if len(matches) != 1:
+            issue("return name missing or ambiguous")
+            continue
+        final = str(matches[0][0])
+        if temp == final:
+            continue
+        if temp in db_ids:
+            issue("temporary ID conflicts with database")
+            continue
+
+        # Check the whole run, including earlier reservations and repeated callbacks.
+        retained = f"retaining account evidence {name} {temp} Initialized filled 0"
+        token = re.compile(r"\b" + temp + r"\b")
+        observed = seen_final = False
+        for i, line in enumerate(lines):
+            text = line[24:]
+            if i != start and token.search(text):
+                if not (start < i and not seen_final and text == retained):
+                    issue("temporary ID reused or inconsistent evidence")
+                    break
+            if text.startswith("execution ") and " order " + final + " " in text:
+                if i <= start:
+                    issue("execution before temporary return")
+                    break
+                seen_final = True
+            if text.startswith("retaining account evidence " + name + " "):
+                if text != retained and not (seen_final and re.fullmatch(
+                        r"retaining account evidence " + re.escape(name + " " + final) + r" \w+ filled \d+", text)):
+                    issue("inconsistent retained order ID")
+                    break
+            if not text.startswith("order "):
+                continue
+            event = re.fullmatch(ORDER_EVENT, text)
+            if not event or not re.match(ts, line):
+                issue("malformed order callback")
+                break
+            oid, label = event[1], event[2]
+            if oid == final and label != name:
+                issue("final order ID used for another name")
+                break
+            if label != name or not oid:
+                continue
+            if oid != final or i <= start:
+                issue("conflicting or earlier final order ID")
+                break
+            link = name.split("_", 1)[1] if name.startswith("FPX") and "_" in name else ""
+            order = matches[0]
+            action = {0: "Buy", 1: "BuyToCover", 2: "Sell", 3: "SellShort"}.get(order[2])
+            if (event[3] != link or event[4] != action or event[5] == "Rejected" or
+                    int(event[6]) != order[4] or int(event[7]) > order[5] or
+                    float(event[8]) != order[9] or float(event[9]) != order[8] or
+                    event[10] != (order[7] or "")):
+                issue("return order callback mismatch")
+                break
+            observed = seen_final = True
+        else:
+            if observed:
+                aliases[name, temp] = final
+            else:
+                issue("temporary ID missing later final order")
+    return aliases
+
+
 def run():
     # ACCOUNT (R107 2.3): the account and database part only, for install step 12 while the v3 record is still in place
     if MODE not in ("FLAT", "CAL", "ACCOUNT") or (MODE != "ACCOUNT" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", DAY)):
@@ -364,18 +453,19 @@ def run():
                cutoff == _dt.strptime(DAY + " 15:30:00", "%Y-%m-%d %H:%M:%S") and tsub <= cutoff, str(cutoff))
             ok("hold deadline = submission + 10 minutes (CT deadline in the submission line)",
                deadline is not None and _td(minutes=10) - tol <= deadline - tsub.replace(microsecond=0) <= _td(minutes=10) + tol, (str(tsub), str(deadline)))
+        aliases = submission_aliases(seg, od, ex, TS, lambda reason: ok(reason, False))
         # R109 2.10: every outcome-like FPX line is parsed strictly first; malformed, null, uncertain, other-signal or repeated outcomes fail.
         # Diagnostics ("exit (...) submission uncertain, awaiting FPX...", "checking FPX...") do not put the FPX name before the outcome.
         fpx_pat = re.compile(r"FPX([1-9][0-9]*)_" + re.escape(sig))
         like = [(l, mm) for l in seg for mm in [re.search(r"(FPX\S*) (returned|submission uncertain)", l)] if mm]
-        strict = re.compile(r"(FPX[1-9][0-9]*_" + re.escape(sig) + r") (returned order (\d{6,})|returned null, requires terminal acknowledgement and executions|submission uncertain: .+)$")
+        strict = re.compile(r"(FPX[1-9][0-9]*_" + re.escape(sig) + r") (returned order (\d{6,}|[0-9a-f]{32})|returned null, requires terminal acknowledgement and executions|submission uncertain: .+)$")
         parsed = [(l, strict.match(l[mm.start():].rstrip())) for l, mm in like]
         ok("every FPX outcome line well formed and for the pending signal", all(p_ for _, p_ in parsed), [l[24:80] for l, p_ in parsed if not p_][:2])
         outs = [(lt(l), p_.group(1), p_.group(2), p_.group(3)) for l, p_ in parsed if p_]
         names = [n for _, n, _, _ in outs]; rids = [i for _, _, _, i in outs if i]
         ok("at most two FPX outcomes, each attempt name once, distinct returned IDs", len(outs) <= 2 and len(set(names)) == len(names) and len(set(rids)) == len(rids), (len(outs), len(set(names)), len(rids)))
         ok("no FPX returned null or uncertain (those need a separate stopped reconciliation)", all(o.startswith("returned order") for _, _, o, _ in outs), [(n[:6], o[:16]) for _, n, o, _ in outs])
-        returned = sorted((n, i) for _, n, o, i in outs if o.startswith("returned order"))
+        returned = sorted((n, aliases.get((n, i), i)) for _, n, o, i in outs if o.startswith("returned order"))
         if deadline is not None:
             ok("every FPX outcome at or after the hold deadline", all(t_ >= deadline - tol for t_, _, _, _ in outs), [str(t_) for t_, _, _, _ in outs])
         holds = [l for l in seg if re.match(TS + r"HOLD: ", l)]
@@ -394,7 +484,7 @@ def run():
         ok("every execution line in the run well formed", all(m_ for _, m_ in xl), [l[24:90] for l, m_ in xl if not m_][:2])
         fpx = [o for o in new_od if fpx_pat.fullmatch(o[1] or "")]
         ok("FPX orders = the run's returned-order outcomes, one order per name", sorted((o[1], str(o[0])) for o in fpx) == returned and len({o[1] for o in fpx}) == len(fpx),
-           (sorted(o[1][:6] for o in fpx), [(n[:6], i) for n, i in returned]))
+           (sorted(o[1][:6] for o in fpx), [n[:6] for n, _ in returned]))
         # ---- the executions and orders ----
         entries = [r for r in new_ex if r[1] == 1 and r[2] == 0]; exits = [r for r in new_ex if r[2] == 1 and r[1] == 0]
         ok("exactly two new executions: one entry and one exit", len(new_ex) == 2 and len(entries) == 1 and len(exits) == 1, (len(new_ex), len(entries), len(exits)))
@@ -455,8 +545,10 @@ def run():
                 ok("booked close and commission HOLD logged after the closing fill (within 60 s)", tx_ct - tol <= tcl <= tx_ct + _td(seconds=60)
                    and len(holds) == 1 and tx_ct - tol <= lt(holds[0]) <= tx_ct + _td(seconds=60), (str(tx_ct), str(tcl), holds and str(lt(holds[0]))))
             # R109 2.9: the bot's entry return names the entry order
-            ok("one entry return line: the pending signal and the entry order ID", len(er) == 1 and er[0] is not None and er[0].group(1) == sig and eo is not None and er[0].group(2) == str(eo[0]),
-               er and er[0] and (er[0].group(1)[:6], er[0].group(2)))
+            entry_return = er[0] if len(er) == 1 else None
+            ok("one entry return line: the pending signal and the entry order ID",
+               entry_return and entry_return[1] == sig and eo is not None and
+               aliases.get((sig, entry_return[2]), entry_return[2]) == str(eo[0]), len(er))
             # R109 2.9: every execution observation names a new execution and agrees with the database (order, name, side, qty, price, time)
             def xtime(v):
                 try:

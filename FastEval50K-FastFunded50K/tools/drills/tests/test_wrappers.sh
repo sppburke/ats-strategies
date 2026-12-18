@@ -58,6 +58,7 @@ cat > "$T/date" <<'EOF'
 case "$1" in
   +%F) echo "$TEST_EVENING" ;;
   "+%F %T") echo "$TEST_EVENING 20:00:00" ;;
+  +%s) if [ -n "${TEST_NOW:-}" ]; then echo "$TEST_NOW"; else exec /bin/date "$@"; fi ;;
   *) exec /bin/date "$@" ;;
 esac
 EOF
@@ -261,6 +262,8 @@ EOF
   printf '{"phase":"IN_TRADE","fault_ready":true,"entry_cash":50689.64,"cash_series":[["18:30:05",50689.64]],"entry":{"id":"900001_1","seen":"18:30:05"},"legs":{"stop":"900002","target":"900003"},"exit":null,"hold":null,"end":null,"fault_started":null,"kind":"%s","evening":"%s","deadline":"%sT23:59:59","health_at":"%s","qualified_at":"%s","run":"R3abc"}' "$kind" "$today" "$today" "$now" "$now" > "$O/state.json"
 }
 invoke() { bash "$D/$1" "${@:2}" > "$TD/result" 2>&1; rc=$?; }
+# 17 Dec: the fixture evening's 20:00 CT as epoch seconds, for scripts that compare `date +%s` with "$today $START_BY".
+evening_now() { TZ=America/Chicago /bin/date -d "$TEST_EVENING 20:00:00" +%s; }
 cutop=cut; [ -e "$D/transport.sh" ] || cutop=disconnect
 fresh normal D1
 # Probe initialization only. Even the reviewed kit cannot dispatch with missing overrides.
@@ -559,13 +562,13 @@ DRILL_TEST_T="$TD/T" DRILL_TEST_GUARD="$TD/guard_clear.sh" DRILL_TEST_MASK="$HER
 assert_ok "invalid fee pair" '[ "$rc" = 2 ]'
 invoke row_setup_drill.sh d1 50565.08 18:30 1 10 1.88 0.94 "$O"
 assert_ok "row setup" '[ "$rc" = 0 ] && sha256sum < "$E" | cmp -s - "$O/row.ready"'
-invoke enable_drill.sh d1 "$O"
+TEST_NOW="$(evening_now)" invoke enable_drill.sh d1 "$O"
 assert_ok "clean enable skips notice" '[ "$rc" = 0 ] && ! grep -q conf_ok "$TD/jobs"'
 fresh notice D1
-invoke enable_drill.sh d1 "$O"
+TEST_NOW="$(evening_now)" invoke enable_drill.sh d1 "$O"
 assert_ok "documented notice" '[ "$rc" = 0 ] && grep -qx conf_ok_drill.py "$TD/jobs"'
 fresh normal D1; rm "$O/watch.start"
-invoke enable_drill.sh d1 "$O"
+TEST_NOW="$(evening_now)" invoke enable_drill.sh d1 "$O"
 assert_ok "no running watch START" '[ "$rc" != 0 ] && [ ! -s "$TD/jobs" ]'
 fresh normal D1
 invoke drill_reconcile.sh POST "$E" R3abc 50689.64

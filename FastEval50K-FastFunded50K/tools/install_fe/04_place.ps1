@@ -4,9 +4,16 @@ $old = (Get-FileHash -LiteralPath (Join-Path $dir 'FastPass50K.cs') -Algorithm S
 "installed before: $old"
 if ($old -notin 'f357f723f00b8a43220310f5923cb164059cbbc6de4b3029fcf2505bb99dcdbd', 'f5717ac3230476be3e1829915af5d8ef8c2ee45f3eb56fb607f4dab9dfa64d81', 'dcffcf43fdd50ed78fc4caab6cf71878b871c6be4f4b2e1e7a50beafdd1e6f9f') { throw 'unknown installed FastPass50K.cs' }
 $dst = Join-Path $dir 'FastEval50K.cs'
+$src = 'C:\ats\fasteval_FastEval50K_1217.cs'
 if (Test-Path -LiteralPath $dst) {
-    if ((Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'f46772fdca325e93d6ee8f8d72426de4a0f1bffe366b3060cf0edd76379ea37b') { throw 'existing FastEval50K.cs is not NEW' }
+    $current = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($current -ne '5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4') {
+        if ($current -notin @('f46772fdca325e93d6ee8f8d72426de4a0f1bffe366b3060cf0edd76379ea37b', '0cee994c9f458e2039ab58d3623876f91ad937e9eecec034aab1ec68478499e5', 'bb0f4b29a28ec0f26af8c46032061cf31faab14a3b5e682f915898d79a358bf9')) { throw 'existing FastEval50K.cs is not NEW or a pinned predecessor' }
+        if ((Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash.ToLowerInvariant() -ne '5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4') { throw 'upload is not NEW' }
+        [IO.File]::Copy($src, $dst, $true)
+        "replaced FastEval50K: $current"
+    }
 } else {
-    [IO.File]::Copy('C:\ats\fasteval_FastEval50K_1216.cs', $dst, $false)
+    [IO.File]::Copy($src, $dst, $false)
 }
 "placed: " + (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -199,8 +199,10 @@ for fn in SR SE flat_receipt flat_remove M LOGF; do declare -F "$fn"; done''')
             ["stopped", paths[4], "--day", DAY, "--run", R2, "--expect-recovery", "False", "--route", "r2", "--min-audit", AUD11]])
         # The real readiness adapter reruns all five real evaluator stages.
         with warnings.catch_warnings():
-            # The reference drill parser uses open(...).read() for each synthetic SR.
-            warnings.filterwarnings("ignore", category=ResourceWarning, module="drill_eval")
+            # The reference drill parser uses open(...).read() for each synthetic SR, and the real
+            # rehearsal_fe/state_eval.py reads each SR with an unclosed open() (line 48). Production runs
+            # (python3 -IB, no unittest) ignore ResourceWarning by default; I174's offline_stage rejects stderr.
+            warnings.filterwarnings("ignore", category=ResourceWarning)
             self.assertEqual(receipts.rehearsal(self.h, "1217", ID), R2)
         return paths
 

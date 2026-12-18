@@ -23,7 +23,9 @@ run_suite "Static policy & box hygiene" python3 -I -B "$HERE/test_policy.py"
 run_suite "nt_exit_drill.py dialog safety" python3 -I -B "$HERE/test_nt_exit_drill.py"
 run_suite "drill_state_eval.py (D1/D2/post-ordinary)" python3 -I -B "$HERE/test_drill_state_eval.py"
 run_suite "drill_eval.py state machine & regressions" python3 -I -B "$HERE/test_drill_eval.py"
-run_suite "drill_reconcile.py (SQLite + tabs PRE/POST)" python3 -I -B "$HERE/test_drill_reconcile.py"
+# I177 (17 Dec, decision 26): the submission-ID cases run inside the drill_reconcile suite, so the runbook's eight suites stay eight.
+reconcile_suites() { python3 -I -B "$HERE/test_drill_reconcile.py" && python3 -I -B "$HERE/test_submission.py"; }
+run_suite "drill_reconcile.py (SQLite + tabs PRE/POST)" reconcile_suites
 run_suite "drill_watch.sh end-to-end" bash "$HERE/test_drill_watch_e2e.sh"
 run_suite "drill_post.sh post-drill checks" bash "$HERE/test_drill_post.sh"
 run_suite "Box wrappers & guard/consent/chart checks" bash "$HERE/test_wrappers.sh"

@@ -762,6 +762,33 @@ class OrdinaryFunded(unittest.TestCase):
         self.check(reason="missing entry reconciliation")
 
 
+def submission_case(fpx, case, reason):
+    def test(self):
+        self.begin()
+        self.f.trade("open")
+        temp = "9f00e1d2c3b4a5968778695a4b3c2d1e"
+        self.f.submission(temp, fpx, case)
+        if case == "reuse":
+            self.f.trade("midday")
+            self.f.submission(temp)
+        evidence = self.check("midday" if case == "reuse" else "open", reason=reason)
+        self.assertNotIn(temp, json.dumps(evidence))
+    return test
+
+
+for fpx in (False, True):
+    for case, reason in {
+        "wrong_return": "return name missing or ambiguous",
+        "valid": None, "no_evidence": None, "other_name": "temporary ID reused",
+        "duplicate": "duplicate order return", "late": "temporary ID reused",
+        "different": "inconsistent retained", "state": "temporary ID reused",
+        "numeric": "exit return" if fpx else "entry return", "missing": "temporary ID missing later",
+        "earlier": "conflicting or earlier", "ambiguous": "conflicting or earlier",
+        "collision": "temporary ID conflicts with database", "reuse": "temporary ID reused",
+    }.items():
+        setattr(OrdinaryFunded, "test_submission_" + ("fpx_" if fpx else "entry_") + case, submission_case(fpx, case, reason))
+
+
 def failure(case, reason):
     def test(self):
         self.begin()
