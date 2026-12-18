@@ -28,7 +28,7 @@ function Invoke-FixtureScript($path, $params) {
 }
 
 $results = @{}
-$install = @{Bot=$bot; Build='v44'; ExpectedSha256=$Pin; NinjaTraderDir=$nt}
+$install = @{Bot=$bot; Build='v45'; ExpectedSha256=$Pin; NinjaTraderDir=$nt}
 $results.verify = Invoke-FixtureScript $verify $install
 $install.NinjaTraderDir = "$env:HOME/fallback"
 $results.other = Invoke-FixtureScript $verify $install

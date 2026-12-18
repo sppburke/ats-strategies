@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT.parent / "vps_bundle"
 PWSH = Path.home() / ".local/pwsh/pwsh"
 DOTNET = Path.home() / ".dotnet-sdk"
-PIN = "5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4"
+PIN = "6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT.parents[1] / "impl_livewatch/live_watch/tests"))
 from fixture import LiveFixture, safe_stem, sha256_bytes
@@ -51,9 +51,9 @@ def require(condition, message):
 
 def fixture(home, raw):
     nt = home / "Documents/NinjaTrader 8"
-    fx = LiveFixture(raw_account=raw)
+    fx = LiveFixture(raw_account=raw, build="v45")
     fx.source_bytes = (BUNDLE / "FastEval50K.cs").read_bytes()
-    require(sha256_bytes(fx.source_bytes) == PIN, "v44 source pin")
+    require(sha256_bytes(fx.source_bytes) == PIN, "v45 source pin")
     fx.hb_overrides = {"held": "True", "manualHold": "True"}
     fx.note(fx.start_dt, f"MANUAL ON UTC 2026-12-20T23:04:00.0000000Z {fx._win_manual_path()}, "
             f"run={fx.rid}, HOLD, no authored orders until reconciliation and restart")

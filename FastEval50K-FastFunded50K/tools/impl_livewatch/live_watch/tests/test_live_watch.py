@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import re
 from pathlib import Path
 import runpy
 import shutil
@@ -39,7 +40,7 @@ import bracket_fixture
 CT = ZoneInfo("America/Chicago")
 PWSH_BIN = str(Path.home() / ".local/pwsh/pwsh")
 DOTNET_ROOT = str(Path.home() / ".dotnet-sdk")
-SETUP_HOST_MD = Path("/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_livehost/SETUP_HOST.md")
+SETUP_HOST_MD = BOT / "impl_livehost/SETUP_HOST.md"
 
 
 def pwsh_env(extra=None):
@@ -192,12 +193,12 @@ class LiveWatchTests(unittest.TestCase):
 
     # ---- 1. Normal day (FastEval50K, Sun evening start + all 5 weekday checks + incremental offsets) ----
     def test_01_normal_day_fasteval(self):
-        fx = LiveFixture(bot="FastEval50K", build="v44", day="2026-12-21", start_ct="2026-12-20T17:02:00")
+        fx = LiveFixture(bot="FastEval50K", build="v45", day="2026-12-21", start_ct="2026-12-20T17:02:00")
         self.write_live_env(
             {
                 "LIVE_EXPECTED_VERIFIED_FEE": "1.00",
                 "LIVE_EXPECTED_MAX_MICROS": "40",
-                "LIVE_EXPECTED_BUILD": "v44",
+                "LIVE_EXPECTED_BUILD": "v45",
                 "LIVE_EXPECTED_MVID": MVID,
                 "LIVE_EXPECTED_SOURCE_SHA256": sha256_bytes(fx.source_bytes),
                 "LIVE_EXPECTED_DLL_SHA256": sha256_bytes(fx.dll_bytes),
@@ -722,7 +723,7 @@ class LiveWatchTests(unittest.TestCase):
                     "-VerifyBot",
                     "FastEval50K",
                     "-VerifyBuild",
-                    "v44",
+                    "v45",
                     "-VerifySha256",
                     "a" * 64,
                 ],
@@ -734,7 +735,7 @@ class LiveWatchTests(unittest.TestCase):
 
         # Allowed exact commands
         allowed = [
-            ("verify", "RESULT: PASS", f"VERIFY:FastEval50K:v44:{'a'*64}"),
+            ("verify", "RESULT: PASS", f"VERIFY:FastEval50K:v45:{'a'*64}"),
             ("state FastEval50K", "STATE_OK:FastEval50K:0", "STATE:FastEval50K:0"),
             ("state FastFunded50K", "STATE_OK:FastFunded50K:0", "STATE:FastFunded50K:0"),
             ("state FastEval50K 0", "STATE_OK:FastEval50K:0", "STATE:FastEval50K:0"),
@@ -793,13 +794,13 @@ class LiveWatchTests(unittest.TestCase):
         now_ct = datetime(2026, 12, 21, 11, 20)
         day = (now_ct + timedelta(minutes=420)).date().isoformat()
         start_ct = (now_ct - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S")
-        fx = LiveFixture(bot="FastEval50K", build="v44", day=day, start_ct=start_ct, startup_conn_pair=True)
+        fx = LiveFixture(bot="FastEval50K", build="v45", day=day, start_ct=start_ct, startup_conn_pair=True)
         state_dir = fx.write_disk(nt_dir, now_utc - timedelta(seconds=3), now_utc - timedelta(seconds=2))
         hb_path = state_dir / f"{fx.stem}.txt.heartbeat"
 
         self.write_live_env(
             {
-                "LIVE_EXPECTED_BUILD": "v44",
+                "LIVE_EXPECTED_BUILD": "v45",
                 "LIVE_EXPECTED_MVID": MVID,
                 "LIVE_EXPECTED_SOURCE_SHA256": sha256_bytes(fx.source_bytes),
                 "LIVE_EXPECTED_DLL_SHA256": sha256_bytes(fx.dll_bytes),
@@ -1277,6 +1278,290 @@ class LiveWatchTests(unittest.TestCase):
                 self.assertEqual(p.stderr, "")
 
 
+    def test_v45_example(self):
+        pins = dict(line.split("=", 1) for line in (KIT_DIR / "live.env.example").read_text().splitlines()
+                    if line.startswith("LIVE_EXPECTED_"))
+        self.assertEqual(pins["LIVE_EXPECTED_BUILD"], "v45")
+        for rate in (-1, 0, 1.88):
+            with self.subTest(rate=rate):
+                fx = LiveFixture(build="v45", verified_fee=rate, max_micros=1, startup_conn_pair=True)
+                fx.source_bytes = (BOT / "impl_vpskit/vps_bundle/FastEval50K.cs").read_bytes()
+                self.assertEqual(pins["LIVE_EXPECTED_SOURCE_SHA256"], sha256_bytes(fx.source_bytes))
+                pins.update(LIVE_EXPECTED_MVID=fx.mvid, LIVE_EXPECTED_DLL_SHA256=sha256_bytes(fx.dll_bytes))
+                self.check_case("example" + str(rate), fx, None if rate == -1 else "build or settings mismatch",
+                                config=pins)
+        self.assertEqual(pins.get("LIVE_EXPECTED_VERIFIED_FEE"), "-1")
+
+    def test_v45_build_pin(self):
+        for build in ("v45", "v44"):
+            with self.subTest(build=build):
+                fx = LiveFixture(build=build, startup_conn_pair=True)
+                # Even a self-consistent v44 DLL, MVID and source cannot satisfy v45.
+                self.check_case(build, fx, None if build == "v45" else "build or settings mismatch",
+                                config={"LIVE_EXPECTED_BUILD": "v45", "LIVE_EXPECTED_MVID": fx.mvid,
+                                        "LIVE_EXPECTED_SOURCE_SHA256": sha256_bytes(fx.source_bytes),
+                                        "LIVE_EXPECTED_DLL_SHA256": sha256_bytes(fx.dll_bytes)})
+
+    def test_cash_bursts(self):
+        for mode in ("verified", "unknown", "held"):
+            for variant, problem in (
+                ("r149", None), ("other_price", None), ("boundary", None),
+                ("exit_split", "cash burst split"), ("duplicate_both", "cash burst"),
+                ("partial_both", "cash burst"), ("split", "cash burst split"), ("late", "cash outside fill window"),
+                ("interleaved", "cash component credit or repeat"),
+                ("incomplete", "cash burst"), ("duplicated", "cash burst"),
+                ("credit", "cash component credit or repeat"), ("no_fill", "unexplained cash change"),
+                ("wrong_gross", "cash settlement mismatch"), ("wrong_side", "cash burst"),
+                ("reverse", "cash posting order"), ("before_fill", "cash outside fill window"),
+            ):
+                with self.subTest(mode=mode, variant=variant):
+                    fx = cash_fixture(mode, variant)
+                    pins = {"LIVE_EXPECTED_BUILD": "v45", "LIVE_EXPECTED_MAX_MICROS": "1"}
+                    if mode == "verified":
+                        pins["LIVE_EXPECTED_VERIFIED_FEE"] = str(fx.verified_fee)
+                    expected = {"unknown": "record inconsistent", "held": "HOLD", "verified": None}
+                    self.check_case(mode + variant, fx, problem or expected[mode], config=pins)
+                    evidence_file, = self.run_dir.rglob("evidence.json")
+                    evidence = json.loads(evidence_file.read_text())
+                    if mode == "held" and not problem:
+                        self.assertEqual(evidence.get("measuredFeePerSideUSD"),
+                                         "0.76" if variant == "other_price" else "0.94")
+                        self.assertCountEqual(evidence["issues"], ["HOLD", "recovery required", "open reservation"])
+                    else:
+                        self.assertNotIn("measuredFeePerSideUSD", evidence)
+                    if problem or mode != "verified":
+                        self.assert_no_cache(fx)
+
+    def assert_no_cache(self, fx):
+        for filename in ("state.json", "masked_log.txt"):
+            self.assertFalse((self.run_dir / fx.bot / filename).exists())
+
+    def test_unknown_confirmation_cached(self):
+        baseline = LiveFixture(build="v45", verified_fee=-1, max_micros=1)
+        self.check_case("cached", baseline, slot="morning", at="2026-12-21T08:31:00")
+        cache = self.run_dir / baseline.bot
+        saved = {name: (cache / name).read_bytes() for name in ("state.json", "masked_log.txt")}
+        prior_reports = set(self.run_dir.rglob("evidence.json"))
+        self.check_case("cached", cash_fixture("unknown", "r149"), "record inconsistent")
+        report, = set(self.run_dir.rglob("evidence.json")) - prior_reports
+        self.assertNotIn("measuredFeePerSideUSD", json.loads(report.read_text()))
+        for name, data in saved.items():
+            self.assertTrue((cache / name).read_bytes() == data)
+
+    def test_unknown_no_fill_cancellation(self):
+        fx = cash_fixture("unknown", "r149")
+        fx.cash, fx.model, fx.daily = 50000, 0, 0
+        fx.log = [row.replace("Buy Filled qty 1 filled 1", "Buy Cancelled qty 1 filled 0")
+                  for row in fx.log if not row[24:].startswith(("execution ", "USD CashValue", "FPX",
+                  "applied ", "closed ", "cash observed ", "signed strategy 1", "order TDV-ORD-"))
+                  and not (row[24:].startswith("order ") and " Sell " in row)]
+        for i, row in enumerate(fx.log):
+            if row[24:].startswith("cash expected "):
+                fx.log[i] = (row[:24] + "cash expected 50000.00 from 50000.00, gross 0.00, modeled net 0.00, "
+                             "execution fees 0, execution sequence 0")
+            if row[24:].startswith("cash confirmed "):
+                fx.log[i] = row[:24] + "cash confirmed 50000.00, real profit 0.00, model 0.00, sizing 0.00"
+        self.check_case("cancel", fx)
+
+    def test_discovery_evidence(self):
+        for case in ("signal", "date", "status", "flag", "no_close", "wrong_close", "no_observed",
+                     "wrong_observed", "duplicate_marker", "duplicate_submit", "wrong_hold", "fault",
+                     "no_hold", "no_recovery", "neither", "hb1.held", "hb2.held",
+                     "hb1.recoveryRequired", "hb2.recoveryRequired", "ack", "extra_trade"):
+            with self.subTest(case=case):
+                fx = cash_fixture("held", "r149")
+                if case == "signal":
+                    fx.pending_signal = fx.pending_signal.replace("FPL", "FPS")
+                if case == "date":
+                    fx.pending_date = "2026-12-20"
+                if case == "status":
+                    fx.status = ""
+                if case == "flag":
+                    fx.recovery_required = "0"
+                    fx.hb_overrides["recoveryRequired"] = "True"
+                if case in ("no_recovery", "neither"):
+                    fx.status = fx.pending_signal = fx.pending_date = ""
+                    fx.recovery_required = "0"
+                if case in ("no_hold", "neither"):
+                    fx.hb_overrides["held"] = "False"
+                    fx.log = [row for row in fx.log if not row[24:].startswith("HOLD:")]
+                if case in ("no_close", "no_observed"):
+                    prefix = "closed " if case == "no_close" else "cash observed "
+                    fx.log = [row for row in fx.log if not row[24:].startswith(prefix)]
+                if case == "wrong_close":
+                    fx.log = [row.replace("closed long", "closed short") for row in fx.log]
+                if case == "wrong_observed":
+                    fx.log = [row.replace("update 49977.62", "update 49977.61") for row in fx.log]
+                if case in ("duplicate_marker", "duplicate_submit"):
+                    prefix = "recovery marker" if case == "duplicate_marker" else "submitting "
+                    idx = next(i for i, row in enumerate(fx.log) if row[24:].startswith(prefix))
+                    fx.log.insert(idx, fx.log[idx])
+                if case == "wrong_hold":
+                    fx.log = [row.replace("HOLD: commission unverified", "HOLD: unrelated") for row in fx.log]
+                if case == "fault":
+                    fx.note(datetime(2026, 12, 21, 9, 22), "additional safety fault: execution commission changed "
+                            "for fixture, reconcile fees and final cash manually")
+                if case == "extra_trade":
+                    fx.trade(dt_ct=datetime(2026, 12, 21, 10), qty=1)
+                raw = fx.render_state_read(datetime(2026, 12, 21, 11, 20))
+                if case.startswith("hb"):
+                    raw = raw.replace(case + "=True", case + "=False")
+                config = {"LIVE_EXPECTED_HOLD": "commission unverified"} if case == "ack" else {}
+                self.check_case(case, fx, "HOLD", raw_override=raw, config=config)
+                report, = self.run_dir.rglob("evidence.json")
+                evidence = json.loads(report.read_text())
+                self.assert_no_cache(fx)
+                if case == "ack":
+                    self.assertEqual(evidence.get("measuredFeePerSideUSD"), "0.94")
+                else:
+                    self.assertNotIn("measuredFeePerSideUSD", evidence)
+                for alert in ("recovery required", "open reservation"):
+                    self.assertIn(alert, evidence["issues"])
+
+    def test_discovery_idle_posting(self):
+        for amount in ("50000.00", "49999.99"):
+            with self.subTest(amount=amount):
+                fx = LiveFixture(build="v45", verified_fee=-1, max_micros=1)
+                fx.note(datetime(2026, 12, 21, 9, 14), f"USD CashValue #1 {amount} UTC 2026-12-21T15:14:00Z")
+                fx.seq = 1
+                cash_fixture("held", "r149", fx)
+                self.check_case(amount, fx, "HOLD")
+                report, = self.run_dir.rglob("evidence.json")
+                evidence = json.loads(report.read_text())
+                self.assert_no_cache(fx)
+                if amount == "50000.00":
+                    self.assertEqual(evidence.get("measuredFeePerSideUSD"), "0.94")
+                    self.assertCountEqual(evidence["issues"], ["HOLD", "recovery required", "open reservation"])
+                else:
+                    self.assertIn("unexplained cash change", evidence["issues"])
+                    self.assertNotIn("measuredFeePerSideUSD", evidence)
+
+    def test_reservation_times(self):
+        for case, shift in (("yesterday", -86400), ("future", 3), ("overlap", -900), ("reversed", -1500),
+                            ("prior_settlement", -1), ("idle_reverse", 0), ("ordered", 0),
+                            ("early_limit", -2), ("late_limit", 2)):
+            with self.subTest(case=case):
+                fx = cash_fixture("verified", "r149")
+                first = 0
+                if case in ("overlap", "reversed", "ordered", "prior_settlement"):
+                    first = len(fx.log)
+                    start = (datetime(2026, 12, 21, 9, 20, 2) if case == "prior_settlement"
+                             else datetime(2026, 12, 21, 9, 30))
+                    cash_fixture("verified", "r149", fx, start)
+                if case == "idle_reverse":
+                    fx.note(datetime(2026, 12, 21, 9, 21), "USD CashValue #10 49977.62 UTC 2026-12-21T15:20:00Z")
+                for i in range(first, len(fx.log)):
+                    row = fx.log[i]
+                    if shift and row[24:].startswith(("execution ", "USD CashValue ")):
+                        stamp, = re.findall(r"\d{4}-\d\d-\d\dT[0-9:.]+Z", row)
+                        when = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                        fx.log[i] = row.replace(stamp, fmt_utc7(when + timedelta(seconds=shift)))
+                valid = case in ("ordered", "early_limit", "late_limit")
+                self.check_case(case, fx, None if valid else "cash")
+                if not valid:
+                    self.assert_no_cache(fx)
+
+    def test_held_cash_observation(self):
+        fx = cash_fixture("held", "r149")
+        fx.log = [line.replace("sequence 9,", "sequence 8,") for line in fx.log]
+        self.check_case("stale", fx, "unexplained cash change")
+        report, = self.run_dir.rglob("evidence.json")
+        self.assertNotIn("measuredFeePerSideUSD", json.loads(report.read_text()))
+
+    def test_cash_exact_pin(self):
+        fx = cash_fixture("verified", "r149")
+        fx.log[0] = fx.log[0].replace("fees per micro=1.88", "fees per micro=1.881")
+        self.check_case("subcent", fx, "cash burst fee mismatch")
+
+
+def cash_fixture(mode, variant, fx=None, start=datetime(2026, 12, 21, 9, 15)):
+    """Synthetic R149 cash path, including the actual unretired first-trade shape."""
+    cents = [35, 19, 1, 39] if variant != "other_price" else [12, 25, 8, 31]
+    rate = 2 * sum(cents) / 100
+    if fx is None:
+        fx = LiveFixture(build="v45", verified_fee=rate if mode == "verified" else -1, max_micros=1)
+    if variant == "no_fill":
+        fx.note(start, f"USD CashValue #1 49999.65 UTC {fmt_utc7(ct_to_utc(start))}")
+        return fx
+    first_row = len(fx.log)
+    opening = round(fx.cash * 100)
+    pre = fx.seq
+    fx.verified_fee = rate  # Generate the realized ledger independently of the settings line.
+    fx.trade(qty=1, dt_ct=start, entry_price=25000, exit_price=24989.75, fpx=True, retire=mode != "held")
+    entry = cents.copy()
+    closing = cents.copy()
+    if variant == "interleaved":
+        entry[2:2] = [5, -5]
+    if variant == "credit":
+        closing[1] *= -1
+    if variant == "incomplete":
+        closing.pop()
+    if variant == "partial_both":
+        closing.pop()
+        entry.pop()
+    if variant == "duplicate_both":
+        closing *= 2
+        entry *= 2
+    if variant == "duplicated":
+        closing *= 2
+    if variant == "wrong_side":
+        entry[-1] += 1
+        closing[-1] -= 1
+    entry_count = len(entry)
+    closing.append(2051 if variant == "wrong_gross" else 2050)
+    running = opening
+    seq = pre
+    original = fx.log[first_row:]
+    del fx.log[first_row:]
+    for row in original:
+        message = row[24:]
+        if message.startswith("USD CashValue "):
+            is_exit = seq > pre
+            at = start + timedelta(minutes=5 if is_exit else 0, seconds=1)
+            for pos, debit in enumerate(closing if is_exit else entry):
+                seq += 1
+                running -= debit
+                offset = 15000 if is_exit and pos == len(closing) - 1 else pos * 250
+                if variant == "r149" and pos < 4:
+                    offset = 0  # NT can timestamp all four components at the very same tick.
+                if variant == "exit_split" and is_exit and pos == 3:
+                    offset = 6000
+                if not is_exit:
+                    if variant == "late":
+                        offset += 2000000
+                    if variant == "before_fill":
+                        offset -= 1500000
+                    if pos == 3 and variant in ("split", "boundary"):
+                        offset = 5000
+                    if pos == 2 and variant == "reverse":
+                        offset = 100
+                stamp = fmt_utc7(ct_to_utc(at + timedelta(microseconds=offset)))
+                if not is_exit and variant == "split" and pos == 3:
+                    stamp = stamp[:-2] + "1Z"  # one 100 ns tick outside the inclusive window
+                fx.note(at, f"USD CashValue #{seq} {running/100:.2f} UTC {stamp}")
+            continue
+        if message.startswith("closed "):
+            row = row.replace("24989.8", "24989.75")
+        if message.startswith("execution "):
+            row = row.partition(" commission ")[0] + " commission 0"
+        if message.startswith("cash expected "):
+            row = row.partition("execution fees ")[0] + f"execution fees 0, execution sequence {pre + entry_count}"
+            if mode == "held":
+                row = row.partition("cash expected ")[0] + "cash expected NaN from " + row.partition(" from ")[2]
+        if message.startswith("cash observed "):
+            row = row.replace(f"sequence {pre + 2},", f"sequence {seq},")
+            fx.seq = seq
+        if mode == "held" and message.startswith("cash confirmed "):
+            continue
+        fx.log.append(row)
+    if mode == "held":
+        fx.cash, fx.model, fx.daily = 50000, 0, 0
+        fx.hb_overrides = {"held": "True"}
+        fx.note(start + timedelta(minutes=6),
+                "HOLD: commission unverified, reconcile calibration trade and cash manually (no new entries until restart)")
+    return fx
+
+
 def bracket_case(case, reason):
     def test(self):
         fx = LiveFixture()
@@ -1297,6 +1582,12 @@ def bracket_case(case, reason):
                       .replace("micros, 27465.2 ->", "micros, 27465.25 ->")
                       for row in fx.log if not row[24:].startswith(("order TDV-ORD-SL", "order TDV-ORD-TP"))]
             bracket_fixture.replay(fx.log, case)
+            # The shared replay compresses five synthetic minutes into 14 seconds.
+            # Give the synthetic fills and postings their replay callback times too.
+            for index, row in enumerate(fx.log):
+                if row[24:].startswith(("execution ", "USD CashValue ")):
+                    stamp = fmt_utc7(ct_to_utc(datetime.fromisoformat(row[:23])))
+                    fx.log[index] = re.sub(r"\d{4}-\d\d-\d\dT[0-9:.]+Z", stamp, row)
         if case == "execution_collision":
             fx.log = [row.replace("789801_1", bracket_fixture.STOP_TEMP) for row in fx.log]
         if case == "collision":

@@ -7,7 +7,7 @@
 - **Never** put account names/numbers, credentials, personal names, e-mail addresses, balances, strategy/alpha details, or raw NinjaTrader logs into any shared file, git repo, or agent chat.
 - **No desktop notifications** (`notify-send` or popups) anywhere. Live watcher alerts go only to the session via `wake.sh live`.
 - **Agents pay for nothing, write nothing on the VPS, touch no UI, and submit/cancel no orders.**
-- Facts not established in project files are marked **`unknown`**. See [CHECK.md](CHECK.md) for the offline consistency audit and host-side VPS verification steps, and [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) for unpatched-script findings (C5 & C10) and interim owner instructions.
+- Facts not established in project files are marked **`unknown`**. See [CHECK.md](CHECK.md) for the offline consistency audit and host-side VPS verification steps, and [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) for the C5 runtime correction and C10 case selection.
 
 ---
 
@@ -22,7 +22,7 @@
 
 ### Owner Decisions in Force (Newest First — Do Not Reopen; All Decisions Settled)
 
-- **16 Dec ~19:55 — Live schedule & drills (`"Drills Mon, live Tue 22 (Recommended)"`):** Drills run **Monday 21 Dec evening** on `a7-max` (followed by Monday night readiness review); the **first live 1-micro trade** (Stage 2, `MaxMicros = 1`) runs **Tuesday 22 Dec at the earliest**, only with the owner's explicit go; the **multi-micro DEMO session runs Tuesday 22 (`17:02 CT`) – Wednesday 23 Dec** on `a7-max` and is **required before full size** (Stage 3, `MaxMicros = 40`).
+- **16 Dec ~19:55 — Live schedule & drills (`"Drills Mon, live Tue 22 (Recommended)"`):** After v45 flats and reconciled ordinary one-micro DEMO, drills are planned for **Monday 21 Dec evening** on `a7-max` (followed by Monday night readiness review); the **first live 1-micro trade** (Stage 2, `MaxMicros = 1`) requires explicit owner go and continuous supervision after the earliest authorized VPS install on **Tuesday 22 Dec, 16:00–16:50 CT** and a clean Stage 1; the **multi-micro DEMO session runs Tuesday 22 (`17:02 CT`) – Wednesday 23 Dec** on `a7-max` and is **required before full size** (Stage 3, `MaxMicros = 40`).
 - **16 Dec ~19:55 — Order Confirmation (Q5: `"Keep ON (Recommended)"`):** NinjaTrader `Order Confirmation` stays **ON** (`"Don't show again"` unchecked); the owner clicks `OK` once whenever enabling the strategy row.
 - **16 Dec ~19:55 — Private backups (Q6: `"Snapshots + local copy (Recommended)"`):** Weekend VPS disk snapshots with NinjaTrader stopped, plus an encrypted local off-VPS copy of the `FastEval50K`/`FastFunded50K` state folders and the Lucid agreements (and 14 Dec chat replies).
 - **16 Dec ~18:20 — Live monitoring (Q3: `"Slot + morning checks (Recommended)"`):** Dedicated non-administrator read-only Windows OpenSSH user (`livewatch_ro`) with `ssh_dispatch.ps1` forced command accepting **exactly** `verify`, `state FastEval50K [offset]`, and `state FastFunded50K [offset]`, running scheduled `live_watch` checks (`08:31`, `08:35`, `11:20`, `14:35`, `15:35 CT` plus `Sun 17:05 CT` for eval; zero desktop notifications).
@@ -38,16 +38,16 @@
 - Reconciled live-kit guides: [docs/SETUP_HOST.md](docs/SETUP_HOST.md), [docs/INSTALL_LIVE.md](docs/INSTALL_LIVE.md), [docs/RECOVERY.md](docs/RECOVERY.md) *(untouched upstream copies preserved in `docs/orig/`)*
 - Session items & consistency audit: [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md), [CHECK.md](CHECK.md)
 - Local Linux watcher kit: `bot/impl_livewatch/live_watch/{live_check.sh,live_eval.py,log_grammar.py,live.env.example,shortened.txt,systemd/*}`
-- Self-contained VPS transfer bundle (`vps_bundle/` — `sha256sum -c SHA256SUMS` -> `9/9 OK`):
-  - `FastEval50K.cs` *(current evaluation build: **`FastEval50K v44`**; `v43` superseded)* — SHA-256 `5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4` *(already named as NinjaTrader requires; do **not** install into `Strategies\` on Saturday)*
+- Self-contained VPS transfer bundle (`vps_bundle/` — `sha256sum --strict -c SHA256SUMS` -> `9/9 OK`): The hashes below identify the base package. After the C10 selection use the resulting nine-entry manifest and final hash in [APPLY.md](contingency_c10/APPLY.md).
+  - `FastEval50K.cs` *(current evaluation build: **`FastEval50K v45`** FINAL)* — SHA-256 `6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a` *(already named as NinjaTrader requires; do **not** install into `Strategies\` on Saturday)*
   - `later_funded/FastFunded50K.cs` *(current funded build: **`FastFunded50K v5`**; `v4` superseded)* — SHA-256 `ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376` *(already named as NinjaTrader requires; do **not** install on Saturday or during evaluation)*
   - `verify_live_install.ps1` *(byte-identical to reviewed source)* — SHA-256 `0c0ac085b60a5ac0036c5dd26f1bfef5660ca305d790ee61c795d024acea4a1e`
   - `live_state_read.ps1` *(byte-identical to reviewed source)* — SHA-256 `d97457839be8fb1e734326167271aca6c80e08ad52099bead0c4fdb3266b922f`
   - `ssh_dispatch.ps1` *(byte-identical to reviewed source)* — SHA-256 `fcba1e6d3c33b982e4ca4ef1adc4b93a209aac04db09d24454ee0a773c275e5f`
   - `manual_on_live.ps1` *(byte-identical to reviewed source; requires PowerShell 7 `pwsh`)* — SHA-256 `4882e21b0affe5df4a9eb317b4ef727ad4349bceea4ef4187d967f3e96e50c12`
   - `manual_release_live.ps1` *(byte-identical to reviewed source; requires PowerShell 7 `pwsh`)* — SHA-256 `786e25861a2d0bfd9109d4614f4d713ff50b1e26bed6775c445bbd1153fdf331`
-  - `HANDOFF_LIVE.md` *(co-located with `manual_*_live.ps1` in `C:\ats-owner-tools\`)* — SHA-256 `b16ece6da19937553809bd48454056910a3841c9f6ff33fe7207367e026dfd12`
-  - `README.txt` — SHA-256 `ceadb1fef1e784f658d29be44440ca135dfca107ec3f3962ed7671e6b0b48f08`
+  - `HANDOFF_LIVE.md` *(co-located with `manual_*_live.ps1` in `C:\ats-owner-tools\`)* — SHA-256 `46100b0c726919d63a79650802797cbec4ea6e96ef3746701f281d5978128672`
+  - `README.txt` — SHA-256 `7abbf8eaa8e1f61dfd008594c3f98f57d736df83eb1a5a99b3c1e202548bf8c3`
   - `SHA256SUMS`
 
 ---
@@ -95,12 +95,12 @@
      - Offline copies of the accepted checkout agreement, the reviewed LucidPro Funded Account Agreement, and Lucid's 14 Dec automation chat replies.
      - Order ID, purchase timestamp (CT), confirmed options (`LucidPro $50K`, `DLL OFF`, `TDV/NT`), promo code applied, and exact USD paid.
      - Observed rule wording (`U7`, `U8`): VPS clause (or absence), intraday vs EOD breach wording, funded minimum-days rule, consistency %, payout caps/fees, and holiday-hours notice.
-     - Privately verify the issued Lucid/Tradovate evaluation account identifier is **not** wholly numeric (digits-only names are refused by the bot with `HOLD: plain numeric account refused`), AND check privately whether it starts with `DEMO` or `Sim` (case-insensitive) — report **only yes/no** to the session (never the account name!). If it starts with `DEMO` or `Sim`, `live_state_read.ps1` and `manual_*_live.ps1` (and `verify_live_install.ps1` for `DEMO[0-9]+`) will refuse it until the small session patch in [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C10 is applied before Stage 1/2.
+     - Privately verify the issued Lucid/Tradovate evaluation account identifier is **not** wholly numeric (digits-only names are refused by the bot with `HOLD: plain numeric account refused`), AND check privately whether it starts with `DEMO` or `Sim` (case-insensitive) — report **only yes/no** to the session (never the account name!). Stop for any digits-only, local simulation or playback account. Confirm the prefix answer in Step 10.
    - **Expected result:** Evaluation account is active, onboarding credentials are received privately by the owner alone, account name is verified non-numeric (and `DEMO`/`Sim` prefix yes/no noted privately for C10), and all receipts/agreements are archived in private owner-only storage.
 
-6. **[Phase 3 — VPS Provisioning, Base Windows Setup & PowerShell 7, Sat 19 Dec] Provision Chicago-area Windows VPS, record OS build, harden uptime/RDP persistence, and install PowerShell 7 (`pwsh`)** (`docs/SETUP_HOST.md` Step 1; `SATURDAY_1219.md` Step 1; `OPEN_FOR_SESSION.md` C5)
+6. **[Phase 3 — VPS Provisioning, Base Windows Setup & PowerShell 7, Sat 19 Dec] Provision Chicago-area Windows VPS, record OS build, harden uptime/RDP persistence, and install PowerShell 7 (`pwsh`)** (`docs/SETUP_HOST.md` Step 1; `SATURDAY_1219.md` §C; `OPEN_FOR_SESSION.md` C5)
    - **Who:** OWNER (browser + VPS)
-   - **What to run or click:** Only after **STOP 1** passed, provision a provider-neutral **Chicago-area Windows VPS** meeting NinjaTrader `8.1.9.1`'s published Windows system requirements (exact required Windows edition and live single-bot RAM are `unknown` in local files — verify on NinjaTrader's requirements page). Log into the VPS via RDP by hand as `<trading_user>`. Configure Windows Update / active hours so the VPS does not auto-reboot during **Sun 17:00 CT – Fri 16:00 CT** (Strategy 6 trades overnight `17:00–08:30 CT`), disable guest-OS sleep/idle timeout if exposed (physical UPS/hardware sleep checks are N/A on a VPS), confirm disconnecting RDP preserves the logged-in interactive trading desktop session without session-expiry logoff (exact OS menu paths are `unknown` until edition chosen), sign out unused administrative sessions, and **never sign out `<trading_user>`** when NinjaTrader must keep running. **Install official PowerShell 7 (`pwsh`) on the VPS now** — this is required for `manual_on_live.ps1` and `manual_release_live.ps1` (`"Live helpers (Recommended)"`), because built-in Windows PowerShell 5.1 (`powershell.exe`) fails immediately on line `4` (`Set-StrictMode -Version 3`; see [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C5). Run:
+   - **What to run or click:** Only after **STOP 1** passed, provision a provider-neutral **Chicago-area Windows VPS** meeting NinjaTrader `8.1.9.1`'s published Windows system requirements (exact required Windows edition and live single-bot RAM are `unknown` in local files — verify on NinjaTrader's requirements page). Log into the VPS via RDP by hand as `<trading_user>`. Configure Windows Update / active hours so the VPS does not auto-reboot during **Sun 17:00 CT – Fri 16:00 CT** (Strategy 6 trades overnight `17:00–08:30 CT`), disable guest-OS sleep/idle timeout if exposed (physical UPS/hardware sleep checks are N/A on a VPS), confirm disconnecting RDP preserves the logged-in interactive trading desktop session without session-expiry logoff (exact OS menu paths are `unknown` until edition chosen), sign out unused administrative sessions, and **never sign out `<trading_user>`** when NinjaTrader must keep running. **Install official PowerShell 7 (`pwsh`) on the VPS now** — this is required for `manual_on_live.ps1` and `manual_release_live.ps1` (`"Live helpers (Recommended)"`). Use the tested helper runtime per the C5 correction in [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md). Run:
      ```powershell
      winver
      [System.Environment]::OSVersion.VersionString
@@ -129,22 +129,22 @@
      Save settings and **restart NinjaTrader**. Check `Help > About`, Control Center clock, `Tools > Settings`, and confirm `Documents\NinjaTrader 8\bin\Custom\Strategies\` exists.
    - **Expected result:** `Help > About` displays `8.1.9.1`, Control Center clock matches US Central, saved settings persist after restart (`Central`, `MergeBackAdjusted`, `Recalculate`), and `Documents\NinjaTrader 8\bin\Custom\Strategies\` exists.
 
-9. **[Phase 3 — Tradovate Web & Kill Switch, Sat 19 Dec] Complete Tradovate first web login, CME subscriber agreements, and out-of-band kill-switch verification** (`docs/SETUP_HOST.md` Step 4; `SATURDAY_1219.md` Step 4)
+9. **[Phase 3 — Tradovate Web & Kill Switch, Sat 19 Dec] Complete Tradovate first web login, CME subscriber agreements, and out-of-band kill-switch verification** (`docs/SETUP_HOST.md` Step 4; `SATURDAY_1219.md` §C)
    - **Who:** OWNER (browser / phone)
    - **What to run or click:** Using Lucid-issued credentials, sign into **Tradovate web first** (required by Lucid before NinjaTrader connection; exact web URL/button labels are `unknown`). Complete the **CME market data subscriber agreements** according to the owner's genuine classification (verify actual CQG entitlement and any monthly fee before accepting paid services). Confirm account state, then locate the out-of-band **`Cancel All`** / **`Flatten`** emergency controls on Tradovate web/mobile (browser or phone). **Do NOT place any test order.**
    - **Expected result:** CME agreements show signed/active, the LucidPro $50K Evaluation account displays `$50,000.00` balance, flat position, and `0` orders/executions, and out-of-band `Cancel All` / `Flatten` controls are verified accessible with zero orders submitted.
 
-10. **[Phase 3 — NinjaTrader Connection, Sat 19 Dec] Add and connect ONLY the Lucid/Tradovate connection in NinjaTrader Desktop and locate Control Center emergency controls** (`docs/SETUP_HOST.md` Step 5; `SATURDAY_1219.md` Step 5)
+10. **[Phase 3 — NinjaTrader Connection, Sat 19 Dec] Add and connect ONLY the Lucid/Tradovate connection in NinjaTrader Desktop and locate Control Center emergency controls** (`docs/SETUP_HOST.md` Step 5; `SATURDAY_1219.md` §C)
     - **Who:** OWNER (VPS)
     - **What to run or click:** In NinjaTrader Control Center, open `Connections > configure`, add the Lucid/Tradovate connection (exact provider dropdown/gateway labels and `liveConnection.Options.Name` are `unknown` until connecting), enter Lucid-issued credentials **directly by hand**, and connect. **Never** add or connect any personal or plain-numeric account. Inspect `Connections`, `Accounts`, `Positions`, `Orders`, and `Executions` tabs, and locate Control Center `Orders` / `Positions` manual `Cancel` and `Close` controls as the second independent emergency route. **Do NOT place any test order.** *(Live `MNQ 03-27` quote tick check is deferred to Step 23 after Sunday `17:00 CT` market reopen.)*
-    - **Expected result:** Control Center `Connections` indicator turns **green / Connected** (confirms `U5`: NT `8.1.9.1` accepted); `Accounts` shows **only** the non-numeric LucidPro $50K Evaluation account at `$50,000.00` USD (confirm privately whether its name starts with `DEMO` or `Sim` case-insensitively — report only yes/no if so per [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C10); `Positions`, `Orders`, and `Executions` each have `0` rows; both emergency routes (Control Center and Tradovate web/mobile) are located with zero orders sent.
+    - **Expected result:** Control Center `Connections` indicator turns **green / Connected** (confirms `U5`: NT `8.1.9.1` accepted); `Accounts` shows **only** the non-numeric LucidPro $50K Evaluation account at `$50,000.00` USD (confirm privately whether its name starts with `DEMO` or `Sim` case-insensitively — report only yes/no per [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C10); `Positions`, `Orders`, and `Executions` each have `0` rows; both emergency routes (Control Center and Tradovate web/mobile) are located with zero orders sent.
 
 11. **[Phase 3 — Historical Data Check, Sat 19 Dec] Load `300+` calendar days of `MNQ 03-27` 1-minute history and close the temporary chart** (`docs/SETUP_HOST.md` Step 6)
     - **Who:** OWNER (VPS)
     - **What to run or click:** Open a temporary chart with: Instrument = **`MNQ 03-27`**, Bars Type = `Minute`, Value = `1`, Market Data = `Last`, Trading hours = **`<Use instrument settings>`**, Break at EOD = **`True`**, Load data based on = **`Days`**, Days to load = **`300`**. Wait for historical download to complete (whether CQG serves `>= 300` calendar days yielding `>= 120` complete unblocked cash sessions is `unknown` until tested). Inspect the earliest bar date, session boundaries (`17:01–16:00 CT`), and roll continuity (`MergeBackAdjusted`), then **close the temporary chart** so no stray chart remains open.
     - **Expected result:** Bars extend ~300 calendar days with Central boundaries (`17:01–16:00 CT`) and smooth `MergeBackAdjusted` rolls, and the temporary chart is closed. *(Definitive `cash sessions 120, ranges >= 20` check happens later at Stage 1, Step 29.)*
 
-12. **[Phase 3 — Template & Rollover Verification, Sat 19 Dec] Verify `CME US Index Futures ETH` session template (including holidays) and `MNQ` instrument settings** (`docs/SETUP_HOST.md` Step 7; `SATURDAY_1219.md` Step 7 & §E)
+12. **[Phase 3 — Template & Rollover Verification, Sat 19 Dec] Verify `CME US Index Futures ETH` session template (including holidays) and `MNQ` instrument settings** (`docs/SETUP_HOST.md` Step 7; `SATURDAY_1219.md` §C & §E)
     - **Who:** OWNER (VPS)
     - **What to run or click:**
       1. Open `Tools > Trading Hours` -> **`CME US Index Futures ETH`**: confirm normal sessions run `17:00–16:00 CT` (daily break `16:00–17:00 CT`) and inspect upcoming holiday entries for **Thu 24 Dec 2026** (Christmas Eve early close), **Fri 25 Dec 2026** (Christmas Day), and **Thu 31 Dec 2026 – Fri 1 Jan 2027** (New Year period), comparing against CME's published holiday schedule and Lucid notices.
@@ -162,18 +162,26 @@
     - **Expected result:** Single Lucid connection, single Lucid evaluation account (`Sim101` never used), `0` strategy rows, and zero legacy/competing files on the VPS.
 
 15. **[Phase 4 — Transfer & Verify `vps_bundle/`, Sat 19 Dec] Verify bundle checksums locally, copy `vps_bundle/` to the VPS, and re-verify hashes on the VPS** (`vps_bundle/README.txt`; `docs/INSTALL_LIVE.md` §2)
-    - **Who:** OWNER (Linux machine + VPS)
+    - **Who:** Session on the local build machine for C10, then OWNER for transfer and verification.
     - **What to run or click:**
-      1. On the Linux machine inside `bot/impl_vpskit/vps_bundle/`, verify every bundled file before transfer:
+      - Before transfer, use the owner’s private prefix answer from Steps 5 and 10. From the untouched reviewed base apply [contingency_c10/APPLY.md](contingency_c10/APPLY.md) exactly once. Select `case1` for no or `case2` for yes. Stop on an unknown answer or any mismatch. Never send an account identifier. Require the selected final manifest hash, the matrix, live-watch and handoff suites to pass before relying on the scripts.
+      - Compare the SHA-256 of `SHA256SUMS` itself with that case’s `final` hash locally and again on the VPS. This also binds the updated PowerShell script hashes.
+      1. On the Linux machine inside `bot/impl_vpskit/vps_bundle/`, verify the exact inventory and hashes immediately before transfer. Stop on any failure or extra entry.
          ```bash
-         sha256sum -c SHA256SUMS
+         set -eo pipefail
+         find . -mindepth 1 -printf '%y %P\0' | LC_ALL=C sort -z | cmp - <(
+           { printf 'd later_funded\0f SHA256SUMS\0'
+             while read -r digest name; do printf 'f %s\0' "$name"; done < SHA256SUMS
+           } | LC_ALL=C sort -z
+         )
+         sha256sum --strict -c SHA256SUMS
          ```
       2. Copy the self-contained `vps_bundle/` folder (which already includes `HANDOFF_LIVE.md` and the properly named `FastEval50K.cs` and `later_funded/FastFunded50K.cs`) to a private owner staging folder on the VPS over the owner's chosen private transfer channel (transfer method is `unknown` until chosen by owner).
       3. On the VPS in PowerShell inside the copied staging folder, verify each file's SHA-256 against `SHA256SUMS`:
          ```powershell
          Get-ChildItem -File -Recurse | Where-Object Name -ne 'SHA256SUMS' | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 }
          ```
-    - **Expected result:** All **9** entries in `SHA256SUMS` pass `OK` on Linux and match character-for-character (case-insensitive) on the VPS, including `FastEval50K.cs` (`5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4`), `later_funded/FastFunded50K.cs` (`ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376`), `HANDOFF_LIVE.md`, `README.txt`, and all 5 `.ps1` scripts.
+    - **Expected result:** All **9** entries in `SHA256SUMS` pass `OK` on Linux and match character-for-character (case-insensitive) on the VPS, including `FastEval50K.cs` (`6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a`), `later_funded/FastFunded50K.cs` (`ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376`), `HANDOFF_LIVE.md`, `README.txt`, and all 5 `.ps1` scripts.
 
 16. **[Phase 4 — Place VPS Scripts & Hold Strategy Sources Out of NinjaTrader, Sat 19 Dec] Place read-only SSH scripts in `C:\ats-live\` and owner handoff files in `C:\ats-owner-tools\`; keep `.cs` files staged OUTSIDE NinjaTrader** (`docs/INSTALL_LIVE.md` §§2, 7; `vps_bundle/README.txt`; `vps_bundle/HANDOFF_LIVE.md`; `OPEN_FOR_SESSION.md` C5)
     - **Who:** OWNER (VPS)
@@ -191,7 +199,7 @@
          pwsh -NoProfile -NonInteractive -File C:\ats-owner-tools\manual_on_live.ps1 -Bot FastEval50K
          $LASTEXITCODE
          ```
-         *(This verifies PowerShell 7 executes past line `4` `Set-StrictMode -Version 3` cleanly; never run `manual_*_live.ps1` under `powershell.exe` 5.1 — see [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C5.)*
+         *(Check both masked refusals in the tested PowerShell 7 runtime. See the C5 correction in [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md).)*
       3. Keep `FastEval50K.cs` and `later_funded\FastFunded50K.cs` in private owner staging storage **outside** `Documents\NinjaTrader 8\`. **DO NOT copy either `.cs` file into `Documents\NinjaTrader 8\bin\Custom\Strategies\` or compile on Saturday 19 Dec.**
     - **Expected result:** Three read-only scripts are in `C:\ats-live\`; two owner handoff scripts + `HANDOFF_LIVE.md` are in `C:\ats-owner-tools\` (inaccessible to `livewatch_ro`); the `pwsh` Saturday check prints exactly one masked line `LIVE request REFUSED - cannot verify local strategy files` with `$LASTEXITCODE` = `1`; and `Documents\NinjaTrader 8\bin\Custom\Strategies\` contains **no** bot `.cs` file.
 
@@ -214,11 +222,11 @@
       4. Grant `livewatch_ro` **Read-Only** NTFS permissions strictly to:
          - `C:\Users\<trading_user>\Documents\NinjaTrader 8\bin\Custom\Strategies\` (list + read `.cs`)
          - `C:\Users\<trading_user>\Documents\NinjaTrader 8\bin\Custom\NinjaTrader.Custom.dll` (read)
-         - `C:\Users\<trading_user>\Documents\NinjaTrader 8\FastEval50K\` (list + read — once created, or pre-create/inherit read-only without blocking NinjaTrader writes)
+         - `C:\Users\<trading_user>\Documents\NinjaTrader 8\FastEval50K\` (leave absent until NinjaTrader creates it at Step 29, then grant list and read only)
          - `C:\Users\<trading_user>\Documents\NinjaTrader 8\FastFunded50K\` (list + read — later for funded)
          Grant **NO write/modify/create/delete permission anywhere**.
       5. Install `~/.ssh/live_watch_ro_ed25519.pub` into the authorized keys file for `livewatch_ro` (protected against modification by `livewatch_ro`).
-      6. Configure `sshd_config`: set `PasswordAuthentication no`, `PubkeyAuthentication yes`, and add the `Match User livewatch_ro` block substituting the actual `<trading_user>` and the pinned v44 build/hash (note: `ssh_dispatch.ps1` rejects placeholder text with exit `125`, so supply `-VerifyBuild "v44"` and `-VerifySha256 "5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4"` — this configures the verifier target only and does **not** install v44 on Saturday):
+      6. Configure `sshd_config`: set `PasswordAuthentication no`, `PubkeyAuthentication yes`, and add the `Match User livewatch_ro` block substituting the actual `<trading_user>` and the pinned v45 build/hash (note: `ssh_dispatch.ps1` rejects placeholder text with exit `125`, so supply `-VerifyBuild "v45"` and `-VerifySha256 "6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a"` — this configures the verifier target only and does **not** install v45 on Saturday):
          ```text
          Match User livewatch_ro
              AllowTcpForwarding no
@@ -226,7 +234,7 @@
              X11Forwarding no
              PermitTTY no
              PermitTunnel no
-             ForceCommand powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "C:\ats-live\ssh_dispatch.ps1" -NinjaTraderDir "C:\Users\<trading_user>\Documents\NinjaTrader 8" -VerifyScript "C:\ats-live\verify_live_install.ps1" -StateScript "C:\ats-live\live_state_read.ps1" -VerifyBot "FastEval50K" -VerifyBuild "v44" -VerifySha256 "5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4"
+             ForceCommand powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "C:\ats-live\ssh_dispatch.ps1" -NinjaTraderDir "C:\Users\<trading_user>\Documents\NinjaTrader 8" -VerifyScript "C:\ats-live\verify_live_install.ps1" -StateScript "C:\ats-live\live_state_read.ps1" -VerifyBot "FastEval50K" -VerifyBuild "v45" -VerifySha256 "6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a"
          ```
       7. Restrict SSH port access (default port `22`, or owner-chosen port) in **both** the VPS provider's security group/firewall AND Windows Firewall to the owner's management host (or VPN) IP only.
       8. Restart `sshd`, verify `(Get-Service sshd).Status -eq 'Running'`, check effective NTFS permissions locally as owner **without attempting writes to live directories**, and record the VPS SSH host key fingerprint directly on the VPS:
@@ -252,11 +260,11 @@
          - `LIVE_SSH_KEY=/home/<linux_user>/.ssh/live_watch_ro_ed25519`
          - `LIVE_KNOWN_HOSTS=/home/<linux_user>/.config/live_watch/known_hosts`
          - `LIVE_RUN_DIR=/home/<linux_user>/.local/state/live_watch`
-         *(Leave optional post-install consistency pins `LIVE_EXPECTED_VERIFIED_FEE`, `LIVE_EXPECTED_MAX_MICROS`, `LIVE_EXPECTED_MVID`, `LIVE_EXPECTED_SOURCE_SHA256`, `LIVE_EXPECTED_DLL_SHA256` commented until Stages 1–3.)*
+         *(Keep the template’s v45 source and build pins and one-micro limit. Fill the VPS’s own DLL hash and loaded MVID after verification. Keep `LIVE_EXPECTED_VERIFIED_FEE=-1` through Stage 2.)*
       4. Inspect `bot/impl_livewatch/live_watch/shortened.txt` against CME's published Equity Index Futures ETH holiday calendar: confirm `2026-12-24` is listed and add any other upcoming shortened CME sessions (`YYYY-MM-DD`).
     - **Expected result:** `known_hosts` (`0600`) matches the VPS host key fingerprint exactly; `live.env` (`0600`) contains valid fail-closed SSH settings outside any git repo; `shortened.txt` matches CME's holiday calendar. **Do NOT install or enable systemd timers yet on Saturday.**
 
-20. **[Phase 4 — Verify Restricted Read-Only SSH Controls, Sat 19 Dec] Run positive and negative dispatcher verification over the restricted read-only SSH key** (`docs/SETUP_HOST.md` Step 10; `RUNBOOK_live_watch.md` §2B.4; `SATURDAY_1219.md` Step 10)
+20. **[Phase 4 — Verify Restricted Read-Only SSH Controls, Sat 19 Dec] Run positive and negative dispatcher verification over the restricted read-only SSH key** (`docs/SETUP_HOST.md` Step 10; `RUNBOOK_live_watch.md` §2B.4; `SATURDAY_1219.md` §C)
     - **Who:** AGENT (Linux machine over restricted read-only SSH — **only after** OWNER completes Steps 17–19 and explicitly authorizes the test; OWNER may run these commands directly first)
     - **What to run or click:** Using the pinned `known_hosts`, `BatchMode=yes`, `StrictHostKeyChecking=yes`, and `~/.ssh/live_watch_ro_ed25519` from `live.env` (replace `<port>`, `<ro_user>`, `<host>` from `live.env`):
       1. Positive allowed request — `verify`:
@@ -270,8 +278,8 @@
       3. Negative refusal tests — run each of: interactive SSH (no command), `"whoami"`, `"state FastEval50K -1"`, `"state FastEval50K 0; whoami"`, `sftp`, and local port forwarding (`-L 127.0.0.1:18080:127.0.0.1:22`).
     - **Expected result:**
       - On Saturday 19 Dec (before any bot is installed or run):
-        - `"verify"` runs `verify_live_install.ps1` and returns **sanitized `RESULT: FAIL`** (exit `1`) with `bot: FastEval50K`, `expected_build: v44`, `source_exists: no`, `failed_check: source_missing`, zero user paths, and zero account/secret strings. **This sanitized FAIL is expected on Saturday — do NOT install a bot just to get `PASS`.** *(If exit `125` `REFUSED: dispatcher misconfigured` occurs, fix the `sshd_config` paths/arguments in Step 18.)*
-        - `"state FastEval50K"` and `"state FastFunded50K"` each run `live_state_read.ps1` and return **sanitized `protocol=live_state_read.v1`, `bot=<FastEval50K|FastFunded50K>`, `error=state_dir_missing`** (exit `1`), confirming `powershell.exe` executes `live_state_read.ps1` cleanly on Windows without syntax/strict-mode errors and leaks zero paths/usernames. *(If `error=unexpected_failure` occurs — e.g., due to Windows PowerShell 5.1 or `livewatch_ro` NTFS ancestor permissions for `Assert-UnlinkedPath` — inspect before relying on `live_watch`; see [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C5.)*
+        - `"verify"` runs `verify_live_install.ps1` and returns **sanitized `RESULT: FAIL`** (exit `1`) with `bot: FastEval50K`, `expected_build: v45`, `source_exists: no`, `failed_check: source_missing`, zero user paths, and zero account/secret strings. **This sanitized FAIL is expected on Saturday — do NOT install a bot just to get `PASS`.** *(If exit `125` `REFUSED: dispatcher misconfigured` occurs, fix the `sshd_config` paths/arguments in Step 18.)*
+        - `"state FastEval50K"` and `"state FastFunded50K"` each run `live_state_read.ps1` and return **sanitized `protocol=live_state_read.v1`, `bot=<FastEval50K|FastFunded50K>`, `error=state_dir_missing`** (exit `1`), confirming `powershell.exe` executes `live_state_read.ps1` cleanly on Windows without syntax/strict-mode errors and leaks zero paths/usernames. An empty folder returns `error=no_live_stem`. Stop and investigate if either folder already exists. *(If `error=unexpected_failure` occurs — e.g., due to Windows PowerShell 5.1 or `livewatch_ro` NTFS ancestor permissions for `Assert-UnlinkedPath` — inspect before relying on `live_watch`; see [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C5.)*
       - Every negative test (interactive SSH, `whoami`, `-1`, `; whoami`, `sftp`, port forwarding) is **denied** (`REFUSED: disallowed request`, exit `126`, or SSH forwarding/subsystem refusal). If ANY restriction fails, disable agent access immediately until fixed.
 
 21. **[Phase 5 — Baseline Private Backup, Sat 19 Dec] Close NinjaTrader and execute Q6 `"Snapshots + local copy (Recommended)"` (16 Dec ~19:55)** (`docs/SETUP_HOST.md` Step 11)
@@ -287,7 +295,7 @@
       3. Verify all backups sit outside any git repository and are inaccessible to `livewatch_ro`.
     - **Expected result:** `Get-Process NinjaTrader` returned empty before backup; baseline stopped-NT VPS disk snapshot and encrypted off-VPS local copy of agreements/records are stored privately outside git and inaccessible to `livewatch_ro`.
 
-22. **[Phase 5 — HARD STOP FOR SATURDAY 19 DEC] Confirm Saturday end-of-day checklist and stop before any bot install** (`SATURDAY_1219.md` "What Is NOT Done on Saturday 19 Dec")
+22. **[Phase 5 — HARD STOP FOR SATURDAY 19 DEC] Confirm Saturday end-of-day checklist and stop before any bot install** (`SATURDAY_1219.md` §C)
     - **Who:** OWNER (VPS + Linux machine)
     - **What to run or click:** Verify ALL Saturday stop-gates:
       - `Control Center > Strategies` = **`0` rows**.
@@ -295,21 +303,21 @@
       - **Zero** test orders submitted on NinjaTrader or Tradovate.
       - **Zero** `live-watch-*` systemd timers enabled yet on the Linux machine.
       - Unused admin sessions signed out; trading desktop locked/disconnected cleanly.
-    - **Expected result:** Saturday 19 Dec setup is complete. **STOP HERE ON SATURDAY.** Next steps wait for Sunday `17:00 CT` market reopen (Step 23), and live bot installation (Steps 24+) waits until **Monday 21 Dec evening D1/D2 drills on `a7-max`**, Monday night readiness review, and explicit owner go-live approval per **`"Drills Mon, live Tue 22 (Recommended)"`** (16 Dec ~19:55).
+    - **Expected result:** Saturday 19 Dec setup is complete. **STOP HERE ON SATURDAY.** Next steps wait for Sunday `17:00 CT` market reopen (Step 23), and live bot installation (Steps 24+) waits until **Monday 21 Dec evening D1/D2 drills on `a7-max`**, Monday night readiness review, and explicit owner go-live approval per **`"Drills Mon, live Tue 22 (Recommended)"`** (16 Dec ~19:55). No strategy install, compile, row creation or activation, flat tests or orders on Saturday. The earliest separately authorized install is Tuesday 22 Dec 16:00–16:50 CT.
 
-23. **[Phase 6 — Deferred Market-Open Check, Sun 20 Dec after `17:00 CT` Reopen] Verify live `MNQ 03-27` quotes on the VPS with zero strategy rows** (`SATURDAY_1219.md` Step 5 deferred check; `docs/SETUP_HOST.md` Step 5)
+23. **[Phase 6 — Deferred Market-Open Check, Sun 20 Dec after `17:00 CT` Reopen] Verify live `MNQ 03-27` quotes on the VPS with zero strategy rows** (`SATURDAY_1219.md` §C; `docs/SETUP_HOST.md` Step 5)
     - **Who:** OWNER (VPS)
     - **What to run or click:** After CME's expected Sunday 20 Dec `17:00 CT` reopen, reopen NinjaTrader Desktop on the VPS, connect **only** the LucidPro $50K Evaluation account, and open a market watch / quote view for `MNQ 03-27` (keep `Strategies` tab at `0` rows).
     - **Expected result:** `Connections` is green, `MNQ 03-27` live bid, ask, and last quotes tick normally, `Accounts` shows `$50,000.00` flat with `0` orders/executions, and `Strategies` remains at `0` rows.
 
-24. **[Phase 7 — Deferred Live Bot Installation (ONLY AFTER Monday 21 Dec Drills, Readiness Review & Explicit Owner Go)] Place pinned `FastEval50K.cs` during `16:00–16:50 CT` break or weekend close** (`docs/INSTALL_LIVE.md` §§1–2; `vps_bundle/README.txt`)
+24. **[Phase 7 — Deferred Live Bot Installation (ONLY AFTER Monday 21 Dec Drills, Readiness Review & Explicit Owner Go)] Place pinned `FastEval50K.cs` no earlier than Tuesday 22 Dec during the `16:00–16:50 CT` break** (`docs/INSTALL_LIVE.md` §§1–2; `vps_bundle/README.txt`)
     - **Who:** OWNER (VPS)
-    - **What to run or click:** During the weekday `16:00–16:50 CT` break (or market close), confirm: (a) **Monday 21 Dec evening D1/D2 drills on `a7-max` and Monday night readiness review passed** (`"Drills Mon, live Tue 22 (Recommended)"`) and owner explicitly authorized live installation; (b) `0` enabled strategy rows, flat positions, `0` working orders; (c) staged `FastEval50K.cs` (v44, already named as NinjaTrader requires) SHA-256 equals `5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4`:
+    - **What to run or click:** During the weekday `16:00–16:50 CT` break (Tuesday 22 Dec at the earliest), confirm: (a) **Monday 21 Dec evening D1/D2 drills on `a7-max` and Monday night readiness review passed** (`"Drills Mon, live Tue 22 (Recommended)"`) and owner explicitly authorized live installation; (b) `0` enabled strategy rows, flat positions, `0` working orders; (c) staged `FastEval50K.cs` (v45, already named as NinjaTrader requires) SHA-256 equals `6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a`:
       ```powershell
       (Get-FileHash <staging>\FastEval50K.cs -Algorithm SHA256).Hash.ToLowerInvariant()
       ```
       Copy `FastEval50K.cs` directly to `Documents\NinjaTrader 8\bin\Custom\Strategies\FastEval50K.cs`. Confirm **no** second `FastEval50K*.cs` and **no** `FastPass50K.cs` exists in `Strategies\`.
-    - **Expected result:** Exactly one `FastEval50K.cs` file exists in `Documents\NinjaTrader 8\bin\Custom\Strategies\` with SHA-256 `5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4`.
+    - **Expected result:** Exactly one `FastEval50K.cs` file exists in `Documents\NinjaTrader 8\bin\Custom\Strategies\` with SHA-256 `6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a`.
 
 25. **[Phase 7 — Compile Strategy, Deferred] Compile in NinjaScript Editor and wait 60 seconds for DLL settle** (`docs/INSTALL_LIVE.md` §3)
     - **Who:** OWNER (VPS)
@@ -321,15 +329,15 @@
     - **What to run or click:** Run in **Windows PowerShell 5.1 (`powershell.exe`)** (so `ReflectionOnlyLoad` reports the real on-disk `dll_file_mvid`):
       ```powershell
       powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\ats-live\verify_live_install.ps1 `
-        -Bot FastEval50K -Build v44 -ExpectedSha256 5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4
+        -Bot FastEval50K -Build v45 -ExpectedSha256 6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a
       ```
       Record `dll_sha256` and `dll_file_mvid` in private install notes. Also open `Control Center > Strategies > right-click > New Strategy` and confirm `FastEval50K` appears in the picker (without enabling).
-    - **Expected result:** Exit code `0`, `RESULT: PASS`, with `source_exists: yes`, `source_sha256_match: yes`, `legacy_fastpass_source_present: no`, `matching_bot_source_count: 1`, `dll_exists: yes`, `dll_newer_than_source: yes`, `dll_has_build_text: yes` (`FastEval50K v44, module `), `dll_matching_bot_build_texts_count: 1`, `dll_has_namespace: yes` (`NinjaTrader.NinjaScript.Strategies.FastEval`), `dll_has_legacy_fastpass_namespace: no`, `state_folder_exists: no` (expected before first enable), `state_plain_numeric_stem_present: no`, `state_demo_stem_present: no`.
+    - **Expected result:** Exit code `0`, `RESULT: PASS`, with `source_exists: yes`, `source_sha256_match: yes`, `legacy_fastpass_source_present: no`, `matching_bot_source_count: 1`, `dll_exists: yes`, `dll_newer_than_source: yes`, `dll_has_build_text: yes` (`FastEval50K v45, module `), `dll_matching_bot_build_texts_count: 1`, `dll_has_namespace: yes` (`NinjaTrader.NinjaScript.Strategies.FastEval`), `dll_has_legacy_fastpass_namespace: no`, `state_folder_exists: no` (expected before first enable), `state_plain_numeric_stem_present: no`, case 1 `state_demo_stem_present: no` and `state_sim_stem_present: no`, or case 2 `state_local_stem_present: no`. Record this VPS’s own verified DLL hash and disk MVID privately. Never copy the test machine’s module identities.
 
 27. **[Phase 7 — Remote Read-Only Install Verification, Deferred] Confirm installation via restricted read-only SSH `verify`** (`docs/INSTALL_LIVE.md` §§4A, 8; `docs/SETUP_HOST.md` Step 10)
     - **Who:** AGENT (Linux machine over restricted read-only SSH)
     - **What to run or click:** Run the pinned `ssh` command from Step 20 with the sole literal request `"verify"`.
-    - **Expected result:** Exit code `0`, `RESULT: PASS`, with `bot: FastEval50K`, `expected_build: v44`, `source_sha256_match: yes`, `dll_has_build_text: yes`, `dll_has_namespace: yes`, `dll_sha256` matching Step 26, and zero unmasked account/user path strings.
+    - **Expected result:** Exit code `0`, `RESULT: PASS`, with `bot: FastEval50K`, `expected_build: v45`, `source_sha256_match: yes`, `dll_has_build_text: yes`, `dll_has_namespace: yes`, `dll_sha256` matching Step 26, and zero unmasked account/user path strings.
 
 28. **[Phase 8 — Configure Strategy Row (Disabled), Deferred] Configure the single `FastEval50K` strategy row with Stage 1 settings and read back every field** (`docs/INSTALL_LIVE.md` §5)
     - **Who:** OWNER (VPS)
@@ -342,8 +350,9 @@
 29. **[Phase 8 — Stage 1 Empty-Schedule Observation, Deferred] Enable Stage 1 (`DrillOnly=True`, `DrillTimes=""`) during active market hours and verify all 13 checks locally** (`docs/INSTALL_LIVE.md` §§4B, 6A–6B)
     - **Who:** OWNER (VPS)
     - **What to run or click:** During an active market window (NOT during `16:00–17:00 CT`), confirm green connection, `$50,000.00` cash, and `0` positions/orders/executions. Open `New > NinjaScript Output` and clear it. Check **`Enabled`** on the Stage 1 row and click **`OK`** immediately on the `"Order Confirmation"` dialog (Q5 `"Keep ON (Recommended)"`). Wait **15–20 seconds** for the first 5-second `WatchTick` check and two heartbeat writes `>= 7` s apart. Inspect NinjaScript Output and `Documents\NinjaTrader 8\FastEval50K\{<stem>.log,<stem>.txt,<stem>.txt.heartbeat}` locally (never paste raw logs or account IDs into chat).
+    - Once NinjaTrader creates the evaluation state folder, verify effective NTFS permissions before Step 30. Confirm `livewatch_ro` has read-only access (list and read) and NinjaTrader can still write its state.
     - **Expected result:** All 13 checks in `docs/INSTALL_LIVE.md` §6B pass:
-      1. Exactly one Output DataLoaded line: `FastEval50K v44, module <loaded_guid>, Calculate=OnBarClose` (record `<loaded_guid>` privately).
+      1. Exactly one Output DataLoaded line: `FastEval50K v45, module <loaded_guid>, Calculate=OnBarClose` (record `<loaded_guid>` privately).
       2. Zero `Simulation drills enabled on ...` lines.
       3. Settings line 1: `session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=unknown, first fill requires reconciliation`.
       4. Settings line 2: `trading hours CME US Index Futures ETH / CME US Index Futures ETH, cash sessions 120, ranges <N >= 20>, MaxMicros 1, quantity Strategy, brackets PerEntryExecution` with **no** VORB/sizing warnings.
@@ -352,7 +361,7 @@
       7. `session <YYYY-MM-DD>, confirmed cash 50000.00, model 0.00, floor -2000.00, room 2000.00, daily 0.00, status trading`.
       8. `live on MNQ 03-27, start 50000.00, yardstick <positive>, active contract True, mode evaluation, status trading`.
       9. `watchdog started, heartbeat <path>\<stem>.txt.heartbeat, run=<same 32-hex>`.
-      10. **v44 C4 Connection check:** both services `Connected`, or at most qualifying startup `Status=Connecting, PriceStatus=Connecting` before the first timer check with `live Status=Connected, live PriceStatus=Connected, deferred=True` followed by **exact one** `connection confirmed, deferred update cleared`. **STOP** for any other non-Connected status, missing clearance, renewed deferral, or disconnect.
+      10. **v45 C4 Connection check:** both services `Connected`, or only qualifying startup `Status=Connecting, PriceStatus=Connecting` before the first timer check with `live Status=Connected, live PriceStatus=Connected, deferred=True` (repeated qualifying reports may share one deferral) followed at the first check by **exactly one** `connection confirmed, deferred update cleared`. **STOP** for any other non-Connected status, missing clearance, renewed deferral, or disconnect.
       11. `<stem>.txt` has exact 17 format-9 keys (`format=9`, `mode=evaluation`, `FundedVersion=10`, `start=50000`, `floor=-2000`, `status=`, `confirmedProfit=0`, `modelProfit=0`, `dayPnl=0`, `recoveryRequired=0`, empty `pendingSignal`/`pendingDate`, all 4 dates = current CT trading date).
       12. `<stem>.txt.heartbeat` two reads `>= 7` s apart: all 9 keys, advancing UTC times (`d1 <= c1 < d2 <= c2`), same `run`, `completed=True`, `held=False`, `manualHold=False`, `stateOk=True`, `validated=True`, `recoveryRequired=False`.
       13. Zero `HOLD:`, zero `additional safety fault:`, `0` orders/executions/positions, `0` relevant errors in `Documents\NinjaTrader 8\log\log.<YYYYMMDD>*.txt`.
@@ -361,7 +370,7 @@
     - **Who:** AGENT (Linux machine over restricted read-only SSH) + OWNER (Linux machine)
     - **What to run or click:**
       1. **AGENT:** Run the pinned `ssh` command from Step 20 with request `"state FastEval50K"` while Stage 1 is running.
-      2. **OWNER:** After verifying masked output, update optional consistency pins in `~/.config/live_watch/live.env`: `LIVE_EXPECTED_START_BALANCE=50000`, `LIVE_EXPECTED_BUILD=v44`, `LIVE_EXPECTED_MVID=<loaded_guid from Step 29>`, `LIVE_EXPECTED_SOURCE_SHA256=5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4`, `LIVE_EXPECTED_DLL_SHA256=<dll_sha256 from Step 26>`.
+      2. **OWNER:** After verifying masked output, pin the VPS’s own verified identities and settings in `~/.config/live_watch/live.env`: `LIVE_EXPECTED_START_BALANCE=50000`, `LIVE_EXPECTED_BUILD=v45`, `LIVE_EXPECTED_MVID=<loaded_guid from Step 29>`, `LIVE_EXPECTED_SOURCE_SHA256=6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a`, `LIVE_EXPECTED_DLL_SHA256=<dll_sha256 from Step 26>`, `LIVE_EXPECTED_MAX_MICROS=1`. Keep `LIVE_EXPECTED_VERIFIED_FEE=-1` through Stage 2 and stopped reconciliation.
     - **Expected result:** `state FastEval50K` exits `0`, outputs `protocol=live_state_read.v1`, `nt.running=True`, `clock.tzId=Central Standard Time`, `rec.account=LIVE`, `id.startup=N/N`, `id.watchdog=N/N`, two advancing heartbeats, and **zero** real account names, stems, or user paths.
 
 31. **[Phase 8 — Stage 1 Clean Switch-Off, Deferred] Switch off Stage 1 and confirm clean shutdown** (`docs/INSTALL_LIVE.md` §7A)
@@ -371,24 +380,24 @@
 
 32. **[Phase 8 — Stage 2 First Live Trade (`MaxMicros=1`, Fee Discovery), Earliest Tue 22 Dec with Explicit Owner Go] Enable `MaxMicros=1`, supervise trade 1 continuously, and reconcile fees while NinjaTrader is CLOSED** (`docs/INSTALL_LIVE.md` §6C.1; `docs/RECOVERY.md` §5; `"Drills Mon, live Tue 22 (Recommended)"`)
     - **Who:** OWNER (VPS + browser)
-    - **What to run or click:** Only after Monday 21 Dec drills + readiness review passed, Stage 1 passed, and the owner gives explicit go (Tuesday 22 Dec at the earliest):
-      1. Reopen the saved disabled `FastEval50K` row `Properties`, verify exact LucidPro eval account, `BacktestChain=False`, **`DrillOnly=False`**, empty `DrillTimes` and `DrillAccount`, `ProfitTarget=3025`, **`Size -> MaxMicros = 1`** (Q10), **`VerifiedRoundTurn=-1`**, **`CashOnlyEntryPerMicro=-1`**. Click `OK`, check **`Enabled`**, and click **`OK`** on the `"Order Confirmation"` popup (Q5 `"Keep ON (Recommended)"`).
+    - **What to run or click:** Only after Monday 21 Dec drills + readiness review passed, Stage 1 passed, and the owner gives explicit go (Tuesday 22 Dec at the earliest): Apply Step 34 for Stage 2 before enabling. Check the calendar and active monitoring, retain the VPS’s own build pins and keep fees unknown. Avoid overlapping critical DEMO work. The owner must switch off before Wednesday 23 Dec 17:00 CT and stay off for the shortened session (decision 16).
+      1. Reopen the saved disabled `FastEval50K` row `Properties`, verify exact LucidPro eval account, `BacktestChain=False`, **`DrillOnly=False`**, empty `DrillTimes` and `DrillAccount`, `ProfitTarget=3025`, **`Size -> MaxMicros = 1`** (Q10), **`VerifiedRoundTurn=-1`**, **`CashOnlyEntryPerMicro=-1`**. Read this last value back independently in Properties because the startup settings line omits it. Click `OK`, check **`Enabled`**, and click **`OK`** on the `"Order Confirmation"` popup (Q5 `"Keep ON (Recommended)"`).
       2. Immediately check Output / `<stem>.log` for `MaxMicros 1` and `fees per micro=unknown, first fill requires reconciliation` (disable immediately via §7A if not `1`).
       3. **Supervise continuously** with BOTH independent emergency routes ready (Control Center Cancel/Close AND Tradovate web/mobile Flatten). Remember: with `VerifiedRoundTurn=-1`, an entry-side cash debit can block a strategy exit before the reconciliation HOLD — never assume the bot will close the trade.
-      4. Allow one ordinary 1-micro trade to open and close; confirm the expected post-close `HOLD: commission unverified, reconcile calibration trade and cash manually`. Verify flatness and `0` working orders independently, disable the row (§7A), inspect Control Center + Tradovate statement to measure exact per-MNQ round-turn fee (`U1`), whether `Execution.Commission` is populated or cash-only (`U2` -> `CashOnlyEntryPerMicro`), and order/execution IDs (`C9`).
+      4. Allow one ordinary 1-micro trade to open and close; confirm the expected post-close `HOLD: commission unverified, reconcile calibration trade and cash manually`. Verify flatness and `0` working orders independently, disable the row (§7A), inspect Control Center + Tradovate statement to measure exact per-MNQ round-turn fee (`U1`), whether `Execution.Commission` is populated or cash-only (`U2` -> `CashOnlyEntryPerMicro`), and order/execution IDs (`C9`). Check the private watcher evidence for `measuredFeePerSideUSD` if available. It cannot clear a HOLD or verify the fee. Never use DEMO fees for live settings.
       5. **Close NinjaTrader completely** (`Get-Process NinjaTrader -ErrorAction SilentlyContinue` empty) **before** reconciling or replacing the durable record `<stem>.txt` per `docs/RECOVERY.md` §5.
     - **Expected result:** Exactly 1 micro traded; actual Lucid TDV/NT fee (`U1`) and posting model (`U2`) measured; NinjaTrader closed; `<stem>.txt` reconciled with all 17 keys, `recoveryRequired=0`, cleared `pendingSignal`/`pendingDate`, reconciled cash/model/daily/dates/floor, and empty `status=`.
 
 33. **[Phase 8 — Stage 3 Verified Full-Size Live Run (`MaxMicros=40`), Deferred — ONLY After Stage 2 Reconciliation AND Tue 22–Wed 23 Multi-Micro DEMO] Enable full size ONLY after both prerequisites pass** (`docs/INSTALL_LIVE.md` §6C.2; `"Drills Mon, live Tue 22 (Recommended)"`)
     - **Who:** OWNER (VPS)
-    - **What to run or click:** Confirm **BOTH** prerequisites are complete: (a) Stage 2 stopped fee reconciliation (`Step 32`), **AND** (b) the **Tuesday 22 (`17:02 CT`) – Wednesday 23 Dec multi-micro DEMO session on `a7-max`** passed (`"Drills Mon, live Tue 22 (Recommended)"`). *(Note Q11 `"Off for shortened days (Recommended)"`: do NOT leave a live row running into Thu 24 Dec Christmas Eve — switch off before `17:00 CT` Wed 23 Dec.)* Reopen NinjaTrader, connect ONLY the LucidPro eval account, reopen the disabled `FastEval50K` row `Properties`, verify all fields, set **`Size -> MaxMicros = 40`**, **`VerifiedRoundTurn = <verified USD/micro RT>`**, and **`CashOnlyEntryPerMicro = <verified entry debit, or -1 if Execution.Commission is populated>`**, click `OK`, check **`Enabled`**, and click **`OK`** on the `"Order Confirmation"` popup (Q5 `"Keep ON (Recommended)"`). Observe startup Output/`<stem>.log` and the first `17:00 CT` session rollover (`U6` / `C9`).
+    - **What to run or click:** Require separate full-size owner approval and an eligible full session. Apply Step 34 for Stage 3 before enabling. Confirm **BOTH** prerequisites are complete: (a) Stage 2 stopped fee reconciliation (`Step 32`), **AND** (b) the **Tuesday 22 (`17:02 CT`) – Wednesday 23 Dec multi-micro DEMO session on `a7-max`** passed (`"Drills Mon, live Tue 22 (Recommended)"`). *(Note Q11 `"Off for shortened days (Recommended)"`: do NOT leave a live row running into Thu 24 Dec Christmas Eve — switch off before `17:00 CT` Wed 23 Dec.)* Reopen NinjaTrader, connect ONLY the LucidPro eval account, reopen the disabled `FastEval50K` row `Properties`, verify all fields, set **`Size -> MaxMicros = 40`**, **`VerifiedRoundTurn = <verified USD/micro RT>`**, and **`CashOnlyEntryPerMicro = <verified entry debit, or -1 if Execution.Commission is populated>`**, click `OK`, check **`Enabled`**, and click **`OK`** on the `"Order Confirmation"` popup (Q5 `"Keep ON (Recommended)"`). Observe startup Output/`<stem>.log` and the next eligible full-session `17:00 CT` rollover (`U6` / `C9`).
     - **Expected result:** Startup `LogSettings()` prints `MaxMicros 40` and `fees per micro=<verified>` (not `unknown`); clean startup + two advancing heartbeats with `held=False`, `recoveryRequired=False`; first `17:00 CT` rollover passes without `IdleHistory` or unexplained history HOLD.
 
 34. **[Phase 8 — Activate Automated Read-Only `live_watch` Systemd Timers, Deferred] Update `live.env`, archive prior Stage 1/2 cache, check `shortened.txt`, and enable the 5 `FastEval50K` timers** (`RUNBOOK_live_watch.md` §2B.5–2B.6, §3)
     - **Who:** OWNER (Linux machine)
     - **What to run or click:**
-      1. Update `~/.config/live_watch/live.env` with `LIVE_EXPECTED_VERIFIED_FEE=<verified>` and `LIVE_EXPECTED_MAX_MICROS=40` (or `1` if monitoring Stage 2).
-      2. If prior Stage 1/2 checks wrote `$LIVE_RUN_DIR/FastEval50K/state.json` and `masked_log.txt`, archive or move them aside so the new Stage 3 `run` ID starts a clean pin (otherwise `live_eval.py` alerts `run changed`).
+      1. For verified Stage 3 set `LIVE_EXPECTED_VERIFIED_FEE=<verified live round turn>` and `LIVE_EXPECTED_MAX_MICROS=40`. For Stage 2 keep `LIVE_EXPECTED_VERIFIED_FEE=-1` and `LIVE_EXPECTED_MAX_MICROS=1`.
+      2. If prior Stage 1/2 checks wrote `$LIVE_RUN_DIR/FastEval50K/state.json` and `masked_log.txt`, archive or move them aside after the verified stop so the next authorized `run` ID starts a clean pin (otherwise `live_eval.py` alerts `run changed`).
       3. Re-check `bot/impl_livewatch/live_watch/shortened.txt` against CME's holiday calendar. **If first activation is Wednesday 23 Dec 2026 after `08:31 CT`**, the morning reminder for Thu 24 Dec has already passed — note that you must manually switch the row off **before `17:00 CT` Wed 23 Dec**.
       4. Copy the 10 template files from `bot/impl_livewatch/live_watch/systemd/` into `~/.config/systemd/user/`, replacing `__LIVE_WATCH_DIR__` with `/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_livewatch/live_watch` and `__LIVE_ENV_PATH__` with `/home/<linux_user>/.config/live_watch/live.env` (MUST be an absolute path — **never** `~`, which systemd leaves literal).
       5. Reload and enable the 5 `FastEval50K` timers (for `FastFunded50K` later, enable ONLY `morning`, `open`, `midday`, `close` — **never** `night`):
@@ -404,7 +413,7 @@
          loginctl show-user "$USER" -p Linger
          ```
       6. Confirm the session's `/mnt/data/orderflox-research/box/watch/wait_finding.sh` waiter is armed so `/mnt/data/orderflox-research/box/wake.sh live` findings wake the session (zero desktop popups).
-    - **Expected result:** All 5 `FastEval50K` timers show active/scheduled in `America/Chicago` (`Mon..Fri 08:31`, `Sun 17:05 & Mon..Fri 08:35`, `Mon..Fri 11:20`, `Mon..Fri 14:35`, `Mon..Fri 15:35`), `Linger=yes`, and a manual test run (`live_check.sh <slot> FastEval50K` after a valid slot boundary) prints `LIVE OK FastEval50K <slot>` (exit `0`).
+    - **Expected result:** All 5 `FastEval50K` timers show active/scheduled in `America/Chicago` (`Mon..Fri 08:31`, `Sun 17:05 & Mon..Fri 08:35`, `Mon..Fri 11:20`, `Mon..Fri 14:35`, `Mon..Fri 15:35`), `Linger=yes`, and a manual check on a qualified running row after a valid slot boundary prints `LIVE OK FastEval50K <slot>` (exit `0`). Stage 2’s post-fill HOLD and recovery still require attention. Verify exposure independently and follow Step 32.
 
 35. **[Phase 9 — Routine Live Monitoring & "Off for Shortened Days", Ongoing] Run scheduled read-only checks, verify post-slot flatness, and switch off before shortened holidays** (`RUNBOOK_live_watch.md` §3; `docs/INSTALL_LIVE.md` §6C.3; `SATURDAY_1219.md` §E)
     - **Who:** AGENT (Linux machine over restricted read-only SSH — automated scheduled checks & day-before shortened-day reminders via `wake.sh live`) + OWNER (VPS — independent Control Center/Tradovate checks & all row switch-offs)
@@ -416,7 +425,7 @@
 
 36. **[Phase 9 — Emergency Manual Handoff (`"Live helpers (Recommended)"`, Only If Needed During Live Exposure)] Execute the gated manual handoff locally on the VPS in PowerShell 7 (`pwsh -NoProfile`)** (`vps_bundle/HANDOFF_LIVE.md`; `docs/INSTALL_LIVE.md` §7; `docs/RECOVERY.md` §§2–6; `OPEN_FOR_SESSION.md` C5 & C10)
     - **Who:** OWNER (VPS — locally as `<trading_user>` running NinjaTrader; **never** via remote agent)
-    - **What to run or click:** Keep NinjaTrader **open** through `-CheckStop`; **close** NinjaTrader before replacing any durable record. Open ONE clean **PowerShell 7** console (`pwsh -NoProfile`) in **`C:\ats-owner-tools\`** — **NEVER** Windows PowerShell 5.1 (`powershell.exe`, which fails on line `4` `Set-StrictMode -Version 3`; see [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C5). Do NOT dot-source scripts; keep this exact `pwsh` console open through release; substitute `FastFunded50K` throughout for funded. *(If the Lucid account name starts with `DEMO` or `Sim` and a C10 patch has not been applied, use the fallback local interactive snippets in `docs/RECOVERY.md` §§2 and 6.)*
+    - **What to run or click:** Keep NinjaTrader **open** through `-CheckStop`; **close** NinjaTrader before replacing any durable record. Open ONE clean **PowerShell 7** console (`pwsh -NoProfile`) in **`C:\ats-owner-tools\`** — **NEVER** Windows PowerShell 5.1 (`powershell.exe`, see the correction in [OPEN_FOR_SESSION.md](OPEN_FOR_SESSION.md) C5). Do NOT dot-source scripts; keep this exact `pwsh` console open through release; substitute `FastFunded50K` throughout for funded. *(If the Lucid account name starts with `DEMO` or `Sim` and a C10 patch has not been applied, use the fallback local interactive snippets in `docs/RECOVERY.md` §§2 and 6.)*
       1. Request manual HOLD while the verified row is running:
          ```powershell
          .\manual_on_live.ps1 -Bot FastEval50K

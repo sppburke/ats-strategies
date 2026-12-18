@@ -21,6 +21,14 @@ def run(case, suite, reviewed):
     with tempfile.TemporaryDirectory(dir=ROOT, prefix=".suite-") as scratch:
         work = Path(scratch) / name
         shutil.copytree(BOT / name, work, ignore=shutil.ignore_patterns("__pycache__"))
+        if watch:
+            # Live watch now replays the shared bracket fixture and verifies SETUP_HOST.diff.
+            for dependency in ("ord_fe/tests/bracket_fixture.py", "impl_livehost/SETUP_HOST.md",
+                               "impl_vpskit/vps_bundle/FastEval50K.cs"):
+                target = work.parent / dependency
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(BOT / dependency, target)
+            shutil.copytree(BOT / "cal_fe/run_20261217", work.parent / "cal_fe/run_20261217")
         dest = work / "live_watch" if watch else work
         for script in (["live_state_read.ps1"] if watch else ["manual_on_live.ps1", "manual_release_live.ps1"]):
             shutil.copyfile(ROOT / case / script, dest / script)

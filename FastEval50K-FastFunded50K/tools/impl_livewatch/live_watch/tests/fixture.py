@@ -51,7 +51,7 @@ class LiveFixture:
         opening_floor: float = -2000.0,
     ):
         self.bot = bot
-        self.build = build or ("v44" if bot == "FastEval50K" else "v5")
+        self.build = build or ("v45" if bot == "FastEval50K" else "v5")
         self.raw_account = raw_account
         self.stem = safe_stem(raw_account)
         self.start_balance = float(start_balance)

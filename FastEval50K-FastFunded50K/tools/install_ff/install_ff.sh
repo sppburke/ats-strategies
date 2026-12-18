@@ -24,20 +24,38 @@ V33=f357f723f00b8a43220310f5923cb164059cbbc6de4b3029fcf2505bb99dcdbd
 V32=f5717ac3230476be3e1829915af5d8ef8c2ee45f3eb56fb607f4dab9dfa64d81
 V31=dcffcf43fdd50ed78fc4caab6cf71878b871c6be4f4b2e1e7a50beafdd1e6f9f
 [ -r "$B/install_fe/pins.env" ] || stop "no install_fe/pins.env"
-fe_pins=$( unset V40 V41 V43 V44; . "$B/install_fe/pins.env" > /dev/null 2>&1 &&
-  [[ "${V41:-}${V40:-}${V43:-}${V44:-}" != *$'\n'* ]] &&
-  printf '%s\n%s\n%s\n%s\n' "${V41:-}" "${V40:-}" "${V43:-}" "${V44:-}" ) || stop "install_fe/pins.env unreadable"
-FE_V41=$(sed -n 1p <<<"$fe_pins"); FE_V40=$(sed -n 2p <<<"$fe_pins"); FE_V43=$(sed -n 3p <<<"$fe_pins"); FE_V44=$(sed -n 4p <<<"$fe_pins")
-[ -z "$FE_V41" ] || [[ "$FE_V41" =~ ^[0-9a-f]{64}$ ]] || stop "V41 in install_fe/pins.env is not a sha256"
-[ -z "$FE_V40" ] || [[ "$FE_V40" =~ ^[0-9a-f]{64}$ ]] || stop "V40 in install_fe/pins.env is not a sha256"
-[ -z "$FE_V43" ] || [[ "$FE_V43" =~ ^[0-9a-f]{64}$ ]] || stop "V43 in install_fe/pins.env is not a sha256"
-[ -z "$FE_V44" ] || [[ "$FE_V44" =~ ^[0-9a-f]{64}$ ]] || stop "V44 in install_fe/pins.env is not a sha256"
-FE_ALLOW=""
-[ -n "$FE_V44" ] && FE_ALLOW="'$FE_V44'"
-[ -n "$FE_V43" ] && FE_ALLOW="${FE_ALLOW:+$FE_ALLOW, }'$FE_V43'"
-[ -n "$FE_V41" ] && FE_ALLOW="${FE_ALLOW:+$FE_ALLOW, }'$FE_V41'"
-[ -n "$FE_V40" ] && FE_ALLOW="${FE_ALLOW:+$FE_ALLOW, }'$FE_V40'"
-[ -n "$FE_ALLOW" ] || stop "no pinned FastEval50K build (V44, V43, V41 or V40) in install_fe/pins.env"
+# Validate every pin in isolation. Only an absent V45 permits a legacy predecessor.
+FE_NEWEST=$(
+  unset V40 V41 V43 V44 V45
+  # Parse data only. Sourcing can hide a bad assignment behind a later one.
+  fe_value_pattern="([[:alnum:]_]*|\"[[:alnum:]_]*\"|'[[:alnum:]_]*')"
+  fe_assignment="^[[:blank:]]*(export[[:blank:]]+)?(V[0-9]+)=$fe_value_pattern([[:blank:]]+#.*)?[[:blank:]]*$"
+  while IFS= read -r fe_line || [[ -n "$fe_line" ]]; do
+    [[ "$fe_line" =~ ^[[:blank:]]*(#.*)?$ ]] && continue
+    [[ "$fe_line" =~ $fe_assignment ]] || stop "malformed sha256 declaration in install_fe/pins.env (check V45)"
+    fe_name=${BASH_REMATCH[2]}
+    fe_value=${BASH_REMATCH[3]}
+    case "$fe_name" in
+      V45) [[ ! -v V45 ]] || stop "V45 in install_fe/pins.env is duplicated" ;;
+      V44|V43|V41|V40) ;;
+      *) continue ;;
+    esac
+    case "$fe_value" in
+      \"*|\'*) fe_value=${fe_value:1:-1} ;;
+    esac
+    printf -v "$fe_name" '%s' "$fe_value"
+  done < "$B/install_fe/pins.env" || stop "cannot read install_fe/pins.env (check V45)"
+  if [[ -v V45 && ( -z "$V45" || "$V45" == UNREVIEWED_DO_NOT_INSTALL ) ]]; then
+    stop "V45 in install_fe/pins.env is not pinned"
+  fi
+  for fe_version in V45 V44 V43 V41 V40; do
+    fe_pin=${!fe_version:-}
+    [[ -z "$fe_pin" || "$fe_pin" =~ ^[0-9a-f]{64}$ ]] || stop "$fe_version in install_fe/pins.env is not a sha256"
+  done
+  newest=${V45:-${V44:-${V43:-${V41:-${V40:-}}}}}
+  [[ -n "$newest" ]] || stop "no pinned FastEval50K build in install_fe/pins.env"
+  printf '%s' "$newest"
+) || { echo "$FE_NEWEST"; exit 9; }
 [[ "${NEW:-}" =~ ^[0-9a-f]{64}$ ]] || stop "NEW is not a sha256"
 [ -n "${CHECK:-}" ] || stop "CHECK text is empty"
 [[ "${BUILD:-}" =~ ^v[0-9]+$ ]] || stop "BUILD is not vNN"                     # R105 7.3: the build name the strategy prints
@@ -86,7 +104,7 @@ if step 4 "place the new strategy file alongside FastEval50K and FastPass50K"; t
 "installed FastEval50K before: \$fe"
 \$fp = (Get-FileHash -LiteralPath (Join-Path \$dir 'FastPass50K.cs') -Algorithm SHA256).Hash.ToLowerInvariant()
 "installed FastPass50K before: \$fp"
-if (\$fe -notin @($FE_ALLOW)) { throw 'unknown installed FastEval50K.cs' }
+if (\$fe -ne '$FE_NEWEST') { throw 'installed FastEval50K.cs does not match newest pin' }
 if (\$fp -notin '$V33', '$V32', '$V31') { throw 'unknown installed FastPass50K.cs' }
 \$dst = Join-Path \$dir 'FastFunded50K.cs'
 if (Test-Path -LiteralPath \$dst) {

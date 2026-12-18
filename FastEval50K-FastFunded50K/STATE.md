@@ -115,7 +115,7 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 
 ## What runs now and next (Codex lanes only; the agy lane is retired since 17 Dec ~13:08)
 
-**Now (18 Dec 00:30 CT): ready for Friday. v45 FINAL staged (pin set at 14:35); every tool round deployed and verified (24/24).**
+**Now (18 Dec 01:40 CT): ready for Friday. v45 FINAL staged (pin set at 14:35); every tool round deployed and verified (26/26).**
 - v45 FINAL sha256 `6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a` (I178c: R162 required fixes 1-5 + decision 35,
   failing controls first, no re-review): `bot/review_v45/FastEval50K_v45.cs` = `bot/impl_v45/FastEval50K.cs`; offline compile clean
   `fasteval_1218v45c` (rounds 1 and 2: `fasteval_1217v45`, `fasteval_1217v45b`; kept as `impl_v45/FastEval50K_r1.cs`, `_r2.cs`).
@@ -130,8 +130,25 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
   stop ats-buildsnap.timer -> arm `bash install_fe/launch_fe.sh --retained-calibration` before 16:00. Missed gate: decision 31 (Monday).
   ~17:10 from `bot/impl_recswap`: `bash recswap/record_swap_fe.sh cal_recovery_20261218` (exit 0 + the four confirmations); then
   recreate ats-buildsnap (command in memory `transient-timers-vanish-on-stop`).
-- Later: I179 2.7 item 10 (VPS bundle for v45, C10 manifest mismatch, install_ff V45 predecessor before Wed 23). FastFunded v5 has
-  the same cash-burst bug (I179 decision 8: ask the owner when it becomes relevant).
+- Friday DRY RUN done 00:29 on a scratch copy + read-only box checks: freeze, V45 pin, `stage_fe.sh v45` (src = v45, PREFLIGHT v45
+  1218 OK), A0a (A0A STATE UNCHANGED vs REF `rehearsal_fe/1217_sr_a0a_143654.txt`, ALL RUNS STOPPED), RETAINED_ACCOUNT (RECONCILED,
+  orders 12, executions 7, cash 50542.70), recovery reader (RETAINED R3 VERIFIED, DEMO files now: 5), A0b scans (rows 270, both
+  classes 0, enabled [], only VORB Open MNQ MAR27 off): ALL PASS. The freeze makes `install_fe/archive_v44_20261217` read-only.
+- Owner question to ask Friday evening after the swap (not before: a pending question must not hold the 14:35-17:10 wakes):
+  I179 decision 8 (FastFunded v5 cash-burst exposure; recommend A = equivalent funded fix + review before funded DEMO trading).
+  + R163 owner-first A (Tuesday-evening on-demand read-only watcher check so an evening Stage 2 trade can be measured; recommend
+  it, never delaying the owner's switch-off) and B (cash component attribution before Stage 3: pin the reconciled component
+  structure vs keep aggregate checks with documented limits).
+- I182_livepkg (I179 §5 item 10) IMPLEMENTED 00:47, verified and DEPLOYED 00:50 (backup `bot/backup_before_livepkg_1218`, records
+  `change_records/i182_livepkg_1218`): VPS bundle = v45 FINAL (+ SHA256SUMS 05f6ef75..., guides), C10 rebased (case1 final 88427c65...,
+  case2 726639d5...; both APPLY blocks proven on throwaway copies), watcher cash-only fee route + unknown-fee measurement, hand-off
+  references, install_ff newest-pin rule + first tests, SATURDAY notes, runner 25 suites / 19 kits. No shipped PowerShell changed.
+  run_all_suites after deploy: ALL 25 rc=0. R163 (`reports/R163_livepkg.md`): LIVE PACKAGE NOT READY (bundle correct; watcher gaps):
+  required fixes 1-8 done in I182b (01:02-01:17; failing controls first, no re-review), DEPLOYED 01:19 (backup
+  `bot/backup_before_livepkg2_1218`, records `change_records/i182b_livepkg_fixes_1218`); runner now 26 suites (C10 test_preflight runs
+  alone after the parallel batches; session test-path fix to its Saturday-notes lookup): ALL 26 rc=0 at 01:38. Bundle payload and
+  base/final hashes unchanged by I182b (base 05f6ef75..., case1 final 88427c65..., case2 726639d5...). Backlog items 14-15.
+  On Saturday the session applies C10 (`contingency_c10/APPLY.md`, exactly once) after the owner's private yes/no prefix answer.
 
 **Earlier (17 Dec 23:55 CT): all I179 tool rounds deployed; v45 round 3 (R162 fixes + decision 35) running; Friday prep next.**
 - R162 (v45 round 2 review): NOT READY: one owner item (delayed target during the decision-33 recovery -> decision 35) + required fixes

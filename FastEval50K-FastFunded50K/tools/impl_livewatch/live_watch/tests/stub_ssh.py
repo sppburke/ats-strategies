@@ -145,7 +145,7 @@ def main() -> int:
                 "-VerifyBot",
                 os.environ.get("STUB_VERIFY_BOT", "FastEval50K"),
                 "-VerifyBuild",
-                os.environ.get("STUB_VERIFY_BUILD", "v44"),
+                os.environ.get("STUB_VERIFY_BUILD", "v45"),
                 "-VerifySha256",
                 os.environ.get("STUB_VERIFY_SHA256", "a" * 64),
             ],

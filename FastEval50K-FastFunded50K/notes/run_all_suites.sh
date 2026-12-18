@@ -1,5 +1,5 @@
 #!/bin/bash
-# Combined offline suites on copies of ALL deployed kits (17 kits, 24 suites), read-only sandbox, no network. Run after EVERY deploy
+# Combined offline suites on copies of ALL deployed kits (19 kits, 26 suites), read-only sandbox, no network. Run after EVERY deploy
 # (backlog 13). Usage: bash NOTES/run_all_suites.sh ; read $R/summary.txt, then rm -rf $R. Copies, never the deployed kits.
 S=/mnt/data/ats-strategies-backtests/NOTES   # bw.sh lives here
 B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot
@@ -8,7 +8,7 @@ R=/mnt/data/ats-strategies-backtests/scratch_verify_suites
 rm -rf "$R" && mkdir -p "$R/bot/tmp" "$R/logs" || exit 9
 cd "$B" || exit 9
 cp -a cal_fe rehearsal_fe ord_fe ord_ff impl_readiness session_off drills impl_drillrec impl_recswap impl_recrec \
-      impl_ps51check impl_vpskit impl_ffready impl_livewatch impl_livehandoff impl_archive install_fe "$R/bot/" || exit 9
+      impl_ps51check impl_vpskit impl_ffready impl_livewatch impl_livehandoff impl_archive install_fe install_ff impl_livehost "$R/bot/" || exit 9
 cp -p "$N/PLAN_1217_thursday.md" "$R/bot/"          # cal_fe test_thursday checks the live plan text (KIT/PLAN_1217_thursday.md)
 find "$R" -name __pycache__ -prune -exec rm -rf {} +
 find "$R" -type d \( -name 'receipt-*' -o -name 'before_*' -o -name 'prev_*' \) -prune -exec rm -rf {} +
@@ -43,10 +43,15 @@ wait
 run recswap     impl_recswap 1 python3 -IB recswap/test_record_swap.py
 run drillrec    impl_drillrec 1 python3 -IB drillrec/test_record_install_drill.py
 run ps51        impl_ps51check 1 python3 -IB ps51check/test_ps51check.py
+run install_ff  install_ff 1 python3 -B tests/test_install_ff.py
 run c10         impl_vpskit/contingency_c10 1 python3 -B tests/test_matrix.py
 run livewatch   impl_livewatch 1 python3 -B live_watch/tests/test_live_watch.py
 run handoff     impl_livehandoff 1 bash ./test_offline.sh /tmp/h/.local/pwsh/pwsh
 run archive     impl_archive 1 python3 -B archive/test_archive.py
+wait
+# c10pre copies impl_vpskit, impl_livewatch and impl_livehandoff while it runs: alone, after the suites that write
+# temporary files into those kits (18 Dec: in parallel it raced the handoff suite's .NET pipe files, 6 copytree errors)
+run c10pre      impl_vpskit/contingency_c10 1 python3 -B tests/test_preflight.py
 wait
 echo "ALL SUITES DONE $(TZ=America/Chicago date '+%T CT')"
 for f in $(ls "$R"/logs/*.log | sort); do

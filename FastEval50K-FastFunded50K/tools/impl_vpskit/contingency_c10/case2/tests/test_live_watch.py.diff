@@ -1,6 +1,6 @@
 --- a/test_live_watch.py
 +++ b/test_live_watch.py
-@@ -612,18 +612,22 @@
+@@ -618,18 +618,22 @@
          self.assertEqual(int(kv2["log.sent"]), len(fx.log) - half)
          self.assertEqual(kv2["log.all_lines_sha256"], kv["log.all_lines_sha256"])
  

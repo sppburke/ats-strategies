@@ -22,13 +22,27 @@ bundle=../vps_bundle
 watch=../../impl_livewatch/live_watch
 handoff=../../impl_livehandoff
 case "${choice:?Select case1 or case2 first}" in
-  case1) final=a1ba921afb32be7dc37f2d5879493fef7c4dd251cd068b7fb8445888b28f8ebc ;;
-  case2) final=a35a185c4939be1076499d634f0bf80ed2ab2764dbfb305a3cfcafdbc4a83ebb ;;
+  case1) payload=94cbfce8ebf1d5d5fa28fccaec890cea8910efecf2688479f4541090ceaf6dca
+         final=88427c650b81dcd68c5b80a038b62a51be2f99965ef49489f5c6d72484d56fbd ;;
+  case2) payload=53ad77866e7971d501f49d6593d0da68c922a1245265a42995ab98aaf9e1b623
+         final=726639d564f179c7b4a2990b8982008184fc57f42e45196dcbd19bbbc29b7faa ;;
   *) exit 2 ;;
 esac
 
-# Check the reviewed bundle, the selected payload and the source counterparts.
-echo "061b3f9bf777d4c47cb890772efa78d277913fa6880aeebda7134fc5c7a84604  $bundle/SHA256SUMS" | sha256sum --strict -c -
+# Compare types and NUL-delimited names, including hidden and nested entries.
+check_inventory() (
+  cd "$bundle"
+  find . -mindepth 1 -printf '%y %P\0' | LC_ALL=C sort -z | cmp - <(
+    { printf 'd later_funded\0f SHA256SUMS\0'
+      while read -r digest name; do printf 'f %s\0' "$name"; done < SHA256SUMS
+    } | LC_ALL=C sort -z
+  )
+)
+
+# Pin both manifests before trusting their entries.
+echo "05f6ef75eb63ae510d8f158d766ccdefec6fd3304afc36889f45bedb57a889ff  $bundle/SHA256SUMS" | sha256sum --strict -c -
+echo "$payload  $choice/SHA256SUMS" | sha256sum --strict -c -
+check_inventory
 (cd "$bundle" && sha256sum --strict -c SHA256SUMS)
 (cd "$choice" && sha256sum --strict -c SHA256SUMS)
 cmp "$watch/live_state_read.ps1" "$bundle/live_state_read.ps1"
@@ -36,9 +50,11 @@ for f in manual_on_live.ps1 manual_release_live.ps1; do
   cmp "$handoff/$f" "$bundle/$f"
 done
 if [[ $choice == case2 ]]; then
-  echo "77df2247fd8512e8a683abee3f123f1d1e4daeb549a37867b21204a3fe09f93e  $watch/tests/test_live_watch.py" | sha256sum --strict -c -
+  echo "b3473b6dacf6b2dcde309c85adfaaae0cfbca71fd357509d1d3b47a057f9679c  $watch/tests/test_live_watch.py" | sha256sum --strict -c -
   echo "e82405da9c5753b4844b3166f4f80fb9963b59da0396ed4b7204f25c99c77d42  $handoff/test_handoff.ps1" | sha256sum --strict -c -
+  echo "54915d223070d967d71590f3273ba83843dc6ebc24d32d8120986d21fe49aec5  case2/tests/test_live_watch.py.diff" | sha256sum --strict -c -
   patch --dry-run --forward --fuzz=0 -p1 -d "$watch/tests" < case2/tests/test_live_watch.py.diff
+  echo "35c0894330d866ff0563333d716dce1090c93ef9dd457bd8a92d9939ed0b9216  case2/tests/test_handoff.ps1.diff" | sha256sum --strict -c -
   patch --dry-run --forward --fuzz=0 -p1 -d "$handoff" < case2/tests/test_handoff.ps1.diff
 fi
 
@@ -53,7 +69,9 @@ if [[ $choice == case2 ]]; then
   cp case2/live_state_read.ps1 "$watch/"
   cp case2/manual_on_live.ps1 case2/manual_release_live.ps1 "$handoff/"
   patch --forward --fuzz=0 -p1 -d "$watch/tests" < case2/tests/test_live_watch.py.diff
+  echo "4737edf4c42232fe9823bea597f599bc3e40078038a5619b1bb5390136f12953  $watch/tests/test_live_watch.py" | sha256sum --strict -c -
   patch --forward --fuzz=0 -p1 -d "$handoff" < case2/tests/test_handoff.ps1.diff
+  echo "ccdc86c939122a647b207edee1fa46aa4d3ffc7f9b7544e47c31a95cbbbbc417  $handoff/test_handoff.ps1" | sha256sum --strict -c -
 fi
 cmp "$watch/live_state_read.ps1" "$bundle/live_state_read.ps1"
 for f in manual_on_live.ps1 manual_release_live.ps1; do
@@ -61,6 +79,7 @@ for f in manual_on_live.ps1 manual_release_live.ps1; do
 done
 chmod --reference="$bundle/SHA256SUMS" "$candidate"
 mv "$candidate" "$bundle/SHA256SUMS"
+check_inventory
 (cd "$bundle" && sha256sum --strict -c SHA256SUMS)
 echo "$final  $bundle/SHA256SUMS" | sha256sum --strict -c -
 echo "C10 $choice verified"
@@ -97,4 +116,4 @@ python3 -B tests/run_suites.py case2
 python3 -B tests/run_suites.py case2 --reviewed
 ```
 
-Each case includes four script copies, one unified `.diff` per script against `../vps_bundle` and a four-line `SHA256SUMS` for those copies. Empty diffs mean byte-identical files. See [TEST_RESULTS.txt](TEST_RESULTS.txt) for coverage and original-suite results.
+Each case includes four script copies, one unified `.diff` per script against `../vps_bundle` and a four-line `SHA256SUMS` for those copies. Empty diffs mean byte-identical files. See [TEST_RESULTS.txt](TEST_RESULTS.txt) for historical coverage. The 18 Dec v45 refresh uses the updated watcher tests, including the shared bracket fixtures. The verifier still takes a generic build parameter.

@@ -14,6 +14,7 @@ On morning checks the day before a date listed in shortened.txt, adds:
 import argparse
 from collections import namedtuple
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -161,6 +162,7 @@ EXPECTED_RE = re.compile(
     + NUM
     + r", execution sequence (\d+)$"
 )
+UNVERIFIED_RE = re.compile(EXPECTED_RE.pattern.replace(MONEY, "(NaN)", 1))
 CONFIRMED_RE = re.compile(
     r"cash confirmed "
     + MONEY
@@ -276,6 +278,14 @@ ALLOWED_REASONS = frozenset(
         "log grammar",
         "log history changed",
         "unexplained cash change",
+        "cash fill ambiguity",
+        "cash posting order",
+        "cash outside fill window",
+        "cash component credit or repeat",
+        "cash settlement mismatch",
+        "cash burst split",
+        "cash burst incomplete or duplicated",
+        "cash burst fee mismatch",
         "payout reminder mismatch",
         "funded daily cap",
         "floor breached",
@@ -721,12 +731,103 @@ def reconcile_orders(tr, need):
     return unresolved
 
 
+def close_agrees(trade, quantity, paid, received, closing_model, closing_daily, day):
+    if not trade["closed"] or not trade["applied"] or quantity <= 0:
+        return False
+    direction, units, entry, exit_price, closer, total, day_total, date_text = trade["closed"]
+    return (direction == ("long" if trade["side"] == 1 else "short")
+            and closer == next(reversed(trade["applied"].values())).name
+            and int(units) == quantity
+            and same(entry, paid / quantity, 1e-6)
+            and same(exit_price, received / quantity, 1e-6)
+            and same(total, closing_model) and same(day_total, closing_daily) and date_text == day)
+
+
 def compatible_order(old, new):
     protective = old.name in ("Stop loss", "Profit target")
     return ((old.name, old.link, old.action, old.stop, old.limit) ==
             (new.name, new.link, new.action, new.stop, new.limit)
             and (not old.oco or old.oco == new.oco) and old.filled <= new.filled
             and (old.qty >= new.qty if protective else old.qty == new.qty))
+
+
+# Keep all seven digits of the NT timestamps for v45's inclusive 5 ms window.
+CashEvent = namedtuple("CashEvent", "amount ticks row")
+BURST_TICKS = 50_000
+FILL_WINDOW_TICKS = 20_000_000  # 2 seconds from the fill, independently of burst width
+
+
+def cash_ticks(instant, stamp):
+    fraction = re.search(r"\.(\d+)", stamp)
+    digits = fraction[1] if fraction else ""
+    if instant is None or len(digits) > 7:
+        return None
+    if instant.tzinfo is None:
+        instant = instant.replace(tzinfo=CT)
+    delta = instant.astimezone(timezone.utc) - datetime(1970, 1, 1, tzinfo=timezone.utc)
+    return (delta.days * 86400 + delta.seconds) * 10_000_000 + int(digits.ljust(7, "0"))
+
+
+def log_ticks(line):
+    return cash_ticks(line_ts(line), line[:23])
+
+
+def cash_components(reservation, events, first_seq, last_seq, opening, pnl, rate, end_row):
+    """A single fill on each side, two fee bursts, then the exact gross settlement."""
+    fills = reservation["execs"]
+    if (len(fills) != 2 or fills[0].link or fills[1].link != reservation["signal"]
+            or fills[0].qty != fills[1].qty or fills[0].qty <= 0 or any(f.fee != 0 for f in fills)
+            or (rate is None and fills[0].qty != 1)):
+        return None, "cash fill ambiguity"
+    (entry_row, entry_tick), (exit_row, exit_tick) = reservation["fill_points"]
+    boundary = int(reservation["expected"][-1])
+    if (entry_tick is None or exit_tick is None or entry_tick >= exit_tick
+            or not 0 <= first_seq < boundary < last_seq <= len(events)):
+        return None, "cash fill ambiguity"
+
+    prior = Decimal(str(opening))
+    gross_amount = Decimal(str(pnl))
+    previous_tick = 0
+    bursts = [[], []]
+    starts = [None, None]
+    for number in range(first_seq + 1, last_seq + 1):
+        event = events.get(number)
+        if event is None or event.ticks is None or event.ticks < previous_tick:
+            return None, "cash posting order"
+        exiting = number > boundary
+        fill_tick = exit_tick if exiting else entry_tick
+        if not ((exit_row < event.row < end_row if exiting else entry_row < event.row < exit_row)
+                and (exiting or event.ticks < exit_tick)
+                and fill_tick <= event.ticks <= fill_tick + FILL_WINDOW_TICKS):
+            return None, "cash outside fill window"
+        previous_tick = event.ticks
+        movement = event.amount - prior
+        prior = event.amount
+        if number == last_seq and gross_amount:
+            if movement != gross_amount:
+                return None, "cash settlement mismatch"
+            break
+        if movement >= 0 or prior <= 0:
+            return None, "cash component credit or repeat"
+        if starts[exiting] is None:
+            starts[exiting] = event.ticks
+        if event.ticks - starts[exiting] > BURST_TICKS:
+            return None, "cash burst split"
+        bursts[exiting].append(-movement)
+
+    # Without a pin, totals alone cannot distinguish two truncated prefixes.
+    # Require the evidenced four-component shape on both sides, never its amounts.
+    entry_parts, exit_parts = bursts
+    if rate is None:
+        if len(entry_parts) != 4 or entry_parts != exit_parts:
+            return None, "cash burst incomplete or duplicated"
+    elif len(entry_parts) < 2 or len(entry_parts) != len(exit_parts):
+        return None, "cash burst incomplete or duplicated"
+    per_side = sum(entry_parts)
+    if (per_side != sum(exit_parts) or
+            (rate is not None and 2 * per_side != rate * fills[0].qty)):
+        return None, "cash burst fee mismatch"
+    return per_side, None
 
 
 def evaluate(args, raw_text: str):
@@ -1175,6 +1276,8 @@ def evaluate(args, raw_text: str):
     s1_lines = [p for p in pre if p.startswith("session close enabled=")]
     s2_lines = [p for p in pre if p.startswith("trading hours ")]
     verified_fee = None
+    unknown_fee = False
+    component_rate = None
     need(len(s1_lines) == 1 and len(s2_lines) == 1, "build or settings mismatch")
     if len(s1_lines) == 1:
         m_s1 = re.fullmatch(
@@ -1184,8 +1287,11 @@ def evaluate(args, raw_text: str):
         need(m_s1 is not None and m_s1.group(1) == "30", "build or settings mismatch")
         if m_s1:
             fee_str = m_s1.group(2)
-            if fee_str != "unknown, first fill requires reconciliation":
+            unknown_fee = fee_str == "unknown, first fill requires reconciliation"
+            if not unknown_fee:
                 verified_fee = finite_float(fee_str)
+                if verified_fee is not None:
+                    component_rate = Decimal(fee_str)
                 need(verified_fee is not None and verified_fee >= 0, "build or settings mismatch")
                 if args.expected_verified_fee is not None:
                     need(same(verified_fee, args.expected_verified_fee, 1e-9), "build or settings mismatch")
@@ -1269,7 +1375,7 @@ def evaluate(args, raw_text: str):
     evidence["counts"]["faults"] = len(fault_lines)
     evidence["counts"]["connections"] = sum(1 for l in segment if c_cn(l))
 
-    if args.expected_hold:
+    if args.expected_hold and not unknown_fee:
         need(args.expected_hold == "commission unverified" and hold_lines == [COMMISSION_HOLD]
              and held_samples == ["True", "True"], "HOLD")
     else:
@@ -1291,7 +1397,9 @@ def evaluate(args, raw_text: str):
     # Ledger, exposure, working orders, cash/model consistency across the current run
     cost_per_micro = args.expected_cost_per_micro
     posts = {}
-    for line in segment:
+    cash_events = {}
+    last_cash_tick = None
+    for cash_row, line in enumerate(segment):
         txt = line[24:]
         if txt.startswith("USD CashValue "):
             m = POSTING_RE.fullmatch(txt)
@@ -1308,8 +1416,13 @@ def evaluate(args, raw_text: str):
                     and (now2 is None or utc_dt <= now2 + TOL),
                     "unexplained cash change",
                 )
+                posting_tick = cash_ticks(utc_dt, m[3])
+                need(posting_tick is not None and (last_cash_tick is None or posting_tick >= last_cash_tick),
+                     "cash posting order")
+                last_cash_tick = posting_tick
                 if val_f is not None:
                     posts[seq_i] = val_f
+                    cash_events[seq_i] = CashEvent(Decimal(m[2]), posting_tick, cash_row)
 
     # Track order states, executions, exposure, reservations, and accounting
     aliases = submission_aliases(segment, add)
@@ -1334,8 +1447,14 @@ def evaluate(args, raw_text: str):
     expect_reminder = None
     last_session_avail = None
     trades_count = 0
+    reservation_count = 0
+    submission_count = 0
+    measured_fee = None
+    component_seen = False
+    previous_trade_tick = None
+    tolerance_ticks = int(TOL.total_seconds() * 10_000_000)
 
-    for line in segment:
+    for ledger_row, line in enumerate(segment):
         txt = line[24:]
 
         if txt.startswith("funded: "):
@@ -1424,6 +1543,15 @@ def evaluate(args, raw_text: str):
             if active_trade is not None:
                 need(active_trade["expected"] is None, "record inconsistent")
                 active_trade["execs"].append(fill)
+                execution_tick = cash_ticks(dt, when)
+                submitted_tick = active_trade["submitted_tick"]
+                callback_tick = log_ticks(line)
+                need(submitted_tick is not None and submitted_tick <= callback_tick
+                     and execution_tick is not None
+                     and submitted_tick - tolerance_ticks <= execution_tick <= callback_tick + tolerance_ticks
+                     and (previous_trade_tick is None or execution_tick > previous_trade_tick),
+                     "cash outside fill window")
+                active_trade["fill_points"].append((ledger_row, execution_tick))
 
         if txt.startswith(TRADE_EVENTS):
             if active_trade is None:
@@ -1506,12 +1634,15 @@ def evaluate(args, raw_text: str):
                     expect_reminder = avail
 
         elif txt.startswith("recovery marker"):
+            reservation_count += 1
             m = MARKER_RE.fullmatch(txt)
             if not m or active_trade is not None or cur_day is None:
                 add("open reservation")
             else:
                 active_trade = {
                     "signal": m.group(1),
+                    "marker_tick": log_ticks(line),
+                    "submitted_tick": None,
                     "slot": None,
                     "side": None,
                     "qty_req": None,
@@ -1520,6 +1651,7 @@ def evaluate(args, raw_text: str):
                     "returns": [],
                     "exit_returns": [],
                     "execs": [],
+                    "fill_points": [],
                     "applied": {},
                     "expected": None,
                     "confirmed": None,
@@ -1529,6 +1661,7 @@ def evaluate(args, raw_text: str):
 
         elif active_trade is not None:
             if txt.startswith("submitting "):
+                submission_count += 1
                 m = SUBMIT_RE.fullmatch(txt)
                 if not m:
                     add("log grammar")
@@ -1540,6 +1673,8 @@ def evaluate(args, raw_text: str):
                     if args.bot == "FastFunded50K":
                         need(tslot != "night", "night slot entry")
                         need(daily < FUNDED_DAY_CAP, "funded daily cap")
+                    active_trade["submitted_tick"] = log_ticks(line)
+                    need(active_trade["submitted_tick"] >= active_trade["marker_tick"], "cash outside fill window")
                     active_trade["slot"] = tslot
                     active_trade["side"] = int(tside)
                     active_trade["qty_req"] = int(tsize)
@@ -1580,12 +1715,17 @@ def evaluate(args, raw_text: str):
                     need(day == cur_day and closed == int(total) <= int(qty) <= (active_trade["qty_req"] or 0)
                          and int(left) == int(qty) - closed, "record inconsistent")
             elif txt.startswith("cash expected "):
+                # An unverified first trade stays marked. NaN is evidence only,
+                # never an expected balance for a confirmed or retired trade.
                 m = EXPECTED_RE.fullmatch(txt)
+                if unknown_fee and txt.startswith("cash expected NaN from "):
+                    m = UNVERIFIED_RE.fullmatch(txt)
                 if m and active_trade["expected"] is None:
                     active_trade["expected"] = m.groups()
                 else:
                     add("model inconsistent")
             elif txt.startswith("cash confirmed "):
+                need(not (unknown_fee and active_trade["execs"]), "record inconsistent")
                 m = CONFIRMED_RE.fullmatch(txt)
                 if m and active_trade["expected"] and active_trade["confirmed"] is None:
                     active_trade["confirmed"] = m.groups()
@@ -1602,9 +1742,11 @@ def evaluate(args, raw_text: str):
                 m = OBSERVED_RE.fullmatch(txt)
                 if m and active_trade["expected"] and not active_trade["confirmed"]:
                     active_trade["observed"] = m.groups()
+                    active_trade["observed_row"] = ledger_row
                 else:
                     add("model inconsistent")
             elif txt.startswith("retired "):
+                need(not (unknown_fee and active_trade["execs"]), "record inconsistent")
                 m = RETIRED_RE.fullmatch(txt)
                 if not m or m.group(1) != active_trade["signal"]:
                     add("open reservation")
@@ -1632,6 +1774,8 @@ def evaluate(args, raw_text: str):
                         gross = (recv - paid) * side * 2.0
                         modeled_net = gross - eq * cost_per_micro
                         rep_fees = sum(e.fee for e in tr["execs"])
+                        component_route = (eq > 0 and rep_fees == 0
+                                           and (unknown_fee or (verified_fee is not None and verified_fee > 0)))
                         new_model = model + modeled_net
                         new_daily = daily + modeled_net
                         if tr["expected"] is not None:
@@ -1645,9 +1789,15 @@ def evaluate(args, raw_text: str):
                             )
                             if verified_fee is not None:
                                 need(same(ecash, balance + gross - eq * verified_fee), "record inconsistent")
-                                need(same(rep_fees, eq * verified_fee), "record inconsistent")
-                            elif eq:
+                                if not component_route:
+                                    need(same(rep_fees, eq * verified_fee), "record inconsistent")
+                            elif eq and not component_route:
                                 add("record inconsistent")
+                            if component_route:
+                                need(Decimal(efees) == 0 and ecash != "NaN", "record inconsistent")
+                                if component_rate is not None and args.expected_verified_fee is not None:
+                                    need(component_rate == Decimal(str(args.expected_verified_fee)),
+                                         "build or settings mismatch")
                             exp_cash_val = float(ecash)
                         else:
                             add("model inconsistent")
@@ -1669,21 +1819,8 @@ def evaluate(args, raw_text: str):
 
                         check_status(balance - start_val, floor, rstat)
                         if eq > 0:
-                            if tr["closed"] is not None:
-                                cdir, cunits, cep, cxp, closer, cmod2, cdaypnl, cdate = tr["closed"]
-                                need(
-                                    cdir == ("long" if side == 1 else "short")
-                                    and tr["applied"] and closer == next(reversed(tr["applied"].values())).name
-                                    and int(cunits) == eq
-                                    and same(cep, paid / eq, 1e-6)
-                                    and same(cxp, recv / eq, 1e-6)
-                                    and same(cmod2, new_model)
-                                    and same(cdaypnl, new_daily)
-                                    and cdate == cur_day,
-                                    "model inconsistent",
-                                )
-                            else:
-                                add("model inconsistent")
+                            need(close_agrees(tr, eq, paid, recv, new_model, new_daily, cur_day),
+                                 "model inconsistent")
                             if tr["observed"] and tr["expected"]:
                                 ocached, oupd, oseq_s, opre_s = tr["observed"]
                                 oseq, opre = int(oseq_s), int(opre_s)
@@ -1692,20 +1829,43 @@ def evaluate(args, raw_text: str):
                                          and same(posts.get(oseq), balance), "record inconsistent")
                                     need(all(same(posts.get(n), before) for n in range(cursor + 1, opre + 1)),
                                          "unexplained cash change")
-                                    # CashPathAgrees: a later correction cannot erase an unexplained debit.
-                                    debit = sum(e.fee for e in ent)
-                                    path = [posts.get(n, math.nan) for n in range(opre + 1, oseq + 1)]
-                                    need(all(before - debit - .005001 <= val <= before + .005001 or
-                                             balance - .005001 <= val <= balance + rep_fees + .005001
-                                             for val in path), "unexplained cash change")
-                                    if same(before, balance):
-                                        need(any(not same(val, before) for val in path[:-1]), "unexplained cash change")
+                                    if component_route:
+                                        component_seen = True
+                                        need(all(n in cash_events and cash_events[n].amount == Decimal(str(before))
+                                                 for n in range(cursor + 1, opre + 1)),
+                                             "unexplained cash change")
+                                        side_total, cash_problem = cash_components(
+                                            tr, cash_events, opre, oseq, before, gross, component_rate, ledger_row)
+                                        if cash_problem:
+                                            add(cash_problem)
+                                            add("unexplained cash change")
+                                        else:
+                                            final_amount = Decimal(str(before)) + Decimal(str(gross)) - 2 * side_total
+                                            need(all(Decimal(amount) == final_amount
+                                                     for amount in (ecash, str(balance), ocached, oupd)),
+                                                 "record inconsistent")
+                                    else:
+                                        # CashPathAgrees: a later correction cannot erase an unexplained debit.
+                                        debit = sum(e.fee for e in ent)
+                                        path = [posts.get(n, math.nan) for n in range(opre + 1, oseq + 1)]
+                                        need(all(before - debit - .005001 <= val <= before + .005001 or
+                                                 balance - .005001 <= val <= balance + rep_fees + .005001
+                                                 for val in path), "unexplained cash change")
+                                        if same(before, balance):
+                                            need(any(not same(val, before) for val in path[:-1]), "unexplained cash change")
                                     cursor = oseq
                             else:
                                 add("record inconsistent")
                         model = new_model
                         daily = new_daily
                         trades_count += 1
+                        # The next reservation cannot borrow this fill or settlement interval,
+                        # even when the two-second submission tolerances overlap.
+                        interval_ticks = [tick for _, tick in tr["fill_points"] if tick is not None]
+                        if cursor in cash_events and cash_events[cursor].ticks is not None:
+                            interval_ticks.append(cash_events[cursor].ticks)
+                        if interval_ticks:
+                            previous_trade_tick = max(interval_ticks)
                     open_obstacle_pos = False
                     open_obstacle_ord = False
                     active_trade = None
@@ -1717,6 +1877,60 @@ def evaluate(args, raw_text: str):
     # Post-slot / flat / working-order checks
     if active_trade is not None:
         working_orders += reconcile_orders(active_trade, need)
+        # In Stage 2 v45 can neither confirm nor retire a fill. Raise these alerts
+        # even if the record, heartbeats or cash evidence needed for pricing are missing.
+        pending_expected = active_trade["expected"]
+        pending_fills = active_trade["execs"]
+        if unknown_fee and pending_fills:
+            add("HOLD")
+            add("recovery required")
+        if (unknown_fee and pending_expected and pending_expected[0] == "NaN"
+                and balance is not None and model is not None and active_trade["side"] and max_micros == 1
+                and not active_trade["confirmed"]):
+            # A reservation error already raised during replay is distinct from
+            # the expected open reservation reported below.
+            recovery_matches = (
+                reservation_count == submission_count == 1 and trades_count == 0
+                and "open reservation" not in issues
+                and rec_status == "RECOVERY" and rec.get("recoveryRequired") == "1"
+                and rec.get("pendingSignal") == active_trade["signal"] and rec.get("pendingDate") == cur_day
+                and held_samples == ["True", "True"]
+                and all(kv.get(key) == "True" for key in ("hb1.recoveryRequired", "hb2.recoveryRequired"))
+                and hold_lines == [COMMISSION_HOLD] and not fault_lines)
+            pending_paid = sum(f.price * f.qty for f in pending_fills if not f.link)
+            pending_recv = sum(f.price * f.qty for f in pending_fills if f.link)
+            pending_gross = active_trade["side"] * 2 * (pending_recv - pending_paid)
+            pending_net = pending_gross - cost_per_micro
+            _, original, logged_gross, logged_net, logged_fees, boundary_seq = pending_expected
+            need(same(original, balance) and same(logged_gross, pending_gross)
+                 and same(logged_net, pending_net) and Decimal(logged_fees) == 0
+                 and set(active_trade["applied"]) == {f.eid for f in pending_fills if f.link}
+                 and close_agrees(active_trade, 1, pending_paid, pending_recv,
+                                  model + pending_net, daily + pending_net, cur_day), "model inconsistent")
+            if need(active_trade["observed"], "record inconsistent"):
+                cached_pending, update_pending, observed_seq, pre_seq = active_trade["observed"]
+                pending_pre = int(pre_seq)
+                pending_end = int(observed_seq)
+                settlement = cash_events.get(pending_end)
+                if need(cursor <= pending_pre < int(boundary_seq) < pending_end == len(posts)
+                        and settlement is not None and settlement.row < active_trade["observed_row"]
+                        and pending_fills
+                        and all(n in cash_events and cash_events[n].amount == Decimal(str(balance))
+                                and cash_events[n].row < active_trade["fill_points"][0][0]
+                                for n in range(cursor + 1, pending_pre + 1)),
+                        "unexplained cash change"):
+                    need(Decimal(cached_pending) == Decimal(update_pending) == settlement.amount,
+                         "unexplained cash change")
+                    pending_total, pending_problem = cash_components(
+                        active_trade, cash_events, pending_pre, pending_end, balance, pending_gross,
+                        None, active_trade["observed_row"])
+                    if pending_problem:
+                        add(pending_problem)
+                        add("unexplained cash change")
+                    else:
+                        if recovery_matches:
+                            measured_fee = pending_total
+                        cursor = pending_end
     evidence["counts"]["trades"] = trades_count
     evidence["counts"]["workingOrders"] = working_orders
     evidence["counts"]["netSignedQty"] = net_signed_qty
@@ -1750,10 +1964,12 @@ def evaluate(args, raw_text: str):
         need(record_ok, "record inconsistent")
         need(model_ok, "model inconsistent")
         if posts:
-            need(
-                all(same(posts.get(n), balance) for n in range(cursor + 1, len(posts) + 1)),
-                "unexplained cash change",
-            )
+            idle_range = range(cursor + 1, len(posts) + 1)
+            if component_seen or not seen_execs:
+                need(all(n in cash_events and cash_events[n].amount == Decimal(str(balance)) for n in idle_range),
+                     "unexplained cash change")
+            else:
+                need(all(same(posts.get(n), balance) for n in idle_range), "unexplained cash change")
         check_status(conf_profit, floor_val, rec_status)
     else:
         add("record inconsistent")
@@ -1764,6 +1980,10 @@ def evaluate(args, raw_text: str):
         if prev_state.get("last_floor") is not None and floor_val is not None:
             need(floor_val >= float(prev_state["last_floor"]) - 1e-6, "record inconsistent")
 
+    # The measurement belongs only to private evidence. Never certify an
+    # inconsistent identity, ledger, cash path or history as a fee sample.
+    if measured_fee is not None and set(issues) == {"HOLD", "recovery required", "open reservation"}:
+        evidence["measuredFeePerSideUSD"] = str(measured_fee)
     evidence["recordConsistent"] = record_ok and "record inconsistent" not in issues
     evidence["modelConsistent"] = model_ok and "model inconsistent" not in issues
     evidence["verdict"] = "OK" if not issues else "ATTENTION"

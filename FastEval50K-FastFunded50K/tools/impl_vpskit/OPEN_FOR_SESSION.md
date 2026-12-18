@@ -1,6 +1,6 @@
-# Open Items for the Session (Unpatched Reviewed Scripts — C5 & C10)
+# Session checks for PowerShell and C10
 
-**Date:** 2026-12-16 (US Central)  
+Updated 18 December 2026 CT. The original C5 analysis below is historical. Follow the session correction and the PowerShell 7 helper procedure.
 **Scope:** Exact failures, smallest fixes, reproducer tests, and interim owner working instructions for contradictions **C5** (PowerShell runtime) and **C10** (stem exclusions).  
 **Rule respected:** All five reviewed PowerShell scripts in `vps_bundle/` (`verify_live_install.ps1`, `live_state_read.ps1`, `ssh_dispatch.ps1`, `manual_on_live.ps1`, `manual_release_live.ps1`) and both pinned strategy source files (`FastEval50K.cs`, `later_funded/FastFunded50K.cs`) remain **byte-identical** to their reviewed sources and have **not** been patched here.
 
@@ -71,11 +71,11 @@
 
 ### 2A. Exact Failures
 
-The four codebases apply **three different account-name exclusion rules**:
+The following table describes the unmodified base before C10 selection. Apply the applicable reviewed case before transfer.
 
 | Component | Exact Refusal Pattern | Refuses `LUCIDPRO50K-12345`? | Refuses `SIMPRO50K12345`? | Refuses `Sim101`? | Refuses `DEMOPRO50K12345`? | Refuses `DEMO12345`? | Refuses `012345678`? |
 |---|---|---|---|---|---|---|---|
-| `FastEval50K.cs` (v44:4446) & `FastFunded50K.cs` (v5:4555) | `\A[0-9]+\z` (Q8 numeric refusal only) | No (accepts) | No (accepts) | No (accepts) | No (accepts) | No (accepts) | **YES** (`HOLD`) |
+| `FastEval50K.cs` (v45:4673) & `FastFunded50K.cs` (v5:4555) | `\A[0-9]+\z` (Q8 numeric refusal only) | No (accepts) | No (accepts) | No (accepts) | No (accepts) | No (accepts) | **YES** (`HOLD`) |
 | `vps_bundle/verify_live_install.ps1` (lines `344–345, 351–352`) | `^[0-9]+$` and `^DEMO[0-9]+$` (case-insensitive) | No (`PASS`) | No (**`PASS`**) | No (**`PASS`**) | No (**`PASS`**) | **YES** (`FAIL`) | **YES** (`FAIL`) |
 | `vps_bundle/live_state_read.ps1` (lines `136–138`) | `^DEMO` (ci), `^Sim` (ci), `^[0-9]+$` (on stem AND `account=`) | No (`OK`) | **YES** (`FAIL`) | **YES** (`FAIL`) | **YES** (`FAIL`) | **YES** (`FAIL`) | **YES** (`FAIL`) |
 | `vps_bundle/manual_on_live.ps1` (line `56`) & `manual_release_live.ps1` (line `35`) | `\A(?:DEMO\|Sim\|\d+\z)` (ci) | No (`OK`) | **YES** (`FAIL`) | **YES** (`FAIL`) | **YES** (`FAIL`) | **YES** (`FAIL`) | **YES** (`FAIL`) |
@@ -85,27 +85,20 @@ Two concrete failures result:
 1. **Valid Lucid live account failure risk (critical if Lucid issues a `DEMO*` or `Sim*` Tradovate account name):**
    - Lucid's issued Tradovate (`TDV/NT`) account-name format for a LucidPro $50K Evaluation or Simulated Funded account is **`unknown`** in project files until Saturday 19 Dec activation (Steps 5 & 10).
    - Because Lucid evaluations and sim-funded accounts run on Tradovate's simulated/prop infrastructure, if the issued account name begins with **`DEMO`** or **`Sim`** (case-insensitive — e.g., `SIMPRO50K...`, `SIM...`, `DEMOPRO...`, or `DEMO12345`):
-     - `FastEval50K v44` / `FastFunded50K v5` **accepts** it and creates `<stem>.*` (per Q8, strategies only refuse digits-only `\A[0-9]+\z`).
+     - `FastEval50K v45` / `FastFunded50K v5` **accepts** it and creates `<stem>.*` (per Q8, strategies only refuse digits-only `\A[0-9]+\z`).
      - **`live_state_read.ps1` refuses it** with exit `1`, `error=forbidden_stem`, `forbidden.demo=True` or `forbidden.sim=True` — causing **every** `live_watch` scheduled check (`morning`/`night`/`open`/`midday`/`close`) to fail with `LIVE ATTENTION ...: state read refused`.
      - **`manual_on_live.ps1` and `manual_release_live.ps1` refuse it** with exit `1`, `LIVE request REFUSED - invalid or excluded account file` / `LIVE release REFUSED - invalid or excluded account file` — **breaking the owner's emergency manual handoff helpers**.
      - If the name matches `^DEMO[0-9]+$` (case-insensitive), **`verify_live_install.ps1` also fails** with exit `1`, `failed_check: demo_stem_present`, `RESULT: FAIL` as soon as Stage 1 creates the state folder.
 2. **Verifier inconsistency on accidental local `Sim*` / non-numeric `DEMO*` files:**
    - If NinjaTrader's built-in `Sim101` (or a non-numeric `DEMO*` test stem like `DEMOPRO50K12345`) ever created state files in `FastEval50K\`, `verify_live_install.ps1` reports `state_demo_stem_present: no` and **`RESULT: PASS`** (exit `0`), while `live_state_read.ps1`, `manual_on_live.ps1`, and `manual_release_live.ps1` all fail with exit `1`.
 
-### 2B. Smallest Fix (Depends on the Prefix Observed Privately on Saturday)
+### 2B. Select one reviewed case
 
-- **Case 1 — If Saturday Step 5/10 confirms Lucid's account name does NOT start with `DEMO` or `Sim` (e.g., `LUCID...` / `LPRO...`):**
-  - All three scripts already work on the live account! To close the verifier gap (Failure 2), update two lines in `verify_live_install.ps1` (`lines 345, 352`) to also flag `^DEMO` and `^Sim` (case-insensitive) alongside `^[0-9]+$` (adding `state_sim_stem_present` or folding into `demo_or_sim_stem_present`), and add regression cases for `Sim101` and `DEMOPRO50K12345`.
-- **Case 2 — If Saturday Step 5/10 reveals Lucid's valid account name DOES start with `DEMO` or `Sim` (case-insensitive):**
-  - Narrow the overly broad `^DEMO` / `^Sim` prefix bans in:
-    - `live_state_read.ps1:136-137` (`Get-ForbiddenReason`) and `live_state_read.ps1:404-405` (masking regexes),
-    - `manual_on_live.ps1:56` and `manual_release_live.ps1:35`, and
-    - `verify_live_install.ps1:345,352` (if `^DEMO[0-9]+$`)
-    so they exclude only NinjaTrader's built-in local simulation accounts (e.g., `^Sim101$` / `^Playback101$`) and `a7-max`'s test-box accounts (or match an owner-supplied non-secret prefix/pattern passed from `sshd_config` / local config), while keeping plain-numeric `\A[0-9]+\z` unconditionally refused everywhere. Re-run `test_live_watch.py` and `test_handoff.ps1` with a synthetic account sharing that prefix shape.
+Use [contingency_c10/APPLY.md](contingency_c10/APPLY.md) from the unmodified v45 kit. Case 1 aligns the verifier with the reader and helpers on the DEMO and Sim prefixes. Case 2 permits those prefixes except for the exact local simulation and playback names. Both cases refuse digits-only names. Independently exclude actual test and playback accounts in every case.
 
 ### 2C. Offline Test That Shows Both Failures (Reproduced Locally on 2026-12-16)
 
-Running all three bundled scripts under `~/.local/pwsh/pwsh` 7.4.6 inside an isolated temporary directory in `bot/impl_vpskit/` with valid format-9 state files (pinned `FastEval50K.cs` v44 + valid DLL text/namespace) produced:
+The following historical results describe the pre-contingency behavior. The current offline matrix uses pinned FastEval50K v45 and synthetic DLL text and namespace. It checks both C10 selections against masked fixture IDs.
 
 | Synthetic Account (`stem`) | `verify_live_install.ps1` | `live_state_read.ps1` | `manual_on_live.ps1` |
 |---|---|---|---|
@@ -120,10 +113,6 @@ This single matrix proves both:
 - `SIMPRO50K12345`, `DEMOPRO50K12345`, and `DEMO12345` cause valid-account refusals in `live_state_read.ps1` and `manual_on_live.ps1`/`manual_release_live.ps1` (and `DEMO12345` also fails `verify_live_install.ps1`); and
 - `Sim101` and `DEMOPRO50K12345` produce a split verdict where `verify_live_install.ps1` passes while `live_state_read.ps1` and `manual_*_live.ps1` refuse.
 
-### 2D. Working Instruction for the Owner Meanwhile
+### 2D. Owner and session procedure
 
-1. **On Saturday 19 Dec (Steps 5 and 10 of `SATURDAY_RUN.md`)**, after Lucid activates the account and it appears in Tradovate/NinjaTrader, privately inspect the issued account name and report **ONLY yes/no** (NEVER paste or type the account name into chat or shared files):
-   - Is it plain digits only (`^[0-9]+$`)? *(If yes, STOP — refused by both strategy builds and all scripts.)*
-   - Does it start with `DEMO` or `Sim` (case-insensitive)?
-2. **If it does NOT start with `DEMO` or `Sim` and is not plain digits:** all bundled scripts (`verify_live_install.ps1`, `live_state_read.ps1`, `manual_on_live.ps1`, `manual_release_live.ps1`) will accept it without changes; simply keep NinjaTrader's built-in `Sim101` unused on the VPS (Step 14 host isolation).
-3. **If it DOES start with `DEMO` or `Sim` (case-insensitive):** **hold before Stage 1 / Stage 2** (zero live exposure occurs on Saturday; earliest live 1-micro trade is Tuesday 22 Dec) and ask the session to apply the small Case 2 delta fix above and re-test before relying on `live_watch` or `manual_*_live.ps1`. *(If an immediate local emergency handoff were ever needed before a fix, `docs/RECOVERY.md` §§2 and 6 preserve the fallback owner-entered local PowerShell gate/lock snippets that take the verified absolute `.manual` path directly.)*
+The owner checks the actual account and provider privately at Saturday Steps 5 and 10. Stop for a digits-only name, simulation, playback or uncertainty. Tell the session only whether the name begins with DEMO or Sim, ignoring case. At Step 15 the session applies case 1 for no or case 2 for yes on the build machine. Require the exact final manifest hash and passing suites. The owner verifies the transferred files again. Hold on any mismatch and never layer cases.
