@@ -1,6 +1,7 @@
 """state_eval.py <stage> <state_read output> --day YYYY-MM-DD [--run ID] [--prev-run ID] [--request-utc ISO] [--drill HH:mm] [--marked]
                  [--expect-recovery True|False] [--mvid GUID --build vNN]
 R101 9.2 / R102-R105 7.5 checks on the output of state_read.ps1 (FastEval50K messages). Stages:
+  recovered_start --recovery   Sunday flat R1 after the verified marked stop and swap
   flat_start     first start of the empty-schedule row (record clean, flags T/F/F/T/T/F); --mvid and --build required
   clean_restart  a later start; --prev-run (a different run that stopped cleanly right before), --mvid and --build required
   handoff_ack    manual HOLD acknowledged for --run after --request-utc; --marked when a calibration trade is marked (recoveryRequired)
@@ -16,6 +17,7 @@ Exit 0 only if every check passes; 1 on any failure; 3 for a stopped run whose s
 import argparse, os, re, sys
 from datetime import datetime, timezone, timedelta
 STAGES = {  # completed, held, manualHold, stateOk, validated, recoveryRequired (R101 9.2 table)
+    "recovered_start": ("True", "False", "False", "True", "True", "False"),
     "flat_start": ("True", "False", "False", "True", "True", "False"),
     "clean_restart": ("True", "False", "False", "True", "True", "False"),
     "handoff_ack": ("True", "True", "True", "True", "True", "False"),
@@ -34,6 +36,7 @@ GUID_RE = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 CLEAN = (("status", ""), ("confirmedProfit", "0"), ("modelProfit", "0"), ("dayPnl", "0"), ("recoveryRequired", "0"), ("pendingSignal", ""), ("pendingDate", ""))
 ap = argparse.ArgumentParser()
 ap.add_argument("stage", choices=sorted(STAGES)); ap.add_argument("path"); ap.add_argument("--day", required=True)
+ap.add_argument("--recovery", action="store_true", help="use the verified v1 Sunday binding throughout A4-A12")
 ap.add_argument("--run"); ap.add_argument("--prev-run"); ap.add_argument("--request-utc"); ap.add_argument("--drill")
 ap.add_argument("--marked", action="store_true", help="handoff during a marked calibration trade (recoveryRequired expected)")
 ap.add_argument("--expect-recovery", choices=BOOL, help="stopped (required): the recovery flag the run's own stop line must carry")
@@ -53,6 +56,16 @@ for line in open(a.path, encoding="utf-8", errors="replace"):
         k, v = line.split("=", 1)
         if k in kv: dup.append(k)
         kv[k] = v
+if a.recovery:
+    CLEAN = tuple((k, "-22.38" if k in ("confirmedProfit", "modelProfit") else v) for k, v in CLEAN)
+
+def clean_value(k, expected):
+    value = rec.get(k, "")
+    if a.recovery and k in ("confirmedProfit", "modelProfit", "dayPnl"):
+        return bool(re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?", value)
+                    and abs(float(value) - float(expected)) <= 1e-10)
+    return rec.get(k) == expected
+
 res = []
 def ok(name, cond, detail=""): res.append((bool(cond), name, detail, "core"))
 def settle(name, cond, detail=""): res.append((bool(cond), name, detail, "settle"))   # stopped stage: settlement, not authority
@@ -131,6 +144,57 @@ if a.stage == "clean_restart":
 # case ignored, cut-offs included; every line must begin with the exact time stamp, hold no second one, and every candidate must parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from log_grammar import TS, RUNID, SIGF, STOP_RE, GR_SU, GR_DR, GR_MN, GR_WS, c_su, c_dr, c_mn, c_st, c_ws, c_wd, g_su, g_ws, g_st, malformed, trading, conn_problems
+if a.stage == "recovered_start" or a.build == "v45":
+    ok("explicit recovered route", a.recovery)
+if a.recovery:
+    from recovery import bound, DAY
+    try:
+        identity, old = bound()
+    except Exception:
+        sys.exit("FAIL missing or inconsistent verified recovery input")
+    emergency = a.stage == "stopped" and a.route == "emergency" and a.expect_recovery == "False"
+    ok("Sunday route", a.day == DAY and not a.drill and not a.marked and
+       (a.stage in ("recovered_start", "handoff_ack") or
+        a.stage == "clean_restart" and a.prev_route == "r1" or
+        a.stage == "stopped" and a.route in ("r1", "r2") or emergency))
+    ok("only expected Sunday files", kv.get("inventory") == ("6" if kv.get("files.manual") == "1" else "5"))
+    ok("gate present on the record stem", kv.get("files.manual.gate") == "1" and kv.get("stem.manual.gate") == "True")
+    ok("full sealed R3 log, raw digest and exact delivered history",
+       logs[:len(old["logs"])] == old["logs"] and kv.get("log.r3sha256") == old["kv"]["log.sha256"])
+    if a.stage in ("recovered_start", "clean_restart"):
+        ok("reviewed v45 and loaded module", (a.build, a.mvid) == ("v45", identity["mvid"]))
+    suffix = logs[len(old["logs"]):]
+    starts = [g_su(l)[2] for l in suffix if g_su(l)]
+    stops = [g_st(l)[5] for l in suffix if g_st(l)]
+    second = a.stage == "clean_restart" or a.route == "r2" or (emergency and len(starts) == 2)
+    prior = {g_su(l)[2] for l in old["logs"] if g_su(l)}
+    ok("exactly the new Sunday runs in order", len(starts) == len(set(starts)) == 1 + second
+       and not prior.intersection(starts) and starts[-1] == run
+       and (a.stage != "clean_restart" or starts[0] == a.prev_run)
+       and stops == (starts if a.stage == "stopped" else starts[:-1]))
+    ok("Sunday after reopen", all(l.startswith("2026-12-20 ") and l[11:19] >= "17:00:00" for l in suffix))
+    banner = f"FastEval50K v45, module {identity['mvid']}, Calculate=OnBarClose"
+    ok("one v45 banner immediately before each new start",
+       [l[24:] for l in suffix if l[24:].startswith("FastEval50K ")] == [banner] * len(starts)
+       and all(i and suffix[i-1][24:] == banner for i,l in enumerate(suffix) if g_su(l)))
+    close = "prior confirmed close 2026-12-18 profit -22.38"
+    session = "session 2026-12-21, confirmed cash 50542.70, model -22.38, floor -2000.00, room 1977.62, daily 0.00, status trading"
+    events = [l[24:] for l in suffix if g_su(l) or g_ws(l) or l[24:].startswith("prior confirmed")
+              or re.match(r"session [0-9]", l[24:])]
+    expected = []
+    for i, rid in enumerate(starts):
+        expected.extend(["start", *([] if i else [close]), session, "watchdog"])
+    actual = ["start" if x.startswith("startup ") else "watchdog" if x.startswith("watchdog ") else x for x in events]
+    if emergency and not any(l[24:].startswith("prior confirmed") for l in suffix):
+        # A failed first startup can stop before BeginDay. Do not claim a rollover.
+        from recovery import OLD, plan_for, sealed
+        state, view, _ = sealed()
+        ok("pre-rollover abort only on first new run", not second and rec == plan_for(state, view)["replacement"])
+        a.day = OLD
+        CLEAN = tuple(rec.items())
+    else:
+        (settle if emergency else ok)("one rollover in R1 and same session in R2", actual == expected)
+    ok("no activity anywhere since R3", not any(trading(l) or c_dr(l) for l in suffix))
 odd = [l for l in logs if malformed(l)]
 ok("every line in the bot's form; every startup, drill, manual, watchdog start and stop line in its exact grammar", not odd, [l[:90] for l in odd[:2]])
 su_all = [i for i, l in enumerate(logs) if c_su(l)]
@@ -157,14 +221,14 @@ mn_other = [l for l in (logs[lo:hi] if s_idx is not None else []) if c_mn(l) and
 ok("every manual line in this run's interval names this run (R115 F6)", not mn_other, [l[24:90] for l in mn_other[:2]])
 if a.stage == "flat_start":   # R113 F5: the first run of the new log (no SINCE): nothing but the preamble before it
     ok("first run in this log (no earlier startup or stop line)", s_idx is not None and not [i for i in su_all + st_all if i < s_idx])
-if a.stage in ("flat_start", "clean_restart"):   # R113 F3: route history at the active stages: no switch transition at all so far
+if a.stage in ("flat_start", "recovered_start", "clean_restart"):   # R113 F3: route history at the active stages: no switch transition at all so far
     ok("no manual transition in this run so far", not [l for l in after if c_mn(l)], [l[24:80] for l in after if c_mn(l)][:2])
 ok("log digest read (SHA-256 of the whole file)", re.fullmatch(r"[0-9a-f]{64}", kv.get("log.sha256") or ""), kv.get("log.sha256"))   # R113 F5
 ok("log snapshot ends with a line break (no cut-off last line; v31 Note() always appends one)", kv.get("log.terminated") == "True", kv.get("log.terminated"))   # R119
 if a.stage != "stopped":   # R109 2.5: both active samples belong to this run's watchdog (dispatched after its start)
     wd0 = log_utc(after[started[0]]) if len(started) == 1 else None
     ok("active samples dispatched after this run's watchdog start", wd0 is not None and d1 is not None and d1 >= wd0 - timedelta(seconds=2), (str(wd0), str(d1)))
-if a.stage in ("flat_start", "clean_restart"):
+if a.stage in ("flat_start", "recovered_start", "clean_restart"):
     ok("no HOLD and no safety fault in this run so far", not [l for l in after if re.match(HOLD_RE, l) or re.match(FAULT_RE, l)])
 if a.stage == "stopped":
     ok("this run's own watchdog stopped line", len(stopped) == 1 and started and stopped[0] > started[0], len(stopped))
@@ -222,7 +286,7 @@ if a.stage == "stopped":
     if exp == "False":
         # R105 7.5: a clean stop carries no pending signal and leaves a clean record
         settle("clean stop: no pending signal", m and sig == "", sig)
-        for k, v in CLEAN: settle("record %s=%r" % (k, v), rec.get(k) == v, rec.get(k))   # R107 2.4: the complete clean baseline
+        for k, v in CLEAN: settle("record %s=%r" % (k, v), clean_value(k, v), rec.get(k))   # R107 2.4: the complete clean baseline
         settle("clean stop: no reservation and no entry submission in the run", not own and not subs_run, (len(own), len(subs_run)))
         if manual_on: settle("clean stop after a handoff: the manual-recovery HOLD alone", len(holds) == 1 and holds[0].endswith(HOLD_MANUAL), len(holds))
         else: settle("clean stop without a handoff: no HOLD", not holds, len(holds))
@@ -278,13 +342,13 @@ if a.stage == "clean_restart" and a.prev_run and s_idx is not None:
 pre = logs[lo:s_idx] if s_idx is not None else []
 drills = [l for l in pre if c_dr(l)]
 # R112 F5: only the legitimate preamble between the previous stop (or the file start) and this startup
-if a.stage in ("flat_start", "clean_restart"):
+if a.stage in ("flat_start", "recovered_start", "clean_restart"):
     ALLOWED = [r"\S+ \S+ session close enabled=", r"\S+ \S+ trading hours ", r"\S+ \S+ warning: VORB needs 120 full cash sessions$",
                r"\S+ \S+ warning: no sizing until 10 cash ranges are loaded$", r"\S+ \S+ FastEval50K v\d+, module "] + ([GR_DR] if a.drill else [])
     unexpected = [l for l in pre if not any(re.match(x, l.rstrip()) for x in ALLOWED)]
     ok("only the legitimate preamble before this startup (nothing else since the previous stop)", not unexpected, [l[24:80] for l in unexpected[:2]])
 # R112 F4 / R113 F4: an empty-schedule (flat) run shows no trading evidence anywhere in its interval (FLAT_BAD above)
-flat_stage = (a.stage in ("flat_start", "clean_restart") and not a.drill) or (a.stage == "handoff_ack" and not a.marked) or (a.stage == "stopped" and a.route in ("r1", "r2"))
+flat_stage = (a.stage in ("flat_start", "recovered_start", "clean_restart") and not a.drill) or (a.stage == "handoff_ack" and not a.marked) or (a.stage == "stopped" and a.route in ("r1", "r2"))
 if flat_stage:
     span = after[:stopped[0] + 1] if (a.stage == "stopped" and len(stopped) == 1) else after
     drl = [l for l in pre + span if c_dr(l)]   # R114 F4: no drill line in the preamble either, unless the run declares its schedule (--drill)
@@ -300,14 +364,14 @@ cprob = conn_problems(cspan, scheduled=sched)
 if a.stage == "clean_restart" and a.prev_run and s_idx is not None:
     pprob = conn_problems(prevseg)
     ok("--prev-run's connection history (R123 F1)", not pprob, pprob[:2])
-if a.stage in ("flat_start", "clean_restart") or a.mvid or a.build:
+if a.stage in ("flat_start", "recovered_start", "clean_restart") or a.mvid or a.build:
     # R105 7.3/7.5: exactly one build line in the run's preamble, immediately before its startup line, naming the candidate and the installed DLL.
     ok("--mvid and --build given (a GUID and vNN)", re.fullmatch(GUID_RE, a.mvid or "") and re.fullmatch(r"v\d+", a.build or ""), (a.mvid, a.build))
     bl = [i for i in range(lo, s_idx) if re.match(r"\S+ \S+ FastEval50K v\d+, module ", logs[i])] if s_idx is not None else []
     want_bl = r"\S+ \S+ FastEval50K " + re.escape(a.build or "?") + r", module " + re.escape(a.mvid or "?") + r", Calculate=OnBarClose$"
     ok("one build line, right before startup: FastEval50K %s, module <loaded module id>, Calculate=OnBarClose" % a.build,
        len(bl) == 1 and bl[0] == s_idx - 1 and re.match(want_bl, logs[bl[0]].rstrip()), [logs[i][24:110] for i in bl])
-if a.stage in ("flat_start", "clean_restart"):
+if a.stage in ("flat_start", "recovered_start", "clean_restart"):
     if a.drill:
         ok("exactly one drill line, for %s, before this startup" % a.drill,
            len(drills) == 1 and re.search(r"Simulation drills enabled on DEMO at " + re.escape(a.drill) + r" Chicago, DrillOnly=True$", drills[0].rstrip()), drills)
@@ -320,15 +384,15 @@ if a.stage in ("flat_start", "clean_restart"):
         r"\S+ \S+ session close enabled=True, seconds=30, tick=0\.25, point value=2, fees per micro=unknown, first fill requires reconciliation$", s1[0].rstrip()), [l[24:150] for l in s1])
     ok("settings: MaxMicros 1, quantity Strategy, brackets PerEntryExecution", len(s2) == 1 and re.match(
         r"\S+ \S+ trading hours .+, MaxMicros 1, quantity Strategy, brackets PerEntryExecution$", s2[0].rstrip()), [l[-80:] for l in s2])
-if a.stage in ("flat_start", "clean_restart", "handoff_ack") and s_idx is not None:
+if a.stage in ("flat_start", "recovered_start", "clean_restart", "handoff_ack") and s_idx is not None:
     ok("startup line: stateOk, connected, flat, no recovery",
        re.search(r"run=" + re.escape(run) + r", stateOk=True, orders and prices connected=True, flat=True, recovery required=False ?$", logs[s_idx].rstrip() + " "), logs[s_idx][:160])
-if a.stage in ("flat_start", "clean_restart"):
+if a.stage in ("flat_start", "recovered_start", "clean_restart"):
     lv = [re.search(r"live on MNQ (03-27|MAR27), start 50565\.08, yardstick ([0-9.]+), active contract True, mode evaluation, status trading$", l.rstrip()) for l in (after[:started[0]] if started else [])]
     lv = [m for m in lv if m]
     ok("live-on line between startup and watchdog start (contract, start, active contract, evaluation, trading)", len(lv) == 1)
     if a.drill: ok("positive yardstick (a zero one prevents the drill entry)", lv and float(lv[0].group(2)) > 0, lv and lv[0].group(2))
-    for k, v in CLEAN: ok("record %s=%r" % (k, v), rec.get(k) == v, rec.get(k))
+    for k, v in CLEAN: ok("record %s=%r" % (k, v), clean_value(k, v), rec.get(k))
 for k in ("lastEod", "confirmedDate", "modelDate", "dayPnlDate"):
     (settle if a.stage == "stopped" else ok)("record %s=%s" % (k, a.day), rec.get(k) == a.day, rec.get(k))   # R107 2.4: a damaged record after a proven stop = exit 3
 if a.stage == "handoff_ack":
@@ -351,7 +415,7 @@ if a.stage == "handoff_ack":
         ok("unmarked handoff: the manual-recovery HOLD alone and no safety fault (R109 2.5)", len(hl) == 1 and hl[0].endswith(HOLD_MANUAL)
            and not [l for l in after if re.match(FAULT_RE, l)], len(hl))
         # R105 7.5: an unmarked acknowledgment keeps the same unchanged baseline as a clean start
-        for k, v in CLEAN: ok("record %s=%r" % (k, v), rec.get(k) == v, rec.get(k))
+        for k, v in CLEAN: ok("record %s=%r" % (k, v), clean_value(k, v), rec.get(k))
         ok("no reservation in this run", not own, own)
 if a.stage == "cal_done":
     ok("--run given", a.run)

@@ -71,12 +71,26 @@ def finish_by(when, slot):
     return when + LATE + timedelta(seconds=435)
 
 
-def job(folder, filename, source, admission=None, finish=None):
+# Capped desktop runtime plus 115 s outer transport per job. Preserve
+# observations, full scans and the existing exact notice recognizer.
+START_CAPS = {"fp_3_enable.py": 220, "conf_ok.py": 20, "fp_3_inspect_on.py": 100, "demo_reconcile2.py": 90}
+CAPTURE = timedelta(seconds=180)
+START_BUDGET = timedelta(seconds=sum(START_CAPS.values()) + 4 * (115 + 10) + 10) + CAPTURE
+
+
+def job(folder, filename, source, admission=None, finish=None, signal=None):
     # Also refuse to start when the full bounded wait would overlap a future guard.
     timeout = int(re.fullmatch(r"# timeout=(\d+)", source.splitlines()[0])[1])
     require(not guard())
     start = now()
     args = []
+    if signal:
+        timeout = min(timeout, START_CAPS[filename])
+        source = f"# timeout={timeout}\n" + source.split("\n", 1)[1]
+        finish = signal - CAPTURE
+        if filename == "fp_3_enable.py":
+            admission = signal - timedelta(minutes=19)
+            require(start >= signal - timedelta(minutes=57) and start + START_BUDGET < signal)
     if admission:
         require(start < admission)
         args = [str(int(admission.replace(tzinfo=CT).timestamp()))]
@@ -91,7 +105,9 @@ def job(folder, filename, source, admission=None, finish=None):
     with tempfile.TemporaryDirectory(dir=folder) as scratch:
         path = Path(scratch) / filename
         path.write_text(source)
-        require(not admission or now() < admission)
+        dispatch = now()
+        require(not admission or dispatch < admission)
+        require(not signal or dispatch + timedelta(seconds=timeout + 115) < finish)
         p = subprocess.run(["/bin/bash", str(HERE / "box.sh"), str(path), *args], stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, timeout=timeout + 115, text=True)
     require(not finish or now() < finish)
@@ -129,28 +145,28 @@ def setup(folder, *values):
     print("ROW READY (disabled) DEMO")
 
 
-def confirm_enable(folder):
+def confirm_enable(folder, signal=None):
     file = "fp_3_enable.py"
-    lines = job(folder, file, (HERE / file).read_text())
+    lines = job(folder, file, (HERE / file).read_text(), signal=signal)
     notice = lines[-1] != "[exit 0]"
     if notice:
         # The R138 recognizer is exact. Its input is temporary even on an unrecognized outcome.
         with tempfile.TemporaryDirectory(dir=folder) as tmp:
             f = Path(tmp) / "masked"
             f.write_text("\n".join(lines))
-            subprocess.run([sys.executable, "-IB", str(HERE / "notice.py"), str(f)], check=True,
+            subprocess.run([sys.executable, "-IB", str(HERE / "notice.py"), str(f)], check=True, timeout=10,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         clean(lines)
         require("enabled accounts: ['DEMO']" in lines and "DEMO final observed state: True" in lines)
     write(folder / "switch.json", {"notice": notice, "on": True})
     file = "conf_ok.py"
-    lines = job(folder, file, (HERE / file).read_text().replace("__EXPECT_NOTICE__", str(notice)))
+    lines = job(folder, file, (HERE / file).read_text().replace("__EXPECT_NOTICE__", str(notice)), signal=signal)
     clean(lines)
     require(lines[:-1] == (["windows 1", "acknowledged; still open: False"] if notice else ["windows 0"]))
     write(folder / "confirmation.json", {"acknowledged": notice})
     file = "fp_3_inspect_on.py"
-    lines = job(folder, file, (HERE / file).read_text())
+    lines = job(folder, file, (HERE / file).read_text(), signal=signal)
     clean(lines)
     require("INSPECTION OK: 271 rows, FastEval50K row 1 on, every other row off" in lines)
     write(folder / "inspection.ok", "DEMO row on, 270 others disabled\n")
@@ -179,13 +195,19 @@ def save_history(out, history, manual, report):
 
 
 def sunday_run(folder, cfg, first):
-    if folder.name == "run_20261220_one":
-        require(first == sunday.DAY and cfg["MAX_MICROS"] == "1")
-    return first == sunday.DAY and cfg["MAX_MICROS"] == "1"
+    if folder.name in ("run_20261220_one", sunday.MONDAY_FOLDER):
+        require(cfg["MAX_MICROS"] == "1" and first > sunday.CAL)
+    if first <= sunday.CAL:
+        return False
+    if cfg["MAX_MICROS"] == "40":
+        require(first >= "2026-12-23")
+        return False
+    require(first == (sunday.FALLBACK if folder.name == sunday.MONDAY_FOLDER else sunday.DAY))
+    return True
 
 
 def approved(folder, cfg):
-    binding = sunday.binding(folder, cfg)
+    binding = sunday.reviewed(folder, cfg, sunday.installed())
     require(binding == read(folder / "sunday.json"))
     return binding
 
@@ -209,18 +231,30 @@ def observe(folder, out, day, slot, mode, calendar, when=None):
         previous = {key: last[key] for key in ("lines", "logDigest", "auditTimes")}
     manual_file = folder / "manual_ids.json"
     bound = sunday_run(folder, cfg, request["day"])
-    mandatory = bound and mode == "ORD" and day == sunday.DAY
+    mandatory = bound and mode == "ORD" and day == request["day"]
     if mandatory:
         manual = sunday.manual_ids(manual_file, strict=True)
-        require(sunday.digest(manual) == read(folder / "sunday.json")["manual"])
+        bound_history = read(folder / "sunday.json")
+        require(sunday.digest(bound_history) == request["transition"] and
+                sunday.digest(manual) == bound_history["manual"])
     admission = when + LATE if when else None
     settings = dict(cfg, day=day, slot=slot, mode=mode, calendar=calendar, pin=pin, previous=previous, asked=now().isoformat(),
                     archive=mandatory or mode == "ORD" and manual_file.exists(),
                     admission=admission.isoformat() if admission else None,
                     mvid=request["mvid"], start=request["start"], first=request["day"])
+    signal = None
+    if request["day"] > sunday.CAL:
+        require(pin.get("attempt", "") == sunday.digest(request) or mode == "START")
+        if mode == "START":
+            require(request["install"] == sunday.installed())
+            signal = sunday.first_signal(folder, request["day"], request["install"])
+            require(signal.isoformat() == request["signal"])
+            settings["attempt"] = sunday.digest(request)
+            settings["signal"] = signal.isoformat()
     if bound and mode == "START":
         settings["swap"] = approved(folder, cfg)
-    lines = job(out, "demo_reconcile2.py", render(settings), admission, finish_by(when, slot) if when else None)
+        require(request["transition"] == sunday.digest(settings["swap"]))
+    lines = job(out, "demo_reconcile2.py", render(settings), admission, finish_by(when, slot) if when else None, signal)
     require(len(lines) == 2 and lines[0].startswith("EVIDENCE ") and lines[-1] in ("[exit 0]", "[exit 1]"))
     report = json.loads(lines[0][9:])
     history = report.pop("history", None)
@@ -237,8 +271,11 @@ def observe(folder, out, day, slot, mode, calendar, when=None):
         current = sunday.manual_ids(manual_file, strict=mandatory)
         require(not mandatory or current == manual)
         save_history(out, history, current, report)
+    if signal:
+        report["pin"]["evidence"] = sunday.digest({k:v for k,v in report.items() if k != "pin"})
     write(out / "evidence.json", report)
     if mode == "START":
+        require(not signal or (now() + CAPTURE < signal and report["pin"]["attempt"] == settings["attempt"]))
         write(folder / "pin.json", report["pin"])
     return ""
 
@@ -251,12 +288,27 @@ def enable(folder, mvid):
     stamp = now()
     day = trading_day(stamp)
     require(day == min(d for d, close in calendar.items() if close != "closed"))
+    signal = None
+    attempt = dict(day=day, mvid=mvid, config=cfg)
+    if day > sunday.CAL:
+        identity = sunday.installed()
+        require(identity["mvid"] == mvid)
+        signal = sunday.first_signal(folder, day, identity)
+        attempt.update(install=identity, signal=signal.isoformat())
     if sunday_run(folder, cfg, day):
-        approved(folder, cfg)
-    require(stamp < min(t for d, _, t, _ in due(calendar) if d == day))
-    require(not (folder / "attempt.json").exists() and not guard())
-    write(folder / "attempt.json", dict(day=day, start=stamp.isoformat(), mvid=mvid, config=cfg))
-    confirm_enable(folder)
+        binding = approved(folder, cfg)
+        require(calendar[day] == "16:00" and binding["day"] == day and binding["install"] == identity
+                and datetime.fromisoformat(binding["ready"]) <= stamp)
+        attempt["transition"] = sunday.digest(binding)
+    require(not any((folder / name).exists() or (folder / name).is_symlink()
+                    for name in ("attempt.json", "pin.json", "switch.json")) and not guard())
+    stamp = now()
+    require(day == trading_day(stamp) and stamp < min(t for d, _, t, _ in due(calendar) if d == day))
+    if signal:
+        earliest = signal - timedelta(minutes=29 if day == sunday.DAY else 57)
+        require(earliest <= stamp < signal - timedelta(minutes=19) and stamp + START_BUDGET < signal)
+    write(folder / "attempt.json", dict(attempt, start=stamp.isoformat()))
+    confirm_enable(folder, signal)
     reason = observe(folder, folder, day, "start", "START", calendar)
     require(not reason)
     print("ROW ON DEMO, running state verified")
@@ -296,11 +348,19 @@ def schedule(folder, path):
     calendar.update(added)
     cfg = read(folder / "disabled.json")
     first = min(d for d, close in calendar.items() if close != "closed")
+    require(cfg == read(folder / "settings.json") == fees([cfg[k] for k in FEE_KEYS]))
+    if first > sunday.CAL:
+        identity = sunday.installed()
+        sunday.first_signal(folder, first, identity)
     if sunday_run(folder, cfg, first):
+        require(calendar[first] == "16:00")
         if (folder / "sunday.json").exists():
             approved(folder, cfg)
         else:
-            write(folder / "sunday.json", sunday.binding(folder, cfg))
+            binding = sunday.reviewed(folder, cfg, identity)
+            require(datetime.fromisoformat(binding["ready"]) <= now() <
+                    sunday.first_signal(folder, first, identity) - 19 * MINUTE)
+            write(folder / "sunday.json", binding)
     name = unit_name(folder)
     service = f"""[Unit]
 Description=FastEval50K DEMO read-only ordinary checks

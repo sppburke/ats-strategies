@@ -1,4 +1,4 @@
-"""Run the unchanged baseline and the new regression cases with its parsers."""
+"""Run the original offline suites, then the current tests against the old checker."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -8,14 +8,17 @@ import tempfile
 here = Path(__file__).resolve().parent
 bot = here.parents[1]
 with tempfile.TemporaryDirectory(dir=here) as scratch:
-    # The old adapter resolves the adjacent kits relative to its own file.
-    # Its original suite creates scratch directories beside itself, too.
-    base = Path(scratch)
-    for name in ("cal_fe", "ord_fe", "drills", "rehearsal_fe", "session_off"):
-        (base / name).symlink_to(bot / name, target_is_directory=True)
-    old = base / "impl_readiness"
-    shutil.copytree(bot / "prev/impl_readiness", old)
+    # The supplied prev/bot contains only impl_readiness. Copy adjacent kits
+    # so Path.resolve() in startup_pin and the installer tests stays in this tree.
+    base = Path(scratch) / "prev/bot"
+    shutil.copytree(bot.parent / "prev/bot/impl_readiness", base / "impl_readiness")
+    for name in ("cal_fe", "ord_fe", "drills", "rehearsal_fe", "session_off", "install_fe", "impl_recrec"):
+        shutil.copytree(bot / name, base / name, ignore=shutil.ignore_patterns("run_*", "__pycache__"))
     python = [sys.executable, "-IB"]
-    subprocess.run([*python, old / "checks/test_review.py"], check=True)
+    review_test = "impl_readiness/checks/test_review.py"
+    for test in (review_test, "install_fe/tests/test_flat_env.py"):
+        subprocess.run([*python, test], cwd=base, check=True)
     if "--original-only" not in sys.argv:
-        sys.exit(subprocess.call([*python, here / "regressions.py", old]))
+        for name in ("test_review.py", "samples.py", "dual_samples.py", "cases.py", "drill_samples.py"):
+            shutil.copyfile(here / name, base / "impl_readiness/checks" / name)
+        sys.exit(subprocess.call([*python, review_test], cwd=base))

@@ -3,6 +3,7 @@
 # calibration, row off). Baseline: cash 50565.08, the five reconciled v3 executions and the nine known orders of 15 Dec. DAY: the
 # trading date every balance date of the record must carry (required). Ends "RESULT: RECONCILED" (exit 0) or "RESULT: NOT
 # RECONCILED" with the failed checks (exit 1); "RESULT: UNRESOLVED" (exit 2) when the account view itself is in doubt.
+R3 = None  # rendered only from sealed B7 receipts by recovery.py
 MODE = "__MODE__"
 DAY = "__DAY__"
 ENTRY_CASH = "__ENTRY_CASH__"   # CAL: the cash value observed right after the entry fill (runbook B4), or empty
@@ -278,7 +279,11 @@ def submission_aliases(lines, od, ex, ts, issue):
 
 def run():
     # ACCOUNT (R107 2.3): the account and database part only, for install step 12 while the v3 record is still in place
-    if MODE not in ("FLAT", "CAL", "ACCOUNT") or (MODE != "ACCOUNT" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", DAY)):
+    recovered = MODE in ("RETAINED_ACCOUNT", "RECOVERED_FLAT", "SWAPPED_FLAT")
+    if recovered and (not R3 or DAY != ("2026-12-21" if MODE == "RECOVERED_FLAT" else "2026-12-18")):
+        raise Unresolved("missing retained reference or wrong day")
+    if not recovered and (MODE not in ("FLAT", "CAL", "ACCOUNT") or
+                          MODE != "ACCOUNT" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", DAY)):
         raise Unresolved("MODE/DAY not filled in (DAY is required for FLAT and CAL)")
     checks = []
     def ok(name, cond, detail=""): checks.append((bool(cond), name, detail))
@@ -318,6 +323,16 @@ def run():
         if str(r[0]) in BASE_ORDER_EXTRA:
             ok("baseline order %s: contract, time, average frozen" % r[0], r[11] == BASE_INSTRUMENT and int(r[10]) == BASE_ORDER_EXTRA[str(r[0])][0]
                and abs(float(r[12] or 0) - BASE_ORDER_EXTRA[str(r[0])][1]) < 1e-6, (r[11], r[10], r[12]))
+    if recovered:
+        print("profile:", MODE, DAY, flush=True)
+        # B7 serializes every database field with str(), with execution time last.
+        # Compare the full delta before treating it as part of the reference.
+        same_ex = sorted([str(v) for v in r] for r in new_ex) == sorted(R3["executions"])
+        same_od = sorted([str(v) for v in r] for r in new_od) == sorted(R3["orders"])
+        ok("R3 executions unchanged", same_ex and len(new_ex) == 2 and len(ex) == 7)
+        ok("R3 orders unchanged", same_od and len(new_od) == 3 and len(od) == 12)
+        if same_ex: new_ex = []
+        if same_od: new_od = []
     base_instr = {r[11] for r in ex if str(r[9]) in BASE_EXEC}
     print("new executions %d, new orders %d" % (len(new_ex), len(new_od)), flush=True)
     for r in new_ex: print("   exec", [str(x) for x in r[1:]], "| time", r[0], flush=True)
@@ -337,6 +352,8 @@ def run():
         print("record:", " | ".join("%s=%s" % (k, rec.get(k)) for k in KEYS17 if k != "account"), flush=True)
         for k, v in (("format", "9"), ("mode", "evaluation"), ("FundedVersion", "10"), ("start", "50565.08"), ("floor", "-2000"),
                      ("confirmedProfit", "0"), ("modelProfit", "0"), ("dayPnl", "0")):
+            if recovered and k in ("confirmedProfit", "modelProfit", "dayPnl"):
+                continue
             ok("record %s=%s" % (k, v), rec.get(k) == v, rec.get(k))
         for k in ("lastEod", "confirmedDate", "modelDate", "dayPnlDate"): ok("record %s=%s" % (k, DAY), rec.get(k) == DAY, rec.get(k))
     view = account_view()
@@ -380,7 +397,20 @@ def run():
     pos = [r for r in view["Positions"]["rows"] if r["Quantity"] != "0"]
     ok("no DEMO position", not pos, pos)
     cash = cash_of(view)
-    if MODE in ("FLAT", "ACCOUNT"):
+    if recovered:
+        ok("no new activity", not new_ex and not new_od)
+        ok("cash unchanged at 50542.70", cash == 50542.70, cash)
+        if MODE == "RETAINED_ACCOUNT":
+            ok("exact marked R3", rec == dict(R3["marked"], account=ACCOUNT))
+        else:
+            for k, v in (("status", ""), ("recoveryRequired", "0"), ("pendingSignal", ""), ("pendingDate", "")):
+                ok("recovered record " + k, rec.get(k) == v)
+            rolled = MODE == "RECOVERED_FLAT"
+            for k, wanted in (("confirmedProfit", -22.38), ("modelProfit", -22.38 if rolled else -22.50),
+                              ("dayPnl", 0 if rolled else -22.50)):
+                raw = rec.get(k, "")
+                ok("recovered record " + k, re.fullmatch(NUM, raw) and abs(float(raw) - wanted) <= 1e-10)
+    elif MODE in ("FLAT", "ACCOUNT"):
         ok("no new execution", not new_ex); ok("no new order", not new_od)
         ok("cash unchanged at 50565.08", abs(cash - BASE_CASH) < 0.005, cash)
         if MODE == "FLAT":

@@ -33,7 +33,7 @@ def iso(t):
 
 
 class Fixture:
-    def __init__(self, root, size="1", debit="0.45"):
+    def __init__(self, root, size="1", debit="0.45", rt="1"):
         self.root = root
         self.size, self.debit = size, debit
         self.day = FIRST
@@ -68,11 +68,11 @@ class Fixture:
         self.note(t, "additional safety fault: trade cash or cleanup unconfirmed for 60 seconds")
         self.note(t, f"watchdog stopped, recovery required=True {prior}, stateOk=True, validated=True, run={old}")
         t = datetime.fromisoformat(START)
-        self.note(t, "session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=1")
+        self.note(t, f"session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro={rt}")
         self.note(t, f"trading hours CME US Index Futures ETH / CME US Index Futures ETH, cash sessions 120, ranges 125, MaxMicros {size}, quantity Strategy, brackets PerEntryExecution")
         self.note(t, f"FastEval50K v43, module {MVID}, Calculate=OnBarClose")
         self.note(t, f"startup {NAME} MNQ 03-27, run={RID}, stateOk=True, orders and prices connected=True, flat=True, recovery required=False ")
-        self.cash, self.floor = OPEN, -1991
+        self.cash, self.floor = (BASE_CASH, -2000) if rt == "1.88" else (OPEN, -1991)
         self.session(t, FIRST)
         self.note(t, f"live on MNQ 03-27, start {BASE_CASH:.2f}, yardstick 250.00, active contract True, mode evaluation, status trading")
         self.note(t, f"watchdog started, heartbeat C:\\x\\{NAME}.txt.heartbeat, run={RID}")
@@ -147,6 +147,117 @@ class Fixture:
         self.note(end, f"cash observed {self.cash:.2f}, update {self.cash:.2f} sequence {self.seq}, pre-trade sequence {before}")
         self.note(end, f"cash confirmed {self.cash:.2f}, real profit {self.cash-BASE_CASH:.2f}, model {self.model:.2f}, sizing {min(self.model,self.cash-BASE_CASH):.2f}")
         self.note(end, f"retired {signal}, flat and cleaned up, recovery marker cleared, status trading")
+
+    def burst(self, route, variant=""):
+        """R149 amounts and 100 ns precision on an ordinary midday reservation."""
+        multi = route in ("split", "partial")
+        lots = [2, 3] if route == "split" else [3 if multi else 1]
+        if variant == "equal_lots":
+            lots = [2, 2]
+        qty = sum(lots)
+        t = datetime.fromisoformat(self.day + "T11:30:00")
+        end = datetime.fromisoformat(self.day + "T14:30:00") if route == "timed" else t + timedelta(seconds=13)
+        entry_price = 27465.25
+        st = 40 if route == "stop" else 60
+        limit = entry_price + st*.5
+        exit_price = {"stop": 27455, "target": limit}.get(route, entry_price + 2)
+        gross = qty * 2 * (exit_price - entry_price)
+        size = 5 if multi else 1
+        oid, sig = "789800", "FPL1_" + "f"*32
+        self.session(t, self.day)
+        self.note(t, f"recovery marker installed for {sig}, entry cutoff CT {self.day}T14:15:00")
+        self.note(t, f"submitting midday entry {sig} side 1 qty {size} stop {st} target {2*st} ticks, CT deadline {self.day}T14:30:00, cash {self.cash:.2f}, model {self.model:.2f}, room {self.model-self.floor:.2f}")
+        self.order(oid, sig, 0, 1, size, qty, t, avg=entry_price)
+        self.note(t, f"entry return {sig} {oid}")
+        for i, q in enumerate(lots, 1):
+            entry_at = t + timedelta(milliseconds=236)
+            self.fill(oid, i, q, entry_price, sig, 0, entry_at, True)
+            self.note(t, f"execution {oid}_{i} order {oid} {sig} Buy qty {q} price {entry_price} signal  at {entry_at.isoformat()} commission 0")
+            stop, target = route == "stop", route == "target"
+            self.order(str(789800+i*2-1), "Stop loss", 2, 4, q, q if stop else 0, end,
+                       f"{oid}_{i}", stop=entry_price-st*.25, avg=exit_price if stop else 0)
+            self.order(str(789800+i*2), "Profit target", 2, 0, q, q if target else 0, end,
+                       f"{oid}_{i}", limit=limit, avg=exit_price if target else 0)
+        if size != qty:
+            self.note(t, "cancellation requested for remaining " + sig)
+
+        def post(at, amount, fraction):
+            self.seq += 1
+            self.note(at, f"USD CashValue #{self.seq} {amount:.2f} UTC {iso(at)[:-8]}{fraction:07d}Z")
+
+        def components(at, origin, fraction, side):
+            values = [origin - qty*d for d in (.35, .54, .55, .94)]
+            offsets = [0]*4
+            if side == "exit":
+                if variant == "excess":
+                    values[-1] -= .01
+                if variant == "short":
+                    values[-1] += .01
+                if variant == "credit":
+                    values[1] = values[0]+.01
+                if variant == "restore":
+                    values[1] = origin
+                if variant == "offpath":
+                    values[1] = self.cash
+                if variant == "early_exit":
+                    at -= timedelta(seconds=2)
+                if variant in ("boundary", "late"):
+                    offsets = [0, 20000, 40000, 50000 + int(variant == "late")]
+                if variant == "reversed":
+                    offsets[1] = 1
+            elif variant == "early_entry":
+                at -= timedelta(seconds=2)
+            elif variant == "late_entry":
+                offsets[-1] = 50001
+            for i, value in enumerate(values):
+                post(at, value, fraction+offsets[i])
+                if variant == "duplicate":
+                    post(at, value, fraction+offsets[i])
+
+        components(t + timedelta(seconds=1), self.cash, 2364576, "entry")
+        executed = self.seq
+        closer, xo = {"stop": ("Stop loss", "789801"), "target": ("Profit target", "789802")}.get(
+            route, ("FPX1_"+sig, "789806"))
+        if closer.startswith("FPX"):
+            why = "scheduled CT deadline "+self.day+"T14:30:00" if route == "timed" else "end of the slot"
+            self.note(end, "exit wanted: "+why)
+            self.note(end, f"exit ({why}) checking {closer} qty {qty} signed {qty}")
+            self.order(xo, closer, 2, 1, qty, qty, end, avg=exit_price)
+            self.note(end, f"{closer} returned order {xo}")
+        closed = 0
+        for i, q in enumerate(lots, 1):
+            exit_at = end + timedelta(milliseconds=385)
+            self.fill(xo, i, q, exit_price, closer, 1, exit_at, False)
+            self.note(end, f"execution {xo}_{i} order {xo} {closer} Sell qty {q} price {exit_price} signal {sig} at {exit_at.isoformat()} commission 0")
+            closed += q
+            self.note(end, f"applied {xo}_{i} on {self.day}, entry qty {qty}, closed {closed}, remaining {qty-closed}")
+        self.pnl = gross - 2*qty
+        self.model += self.pnl
+        prior = self.cash
+        self.cash = prior + gross - qty*1.88
+        self.note(end, f"cash expected {self.cash:.2f} from {prior:.2f}, gross {gross:.2f}, modeled net {self.pnl:.2f}, execution fees 0, execution sequence {executed}")
+        self.note(end, f"realized model {self.day} {self.pnl:.2f}")
+        self.note(end, f"closed long {qty} micros, {entry_price} -> {exit_price} ({closer}), model {self.model:.2f}, daily {self.pnl:.2f} on {self.day}")
+        at = end + timedelta(seconds=1)
+        components(at, prior - qty*.94, 3717329, "exit")
+        post(at, self.cash, 3862444)
+        self.note(at, f"cash observed {self.cash:.2f}, update {self.cash:.2f} sequence {self.seq}, pre-trade sequence 0")
+        self.note(at, f"cash confirmed {self.cash:.2f}, real profit {self.cash-BASE_CASH:.2f}, model {self.model:.2f}, sizing {self.model:.2f}")
+        self.note(at, f"retired {sig}, flat and cleaned up, recovery marker cleared, status trading")
+        if variant == "interleaved":
+            # Only the first two contracts are filled for component one.
+            # The second callback precedes the remaining three components.
+            k = next(j for j,l in enumerate(self.log) if "USD CashValue #1 " in l)
+            self.log[k-1], self.log[k] = self.log[k], self.log[k-1]
+        if variant in ("before_fill", "before_partial"):
+            j = next(j for j,l in enumerate(self.log) if "execution 789800_" in l)
+            k = next(j for j,l in enumerate(self.log) if "USD CashValue #1 " in l)
+            pos = j + int(variant == "before_partial")
+            self.log[pos:k+4] = self.log[k:k+4] + self.log[pos:k]
+        if variant == "after_exit":
+            k = next(j for j,l in enumerate(self.log) if "USD CashValue #1 " in l)
+            j = next(j for j,l in enumerate(self.log) if "cash expected" in l)
+            self.log[k:j] = self.log[k+4:j] + self.log[k:k+4]
 
     def submission(self, temp, fpx=False, case="valid"):
         """Replay a v44 return for the last single-lot trade. Keep DB and execution IDs final."""
@@ -231,6 +342,9 @@ pendingDate=
         if getattr(self, "db_collision", None):
             # Keep the tab parseable so the ledger also sees the conflicting DB ID.
             self.conn.execute("UPDATE Orders SET OrderId=? WHERE OrderId=?", (self.db_collision, self.orders[-3][0]))
+        if getattr(self, "execution_collision", None):
+            self.conn.execute("UPDATE Executions SET ExecutionId=? WHERE ExecutionId=?",
+                              (self.execution_collision, self.fills[-1][9]))
         self.conn.commit()
         a = "Account display name"
         rows = {"Orders": [], "Executions": [], "Positions": [], "Accounts": [

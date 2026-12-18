@@ -56,6 +56,8 @@ KEYS16 = tuple(k for k in KEYS17 if k != "account")
 FLAGS = ("completed", "held", "manualHold", "stateOk", "validated", "recoveryRequired")
 HB_KEYS = ("dispatchUtc", "lastCompletedAuditUtc", "run") + FLAGS
 BASE_CASH = Decimal("50565.08")
+R3_SETTLED = Decimal("50542.70")
+R3_COMPONENTS = tuple(map(Decimal, ("0.35", "0.19", "0.01", "0.39")))
 BASE_FLOOR = Decimal("-2000")
 BASE_INSTRUMENT = 699839150768377
 BASE_EXEC = frozenset({
@@ -465,6 +467,144 @@ def _read_exact_regular(path: Path) -> str | None:
         return None
 
 
+def session_attempt(folder: Path, stage: str) -> str:
+    """Even a guard or history alone supersedes a previous attempt."""
+    if stage == "B6":
+        mode, steps = "off", ("before", "prestate", "disable", "inspect", "state", "after")
+    else:
+        mode, steps = "remove", ("inspect", "state", "before", "remove", "check")
+    allowed = {"history.json", "runs.txt", "result.txt"}
+    if stage == "B6":
+        allowed.add("confirm.txt")
+    for step in steps:
+        allowed.update((step + ".txt", "guard_" + step + ".txt"))
+    prefix = "cal_" + stage.lower()
+    attempts = {}
+    for path in folder.glob(prefix + "*"):
+        m = re.fullmatch(rf"({prefix}(?:_r([1-9][0-9]*))?)_{mode}_(.+)", path.name)
+        if not m or m[2] == "1" or m[3] not in allowed or path.is_symlink() or not path.is_file():
+            raise ValueError(f"unexpected {stage} receipt name or type")
+        attempts[int(m[2] or 1)] = m[1]
+    if not attempts:
+        raise ValueError(f"missing {stage} receipts")
+    return attempts[max(attempts)]
+
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return result
+
+
+def account_history(tf: dict) -> dict:
+    """Rebuild session_fe.account_history from the independently reconciled B7 tabs."""
+    history = {"cash": tf["cash"]}
+    for key, fields in (
+        ("orders", ("Instrument", "Action", "Type", "Quantity", "Limit", "Stop", "State",
+                    "Filled", "Avg. price", "Name", "OCO", "Time")),
+        ("execs", ("Instrument", "Action", "Quantity", "Price", "Time", "E/X", "Order ID", "Name", "Commission")),
+    ):
+        rows = history[key] = {}
+        for row in tf[key]:
+            ident = row.get("ID", "")
+            oid = row.get("Order ID", "")
+            valid = (re.fullmatch(r"[0-9]{6,}", ident) if key == "orders" else
+                     oid in history["orders"] and re.fullmatch(oid + r"_[0-9]+", ident))
+            if not valid or ident in rows or not all(k in row for k in fields):
+                raise ValueError("invalid B7 account history")
+            rows[ident] = {k: row[k] for k in fields}
+    return history
+
+
+# Same additional number masking as session_off/session_fe.py, after DEMO masking.
+SESSION_NUMBER = re.compile(
+    r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b"
+    r"|(?:run=|log\.sha256=|FP[LS][0-9]+_)(?:[0-9a-f]{32}|[0-9a-f]{64})\b"
+    r"|(?<![a-z0-9])(?<![0-9]\.)([0-9]{5,})(?![a-z0-9]|\.[0-9])", re.I)
+
+
+def session_mask(text: str) -> str:
+    return SESSION_NUMBER.sub(lambda m: "[redacted]" if m[1] else m[0], text)
+
+
+def session_state(path: Path, b7: dict, *, live: bool = False) -> tuple[datetime, datetime]:
+    """B6 live read is the marked log through the line immediately before shutdown."""
+    raw = _read_exact_regular(path)
+    if not raw or not raw.startswith("command exit 0\n"):
+        raise ValueError(f"missing or failed {path.name}")
+    sr = parse_sr(path)
+    kv = sr["kv"]
+    first, second = parse_utc(kv.get("nowUtc")), parse_utc(kv.get("nowUtc2"))
+    logs = b7["logs"][:-1] if live else b7["logs"]
+    expected = dict(b7["kv"], nowUtc=kv.get("nowUtc"), nowUtc2=kv.get("nowUtc2"))
+    if (sr["dup"] or sr["recbad"] or kv.keys() != expected.keys()
+            or len(raw.splitlines()) != 1 + len(kv) + len(logs)
+            or not first or not second or second - first < timedelta(seconds=7)
+            or sr["logs"] != [session_mask(line) for line in logs]):
+        raise ValueError(f"incomplete or mismatched {path.name}")
+    if live:
+        expected["log.count"] = expected["log.sent"] = str(len(logs))
+        expected["log.sha256"] = kv.get("log.sha256", "")
+        if not HEX64_RE.fullmatch(expected["log.sha256"]) or expected["log.sha256"] == b7["kv"]["log.sha256"]:
+            raise ValueError("invalid B6 prestate log")
+        previous = None
+        for n, now in enumerate((first, second), 1):
+            dispatch, audit = (f"hb{n}." + k for k in ("dispatchUtc", "lastCompletedAuditUtc"))
+            d, a = parse_utc(kv.get(dispatch)), parse_utc(kv.get(audit))
+            if (not d or not a or not now - timedelta(seconds=60) <= d <= a <= now + timedelta(seconds=2)
+                    or (previous and d <= previous)):
+                raise ValueError("invalid B6 prestate heartbeat")
+            expected[dispatch], expected[audit] = kv[dispatch], kv[audit]
+            previous = a
+    if kv != expected:
+        raise ValueError(f"run or state mismatch in {path.name}")
+    return first, second
+
+
+def session_receipts(folder: Path, run_id: str, tf: dict, b7: dict) -> tuple[str, str, bool]:
+    """Join both latest attempts to B7. Never downgrade R3 to legacy text-only evidence."""
+    b6, m4 = session_attempt(folder, "B6"), session_attempt(folder, "M4")
+    current = (tf["cash"] == R3_SETTLED or any(folder.glob("cal_*_history.json"))
+               or any(folder.glob("cal_b6*_prestate.txt")))
+    if not current:
+        return b6, m4, False
+    history = account_history(tf)
+    masked = "command exit 0\n" + session_mask(read_regular_text(only_glob(folder, "morning_tf_*.txt")))
+    for prefix, views in ((b6 + "_off", ("before", "after")), (m4 + "_remove", ("before",))):
+        raw = _read_exact_regular(folder / f"{prefix}_history.json")
+        try:
+            doc = json.loads(raw or "", object_pairs_hook=unique_object, parse_float=Decimal)
+        except ValueError:
+            raise ValueError(f"missing or invalid {prefix} history JSON") from None
+        if not isinstance(doc, dict) or doc.get("run") != run_id or doc.get("matched") is not True:
+            raise ValueError(f"{prefix} history wrong run or unmatched")
+        if doc != dict(run=run_id, matched=True, views={name: history for name in views}):
+            raise ValueError(f"{prefix} history disagrees with B7")
+        for name in views:
+            if _read_exact_regular(folder / f"{prefix}_{name}.txt") != masked:
+                raise ValueError(f"{prefix} {name} view disagrees with B7")
+    if _read_exact_regular(folder / f"{b6}_off_guard_prestate.txt") != "command exit 1\n":
+        raise ValueError("missing or invalid B6 prestate guard")
+    for name in ("inspect", "state", "before", "remove", "check"):
+        if _read_exact_regular(folder / f"{m4}_remove_guard_{name}.txt") != "command exit 1\n":
+            raise ValueError(f"missing or invalid M4 {name} guard")
+        if not _read_exact_regular(folder / f"{m4}_remove_{name}.txt"):
+            raise ValueError(f"missing M4 {name} receipt")
+    result = folder / f"{m4}_remove_result.txt"
+    if result.exists() and _read_exact_regular(result) != f"command exit 0\nROW REMOVED OK: {m4}\n":
+        raise ValueError("invalid M4 result")
+    start, end = session_state(folder / f"{b6}_off_prestate.txt", b7, live=True)
+    off, frozen = session_state(folder / f"{b6}_off_state.txt", b7)
+    remove, _ = session_state(folder / f"{m4}_remove_state.txt", b7)
+    last_live, stop = (parse_ct_log_ts(s) for s in b7["logs"][-2:])
+    times = [last_live, start, end, stop, off, frozen,
+             parse_utc(b7["kv"].get("nowUtc")), parse_utc(b7["kv"].get("nowUtc2")), remove]
+    if None in times or any(a >= b for a, b in zip(times, times[1:])):
+        raise ValueError("B6 prestate, shutdown, B7 and M4 out of order")
+    return b6, m4, True
+
+
 def verify_normal_b6(cal_run: Path, run_id: str, summary_lines: list[str]) -> tuple[bool, bool, str]:
     """Validate normal B6 receipts and detect emergency B6 resolution.
 
@@ -481,17 +621,10 @@ def verify_normal_b6(cal_run: Path, run_id: str, summary_lines: list[str]) -> tu
     ):
         return True, False, "emergency B6 resolution requires separate stopped reconciliation"
 
-    attempts: dict[int, str] = {}
-    for p in sorted(cal_run.glob("cal_b6*_off_*")):
-        if p.is_symlink() or not p.is_file():
-            return False, False, f"non-regular B6 receipt: {p.name}"
-        m = re.fullmatch(r"(cal_b6(?:_r([1-9][0-9]*))?)_off_(.+)\.txt", p.name)
-        if not m or m.group(2) == "1":
-            return False, False, f"unexpected B6 receipt name: {p.name}"
-        attempts[int(m.group(2) or 1)] = m.group(1)
-    if not attempts:
-        return False, False, "missing normal B6 cal_b6*_off_* receipts"
-    tag = attempts[max(attempts)]
+    try:
+        tag = session_attempt(cal_run, "B6")
+    except ValueError as exc:
+        return False, False, str(exc)
 
     def need_file(step: str) -> str | None:
         return _read_exact_regular(cal_run / f"{tag}_off_{step}.txt")
@@ -649,6 +782,81 @@ class CheckLog:
         return "\n".join(out)
 
 
+def check_r3_cash(chk: CheckLog, seg: list[str], events: list, valid: bool,
+                  recon: dict, tabs: dict, st: dict, entry: list, exit_: list,
+                  rt: Decimal, debit: Decimal, gross: Decimal, settled: Decimal) -> None:
+    """R149: one micro, two cash-only fee bursts, then the stop-loss gross posting."""
+    lines = [s for s in seg if "CashValue" in s]
+    if not chk.ok("R3 exactly nine ordered USD CashValue events",
+                  valid and len(lines) == len(events) == 9):
+        return
+    values = [v for _, v, _ in events]
+    expected = []
+    balance = BASE_CASH
+    for fee in R3_COMPONENTS * 2:
+        balance -= fee
+        expected.append(balance)
+    chk.ok("R3 ordered entry fee components and B8 debit",
+           values[:4] == expected[:4] and BASE_CASH - values[3] == debit)
+    chk.ok("R3 ordered exit fee components and B8 remainder",
+           values[4:8] == expected[4:] and values[3] - values[7] == rt - debit)
+    chk.ok("R3 gross posting and final settlement",
+           values[8] - values[7] == gross == Decimal("-20.50") and values[8] == settled == R3_SETTLED)
+
+    # Bind each callback (including its local log position) to its DB fill,
+    # exchange time, order, signal, tab row and watch observation. No tab-time fallback.
+    callbacks = [s for s in seg if re.match(TS + r"execution\b", s)]
+    submissions = [s for s in seg if SUB_DRILL_RE.match(s)]
+    chk.ok("R3 submission starts at the original account cash",
+           len(submissions) == 1 and SUB_DRILL_RE.match(submissions[0])[1] == entry[6]
+           and " cash 50565.08, " in submissions[0] and callbacks and seg.index(submissions[0]) < seg.index(callbacks[0]))
+    stream = [s for s in seg if s in callbacks or "CashValue" in s]
+    if not chk.ok("R3 fee bursts follow their respective execution callbacks",
+                  len(callbacks) == 2 and stream == [callbacks[0], *lines[:4], callbacks[1], *lines[4:]]):
+        return
+    fills = []
+    ticks = {row[8]: value for row, value in recon["exec_rows"]}
+    for line, row, side, action, signal in (
+        (callbacks[0], entry, "entry", "Buy", ""),
+        (callbacks[1], exit_, "exit", "Sell", entry[6]),
+    ):
+        m = EXEC_LOG_RE.fullmatch(line)
+        fill = parse_iso_ct_or_utc(m[8]) if m else None
+        tab = tabs.get(row[8], {})
+        watch = st.get(side) or {}
+        if not chk.ok(f"R3 {side} fill matches CAL, tabs and watch with zero reported charges",
+                      m and fill and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}0000", m[8])
+                      and str((fill - datetime.min.replace(tzinfo=timezone.utc)) // timedelta(microseconds=1) * 10)
+                      == ticks[row[8]]
+                      and (m[1], m[2], m[3], m[4], m[5], m[7]) == (row[8], row[7], row[6], action, "1", signal)
+                      and strict_state_dec(m[6]) == dec(row[3])
+                      and (tab.get("Action"), tab.get("Quantity"), tab.get("Name"), tab.get("E/X"))
+                      == (action, "1", row[6], side.title())
+                      and parse_tab_ct_to_utc(tab.get("Time")) == parse_tab_ct_to_utc(watch.get("time"))
+                      == fill.replace(microsecond=0)
+                      and strict_state_dec(m[9]) == dec(row[4]) == dec(row[5]) == dec(tab.get("Commission"))
+                      == dec(watch.get("commission")) == 0 and recon["arith"].get("comps_zero") == "True"):
+            return
+        fills.append(fill)
+    chk.ok("R3 reviewed one-micro stop loss",
+           exit_[6] == "Stop loss" and dec(entry[3]) == Decimal("27465.25") and dec(exit_[3]) == Decimal("27455"))
+
+    # Each burst has one shared UTC stamp (including the seventh fractional
+    # digit). R149's observed fill-to-post lags, to the millisecond, are
+    # 1000 ms, 986 ms and 1001 ms. CT prefixes are later callback log times.
+    times = [t for _, _, t in events]
+    logged = [parse_ct_log_ts(s) for s in stream]
+    ms = timedelta(milliseconds=1)
+    chk.ok("R3 burst timing and gross posting chronology",
+           len({s.split()[-1] for s in lines[:4]}) == len({s.split()[-1] for s in lines[4:8]}) == 1
+           and (times[0] - fills[0]) // ms == 1000 and times[3] < fills[1]
+           and (times[4] - fills[1]) // ms == 986 and (times[8] - fills[1]) // ms == 1001
+           and timedelta(0) < times[8] - times[7] <= 15 * ms
+           and None not in logged and logged == sorted(logged)
+           and fills[0] <= logged[0] <= times[0] and logged[4] < fills[1] <= logged[5] <= times[4]
+           and all(t <= log <= t + 55 * ms for t, log in zip(times, logged[1:5] + logged[6:])))
+
+
 def compute_plan(
     cal_run: Path,
     cal_reconcile: Path | None,
@@ -661,7 +869,7 @@ def compute_plan(
 ) -> tuple[CheckLog, dict | None]:
     chk = CheckLog()
     env = load_env(cal_run / "cal.env")
-    st = json.loads(read_regular_text(cal_run / "state.json"))
+    st = json.loads(read_regular_text(cal_run / "state.json"), object_pairs_hook=unique_object)
     day = env.get("DAY", "")
     run_id = st.get("run") or ""
     chk.ok("cal.env has valid DAY, START_CASH=50565.08, BASE_EXEC=5, DRILL=18:30",
@@ -763,6 +971,13 @@ def compute_plan(
            tf is not None and not tf["nonterm"] and not tf["pos"]
            and len(tf["execs"]) == 7 and len(tf["orders"]) in (12, 13),
            tf_err or (tf and (len(tf["nonterm"]), len(tf["pos"]), len(tf["execs"]), len(tf["orders"]))))
+    if tf is not None and not b6_emerg:
+        try:
+            session_receipts(cal_run, run_id, tf, pre_sr)
+        except ValueError as exc:
+            chk.ok("latest session receipts agree with B7", False, exc)
+        else:
+            chk.ok("latest session receipts agree with B7", True)
 
     # Resolve CAL reconcile full evidence safely (never follow arbitrary paths).
     mrecon_path = only_glob(cal_run, "morning_reconcile_*.txt")
@@ -924,14 +1139,17 @@ def compute_plan(
             if any(ev_times[i] > ev_times[i + 1] for i in range(len(ev_times) - 1)):
                 cash_events_valid = False
 
-        # Check cash_series and USD CashValue events contain only explained balances
+        # Sampled account observations never inherit the raw component balances.
         allowed_cash = {BASE_CASH, final_cash}
         if b8_co != Decimal("-1"):
             allowed_cash.add(BASE_CASH - b8_co)
         elif fees_entry > 0:
             allowed_cash.add(BASE_CASH - fees_entry)
 
-        if cash_event_lines:
+        if final_cash == R3_SETTLED or gross == Decimal("-20.50"):
+            check_r3_cash(chk, seg, cash_events, cash_events_valid, recon, tf_exec_by_id, st,
+                          entry_row, exit_row, b8_rt, b8_co, gross, final_cash)
+        elif cash_event_lines:
             chk.ok("strategy USD CashValue events in calibration log are well-formed and explained",
                    cash_events_valid and all(v in allowed_cash for _, v, _ in cash_events),
                    f"valid={cash_events_valid}, values={[str(v) for _, v, _ in cash_events[:6]]}")
@@ -1333,7 +1551,7 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.cmd == "verify":
             if args.expected is not None:
-                plan = json.loads(read_regular_text(args.expected))
+                plan = json.loads(read_regular_text(args.expected), object_pairs_hook=unique_object)
             elif args.cal_run is not None:
                 pchk, plan = compute_plan(
                     args.cal_run,
@@ -1356,7 +1574,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if chk.passed else 1
 
         if args.cmd == "verify-file":
-            plan = json.loads(read_regular_text(args.expected))
+            plan = json.loads(read_regular_text(args.expected), object_pairs_hook=unique_object)
             chk = verify_candidate_file(plan, args.record_file)
             print(chk.render("RECORD_FILE"))
             return 0 if chk.passed else 1

@@ -81,7 +81,7 @@ case "$bn" in
    [[ "$SC" != stale ]] || bar="$(TZ=America/Chicago date -d '1 hour ago' +%FT%T)"
    for m in ES NQ; do echo "FWD2 $m instrument=$m MAR27 session_day=$DAY last_bar_ct=$bar bar_age_s=1 coverage=building prior_cash=30"; done
    [[ "$SC" != badhb ]] || exit 5 ;;
- state_read.ps1) echo 'hb2.run=R3abc'; [[ "$SC" != offline ]] || exit 9 ;;
+ state_read.ps1) echo 'hb2.run=R3abc'; [[ "$SC" != offline && "$SC" != missed_sample ]] || exit 9 ;;
  *) echo STOP_FLAG_OK ;;
 esac
 EOF
@@ -222,6 +222,8 @@ fresh() {
   kind="${2:-D2}"
   today=2026-12-21
   [[ "$kind" != D1 && "$SC" != otherdate ]] || today=2026-12-16
+  local fixture_build=v43 fixture_route=ordinary
+  if [[ "$today" = 2026-12-21 ]]; then fixture_build=v45; fixture_route=post_drill; fi
   export TEST_EVENING="$today" DAY="$(date -d "$today +1 day" +%F)"
   cat > "$E" <<EOF
 DRILL_KIND=$kind
@@ -234,9 +236,9 @@ FAULT_MAX_SEC=180
 RESTART_DOWN_SEC=0
 START_BY=23:59:59
 PREV_RUN=R2xyz
-PREV_ROUTE=ordinary
+PREV_ROUTE=$fixture_route
 MVID=17a49aca-e19b-4095-94d2-3b0aecb0c445
-BUILD=v43
+BUILD=$fixture_build
 START_BALANCE=50565.08
 PRE_CASH=50690.58
 BASE_EXEC=5
@@ -349,7 +351,7 @@ for kind in D1 D2; do
     [ -e "$O/unresolved" ] && [ -s "$O/fault_failed.txt" ] && [ ! -e "$O/fault_ended.txt" ] &&
     ! grep -xE "SIMULATION CONNECTED|D2 restart verified" "$TD/result"'
 done
-for sc in timeout reads interrupt retry delayed; do
+for sc in timeout reads interrupt retry delayed missed_sample; do
   fresh "$sc" D1
   invoke drill_conn.sh "$cutop" "$O"
   assert_ok "D1 $sc recovery" '[ "$rc" != 0 ] && grep -qx yes "$TD/sim" && grep -qx conn_sim_connect_drill.py "$TD/jobs" && [ -f "$O/fault_failed.txt" ] && [ ! -e "$O/fault_ended.txt" ]'
@@ -485,7 +487,7 @@ for sc in login login_mode launching login_back login_missing login_put login_jo
       [ -s "$O/recover_stage_1.txt" ] && [ ! -e "$O/fault_ended.txt" ] &&
       [ "$(tail -1 "$TD/jobs")" = "$last_job" ] &&
       grep -qx no "$TD/sim"'
-    if [ "$sc" = login_back ]; then
+    if [[ "$sc" = login_back || "$sc" = login_job ]]; then
       invoke nt_recover_drill.sh "$O"
       assert_ok "$mode no second submission on re-entry" '
         [ "$rc" = 13 ] && [ "$(grep -cxF put.sh "$TD/jobs")" = 1 ] &&
@@ -501,7 +503,10 @@ for sc in refuse stuck exit_timeout offline nodll changed badstage stage_status 
   fi
   case "$sc" in
     normal) assert_ok "Control Center needs no hand-over or login" '! grep -xE "put[.]sh|nt_login[.]py" "$TD/jobs"'
-      assert_ok "restart with offline and fresh process evidence" '[ "$rc" = 0 ] && [ -s "$O/fault_ended.txt" ] && [ -s "$O/d2_stopped.txt" ] && grep -qx yes "$TD/sim"' ;;
+      assert_ok "restart with offline and fresh process evidence" '[ "$rc" = 0 ] && [ -s "$O/fault_ended.txt" ] && [ -s "$O/d2_stopped.txt" ] && grep -qx yes "$TD/sim"'
+      cp "$TD/jobs" "$TD/first_restart"
+      invoke nt_restart_drill.sh restart "$E"
+      assert_ok "duplicate Monday restart cannot dispatch another job" '[ "$rc" != 0 ] && cmp -s "$TD/jobs" "$TD/first_restart"' ;;
     exit_timeout|offline) assert_ok "D2 $sc restores NT without pass" '[ "$rc" != 0 ] && grep -qx start_nt.py "$TD/jobs" && grep -qx 1 "$TD/nt" && [ ! -f "$O/fault_ended.txt" ]' ;;
     nodll|unknown|refuse|stuck) assert_ok "D2 $sc no launch" '[ "$rc" != 0 ] && ! grep -qx start_nt.py "$TD/jobs" && [ ! -f "$O/fault_ended.txt" ]' ;;
     *) assert_ok "D2 $sc blocks pass" '[ "$rc" != 0 ] && grep -qx start_nt.py "$TD/jobs" && [ ! -f "$O/fault_ended.txt" ]' ;;

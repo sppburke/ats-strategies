@@ -107,7 +107,9 @@ class SubmissionReturns(unittest.TestCase):
         self.enterContext(redirect_stderr(out))
         with patch.dict(os.environ, HOME=td, DRILL_TEST_DOCS=str(docs)), patch.dict(sys.modules, modules), \
                 patch.object(sys, "path", sys.path[:]):
-            g = runpy.run_path(str(SOURCE))["run"].__globals__
+            staged = Path(td)/SOURCE.name
+            staged.write_text(SOURCE.read_text().replace("# INCLUDE OBSERVATIONS", (SOURCE.parent/"observations.py").read_text()))
+            g = runpy.run_path(str(staged))["run"].__globals__
         view = populate(con, g, stop)
         con.commit()
         g.update(MODE="CAL", DAY=DAY, DRILL="18:30", ENTRY_CASH="50564.58", RUN=RUN,
@@ -148,6 +150,8 @@ def make_case(fpx, case, reason):
         i = next(i for i, l in enumerate(lines) if l.endswith(" " + temp))
         if case == "duplicate":
             lines.insert(i, lines[i])
+        elif case == "retained_twice":
+            lines.insert(i+1, lines[i+1])
         elif case == "wrong_return":
             wrong = "FPX2_" + SIG if fpx else "FPL9_" + "c"*32
             lines[i] = lines[i].replace(name, wrong)
@@ -176,6 +180,7 @@ for fpx in (False, True):
     for case, reason in {
         "wrong_return": "return name missing or ambiguous",
         "temporary": None, "duplicate": "duplicate order return", "other_name": "temporary ID reused",
+        "retained_twice": "temporary ID reused",
         "late": "temporary ID reused", "state": "temporary ID reused", "different": "inconsistent retained",
         "missing": "temporary ID missing later", "earlier": "conflicting or earlier", "ambiguous": "conflicting or earlier",
         "numeric": "FPX orders =" if fpx else "one entry return", "uppercase": "FPX orders =" if fpx else "one entry return",

@@ -8,6 +8,8 @@ from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import dec17
 REC_SRC = Path(D) / "drill_reconcile.py"
 ACCT = "DEMO123456"
 INSTR = 699839150768377
@@ -100,7 +102,7 @@ def make_env(td, *, orders, execs, cash, rec_fields, log_lines, pos=()):
     return docs, vp
 
 
-def run_rec(td, docs, vp, *, mode, day=DAY, run_id=RUN_ID, drill="18:30", kind="D1", side="1", vrt="-1", pre_json="{}"):
+def run_rec(td, docs, vp, *, mode, day=DAY, run_id=RUN_ID, drill="18:30", kind="D1", side="1", vrt="-1", pre_json="{}", evidence=None, entry_cash="50689.64"):
     if mutate=="daily carry": pre_json=json.dumps(dict(json.loads(pre_json),dayPnl="8"))
     text = REC_SRC.read_text(encoding="utf-8")
     if "# INCLUDE OBSERVATIONS" in text:
@@ -116,13 +118,14 @@ def run_rec(td, docs, vp, *, mode, day=DAY, run_id=RUN_ID, drill="18:30", kind="
         if mutate=="missing cash series": ev["cash_series"]=[]
         if mutate=="wrong protective IDs": ev["legs"]["stop"]="123456"
         if mutate=="missing manual evidence": ev["handoff"]={}
+        if evidence: ev.update(evidence)
         text=text.replace("EVIDENCE = {}","EVIDENCE = "+repr(ev))
         if mutate!="missing manual evidence": text=text.replace("MANUAL_IDS = {}","MANUAL_IDS = {'900004':'900004_1'}")
         text=text.replace('CASH_ONLY = "__CASH_ONLY__"', "CASH_ONLY = "+repr("-1" if mutate=="reported fees" else "0.94"))
     rep = {
         'MODE = "__MODE__"': f"MODE = {mode!r}",
         'DAY = "__DAY__"': f"DAY = {day!r}",
-        'ENTRY_CASH = "__ENTRY_CASH__"': "ENTRY_CASH = '50689.64'" if mutate!="wrong entry debit" else "ENTRY_CASH = '50689.00'",
+        'ENTRY_CASH = "__ENTRY_CASH__"': f"ENTRY_CASH = {entry_cash!r}" if mutate!="wrong entry debit" else "ENTRY_CASH = '50689.00'",
         'RUN = "__RUN__"': f"RUN = {run_id!r}",
         'DRILL = "__DRILL__"': f"DRILL = {drill!r}",
         'DRILL_KIND = "__DRILL_KIND__"': f"DRILL_KIND = {kind!r}",
@@ -373,6 +376,52 @@ for nm, fn in [
     ("POST rejects verified fee mismatch", t_reject_verified_fee_mismatch),
 ]:
     test(nm, fn)
+
+def measured_post(td, variant):
+    orders, fills = dec17.inventory()
+    before = dict(json.loads(PRE_JSON), cash=50565.08, confirmedProfit="0", floor="-2000",modelProfit="0")
+    log = d1_log(fills[0][7])
+    log.extend(dec17.evidence_lines(variant))
+    raw = dec17.shifted_events()
+    if variant in ("late raw", "boundary"):
+        start_time = raw[0].rsplit(" ",1)[1]
+        fraction = int(start_time[-8:-1])+50000+int(variant=="late raw")
+        raw[3] = raw[3].replace(start_time, start_time[:-8]+f"{fraction:07d}Z")
+    elif variant == "raw extra":
+        raw.append(raw[-1])
+    elif variant == "raw value":
+        raw[6] = raw[6].replace("50563.59","50563.58")
+    log = sorted(log+raw, key=lambda line:line[:23])
+    # Move the measured fills together with their protective orders. Preserve
+    # the relative provider times, including the subsecond exit and cancellation.
+    shifted_orders = [(*row[:10],row[10]+(86400+147*int(i>0))*10_000_000,*row[11:]) for i,row in enumerate(orders)]
+    shifted_fills = [(row[0]+(86400+147*i)*10_000_000,*row[1:]) for i,row in enumerate(fills)]
+    rec = dict(PRE_REC, status="RECOVERY", recoveryRequired="1", pendingSignal=fills[0][7], pendingDate=DAY,
+               floor="-2000",confirmedProfit="0",modelProfit="0")
+    docs, vp = make_env(td, orders=PRE_ORDERS+shifted_orders, execs=PRE_EXECS+shifted_fills,
+                        cash=50542.70, rec_fields=rec, log_lines=log)
+    series = [["18:30:02",50564.14],["18:31:45",50564.14],["18:33:12",50542.70]]
+    if variant == "bad sample":
+        series.insert(1,["18:31:10",50563.80])
+    if variant == "split samples":
+        series = [[f"18:30:01.23{i}",50565.08+delta] for i,delta in enumerate(dec17.components()[:4])] + series
+    override = dict(entry=fills[0][9], legs=dict(stop=orders[1][0],target=orders[2][0]),
+                    entry_seen=series[0][0],exit_seen=series[-1][0],cash_series=series)
+    rc, report = run_rec(td,docs,vp,mode="POST",vrt="1.88",pre_json=json.dumps(before),
+                         evidence=override,entry_cash="50564.14")
+    if variant in ("accepted", "boundary", "missing oco", "no return", "split samples"):
+        return rc == 0 and "fee_check_ok=True" in report and "new_confirmedProfit -22.38" in report, rc
+    reason = "fee_check_ok=False" if variant in ("bad sample","late raw","raw extra","raw value") else "FAIL inconsistent bracket evidence"
+    if variant == "orphan":
+        reason = "FAIL unpaired order evidence"
+    return rc == 1 and reason in report and "REPLACEMENT_JSON:" not in report, rc
+
+
+for variant in ("accepted","no return","split samples","boundary","bad sample","late raw","raw extra","raw value",
+                "missing oco","parent","side","quantity","stop","limit","oco","provider","ambiguous","wrong name",
+                "reused","duplicate","late","early","filled","state","missing target","numeric","uppercase","execution",
+                "db","filled callback","orphan","backdated","execution parent","unknown status"):
+    test("D1 measured cash and bracket "+variant, lambda td: measured_post(td,variant))
 
 temp = "ab19" * 8
 post_return = [

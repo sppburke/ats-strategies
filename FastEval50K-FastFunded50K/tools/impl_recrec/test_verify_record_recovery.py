@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline unittest suite for verify_record_recovery.py on synthetic DEMO calibration fixtures."""
+"""Offline unittest suite for verify_record_recovery.py on synthetic and private DEMO calibration fixtures."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -515,6 +516,244 @@ def run_cli(*argv: str) -> tuple[int, str, str]:
     with redirect_stdout(out), redirect_stderr(err):
         rc = vrr.main(list(argv))
     return rc, out.getvalue(), err.getvalue()
+
+
+# Private accepted evidence, never copied into a kit (repo saves publish the kits). Session change 17 Dec: the fix workspace's
+# private/ folder when present, otherwise the deployed run folder and B8 report (read-only; every test copies them into a
+# temporary folder before any mutation); FE_PRIVATE_RUN / FE_PRIVATE_B8 override; absent evidence -> these cases are skipped.
+import os as _os
+_WS = HERE.parents[1] / "private"
+PRIVATE_RUN = Path(_os.environ.get("FE_PRIVATE_RUN") or (_WS / "run_20261217" if (_WS / "run_20261217").is_dir()
+                   else "/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/cal_fe/run_20261217"))
+PRIVATE_B8 = Path(_os.environ.get("FE_PRIVATE_B8") or (_WS / "R149_cal_evidence.md" if (_WS / "R149_cal_evidence.md").is_file()
+                  else "/mnt/data/ats-strategies-backtests/2026-12-08-per-future/reports/R149_cal_evidence.md"))
+R3_REPLACEMENT = dict(format="9", mode="evaluation", FundedVersion="10", start="50565.08",
+                      floor="-2000", status="", lastEod=DAY, confirmedProfit="-22.38", confirmedDate=DAY,
+                      modelProfit="-22.5", modelDate=DAY, dayPnl="-22.5", dayPnlDate=DAY,
+                      recoveryRequired="0", pendingSignal="", pendingDate="")
+
+
+def copy_private(folder: Path, report: Path) -> None:
+    """Copy the entire accepted tree, including nested attempts. No synthetic fallback."""
+    if not (PRIVATE_RUN.is_dir() and PRIVATE_B8.is_file()):
+        raise unittest.SkipTest("private 17 Dec calibration evidence not available on this machine")
+    shutil.copytree(PRIVATE_RUN, folder)
+    shutil.copyfile(PRIVATE_B8, report)
+
+
+def assert_r3_plan(test, folder: Path, path: Path) -> None:
+    plan = json.loads(path.read_text())
+    test.assertTrue(plan["run"] == json.loads((folder / "state.json").read_text())["run"])
+    test.assertEqual(plan["replacement"], R3_REPLACEMENT)
+    test.assertEqual(plan["rollover_preview"], dict(from_day=DAY, to_day="2026-12-21", floor="-2000",
+                     confirmedProfit="-22.38", modelProfit="-22.38", dayPnl="0", room="1977.62",
+                     status="", liveStatus="trading"))
+    test.assertFalse((folder / "cal_m4_remove_result.txt").exists())
+
+
+# Shared with the wrapper suite. Assert the precise checker failure and the
+# wrapper's public STOP stage separately. Never include private text in a failure.
+R3_MUTATIONS = {
+    "B6 changed transaction": "cal_b6_off history disagrees with B7",
+    "M4 changed cash": "cal_m4_remove history disagrees with B7",
+    "B6 wrong run": "cal_b6_off history wrong run",
+    "M4 wrong run": "cal_m4_remove history wrong run",
+    "B6 unmatched": "cal_b6_off history wrong run or unmatched",
+    "M4 duplicate key": "invalid cal_m4_remove history JSON",
+    "B6 missing JSON": "invalid cal_b6_off history JSON",
+    "M4 missing JSON": "invalid cal_m4_remove history JSON",
+    "stripped receipts": "invalid cal_b6_off history JSON",
+    "altered masked view": "cal_m4_remove before view disagrees with B7",
+    "removal guard": "invalid M4 remove guard",
+    "missing prestate": "missing or failed cal_b6_off_prestate.txt",
+    "prestate guard": "invalid B6 prestate guard",
+    "prestate truncated": "incomplete or mismatched cal_b6_off_prestate.txt",
+    "prestate wrong run": "run or state mismatch in cal_b6_off_prestate.txt",
+    "prestate frozen": "invalid B6 prestate heartbeat",
+    "stale removal": "B6 prestate, shutdown, B7 and M4 out of order",
+    "emergency": "FAIL no emergency B6 resolution",
+    "B6 malformed retry": "unexpected B6 receipt",
+    "M4 malformed retry": "unexpected M4 receipt",
+    "B6 extra": "unexpected B6 receipt",
+    "M4 extra": "unexpected M4 receipt",
+    "B6 later guard": "cal_b6_r2_off_result.txt missing",
+    "M4 later guard": "invalid cal_m4_r2_remove history JSON",
+    "entry amount": "FAIL R3 ordered entry fee components",
+    "exit amount": "FAIL R3 ordered exit fee components",
+    "component order": "FAIL R3 ordered entry fee components",
+    "extra posting": "FAIL R3 exactly nine ordered",
+    "absent stream": "FAIL R3 exactly nine ordered",
+    "delayed entry": "FAIL R3 burst timing",
+    "delayed exit": "FAIL R3 burst timing",
+    "separated entry": "FAIL R3 burst timing",
+    "delayed settlement": "FAIL R3 burst timing",
+    "pre-fill posting": "FAIL R3 burst timing",
+    "credit": "FAIL R3 ordered exit fee components",
+    "restored": "FAIL R3 ordered entry fee components",
+    "gross": "FAIL R3 gross posting",
+    "callback commission": "FAIL R3 entry fill matches CAL",
+    "wrong fill time": "FAIL R3 exit fill matches CAL",
+    "changed B8 split": "FAIL R3 ordered entry fee components",
+    "sampled component": "FAIL state.json cash_series",
+}
+
+
+def mutate_private(folder: Path, report: Path, case: str) -> None:
+    if case.startswith(("B6 ", "M4 ")):
+        name = "cal_b6_off" if case.startswith("B6") else "cal_m4_remove"
+        path = folder / (name + "_history.json")
+        data = json.loads(path.read_text())
+        if case.endswith("missing JSON"):
+            path.unlink()
+        elif case.endswith("malformed retry"):
+            retry = name.replace("_off", "_r01_off").replace("_remove", "_r1_remove")
+            shutil.copyfile(path, folder / (retry + "_history.json"))
+        elif case.endswith("later guard"):
+            retry = name.replace("_off", "_r2_off").replace("_remove", "_r2_remove")
+            (folder / (retry + "_guard_before.txt")).write_text("command exit 1\n")
+        elif case.endswith("extra"):
+            (folder / (name + "_unknown.txt")).touch()
+        elif case.endswith("duplicate key"):
+            path.write_text('{"matched":true,' + path.read_text()[1:])
+        else:
+            if case.endswith("wrong run"):
+                data["run"] = RUN2
+            elif case.endswith("unmatched"):
+                data["matched"] = False
+            elif case.endswith("changed cash"):
+                data["views"]["before"]["cash"] += 1
+            else:
+                for view in data["views"].values():
+                    next(iter(view["orders"].values()))["Quantity"] = "99"
+            path.write_text(json.dumps(data))
+        return
+    pre = folder / "cal_b6_off_prestate.txt"
+    if case == "stripped receipts":
+        for path in [*folder.glob("cal_*_history.json"), *folder.glob("cal_b6*_prestate.txt")]:
+            path.unlink()
+    elif case == "altered masked view":
+        path = folder / "cal_m4_remove_before.txt"
+        path.write_text(path.read_text().replace("50542.70", "50542.71"))
+    elif case == "removal guard":
+        (folder / "cal_m4_remove_guard_remove.txt").unlink()
+    elif case == "missing prestate":
+        pre.unlink()
+    elif case == "prestate guard":
+        (folder / "cal_b6_off_guard_prestate.txt").write_text("command exit 0\n")
+    elif case == "prestate truncated":
+        pre.write_text(re.sub(r"(?m)^hb2\.validated=.*\n", "", pre.read_text()))
+    elif case == "prestate wrong run":
+        pre.write_text(re.sub(r"(?m)^hb1\.run=.*", "hb1.run=" + RUN2, pre.read_text()))
+    elif case == "prestate frozen":
+        raw = pre.read_text()
+        sample = re.search(r"(?m)^(?:hb1\..*\n)+", raw)[0]
+        pre.write_text(re.sub(r"(?m)^(?:hb2\..*\n)+", sample.replace("hb1.", "hb2."), raw))
+    elif case == "stale removal":
+        shutil.copyfile(folder / "cal_b6_off_state.txt", folder / "cal_m4_remove_state.txt")
+    elif case == "emergency":
+        (folder / "cal_b6_emergency.txt").touch()
+    elif case == "sampled component":
+        path = folder / "state.json"
+        state = json.loads(path.read_text())
+        state["cash_series"][0][1] = 50564.73
+        path.write_text(json.dumps(state))
+    elif case == "changed B8 split":
+        report.write_text(report.read_text().replace("CashOnlyEntryPerMicro=0.94", "CashOnlyEntryPerMicro=0.95"))
+    else:
+        # Mutate every matching copy so cross-receipt equality alone cannot
+        # satisfy a negative test. Keep log counts consistent for insert/delete.
+        for path in [next(folder.glob("morning_sr_*_final.txt")), pre,
+                     folder / "cal_b6_off_state.txt", folder / "cal_m4_remove_state.txt"]:
+            lines = path.read_text().splitlines()
+            idx = [i for i, s in enumerate(lines) if "USD CashValue" in s]
+            if len(idx) != 9:
+                raise AssertionError("wrong private event count")
+            if case in ("extra posting", "absent stream"):
+                if case == "extra posting":
+                    lines.insert(idx[-1] + 1, lines[idx[-1]].replace("#9 ", "#10 "))
+                else:
+                    lines = [s for s in lines if "USD CashValue" not in s]
+                count = sum(s.startswith("log: ") for s in lines)
+                lines = [re.sub(r"^(log\.(?:count|sent)=)\d+$", rf"\g<1>{count}", s) for s in lines]
+            elif case == "callback commission":
+                i = next(i for i, s in enumerate(lines) if " execution " in s and " Buy qty " in s)
+                lines[i] = lines[i].replace("commission 0", "commission 1")
+            elif case == "wrong fill time":
+                i = next(i for i, s in enumerate(lines) if " execution " in s and " Sell qty " in s)
+                lines[i] = lines[i].replace("13.3850000", "13.3840000")
+            elif case == "delayed entry":
+                for i in idx[:4]:
+                    lines[i] = lines[i].replace("00:30:01.", "00:30:02.")
+            else:
+                # Reorder components without changing their sum or the event numbers.
+                n, old, new = {
+                    "entry amount": (2, "50564.54", "50564.55"),
+                    "exit amount": (7, "50563.59", "50563.58"),
+                    "component order": (1, "50564.73", "50564.89"),
+                    "separated entry": (4, "00:30:01.236", "00:30:01.238"),
+                    "delayed exit": (8, "00:30:14.371", "00:30:14.381"),
+                    "delayed settlement": (9, "00:30:14.", "00:30:15."),
+                    "pre-fill posting": (1, "00:30:01.", "00:29:59."),
+                    "credit": (6, "50563.6 ", "50563.90 "),
+                    "restored": (3, "50564.53", "50565.08"),
+                    "gross": (9, "50542.7 ", "50542.71 "),
+                }[case]
+                i = idx[n - 1]
+                if old not in lines[i]:
+                    raise AssertionError("missing mutation target")
+                lines[i] = lines[i].replace(old, new)
+            path.write_text("\n".join(lines) + "\n")
+
+
+class PrivateRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.run_dir = self.root / "run_20261217"
+        self.report = self.root / "report.md"
+        self.plan = self.root / "expected.json"
+
+    def replay(self):
+        return run_cli("plan", "--cal-run", str(self.run_dir), "--b8-report", str(self.report),
+                       "--next-day", "2026-12-21", "--out-json", str(self.plan))
+
+    def test_private_replay(self):
+        copy_private(self.run_dir, self.report)
+        rc, out, err = self.replay()
+        self.assertEqual(rc, 0)
+        self.assertTrue("VERDICT PLAN: PASS" in out and not err)
+        assert_r3_plan(self, self.run_dir, self.plan)
+
+    def test_private_refusals(self):
+        for case, reason in R3_MUTATIONS.items():
+            with self.subTest(case=case):
+                copy_private(self.run_dir, self.report)
+                mutate_private(self.run_dir, self.report, case)
+                rc, out, _ = self.replay()
+                shutil.rmtree(self.run_dir)
+                self.assertEqual(rc, 1)
+                self.assertTrue(any(reason in s for s in out.splitlines() if s.startswith("FAIL ")), reason)
+                self.assertFalse(self.plan.exists())
+
+    def test_private_stale_or_ambiguous_readback(self):
+        copy_private(self.run_dir, self.report)
+        self.assertEqual(self.replay()[0], 0)
+        marked = next(self.run_dir.glob("morning_sr_*_final.txt")).read_text()
+        post = self.root / "post.txt"
+        clean = re.sub(r"(?m)^rec\.(\w+)=.*", lambda m: f"rec.{m[1]}={R3_REPLACEMENT[m[1]]}", marked)
+        fresh = re.sub(r"(?m)^(nowUtc2?=)2026-12-18", r"\g<1>2026-12-19", clean)
+        for text, reason in ((fresh, None), (clean, "strictly newer"),
+                             (fresh + "rec.modelProfit=-22.5\n", "no duplicate keys")):
+            post.write_text(text)
+            rc, out, _ = run_cli("verify", "--expected", str(self.plan), "--post-sr", str(post))
+            self.assertEqual(rc, int(reason is not None))
+            if reason:
+                self.assertTrue(any(reason in s for s in out.splitlines() if s.startswith("FAIL ")), reason)
+        self.plan.write_text('{"replacement": {},' + self.plan.read_text()[1:])
+        rc, _, err = run_cli("verify", "--expected", str(self.plan), "--post-sr", str(post))
+        self.assertEqual(rc, 2)
+        self.assertTrue("duplicate JSON field" in err)
 
 
 class RecordRecoveryTests(unittest.TestCase):

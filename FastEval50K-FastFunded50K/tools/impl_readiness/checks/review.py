@@ -57,19 +57,21 @@ class Parser(argparse.ArgumentParser):
 
 def arguments(argv):
     p = Parser(add_help=False, allow_abbrev=False)
-    for key in ("install", "flat", "cal", "cal-install", "cal-flat", "b8"):
+    for key in ("install", "flat", "cal", "cal-install", "cal-flat", "b8", "swap"):
         p.add_argument("--" + key, type=Path)
     p.add_argument("--ordinary", nargs=2, action="append", default=[])
     p.add_argument("--drill", type=Path, action="append", default=[])
     return p.parse_args(argv)
 
 
-def collect(args, inspect=None):
-    from kits import data, need, number, only, read, sunday
-    from ordinary import ordinary
+def collect(args, inspect=None, *, qualification=False):
+    """Replay self-contained archives too. Current ordinary/drill qualification requires v45."""
+    from kits import data, need, number, only, state, sunday
+    from ordinary import ordinary, later_source
+    import transition
     from receipts import calibration, installed, rehearsal, signed_fees
     from recovery import before, recovery
-    from completion import admission
+    from completion import admission, attempt
 
     failed, seen, flags = set(), set(), set()
     # A rejected folder cannot be cleared by another passing attempt.
@@ -90,6 +92,8 @@ def collect(args, inspect=None):
                           "signed_fees": "fees", "saved_start": "startup", "diagnostic": "P3",
                           "row_receipts": "rows", "admission": "admission", "watch": "watch",
                           "protected_wait": "bracket", "paired_reads": "watch", "control": "HOLD", "installation": "record",
+                          "historical": "calibration", "swap_proof": "swap", "retained": "retained",
+                          "recovered_flats": "flat", "bursts": "cash", "later_source": "history",
                           "restoration": "restore", "post_checks": "POST"}
                 trace, hint = exc.__traceback__, "inputs"
                 while trace:
@@ -98,33 +102,66 @@ def collect(args, inspect=None):
                 inspect.add(hint)
             return None
 
-    def install_pair(i, f):
-        if not i and not f:
-            return None, None
-        got = check("I G1 R1 G3 B7", installed, i)
-        if not got:
-            return None, None
-        identity, tag = got
-        if identity[0] != "v44":
-            failed.update("I G1 R1 G3 B7".split())
-            return None, None
-        seen.add("I")
-        rid = check("F G1 G3 R1 R4", rehearsal, f, tag, identity)
-        if rid:
-            seen.add("F")
-        return identity, rid
+    install_keys = "I G1 R1 G3 B7"
+    flat_keys = "F G1 G3 R1 R4"
+    cal_keys = "C B4 L03 L04 G3"
+    main = check(install_keys, installed, args.install) if args.install or args.flat else None
+    identity, tag = main or (None, None)
+    if identity and identity[0] not in ("v44", "v45"):
+        failed.update(install_keys.split())
+        identity = None
 
-    identity, prior = install_pair(args.install, args.flat)
-    predecessor = prior
-    if args.cal_install or args.cal_flat:
-        cal_id, predecessor = install_pair(args.cal_install, args.cal_flat)
-        if not cal_id or cal_id != identity:
-            failed.update("I F C G1 R1 G3 B7".split())
-    amounts = None
-    if args.cal:
-        amounts = check("C B4 L03 L04 G3", calibration, args.cal, args.cal_flat or args.flat, identity, predecessor)
-        if amounts:
+    dual = bool(identity and identity[0] == "v45")
+    amounts = bridge = None
+    if dual:
+        def archived_install():
+            old, stamp = installed(args.cal_install)
+            need((old[0], stamp) == ("v44", "1217") and tag == "1218" and old[1] != identity[1])
+            return old
+
+        old = check(install_keys + " C", archived_install)
+        predecessor = check(flat_keys + " C", rehearsal, args.cal_flat, "1217", old) if old else None
+        if predecessor:
+            amounts = check(cal_keys, calibration, args.cal, args.cal_flat, old, predecessor)
+        archive = check(cal_keys, transition.historical, args.cal, args.cal_flat, old,
+                        predecessor, amounts) if amounts else None
+        if archive:
             seen.add("C")
+            swap = args.swap or (args.flat / "swap" if args.flat else None)
+            after = check("I F G1 G3 B4 R1", transition.swap_proof, swap, args.install, archive)
+            if after:
+                seen.add("I")
+                history = check(flat_keys, rehearsal, args.flat, tag, identity, archive[1], after)
+                if history:
+                    seen.add("F")
+                    bridge = (history, swap, archive)
+        if not bridge:
+            failed.update("F G1 G3 R1".split())
+            if not archive:
+                failed.add("C")
+    else:
+        # Self-contained historical replays retain their own same-build contract.
+        def install_pair(got, flat):
+            if not got or got[0][0] != "v44":
+                return None, None
+            loaded, stamp = got
+            seen.add("I")
+            rid = check(flat_keys, rehearsal, flat, stamp, loaded)
+            if rid:
+                seen.add("F")
+            return loaded, rid
+
+        old, predecessor = install_pair(main, args.flat)
+        if args.cal_install or args.cal_flat:
+            old, predecessor = install_pair(check(install_keys, installed, args.cal_install), args.cal_flat)
+            if not old or old != identity or not args.cal_flat:
+                failed.update("I F C G1 R1 G3 B7".split())
+        if args.swap or (qualification and (args.ordinary or args.drill)):
+            failed.update("I F C G1 R1 G3".split())
+        if args.cal:
+            amounts = check(cal_keys, calibration, args.cal, args.cal_flat or args.flat, old, predecessor)
+            if amounts:
+                seen.add("C")
     # Recover ordinary history from the earliest drill PRE, before fault injection.
     sources = []
     for root in args.drill:
@@ -134,10 +171,15 @@ def collect(args, inspect=None):
             sources.append(((env["EVENING"], env["DRILL"]), root, env, before_db, history))
     sources.sort(key=lambda x: x[0])
     runs, terms = set(), set()
+    later = []
+    ordinary_keys = ("O ONE OPEN MID PAIR CANCEL TIME LOT PART RESID L01 L02 L03 L04 L05 L07 "
+                     "G3 R2 R3 H1 H2 B2 B7")
     for path, through in args.ordinary:
-        result = check("O ONE OPEN MID PAIR CANCEL TIME LOT PART RESID L01 L02 L03 L04 L05 L07 "
-                       "G3 R2 R3 H1 H2 B2 B7", ordinary, Path(path), through, identity,
-                       sources[0][4] if sources else [], sources[0][3] if sources else {})
+        if dual and through > sunday.DAY:
+            later.append((Path(path), through))
+            continue
+        result = check(ordinary_keys, ordinary, Path(path), through, identity,
+                       sources[0][4] if sources else [], sources[0][3] if sources else {}, bridge)
         if result:
             run, fees, observed = result
             if through == sunday.DAY and sources and sources[0][0][0] == sunday.DAY:
@@ -145,12 +187,18 @@ def collect(args, inspect=None):
                     # Rollover resets dayPnl and can hide a substituted predecessor.
                     archive = Path(path) / (sunday.DAY + "_midday") / "history.before.json"
                     need(data(archive) == data(sources[0][1] / "history.before.json"))
+                    if dual:
+                        before_kv, _ = state(sources[0][1] / "prior.state")
+                        off = attempt(Path(path), "ord_one", "off")
+                        stopped, _ = state(Path(path) / (off + "_off_state.txt"))
+                        need(all(stopped[k] == v for k, v in before_kv.items() if k.startswith("log.")))
                 check("O D1 D2 HAND L08 G3", original_history)
             if through == sunday.DAY and args.cal:
                 def calibration_link():
                     plan = data(Path(path) / "expected_replacement.json")
                     need(plan["run"] == data(args.cal / "state.json")["run"])
-                    need(read(Path(path) / "cal_reconcile.txt") == read(only(args.cal, "*_reconcile_CAL_*.txt")))
+                    need((Path(path) / "cal_reconcile.txt").read_bytes() ==
+                         only(args.cal, "*_reconcile_CAL_*.txt").read_bytes())
                 check("C O B4 G3", calibration_link)
             if run in runs:
                 failed.update(("O", "B7"))
@@ -177,6 +225,10 @@ def collect(args, inspect=None):
     for index, (when, root, env, pre, _) in enumerate(sources):
         kind = env["DRILL_KIND"]
         def evaluate_drill():
+            if dual:
+                need(bridge and runs and env["EVENING"] == sunday.DAY)
+                if index == 0:
+                    need(sunday.digest(env["PREV_RUN"]) in runs)
             if index == 0:
                 need(kind == "D1" and env["PREV_ROUTE"] == "ordinary")
             else:
@@ -202,6 +254,21 @@ def collect(args, inspect=None):
         else:
             previous = None
             failed.add("HAND")
+
+    if later:
+        def post_drill():
+            need(previous and previous[1] == "D2" and "one" in flags and len(later) == 1)
+            folder, through = later[0]
+            logs, snap, prefix = later_source(folder, through, previous)
+            return ordinary(folder, through, identity, logs, snap, prefix)
+        result = check(ordinary_keys, post_drill)
+        if result:
+            run, fees, observed = result
+            if run in runs:
+                failed.update(("O", "B7"))
+            terms.add(fees)
+            flags.update(observed)
+            seen.update(coverage(flags))
 
     def fee_match():
         signed = signed_fees(args.b8)
@@ -242,7 +309,7 @@ def main(argv):
             # The ordinary parser interprets offsets as desktop local time.
             os.environ["TZ"] = "America/Chicago"
             time.tzset()
-            result = collect(arguments(argv), inspect)
+            result = collect(arguments(argv), inspect, qualification=True)
     except (Exception, SystemExit):
         inspect.add("invocation")
         result = verdicts(set(), set(ITEMS))

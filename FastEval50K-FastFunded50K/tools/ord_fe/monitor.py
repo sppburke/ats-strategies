@@ -1,4 +1,4 @@
-"""Read-only Monday receipt monitor. Never take the poll lock or start a job."""
+"""Read-only one-micro receipt monitor. Never take the poll lock or start a job."""
 from datetime import datetime
 from pathlib import Path
 import sys
@@ -10,7 +10,8 @@ from controller import LATE, due, finish_by, now, read, require, sunday
 
 def wait_for(folder, through):
     require(through in ("night", "midday"))
-    day = sunday.DAY
+    day = sunday.FALLBACK if folder.name == sunday.MONDAY_FOLDER else sunday.DAY
+    require(read(folder / "pin.json")["day"] == day)
     checks = [row for row in due(read(folder / "calendar.json")) if row[0] == day]
     require([(s, t.strftime("%H:%M"), m) for _, s, t, m in checks] == [
         ("morning", "08:31", "CHECK"), ("night", "08:35", "CHECK"),
@@ -47,5 +48,5 @@ if __name__ == "__main__":
     try:
         wait_for(Path(sys.argv[1]), sys.argv[2])
     except Exception:
-        print("STOP. Missing, late or inconsistent Monday receipts.")
+        print("STOP. Missing, late or inconsistent one-micro receipts.")
         sys.exit(2)

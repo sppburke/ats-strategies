@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import review
 import kits
+import dual_samples as dual
 from cases import fixture
 from ordinary import ordinary
 from receipts import calibration, installed, rehearsal
@@ -58,7 +59,7 @@ class Review(unittest.TestCase):
             self.assertEqual(review.verdicts({k}, set())[k], review.OK)
             self.assertEqual(review.verdicts(set(), set())[k], review.NO)
             self.assertEqual(review.verdicts({k}, {k})[k], review.BAD)
-        self.assertTrue(all(review.verdicts(set(review.ITEMS),set())[k] == review.MAN for k in review.HUMAN))
+        self.assertTrue(all(review.verdicts(set(review.ITEMS),set())[item] == review.MAN for item in review.HUMAN))
 
     def test_readiness_table_matches_output(self):
         text = kits.read(HERE.parent / "READINESS.md")
@@ -69,7 +70,7 @@ class Review(unittest.TestCase):
         secret = "DEMO77777777\nforeign-name"
         for args in (["--unrecognized",secret],["--cal",secret],["--ordinary",secret,DAY]):
             self.assertEqual(self.run_kit(args)[0], 2)
-        def fail(*args):
+        def fail(*unused):
             print(secret)
             print(STAMP + secret, file=sys.stderr)
             raise SystemExit(secret)
@@ -183,6 +184,140 @@ class Review(unittest.TestCase):
             with self.assertRaises(ValueError):
                 kits.startup(rows+tail, b, True)
 
+    def mixed(self, later=False):
+        self.enterContext(dual.synthetic_install(self.root))
+        args = dual.mixed(self.root, self.db(), later)
+        # Use the original argument vocabulary for the positive control on both
+        # implementations. The previous collector must actually see the two builds.
+        index = args.index("--swap")
+        swap = self.root / "swap"
+        nested = self.root / "flat/swap"
+        swap.rename(nested)
+        rc, result = self.run_kit(args[:index] + args[index+2:])
+        nested.rename(swap)
+        self.assertEqual(rc, 1)  # still missing demonstrations
+        for key in ("I", "F", "C", "O", "ONE", "MID", "D1", "D2", "HAND", "G3", "L04", "B7"):
+            self.assertEqual(result[key], review.OK, key)
+        self.assertEqual(result["LOT"], review.OK if later else review.NO)
+        self.assertEqual(result["TIME"], review.NO)
+        self.assertEqual(self.run_kit(args), (rc, result))
+        return args
+
+    def rejected(self, args, key):
+        rc, result = self.run_kit(args)
+        self.assertEqual((rc, result[key]), (2, review.BAD))
+        self.assertNotEqual(set(result.values()), {review.BAD})  # no invocation failure
+        if key in ("O", "D1", "D2"):
+            for prerequisite in ("I", "F", "C"):
+                self.assertEqual(result[prerequisite], review.OK, prerequisite)
+        if key in ("D1", "D2"):
+            self.assertEqual(result["O"], review.OK)
+        if key == "D2":
+            self.assertEqual(result["D1"], review.OK)
+        if key == "O" and "2026-12-23" in args:
+            self.assertEqual((result["D1"], result["D2"], result["HAND"]), (review.OK, review.OK, review.OK))
+        return result
+
+    def mutate(self, args, key, path, old, new):
+        file = self.root / path
+        original = kits.read(file)
+        self.assertIn(old, original)
+        put(file, original.replace(old, new))
+        self.rejected(args, key)
+        put(file, original)
+
+    def test_v45_mixed_install_and_archives(self):
+        args = self.mixed()
+        for name, replacement in (("--cal-install", "current"), ("--install", "old"),
+                                  ("--cal-flat", "flat"), ("--flat", "old-flat")):
+            altered = list(args)
+            altered[altered.index(name)+1] = str(self.root / replacement)
+            self.rejected(altered, "F" if "flat" in name else "I")
+        for name in ("--cal-install", "--cal-flat"):
+            index = args.index(name)
+            self.rejected(args[:index] + args[index+2:], "C")
+        self.mutate(args, "I", "current/target.env", "v45", "v46")
+        self.mutate(args, "I", "old/target.env", "1217", "1218")
+        self.mutate(args, "I", "current/10_eval_base_output_verified.txt", "v45", "v44")
+        self.mutate(args, "I", "old/10_eval_extreme_output_verified.txt", "v44", "v45")
+        with patch.dict(kits.PINS, v45="unapproved"):
+            self.rejected(args, "I")
+        legacy = self.root / "other"
+        legacy.mkdir()
+        setup_install(legacy, b"other", dual.CSV)
+        with patch.dict(kits.PINS, v43=dual.digest(b"other")):
+            args[args.index("--cal-install")+1] = str(legacy)
+            self.rejected(args, "I")
+
+    def test_v45_friday_seed_binds_monday_drills(self):
+        args = self.mixed()
+        current = self.root / "current"
+        self.assertEqual(kits.baseline.INSTALL, current)
+        # Keep the Analyzer metadata consistent. Only the drill gate requires Friday's date.
+        for receipt in ("10_seed_attempt.txt", "10_eval_base_meta.json"):
+            path = current / receipt
+            original = kits.read(path)
+            self.assertIn("20261218", original)
+            put(path, original.replace("20261218", "20261217"))
+        self.assertEqual(installed(current), (dual.NEW, "1218"))
+        for kind in ("D1", "D2"):
+            with self.assertRaises(ValueError):
+                kits.baseline.gate(self.root / f"run_{kind}_20261221")
+        result = self.rejected(args, "D1")
+        self.assertEqual((result["D2"], result["HAND"]), (review.BAD, review.BAD))
+
+    def test_v45_transition_proof_and_predecessors(self):
+        args = self.mixed()
+        self.mutate(args, "C", "cal/cal.env", "2"*32, "4"*32)
+        self.mutate(args, "C", "cal/cal.env", "BASE_EXEC=5", "BASE_EXEC=7")
+        self.mutate(args, "C", "cal/state.json", '["18:30:03", 50564.14]', '["18:30:03", 50565.08]')
+        self.mutate(args, "C", "cal/morning_sr_184100_final.txt", "#3 50564.53", "#3 50564.52")
+        self.mutate(args, "I", "current/12_state_check.txt", "now: 5", "now: 0")
+        self.mutate(args, "I", "current/12_retained_sr.txt", "files.manual.gate=1", "files.manual.gate=0")
+        self.mutate(args, "F", "swap/post_sr.txt", "rec.modelProfit=-22.5", "rec.modelProfit=-22.38")
+        self.mutate(args, "F", "swap/post_rows.txt", "b"*64, "c"*64)
+        self.mutate(args, "F", "flat/1218_sr_a11_170000.txt", "3"*32, "8"*32)
+        self.mutate(args, "F", "flat/1218_sr_a7_170000.txt", "2026-12-21", "2026-12-22")
+        self.mutate(args, "O", "one/startup.state", "4"*32, "2"*32)
+        self.mutate(args, "O", "one/startup.state", "rec.modelProfit=-22.380000000004657", "rec.modelProfit=-22.37999")
+        self.mutate(args, "D2", "run_D2_20261221/drill.env", dual.NEW[1], dual.OLD[1])
+        (self.root / "swap/post_sr.txt").unlink()
+        self.rejected(args, "F")
+
+    def test_v45_burst_totals_bounds_and_corrections(self):
+        args = self.mixed()
+        prior = "run_D1_20261221/prior.state"
+        # Final balances and the independent account archive still agree in each mutation.
+        for old, new in (("#4 50541.76", "#4 50541.77"), ("#8 50540.82", "#8 50540.83"),
+                         ("#3 50542.15", "#3 50542.19"), ("#6 50541.22", "#6 50541.22001"),
+                         ("#4 50541.76 UTC 2026-12-21T17:35:00.0000000Z",
+                          "#4 50541.76 UTC 2026-12-21T17:35:00.0050001Z"),
+                         ("#5 50541.41", "#5 50542.70"), ("#9 50544.82", "#9 50544.83"),
+                         ("execution sequence 4", "execution sequence 3")):
+            self.mutate(args, "O", prior, old, new)
+
+    def test_v45_later_independent_history(self):
+        args = self.mixed(later=True)
+        self.mutate(args, "O", "multi/ord_multi_off_state.txt", "9"*32, fx.RID)
+        self.mutate(args, "O", "multi/stopped.state", "log.sha256=", "log.sha256=1")
+        put(self.root / "multi/2026-12-23_midday/history.before.json",
+            kits.read(self.root / "run_D1_20261221/history.before.json"))
+        self.rejected(args, "O")
+
+    def test_v45_c4_and_extra_banner(self):
+        with patch.dict(kits.PINS, v45=dual.digest(b"current")):
+            lines = start(identity=dual.NEW)
+            pair = STAMP + ("connection update Status=Connecting, PriceStatus=Connecting, PreviousStatus=Disconnected, "
+                            "PreviousPriceStatus=Disconnected, live Status=Connected, live PriceStatus=Connected, deferred=True")
+            clear = STAMP + "connection confirmed, deferred update cleared"
+            self.assertTrue(kits.startup(lines[3:] + [pair, clear], "v45", True))
+            for tail in ([pair], [clear], [pair, clear, clear], [pair.replace("live Status=Connected", "live Status=?"), clear]):
+                with self.assertRaises(ValueError):
+                    kits.startup(lines[3:] + tail, "v45", True)
+            for extra in (dual.OLD, dual.NEW):
+                with self.assertRaises(ValueError):
+                    kits.segment(lines + [STAMP + kits.banner(*extra)], RID, kits.banner(*dual.NEW), False)
+
     def test_no_trade_day_and_interrupted_slot(self):
         logs, snap = ordinary_day(self.root, self.db(), slot=None)
         self.assertFalse(ordinary(self.root, DAY, ID, logs, snap)[2])
@@ -207,7 +342,7 @@ class Review(unittest.TestCase):
         flags = ordinary(self.root, DAY, ID, logs, snap)[2]
         self.assertEqual(review.coverage(flags), {"ONE","MID","PAIR","TIME","L04"})
         # A transient one-cent shortfall followed by the right debit AND right final posting.
-        i = next(i for i, s in enumerate(logs) if "USD CashValue #1" in s)
+        i = next(index for index, line in enumerate(logs) if "USD CashValue #1" in line)
         short = logs[i].replace("50573.63", "50573.64")
         changed = [s.replace("CashValue #2","CashValue #3").replace("CashValue #1","CashValue #2")
                     .replace("execution sequence 1","execution sequence 2").replace(" sequence 2,"," sequence 3,") for s in logs]
@@ -387,10 +522,10 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Review)
     import regressions
     suite.addTests(regressions.suite())
-    result = unittest.TestResult()
+    suite_result = unittest.TestResult()
     with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
-        suite.run(result)
-    for test, _ in result.errors + result.failures:
-        print("FAIL", test._testMethodName)
-    print("synthetic checks", result.testsRun, "failed", len(result.errors)+len(result.failures))
-    sys.exit(0 if result.wasSuccessful() else 1)
+        suite.run(suite_result)
+    for failed_case, details in suite_result.errors + suite_result.failures:
+        print("FAIL", failed_case._testMethodName)
+    print("synthetic checks", suite_result.testsRun, "failed", len(suite_result.errors)+len(suite_result.failures))
+    sys.exit(0 if suite_result.wasSuccessful() else 1)

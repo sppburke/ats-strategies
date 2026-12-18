@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,10 @@ from fixture import (
     fmt_utc7,
     sha256_bytes,
 )
+
+BOT = KIT_DIR.parent.parent if KIT_DIR.parent.name == "impl_livewatch" else KIT_DIR.parent
+sys.path.append(str(BOT / "ord_fe/tests"))
+import bracket_fixture
 
 CT = ZoneInfo("America/Chicago")
 PWSH_BIN = str(Path.home() / ".local/pwsh/pwsh")
@@ -1270,6 +1275,60 @@ class LiveWatchTests(unittest.TestCase):
                 self.assertEqual(p.returncode, 1)
                 self.assertEqual(p.stdout, "LIVE ATTENTION FastEval50K open: evidence unavailable\n")
                 self.assertEqual(p.stderr, "")
+
+
+def bracket_case(case, reason):
+    def test(self):
+        fx = LiveFixture()
+        # Keep live commission accounting and signed exposure around the replay.
+        if case.startswith("split_"):
+            fx.trade(fpx=True, qty=4, entry_price=27465.25, exit_price=27467)
+            fx.log = [row.replace("700000000100", "789800").replace("stop 20 target 40", "stop 60 target 120")
+                      .replace("micros, 27465.2 ->", "micros, 27465.25 ->")
+                      for row in fx.log if not row[24:].startswith(("order TDV-ORD-SL", "order TDV-ORD-TP"))]
+            pos = next(i for i, row in enumerate(fx.log) if "execution 789800_1" in row)
+            part = fx.log[pos].replace("qty 4", "qty 2").replace("commission 2", "commission 1")
+            fx.log[pos:pos+1] = [part, part.replace("789800_1", "789800_2")]
+            bracket_fixture.split_replay(fx.log, case)
+        else:
+            fx.trade(qty=1, entry_price=27465.25, exit_price=27455)
+            fx.log = [row.replace("TDV-ORD-E1", "789800").replace("TDV-ORD-TP1", "789801")
+                      .replace("Profit target", "Stop loss").replace("stop 20 target 40", "stop 40 target 80")
+                      .replace("micros, 27465.2 ->", "micros, 27465.25 ->")
+                      for row in fx.log if not row[24:].startswith(("order TDV-ORD-SL", "order TDV-ORD-TP"))]
+            bracket_fixture.replay(fx.log, case)
+        if case == "execution_collision":
+            fx.log = [row.replace("789801_1", bracket_fixture.STOP_TEMP) for row in fx.log]
+        if case == "collision":
+            # Terminal callbacks are livewatch's independent inventory.
+            fx.log = [row.replace("order 789802 ", "order " + bracket_fixture.STOP_TEMP + " ")
+                      if "Sell Cancelled" in row else row for row in fx.log]
+        now = datetime(2026, 12, 21, 11, 20)
+        result = subprocess.run(
+            [sys.executable, "-IB", KIT_DIR / "live_eval.py", "--bot", fx.bot, "--slot", "open",
+             "--now-utc", fmt_utc7(ct_to_utc(now)), "--shortened-file", KIT_DIR / "shortened.txt",
+             "--evidence-dir", self.run_dir],
+            input=fx.render_state_read(now), text=True, capture_output=True)
+        output = result.stdout + result.stderr + (self.run_dir / "evidence.json").read_text()
+        self.assert_no_leaks(output, [bracket_fixture.STOP_TEMP, bracket_fixture.TARGET_TEMP])
+        self.assertEqual(result.returncode, int(reason is not None), result.stdout)
+        self.assertIn(reason or "LIVE OK", result.stdout)
+        if not reason:
+            # A clean verdict alone used to be possible by ignoring retained evidence.
+            resolve = runpy.run_path(str(KIT_DIR / "live_eval.py"))["submission_aliases"]
+            mapping = resolve(fx.log, self.fail)
+            self.assertEqual(mapping.get(("Stop loss", bracket_fixture.STOP_TEMP)), "789801")
+            second = ("Stop loss", "789803") if case.startswith("split_") else ("Profit target", "789802")
+            self.assertEqual(mapping.get((second[0], bracket_fixture.TARGET_TEMP)), second[1])
+    return test
+
+
+for variant, expected in bracket_fixture.CASES.items():
+    if variant == "collision":
+        expected = "temporary ID conflicts with terminal order"
+    elif variant == "execution_collision":
+        expected = "temporary ID conflicts with execution"
+    setattr(LiveWatchTests, "test_bracket_" + variant, bracket_case(variant, expected))
 
 
 def submission_case(fpx, case, reason):

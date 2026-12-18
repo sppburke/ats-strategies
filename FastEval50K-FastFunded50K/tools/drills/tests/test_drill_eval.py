@@ -69,7 +69,7 @@ def tf(pos=(), orders=(), new_execs=(), cash=50690.58, ok=True, side="Long"):
 
 def sr(bnow="2026-12-19T00:30:10Z", bnow2="2026-12-19T00:30:17Z", d1="2026-12-19T00:30:08Z", d2="2026-12-19T00:30:15Z",
        c1=None, c2=None, run="R3abc", run1=None, held="False", manual="False", rec="False", completed="True",
-       missing=False, sig=None, verdicts=None):
+       missing=False, sig=None, verdicts=None, history=()):
     c1 = c1 or d1; c2 = c2 or d2
     l = ["nowUtc=" + bnow, "records=1", "recmeta.lines=17", "recmeta.accountLines=1",
          "recmeta.accountMatchesStem=True","rec.format=9","files.manual="+("1" if manual=="True" else "0")]
@@ -82,6 +82,7 @@ def sr(bnow="2026-12-19T00:30:10Z", bnow2="2026-12-19T00:30:17Z", d1="2026-12-19
                   "hb%s.recoveryRequired=%s" % (n, rec)]
     if sig: l.extend(["rec.pendingSignal="+sig,"rec.recoveryRequired=1","rec.status=RECOVERY","rec.pendingDate=2026-12-19"])
     l += ["nowUtc2=" + bnow2, "log.count=10"]
+    l.extend("log: "+item for item in history)
     for k, v in (verdicts or {}).items(): l.append("test.verdict.%s=%s" % (k, v))
     return "\n".join(l) + "\n"
 
@@ -623,7 +624,69 @@ def continuity(c, change):
             not Path(c.d,"ready_for_fault.txt").exists() and not c.state()["post_tf_ok"]),d
 
 
-tests = [("continuity "+k, lambda c,k=k:continuity(c,k), {}) for k in (
+def bracket_case(c, change):
+    sys.path.insert(0, HERE)
+    from dec17 import inventory, evidence_lines
+    orders, fills = inventory()
+    signal, oid, eid = fills[0][7:10]
+    entry = dict(ENTRY_L, ID=eid, Name=signal, Price=str(fills[0][4]), **{"Order ID":oid})
+    pair = [dict(STOP_L, ID=orders[1][0], OCO=eid, Stop=str(orders[1][9])),
+            dict(TARGET_L, ID=orders[2][0], OCO=eid, Limit=str(orders[2][8]))]
+    history = ["2026-12-18 18:10:00.000 startup DEMO MNQ MAR27, run=R3abc, stateOk=True"]
+    history.extend(line for line in evidence_lines(change) if line[11:19] < "18:31:00")
+    if change == "old alias":
+        prior = next(line for line in history if "retaining account evidence Stop loss " in line)
+        history.insert(0,prior.replace("2026-12-18","2026-12-17"))
+    c.arm()
+    c.tf("18:30:05",pos=[{}],orders=pair,new_execs=[entry],cash=50689.64)
+    assert c.state()["legs"]["stop"] == orders[1][0]
+    verdict = c.sr("18:30:15",rec="True",sig=signal,history=history)
+    if change == "accepted":
+        return verdict == "CONTINUE" and bool(c.state()["health_at"]), "unverified live pair"
+    return verdict.startswith("HOLD ORDER"), "unresolved protective alias"
+
+
+def burst_case(c, change):
+    sys.path.insert(0, HERE)
+    from dec17 import components
+    deltas = components()
+    c.arm()
+    c.tf("18:30:01", pos=[{}], orders=[STOP_L,TARGET_L], new_execs=[ENTRY_L])
+    c.sr("18:30:02", rec="True", sig=SIG_L)
+    for i, amount in enumerate(deltas[:4]):
+        debit = amount if change!="unexplained" or i!=1 else -.47
+        moment = "18:30:02.006" if change=="late" and i==3 else f"18:30:02.00{i}"
+        c.tf(moment, pos=[{}], orders=[STOP_L,TARGET_L], new_execs=[ENTRY_L],cash=50690.58+debit)
+        assert not c.state()["fault_ready"]
+    c.sr("18:31:40",rec="True",sig=SIG_L)
+    out, decision = c.tf("18:31:41",pos=[{}],orders=[STOP_L,TARGET_L],new_execs=[ENTRY_L],cash=50689.64)
+    if change in ("late","unexplained"):
+        return c.state().get("cash_invalid") and not c.state()["fault_ready"], decision
+    assert "NOTE READY_FOR_FAULT" in out
+    assert c.call("18:32:00","fault_begin") == "CONTINUE"
+    if c.kind=="D1":
+        c.sr("18:32:30",held="True",rec="True",sig=SIG_L)
+    assert c.call("18:33:05","fault_end") == "CONTINUE"
+    price = "20989.75"
+    close = dict(EXIT_L_STOP,Price=price)
+    pair = [dict(STOP_L,State="Filled",Filled="1",**{"Avg. price":price}),dict(TARGET_L,State="Cancelled")]
+    for j, delta in enumerate(deltas[4:]):
+        balance = 50690.58 + delta
+        if j==1 and change=="bad exit":
+            balance += .02
+        _, decision = c.tf(f"18:33:10.00{j}" if j<4 else "18:33:10.015",
+                           orders=pair,new_execs=[ENTRY_L,close],cash=balance)
+        if j==1 and change=="bad exit":
+            return decision.startswith("HOLD PRE_STATE"),decision
+        assert decision=="CONTINUE", decision
+    return not c.state().get("cash_invalid") and c.state()["entry_cash"]==50689.64, decision
+
+
+tests = [("Live bracket "+defect, lambda c,case=defect:bracket_case(c,case), {})
+         for defect in ("accepted","old alias","parent","orphan","backdated","missing target")] + [
+         (kind+" measured cash "+change, lambda c,change=change:burst_case(c,change), dict(kind=kind))
+         for kind in ("D1","D2") for change in ("accepted","late","unexplained","bad exit")] + [
+    ("continuity "+k, lambda c,k=k:continuity(c,k), {}) for k in (
     "precision elapsed","precision future","authorize cash drift","READY cash drift",
     "missing entry order","wrong entry average","Price","Time","Commission",
     "history order","history execution","missing qualified target","changed working average",

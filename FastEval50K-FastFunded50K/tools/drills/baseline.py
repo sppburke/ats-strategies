@@ -1,16 +1,57 @@
 """Local, private files for PRE, stopped POST and installed-record verification."""
-import json, math, re, sys
+import hashlib, json, math, re, sys
 from pathlib import Path
 from datetime import datetime, date, timedelta
 sys.path.insert(0,str(Path(__file__).parent))
 from evidence import fault_times
-from drill_eval import load_env, at
+from drill_eval import load_env, settings, at
 
 def require(value):
     if not value: raise ValueError("inconsistent evidence")
 
 MONEY = ("cash", "start", "floor", "confirmedProfit", "modelProfit", "dayPnl")
 ROW = ("START_BALANCE", "DRILL", "DRILL_SIDE", "HOLD_MIN", "VERIFIED_RT", "CASH_ONLY")
+INSTALL = Path(__file__).resolve().parents[1] / "install_fe"
+GUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+
+def approved_v45(env):
+    """Bind the Friday reviewed source and the first Analyzer's loaded module."""
+    def receipt(filename):
+        path = INSTALL/filename
+        require(path.is_file() and not path.is_symlink())
+        return path.read_text().splitlines()
+
+    def fields(filename):
+        pairs = [line.split("=", 1) for line in receipt(filename)
+                 if line and not line.startswith("#")]
+        values = dict(pairs)
+        require(len(values) == len(pairs))
+        return values
+
+    require(env["BUILD"] == "v45" and re.fullmatch(GUID, env["MVID"]))
+    target = fields("target.env")
+    pin = fields("pins.env")["V45"]
+    source = INSTALL/"FastEval50K_v45_1218.cs"
+    require(re.fullmatch("[0-9a-f]{64}", pin) and target["NEW"] == pin
+            and target["BUILD"] == "v45" and target["TAG"] == "1218"
+            and target["CHECK"] == "'FastEval50K v45, module '"
+            and source.is_file() and not source.is_symlink() and hashlib.sha256(source.read_bytes()).hexdigest() == pin)
+    banner = f"FastEval50K v45, module {env['MVID']}, Calculate=OnBarClose"
+    seed, = receipt("10_seed_attempt.txt")
+    require(receipt("10_loaded_mvid.txt") == [env["MVID"]]
+            and re.fullmatch(r"fasteval_eval_base_1218_20261218\d+", seed))
+    for attempt in ("seed", "eval_base", "eval_extreme"):
+        require(receipt("10_"+attempt+"_output_verified.txt") == [banner])
+    return banner
+
+def validate_identity(env):
+    require(re.fullmatch(GUID, env["MVID"]))
+    if env["EVENING"] == "2026-12-21":
+        require(env["DAY"] == "2026-12-22" and env["PREV_ROUTE"] ==
+                {"D1":"ordinary", "D2":"post_drill"}[env["DRILL_KIND"]])
+        approved_v45(env)
+    else:
+        require(env["BUILD"] in ("v43","v44"))
 
 def same_snapshot(actual, expected):
     # Only monetary representation may change across the record writer.
@@ -26,7 +67,7 @@ def predecessor(root, env, snap):
             require(snap["lastEod"] == env["DAY"])
             same_snapshot(arch, read(root.parent/"run_D1_20261221"/"history.json"))
         else:
-            require(env["PREV_ROUTE"] == "ordinary")
+            require(env["PREV_ROUTE"] == "ordinary" and snap["lastEod"] == env["EVENING"])
     elif not arch and len(snap["exec_ids"]) == 5 and len(snap["order_ids"]) == 9:
         return
     for key in ("lastEod", "exec_ids", "order_ids", "exec_terms", "order_terms", "manual_ids"):
@@ -112,8 +153,9 @@ def validate_fees(env):
     require(re.fullmatch(r"2(?:\.0+)?",env["COST"]))
 
 def validate(env,s):
+    validate_identity(env)
     require(env["AUTO_HANDOFF_OPEN"] in ("yes","no"))
-    require(env["PREV_ROUTE"] in ("ordinary","post_drill","r1","r2") and re.fullmatch("[0-9a-f-]{36}",env["MVID"]) and env["BUILD"] in ("v43","v44"))
+    require(env["PREV_ROUTE"] in ("ordinary","post_drill","r1","r2"))
     for k in ("HOLD_MIN","BASE_EXEC","CUT_DURATION_SEC","FAULT_AFTER_SEC","FAULT_MAX_SEC","RESTART_DOWN_SEC"):
         require(re.fullmatch(r"0|[1-9]\d{0,3}",env[k]))
     require(int(env["HOLD_MIN"])>0 and int(env["BASE_EXEC"])==len(s["exec_ids"]))
@@ -146,7 +188,9 @@ def verify_record(root,path):
 
 def gate(root):
     st=read(root/"state.json")
-    cfg=dict(l.split("=",1) for l in (root/"drill.env").read_text().splitlines() if "=" in l)
+    cfg=settings(root/"drill.env")
+    if cfg["EVENING"] == "2026-12-21":
+        validate_identity(cfg)
     kind=cfg["DRILL_KIND"]
     require(st["kind"]==kind and st["evening"]==cfg["EVENING"] and st["entry"]["id"] and st["legs"]
             and st["fault_valid"] and st["qualified_outcome"]==kind and st["check_ok"]
@@ -188,6 +232,8 @@ def main(root,op,args):
     if op=="gate": return gate(root)
     first=root/"pre_first.json"
     env=load_env(root/"drill.env")
+    if op in ("first", "second") and env["EVENING"] == "2026-12-21":
+        validate_identity(env)
     if env["DRILL_KIND"]=="D2":
         prior=root.parent/("run_D1_"+env["EVENING"].replace("-",""))
         require(not (prior/"bracket"/"defer_d2").exists())

@@ -22,6 +22,8 @@ import tempfile
 here = Path(sys.argv[1]).resolve().parent
 bot = here.parents[1]
 drills, home = bot / "drills", bot / "rehearsal_fe"
+sys.path.insert(0, str(drills))
+from baseline import approved_v45
 writer = here / "record_install_drill.ps1"
 transport = drills / "box_ps.sh"
 root = Path(os.path.abspath(sys.argv[2]))
@@ -144,8 +146,10 @@ def config():
     date = dt.date.fromisoformat(evening)
     require(str(date) == evening and env["DAY"] == str(date + dt.timedelta(days=1))
             and kind in ("D1", "D2") and root.name == f"run_{kind}_{date:%Y%m%d}"
-            and env["DH"] == str(drills) and env["H"] == str(home) and env["BUILD"] == "v44"
+            and env["DH"] == str(drills) and env["H"] == str(home) and env["BUILD"] == "v45"
+            and env["PREV_ROUTE"] == ("ordinary" if kind == "D1" else "post_drill")
             and env["DRILL_SIDE"] in ("1", "-1") and re.fullmatch("[0-9]{2}:[0-9]{2}", env["DRILL"]))
+    approved_v45(env)
     state = decode(read("state.json"))
     run = state["run"]
     end = state["end"].partition(":")[0]
@@ -290,8 +294,9 @@ def stopped(env, state, manual):
     prior = [i for i,x in enumerate(logs[:idx]) if " watchdog stopped," in x]
     require(prior and logs[prior[-1]].endswith(", run=" + env["PREV_RUN"]))
     segment = logs[prior[-1]+1:idx]
-    require(logs[idx][:10] == env["EVENING"] and segment[-1][24:] ==
-            f"FastEval50K {env['BUILD']}, module {env['MVID']}, Calculate=OnBarClose"
+    banner = f"FastEval50K v45, module {env['MVID']}, Calculate=OnBarClose"
+    require(logs[idx][:10] == env["EVENING"] and segment[-1][24:] == banner
+            and [x[24:] for x in logs[prior[-1]+1:] if x[24:].startswith("FastEval50K ")] == [banner]
             and [x[24:] for x in segment if " Simulation drills enabled " in x] ==
             [f"Simulation drills enabled on DEMO at {env['DRILL']} Chicago, DrillOnly=True"])
     submitted, = [x for x in logs[idx:] if " submitting drill entry " in x]
@@ -422,6 +427,7 @@ def main(tmp):
                       current + new + log + hb])
     stage = "evidence"
     unchanged()
+    approved_v45(env)
     receipts = root / "record_install"
     receipts.mkdir()
     save(receipts / "before.txt", f"run={run}\npendingSignal={marked['pendingSignal']}\n"

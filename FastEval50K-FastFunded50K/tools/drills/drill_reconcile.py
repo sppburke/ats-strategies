@@ -225,36 +225,8 @@ def cash_of(view):
 # ---- end of the hardened view ----
 
 def cash_sequence(pre_cash, debit, final, begin, closed):
-    # A posting may lag an execution. After the observed entry debit, only
-    # the independently reconciled exit can explain a different balance.
-    def when(clock):
-        return datetime.fromisoformat(begin.date().isoformat()+"T"+clock)
-    entered = when(EVIDENCE["entry_seen"])
-    exited = when(EVIDENCE["exit_seen"]) if EVIDENCE["exit_seen"] else None
-    previous = None
-    posted = settled = False
-    seen = set()
-    for clock, cash in EVIDENCE["cash_series"]:
-        t = when(clock)
-        if previous is not None and t < previous:
-            return False
-        previous = t
-        seen.add(t)
-        if exited and t >= exited:
-            if t < closed or not posted:
-                return False
-            if abs(cash-final) <= .005:
-                settled = True
-                continue
-        if settled:
-            return False
-        if t >= entered and abs(pre_cash - cash - debit) <= .005:
-            if not posted and t > begin:
-                return False
-            posted = True
-        elif posted or not abs(cash-pre_cash) <= .005:
-            return False
-    return posted and entered in seen and (exited is None or exited in seen)
+    return sampled_cash(EVIDENCE["cash_series"], begin.date().isoformat(), pre_cash, debit,
+                        float(VERIFIED_RT), final, EVIDENCE["entry_seen"], EVIDENCE["exit_seen"], begin, closed)
 
 
 DBSTATE = {1: "Cancelled", 2: "Filled", 8: "Rejected"}
@@ -281,13 +253,40 @@ def _num_eq(a, b, tol=1e-6):
     try: return abs(float(a) - float(b)) <= tol
     except Exception: return False
 
-# v44 OnOrderUpdate. Only a full callback can prove the transition to a final ID.
-NUM = r"-?[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?"
-ORDER_EVENT = (r"order (\S*) (.+?) \((\S*)\) (\w+) (\w+) qty (\d+) filled (\d+) stop (" + NUM +
-               r") limit (" + NUM + r") error NoError .* OCO (\S*) at (\S+)")
+def order_evidence(lines, earlier, signal, current, od, ex, ts, issue):
+    aliases = submission_aliases(lines, od, ex, ts, issue, earlier)
+    reserved = {str(o[0]) for o in od} | {str(v) for x in ex for v in x[8:10]}
+    expected = {}
+    for order in current:
+        label = order[1]
+        if label in BRACKETS:
+            if label in expected:
+                issue("ambiguous protective order")
+            expected[label] = (str(order[0]), {1:"BuyToCover", 2:"Sell", 0:"Buy"}.get(order[2]),
+                               order[9] or 0, order[8] or 0, order[7], order[5])
+    if not bracket_evidence(lines, signal, expected, reserved, earlier):
+        issue("inconsistent bracket evidence")
+    for line in lines:
+        msg = line[24:]
+        if not msg.startswith(("order ", "retaining account evidence ", "waiting: unresolved account evidence ")):
+            continue
+        if not re.match(ts, line):
+            issue("invalid callback timestamp")
+        event = re.fullmatch(ORDER_EVENT, msg)
+        retained = re.fullmatch(RETAINED, msg) or re.fullmatch(WAITING, msg)
+        if event:
+            name, oid = event[2], event[1]
+        elif retained:
+            name, oid = retained[1], aliases.get((retained[1], retained[2]), retained[2])
+        else:
+            issue("malformed order evidence")
+            continue
+        if name not in BRACKETS and not any(name == row[1] and oid == str(row[0]) for row in current):
+            issue("unpaired order evidence")
+    return aliases
 
 
-def submission_aliases(lines, od, ex, ts, issue):
+def submission_aliases(lines, od, ex, ts, issue, earlier=()):
     """Resolve only return IDs. Keep every callback, fill and OCO on its original ID."""
     returns = {}
     for i, line in enumerate(lines):
@@ -319,13 +318,17 @@ def submission_aliases(lines, od, ex, ts, issue):
         # Check the whole run, including earlier reservations and repeated callbacks.
         retained = f"retaining account evidence {name} {temp} Initialized filled 0"
         token = re.compile(r"\b" + temp + r"\b")
-        observed = seen_final = False
+        if any(temp in row for row in earlier):
+            issue("temporary ID reused in previous history")
+            continue
+        observed = seen_final = seen_retention = False
         for i, line in enumerate(lines):
             text = line[24:]
             if i != start and token.search(text):
-                if not (start < i and not seen_final and text == retained):
+                if not (start < i and not seen_final and not seen_retention and text == retained):
                     issue("temporary ID reused or inconsistent evidence")
                     break
+                seen_retention = True
             if text.startswith("execution ") and " order " + final + " " in text:
                 if i <= start:
                     issue("execution before temporary return")
@@ -584,8 +587,8 @@ def run():
         entry_ods = [o for o in new_od if o[1] == sig]
         er = [l for l in seg if l[24:].startswith("entry return ")]
         # POST previously needed no return. Leave an absent or null return alone.
+        aliases = order_evidence(seg, loglines[:su[0]] if su else [], sig, new_od, od, ex, TS, lambda reason: ok(reason, False))
         if er and not (len(er) == 1 and er[0][24:] == f"entry return {sig} null"):
-            aliases = submission_aliases(seg, od, ex, TS, lambda reason: ok(reason, False))
             ret = re.fullmatch(TS + r"entry return (\S+) (\S+)", er[0])
             ok("one entry return for the drill signal and order ID", len(er) == 1 and ret and ret[1] == sig
                and len(entry_ods) == 1 and aliases.get((sig, ret[2]), ret[2]) == str(entry_ods[0][0]))
@@ -681,6 +684,8 @@ def run():
             else:
                 fee_ok=fee_ok and posted==0 and 0<=co<=rt and bool(ENTRY_CASH) and abs(pre_cash-float(ENTRY_CASH)-co)<=.005
                 fee_ok=fee_ok and cash_sequence(pre_cash,co,cash2,begin,ct(x[0]))
+                if (rt, co) == (1.88, .94):
+                    fee_ok = fee_ok and cash_events(seg, pre_cash, co, rt, cash2, ct(e[0]), ct(x[0]), begin)
             ok("verified fee posting",fee_ok)
             print("fee_check_ok=%s" % fee_ok)
             if not fee_ok:
@@ -746,7 +751,7 @@ def run():
                cutoff == _dt.strptime(DAY + " 15:30:00", "%Y-%m-%d %H:%M:%S") and tsub <= cutoff, str(cutoff))
             ok("hold deadline = submission + 10 minutes (CT deadline in the submission line)",
                deadline is not None and _td(minutes=10) - tol <= deadline - tsub.replace(microsecond=0) <= _td(minutes=10) + tol, (str(tsub), str(deadline)))
-        aliases = submission_aliases(seg, od, ex, TS, lambda reason: ok(reason, False))
+        aliases = order_evidence(seg, loglines[:su[0]] if su else [], sig, new_od, od, ex, TS, lambda reason: ok(reason, False))
         # R109 2.10: every outcome-like FPX line is parsed strictly first; malformed, null, uncertain, other-signal or repeated outcomes fail.
         # Diagnostics ("exit (...) submission uncertain, awaiting FPX...", "checking FPX...") do not put the FPX name before the outcome.
         fpx_pat = re.compile(r"FPX([1-9][0-9]*)_" + re.escape(sig))

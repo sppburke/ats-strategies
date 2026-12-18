@@ -6,6 +6,7 @@ import re
 from kits import (BASE, BOT, GUID, HEX, PINS, absent, banner, cal, data, fields, grammar, need,
                   number, offline_stage, one, only, read, receipt, segment, stage, startup, state)
 from cal_fe import evidence as session
+import transition
 
 CSV_HASH = "43e68cf7bf40c582506365d6296b4b2e083e0c76399cc727beb5fbdde9fcc937"
 
@@ -13,9 +14,16 @@ CSV_HASH = "43e68cf7bf40c582506365d6296b4b2e083e0c76399cc727beb5fbdde9fcc937"
 def installed(root):
     target = fields(root / "target.env")
     b, tag = target["BUILD"], target["TAG"]
+    need(b in PINS and re.fullmatch(HEX, PINS[b]))
+    if b in ("v44", "v45"):
+        need(target["CHECK"] == f"'FastEval50K {b}, module '")
+        need(tag == {"v44": "1217", "v45": "1218"}[b])
+    if b == "v45":
+        need(PINS[b] != PINS["v44"])
+        transition.retained(root)
     need(re.fullmatch(r"\d{4}", tag) and target["NEW"] == PINS[b] == fields(root / "pins.env")[b.upper()])
     source = root / f"FastEval50K_{b}_{tag}.cs"
-    need(hashlib.sha256(source.read_bytes()).hexdigest() == PINS[b])
+    need(not source.is_symlink() and hashlib.sha256(source.read_bytes()).hexdigest() == PINS[b])
     mvid = read(root / "10_loaded_mvid.txt").strip()
     expected = banner(b, mvid)
     need(re.fullmatch("dll module version id: " + GUID, read(root / "05_mvid.txt").strip()))
@@ -32,10 +40,13 @@ def installed(root):
         prefix = "10_eval_" + run
         need(read(root / (prefix + "_output_verified.txt")).strip() == expected)
         meta = data(root / (prefix + "_meta.json"))
-        need(meta["run_id"].startswith("fasteval_eval_" + run + "_" + tag) and meta["strategy_display"] == "FastEval50K")
+        if run == "base":
+            need(meta["run_id"] == seed)
+        need(meta["run_id"].startswith("fasteval_eval_" + run + "_" + tag + "_") and meta["strategy_display"] == "FastEval50K")
         checks = read(root / (prefix + "_meta_check.txt")).splitlines()
         need(checks[-1] == "META: OK" and all(s.startswith("PASS ") for s in checks[:-1]))
-        need(f"PASS exactly one build line in the run's output: FastEval50K {b}, module {mvid[:8]}, Calculate=OnBarClose" in checks)
+        need(one(s for s in checks if "exactly one build line" in s) ==
+             f"PASS exactly one build line in the run's output: FastEval50K {b}, module {mvid[:8]}, Calculate=OnBarClose")
         errors = read(root / (prefix + "_ntlog_count.txt")).splitlines()
         need("relevant error lines: 0" in errors and "log acquired: True" in errors)
         lines = receipt(root / ("10_compare_" + run + ".txt"), "IDENTICAL")
@@ -48,9 +59,12 @@ def installed(root):
     return (b, mvid), tag
 
 
-def rehearsal(root, tag, identity):
+def rehearsal(root, tag, identity, history=None, after=None):
     parser = BOT / "rehearsal_fe/state_eval.py"
     b, mvid = identity
+    if b == "v45":
+        need(tag == "1218" and history and after)
+        return transition.recovered_flats(root, identity, history, after)
     prev = []
     paths = {n: only(root, f"{tag}_sr_a{n}_*.txt") for n in (4, 7, 8, 11, 12)}
     for n, path in paths.items():
@@ -61,6 +75,8 @@ def rehearsal(root, tag, identity):
         _, rows = segment(logs, rid, banner(b, mvid), n in (8, 12))
         if n == 4:
             first, day = rid, kv["rec.lastEod"]
+            if b == "v44" and tag == "1217":
+                need(day == "2026-12-18")
         if n in (4, 11):
             startup(rows, b, False)
             args = [] if n == 4 else ["--prev-run", first, "--prev-route", "r1"]

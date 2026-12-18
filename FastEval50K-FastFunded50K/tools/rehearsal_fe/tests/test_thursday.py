@@ -42,8 +42,20 @@ class Instructions(unittest.TestCase):
         self.assertIn("ALL RUNS STOPPED", abort)
         self.assertIn("log.sha256", abort)
 
+    def saved_pair(self):
+        pair = (H / "1216_sr_a0a_142158.txt", H / "1216_sr_a0a_post_190342.txt")
+        if all(f.exists() for f in pair):
+            return pair
+        # Replay the available masked predecessor sample with new acquisition times.
+        ref = ROOT.parent / "private/rehearsal_fe_1217/1217_sr_a0a_143654.txt"
+        if not ref.exists():  # session change 17 Dec: deployed layout keeps the receipt in rehearsal_fe
+            ref = H / "1217_sr_a0a_143654.txt"
+        fresh = Path(self.enterContext(tempfile.TemporaryDirectory())) / "fresh"
+        fresh.write_text(ref.read_text().replace("2026-12-17T20:3", "2026-12-17T21:3"))
+        return fresh, ref
+
     def test_a0a_reference_diagnostics(self):
-        ref = H / "1216_sr_a0a_post_190342.txt"
+        _, ref = self.saved_pair()
         with tempfile.TemporaryDirectory() as work:
             fresh = Path(work) / "read.txt"
             fresh.write_text(ref.read_text() + "different=1\nlog: extra\n")
@@ -56,7 +68,7 @@ class Instructions(unittest.TestCase):
 
     def test_a0a_saved_pair(self):
         p = subprocess.run([sys.executable, "-IB", H / "a0a_check.py",
-                            H / "1216_sr_a0a_142158.txt", H / "1216_sr_a0a_post_190342.txt"],
+                            *self.saved_pair()],
                            capture_output=True, text=True)
         self.assertEqual((p.returncode, p.stdout.strip()), (0, "A0A STATE UNCHANGED"))
 
@@ -157,6 +169,10 @@ class Removal(unittest.TestCase):
         self.selected = False
         self.expect_stop([])
 
+
+sys.path.insert(0, str(Path(__file__).parent))
+from test_sunday import Sunday
+Sunday.kit = H.parent
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

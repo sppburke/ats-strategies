@@ -1,4 +1,4 @@
-"""Offline only. Private copies, synthetic B7/B8, fake desktop, local PowerShell."""
+"""Offline only. Private and synthetic B7/B8, fake desktop, local PowerShell."""
 import base64
 import datetime as dt
 from decimal import Decimal
@@ -284,7 +284,10 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
             ps = ps.replace("[DateTime]::UtcNow", clock + ".UtcDateTime")
             ps = ps.replace("Start-Sleep -Seconds 7", "$env:CLOCK=7+[long]$env:CLOCK")
             dest.write_text(ps)
-        if self._testMethodName == "test_loss_execution_fees":
+        if self._testMethodName.startswith("test_private_"):
+            self.run_dir = self.bot / "cal_fe/run_20261217"
+            fixtures.copy_private(self.run_dir, self.b8)
+        elif self._testMethodName == "test_loss_execution_fees":
             self.case(p_out=Decimal("26490"), closer="Stop loss", cash_only_debit=Decimal("-1"),
                       include_overnight_timeout_fault=True)
         else:
@@ -295,10 +298,13 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
         self.run_dir = case["cal_run"]
         self.b8.write_text(case["b8"].read_text())
         (self.root / "tabs").write_bytes(case["post_tf"].read_bytes())
-        # Give the mock log real, synthetic on-box identities and its own digest.
-        b7 = case["pre_sr"]
-        masked = b7.read_text().replace(r"C:\Users\test\Documents\NinjaTrader 8\FastEval50K\DEMO.manual",
-                                        str(self.src / "DEMO.manual"))
+        self.mock_state(case["pre_sr"])
+        self.clean = case["cand_file"].read_bytes().replace(b"DEMO99999999", STEM.encode())
+
+    def mock_state(self, b7):
+        # The local PowerShell reader checks the manual flag's absolute path.
+        masked = re.sub(r"(?<=MANUAL ON UTC )(\S+) .+?\.manual, run=",
+                        rf"\1 {self.src}/DEMO.manual, run=", b7.read_text())
         logs = "".join(line[5:] + "\n" for line in masked.splitlines() if line.startswith("log: "))
         log = logs.replace("DEMO", STEM).encode()
         b7.write_text(re.sub("log.sha256=[a-f0-9]{64}", "log.sha256=" + hashlib.sha256(log).hexdigest(), masked))
@@ -311,7 +317,22 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
             line[4:] + "\n" if line.startswith("rec.") else f"account={STEM}\n"
             for line in masked.splitlines() if line.startswith(("rec.", "recmeta.accountMatchesStem="))).encode()
         self.record.write_bytes(self.original)
-        self.clean = case["cand_file"].read_bytes().replace(b"DEMO99999999", STEM.encode())
+
+    def private_desktop(self):
+        # Only full local write tests need a synthetic stem, path and log hashes.
+        # Keep the separate plan-only replay byte-for-byte unchanged.
+        b7 = next(self.run_dir.glob("morning_sr_*_final.txt"))
+        self.mock_state(b7)
+        shutil.copyfile(next(self.run_dir.glob("morning_tf_*.txt")), self.root / "tabs")
+        log = (self.src / (STEM + ".log")).read_bytes()
+        for name in ("cal_b6_off_prestate", "cal_b6_off_state", "cal_m4_remove_state"):
+            path = self.run_dir / (name + ".txt")
+            sample = log.rsplit(b"\n", 2)[0] + b"\n" if name.endswith("prestate") else log
+            text = re.sub(r"(?<=MANUAL ON UTC )(\S+) .+?\.manual, run=",
+                          rf"\1 {self.src}/DEMO.manual, run=", path.read_text())
+            path.write_text(re.sub("log.sha256=[a-f0-9]{64}", "log.sha256=" + hashlib.sha256(sample).hexdigest(), text))
+        values = dict(fixtures.R3_REPLACEMENT, account=STEM)
+        self.clean = "".join(f"{k}={values[k]}\n" for k in fixtures.vrr.KEYS17).encode()
 
     def snapshot(self, root):
         return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
@@ -348,6 +369,43 @@ for line in sys.stdin: print(line.replace("PRIVATE","masked"),end="")
         self.assertLessEqual(self.calls.count("tabs"), 1)
         if "swap" in self.calls:
             self.assertEqual(self.calls[-1], "swap")
+
+    def test_private_plan(self):
+        # Deliberately stop at the first stub grid, immediately after the real plan.
+        self.refused("grid", ROW="disabled")
+        self.assertEqual(self.output, "VERDICT PLAN: PASS\nSTOP: grid\n")
+        self.assertEqual(self.calls, ["rows"])
+        plan, = self.swap.glob("receipt-*/expected_replacement.json")
+        fixtures.assert_r3_plan(self, self.run_dir, plan)
+
+    def test_private_refusals(self):
+        for case in fixtures.R3_MUTATIONS:
+            with self.subTest(case=case):
+                fixtures.mutate_private(self.run_dir, self.b8, case)
+                self.refused("separate reconciliation" if case == "emergency" else "plan")
+                self.assertEqual(self.calls, [])
+                self.assertFalse(any(self.swap.glob("receipt-*/expected_replacement.json")))
+            shutil.rmtree(self.run_dir)
+            fixtures.copy_private(self.run_dir, self.b8)
+
+    def test_private_archive_and_replacement(self):
+        self.private_desktop()
+        self.invoke(FAULT="both")
+        self.assertEqual(self.output, SUCCESS)
+        self.assertEqual(self.rc, 0)
+        self.assertTrue(self.backup.read_bytes() == self.original)
+        self.assertTrue(self.record.read_bytes() == self.clean)
+        self.assertEqual(self.calls, ["rows", "tabs", "check", "read", "swap", "check", "read", "tabs", "rows"])
+
+    def test_private_stale_proof(self):
+        self.private_desktop()
+        self.refused("guard", WRITE_TIME=str(NOW + 128))
+        self.assertEqual(self.calls[-1:], ["swap"])
+        self.assertFalse(self.dest.exists())
+
+    def test_private_ambiguous_replacement(self):
+        self.private_desktop()
+        self.post_stop("swap unconfirmed", FAULT="noisy")
 
     def test_normal(self):
         before = self.snapshot(self.nt)

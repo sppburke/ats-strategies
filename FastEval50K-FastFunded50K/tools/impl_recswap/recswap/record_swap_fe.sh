@@ -171,8 +171,8 @@ def verdict(lines, name):
     require(len(lines) >= 2 and lines[-1] == f"VERDICT {name}: PASS"
             and all(re.fullmatch(r"PASS [^\r\n]+", line) for line in lines[:-1]))
 
-def load_cal_eval():
-    spec = importlib.util.spec_from_file_location("cal_eval", cal / "cal_eval.py")
+def load_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
     require(spec and spec.loader)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -192,7 +192,7 @@ def check_emergency_b6():
             if line.startswith("B6: ") and "emergency" in line.lower():
                 raise Stop("separate reconciliation")
 
-def check_session_state(path, run_id, cal_eval):
+def check_session_state(path, run_id, cal_eval, *, live=False):
     data = regular_text(path)
     require(data.startswith("command exit 0\n"))
     lines = data.splitlines()
@@ -202,8 +202,11 @@ def check_session_state(path, run_id, cal_eval):
     require(kv and not err and len(keys_seen) == len(set(keys_seen)))
     first, second = cal_eval.utc(kv["nowUtc"]), cal_eval.utc(kv["nowUtc2"])
     require(first and second and (second - first).total_seconds() >= 7)
-    require(all(kv["hb1." + k] == kv["hb2." + k] for k in ("run", "dispatchUtc", "lastCompletedAuditUtc") + cal_eval.FLAGS)
-            and kv["hb2.run"] == run_id)
+    require(kv["hb1.run"] == kv["hb2.run"] == run_id)
+    if live:
+        require(cal_eval.utc(kv["hb1.lastCompletedAuditUtc"]) < cal_eval.utc(kv["hb2.dispatchUtc"]))
+        return
+    require(all(kv["hb1." + k] == kv["hb2." + k] for k in ("run", "dispatchUtc", "lastCompletedAuditUtc") + cal_eval.FLAGS))
 
 def check_session_flat(path, cal_eval):
     data = regular_text(path)
@@ -212,22 +215,10 @@ def check_session_flat(path, cal_eval):
     view, err = cal_eval.parse_tf(path, strict=True)
     require(view and not err and not view["pos"] and not view["nonterm"])
 
-def verify_b6(run_id, summary, cal_eval):
-    attempts = {}
-    allowed_steps = {"guard_before", "before", "guard_disable", "disable", "guard_inspect", "inspect",
-                     "confirm", "guard_state", "state", "runs", "guard_after", "after", "result"}
-    seen_steps = {}
-    for path in sorted(run.glob("cal_b6*_off_*")):
-        require(not path.is_symlink() and path.is_file())
-        match = re.fullmatch(r"(cal_b6(?:_r([1-9][0-9]*))?)_off_(.+)\.txt", path.name)
-        require(match and match[2] != "1")
-        num = int(match[2] or 1)
-        attempts[num] = match[1]
-        seen_steps.setdefault(num, set()).add(match[3])
-    require(attempts)
-    latest = max(attempts)
-    b6_tag = attempts[latest]
-    require(seen_steps[latest] <= allowed_steps)
+def verify_b6(run_id, summary, cal_eval, b6_tag, current):
+    if current:
+        require(regular_text(run / f"{b6_tag}_off_guard_prestate.txt") == "command exit 1\n")
+        check_session_state(run / f"{b6_tag}_off_prestate.txt", run_id, cal_eval, live=True)
     require(regular_text(run / f"{b6_tag}_off_result.txt") == f"command exit 0\nSESSION OFF OK: {b6_tag}\n")
     require(regular_text(run / f"{b6_tag}_off_confirm.txt") == f"command exit 0\n{INSPECT_OK}\nROW OFF: {b6_tag}\n")
     require(re.fullmatch(r"command exit 0\n(?:.*\n)*ALL RUNS STOPPED(?: \([1-9]\d* runs\))?\n",
@@ -253,22 +244,7 @@ def verify_b6(run_id, summary, cal_eval):
                 require(INSPECT_OK in lines)
     require([l for l in summary if l.startswith("B6: ")] == [f"B6: SESSION OFF OK: {b6_tag}"])
 
-def verify_m4(run_id, cal_eval):
-    attempts = {}
-    allowed_steps = {"guard_inspect", "inspect", "guard_state", "state", "runs",
-                     "guard_before", "before", "guard_remove", "remove", "guard_check", "check", "result"}
-    seen_steps = {}
-    for path in sorted(run.glob("cal_m4*_remove_*")):
-        require(not path.is_symlink() and path.is_file())
-        match = re.fullmatch(r"(cal_m4(?:_r([1-9][0-9]*))?)_remove_(.+)\.txt", path.name)
-        require(match and match[2] != "1")
-        num = int(match[2] or 1)
-        attempts[num] = match[1]
-        seen_steps.setdefault(num, set()).add(match[3])
-    require(attempts)
-    latest = max(attempts)
-    m4_tag = attempts[latest]
-    require(seen_steps[latest] <= allowed_steps)
+def verify_m4(run_id, cal_eval, m4_tag):
     for step in ("inspect", "state", "before", "remove", "check"):
         require(regular_text(run / f"{m4_tag}_remove_guard_{step}.txt") == "command exit 1\n")
     check_session_state(run / f"{m4_tag}_remove_state.txt", run_id, cal_eval)
@@ -309,7 +285,8 @@ def plan(path, cal_eval):
     output = invoke(python + [checker, "plan", "--cal-run", run, "--b8-report", report,
                               "--next-day", next_day, "--out-json", path]).decode().splitlines()
     verdict(output[:-20], "PLAN")
-    data = json.loads(path.read_text())
+    recovery = load_module("verify_record_recovery", checker)
+    data = json.loads(path.read_text(), object_pairs_hook=recovery.unique_object)
     clean = data["replacement"]
     preview = data["rollover_preview"]
     require(data["schema"] == "fasteval_record_recovery_plan_v1" and data["day"] == day
@@ -319,8 +296,14 @@ def plan(path, cal_eval):
     summary = regular_text(run / "morning_summary.txt").splitlines()
     require("stopped: VERDICT stopped: PASS | run " + data["run"] in summary
             and [x for x in summary if x.startswith("RESULT:")] == ["RESULT: ALL CHECKS PASSED"])
-    verify_b6(data["run"], summary, cal_eval)
-    verify_m4(data["run"], cal_eval)
+    # Re-read both latest attempts here using the checker's strict filename,
+    # history and prestate checks. Keep the independent job and removal checks.
+    tf, err = recovery.parse_tf(recovery.only_glob(run, "morning_tf_*.txt"))
+    require(tf and not err)
+    sr = recovery.parse_sr(recovery.only_glob(run, "morning_sr_*_final.txt"))
+    b6, m4, current = recovery.session_receipts(run, data["run"], tf, sr)
+    verify_b6(data["run"], summary, cal_eval, b6, current)
+    verify_m4(data["run"], cal_eval, m4)
     c, m = clean["confirmedProfit"], clean["modelProfit"]
     require(re.fullmatch(number, c) and re.fullmatch(number, m))
     require(clean == dict(format="9", mode="evaluation", FundedVersion="10", start="50565.08",
@@ -455,7 +438,7 @@ def main(tmp):
                  cal / "cal_eval.py", cal / "tools/state_eval.py", cal / "tools/log_grammar.py",
                  tools / "box/guard.sh", tools / "box/a7/job.sh", tools / "playback/mask.py", home / "tabs_full.py"):
         require(file.is_file() and file.stat().st_size)
-    cal_eval = load_cal_eval()
+    cal_eval = load_module("cal_eval", cal / "cal_eval.py")
     guard(400)
     receipts = Path(tempfile.mkdtemp(prefix="receipt-", dir=here))
     expected = receipts / "expected_replacement.json"

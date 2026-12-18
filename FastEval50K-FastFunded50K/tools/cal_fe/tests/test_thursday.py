@@ -1,12 +1,53 @@
 """THU_KIT=prev selects the original implementations. All dispatches are local stubs."""
 from datetime import datetime
 import fcntl
+from pathlib import Path
+import tempfile
 import shutil
 import subprocess
 import sys
 import unittest
 from zoneinfo import ZoneInfo
 from offline import B0, DETAIL, KIT, Local, RUN, VIEW, change, sample, write
+
+
+def setUpModule():
+    # Some distribution copies omit the Wednesday UI captures. Keep the same
+    # assertions and replay the matching masked Thursday UI responses in a temp tree.
+    old = sample.REFERENCE
+    if not (old / "1216_flat_enable.txt").exists():
+        td = tempfile.TemporaryDirectory()
+        unittest.addModuleCleanup(td.cleanup)
+        unittest.addModuleCleanup(setattr, sample, "REFERENCE", old)
+        sample.REFERENCE = Path(td.name)
+        for src in old.iterdir():
+            if src.is_file():
+                shutil.copyfile(src, sample.REFERENCE / src.name)
+        for name in ("configure", "press_ok", "enable", "conf_ok", "inspect_on"):
+            src = old.parents[1] / "private/rehearsal_fe_1217" / f"1217_flat_{name}.txt"
+            if not src.exists():  # session change 17 Dec: deployed layout keeps the receipts beside the reference
+                src = old / f"1217_flat_{name}.txt"
+            shutil.copyfile(src, sample.REFERENCE / f"1216_flat_{name}.txt")
+
+
+class SundayDiagnostics(unittest.TestCase):
+    def test_full_current_run_only_for_v45(self):
+        old, new = "1"*32, "2"*32
+        start = ("log: 2026-12-20 17:03:21.787 startup DEMO MNQ MAR27, run={}, stateOk=True, "
+                 "orders and prices connected=True, flat=True, recovery required=False \n")
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "startup.txt"
+            path.write_text(f"nowUtc=2026-12-20T23:04:00Z\nlog.count=4\nhb1.run={new}\nhb2.run={new}\n"
+                            + start.format(old) + "log: 2026-12-20 17:03:21.787 connection lost, orders Connecting, prices Connecting\n"
+                            + "log: 2026-12-20 17:03:21.787 FastEval50K v45, module 11111111-2222-3333-4444-555555555555, Calculate=OnBarClose\n"
+                            + start.format(new))
+            for args, status in (([], 2), ([old], 2), ([new[:8]], 2), ([new], 0)):
+                with self.subTest(args=args):
+                    p = subprocess.run([sys.executable, "-IB", KIT / "cal_fe/diag_conn.py", path, *args],
+                                       text=True, capture_output=True)
+                    self.assertEqual(p.returncode, status, p.stdout)
+                    if status == 0:
+                        self.assertTrue(p.stdout.endswith("CONNECTING AT START: no\n"))
 
 
 class Environment(Local):

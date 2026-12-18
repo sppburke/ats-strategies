@@ -38,9 +38,9 @@ class OrdinaryChanges(unittest.TestCase):
             self.f = fixture.Fixture(self.p)
         self.addCleanup(self.f.conn.close)
         self.f.save(sun.START)
-        self.call("bash", "row_setup.sh", "run", "50565.08", "1", "1", "0.45", "2")
+        self.call("bash", "row_setup.sh", "run", "50565.08", "1", "1.88", "0.94", "2")
         (self.p / "week").write_text(WEEK)
-        sun.stage(self.r, self.f)
+        sun.transition(self.r, self.f)
 
     def schedule(self, code=0):
         self.call("bash", "schedule.sh", "run", "week", code=code)
@@ -53,17 +53,154 @@ class OrdinaryChanges(unittest.TestCase):
         self.schedule()
         self.enable()
 
+    def test_v45_first_ordinary_stop_after_recovery(self):
+        self.begin()
+        self.f.burst("stop")
+        self.t.f = self.f
+        self.assertAlmostEqual(self.f.cash, 50520.32)
+        self.assertTrue(self.t.check(day=sun.DAY)["reconciled"])
+
+    def test_v45_schedule_receipts(self):
+        self.setup_row()
+        flat = self.r / "transition"
+        for pattern, old, new in (
+                ("sunday_sr.txt", "run="+sun.R3, "run="+sun.R1),
+                ("1218_flat_configure.txt", "'DrillTimes': ''", "'DrillTimes': '18:30'"),
+                ("1218_sr_a4_*", "2026-12-18 profit -22.38", "2026-12-18 profit -22.50"),
+                ("1218_sr_a4_*", "rec.modelProfit=-22.38", "rec.modelProfit=-22.50"),
+                ("1218_sr_a8_*", "manualHold=True", "manualHold=False"),
+                ("1218_a10_*", "gate kept: True", "gate kept: False"),
+                ("1218_sr_a11_*", sun.BANNER, sun.OLD),
+                ("1218_sr_a12_*", "hb2.run="+sun.R2, "hb2.run="+sun.R1),
+                ("1218_a12b_*", "new orders 0", "new orders 1"),
+                ("1218_a13_*", "271 -> 270", "271 -> 271"),
+                ("post_sr.txt", "hb2.held=False", "hb2.held=True"),
+                ("post_tf.txt", "27455", "27456"),
+                ("post_rows.txt", "rows 270", "rows 271")):
+            with self.subTest(pattern=pattern, field=old):
+                path, = flat.glob(pattern)
+                original = path.read_text()
+                self.assertIn(old, original)
+                path.write_text(original.replace(old, new))
+                self.schedule(2)
+                self.assertFalse((self.p/"units").exists())
+                path.write_text(original)
+        self.schedule()
+
+    def test_v45_no_missing_or_extra_run(self):
+        self.setup_row()
+        path, = (self.r/"transition").glob("1218_sr_a11_*")
+        contents = path.read_text()
+        path.unlink()
+        self.schedule(2)
+        sun.put(path, contents)
+        sun.put(path.with_name("1218_sr_a11_171500.txt"), contents)
+        self.schedule(2)
+
+    def test_v45_post_schedule_changes(self):
+        self.setup_row()
+        self.schedule()
+        for path, old, new in (
+                (self.r/"manual_ids.json", "{}", '{"789101":"789101_1"}'),
+                (self.r/"transition/post_sr.txt", "hb2.run="+sun.R2, "hb2.run="+sun.R1),
+                (self.r/"first_signal.txt", "17:59", "17:45"),
+                (self.p/"install_fe/target.env", "v45", "v44"),
+                (self.p/"install_fe/10_loaded_mvid.txt", fixture.MVID, "a"+fixture.MVID[1:]),
+                (self.p/"install_fe/10_seed_output_verified.txt", "v45", "v44"),
+                (self.p/"install_fe/pins.env", "V45=", "V45=0")):
+            original = path.read_text()
+            self.assertIn(old, original)
+            path.write_text(original.replace(old, new))
+            self.enable(2)
+            self.assertFalse((self.r/"attempt.json").exists())
+            path.write_text(original)
+        self.call("bash", "enable_row.sh", "run", "a"+fixture.MVID[1:], code=2)
+        self.assertEqual(len(self.t.calls()), 2)
+
+    def test_v45_early_late_and_guard_slip(self):
+        self.setup_row()
+        self.schedule()
+        for at in ("17:02:00", "17:29:59", "17:40:00", "17:59:00", "23:00:00"):
+            (self.p/"time").write_text("2026-12-20T"+at)
+            self.enable(2)
+        (self.p/"time").write_text("2026-12-20T17:39:59")
+        (self.p/"guard.sh").write_text("printf 2026-12-20T17:40:01 > time\nexit 1\n")
+        self.enable(2)
+        self.assertFalse((self.r/"attempt.json").exists())
+        self.assertEqual(len(self.t.calls()), 2)
+
+    def test_v45_limits_and_one_attempt(self):
+        self.setup_row()
+        self.schedule()
+        script = self.p/"job.sh"
+        script.write_text('echo "$2" >> limits\n' + script.read_text())
+        (self.p/"case").write_text("notice")
+        self.enable()
+        limits = list(map(int, (self.p/"limits").read_text().splitlines()))
+        self.assertEqual(len(limits), 4)
+        self.assertLess(sum(limits) + 4*(115+10) + 10 + 180, 19*60)
+        self.enable(2)
+        self.assertEqual(self.t.calls().count("fp_3_enable.py"), 1)
+
+    def test_v45_late_start_no_pin_or_retry(self):
+        self.setup_row()
+        self.schedule()
+        script = self.p/"job.sh"
+        script.write_text(script.read_text().replace("exec ", "") +
+                          'if [[ $1 == *demo_reconcile2.py ]]; then printf 2026-12-20T17:57:00 >time; fi\n')
+        self.enable(2)
+        self.enable(2)
+        self.assertFalse((self.r/"pin.json").exists())
+        self.assertEqual(self.t.calls().count("fp_3_enable.py"), 1)
+
+    def test_v45_pin_binds_startup_and_install(self):
+        self.begin()
+        sr = self.r/"startup.state"
+        sun.receipt(sr, self.f.log, fixture.RID, "17:39")
+        for path, old, new in (
+                (sr, "yardstick 555.63", "yardstick 555.61"),
+                (sr, "v45,", "v44,"),
+                (sr, "rec.dayPnl=0", "rec.dayPnl=1"),
+                (self.r/"attempt.json", "17:38", "17:37"),
+                (self.r/"settings.json", '"0.94"', '"0.95"'),
+                (self.r/"evidence.json", '"complete": true', '"complete": false'),
+                (self.r/"pin.json", '"floor": -2000', '"floor": -1999'),
+                (self.p/"install_fe/10_eval_base_output_verified.txt", "v45,", "v44,")):
+            original = path.read_text()
+            self.assertIn(old, original)
+            path.write_text(original.replace(old, new))
+            self.call("python3", "-IB", "startup_pin.py", self.r, fixture.MVID, code=1)
+            path.write_text(original)
+        sun.receipt(sr, self.f.log + [self.f.log[-5]], fixture.RID, "17:39")
+        self.call("python3", "-IB", "startup_pin.py", self.r, fixture.MVID, code=1)
+
+    def test_v45_monday_fallback(self):
+        self.setup_row()
+        self.r = self.r.rename(self.p/"run_20261221_one")
+        directory = self.r/"transition"
+        for key in ("tf", "rows", "sr"):
+            data = (directory/f"post_{key}.txt").read_text()
+            sun.put(directory/f"monday_{key}.txt", data.replace("2026-12-20T23:25", "2026-12-21T21:25"))
+        sun.put(self.r/"first_signal.txt", (self.r/"first_signal.txt").read_text().replace("12-20", "12-21"))
+        (self.p/"week").write_text(WEEK.split("2026-12-21 16:00\n")[1]+"2026-12-26 closed\n2026-12-27 closed\n2026-12-28 16:00\n")
+        (self.p/"time").write_text("2026-12-21T16:40")
+        self.call("bash", "schedule.sh", self.r, "week")
+        logs = self.f.log
+        current = [l.replace("2026-12-20 17:38", "2026-12-21 17:03").replace("session 2026-12-21,", "session 2026-12-22,")
+                   for l in logs[-7:]]
+        current.insert(4, "2026-12-21 17:03:00.000 prior confirmed close 2026-12-21 profit -22.38")
+        logs[-7:] = current
+        self.f.day = "2026-12-22"
+        self.f.save("2026-12-21T17:03")
+        self.call("bash", "enable_row.sh", self.r, fixture.MVID)
+        self.shutdown(self.f.day)
+
     def test_m2_saved_startup_matches_once(self):
         self.begin()
-        source = ORD / "startup_pin.py"
+        source = self.p / "startup_pin.py"
         self.assertTrue(source.is_file())
-        logs = [s.replace(fixture.NAME, "DEMO") for s in self.f.log]
-        header = (session.SAMPLES + f"log.count={len(logs)}\nlog.sent={len(logs)}\nlog.terminated=True\n"
-                  + "log.since=\nlog.sha256=" + "b"*64 + "\nid.startup=2/2\nid.drill=0/0\nid.manualOn=0/0\n"
-                  + "records=1\nrecmeta.accountLines=1\nrecmeta.lines=17\nrecmeta.accountMatchesStem=True\n"
-                  + "rec.format=9\nrec.mode=evaluation\nrec.FundedVersion=10\n")
         sr = self.r / "startup.state"
-        sr.write_text(header + "".join("log: " + s + "\n" for s in logs))
+        sun.receipt(sr, self.f.log, fixture.RID, "17:39")
         self.assertEqual(self.call("python3", "-IB", source, self.r, fixture.MVID), fixture.RID)
         self.call("python3", "-IB", source, self.r, "b"+fixture.MVID[1:], code=1)
         sr.write_text(sr.read_text().replace(fixture.RID, fixture.RID[:8]+"d"*24))
@@ -71,9 +208,13 @@ class OrdinaryChanges(unittest.TestCase):
 
     def test_m4_final_ord_to_shutdown(self):
         self.begin()
+        self.shutdown(sun.DAY)
+
+    def shutdown(self, day):
         for at in ("08:31", "08:35", "11:20", "14:35"):
-            self.f.save(sun.DAY + "T" + at)
-            self.assertIn("ORD OK", self.t.poll())
+            self.f.save(day + "T" + at)
+            self.assertIn("ORD OK", self.call("python3", "-IB", "controller.py", "poll", self.r))
+        self.call("python3", "-IB", "monitor.py", self.r, "midday")
         desktop = session.SessionTest()
         self.addCleanup(desktop.doCleanups)
         with patch.object(session, "KIT", KIT / "session_off"):
@@ -86,7 +227,7 @@ class OrdinaryChanges(unittest.TestCase):
             for row in rows[tab]:
                 row.pop("Account display name", None)
                 text += "    " + repr(row).replace(fixture.NAME, "DEMO") + "\n"
-        text += "SUMMARY: DEMO orders 13, non-terminal 0 | DEMO positions 0 | DEMO executions 7 | cash 50574.08\nRESULT: COMPLETE\n[exit 0]\n"
+        text += "SUMMARY: DEMO orders 12, non-terminal 0 | DEMO positions 0 | DEMO executions 7 | cash 50542.70\nRESULT: COMPLETE\n[exit 0]\n"
         desktop.stub("before", text)
         desktop.stub("after", text)
         def operation(mode, tag="ord_one"):
@@ -100,7 +241,7 @@ class OrdinaryChanges(unittest.TestCase):
             self.assertIn("747786120007_1", history)
             self.assertNotIn(fixture.NAME, history)
         (desktop.root / "calls").write_text("")
-        desktop.stub("before", text.replace("25005", "25006"))
+        desktop.stub("before", text.replace("27455", "27456"))
         self.assertNotEqual(operation("off", "ord_one_r2").returncode, 0)
         self.assertNotIn("disable", (desktop.root / "calls").read_text())
 
@@ -250,22 +391,46 @@ def startup_change(case):
         f = self.f
         if case == "predecessor":
             f.log = [l.replace("c"*32, "c"*8 + "d"*24) for l in f.log]
+        elif case == "flat_missing":
+            del f.log[-15:-7]
+        elif case == "flat_extra":
+            f.log[-7:-7] = [l.replace(sun.R2, "b"*32) for l in f.log[-15:-7]]
+        elif case == "flat_order":
+            f.log.insert(-8, f.log[-8][:24]+"order unexpected")
+        elif case == "flat_cash":
+            f.log.insert(-8, f.log[-8][:24]+"USD CashValue #1 50541 UTC 2026-12-20T23:15:00.0000000Z")
+        elif case == "r2_stop":
+            f.log[-8] = f.log[-8].replace("validated=True", "validated=False")
+        elif case == "no_roll":
+            f.log = [l for l in f.log if "prior confirmed close" not in l]
+        elif case == "second_roll":
+            f.log.insert(-3, f.log[-3][:24]+"prior confirmed close 2026-12-18 profit -22.38")
+        elif case == "wrong_build":
+            f.log[-5] = f.log[-5].replace("v45,", "v44,")
+        elif case == "wrong_module":
+            f.log[-5] = f.log[-5].replace(fixture.MVID, "b"+fixture.MVID[1:])
+        elif case == "repeated":
+            f.log.append(f.log[-5])
+        elif case == "activity":
+            f.log.append(f.log[-1][:24]+"exit wanted: end of the slot")
+        elif case == "current_order":
+            f.order("789104", "Extra", 2, 0, 1, 0, fixture.datetime.fromisoformat("2026-12-20T17:10"), limit=25000)
         elif case == "inventory":
             f.order("789104", "Extra", 2, 0, 1, 0, fixture.datetime.fromisoformat("2026-12-17T08:00"), limit=25000)
         elif case == "same_count_wrong_id":
-            f.orders[-1][0] = f.fills[-1][8] = "789199"
+            f.orders[-2][0] = f.fills[-1][8] = "789199"
             f.fills[-1][9] = "789199_1"
         elif case == "historical_order":
-            f.orders[-2][8] += 1
+            f.orders[-1][8] += 1
         elif case == "historical_fill":
             f.fills[-1][0] += 10
         elif case == "cash":
             f.model += 1
             f.cash += 1
-            f.log = [l.replace("50574.08, model 9.00", "50575.08, model 10.00").replace("room 2000.00", "room 2001.00") for l in f.log]
+            f.log = [l.replace("50542.70, model -22.38", "50543.70, model -21.38").replace("room 1977.62", "room 1978.62") for l in f.log]
         elif case == "floor":
             f.floor += 1
-            f.log = [l.replace("floor -1991.00, room 2000.00", "floor -1990.00, room 1999.00") for l in f.log]
+            f.log = [l.replace("floor -2000.00, room 1977.62", "floor -1999.00, room 1976.62") for l in f.log]
         elif case == "day_pnl":
             f.pnl = .004
         elif case == "model":
@@ -273,14 +438,15 @@ def startup_change(case):
         f.save(sun.START)
         if case == "confirmed":
             rec, = f.folder.glob("FastEval50K/*.txt")
-            rec.write_text(rec.read_text().replace("confirmedProfit=9.0", "confirmedProfit=9.004"))
+            rec.write_text(rec.read_text().replace(f"confirmedProfit={f.cash-fixture.BASE_CASH}", "confirmedProfit=-22.384"))
         self.enable(2)
         self.assertFalse((self.r / "pin.json").exists())
         self.assertTrue(json.loads((self.r / "evidence.json").read_text())["issues"])
     return check
 
 
-for case in ("predecessor", "inventory", "same_count_wrong_id", "historical_order", "historical_fill",
+for case in ("flat_missing", "flat_extra", "flat_order", "flat_cash", "r2_stop", "no_roll", "second_roll",
+             "wrong_build", "wrong_module", "repeated", "activity", "current_order", "predecessor", "inventory", "same_count_wrong_id", "historical_order", "historical_fill",
              "cash", "floor", "day_pnl", "model", "confirmed"):
     setattr(OrdinaryChanges, "test_s4_" + case, startup_change(case))
 

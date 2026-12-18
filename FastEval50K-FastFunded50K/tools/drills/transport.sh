@@ -44,28 +44,32 @@ job_header_ok() {
   IFS= read -r head < "$f" || return 8
   [[ "$head" =~ ^#\ timeout=([1-9][0-9]{0,3})$ && ${BASH_REMATCH[1]} -le "$cap" ]] || return 8
 }
-job_run() {
+# One local dispatcher at a time, including the full output pipeline. Acquire
+# before the guard so a queued request must pass a fresh schedule check.
+job_run() (
   # An install job can have a shorter client wait than its declared runtime.
   # Keep the full runtime in the guard projection even in that case.
   local f="$1" cap="$2" wait_sec="${3:-$2}"
   job_header_ok "$f" "$cap" || return 8
   [[ "$wait_sec" =~ ^[1-9][0-9]{0,3}$ && "$wait_sec" -le "$cap" ]] || return 8
+  exec {job_fd}< "$T" && flock -w 5 "$job_fd" || return 9
   guard_clear "$((cap+95))" || return 7
   timeout -k 5 "$((wait_sec+90))" bash "$T/job.sh" "$f" "$wait_sec" 2>&1 | tr -d '\r' | M | python3 -I "$D/job_result.py" "$(basename "$f")"
-}
+)
 job_capture() {
   job_run "$1" "$2" > "$3" || return $?
   job_ok "$3"
 }
-ps_run() {
+ps_run() (
   local f="$1" cap="${2:-90}"
   [[ "$cap" =~ ^[1-9][0-9]{0,3}$ ]] || return 8
   python3 -I -c 'import base64,pathlib,sys
 s=pathlib.Path(sys.argv[1]).read_bytes().decode("utf-8")
 sys.exit(0 if s.strip() and len(base64.b64encode(s.encode("utf-16-le"))) < 8100 else 8)' "$f" || return 8
+  exec {ps_fd}< "$T" && flock -w 5 "$ps_fd" || return 9
   guard_clear "$((cap+5))" || return 7
   A7_TIMEOUT="$cap" timeout -k 5 "$cap" bash "$T/run.sh" "$f" 2>&1 | tr -d '\r' | grep -v -E '<Objs|^#< CLIXML' | M
-}
+)
 unit_ctl() {
   if [[ -n ${DRILL_TEST_T:-} ]]; then
     [ -x "$T/systemctl" ] || return 78

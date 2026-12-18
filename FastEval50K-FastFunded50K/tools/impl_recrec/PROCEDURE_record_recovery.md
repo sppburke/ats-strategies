@@ -1,21 +1,22 @@
-# FastEval50K v44 Post-Calibration Stopped Record Recovery Procedure (DEMO)
+# FastEval50K stopped recovery of the v44 calibration after the v45 install (DEMO)
 
-> **Precedence Notice — 17–18 Dec 2026 DEMO Calibration (Owner Decisions 20–21):**
+> **Precedence Notice — 17–18 Dec 2026 DEMO Calibration (Owner Decisions 20–21 and 27):**
 > For the **17–18 Dec 2026 simulated DEMO calibration on `a7-max`**, the owner's 16 Dec decisions 20–21 (`NOTES/FASTEVAL50K_STATE.md:227–234`) **supersede** the historical owner-only assignments, owner value sign-off, Path A (close NinjaTrader) default, and interactive PowerShell editing in §§2–5 and §9 below:
-> - **Decision 20 (`"Keep NT open, locks held (Recommended)"` + `"i wnat you to do everything; i don't care when, whenever you want to do it"`):** Path B is selected. Keep NinjaTrader open on `a7-max` (preserving forward/paper charts, timers, and Thursday's loaded MVID in `bot/install_fe/10_loaded_mvid.txt`), hold both existing `.lock` and `.manual.gate` handles exclusively, and run M4 row removal (`bash "$B/session_off/session_remove_fe.sh" "$R" cal_m4`) and the post-calibration record swap as **session operations** via the reviewed wrapper `bash recswap/record_swap_fe.sh cal_recovery_20261218` from `bot/impl_recswap` (see [RUNBOOK_record_swap.md](../impl_recswap/recswap/RUNBOOK_record_swap.md)). The reviewed wrapper replaces manual owner sign-off and interactive §5.2 editing on the normal path.
-> - **Decision 21 (`"Yes, session switches DEMO off (Recommended)"`):** Normal DEMO B6 switch-off is a **session operation** (`bash "$B/session_off/session_off_fe.sh" "$R" cal_b6`) after verifying zero positions and zero working orders.
-> - **Unchanged rules (strictly preserved):**
+> - **Decision 20** selects Path B. Keep NinjaTrader open and preserve the installed build, forward and paper charts, and timers. Hold both existing `.lock` and `.manual.gate` handles exclusively through the write and readback. The session performs the normal swap from `bot/impl_recswap` with `bash recswap/record_swap_fe.sh cal_recovery_20261218`. See [RUNBOOK_record_swap.md](../impl_recswap/recswap/RUNBOOK_record_swap.md). The wrapper replaces manual value sign-off and interactive §5.2 editing on this path.
+> - **Decision 21** assigns normal DEMO switch-off to the session after it confirms zero positions and working orders.
+> - **Decision 27** requires successful Friday v45 installation and verification of retained marked R3 before this swap. Never run the swap concurrently with an install. Leave FastEval disabled. Preserve the original v44 run, report and build evidence. B6, B7, B8 and M4 are complete and must not be repeated.
+> - **Unchanged rules (strictly preserved)**
 >   - **Emergency paths remain separate stopped reconciliation under owner control.** Any watch `HOLD`/`HELD`/`ERROR`/`TIMEOUT`, B7 `RESULT: OWNER DECIDES`, emergency B6 resolution file (`cal_b6_emergency.txt` or `B6: recorded emergency resolution`), remaining `.manual` switch (§6.2), unresolved exposure, or swap `STOP` is refused by the normal swap wrapper (`STOP: separate reconciliation` for emergency B6) and follows `RECOVERY.md §§4–6` separately.
 >   - **Live / VPS rules are unchanged.** Decisions 20–21 apply to the simulated DEMO account on `a7-max` only; on the live VPS (`bot/impl_vpskit/docs/RECOVERY.md`), closing NinjaTrader before replacing any durable record, live switch-offs, and `.manual` release remain owner-only.
 
-**Scope:** Simulated DEMO account only on `a7-max` (NinjaTrader 8 `Simulation` connection, `MNQ 03-27` / `MNQ MAR27`). Every "account", "floor", "reserve", and "balance" below is a variable of `FastEval50K v44`'s own simulated model; nothing here touches real money or the live VPS.
+**Scope** is limited to the simulated DEMO account on `a7-max` (NinjaTrader 8 Simulation, MNQ 03-27 / MNQ MAR27). The wrapper does not require v44 to be the installed source. v45 keeps the same 17-key format-9 evaluation record and FundedVersion 10.
 
-**Window:** From the end of **B8** (and **M4** calibration row removal) on **Thursday 17 Dec 2026 night** through a verified clean format-9 durable record **before Sunday's ordinary setup (Sunday 20 Dec 2026 before ~16:45 CT)** (`bot/ord_fe/RUNBOOK_ord_fe.md`, targeting `17:02 CT` enable for Monday `2026-12-21`).
+**Timing** follows decision 27. Reserve **Friday 18 Dec 2026, about 17:10–17:50 CT** after verified A1, with **Saturday 19 Dec, 10:45–11:25 CT** as fallback (§3.2). Complete all original recovery checks before Sunday's A2. The next startup is Sunday's v45 flat A4, which performs the 2026-12-18 → 2026-12-21 rollover.
 
 **Why this step is required (`I157_monday_preflight.md` §1.3):**
 1. Thursday's calibration runs with `VerifiedRoundTurn=-1` and `CashOnlyEntryPerMicro=-1`, so after closing its 1-micro trade `FastEval50K v44` intentionally latches `HOLD: commission unverified, reconcile calibration trade and cash manually` (`FastEval50K_v44.cs:5018`) and retains the marked durable record (`status=RECOVERY`, `recoveryRequired=1`, `pendingSignal=FPL1_<32hex>`, `pendingDate=2026-12-18`, pre-trade `confirmedProfit=0`, `modelProfit=0`, `dayPnl=0`).
 2. B7's CAL reconciliation explicitly **requires** that retained marker (`bot/cal_fe/tools/demo_reconcile2.py:324–326`), and neither B8 nor M4 (removing the calibration row) replaces the record.
-3. On Sunday, if `recoveryRequired=1` remains in `DEMO<digits>.txt`, `FastEval50K_v44.cs:4496` immediately latches `HOLD("previous trade requires reconciliation: " + pendingSignal)` on startup and `bot/ord_fe/state_eval.py:105–108` fails `record or recovery`. `bot/ord_fe/RUNBOOK_ord_fe.md:9` therefore requires the owner's stopped record recovery **before** ordinary row setup.
+3. An unresolved marker blocks a clean startup. Verify the replacement and unchanged stopped evidence before creating the first v45 flat row. Keep Thursday's build and run identity attached to the historical calibration.
 
 **Paths used below** (same shell roots as `RUNBOOK_cal_fe.md` and `RUNBOOK_ord_fe.md`):
 ```bash
@@ -78,7 +79,9 @@ The reviewed live corrections tighten three requirements relative to `bot/review
   >
   > Open the matching existing `.lock` and `.manual.gate` exclusively, verify that the matching `.txt.heartbeat` for the stopped run remains stationary for 20 seconds and remove **only** the verified `.manual` file while holding both handles. If any check fails, leave the switch in place.
 
-### 1.5 Strategy Load / Save / Rollover Contract (`bot/review_live41/FastEval50K_v44.cs`)
+### 1.5 Strategy Load / Save / Rollover Contract
+
+The references below describe the calibrated record in `bot/review_live41/FastEval50K_v44.cs`. v45 preserves this contract. Sunday A4 is the first `BeginDay` on the new trading date.
 - `LoadState()` (`4608–4682`): `File.ReadAllLines(statePath)`; requires exactly 17 lines, each with one `=` (`i > 0 && i == line.LastIndexOf('=')`), no duplicate keys, `format=9`, `account == Account.Name`, `mode=evaluation`, `FundedVersion=10`, `Math.Abs(savedStart - AccountStartBalance) <= 0.005`, `-2000 - 1e-6 <= floor <= 100 + 1e-6`, `lastEod == confirmedDate == modelDate == dayPnlDate`, `date <= LatestTradingDate()`, `ValidCash(start + confirmedProfit)`, and when `recoveryRequired=0`: `pendingSignal == ""`, `pendingDate == ""`, `status` in `{"", "PASSED", "FAILED", "REPLACE"}`.
 - `SaveState()` (`4696–4704`) & `InstallRecord()` (`4827–4832`): writes UTF-8 (no BOM) with LF (`\n`), flushes to disk (`Flush(true)`), and atomically replaces via `File.Replace(tmp, statePath, null)`.
 - `NextStatus(double profit, bool newDay)` (`5219–5230`): for `Funded=false`: `"PASSED"` if `profit >= 3000 - 1e-6`; `"FAILED"` if `profit <= floorRel`; if `!newDay` returns `""`; on `newDay=true`, `"FAILED"` if `room < 60` (`DeadRoom`), `"REPLACE"` if `room < 1000` (`AbandonBelowRoom`), else `""`.
@@ -99,8 +102,8 @@ For the **17–18 Dec DEMO calibration on `a7-max`**, decisions 20–21 assign n
 | Compute plan, pre-write flat/grid/state checks, atomic Path B record swap (NT open, both locks held), and post-write verification | **Session** (decision 20; reviewed wrapper) | From `bot/impl_recswap`: `bash recswap/record_swap_fe.sh cal_recovery_20261218` | Runs `verify_record_recovery.py plan` + `verify`, fresh pre-write & post-write `tabs_full.py` (`pre_tf.txt`, `post_tf.txt`), dual exclusive locks (`.lock` + `.manual.gate`), real `DEMO<digits>` stays local on `a7-max`; writes private receipts under `bot/impl_recswap/recswap/receipt-*/` |
 | Emergency reconciliation, non-normal calibration, Path A NT close/restart, or live/VPS record replacement | **OWNER only** | Separate stopped reconciliation (`RECOVERY.md §§4–6`), local PowerShell reference (§5.2) | Normal swap wrapper refuses emergencies (`STOP: separate reconciliation` on emergency B6); live/VPS always closes NT before replacement |
 | Release `.manual` switch (ONLY on emergency branch `files.manual=1`) | **OWNER only** (or session wrapper **only** on owner's express request after verified replacement) | Local dual-lock PowerShell (§6.2) or `box_ps.sh manual_release.ps1` | Never delete `.manual` by hand; hold `.lock` (+ `.manual.gate`) exclusively across 20 s still check (`RECOVERY.md` §6) |
-| Follow-up read-only verification before Sunday setup (if time elapsed since swap) | **Session (read-only)** | `box_ps.sh state_read.ps1`, `runs_check.py`, `verify_record_recovery.py verify --expected "$REC_DIR/expected_replacement.json"`, `tabs_full.py`, `fp_5_remove_old_check.py` | Outside guard windows; reference the successful `bot/impl_recswap/recswap/receipt-*/` directory (never overwrite `$R`); never print raw log lines or `DEMO<digits>` |
-| Sunday ordinary setup, schedule, enable (`17:02 CT`) | **Session** (under owner supervision) | `ord_fe/row_setup.sh`, `schedule.sh`, `enable_row.sh` | Only after every check in §7 passes and `I157` §§1.1–1.4 prerequisites are resolved |
+| Follow-up read-only verification before Sunday A2 | **Session (read-only)** | `box_ps.sh state_read.ps1`, `runs_check.py`, `verify_record_recovery.py verify --expected "$REC_DIR/expected_replacement.json"`, `tabs_full.py`, `fp_5_remove_old_check.py` | Outside guard windows; reference the successful `bot/impl_recswap/recswap/receipt-*/` directory (never overwrite `$R`); never print raw log lines or `DEMO<digits>` |
+| Sunday v45 flats, then any approved ordinary setup | **Session** under owner supervision | Complete A2–A13 and verify the post-flat state separately (§7.6) | Require every recovery check before A2 and the full flat sequence before any ordinary enable |
 
 ---
 
@@ -112,15 +115,15 @@ There is an explicit tension between the live-kit correction and `a7-max`'s shar
 2. **Original DEMO guide (`bot/review_live41/RECOVERY.md:293, 297, 327`) and `a7-max` drill/archive precedent (`bot/drills/RUNBOOK_drills_fe.md:153–160`, `bot/impl_archive/archive/RUNBOOK_archive.md:10`):** require the strategy instance to be verified stopped (row disabled/removed, `watchdog stopped`, stationary heartbeat, exclusive `.lock` acquired), keeping NinjaTrader open.
 3. **Why closing NinjaTrader on `a7-max` is NOT free:**
    - **Forward & paper tests share that NinjaTrader process:** `Chart - ES MAR27` (5-min `AtsRangeForecastLabel(0815 CT)`) and 1-min `ES` & `NQ MAR27` (`AtsOwnResultCapture` Live) run inside `a7-max`'s NinjaTrader alongside active `ats-paper-*.timer` and `ats-fwd-*.timer` systemd timers (`bot/drills/charts_drill.sh:32, 54, 107`). Paper upkeep also tracks `verified_nt_start.txt` (`charts_drill.sh:132–141`), and Saturday **`09:55–10:20 CT`** is a guarded paper-reload window (`guard.sh:3, 8`).
-   - **Loaded MVID risk (Open Question Q2):** NinjaTrader `8.1.9.1` performs in-memory NinjaScript compilation whose loaded `ModuleVersionId` (`install_fe/10_loaded_mvid.txt`) differs from the on-disk DLL MVID (`05_mvid.txt`) (`bot/install_fe/install_fe.sh:264–268`). `INSTALL_LIVE.md:96` explicitly caveats *"Every subsequent start **before a recompile/restart** must print that exact `<BUILD>`, `<loaded_guid>`"*. No project document proves that closing and reopening NinjaTrader `8.1.9.1` preserves Thursday's `10_loaded_mvid.txt`. If it changes, Sunday's `ord_fe/enable_row.sh` fails `build or preamble` **after** clicking Enable (`ord_fe/state_eval.py:180–182`), and Monday's `impl_readiness` rejects the run (`receipts.py:18–19, 47`).
-   - **Note on stale text in `NOTES/PLAN_1217_thursday.md`:** Lines 33–36 defer Friday's `FastFunded50K v5` install to **Wed 23 Dec 16:00 CT** specifically to keep `NinjaTrader.Custom.dll` and Thursday's loaded MVID intact (leaving Friday's break free for this recovery). Lines 38–41 still carry superseded text referencing `install_ff/10_loaded_mvid.txt` — ignore lines 38–41 and keep Thursday's `install_fe/10_loaded_mvid.txt`.
+   - **Loaded build identity.** Keep the verified Friday v45 loaded MVID from `install_fe/10_loaded_mvid.txt` for Sunday. A restart or recompile can invalidate this identity. Stop and verify it again before enabling any row.
+   - Keep Thursday's v44 seed with the original calibration. Do not use that seed or a FastFunded seed for v45 startup.
 
 ### 3.2 Timing Window (Fri 18 Dec – Sun 20 Dec)
 - **Market close:** **Friday 18 Dec 16:00 CT – Sunday 20 Dec 17:00 CT**.
 - **Protected guard windows (`box/guard.sh`) — NEVER run box jobs or close NT during or overlapping these:**
   - Weekdays: `06:25–06:45 CT`, `07:25–07:45 CT`, `08:10–08:30 CT` (endpoints inclusive).
   - Saturday: `09:55–10:20 CT` (paper reload).
-- **Recommended execution slot:** **Friday 18 Dec 16:05–16:55 CT** (immediately after market close, matching `PLAN_1217_thursday.md:36` *"The Friday break is free for the post-calibration record recovery"*), with **Saturday 19 Dec after 10:30 CT** or **Sunday 20 Dec before 15:30 CT** as backup — always completing well before Sunday's `~16:45 CT` ordinary row setup (`ord_fe/row_setup.sh` took ~7m40s on Wednesday).
+- **Exclusive swap interval.** After Friday A1 succeeds and the marked R3 state is verified, prefer Friday 18 Dec 17:10–17:50 CT. The fallback is Saturday 19 Dec 10:45–11:25 CT, after the guard, only if Friday's write was never dispatched or the outcome has been independently established. Preserve all receipts and both locations on uncertainty. Never use a second swap to determine the outcome or repeat a completed write.
 
 ### 3.3 Exact Pre-Replacement & Post-Replacement NT Handling
 - **Path B — SELECTED for 17–18 Dec DEMO on `a7-max` (Owner Decision 20: `"Keep NT open, locks held (Recommended)"`, matching `review_live41/RECOVERY.md:297` & `drills/RUNBOOK_drills_fe.md:153`):**
@@ -128,7 +131,7 @@ There is an explicit tension between the live-kit correction and `a7-max`'s shar
   2. Require a fresh complete account view (`pre_tf.txt`, strict `parse_tf(strict=True)`) before the final pre-write state read, confirming zero positions, zero working orders, unchanged order/execution IDs, and settled cash matching the accepted plan.
   3. Require `runs_check.py` `ALL RUNS STOPPED` and frozen heartbeat on the fresh pre-replacement `state_read.ps1` (`pre_sr.txt`).
   4. The reviewed wrapper (`bot/impl_recswap/recswap/record_swap_fe.sh` + `record_swap_fe.ps1`) acquires **both `DEMO<digits>.lock` and `DEMO<digits>.manual.gate` exclusively (`FileShare.None`)** before copying the marked archive and atomically replacing `DEMO<digits>.txt` (if any `FastEval50K` instance were alive, `.lock` acquisition fails immediately and aborts with nothing changed).
-  5. Forward/paper charts, timers, `verified_nt_start.txt`, and Thursday's loaded MVID (`install_fe/10_loaded_mvid.txt`) remain completely untouched.
+  5. Forward/paper charts, timers, `verified_nt_start.txt`, and Friday's v45 loaded MVID (`install_fe/10_loaded_mvid.txt`) remain completely untouched.
 - **Path A — Close NinjaTrader (mandatory on the live VPS per `impl_vpskit/docs/RECOVERY.md:303, 313, 321, 337`; NOT used on 17–18 Dec `a7-max` DEMO unless an emergency requires separate owner recovery):**
   1. Confirm market is closed (`Fri >= 16:00 CT` or `Sat > 10:25 CT` / `Sun < 15:30 CT`), `guard.sh` exits `1`, `results/BOXCTL_OFF` is present, `ats-boxctl.timer` is inactive, and `runner_running=0`.
   2. Owner saves the NinjaTrader workspace (`Control Center > Workspaces > Save`) and verifies the three active charts (`Chart - ES MAR27` paper label + `ES` & `NQ MAR27` forward Live).
@@ -148,7 +151,8 @@ There is an explicit tension between the live-kit correction and `a7-max`'s shar
 ### 4.1 Prerequisites Before Computing the Replacement
 Stop and follow `RECOVERY.md §§4–5` separately (do **not** use the normal post-B8 path below) unless **every** prerequisite holds:
 1. **Normal B6 complete (decision 21 — session operation `session_off_fe.sh "$R" cal_b6`):**
-   - `$R/cal_b6*_off_result.txt` for the latest attempt ends with `SESSION OFF OK: <tag>`, with complete matching `$R/cal_b6*_off_*` step receipts (`guard_*`, `before`, `disable`, `inspect`, `confirm`, `state` matching `R3`, `runs`, `after`).
+   - Require the latest `$R/cal_b6*_off_result.txt` with `SESSION OFF OK: <tag>`, all step guards, before/after views, disable, inspect, confirm, stopped state and runs receipts. Require `_off_guard_prestate.txt` with silent exit 1 and `_off_prestate.txt` showing two advancing R3 samples before disable. The stopped samples must be frozen.
+   - The latest `_off_history.json` and `_remove_history.json` must name R3 with `matched=true`. Compare B6 before and after and M4 before against the full B7 orders, executions and cash. A newer partial attempt, malformed retry or extra receipt blocks the swap.
    - **No emergency B6 resolution:** `$R/cal_b6_emergency.txt` must be absent and `$R/morning_summary.txt` must carry `B6: SESSION OFF OK: <tag>` (not `B6: recorded emergency resolution`). An emergency B6 resolution file sends the normal swap wrapper to `STOP: separate reconciliation`.
 2. **B7 passed (`cal_morning.sh`):**
    - `$R/morning_summary.txt` ends with exact line `RESULT: ALL CHECKS PASSED` (not `RESULT: OWNER DECIDES`).
@@ -159,8 +163,8 @@ Stop and follow `RECOVERY.md §§4–5` separately (do **not** use the normal po
    - Ends with `RESULT: FEE MODEL VERIFIED: VerifiedRoundTurn=<RT> CashOnlyEntryPerMicro=<ENTRY> CostPerMicro=<COST>`.
    - Confirm `COST == 2` (or stop to resolve Q6 before ordinary/drill setup). On the 17–18 Dec DEMO path (decision 20), `verify_record_recovery.py plan` inside `record_swap_fe.sh` enforces these values automatically without separate owner sign-off.
 4. **M4 complete (decision 20 — session operation `session_remove_fe.sh "$R" cal_m4`, `RUNBOOK_cal_fe.md:94`):**
-   - The session removes the disabled calibration row via `bash "$B/session_off/session_remove_fe.sh" "$R" cal_m4` (preserving all files in `Documents\NinjaTrader 8\FastEval50K\`), requiring `ROW REMOVED OK: cal_m4` (or `cal_m4_r<n>` on a pre-dispatch retry).
-   - Real M4 receipts are written under **`$R/cal_m4_remove_*`** (or `$R/cal_m4_r<n>_remove_*`): `cal_m4_remove_guard_*`, `cal_m4_remove_inspect.txt`, `cal_m4_remove_state.txt`, `cal_m4_remove_runs.txt`, `cal_m4_remove_before.txt`, `cal_m4_remove_remove.txt`, and `cal_m4_remove_check.txt` (`DEMO FastEval50K rows: 0 | rows 270`, `DEMO inventory: [(..., 'VORB Open', 'MNQ MAR27', False)]`, `enabled accounts: []`, `[exit 0]`). `record_swap_fe.sh` verifies these M4 receipts and also captures its own fresh pre-write grid scan (`m4_rows.txt`) inside `impl_recswap/recswap/receipt-*/`.
+   - Preserve the verified removal and subsequent grid scan from the latest M4 attempt. If a standalone `_remove_result.txt` exists it must confirm `ROW REMOVED OK: <tag>`. It is absent from the accepted run and must never be manufactured.
+   - Real M4 receipts are written under **`$R/cal_m4_remove_*`** (or `$R/cal_m4_r<n>_remove_*`): `cal_m4_remove_guard_*`, `cal_m4_remove_inspect.txt`, `cal_m4_remove_state.txt`, `cal_m4_remove_runs.txt`, `cal_m4_remove_history.json`, `cal_m4_remove_before.txt`, `cal_m4_remove_remove.txt`, and `cal_m4_remove_check.txt` (`DEMO FastEval50K rows: 0 | rows 270`, `DEMO inventory: [(..., 'VORB Open', 'MNQ MAR27', False)]`, `enabled accounts: []`, `[exit 0]`). `record_swap_fe.sh` verifies these M4 receipts and also captures its own fresh pre-write grid scan (`m4_rows.txt`) inside `impl_recswap/recswap/receipt-*/`.
 
 ### 4.2 Exact Arithmetic (Using Exact Decimal — Never IEEE-754 Float Rounding)
 From the B7 CAL reconciliation DB rows (`   exec [...] | time ...`), `$R/morning_tf_*.txt`, `$R/morning_sr_*_final.txt`, `$R/state.json`, and B8 (`RT`, `ENTRY`, `COST`):
@@ -172,14 +176,15 @@ From the B7 CAL reconciliation DB rows (`   exec [...] | time ...`), `$R/morning
 - `charges` = `50565.08 + gross - C_final` (must equal B8 `VerifiedRoundTurn`).
   - If `CashOnlyEntryPerMicro == -1` (execution-reported fees): DB `sum(Commission + Fee)` over the 2 new executions must equal `RT`.
   - If `CashOnlyEntryPerMicro >= 0` (cash-only fees): DB `sum(Commission + Fee)` must be `0`, `0 <= ENTRY <= RT`, `RT > 0`, and the entry debit **must be established** by observed B4 `entry_cash` (`50565.08 - entry_cash == ENTRY`) or by the strategy's timestamped `USD CashValue` events in the calibration log; if neither establishes `ENTRY`, `verify_record_recovery.py plan` fails.
+  - For R3 the nine raw events are mandatory. Each one-micro fill precedes a burst of 0.35, 0.19, 0.01 and 0.39 in order, with a shared UTC timestamp per burst. Entry cash reaches 50564.14 before the stop fill. Exit fees bring it to 50563.20, then gross −20.50 settles it at 50542.70. The observed delays from fill to fee burst are 1000 ms and 986 ms at millisecond resolution. Gross posts within 15 ms of the exit fees. Require zero reported charges, B8 entry debit 0.94, round turn 1.88 and model cost 2. The independent sampled `state.json` series still excludes partial fee balances.
 - `confirmedProfit` = `C_final - 50565.08` (= `gross - charges`).
 - `modelProfit` = `0 + (gross - 2)` (using calibration's configured `CostPerMicro = 2`; must match `closed long 1 micros, ... model <M>, daily <D> on 2026-12-18` in `$R/morning_sr_*_final.txt`!).
 - `dayPnl` = `0 + (gross - 2)` (must also match `daily <D>` in the same log line!).
-- `floor` = **`-2000`** (exact string `"-2000"`, NOT `"-2000.00"` — `floorRel` does **not** advance mid-day on `2026-12-18`; `FastEval50K v44` automatically rolls it in `BeginDay` on Sunday `2026-12-21`!).
+- Keep `floor=-2000` exactly through the swap. Sunday's v45 flat A4 applies `BeginDay` for trading date 2026-12-21.
 - `status` = `NextStatus(confirmedProfit, newDay=false)`:
   - `"PASSED"` if `confirmedProfit >= 3000 - 1e-6`
   - `"FAILED"` if `confirmedProfit <= -2000`
-  - `""` (empty string = `trading`) otherwise — required to proceed to Sunday's ordinary setup!
+  - `""` (empty string = `trading`) otherwise — required to proceed to Sunday's v45 flats.
 
 ### 4.3 Canonical 17-Key Format-9 Replacement Record (`FastEval50K_v44.cs:4697–4703`)
 
@@ -207,8 +212,9 @@ From the B7 CAL reconciliation DB rows (`   exec [...] | time ...`), `$R/morning
 
 **Worked examples** (assuming cash-only `RT = $1.88`, `ENTRY = $0.94`, `CostPerMicro = 2`):
 
-| Calibration Outcome | `gross` | `C_final` | Replacement (`2026-12-18`) `floor / conf / model / dayPnl` | Auto Rollover on Sun `17:02` (`2026-12-21` `BeginDay`) `floor / conf / model / dayPnl / room` |
+| Calibration Outcome | `gross` | `C_final` | Replacement (`2026-12-18`) `floor / conf / model / dayPnl` | Sunday v45 flat A4 rollover (`2026-12-21` `BeginDay`) `floor / conf / model / dayPnl / room` |
 |---|---|---|---|---|
+| **Accepted R3 stop with one tick of slippage** | `-20.50` | `50542.70` | `-2000 / -22.38 / -22.50 / -22.50` | `-2000 / -22.38 / -22.38 / 0 / 1977.62` |
 | Target (+80 ticks = +20 pts) | `+40.00` | `50603.20` | `-2000 / 38.12 / 38 / 38` | `-1961.88 / 38.12 / 38.12 / 0 / 2000` |
 | Stop (-40 ticks = -10 pts) | `-20.00` | `50543.20` | `-2000 / -21.88 / -22 / -22` | `-2000 / -21.88 / -21.88 / 0 / 1978.12` |
 | Timed FPX (+20 ticks = +5 pts) | `+10.00` | `50573.20` | `-2000 / 8.12 / 8 / 8` | `-1991.88 / 8.12 / 8.12 / 0 / 2000` |
@@ -231,7 +237,7 @@ Require exit `0` and `VERDICT PLAN: PASS`, plus `NEXT_SESSION_PREVIEW (2026-12-1
 1. **Original baseline:** `start=50565.08` (never reset to `C_final`).
 2. **Account DB & tab history (`NinjaTrader.sqlite` & Control Center):** All **5 baseline executions** (`747786120007_1..3`, `747786120048_1..2`), **9 baseline orders** (`747786120007..089`), plus the **2 calibration executions** and **3–4 calibration orders** (= 7 executions, 12–13 orders). `ord_fe/state_eval.py:447–459` pins this exact `prior_ex`/`prior_od` history on Sunday `START` (and Monday D1 requires it in `history.before.json`, `I157` §2.3).
 3. **`Documents\NinjaTrader 8\FastEval50K\DEMO<digits>.log`:** Preserve **byte-identical**. `ord_fe/state_eval.py:137–160` and `impl_readiness` validate complete run continuity from line 1.
-4. **`Documents\NinjaTrader 8\FastEval50K\DEMO<digits>.txt.heartbeat`:** Preserve **byte-identical**. It remains frozen at R3's stopped audit (with `hb1.recoveryRequired=True` from R3); do **not** hand-edit the heartbeat — Sunday's ordinary start overwrites it with R4's advancing heartbeats.
+4. **`Documents\NinjaTrader 8\FastEval50K\DEMO<digits>.txt.heartbeat`:** Preserve **byte-identical**. It remains frozen at R3's stopped audit (with `hb1.recoveryRequired=True` from R3); do **not** hand-edit the heartbeat — Sunday's v45 flat A4 starts the next advancing heartbeat.
 5. **`Documents\NinjaTrader 8\FastEval50K\DEMO<digits>.lock` and `DEMO<digits>.manual.gate`:** Preserve both files untouched (`RECOVERY.md:40, 43, 327, 341`; `RUNBOOK_ord_fe.md:9`).
 6. **Original marked `DEMO<digits>.txt`:** Archive a verified copy **outside** `Documents\NinjaTrader 8\FastEval50K\` — specifically to `Documents\NinjaTrader 8\FastEval50K_archive\cal_recovery_20261218\DEMO<digits>.txt.marked` — leaving **zero** extra or backup files inside `FastEval50K\` (`ord_fe/state_eval.py:80–83`, `archive_state_fe.ps1:20`). Never reuse, overwrite, or rename an archive directory, with the **sole exception** of the independently verified guard-interruption rename (`cal_recovery_20261218` -> `cal_recovery_20261218_guard1`) documented in `RUNBOOK_record_swap.md` when the swap's own final guard fires after `GRID CLEAR` and a masked read confirms the archive copy's SHA-256 equals the unchanged active record's SHA-256.
 7. **Immutable B7/B8 run folder `$R` (`bot/cal_fe/run_20261217/`):** Never modify or drop new `morning_sr_*_final.txt` files into `$R`; `impl_readiness/checks/receipts.py:105, 135` requires `$R`'s sole `morning_sr_*_final.txt` to retain the pre-recovery marked record!
@@ -395,7 +401,7 @@ Only applicable if a `.manual` switch was installed during an emergency calibrat
 
 ---
 
-## 7. Verification Before Sunday's Ordinary Setup & Enable
+## 7. Stopped verification before Sunday A2 and separate verification after the flats
 
 Run every check below **outside guard windows** (`bash /mnt/data/orderflox-research/box/guard.sh` must exit `1`). Never reuse a pre-replacement state read.
 
@@ -408,13 +414,17 @@ On the normal 17–18 Dec DEMO route, `record_swap_fe.sh` executes §§7.1–7.5
 - `$REC_DIR/post_tf.txt` (fresh post-write complete account view)
 - `$REC_DIR/post_rows.txt` (fresh post-write grid scan)
 
-Record the successful `impl_recswap/recswap/receipt-<id>/` directory path as `REC_DIR` for any follow-up verification before Sunday setup (preserving `$R` strictly untouched).
+Preserve the successful `impl_recswap/recswap/receipt-<id>/` directory as `REC_DIR`. On Sunday before A2, repeat the original checks against fresh full state, account and grid receipts in a separate private directory. Leave `$R` and the original receipts untouched.
 
 ### 7.1 Fresh Masked State Read (`box_ps.sh` + `state_read.ps1`)
-(`record_swap_fe.sh` saves this as `$REC_DIR/post_sr.txt`; for a later pre-Sunday re-check, write to a new private file inside `$REC_DIR` without overwriting `post_sr.txt` or anything in `$R`.)
+For the Sunday recheck use a new private directory. Run §§7.1, 7.2 and 7.5 before §§7.3 and 7.4. Require a silent guard exit 1 and a clear interval before each box command.
 ```bash
 bash /mnt/data/orderflox-research/box/guard.sh && { echo "GUARD ACTIVE - STOP"; exit 7; }
-POST_SR="$REC_DIR/post_sr.txt"   # or a fresh timestamped file in $REC_DIR on re-check
+umask 077
+RECHECK=$(mktemp -d "$RS/recheck-XXXXXXXX") || exit 1
+POST_SR="$RECHECK/state.txt"
+POST_TF="$RECHECK/tabs.txt"
+POST_ROWS="$RECHECK/rows.txt"
 bash "$H/box_ps.sh" "$H/state_read.ps1" 90 "" > "$POST_SR"
 echo "exit=$?"
 ```
@@ -430,11 +440,11 @@ Require exit `0` and `ALL RUNS STOPPED (<N> runs)` (normally `3 runs`: R1, R2, R
 ```bash
 python3 -I "$RR/verify_record_recovery.py" verify \
   --expected "$REC_DIR/expected_replacement.json" \
-  --post-sr "$REC_DIR/post_sr.txt" \
-  --post-tf "$REC_DIR/post_tf.txt" \
-  --post-rows "$REC_DIR/post_rows.txt"
+  --post-sr "$POST_SR" \
+  --post-tf "$POST_TF" \
+  --post-rows "$POST_ROWS"
 ```
-(When re-checking before Sunday setup after time has elapsed, pass the fresh `$POST_SR`, `$POST_TF`, and `$POST_ROWS` against the accepted `$REC_DIR/expected_replacement.json`.)
+For the Sunday recheck, collect the fresh account and grid receipts in §7.5 before running this command.
 Require exit `0` and **`VERDICT RECORD_RECOVERY: PASS`**, which proves:
 - Fresh box timestamps `>= 7 s` apart and strictly newer than B7's `morning_sr_*_final.txt`.
 - Exact 5-file inventory on the same stem (`records=1`, `files.txt.heartbeat=1`, `files.log=1`, `files.lock=1`, `files.manual.gate=1`, `files.manual=0`).
@@ -446,7 +456,7 @@ Require exit `0` and **`VERDICT RECORD_RECOVERY: PASS`**, which proves:
 ### 7.4 Exact Behavior of `rehearsal_fe/state_eval.py` / `cal_fe/tools/state_eval.py` on `$POST_SR`
 Neither `rehearsal_fe/state_eval.py` nor `cal_fe/tools/state_eval.py` has a dedicated "post-replacement stopped" stage:
 - `state_eval.py stopped` with `--expect-recovery True --route r3` hardcodes (`cal_fe/tools/state_eval.py:258–262`; `rehearsal_fe/state_eval.py:235–239`) that the record **still** holds `status=RECOVERY`, `recoveryRequired=1`, `pendingSignal=<sig>`, `pendingDate=2026-12-18`, and pre-trade `confirmedProfit=modelProfit=dayPnl=0`.
-- Once the owner installs the cleaned replacement record, running:
+- After the wrapper installs the cleaned replacement record, run the stopped check as follows.
   ```bash
   python3 -I "$CH/state_eval.py" stopped "$POST_SR" --day 2026-12-18 --run "$R3" --expect-recovery True --route r3
   ```
@@ -456,24 +466,24 @@ Neither `rehearsal_fe/state_eval.py` nor `cal_fe/tools/state_eval.py` has a dedi
   - Every other check — `core` file inventory, `recmeta.lines=17`, `format=9`, `mode=evaluation`, `FundedVersion=10`, `start=50565.08`, `floor=-2000`, all 4 dates `2026-12-18`, full log grammar, connection history, frozen heartbeat chronology, and R3 stop line — **must print `PASS`**.
   - (Use `$CH/state_eval.py` rather than `$H/state_eval.py` if R3 logged the expected R139 E2 60-second overnight cash-confirmation timeout fault.)
 
-### 7.5 Fresh Complete Account View & Row Absence Check Before Sunday Setup
-Before starting `ord_fe/row_setup.sh` on Sunday 20 Dec (with NinjaTrader open and Simulation connected, outside guard windows), if time has elapsed since `record_swap_fe.sh` captured `$REC_DIR/post_tf.txt` and `$REC_DIR/post_rows.txt`, take a fresh view and row check into private files under `$REC_DIR` (never under `$R`):
+### 7.5 Fresh account and row checks before A2
+Before creating the disabled v45 flat row on Sunday 20 Dec, keep NinjaTrader open with Simulation connected. Outside the guard windows, take fresh account and row receipts into the new private directory from §7.1.
 ```bash
-POST_TF="$REC_DIR/pre_sun_tf_$(TZ=America/Chicago date +%H%M%S).txt"
+set -o pipefail
 timeout 330 bash /mnt/data/orderflox-research/box/a7/job.sh "$H/tabs_full.py" 300 2>&1 \
   | tr -d '\r' | python3 -I /mnt/data/orderflox-research/playback/mask.py \
-  | sed -E 's/DEMO[0-9]+/DEMO/g' > "$POST_TF"
+  | sed -E 's/DEMO[0-9]+/DEMO/g' > "$POST_TF" || exit 1
+# Repeat the guard and interval check before the grid job.
+timeout 330 bash /mnt/data/orderflox-research/box/a7/job.sh "$H/fp_5_remove_old_check.py" 300 2>&1 \
+  | tr -d '\r' | python3 -I /mnt/data/orderflox-research/playback/mask.py \
+  | sed -E 's/DEMO[0-9]+/DEMO/g' > "$POST_ROWS" || exit 1
 ```
-Require `RESULT: COMPLETE`, `[exit 0]`, `non-terminal 0 | DEMO positions 0 | DEMO executions 7 | cash <C_final>`, and re-run §7.3 passing `--expected "$REC_DIR/expected_replacement.json"`, `--post-sr`, `--post-tf "$POST_TF"`, and `--post-rows` (re-checking `fp_5_remove_old_check.py` if time elapsed since `$REC_DIR/post_rows.txt`).
+Require successful commands, a complete flat view with 12 terminal orders, seven executions, settled cash 50542.70, the 270-row disabled grid with no FastEval row and a single successful job exit for each view. Finish §§7.1–7.4 with the accepted plan and fresh receipts **before A2**. Stop on any discrepancy.
 
-### 7.6 Matching `ord_fe` Pre-Setup and Sunday `START` Checks (`bot/ord_fe/RUNBOOK_ord_fe.md`)
-Before Sunday `~16:45 CT` ordinary setup (`ord_fe/row_setup.sh` + `schedule.sh` + `17:02 CT` `enable_row.sh`):
-1. Confirm `VERDICT RECORD_RECOVERY: PASS` (§7.3) with `files.manual=0`.
-2. Confirm `RT`, `ENTRY`, `COST` from B8's `RESULT: FEE MODEL VERIFIED` (`RUNBOOK_ord_fe.md:8`), `MVID` from `$B/install_fe/10_loaded_mvid.txt` (resolved per Q1/Q2), and the 7-day calendar starting `2026-12-19` (`19`, `20`, `25` closed; `21` first open date; verify `2026-12-24` early close — `I157` §1.4).
-3. On Sunday `17:02 CT` (trading date **`2026-12-21`**), `ord_fe/enable_row.sh "$R_ORD" "$MVID"` automatically runs `ord_fe/demo_reconcile2.py` + `ord_fe/state_eval.py` (`MODE=START`) after enabling the row:
-   - `FastEval50K v44` loads the `2026-12-18` replacement record, verifies `Math.Abs((cash - 50565.08) - confirmedProfit) <= 0.005`, runs `BeginDay(2026-12-21, real)` (advancing `floor` to `max(-2000, min(confirmedProfit - 2000, 100))`, setting `modelProfit = confirmedProfit`, `dayPnl = 0`, and all 4 dates to `2026-12-21`), and logs `session 2026-12-21, ... status trading`.
-   - `ord_fe/state_eval.py` verifies the 5-file inventory (`files.manual=0`), all 17 keys (`recoveryRequired=0`, `status=""`, `lastEod=2026-12-21`, `start=50565.08`), all prior runs stopped, clean `v44` + `MVID` startup (`recovery required=False `), advancing heartbeats (`completed=True, held=False, manualHold=False, stateOk=True, validated=True, recoveryRequired=False`), `len(prior_ex) == 7 > 5`, zero `2026-12-21` orders/fills, and `session 2026-12-21` balances matching `NEXT_SESSION_PREVIEW` from §4.4!
-   - Require `ROW ON DEMO, running state verified` (`RUNBOOK_ord_fe.md:28`), then save a full masked startup state read as `$R_ORD/startup.state` for Monday D1 P3 (`I157` §2.2).
+### 7.6 Sunday v45 rollover and post-flat verification
+1. Confirm the Friday v45 loaded identity, B8 fee settings and calendar. Complete the full A2–A13 flat sequence after the stopped checks. At the first startup, **v45 flat A4**, the strategy verifies settled cash against the replacement and runs `BeginDay(2026-12-21, real)` once. All four dates move from Dec 18 to Dec 21. Confirm `start=50565.08`, `floor=-2000`, confirmed and model profit −22.38, day P&L zero, room 1977.62, empty status and pending fields, and `recoveryRequired=0`.
+2. After A13, verify the rolled record and **five stopped runs** separately. Require the original R3 log prefix, both new flat runs and their approved handoff and release, a clean stopped heartbeat, no manual switch, unchanged 12 orders, seven executions and cash, and the restored 270-row disabled grid. The frozen R3 check and its limited §7.4 exception apply only before the flats.
+3. The second flat startup and any subsequently approved ordinary startup must keep the Dec 21 state without another rollover. Require the separate delayed-start approval, calendar, loaded v45 identity, verified fees, ordinary START checks and saved startup evidence. Defer if the checks cannot finish safely.
 
 ---
 
@@ -493,24 +503,19 @@ Stop immediately, preserve all files, leave the strategy disabled/uninstalled, a
 
 | # | Open Point / Document Gap | Question for the Owner | Resolution (17–18 Dec DEMO) / Safest Default |
 |---|---|---|---|
-| **Q1** | **Close NinjaTrader vs. keep open on `a7-max`:** `impl_vpskit/docs/RECOVERY.md:303, 313, 321, 337` requires closing NinjaTrader before replacing any durable record, whereas `review_live41/RECOVERY.md:297`, `drills/RUNBOOK_drills_fe.md:153`, and `impl_archive/archive/RUNBOOK_archive.md:10` keep NinjaTrader open on `a7-max` (holding `.lock` exclusively) because forward/paper tests and Thursday's loaded MVID live in that same NinjaTrader process. | Resolved by Decision 20 (16 Dec ~21:00). | **RESOLVED — Path B (`"Keep NT open, locks held (Recommended)"`)** on `a7-max` DEMO; hold both `.lock` and `.manual.gate` exclusively via `record_swap_fe.sh`. Live/VPS retains Path A (NT closed). |
+| **Q1** | **Close NinjaTrader vs. keep open on `a7-max`:** `impl_vpskit/docs/RECOVERY.md:303, 313, 321, 337` requires closing NinjaTrader before replacing any durable record, whereas `review_live41/RECOVERY.md:297`, `drills/RUNBOOK_drills_fe.md:153`, and `impl_archive/archive/RUNBOOK_archive.md:10` keep NinjaTrader open on `a7-max` (holding `.lock` exclusively) because forward/paper tests and the installed build's loaded MVID live in that same NinjaTrader process. | Resolved by Decision 20 (16 Dec ~21:00). | **RESOLVED — Path B (`"Keep NT open, locks held (Recommended)"`)** on `a7-max` DEMO; hold both `.lock` and `.manual.gate` exclusively via `record_swap_fe.sh`. Live/VPS retains Path A (NT closed). |
 | **Q2** | **Loaded `ModuleVersionId` across an NT process restart:** `install_fe.sh:264–268` documents NinjaTrader `8.1.9.1` in-memory compilation (`10_loaded_mvid.txt` != `05_mvid.txt`) and `INSTALL_LIVE.md:96` scopes loaded MVID stability to *"before a recompile/restart"*. No document confirms whether closing and restarting NT without recompiling preserves `install_fe/10_loaded_mvid.txt`. | Avoided by Path B (Decision 20) for 17–18 Dec DEMO. | Avoided while NT stays open under Path B (`install_fe/10_loaded_mvid.txt` stays valid). If NT is ever restarted, treat loaded MVID as potentially changed until verified. |
-| **Q3** | **Exact execution time in Thu night – Sun 16:45 CT window:** `PLAN_1217_thursday.md:36` suggests *"The Friday break"*, while markets close Fri `16:00` – Sun `17:00 CT` and Saturday `09:55–10:20 CT` is guarded for paper reload. | Resolved by Decision 20 (`"i wnat you to do everything; i don't care when, whenever you want to do it"`). | **RESOLVED — Session runs after B7/B8/M4 pass**, outside guard windows, before Sunday `~16:45 CT` ordinary setup (Thursday night after M4 or Friday `16:05` / Sat >10:30 / Sun <15:30 CT). |
+| **Q3** | Exclusive timing | Decision 27 supersedes the previous window. | After successful Friday v45 A1, use §3.2. Never overlap an install. Verify before Sunday A2. |
 | **Q4** | **Write method:** Reviewed session swap tool vs. interactive PowerShell. | Resolved by Decision 20 (`impl_recswap/recswap/record_swap_fe.sh` reviewed by R157). | **RESOLVED — Reviewed session wrapper `bash recswap/record_swap_fe.sh cal_recovery_20261218`** for 17–18 Dec DEMO; §5.2 local PowerShell block retained for emergency / live-VPS owner reference only. |
 | **Q5** | **Backup archive location for the replaced marked `.txt`:** `RECOVERY.md:293` says *"Preserve original files"* and `drills/RUNBOOK_drills_fe.md:160` says *"Preserve the archived original"*, without naming the path; leaving any backup file inside `FastEval50K\` risks colliding with `^DEMO\d*\.` file-set checks (`archive_state_fe.ps1:20`). | Implemented by `record_swap_fe.ps1`. | Archive **outside** `FastEval50K\` in `FastEval50K_archive\cal_recovery_20261218\DEMO<digits>.txt.marked` so `FastEval50K\` retains only the exact 5 canonical files. Sole rename exception: verified guard-interrupted archive (`cal_recovery_20261218_guard1`). |
 | **Q6** | **If B8 recommends `CostPerMicro != 2`:** Calibration ran with `CostPerMicro=2` (`RUNBOOK_cal_fe.md:24`), and Monday's drills hardcode `2.00` (`I157` §3.4). | If B8 selects a `CostPerMicro` other than `2.00`, should Sunday's ordinary setup pause for owner review? | Always compute the **calibration replacement record's** `modelProfit` and `dayPnl` using calibration's configured `2.00` (`RECOVERY.md:296`, matching R3's `closed` log line), and **STOP** before Sunday ordinary setup if B8's recommended `CostPerMicro != 2`. |
 | **Q7** | **Emergency-branch `.manual` release handle parity (`rehearsal_fe/manual_release.ps1` vs. `impl_vpskit/docs/RECOVERY.md:341`):** `rehearsal_fe/manual_release.ps1` opens `.lock` exclusively and checks `.manual.gate` exists (and does not check `recoveryRequired=0`), whereas `impl_vpskit/docs/RECOVERY.md:341` holds **both** `.lock` and `.manual.gate` exclusively and requires the record reconciled first. | If an emergency `.manual` switch is present (`files.manual=1`), do you prefer releasing it locally holding both `.lock` and `.manual.gate` exclusively (§6.2 preferred) or via `box_ps.sh manual_release.ps1` after verifying the replaced record? | Default to **holding both `.lock` and `.manual.gate` exclusively** locally after verifying `recoveryRequired=0` and empty pending fields, and never release via any method without explicit owner direction. |
 | **Q8** | **Real receipt locations & readiness check impact:** `impl_readiness/checks/receipts.py:105, 135` requires `$R` (`cal_fe/run_20261217/`) to contain only the **pre-recovery** `morning_sr_*_final.txt` with `status=RECOVERY`. | Real producer locations documented (I168 §10.2). | M4 writes **`$R/cal_m4_remove_*`** (`cal_m4_remove_check.txt`, `cal_m4_remove_remove.txt`, etc.); swap writes **`bot/impl_recswap/recswap/receipt-*/`** (`expected_replacement.json`, `m4_rows.txt`, `pre_tf.txt`, `pre_sr.txt`, `post_sr.txt`, `post_tf.txt`, `post_rows.txt`). Leave `$R`'s B7/B8 evidence strictly immutable. |
-| **Q9** | **Stale MVID instruction in `NOTES/PLAN_1217_thursday.md:38–41`:** Lines 33–36 defer Friday's FF install to Wed 23 Dec, while lines 38–41 still tell Sunday to use `install_ff/10_loaded_mvid.txt` ("never Thursday's id"). | Confirm Sunday uses Thursday's `install_fe/10_loaded_mvid.txt` (subject to Q1/Q2) and update the stale lines in `PLAN_1217_thursday.md`? | Use Thursday's `install_fe/10_loaded_mvid.txt` (since no Friday FF compile runs) and never point Sunday at a non-existent/stale `install_ff` seed. |
+| **Q9** | Sunday build identity | Decision 27 separates historical calibration from the installed build. | Keep Thursday's v44 seed with the calibration. Use Friday's verified v45 loaded MVID for Sunday flats and any later ordinary startup. |
 | **Q10** | **Non-normal calibration outcome (`RESULT: OWNER DECIDES`, missed entry, zero-fill cancel, or emergency intervention):** `cal_morning.sh` withholds `ALL CHECKS PASSED` and `chain_b8.sh` withholds B8. | Should any non-normal calibration automatically halt progression to Sunday ordinary setup? | **Yes — hard STOP.** Retain the marked record and any `.manual` switch, perform separate manual stopped reconciliation under `RECOVERY.md §§4–5`, and do not proceed to `ord_fe` without verified fees (`RUNBOOK_ord_fe.md:8`). |
 
 ---
 
-## 10. Offline Tool & Synthetic Verification (This Folder Only)
+## 10. Offline tests
 
-- Offline checker: [verify_record_recovery.py](file:///mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_recrec/verify_record_recovery.py) (`plan`, `verify`, `verify-file`; Python 3 stdlib only, exact `Decimal` arithmetic, masked output only).
-- Offline synthetic test suite: [test_verify_record_recovery.py](file:///mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_recrec/test_verify_record_recovery.py).
-- Run offline:
-  ```bash
-  python3 -IB /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_recrec/test_verify_record_recovery.py -v
-  ```
+From `bot/impl_recrec` run `python3 -IB test_verify_record_recovery.py`. The [suite](test_verify_record_recovery.py) uses synthetic fixtures and temporary copies of the supplied private run and B8 report. See [TEST_RESULTS.txt](../../TEST_RESULTS.txt) for the full offline setup. The [checker](verify_record_recovery.py) uses the Python standard library and exact decimal arithmetic.

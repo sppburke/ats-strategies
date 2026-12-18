@@ -10,12 +10,14 @@ open and VBreak2 at midday. It comes in two versions:
   two-level choice): 7.5% of the room to the floor until the floor locks at +$100, then 10%. It keeps its own state files, separate
   from FastEval50K's, and cannot run the evaluation bot's scheduled drills.
 
-**Status (16 Dec 2026).** Not yet trading with real money. Every build is reviewed independently before it is installed, and runs only
-on a simulated DEMO account until the drills pass. FastEval50K v44 is the current evaluation build (v43 + go-live C4, the startup
-connection notice deferred on every start; approved 16 Dec, installed on the test machine on 17 Dec for the flat-account tests and the
-one-micro DEMO calibration); FastFunded50K v5 (= v4 + the same C4 change, approved 16 Dec) is the current funded build, for its single
-Strategy Analyzer check on 18 Dec and its DEMO sessions. Live tools (slot and morning checks over a read-only SSH, hand-off helpers)
-are reviewed and final, for the live host. Next: ordinary DEMO sessions (one micro, then several; "Bot + morning checks"), then the drills
+**Status (18 Dec 2026).** Not yet trading with real money. Every build is reviewed independently before it is installed, and runs only
+on a simulated DEMO account until the drills pass. FastEval50K v44 was installed on 17 Dec; its flat-account tests and the first one-micro
+DEMO calibration passed (fee model verified: 1.88 per round turn, 0.94 per side, charged through cash). The calibration review found
+that v44's ordinary-session cash and order-ID handling would misread the simulated provider's real postings, so FastEval50K v45
+(three rounds, two scoped reviews, required fixes applied) is staged for the 18 Dec install, followed by the calibration record
+recovery, the v45 flat tests and the first ordinary DEMO session on 20 Dec. FastFunded50K v5 is the current funded build; it carries
+the same ordinary cash issue and waits for its own fix before DEMO trading. Live tools (slot and morning checks over a read-only SSH, hand-off helpers)
+are reviewed; the live package is refreshed for v45 before any live install. Next: ordinary DEMO sessions (one micro, then several; "Bot + morning checks"), then the drills
 (connection cut and NinjaTrader restart during DEMO trades). The purchase of the evaluation is the owner's decision. The current
 state, the owner's decisions and the plan are in [STATE.md](STATE.md); it is refreshed at each milestone.
 
@@ -25,7 +27,7 @@ together with all tools and runbooks; v36 also renames the code namespace.
 
 | Folder | What |
 |---|---|
-| [`FastEval50K/`](FastEval50K) | Every build from `v31` (installed 15 Dec) to `v44` (the current build; v43 installed 16 Dec, v44 on 17 Dec); `v35` is the first named FastEval50K. Each with its source, notes (CHANGES, SCENARIOS, ANALYZER, RECOVERY), test harness and compile receipt; where a review required a patch, the reviewed file is kept beside the patched one (`*_as_reviewed.cs`). The reviews are in `reviews/`. |
+| [`FastEval50K/`](FastEval50K) | Every build from `v31` (installed 15 Dec) to `v45` (v43 installed 16 Dec, v44 on 17 Dec; v45 = the final build for the 18 Dec install, with its reviewed rounds 1 and 2); `v35` is the first named FastEval50K. Each with its source, notes (CHANGES, SCENARIOS, ANALYZER, RECOVERY), test harness and compile receipt; where a review required a patch, the reviewed file is kept beside the patched one (`*_as_reviewed.cs`). The reviews are in `reviews/`. |
 | [`FastFunded50K/`](FastFunded50K) | `v1` to `v5` (each the funded transformation of the evaluation build of its day; `v5` = `v4` on v43 + C4 is current, with earlier files kept) and `preset11-reference/` (the funded model, the reference trade chain and payouts it must reproduce). |
 | [`tools/`](tools) | The current tool sets for the test machine: `install_fe/` (installing FastEval50K), `rehearsal_fe/` (flat-account tests, state checks, emergency tools), `cal_fe/` (the DEMO calibration with its automated watch), `install_ff/` (FastFunded50K's Analyzer check), the reviewed deltas (`review_stagev43/`, `review_ffpred/`) and the live-host notes (`impl_livehost/`: Windows VPS setup, installation, read-only verifier); `ord_fe/` and `ord_ff/` (ordinary DEMO sessions), `drills/` (the connection-cut and restart drills, run by the session alone), `session_off/` (the session's DEMO switch-off and row removal after a flat, no-working-order check), `impl_recrec/` and `impl_recswap/` (the post-calibration record recovery and its session-run swap tool), `impl_archive/` (setting aside old DEMO state), `impl_readiness/` and `impl_ffready/` (readiness reviews before live use), `impl_livewatch/` and `impl_livehandoff/` (live slot checks and hand-off helpers) and `impl_vpskit/` (the Saturday VPS kit, with the account-prefix contingency). Older tool generations (`rehearsal/`, `install_1216/`) and their test kits are kept. Scripts, runbooks, pins and tests only; no box evidence. |
 | [`reviews/`](reviews) | Every independent code review, tools review and build report, in order. |

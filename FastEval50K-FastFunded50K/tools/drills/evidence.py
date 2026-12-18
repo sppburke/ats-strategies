@@ -2,6 +2,7 @@
 import json, re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from observations import sampled_cash
 
 def stamp(folder, filename, kind, run, evening):
     lines = (Path(folder) / filename).read_text().splitlines()
@@ -39,6 +40,8 @@ def entry_cash_ready(st, env):
         return True
     series = st.get("cash_series")
     return bool(series and not st.get("cash_invalid") and st["entry_cash"] is not None and
+                sampled_cash(series, env["EVENING"], float(env["PRE_CASH"]), debit, float(env["VERIFIED_RT"]),
+                             None, st["entry"]["seen"], None) and
                 all(abs(float(env["PRE_CASH"]) - cash - debit) <= .005
                     for cash in (st["entry_cash"], series[-1][1])))
 

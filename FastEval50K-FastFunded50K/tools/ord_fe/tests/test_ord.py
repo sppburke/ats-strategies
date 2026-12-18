@@ -12,6 +12,8 @@ from types import SimpleNamespace
 import sunday_fixture
 from fixture import Fixture, ROOT, FIRST, START, MVID, NAME, datetime
 
+import bracket_fixture
+
 HERE = Path(__file__).resolve().parent
 WEEK = """2026-12-18 16:00
 2026-12-19 closed
@@ -41,6 +43,16 @@ class Ordinary(unittest.TestCase):
         (p / "job.sh").write_text('exec /usr/bin/python3 -B stub_box.py "$@"\n')
         (p / "systemctl").write_text('#!/bin/bash\necho "$@" >> units\n')
         (p / "systemctl").chmod(0o700)
+        # Use local synthetic install/calibration roots, keeping the real
+        # adjacent offline recovery and startup parsers.
+        bot = Path(__file__).resolve().parents[2]
+        path = p / "sunday.py"
+        path.write_text(path.read_text().replace('BOT / "impl_recrec"', repr(str(bot / "impl_recrec")))
+                        .replace("BOT = Path(__file__).resolve().parents[1]", "BOT = Path(__file__).resolve().parent"))
+        path = p / "startup_pin.py"
+        path.write_text(path.read_text().replace('Path(__file__).resolve().parents[1] / "impl_readiness/checks"',
+                                               repr(str(bot / "impl_readiness/checks")))
+                        .replace("from kits import", "sys.path.insert(0, str(Path(__file__).parent))\nimport sunday\nfrom kits import"))
         for file in ("controller.py", "box.sh"):
             path = p / file
             text = path.read_text().replace("/mnt/data/orderflox-research/box/watch/findings", str(p/"find"))
@@ -59,21 +71,21 @@ class Ordinary(unittest.TestCase):
         self.assertEqual(p.returncode, code, (args, p.stdout, p.stderr))
         return p.stdout.strip()
 
-    def begin(self, size="1", debit="0.45", week=WEEK, case="ok"):
-        self.f = Fixture(self.root, size, debit)
+    def begin(self, size="1", debit="0.45", week=WEEK, case="ok", rt="1"):
+        self.f = Fixture(self.root, size, debit, rt=rt)
         self.addCleanup(self.f.conn.close)
         self.f.save(START, case)
         (self.root / "week").write_text(week)
-        self.assertIn("disabled", self.call("bash", "row_setup.sh", "run", "50565.08", size, "1", debit, "2"))
+        self.assertIn("disabled", self.call("bash", "row_setup.sh", "run", "50565.08", size, rt, debit, "2"))
         a,b = [json.loads(p.read_text()) for p in sorted(self.root.glob("fp_*.json"))]
         self.assertEqual(a,b)
         props = dict(a)
-        for k, v in dict(DrillOnly=False, DrillAccount="", DrillTimes="", MaxMicros=size, VerifiedRoundTurn="1",
+        for k, v in dict(DrillOnly=False, DrillAccount="", DrillTimes="", MaxMicros=size, VerifiedRoundTurn=rt,
                          CashOnlyEntryPerMicro=debit, CostPerMicro="2").items():
             self.assertEqual(props["PropertyGridEditor"+k], v)
         self.assertEqual(len(self.calls()), 2)
         if START == sunday_fixture.START:
-            sunday_fixture.stage(self.r, self.f)
+            sunday_fixture.transition(self.r, self.f)
         self.call("bash", "schedule.sh", "run", "week")
         self.call("bash", "schedule.sh", "run", "week")
         service, = self.root.glob(".config/systemd/user/*.service")
@@ -183,9 +195,9 @@ class Ordinary(unittest.TestCase):
         book = (ROOT / "RUNBOOK_ord_fe.md").read_text()
         week = book.split("```text\n", 1)[1].split("```", 1)[0]
         self.assertEqual(week, WEEK.split("\n", 1)[1] + "2026-12-25 closed\n")
-        start, day = "2026-12-20T17:02:00", "2026-12-21"
+        start, day = sunday_fixture.START, sunday_fixture.DAY
         with patch("fixture.START", start), patch("fixture.FIRST", day), patch.dict(globals(), START=start):
-            self.begin(week=week)
+            self.begin(week=week, rt="1.88", debit="0.94")
         self.assertEqual(self.poll(), "")
         self.check("morning", day=day)
         self.assertEqual([p.name for p in self.r.glob("2026-*")], [day + "_morning"])
@@ -349,6 +361,17 @@ class Ordinary(unittest.TestCase):
         self.f.note(t, "USD CashValue #2 50574.08 UTC 2026-12-18T14:00:00.0000000Z")
         self.check("morning", reason="idle cash movement")
 
+    def test_entry_reversal_inside_old_allowlist(self):
+        self.begin()
+        self.f.trade()
+        logs = self.f.log
+        i = next(j for j, l in enumerate(logs) if "USD CashValue #1 " in l)
+        original = logs[i]
+        logs[:] = [l.replace("CashValue #2 ", "CashValue #4 ").replace("execution sequence 1", "execution sequence 3")
+                   .replace(" sequence 2, pre-trade", " sequence 4, pre-trade") for l in logs]
+        logs[i+1:i+1] = [original.replace("#1 50573.63", "#2 50574.08"), original.replace("#1 ", "#3 ")]
+        self.check(reason="unexplained cash movement")
+
     def test_trade_posting_restored(self):
         self.begin()
         self.f.trade()
@@ -441,6 +464,10 @@ class Ordinary(unittest.TestCase):
                 ns["switch"](None, None, None, False, None, cc, None, None, None)
 
 
+for variant, expected in bracket_fixture.CASES.items():
+    setattr(Ordinary, "test_bracket_" + variant, bracket_fixture.ordinary_case(variant, expected))
+
+
 def submission_case(fpx, case, reason):
     def test(self):
         self.begin()
@@ -480,6 +507,28 @@ for case, reason in {"stale":"stale heartbeat", "stalled":"heartbeat stalled", "
                      "incomplete":"account or database read", "bad_output":"incomplete check",
                      "timeout":"incomplete check"}.items():
     setattr(Ordinary, "test_"+case, failure(case, reason))
+
+
+def component_case(route, variant, valid):
+    def test(self):
+        self.begin("40" if route in ("split", "partial") else "1", debit="0.94", rt="1.88")
+        self.f.burst(route, variant)
+        if route == "stop" and not variant:
+            self.assertEqual([float(l.split()[5]) for l in self.f.log if " USD CashValue " in l],
+                             [50564.73, 50564.54, 50564.53, 50564.14, 50563.79, 50563.60, 50563.59, 50563.20, 50542.70])
+        report = self.check(reason=None if valid else "unexplained cash movement")
+        self.assertEqual(report["reconciled"], valid)
+        if valid:
+            self.assertEqual(report["dailyMicros"], {"partial": 3, "split": 5}.get(route, 1))
+    return test
+
+
+for route in ("stop", "target", "timed", "slot_end", "split", "partial"):
+    setattr(Ordinary, "test_components_" + route, component_case(route, "", True))
+for variant in ("duplicate", "boundary", "interleaved", "late", "late_entry", "credit", "excess", "short", "restore", "offpath",
+                "reversed", "before_fill", "after_exit", "early_entry", "early_exit", "before_partial"):
+    setattr(Ordinary, "test_components_" + variant, component_case(
+        "split" if variant in ("before_partial", "interleaved") else "stop", variant, variant in ("boundary", "duplicate", "interleaved")))
 
 
 if __name__ == "__main__":

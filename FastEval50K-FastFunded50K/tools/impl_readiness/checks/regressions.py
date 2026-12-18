@@ -20,7 +20,8 @@ from recovery import recovery
 sys.path[:0] = [str(HERE), str(kits.BOT)]
 from cal_fe.evidence import Stop
 from cases import fixture
-from drill_samples import CURRENT, MONDAY, drill_run, ordinary_monday
+import dual_samples as dual
+from drill_samples import CURRENT, MONDAY, archived_ordinary, drill_run
 from samples import CONFIG, ID, RID, b8, fx, put
 
 
@@ -38,48 +39,27 @@ class Archives(unittest.TestCase):
         self.f = fx.Fixture(self.root)
         self.addCleanup(self.f.conn.close)
         self.ord, self.d1, self.d2 = [self.root / k for k in ("run_20261220_one", "run_D1_20261221", "run_D2_20261221")]
-        for path in (self.ord, self.d1, self.d2):
-            path.mkdir()
-        self.b8 = b8(self.root)
+        self.ord.mkdir()
 
     def drill(self, route="open", kind="D1"):
-        folder = self.d1 if kind == "D1" else self.d2
-        drill_run(folder, self.f, kind, route, monday=True)
-        return folder
+        if kind == "D1":
+            self.chain(route, None)
+            return self.d1
+        self.chain("flat", route)
+        return self.d2
 
     def chain(self, first="open", second="open"):
-        prior = ordinary_monday(self.ord, self.f)
-        post = drill_run(self.d1, self.f, "D1", first, monday=True, prior=prior)
-        drill_run(self.d2, self.f, "D2", second, monday=True, prior=post)
+        self.enterContext(dual.synthetic_install(self.root))
+        argv, prior = dual.weekend(self.root, self.f, with_trade=False)
+        self.args = review.arguments(argv)
+        if first is not None:
+            prior = drill_run(self.d1, self.f, "D1", first, monday_prior=prior)
+        if second is not None:
+            drill_run(self.d2, self.f, "D2", second, monday_prior=prior)
 
-    def collect(self, *drills, ordinary_run=False):
-        argv = ["--install", "i", "--flat", "f"]
-        if ordinary_run:
-            argv += ["--ordinary", str(self.ord), MONDAY]
-        for path in drills:
-            argv += ["--drill", str(path)]
-        args = review.arguments(argv)
-        # Pass the same data even to the old collector, which discarded the cost.
-        args.b8 = self.b8
-        with patch("receipts.installed", return_value=(CURRENT, "1217")), patch("receipts.rehearsal",return_value=RID):
-            return review.collect(args)
-
-
-    def calibration(self):
-        folder = self.root / "cal"
-        folder.mkdir()
-        fixture(folder, self.f)
-        for path in folder.iterdir():
-            put(path, kits.read(path).replace(RID, "c"*32).replace("v43", "v44"))
-        return folder
-
-    def combined(self, folder):
-        argv = ["--install", "i", "--flat", str(folder), "--cal", str(folder),
-                "--ordinary", str(self.ord), MONDAY, "--drill", str(self.d2), "--drill", str(self.d1)]
-        args = review.arguments(argv)
-        args.b8 = self.b8
-        with patch("receipts.installed", return_value=(CURRENT, "1216")):
-            return review.collect(args)
+    def collect(self, *drills):
+        self.args.drill = list(drills)
+        return review.collect(self.args)
 
 
 class Regression(Archives):
@@ -105,8 +85,9 @@ class Regression(Archives):
             recovery(root, CURRENT)
 
     def test_r2_d2_cannot_be_first(self):
-        self.drill("flat", "D2")
-        self.assertEqual(self.collect(self.d2)["D2"], review.BAD)
+        self.chain(None, "flat")
+        result = self.collect(self.d2)
+        self.assertEqual((result["O"], result["D2"]), (review.OK, review.BAD))
 
     def test_r2_extra_decision_without_request(self):
         self.chain("flat")
@@ -116,11 +97,11 @@ class Regression(Archives):
     def test_r2_reject_changed_pre_roll_floor(self):
         self.chain()
         path = self.d2 / "pre_first.json"
-        put(path, dict(kits.data(path), floor=-1992))
+        put(path, dict(kits.data(path), floor=-2001))
         # The first PRE and the settings agree with one another but disagree with D1.
         for name in ("pre_baseline.json", "history.before.json"):
             put(self.d2 / name, kits.data(path))
-        alter(self.d2 / "drill.env", "PRE_FLOOR=-1991", "PRE_FLOOR=-1992")
+        alter(self.d2 / "drill.env", "PRE_FLOOR=-2000", "PRE_FLOOR=-2001")
         self.assertEqual(self.collect(self.d1, self.d2)["D2"], review.BAD)
 
     def test_r2_defer_d2_veto(self):
@@ -143,31 +124,33 @@ class Regression(Archives):
             recovery(root, CURRENT)
 
     def test_r2_unmatched_calibration(self):
-        folder = self.calibration()
         self.chain()
-        alter(kits.only(folder,"*_reconcile_CAL_*.txt"), "checks: 172", "checks: 174")
-        self.assertEqual(self.combined(folder)["G3"], review.BAD)
+        alter(kits.only(self.args.cal, "*_reconcile_CAL_*.txt"), "checks: 172", "checks: 174")
+        result = self.collect(self.d2, self.d1)
+        self.assertEqual((result["I"], result["F"]), (review.OK, review.OK))
+        for key in ("C", "O", "G3"):
+            self.assertEqual(result[key], review.BAD)
 
     def test_r2_changed_daily_balance_before_rollover(self):
         self.chain()
         for name in ("history.before.json", "pre_first.json"):
             path = self.d1 / name
             put(path, dict(kits.data(path), dayPnl=1))
-        result = self.collect(self.d1, self.d2, ordinary_run=True)
+        result = self.collect(self.d1, self.d2)
         for key in ("O", "D1", "D2", "HAND", "G3"):
             self.assertEqual(result[key], review.BAD)
 
     def test_r2_unvalidated_predecessor(self):
-        logs, snap = ordinary_monday(self.ord, self.f)
+        logs, snap = archived_ordinary(self.ord, self.f)
         old = logs[4]
         logs[4] = old.replace("validated=True", "validated=False")
         self.assertNotEqual(logs[4], old)
         alter(self.ord / "startup.state", old, logs[4])
         with self.assertRaises(ValueError):
-            ordinary(self.ord, MONDAY, CURRENT, logs, snap)
+            ordinary(self.ord, MONDAY, dual.OLD, logs, snap)
 
     def test_r2_p3_diagnostic_adverse(self):
-        logs, snap = ordinary_monday(self.ord, self.f)
+        logs, snap = archived_ordinary(self.ord, self.f)
         # P3 also searches for adverse service text outside a primary HOLD.
         extra = "2026-12-20 17:04:01.000 audit: order or price connection unavailable"
         logs.insert(-1, extra)
@@ -176,7 +159,7 @@ class Regression(Archives):
             alter(path, key+"=12", key+"=13")
         put(path, kits.read(path)+"log: "+extra+"\n")
         with self.assertRaises(ValueError):
-            ordinary(self.ord, MONDAY, CURRENT, logs, snap)
+            ordinary(self.ord, MONDAY, dual.OLD, logs, snap)
 
     def test_r3_positive_reported_rt(self):
         cfg = dict(CONFIG, VERIFIED="0", DEBIT="-1")
@@ -194,35 +177,41 @@ class Regression(Archives):
             calibration(self.root, self.root, ID, prev)
 
     def test_r3_internal_ordinary_cost(self):
-        prior = ordinary_monday(self.ord, self.f)
+        prior = archived_ordinary(self.ord, self.f)
         cfg = dict(CONFIG, COST="1.99")
         for name in ("settings", "disabled"):
             put(self.ord / (name+".json"), cfg)
         path = self.ord / "attempt.json"
         put(path, dict(kits.data(path), config=cfg))
         with self.assertRaises(ValueError):
-            ordinary(self.ord, MONDAY, CURRENT, *prior)
+            ordinary(self.ord, MONDAY, dual.OLD, *prior)
 
     def test_r3_signed_cost(self):
         self.chain()
-        b8(self.root, cost="1.99")
-        result = self.collect(self.d1, self.d2, ordinary_run=True)
+        b8(self.root, "1.88", "0.94", cost="1.99")
+        result = self.collect(self.d1, self.d2)
         for key in ("O", "B4", "D1", "D2", "HAND", "G3"):
             self.assertEqual(result[key], review.BAD)
 
     def test_r3_signed_rt_without_ordinary(self):
         self.drill("flat")
-        b8(self.root, rt="1.01")
-        self.assertEqual(self.collect(self.d1)["D1"], review.BAD)
+        self.assertEqual(self.collect(self.d1)["D1"], review.OK)
+        # With no ordinary run, the fee check must still compare B8 with D1.
+        isolated = review.arguments(["--drill", str(self.d1), "--b8", str(self.args.b8)])
+        self.assertEqual(review.collect(isolated)["B4"], review.MAN)
+        b8(self.root, rt="1.89", debit="0.94")
+        result = review.collect(isolated)
+        self.assertEqual((result["D1"], result["B4"]), (review.BAD, review.BAD))
 
     def test_r3_no_signed_b8(self):
         self.drill("flat")
-        self.b8 = None
-        self.assertEqual(self.collect(self.d1)["D1"], review.BAD)
+        self.args.b8 = None
+        result = self.collect(self.d1)
+        self.assertEqual((result["D1"], result["B4"]), (review.BAD, review.BAD))
 
     def test_r3_ambiguous_b8(self):
         self.drill("flat")
-        put(self.b8, "RESULT: NOT VERIFIED: incomplete\n"+kits.read(self.b8))
+        put(self.args.b8, "RESULT: NOT VERIFIED: incomplete\n"+kits.read(self.args.b8))
         self.assertEqual(self.collect(self.d1)["B4"], review.BAD)
 
     def test_r4_cal_wrong_current_end(self):
@@ -253,7 +242,7 @@ class Regression(Archives):
 def mutation(scope, pattern, old=None, new=None):
     def test(self):
         if scope == "ordinary":
-            args = ordinary_monday(self.ord, self.f)
+            args = archived_ordinary(self.ord, self.f)
             folder = self.ord
         elif scope == "chain":
             self.chain()
@@ -270,7 +259,7 @@ def mutation(scope, pattern, old=None, new=None):
         else:
             with self.assertRaises((ValueError, OSError, KeyError, Stop)):
                 if scope == "ordinary":
-                    ordinary(folder, MONDAY, CURRENT, *args)
+                    ordinary(folder, MONDAY, dual.OLD, *args)
                 else:
                     recovery(folder, CURRENT)
     return test
@@ -337,9 +326,8 @@ for label, spec in {
 
 class Controls(Archives):
     def test_combined_zero_trade_day(self):
-        folder = self.calibration()
         self.chain()
-        result = self.combined(folder)
+        result = self.collect(self.d2, self.d1)
         self.assertEqual([k for k, v in result.items() if v == review.BAD], [])
         for key in ("C", "F", "O", "D1", "D2", "HAND", "G3"):
             self.assertEqual(result[key], review.OK)
@@ -354,13 +342,19 @@ class Controls(Archives):
 
     def test_monday(self):
         self.chain()
-        result = self.collect(self.d2, self.d1, ordinary_run=True)
+        self.assertEqual(kits.baseline.INSTALL, self.args.install)
+        self.assertNotEqual(CURRENT[1], dual.OLD[1])
+        for folder in (self.d1, self.d2):
+            env = kits.drill.load_env(folder / "drill.env")
+            self.assertEqual((env["BUILD"], env["MVID"]), CURRENT)
+            self.assertEqual(kits.baseline.approved_v45(env), kits.banner(*CURRENT))
+        result = self.collect(self.d2, self.d1)
         for key in ("O", "D1", "D2", "HAND"):
             self.assertEqual(result[key], review.OK)
 
     def test_d2_only_handoff(self):
         self.chain("flat", "open")
-        result = self.collect(self.d1, self.d2, ordinary_run=True)
+        result = self.collect(self.d1, self.d2)
         self.assertEqual((result["D1"], result["D2"], result["HAND"]), (review.OK, review.OK, review.OK))
 
 
@@ -371,11 +365,11 @@ def suite():
 
 
 if __name__ == "__main__":
-    result = unittest.TestResult()
+    suite_result = unittest.TestResult()
     with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
-        suite().run(result)
-    for status, issues in (("ERROR", result.errors), ("FAIL", result.failures)):
-        for test, _ in issues:
-            print(status, test._testMethodName)
-    print("regressions and controls", result.testsRun, "failures", len(result.failures), "errors", len(result.errors))
-    sys.exit(0 if result.wasSuccessful() else 1)
+        suite().run(suite_result)
+    for status, issues in (("ERROR", suite_result.errors), ("FAIL", suite_result.failures)):
+        for failed_case, details in issues:
+            print(status, failed_case._testMethodName)
+    print("regressions and controls", suite_result.testsRun, "failures", len(suite_result.failures), "errors", len(suite_result.errors))
+    sys.exit(0 if suite_result.wasSuccessful() else 1)

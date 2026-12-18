@@ -115,7 +115,56 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 
 ## What runs now and next (Codex lanes only; the agy lane is retired since 17 Dec ~13:08)
 
-**Now (17 Dec 20:55 CT): calibration COMPLETE (B6, B7, B8 FEE MODEL VERIFIED, M4); owner decision 27 "Fix in v45 first": I178 + I179 running.**
+**Now (18 Dec 00:30 CT): ready for Friday. v45 FINAL staged (pin set at 14:35); every tool round deployed and verified (24/24).**
+- v45 FINAL sha256 `6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a` (I178c: R162 required fixes 1-5 + decision 35,
+  failing controls first, no re-review): `bot/review_v45/FastEval50K_v45.cs` = `bot/impl_v45/FastEval50K.cs`; offline compile clean
+  `fasteval_1218v45c` (rounds 1 and 2: `fasteval_1217v45`, `fasteval_1217v45b`; kept as `impl_v45/FastEval50K_r1.cs`, `_r2.cs`).
+  `install_fe/pins.env` keeps `V45=UNREVIEWED_DO_NOT_INSTALL` until Friday 14:35 (after the identity freeze); the only placeholder.
+- Tools DEPLOYED: I177, I180a2, I180b, I180d, I180e, I180f, I180g (readiness fixtures for the v45 drill identity), I181.
+  run_all_suites on the complete deployed state (00:27): ALL 24 rc=0 (readiness 118/0, drills 8/8 with 268 cases).
+- Wake timers (`NOTES/wake_timers_1218.sh`): Fri 14:35 stage, 16:50 install verdict, 17:10 record swap; Sat 10:45 swap fallback; Sun
+  15:30 recovery gate + flats (17:00) + ordinary (~17:40, decision 30); Mon 08:20 monitoring, 14:40 shutdown, 17:40 drills, 19:10 D2
+  gate, 21:30 readiness; Tue 15:30 live decision (owner's go); Wed 14:40 off, 15:25 FastFunded (only if install_ff accepts V45).
+- Friday 14:35 (A0): `python3 -IB install_fe/identity.py freeze` (verify `archive_v44_20261217` SHA256SUMS) -> V45 pin -> `bash
+  install_fe/stage_fe.sh v45` -> A0a (OLD tools, `reconcile.sh RETAINED_ACCOUNT 2026-12-18`, `recovery.py reader`) -> A0b by 15:50 ->
+  stop ats-buildsnap.timer -> arm `bash install_fe/launch_fe.sh --retained-calibration` before 16:00. Missed gate: decision 31 (Monday).
+  ~17:10 from `bot/impl_recswap`: `bash recswap/record_swap_fe.sh cal_recovery_20261218` (exit 0 + the four confirmations); then
+  recreate ats-buildsnap (command in memory `transient-timers-vanish-on-stop`).
+- Later: I179 2.7 item 10 (VPS bundle for v45, C10 manifest mismatch, install_ff V45 predecessor before Wed 23). FastFunded v5 has
+  the same cash-burst bug (I179 decision 8: ask the owner when it becomes relevant).
+
+**Earlier (17 Dec 23:55 CT): all I179 tool rounds deployed; v45 round 3 (R162 fixes + decision 35) running; Friday prep next.**
+- R162 (v45 round 2 review): NOT READY: one owner item (delayed target during the decision-33 recovery -> decision 35) + required fixes
+  1-5. I178c (round 3, `bot/impl_v45c`, parallel lane da) started 23:46: fixes 1-5 + decision 35 + failing controls, NO re-review
+  (owner rule). After it: offline compile, V45 pin in `install_fe/pins.env` (the final sha256), PS 5.1 check of new box scripts.
+- Tools DEPLOYED and verified by run_all_suites: I177, I180b (swap), I180d (ordinary), I180f (readiness), I180a2 (installer/flats; the
+  first I180a was rolled back). DEPLOYED, combined run pending: I181 (bracket IDs in ord_fe/ord_ff/live_eval), I180e (drills + drillrec).
+- Next (session): wake timers + plan texts per I179 §4/§6 (Fri 14:35 stage, 16:00 install, 16:50 verdict, ~17:10 swap, Sat 10:45 fallback,
+  Sun 15:30 recovery reverify, 16:30 A2, 17:00 flats, ~17:40 ordinary admission, Mon monitoring/drills/readiness); repo save.
+
+**Earlier (17 Dec 22:20 CT): v45 final built (decisions 32-34) and under its one scoped review R162; tool rounds partly deployed.**
+- R161 (v45 round 1): NOT READY: fee fix correct, but two inherited v44 behaviours seen in the real log (temporary bracket IDs; one
+  PositionAccount=0 sample vetoing FPX) + an incomplete-burst laxity -> owner decisions 32-34 (all "Fix/Include now"). I178b: v45 final
+  sha256 `9ced66e4d72468a2720c21391d43ec8c8a0e4e0980052a201ef106f8e63ae53c` (impl_v45b), offline compile clean `fasteval_1217v45b`;
+  R162 running (pack `bot/review_v45b`, parallel lane da). Calibration (decision 29) condition met by R161.
+- Tools: DEPLOYED + verified in the combined run: I180b (record recovery + swap; backups `backup_before_recfix_1217`), I180d (ord_fe/ord_ff
+  v45 transition, delayed admission, bursts; `backup_before_ordfix_1217`); DEPLOYED, combined run pending: I180f (readiness dual chain;
+  `backup_before_readyfix2_1217`). ROLLED BACK: I180a (installer/flats: failed in the deployed layout because the session's workspace had
+  stripped install_fe/08_fwd + outclear (code) + dated receipts); I180a2 fixing it in the exact mirror `bot/impl_instflat2` (running).
+  Queued on the one-lane: I181 (bracket temporary IDs in ord_fe/ord_ff/live_eval evaluators, decision 32) -> I180e (drills).
+- Then: V45 pin = 9ced66e4... after R162 (+fixes), PS 5.1 check of new box scripts (state_read_1220.ps1), plans/checklists/wakes
+  (I179 sections 4, 6), repo save. Friday gate 14:35 (else decision 31: Monday).
+
+**Earlier (17 Dec 21:25 CT): v45 weekend plan approved (decisions 28-31, I179 `reports/I179_v45_plan.md`); fix rounds running.**
+- I178 v45 IMPLEMENTED 21:05 (sha d6dac7df..., offline compile clean `fasteval_1217v45`); review R161 running (pack `bot/review_v45`).
+- Queue: one-lane R161 -> I180a_instflat (install_fe + rehearsal_fe) -> I180f_readyfix2 (readiness); parallel lane da I180b_recfix
+  (record recovery + swap; running) -> I180d_ordfix (ord_fe/ord_ff) -> I180e_drillfix (drills + drillrec). Workspaces via `NOTES/mk_ws.sh`.
+- After each: verify old vs new, deploy with backups, `bash NOTES/run_all_suites.sh` (all 24). Then the session: V45 pin after R161 (+ fixes),
+  plans/checklists/wakes per I179 sections 4 and 6 (Fri 14:35 stage, 16:00 install, 16:50 verdict, ~17:10 swap, Sat 10:45 fallback,
+  Sun 15:30 recovery reverify, 16:30 A2, 17:00 flats, ~17:40 ordinary admission, Mon monitoring/drills/readiness). Later: I179 2.7
+  (live/VPS bundle v45, C10 manifest, FastFunded v5 has the same cash bug: owner decision 8 of I179 pending), repo save.
+
+**Earlier (17 Dec 20:55 CT): calibration COMPLETE (B6, B7, B8 FEE MODEL VERIFIED, M4); owner decision 27 "Fix in v45 first".**
 - B8: R149 20:20:49-20:25:20, "RESULT: FEE MODEL VERIFIED: VerifiedRoundTurn=1.88 CashOnlyEntryPerMicro=0.94 CostPerMicro=2"; session
   by-hand check (DB commission/fee 0.0; 50565.08 - 20.50 - 1.88 = 50542.70). R149 §4 finding: DEMO posts each side's 0.94 as four cash
   changes in ~1 ms (0.35/0.19/0.01/0.39); v44's ordinary cash handling sets closeHint on the 2nd component (can block its own timed and
@@ -187,7 +236,7 @@ Next: 14:35 wake (staging v44 per PLAN_1217_thursday.md).
   lanes no longer pin a model or effort (backups `lib/*.before_defaults_1217`). `lib/agy_run_one.sh` refuses with exit 4 (backup
   `.before_retire_1217`).
 
-**Now (16 Dec 21:15 CT).** Lanes in use tonight: Codex da and da2 through the outer-bwrap lanes `lib/agent_run_par_bw.sh` /
+**Earlier (16 Dec 21:15 CT).** Lanes in use tonight: Codex da and da2 through the outer-bwrap lanes `lib/agent_run_par_bw.sh` /
 `lib/agent_run_one_bw.sh` (a stale removable-drive automount broke plain bwrap ~20:30; owner stopped it ~20:42) and agy
 (`lib/agy_run_one.sh`).
 - Deployed tonight (each verified by the session in the offline sandbox; LOG.md 21:00-21:10): tools44 (v44 pinned and staged), the DEMO
@@ -344,6 +393,25 @@ Next: 14:35 wake (staging v44 per PLAN_1217_thursday.md).
    posting; every other cash check stays; then one scoped review; then the v45 install (Friday's 16:00 break) and its tests, then the record
    swap; Sunday's ordinary session runs on v45; the round checks whether the 17 Dec v44 calibration evidence still counts for v45 (if not:
    back to the owner). Session correction: flat tests cannot run Friday evening (market closed until Sunday 17:00); sequence per I179.
+28. 17 Dec ~21:13 order: "Install Fri, swap after (Recommended)": v45 in Friday's 16:00 break over the preserved calibration state
+   (retained-state installer), record swap right after (~17:10; Saturday 10:45 fallback), v45 flat tests Sunday after 17:00.
+29. 17 Dec ~21:13 calibration: "Keep it if R161 confirms (Recommended)": R149 (1.88/0.94/2) stays the fee measurement for v45 if R161
+   confirms the calibration path and record format unchanged; otherwise back to the owner.
+30. 17 Dec ~21:13 Sunday: "Delayed start after flats (Recommended)": A2-A13 from 17:00, then ordinary setup and one enable with a last
+   admission target ~17:40 (before the first eligible signal, ~17:59 bar); if that timing cannot be guaranteed, ordinary moves to Monday evening.
+31. 17 Dec ~21:13 Friday gate missed: "Keep v44 off, install Monday (Recommended)": v44 stays installed and off; v45 in Monday's 16:00
+   break; Sunday's ordinary session and Monday's drills move later.
+32. 17 Dec ~21:48 (R161 §1.1, temporary bracket IDs): "Fix in v45 now (Recommended)": accept an unfilled bracket's switch from its
+   temporary ID to its provider ID only with proven identity (same order, unchanged terms, matching parent and quantity, compatible OCO,
+   zero fills, no competing observation); every unexplained alias still refused. (The evaluators mirror it: round I181.)
+33. 17 Dec ~21:48 (R161 §1.2, isolated PositionAccount drop): "Fix with strict conditions (Recommended)": provisional; blocks exits while
+   any view disagrees; released only after all views agree again for a set confirmation period with no closing order, execution or fill;
+   any other close evidence keeps the veto.
+34. 17 Dec ~21:48 (R161 §2.4/§3, incomplete fee burst): "Include it now (Recommended)": suppression provisional until the debits equal the
+   verified fee; managed dispatch withheld meanwhile; v44's hint restored on expiry or disqualification.
+35. 17 Dec ~23:45 (R162 §1.1, delayed target fill during the decision-33 recovery): "Treat as close evidence (Recommended)": during the
+   provisional recovery window only, a marketable profit-target quote + the observed position drop counts as closing evidence (veto as in
+   v44); target behaviour outside the window unchanged; applied with R162's required fixes 1-5 in one round, failing tests, no re-review.
 
 Thursday 17 Dec: see `NOTES/PLAN_1217_thursday.md` (morning switch-off and B7/B8, the 16:00 FastFunded50K v4 Analyzer check, the owner questions after B8).
 

@@ -1,4 +1,4 @@
-# FastEval50K v44 ordinary DEMO sessions
+# FastEval50K v45 ordinary DEMO sessions
 
 All dates and times are Chicago (CT). This kit is for the owner's simulated DEMO on the NinjaTrader Simulation connection, a7-max, MNQ 03-27. The 20–21 Dec one-micro run ends Monday after the final check, even on a zero-trade day. The multi-micro run ends Wednesday 23 Dec after its final check. Only continuous runs stay enabled across sessions. The strategy has its own safety holds. The checks only observe and report. A check can miss an intratrade problem, and an ordinary HOLD can still allow strategy exits.
 
@@ -18,13 +18,13 @@ the owner before any recovery. Do not repeat a change to obtain evidence.
 
 ## Before creating a row
 
-- Confirm the installed source SHA-256 (reviewed `V44` from `install_fe/pins.env`), the installed Analyzer comparisons, the loaded module ID and the approved flat tests. Use Thursday 17 Dec's v44 and one loaded MVID for flat, calibration, ordinary, both drills and review. Preserve the first Analyzer seed. No recompile before the FastFunded install on Wed 23 Dec. Keep other jobs off the desktop during setup, enable and the checks.
+- Preserve Thursday’s v44 source, loaded MVID, seed receipts, calibration and marked R3. Install reviewed v45 Friday 18 Dec at 16:00 over that stopped state. After successful installation, swap the record before any enable. Require the reviewed V45 SHA-256 in `install_fe/pins.env`, matching source and target TAG 1218, clean compile, snapshot, both Analyzer comparisons, the first-attempt seed and `10_loaded_mvid.txt`. Use this loaded v45 identity for Sunday flats, ordinary runs and drills. Never substitute the disk MVID or reseed. Keep other jobs off the desktop.
 - Finish the stopped calibration reconciliation and the morning evidence review. Record the approved values of `VerifiedRoundTurn`, `CashOnlyEntryPerMicro` and `CostPerMicro`. Cash-only posting is the supported normal path. DEMO charged fees through cash on 15 Dec. Require a positive verified RT, an independently observed pre-exit entry debit between zero and RT, zero execution commissions and fees, and the B8 cost of 2.00. **STOP** on execution-reported charges (`ENTRY=-1`), unknown fees or a missing measurement. Setup refuses the reported-fee route before creating a folder or sending a job. Never infer the debit or cost from a zero commission column.
 - Verify calibration is stopped and its row removed at M4. A successful CAL measurement can still have an unresolved RECOVERY marker. Complete the post-M4 calibration procedure and stopped reconciliation under v44 `RECOVERY.md` §§5–6, including any required record recovery and manual switch resolution, before ordinary setup. Preserve the original 50,565.08 baseline, prior history, gate and lock. This kit never edits those files.
 - Verify a complete flat DEMO view with zero working orders, current cash and record matching reviewed history, both services connected, active contract and Central clocks. Verify 270 existing rows, all disabled, no legacy or calibration strategy row, only the expected disabled VORB Open on DEMO. Keep settings, connection and account fixed. No other orders or enabled row.
 - Use the user manager that runs the watcher. Verify its timers persist while logged out and the session has the usual `box/watch/wait_finding.sh` waiter armed. The watcher consumes files named `FINDING_*`. Re-arm the waiter after handling each batch.
 
-## Sunday re-verification before setup
+## Sunday re-verification before A2, 15:30–16:05
 
 Keep the platform open under decision 20. From the original session record identify the one `bot/impl_recswap/recswap/receipt-*/` created by the successful swap. Require its exit 0 and all four lines ending in `VERDICT RECORD_RECOVERY: PASS`. The wrapper prints that verdict to the session. File presence or directory order cannot establish success. Set `SWAP_RECEIPT` to that exact directory basename including `receipt-`. Stop on ambiguity. Never rerun the swap for this check.
 
@@ -69,41 +69,78 @@ tail -1 "$FRESH/verification.txt"
 
 Require the new exit 0 and exact `VERDICT RECORD_RECOVERY: PASS`. Verify Sunday timestamps, all runs stopped, no manual switch, settled cash, full order and execution terms against B7, and the complete 270-row disabled inventory including the single DEMO VORB Open. Any missing receipt, conflict or unresolved posting blocks setup.
 
-## One-micro start
+## Sunday flats and post-A13 verification
 
-Use a fresh run directory for each switch-on. In the commands below `O` is the absolute path of this kit after deployment. Set `RT`, `ENTRY`, `COST` from the signed-off B8 calibration evidence. Set `WEEK` to the absolute path of the checked 19–25 Dec calendar below. No settings come from key files. On Sunday 20 Dec allow at least the measured 7m40s for setup plus time for verification. Complete disabled-row setup and scheduling before the 17:00 reopen. Reserve 17:02 for supervised enable.
+Use the dedicated v45 recovered-record checklist and helper. Stop if either is unavailable or any A-step failed. Keep the underlying Sunday `1220` receipts linked to Friday’s `1218` readiness receipts. At 16:30 prepare only the disabled empty-schedule flat row at size 1, DrillOnly true, unknown fees, original start 50565.08. From 17:00 supervise the reopen, fresh prices and first completed new-date bar. Complete A3–A13 in full. Keep the two full run IDs, all verdicts and the full-ID connection diagnostics.
+
+- The first three stopped runs are Thursday’s two v44 flats and the marked v44 R3 at its original offset. Its frozen log, heartbeat and recovery plan must match the accepted calibration. The installed replacement still carries Dec 18, confirmed profit −22.38 and model and daily profit −22.50.
+- A4 on v45 R1 performs the **only** Dec 18 → Dec 21 rollover. Require the prior confirmed close, four Dec 21 dates, confirmed and model profit −22.38, day P&L 0, floor −2000, room 1977.62 and cash 50542.70. Require the manual handoff, clean record, stopped R1 with the expected manual HOLD, A9 reconciliation and the one A10 locked release.
+- A11 restarts cleanly as v45 R2. Require A12 stopped, clean, no switch and frozen R2 heartbeat, A12b reconciliation and A13 removal. Neither R2 nor Sunday ordinary repeats the rollover. No additional start, trading, fill, order, unexplained cash movement or other intervention is permitted.
+
+Verify the installed primary and secondary trading-hours names and actual bar alignment before relying on 17:59. The reviewed v45 source adds a 59-minute series, uses OnBarClose and calls `OnStrategy6Bar` for BarsInProgress 1. Its `m + 1` test permits the first eligible close. With both series on CME US Index Futures ETH and the secondary session anchored at 17:00 CT, that close is 17:59 CT. Check the actual template, session boundary, bar timestamps and clocks independently. The code cannot observe chart alignment offline. If unverified, defer. Set `FIRST_CLOSE` only after that check, to `2026-12-20T17:59:00`. Set `FLAT` to the private directory of accepted install-tagged receipts. Verify from the original settlement that no manual closing orders filled. Retain the independently saved mapping as `MANUAL_IDS` (the cancelled baseline limit had no fill, so this run requires `{}`).
+
+After A13, about 17:25, make a second independent read with empty SINCE. Require five stopped runs, the unchanged A12 log and heartbeat, the rolled record, exactly 12 terminal orders and seven executions with unchanged terms, no position, settled cash and 270 disabled rows. Never overwrite the pre-A2 verification or apply its R3 heartbeat check to R2.
 
 ```bash
-B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot
-O="$B/ord_fe"
-R="$O/run_20261220_one"
-ONE="$R"
 MVID=$(cat "$B/install_fe/10_loaded_mvid.txt")
+PACKET="$FRESH/run_20261220_one"
+P="$PACKET/transition"
+mkdir -m 700 "$PACKET" "$P"
 sha256sum --check --status "$FRESH/approved.sha256"
-bash "$O/row_setup.sh" "$R" 50565.08 1 "${RT:?}" "${ENTRY:?}" "${COST:?}"
-(set -C; cat "$EXPECTED" > "$ONE/expected_replacement.json")
-(set -C; cat "$DETAIL" > "$ONE/cal_reconcile.txt")
-cmp "$EXPECTED" "$ONE/expected_replacement.json"
-cmp "$DETAIL" "$ONE/cal_reconcile.txt"
+install -m 600 "$EXPECTED" "$PACKET/expected_replacement.json"
+install -m 600 "$DETAIL" "$PACKET/cal_reconcile.txt"
+install -m 600 "${MANUAL_IDS:?}" "$PACKET/manual_ids.json"
+printf '%s\n' "$MVID" 'CME US Index Futures ETH / CME US Index Futures ETH' "${FIRST_CLOSE:?}" > "$PACKET/first_signal.txt"
+install -m 600 "$POST_SR" "$POST_TF" "$POST_ROWS" "$P/"
+install -m 600 "${FLAT:?}"/1218_flat_{configure,press_ok}.txt "$P/"
+install -m 600 "$FLAT"/1218_sr_a{4,7,8,11,12}_*.txt "$P/"
+install -m 600 "$FLAT"/1218_a{5,9,12b}_reconcile_*.txt "$P/"
+install -m 600 "$FLAT"/1218_a{6_manual_on,10_release,13_remove}_*.txt "$P/"
+bash "$B/drills/box_ps.sh" "$H/state_read.ps1" 90 "" > "$P/post_sr.txt"
+bash "$O/box.sh" "$H/tabs_full.py" > "$P/post_tf.txt"
+bash "$O/box.sh" "$H/fp_5_remove_old_check.py" > "$P/post_rows.txt"
+python3 -IB "$H/runs_check.py" "$P/post_sr.txt" > "$FRESH/post_stops.txt"
+grep -Fxq 'ALL RUNS STOPPED (5 runs)' "$FRESH/post_stops.txt"
+python3 -IB "$O/sunday.py" "$PACKET" > "$FRESH/binding.txt"
+cat "$FRESH/binding.txt"
 ```
 
-1. Check for `ROW READY (disabled) DEMO`. Both property readbacks must pass. Verify the top row is disabled and review `settings.json` against the evidence. Check the empty drill fields, DrillOnly false, AccountStartBalance, size and fees. Keep the row unchanged. On failure stop and check the actual row and dialogs with the owner. Never blindly rerun setup.
-2. Before scheduling, save the owner's independently verified manual closing IDs as `$ONE/manual_ids.json` (private mode 0600). Use a JSON object mapping each closing order ID string to its execution ID string. Use `{}` only after independently confirming no manual fills against the prior settlement. The cancelled baseline limit has no fill. It is mandatory before scheduling and again before final ORD. Keep it unchanged. Scheduling binds the plan, CAL detail and manual IDs in `sunday.json`. Verify that binding before enable. Run `bash "$O/schedule.sh" "$R" "$WEEK"`. Record the exact printed unit name in `timer`, including `.timer` and omitting the word `active`. Check the displayed schedule and `systemctl --user list-timers 'ats-ord-*'`. Monday 21 Dec must be the first scheduled date. The timer cannot submit a job without a successful startup pin.
-3. Start in the first scheduled evening session, after the 17:00 reopen and the first new trading-date bar, with time for the full enable scan before the first night signal. Aim for 17:02. No activity on that trading date may precede the startup baseline. Run `bash "$O/enable_row.sh" "$R" "$MVID"` once under supervision. It makes one enable attempt. Only the complete approved Order Confirmation interruption permits acknowledging that exact notice. The calibration refusal blocks any rollback switch-off. A fresh full inspection requires row 1 enabled and all other rows disabled.
-4. Require `ROW ON DEMO, running state verified`. Immediately save the complete masked startup read below. Startup also reads the account, database, full strategy history, record and advancing heartbeat. Before accepting the pin, require the exact prior marked stop, v44, the plan’s inventory (7 executions and 12 or 13 orders, all IDs and preserved CAL terms), settled cash and 21 Dec rollover. Confirm rolled floor, confirmed and model profit, zero daily P&L, trading status and no new orders or fills. It saves the initial cash and floor and digests of the run ID, prior inventory and startup history. Compare the opening evidence with the reviewed prior settlement. The startup log prints only part of the configuration. Both setup readbacks remain necessary for cost, entry debit and DrillOnly.
-5. Any uncertain enable, startup failure, missing pin or failed capture means the row may already be on. Follow the stop rule immediately. Preserve the run folder and establish actual exposure, orders and the enabled state. Never repeat the click or acknowledge a different dialog. Do not advance to the next size.
+Require `POST FLAT VERIFIED` with a digest. Check every result against the original private receipts. Keep every stage and underlying reconciliation. If the remaining time is insufficient, take the Monday fallback before dispatch.
+
+## One-micro start
+
+On Sunday 20 Dec only after successful A13 and the second verification, allow at least the measured 7m40s plus time for both readbacks and scheduling. Target disabled setup around 17:30. Use the checked 19–25 Dec calendar below as `WEEK`. Confirm B8 on this Simulation feed before using the values below.
+
+```bash
+R="$O/run_20261220_one"
+ONE="$R"
+sha256sum --check --status "$FRESH/approved.sha256"
+bash "$O/row_setup.sh" "$R" 50565.08 1 1.88 0.94 2
+cp -a "$PACKET"/. "$ONE"/
+cmp "$EXPECTED" "$ONE/expected_replacement.json"
+cmp "$DETAIL" "$ONE/cal_reconcile.txt"
+python3 -IB "$O/sunday.py" "$ONE" | cmp - "$FRESH/binding.txt"
+```
+
+1. Require `ROW READY (disabled) DEMO`, both property readbacks, disabled top row and matching `settings.json`. Verify MaxMicros 1, empty drill fields, DrillOnly false, original AccountStartBalance and the three fee and cost inputs. On failure preserve the actual state and consult the owner. Never blindly rerun setup.
+2. Run `bash "$O/schedule.sh" "$R" "$WEEK"`. Scheduling binds the Dec 18 plan, CAL terms, private manual IDs, v45 install and accepted flat evidence in `sunday.json`. Verify Monday 21 Dec is first, the four times below, the exact printed unit `ats-ord-c0be648cacc1.timer`, enabled and active status and `systemctl --user list-timers 'ats-ord-*'`. No timer job can dispatch without a successful pin. Keep `manual_ids.json` private (0600) and unchanged through final ORD.
+3. Admit from 17:30 until **before 17:40 CT** on Sunday. Start with margin for both guards. Run `bash "$O/enable_row.sh" "$R" "$MVID"` **once** under supervision. The controller rechecks the transition and loaded module. Only the exact approved Order Confirmation interruption permits acknowledgment. Rollback switch-off stays blocked. Require a fresh inspection of row 1 on and every other row off.
+4. Require `ROW ON DEMO, running state verified`. START checks the raw R3 and post-flat prefixes, clean immediate R2 stop, exactly one current v45 banner, unchanged balances, database and account inventory, zero new orders or fills, full log and advancing heartbeat. Immediately capture startup below. Compare the opening evidence with the reviewed settlement. The log alone cannot establish entry debit, cost or DrillOnly.
+5. A timeout, uncertain switch, failed START, missing pin or failed capture means the row may be on. Preserve the folder, establish actual exposure and orders, and follow the stop rule immediately. Never retry the click or acknowledge another dialog.
+
+The four desktop caps in seconds are 220 for enable, 20 for confirmation, 100 for inspection and 90 for START. Each has 115 seconds of outer allowance plus a 10-second controller guard. Allow 10 seconds for notice recognition and 180 seconds after START for capture, startup ID, P3 and supervision. Total 1120 seconds against 1140 seconds at the cutoff. Admission checks the clock again after the guard. The controller refuses a result past its deadline. These are ceilings, with no reduced scan coverage or shortened heartbeat interval. Do not dispatch if clock uncertainty, delays or expected runtime could exhaust the margin.
 
 ### Sunday startup read for D1 P3
 
-Use the drill wrapper with empty SINCE. Keep the read and full run ID private. The readiness adapter calls the ordinary evaluator's existing `digest()` on the full `hb2.run` before passing it to the connection diagnostic.
+Use the drill wrapper with empty SINCE. Keep the read and full run ID private. The offline check binds the complete ID and startup prefix to the START pin, attempt, settings, transition and installed identity. Require P3 complete and active monitoring before the first signal.
 
 ```bash
 umask 077
-(set -C; bash "$B/drills/box_ps.sh" "$B/rehearsal_fe/state_read.ps1" 90 "" > "$ONE/startup.state") || exit 3
+(set -C; timeout -k 5 115 bash "$B/drills/box_ps.sh" "$B/rehearsal_fe/state_read.ps1" 90 "" > "$ONE/startup.state") || exit 3
 PRIOR_STARTUP="$ONE/startup.state"
-PREV_RUN=$(python3 -IB "$O/startup_pin.py" "$ONE" "$MVID") || exit 3
+PREV_RUN=$(timeout 15 python3 -IB "$O/startup_pin.py" "$ONE" "$MVID") || exit 3
 PREV_ROUTE=ordinary
-python3 -I "$B/cal_fe/diag_conn.py" "$PRIOR_STARTUP" "$PREV_RUN" || exit 3
+timeout 15 python3 -IB "$B/cal_fe/diag_conn.py" "$PRIOR_STARTUP" "$PREV_RUN" || exit 3
 ```
 
 Require exit 0 throughout. Retain this `PRIOR_STARTUP` and full `PREV_RUN` for D1 P3 and `PREV_ROUTE=ordinary`. The stopped read serves a separate purpose. For D2 P3 use D1's pre-fault `sr_*.txt` with the successful `clean_restart` verdict and D1's full run ID.
@@ -131,7 +168,7 @@ The trading date begins the prior evening at 17:00 CT, including Sunday night fo
 | open · VORB | 08:45 through before 10:30 | 11:15 | 11:20 |
 | midday · VBreak2 | 11:30 through before 14:15 | 14:30 | 14:35 |
 
-The v44 minute offsets are relative to 17:00. See `FastEval50K.cs` lines 33–44, 2605–2614, 2870–2874, 4193, 4305 and 4353. Signal bars use `m + 1`. The entry cutoff is the earlier of the slot cutoff and session end minus 30 minutes. The deadline is the earlier of slot flat and session end minus one minute. Skip a slot with no eligible bar. Check five minutes after each effective deadline. Morning at the night boundary defers through the inclusive guard. The last check of each open date runs ORD even with zero trades. For example, a 12:15 close yields a midday cutoff at 11:45, flat at 12:14 and check at 12:19.
+The v45 minute offsets are relative to 17:00. See `FastEval50K.cs` slot constants, `Clock` and `OnStrategy6Bar`. Signal bars use `m + 1`. The entry cutoff is the earlier of the slot cutoff and session end minus 30 minutes. The deadline is the earlier of slot flat and session end minus one minute. Skip a slot with no eligible bar. Check five minutes after each effective deadline. Morning at the night boundary defers through the inclusive guard. The last check of each open date runs ORD even with zero trades. For example, a 12:15 close yields a midday cutoff at 11:45, flat at 12:14 and check at 12:19.
 
 The persistent systemd user timer in `~/.config/systemd/user` runs an absolute-path local poll each minute. No desktop traffic while waiting. The poll takes a lock, claims one directory per trading date and slot, and runs each due job once. A start three minutes or more after the guard-adjusted due time reports a missed check with no late box read. An interrupted claim reports attention on the next poll. If the manager was down, the next activation also reports missed slots. Old claims and failures never trigger repeat box attempts. A manual `bash "$O/reconcile.sh" ORD "$R" YYYY-MM-DD` uses the same final-check claim and runs only when due. Verify the dated summary and finding. An already handled or future check is a no-op.
 
@@ -151,7 +188,7 @@ Each check leaves `$R/YYYY-MM-DD_slot/due.json`, a single-line `summary.txt` and
 
 Each check requires the full history of the current run with the pinned startup, no stop, no manual or drill transition, no HOLD or other safety fault and no adverse connection history. Only the documented Connecting/Connecting startup pair may be deferred, with both live services Connected and one clearance. The calibration exception for an overnight timeout never applies. Two heartbeat samples at least seven seconds apart must advance, be fresh within 60 seconds with two seconds of forward tolerance, and show completed, stateOk and validated true with held, manualHold and recoveryRequired false. Check the 17 record fields, all four dates and the successful trading session. The complete account scan checks both reads of material fields, terminal orders, no open position and the connected Simulation row.
 
-The ledger covers every reservation through retirement, including multiple signals, individual fills, protection by entry execution ID, FPX outcomes, final cash postings, configured fees and the model result. The daily ORD check repeats the complete view and database read and independently calculates signed MNQ proceeds at two dollars per point. Cash deducts the verified round turn per filled micro. Model and daily profit deduct CostPerMicro. Cash-only mode requires zero execution charges and evidence for the configured entry debit. Ambiguous evidence needs owner review. At rollover model profit starts at confirmed profit, daily profit resets and the floor advances under v44 BeginDay.
+The ledger covers every reservation through retirement, including multiple signals, individual fills, protection by entry execution ID, FPX outcomes, final cash postings, configured fees and the model result. The daily ORD check repeats the complete view and database read and independently calculates signed MNQ proceeds at two dollars per point. Cash deducts the verified round turn per filled micro. Model and daily profit deduct CostPerMicro. Cash-only mode requires zero execution charges and evidence for the configured entry debit. Ambiguous evidence needs owner review. At rollover model profit starts at confirmed profit, daily profit resets and the floor advances under v45 BeginDay. A4 already performed this rollover for Sunday. For split fees require each consecutive debit burst within 5 ms of its first change, bounded by filled quantity, complete entry before exit, complete exit after closing executions, then gross settlement. Unchanged readings do not extend the window. A correction never excuses unexplained movement.
 
 ## Monday 21 Dec shutdown and D1 handoff
 
@@ -159,7 +196,7 @@ This shutdown also applies on a zero-trade day. No size increase on Monday.
 
 ### Monday initialization in each fresh shell
 
-Repeat this offline startup comparison before morning monitoring and at the 14:40 wake. Always use Sunday’s saved `startup.state`. Never recapture startup on Monday. Require the exact timer, active and enabled, and the verified v44 MVID and full run ID. Keep the ID private.
+Repeat this offline startup comparison before morning monitoring and at the 14:40 wake. Always use Sunday’s saved `startup.state`. Never recapture startup on Monday. Require the exact timer, active and enabled, and the verified v45 loaded MVID and full run ID. Keep the ID private.
 
 ```bash
 set +x
@@ -191,9 +228,19 @@ python3 -IB "$B/cal_fe/diag_conn.py" "$PRIOR_STARTUP" "$PREV_RUN" || exit 3
 
 End the ordinary procedure here. The drill runbook’s **D1-0** owns directory preparation, the one-time archive copy, P6 and PRE. Never build the archive from the PRE being checked.
 
+## Monday-evening fallback
+
+If Sunday timing or alignment cannot be guaranteed, defer before any enable attempt. A possible dispatch, any `attempt.json`, or an unresolved row or exposure blocks this route. Retire only the unused Sunday timer if created. Resolve any disabled row under the owner's instructions before preparing another. Preserve the Sunday receipts. Require completed Sunday A2–A13 and post-flat verification. A skipped, incomplete or failed flat test requires a newly dated plan.
+
+For Monday 21 Dec make a fresh private copy of the verified packet named `run_20261221_one`. After 15:00 and before 17:00 repeat the three post-flat reads as `transition/monday_sr.txt`, `monday_tf.txt` and `monday_rows.txt`. Require the same R2 freeze, clean Dec 21 record, no new activity and the same complete 270-row and 12/7 inventories. Recheck alignment for Monday and update the copy’s `first_signal.txt` with the verified `2026-12-21T17:59:00` close. Run the packet verification again and keep its new digest separately. Use the one-micro setup and comparison above with this packet and digest, a fresh `$O/run_20261221_one` and a seven-day calendar starting Dec 22. Verify the new absolute-path timer name. Admit once after the first new-date bar, from 17:02 until before 17:40. Ordinary now performs the separate Dec 21 → Dec 22 rollover. Capture and verify this run's startup and P3 before the signal.
+
+Monitor Tuesday Dec 22 at the same four times, using that new folder, timer and Tuesday archive. Repeat shutdown and removal after actual Tuesday reconciliation. Rebind drill dates, wakes, readiness and later qualification together. Obtain renewed dated drill consent. Do not carry Monday-only delegation forward or backdate receipts. If Friday's gate was missed, installation moves to Monday's break and the entire sequence shifts. The Friday-tagged transition in this kit must then stay blocked pending the corresponding new installation, swap, flat and calendar bindings.
+
 ## Change from 1 to 40
 
 Report the result in the session. Require a clean one-micro trading day with an actual completed one-micro trade, every scheduled OK, successful daily ORD, no unresolved findings and the complete Monday shutdown and D1 handoff above before increasing size. A zero-trade day still requires shutdown and cannot qualify a size increase.
+
+For the Sunday route require completed D1 and D2 settlement, restored chart and timers, and positive confirmation of the same loaded v45 module after restart. The disk DLL alone is insufficient. Recheck the original fees and baseline. On Tuesday 22 Dec use a fresh seven-day calendar starting Wednesday Dec 23. Before scheduling save a private `first_signal.txt` with the loaded MVID, identical checked template pair and independently verified Tuesday close as above. Target 17:02 after the first new-date bar. Repeat the full startup ID check and P3 with the multi folder.
 
 The session repeats the preconditions, creates a fresh run folder ending in `_multi`, sets up the disabled row with `40` in place of `1`, supplies all three reviewed arguments again, installs a fresh calendar and enables at the next fresh session. Save the new folder as `MULTI="$R"` and the new exact timer name as `multi_timer`. Keep the original baseline and history. Immediately after the verified multi-micro enable, capture its own startup once with `(umask 077; set -C; bash "$B/drills/box_ps.sh" "$B/rehearsal_fe/state_read.ps1" 90 "" > "$MULTI/startup.state") || exit 3`. No drills are part of this kit.
 

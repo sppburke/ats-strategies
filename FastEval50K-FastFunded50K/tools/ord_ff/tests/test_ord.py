@@ -16,6 +16,9 @@ from types import SimpleNamespace
 from fixture import (Fixture, ROOT, FIRST, START, MVID, NAME, OTHER_NAME, BASE_CASH,
                      BASE_EXEC, BASE_ORDERS, datetime, timedelta)
 
+sys.path.append(str(ROOT.parent / "ord_fe/tests"))
+import bracket_fixture
+
 HERE = Path(__file__).resolve().parent
 WEEK = """2026-12-18 16:00
 2026-12-19 closed
@@ -66,16 +69,16 @@ class OrdinaryFunded(unittest.TestCase):
 
     def begin(self, size="1", debit="0.45", week=WEEK, case="ok", account_arg="DEMO",
               account=NAME, extra_accounts=(), start_balance=BASE_CASH, fresh=False,
-              opening_cash=None, opening_floor=None, strategies=None, emit_reminder=True):
+              opening_cash=None, opening_floor=None, strategies=None, emit_reminder=True, rt="1"):
         self.history = "other" if fresh else "dec15"
         self.f = Fixture(self.root, size, debit, account=account, extra_accounts=extra_accounts,
                          start_balance=start_balance, fresh=fresh, opening_cash=opening_cash,
-                         opening_floor=opening_floor, strategies=strategies, emit_reminder=emit_reminder)
+                         opening_floor=opening_floor, strategies=strategies, emit_reminder=emit_reminder, rt=rt)
         self.addCleanup(self.f.conn.close)
         self.f.save(START, case)
         (self.root / "week").write_text(week)
         bal = f"{start_balance:.2f}" if start_balance != int(start_balance) else str(int(start_balance))
-        self.assertIn("disabled", self.call("bash", "row_setup.sh", "run", account_arg, bal, size, "1", debit, "2"))
+        self.assertIn("disabled", self.call("bash", "row_setup.sh", "run", account_arg, bal, size, rt, debit, "2"))
         a, b = [json.loads(p.read_text()) for p in sorted(self.root.glob("fp_*.json"))]
         self.assertEqual(a, b)
         props = dict(a)
@@ -83,7 +86,7 @@ class OrdinaryFunded(unittest.TestCase):
         self.assertNotIn("PropertyGridEditorFunded", props)
         self.assertNotIn("PropertyGridEditorFundedVersion", props)
         for k, v in dict(DrillOnly=False, DrillAccount="", DrillTimes="", DrillSide="0", ProfitTarget="3000",
-                         MaxMicros=size, VerifiedRoundTurn="1", CashOnlyEntryPerMicro=debit, CostPerMicro="2").items():
+                         MaxMicros=size, VerifiedRoundTurn=rt, CashOnlyEntryPerMicro=debit, CostPerMicro="2").items():
             self.assertEqual(props["PropertyGridEditor" + k], v)
         self.assertEqual(self.calls(), ["fp_3_inspect_on.py", "fp_1_configure_v18.py", "fp_2_press_ok_v18.py"])
         sched = self.call("bash", "schedule.sh", "run", "week")
@@ -287,6 +290,17 @@ class OrdinaryFunded(unittest.TestCase):
         self.f.note(t, "USD CashValue #1 50000 UTC 2026-12-18T14:00:00.0000000Z")
         self.f.note(t, "USD CashValue #2 50574.08 UTC 2026-12-18T14:00:00.0000000Z")
         self.check("morning", reason="idle cash movement")
+
+    def test_entry_reversal_inside_old_allowlist(self):
+        self.begin()
+        self.f.trade()
+        logs = self.f.log
+        i = next(j for j, l in enumerate(logs) if "USD CashValue #1 " in l)
+        original = logs[i]
+        logs[:] = [l.replace("CashValue #2 ", "CashValue #4 ").replace("execution sequence 1", "execution sequence 3")
+                   .replace(" sequence 2, pre-trade", " sequence 4, pre-trade") for l in logs]
+        logs[i+1:i+1] = [original.replace("#1 50573.63", "#2 50574.08"), original.replace("#1 ", "#3 ")]
+        self.check(reason="unexplained cash movement")
 
     def test_trade_posting_restored(self):
         self.begin()
@@ -762,6 +776,10 @@ class OrdinaryFunded(unittest.TestCase):
         self.check(reason="missing entry reconciliation")
 
 
+for variant, expected in bracket_fixture.CASES.items():
+    setattr(OrdinaryFunded, "test_bracket_" + variant, bracket_fixture.ordinary_case(variant, expected))
+
+
 def submission_case(fpx, case, reason):
     def test(self):
         self.begin()
@@ -801,6 +819,28 @@ for case, reason in {"stale": "stale heartbeat", "stalled": "heartbeat stalled",
                      "incomplete": "account or database read", "bad_output": "incomplete check",
                      "timeout": "incomplete check"}.items():
     setattr(OrdinaryFunded, "test_" + case, failure(case, reason))
+
+
+def component_case(route, variant, valid):
+    def test(self):
+        self.begin("40" if route in ("split", "partial") else "1", debit="0.94", rt="1.88")
+        self.f.burst(route, variant)
+        if route == "stop" and not variant:
+            self.assertEqual([float(l.split()[5]) for l in self.f.log if " USD CashValue " in l],
+                             [50564.73, 50564.54, 50564.53, 50564.14, 50563.79, 50563.60, 50563.59, 50563.20, 50542.70])
+        report = self.check(reason=None if valid else "unexplained cash movement")
+        self.assertEqual(report["reconciled"], valid)
+        if valid:
+            self.assertEqual(report["dailyMicros"], {"partial": 3, "split": 5}.get(route, 1))
+    return test
+
+
+for route in ("stop", "target", "timed", "slot_end", "split", "partial"):
+    setattr(OrdinaryFunded, "test_components_" + route, component_case(route, "", True))
+for variant in ("duplicate", "boundary", "interleaved", "late", "late_entry", "credit", "excess", "short", "restore", "offpath",
+                "reversed", "before_fill", "after_exit", "early_entry", "early_exit", "before_partial"):
+    setattr(OrdinaryFunded, "test_components_" + variant, component_case(
+        "split" if variant in ("before_partial", "interleaved") else "stop", variant, variant in ("boundary", "duplicate", "interleaved")))
 
 
 if __name__ == "__main__":

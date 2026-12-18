@@ -31,6 +31,8 @@ GUID = r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}"
 PINS = {
     "v43": "f46772fdca325e93d6ee8f8d72426de4a0f1bffe366b3060cf0edd76379ea37b",
     "v44": "5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4",
+    # Session replaces this only after R161 confirms the calibration and record contract.
+    "v45": "PENDING_R161_APPROVED_SHA256",
 }
 
 
@@ -43,6 +45,11 @@ def number(value):
     v = Decimal(str(value))
     need(v.is_finite())
     return v
+
+
+def represented(value, expected):
+    """Round-trip doubles in durable record fields only. Never round a ledger delta."""
+    need(abs(number(value) - number(expected)) < Decimal("1e-9"))
 
 
 def unique(pairs):
@@ -155,7 +162,8 @@ def ticks(value):
 
 def constants():
     # demo_reconcile2 has module-level DB/UI access. Read only these literal assignments.
-    names = {"BASE_CASH", "BASE_INSTRUMENT", "BASE_EXEC", "BASE_ORDERS", "TERMINAL", "DBSTATE"}
+    names = {"BASE_CASH", "BASE_INSTRUMENT", "BASE_EXEC", "BASE_ORDERS", "TERMINAL", "DBSTATE",
+             "BASE_EXEC_TERMS", "BASE_ORDER_TERMS", "BASE_EXEC_EXTRA", "BASE_ORDER_EXTRA"}
     tree = ast.parse(read(ORD / "demo_reconcile2.py"))
     return {n.targets[0].id: ast.literal_eval(n.value) for n in tree.body
             if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)
@@ -218,7 +226,7 @@ def segment(logs, rid, expected, stopped):
     lo = max((i + 1 for i, s in enumerate(logs[:start]) if grammar.g_st(s)), default=0)
     pre, rows = logs[lo:start], logs[start:end]
     need(pre and rows and pre[-1][24:] == expected)
-    need([s[24:] for s in pre + rows if s[24:].startswith("FastEval50K v")] == [expected])
+    need([s[24:] for s in pre + rows if grammar.low(s).startswith("fasteval50kv")] == [expected])
     need(not any(grammar.g_su(s) for s in pre + rows[1:]))
     need([grammar.g_ws(s)[1] for s in rows if grammar.g_ws(s)] == [rid])
     need(not any(grammar.g_st(s) for s in rows[:-1]))
@@ -231,7 +239,7 @@ def startup(rows, build, scheduled):
     need(not grammar.conn_problems(rows, scheduled=scheduled))
     need(not any(grammar.low(s).startswith(("hold:", "additionalsafetyfault:")) for s in rows))
     deferred = any(grammar.CC_RE.fullmatch(s) for s in rows)
-    need(not (scheduled and build != "v44" and deferred))
+    need(not (scheduled and build not in ("v44", "v45") and deferred))
     return deferred
 
 

@@ -171,7 +171,7 @@ check("environment assignments",bool(template and all(re.fullmatch(r"[A-Z_]+=[^#
 check("prior startup only", "PRIOR_STARTUP" in book and '"$PREV_RUN"' in book)
 monday = {
     "EVENING": ("2026-12-21", "2026-12-21"), "DAY": ("2026-12-22", "2026-12-22"),
-    "BUILD": ("v44", "v44"), "PREV_ROUTE": ("ordinary", "post_drill"), "DRILL": ("18:30", "20:00"),
+    "BUILD": ("v45", "v45"), "PREV_ROUTE": ("ordinary", "post_drill"), "DRILL": ("18:30", "20:00"),
     "START_BY": ("18:24:30", "19:54:30"), "PACE_UNTIL": ("18:27", "19:57"),
     "WINDOW_OPEN": ("18:29:30", "19:59:30"), "ENTRY_LATEST": ("18:33:00", "20:03:00"),
     "EXIT_LATEST": ("18:45:00", "20:15:00"), "END_BY": ("19:00:00", "20:30:00"),
@@ -182,7 +182,7 @@ check("Monday settings and matching D1 template", all(
     for key, (one, two) in monday.items()) and "v43" not in book and "2026-12-20" not in book)
 # Keep 17:45 as the session's start, so a bare time in the setup command cannot satisfy supervision.
 check("Monday session supervision and defaults", all(
-    all(t in doc for t in ("2026-12-21", "19:15", "20:00", "v44", "owner_extra_hold.ok"))
+    all(t in doc for t in ("2026-12-21", "19:15", "20:00", "v45", "owner_extra_hold.ok"))
     and re.search(r"session [^.\n]*supervises continuously from about (?:\*\*)?17:45", doc)
     for doc in (book, questions)) and all(t in book for t in (
         "DRILL_SIDE=1", "FAULT_AFTER_SEC=90", "CUT_DURATION_SEC=60", "RESTART_DOWN_SEC=30",
@@ -192,7 +192,12 @@ check("Monday P3 and independent history chain", all(t in book for t in (
     "history.before.json", "D1’s verified `history.json`", "post_drill", "daily P&L")))
 check("Monday independent supervision through recovery", all(t in book for t in (
     "session runs Monday's DEMO drills alone", "| P7 |", "session must have a tested independent route",
-    "session supervises the independent recovery route", 'supervised_ct=%s', 'owner_recovery.ok')))
+    "session supervises recovery under P7", 'supervised_ct=%s', 'owner_recovery.ok')))
+check("decision 25 is limited to the Monday DEMO route and retains all eight suites", all(
+    "Waive P7 for DEMO (Recommended)" in part and "2026-12-21 DEMO" in part and "only" in part and "tested" in part
+    for part in (next(line for line in book.splitlines() if line.startswith("| P7 |")), prep, questions))
+    and "ALL 8 TEST SUITES PASSED" in prep and "all eight offline suites" in questions
+    and all("supervised_ct=<evening>" in doc for doc in (prep, questions)))
 check("standing restart consent at P2 and D2-0", all(
     any(line.startswith(prefix) and solo in line and "standing consent" in line for line in book.splitlines())
     for prefix in ("| P2 |", "**D2-0 only.")) and

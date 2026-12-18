@@ -7,6 +7,8 @@ import hashlib, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.dirname(HERE)
+sys.path.insert(0,HERE)
+import dec17
 SE = os.path.join(D, "drill_state_eval.py")
 MVID = "17a49aca-e19b-4095-94d2-3b0aecb0c445"
 R_PREV = "1" * 32
@@ -131,7 +133,7 @@ BASE_ARGS = ["--day", DAY, "--start", "50565.08", "--floor", "-1874.5", "--confi
              "--model-profit", "120", "--day-pnl", "40", "--verified-rt", "1.88", "--drill-side", "1"]
 
 
-def call_se(sr_text, stage, *extra, row=True, change=False):
+def call_se(sr_text, stage, *extra, row=True, change=False, watch=None, day=DAY):
     with tempfile.TemporaryDirectory() as td:
         d=Path(td)
         p=d/"sample"
@@ -139,13 +141,17 @@ def call_se(sr_text, stage, *extra, row=True, change=False):
         (d/"drill.env").write_text("EVENING=2026-12-18\nDRILL_KIND=D1\nCUT_DURATION_SEC=60\nFAULT_MAX_SEC=180\n")
         (d/"state.json").write_text(json.dumps(dict(run=R_CUR,entry=dict(time="12/18/2026 06:30:01 PM",name=SIG),
           outage_pair=["2026-12-18T18:32:11","2026-12-18T18:32:18"])))
+        if watch:
+            (d/"state.json").write_text(json.dumps(watch))
+            with (d/"drill.env").open("a") as f:
+                f.write("CASH_ONLY=0.94\nVERIFIED_RT=1.88\nPRE_CASH=50565.08\n")
         for file,k,t in (("fault_started","disconnect","32:00"),("cut_start","disconnected","32:02"),
                          ("cut_verified","duration","33:02"),("fault_ended","reconnect","33:06")):
             (d/(file+".txt")).write_text(f"utc=2026-12-19T00:{t}Z\nkind=D1_{k}\nrun={R_CUR}\nevening=2026-12-18\n")
         (d/"sr_d2_down_0.txt").write_text(sr_text.replace("00:46:10.","00:32:12.").replace("00:46:17.","00:32:19.").replace("rec.floor=-1874.5","rec.floor=-999" if change else "rec.floor=-1874.5"))
         if row: (d/"d2_row.txt").write_text("INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off\n[exit 0]\n")
         args=["--evidence",td] if "--evidence" in Path(SE).read_text() else []
-        r=subprocess.run([sys.executable,"-IB",SE,stage,str(p)]+BASE_ARGS+list(extra)+args,capture_output=True,text=True)
+        r=subprocess.run([sys.executable,"-IB",SE,stage,str(p)]+["--day",day]+BASE_ARGS[2:]+list(extra)+args,capture_output=True,text=True)
         return r.returncode,r.stdout+r.stderr
 
 cases = []
@@ -264,6 +270,67 @@ add("D2 frozen after shutdown",lambda:d2bad(d2change(d1="2026-12-19T00:33:00Z",c
 add("D2 unexpected HOLD and invalid validation",lambda:d2bad(d2change(["2026-12-18 18:31:00.000 HOLD: unexpected"],validated="False",held="True")))
 add("D2 disabled row missing",lambda:d2bad(d2change(),row=False))
 add("D2 offline record differs",lambda:d2bad(d2change(),change=True))
+
+def monday_start(kind, defect):
+    historical, _, _ = dec17.accepted()
+    previous = [row.replace("2026-12-18","2026-12-20") for row in prev_ordinary_lines()]
+    current = preamble_lines()
+    route, schedule, predecessor = "ordinary", "18:30", R_PREV
+    if kind == "D2":
+        previous += [row.replace(R_CUR, R_POST) for row in preamble_lines()+d1_body(include_stop=True)]
+        route, schedule, predecessor = "post_drill", "20:00", R_POST
+        current = [row.replace("18:10:", "19:50:").replace("18:30","20:00") for row in current]
+    if defect == "wrong predecessor":
+        predecessor = "4"*32
+    elif defect == "wrong prior mode":
+        if kind == "D1":
+            previous.insert(0, preamble_lines()[0].replace("2026-12-18","2026-12-20"))
+        else:
+            previous = [row for row in previous if "Simulation drills enabled " not in row]
+    elif defect == "duplicate":
+        current.insert(3, current[3])
+    elif defect == "wrong module":
+        current[3] = current[3].replace(MVID,"f"+MVID[1:])
+    elif defect == "stale module":
+        previous = [row.replace(MVID,"f"+MVID[1:]) for row in previous]
+    elif defect == "late banner":
+        current.append(current[3])
+    build = "v44" if defect=="old build" else "v45"
+    rows = [row.replace("v43",build).replace(MVID,dec17.MODULE).replace("2026-12-18","2026-12-21")
+            for row in previous+current]
+    text = make_sr(historical+rows, mod="121" if defect=="wrong record" else "120")
+    text = text.replace("2026-12-19T00:46", "2026-12-22T02:46").replace("=2026-12-19\n","=2026-12-22\n")
+    rc, _ = call_se(text,"clean_restart","--prev-run",predecessor,"--prev-route",route,"--drill",schedule,
+                    "--mvid",dec17.MODULE,"--build",build,day="2026-12-22")
+    return (rc==0) == (defect=="valid")
+
+
+def measured_state(change):
+    orders, fills = dec17.inventory()
+    rows = d1_body()+dec17.evidence_lines(change)+dec17.shifted_events()
+    if change == "raw drift":
+        rows = [row.replace("50563.59","50563.60") if " CashValue #7 " in row else row for row in rows]
+    rows = [row.replace(fills[0][7],SIG) for row in sorted(rows,key=lambda item:item[:23])]
+    series = [["18:30:02",50564.14],["18:31:20",50564.14],["18:33:10",50542.70]]
+    if change=="sample drift":
+        series.insert(1,["18:30:40",50564.01])
+    st = dict(run=R_CUR,entry=dict(time="12/18/2026 06:30:00 PM",name=SIG,id=fills[0][9],
+                                     price=fills[0][4],order_id=orders[0][0],seen=series[0][0]),
+              exit=dict(time="12/18/2026 06:32:40 PM",id=fills[1][9],price=fills[1][4]),exit_seen=series[-1][0],
+              outage_pair=["2026-12-18T18:32:11","2026-12-18T18:32:18"],fault_started="18:32:00",
+              legs=dict(stop=orders[1][0],target=orders[2][0]),leg_actions=dict(stop="Sell",target="Sell"),
+              base_order_ids=[],base_exec_ids=[],cash_series=series)
+    text = make_sr(prev_ordinary_lines()+preamble_lines()+rows, rec_marked=True,held="True",rec_flag="True")
+    rc, _ = call_se(text,"d1_check","--run",R_CUR,watch=st)
+    return (rc == 0) == (change=="accepted")
+
+
+for drill_kind in ("D1","D2"):
+    for variant in ("valid","wrong predecessor","wrong prior mode","duplicate","wrong record","wrong module","old build","stale module","late banner"):
+        add("Monday v45 "+drill_kind+" "+variant, lambda k=drill_kind,v=variant:monday_start(k,v))
+for variant in ("accepted","raw drift","sample drift","reused","parent","ambiguous","missing target","orphan","backdated"):
+    add("D1 measured events "+variant,lambda v=variant:measured_state(v))
+
 good = 0
 for name, fn in cases:
     if fn():

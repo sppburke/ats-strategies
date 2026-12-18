@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """DRILL COPY (drills/, 16 Dec 2026): cal_fe/cal_eval.py extended for D1 (connection cut) and D2 (NinjaTrader restart)
-drills on FastEval50K v43 after ordinary DEMO sessions.
+drills on FastEval50K after ordinary DEMO sessions.
 
 Preserves all R139 S2-S7 containment and decision invariants: observation-only apart from at most ONE manual HOLD request
 (manual_on.ps1, RECOVERY.md section 2). Never switches a row off, never cancels/closes/submits orders, never answers dialogs,
@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence import can_inject, entry_cash_ready, fault_times, stamp, healthy
+from observations import sampled_cash, tab_brackets
 
 TERMINAL = {"Cancelled", "Filled", "Rejected"}
 CONTRACTS = {"MNQ MAR27", "MNQ 03-27"}
@@ -42,7 +43,7 @@ ROLES_BY_SIDE = {
 }
 
 
-def load_env(path):
+def settings(path):
     env = {}
     for line in open(path, encoding="utf-8"):
         line = line.rstrip("\n")
@@ -50,6 +51,10 @@ def load_env(path):
         k, _, v = line.partition("=")
         if k in env or "#" in v or not _ or k.strip()!=k or v.strip()!=v: raise ValueError("ambiguous environment")
         env[k] = v
+    return env
+
+def load_env(path):
+    env = settings(path)
     need = ("DRILL_KIND", "DAY", "EVENING", "PREV_RUN", "PREV_ROUTE", "MVID", "BUILD", "H", "DH", "START_BALANCE", "PRE_CASH",
             "BASE_EXEC", "DRILL", "DRILL_SIDE", "WINDOW_OPEN", "ENTRY_LATEST", "EXIT_LATEST", "START_BY", "END_BY")
     miss = [k for k in need if not env.get(k)]
@@ -247,7 +252,7 @@ def main(argv):
 
     def stage(name, path, *extra):
         cmd = [sys.executable, "-I", os.path.join(env["DH"], "drill_state_eval.py"), name, path, "--day", env["DAY"]] + base_stage_args() + list(extra)
-        if name in ("d1_check","d2_check"):
+        if name in ("d1_check","d2_check") or "--drill-fault" in extra:
             cmd.extend(["--evidence", str(folder)])
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
         v = [l for l in p.stdout.split("\n") if l.startswith("VERDICT ")]
@@ -461,9 +466,13 @@ def main(argv):
                 return hold("STALE", "heartbeat/audit stalled during D1 cut")
             if healthy(sr,st,env,True):
                 start = folder/"cut_start.txt"
-                if start.exists() and not (folder/"cut_verified.txt").exists():
+                if start.exists():
                     pair=[(utc(sr[k])-timedelta(hours=6)).replace(tzinfo=None) for k in ("nowUtc","nowUtc2")]
-                    if stamp(folder,start.name,"D1_disconnected",st["run"],env["EVENING"]) <= pair[0]:
+                    # A locally queued read may be evaluated after verification.
+                    # fault_times also rechecks both acquisition times at fault_end.
+                    if (stamp(folder,start.name,"D1_disconnected",st["run"],env["EVENING"]) <= pair[0]
+                            and (not (folder/"cut_verified.txt").exists() or
+                                 pair[1] <= stamp(folder,"cut_verified.txt","D1_duration",st["run"],env["EVENING"]))):
                         st["outage_pair"]=[v.isoformat() for v in pair]
             note("D1 outage sr: held=%s recoveryRequired=%s stateOk=%s" % (sr.get("hb2.held"), sr.get("hb2.recoveryRequired"), sr.get("hb2.stateOk")))
         if now >= at(env, env["END_BY"]):
@@ -488,8 +497,13 @@ def main(argv):
                 return hold("STALE", "the strategy's heartbeat or audit did not advance in two state reads while exposure exists")
         if st["phase"] == "IN_TRADE":
             if healthy(sr,st,env):
-                # Fill time plus authorized hold is an upper bound. A v43 safety cap can shorten it.
-                deadlines = re.findall(r"^log: \S+ \S+ drill deadline CT (\S+)$", Path(path).read_text(), re.M)
+                # A retained deadline or protective callback belongs to its own run.
+                history = [row[5:] for row in Path(path).read_text().splitlines() if row.startswith("log: ")]
+                starts = [i for i,row in enumerate(history) if row[24:].startswith("startup ") and ", run="+st["run"]+"," in row]
+                current = history[starts[0]:] if len(starts)==1 else []
+                if st.get("legs") and history and (not current or not tab_brackets(current, st, side_int, history[:starts[0]])):
+                    return hold("ORDER", "unresolved protective order identity")
+                deadlines = [row.split()[-1] for row in current if row[24:].startswith("drill deadline CT ")]
                 if deadlines:
                     actual = datetime.fromisoformat(deadlines[-1])
                     if actual.date()==now.date():
@@ -605,18 +619,10 @@ def main(argv):
                 st["exit_seen"] = now_s
                 note("exit %s (%s) at %s, price %s" % (st["exit"]["id"], st["exit"]["name"], st["exit"]["time"], st["exit"]["price"]))
         st["cash_series"].append([now_s, tf["cash"]])
+        debit = float(env.get("CASH_ONLY","-1"))
         if st["entry"] and not st["exit"] and st["entry_cash"] is None:
-            debit = float(env.get("CASH_ONLY","-1"))
             if debit == -1 or abs(float(env["PRE_CASH"])-tf["cash"]-debit)<=.005:
                 st["entry_cash"] = tf["cash"]
-        # The initial debit may still be posting. A later reversal invalidates
-        # this sequence even if a subsequent sample happens to match again.
-        if (st["entry"] and not st["exit"] and not entry_cash_ready(st, env)
-                and (st["entry_cash"] is not None or abs(tf["cash"] - float(env["PRE_CASH"])) > .005)):
-            st["cash_invalid"] = True
-            withdraw()
-            if st["phase"] == "POST_FAULT":
-                return hold("PRE_STATE", "unexplained cash change while open")
         legs = [o for o in fresh_orders if o["Name"] in ("Stop loss","Profit target")]
         if st["entry"]:
             if len({o["ID"] for o in fresh_orders}) != len(fresh_orders) or any(
@@ -632,6 +638,19 @@ def main(argv):
                 except (ValueError, KeyError, TypeError, OverflowError):
                     code = "NO_STOP" if tf["pos"] and st["legs"]["stop"] not in current_orders else "ORDER"
                     return hold(code, "qualified entry or protective pair missing or changed")
+        # The initial debit may still be posting. A later reversal invalidates
+        # this sequence even if a subsequent sample happens to match again.
+        if st["entry"] and debit != -1 and (not st["exit"] or st["phase"] == "POST_FAULT"):
+            before, total = float(env["PRE_CASH"]), float(env["VERIFIED_RT"])
+            final = None
+            if st["exit"]:
+                final = before + side_int*2*(num(st["exit"]["price"])-num(st["entry"]["price"])) - total
+            if not sampled_cash(st["cash_series"], env["EVENING"], before, debit, total, final,
+                                st["entry"]["seen"], st.get("exit_seen"), live=True):
+                st["cash_invalid"] = True
+                withdraw()
+                if st["phase"] == "POST_FAULT":
+                    return hold("PRE_STATE", "unexplained cash change")
         roles = {}
         for o in tf["nonterm"]:
             name = o.get("Name") or ""

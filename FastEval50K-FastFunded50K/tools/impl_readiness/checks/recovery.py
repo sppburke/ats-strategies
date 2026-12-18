@@ -4,26 +4,61 @@ import re
 
 from kits import (HEX, absent, diagnostic, local, archive, banner, baseline, data, drill, drill_faults, evaluator, evidence,
                   fields, grammar, need, number, observations, one, only, read, receipt,
-                  segment, stage, startup, state, ticks)
+                  represented, segment, stage, startup, state, ticks)
+from cash import ENTRY, RT, START
 from receipts import accepted, stopped
 from completion import installation, restoration, row_receipts, session
 from handoff import protected_wait
 import bracket
 
 
+def monday_pre(env, snapshot):
+    """The adjacent legacy baseline validator allows v43/v44 only. Check Monday's exact profile."""
+    banner("v45", env["MVID"])
+    d1 = env["DRILL_KIND"] == "D1"
+    need(env["EVENING"] == "2026-12-21" and env["DAY"] == "2026-12-22")
+    need(env["PREV_ROUTE"] == ("ordinary" if d1 else "post_drill"))
+    need(env["AUTO_HANDOFF_OPEN"] in ("yes", "no") and env["BASE_EXEC"] == str(len(snapshot["exec_ids"])))
+    need(env["CUT_DURATION_SEC"] == "60" and env["RESTART_DOWN_SEC"] == "30")
+    need(env["FAULT_AFTER_SEC"] == "90" and env["FAULT_MAX_SEC"] == ("180" if d1 else "600"))
+    need(env["DRILL_SIDE"] == "1" and env["HOLD_MIN"] == "10")
+    schedule = ("START_BY", "PACE_UNTIL", "WINDOW_OPEN", "DRILL", "ENTRY_LATEST", "EXIT_LATEST", "END_BY")
+    need([env[k] for k in schedule] == (
+        ["18:24:30", "18:27", "18:29:30", "18:30", "18:33:00", "18:45:00", "19:00:00"] if d1 else
+        ["19:54:30", "19:57", "19:59:30", "20:00", "20:03:00", "20:15:00", "20:30:00"]))
+    baseline.validate_fees(env)
+    need((number(env["VERIFIED_RT"]), number(env["CASH_ONLY"])) == (RT, ENTRY))
+    expected = baseline.rolled(snapshot, env["DAY"])
+    need(number(env["PRE_CASH"]) == number(expected["cash"]))
+    need(number(env["START_BALANCE"]) == number(expected["start"]) == START)
+    for key, field in (("PRE_FLOOR", "floor"), ("PRE_MODEL_PROFIT", "modelProfit"),
+                       ("PRE_CONFIRMED_PROFIT", "confirmedProfit"), ("PRE_DAY_PNL", "dayPnl")):
+        represented(env[key], expected[field])
+
+
 def before(root):
     read(root / "drill.env")
     env = drill.load_env(root / "drill.env")
     a, b = (data(root / name) for name in ("pre_first.json", "pre_baseline.json"))
-    baseline.validate(env, a)
+    if env["BUILD"] == "v45":
+        monday_pre(env, a)
+    else:
+        baseline.validate(env, a)
     expected = baseline.rolled(a, env["DAY"])
     for k in ("start", "floor", "confirmedProfit", "modelProfit", "dayPnl"):
-        need(abs(number(b[k]) - number(expected[k])) < number("0.000001"))
+        if env["BUILD"] == "v45":
+            represented(b[k], expected[k])
+        else:
+            need(abs(number(b[k]) - number(expected[k])) < number("0.000001"))
         expected[k] = b[k]
     need(b == expected)
     if env["EVENING"] == "2026-12-21" or len(a["exec_ids"]) > 5 or len(a["order_ids"]) > 9:
         prior = data(root / "history.before.json")
         baseline.same_snapshot(a, prior)
+        if env["BUILD"] == "v45":
+            need(number(a["cash"]) == number(prior["cash"]))
+            for key in ("start", "floor", "confirmedProfit", "modelProfit", "dayPnl"):
+                represented(a[key], prior[key])
     kv, logs = state(root / "prior.state")
     need(kv["hb2.run"] == env["PREV_RUN"] == grammar.g_st(logs[-1])[5])
     need(all(kv["hb1." + k] == kv["hb2." + k] for k in ("dispatchUtc", "lastCompletedAuditUtc")))
@@ -251,6 +286,9 @@ def recovery(root, identity):
     need(logs[:len(check)] == check and check[:len(early)] == early and early[:len(prior)] == prior)
     expected = banner(*identity)
     setup, start = segment(early, rid, expected, False)
+    if identity[0] == "v45":
+        need(early == prior + setup + start and len(setup) == 4)
+        need(segment(logs, rid, expected, True)[1][-1] == logs[-1])
     diagnostic(start_file, rid, startup(start, identity[0], True))
     need(rid != env["PREV_RUN"] and start[0][:10] == env["EVENING"])
     paired_reads(root, env, st, check_file, finish, ended)

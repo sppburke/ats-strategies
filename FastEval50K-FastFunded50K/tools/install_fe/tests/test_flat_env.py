@@ -1,8 +1,10 @@
-"""Execute the checklist in a synthetic kit. No desktop script is copied or run."""
+"""Replay both checklists and installer steps locally. No desktop jobs are run."""
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -277,6 +279,347 @@ for fn in SR SE flat_receipt flat_remove M LOGF; do declare -F "$fn"; done''')
         path, = self.h.glob("1217_a13_remove_*.txt")
         self.assertTrue(path.read_text().startswith("command exit 23\n"))
         self.assertTrue(path.read_text().rstrip().endswith("[exit 0]"))
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from weekend import ATTEMPT, BANNER, MVID, PIN, Mirror, put
+
+FORWARD = ("08_fwd/close.txt", "08_fwd/dismiss1.txt", "08_fwd/dismiss2.txt", "08_fwd/mode.txt", "08_fwd/up.txt")
+JOBS = ("outclear/output_clear.py", "outclear/output_read.py")
+
+
+class Upgrade(Mirror):
+    kit = KIT
+
+    def test_freeze_complete_and_once(self):
+        self.stage(ok=False)
+        self.assertEqual((self.b / "src/FastEval50K.cs").read_bytes(), b"old")
+        original = {p.relative_to(self.i): p.read_bytes() for p in self.i.rglob("*")
+                    if p.is_file() and p.relative_to(self.i).parts[0][:2].isdigit() and p.suffix != ".py"}
+        helpers = {job: (self.i / job).read_bytes() for job in JOBS}
+        self.ready()
+        self.ident("freeze", ok=False)
+        hashes = (self.arc / "SHA256SUMS").read_text().splitlines()
+        for name, data in original.items():
+            self.assertEqual((self.arc / name).read_bytes(), data)
+            self.assertIn(f"{sha256(data).hexdigest()}  {name}", hashes)
+            self.assertFalse((self.i / name).exists())
+        self.assertFalse((self.i / "08_fwd").exists())
+        self.assertFalse((self.arc / "outclear").exists())
+        for path, code in helpers.items():
+            self.assertEqual((self.i / path).read_bytes(), code)
+        self.assertFalse(any(node.stat().st_mode & 0o222 for node in [self.arc, *self.arc.rglob("*")]))
+        self.assertIn("BUILD=v44", (self.arc / "target.env").read_text())
+        self.assertNotIn("V45=", (self.arc / "pins.env").read_text())
+        self.call("bash", "-c", 'cd install_fe/archive_v44_20261217 && sha256sum -c --status SHA256SUMS')
+        self.assertIn("v45 1218 " + PIN, self.ident("target"))
+        self.assertEqual((self.i / "flat_env_1217.sh").read_text(), ENV)
+        self.call("bash", "-c", "source install_fe/flat_env_1217.sh", ok=False)
+
+    def test_incomplete_or_changed_thursday(self):
+        for name in ("10_eval_extreme.csv", "10_eval_base.csv", "05_compile.txt", "10_eval_extreme_meta.json",
+                     "10_seed_attempt.txt", "12_state_check.txt", "install_run_160022.log", *FORWARD, *JOBS):
+            p = self.i / name
+            original = p.read_bytes()
+            p.unlink()
+            self.ident("freeze", ok=False)
+            put(p, original + b"x")
+            self.ident("freeze", ok=False)
+            put(p, original)
+            self.assertFalse(self.arc.exists())
+        self.assertTrue((self.i / "10_loaded_mvid.txt").is_file())
+
+    def test_recursive_freeze_and_stale_step_eight(self):
+        extra = "08_fwd/retry/detail/close.txt"
+        put(self.i / extra, b"second close")
+        self.ident("freeze")
+        self.assertEqual((self.arc / extra).read_bytes(), b"second close")
+        self.assertFalse((self.i / "08_fwd").exists())
+        self.call("bash", "-c", "cd install_fe/archive_v44_20261217 && sha256sum -c --status SHA256SUMS")
+        self.stage()
+        put(self.i / extra, b"stale")
+        self.stage(ok=False)
+        (self.i / extra).unlink()
+        self.stage(ok=False)  # an interrupted retirement left empty directories
+
+    def test_forward_links_and_archive_changes(self):
+        receipt = self.i / FORWARD[0]
+        saved = self.b / "saved"
+        receipt.rename(saved)
+        receipt.symlink_to(saved)
+        self.ident("freeze", ok=False)
+        receipt.unlink()
+        saved.rename(receipt)
+        receipt.parent.rename(saved)
+        receipt.parent.symlink_to(saved)
+        self.ident("freeze", ok=False)
+        receipt.parent.unlink()
+        saved.rename(receipt.parent)
+        self.assertFalse(self.arc.exists())
+        self.ident("freeze")
+        archived = self.arc / FORWARD[0]
+        archived.parent.chmod(0o700)
+        self.stage(ok=False)
+        archived.parent.chmod(0o500)
+        archived.chmod(0o600)
+        self.stage(ok=False)
+        prior = sha256(archived.read_bytes()).hexdigest()
+        put(archived, b"changed")
+        archived.chmod(0o400)
+        self.stage(ok=False)
+        # Even a self-consistent replacement manifest cannot override Thursday's pins.
+        sums = self.arc / "SHA256SUMS"
+        sums.chmod(0o600)
+        put(sums, sums.read_text().replace(prior, sha256(b"changed").hexdigest()))
+        sums.chmod(0o400)
+        self.call("bash", "-c", "cd install_fe/archive_v44_20261217 && sha256sum -c --status SHA256SUMS")
+        self.stage(ok=False)
+
+    def test_active_output_jobs_required(self):
+        self.ident("freeze")
+        for name in JOBS:
+            helper = self.i / name
+            original = helper.read_bytes()
+            helper.unlink()
+            self.stage(ok=False)
+            put(helper, original + b"# different")
+            self.stage(ok=False)
+            put(helper, original)
+        self.stage()
+        (self.i / JOBS[1]).unlink()
+        self.ident("target", ok=False)
+
+    def test_v45_receipts_cannot_replace_thursday(self):
+        self.retained()
+        installed, tag = receipts.installed(self.arc)
+        self.assertEqual((installed[0], tag), ("v44", "1217"))
+        self.assertNotEqual(installed[1], MVID)
+        banner = self.arc / "10_eval_base_output_verified.txt"
+        banner.chmod(0o600)
+        shutil.copyfile(self.i / banner.name, banner)
+        banner.chmod(0o400)
+        with self.assertRaises(ValueError):
+            receipts.installed(self.arc)
+        self.ident("target", ok=False)
+
+    def test_standalone_step_twelve_contract(self):
+        docs = self.b / "Documents/NinjaTrader 8"
+        (docs / "db").mkdir(parents=True)
+        db = sqlite3.connect(docs / "db/NinjaTrader.sqlite")
+        self.addCleanup(db.close)
+        db.execute("CREATE TABLE Accounts(Name, DisplayName)")
+        db.execute("INSERT INTO Accounts VALUES('DEMO1234','DEMO1234')")
+        db.commit()
+        put(docs / "FastPass50K/DEMO1234.log", "abc")
+        put(docs / "FastPass50K/DEMOx.log", "other")
+        fresh = (sys.executable, "-IB", self.i / "12_state_check.py")
+        expected = "FastPass50K: DEMO.log 3 bytes\nDEMO files now: "
+        self.assertEqual(self.call(*fresh), expected + "0\n")
+        folder = docs / "FastEval50K"
+        for unrelated in ("DEMOx.txt", "prefixDEMO.txt"):
+            put(folder / unrelated, "other")
+        self.assertEqual(self.call(*fresh), expected + "0\n")
+        for stem in ("DEMO", "demo", "DEMO1234", "DEMO9999"):
+            state = folder / (stem + ".manual")
+            state.touch()
+            self.assertEqual(self.call(*fresh, ok=False), expected + "1\n")
+            state.unlink()
+
+    def test_stale_receipts_and_archive(self):
+        self.ident("freeze")
+        for name in ("10_loaded_mvid.txt", "10_seed_output_verified.txt", "10_seed_attempt.txt",
+                     "10_eval_base_meta.json", "12_state_check.txt", "install_run_160022.log"):
+            shutil.copyfile(self.arc / name, self.i / name)
+            self.stage(ok=False)
+            (self.i / name).unlink()
+        p = self.arc / "10_loaded_mvid.txt"
+        p.chmod(0o600)
+        put(p, MVID+"\n")
+        p.chmod(0o400)
+        self.stage(ok=False)
+
+    def test_synthetic_pin_equality_date_and_preflight(self):
+        self.ident("freeze")
+        for data in (self.pins.replace(PIN, ""), self.pins.replace(PIN, "x"*64), self.pins.split("V45=")[0],
+                     self.pins.replace("V44=", "V44=x"), self.pins.replace("V44=", "V44=\n#"),
+                     self.pins + "V45="+PIN+"\n"):
+            put(self.pin, data)
+            self.stage(ok=False, V45=PIN)
+        put(self.pin, self.pins)
+        for f in ("review_v45/FastEval50K_v45.cs", "impl_v45/FastEval50K.cs"):
+            p = self.b / f
+            data = p.read_bytes()
+            put(p, "other")
+            self.stage(ok=False)
+            put(p, data)
+        self.stage(ok=False, CLOCK="2026-12-20 16:05")
+        self.assertIn("PREFLIGHT v45 1218 OK", self.stage())
+        self.call("bash", self.i / "install_fe.sh", "1", ANYTIME="1", ok=False)
+        p = self.i / "target.env"
+        orig = p.read_text()
+        for old, new in ((PIN, "a"*64), ("1218", "1217"), ("v45", "v44"), ("module ", "module")):
+            put(p, orig.replace(old, new))
+            self.ident("target", ok=False)
+
+    def test_monday_and_break(self):
+        self.ident("freeze")
+        self.assertIn("PREFLIGHT v45 1221 OK", self.stage(CLOCK="2026-12-21 14:35"))
+        for date, result in (("18 16:00", True), ("18 16:29", True), ("18 16:30", False),
+                             ("18 16:50", False), ("19 16:01", False), ("21 16:00", True)):
+            self.call("bash", "-c", ". install_fe/break_fe.sh && within_break 1200",
+                      CLOCK="2026-12-"+date, ok=result)
+
+    def test_predecessor_and_retry(self):
+        self.ready()
+        allowed = set(re.findall("[a-f0-9]{64}", self.ident("allow")))
+        pins = dict(s.split("=") for s in self.pins.splitlines())
+        self.assertEqual(allowed, {pins[k] for k in ("V44", "V43", "V41", "V40")})
+        script = (self.i / "install_fe.sh").read_text()
+        # Emit the actual PowerShell with no transport. Exercise its two comparisons.
+        fragment = script[script.index("  cat > $I/04_place.ps1"):script.index("\nPS\n")+4]
+        self.call("bash", "-uc", "I=install_fe; TAG=1218; NEW="+PIN+"; V33=x V32=y V31=z; "
+                  "FE_ALLOW=$(python3 -IB install_fe/identity.py allow); "+fragment)
+        ps = (self.i / "04_place.ps1").read_text()
+        self.assertIn("if ($current -ne '"+PIN+"')", ps)
+        self.assertIn("if ($current -notin @("+self.ident("allow").strip()+")) { throw", ps)
+        self.assertIn("unknown installed FastPass50K.cs", ps)
+        self.assertNotIn("0"*64, allowed)
+        self.assertNotIn(PIN, allowed)
+        for ver in ("44", "43", "41", "40"):
+            tag = "1217"
+            name = "FastEval50K_v"+ver+"_"+tag+".cs"
+            # Test a historical target using synthetic tagged bytes and isolated pins.
+            new = sha256(ver.encode()).hexdigest()
+            put(self.i/name, ver)
+            put(self.pin, self.pins.replace(pins["V"+ver], new))
+            put(self.i/"target.env", f"NEW={new}\nCHECK='FastEval50K v{ver}, module '\nBUILD=v{ver}\nTAG={tag}\n")
+            older = self.ident("allow")
+            self.assertEqual(set(re.findall("[a-f0-9]{64}", older)), {v for k,v in pins.items() if k < "V"+ver})
+
+    def test_interruption_never_reseeds(self):
+        self.ready()
+        self.ident("pin", ATTEMPT)
+        self.ident("target", ok=False)
+        self.ident("pin", ATTEMPT+"2", ok=False)
+        self.stage(ok=False)
+        self.assertFalse((self.i / "10_loaded_mvid.txt").exists())
+
+    def test_successful_seed_cannot_change(self):
+        self.ready()
+        self.seed()
+        self.ident("target")
+        self.ident("pin", ATTEMPT, ok=False)
+        self.ident("seal", ok=False)
+        for name in ("10_loaded_mvid.txt", "10_seed_attempt.txt", "10_seed_output_verified.txt"):
+            p = self.i / name
+            data = p.read_bytes()
+            p.unlink()
+            self.ident("target", ok=False)
+            shutil.copyfile(self.arc/name, p)
+            self.ident("target", ok=False)
+            put(p, data)
+        self.ident("target")
+
+    def test_stale_v44_seed_never_accepted(self):
+        self.ready()
+        self.ident("pin", ATTEMPT)
+        for n in ("10_loaded_mvid.txt", "10_seed_output_verified.txt", "10_seed_attempt.txt"):
+            shutil.copyfile(self.arc/n, self.i/n)
+        self.ident("seal", ok=False)
+        self.ident("target", ok=False)
+
+
+    def analyzer_mirror(self):
+        self.ready()
+        # Resume at the real step 10 after a synthetic successful step 9.
+        self.generated_receipts()
+        for p in self.i.glob("10_*"):
+            p.unlink()
+        put(self.i/"v45.progress",PIN+"-1218-retained 9\n")
+        job = self.i / "install_fe.sh"
+        put(job,job.read_text().replace("bash "+str(self.b/"unavailable")+"\n","bash guard\n"))
+        put(self.b/"guard","exit 1\n")
+        put(self.b/"install_1216/ntlog_count.ps1","template")
+        put(self.h/"reconcile.sh",'''[[ $* == 'RETAINED_ACCOUNT 2026-12-18' ]] || exit 9
+echo account >> events
+echo "profile: RETAINED_ACCOUNT 2026-12-18"
+echo "new executions 0, new orders 0"
+echo "view: DEMO orders 12, executions 7, cash 50542.70"
+echo "RESULT: RECONCILED"
+''')
+        put(self.h/"recovery.py",'print("sealed")\n')
+        put(self.h/"box_ps.sh","cat install_fe/archive_v44_20261217/10_eval_base_ntlog_count.txt\n")
+        t=self.b/"unavailable/a7"
+        put(t.parent/"mask.py","import sys\nsys.stdout.write(sys.stdin.read())\n")
+        put(t/"job.sh",r'''case ${1##*/} in
+ output_clear.py|output_read.py)
+   [[ $1 == "$PWD/install_fe/outclear/${1##*/}" && -s $1 ]] || exit 9
+   echo "${1##*/}" >> output_jobs ;;
+esac
+case ${1##*/} in
+ open_output.py) echo "output windows: [open]" ;;
+ output_clear.py) echo "window handle: 1"; echo "OUTPUT CLEARED" ;;
+ output_read.py)
+   echo "window handle: 1"; echo "chars 83, 'FastEval50K v' lines 1"
+   echo "LINE $BANNER"; echo "OUTPUT READ" ;;
+ start_runner.py) echo runner >> events; echo "runner started, pid 1" ;;
+ *) grep -qx sealed "$1" || exit 9; echo state >> events; echo 'DEMO files now: 5'; echo "RETAINED R3 VERIFIED" ;;
+esac
+echo "[exit 0]"
+''')
+        put(t/"put.sh",'cp "$1" current\n')
+        put(t/"get.sh",r'''case "$1" in
+ *.csv) cp install_fe/archive_v44_20261217/10_eval_base.csv "$2" ;;
+ */meta.json) python3 -c 'import json
+q=json.load(open("current"))[0]
+q.update(status="ok")
+print(json.dumps(q))' > "$2" ;;
+ *) echo "$BANNER" > "$2" ;;
+esac
+''')
+        put(t/"run.sh",'echo "PROGRESS done=1 of 1"; echo "alive after wait: 0"\n')
+        put(self.i/"check_meta.py",'''import sys
+print("PASS exactly one build line in the run's output: FastEval50K v45, module "+sys.argv[6][:8]+", Calculate=OnBarClose")
+print("META: OK")
+''')
+        put(self.b/"compare_full.py",'''from hashlib import sha256
+import sys
+print("sha256 new "+sha256(open(sys.argv[1],"rb").read()).hexdigest()[:16])
+print("RESULT: IDENTICAL")
+''')
+        self.env["BANNER"]=BANNER.strip()
+        return ("bash",job,"--retained-calibration","10")
+
+    def test_actual_analyzer_and_post_install(self):
+        cmd=self.analyzer_mirror()
+        output=self.call(*cmd)
+        self.assertEqual(output.count("loaded module id seeded"),1)
+        self.assertIn("INSTALL 1218 DONE",output)
+        self.assertEqual((self.b/"events").read_text().splitlines(),["account","state","runner","runner","account","state"])
+        self.assertEqual((self.b/"output_jobs").read_text().splitlines(), ["output_clear.py", "output_read.py"] * 2)
+        self.assertEqual(self.ident("seed").strip(),MVID)
+        self.call(*cmd,ok=False)
+
+    def test_analyzer_wrong_banner_interrupted_and_retry(self):
+        cmd=self.analyzer_mirror()
+        self.call(*cmd,BANNER=BANNER.strip().replace("v45","v44"),ok=False)
+        attempt=(self.i/"10_seed_attempt.txt").read_bytes()
+        self.assertFalse((self.i/"10_loaded_mvid.txt").exists())
+        self.call(*cmd,ok=False)
+        self.assertEqual((self.i/"10_seed_attempt.txt").read_bytes(),attempt)
+        self.assertEqual((self.b/"events").read_text().count("runner"),1)
+
+    def test_launch_once_and_late_refusal(self):
+        put(self.b/"bin/sleep","#!/bin/bash\nexit 0\n")
+        (self.b/"bin/sleep").chmod(0o700)
+        put(self.i/"install_fe.sh",'echo "$*" >> dispatch; echo "installer"\n')
+        cmd=("bash",self.i/"launch_fe.sh","--retained-calibration")
+        self.call(*cmd)
+        log=self.i/"install_run_20261218_160515.log"
+        self.assertEqual(log.read_text(),"installer\n")
+        self.call(*cmd,ok=False)
+        self.call(*cmd,CLOCK="2026-12-18 16:49:59",ok=False)
+        self.assertEqual((self.b/"dispatch").read_text(),"--retained-calibration\n")
 
 
 if __name__ == "__main__":

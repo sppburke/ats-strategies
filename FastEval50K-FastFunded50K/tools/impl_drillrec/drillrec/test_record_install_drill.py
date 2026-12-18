@@ -17,11 +17,13 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 BOT = HERE.parents[1]
+sys.path.insert(0, str(BOT/"drills/tests"))
+import dec17
 STEM = "DEMO76309152"
 RUN = "a123b456" + "d"*24
 SIG = "FPL1_" + "b"*32
 EVENING, DAY = "2026-12-21", "2026-12-22"
-MVID = "17a49aca-e19b-4095-94d2-3b0aecb0c445"
+MVID = dec17.MODULE
 NOW = int(dt.datetime(2026, 12, 22, 2, 50, tzinfo=dt.timezone.utc).timestamp())
 GUARDED = int(dt.datetime(2026, 12, 22, 12, 25, tzinfo=dt.timezone.utc).timestamp())
 SUCCESS = "DRILL INSTALL VERIFIED\n"
@@ -197,9 +199,14 @@ def fixture_logs(kind, manual, active, signal):
     if kind == "D2":
         current = [s.replace("18:10:", "19:50:").replace("18:30", "20:00").replace("18:32:", "20:02:")
                    .replace("18:40:", "20:10:") for s in current]
-    rows = ns["prev_ordinary_lines"]() + current
+    prior = ns["prev_ordinary_lines"]()
+    if kind == "D2":
+        d1 = ns["preamble_lines"]()+ns["d1_body"](include_stop=True)
+        prior = [s.replace("1"*32, "3"*32) for s in prior]
+        prior.extend(s.replace(RUN, "1"*32).replace(signal, "FPL1_"+"e"*32) for s in d1)
+    rows = prior + current
     raw = "\r\n".join(rows) + "\r\n"
-    return (raw.replace("2026-12-18", EVENING).replace("2026-12-19", DAY).replace(" v43,", " v44,")
+    return (raw.replace("2026-12-18", EVENING).replace("2026-12-19", DAY).replace(" v43,", " v45,")
             .replace("DEMO", STEM).replace("C:\\Users\\x\\", str(active)+"/").encode())
 
 class Installer(unittest.TestCase):
@@ -236,6 +243,8 @@ class Installer(unittest.TestCase):
         self.receipts = root/"record_install"
         for path in (root, h, t, active):
             path.mkdir(parents=True)
+        self.install = f/"bot/install_fe"
+        dec17.install(self.install)
         for name in ("baseline.py", "drill_state_eval.py", "drill_eval.py", "evidence.py", "observations.py", "transport.sh"):
             shutil.copyfile(BOT/"drills"/name, d/name)
         for name in ("runs_check.py", "log_grammar.py", "state_read.ps1"):
@@ -267,7 +276,8 @@ class Installer(unittest.TestCase):
         debit = Decimal("0.94")
         gross = Decimal("40" if terminal=="PASSED" or not d1 else "-20")
         cash = before+gross-debit*2
-        self.cfg = dict(DRILL_KIND=kind, EVENING=EVENING, DAY=DAY, BUILD="v44", MVID=MVID,
+        self.cfg = dict(DRILL_KIND=kind, EVENING=EVENING, DAY=DAY, BUILD="v45", MVID=MVID,
+                        PREV_ROUTE="ordinary" if d1 else "post_drill",
                         H=str(h), DH=str(d), PREV_RUN="1"*32, START_BALANCE=start, PRE_CASH=before,
                         PRE_FLOOR=floor, PRE_MODEL_PROFIT=model, PRE_CONFIRMED_PROFIT=conf, PRE_DAY_PNL=daily,
                         DRILL="18:30" if d1 else "20:00", DRILL_SIDE="-1" if short else "1",
@@ -445,6 +455,39 @@ class Installer(unittest.TestCase):
     def test_d2_flat(self):
         self.fixture("D2")
         self.success()
+
+    def test_friday_identity(self):
+        self.fixture()
+        for filename in ("10_seed_output_verified.txt", "10_eval_base_output_verified.txt",
+                         "10_eval_extreme_output_verified.txt", "10_loaded_mvid.txt", "pins.env",
+                         "target.env", "10_seed_attempt.txt", "FastEval50K_v45_1218.cs"):
+            with self.subTest(filename=filename):
+                path = self.install/filename
+                original = path.read_bytes()
+                path.write_bytes(original + b"changed\n")
+                self.invoke("run")
+                path.write_bytes(original)
+        self.assertFalse((self.folder/"calls").exists())
+
+    def test_d2_build_module_predecessor(self):
+        self.fixture("D2")
+        path = self.run_dir/"drill.env"
+        original = path.read_text()
+        for old, new, reason in (("v45","v44","run"), (MVID, "f"+MVID[1:],"run"),
+                                 ("1"*32, "3"*32, "stopped"), ("post_drill","ordinary","run")):
+            path.write_text(original.replace(old,new))
+            self.invoke(reason)
+        self.assertFalse((self.folder/"calls").exists())
+
+    def test_only_current_banner(self):
+        self.fixture()
+        saved = self.final_sr.read_text()
+        banner = [s for s in saved.splitlines(True) if "FastEval50K v45," in s][-1]
+        prior, _, rest = saved.rpartition(banner)
+        for substitute in ("", banner+banner, banner.replace("v45","v44"), banner.replace(MVID,"f"+MVID[1:])):
+            self.final_sr.write_text(prior + substitute + rest)
+            self.invoke("stopped")
+        self.assertFalse((self.folder/"calls").exists())
 
     def test_d1_protected(self):
         self.fixture(manual=True)

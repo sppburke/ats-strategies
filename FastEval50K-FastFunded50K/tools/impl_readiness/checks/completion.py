@@ -31,7 +31,7 @@ def attempt(root, name, mode):
 def row_receipts(root, name, rid, history, earliest, *, post=None, installed=None):
     previous = None
     log_hash = post["log.sha256"] if post else None
-    for mode in ("off", "remove"):
+    for mode in (("off",) if name == "ord_multi" else ("off", "remove")):
         tag = attempt(root, name, mode)
         prefix = f"{tag}_{mode}_"
 

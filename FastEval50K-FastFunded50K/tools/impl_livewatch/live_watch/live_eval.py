@@ -225,6 +225,22 @@ ALLOWED_REASONS = frozenset(
         "slot boundary",
         "orphan trade event",
         "order evidence",
+        "unpaired order",
+        "temporary ID conflicts with terminal order",
+        "temporary ID conflicts with execution",
+        "temporary bracket ID reused",
+        "temporary bracket fill",
+        "temporary bracket state",
+        "competing temporary bracket IDs",
+        "temporary bracket after final",
+        "ambiguous bracket provider",
+        "missing bracket provider",
+        "bracket filled before switch",
+        "bracket parent",
+        "bracket action",
+        "bracket quantity",
+        "bracket terms",
+        "bracket OCO",
         "duplicate order return",
         "missing or ambiguous terminal order",
         "ambiguous temporary order IDs",
@@ -383,8 +399,176 @@ def parse_frac(val):
     return int(m.group(1)), int(m.group(2))
 
 
+BRACKETS = ("Stop loss", "Profit target")
+RETAINED = re.compile(r"retaining account evidence (.+?) (\S*) (\w+) filled (\d+)")
+BRACKET_WAIT = re.compile(r"waiting: unresolved account evidence (Stop loss|Profit target) (\S+) "
+                          r"(\w+) filled (\d+), reconcile order identity and executions")
+BracketEvent = Order
+
+
+def bracket_aliases(lines, issue, inventory, reserved):
+    """Prove each switch within one submission, checking ID ownership across the run."""
+    notes = {}
+    observations = {}
+    execution_ids = set()
+    callbacks = {}
+    executions = {}
+    submissions = {}
+    first_seen = {}
+    filled_early = set()
+    scope = None
+    for pos, line in enumerate(lines):
+        text = line[24:]
+        if text.startswith(("retired ", "recovery marker")):
+            scope = None
+        submit = SUBMIT_RE.fullmatch(text)
+        if submit:
+            scope = pos
+            submissions[scope] = submit
+        note = RETAINED.fullmatch(text)
+        wait = BRACKET_WAIT.fullmatch(text)
+        evidence = note or wait
+        if evidence and evidence[1] in BRACKETS:
+            first_seen.setdefault(evidence[2], pos)
+            if int(evidence[4]) and evidence[2] not in callbacks.get((scope, evidence[1]), {}):
+                filled_early.add(evidence[2])
+            # A waiting diagnostic can only echo an already retained temporary leg.
+            if not evidence[2].isdigit() and re.fullmatch(r"[0-9a-f]{32}", evidence[2]):
+                if note:
+                    notes.setdefault(note[2], (scope, note[1], pos))
+                elif evidence[2] not in notes:
+                    issue("unpaired order")
+        match = ORDER_RE.fullmatch(text)
+        event = None
+        if match:
+            first_seen.setdefault(match[1], pos)
+            if match[2] in BRACKETS and match[1]:
+                event = BracketEvent(match[1], match[2], match[3], match[4], match[5], int(match[6]),
+                                     int(match[7]), float(match[8]), float(match[9]), match.groups()[-2])
+                callbacks.setdefault((scope, event.name), {}).setdefault(event.oid, event)
+            if match[5] in TERMINAL_ORDER_STATES:
+                reserved.add(match[1])
+                if event:
+                    inventory[event.oid] = (event.name, event.oco)
+        execution = EXEC_RE.fullmatch(text)
+        if execution:
+            first_seen.setdefault(execution[2], pos)
+            execution_ids.update(execution.group(1, 2))
+            if execution[3] in BRACKETS and execution[2] not in callbacks.get((scope, execution[3]), {}):
+                filled_early.add(execution[2])
+            if scope is not None and execution[3] == submissions[scope][2] and not execution[7]:
+                executions.setdefault(scope, {})[execution[1]] = (int(execution[5]), float(execution[6]))
+        # Include references outside the reservation and outside order callbacks.
+        for token in re.findall(r"\b[0-9a-f]{32}\b", text):
+            observations.setdefault(token, []).append((scope, pos, note, wait, event))
+
+    aliases = {}
+    for temp, (owner, name, start) in notes.items():
+        if temp in reserved:
+            issue("temporary ID conflicts with terminal order")
+            continue
+        if temp in execution_ids:
+            issue("temporary ID conflicts with execution")
+            continue
+        if owner is None:
+            issue("unpaired order")
+            continue
+        early = []
+        mentions = observations[temp]
+        for trade, index, retained, waiting, callback in mentions:
+            if trade != owner:
+                issue("temporary bracket ID reused")
+                break
+            if callback and (callback.oid, callback.name) == (temp, name):
+                state, filled = callback.status, callback.filled
+                early.append(callback)
+            elif retained and retained.group(1, 2) == (name, temp):
+                state, filled = retained.group(3, 4)
+            elif waiting and index > start and waiting.group(1, 2) == (name, temp):
+                state, filled = waiting.group(3, 4)
+            else:
+                issue("temporary bracket ID reused")
+                break
+            if int(filled):
+                issue("temporary bracket fill")
+                break
+            if state not in ("Initialized", "Submitted"):
+                issue("temporary bracket state")
+                break
+        else:
+            final = bracket_provider(name, submissions[owner], executions.get(owner, {}),
+                                     callbacks.get((owner, name), {}), inventory, early,
+                                     first_seen, mentions[0][1], issue)
+            if not final:
+                continue
+            if first_seen[final] <= mentions[-1][1]:
+                issue("temporary bracket after final")
+            elif final in filled_early:
+                issue("bracket filled before switch")
+            elif final in aliases.values():
+                issue("competing temporary bracket IDs")
+            else:
+                aliases[name, temp] = final
+    return aliases
+
+
+def bracket_mismatch(event, submit, group, lots):
+    """The parent submission and its individual execution fix the original terms."""
+    signal, side, stop_ticks, target_ticks = submit.group(2, 3, 5, 6)
+    direction = int(side)
+    if event.link != signal:
+        return "bracket parent"
+    if event.action != ("Sell" if direction == 1 else "BuyToCover"):
+        return "bracket action"
+    if group not in lots or (event.oco and event.oco != group):
+        return "bracket OCO"
+    units, price = lots[group]
+    if event.qty != units:
+        return "bracket quantity"
+    terms = ((price - direction * int(stop_ticks) * .25, 0) if event.name == "Stop loss" else
+             (0, price + direction * int(target_ticks) * .25))
+    if (event.stop, event.limit) != terms:
+        return "bracket terms"
+
+
+def bracket_provider(name, submit, lots, callbacks, inventory, early, first_seen, start, issue):
+    """A bare retained note carries no terms. Never assign it by callback order."""
+    # Include even an extra callback absent from inventory or a leg missing its callback.
+    candidates = {oid for oid in callbacks if re.fullmatch(r"[0-9]+", oid)}
+    candidates.update(oid for oid, (label, group) in inventory.items() if label == name and group in lots)
+    later = {oid for oid in candidates if first_seen.get(oid, start + 1) > start}
+    if candidates and not later:
+        issue("temporary bracket after final")
+        return
+    if early and len(later) > 1:
+        # Only callbacks carrying this temporary ID supply distinguishing terms.
+        later = {oid for oid in later if oid not in inventory or all(
+            not bracket_mismatch(ev, submit, inventory[oid][1], lots) for ev in early)}
+    if len(later) > 1:
+        issue("ambiguous bracket provider")
+        return
+    if not later:
+        issue("missing bracket provider")
+        return
+    final, = later
+    if (not re.fullmatch(r"[0-9]+", final) or final not in callbacks or
+            final not in inventory or inventory[final][0] != name):
+        issue("missing bracket provider")
+        return
+    first = callbacks[final]
+    if first.filled or first.status in ("Filled", "PartFilled", "Cancelled", "Rejected"):
+        issue("bracket filled before switch")
+        return
+    for observation in early + [first]:
+        problem = bracket_mismatch(observation, submit, inventory[final][1], lots)
+        if problem:
+            issue(problem)
+            return
+    return final
+
+
 def submission_aliases(lines, issue):
-    """Resolve only return IDs. Keep every callback, fill and OCO on its original ID."""
+    """Keep return aliases independent of bracket evidence. Never translate executions or OCO."""
     returns = {}
     for i, line in enumerate(lines):
         m = re.fullmatch(r"(?:entry return (\S+)|(FPX\S+) returned order) (\S*)", line[24:])
@@ -461,6 +645,7 @@ def submission_aliases(lines, issue):
                 aliases[name, temp] = final
             else:
                 issue("temporary ID missing later final order")
+    aliases.update(bracket_aliases(lines, issue, {}, set()))
     return aliases
 
 
@@ -490,6 +675,11 @@ def reconcile_orders(tr, need):
                 or last_event[matches[0].oid] <= index):
             unresolved += 1
             need(False, "order evidence")
+
+    for label, retained_id, state, count in tr["retained"]:
+        need(any(o.name == label and (not retained_id or o.oid == retained_id) and count <= o.filled
+                 and (state not in TERMINAL_ORDER_STATES or (state == o.status and count == o.filled))
+                 for o in orders.values()), "unpaired order")
 
     entries = [o for o in orders.values() if o.name == signal]
     need(len(entries) == 1, "order evidence")
@@ -1203,6 +1393,8 @@ def evaluate(args, raw_text: str):
             oid, name, link, action, status, qty, filled, stop, limit, error, oco, _ = m.groups()
             if status == "Rejected" or error != "NoError":
                 add("order rejected")
+            if name in BRACKETS:
+                oid = aliases.get((name, oid), oid)
             event = Order(oid, name, link, action, status, int(qty), int(filled), float(stop), float(limit), oco)
             if oid and status in TERMINAL_ORDER_STATES:
                 if event in seen_terminal:
@@ -1324,6 +1516,7 @@ def evaluate(args, raw_text: str):
                     "side": None,
                     "qty_req": None,
                     "orders": [],
+                    "retained": [],
                     "returns": [],
                     "exit_returns": [],
                     "execs": [],
@@ -1357,6 +1550,12 @@ def evaluate(args, raw_text: str):
                             and same(tr0, min(model, balance - start_val) - floor),
                             "model inconsistent",
                         )
+            elif txt.startswith("retaining account evidence "):
+                retained_match = RETAINED.fullmatch(txt)
+                if need(retained_match, "unpaired order") and retained_match[1] in BRACKETS:
+                    leg_name, leg_id, leg_state, leg_filled = retained_match.groups()
+                    active_trade["retained"].append(
+                        (leg_name, aliases.get((leg_name, leg_id), leg_id), leg_state, int(leg_filled)))
             elif txt.startswith("entry return "):
                 prefix = "entry return " + active_trade["signal"] + " "
                 need(txt.startswith(prefix), "entry return mismatch")

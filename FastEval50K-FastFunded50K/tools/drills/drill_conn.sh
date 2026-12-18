@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The session monitors the independent route throughout the cut and recovery.
+# The session supervises the entire cut and recovery.
 set -uo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 . "$D/transport.sh" || exit 78
@@ -58,6 +58,10 @@ esac
 duration="$(v CUT_DURATION_SEC)"; limit="$(v FAULT_MAX_SEC)"
 [[ "$duration" =~ ^[1-9][0-9]{0,3}$ && "$limit" =~ ^[1-9][0-9]{0,3}$ && "$duration" -lt "$limit" ]] || exit 2
 grep -qxF "supervised_ct=$(TZ=America/Chicago date +%F)" "$OUT/owner_recovery.ok" || exit 3
+sample="$OUT/sr_d1_cut.txt"
+[[ ! -e "$sample" && ! -L "$sample" && ! -e "$sample.part" && ! -L "$sample.part" ]] || exit 3
+reader="$(v H)/state_read.ps1"
+[[ -f "$reader" ]] || exit 3
 pause_watch D1 || exit 3
 state="$(status)" || exit $?
 [ "$state" = yes ] || exit 3
@@ -81,8 +85,21 @@ done
 uncertain=0
 mark cut_start.txt D1_disconnected || exit 9
 sleep "$duration" &
-wait "$!" || exit 9
+cut_timer=$!
+# The timer runs from confirmation, including the seven-second heartbeat
+# interval. Keep the watch off the transport until recovery is complete.
+if (( duration >= 30 )); then sleep 5 || exit 9; fi
+sample_cap=$((duration - 20))
+(( sample_cap > 0 )) || sample_cap=1
+(( sample_cap <= 40 )) || sample_cap=40
+sample_ok=0
+if timeout -k 5 "$((sample_cap+5))" bash "$D/box_ps.sh" "$reader" "$sample_cap" "" > "$sample.part" 2>&1 &&
+   [ -s "$sample.part" ] && mv "$sample.part" "$sample"; then
+  sample_ok=1
+fi
+wait "$cut_timer" || exit 9
 [ "$(status)" = no ] || exit 9
 mark cut_verified.txt D1_duration || exit 9
+(( sample_ok )) || exit 9
 duration_ok=1
 exit 0

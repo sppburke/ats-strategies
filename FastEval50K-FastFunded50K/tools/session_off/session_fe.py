@@ -141,7 +141,14 @@ class Session:
             pin = load(self.folder / "pin.json")
             require(isinstance(pin, dict) and pin.get("run") == digest(self.expected), "ordinary pin mismatch")
             if self.tag.startswith("ord_one"):
-                require(pin["day"] == "2026-12-21", "wrong ordinary date")
+                self.ordinary_day = "2026-12-22" if self.folder.name == "run_20261221_one" else "2026-12-21"
+                require(pin["day"] == self.ordinary_day, "wrong ordinary date")
+                if self.ordinary_day == "2026-12-22":
+                    attempt = load(self.folder / "attempt.json")
+                    transition = load(self.folder / "sunday.json")
+                    require(transition["day"] == attempt["day"] == self.ordinary_day and
+                            pin["attempt"] == digest(attempt) and attempt["transition"] == digest(transition),
+                            "wrong Monday fallback")
             else:
                 require(self.mode == "off", "multi switch-off only")
             return
@@ -220,7 +227,7 @@ class Session:
         try:
             if self.tag.startswith("ord_one"):
                 from session_off.history import compare_archive
-                final = self.folder / "2026-12-21_midday"
+                final = self.folder / (self.ordinary_day + "_midday")
                 archive = load(final / "history.before.json")
                 report = load(final / "evidence.json")
                 require(read(final / "summary.txt") == "ORD OK midday\n" and report["reconciled"] is True

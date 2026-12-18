@@ -33,6 +33,11 @@ if [ "$1" = 25 ]; then
   t=18:30:30
   if grep -qx missed "$DRILL_TEST_T/../scenario"; then t=18:34:10; fi
   echo "$t" > "$DRILL_TEST_T/../clock"
+elif [ "$1" = 60 ]; then
+  /bin/sleep 2
+  echo 18:31:32 > "$DRILL_TEST_T/../clock"
+elif [ "$1" = 5 ]; then
+  echo 18:30:50 > "$DRILL_TEST_T/../clock"
 else /bin/sleep "$1"; fi
 SLEEP
   chmod +x "$TD/T/date" "$TD/T/sleep"
@@ -89,6 +94,42 @@ EOF
   printf '#!/usr/bin/env bash\npython3 -B "%s/stub_drill_box.py" "%s" tf\n' "$HERE" "$TD" > "$TD/T/job.sh"
   chmod +x "$TD/H/box_ps.sh" "$TD/H/drill_reconcile.sh" "$TD/T/job.sh"
   echo "$sc" > "$TD/scenario"
+  # Both real controllers share one stub desktop. An independent sentinel
+  # catches concurrent jobs, including reads during disconnect or recovery.
+  export DRILL_PYTHON="$(command -v python3)"
+  cat > "$TD/T/python3" <<'PYTHON'
+#!/usr/bin/env bash
+if [[ "${5:-}" = authorize ]]; then
+  exec "$DRILL_PYTHON" "$@" --now "$(cat "$DRILL_TEST_T/../clock")"
+fi
+exec "$DRILL_PYTHON" "$@"
+PYTHON
+  chmod +x "$TD/T/python3"
+  mv "$TD/T/run.sh" "$TD/T/state"
+  mv "$TD/T/job.sh" "$TD/T/tabs"
+  cat > "$TD/T/run.sh" <<'DESKTOP'
+#!/usr/bin/env bash
+cd "$DRILL_TEST_T/.." || exit 9
+mkdir busy 2>/dev/null || { touch overlap; exit 9; }
+trap 'rmdir busy' EXIT
+item="$(basename "$1")"
+if [[ -e run/fault_started.txt && ! -e run/fault_ended.txt ]]; then
+  echo "$item" >> active
+fi
+case "$item" in
+  conn_state_drill.py) echo "SIM_CONNECTED=$(cat sim)"; echo '[exit 0]' ;;
+  conn_disconnect_sim_drill.py)
+    /bin/sleep 1
+    echo no > sim; echo ACTION=disconnect_clicked; echo '[exit 0]' ;;
+  conn_sim_connect_drill.py)
+    /bin/sleep .5
+    echo yes > sim; echo ACTION=connect_clicked; echo '[exit 0]' ;;
+  tabs_full_drill.py) bash T/tabs "$@" ;;
+  *) bash T/state "$@" ;;
+esac
+DESKTOP
+  cp "$TD/T/run.sh" "$TD/T/job.sh"
+  echo yes > "$TD/sim"
 
   watch_fixture() {
     PATH="$TD/T:$PATH" DRILL_TEST_CT=2026-12-16T18:30:00 DRILL_TEST_T="$TD/T" DRILL_TEST_FIND="$TD/find" DRILL_TEST_GUARD="$TD/guard.sh" DRILL_TEST_MASK="$HERE/stub_mask.py" DRILL_TEST_SLEEP=0.2 \
@@ -112,6 +153,14 @@ EOF
       (
         for _ in $(seq 1 80); do ls "$TD"/find/FINDING_drill_*_START >/dev/null 2>&1 && { touch "$TD/run/enable.ok"; break; }; sleep 0.1; done
         for _ in $(seq 1 120); do [ -e "$TD/run/ready_for_fault.txt" ] && break; sleep 0.1; done
+        if [[ "$kind" = D1 ]]; then
+          echo supervised_ct=2026-12-16 > "$TD/run/owner_recovery.ok"
+          PATH="$TD/T:$PATH" DRILL_TEST_CT=2026-12-16T18:30:00 DRILL_TEST_T="$TD/T" DRILL_TEST_GUARD="$TD/guard.sh" DRILL_TEST_MASK="$HERE/stub_mask.py" DRILL_TEST_SLEEP=0.2 \
+            timeout 18 bash "$D/drill_conn.sh" cut "$TD/run" > "$TD/cut.result" 2>&1 || exit 2
+          for _ in $(seq 1 100); do grep -q POST_FAULT "$TD/run/state.json" && break; sleep .1; done
+          echo 18:45:10 > "$TD/clock"
+          exit 0
+        fi
         echo R3abc > "$TD/run/pause.request"
         for _ in $(seq 1 100); do [ -s "$TD/run/pause.ack" ] && break; sleep .1; done
         [ -s "$TD/run/pause.ack" ] || exit 2
@@ -119,17 +168,6 @@ EOF
           printf 'utc=2026-12-17T00:%sZ\nkind=%s_%s\nrun=R3abc\nevening=2026-12-16\n' "$3" "$kind" "$2" > "$TD/m"
           mv "$TD/m" "$TD/run/$1.txt"
         }
-        if [ "$kind" = D1 ]; then
-          echo 18:30:50 > "$TD/clock"
-          marker fault_started disconnect 30:31
-          marker cut_start disconnected 30:32
-          for _ in $(seq 1 100); do grep -q outage_pair "$TD/run/state.json" && break; sleep .1; done
-          marker cut_verified duration 31:32
-          echo 18:31:40 > "$TD/clock"
-          marker fault_ended reconnect 31:36
-          for _ in $(seq 1 100); do grep -q POST_FAULT "$TD/run/state.json" && break; sleep .1; done
-          echo 18:45:10 > "$TD/clock"
-        else
           echo 18:30:50 > "$TD/clock"
           marker fault_started nt_exit 30:31
           for _ in $(seq 1 100); do grep -q FAULT_ACTIVE "$TD/run/state.json" && break; sleep .1; done
@@ -141,7 +179,6 @@ EOF
           marker d2_stopped stopped 30:45
           echo 18:31:40 > "$TD/clock"
           marker fault_ended nt_restarted 31:36
-        fi
         rm -f "$TD/run/pause.request"
       ) & ;;
     missed)
@@ -191,6 +228,22 @@ EOF
     d2_normal|d2_fallback) [ "$rc" = 4 ] && [ -e "$TD/run/unresolved" ] && [ ! -e "$TD/hold_called" ] && [ ! -e "$TD/run/hold.request" ] && ok=1 ;;
     norow|altered|nostart|guard_blocked|expired|badnumber|badcost|unknownrt) [ "$rc" -eq 2 ] && ls "$TD"/find/FINDING_drill_*_NOSTART >/dev/null 2>&1 && [ ! -e "$TD/run/state.json" ] && ok=1 ;;
   esac
+  if [[ "$sc" = d1_open ]]; then
+    total=$((total+1))
+    if [[ ! -e "$TD/overlap" && -s "$TD/run/sr_d1_cut.txt" ]] && grep -q outage_pair "$TD/run/state.json" &&
+       diff -q "$TD/active" - >/dev/null <<'SEQUENCE'
+conn_disconnect_sim_drill.py
+conn_state_drill.py
+state_read.ps1
+conn_state_drill.py
+conn_state_drill.py
+conn_sim_connect_drill.py
+conn_state_drill.py
+SEQUENCE
+    then echo "ok   exactly one reserved D1 heartbeat between status jobs"; good=$((good+1))
+    else echo "FAIL D1 transport order or overlap"; fi
+  elif [[ "$kind" = D2 && -s "$TD/active" ]]; then ok=0
+  fi
   if [ "$ok" = 1 ]; then echo "ok   $name"; good=$((good + 1))
   else echo "FAIL $name (rc=$rc; end=${endf:-none})"; tail -15 "$TD/run/watch.log" 2>/dev/null; tail -5 "$TD/out.txt"; fi
   rm -rf "$TD"

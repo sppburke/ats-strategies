@@ -228,7 +228,7 @@ if a.stage == "clean_restart":
 # ---- the run's log interval (R103 7.5 A/C) ----
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _here)
-from observations import observations, no_requests
+from observations import observations, no_requests, tab_brackets, sampled_cash, cash_events
 from evidence import fault_times
 _rehearsal = os.path.join(os.path.dirname(_here), "rehearsal_fe")
 if os.path.isdir(_rehearsal) and _rehearsal not in sys.path:
@@ -417,6 +417,36 @@ if flat_stage:
 is_d1 = a.stage == "d1_check" or (a.stage == "stopped" and a.route == "d1") or (a.stage == "handoff_ack" and a.drill_fault == "d1")
 sched = bool(a.drill) or a.stage in ("cal_done", "d1_check", "d2_check") or (a.stage == "stopped" and a.route in ("r3", "d1", "d2")) or (a.stage == "handoff_ack" and a.marked)
 cspan = after[:stopped[0] + 1] if (a.stage in ("stopped", "d2_check") and len(stopped) == 1) else after
+if a.evidence and (a.stage in ("d1_check", "d2_check") or
+                   a.stage == "stopped" and a.route in ("d1", "d2") or
+                   a.stage == "handoff_ack" and a.drill_fault):
+    try:
+        from drill_eval import settings, tab_time
+        config = settings(a.evidence/"drill.env")
+        watch = json.loads((a.evidence/"state.json").read_text())
+        matched = (watch["run"] == target_run and tab_brackets(cspan, watch, int(a.drill_side), logs[:lo]))
+        if config.get("EVENING") == "2026-12-21":
+            expected_banner = f"FastEval50K v45, module {config['MVID']}, Calculate=OnBarClose"
+            matched = (matched and config["BUILD"] == "v45" and pre[-1][24:] == expected_banner and
+                       [row[24:] for row in pre+after if row[24:].startswith("FastEval50K ")] == [expected_banner])
+        if "cash_series" in watch and float(config["CASH_ONLY"]) != -1:
+            initial, debit, total = (float(config[k]) for k in ("PRE_CASH","CASH_ONLY","VERIFIED_RT"))
+            opening, closing = watch["entry"], watch.get("exit")
+            dispatch = datetime.fromisoformat(config["EVENING"]+"T"+watch["fault_started"])
+            settled_cash = None
+            if closing:
+                settled_cash = initial + int(a.drill_side)*2*(float(closing["price"])-float(opening["price"])) - total
+            # A handoff can close after the last watch sample. POST binds
+            # that exit and any remaining raw callbacks to both SQL fills.
+            if not watch.get("bracket_closed"):
+                matched = matched and sampled_cash(watch["cash_series"], config["EVENING"], initial, debit, total,
+                                                   settled_cash, opening["seen"], watch.get("exit_seen"), dispatch)
+            if closing and (debit, total) == (.94, 1.88):
+                matched = matched and cash_events(cspan, initial, debit, total, settled_cash,
+                                                 tab_time(opening["time"]), tab_time(closing["time"]), dispatch)
+    except (KeyError, TypeError, ValueError, OSError, IndexError, AttributeError):
+        matched = False
+    (settle if a.stage in ("stopped","d2_check") else ok)("current drill identity, protective evidence and cash path", matched)
 if is_d1:
     saw_loss, saw_rec, cbad = d1_conn_audit(cspan, CU_RE, CC_RE, c_cn)
     (settle if a.stage == "stopped" else ok)("D1 connection history: clean startup, loss observed, reconnect observed, valid status tokens",
@@ -429,10 +459,24 @@ if a.stage == "clean_restart" and a.prev_run and s_idx is not None and a.prev_ro
     ok("--prev-run's connection history (R123 F1)", not pprob, "prev_conn_problems=%d" % len(pprob))
 if a.stage in ("flat_start", "clean_restart") or a.mvid or a.build:
     ok("--mvid and --build given (a GUID and vNN)", re.fullmatch(GUID_RE, a.mvid or "") and re.fullmatch(r"v\d+", a.build or ""), (a.mvid, a.build))
-    bl = [i for i in range(lo, s_idx) if re.match(r"\S+ \S+ FastEval50K v\d+, module ", logs[i])] if s_idx is not None else []
+    bl = [i for i in range(lo, hi) if logs[i][24:].startswith("FastEval50K ")] if s_idx is not None else []
     want_bl = r"\S+ \S+ FastEval50K " + re.escape(a.build or "?") + r", module " + re.escape(a.mvid or "?") + r", Calculate=OnBarClose$"
     ok("one build line, right before startup: FastEval50K %s, module <loaded module id>, Calculate=OnBarClose" % a.build,
-       len(bl) == 1 and bl[0] == s_idx - 1 and re.match(want_bl, logs[bl[0]].rstrip()), len(bl))
+       len(bl) == 1 and bl[0] == s_idx - 1 and re.fullmatch(want_bl, logs[bl[0]]), len(bl))
+    if a.day == "2026-12-22" and a.stage == "clean_restart" and a.drill:
+        previous = [i for i in su_all if s_idx is not None and i < s_idx]
+        prior_start = previous[-1] if previous else 0
+        prior_lo = max((i+1 for i in su_all+st_all if i < prior_start), default=0)
+        prior_preamble = logs[prior_lo:prior_start]
+        prior_schedule = [row[24:] for row in prior_preamble if c_dr(row)]
+        ok("Monday drill and immediate predecessor use the same v45 module",
+           a.prev_run and a.build == "v45" and prior_preamble and re.fullmatch(want_bl, prior_preamble[-1]) and
+           sum(row[24:].startswith("FastEval50K ") for row in prior_preamble) == 1 and
+           logs[s_idx][:10] == "2026-12-21" and
+           ((a.drill, a.prev_route) == ("18:30","ordinary") and not prior_schedule or
+            (a.drill, a.prev_route) == ("20:00","post_drill") and
+            prior_schedule == ["Simulation drills enabled on DEMO at 18:30 Chicago, DrillOnly=True"] and
+            logs[prior_start][:10] == "2026-12-21" and verified and stops[0].group(1) == "True"))
 if a.stage in ("flat_start", "clean_restart"):
     if a.drill:
         ok("exactly one drill line, for %s, before this startup" % a.drill,

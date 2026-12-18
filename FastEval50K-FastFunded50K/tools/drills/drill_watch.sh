@@ -2,7 +2,7 @@
 # DRILL COPY (drills/, 16 Dec 2026): cal_fe/cal_watch.sh adapted for D1 (connection cut) and D2 (NinjaTrader restart) drills.
 # Started BEFORE switch-on (R139 S1): checks settings + guard.sh, announces START, waits for enable.ok/enable.failed, then alternates
 # state reads and complete account views bounded by deadlines. Handles planned fault windows (fault_started.txt / fault_ended.txt):
-#   - D1 FAULT_ACTIVE: skips tabs_full.py while Simulation is disconnected; keeps state_read.ps1 running to verify heartbeat & HOLD.
+#   - D1 FAULT_ACTIVE: consumes the cut wrapper's private heartbeat read, with no watch transport.
 #   - D2 FAULT_ACTIVE: pauses both state_read.ps1 and tabs_full.py while nt_restart_drill.sh owns NinjaTrader; ticks every 5 s.
 # Containment: one manual_on.ps1 request per evening plus at most one for D2 under the runbook’s D2-0 conditions.
 # Never switches a row off, never cancels/closes/submits orders, never
@@ -126,6 +126,7 @@ act() {
   esac
 }
 
+sample_consumed=0
 fault_sync() {
   local ph
   if [ -s "$OUT/pause.request" ] && [ ! -e "$OUT/fault_started.txt" ]; then
@@ -141,14 +142,20 @@ fault_sync() {
     finding ERROR "STOP. Fault recovery unresolved. Keep everything, report in the session and ask the owner."
     exit 4
   fi
+  if [ -e "$OUT/fault_started.txt" ] && [[ "$ph" != FAULT_ACTIVE && "$ph" != POST_FAULT ]]; then
+    act "$(decide fault_begin)"
+    ph="$(phase)"
+  fi
+  if [[ "$KIND" = D1 && "$ph" = FAULT_ACTIVE && "$sample_consumed" = 0 && -s "$OUT/sr_d1_cut.txt" ]]; then
+    act "$(decide sr "$OUT/sr_d1_cut.txt" 0)"
+    sample_consumed=1
+  fi
   if [ -e "$OUT/fault_ended.txt" ] && [ "$ph" != POST_FAULT ]; then
     while [ -e "$OUT/pause.request" ]; do
       [ "$(date +%s)" -lt "$endsec" ] || { touch "$OUT/unresolved"; exit 4; }
       sleep "$LOOP_SLEEP"
     done
     act "$(decide fault_end)"
-  elif [ -e "$OUT/fault_started.txt" ] && [[ "$ph" != FAULT_ACTIVE && "$ph" != POST_FAULT ]]; then
-    act "$(decide fault_begin)"
   fi
 }
 
@@ -182,7 +189,7 @@ while :; do
   deadline_check || { sleep "$LOOP_SLEEP"; continue; }
   fault_sync
   ph="$(phase)"
-  if [ "$ph" = "FAULT_ACTIVE" ] && [ "$KIND" = "D2" ]; then
+  if [ "$ph" = "FAULT_ACTIVE" ]; then
     act "$(decide tick)"
     sleep "$LOOP_SLEEP"
     continue
@@ -194,7 +201,7 @@ while :; do
   fault_sync
   ph="$(phase)"
   if [ "$ph" = "FAULT_ACTIVE" ]; then
-    # D1 outage: skip tabs_full.py while Simulation is intentionally disconnected; D2: skip while NT is down
+    # The wrapper owns both transports through recovery.
     act "$(decide tick)"
     sleep "$LOOP_SLEEP"
     continue

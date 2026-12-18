@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """diag_conn.py <state read file> [full run id]: the startup connection diagnostics of the strategy (v33 and later: FastPass50K /
 FastEval50K), read OFFLINE from a state read already saved by state_read.ps1 (no box access). Prints counts and connection-status
-names only, never a log line. P3 permits the documented startup deferral on every v44 start.
+names only, never a log line. v45 inherits v44 C4 startup deferral and clearance. A4/A11 must select the full new run ID
+from the corresponding heartbeat. Omission remains available only for historical reads.
 
 Counted per run (runs are delimited by the strategy's startup lines; the run id is printed by prefix only):
   connection updates, by (Status, PriceStatus, live Status, live PriceStatus, deferred)
@@ -42,6 +43,10 @@ kv = {}
 for l in open(path, encoding="utf-8", errors="replace"):
     if not l.startswith("log: ") and "=" in l:
         k, _, v = l.rstrip("\r\n").partition("="); kv.setdefault(k, v)
+if any(re.search(r" FastEval50K v45, module ", l) for l in logs) and (
+        not want or want != kv.get("hb2.run") or want != kv.get("hb1.run")):
+    print("CONNECTING AT START: unknown (expected the full current v45 run id)")
+    sys.exit(2)
 started = [k for k in runs if not k.startswith("(") and (not want or k == want)]
 print("log lines read: %d, runs: %d" % (len(logs), len([k for k in runs if not k.startswith("(")])))
 # R139 note 4: only a successful complete read with the run's own startup line can say "no"

@@ -9,26 +9,26 @@ from samples import ID, RID, fx, ordinary_day, put, snapshot, sr, start, stop
 import sunday
 
 MONDAY = "2026-12-21"
-CURRENT = "v44", ID[1]
+CURRENT = "v45", "22222222-3333-4444-5555-666666666666"
 INSPECTION = "INSPECTION OK: 271 rows, FastEval50K row 1 off, every other row off"
 SWITCH = "manual switch present (release only after stopped reconciliation and format-9 update; RECOVERY.md 6)"
 
 
-def account(f, at, opened=False):
+def account(f, at, opened=False, open_delta=39.45):
     f.save(at.isoformat())
-    rows = json.loads(read(f.root / "view.json").replace(fx.NAME, "DEMO"))["rows"]
+    grids = json.loads(read(f.root / "view.json").replace(fx.NAME, "DEMO"))["rows"]
     if opened:
-        for order in rows["Orders"][-2:]:
+        for order in grids["Orders"][-2:]:
             order.update(State="Working", Filled="0", **{"Avg. price": "0"})
-        rows["Executions"].pop()
-        rows["Positions"].append(dict(Instrument=fx.PRODUCT, Side="Long", Quantity="1"))
-        rows["Accounts"][0]["Cash value"] = f"${f.cash-39.45:.2f}"
-    cash = f.cash - 39.45 if opened else f.cash
+        grids["Executions"].pop()
+        grids["Positions"].append(dict(Instrument=fx.PRODUCT, Side="Long", Quantity="1"))
+        grids["Accounts"][0]["Cash value"] = f"${f.cash-open_delta:.2f}"
+    cash = round(f.cash - open_delta, 2) if opened else f.cash
     view = dict(cash=cash)
     lines = []
-    for key, values in rows.items():
+    for key, values in grids.items():
         lines.append(f"{key}: grid rows {len(values)}, other accounts 0, DEMO rows {len(values)}")
-        lines.extend("    " + repr(r) for r in values)
+        lines.extend("    " + repr(row) for row in values)
         if key in ("Orders", "Executions"):
             view["orders" if key == "Orders" else "execs"] = {
                 r["ID"]: {k: v for k, v in r.items() if k not in ("ID", "Strategy", "Account display name")} for r in values}
@@ -39,6 +39,8 @@ def account(f, at, opened=False):
 
 def rows(root, tag, rid, view, stopped, off, remove, archive=None):
     for mode, when in (("off", off), ("remove", remove)):
+        if tag == "ord_multi" and mode == "remove":
+            continue
         original = read(stopped)
         if mode == "remove" and tag != "ord_one":
             original = read(root / "installed.state").replace("files.manual=1", "files.manual=0").replace(
@@ -73,7 +75,8 @@ def rows(root, tag, rid, view, stopped, off, remove, archive=None):
         put(root / f"{tag}_{mode}_history.json", hist)
 
 
-def ordinary_monday(root, f):
+def archived_ordinary(root, f):
+    """Standalone v44 startup and monitoring regressions, without Monday drills."""
     logs, _ = ordinary_day(root, f, slot=None)
     runpy.run_path(str(ORD / "tests/sunday_fixture.py"))["stage"](root, f)
     for path in list(root.glob("2026-12-18_*")):
@@ -97,11 +100,13 @@ def ordinary_monday(root, f):
     return logs, snap
 
 
-def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
+def drill_run(root, f, kind, route="flat", *, monday_prior=None):
     d1 = kind == "D1"
+    monday = monday_prior is not None
     tag = MONDAY if monday else "2026-12-20"
     day = "2026-12-22" if monday else MONDAY
-    build = "v44" if monday else ID[0]
+    build, mvid = CURRENT if monday else ID
+    rt, debit = (1.88, .94) if build == "v45" else (1, .45)
     rid, sig = (RID, "FPL1_"+"e"*32) if d1 else ("d"*32, "FPL1_"+"f"*32)
     origin = datetime.fromisoformat(tag + ("T20:00" if monday and not d1 else "T18:30"))
     def t(offset):
@@ -112,32 +117,33 @@ def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
         return fx.iso(t(offset)).split(".")[0]+"Z"
     def name(prefix, offset):
         return f"{prefix}_{t(offset):%H%M%S}_456.txt"
-    if prior is None:
-        logs = [s.replace(fx.NAME, "DEMO").replace("v43,", build+",") for s in f.log]
+    if monday:
+        # Preserve the archived v44 prefix and both v45 flat runs exactly.
+        history, snap = monday_prior
+        logs = list(history)
+    else:
+        logs = [s.replace(fx.NAME, "DEMO") for s in f.log]
         logs.append(stop(fx.RID, "2026-12-18 15:00:00.000 "))
         snap = snapshot(f)
-    else:
-        logs, snap = prior
-        logs = list(logs)
     prev = logs[-1].split("run=")[-1]
     sr(root / "prior.state", logs, prev, t(-1800).isoformat(), frozen=True)
     pre = baseline.rolled(snap, day)
     for file, value in (("history.before", snap), ("pre_first", snap), ("pre_baseline", pre)):
         put(root / (file + ".json"), value)
-    env = dict(EVENING=tag, DAY=day, DRILL_KIND=kind, MVID=ID[1], BUILD=build, H="unused", DH="unused",
-               PREV_RUN=prev, PREV_ROUTE="ordinary" if d1 or prior is None else "post_drill",
+    env = dict(EVENING=tag, DAY=day, DRILL_KIND=kind, MVID=mvid, BUILD=build, H="unused", DH="unused",
+               PREV_RUN=prev, PREV_ROUTE="post_drill" if monday and not d1 else "ordinary",
                DRILL=ct(0)[:5], WINDOW_OPEN=ct(-30), ENTRY_LATEST=ct(180), EXIT_LATEST=ct(900),
                START_BY=ct(-330), END_BY=ct(1800), PACE_UNTIL=ct(-180)[:5], START_BALANCE="50565.08",
                PRE_FLOOR=pre["floor"], PRE_CONFIRMED_PROFIT=pre["confirmedProfit"], PRE_MODEL_PROFIT=pre["modelProfit"],
                PRE_DAY_PNL=pre["dayPnl"], PRE_CASH=pre["cash"], BASE_EXEC=len(pre["exec_ids"]),
-               DRILL_SIDE=1, HOLD_MIN=10, VERIFIED_RT=1, CASH_ONLY=.45, COST="2.00",
+               DRILL_SIDE=1, HOLD_MIN=10, VERIFIED_RT=rt, CASH_ONLY=debit, COST="2.00",
                FAULT_AFTER_SEC=90, CUT_DURATION_SEC=60, RESTART_DOWN_SEC=30, FAULT_MAX_SEC=180 if d1 else 600,
                AUTO_HANDOFF_OPEN="yes")
-    put(root / "drill.env", "".join(f"{k}={v}\n" for k,v in env.items()))
+    put(root / "drill.env", "".join(f"{key}={setting}\n" for key, setting in env.items()))
     put(root / "workspace_saved.ok", f"preserved_ct={tag}\n")
     put(root / "owner_recovery.ok", f"supervised_ct={tag}\n")
-    logs.extend(s.replace("v43,", build+",").replace("18:30 Chicago", env["DRILL"]+" Chicago")
-                for s in start(rid, f"{t(-1200)}.000 ", True))
+    logs.extend(line.replace("18:30 Chicago", env["DRILL"]+" Chicago")
+                for line in start(rid, f"{t(-1200)}.000 ", True, (build, mvid)))
     def stage(path, label):
         put(path, f"VERDICT {label}: PASS | run {rid}\n")
     def save(offset, label=None, *, filename=None, **kwargs):
@@ -146,18 +152,18 @@ def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
         if label:
             stage(path.with_name(path.name+"."+label+".txt"), label)
         return path
-    def message(offset, text):
-        logs.append(f"{t(offset)}.000 " + text)
+    def message(offset, body):
+        logs.append(f"{t(offset)}.000 " + body)
     save(-1140, "clean_restart")
     message(0, f"recovery marker installed for {sig}, entry cutoff CT {t(180).isoformat()}")
     message(0, f"submitting drill entry {sig} side 1 qty 1 stop 40 target 80 ticks, CT deadline {t(600).isoformat()}")
     message(0, "drill deadline CT "+t(600).isoformat())
-    for filename, offset, action in [
+    for marker_name, marker_time, action in [
         ("fault_started", 120, "disconnect" if d1 else "nt_exit"),
         ("fault_ended", 190, "reconnect" if d1 else "nt_restarted"),
         ("cut_start" if d1 else "d2_nt_exited", 123, "disconnected" if d1 else "zero"),
         ("cut_verified" if d1 else "d2_stopped", 184 if d1 else 150, "duration" if d1 else "stopped")]:
-        put(root / (filename+".txt"), f"utc={utc(offset)}\nkind={kind}_{action}\nrun={rid}\nevening={tag}\n")
+        put(root / (marker_name+".txt"), f"utc={utc(marker_time)}\nkind={kind}_{action}\nrun={rid}\nevening={tag}\n")
     opened = route != "flat"
     check = 902 if opened and d1 else 200
     authorized = check + 50
@@ -169,17 +175,17 @@ def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
     f.order(target,"Profit target",2,0,1,1,t(close),eid,limit=25020,avg=25020)
     f.fill(order,1,1,25000,sig,0,t(0),True)
     f.fill(target,1,1,25020,"Profit target",1,t(close),False)
-    f.cash = round(f.cash+39, 2)
+    f.cash = round(f.cash+40-rt, 2)
     hist = dict(snapshot(f), lastEod=day, floor=pre["floor"], confirmedProfit=round(f.cash-50565.08, 2),
-                modelProfit=pre["modelProfit"]+38, dayPnl=pre["dayPnl"]+38)
+                modelProfit=round(pre["modelProfit"]+38, 2), dayPnl=round(pre["dayPnl"]+38, 2))
     view, flat = account(f, t(close))
-    _, intact = account(f, t(110), opened=True)
+    _, intact = account(f, t(110), opened=True, open_delta=40-rt+debit)
     put(root / name("tf", 110), intact)
     put(root / name("tf", check+10), intact if opened else flat)
     end = (("D1_OPEN_HELD" if d1 else "D2_OPEN_PROTECTED") if opened
            else ("D1_FLAT" if d1 else "D2_FLAT_BRACKET"))
-    label = kind.lower()+"_check"
-    verdict = f"VERDICT {label}: PASS | run {rid}"
+    check_label = kind.lower()+"_check"
+    verdict = f"VERDICT {check_label}: PASS | run {rid}"
     entry = dict(id=eid, order_id=order, name=sig, price="25000", time=fx.tab(fx.ticks(t(0))),
                  order_time=fx.tab(fx.ticks(t(0))), commission="$0.00", action="Buy", seen=ct(10))
     st = dict(run=rid, kind=kind, evening=tag, start_ok=True, recon_ok=True, baseline_ok=True,
@@ -187,7 +193,7 @@ def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
               exit=None if opened else dict(id=xid, order_id=target, name="Profit target", time=fx.tab(fx.ticks(t(close)))),
               legs=dict(stop=loss,target=target), leg_actions=dict(stop="Sell", target="Sell"),
               check_ok=True, check_rc=0, check_verdict=verdict, post_tf_ok=True, post_open_protected=opened,
-              base_order_ids=pre["order_ids"], base_exec_ids=pre["exec_ids"], entry_cash=round(pre["cash"]-.45,2),
+              base_order_ids=pre["order_ids"], base_exec_ids=pre["exec_ids"], entry_cash=round(pre["cash"]-debit,2),
               shutdown_verified=not d1, fault_valid=True, qualified_outcome=kind,
               check_at=ct(check+8), tf_started=ct(check+10),
               fault_started=ct(120), fault_ended=ct(190), down=t(123).isoformat(),
@@ -208,18 +214,18 @@ def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
             reason = "scheduled CT deadline "+t(600).isoformat()
             message(600, "exit wanted: "+reason)
             message(600, "exit ("+reason+") waiting for ownership or platform recovery")
-        save(check, label, marker=sig, held=True, override=old)
+        save(check, check_label, marker=sig, held=True, override=old)
     else:
         logs.append(stop(rid, f"{t(122)}.000 ", sig))
-        for offset, path, stage_name in [(125,"sr_d2_down_456.txt",None), (check,None,label)]:
-            save(offset, stage_name, filename=path, marker=sig, frozen_at=t(122), override=old)
+        for sample_time, sample_file, stage_name in [(125,"sr_d2_down_456.txt",None), (check,None,check_label)]:
+            save(sample_time, stage_name, filename=sample_file, marker=sig, frozen_at=t(122), override=old)
         stage(root / "d2_stopped.check", "stopped")
         put(root / "d2_probe_1.txt", f"now_ct={t(123)}\nninjatrader_running=0\n")
         put(root / "owner_restart_consent.ok", f"consented_ct={t(-3000)}\n")
         put(root / "d2_row.txt", INSPECTION+"\n[exit 0]\n")
         put(root / "d2_dll_before.sha256","d"*64)
-        for path, at in (("d2_state_before_exit.txt",t(-3600)), ("recover_state_after.txt",t(183))):
-            put(root / path, f"ninjatrader_running=1\nrunner_running=0\nrunner_stop_flag=True\nninjatrader_started_ct={at}\ndll_sha256="+"d"*64)
+        for process_file, at in (("d2_state_before_exit.txt",t(-3600)), ("recover_state_after.txt",t(183))):
+            put(root / process_file, f"ninjatrader_running=1\nrunner_running=0\nrunner_stop_flag=True\nninjatrader_started_ct={at}\ndll_sha256="+"d"*64)
     code = "-"
     text = verdict
     wait = dict(held=d1, manual=opened and d1, switch=opened, marker=sig, override=old)
@@ -239,10 +245,10 @@ def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
         put(root / "handoff.json", dict(run=rid,exclusive=True,verified=True,route="owner",authorized_ct=t(authorized).isoformat()))
         directory = root / "bracket"
         directory.mkdir()
-        for i, tf in enumerate(([intact] if route == "open" else []) + [flat], 1):
-            save(authorized+10+(i-1)*40, filename=f"bracket/state_{i}.txt", frozen_at=None if d1 else t(122), **wait)
-            stage(directory / f"state_{i}.verdict", "handoff_ack" if d1 else "stopped")
-            put(directory / f"view_{i}.txt", tf)
+        for sample, tf in enumerate(([intact] if route == "open" else []) + [flat], 1):
+            save(authorized+10+(sample-1)*40, filename=f"bracket/state_{sample}.txt", frozen_at=None if d1 else t(122), **wait)
+            stage(directory / f"state_{sample}.verdict", "handoff_ack" if d1 else "stopped")
+            put(directory / f"view_{sample}.txt", tf)
     st["end"] = end+": "+text
     put(root / "state.json", st)
     put(root / "watch.log", (ct(check+40)+" END "+st["end"]+"\n")*2)
@@ -257,8 +263,8 @@ def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
                **{k:hist[k] for k in ("confirmedProfit","modelProfit","dayPnl")})
     put(root / "history.json", hist)
     put(root / "replacement.json", rec)
-    math = (f"drill arithmetic: kind {kind} | pre_cash {pre['cash']:.2f} | gross 40.00 | final_cash {f.cash:.2f} | charges 1.00"
-            + "".join(f" | new_{k} {hist[k]:.2f}" for k in ("confirmedProfit","modelProfit","dayPnl")))
+    math = (f"drill arithmetic: kind {kind} | pre_cash {pre['cash']:.2f} | gross 40.00 | final_cash {f.cash:.2f} | charges {rt:.2f}"
+            + "".join(f" | new_{field} {hist[field]:.2f}" for field in ("confirmedProfit","modelProfit","dayPnl")))
     put(root / "reconcile_POST.ABC123", f"{math}\nfee_check_ok=True\nREPLACEMENT_JSON: {json.dumps(rec)}\n"
         + f"HISTORY_JSON: {json.dumps(hist)}\nRESULT: RECONCILED\n[exit 0]\n")
     put(root / name("post_reconcile",check+250), math+"\nRESULT: RECONCILED\n")
@@ -274,13 +280,13 @@ def drill_run(root, f, kind, route="flat", *, monday=False, prior=None):
     installed = save(check+360, filename="installed.state", frozen_at=frozen, **dict(wait, override=rec))
     folder = root / "record_install"
     folder.mkdir()
-    hb = "".join(k+"="+post["hb2."+k]+"\n" for k in
+    hb = "".join(flag+"="+post["hb2."+flag]+"\n" for flag in
                  "dispatchUtc lastCompletedAuditUtc completed held run manualHold stateOk validated recoveryRequired".split())
     put(folder / "before.txt", f"run={rid}\npendingSignal={sig}\nnowUtc2={utc(check+310)[:-1]}+00:00\n"
         + f"log.sha256={post['log.sha256']}\nheartbeat.sha256={hashlib.sha256(hb.encode()).hexdigest()}\n"
         + "marked.sha256="+"a"*64+"\nreplacement.sha256="+"b"*64+"\n")
     put(folder / "readback.state", "record.sha256="+"B"*64+"\n" +
-        "".join(s+"\n" for s in read(installed).splitlines() if s.startswith(("rec.","recmeta.","records=")))
+        "".join(item+"\n" for item in read(installed).splitlines() if item.startswith(("rec.","recmeta.","records=")))
         + "nowUtc2="+fx.iso(t(check+340))+"\n")
     put(folder / "result.txt", "DRILL INSTALL VERIFIED\n")
     if opened:

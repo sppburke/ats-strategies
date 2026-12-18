@@ -23,37 +23,40 @@ def put(path, value):
     path.write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8")
 
 
-def setup_install(root, source, csv):
+def setup_install(root, source, csv, identity=None, tag="1216"):
+    identity = identity or ID
+    build, mvid = identity
     sha = hashlib.sha256(source).hexdigest()
     dg = hashlib.sha256(csv).hexdigest()
-    put(root / "target.env", f"BUILD=v43\nTAG=1216\nNEW={sha}\n")
-    put(root / "pins.env", f"V43={sha}\n")
-    (root / "FastEval50K_v43_1216.cs").write_bytes(source)
+    put(root / "target.env", f"BUILD={build}\nTAG={tag}\nNEW={sha}\nCHECK='FastEval50K {build}, module '\n")
+    put(root / "pins.env", f"{build.upper()}={sha}\n")
+    (root / f"FastEval50K_{build}_{tag}.cs").write_bytes(source)
     put(root / "05_mvid.txt", "dll module version id: 12345678-abcd-1234-1234-123456789013")
     put(root / "05_dll.txt", "d" * 64 + " 2026-12-16")
     put(root / "05_compile.txt", "compiled: Custom.dll rewritten after 12 s\n[exit 0]\n")
     put(root / "09_snapshot_check.txt", f"snapshot FastEval50K.cs {sha[:16]} | DLL dddddddddddddddd\nSNAPSHOT OK\n")
-    put(root / "10_seed_attempt.txt", "fasteval_eval_base_1216_202612161609")
-    put(root / "10_loaded_mvid.txt", fx.MVID)
-    put(root / "10_seed_output_verified.txt", banner(*ID))
+    put(root / "10_seed_attempt.txt", f"fasteval_eval_base_{tag}_2026{tag}1609")
+    put(root / "10_loaded_mvid.txt", mvid)
+    put(root / "10_seed_output_verified.txt", banner(*identity))
     for mode in ("base", "extreme"):
         p = "10_eval_" + mode
-        put(root / (p + "_output_verified.txt"), banner(*ID))
-        put(root / (p + "_meta.json"), dict(strategy_display="FastEval50K", run_id=f"fasteval_eval_{mode}_1216_202612161609"))
-        put(root / (p + "_meta_check.txt"), "PASS exactly one build line in the run's output: FastEval50K v43, module "
-            + fx.MVID[:8] + ", Calculate=OnBarClose\nMETA: OK\n")
+        put(root / (p + "_output_verified.txt"), banner(*identity))
+        put(root / (p + "_meta.json"), dict(strategy_display="FastEval50K", run_id=f"fasteval_eval_{mode}_{tag}_2026{tag}1609"))
+        put(root / (p + "_meta_check.txt"), f"PASS exactly one build line in the run's output: FastEval50K {build}, module "
+            + mvid[:8] + ", Calculate=OnBarClose\nMETA: OK\n")
         put(root / (p + "_ntlog_count.txt"), "relevant error lines: 0\nlog acquired: True\n")
         put(root / f"10_compare_{mode}.txt", "new: 3853 rows (x) | reference: 3853 rows (y)\nheaders equal: True \n"
             "differing rows: 0, differing fields: 0\nsha256 new " + dg[:16] + " | ref 4171f99f261183e5 | identical bytes: True\nRESULT: IDENTICAL\n")
         (root / (p + ".csv")).write_bytes(csv)
 
 
-def start(rid=RID, timestamp=STAMP, scheduled=False):
+def start(rid=RID, timestamp=STAMP, scheduled=False, identity=None):
+    identity = identity or ID
     return [timestamp + s for s in
             (["Simulation drills enabled on DEMO at 18:30 Chicago, DrillOnly=True"] if scheduled else []) + [
                 "session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=unknown, first fill requires reconciliation",
                 "trading hours ETH, cash sessions 120, ranges 125, MaxMicros 1, quantity Strategy, brackets PerEntryExecution",
-                banner(*ID),
+                banner(*identity),
                 f"startup DEMO MNQ 03-27, run={rid}, stateOk=True, orders and prices connected=True, flat=True, recovery required=False ",
                 "live on MNQ 03-27, start 50565.08, yardstick 250.00, active contract True, mode evaluation, status trading",
                 f"watchdog started, heartbeat C:\\x\\DEMO.txt.heartbeat, run={rid}"]]

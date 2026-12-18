@@ -6,6 +6,8 @@ Owner's operating decision (16 Dec, verbatim: "Bot + morning checks (Recommended
 
 ## Before creating a row
 
+Wednesday 23 Dec installation and Analyzer qualification are conditional on completed FastEval shutdown and verification of its v45 predecessor. FastFunded keeps its own v5 pin, Analyzer and loaded MVID. Sunday 27 Dec after the reopen is the earliest conditional one-micro candidate for the Dec 28 trading date. The evaluator recognizes bounded cash-only fee components. The v5 strategy still has the prior cash logic. Withhold funded DEMO trading on this provider until that separate strategy issue is resolved and qualified. A passing Analyzer alone cannot clear it.
+
 - **Build and Analyzer qualification (R145 §6):** Confirm the installed `FastFunded50K v5` source SHA-256 matches the reviewed, nonempty `V5` in `$B/install_ff/pins_ff.env` and `NEW` in `$B/install_ff/target.env`. Require `BUILD=v5`, the installed single diagnostic Strategy Analyzer comparison (3,173 trades, 45 payouts, $110,612.00, 0 differences), and the loaded module ID in `$B/install_ff/10_loaded_mvid.txt`. Keep other jobs off the desktop during setup, enable and the checks.
 - **Account selection.** The owner chooses the simulated account. Pass only `DEMO` when exactly one DEMO account exists on the Simulation connection, or a precomputed `sha256:<64 lowercase hex digits>` selector. Multiple DEMO accounts require the hash. Never put raw account identifiers in commands.
 - **History.** Set `HISTORY=dec15` for the original 15 December archive account or `HISTORY=other` for any different account, including a fresh one. Choose from known account history independently of what the current tabs or database show. Setup requires `ORD_FF_HISTORY` and records the choice as `dec15` in `preflight.json`. The original account must retain all five frozen executions and nine frozen orders even if every archive ID disappears. Any matching archive ID also triggers the full check on an account classified as `other`.
@@ -37,16 +39,16 @@ ORD_FF_HISTORY="${HISTORY:?}" bash "$O/row_setup.sh" "$R" "${ACCT:?}" "${START_B
 
 ## Calendar and user timer
 
-Supply exactly seven consecutive calendar dates in ascending order, one space-separated date and session end per line, using the verified NinjaTrader CME US Index Futures ETH calendar (`closed` for Saturday, Sunday and every full holiday; actual CT close for shortened sessions). Do not infer a holiday or normal hours from an empty trade history.
+For the conditional Dec 27 start, check this proposed calendar against the installed holiday template, especially Dec 31 and Jan 1. Resolve any discrepancy before scheduling. Supply exactly seven consecutive calendar dates in ascending order, one space-separated date and session end per line, using the verified NinjaTrader CME US Index Futures ETH calendar (`closed` for Saturday, Sunday and every full holiday; actual CT close for shortened sessions). Do not infer a holiday or normal hours from an empty trade history.
 
 ```text
-2026-12-18 16:00
-2026-12-19 closed
-2026-12-20 closed
-2026-12-21 16:00
-2026-12-22 16:00
-2026-12-23 16:00
-2026-12-24 12:15
+2026-12-26 closed
+2026-12-27 closed
+2026-12-28 16:00
+2026-12-29 16:00
+2026-12-30 16:00
+2026-12-31 16:00
+2027-01-01 closed
 ```
 
 `SetFundedPreset()` (`FastFunded50K.cs:2453–2465`) sets `fUseS6 = false`, `fUseOpen = true`, `fUseMid = true`: Strategy 6 at night is disabled in funded mode. Only the morning check and the VORB (`open`) and VBreak2 (`midday`) slots run. A closed date suppresses all checks. Extend a continuous run by appending the next seven contiguous dates with the same `schedule.sh` command and run folder before the current calendar expires.

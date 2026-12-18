@@ -94,6 +94,14 @@ def state_read():
     need(raw.endswith(b"\n"), "truncated log")
     logs = physical(raw)
     EVIDENCE.update(lines=len(logs), sampleTimes=[t1.isoformat(), t2.isoformat()], logDigest=digest(logs))
+    if SETTINGS.get("swap"):
+        # Reconstruct exact bytes including original line endings. The local
+        # masked reads carry the raw SHA-256 supplied by state_read.ps1.
+        swap = SETTINGS["swap"]
+        physical_lines = raw.splitlines(keepends=True)
+        for count, key in (("lines", "r3hash"), ("stopped", "stoppedHash")):
+            prefix = b"".join(physical_lines[:swap[count]])
+            need(hashlib.sha256(prefix).hexdigest() == swap[key], "stopped history changed")
     previous = SETTINGS["previous"]
     if previous:
         need(digest(logs[:previous["lines"]]) == previous["logDigest"], "log history changed")
@@ -163,11 +171,27 @@ def evaluate(state):
     if not need(current == rid and watch and rid in starts, "run absent or stopped"):
         return
     pre = [l[24:] for l in logs[lo:start]]
-    if MODE == "START" and MAX == 1 and FIRST == "2026-12-21":
+    if MODE == "START" and MAX == 1 and FIRST > "2026-12-18":
         swap = SETTINGS["swap"]
-        stop = g_st(logs[lo - 1]) if lo else None
-        need(stop and stop.groups() == ("True", swap["signal"], "True", "True", swap["predecessor"])
-             and lo == swap["lines"] and pre[-1].startswith("FastEval50K v44,"), "swap predecessor")
+        original, split = swap["lines"], swap["split"]
+        need(0 < original < split < lo == swap["stopped"] and len(starts) == 6 and
+             digest(logs[:lo]) == swap["prefix"] and swap["install"]["mvid"] == SETTINGS["mvid"],
+             "swap predecessor")
+        for idx, marker, signal, run in ((original, "True", swap["signal"], swap["predecessor"]),
+                                         (split, "False", "", swap["r1"]), (lo, "False", "", swap["r2"])):
+            stop = g_st(logs[idx - 1])
+            need(stop and stop.groups() == (marker, signal, "True", "True", run), "swap predecessor")
+        for left, right, expected, rollover in ((original, split, swap["r1"], True), (split, lo, swap["r2"], False)):
+            flat = logs[left:right]
+            need([g_su(l)[2] for l in flat if g_su(l)] == [expected] and
+                 [l[24:] for l in flat if l[24:].startswith("FastEval50K v")] == [swap["install"]["banner"]]
+                 and not any(trading(l) or g_dr(l) or low(l).startswith("usdcashvalue") for l in flat),
+                 "flat predecessor")
+            need([l[24:] for l in flat if l[24:].startswith("prior confirmed close")] ==
+                 (["prior confirmed close 2026-12-18 profit -22.38"] if rollover else []), "swap rollover")
+        closes = [l[24:] for l in logs[lo:] if l[24:].startswith("prior confirmed close")]
+        need(FIRST == swap["day"] and closes == (
+            ["prior confirmed close 2026-12-21 profit -22.38"] if FIRST == "2026-12-22" else []), "swap rollover")
     segment = logs[start:]
     state["segment"] = segment
     EVIDENCE.update(holds=sum(low(l).startswith("hold:") for l in segment),
@@ -186,7 +210,7 @@ def evaluate(state):
             issue("connection")
     need(not any(c_mn(l) or c_dr(l) for l in logs[lo:]), "manual or drill")
     need(len(pre) == 3 and any(pre[-1] == "FastEval50K " + v + ", module " + SETTINGS["mvid"] + ", Calculate=OnBarClose"
-                              for v in ("v43", "v44")),
+                              for v in (("v45",) if FIRST > "2026-12-18" else ("v43", "v44"))),
          "build or preamble")
     # R155 (ord_ff, 16 Dec): a second build line during the current run means another instance; refuse it here too.
     need(not any(l[24:].startswith("FastEval50K v") for l in segment), "build or preamble")
@@ -201,6 +225,14 @@ def evaluate(state):
     need(len(live) == 1 and re.fullmatch(
         r"live on MNQ (?:03-27|MAR27), start 50565\.08, yardstick [0-9.]+, active contract True, mode evaluation, status trading",
         live[0]) and live[0] in [l[24:] for l in logs[start:watchdog]], "live settings")
+    if FIRST > "2026-12-18":
+        need(len(pre) == 3 and pre[1].startswith(
+            "trading hours CME US Index Futures ETH / CME US Index Futures ETH, "), "trading hours")
+        if MODE == "START":
+            need(n2.astimezone().replace(tzinfo=None) < datetime.fromisoformat(SETTINGS["signal"])
+                 and not any(trading(l) or low(l).startswith(("usdcashvalue", "cashchanged")) for l in segment),
+                 "opening activity")
+            EVIDENCE["maskedLogDigest"] = digest(logs)
     when = stamp(segment[0])
     need(when >= datetime.fromisoformat(SETTINGS["start"]) - TOL and trading_day(when) == FIRST and
          when <= stamp(logs[watchdog]) <= audits[0][0].astimezone().replace(tzinfo=None) + TOL, "startup time")
@@ -307,8 +339,177 @@ ORDER_EVENT = (r"order (\S*) (.+?) \((\S*)\) (\w+) (\w+) qty (\d+) filled (\d+) 
                " limit " + NUM + r" error NoError .* OCO (\S*) at (\S+)")
 
 
+BRACKETS = ("Stop loss", "Profit target")
+RETAINED = re.compile(r"retaining account evidence (.+?) (\S*) (\w+) filled (\d+)")
+BRACKET_WAIT = re.compile(r"waiting: unresolved account evidence (Stop loss|Profit target) (\S+) "
+                          r"(\w+) filled (\d+), reconcile order identity and executions")
+BracketEvent = namedtuple("BracketEvent", "oid name link action status qty filled stop limit oco")
+ORDER_RE = re.compile(ORDER_EVENT)
+SUBMIT_RE = re.compile(SUBMIT)
+EXEC_RE = re.compile(EXEC)
+
+
+def bracket_aliases(lines, issue, inventory, reserved):
+    """Prove each switch within one submission, checking ID ownership across the run."""
+    notes = {}
+    observations = {}
+    execution_ids = set()
+    callbacks = {}
+    executions = {}
+    submissions = {}
+    first_seen = {}
+    filled_early = set()
+    scope = None
+    for pos, line in enumerate(lines):
+        text = line[24:]
+        if text.startswith(("retired ", "recovery marker")):
+            scope = None
+        submit = SUBMIT_RE.fullmatch(text)
+        if submit:
+            scope = pos
+            submissions[scope] = submit
+        note = RETAINED.fullmatch(text)
+        wait = BRACKET_WAIT.fullmatch(text)
+        evidence = note or wait
+        if evidence and evidence[1] in BRACKETS:
+            first_seen.setdefault(evidence[2], pos)
+            if int(evidence[4]) and evidence[2] not in callbacks.get((scope, evidence[1]), {}):
+                filled_early.add(evidence[2])
+            # A waiting diagnostic can only echo an already retained temporary leg.
+            if not evidence[2].isdigit() and re.fullmatch(r"[0-9a-f]{32}", evidence[2]):
+                if note:
+                    notes.setdefault(note[2], (scope, note[1], pos))
+                elif evidence[2] not in notes:
+                    issue("unpaired order")
+        match = ORDER_RE.fullmatch(text)
+        event = None
+        if match:
+            first_seen.setdefault(match[1], pos)
+            if match[2] in BRACKETS and match[1]:
+                event = BracketEvent(match[1], match[2], match[3], match[4], match[5], int(match[6]),
+                                     int(match[7]), float(match[8]), float(match[9]), match.groups()[-2])
+                callbacks.setdefault((scope, event.name), {}).setdefault(event.oid, event)
+            if match[5] in TERMINAL:
+                reserved.add(match[1])
+        execution = EXEC_RE.fullmatch(text)
+        if execution:
+            first_seen.setdefault(execution[2], pos)
+            execution_ids.update(execution.group(1, 2))
+            if execution[3] in BRACKETS and execution[2] not in callbacks.get((scope, execution[3]), {}):
+                filled_early.add(execution[2])
+            if scope is not None and execution[3] == submissions[scope][2] and not execution[7]:
+                executions.setdefault(scope, {})[execution[1]] = (int(execution[5]), float(execution[6]))
+        # Include references outside the reservation and outside order callbacks.
+        for token in re.findall(r"\b[0-9a-f]{32}\b", text):
+            observations.setdefault(token, []).append((scope, pos, note, wait, event))
+
+    aliases = {}
+    for temp, (owner, name, start) in notes.items():
+        if temp in reserved:
+            issue("temporary ID conflicts with database")
+            continue
+        if temp in execution_ids:
+            issue("temporary ID conflicts with execution")
+            continue
+        if owner is None:
+            issue("unpaired order")
+            continue
+        early = []
+        mentions = observations[temp]
+        for trade, index, retained, waiting, callback in mentions:
+            if trade != owner:
+                issue("temporary bracket ID reused")
+                break
+            if callback and (callback.oid, callback.name) == (temp, name):
+                state, filled = callback.status, callback.filled
+                early.append(callback)
+            elif retained and retained.group(1, 2) == (name, temp):
+                state, filled = retained.group(3, 4)
+            elif waiting and index > start and waiting.group(1, 2) == (name, temp):
+                state, filled = waiting.group(3, 4)
+            else:
+                issue("temporary bracket ID reused")
+                break
+            if int(filled):
+                issue("temporary bracket fill")
+                break
+            if state not in ("Initialized", "Submitted"):
+                issue("temporary bracket state")
+                break
+        else:
+            final = bracket_provider(name, submissions[owner], executions.get(owner, {}),
+                                     callbacks.get((owner, name), {}), inventory, early,
+                                     first_seen, mentions[0][1], issue)
+            if not final:
+                continue
+            if first_seen[final] <= mentions[-1][1]:
+                issue("temporary bracket after final")
+            elif final in filled_early:
+                issue("bracket filled before switch")
+            elif final in aliases.values():
+                issue("competing temporary bracket IDs")
+            else:
+                aliases[name, temp] = final
+    return aliases
+
+
+def bracket_mismatch(event, submit, group, lots):
+    """The parent submission and its individual execution fix the original terms."""
+    signal, side, stop_ticks, target_ticks = submit.group(2, 3, 5, 6)
+    direction = int(side)
+    if event.link != signal:
+        return "bracket parent"
+    if event.action != ("Sell" if direction == 1 else "BuyToCover"):
+        return "bracket action"
+    if group not in lots or (event.oco and event.oco != group):
+        return "bracket OCO"
+    units, price = lots[group]
+    if event.qty != units:
+        return "bracket quantity"
+    terms = ((price - direction * int(stop_ticks) * .25, 0) if event.name == "Stop loss" else
+             (0, price + direction * int(target_ticks) * .25))
+    if (event.stop, event.limit) != terms:
+        return "bracket terms"
+
+
+def bracket_provider(name, submit, lots, callbacks, inventory, early, first_seen, start, issue):
+    """A bare retained note carries no terms. Never assign it by callback order."""
+    # Include even an extra callback absent from inventory or a leg missing its callback.
+    candidates = {oid for oid in callbacks if re.fullmatch(r"[0-9]+", oid)}
+    candidates.update(oid for oid, (label, group) in inventory.items() if label == name and group in lots)
+    later = {oid for oid in candidates if first_seen.get(oid, start + 1) > start}
+    if candidates and not later:
+        issue("temporary bracket after final")
+        return
+    if early and len(later) > 1:
+        # Only callbacks carrying this temporary ID supply distinguishing terms.
+        later = {oid for oid in later if oid not in inventory or all(
+            not bracket_mismatch(ev, submit, inventory[oid][1], lots) for ev in early)}
+    if len(later) > 1:
+        issue("ambiguous bracket provider")
+        return
+    if not later:
+        issue("missing bracket provider")
+        return
+    final, = later
+    if (not re.fullmatch(r"[0-9]+", final) or final not in callbacks or
+            final not in inventory or inventory[final][0] != name):
+        issue("missing bracket provider")
+        return
+    first = callbacks[final]
+    if first.filled or first.status in ("Filled", "PartFilled", "Cancelled", "Rejected"):
+        issue("bracket filled before switch")
+        return
+    for observation in early + [first]:
+        problem = bracket_mismatch(observation, submit, inventory[final][1], lots)
+        if problem:
+            issue(problem)
+            return
+    return final
+
+
 def submission_aliases(lines, od, ex, issue):
-    """Resolve only return IDs. Keep every callback, fill and OCO on its original ID."""
+    """Keep return aliases independent of bracket evidence. Never translate executions or OCO."""
     returns = {}
     for i, line in enumerate(lines):
         m = re.fullmatch(r"(?:entry return (\S+)|(FPX\S+) returned order) (\S*)", line[24:])
@@ -377,15 +578,19 @@ def submission_aliases(lines, od, ex, issue):
                 aliases[name, temp] = final
             else:
                 issue("temporary ID missing later final order")
+    inventory = {str(row[0]): (row[1], row[7]) for row in od if row[1] in BRACKETS}
+    aliases.update(bracket_aliases(lines, issue, inventory, db_ids))
     return aliases
 
 
-def order_events(lines, group, signal):
+def order_events(lines, group, signal, aliases):
     initial = {}
     for line in lines:
         if not line[24:].startswith("order "):
             continue
         oid, name, link, action, status, qty, filled, stop, limit, oco, _ = parse(ORDER_EVENT, line)
+        if name in BRACKETS:
+            oid = aliases.get((name, oid), oid)
         # The first platform callback can precede assignment of the final ID or OCO.
         matches = [o for o in group if (not oid or o.id == oid) and o.name == name and
                    link == ("" if name == signal else signal) and action == ACTIONS_CS[o.action] and
@@ -406,6 +611,115 @@ def order_events(lines, group, signal):
 # The offline reviewer loads a fresh evaluator per run and calls check_trade
 # one reservation at a time. Keep its previously resolved IDs private.
 _review_return_ids = set()
+
+
+# The log writes seven fractional digits. Keep the last 100 ns tick at the
+# inclusive boundary in v45 TrackFeePath (5 ms from the first distinct debit).
+Posting = namedtuple("Posting", "value ticks utc")
+BURST_TICKS = 5 * 10000
+
+
+def cash_event(line):
+    seq, value, utc = parse(POSTING, line)
+    when = utc_time(utc)
+    elapsed = when - datetime.min.replace(tzinfo=timezone.utc)
+    ticks = ((elapsed.days * 86400 + elapsed.seconds) * 1000000 + elapsed.microseconds) * 10 + int(utc[-2])
+    return int(seq), Posting(float(value), ticks, when)
+
+
+def posted(posts, n):
+    # The historical offline readiness adapter supplies a numeric map.
+    p = posts[n]
+    return p.value if isinstance(p, Posting) else p
+
+
+def cash_path(lines, fills, posts, pre, executed, seq, before, cash, qty):
+    by_id = {x.id: x for x in fills}
+    first_exit = min(x.ticks for x in fills if x.exit)
+    entered = closed = 0
+    seen = set()
+    last = before
+    starts = {}
+    settled = False
+    previous_tick = 0
+    n = pre
+    entry_cash = before - qty * DEBIT
+    paid = before
+    entry_moves = 0
+    fee_cash = before - qty * FEE
+
+    def matches(a, b):
+        return abs(round(a - b, 9)) <= .005
+
+    if not 0 <= DEBIT <= FEE or FEE <= 0:
+        return False
+    for line in lines:
+        text = line[24:]
+        if text.startswith("execution "):
+            key = parse(EXEC, line)[0]
+            if key in seen:
+                continue
+            seen.add(key)
+            x = by_id[key]
+            if x.entry:
+                if closed:
+                    return False
+                entered += x.qty
+            else:
+                if entered != qty or not matches(paid, entry_cash):
+                    return False
+                closed += x.qty
+            continue
+        if not text.startswith("USD CashValue"):
+            continue
+        i = int(parse(POSTING, line)[0])
+        event = posts[i] if isinstance(posts[i], Posting) else cash_event(line)[1]
+        if not pre < i <= seq:
+            continue
+        value, tick = event.value, event.ticks
+        if (i != n + 1 or value != posted(posts, i) or tick < previous_tick or
+                not math.isfinite(value) or value <= 0):
+            return False
+        n, previous_tick = i, tick
+        if value == last:
+            continue
+        if settled:
+            return False
+        exiting = closed > 0
+        if exiting:
+            if tick < first_exit or (closed == qty) != (i > executed):
+                return False
+            rate, origin = FEE - DEBIT, paid
+        else:
+            if tick >= first_exit or i > executed:
+                return False
+            rate, origin = DEBIT, before
+        # Require both the callback and the database execution by this tick.
+        available = sum(by_id[k].qty for k in seen
+                        if bool(by_id[k].exit) == exiting and by_id[k].ticks <= tick)
+        if not available:
+            return False
+        if (exiting and available == qty and i > executed and matches(value, cash)
+                and not matches(cash, fee_cash)):
+            # Preserve a single combined exit settlement. Once exit components
+            # appear, the entire exit fee must precede the gross posting.
+            if exiting in starts:
+                if not matches(last, fee_cash) or not matches(paid - last, qty * rate):
+                    return False
+            elif entry_moves > 1 and rate > 0:
+                return False
+            settled = True
+        else:
+            if (rate <= 0 or value >= last or
+                    round(origin - value - available * rate, 9) > .005 or
+                    tick - starts.setdefault(exiting, tick) > BURST_TICKS):
+                return False
+        if not exiting:
+            paid = value
+            entry_moves += 1
+        last = value
+    return (n == seq and closed == qty and matches(last, cash) and
+            (settled or (matches(last, fee_cash) and matches(paid - last, qty * (FEE - DEBIT)))))
 
 
 def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, floor, aliases=None):
@@ -475,14 +789,13 @@ def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, 
         elif t.startswith("pending "):
             need(any(t == f"pending {x.id} awaiting entry executions" for x in exits), "pending exit")
         elif t.startswith("retaining account evidence "):
-            name, oid, status, n = re.fullmatch(
-                r"retaining account evidence (.+?) (\S*) (\w+) filled (\d+)", t).groups()
+            name, oid, status, n = RETAINED.fullmatch(t).groups()
             oid = aliases.get((name, oid), oid)
             need(any(o.name == name and (not oid or oid == o.id) and int(n) <= o.filled and
                      (status not in TERMINAL or (DBSTATE[o.status] == status and int(n) == o.filled))
                      for o in group), "unpaired order")
     need(len(returned) <= 2, "exit attempts")
-    initial = order_events(lines, group, signal)
+    initial = order_events(lines, group, signal, aliases)
     protection(entries, others, exits, signal, side, st, tg, returned, initial)
     last = executions(lines, relevant, group, signal, day, qty)
     fees = sum(x.commission + x.fee for x in relevant)
@@ -512,18 +825,23 @@ def check_trade(lines, day, orders, fills, posts, cursor, before, model, daily, 
         seq, pre = int(seq), int(pre)
         if not need(cursor <= pre <= int(expected[-1]) < seq <= len(posts), "cash sequence"):
             raise ValueError()
-        need(amounts([cached, update, posts[seq]], [cash] * 3), "cash posting")
-        need(all(same(posts[n], before) for n in range(cursor + 1, pre + 1)), "idle cash movement")
-        # CashPathAgrees in v43. A later correction cannot erase an unexplained posting.
-        debit = qty * DEBIT if DEBIT >= 0 else sum(x.commission + x.fee for x in entries)
-        need(all(before - debit - .005001 <= posts[n] <= before + .005001 or
-                 cash - .005001 <= posts[n] <= cash + fees + .005001 for n in range(pre + 1, seq + 1)),
-             "unexplained cash movement")
-        if same(before, cash):
-            need(any(not same(posts[n], before) for n in range(pre + 1, seq)), "cash movement unverified")
+        need(amounts([cached, update, posted(posts, seq)], [cash] * 3), "cash posting")
+        need(all(same(posted(posts, n), before) for n in range(cursor + 1, pre + 1)), "idle cash movement")
         if DEBIT >= 0:
-            need(any(same(posts[n], before - debit) for n in range(pre + 1, seq)) or DEBIT == 0,
+            need(any(same(posted(posts, n), before - qty * DEBIT) for n in range(pre + 1, seq)) or DEBIT == 0,
                  "entry debit unverified")
+        # Historical readiness replays supply a value-only map and separately
+        # enforce their original allowlist. Never use it for a desktop ledger.
+        if DEBIT >= 0 and (FIRST > "2026-12-18" or isinstance(posts[seq], Posting)):
+            need(cash_path(lines, relevant, posts, pre, int(expected[-1]), seq, before, cash, qty),
+                 "unexplained cash movement")
+        else:
+            debit = qty * DEBIT if DEBIT >= 0 else sum(x.commission + x.fee for x in entries)
+            need(all(before - debit - .005001 <= posted(posts, n) <= before + .005001 or
+                     cash - .005001 <= posted(posts, n) <= cash + fees + .005001 for n in range(pre + 1, seq + 1)),
+                 "unexplained cash movement")
+        if same(before, cash):
+            need(any(not same(posted(posts, n), before) for n in range(pre + 1, seq)), "cash movement unverified")
         cursor = seq
     else:
         need(not closed and not others, "zero fill activity")
@@ -548,7 +866,7 @@ def opening_check(rec, ex, od, cash):
              sorted(list(map(str, r)) for r in od if str(r[0]) not in BASE_ORDERS)]
     need(digest(terms) == swap["terms"], "calibration history changed")
     preview = swap["preview"]
-    need(preview["to_day"] == FIRST and rec["status"] == preview["status"] == ""
+    need(preview["to_day"] == "2026-12-21" and FIRST == swap["day"] and rec["status"] == preview["status"] == ""
          and preview["liveStatus"] == "trading" and same(cash, swap["cash"], 1e-9)
          and all(same(rec[k], preview[k], 1e-9) for k in ("floor", "confirmedProfit", "modelProfit", "dayPnl"))
          and float(rec["dayPnl"]) == 0, "swap rollover")
@@ -568,7 +886,7 @@ def ledger(state, ex, od, cash):
          and all(o.instrument == BASE_INSTRUMENT for o in orders.values()), "contract or orphan fill")
     if MODE == "START":
         need(not orders and not fills and len(prior_ex) > len(BASE_EXEC), "opening inventory")
-        if MAX == 1 and FIRST == "2026-12-21":
+        if MAX == 1 and FIRST > "2026-12-18":
             opening_check(rec, prior_ex, prior_od, cash)
         floor = float(rec["floor"])
         opening = cash
@@ -580,10 +898,12 @@ def ledger(state, ex, od, cash):
     posts = {}
     for line in segment:
         if line[24:].startswith("USD CashValue"):
-            seq, value, utc = parse(POSTING, line)
-            need(int(seq) == len(posts) + 1 and math.isfinite(float(value)) and utc_time(utc) <= state["samples"][1][0] + TOL,
-                 "cash event history")
-            posts[int(seq)] = float(value)
+            seq, event = cash_event(line)
+            need(seq == len(posts) + 1 and math.isfinite(event.value) and
+                 (not posts or event.ticks >= posts[len(posts)].ticks) and
+                 event.utc <= state["samples"][1][0] + TOL and
+                 local_ticks(event.ticks) <= stamp(line) + TOL, "cash event history")
+            posts[seq] = event
     EVIDENCE["slots"] = {k: dict(entries=0, micros=0, pairs=0, exits=0) for k in SLOTS}
     seen_ids, repeats = set(), set()
     sessions = []
@@ -633,13 +953,15 @@ def ledger(state, ex, od, cash):
             issue("orphan trade event")
     need(not active and not orders, "entry or order not closed")
     need(sessions == days, "session history")
-    need(all(same(posts[n], balance) for n in range(cursor + 1, len(posts) + 1)), "idle cash movement")
+    need(all(same(posted(posts, n), balance) for n in range(cursor + 1, len(posts) + 1)), "idle cash movement")
     need(amounts([cash, rec["confirmedProfit"], rec["modelProfit"], rec["dayPnl"], rec["floor"]],
                  [balance, balance - BASE, model, daily, floor]), "state cash difference")
     EVIDENCE["paired"] = not EVIDENCE["issues"]
     if MODE == "START" and EVIDENCE["paired"]:
         EVIDENCE["pin"] = dict(day=FIRST, run=state["run"], prefix=state["prefix"], history=prior,
                                cash=opening, floor=floor)
+        if FIRST > "2026-12-18":
+            EVIDENCE["pin"].update(attempt=SETTINGS["attempt"], startup=EVIDENCE["maskedLogDigest"])
 
 
 def reconcile(state, ex, cash):
