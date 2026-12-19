@@ -44,8 +44,8 @@ evidence copy with stub transports (no box): the checker and the wrapper's offli
 (b) adverse mutations of that copy: each refused with its reason (altered history JSON, wrong run, missing prestate, emergency B6 file,
 malformed retry, each cash-component mutation: value, order, extra posting, timing, credit, restored balance; stale proof; ambiguous
 replacement). Every existing case still passes. The recswap suite needs PowerShell: `mkdir -p /tmp/h/.local && ln -sfn
-/home/sean/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/sean/.dotnet-sdk /tmp/h/.dotnet-sdk`, then run with `HOME=/tmp/h
-DOTNET_ROOT=/home/sean/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:$PATH` from `bot/impl_recswap`:
+/home/<user>/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/<user>/.dotnet-sdk /tmp/h/.dotnet-sdk`, then run with `HOME=/tmp/h
+DOTNET_ROOT=/home/<user>/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:$PATH` from `bot/impl_recswap`:
 `python3 -IB recswap/test_record_swap.py`; recrec from `bot/impl_recrec`: `python3 -IB test_verify_record_recovery.py`. Record exact
 commands and totals before/after in `TEST_RESULTS.txt`, a per-file summary with diffs in `CHANGES.md`. End your final message with
 "IMPLEMENTED" or "NOT COMPLETE".

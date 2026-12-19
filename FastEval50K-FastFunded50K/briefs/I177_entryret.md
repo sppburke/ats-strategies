@@ -64,9 +64,9 @@ env TMPDIR=/tmp python3 -B ord_ff/tests/test_ord.py ; python3 -IB impl_readiness
 (cd impl_livewatch && python3 -B live_watch/tests/test_live_watch.py)
 ```
 
-The livewatch suite needs PowerShell: `mkdir -p /tmp/h/.local && ln -sfn /home/sean/.local/pwsh /tmp/h/.local/pwsh && ln -sfn
-/home/sean/.dotnet-sdk /tmp/h/.dotnet-sdk`, then run it with `HOME=/tmp/h DOTNET_ROOT=/home/sean/.dotnet-sdk
-PATH=/tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:$PATH`. If a suite cannot run in your sandbox, say which and why (the session reruns all 24).
+The livewatch suite needs PowerShell: `mkdir -p /tmp/h/.local && ln -sfn /home/<user>/.local/pwsh /tmp/h/.local/pwsh && ln -sfn
+/home/<user>/.dotnet-sdk /tmp/h/.dotnet-sdk`, then run it with `HOME=/tmp/h DOTNET_ROOT=/home/<user>/.dotnet-sdk
+PATH=/tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:$PATH`. If a suite cannot run in your sandbox, say which and why (the session reruns all 24).
 
 Record the exact commands and totals (before and after) in `TEST_RESULTS.txt` and a per-file summary with the diffs in `CHANGES.md`
 (both in this folder). End your final message with "IMPLEMENTED" or "NOT COMPLETE".

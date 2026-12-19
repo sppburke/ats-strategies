@@ -13,7 +13,7 @@ metadata:
 **Done 2026-11-29 (about 10:51 CT), both on main and confirmed with `git ls-remote`:**
 - ATS `independent-strategies/CATALOGUE.md`, linked from the root `README.md` ("Start here" row and "Layout"); commit `b027908` also carries `independent-strategies/optimized/` (.cs/.md/.py by the ignore rule) and the 101v2 halt correction.
 - NinjaBot `/mnt/data/ninja-bot/CATALOGUE.md`, linked from the root `README.md` (section "Open-source strategies"); commit `5b4f702` carries `Open Source Strategies/` in full and of `Optimized Strategies/` the .cs/.md/.py files and the two JSON files of `tools/`.
-- Both repos are private (`sppburke/ats-strategies`, `sppburke/ninja-bot`); push over SSH works, `gh` is logged in as another account.
+- Both repos are private (`<owner-handle>/ats-strategies`, `<owner-handle>/ninja-bot`); push over SSH works, `gh` is logged in as another account.
 
 **How they are made (scratchpad `opt/deliver/`, copies in each folder's `tools/`):** `catalogue_ats.py`, `catalogue_nb.py`, shared `catalogue_common.py`. Figures come from the same run folders and functions as the two optimized READMEs; `--check` compares them with the README's "In short" table. Descriptions come from `opt/catalogue/ats_desc_checked.json` / `nb_desc_checked.json` (drafted and checked by read-only Codex sessions, 93 corrections applied; `check_desc.py` checks every quoted `Name=value` against the source). `opt/catalogue/check_links.py` checks link targets; `scan_staged.py` scans staged content for secrets.
 

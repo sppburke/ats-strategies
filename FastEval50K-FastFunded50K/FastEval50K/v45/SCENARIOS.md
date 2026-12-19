@@ -216,8 +216,8 @@ unzip -q v45_harness.zip -d audit45
 cd audit45/offline-v45
 sha256sum -c --quiet SHA256SUMS
 python3 -B check45.py
-export HOME=/tmp/h DOTNET_CLI_HOME=/tmp/h DOTNET_ROOT=/home/sean/.dotnet-sdk
-export PYTHONUSERBASE=/home/sean/.local DOTNET_PROCESSOR_COUNT=3
+export HOME=/tmp/h DOTNET_CLI_HOME=/tmp/h DOTNET_ROOT=/home/<user>/.dotnet-sdk
+export PYTHONUSERBASE=/home/<user>/.local DOTNET_PROCESSOR_COUNT=3
 mkdir -p "$HOME"
 bash verify.sh
 ```

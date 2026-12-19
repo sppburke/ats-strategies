@@ -79,8 +79,8 @@ network; no other agents. Never print account names or numbers; DEMO evidence on
 Run from `bot/` before (`prev/bot`) and after: `(cd impl_vpskit/contingency_c10 && python3 -B tests/test_matrix.py)`, the livewatch suite
 `(cd impl_livewatch && python3 -B live_watch/tests/test_live_watch.py)`, the handoff suite `(cd impl_livehandoff && bash ./test_offline.sh
 /tmp/h/.local/pwsh/pwsh)` and your new install_ff suite, all with PowerShell available (`mkdir -p /tmp/h/.local && ln -sfn
-/home/sean/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/sean/.dotnet-sdk /tmp/h/.dotnet-sdk`; `HOME=/tmp/h
-DOTNET_ROOT=/home/sean/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:$PATH`), plus `(cd vps_bundle && sha256sum --strict -c
+/home/<user>/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/<user>/.dotnet-sdk /tmp/h/.dotnet-sdk`; `HOME=/tmp/h
+DOTNET_ROOT=/home/<user>/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:$PATH`), plus `(cd vps_bundle && sha256sum --strict -c
 SHA256SUMS)`. If a wrapper cannot run in your sandbox, run its cases directly and say so; the session reruns every suite. Never reuse a
 variable name that an enclosing function already uses for something else (a previous round broke live_eval that way). List every
 changed file (path, old and new sha256) and every changed PowerShell file separately (the session checks those under Windows PowerShell

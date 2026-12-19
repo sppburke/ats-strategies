@@ -36,8 +36,8 @@ a reused temporary ID, two candidate brackets with identical terms (ambiguous), 
 its reason. Every existing case still passes. Run from `bot/` before (`prev/bot`) and after: `python3 -B ord_fe/tests/test_ord.py`,
 `python3 -B ord_fe/tests/test_sunmon.py`, `env TMPDIR=/tmp python3 -B ord_ff/tests/test_ord.py`, and the livewatch suite
 `(cd impl_livewatch && python3 -B live_watch/tests/test_live_watch.py)` with PowerShell (`mkdir -p /tmp/h/.local && ln -sfn
-/home/sean/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/sean/.dotnet-sdk /tmp/h/.dotnet-sdk`; `HOME=/tmp/h DOTNET_ROOT=/home/sean/.dotnet-sdk
-PATH=/tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:$PATH`; if its wrapper cannot run in your sandbox, run the evaluator cases directly and
+/home/<user>/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/<user>/.dotnet-sdk /tmp/h/.dotnet-sdk`; `HOME=/tmp/h DOTNET_ROOT=/home/<user>/.dotnet-sdk
+PATH=/tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:$PATH`; if its wrapper cannot run in your sandbox, run the evaluator cases directly and
 say so; the session reruns all suites). Never reuse a variable name that an enclosing function already uses for something else (a
 previous round broke live_eval that way). Put `CHANGES.md` and `TEST_RESULTS.txt` in THIS folder (not inside a kit). End your final
 message with "IMPLEMENTED" or "NOT COMPLETE".

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Combined offline suites on copies of ALL deployed kits (19 kits, 26 suites), read-only sandbox, no network. Run after EVERY deploy
+# Combined offline suites on copies of ALL deployed kits (19 kits, 29 suites), read-only sandbox, no network. Run after EVERY deploy
 # (backlog 13). Usage: bash NOTES/run_all_suites.sh ; read $R/summary.txt, then rm -rf $R. Copies, never the deployed kits.
 S=/mnt/data/ats-strategies-backtests/NOTES   # bw.sh lives here
 B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot
@@ -13,8 +13,8 @@ cp -p "$N/PLAN_1217_thursday.md" "$R/bot/"          # cal_fe test_thursday check
 find "$R" -name __pycache__ -prune -exec rm -rf {} +
 find "$R" -type d \( -name 'receipt-*' -o -name 'before_*' -o -name 'prev_*' \) -prune -exec rm -rf {} +
 A7=(--ro-bind /mnt/data/orderflox-research/box/a7 /mnt/data/orderflox-research/box/a7)
-PW=(--dir /tmp/h --dir /tmp/h/.local --symlink /home/sean/.local/pwsh /tmp/h/.local/pwsh --symlink /home/sean/.dotnet-sdk /tmp/h/.dotnet-sdk
-    --setenv HOME /tmp/h --setenv DOTNET_ROOT /home/sean/.dotnet-sdk --setenv PATH /tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:/usr/local/bin:/usr/bin:/bin)
+PW=(--dir /tmp/h --dir /tmp/h/.local --symlink /home/<user>/.local/pwsh /tmp/h/.local/pwsh --symlink /home/<user>/.dotnet-sdk /tmp/h/.dotnet-sdk
+    --setenv HOME /tmp/h --setenv DOTNET_ROOT /home/<user>/.dotnet-sdk --setenv PATH /tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:/usr/local/bin:/usr/bin:/bin)
 run() {  # run <name> <dir under bot or .> <pwsh 0|1> cmd...
   local name=$1 dir=$2 pw=$3; shift 3
   local extra=(); [ "$pw" = 1 ] && extra=("${PW[@]}")
@@ -29,6 +29,7 @@ run cal_rec     .  0 bash cal_fe/tests/test_reconcile.sh
 run drills      .  0 env TMPDIR=$R/bot/tmp bash drills/tests/run_all.sh
 run ord         .  0 python3 -B ord_fe/tests/test_ord.py
 run ord_sunmon  .  0 python3 -B ord_fe/tests/test_sunmon.py
+run ord_r165    .  0 python3 -B ord_fe/tests/test_r165.py
 run sess        .  0 python3 -B session_off/tests/test_session.py
 run sess_sunmon .  0 python3 -B session_off/tests/test_sunmon.py
 run sess_cal    .  0 python3 -B session_off/tests/test_calibration.py
@@ -37,6 +38,7 @@ run flat_env    .  0 python3 -IB install_fe/tests/test_flat_env.py
 run thu_flat    .  0 python3 -IB rehearsal_fe/tests/test_thursday.py
 run recrec      impl_recrec 0 python3 -IB test_verify_record_recovery.py
 run ord_ff      .  0 env TMPDIR=$R/bot/tmp python3 -B ord_ff/tests/test_ord.py
+run ord_ff_r165 .  0 env TMPDIR=$R/bot/tmp python3 -B ord_ff/tests/test_r165.py
 run ffready     impl_ffready 0 python3 -B test_payout_check.py
 wait
 # PowerShell-backed suites after the others (keeps the machine load moderate)
@@ -44,6 +46,7 @@ run recswap     impl_recswap 1 python3 -IB recswap/test_record_swap.py
 run drillrec    impl_drillrec 1 python3 -IB drillrec/test_record_install_drill.py
 run ps51        impl_ps51check 1 python3 -IB ps51check/test_ps51check.py
 run install_ff  install_ff 1 python3 -B tests/test_install_ff.py
+run install_ff6 install_ff 1 python3 -B tests/test_v6.py
 run c10         impl_vpskit/contingency_c10 1 python3 -B tests/test_matrix.py
 run livewatch   impl_livewatch 1 python3 -B live_watch/tests/test_live_watch.py
 run handoff     impl_livehandoff 1 bash ./test_offline.sh /tmp/h/.local/pwsh/pwsh

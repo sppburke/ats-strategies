@@ -28,8 +28,8 @@ affected, before (`prev/bot`) and after: `python3 -IB install_fe/tests/test_flat
 `python3 -B cal_fe/tests/test_thursday.py`, `bash cal_fe/tests/test_reconcile.sh`, `python3 -B cal_fe/tests/test_cal_eval.py`,
 `bash cal_fe/tests/test_morning.sh`, `bash cal_fe/tests/test_watch_e2e.sh`, `python3 -IB impl_readiness/checks/test_review.py`,
 `(cd impl_recrec && python3 -IB test_verify_record_recovery.py)`, and with PowerShell (`mkdir -p /tmp/h/.local && ln -sfn
-/home/sean/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/sean/.dotnet-sdk /tmp/h/.dotnet-sdk`; `HOME=/tmp/h
-DOTNET_ROOT=/home/sean/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:$PATH`) `(cd impl_archive && python3 -B
+/home/<user>/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/<user>/.dotnet-sdk /tmp/h/.dotnet-sdk`; `HOME=/tmp/h
+DOTNET_ROOT=/home/<user>/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:$PATH`) `(cd impl_archive && python3 -B
 archive/test_archive.py)` and `(cd impl_recswap && python3 -IB recswap/test_record_swap.py)`. All must pass (say exactly which could not
 run in your sandbox and why). Never reuse a variable name that an enclosing function already uses. Put `CHANGES.md` (delta to I180a
 with diffs) and `TEST_RESULTS.txt` in THIS folder (not inside a kit). End your final message with "IMPLEMENTED" or "NOT COMPLETE".

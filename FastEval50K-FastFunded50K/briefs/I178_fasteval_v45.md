@@ -42,7 +42,7 @@ with settled cash 50542.70; (b) the same with the exit by target and by timed ex
 per-side fee, a credit while in the position, a second burst before any exit fill, an off-path intermediate balance, unknown fee
 settings: each keeps v44's outcome; (d) the calibration path byte-for-byte or behaviourally unchanged (show which). Evaluation regressions
 identical (3,853 trades, all configurations) and the funded v10 chain unchanged. If the harness build needs a writable home, use
-`HOME=/tmp/h DOTNET_CLI_HOME=/tmp/h` with the SDK at `/home/sean/.dotnet-sdk`.
+`HOME=/tmp/h DOTNET_CLI_HOME=/tmp/h` with the SDK at `/home/<user>/.dotnet-sdk`.
 Deliverables in this folder: `FastEval50K.cs` (v45, C# 7.3, header listing the change), `CHANGES.md` (the change with line numbers and an
 exact log-text audit v44 -> v45), `SCENARIOS.md`, `v45_harness.zip`, and a short section "Calibration evidence for v45" stating whether
 any line on the calibration/DrillOnly path or the record format changed. End your final message with "IMPLEMENTED" or "NOT COMPLETE".

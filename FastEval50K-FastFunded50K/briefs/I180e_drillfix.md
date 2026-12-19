@@ -41,8 +41,8 @@ D2 (20:00 entry, NinjaTrader restart) on v45.
 Cover: D1/D2 with retained ordinary history, the matching record and module, wrong predecessor, overdue admission, the conditional
 HOLD allowance, failed login, duplicate restart, non-overlapping D1 observation, the 17 Dec component replay and an unexplained
 intermediate value. Every existing case still passes. Run from `bot/` before (`prev/bot`) and after: `env TMPDIR=/tmp bash
-drills/tests/run_all.sh` and, with PowerShell (`mkdir -p /tmp/h/.local && ln -sfn /home/sean/.local/pwsh /tmp/h/.local/pwsh && ln -sfn
-/home/sean/.dotnet-sdk /tmp/h/.dotnet-sdk`; `HOME=/tmp/h DOTNET_ROOT=/home/sean/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:$PATH`),
+drills/tests/run_all.sh` and, with PowerShell (`mkdir -p /tmp/h/.local && ln -sfn /home/<user>/.local/pwsh /tmp/h/.local/pwsh && ln -sfn
+/home/<user>/.dotnet-sdk /tmp/h/.dotnet-sdk`; `HOME=/tmp/h DOTNET_ROOT=/home/<user>/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:$PATH`),
 `(cd impl_drillrec && python3 -IB drillrec/test_record_install_drill.py)`. Record commands and totals in `TEST_RESULTS.txt`, per-file
 summaries and diffs in `CHANGES.md`, both in THIS folder (not inside a kit). Never reuse a variable name that an enclosing function already
 uses for something else (a previous round broke live_eval that way). End your final message with "IMPLEMENTED" or "NOT COMPLETE".

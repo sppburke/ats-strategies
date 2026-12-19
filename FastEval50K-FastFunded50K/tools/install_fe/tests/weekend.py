@@ -23,6 +23,32 @@ def put(p, s):
     p.write_bytes(s if isinstance(s, bytes) else s.encode())
 
 
+def pre_freeze(arc, i):
+    """These upgrade tests start from the kit as it was before Friday's freeze. Once the live kit is past the freeze (Thursday's
+    files archived, V45 pinned, v45 installed), rebuild that state in the private copy: remove the archived names and the
+    staging/install artifacts that only exist after the freeze, then put every archived file back in place, writable. Code files
+    are untouched. A kit that was never frozen is left as copied."""
+    if (i / "install_run_160022.log").exists() or not (arc / "SHA256SUMS").is_file():
+        return
+    names = [line.split(None, 1)[1].strip() for line in (arc / "SHA256SUMS").read_text().splitlines() if line.strip()]
+    after = re.compile(r"^(00_[^/]+\.txt|first_v45/.*|\.install\.lock|install_run_\d{8}_\d{6}\.log|v45_complete\.sha256|v45\.progress"
+                       r"|FastEval50K_v45_\d{4}\.cs)$")
+    for p in sorted(i.rglob("*"), key=lambda q: len(q.parts), reverse=True):
+        rel = p.relative_to(i).as_posix()
+        if p.is_file() and (rel in names or after.match(rel)):
+            p.unlink()
+        elif p.is_dir() and rel == "first_v45" and not any(p.iterdir()):
+            p.rmdir()
+    for rel in names:
+        dst = i / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(arc / rel, dst)
+        dst.chmod(0o644)
+    pins = i / "pins.env"  # the freeze archives the pins without the V45 line (identity.py), which was the placeholder then
+    if not re.search(r"(?m)^V45=", pins.read_text()):
+        pins.write_text(pins.read_text() + "V45=UNREVIEWED_DO_NOT_INSTALL\n")
+
+
 class Mirror(unittest.TestCase):
     kit = ROOT
 
@@ -34,6 +60,7 @@ class Mirror(unittest.TestCase):
         self.h.mkdir()
         self.assertTrue((self.kit / "install_fe/identity.py").exists(), "no v45 freeze/identity gate")
         shutil.copytree(self.kit / "install_fe", self.i, ignore=shutil.ignore_patterns("tests", "archive_v44_*"))
+        pre_freeze(self.kit / "install_fe/archive_v44_20261217", self.i)
         self.addCleanup(self.unlock)
         put(self.b / "review_v45/FastEval50K_v45.cs", SOURCE)
         put(self.b / "impl_v45/FastEval50K.cs", SOURCE)

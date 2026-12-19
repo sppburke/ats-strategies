@@ -1,0 +1,235 @@
+{
+ "run_id": "fasteval_eval_extreme_1217_20261217161248600",
+ "strategy_display": "FastEval50K",
+ "instrument": "MNQ 12-26",
+ "bar_type": "Minute",
+ "bar_value": 1,
+ "trading_hours": "<Use instrument settings>",
+ "backtest_type": "Backtest",
+ "expected_iterations": 1,
+ "params": {
+  "BacktestChain": "True",
+  "Funded": "False",
+  "ProfitTarget": "3000",
+  "MaxMicros": "40",
+  "CostPerMicro": "2",
+  "TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1217_20261217161248600.csv",
+  "DrillOnly": "True",
+  "DrillAccount": "DEMO1",
+  "DrillTimes": "99:99,abc",
+  "DrillSide": "-1",
+  "DrillStopTicks": "2147483647",
+  "DrillTargetTicks": "2147483647",
+  "DrillHoldMinutes": "2147483647",
+  "VerifiedRoundTurn": "1000000",
+  "FundedVersion": "2",
+  "FundedEndDate": "not-a-date",
+  "FundedDataExceptions": "x,y",
+  "CashOnlyEntryPerMicro": "1000000"
+ },
+ "bool_display": {
+  "BacktestChain": "BacktestChain",
+  "Funded": "Funded",
+  "DrillOnly": "DrillOnly"
+ },
+ "params_required": [
+  "BacktestChain",
+  "Funded",
+  "ProfitTarget",
+  "MaxMicros",
+  "CostPerMicro",
+  "TradeLogPath",
+  "DrillOnly",
+  "DrillAccount",
+  "DrillTimes",
+  "DrillSide",
+  "DrillStopTicks",
+  "DrillTargetTicks",
+  "DrillHoldMinutes",
+  "VerifiedRoundTurn",
+  "FundedVersion",
+  "FundedEndDate",
+  "FundedDataExceptions",
+  "CashOnlyEntryPerMicro"
+ ],
+ "fill_resolution": "Standard",
+ "base_settings": {
+  "Slippage": 0,
+  "IsFillLimitOnTouch": false
+ },
+ "log_trades": true,
+ "from": "05/05/2019",
+ "to": "12/08/2026",
+ "timeout": 5400,
+ "capture_output": true,
+ "started": "2026-12-17 16:13:04",
+ "timing": {
+  "idle": 0.1,
+  "mode": 0.6,
+  "select": 8.5,
+  "params": 14.2,
+  "instr": 21.6,
+  "dates": 23.0,
+  "base": 23.0,
+  "settings": 23.3,
+  "run_end": 52.4
+ },
+ "param_class": [
+  "FastEval50K"
+ ],
+ "params_applied": {
+  "BacktestChain": true,
+  "Funded": false,
+  "ProfitTarget": "3000",
+  "MaxMicros": "40",
+  "CostPerMicro": "2",
+  "TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1217_20261217161248600.csv",
+  "DrillOnly": true,
+  "DrillAccount": "DEMO1",
+  "DrillTimes": "99:99,abc",
+  "DrillSide": "-1",
+  "DrillStopTicks": "2147483647",
+  "DrillTargetTicks": "2147483647",
+  "DrillHoldMinutes": "2147483647",
+  "VerifiedRoundTurn": "1000000",
+  "FundedVersion": "2",
+  "FundedEndDate": "not-a-date",
+  "FundedDataExceptions": "x,y",
+  "CashOnlyEntryPerMicro": "1000000"
+ },
+ "params_missing": [],
+ "param_mismatch": {},
+ "instrument_applied": "MNQ DEC26",
+ "bar_type_applied": "Minute",
+ "bar_value_applied": "1",
+ "from_applied": "05/05/2019",
+ "to_applied": "12/08/2026",
+ "trading_hours_applied": "<Use instrument settings>",
+ "fill_resolution_applied": "Standard",
+ "tick_replay_applied": false,
+ "base_settings_applied": {
+  "Slippage": "0",
+  "IsFillLimitOnTouch": false
+ },
+ "settings_actual": {
+  "StrategyAnalyzerTabPropertiesPropertyGridEditorBacktestType": "Backtest",
+  "FastEval50KPropertyGridEditorPDEX_AccountStartBalance": "50000",
+  "FastEval50KPropertyGridEditorPDEX_FloorOverride": "0",
+  "FastEval50KPropertyGridEditorPDEX_ProfitTarget": "3000",
+  "FastEval50KPropertyGridEditorPDEX_TrailingDrawdown": "2000",
+  "FastEval50KPropertyGridEditorPDEX_FloorLock": "100",
+  "FastEval50KPropertyGridEditorPDEX_AbandonBelowRoom": "1000",
+  "FastEval50KPropertyGridEditorPDEX_DeadRoom": "60",
+  "FastEval50KPropertyGridEditorPDEX_NewAccountDelayMinutes": "30",
+  "FastEval50KPropertyGridEditorPDEX_VerifiedRoundTurn": "1000000",
+  "FastEval50KPropertyGridEditorPDEX_CashOnlyEntryPerMicro": "1000000",
+  "FastEval50KPropertyGridEditorPDEX_DrillTimes": "99:99,abc",
+  "FastEval50KPropertyGridEditorPDEX_DrillSide": "-1",
+  "FastEval50KPropertyGridEditorPDEX_DrillStopTicks": "2147483647",
+  "FastEval50KPropertyGridEditorPDEX_DrillTargetTicks": "2147483647",
+  "FastEval50KPropertyGridEditorPDEX_DrillHoldMinutes": "2147483647",
+  "FastEval50KPropertyGridEditorPDEX_DrillAccount": "DEMO1",
+  "FastEval50KPropertyGridEditorPDEX_DrillOnly": true,
+  "FastEval50KPropertyGridEditorPDEX_Funded": false,
+  "FastEval50KPropertyGridEditorPDEX_FundedVersion": "2",
+  "FastEval50KPropertyGridEditorPDEX_FundedEndDate": "not-a-date",
+  "FastEval50KPropertyGridEditorPDEX_FundedDataExceptions": "x,y",
+  "FastEval50KPropertyGridEditorPDEX_BacktestChain": true,
+  "FastEval50KPropertyGridEditorPDEX_ChainStart": "11/25/2019",
+  "FastEval50KPropertyGridEditorPDEX_TradeLogPath": "C:\\ats\\results\\fe_eval_extreme_1217_20261217161248600.csv",
+  "FastEval50KPropertyGridEditorPDEX_MaxMicros": "40",
+  "FastEval50KPropertyGridEditorPDEX_CostPerMicro": "2",
+  "FastEval50KPropertyGridEditorPDEX_ShareNight": "0.2",
+  "FastEval50KPropertyGridEditorPDEX_ShareOpen": "0.3",
+  "FastEval50KPropertyGridEditorPDEX_ShareMidday": "0.2",
+  "textBox": "MNQ DEC26",
+  "BarsPeriodPropertyGridEditorPDEX_PDEX_MarketDataType": "Last",
+  "PART_editor": "Minute",
+  "BarsPeriodPropertyGridEditorPDEX_PDEX_Value": "1",
+  "StrategyBasePropertyGridEditorPDEX_IsTickReplay": false,
+  "NinjaScriptBasePropertyGridEditorPDEX_From": "05/05/2019",
+  "NinjaScriptBasePropertyGridEditorPDEX_To": "12/08/2026",
+  "StrategyBasePropertyGridEditorPDEX_TradingHoursInstance": "<Use instrument settings>",
+  "StrategyBasePropertyGridEditorPDEX_IsStableSession": true,
+  "StrategyBasePropertyGridEditorPDEX_IncludeCommission": false,
+  "StrategyBasePropertyGridEditorPDEX_BacktestCommissionTemplate": null,
+  "NinjaScriptBasePropertyGridEditorPDEX_MaximumBarsLookBack": "TwoHundredFiftySix",
+  "StrategyBasePropertyGridEditorPDEX_BarsRequiredToTrade": "20",
+  "StrategyBasePropertyGridEditorPDEX_OrderFillResolution": "Standard",
+  "StrategyBasePropertyGridEditorPDEX_IsFillLimitOnTouch": false,
+  "StrategyBasePropertyGridEditorPDEX_Slippage": "0",
+  "StrategyBasePropertyGridEditorPDEX_EntriesPerDirection": "1",
+  "StrategyBasePropertyGridEditorPDEX_EntryHandling": "UniqueEntries",
+  "StrategyBasePropertyGridEditorPDEX_IsExitOnSessionCloseStrategy": true,
+  "StrategyBasePropertyGridEditorPDEX_SetOrderQuantity": "Strategy",
+  "StrategyBasePropertyGridEditorPDEX_TimeInForce": "Gtc"
+ },
+ "settings_off": {},
+ "run_seconds": 28.4,
+ "run_button_hid": true,
+ "output_lines": 692,
+ "dump_files": [
+  [
+   "161332115_13_28330982_4140164.csv",
+   3853
+  ],
+  [
+   "161332115_15_8684745_4140164.csv",
+   2021
+  ],
+  [
+   "161332115_16_64542164_4140164.csv",
+   1971
+  ],
+  [
+   "161332115_12_54922866_4140164.csv",
+   1879
+  ],
+  [
+   "161332117_19_7368441_4140164.csv",
+   1832
+  ],
+  [
+   "161332115_14_6439944_4140164.csv",
+   1014
+  ],
+  [
+   "161332115_17_32954024_4140164.csv",
+   1004
+  ],
+  [
+   "161332159_20_23979937_4140164.csv",
+   967
+  ],
+  [
+   "161332117_18_2475803_4140164.csv",
+   865
+  ],
+  [
+   "161332977_21_19097316_4140164.csv",
+   3
+  ],
+  [
+   "161332977_22_64631260_4140164.csv",
+   3
+  ]
+ ],
+ "trades_dumped": 3853,
+ "dump_profit_sum": 430459.0,
+ "summary_total_trades": 3853,
+ "ntlog_errors": [],
+ "status": "ok",
+ "error": "",
+ "notes": [
+  {
+   "title": "",
+   "texts": [],
+   "buttons": [
+    "Minimize",
+    "Maximize",
+    "Close"
+   ]
+  }
+ ],
+ "finished": "2026-12-17 16:14:02"
+}

@@ -1,4 +1,4 @@
-The workspace sandbox failed to mount `/media/sean/Elements` on every attempt. The approval system also rejected the fallback offline read requests.
+The workspace sandbox failed to mount `/media/<user>/Elements` on every attempt. The approval system also rejected the fallback offline read requests.
 
 - No files changed.
 - No tests executed.

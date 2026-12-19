@@ -27,8 +27,8 @@ off=$(( $(TZ=America/Chicago date -d "$when" +%s) - $(date +%s) ))
 echo "label=$label when=$when offset=$off" > "$R/logs/_clock.txt"
 A7=(--ro-bind /mnt/data/orderflox-research/box/a7 /mnt/data/orderflox-research/box/a7)
 FT=(--setenv LD_PRELOAD "$RR/ft/libfaketime.so.1" --setenv FAKETIME "+$off")
-PW=(--dir /tmp/h --dir /tmp/h/.local --symlink /home/sean/.local/pwsh /tmp/h/.local/pwsh --symlink /home/sean/.dotnet-sdk /tmp/h/.dotnet-sdk
-    --setenv HOME /tmp/h --setenv DOTNET_ROOT /home/sean/.dotnet-sdk --setenv PATH /tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:/usr/local/bin:/usr/bin:/bin)
+PW=(--dir /tmp/h --dir /tmp/h/.local --symlink /home/<user>/.local/pwsh /tmp/h/.local/pwsh --symlink /home/<user>/.dotnet-sdk /tmp/h/.dotnet-sdk
+    --setenv HOME /tmp/h --setenv DOTNET_ROOT /home/<user>/.dotnet-sdk --setenv PATH /tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:/usr/local/bin:/usr/bin:/bin)
 run() {  # run <name> <dir under bot or .> <pwsh 0|1> cmd...
   local name=$1 dir=$2 pw=$3; shift 3
   local extra=(); [ "$pw" = 1 ] && extra=("${PW[@]}")

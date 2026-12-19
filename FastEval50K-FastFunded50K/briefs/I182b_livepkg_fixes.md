@@ -54,8 +54,8 @@ Every fix gets the failing test R163 names (it must fail on `prev/bot` and pass 
 `bot/` before (`prev/bot`) and after: `(cd impl_vpskit/contingency_c10 && python3 -B tests/test_matrix.py)`, `(cd impl_livewatch &&
 python3 -B live_watch/tests/test_live_watch.py)`, `(cd impl_livehandoff && bash ./test_offline.sh /tmp/h/.local/pwsh/pwsh)`, `(cd
 install_ff && python3 -B tests/test_install_ff.py)`, `(cd impl_vpskit/vps_bundle && sha256sum --strict -c SHA256SUMS)`, with PowerShell
-available (`mkdir -p /tmp/h/.local && ln -sfn /home/sean/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/sean/.dotnet-sdk
-/tmp/h/.dotnet-sdk`; `HOME=/tmp/h DOTNET_ROOT=/home/sean/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/sean/.dotnet-sdk:$PATH`). The system
+available (`mkdir -p /tmp/h/.local && ln -sfn /home/<user>/.local/pwsh /tmp/h/.local/pwsh && ln -sfn /home/<user>/.dotnet-sdk
+/tmp/h/.dotnet-sdk`; `HOME=/tmp/h DOTNET_ROOT=/home/<user>/.dotnet-sdk PATH=/tmp/h/.local/pwsh:/home/<user>/.dotnet-sdk:$PATH`). The system
 /tmp holds an empty `.git` folder that trips the watcher's "run dir inside repository" guard: point TMPDIR at a private folder outside
 /tmp for the watcher suite (as I182 did). Never reuse a variable name that an enclosing function already uses for something else. List
 every changed file (path, old and new sha256) and every changed PowerShell file separately. Put `CHANGES.md` and `TEST_RESULTS.txt` in

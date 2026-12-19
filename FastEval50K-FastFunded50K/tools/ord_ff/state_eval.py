@@ -191,8 +191,8 @@ def evaluate(state):
         if m and "ConnectionLost" in m.group(3, 4):
             issue("connection")
     need(not any(c_mn(l) or c_dr(l) for l in logs[lo:]), "manual or drill")
-    # FastFunded50K.cs:4598-4600: build line immediately before startup.
-    need(len(pre) == 3 and pre[-1] == "FastFunded50K v5, module " + SETTINGS["mvid"] + ", Calculate=OnBarClose",
+    # FastFunded50K.cs StartLive prints the build line immediately before startup.
+    need(len(pre) == 3 and pre[-1] == "FastFunded50K v6, module " + SETTINGS["mvid"] + ", Calculate=OnBarClose",
          "build or preamble")
     need(not any(l[24:].startswith("FastFunded50K v") for l in segment), "build or preamble")
     fee = re.fullmatch(r"session close enabled=True, seconds=30, tick=0\.25, point value=2, fees per micro=" + NUM, pre[0])
@@ -318,8 +318,10 @@ ORDER_EVENT = (r"order (\S*) (.+?) \((\S*)\) (\w+) (\w+) qty (\d+) filled (\d+) 
 
 BRACKETS = ("Stop loss", "Profit target")
 RETAINED = re.compile(r"retaining account evidence (.+?) (\S*) (\w+) filled (\d+)")
-BRACKET_WAIT = re.compile(r"waiting: unresolved account evidence (Stop loss|Profit target) (\S+) "
+BRACKET_WAIT = re.compile(r"(?:waiting:|exit \([^()]+\) waiting for) unresolved account evidence "
+                          r"(Stop loss|Profit target) (\S+) "
                           r"(\w+) filled (\d+), reconcile order identity and executions")
+PROVIDER_STATES = ("Submitted", "Accepted", "Working")
 BracketEvent = namedtuple("BracketEvent", "oid name link action status qty filled stop limit oco")
 ORDER_RE = re.compile(ORDER_EVENT)
 SUBMIT_RE = re.compile(SUBMIT)
@@ -336,6 +338,7 @@ def bracket_aliases(lines, issue, inventory, reserved):
     submissions = {}
     first_seen = {}
     filled_early = set()
+    incompatible = set()
     scope = None
     for pos, line in enumerate(lines):
         text = line[24:]
@@ -350,8 +353,11 @@ def bracket_aliases(lines, issue, inventory, reserved):
         evidence = note or wait
         if evidence and evidence[1] in BRACKETS:
             first_seen.setdefault(evidence[2], pos)
-            if int(evidence[4]) and evidence[2] not in callbacks.get((scope, evidence[1]), {}):
-                filled_early.add(evidence[2])
+            if evidence[2] not in callbacks.get((scope, evidence[1]), {}):
+                if int(evidence[4]):
+                    filled_early.add(evidence[2])
+                if evidence[3] not in PROVIDER_STATES:
+                    incompatible.add(evidence[2])
             # A waiting diagnostic can only echo an already retained temporary leg.
             if not evidence[2].isdigit() and re.fullmatch(r"[0-9a-f]{32}", evidence[2]):
                 if note:
@@ -392,6 +398,7 @@ def bracket_aliases(lines, issue, inventory, reserved):
             issue("unpaired order")
             continue
         early = []
+        retained_states = set()
         mentions = observations[temp]
         for trade, index, retained, waiting, callback in mentions:
             if trade != owner:
@@ -402,6 +409,7 @@ def bracket_aliases(lines, issue, inventory, reserved):
                 early.append(callback)
             elif retained and retained.group(1, 2) == (name, temp):
                 state, filled = retained.group(3, 4)
+                retained_states.add(state)
             elif waiting and index > start and waiting.group(1, 2) == (name, temp):
                 state, filled = waiting.group(3, 4)
             else:
@@ -410,7 +418,11 @@ def bracket_aliases(lines, issue, inventory, reserved):
             if int(filled):
                 issue("temporary bracket fill")
                 break
-            if state not in ("Initialized", "Submitted"):
+            # Submitted can follow the initial retained observation. Neither
+            # a callback nor a waiting diagnostic can supply that observation.
+            if (index < start or (index == start and state != "Initialized") or
+                    state not in ("Initialized", "Submitted") or
+                    (waiting and state not in retained_states)):
                 issue("temporary bracket state")
                 break
         else:
@@ -423,6 +435,8 @@ def bracket_aliases(lines, issue, inventory, reserved):
                 issue("temporary bracket after final")
             elif final in filled_early:
                 issue("bracket filled before switch")
+            elif final in incompatible:
+                issue("bracket provider state")
             elif final in aliases.values():
                 issue("competing temporary bracket IDs")
             else:
@@ -469,13 +483,19 @@ def bracket_provider(name, submit, lots, callbacks, inventory, early, first_seen
         issue("missing bracket provider")
         return
     final, = later
-    if (not re.fullmatch(r"[0-9]+", final) or final not in callbacks or
+    if (not re.fullmatch(r"[0-9]{1,31}", final) or final not in callbacks or
             final not in inventory or inventory[final][0] != name):
         issue("missing bracket provider")
         return
     first = callbacks[final]
     if first.filled or first.status in ("Filled", "PartFilled", "Cancelled", "Rejected"):
         issue("bracket filled before switch")
+        return
+    if first.status not in PROVIDER_STATES:
+        issue("bracket provider state")
+        return
+    if not first.oco or first.oco != inventory[final][1]:
+        issue("bracket OCO")
         return
     for observation in early + [first]:
         problem = bracket_mismatch(observation, submit, inventory[final][1], lots)
@@ -622,7 +642,8 @@ def cash_path(lines, fills, posts, pre, executed, seq, before, cash, qty):
     n = pre
     entry_cash = before - qty * DEBIT
     paid = before
-    entry_moves = 0
+    entry_debits = []
+    dispatches = []
     fee_cash = before - qty * FEE
 
     def matches(a, b):
@@ -630,8 +651,14 @@ def cash_path(lines, fills, posts, pre, executed, seq, before, cash, qty):
 
     if not 0 <= DEBIT <= FEE or FEE <= 0:
         return False
-    for line in lines:
+    for line_number, line in enumerate(lines):
         text = line[24:]
+        if not closed and (text.startswith("cancellation requested for remaining ") or
+                           re.fullmatch(r"FPX\S+ returned order \S*", text)):
+            # Checking an exit can still lead to a veto. Only a completed
+            # action needs the debit for the quantity filled at that point.
+            dispatches.append(((stamp(line), line_number), entered))
+            continue
         if text.startswith("execution "):
             key = parse(EXEC, line)[0]
             if key in seen:
@@ -683,8 +710,6 @@ def cash_path(lines, fills, posts, pre, executed, seq, before, cash, qty):
             if exiting in starts:
                 if not matches(last, fee_cash) or not matches(paid - last, qty * rate):
                     return False
-            elif entry_moves > 1 and rate > 0:
-                return False
             settled = True
         else:
             if (rate <= 0 or value >= last or
@@ -693,8 +718,14 @@ def cash_path(lines, fills, posts, pre, executed, seq, before, cash, qty):
                 return False
         if not exiting:
             paid = value
-            entry_moves += 1
+            # CashValue is queued. Compare its UTC occurrence to the local
+            # millisecond action stamp, using log order for ties.
+            entry_debits.append(((local_ticks(tick - tick % 10000), line_number), paid))
         last = value
+    for action_time, filled_units in dispatches:
+        prior = [amount for debit_time, amount in entry_debits if debit_time < action_time]
+        if len(prior) > 1 and not matches(before - prior[-1], filled_units * DEBIT):
+            return False
     return (n == seq and closed == qty and matches(last, cash) and
             (settled or (matches(last, fee_cash) and matches(paid - last, qty * (FEE - DEBIT)))))
 

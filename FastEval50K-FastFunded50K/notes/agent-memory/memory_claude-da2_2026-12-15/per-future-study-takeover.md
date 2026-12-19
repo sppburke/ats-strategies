@@ -7,7 +7,7 @@ metadata:
 
 On 2026-12-12 23:50 CT the owner asked a session on da2 to finish the outstanding work of session `e44a7bfc-4b82-4a0e-a673-ac5dcff7eebf`
 (account default, weekly limit hit at 22:57, resets Mon 12-14 18:00 CT). Its notes are in
-`/home/sean/.claude/projects/-mnt-data-ats-strategies/memory/` (start with `per-future-optimization-50m.md`); study folder W =
+`/home/<user>/.claude/projects/-mnt-data-ats-strategies/memory/` (start with `per-future-optimization-50m.md`); study folder W =
 `/mnt/data/ats-strategies-backtests/2026-12-08-per-future` (`LOG.md` is the running record, `PLAN.md` the method).
 
 Already delivered and pushed there (branch `per-future-optimization` in all three repos): 18 futures, the $50M basket, the

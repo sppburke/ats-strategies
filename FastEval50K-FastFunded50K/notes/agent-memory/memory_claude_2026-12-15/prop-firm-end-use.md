@@ -8,7 +8,7 @@ metadata:
   modified: 2026-11-30T01:45:42.636Z
 ---
 
-On 2026-11-29 the owner said the goal for the optimized open-source strategies (this repo's `independent-strategies/optimized*` and `/mnt/data/ninja-bot/Optimized Strategies`) is to run them on futures prop-firm evaluation accounts and then funded accounts, following a plan from a Gemini conversation saved at `/home/sean/Downloads/Trading DOM vs Order Flow_ ES and NQ.pdf` (start with $50K evaluations, then $150K, many accounts across several firms).
+On 2026-11-29 the owner said the goal for the optimized open-source strategies (this repo's `independent-strategies/optimized*` and `/mnt/data/ninja-bot/Optimized Strategies`) is to run them on futures prop-firm evaluation accounts and then funded accounts, following a plan from a Gemini conversation saved at `/home/<user>/Downloads/Trading DOM vs Order Flow_ ES and NQ.pdf` (start with $50K evaluations, then $150K, many accounts across several firms).
 
 **Why:** The optimization studies in both repos select settings by a range-normalized Sharpe on NQ/ES and report capacity toward a $50 million book; that objective does not measure what a prop account needs (profit target before an end-of-day trailing drawdown at micro-contract size, hard stops, flat-by-time, each firm's rules on automated and third-party software).
 

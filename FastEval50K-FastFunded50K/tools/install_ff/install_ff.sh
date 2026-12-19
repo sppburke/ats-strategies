@@ -17,6 +17,7 @@ job_ok() {   # R102 7.7: the box script's own result is the LAST non-empty line 
   [ -s "$1" ] && ! grep -q '^\[job.sh\] still running' "$1" && [ "$(grep -v '^[[:space:]]*$' "$1" | tail -1)" = "[exit 0]" ]
 }
 FROM=${1:-1}
+[[ "$FROM" =~ ^([1-9]|1[0-3])$ ]] || stop "invalid start step"
 step() { STEP=$1; shift; if [ "$STEP" -lt "$FROM" ]; then return 1; fi; say "$STEP $*"; return 0; }
 
 . $I/target.env || stop "no target.env"
@@ -61,9 +62,40 @@ FE_NEWEST=$(
 [[ "${BUILD:-}" =~ ^v[0-9]+$ ]] || stop "BUILD is not vNN"                     # R105 7.3: the build name the strategy prints
 [ "$CHECK" = "FastFunded50K $BUILD, module " ] || stop "CHECK is not 'FastFunded50K $BUILD, module '"
 [ "$(sha256sum $B/src/FastFunded50K.cs | cut -c1-64)" = "$NEW" ] || stop "local src/FastFunded50K.cs is not the reviewed file"
+if [[ $BUILD == v6 ]]; then
+  # Repeat the complete declaration check even for a resume or local header check.
+  pin=$(LC_ALL=C awk '
+    /^[[:blank:]]*(#.*)?$/ { next }
+    !/^V[0-9]+=[A-Za-z0-9_]+$/ { exit 1 }
+    /^V6=/ { if (++seen > 1) exit 1; print }
+  ' "$I/pins_ff.env") || stop "malformed declarations or duplicate V6 in pins_ff.env"
+  [[ "$pin" == "V6=$NEW" ]] || stop "V6 in pins_ff.env does not match NEW"
+fi
 if bash /mnt/data/orderflox-research/box/guard.sh; then stop "guard window"; fi
 hm=$(TZ=America/Chicago date +%H%M); dow=$(TZ=America/Chicago date +%u)
 if [ -z "${ANYTIME:-}" ] && { [ "$dow" -gt 5 ] || [ "$hm" -lt 1600 ] || [ "$hm" -gt 1650 ]; }; then stop "outside the 16:00-16:50 CT weekday break (ANYTIME=1 overrides)"; fi
+
+# R163 item 14. A retry must prove the same placement before any further
+# work. Step 13 is stage_ff.sh's local header check, before placement.
+if (( FROM > 4 && FROM <= 12 )); then
+  cmp -s "$I/04_fe_sha256.txt" <(printf '%s\n' "$FE_NEWEST") ||
+    stop "saved FastEval50K.cs hash from step 4 does not match newest pin"
+  saved_fp=$(cat "$I/04_fp_sha256.txt") || stop "missing step 4 FastPass50K.cs hash"
+  [[ "$saved_fp" == "$V33" || "$saved_fp" == "$V32" || "$saved_fp" == "$V31" ]] &&
+    cmp -s "$I/04_fp_sha256.txt" <(printf '%s\n' "$saved_fp") || stop "invalid step 4 FastPass50K.cs hash"
+  cat > "$I/04_resume.ps1" <<PS || stop "cannot prepare placement check"
+\$ErrorActionPreference = 'Stop'
+\$dir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'NinjaTrader 8\bin\Custom\Strategies'
+foreach (\$item in @{'FastEval50K.cs'='$FE_NEWEST'; 'FastPass50K.cs'='$saved_fp'; 'FastFunded50K.cs'='$NEW'}.GetEnumerator()) {
+    \$actual = (Get-FileHash -LiteralPath (Join-Path \$dir \$item.Key) -Algorithm SHA256).Hash.ToLowerInvariant()
+    if (\$actual -ne \$item.Value) { throw ("changed since step 4: " + \$item.Key) }
+}
+'PLACEMENT OK'
+PS
+  o=$(A7_TIMEOUT=90 bash "$T/run.sh" "$I/04_resume.ps1" 2>&1 | tr -d '\r' | M) ||
+    stop "cannot verify installed sources on resume"
+  grep -qx 'PLACEMENT OK' <<<"$o" || stop "step 4 placement not confirmed on resume"
+fi
 
 if step 1 "demo bot off: read-only check, no row enabled, no DEMO FastFunded50K row"; then
   timeout 400 bash $T/job.sh $I/fp_5_fastfunded_check.py 300 2>&1 | tr -d '\r' | M > $I/01_disable.txt || stop "job pipeline failed (01_disable.txt)"

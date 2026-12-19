@@ -37,7 +37,7 @@ staggered bracket transition (stop provider ID first, target still temporary) th
 adverse alias cases (changed terms, other parent, quantity, OCO, a fill, a competing observation) -> still refused; the 18:30:03 blip
 followed by agreement -> exits released after the confirmation period; blip plus any closing evidence -> veto kept; incomplete bursts ->
 dispatch withheld then v44 hint on expiry. If the harness needs a writable home, use `HOME=/tmp/h DOTNET_CLI_HOME=/tmp/h` with the SDK at
-`/home/sean/.dotnet-sdk` (if /tmp is read-only, build in memory as R161 did and say so).
+`/home/<user>/.dotnet-sdk` (if /tmp is read-only, build in memory as R161 did and say so).
 Deliverables here: `FastEval50K.cs` (v45 final, C# 7.3, header listing round 1 + round 2), `CHANGES.md` (round-2 delta with line numbers,
 plus the cumulative v44 -> v45 log-text audit), `SCENARIOS.md`, `v45_harness.zip` (updated), and the section "Calibration evidence for
 v45" restated. End your final message with "IMPLEMENTED" or "NOT COMPLETE".

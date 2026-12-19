@@ -1,4 +1,4 @@
-"""Offline end-to-end tests for FastFunded50K v5 ordinary DEMO kit.
+"""Offline end-to-end tests for FastFunded50K v6 ordinary DEMO kit.
 Transport, systemd, time, mask and UI are replaced only in a disposable copy.
 """
 import ast
@@ -137,7 +137,7 @@ class OrdinaryFunded(unittest.TestCase):
         if (f / "evidence.json").exists():
             return json.loads((f / "evidence.json").read_text())
 
-    # ---- Base cases adapted to FastFunded50K v5 funded mode ----
+    # ---- Base cases adapted to FastFunded50K v6 funded mode ----
 
     def test_full_day(self):
         self.begin()
@@ -239,10 +239,37 @@ class OrdinaryFunded(unittest.TestCase):
         self.assertTrue((self.r / "pin.json").exists())
         self.assertEqual(self.check("morning")["connections"], 3)
 
+    def test_v6_refuses_previous_build(self):
+        self.prepare_c4_start()
+        self.f.log = [row.replace("FastFunded50K v6,", "FastFunded50K v5,") for row in self.f.log]
+        self.refused_start("build or preamble")
+
+    def v6_stop(self, cash="", bracket="dec17", reason=None):
+        self.begin(debit="0.94", rt="1.88")
+        self.assertEqual([row[24:] for row in self.f.log if ", module " in row],
+                         [f"FastFunded50K v6, module {MVID}, Calculate=OnBarClose"])
+        self.f.burst("stop", cash)
+        bracket_fixture.replay(self.f.log, bracket)
+        evidence = self.check(reason=reason)
+        self.assertEqual(evidence["reconciled"], reason is None)
+        self.assertAlmostEqual(self.f.cash, 50542.70)
+        self.assertEqual(self.f.pnl, -22.50)
+        for token in (bracket_fixture.STOP_TEMP, bracket_fixture.TARGET_TEMP):
+            self.assertNotIn(token, str(evidence))
+
+    def test_v6_staggered_brackets_inclusive_fee_boundary(self):
+        self.v6_stop("boundary")
+
+    def test_v6_bracket_reversal_with_valid_bursts(self):
+        self.v6_stop(bracket="late", reason="temporary bracket after final")
+
+    def test_v6_late_fee_with_valid_brackets(self):
+        self.v6_stop("late", reason="unexplained cash movement")
+
     def test_c4_unknown_build(self):
         self.prepare_c4_start()
-        i, = [i for i, line in enumerate(self.f.log) if "FastFunded50K v5, module " in line]
-        self.f.log[i] = self.f.log[i].replace("FastFunded50K v5,", "FastFunded50K v999,")
+        i, = [i for i, line in enumerate(self.f.log) if "FastFunded50K v6, module " in line]
+        self.f.log[i] = self.f.log[i].replace("FastFunded50K v6,", "FastFunded50K v999,")
         self.refused_start("build or preamble")
 
     def test_r155_second_build_line_at_start(self):

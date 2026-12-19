@@ -115,7 +115,45 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 
 ## What runs now and next (Codex lanes only; the agy lane is retired since 17 Dec ~13:08)
 
-**Now (18 Dec 01:40 CT): ready for Friday. v45 FINAL staged (pin set at 14:35); every tool round deployed and verified (26/26).**
+**Now (18 Dec 18:50 CT): FastFunded v6 ready for Wednesday; all fixes deployed; 29/29 suites.** V6 PINNED in install_ff/pins_ff.env
+  (2100caea...; review_ff6 + impl_ff6 sources). I184 deployed: R165 fixes 1-5 in install_ff/ord_ff + the same checker fixes in
+  ord_fe (FastEval's Sunday checker; decision 26 precedent) + RUNBOOK_ff Wednesday A0 explicit (records change_records/
+  i184_ff6fix_1218). Wednesday wake 1223f: v6 text. Live watcher has the same 4 checker defects (backlog 16) -> fix in the ONE
+  live-package round right after Saturday's C10 apply, with decisions 37/38 and backlog 14/15, before Tuesday's first live trade.
+
+**Earlier (18 Dec 18:25 CT): FastFunded v6 built, deployed and reviewed; fix round I184 running.** v6 sha256 2100caea771f34bd64d1e712
+  c2483ebb8315b1cbce1534363f80f140c0da5eb3 (= v5 + v45's 26 shared hunks + labels; session reproduction exact; harness re-run PASS;
+  box compile 1 file 0 errors). I183 kits deployed (backup `bot/backup_before_ff6_1218`, records `change_records/i183_ff6_1218`);
+  run_all_suites 27/27 after the session fixture fix (install_fe/tests/weekend.py pre_freeze, change_records/session_test_path_
+  fixes_1218b). R165: V6 READY AFTER FIXES (source unchanged; fixes 1 install_ff pin parsing, 2-5 ord_ff checker). I184_ff6fix
+  (workspace `bot/impl_ff6fix`): fixes 1-5 + the same in ord_fe where reproduced (decision 26 precedent) + live_eval report only
+  + RUNBOOK_ff Wednesday A0 explicit. Then: verify, deploy, suites, pin V6=2100caea... in install_ff/pins_ff.env, update the
+  Wednesday 1223f wake text to v6.
+
+**Earlier (18 Dec 17:40 CT): v45 installed, RECORD SWAP PASS, owner decisions 36-40, I183 FastFunded v6 running.**
+  36 "Port the fix + one review" (I183_ff6 on the one-lane; then verify, box compile, deploy, suites, one review); 37 "Yes, add
+  the check" + 38 "Totals, limits written down" + backlog 14/15 -> ONE live-package round right AFTER Saturday's C10 apply;
+  39 + 40: box items done (Recycle Bin, both backups, Chrome fully exited; commit free 6.8 GB).
+
+**Earlier (18 Dec 17:16 CT): v45 installed, RECORD SWAP PASS, box cleaned.** Swap 17:10:59-17:13:47 exit 0 with the four fixed lines
+  (receipts `bot/impl_recswap/recswap/receipt-*/` kept for Sunday's pre-A2 recheck, RUNBOOK_record_swap.md:45); FastEval disabled.
+  Box cleanup applied 17:14 (4 zips in `C:\ats\cleanup_20261218\`); ats-buildsnap recreated. Saturday 10:45 fallback: no action
+  (the write completed). Owner questions pending: I179 decision 8, R163 A and B, box items (Chrome, Recycle Bin, two backups).
+
+**Earlier (18 Dec 16:20 CT): v45 INSTALLED on DEMO (A1 PASS).** `install_fe/install_run_20261218_160019.log`: INSTALL 1218 DONE
+  16:14:56, exit 0; retained R3 00 + 12 verified (5 files, 12/7/50542.70); V44 replaced by V45 6f9e36e2...; DLL 7137334a..., loaded
+  module 10402f5b... (seeded); both regressions RESULT: IDENTICAL (3853 rows); no row enabled. Next: 17:10 record swap (session).
+  Box cleanup (owner 14:46 "clean up a7-max as needed"): `2026-12-08-per-future/review_boxclean_1218/` (R164 SAFE WITH CHANGES,
+  fixes applied + box tests NEW 16/16, OLD 4/9); APPLY `launch_clean2.ps1` per category after the swap verdict.
+
+**Earlier (18 Dec 14:41 CT): A0 done, v45 installer armed.** Freeze 14:36 (archive_v44_20261217, 60 sums OK, 08_fwd retired);
+  V45 pinned (only that line changed); `stage_fe.sh v45` rc 0 (src = v45, PREFLIGHT v45 1218 OK, NEW 6f9e36e2..., TAG 1218);
+  A0a UNCHANGED vs REF 1217_sr_a0a_143654 (new read `rehearsal_fe/1218_sr_a0a_143655.txt`), ALL RUNS STOPPED; RETAINED_ACCOUNT
+  RECONCILED (12/7/50542.70); recovery reader 5 files + RETAINED R3 VERIFIED; A0b rows 270, both classes 0, enabled [].
+  ats-buildsnap.timer STOPPED (recreate after the swap). Unit `ats-launch-fe-1218` runs install_fe.sh once at 16:00:15
+  (`--retained-calibration`); session watcher waits for the unit. Next: 16:50 verdict (INSTALL 1218 DONE, exit 0), ~17:10 swap.
+
+**Earlier (18 Dec 01:40 CT): ready for Friday. v45 FINAL staged (pin set at 14:35); every tool round deployed and verified (26/26).**
 - v45 FINAL sha256 `6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a` (I178c: R162 required fixes 1-5 + decision 35,
   failing controls first, no re-review): `bot/review_v45/FastEval50K_v45.cs` = `bot/impl_v45/FastEval50K.cs`; offline compile clean
   `fasteval_1218v45c` (rounds 1 and 2: `fasteval_1217v45`, `fasteval_1217v45b`; kept as `impl_v45/FastEval50K_r1.cs`, `_r2.cs`).

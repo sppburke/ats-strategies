@@ -1,0 +1,159 @@
+FastFunded50K v6 | Offline verification | 18 December 2026 CT
+
+Candidate for the decision 36 scoped review. All runs used local sources,
+NinjaTrader service stubs, simulated DEMO data and disposable records.
+No network, deployment, real job, strategy activation or review pin change.
+Writable /tmp was available. Builds ran on disk. C# 7.3 with warnings as
+errors, Roslyn SDK 8.0.428, .NET 8.0.34, NumPy 2.4.4 and pandas 3.0.3.
+
+SHA-256
+-------
+ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376  impl_ff5/FastFunded50K.cs
+5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4  v45ref/FastEval50K_v44_original.cs
+6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a  v45ref/FastEval50K.cs
+5d26effff3b773535a2a6836bea6b21b41d1448ad26cb5f187a25960f0763024  v45ref/v45_harness.zip
+2100caea771f34bd64d1e712c2483ebb8315b1cbce1534363f80f140c0da5eb3  FastFunded50K.cs
+ce79d9961f99fcfb144e9400e282b47f5963b1a1fb3eddef4a66177e55834460  ff6_harness.zip
+a8452b4c1ef3c6df9ae621eb5dab9a3e1f5295d208815d969f0457a9434279f9  offline-ff6/SHA256SUMS
+
+Reproduction from impl_ff6
+--------------------------
+sha256sum --strict -c CHANGED_FILES.sha256
+unzip -tq ff6_harness.zip
+unzip -q ff6_harness.zip
+bash offline-ff6/verify.sh
+bash offline-ff6/verify.sh --full
+
+The quick verification passed on a fresh extraction. All suites below ran
+individually. The --full option collects those commands in one rerun and
+writes separate receipts. See offline-ff6/README.md for dependencies.
+The historical replay uses ../impl_ff4 and ../../ctx/rawV_MNQ.npz. The
+original R138/R139 comparison also uses the local approved fixture trees.
+The archive contains 55 logs. No generated binary is needed to reproduce it.
+
+PASS ZIP integrity, fresh extraction identical, all 79 manifest entries and
+     121 pinned inputs verified. FF4 388/388, v44 165/165, v45 195/195.
+PASS frozen VPS bundle 9/9, whole impl_vpskit equal to prev/bot.
+PASS patch -F0 26/29 plus only header and two module labels. Exact reconstruction.
+PASS 30 complete logic methods equal v45, StartLive equal after identity,
+     OnStateChange funded host equal v5 after label, normalized call equal v45.
+PASS 27 unchanged strategy properties, 811/813 unchanged string tokens plus
+     two version prefixes. All 97 Hold and 10 other call families unchanged
+     after labels. See CHANGES.md and receipts/audit.log.
+PASS v6 compiled alone and jointly with final v45. The inherited suite
+     separately compiled v4, v5 and v6 alone and jointly with v43.
+
+Ordinary evidence controls | receipts/rounds.log
+------------------------------------------------
+                                                v5              v6
+Per slot                                pass  fail checks  pass fail checks
+  Direct, round 1                          0    49    541    49    0    607
+  Direct, round 2                          0    52    853    52    0   1315
+  Direct, round 3                          0    13    123    13    0    166
+  Direct, extra R162 reconstructions       0    15    217    15    0    229
+  Clock, round 1                           0    51    559    51    0    625
+  Clock, round 2                           0    60    895    60    0   1408
+  Clock, round 3                           0    13    123    13    0    166
+
+Direct runs used exact sources for each of slots 2 and 3. Each passed all
+129 groups on v6 with 2,317 checks. Each clock run passed all 124 groups
+with 2,199 checks on slots 2, 3 and the synthetic slot 1 callback replay.
+The clock suite includes the three direct rounds and ten timing cases.
+The 122 original clock group names plus two single-debit isolation cases
+were checked against the archived receipts. The supplement reconstructs
+15 additional descriptions outside those archives. All v5 group failures
+matched their expected assertions. Vetoes already present in v5 are paired
+with allowed histories. See SCENARIOS.md for the precise scope of the counts.
+
+PASS original v45 Burst45 49/49, 414 checks and byte-identical receipt.
+     Both real scheduled controls ran on v45. FastFunded refuses both
+     schedules. Funded tests also require ordinary settlement.
+PASS v5 entry hints 0111, stop recovery retained. V6 0000, cash 50542.70,
+     gross -20.50, confirmed change -22.38, model -22.50, no FPX, retired.
+     Target 50603.20, model +38.00. Timer and slot 50567.20, model +2.00,
+     exactly one FPX each. Extended staggered stop also retired once.
+PASS decision 32 single-debit binding and decision 33 two-timer recovery
+     fail independently on v5. Decision 34 bounds verified at 5 ms and one
+     counter tick beyond. Delayed and disqualified paths retain the veto.
+PASS disposable R162 mutation 0/13, 114 checks per clock slot. Exact match
+     to archived round-2 failure reasons and target traces. V6 13/13.
+     Full and abbreviated, long and short, ten-second callback delay
+       Mutation    promoted=False before=1 applied=1 pending=True
+       v6          promoted=True  before=0 applied=1 pending=False
+
+Inherited funded tests | receipts/original.log and regression.log
+------------------------------------------------------------------
+PASS historical source preparation, v4/v5 literal checks, C8 chart and grid.
+PASS preset 10 control 11 PASS lines, preset 11 funded 175 PASS lines.
+     Ten FPX cases per preset, both sizing directions and funded isolation.
+     42 RFF1b histories, 66 exports, 15 startups, 34 target disputes withheld,
+     4 clean targets, 66 RFF2/R137/R142 histories including 54 refusals,
+     2 floor blocks and 10 clean controls.
+PASS Multi42       520 groups  2356 assertions
+PASS Boundary42    136 groups   584 assertions
+PASS Round43       364 groups  2026 assertions
+     Total        1020 groups  4966 assertions
+
+Timing qualification for Round43
+  Verbatim archived Round43                 v5 364/364    v6 360/364
+  Original veto with 20 ms between debits   v5 364/364    v6 364/364
+  Immediate split with v45 FPX expectation  v5 360/364    v6 364/364
+
+The four original immediate C2 split vetoes conflict with the port. They
+cover both directions in slots 2 and 3 for a 0.94 debit followed by a
+cumulative 2.82 on three fills. The unedited suite was run first and only
+these four changed. The comparison above retains all old veto assertions
+with a 20 ms gap and tests the new immediate expectation separately.
+No case was dropped. The main 1020-group total uses the delayed veto.
+
+PASS C4 startup    v4 228/270 with 42 expected failures, 2019 checks
+                   v5 270/270 with 2316 checks
+                   v6 270/270 with 2316 checks
+     Full v5/v6 C4 transcripts identical. All 80 original and 190 additional
+     cases ran. The 42 v4 differences are 14 per affected startup profile.
+
+Historical replay | receipts/comparison-{4,5,6}.log
+---------------------------------------------------
+PASS local input hashes and generated bars
+7ab0bdde2b6f977cdbde7d9ef191f84ce22035d1e6afb3da8bffa0651117c4f2  bars.bin
+Full range 2,670,437 bars, 1,965 days, four known exception markers.
+
+Preset   Prefix   Incomplete   Full trades   Accounts   Payouts   Model total
+   11       441          442          3173          1        45        110612
+   10       431          432          3163          1        45        110617
+
+Both incomplete runs withheld final settlement on 2020-09-10. Zero changes
+in 5292 and 5172 prefix values, 38076 + 180 and 37956 + 180 full values.
+PASS 344/344 CSVs identical across fresh v4, v5, v6 and FF4 archived receipts
+     (12 replay, 40 FPX and 292 review). Eight case, replay, chart and
+     callback logs matched after excluding build lines. All 12 replay and
+     20 preset 11 FPX CSVs also matched the archived FF3 reference.
+
+Kit results | all top-level test commands returned 0
+----------------------------------------------------
+PASS python3 -B bot/ord_ff/tests/test_ord.py -v                      152/152
+PASS python3 -B -m unittest discover -s bot/install_ff/tests -v      13/13
+PASS python3 -B -m unittest discover -s bot/impl_ffready -v            9/9
+PASS offline-ff6/approved.sh   307 + 31 + 26 + 6 + 19 + 57 + 3 + 5 = 454
+PASS offline-ff6/kit_checks.sh and identity.py
+     Checks include 22 component and 28 bracket tests. The four new ord_ff
+     tests and four new install_ff tests all failed by assertion on disposable
+     prev/bot copies with only tests and the v6 fixture overlaid.
+     V6 placeholder, malformed, duplicate, missing and mismatched hashes
+     blocked. A valid local fixture pin staged matching copies. Resume tests
+     cover every start 5–12, stale or missing receipts, installed file drift
+     and failed or empty command results. Step 13 stayed local.
+     Existing metadata checker accepted v6 and rejected v5, wrong module,
+     duplicate build and wrong Calculate. check_funded.py --build v6 passed
+     against the archived v11 files verified byte-equal to the fresh outputs.
+PASS v5 historical kit delta and seven overlays, staged v2–v5 controls,
+     Output prefix checks and both historical build matrices (all cases
+     in the original 14-case and extended 16-case suites). Temporary copies
+     restore the pre-review empty V5 only for the archived fixtures.
+     All 69 supplied historical ord_ff tests passed, covering the 66 recorded
+     in impl_ff5/TEST_RESULTS.txt plus the three R155 build-line checks.
+
+Review is pending. V6=UNREVIEWED_DO_NOT_INSTALL remains in the delivery.
+The original target.env and historical backup remain untouched. No FastEval
+kit or Saturday VPS payload was changed. The later successor steps are in
+CHANGES.md under Later VPS refresh.
