@@ -166,6 +166,40 @@ class InstallV6(unittest.TestCase):
             (self.root / "run.sh").write_text(reply)
             self.invoke("install_ff.sh", 6, 9)
 
+    def test_resume_binding_during_placement_check(self):
+        self.pin()
+        loader = self.root / "run.sh"
+        original = loader.read_text()
+        fe_pins = self.root / "install_fe/pins.env"
+        for step, item, replacement in (
+                (5, self.fe, digest(b"other")),
+                (9, self.fp, digest(b"other")),
+                (12, fe_pins, "V45=" + digest(b"other"))):
+            with self.subTest(step=step):
+                previous = item.read_bytes()
+                try:
+                    loader.write_text(original + 'exit_code=$?\n' +
+                                      f'echo {replacement} > "{item}"\nexit "$exit_code"\n')
+                    self.invoke("install_ff.sh", step, 9)
+                    self.assertEqual(item.read_text(), replacement + "\n")
+                finally:
+                    item.write_bytes(previous)
+        loader.write_text(original)
+        self.invoke("install_ff.sh", 12)
+
+    def test_resume_requires_independent_receipt(self):
+        self.pin()
+        for receipt in (self.fe, self.fp):
+            with self.subTest(receipt=receipt.name):
+                substitute = receipt.with_suffix(".other")
+                receipt.rename(substitute)
+                receipt.symlink_to(substitute)
+                try:
+                    self.invoke("install_ff.sh", 5, 9)
+                finally:
+                    substitute.replace(receipt)
+        self.assertFalse((self.root / "calls").exists())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

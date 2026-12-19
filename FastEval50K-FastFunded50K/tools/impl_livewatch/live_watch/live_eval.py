@@ -51,6 +51,8 @@ from log_grammar import (
 CT = ZoneInfo("America/Chicago")
 VALID_BOTS = ("FastEval50K", "FastFunded50K")
 VALID_SLOTS = ("morning", "night", "open", "midday", "close")
+CHECK_MODES = VALID_SLOTS + ("evidence",)
+STAGE2_REOPEN_CT = datetime(2026, 12, 22, 17)
 KEYS17 = [
     "format",
     "account",
@@ -79,7 +81,7 @@ SLOT_BOUNDARY = {"morning": (8, 30), "night": (8, 30), "open": (11, 15),
 TERMINAL_ORDER_STATES = {"Cancelled", "Filled", "Rejected"}
 TRADE_EVENTS = ("submitting ", "entry return ", "execution ", "applied ", "retired ", "closed ",
                 "cash expected ", "cash observed ", "cash confirmed ", "order ", "FPX", "pending ",
-                "retaining account evidence ")
+                "retaining account evidence ", "cancellation requested for remaining ")
 Order = namedtuple("Order", "oid name link action status qty filled stop limit oco")
 Fill = namedtuple("Fill", "eid oid name action link qty price fee time")
 TRAILING = 2000.0
@@ -238,6 +240,7 @@ ALLOWED_REASONS = frozenset(
         "ambiguous bracket provider",
         "missing bracket provider",
         "bracket filled before switch",
+        "bracket provider state",
         "bracket parent",
         "bracket action",
         "bracket quantity",
@@ -286,6 +289,7 @@ ALLOWED_REASONS = frozenset(
         "cash burst split",
         "cash burst incomplete or duplicated",
         "cash burst fee mismatch",
+        "incomplete entry debit at dispatch",
         "payout reminder mismatch",
         "funded daily cap",
         "floor breached",
@@ -411,8 +415,10 @@ def parse_frac(val):
 
 BRACKETS = ("Stop loss", "Profit target")
 RETAINED = re.compile(r"retaining account evidence (.+?) (\S*) (\w+) filled (\d+)")
-BRACKET_WAIT = re.compile(r"waiting: unresolved account evidence (Stop loss|Profit target) (\S+) "
+BRACKET_WAIT = re.compile(r"(?:waiting:|exit \([^()]+\) waiting for) unresolved account evidence "
+                          r"(Stop loss|Profit target) (\S+) "
                           r"(\w+) filled (\d+), reconcile order identity and executions")
+PROVIDER_STATES = ("Submitted", "Accepted", "Working")
 BracketEvent = Order
 
 
@@ -426,6 +432,7 @@ def bracket_aliases(lines, issue, inventory, reserved):
     submissions = {}
     first_seen = {}
     filled_early = set()
+    incompatible = set()
     scope = None
     for pos, line in enumerate(lines):
         text = line[24:]
@@ -440,8 +447,11 @@ def bracket_aliases(lines, issue, inventory, reserved):
         evidence = note or wait
         if evidence and evidence[1] in BRACKETS:
             first_seen.setdefault(evidence[2], pos)
-            if int(evidence[4]) and evidence[2] not in callbacks.get((scope, evidence[1]), {}):
-                filled_early.add(evidence[2])
+            if evidence[2] not in callbacks.get((scope, evidence[1]), {}):
+                if int(evidence[4]):
+                    filled_early.add(evidence[2])
+                if evidence[3] not in PROVIDER_STATES:
+                    incompatible.add(evidence[2])
             # A waiting diagnostic can only echo an already retained temporary leg.
             if not evidence[2].isdigit() and re.fullmatch(r"[0-9a-f]{32}", evidence[2]):
                 if note:
@@ -484,6 +494,7 @@ def bracket_aliases(lines, issue, inventory, reserved):
             issue("unpaired order")
             continue
         early = []
+        retained_states = set()
         mentions = observations[temp]
         for trade, index, retained, waiting, callback in mentions:
             if trade != owner:
@@ -494,6 +505,7 @@ def bracket_aliases(lines, issue, inventory, reserved):
                 early.append(callback)
             elif retained and retained.group(1, 2) == (name, temp):
                 state, filled = retained.group(3, 4)
+                retained_states.add(state)
             elif waiting and index > start and waiting.group(1, 2) == (name, temp):
                 state, filled = waiting.group(3, 4)
             else:
@@ -502,7 +514,9 @@ def bracket_aliases(lines, issue, inventory, reserved):
             if int(filled):
                 issue("temporary bracket fill")
                 break
-            if state not in ("Initialized", "Submitted"):
+            if (index < start or (index == start and state != "Initialized")
+                    or state not in ("Initialized", "Submitted")
+                    or (waiting and state not in retained_states)):
                 issue("temporary bracket state")
                 break
         else:
@@ -515,6 +529,8 @@ def bracket_aliases(lines, issue, inventory, reserved):
                 issue("temporary bracket after final")
             elif final in filled_early:
                 issue("bracket filled before switch")
+            elif final in incompatible:
+                issue("bracket provider state")
             elif final in aliases.values():
                 issue("competing temporary bracket IDs")
             else:
@@ -561,13 +577,19 @@ def bracket_provider(name, submit, lots, callbacks, inventory, early, first_seen
         issue("missing bracket provider")
         return
     final, = later
-    if (not re.fullmatch(r"[0-9]+", final) or final not in callbacks or
+    if (not re.fullmatch(r"[0-9]{1,31}", final) or final not in callbacks or
             final not in inventory or inventory[final][0] != name):
         issue("missing bracket provider")
         return
     first = callbacks[final]
     if first.filled or first.status in ("Filled", "PartFilled", "Cancelled", "Rejected"):
         issue("bracket filled before switch")
+        return
+    if first.status not in PROVIDER_STATES:
+        issue("bracket provider state")
+        return
+    if not first.oco or first.oco != inventory[final][1]:
+        issue("bracket OCO")
         return
     for observation in early + [first]:
         problem = bracket_mismatch(observation, submit, inventory[final][1], lots)
@@ -753,6 +775,7 @@ def compatible_order(old, new):
 
 # Keep all seven digits of the NT timestamps for v45's inclusive 5 ms window.
 CashEvent = namedtuple("CashEvent", "amount ticks row")
+Dispatch = namedtuple("Dispatch", "kind ticks row filled")
 BURST_TICKS = 50_000
 FILL_WINDOW_TICKS = 20_000_000  # 2 seconds from the fill, independently of burst width
 
@@ -772,8 +795,49 @@ def log_ticks(line):
     return cash_ticks(line_ts(line), line[:23])
 
 
-def cash_components(reservation, events, first_seq, last_seq, opening, pnl, rate, end_row):
-    """A single fill on each side, two fee bursts, then the exact gross settlement."""
+def posting_amount(raw):
+    """Only CashValue uses round-trip doubles. Recognize an adjacent double
+    to a whole cent in shortest or 17-digit round-trip form, never a cent band.
+    """
+    amount = Decimal(raw)
+    if amount.as_tuple().exponent >= -2 or not -3 <= amount.adjusted() <= 12:
+        return amount
+    cents = amount.quantize(Decimal(".01"))
+    base = float(cents)
+    candidate = float(amount)
+    if (candidate in (math.nextafter(base, -math.inf), math.nextafter(base, math.inf))
+            and amount in (Decimal(str(candidate)), Decimal(format(candidate, ".17g")),
+                           Decimal.from_float(candidate))):
+        return cents
+    return amount
+
+
+def record_dispatch(trade, kind, stamp, row):
+    if not any(execution.link for execution in trade["execs"]):
+        filled_units = sum(entry.qty for entry in trade["execs"])
+        trade["dispatches"].append(Dispatch(kind, log_ticks(stamp), row, filled_units))
+
+
+def dispatch_agrees(actions, debits, initial, pinned_rate):
+    # The queued cash log can be flushed after dispatch. At the same local
+    # millisecond only log order distinguishes a posting from the action.
+    for action in actions:
+        prior = [debit.amount for debit in debits
+                 if (debit.ticks // 10_000, debit.row) < (action.ticks // 10_000, action.row)]
+        if len(prior) < 2:
+            continue
+        if pinned_rate is None:
+            # Legacy two-burst reads can still prove ordering. Never use the
+            # banner to price a partial debit. Require the entire entry burst.
+            if not action.filled or len(prior) != len(debits):
+                return False
+        elif abs(initial - prior[-1] - pinned_rate * action.filled / 2) > Decimal(".005"):
+            return False
+    return True
+
+
+def cash_components(reservation, events, first_seq, last_seq, opening, pnl, rate, end_row, pinned_rate=None):
+    """One fill per side. Only verified split entries can settle with one net exit."""
     fills = reservation["execs"]
     if (len(fills) != 2 or fills[0].link or fills[1].link != reservation["signal"]
             or fills[0].qty != fills[1].qty or fills[0].qty <= 0 or any(f.fee != 0 for f in fills)
@@ -785,10 +849,12 @@ def cash_components(reservation, events, first_seq, last_seq, opening, pnl, rate
             or not 0 <= first_seq < boundary < last_seq <= len(events)):
         return None, "cash fill ambiguity"
 
-    prior = Decimal(str(opening))
+    initial = prior = Decimal(str(opening))
     gross_amount = Decimal(str(pnl))
     previous_tick = 0
     bursts = [[], []]
+    entry_debits = []
+    combined_exit = rate is not None and last_seq == boundary + 1
     starts = [None, None]
     for number in range(first_seq + 1, last_seq + 1):
         event = events.get(number)
@@ -803,6 +869,13 @@ def cash_components(reservation, events, first_seq, last_seq, opening, pnl, rate
         previous_tick = event.ticks
         movement = event.amount - prior
         prior = event.amount
+        if combined_exit and number == last_seq:
+            if pinned_rate != rate or rate <= 0:
+                return None, "build or settings mismatch"
+            full_fee = pinned_rate * fills[0].qty
+            if event.row >= reservation["observed_row"] or prior != initial + gross_amount - full_fee:
+                return None, "cash settlement mismatch"
+            break
         if number == last_seq and gross_amount:
             if movement != gross_amount:
                 return None, "cash settlement mismatch"
@@ -814,6 +887,8 @@ def cash_components(reservation, events, first_seq, last_seq, opening, pnl, rate
         if event.ticks - starts[exiting] > BURST_TICKS:
             return None, "cash burst split"
         bursts[exiting].append(-movement)
+        if not exiting:
+            entry_debits.append(event)
 
     # Without a pin, totals alone cannot distinguish two truncated prefixes.
     # Require the evidenced four-component shape on both sides, never its amounts.
@@ -821,12 +896,16 @@ def cash_components(reservation, events, first_seq, last_seq, opening, pnl, rate
     if rate is None:
         if len(entry_parts) != 4 or entry_parts != exit_parts:
             return None, "cash burst incomplete or duplicated"
-    elif len(entry_parts) < 2 or len(entry_parts) != len(exit_parts):
+    elif len(entry_parts) < 2 or (not combined_exit and len(entry_parts) != len(exit_parts)):
         return None, "cash burst incomplete or duplicated"
     per_side = sum(entry_parts)
-    if (per_side != sum(exit_parts) or
+    if ((not combined_exit and per_side != sum(exit_parts)) or
             (rate is not None and 2 * per_side != rate * fills[0].qty)):
         return None, "cash burst fee mismatch"
+    # Check dispatch only against a reconciled entry. Preserve the primary
+    # burst diagnostic if the full posting history itself was inconsistent.
+    if rate is not None and not dispatch_agrees(reservation["dispatches"], entry_debits, initial, pinned_rate):
+        return None, "incomplete entry debit at dispatch"
     return per_side, None
 
 
@@ -867,6 +946,15 @@ def evaluate(args, raw_text: str):
         local_now_utc = datetime.now(timezone.utc)
     local_now_ct = local_now_utc.astimezone(CT).replace(tzinfo=None)
     local_trading_day = trading_day_ct(local_now_ct)
+    on_demand = args.slot == "evidence"
+    if on_demand:
+        need(local_now_ct.date() == STAGE2_REOPEN_CT.date() and local_now_ct > STAGE2_REOPEN_CT,
+             "slot boundary")
+        need(args.bot == "FastEval50K" and args.expected_build == "v45"
+             and args.expected_max_micros == 1 and args.expected_verified_fee == -1
+             and args.expected_start_balance is not None and args.expected_cost_per_micro == 2
+             and args.expected_source_sha256 and args.expected_dll_sha256 and args.expected_mvid
+             and not args.expected_status and not args.expected_hold, "build or settings mismatch")
 
     # Shortened calendar check and morning reminder
     shortened_path = Path(args.shortened_file) if args.shortened_file else (HERE / "shortened.txt")
@@ -1010,7 +1098,7 @@ def evaluate(args, raw_text: str):
     # Load previous private run state if --run-dir provided
     prev_state = None
     prev_logs = []
-    if args.run_dir:
+    if args.run_dir and not on_demand:
         run_dir = Path(args.run_dir)
         state_file = run_dir / "state.json"
         masked_log_file = run_dir / "masked_log.txt"
@@ -1144,11 +1232,15 @@ def evaluate(args, raw_text: str):
                 # Require a fresh post-boundary audit of this trading date. The
                 # Sunday night timer watches startup at the preceding 17:00 reopen.
                 day = datetime.fromisoformat(vps_day)
-                hour, minute = SLOT_BOUNDARY[args.slot]
-                boundary = day.replace(hour=hour, minute=minute)
-                if (args.slot == "night" and args.bot == "FastEval50K"
-                        and local_now_ct.weekday() == 6 and local_now_ct.hour >= 17):
-                    boundary = day - timedelta(hours=7)
+                if on_demand:
+                    boundary = STAGE2_REOPEN_CT
+                    need(vps_day == trading_day_ct(boundary), "slot boundary")
+                else:
+                    hour, minute = SLOT_BOUNDARY[args.slot]
+                    boundary = day.replace(hour=hour, minute=minute)
+                    if (args.slot == "night" and args.bot == "FastEval50K"
+                            and local_now_ct.weekday() == 6 and local_now_ct.hour >= 17):
+                        boundary = day - timedelta(hours=7)
                 audit_ct = audits[-1][1].astimezone(CT).replace(tzinfo=None)
                 need(day.weekday() < 5 and boundary < audit_ct and trading_day_ct(audit_ct) == vps_day,
                      "slot boundary")
@@ -1278,6 +1370,8 @@ def evaluate(args, raw_text: str):
     verified_fee = None
     unknown_fee = False
     component_rate = None
+    pinned_turn = (Decimal(str(args.expected_verified_fee))
+                   if args.expected_verified_fee is not None else None)
     need(len(s1_lines) == 1 and len(s2_lines) == 1, "build or settings mismatch")
     if len(s1_lines) == 1:
         m_s1 = re.fullmatch(
@@ -1361,6 +1455,8 @@ def evaluate(args, raw_text: str):
     # Chronology
     su_ts = line_ts(full_logs[start_idx])
     wd_ts = line_ts(full_logs[watchdog_idx])
+    if on_demand:
+        need(su_ts >= STAGE2_REOPEN_CT, "slot boundary")
     if audits:
         audit1_ct = audits[0][0].astimezone(CT).replace(tzinfo=None)
         need(su_ts <= wd_ts <= audit1_ct + TOL, "clock skew")
@@ -1422,7 +1518,7 @@ def evaluate(args, raw_text: str):
                 last_cash_tick = posting_tick
                 if val_f is not None:
                     posts[seq_i] = val_f
-                    cash_events[seq_i] = CashEvent(Decimal(m[2]), posting_tick, cash_row)
+                    cash_events[seq_i] = CashEvent(posting_amount(m[2]), posting_tick, cash_row)
 
     # Track order states, executions, exposure, reservations, and accounting
     aliases = submission_aliases(segment, add)
@@ -1650,6 +1746,7 @@ def evaluate(args, raw_text: str):
                     "retained": [],
                     "returns": [],
                     "exit_returns": [],
+                    "dispatches": [],
                     "execs": [],
                     "fill_points": [],
                     "applied": {},
@@ -1702,6 +1799,10 @@ def evaluate(args, raw_text: str):
                 m = re.fullmatch(r"(FPX[1-9]\d*_" + active_trade["signal"] + r") returned order (\S+)", txt)
                 if need(m, "FPX return mismatch"):
                     active_trade["exit_returns"].append((m[1], aliases.get((m[1], m[2]), m[2])))
+                    record_dispatch(active_trade, "FPX", line, ledger_row)
+            elif txt.startswith("cancellation requested for remaining "):
+                if need(txt == "cancellation requested for remaining " + active_trade["signal"], "order evidence"):
+                    record_dispatch(active_trade, "cancel", line, ledger_row)
             elif txt.startswith("applied "):
                 m = APPLIED_RE.fullmatch(txt)
                 applied = active_trade["applied"]
@@ -1795,9 +1896,8 @@ def evaluate(args, raw_text: str):
                                 add("record inconsistent")
                             if component_route:
                                 need(Decimal(efees) == 0 and ecash != "NaN", "record inconsistent")
-                                if component_rate is not None and args.expected_verified_fee is not None:
-                                    need(component_rate == Decimal(str(args.expected_verified_fee)),
-                                         "build or settings mismatch")
+                                if component_rate is not None and pinned_turn is not None:
+                                    need(component_rate == pinned_turn, "build or settings mismatch")
                             exp_cash_val = float(ecash)
                         else:
                             add("model inconsistent")
@@ -1835,7 +1935,8 @@ def evaluate(args, raw_text: str):
                                                  for n in range(cursor + 1, opre + 1)),
                                              "unexplained cash change")
                                         side_total, cash_problem = cash_components(
-                                            tr, cash_events, opre, oseq, before, gross, component_rate, ledger_row)
+                                            tr, cash_events, opre, oseq, before, gross, component_rate, ledger_row,
+                                            pinned_turn)
                                         if cash_problem:
                                             add(cash_problem)
                                             add("unexplained cash change")
@@ -1902,8 +2003,11 @@ def evaluate(args, raw_text: str):
             pending_gross = active_trade["side"] * 2 * (pending_recv - pending_paid)
             pending_net = pending_gross - cost_per_micro
             _, original, logged_gross, logged_net, logged_fees, boundary_seq = pending_expected
+            pending_fees = sum(commission_fill.fee for commission_fill in pending_fills)
+            fees_agree = (Decimal(logged_fees) == 0 if pending_fees == 0
+                          else finite_float(logged_fees) == pending_fees)
             need(same(original, balance) and same(logged_gross, pending_gross)
-                 and same(logged_net, pending_net) and Decimal(logged_fees) == 0
+                 and same(logged_net, pending_net) and fees_agree
                  and set(active_trade["applied"]) == {f.eid for f in pending_fills if f.link}
                  and close_agrees(active_trade, 1, pending_paid, pending_recv,
                                   model + pending_net, daily + pending_net, cur_day), "model inconsistent")
@@ -1989,7 +2093,7 @@ def evaluate(args, raw_text: str):
     evidence["verdict"] = "OK" if not issues else "ATTENTION"
 
     next_state = None
-    if not issues:
+    if not issues and not on_demand:
         next_state = {
             "bot": args.bot,
             "run_sha256": sha256_text(rid),
@@ -2015,7 +2119,7 @@ def format_output(bot: str, slot: str, issues, reminder: str):
 
     # Final defense-in-depth grammar check before printing anything
     if not re.fullmatch(
-        r"LIVE (?:OK|ATTENTION) (?:FastEval50K|FastFunded50K) (?:morning|night|open|midday|close)(?:: [A-Za-z0-9 ,/_-]+)?",
+        r"LIVE (?:OK|ATTENTION) (?:FastEval50K|FastFunded50K) (?:morning|night|open|midday|close|evidence)(?:: [A-Za-z0-9 ,/_-]+)?",
         status_line,
     ):
         status_line = f"LIVE ATTENTION {bot} {slot}: invalid state payload"
@@ -2033,7 +2137,7 @@ def main(argv=None) -> int:
     os.umask(0o077)
     ap = argparse.ArgumentParser(description="Evaluate masked live VPS state read.")
     ap.add_argument("--bot", required=True, choices=VALID_BOTS)
-    ap.add_argument("--slot", required=True, choices=VALID_SLOTS)
+    ap.add_argument("--slot", required=True, choices=CHECK_MODES)
     ap.add_argument("--run-dir", default="")
     ap.add_argument("--evidence-dir", default="")
     ap.add_argument("--shortened-file", default="")
@@ -2095,7 +2199,7 @@ if __name__ == "__main__":
         for i, tok in enumerate(sys.argv[1:-1], 1):
             if tok == "--bot" and sys.argv[i + 1] in VALID_BOTS:
                 b = sys.argv[i + 1]
-            elif tok == "--slot" and sys.argv[i + 1] in VALID_SLOTS:
+            elif tok == "--slot" and sys.argv[i + 1] in CHECK_MODES:
                 s = sys.argv[i + 1]
         print(f"LIVE ATTENTION {b} {s}: invalid state payload")
         sys.exit(2)

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Combined offline suites on copies of ALL deployed kits (19 kits, 29 suites), read-only sandbox, no network. Run after EVERY deploy
+# Combined offline suites on copies of ALL deployed kits (19 kits, 30 suites), read-only sandbox, no network. Run after EVERY deploy
 # (backlog 13). Usage: bash NOTES/run_all_suites.sh ; read $R/summary.txt, then rm -rf $R. Copies, never the deployed kits.
 S=/mnt/data/ats-strategies-backtests/NOTES   # bw.sh lives here
 B=/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot
@@ -49,6 +49,7 @@ run install_ff  install_ff 1 python3 -B tests/test_install_ff.py
 run install_ff6 install_ff 1 python3 -B tests/test_v6.py
 run c10         impl_vpskit/contingency_c10 1 python3 -B tests/test_matrix.py
 run livewatch   impl_livewatch 1 python3 -B live_watch/tests/test_live_watch.py
+run livepkg2    impl_livewatch 1 python3 -B live_watch/tests/test_livepkg2.py
 run handoff     impl_livehandoff 1 bash ./test_offline.sh /tmp/h/.local/pwsh/pwsh
 run archive     impl_archive 1 python3 -B archive/test_archive.py
 wait

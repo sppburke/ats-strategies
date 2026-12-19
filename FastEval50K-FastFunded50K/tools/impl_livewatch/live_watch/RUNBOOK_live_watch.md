@@ -119,16 +119,38 @@ Follow `bot/impl_vpskit/SATURDAY_RUN.md` as the single ordered procedure. Use th
 
 - **Shortened holiday days:** When `morning` prints `LIVE REMINDER: <date> shortened, switch the row off before 17:00 CT`, the owner verifies flat & zero working orders and manually disables the row before `17:00 CT` that evening (`INSTALL_LIVE.md` §7A). Disable/pause the timers while the row is intentionally off, then re-enable when the next full session starts.
 - **Planned restart / new run:** Because `live_eval.py` pins the active `run` ID and log hash chain in `$LIVE_RUN_DIR/<bot>/state.json`, an unexpected NinjaTrader restart raises `LIVE ATTENTION ...: run changed`. After an intentional owner restart (e.g., Stage 2 -> Stage 3 or new account), archive or move aside `$LIVE_RUN_DIR/<bot>/state.json` and `masked_log.txt` so the new run starts a clean pin.
-- **Stage 2 first live trade (`MaxMicros=1`, `VerifiedRoundTurn=-1`):** The bot intentionally HOLDS after trade 1 (`commission unverified`). Leave `LIVE_EXPECTED_HOLD` unset. The watcher keeps the HOLD, recovery required and open reservation alerts even if an acknowledgment is configured.
-  - For zero execution fees, inspect `$LIVE_RUN_DIR/FastEval50K/checks/<check>/evidence.json` privately for `measuredFeePerSideUSD`. This is an observed one-micro debit in USD. No fee amount goes to stdout or the session notification. The actual first trade logs `cash expected NaN` and keeps the recovery marker. Even a complete measurement leaves the HOLD, recovery and open-reservation alerts in force. A missing measurement or unexplained change requires manual investigation.
-  - A cash-only burst needs one unambiguous entry and exit, matching quantities, contiguous debit events in sequence and callback order, and a separate exact gross settlement for nonzero P&L. The watcher requires each side within two seconds of its fill and components within five milliseconds of the first debit, inclusive. A credit, second burst, missing component or unrelated posting fails. With unknown fees, require matching ordered four-component debits on both sides, without assuming any amounts. Other unknown shapes require owner reconciliation. With verified fees, require equal component counts and exact side totals of half the verified round turn times quantity. The execution-reported fee path keeps its existing checks.
-  - Never use DEMO fee inputs. Confirm the actual posting model and fee against live records and the provider statement while stopped. For Stage 3 only, replace `LIVE_EXPECTED_VERIFIED_FEE=-1` with the verified live round turn and independently confirm the verified `CashOnlyEntryPerMicro` setting. Full size also requires successful multi-micro DEMO and separate owner go. The owner switches off before Wednesday 23 Dec 17:00 CT and stays off for the shortened session.
+
+### Tuesday 22 December 2026 evening · Stage 2 on demand
+
+After Step 34 preparation and the owner's authorized enable, the **session** runs the following from `bot/impl_livewatch` on Linux. Run once at startup after the audits are advancing and again promptly at the first post-close HOLD if the row is still running. **Never wait for a read, retry or measurement before independent intervention or switch-off.** The owner follows Step 32 on the VPS even if the read is in progress or missed.
+
+```bash
+bash live_watch/live_check.sh evidence FastEval50K
+```
+
+Use the private Step 30 identity and start pins, v45, cost 2, `LIVE_EXPECTED_MAX_MICROS=1`, `LIVE_EXPECTED_VERIFIED_FEE=-1`, no status or HOLD exception and the independent disabled-row readback of `CashOnlyEntryPerMicro=-1`. The check is limited to Tuesday after 17:00 CT until midnight, with startup at or after the reopen and an advancing post-reopen audit for the Wednesday trading date. All five scheduled checks still report `slot boundary` that evening. The first timer is Wednesday 08:31 CT if monitoring is still active.
+
+- **Exit 0, LIVE OK** means the running sample passed. It cannot authorize an enable, certify a fee or establish continuity between samples.
+- **Exit 1, LIVE ATTENTION** requires independent inspection. A filled first trade must stay on HOLD with recovery required and an open reservation. For zero execution fees inspect `$LIVE_RUN_DIR/FastEval50K/on-demand/<check>/evidence.json` privately for `measuredFeePerSideUSD`. Scheduled reports use `checks/<check>/evidence.json`. The value is the observed one-micro side debit. It is available only for complete, consistent, unconfirmed evidence with the exact commission HOLD and those three alerts. Reported nonzero commissions never yield this cash-only measurement.
+- **Other alerts, missing measurement, timeout, failed read or no usable result** require manual investigation. A stopped run cannot supply the running measurement. Preserve the evidence and reconcile independently while stopped under `RECOVERY.md` §5. A later OK cannot clear an alert.
+
+The command makes one full restricted state read. It has a 30-second deadline, uses the reader's shared handles and takes no switch, gate, instance or scheduled lock. It writes only to a new private Linux evidence directory, skips the scheduled cache entirely and sends no wake. No timer runs this command. The session reads its sanitized result directly.
+
+### Cash-only verification and attribution limits
+
+For one unambiguous fill per side with matching quantities and zero reported execution fees, check sequential postings in callback order within two seconds of each fill. Each debit must reduce cash. All debits in a burst must arrive within five milliseconds of its first debit, inclusive. A separate exact gross posting follows exit fees when gross is nonzero, except for the verified combined exit below.
+
+- **Discovery** requires one micro, four entry debits and four identical ordered exit debits. It measures the side total without assuming any component amounts. A duplicated two-component sequence presented as four components on both sides can pass.
+- **Verified mode** checks at least two components per side, equal counts and exact side totals of half the verified round turn times filled quantity. Different component amounts on the two sides, including substitutions that restore the same totals, can pass. After a complete split entry, a combined exit can instead be one post-execution posting of opening cash plus gross less the full verified fee. The combined exit requires a positive independent `LIVE_EXPECTED_VERIFIED_FEE` pin matching the settings banner. If any intermediate exit debit appears, the full exit fee must precede gross. After two distinct entry debits, an FPX return or remaining-entry cancellation requires the verified entry debit for the quantity filled at dispatch. A preliminary FPX check alone can still lead to a veto.
+- **Both modes** can accept an unrelated posting with indistinguishable evidence. These checks cannot identify the economic source of a debit or prove that each fee was charged exactly once. Multiple fills, asymmetric fees and alternative posting order require manual investigation. Never assume DEMO component prices.
+
+For Stage 3 only, replace `LIVE_EXPECTED_VERIFIED_FEE=-1` with the independently reconciled live round turn. For cash-only monitoring independently verify the entry debit and confirm in Properties that `CashOnlyEntryPerMicro` equals half that pin. The banner omits it. Resolve any difference manually. Full size also requires successful multi-micro DEMO and separate owner go. The owner switches off before Wednesday 23 Dec 17:00 CT and stays off for the shortened session.
 
 ---
 
 ## 4. What Each Check Proves
 
-A `LIVE OK <bot> <slot>` result proves **at sampling time**:
+For a **scheduled check**, `LIVE OK <bot> <slot>` covers the following at sampling time.
 
 1. **Authenticated read-only transport & VPS health:** `ssh` connected with `BatchMode=yes` and the pinned `known_hosts` key; `ssh_dispatch.ps1` ran the fixed `live_state_read.ps1`; NinjaTrader is running (`processCount=1`); VPS timezone is Central (`Central Standard Time`) and clock matches local UTC within tolerance (`<= 60s`).
 2. **Single valid live account & masking:** Exactly one live stem exists in `Documents\NinjaTrader 8\<Bot>\` (C10 case 1 excludes DEMO and Sim prefixes, case 2 excludes exact local built-ins, both reject digits-only names), `account=` sanitizes to the filename stem, raw box-side startup/watchdog/manual identity fractions are `N/N`, and all stem/account/path strings were replaced by `LIVE` / safe tokens on the VPS.
@@ -149,7 +171,7 @@ A `LIVE OK <bot> <slot>` result proves **at sampling time**:
 4. **Zero secret or log leakage:** Never prints account names, account numbers, balances, VPS paths/usernames, SSH stderr, or raw log lines to stdout, stderr, `wake.sh`, or `evidence.json`. All raw masked reads stay inside `0700`/`0600` private directories outside any git repository.
 5. **Zero desktop popups:** Never invokes `notify-send` or any desktop notification tool.
 6. **Honest visibility limits:**
-   - Checks are **point-in-time** at the scheduled slot/morning times and can miss intratrade anomalies between checks.
+   - Checks are **point-in-time** at the scheduled times or on demand and can miss intratrade anomalies between checks.
    - Flatness and zero working orders are proven from the **strategy's own state files and advancing audits**, NOT from a direct Tradovate broker API or NinjaTrader UI scan. An external order placed directly on Tradovate web/mobile while the strategy is disconnected or stopped would not be independently queried until the strategy audits or the owner checks directly.
    - A stopped local systemd user manager or broken network cannot alert on its own outage (though an unreachable VPS when the timer runs produces `LIVE ATTENTION ...: ssh failed`).
    - A later `LIVE OK` **never** clears an unresolved `LIVE ATTENTION`. On any `LIVE ATTENTION`, the owner inspects NinjaTrader Control Center and Tradovate web/mobile directly and follows `RECOVERY.md`.

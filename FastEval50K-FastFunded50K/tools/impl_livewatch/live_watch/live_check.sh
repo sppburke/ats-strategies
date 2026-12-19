@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # live_check.sh <slot|morning> <bot>
+# live_check.sh evidence FastEval50K  (on demand only, no wake, lock or cache)
 # Read-only live VPS check via restricted SSH (BatchMode + pinned known_hosts from live.env),
 # piped into live_eval.py. Saves evidence privately outside any repository, prints only the
 # sanitized status line (plus shortened-day reminder when due), and notifies the session via wake.sh.
@@ -13,6 +14,22 @@ BOT=${2:-}
 
 case "$SLOT" in
   morning|night|open|midday|close) ;;
+  evidence)
+    [[ "$BOT" == FastEval50K && $# == 2 ]] || exit 2
+    # Bound the whole read, including config, SSH and evaluation, in a single
+    # process group. Only the timed child sources this file.
+    if [[ "$0" == "${BASH_SOURCE[0]}" ]]; then
+      result=$({ /usr/bin/timeout --signal=KILL 30s /bin/bash -c \
+        'source "$1" evidence FastEval50K' _ "$KIT_DIR/live_check.sh" </dev/null; } 2>/dev/null)
+      rc=$?
+      if (( rc > 1 )) || [[ -z "$result" ]]; then
+        echo "LIVE ATTENTION FastEval50K evidence: evidence unavailable"
+        exit 1
+      fi
+      printf '%s\n' "$result"
+      exit "$rc"
+    fi
+    ;;
   *) echo "usage: live_check.sh <morning|night|open|midday|close> <FastEval50K|FastFunded50K>" >&2; exit 2 ;;
 esac
 case "$BOT" in
@@ -64,7 +81,7 @@ fail_early() {
   local reason="$1"
   local line="LIVE ATTENTION ${BOT} ${SLOT}: ${reason}"
   printf '%s\n' "$line"
-  wake_notify "$line" "/dev/null" || true
+  [[ "$SLOT" == evidence ]] || wake_notify "$line" "/dev/null" || true
   exit 1
 }
 
@@ -137,14 +154,21 @@ while :; do
 done
 
 BOT_RUN_DIR="$LIVE_RUN_DIR/$BOT"
-mkdir -p -m 700 "$BOT_RUN_DIR/checks" 2>/dev/null || fail_early "evidence unavailable"
-
-# Serialize checks per bot
-{ exec 9> "$BOT_RUN_DIR/.lock"; } 2>/dev/null || fail_early "evidence unavailable"
-flock -w 30 9 || fail_early "check lock busy"
+if [[ "$SLOT" == evidence ]]; then
+  CHECK_ROOT="$BOT_RUN_DIR/on-demand"
+  mkdir -p -m 700 "$CHECK_ROOT" 2>/dev/null || fail_early "evidence unavailable"
+  # The outer deadline already covers SSH. Don't create a nested timeout group.
+  SSH_PREFIX=()
+else
+  CHECK_ROOT="$BOT_RUN_DIR/checks"
+  mkdir -p -m 700 "$CHECK_ROOT" 2>/dev/null || fail_early "evidence unavailable"
+  { exec 9> "$BOT_RUN_DIR/.lock"; } 2>/dev/null || fail_early "evidence unavailable"
+  flock -w 30 9 || fail_early "check lock busy"
+  SSH_PREFIX=(timeout "$((LIVE_SSH_TIMEOUT + 45))")
+fi
 
 STAMP=$(TZ=America/Chicago date '+%Y%m%d_%H%M%S')
-CHECK_DIR="$BOT_RUN_DIR/checks/${STAMP}_${SLOT}_$$"
+CHECK_DIR="$CHECK_ROOT/${STAMP}_${SLOT}_$$"
 mkdir -m 700 "$CHECK_DIR" 2>/dev/null || fail_early "evidence unavailable"
 RAW_OUT="$CHECK_DIR/state_read.txt"
 SSH_ERR="$CHECK_DIR/ssh_stderr.log"
@@ -153,7 +177,7 @@ WAKE_LOG="$CHECK_DIR/wake.log"
 
 # Determine incremental line offset from persisted state.json (0 on fresh run)
 SINCE_LINE=0
-if [[ -f "$BOT_RUN_DIR/state.json" && -f "$BOT_RUN_DIR/masked_log.txt" ]]; then
+if [[ "$SLOT" != evidence && -f "$BOT_RUN_DIR/state.json" && -f "$BOT_RUN_DIR/masked_log.txt" ]]; then
   PARSED_OFFSET=$("$PYTHON_BIN" -IB - "$BOT_RUN_DIR/state.json" <<'PY' 2>/dev/null || echo 0
 import json, sys
 try:
@@ -177,7 +201,7 @@ fi
 
 # Strictly read-only, BatchMode, pinned known_hosts SSH invocation
 set +e
-timeout "$((LIVE_SSH_TIMEOUT + 45))" "$SSH_BIN" \
+"${SSH_PREFIX[@]}" "$SSH_BIN" \
   -o BatchMode=yes \
   -o StrictHostKeyChecking=yes \
   -o "UserKnownHostsFile=${LIVE_KNOWN_HOSTS}" \
@@ -203,13 +227,13 @@ set -e
 EVAL_ARGS=(
   --bot "$BOT"
   --slot "$SLOT"
-  --run-dir "$BOT_RUN_DIR"
   --evidence-dir "$CHECK_DIR"
   --shortened-file "$LIVE_SHORTENED_FILE"
   --ssh-rc "$SSH_RC"
   --max-hb-age "$LIVE_MAX_HB_AGE"
   --expected-cost-per-micro "$LIVE_EXPECTED_COST_PER_MICRO"
 )
+[[ "$SLOT" == evidence ]] || EVAL_ARGS+=(--run-dir "$BOT_RUN_DIR")
 [[ -n "$LIVE_EXPECTED_START_BALANCE" ]] && EVAL_ARGS+=(--expected-start-balance "$LIVE_EXPECTED_START_BALANCE")
 [[ -n "$LIVE_EXPECTED_VERIFIED_FEE" ]] && EVAL_ARGS+=(--expected-verified-fee "$LIVE_EXPECTED_VERIFIED_FEE")
 [[ -n "$LIVE_EXPECTED_MAX_MICROS" ]] && EVAL_ARGS+=(--expected-max-micros "$LIVE_EXPECTED_MAX_MICROS")
@@ -232,6 +256,11 @@ if [[ -z "$EVAL_OUT" ]]; then
 fi
 
 STATUS_LINE=$(printf '%s\n' "$EVAL_OUT" | sed -n '1p')
+if [[ "$SLOT" == evidence ]]; then
+  printf '%s\n' "$STATUS_LINE"
+  (( EVAL_RC == 0 )) || exit 1
+  exit 0
+fi
 REMINDER_LINE=$(printf '%s\n' "$EVAL_OUT" | sed -n '2p')
 
 # Single wake.sh call so same-second FINDING filenames never overwrite each other

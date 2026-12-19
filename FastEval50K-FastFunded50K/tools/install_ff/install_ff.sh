@@ -26,7 +26,7 @@ V32=f5717ac3230476be3e1829915af5d8ef8c2ee45f3eb56fb607f4dab9dfa64d81
 V31=dcffcf43fdd50ed78fc4caab6cf71878b871c6be4f4b2e1e7a50beafdd1e6f9f
 [ -r "$B/install_fe/pins.env" ] || stop "no install_fe/pins.env"
 # Validate every pin in isolation. Only an absent V45 permits a legacy predecessor.
-FE_NEWEST=$(
+newest_eval_pin() {
   unset V40 V41 V43 V44 V45
   # Parse data only. Sourcing can hide a bad assignment behind a later one.
   fe_value_pattern="([[:alnum:]_]*|\"[[:alnum:]_]*\"|'[[:alnum:]_]*')"
@@ -56,7 +56,8 @@ FE_NEWEST=$(
   newest=${V45:-${V44:-${V43:-${V41:-${V40:-}}}}}
   [[ -n "$newest" ]] || stop "no pinned FastEval50K build in install_fe/pins.env"
   printf '%s' "$newest"
-) || { echo "$FE_NEWEST"; exit 9; }
+}
+FE_NEWEST=$(newest_eval_pin) || { echo "$FE_NEWEST"; exit 9; }
 [[ "${NEW:-}" =~ ^[0-9a-f]{64}$ ]] || stop "NEW is not a sha256"
 [ -n "${CHECK:-}" ] || stop "CHECK text is empty"
 [[ "${BUILD:-}" =~ ^v[0-9]+$ ]] || stop "BUILD is not vNN"                     # R105 7.3: the build name the strategy prints
@@ -77,12 +78,20 @@ if [ -z "${ANYTIME:-}" ] && { [ "$dow" -gt 5 ] || [ "$hm" -lt 1600 ] || [ "$hm" 
 
 # R163 item 14. A retry must prove the same placement before any further
 # work. Step 13 is stage_ff.sh's local header check, before placement.
-if (( FROM > 4 && FROM <= 12 )); then
-  cmp -s "$I/04_fe_sha256.txt" <(printf '%s\n' "$FE_NEWEST") ||
+check_placement_receipts() {
+  [[ -f "$I/04_fe_sha256.txt" && ! -L "$I/04_fe_sha256.txt" ]] &&
+    cmp -s "$I/04_fe_sha256.txt" <(printf '%s\n' "$FE_NEWEST") ||
     stop "saved FastEval50K.cs hash from step 4 does not match newest pin"
+  [[ -f "$I/04_fp_sha256.txt" && ! -L "$I/04_fp_sha256.txt" ]] &&
+    cmp -s "$I/04_fp_sha256.txt" <(printf '%s\n' "$saved_fp") ||
+    stop "invalid step 4 FastPass50K.cs hash"
+}
+if (( FROM > 4 && FROM <= 12 )); then
+  [[ -f "$I/04_fp_sha256.txt" && ! -L "$I/04_fp_sha256.txt" ]] || stop "missing step 4 FastPass50K.cs hash"
   saved_fp=$(cat "$I/04_fp_sha256.txt") || stop "missing step 4 FastPass50K.cs hash"
-  [[ "$saved_fp" == "$V33" || "$saved_fp" == "$V32" || "$saved_fp" == "$V31" ]] &&
-    cmp -s "$I/04_fp_sha256.txt" <(printf '%s\n' "$saved_fp") || stop "invalid step 4 FastPass50K.cs hash"
+  [[ "$saved_fp" == "$V33" || "$saved_fp" == "$V32" || "$saved_fp" == "$V31" ]] ||
+    stop "invalid step 4 FastPass50K.cs hash"
+  check_placement_receipts
   cat > "$I/04_resume.ps1" <<PS || stop "cannot prepare placement check"
 \$ErrorActionPreference = 'Stop'
 \$dir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'NinjaTrader 8\bin\Custom\Strategies'
@@ -95,6 +104,10 @@ PS
   o=$(A7_TIMEOUT=90 bash "$T/run.sh" "$I/04_resume.ps1" 2>&1 | tr -d '\r' | M) ||
     stop "cannot verify installed sources on resume"
   grep -qx 'PLACEMENT OK' <<<"$o" || stop "step 4 placement not confirmed on resume"
+  # Revalidate against the values actually checked, even if staging changed during the read.
+  resume_pin=$(newest_eval_pin) && [[ "$resume_pin" == "$FE_NEWEST" ]] ||
+    stop "FastEval50K.cs pin changed during resume"
+  check_placement_receipts
 fi
 
 if step 1 "demo bot off: read-only check, no row enabled, no DEMO FastFunded50K row"; then

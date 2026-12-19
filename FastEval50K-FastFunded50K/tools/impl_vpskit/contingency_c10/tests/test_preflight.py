@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import tempfile
 import textwrap
@@ -28,7 +29,43 @@ def step(number):
     return SATURDAY.split(f"\n{number}. **[", 1)[1].split(f"\n{number+1}. **[", 1)[0]
 
 
+def ignore_transient(directory, names):
+    skipped = set()
+    for item in names:
+        if item == "__pycache__" or item.startswith(".handoff-test."):
+            skipped.add(item)
+            continue
+        try:
+            mode = (Path(directory) / item).lstat().st_mode
+        except FileNotFoundError:
+            skipped.add(item)
+            continue
+        if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+            skipped.add(item)
+    return skipped
+
+
+def copy_kit(source, destination):
+    shutil.copytree(source, destination, ignore=ignore_transient)
+
+
 class Preflight(unittest.TestCase):
+    def test_copy_kit_ignores_transient_files(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            source_tree = Path(scratch) / "source"
+            copied = Path(scratch) / "copied"
+            nested = source_tree / "nested"
+            nested.mkdir(parents=True)
+            (nested / "keep").touch()
+            for transient in (source_tree / ".handoff-test.offline", nested / "__pycache__"):
+                transient.mkdir()
+                (transient / "scratch").touch()
+            (nested / "alias").symlink_to("keep")
+            os.mkfifo(nested / "pipe")
+            copy_kit(source_tree, copied)
+            self.assertEqual({str(entry.relative_to(copied)) for entry in copied.rglob("*")},
+                             {"nested", "nested/keep"})
+
     def test_before_writes(self):
         block = (C10 / "APPLY.md").read_text().split("```bash\n", 1)[1].split("```", 1)[0]
         for choice, change in (("case1", "omit"), ("case1", "reorder"), ("case2", "reorder"),
@@ -36,7 +73,7 @@ class Preflight(unittest.TestCase):
             with self.subTest(choice=choice, change=change), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 for name in ("impl_vpskit", "impl_livewatch", "impl_livehandoff"):
-                    shutil.copytree(BOT / name, root / name)
+                    copy_kit(BOT / name, root / name)
                 work = root / "impl_vpskit/contingency_c10"
                 manifest = work / choice / "SHA256SUMS"
                 rows = manifest.read_bytes().splitlines(keepends=True)

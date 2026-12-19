@@ -10,6 +10,9 @@ Last updated: Wednesday 16 Dec 2026, 21:15 CT (status block under "What runs now
 used for this work: owner, 15 Dec ~22:35: "make sure that whatever you do it is accessible to any agent and not tied to 1"). Update this
 file at every milestone. All times are US Central (CT). The owner is "the owner" (they/them).
 
+**HANDOVER 19 Dec 2026 ~13:15 CT: the session on the owner's main account stopped at the owner's request. A new agent starts with
+`NOTES/HANDOVER_1219.md` (state, open work in order with exact commands, timeline, decisions, rules), then this file.**
+
 Read in this order: this file -> the end of the study log `/mnt/data/ats-strategies-backtests/2026-12-08-per-future/LOG.md` (every step,
 with times) -> the reports it names. The earlier handover `/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/HANDOVER_1215_evening.md`
 holds the history up to 15 Dec 20:41. Copies of both agents' memory notes are in `NOTES/archive/` (da2's no longer change).
@@ -115,7 +118,43 @@ Its runbook: `rehearsal_fe/RUNBOOK_fe.md`, checklist `rehearsal_fe/FLAT_fe_check
 
 ## What runs now and next (Codex lanes only; the agy lane is retired since 17 Dec ~13:08)
 
-**Now (18 Dec 18:50 CT): FastFunded v6 ready for Wednesday; all fixes deployed; 29/29 suites.** V6 PINNED in install_ff/pins_ff.env
+**Now (19 Dec 13:15 CT): HANDOVER. Nothing is running (no lane, no waiter, no box job); nothing is enabled on a7-max.** Full handover:
+  `NOTES/HANDOVER_1219.md`. Since 11:25: I185_livepkg2 IMPLEMENTED (da4), verified by the session in the suite sandbox and DEPLOYED
+  12:29 (backup `bot/backup_before_i185_1219`, records `change_records/i185_livepkg2_1219`); run_all_suites 30/30 rc=0 (12:42).
+  OPEN, in order: (1) C10 apply on the owner's private yes/no, BEFORE their Step 15 transfer (not applied; both cases rehearsed,
+  also on top of I185); (2) SATURDAY_RUN Step 20 = the AGENT's read-only SSH control test, only after the owner's Steps 17-19 and
+  explicit authorization; (3) R166 = the one scoped review of I185 (`prompts/R166_livepkg2.md` ready, NOT launched; da4), then ONE
+  fix round without re-review, before Tue 22 Dec 16:00; (4) repo save (today's work unsaved; update save_to_repos.sh attribution
+  lines 60-61 first); (5) Sunday 15:30 gate `bash NOTES/sunday_recheck_1220.sh sun` (rehearsed 11:22, all as required), flats
+  17:00, ordinary ~17:40. Wakes: 12 timers (added 1222e Tue 17:05 evidence check, 1223m Wed 08:35 reminder, 1227s Sun 27 Dec
+  planning). Owner decision 42 "multicodex works now, just do the work": lanes may name another Codex account (da4) when da/da2
+  are near their limit (both reset Mon 21 Dec ~19:22 CT).
+
+  VERIFIED PROBLEMS found by the independent handover check (HANDOVER_1219.md section 5.0; report NOTES/HANDOVER_1219_check.md):
+  (a) Sunday's authoritative procedure = ord_fe/RUNBOOK_ord_fe.md lines 27-106 (reads saved in ord_fe/sunday-verify-*), not
+  NOTES/sunday_recheck_1220.sh (rehearsal helper only; wake 1220s text corrected); (b) row_setup.sh will name Sunday's A2 receipts
+  1220_flat_*, but ord_fe/sunday.py:244-245 and RUNBOOK_ord_fe.md:95 need 1218_flat_* (fixture writes 1218_ directly): resolve
+  BEFORE Sunday; (c) A2 only after 17:00 (RUNBOOK_ord_fe.md:74's 16:30 is superseded); (d) readiness inputs: checks/kits.py:35 still
+  PENDING_R161_APPROVED_SHA256, 12_retained_sr.txt missing, ACCOUNT reconciliation not beside its summary; (e) drills P4 needs
+  ats-boxctl.timer inactive (active now); (f) holiday calendar (LOG 16 Dec 20:26) still unverified on cmegroup.com.
+
+**Earlier (19 Dec 11:25 CT): Saturday under way.** 10:45 wake filed, no action (swap completed 18 Dec 17:13). C10 READY for either
+  answer (exact APPLY block rehearsed on scratch copies: case1/case2 verified; reproduce suites as documented; 5 upstream copies ==
+  bundle). Owner decision 42 "multicodex works now, just do the work" (da 96%, da2 100% until Mon ~19:22): I185_livepkg2 running on
+  da4 since 11:18:59 (decisions 37+38, R165 2-5 in live_eval, R163 backlog, backlog 15; bundle, C10 and the owner's Saturday doc
+  sections FROZEN, so it does not wait for C10). Sunday recheck = NOTES/sunday_recheck_1220.sh (procedure 7.1-7.5), rehearsed today.
+  Still owner-side: VPS + purchase per impl_vpskit/SATURDAY_RUN.md (stop at Step 22) and the private yes/no -> C10 apply
+  (then also check: dispatcher upstream == bundle, impl_livehost verifier == 0c0ac085 reviewed reference).
+
+**Earlier (18 Dec 19:40 CT): Friday done. Repos saved (c29d619 / 846290e / e80e2cd), privacy scrub extended, decision 41 "Keep
+  history".** Saturday: (1) 10:45 wake = swap fallback NOT needed (the swap completed 17:13), log no action; (2) the owner does VPS +
+  purchase per impl_vpskit/SATURDAY_RUN.md (stop at Step 22) and gives the private yes/no (account name starts DEMO/Sim) -> apply
+  C10 exactly once (contingency_c10/APPLY.md); (3) right after C10: ONE live-package round = decision 37 (Tuesday on-demand read-only
+  check) + 38 (fee-check limits written down) + backlog 14/15/16 (R165 findings 2-5 in live_eval, see change_records/
+  i184_ff6fix_1218/LIVE_WATCHER_REPORT.md), one scoped review, fixes, C10/bundle hashes rebased; (4) rehearse Sunday's read-only
+  steps on a scratch copy against the real post-swap state. Sunday 15:30 gate, flats 17:00, ordinary ~17:40 (decision 30).
+
+**Earlier (18 Dec 18:50 CT): FastFunded v6 ready for Wednesday; all fixes deployed; 29/29 suites.** V6 PINNED in install_ff/pins_ff.env
   (2100caea...; review_ff6 + impl_ff6 sources). I184 deployed: R165 fixes 1-5 in install_ff/ord_ff + the same checker fixes in
   ord_fe (FastEval's Sunday checker; decision 26 precedent) + RUNBOOK_ff Wednesday A0 explicit (records change_records/
   i184_ff6fix_1218). Wednesday wake 1223f: v6 text. Live watcher has the same 4 checker defects (backlog 16) -> fix in the ONE
