@@ -62,6 +62,10 @@ LIVE_EXPECTED_SOURCE_SHA256=""
 LIVE_EXPECTED_DLL_SHA256=""
 LIVE_EXPECTED_STATUS=""
 LIVE_EXPECTED_HOLD=""
+LIVE_EXPECTED_ABANDON_ROOM=""
+LIVE_EXPECTED_ABANDON_ROOM_SET=0
+LIVE_STAGE2_REOPEN_CT=""
+LIVE_STAGE2_REOPEN_CT_SET=0
 LIVE_MAX_HB_AGE="30"
 LIVE_SSH_BIN_CFG=""
 LIVE_WAKE_BIN_CFG=""
@@ -124,6 +128,8 @@ while IFS= read -r raw_line || [[ -n "$raw_line" ]]; do
     LIVE_EXPECTED_DLL_SHA256) LIVE_EXPECTED_DLL_SHA256=$val ;;
     LIVE_EXPECTED_STATUS) LIVE_EXPECTED_STATUS=$val ;;
     LIVE_EXPECTED_HOLD) LIVE_EXPECTED_HOLD=$val ;;
+    LIVE_EXPECTED_ABANDON_ROOM) LIVE_EXPECTED_ABANDON_ROOM=$val; LIVE_EXPECTED_ABANDON_ROOM_SET=1 ;;
+    LIVE_STAGE2_REOPEN_CT) LIVE_STAGE2_REOPEN_CT=$val; LIVE_STAGE2_REOPEN_CT_SET=1 ;;
     LIVE_MAX_HB_AGE) LIVE_MAX_HB_AGE=$val ;;
     LIVE_SSH_BIN) LIVE_SSH_BIN_CFG=$val ;;
     LIVE_WAKE_BIN) LIVE_WAKE_BIN_CFG=$val ;;
@@ -141,6 +147,12 @@ SSH_BIN=${SSH_BIN_OVERRIDE:-${LIVE_SSH_BIN_CFG:-/usr/bin/ssh}}
 [[ "$LIVE_SSH_KEY" = /* && -f "$LIVE_SSH_KEY" && -r "$LIVE_SSH_KEY" ]] || fail_early "config invalid"
 [[ "$LIVE_KNOWN_HOSTS" = /* && -s "$LIVE_KNOWN_HOSTS" && -r "$LIVE_KNOWN_HOSTS" ]] || fail_early "config invalid"
 [[ "$LIVE_RUN_DIR" = /* ]] || fail_early "config invalid"
+if (( LIVE_EXPECTED_ABANDON_ROOM_SET )); then
+  [[ "$LIVE_EXPECTED_ABANDON_ROOM" =~ ^[0-9]+(\.[0-9]+)?$ ]] || fail_early "config invalid"
+fi
+if (( LIVE_STAGE2_REOPEN_CT_SET )); then
+  [[ "$LIVE_STAGE2_REOPEN_CT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?$ ]] || fail_early "config invalid"
+fi
 
 # Ensure LIVE_RUN_DIR is strictly outside any git repository
 check_dir="$LIVE_RUN_DIR"
@@ -243,6 +255,8 @@ EVAL_ARGS=(
 [[ -n "$LIVE_EXPECTED_DLL_SHA256" ]] && EVAL_ARGS+=(--expected-dll-sha256 "$LIVE_EXPECTED_DLL_SHA256")
 [[ -n "$LIVE_EXPECTED_STATUS" ]] && EVAL_ARGS+=(--expected-status "$LIVE_EXPECTED_STATUS")
 [[ -n "$LIVE_EXPECTED_HOLD" ]] && EVAL_ARGS+=(--expected-hold "$LIVE_EXPECTED_HOLD")
+(( LIVE_EXPECTED_ABANDON_ROOM_SET )) && EVAL_ARGS+=(--expected-abandon-room "$LIVE_EXPECTED_ABANDON_ROOM")
+(( LIVE_STAGE2_REOPEN_CT_SET )) && EVAL_ARGS+=(--stage2-reopen-ct "$LIVE_STAGE2_REOPEN_CT")
 [[ -n "${LIVE_NOW_UTC:-}" ]] && EVAL_ARGS+=(--now-utc "$LIVE_NOW_UTC")
 
 set +e

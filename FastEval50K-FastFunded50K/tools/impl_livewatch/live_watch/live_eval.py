@@ -923,6 +923,35 @@ def evaluate(args, raw_text: str):
             add(code)
         return bool(cond)
 
+    raw_abandon = getattr(args, "expected_abandon_room", None)
+    if raw_abandon is not None:
+        if not (isinstance(raw_abandon, (int, float)) and math.isfinite(raw_abandon) and raw_abandon >= DEAD_ROOM):
+            add("build or settings mismatch")
+            abandon_room = ABANDON_BELOW_ROOM
+        else:
+            abandon_room = float(raw_abandon)
+    else:
+        abandon_room = 300.0 if args.expected_build == "v46" else ABANDON_BELOW_ROOM
+
+    stage2_reopen = STAGE2_REOPEN_CT
+    stage2_custom = False
+    stage2_valid = True
+    raw_reopen = getattr(args, "stage2_reopen_ct", None)
+    if raw_reopen is not None and raw_reopen != "":
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?", str(raw_reopen)):
+            add("build or settings mismatch")
+            stage2_valid = False
+        else:
+            try:
+                stage2_reopen = datetime.fromisoformat(str(raw_reopen))
+                stage2_custom = True
+            except ValueError:
+                add("build or settings mismatch")
+                stage2_valid = False
+    elif raw_reopen == "" and getattr(args, "_stage2_reopen_explicit", False):
+        add("build or settings mismatch")
+        stage2_valid = False
+
     def check_status(profit, floor, status, new_day=False):
         # NextStatus checks the pass and floor thresholds at every confirmation.
         # Low room matters only when BeginDay makes its decision.
@@ -933,8 +962,10 @@ def evaluate(args, raw_text: str):
             need(status == "FAILED", "floor breached")
         elif new_day and args.bot == "FastFunded50K" and room < STUCK_ROOM:
             need(status == "STUCK", "funded room")
-        elif new_day and args.bot == "FastEval50K" and room < ABANDON_BELOW_ROOM:
-            need(status == ("FAILED" if room < DEAD_ROOM else "REPLACE"), "record inconsistent")
+        elif new_day and args.bot == "FastEval50K" and room < DEAD_ROOM:
+            need(status == "FAILED", "record inconsistent")
+        elif new_day and args.bot == "FastEval50K" and room < abandon_room:
+            need(status == "REPLACE", "record inconsistent")
         elif status == "PASSED" or (new_day and status in ("STUCK", "FAILED", "REPLACE")):
             add("record inconsistent")
 
@@ -948,9 +979,16 @@ def evaluate(args, raw_text: str):
     local_trading_day = trading_day_ct(local_now_ct)
     on_demand = args.slot == "evidence"
     if on_demand:
-        need(local_now_ct.date() == STAGE2_REOPEN_CT.date() and local_now_ct > STAGE2_REOPEN_CT,
-             "slot boundary")
-        need(args.bot == "FastEval50K" and args.expected_build == "v45"
+        if args.expected_build == "v46" and not stage2_custom:
+            add("build or settings mismatch")
+        elif stage2_valid:
+            if stage2_custom:
+                need(local_now_ct > stage2_reopen and trading_day_ct(local_now_ct) == trading_day_ct(stage2_reopen),
+                     "slot boundary")
+            else:
+                need(local_now_ct.date() == stage2_reopen.date() and local_now_ct > stage2_reopen,
+                     "slot boundary")
+        need(args.bot == "FastEval50K" and args.expected_build in ("v45", "v46")
              and args.expected_max_micros == 1 and args.expected_verified_fee == -1
              and args.expected_start_balance is not None and args.expected_cost_per_micro == 2
              and args.expected_source_sha256 and args.expected_dll_sha256 and args.expected_mvid
@@ -1233,7 +1271,7 @@ def evaluate(args, raw_text: str):
                 # Sunday night timer watches startup at the preceding 17:00 reopen.
                 day = datetime.fromisoformat(vps_day)
                 if on_demand:
-                    boundary = STAGE2_REOPEN_CT
+                    boundary = stage2_reopen
                     need(vps_day == trading_day_ct(boundary), "slot boundary")
                 else:
                     hour, minute = SLOT_BOUNDARY[args.slot]
@@ -1456,7 +1494,7 @@ def evaluate(args, raw_text: str):
     su_ts = line_ts(full_logs[start_idx])
     wd_ts = line_ts(full_logs[watchdog_idx])
     if on_demand:
-        need(su_ts >= STAGE2_REOPEN_CT, "slot boundary")
+        need(su_ts >= stage2_reopen, "slot boundary")
     if audits:
         audit1_ct = audits[0][0].astimezone(CT).replace(tzinfo=None)
         need(su_ts <= wd_ts <= audit1_ct + TOL, "clock skew")
@@ -2154,7 +2192,10 @@ def main(argv=None) -> int:
     ap.add_argument("--expected-dll-sha256", default="")
     ap.add_argument("--expected-status", default="")
     ap.add_argument("--expected-hold", default="")
+    ap.add_argument("--expected-abandon-room", type=float, default=None)
+    ap.add_argument("--stage2-reopen-ct", default=None)
     args = ap.parse_args(argv)
+    args._stage2_reopen_explicit = args.stage2_reopen_ct is not None
 
     raw_text = sys.stdin.read()
     evidence, next_state = evaluate(args, raw_text)
