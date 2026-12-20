@@ -1,0 +1,11 @@
+[Unit]
+Description=Live read-only morning check for %i (weekdays 08:31 CT)
+
+[Timer]
+# Weekdays morning running-state check + day-before shortened-session reminder
+OnCalendar=Mon..Fri *-*-* 08:31:00 America/Chicago
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

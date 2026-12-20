@@ -1,0 +1,9 @@
+[Unit]
+Description=Live read-only midday-slot check runner for %i
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=2min
+Environment=LIVE_ENV=__LIVE_ENV_PATH__
+ExecStart=/bin/bash __LIVE_WATCH_DIR__/live_check.sh midday %i

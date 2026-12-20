@@ -5,17 +5,18 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 > **Private archive.** Most of this is paid subscriber content and the publisher's copyright. It is here for the subscriber's own use. Keep the repository private and do not redistribute it.
 
 <!-- fast50k-bots:start -->
-## FastEval50K + FastFunded50K: the combined prop-firm bot
+## Multi-Firm Prop Trading Suite (`FastEval50K` / `FastFunded50K` / MFFU / Fleet v2)
 
-**Purpose:** one automated NinjaTrader 8 bot to pass a LucidPro $50K evaluation quickly and then trade the funded account. It
-combines ATS Strategy 6 (night), VORB (open) and VBreak2 (midday) on MNQ, flat at the end of each slot, in two versions:
-**FastEval50K** (formerly FastPass50K) for the evaluation and **FastFunded50K** for the funded account (VORB and VBreak2 only,
-preset 11: 7.5% of the room until the floor locks at +$100, then 10%).
+**Start here:** **[`PROP_FIRM_STRATEGY_MAP.md`](PROP_FIRM_STRATEGY_MAP.md)** — exact prop firm → account phase → NinjaTrader 8 strategy class, C# namespace, state folder, SHA-256 hash, parameter overrides, and Fleet v2 alias mapping (enforcing strict anti-mixup isolation).
 
-Everything about it is in the folder [`FastEval50K-FastFunded50K/`](FastEval50K-FastFunded50K/README.md): every build with its notes
-and tests, the install and test tools, every review, the log and the current state. Start with its
-[README](FastEval50K-FastFunded50K/README.md) and [STATE.md](FastEval50K-FastFunded50K/STATE.md). The same folder is kept in all
-three repositories (ats-strategies, ninja-bot, orderflox-strategies) until they are consolidated.
+| Prop Firm & Plan | Eval Strategy | Funded Strategy | Max Micros | Fleet Aliases |
+|---|---|---|---|---|
+| **LucidPro $50K** (Tradovate, `chi1`) | [`FastEval50K v46`](FastEval50K-FastFunded50K/FastEval50K/v46/FastEval50K.cs) | [`FastFunded50K v7`](FastEval50K-FastFunded50K/FastFunded50K/v7/FastFunded50K.cs) (Preset 11) | 40 | `lucid_e*` / `lucid_f*` |
+| **BoxcarPrime $50K** (Rithmic, FREE Boxcar VPS `chi2`) | [`FastEval50K v46`](FastEval50K-FastFunded50K/FastEval50K/v46/FastEval50K.cs) | [`FastFunded50K v7`](FastEval50K-FastFunded50K/FastFunded50K/v7/FastFunded50K.cs) (Preset 11) | 40 | `boxcar_e*` / `boxcar_f*` |
+| **FundedNext Rapid Pro $50K** *(pending ToS OK)* | [`FastEval50K v46`](FastEval50K-FastFunded50K/FastEval50K/v46/FastEval50K.cs) | [`FastFunded50K v7`](FastEval50K-FastFunded50K/FastFunded50K/v7/FastFunded50K.cs) (Preset 11) | 40 | `fundednext_e*` / `fundednext_f*` |
+| **MFFU Rapid EOD $50K** (Tradovate, `chi3`) | [`FastEval50K_MFFU v1`](FastEval50K-FastFunded50K/FastEval50K_MFFU/v1/FastEval50K_MFFU.cs) (30% cons cap `875`/`650`) | [`FastFunded50K_MFFU v1`](FastEval50K-FastFunded50K/FastFunded50K_MFFU/v1/FastFunded50K_MFFU.cs) (Preset 21 + Tier-1 news blackout) | 30 | `mffu_e*` / `mffu_f*` |
+
+Everything (all 4 strategies, test harnesses, Fleet v2 multi-firm monitoring in `tools/impl_fleet/`, frozen Monday `v46` single-account tools, reviews, log, and state) lives in [`FastEval50K-FastFunded50K/`](FastEval50K-FastFunded50K/README.md). Start with [`PROP_FIRM_STRATEGY_MAP.md`](PROP_FIRM_STRATEGY_MAP.md), [`FastEval50K-FastFunded50K/README.md`](FastEval50K-FastFunded50K/README.md), and [`FastEval50K-FastFunded50K/STATE.md`](FastEval50K-FastFunded50K/STATE.md). Mirrored identically across all three private repositories (`ats-strategies`, `ninja-bot`, `orderflox-strategies`) until consolidated.
 <!-- fast50k-bots:end -->
 
 <!-- per-future-optimization:start -->

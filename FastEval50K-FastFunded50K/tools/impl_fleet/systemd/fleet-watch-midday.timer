@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekday Fleet midday check
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 14:35:00 America/Chicago
+Unit=fleet-watch@midday.service
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

@@ -18,8 +18,8 @@
          bot/install_ff/install_ff.sh:105-125).
       3. Whether Documents\NinjaTrader 8\<Bot>\ exists and what files it holds (masked names and
          counts only; never reads file contents, never prints account names, numbers, balances,
-         user paths, or log lines — NOTES/FASTEVAL50K_STATE.md:186-191). Plain-numeric and DEMO
-         account stems fail the check (consistent with Q8 numeric refusal).
+         user paths, or log lines — NOTES/FASTEVAL50K_STATE.md:186-191). Plain-numeric, DEMO*
+         and Sim* account stems fail the check.
 
     Exit codes:
       0 = RESULT: PASS
@@ -307,6 +307,7 @@ $stateFileCount = 0
 $stateSubdirCount = 0
 $plainNumericStemPresent = $false
 $demoStemPresent = $false
+$simStemPresent = $false
 $countTxt = 0
 $countHeartbeat = 0
 $countLog = 0
@@ -342,14 +343,16 @@ try {
                 $suffix = $Matches['suffix'].ToLowerInvariant()
                 $distinctStemSet[$stem.ToLowerInvariant()] = $true
                 if ($stem -cmatch '^[0-9]+$') { $plainNumericStemPresent = $true }
-                if ($stem -imatch '^DEMO[0-9]+$') { $demoStemPresent = $true }
+                if ($stem -imatch '^DEMO') { $demoStemPresent = $true }
+                if ($stem -imatch '^Sim') { $simStemPresent = $true }
                 $parsedFiles.Add([pscustomobject]@{ Kind = 'state'; Stem = $stem; Suffix = $suffix; RawExt = '' })
             }
             else {
-                # Check leading token for forbidden plain-numeric or DEMO prefix without ever printing the name
+                # Apply the same exclusions to the leading token without printing the name
                 $lead = ($f.Name -split '\.', 2)[0]
                 if ($lead -cmatch '^[0-9]+$') { $plainNumericStemPresent = $true }
-                if ($lead -imatch '^DEMO[0-9]+$') { $demoStemPresent = $true }
+                if ($lead -imatch '^DEMO') { $demoStemPresent = $true }
+                if ($lead -imatch '^Sim') { $simStemPresent = $true }
                 $parsedFiles.Add([pscustomobject]@{ Kind = 'other'; Stem = ''; Suffix = ''; RawExt = (Get-SafeExtension -FileName $f.Name) })
             }
         }
@@ -418,6 +421,7 @@ Write-Output "state_subdir_count: $stateSubdirCount"
 Write-Output "state_distinct_account_stems: $($distinctStemSet.Count)"
 Write-Output ('state_plain_numeric_stem_present: ' + (Format-YesNo $plainNumericStemPresent))
 Write-Output ('state_demo_stem_present: ' + (Format-YesNo $demoStemPresent))
+Write-Output ('state_sim_stem_present: ' + (Format-YesNo $simStemPresent))
 Write-Output ('state_manual_switch_present: ' + (Format-YesNo ($countManual -gt 0)))
 Write-Output "state_count_txt: $countTxt"
 Write-Output "state_count_heartbeat: $countHeartbeat"
@@ -442,6 +446,7 @@ if ($stateFolderExists) {
 
 if ($plainNumericStemPresent) { $failures.Add('plain_numeric_stem_present') }
 if ($demoStemPresent) { $failures.Add('demo_stem_present') }
+if ($simStemPresent) { $failures.Add('sim_stem_present') }
 
 # --- 4. Verdict ---
 Write-Output "failed_checks_count: $($failures.Count)"

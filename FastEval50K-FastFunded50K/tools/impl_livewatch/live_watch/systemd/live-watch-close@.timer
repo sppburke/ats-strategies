@@ -1,0 +1,11 @@
+[Unit]
+Description=Live read-only session-close check for %i (weekdays 15:35 CT)
+
+[Timer]
+# Weekday pre-cutoff check 10 minutes before Lucid 15:45 CT flat requirement
+OnCalendar=Mon..Fri *-*-* 15:35:00 America/Chicago
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

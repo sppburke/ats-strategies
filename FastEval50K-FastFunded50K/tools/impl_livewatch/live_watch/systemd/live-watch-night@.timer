@@ -1,0 +1,14 @@
+[Unit]
+Description=Live read-only night-slot check for %i (Sun 17:05 CT start; Mon-Fri 08:35 CT end)
+
+[Timer]
+# Enable ONLY for FastEval50K (FastFunded50K preset 11 has no night slot).
+# Sunday evening start for the night slot (verifies CME 17:00 CT reopen rollover before 17:59 CT S6 bar)
+OnCalendar=Sun *-*-* 17:05:00 America/Chicago
+# Weekday post-slot check 5 minutes after 08:30 CT Strategy 6 flat deadline
+OnCalendar=Mon..Fri *-*-* 08:35:00 America/Chicago
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

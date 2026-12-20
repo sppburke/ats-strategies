@@ -1,0 +1,11 @@
+[Unit]
+Description=Live read-only midday-slot check for %i (weekdays 14:35 CT)
+
+[Timer]
+# Weekday post-slot check 5 minutes after 14:30 CT VBreak2 flat deadline
+OnCalendar=Mon..Fri *-*-* 14:35:00 America/Chicago
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

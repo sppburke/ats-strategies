@@ -1,0 +1,23 @@
+{
+  "ntRoot": "<ABSOLUTE_NINJATRADER_8_DIRECTORY>",
+  "python": "<ABSOLUTE_PINNED_PYTHON_EXE>",
+  "pythonSha256": "<PYTHON_SHA256>",
+  "dllSha256": "<HOST_DLL_SHA256>",
+  "diskMvid": "<DISK_MVID>",
+  "loadedMvid": "<LOADED_MVID>",
+  "sources": {
+    "FastEval50K": {
+      "build": "v46",
+      "sha256": "<SOURCE_SHA256>"
+    }
+  },
+  "profiles": {
+    "lucid_e1": {
+      "maxMicros": 40,
+      "verifiedRoundTurn": 1.88,
+      "cashOnlyEntryPerMicro": 0.94,
+      "abandonRoom": 300,
+      "stage2ReopenCT": ""
+    }
+  }
+}

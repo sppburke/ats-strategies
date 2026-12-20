@@ -1,0 +1,11 @@
+[Unit]
+Description=Live read-only open-slot check for %i (weekdays 11:20 CT)
+
+[Timer]
+# Weekday post-slot check 5 minutes after 11:15 CT VORB flat deadline
+OnCalendar=Mon..Fri *-*-* 11:20:00 America/Chicago
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

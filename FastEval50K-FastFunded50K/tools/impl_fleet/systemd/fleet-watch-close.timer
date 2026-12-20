@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekday Fleet close check
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 15:06:00 America/Chicago
+Unit=fleet-watch@close.service
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

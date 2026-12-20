@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "host": "chi1",
+  "firm": "lucid",
+  "feed": "tradovate",
+  "revision": 1,
+  "contract": "MNQ 03-27",
+  "accounts": {
+    "lucid_e1": {
+      "bot": "FastEval50K",
+      "account": "<PRIVATE_EXACT_ACCOUNT>",
+      "stem": "<PRIVATE_DERIVED_STEM>",
+      "binding": "<RANDOM_32_HEX>",
+      "stage": "verified"
+    }
+  }
+}
