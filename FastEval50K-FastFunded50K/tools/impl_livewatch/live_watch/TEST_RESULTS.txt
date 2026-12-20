@@ -1,0 +1,120 @@
+# Live Watch Offline Test Results
+Date: 2026-12-16 (US Central)
+Working directory: /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_livewatch
+Environment: Python 3.12.3, PowerShell 7.4.6 (~/.local/pwsh/pwsh with DOTNET_ROOT=~/.dotnet-sdk)
+Scope: 100% offline with stubs (tests/stub_ssh.py, tests/stub_wake.sh) and synthetic stems only; no network, no real SSH, no real wake.sh findings, no systemd timers installed, no files modified outside bot/impl_livewatch.
+
+## 1. Shell, Python, PowerShell AST, and Systemd Calendar Checks
+
+Exact command:
+```bash
+bash -n live_watch/live_check.sh live_watch/tests/stub_wake.sh && \
+python3 -IB -c '
+import pathlib
+for p in sorted(pathlib.Path("live_watch").rglob("*.py")):
+    compile(p.read_text(encoding="utf-8"), str(p), "exec")
+    print("PY_SYNTAX_OK", p)
+' && \
+PATH="$HOME/.dotnet-sdk:$PATH" DOTNET_ROOT="$HOME/.dotnet-sdk" "$HOME/.local/pwsh/pwsh" -NoProfile -NonInteractive -Command '
+foreach ($f in @("live_watch/live_state_read.ps1", "live_watch/ssh_dispatch.ps1")) {
+    $tokens = $null; $errs = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$tokens, [ref]$errs)
+    if ($errs.Count -gt 0) { throw "Parse errors in $f" }
+    Write-Output "PWSH_PARSE_OK $f"
+}
+' 2>/dev/null && \
+systemd-analyze calendar \
+  'Mon..Fri *-*-* 08:31:00 America/Chicago' \
+  'Sun *-*-* 17:05:00 America/Chicago' \
+  'Mon..Fri *-*-* 08:35:00 America/Chicago' \
+  'Mon..Fri *-*-* 11:20:00 America/Chicago' \
+  'Mon..Fri *-*-* 14:35:00 America/Chicago' \
+  'Mon..Fri *-*-* 15:35:00 America/Chicago' | grep 'Normalized form:'
+```
+
+Result (exit 0):
+```text
+PY_SYNTAX_OK live_watch/live_eval.py
+PY_SYNTAX_OK live_watch/log_grammar.py
+PY_SYNTAX_OK live_watch/tests/fixture.py
+PY_SYNTAX_OK live_watch/tests/stub_ssh.py
+PY_SYNTAX_OK live_watch/tests/test_live_watch.py
+PWSH_PARSE_OK live_watch/live_state_read.ps1
+PWSH_PARSE_OK live_watch/ssh_dispatch.ps1
+Normalized form: Mon..Fri *-*-* 08:31:00 America/Chicago
+Normalized form: Sun *-*-* 17:05:00 America/Chicago
+Normalized form: Mon..Fri *-*-* 08:35:00 America/Chicago
+Normalized form: Mon..Fri *-*-* 11:20:00 America/Chicago
+Normalized form: Mon..Fri *-*-* 14:35:00 America/Chicago
+Normalized form: Mon..Fri *-*-* 15:35:00 America/Chicago
+```
+
+## 2. Full Offline Test Suite (Stubs + Real `pwsh`)
+
+Exact command:
+```bash
+python3 -B /mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_livewatch/live_watch/tests/test_live_watch.py -v
+```
+
+Result (exit 0):
+```text
+test_01_normal_day_fasteval (__main__.LiveWatchTests.test_01_normal_day_fasteval) ... ok
+test_02_normal_day_fastfunded_and_payout_reminder (__main__.LiveWatchTests.test_02_normal_day_fastfunded_and_payout_reminder) ... ok
+test_03_hold_and_terminal_statuses (__main__.LiveWatchTests.test_03_hold_and_terminal_statuses) ... ok
+test_04_stale_stalled_missing_heartbeat_and_nt_down (__main__.LiveWatchTests.test_04_stale_stalled_missing_heartbeat_and_nt_down) ... ok
+test_05_position_or_working_order_after_slot_end (__main__.LiveWatchTests.test_05_position_or_working_order_after_slot_end) ... ok
+test_06_connection_pair_startup_accepted_and_later_refused (__main__.LiveWatchTests.test_06_connection_pair_startup_accepted_and_later_refused) ... ok
+test_07_record_model_consistency_and_log_tamper (__main__.LiveWatchTests.test_07_record_model_consistency_and_log_tamper) ... ok
+test_08_shortened_sessions_reminder (__main__.LiveWatchTests.test_08_shortened_sessions_reminder) ... ok
+test_09_ssh_failure_and_fail_closed_config (__main__.LiveWatchTests.test_09_ssh_failure_and_fail_closed_config) ... ok
+test_10_pwsh_live_state_read_shared_and_masked (__main__.LiveWatchTests.test_10_pwsh_live_state_read_shared_and_masked) ... ok
+test_11_pwsh_live_state_read_refuses_bad_stems (__main__.LiveWatchTests.test_11_pwsh_live_state_read_refuses_bad_stems) ... ok
+test_12_pwsh_ssh_dispatch_allowlist_and_refusals (__main__.LiveWatchTests.test_12_pwsh_ssh_dispatch_allowlist_and_refusals) ... ok
+test_13_end_to_end_through_real_pwsh_dispatch (__main__.LiveWatchTests.test_13_end_to_end_through_real_pwsh_dispatch) ... ok
+test_14_setup_host_diff_and_systemd_templates (__main__.LiveWatchTests.test_14_setup_host_diff_and_systemd_templates) ... ok
+test_15_rollover_funded_night_and_expected_hold (__main__.LiveWatchTests.test_15_rollover_funded_night_and_expected_hold) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 164.527s
+
+OK
+```
+
+### Coverage Summary
+- `test_01`: Normal day (`FastEval50K` v44): Sunday 17:05 CT night start + Mon `morning`/`night`/`open`/`midday`/`close`, multi-micro trades with alphanumeric broker IDs, incremental `SinceLine` offsets & SHA-256 prefix verification, `wake.sh` notifications, zero account/log leaks.
+- `test_02`: Normal day (`FastFunded50K` v5, preset 11): startup connection pair accepted, payout reminder validated, funded `night` slot refused.
+- `test_03`: `HOLD`, manual switch / `manualHold`, unexpected terminal status `PASSED` -> `LIVE ATTENTION`, explicit `LIVE_EXPECTED_STATUS=PASSED` -> `LIVE OK`, secret HOLD text never printed.
+- `test_04`: Stale heartbeat (>30s), stalled heartbeat (`hb1 == hb2`), missing heartbeat, NinjaTrader process stopped (`nt.running=False`) -> `LIVE ATTENTION`.
+- `test_05`: Open position after slot end, surviving working protective order after slot end, and `account obstacle: unresolved order` -> `LIVE ATTENTION`.
+- `test_06`: Permitted startup `Connecting/Connecting` deferred + cleared pair accepted (including across subsequent checks); later `Connecting/Connecting` (`deferred=True` after prior check, >60s after watchdog start, `deferred=False`, and uncleared startup deferral) all refused (`connection problem`).
+- `test_07`: Record/model inconsistency, wrong evaluation/funded mode, and tampered log prefix hash between incremental checks -> `LIVE ATTENTION`.
+- `test_08`: `shortened.txt` (`2026-12-24`): morning check on `2026-12-23` emits `LIVE OK FastEval50K morning` + `LIVE REMINDER: 2026-12-24 shortened, switch the row off before 17:00 CT` (delivered in one `wake.sh` call); non-morning / earlier dates omit reminder; running on `2026-12-24` triggers `shortened day active`.
+- `test_09`: Stub `ssh` failure (exit 255, stderr suppressed) -> `LIVE ATTENTION ...: ssh failed`; dispatcher refusal (exit 126) -> `state read refused`; `LIVE_RUN_DIR` inside a git repo -> fail closed; missing `live.env` -> fail closed.
+- `test_10`: Real `pwsh` executing `live_state_read.ps1`: non-blocking shared read while file held open + live 7s advancing heartbeat, `LIVE` masking of both `SYNTH-LIVE-77Q` and `SYNTH_LIVE_77Q` and username path, incremental `-SinceLine`.
+- `test_11`: Real `pwsh` executing `live_state_read.ps1`: refuses 0 stems, 2 stems (including stray `.log`), `DEMO12345`, `DemoPropX`, `Sim101`, `98765432` digits-only, and valid stems containing forbidden `account=` inside (zero stem/account leakage).
+- `test_12`: Real `pwsh` executing `ssh_dispatch.ps1`: accepts exact `verify`, `state FastEval50K`, `state FastFunded50K`, and valid numeric offsets (`0`, `42`, `12345`); refuses 23 disallowed/injected/interactive/empty/trailing-newline requests with exit `126` and `REFUSED: disallowed request` without invoking child scripts.
+- `test_13`: End-to-end `live_check.sh` -> `stub_ssh.py` -> real `pwsh ssh_dispatch.ps1` -> real `pwsh live_state_read.ps1` -> `live_eval.py` -> `stub_wake.sh` (both `LIVE OK` and DEMO-stem `LIVE ATTENTION`).
+- `test_14`: `SETUP_HOST.diff` applies cleanly (`patch -p1 --dry-run`) to a temp copy of `bot/impl_livehost/SETUP_HOST.md`; all 5 systemd timer/service templates verified (`America/Chicago`, weekdays, Sunday 17:05 CT night start, `UMask=0077`, no desktop-notification command, not installed in `~/.config/systemd/user`).
+- `test_15`: Multi-day rollover EOD floor ratchet, `FastFunded50K` `night slot entry` refusal, `STUCK` terminal status, and `LIVE_EXPECTED_HOLD` matching vs. non-matching HOLD.
+
+## 3. Deliverable SHA-256 Checksums
+
+Exact command:
+```bash
+sha256sum live_watch/live_state_read.ps1 live_watch/ssh_dispatch.ps1 live_watch/SETUP_HOST.diff \
+  live_watch/log_grammar.py live_watch/live_eval.py live_watch/live_check.sh \
+  live_watch/shortened.txt live_watch/live.env.example live_watch/RUNBOOK_live_watch.md
+```
+
+Output:
+```text
+944d029c0656b86072a7e93b662b69308014662834e94b92bb2943d65b51e9bc  live_watch/live_state_read.ps1
+fcba1e6d3c33b982e4ca4ef1adc4b93a209aac04db09d24454ee0a773c275e5f  live_watch/ssh_dispatch.ps1
+b2c0b6737cd3d0d6389acc1635fecbf527486645ae8debac2167376121b6de4e  live_watch/SETUP_HOST.diff
+579c188b1e8fbf7cc7bc689fbc9a4dbcc7f52e1c4b266cde6f9a2dc2c9036d6a  live_watch/log_grammar.py
+0d1866e417e06905928c4d48a6d2c66a0615df39ac362e35f873119e4aef4b8a  live_watch/live_eval.py
+2605151a9b36b210871ff0252cb768046688d03cabd746e873fefa6e394d5bab  live_watch/live_check.sh
+6b4a721b1af9dd367f16d2f932865f5d925b37e7e5b62f17aa58e0105f90a8fc  live_watch/shortened.txt
+082181e4966dd6b072261964bcfd25bf0f9439d1ca4a0a81d42feb08ed0a86a2  live_watch/live.env.example
+a256795a2ea65dc7b708deadc5a7f30e04e6b46b93307e2a5bb091abd716f8b1  live_watch/RUNBOOK_live_watch.md
+```

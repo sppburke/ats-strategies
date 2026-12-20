@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekday ATS telemetry after SafetyFlat and Fleet close
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 15:15:00 America/Chicago
+AccuracySec=1s
+Persistent=false
+Unit=ats-telemetry-daily.service
+
+[Install]
+WantedBy=timers.target

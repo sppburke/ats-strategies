@@ -1,0 +1,131 @@
+Offline verification in bot/impl_livehandoff
+Linux, PowerShell 7.4.6. No network, VPS, NinjaTrader process, provider or real account.
+All fixtures, redirected HOME, temporary directories and document copies stayed in this folder.
+
+PowerShell fixture suite
+------------------------
+DOTNET_ROOT=~/.dotnet-sdk bash ./test_offline.sh ~/.local/pwsh/pwsh; printf 'suite exit %s\n' "$?"
+
+The launcher passes -NoLogo -NoProfile -NonInteractive -File ./test_handoff.ps1
+to the indicated pwsh with DOTNET_ROOT on PATH and diagnostics opt-outs.
+It provisions an empty fake Documents folder. The suite refuses to start
+unless the known folder resolves to the isolated location.
+
+Refusal scenarios passed (67 refusals). Starting real timed runs.
+FastEval50K request, stopped read and release passed
+FastFunded50K request, stopped read and release passed
+PASS 85 helper calls in 50 fixtures, 67 refusals, 2 real 20 s waits, 16 dual lock probes, 2 removals, 0 unmasked results, 0 failures
+suite exit 0
+
+All 84 original calls and 1 new call passed. The new fixture held the
+record open for ReadWrite with FileShare.ReadWrite and FileShare.Delete
+while manual_on_live.ps1 read the record and created the empty switch.
+The record content was unchanged. Linux tests concurrent access only.
+They cannot prove Windows/NTFS File.Replace behavior or NinjaTrader
+acknowledgment.
+
+All calls checked the exit code and exactly one masked LIVE line across all
+PowerShell streams. Checks covered both bots, a new and a retained gate,
+the strategy holding its lock during a request, absent or ambiguous records,
+DEMO/Sim/numeric and mismatched stems, wrong or duplicate record fields,
+held handles, existing switch, missing files, hard links, symlinks (including
+dangling and ancestor links), incomplete or changed stop evidence, the same
+stem with a different raw account, and a pending marker.
+
+Each normal release used the real 20-second wait. During five fault cases
+the sleep stub checked the requested 20 seconds and substituted a timestamp
+or byte change, log edit, second stem or link. Lock probes tried opening
+both files exclusively before and after each wait and at both actual removals.
+The switch was retained on refusals. Successful releases preserved the gate,
+lock, log, heartbeat and reconciled record.
+
+R156 reference files and document generation
+-------------------------------------------
+sha256sum ../impl_v44/FastEval50K.cs ../impl_ff5/FastFunded50K.cs
+sha256sum ../impl_livehost/INSTALL_LIVE.md ../review_live41/RECOVERY.md
+
+5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4  ../impl_v44/FastEval50K.cs
+ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376  ../impl_ff5/FastFunded50K.cs
+4e1ca74a05b3c8b6f8da87aaa3f880f8554c2f16e02990f3009deff4399245c9  ../impl_livehost/INSTALL_LIVE.md
+ea4c18d18a512fb3b165fd1b629c144703a3e7349cd242870bba21a1a310e9b4  ../review_live41/RECOVERY.md
+
+Both source hashes match HANDOFF_LIVE.md. Both original guide hashes were
+unchanged after patching. The following commands used disposable copies
+of the guides with the reviewed insertions and R156 corrections applied.
+
+set -eu
+edits=.r156-edits.sZJnih7w
+for path in impl_livehost/INSTALL_LIVE.md review_live41/RECOVERY.md; do
+  name=$(basename "$path" .md)
+  diff -u --label "a/$path" --label "b/$path" "../$path" "$edits/$path" > "$name.diff" || test "$?" -eq 1
+done
+grep '^@@' INSTALL_LIVE.diff RECOVERY.diff
+sha256sum "$edits"/*/*.md
+
+INSTALL_LIVE.diff:@@ -195,7 +195,7 @@
+INSTALL_LIVE.diff:@@ -210,17 +210,28 @@
+RECOVERY.diff:@@ -53,9 +53,9 @@
+RECOVERY.diff:@@ -99,6 +99,10 @@
+RECOVERY.diff:@@ -292,6 +296,8 @@
+RECOVERY.diff:@@ -324,6 +330,10 @@
+299d86a68080437eda76fbf3116f9ed8c6871cbfe3829ba6d6ca18941ffc2b0a  .r156-edits.sZJnih7w/impl_livehost/INSTALL_LIVE.md
+942a6d0f1b32387735b93ae31a4664c2218f42ba10b9ead2c483ad8e8790d8dd  .r156-edits.sZJnih7w/review_live41/RECOVERY.md
+
+Documentation patch test on fresh disposable copies
+---------------------------------------------------
+python3 -B - <<'PY'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
+with TemporaryDirectory(dir=Path.cwd(), prefix='.diff-test.') as copies:
+    subprocess.run(['bash', '-eu', '-c', r"""
+  copies=$1
+  mkdir "$copies/impl_livehost" "$copies/review_live41"
+  cp ../impl_livehost/INSTALL_LIVE.md "$copies/impl_livehost/"
+  cp ../review_live41/RECOVERY.md "$copies/review_live41/"
+  patch --batch --verbose --fuzz=0 -d "$copies" -p1 < INSTALL_LIVE.diff > "$copies/patch.log"
+  patch --batch --verbose --fuzz=0 -d "$copies" -p1 < RECOVERY.diff >> "$copies/patch.log"
+  grep -E '^(patching file|Hunk #)' "$copies/patch.log"
+  test "$(grep -c '^Hunk #.*succeeded' "$copies/patch.log")" -eq 6
+  if grep -Ei 'offset|fuzz|failed' "$copies/patch.log"; then exit 1; fi
+  cd "$copies"
+  install=impl_livehost/INSTALL_LIVE.md
+  recovery=review_live41/RECOVERY.md
+  grep -q 'Owner emergency helpers' "$install"
+  test "$(grep -c 'Owner on the live VPS' "$recovery")" -eq 2
+  for doc in "$install" "$recovery"; do
+    grep -Fq 'FastEval50K v44 and FastFunded50K v5' "$doc"
+    grep -Fq 'Status=Connecting, PriceStatus=Connecting' "$doc"
+    grep -Fq 'live Status=Connected, live PriceStatus=Connected' "$doc"
+    grep -Fq 'connection confirmed, deferred update cleared' "$doc"
+    grep -Fq 'renewed deferral or any disconnect' "$doc"
+    grep -Fq 'Keep NinjaTrader open for the emergency request and stopped-row checks' "$doc"
+    grep -Fiq 'close NinjaTrader before replacing any durable record' "$doc"
+  done
+  grep -Fq 'Off for shortened days (Recommended)' "$install"
+  grep -Fq 'before 17:00 CT Wed 23 Dec' "$install"
+  grep -Fq 'Agents remind the owner in the session the day before' "$install"
+  if grep -E 'supervise or disable|starts do not defer|Only an observation run|Require a clean scheduled start' "$install" "$recovery"; then exit 1; fi
+  sha256sum --check <<'SHA'
+299d86a68080437eda76fbf3116f9ed8c6871cbfe3829ba6d6ca18941ffc2b0a  impl_livehost/INSTALL_LIVE.md
+942a6d0f1b32387735b93ae31a4664c2218f42ba10b9ead2c483ad8e8790d8dd  review_live41/RECOVERY.md
+SHA
+""", 'patch-test', copies], check=True)
+PY
+printf 'diff test exit %s\n' "$?"
+
+patching file impl_livehost/INSTALL_LIVE.md
+Hunk #1 succeeded at 195.
+Hunk #2 succeeded at 210.
+patching file review_live41/RECOVERY.md
+Hunk #1 succeeded at 53.
+Hunk #2 succeeded at 99.
+Hunk #3 succeeded at 296.
+Hunk #4 succeeded at 330.
+impl_livehost/INSTALL_LIVE.md: OK
+review_live41/RECOVERY.md: OK
+diff test exit 0
+
+2 patches, 6 hunks applied (2 INSTALL_LIVE, 4 RECOVERY), 0 offsets,
+0 fuzz, 0 failures. Both results matched the staged documents by SHA-256.
+The original guides were untouched.

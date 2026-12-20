@@ -1,0 +1,78 @@
+FastEval50K DEMO readiness, I179 section 2.6 and section 5 item 9
+17 December 2026, Python 3.12.3, offline local files only
+
+Before, from prev/bot
+  python3 -IB impl_readiness/checks/test_review.py
+  python3 -IB install_fe/tests/test_flat_env.py
+
+Direct attempts could not run any tests. The supplied prev/bot contains only
+impl_readiness. The first command lacked cal_eval (exit 1). The second lacked
+the installer test file (exit 2). No files were added to prev/.
+
+Reproducible before and regression comparison, from bot/
+  python3 -IB impl_readiness/checks/compare_previous.py
+
+The helper creates a disposable prev/bot under impl_readiness/checks, copies
+the unchanged previous readiness tree and supplies the missing adjacent kits
+from bot/. It runs the two commands above there. A first baseline run using
+links to adjacent parsers produced the same totals. For the comparison, actual
+copies keep imports relative to the disposable tree.
+
+  Original readiness       112 run, 112 passed, 0 failed, exit 0
+  Original flat environment 15 run,  15 passed, 0 failed, exit 0
+
+Next the helper copies only the new test driver and synthetic sample builders
+into that disposable tree. It reruns the readiness command on the previous
+checker. The comparison command propagates this expected nonzero result.
+  Extended readiness       117 run, 112 passed, 5 failed, exit 1
+    test_v45_c4_and_extra_banner
+    test_v45_burst_totals_bounds_and_corrections
+    test_v45_later_independent_history
+    test_v45_mixed_install_and_archives
+    test_v45_transition_proof_and_predecessors
+
+After, from bot/
+  python3 -IB impl_readiness/checks/test_review.py
+  synthetic checks 117 failed 0
+  117 passed, exit 0
+
+  python3 -IB install_fe/tests/test_flat_env.py
+  Ran 15 tests
+  OK
+  15 passed, exit 0
+
+Total after = 132 passed, 0 failed. An intermediate installer run exposed
+a fixture default that captured v43 too early. Reading the configured identity
+at call time fixed it. Both suites were rerun after the correction.
+
+The five new methods include positive controls and individual adverse edits.
+The previous checker sees the mixed-build control with its original argument
+vocabulary. Current controls also exercise --swap explicitly. Only synthetic
+source pins and the synthetic CSV hash are substituted. The simulated review
+returns 1 with no ATTENTION and incomplete demonstrations. The negative cases
+require 2 and an affected row, excluding a general invocation failure.
+
+Local historical check from the workspace root
+cd bot
+python3 -IB - <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0,'impl_readiness/checks')
+import receipts,transition,kits
+c, f = Path('../private/run_20261217'), Path('../private/rehearsal_fe_1217')
+i = ('v44',kits.read(Path('install_fe/10_loaded_mvid.txt')).strip())
+r = receipts.rehearsal(f,'1217',i)
+a = receipts.calibration(c,f,i,r)
+assert (*a,2) == receipts.signed_fees(Path('../private/R149_cal_evidence.md'))
+transition.historical(c,f,i,r,a)
+print('Historical flats, stopped R3, sampled cash, raw components and R149 fee comparison passed')
+PY
+
+Result
+Historical flats, stopped R3, sampled cash, raw components and R149 fee comparison passed
+
+The historical check uses the retained loaded module and both flat runs.
+It does not assert a full installed review. The supplied installer copy lacks
+both Analyzer CSVs. The approved v45 pin is intentionally pending R161.
+No remote machine, deployment, strategy, desktop, transport or live evidence
+was used. Exit 0 conveys no trading authorization.

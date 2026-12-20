@@ -127,6 +127,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
         private int openViews;
         private bool ambiguousCash, entryDateConflict, feeConflict;
         private bool awaitingCash, tradeBooked, recoveryRequired;
+        private bool calibrationFlatNoted;
         private DateTime modelDate, dayPnlDate, pendingTradingDate;
         private string pendingSignal = "";
         private readonly Stopwatch cashAge = new Stopwatch(), entryAge = new Stopwatch(), exitAge = new Stopwatch();
@@ -207,6 +208,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
         private readonly List<ExecutionStamp> executionOrder = new List<ExecutionStamp>();
         private readonly List<Order> disputedReferences = new List<Order>();
         private readonly HashSet<double> observedCash = new HashSet<double>();
+        private readonly HashSet<double> pendingExitDebits = new HashSet<double>();
+        private readonly HashSet<double> verifiedPartialCash = new HashSet<double>();
         private bool entryDisputed, accountingDispute;
         private Order bindingOrder;
         private readonly int[] positionPeaks = new int[5];
@@ -286,6 +289,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             minimumClosed = 0;
             provisionalClosed = agreeingTimers = 0;
             partialCash = false;
+            pendingExitDebits.Clear();
+            verifiedPartialCash.Clear();
             feePath = new FeePath();
         }
 
@@ -805,14 +810,14 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             return ValidCash(value) && Math.Abs(value - expected) <= 0.005;
         }
 
-        // Ordinary only, under cashLock. Zero means no posting (cash must be positive).
-        // Bound the entire burst from its first debit. Repeated cache reads and
-        // duplicate callbacks neither start a posting nor extend its time limit.
+        // Under cashLock. Zero means no posting. Only exit fee components
+        // share a short burst window. Verified entries can span many executions.
         private struct FeePath
         {
-            public double Entry, Exit, Gross;
+            public double Entry, Exit, Gross, EntryCache, PartialNet;
+            public int PartialQty;
             public long Started;
-            public bool Broken, SplitEntry, DeferredHint;
+            public bool Broken, EntryVeto;
         }
         private FeePath feePath;
         private const int FeeBurstMilliseconds = 5;
@@ -824,59 +829,75 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
         private static double FeeDifference(double from, double to, double fee) =>
             Math.Round(from - to - fee, 9);
 
-        private bool IncompleteEntry(int qty) => feePath.SplitEntry &&
-            Math.Abs(FeeDifference(preCash, feePath.Entry, qty * authorizedDebit)) > 0.005;
+        private double AllowedEntryTotal(int qty) => authorizedDebit >= 0
+            ? qty * authorizedDebit : Math.Min(entryFees, qty * authorizedFee);
+
+        private bool EntryBalance(double value, int qty) =>
+            value < preCash && FeeDifference(preCash, value, AllowedEntryTotal(qty)) <= 0.005;
+
+        // Cash can precede the execution callback. The reservation bounds this
+        // prefix only until the entry settles, never the amount allowed at dispatch.
+        private bool TrackVerifiedEntry(double value)
+        {
+            double previous = feePath.Entry == 0 ? preCash : feePath.Entry;
+            if (value > previous) return false;
+            if (value == preCash) return true;
+            double maxEntryPerMicro = authorizedDebit >= 0 ? authorizedDebit : authorizedFee;
+            double limit = System.Threading.Volatile.Read(ref pen)
+                ? pN * maxEntryPerMicro
+                : AllowedEntryTotal(System.Threading.Volatile.Read(ref filledQty));
+            if (!Finite(limit) || FeeDifference(preCash, value, limit) > 0.005) return false;
+            feePath.Entry = value;
+            return true;
+        }
+
+        private double ExitFeeLimit(int closed) =>
+            (closed - feePath.PartialQty) * (authorizedFee - authorizedDebit);
 
         private bool FeesPosted(int qty)
         {
             double entry = feePath.Entry == 0 ? preCash : feePath.Entry;
+            double basis = feePath.PartialQty == 0 ? entry : feePath.PartialNet;
             return feePath.Exit != 0 &&
-                Math.Abs(FeeDifference(entry, feePath.Exit, qty * (authorizedFee - authorizedDebit))) <= 0.005 &&
-                Math.Abs(FeeDifference(preCash, feePath.Exit, qty * authorizedFee)) <= 0.005;
+                Math.Abs(FeeDifference(basis, feePath.Exit, ExitFeeLimit(qty))) <= 0.005 &&
+                (feePath.PartialQty != 0 ||
+                 Math.Abs(FeeDifference(preCash, feePath.Exit, qty * authorizedFee)) <= 0.005);
         }
 
-        private bool TrackFeePath(double value, out bool continuation)
+        // Each close can debit only the newly closed micros. A single gross
+        // posting ends the sequence until MatchedPartial verifies its net.
+        private bool TrackFeePath(double value, int closed, out bool continuation)
         {
             continuation = false;
             double entry = feePath.Entry == 0 ? preCash : feePath.Entry;
-            double previous = feePath.Gross != 0 ? feePath.Gross : feePath.Exit != 0 ? feePath.Exit : entry;
-            int qty = System.Threading.Volatile.Read(ref filledQty);
-            int closed = System.Threading.Volatile.Read(ref exitQty);
-            long now = ClockTicks();
-            bool expired = now - feePath.Started > Stopwatch.Frequency * FeeBurstMilliseconds / 1000;
-            bool settingsChanged = VerifiedRoundTurn != authorizedFee || CashOnlyEntryPerMicro != authorizedDebit;
-            // Recheck the actual filled quantity and expiry even on a cache hit.
-            if (IncompleteEntry(qty) && (expired || closed != 0 || reportedFees != 0 ||
-                earlyFee || feeConflict || drillInvalidEvent || settingsChanged)) return false;
+            double basis = feePath.PartialQty == 0 ? entry : feePath.PartialNet;
+            double previous = feePath.Gross != 0 ? feePath.Gross : feePath.Exit != 0 ? feePath.Exit : basis;
             if (value == previous) return true;
 
-            if (qty == 0 || feePath.Gross != 0 || reportedFees != 0 || earlyFee || feeConflict)
-                return false;
-            if (closed > 0 && Math.Abs(FeeDifference(preCash, entry, qty * authorizedDebit)) > 0.005)
+            int qty = System.Threading.Volatile.Read(ref filledQty);
+            if (qty == 0 || feePath.Gross != 0 || reportedFees != 0 || earlyFee || feeConflict ||
+                Math.Abs(FeeDifference(preCash, entry, qty * authorizedDebit)) > 0.005)
                 return false;
 
-            double limit = closed == 0 ? qty * authorizedDebit : closed * (authorizedFee - authorizedDebit);
-            double origin = closed == 0 ? preCash : entry;
-            if (value >= previous || limit <= 0 || FeeDifference(origin, value, limit) > 0.005)
+            double limit = ExitFeeLimit(closed);
+            if (value >= previous || limit <= 0 || FeeDifference(basis, value, limit) > 0.005 ||
+                (feePath.PartialQty == 0 && FeeDifference(preCash, value, qty * authorizedDebit + limit) > 0.005))
             {
-                // Only one further posting is possible. Check it against the
-                // booked net under the final commit lock, even for a credit.
-                if (closed != qty || !FeesPosted(qty)) return false;
+                if (closed == qty && feePath.PartialQty == 0 && !FeesPosted(qty)) return false;
                 feePath.Gross = value;
                 return true;
             }
 
-            bool extending = closed == 0 ? feePath.Entry != 0 : feePath.Exit != 0;
-            if (!extending) feePath.Started = now;
-            else if (expired || settingsChanged) return false;
-
-            if (closed == 0)
+            long now = ClockTicks();
+            if (feePath.Exit == 0) feePath.Started = now;
+            else
             {
-                feePath.Entry = value;
-                feePath.SplitEntry = extending;
+                if (now - feePath.Started > Stopwatch.Frequency * FeeBurstMilliseconds / 1000 ||
+                    VerifiedRoundTurn != authorizedFee || CashOnlyEntryPerMicro != authorizedDebit) return false;
+                continuation = true;
             }
-            else feePath.Exit = value;
-            continuation = extending;
+            feePath.Exit = value;
+            if (closed < qty) pendingExitDebits.Add(value);
             return true;
         }
 
@@ -925,18 +946,30 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
 
         private void ObserveOrdinaryCash(double value)
         {
-            bool valid = ValidCash(value);
-            bool continuation = false;
-            if (!feePath.Broken && authorizedFee > 0 && authorizedDebit >= 0)
-                feePath.Broken = !valid || !TrackFeePath(value, out continuation);
-            bool incomplete = IncompleteEntry(System.Threading.Volatile.Read(ref filledQty));
-            if (feePath.Broken && incomplete && feePath.DeferredHint) closeHint = true;
-            if (!valid) { drillInvalidEvent = true; return; }
-            // Collapse entry observations only after the full verified debit.
-            // A broken prefix and all exit observations remain in the fallback.
-            if (continuation && feePath.Exit == 0 && !incomplete)
-                observedCash.RemoveWhere(v => v > value && v < preCash);
+            if (!ValidCash(value)) { drillInvalidEvent = feePath.Broken = true; return; }
             observedCash.Add(value);
+            bool continuation = false;
+            if (authorizedFee > 0)
+            {
+                int closed = System.Threading.Volatile.Read(ref exitQty);
+                if (closed == 0)
+                {
+                    if (!TrackVerifiedEntry(value)) closeHint = feePath.EntryVeto = true;
+                    if (value != preCash)
+                    {
+                        drillMoneySeen = true;
+                        lastDrillMove = value;
+                    }
+                    return;
+                }
+                // A fresh event cannot reuse a matched balance to hide a reversal.
+                // Cash-only postings for a new close are checked in order below.
+                if (feePath.PartialQty != 0 && value != lastDrillMove &&
+                    (closed == feePath.PartialQty || (authorizedDebit < 0 && verifiedPartialCash.Contains(value))))
+                    feePath.Broken = true;
+                if (!feePath.EntryVeto && !feePath.Broken && authorizedDebit >= 0)
+                    feePath.Broken = !TrackFeePath(value, closed, out continuation);
+            }
             if (Math.Abs(value - preCash) <= 0.005)
             {
                 if (ValidCash(lastDrillMove)) closeHint = true;
@@ -944,7 +977,6 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             }
             drillMoneySeen = true;
             bool second = ValidCash(lastDrillMove) && Math.Abs(value - lastDrillMove) > 0.005;
-            if (continuation && feePath.Exit == 0 && second) feePath.DeferredHint = true;
             bool unverifiedDebit = ObserveUnverifiedEntryDebit(value);
             if (value > preCash || (!continuation && !unverifiedDebit &&
                 (second || (authorizedFee < 0 && !authorizedOnly))))
@@ -952,19 +984,20 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             lastDrillMove = value;
         }
 
-        // Called under cashLock just before replacement. Only a complete ordered
-        // cash-only path can explain additional balances outside the original ranges.
+        // Called under cashLock just before replacement. A verified partial
+        // explains its own postings, never a later reversal.
         private bool CashPathAgrees()
         {
             if (authorizedOnly) return true;
-            if (!feePath.Broken && FeesPosted(filledQty) &&
+            if (feePath.PartialQty != 0 && feePath.Broken) return false;
+            if (!feePath.EntryVeto && !feePath.Broken && FeesPosted(filledQty) &&
                 Math.Abs((feePath.Gross == 0 ? feePath.Exit : feePath.Gross) - expectedNetCash) <= 0.005)
                 return true;
             foreach (double value in observedCash)
             {
                 if (Math.Abs(value - preCash) <= 0.005) continue;
                 if (filledQty == 0) return false;
-                if (value < preCash && preCash - value <= entryFees + 0.005) continue;
+                if (EntryBalance(value, filledQty) || verifiedPartialCash.Contains(value)) continue;
                 if (value < expectedNetCash - 0.005 ||
                     value > expectedNetCash + reportedFees + 0.005) return false;
             }
@@ -973,7 +1006,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
 
         private bool MatchedPartial(double value)
         {
-            if (exitQty == 0 || tradeBooked ||
+            // A matched close explains its own cash change, never an earlier reversal.
+            if (exitQty == 0 || exitQty >= filledQty || tradeBooked || feePath.EntryVeto || feePath.Broken ||
                 authorizedFee < 0 || feeConflict || earlyFee ||
                 !Finite(reportedFees) ||
                 reportedFees > filledQty * authorizedFee + 0.005 ||
@@ -1003,19 +1037,53 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 net += pSide * (f.Price - basis) * f.Qty * 2.0;
             }
 
+            bool matched = Math.Abs(net - value) <= 0.005 &&
+                Math.Abs(net - preCash) > 0.005 &&
+                (net > preCash || net < preCash - AllowedEntryTotal(filledQty) - 0.005);
+            if (!matched) return false;
+
             foreach (double v in observedCash)
                 if (Math.Abs(v - preCash) > 0.005 &&
                     Math.Abs(v - net) > 0.005 &&
-                    Math.Abs(v - preCash + entryFees) > 0.005)
+                    !EntryBalance(v, filledQty) && !verifiedPartialCash.Contains(v) &&
+                    !pendingExitDebits.Contains(v))
                     return false;
 
-            return Math.Abs(net - value) <= 0.005 &&
-                Math.Abs(net - preCash) > 0.005 &&
-                (net > preCash ||
-                 net < preCash - entryFees - 0.005);
+            // Promote only observed, ordered fee debits and the settled net.
+            // Repeated dispatch checks must not start another fee allowance.
+            if (exitQty > feePath.PartialQty)
+            {
+                verifiedPartialCash.UnionWith(pendingExitDebits);
+                pendingExitDebits.Clear();
+                verifiedPartialCash.Add(value);
+                feePath.PartialNet = value;
+                feePath.PartialQty = exitQty;
+                feePath.Exit = feePath.Gross = 0;
+            }
+            return true;
         }
 
-        private bool OrdinaryCashSafe(bool dispatch)
+        // CashUpdate can lead Account.Get. Never replay a known stale balance
+        // as a new posting. Dispatch and confirmation still require agreement.
+        private void ObserveOrdinaryCache(double value)
+        {
+            bool hasEvent = cashSequence > preSequence && ValidCash(eventCash) && ValidCash(value);
+            if (authorizedFee > 0 && exitQty == 0 && ValidCash(value))
+            {
+                double previous = feePath.EntryCache == 0 ? preCash : feePath.EntryCache;
+                feePath.EntryCache = value;
+                if (hasEvent && value > eventCash && value <= previous && value <= preCash) return;
+            }
+            if (hasEvent && Math.Abs(eventCash - value) > 0.005 &&
+                ((!authorizedOnly && authorizedFee < 0) ||
+                 (authorizedFee >= 0 && (observedCash.Contains(value) || Math.Abs(value - preCash) <= 0.005))))
+                return;
+            ObserveOrdinaryCash(value);
+        }
+
+        private bool OrdinaryCashSafe(bool dispatch) => CheckOrdinaryCash(dispatch, false);
+
+        private bool CheckOrdinaryCash(bool dispatch, bool cancel)
         {
             double value;
             try { value = ReadCash(); }
@@ -1023,23 +1091,22 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             if (!System.Threading.Monitor.TryEnter(cashLock, 0)) return EvidenceBusy();
             try
             {
-                // Ignore a stale Account.Get cache value lagging behind a newer CashUpdate event
-                // in Stage 2 so it cannot simulate an upward bounce and permanently latch closeHint.
-                // Dispatch still remains blocked until ReadCash() matches eventCash below.
-                bool staleUnverifiedCache = !authorizedOnly && authorizedFee < 0 &&
-                    ValidCash(value) && cashSequence > preSequence && ValidCash(eventCash) &&
-                    Math.Abs(eventCash - value) > 0.005;
-                if (!staleUnverifiedCache) ObserveOrdinaryCash(value);
+                ObserveOrdinaryCache(value);
                 partialCash = MatchedPartial(value);
-                if (dispatch) dispatchSequence = cashSequence;
-                if (dispatch && IncompleteEntry(filledQty)) return false;
-                return !drillInvalidEvent &&
-                    (!dispatch || partialCash ||
-                    (!closeHint && (!drillMoneySeen ||
-                      UnverifiedEntryCashAllowed(value) ||
-                      (authorizedFee > 0 && Finite(entryFees) && entryFees >= 0 &&
-                       preCash - value <= Math.Min(entryFees, filledQty * authorizedFee) + 0.005)) &&
-                     (cashSequence == preSequence || Math.Abs(eventCash - value) <= 0.005)));
+                if (!dispatch || drillInvalidEvent) return !drillInvalidEvent;
+                dispatchSequence = cashSequence;
+                if (partialCash) return true;
+                if (closeHint || (cashSequence != preSequence && Math.Abs(eventCash - value) > 0.005))
+                    return false;
+                if (authorizedFee <= 0) return !drillMoneySeen || UnverifiedEntryCashAllowed(value);
+
+                // Only a cancellation can be sent without any confirmed fills.
+                if (filledQty <= 0) return cancel && pen && !drillMoneySeen && value == preCash;
+                if (earlyFee || feeConflict || !Finite(entryFees) || entryFees < 0) return false;
+                double difference = FeeDifference(preCash, value, AllowedEntryTotal(filledQty));
+                return authorizedDebit >= 0
+                    ? reportedFees == 0 && Math.Abs(difference) <= 0.005
+                    : difference <= 0.005;
             }
             finally { System.Threading.Monitor.Exit(cashLock); }
         }
@@ -1049,7 +1116,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             at = DateTime.MinValue;
             for (int pass = 0; pass < 2; ++pass)
             {
-                if (!Connected() || PlatformWindow(at = ChicagoNow()) || !OrdinaryCashSafe(true))
+                if (!Connected() || PlatformWindow(at = ChicagoNow()) || !CheckOrdinaryCash(true, cancel))
                     return false;
                 double quote = pSide > 0 ? GetCurrentBid() : GetCurrentAsk();
                 if (!Finite(quote) || quote <= 0 ||
@@ -1057,12 +1124,12 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                      !ProtectionSafe(remaining, false, quote)) ||
                     !ExposureAgrees(true) ||
                     !InspectClosing(remaining, out _, out _, true, pass == 0) ||
-                    !Connected() || !OrdinaryCashSafe(true)) return false;
+                    !Connected() || !CheckOrdinaryCash(true, cancel)) return false;
             }
             // A late cash or service query can itself expose a fill or touch.
             if (remaining > 0 && closes.Exists(c => c.Bracket && !c.Settled) &&
                 !ProtectionSafe(remaining)) return false;
-            return Connected() && OrdinaryCashSafe(true) && ExposureAgrees(true) &&
+            return Connected() && CheckOrdinaryCash(true, cancel) && ExposureAgrees(true) &&
                 InspectClosing(remaining, out _, out _, true, false) &&
                 remaining == filledQty - exitQty && (!closeHint || partialCash) && !drillInvalidEvent &&
                 minimumClosed <= exitQty && provisionalClosed == 0 &&
@@ -1936,6 +2003,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             public int Requested, Reported, Executed, TerminalQty = -1;
             public string Oco;
             public DateTime Sent;
+            public double TelQuote;
             public readonly HashSet<string> Ids = new HashSet<string>(StringComparer.Ordinal);
             public readonly List<Order> References = new List<Order>();
             public bool Acknowledged, Ignored, Triggered, NeedsIndependentRow;
@@ -2435,6 +2503,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 if (Funded) FailFundedRun("Unexplained flat strategy position");
                 pos = 0; n = 0; pex = false; filledQty = 0; exitQty = 0; exitValue = 0;
             }
+            if (!BacktestChain) TelBar();
             if (date != botDate) NewBotDay(date);
             if (!BacktestChain && State == State.Realtime)
             {
@@ -2844,6 +2913,14 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             fDayCap = 0; fDayLossCap = 0; fReserve = 1500;
         }
 
+        // Keep Analyzer sizing, targets and modeled P&L on the configured cost.
+        private double StopRoomCost()
+        {
+            double effCost = (VerifiedRoundTurn > 0 && Finite(VerifiedRoundTurn))
+                ? Math.Max(CostPerMicro, VerifiedRoundTurn) : CostPerMicro;
+            return BacktestChain ? CostPerMicro : effCost;
+        }
+
         // funded sizing: stop = share of the yardstick (at most the strategy's own), target = multiple of the stop capped by the strategy's own
         private bool FundedSize(int type, int side, double nativeStop, double nativeTarget, out double st, out double tg, out double nn)
         {
@@ -2867,7 +2944,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 nn = Math.Min(MaxMicros, Math.Floor((floorRel >= FloorLock ? fRiskFrac2 : fRiskFrac) * room / (stPts * pv)));
                 if (fMin1 && nn < 1 && stPts * pv <= 0.20 * room) nn = 1;
             }
-            double nroom = Math.Floor((room - FundedMargin) / (stPts * pv + CostPerMicro));
+            double nroom = Math.Floor((room - FundedMargin) / (stPts * pv + StopRoomCost()));
+            TelSize(nn, nroom);
             if (nroom < 1) return false;
             nn = Math.Min(nn, nroom);
             return nn >= 1;
@@ -2875,6 +2953,13 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
 
         // ---------- entries ----------
         private void TryEnter(int type, int side, double nativeStop, double nativeTarget, int m, DateTime date)
+        {
+            if (!BacktestChain) TelBeginSignal(type, side, nativeStop, date);
+            try { TryEnterCore(type, side, nativeStop, nativeTarget, m, date); }
+            finally { if (!BacktestChain) TelEndSignal(); }
+        }
+
+        private void TryEnterCore(int type, int side, double nativeStop, double nativeTarget, int m, DateTime date)
         {
             if (!TradingAllowed(date) || pos != 0 || pen || pex)
             {
@@ -2885,6 +2970,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             DateTime entryClock = SlotTime(date, m);
             if (EnforceTier1NewsBlackout && IsInTier1NewsBlackout(entryClock, out _))
             {
+                TelLimit("NewsBlackout");
                 if (!BacktestChain) Note("signal skipped, MFFU Tier-1 news blackout");
                 return;
             }
@@ -2908,10 +2994,11 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 return;
             }
             double st, tg, nn, room = x - floorRel;
+            double effCost = StopRoomCost();
             if (!BacktestChain && type == 4)
             {
                 st = DrillStopTicks; tg = DrillTargetTicks; nn = 1;
-                if (room < st * TickSize * Instrument.MasterInstrument.PointValue + CostPerMicro + (Funded ? FundedMargin : 0) ||
+                if (room < st * TickSize * Instrument.MasterInstrument.PointValue + effCost + (Funded ? FundedMargin : 0) ||
                     (Funded && ((fDayCap > 0 && dayPnl >= fDayCap) || (fDayLossCap > 0 && dayPnl <= -fDayLossCap))))
                 {
                     Note("drill skipped, insufficient room or funded daily cap");
@@ -2920,7 +3007,11 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             }
             else if (Funded)
             {
-                if (!FundedSize(type, side, nativeStop, nativeTarget, out st, out tg, out nn)) return;
+                if (!FundedSize(type, side, nativeStop, nativeTarget, out st, out tg, out nn))
+                {
+                    TelLimit("FloorCap");
+                    return;
+                }
             }
             else
             {
@@ -2932,7 +3023,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 if (nn < 1) return;
                 double cst = nn * CostPerMicro;
                 double g = (ProfitTarget - x + cst) / (nn * pv);
-                double se = Math.Min(S, (room - cst) / (nn * pv));
+                double se = Math.Min(S, (room - nn * effCost) / (nn * pv));
                 tg = Math.Ceiling(g / TickSize - 1e-9); st = Math.Floor(se / TickSize + 1e-9);
                 if (type == 2) { st = Math.Min(st, nativeStop); tg = Math.Min(tg, nativeTarget); }
                 else if (type == 3) { st = Math.Min(st, side > 0 ? VbLongSL : VbShortSL); tg = Math.Min(tg, side > 0 ? VbLongTP : VbShortTP); }
@@ -3094,6 +3185,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             if (!ValidateMffu(date, now)) return false;
             if (IsInTier1NewsBlackout(now, out _) || IsInTier1NewsBlackout(bar, out _))
             {
+                TelLimit("NewsBlackout");
                 Note("signal skipped, MFFU Tier-1 news blackout");
                 return false;
             }
@@ -3101,12 +3193,14 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             if (date != botDate || date != lastEodDate || age < -2 || age > 120 ||
                 sessionEnd == DateTime.MinValue || sessionEnd.Date != date || now >= EntryCutoff(type, date))
             {
+                if (shortened && sessionEnd.Date == date) TelLimit("ShortenedSession");
                 Note(string.Format(Inv, "no entry: CT {0:s}, bar {1:s}, age {2:F2}s, session end {3:s}, cutoff {4:s}, date {5:d}, reconciled {6:d}",
                     now, bar, age, sessionEnd, sessionEnd == DateTime.MinValue ? sessionEnd : EntryCutoff(type, date), date, lastEodDate));
                 return false;
             }
             if (!ActiveContract(date))
             {
+                TelLimit("ActiveContractFalse");
                 Note("no entry: inactive contract " + Instrument.FullName);
                 return false;
             }
@@ -3318,6 +3412,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                     return;
                 }
 
+                TelResetTrade();
+                TelCapturePrice();
                 pSide = side; pN = qty; pSt = st; pTg = tg; pType = type;
                 filledQty = exitQty = entryReported = 0;
                 entryValue = exitValue = 0;
@@ -3480,6 +3576,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                     if (manualHold || held || connectionCheck != ConnectionCheck.Complete ||
                         terminating || !liveStarted || !validated) return;
                     if (type != 4 && (!WorkerClear(preSequence) || held || watchAgain)) return;
+                    TelSubmit();
                     entryAge.Restart();
                     submittingEntry = true;
                     try
@@ -4262,6 +4359,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                     pending.Add(new ClosingFill { Close = c, Price = price, Qty = quantity, Date = date, Id = executionId });
                     if (exitQty + quantity > filledQty) Note("pending " + executionId + " awaiting entry executions");
                 }
+                TelFill(time, price, quantity, closing, o);
                 seenExecutions.Add(executionId, new ExecutionStamp {
                     Time = ct, Close = closing,
                     Execution = execution, Order = o, CallbackOrderId = orderId,
@@ -4499,10 +4597,26 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 Note(string.Format(Inv, "applied {0} on {1:yyyy-MM-dd}, entry qty {2}, closed {3}, remaining {4}",
                     f.Id, f.Date, filledQty, exitQty, filledQty - exitQty));
             }
+            bool wasPending = pen;
             lock (holdLock)
             {
                 interruptedEntry |= disconnected && pen;
-                pen = entryTerminalFilled < 0 || filledQty != entryTerminalFilled;
+                System.Threading.Volatile.Write(ref pen, entryTerminalFilled < 0 || filledQty != entryTerminalFilled);
+            }
+            // A terminal partial cancellation shrinks the reservation even if
+            // there is no further cash event or the account cache is still stale.
+            if (wasPending && !pen && pType != 4 && authorizedFee > 0 && exitQty == 0)
+            {
+                if (!System.Threading.Monitor.TryEnter(cashLock, 0)) EvidenceBusy();
+                else
+                {
+                    try
+                    {
+                        if (feePath.Entry != 0 && !EntryBalance(feePath.Entry, filledQty))
+                            closeHint = feePath.EntryVeto = true;
+                    }
+                    finally { System.Threading.Monitor.Exit(cashLock); }
+                }
             }
             if (pex && attempt.Settled)
             {
@@ -4601,6 +4715,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
 
         private void WantExit(string reason)
         {
+            TelNewsExit(reason);
             if (exitWanted) return;
             exitWanted = true;
             exitReason = reason;
@@ -4742,6 +4857,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             if (minute % 15 == 1) { quarterHigh = High[0]; quarterLow = Low[0]; }
             else { quarterHigh = Math.Max(quarterHigh, High[0]); quarterLow = Math.Min(quarterLow, Low[0]); }
 
+            if (shortened && !BacktestChain) TelShortVorb(minute, mBot);
             if (pendingMinute == minute)
             {
                 int side = pendingSide;
@@ -4784,21 +4900,30 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             return sorted[low] + (rank - low) * (sorted[low + 1] - sorted[low]);
         }
 
-        private void EvaluateBreakout(int minute, double momentum, int mBot)
+        private int BreakoutSide(int minute, double momentum, out int delay)
         {
+            delay = 0;
             double width = openingHigh - openingLow;
             int side = Close[0] > openingHigh ? 1 : Close[0] < openingLow ? -1 : 0;
-            if (side == 0 || width <= 0 || quarterHigh <= quarterLow) return;
+            if (side == 0 || width <= 0 || quarterHigh <= quarterLow) return 0;
             double fromAdverse = side > 0 ? Close[0] - quarterLow : quarterHigh - Close[0];
-            if (5 * fromAdverse < 3 * (quarterHigh - quarterLow)) return;
-            consumed = true;
+            if (5 * fromAdverse < 3 * (quarterHigh - quarterLow)) return 0;
             double penetration = side > 0 ? Close[0] - openingHigh : openingLow - Close[0];
             bool weak = 4 * penetration <= width;
             CashSession previous = history[history.Count - 1];
             bool trap = side * (previous.Close / previous.Reference - 1) >= 0.01 && side * (openingClose - cashOpen) <= 0;
             bool allowDelay = minute != SignalFirst || (cashVolume > 0 && side * (Close[0] / (cashPriceVolume / cashVolume) - 1) >= 0.002);
-            if (trap && allowDelay) { pendingMinute = minute + 2; pendingSide = -side; pendingCandle = false; }
-            else if (weak && side * momentum >= 0.0025 && allowDelay) { pendingMinute = minute + 1; pendingSide = side; pendingCandle = true; }
+            if (trap && allowDelay) { delay = 2; return -side; }
+            if (weak && side * momentum >= 0.0025 && allowDelay) delay = 1;
+            return side;
+        }
+
+        private void EvaluateBreakout(int minute, double momentum, int mBot)
+        {
+            int side = BreakoutSide(minute, momentum, out int delay);
+            if (side == 0) return;
+            consumed = true;
+            if (delay != 0) { pendingMinute = minute + delay; pendingSide = side; pendingCandle = delay == 1; }
             else VorbEntry(side, mBot);
         }
 
@@ -4851,7 +4976,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             vbBucketCount++;
             vbComplete = elapsed % VbBarMinutes == 0 && vbBucketCount == VbBarMinutes;
 
-            if ((shortened && date == vDate) || !vbValid || !vbComplete || vbAtr <= 0 || clock < VbWindowStart || clock > VbLastEntry || clock >= VbWindowEnd) return;
+            if (!vbValid || !vbComplete || vbAtr <= 0 || clock < VbWindowStart || clock > VbLastEntry || clock >= VbWindowEnd) return;
             if (pos != 0 || pen || pex) return;
             int side = 0;
             if (close - vbOpen > vbAtr * VbLongBarrier && close > vwap) side = 1;
@@ -4859,7 +4984,10 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             if (side == 0) return;
             int fill = mBot + 1;
             if (fill >= MidFirstFill && fill < MidLastFill)
-                TryEnter(3, side, 0, 0, mBot, date);
+            {
+                if (shortened && date == vDate) TelShortSignal(3, side, 0, date);
+                else TryEnter(3, side, 0, 0, mBot, date);
+            }
         }
 
         private double LastRange()
@@ -4897,6 +5025,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                         if (present != manualPresent)
                         {
                             manualPresent = present;
+                            TelQueueSafety("MANUAL_SWITCH", present ? "ON" : "OFF");
                             if (present)
                             {
                                 manualHold = true;
@@ -4942,6 +5071,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
 
         private void StartLive()
         {
+            telReady = telSessionLogged = false;
             connectionCheck = ConnectionCheck.Waiting;
             terminating = false;
             liveStarted = true;
@@ -5003,6 +5133,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 ", stateOk=" + stateOk + ", orders and prices connected=" + connected +
                 ", flat=" + flat + ", recovery required=" + recoveryRequired + " " + pendingSignal +
                 (recoveryRequired ? " " + pendingTradingDate.ToString("yyyy-MM-dd", Inv) : ""));
+            TelStart();
             if (recoveryRequired)
             {
                 // Format 9 has no entry time, slot or order authority. Reconstruct
@@ -5521,6 +5652,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
         private void BookTrade()
         {
             tradeBooked = awaitingCash = true;
+            calibrationFlatNoted = false;
             cashAge.Restart();
             double gross = pSide * (exitValue - entryValue) * Instrument.MasterInstrument.PointValue;
             double cost = filledQty * CostPerMicro;
@@ -5529,6 +5661,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             Note(string.Format(Inv, "cash expected {0:F2} from {1:F2}, gross {2:F2}, modeled net {3:F2}, execution fees {4:R}, execution sequence {5}",
                 expectedNetCash, preCash, gross, gross - cost, reportedFees, executionSequence));
             if (filledQty == 0) return;
+            TelTrade(gross, cost);
             if (pType != 4)
             {
                 foreach (var close in executionOrder)
@@ -5662,7 +5795,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             if (!System.Threading.Monitor.TryEnter(cashLock, authorizedOnly ? -1 : 0)) { EvidenceBusy(); return; }
             try
             {
-                if (pType != 4) ObserveOrdinaryCash(cash);
+                if (pType != 4) ObserveOrdinaryCache(cash);
                 sequence = cashSequence; update = eventCash;
                 moved = cashMovedSequence; returned = cashReturnSequence; invalid = invalidCashSequence;
             }
@@ -5733,6 +5866,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             exitReason = null;
             pos = n = filledQty = exitQty = 0;
             entryValue = exitValue = 0;
+            TelResetTrade();
             tradeBooked = false;
             Note("retired " + entryName + ", flat and cleaned up, recovery marker cleared, status " + LiveStatus());
             if (!held && botDate > lastEodDate) Reconcile(botDate);
@@ -5769,12 +5903,14 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             bool newDay = lastEodDate != DateTime.MinValue;
             if (newDay)
             {
+                TelEndSession(date);
                 Note(string.Format(Inv, "prior confirmed close {0:yyyy-MM-dd} profit {1:F2}", lastEodDate, confirmedProfit));
                 floorRel = Math.Max(floorRel, Math.Min(confirmedProfit - TrailingDrawdown, FloorLock));
             }
             modelDate = dayPnlDate = lastEodDate = date;
             dayPnl = 0;
             confirmedProfit = xi = real;
+            TelNewSession(real);
             DecideStatus(newDay || Funded);
         }
 
@@ -5883,6 +6019,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             lock (cashLock) idleExpected = cash;
             Note(string.Format(Inv, "session {0:yyyy-MM-dd}, confirmed cash {1:F2}, model {2:F2}, floor {3:F2}, room {4:F2}, daily {5:F2}, status {6}",
                 date, cash, xi, floorRel, x - floorRel, dayPnl, LiveStatus()));
+            telSessionLogged = true;
             double available = x - Buffer - fReserve;
             if (Funded && alive && available >= PayoutMin)
                 Note(string.Format(Inv, "MFFU: {0:F2} above buffer and reserve, verify $500 minimum and $500 fresh net profit since any previous payout", available));
@@ -7020,6 +7157,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                     Requested = remaining,
                     Sent = sentAt
                 };
+                TelExitQuote(sent, quote);
                 closes.Add(sent);
                 attempt = sent;
                 pex = true;
@@ -7161,9 +7299,21 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             if (tradeBooked)
             {
                 if (Expired(cashAge, CashSeconds))
+                {
+                    if (filledQty > 0 && authorizedFee < 0 && !Finite(expectedNetCash) &&
+                        clear && agree && AccountFlat())
+                    {
+                        if (!calibrationFlatNoted)
+                        {
+                            calibrationFlatNoted = true;
+                            Note("calibration trade flat and orders settled, manual cash reconciliation still required");
+                        }
+                        return;
+                    }
                     Hold(filledQty > 0 && Math.Abs(expectedNetCash - preCash) <= 0.005 ?
                         "zero-net trade unconfirmed for 60 seconds, reconcile cash and orders manually" :
                         "trade cash or cleanup unconfirmed for 60 seconds");
+                }
                 if (clear && agree && CanCommit() && AccountFlat()) ConfirmTrade();
                 else ExitDecision("awaiting flat account, closing orders and executions");
                 return;
@@ -7254,7 +7404,12 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 else Hold("watchdog error: " + e.Message);
                 return false;
             }
-            finally { watching = false; }
+            finally
+            {
+                watching = false;
+                // The news deadline must dispatch before telemetry does any I/O.
+                TelFlushSafety();
+            }
         }
 
         private string SavedLoss()
@@ -7405,6 +7560,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 lock (cashLock)
                 {
                     if (terminating || reconnectGeneration == lossGeneration) return;
+                    TelQueueSafety("RECONNECT", "ServicesUp");
                     reconnectGeneration = lossGeneration;
                     reconnectCash = eventCash;
                     freshOrder = freshPosition = changedCash = false;
@@ -7418,6 +7574,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             lock (cashLock)
             {
                 if (terminating) return;
+                if (!disconnected || reconnectGeneration != 0) TelQueueSafety("DISCONNECT", "ServicesDown");
                 disconnected = true;
                 interruptedEntry |= entryActive && pen;
                 ++lossGeneration;
@@ -7498,7 +7655,11 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
 
         private void LoseOwnership(string reason)
         {
-            lock (holdLock) ownershipLost = true;
+            lock (holdLock)
+            {
+                if (!ownershipLost) TelQueueSafety("RECOVERY", "OwnershipLost");
+                ownershipLost = true;
+            }
             Hold(reason);
         }
 
@@ -7507,6 +7668,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             lock (holdLock)
             {
                 if (!faults.Add(reason)) return;
+                TelQueueSafety("HOLD", held ? "AdditionalFault" : "Latched");
                 if (held) faultLog.Enqueue("additional safety fault: " + reason);
                 else
                 {
@@ -7527,6 +7689,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 faultLog.Clear();
             }
             foreach (string line in items) Note(line);
+            TelFlushSafety();
         }
 
         private void Hold(string reason)
@@ -7545,12 +7708,423 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             return best != DateTime.MinValue && month.Year == Instrument.Expiry.Year && month.Month == Instrument.Expiry.Month;
         }
 
+        // ---------- TELEMETRY_V1: write-only observations, never evidence for a trading decision ----------
+        // The strategy files must each compile on their own. Keep the wire writer identical.
+        private volatile bool telReady, telSessionLogged;
+        private double telSignalPrice, telRoomBefore, telYardstick, telExpectedValue;
+        private double telMfeTicks, telMaeTicks, telHigh, telLow;
+        private DateTime telSubmitUtc, telFirstFillUtc, telLastFillUtc, telExitUtc;
+        private int telEntryFillCount, telExpectedQty, telTrades, telBlocked, telHolds;
+        private double telRoomStart, telDayYardstick, telOpeningWidth;
+        private HashSet<string> telSeen;
+        private System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<string, string>> telSafety;
+        private struct SignalLimit
+        {
+            public string Reason;
+            public int Intended, Capped;
+        }
+
+        private sealed class SignalObservation
+        {
+            public int Type, Side, Intended;
+            public DateTime Date, Bar;
+            public double Price, Room, Yardstick, Pnl;
+            public bool Submitted, Blocked;
+            public readonly List<SignalLimit> Limits = new List<SignalLimit>(3);
+        }
+        private SignalObservation telSignal;
+
+        private void TelStart()
+        {
+            try
+            {
+                if (BacktestChain || State != State.Realtime) return;
+                telSafety = new System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<string, string>>();
+                telReady = true;
+                TelNewSession(xi - dayPnl);
+            }
+            catch { }
+        }
+
+        // Only fixed labels and a validated strategy-generated signal may reach the string branch.
+        // Do not forward account data, provider IDs, exception messages or free-form HOLD reasons.
+        private void TelEmit(string name, DateTime date, params object[] fields)
+        {
+            try
+            {
+                if (!telReady || BacktestChain || State != State.Realtime || date == DateTime.MinValue) return;
+                var b = new StringBuilder(640);
+                b.Append("{\"v\":1,\"event\":\"").Append(name).Append("\",\"ts\":\"")
+                    .Append(DateTime.UtcNow.ToString("O", Inv)).Append("\",\"tradingDate\":\"")
+                    .Append(date.ToString("yyyy-MM-dd", Inv)).Append("\",\"bot\":\"FastFunded50K_MFFU\",\"build\":\"v1\"");
+                for (int i = 0; i < fields.Length; i += 2)
+                {
+                    b.Append(",\"").Append((string)fields[i]).Append("\":");
+                    object value = fields[i + 1];
+                    if (value == null) b.Append("null");
+                    else if (value is string label) b.Append('"').Append(label).Append('"');
+                    else if (value is int count) b.Append(count.ToString(Inv));
+                    else
+                    {
+                        double number = (double)value;
+                        b.Append(Finite(number) ? number.ToString("0.#########", Inv) : "0");
+                    }
+                }
+                string json = b.Append('}').ToString();
+                Note("TELEMETRY_V1 " + json);
+            }
+            catch { }
+        }
+
+        private void TelNewSession(double openingProfit)
+        {
+            try
+            {
+                if (!telReady || BacktestChain) return;
+                telSeen = new HashSet<string>(StringComparer.Ordinal);
+                telTrades = telBlocked = telHolds = 0;
+                telRoomStart = openingProfit - floorRel;
+                telDayYardstick = yardstick;
+                telOpeningWidth = vDate == botDate ? Math.Max(0, openingHigh - openingLow) : 0;
+            }
+            catch { }
+        }
+
+        private void TelEndSession(DateTime next)
+        {
+            try
+            {
+                if (!telReady || BacktestChain || next <= lastEodDate) return;
+                TelEmit("session_eod", lastEodDate, "yardstick", telDayYardstick, "orWidthPts", telOpeningWidth,
+                    "roomStart", telRoomStart, "roomEnd", Math.Min(xi, confirmedProfit) - floorRel,
+                    "floorRel", floorRel, "confirmedProfit", confirmedProfit, "modelProfit", xi,
+                    "driftUSD", confirmedProfit - xi, "dayPnl", dayPnl, "tradesCount", telTrades,
+                    "blockedCount", telBlocked, "holdCount", telHolds);
+            }
+            catch { }
+        }
+
+        // Worker callbacks already publish faults for the strategy thread. Never print or do I/O
+        // while publishing under the cash, manual-switch or HOLD locks.
+        private void TelQueueSafety(string kind, string detail)
+        {
+            try
+            {
+                if (telReady && !BacktestChain)
+                    telSafety.Enqueue(new KeyValuePair<string, string>(kind, detail));
+            }
+            catch { }
+        }
+
+        private void TelFlushSafety()
+        {
+            try
+            {
+                if (!telReady || BacktestChain) return;
+                while (telSafety.TryDequeue(out var item))
+                {
+                    if (item.Key == "HOLD") telHolds++;
+                    TelEmit("safety_event", botDate, "kind", item.Key, "detail", item.Value);
+                }
+            }
+            catch { }
+        }
+
+        private void TelResetTrade()
+        {
+            try
+            {
+                telSubmitUtc = telFirstFillUtc = telLastFillUtc = telExitUtc = DateTime.MinValue;
+                telEntryFillCount = telExpectedQty = 0;
+                telSignalPrice = telRoomBefore = telYardstick = telExpectedValue = 0;
+                telMfeTicks = telMaeTicks = telHigh = telLow = 0;
+                telNews = false;
+            }
+            catch { }
+        }
+
+        private void TelCapturePrice()
+        {
+            try { telSignalPrice = telSignal != null ? telSignal.Price : Close[0]; }
+            catch { }
+        }
+
+        private void TelSubmit()
+        {
+            try
+            {
+                if (!telReady || BacktestChain) return;
+                telSubmitUtc = DateTime.UtcNow;
+                telRoomBefore = x - floorRel;
+                telYardstick = yardstick;
+                if (telSignal != null) telSignal.Submitted = true;
+            }
+            catch { }
+        }
+
+        // Sample only completed primary bars while exposed. Rebase extrema to the entry VWAP
+        // as additional partial fills arrive. Include actual executions on intra-bar closes.
+        private void TelObserve(double high, double low)
+        {
+            try
+            {
+                if (Finite(high) && high > 0) telHigh = Math.Max(telHigh, high);
+                if (Finite(low) && low > 0) telLow = telLow == 0 ? low : Math.Min(telLow, low);
+                if (TickSize <= 0 || telHigh <= 0 || telLow <= 0) return;
+                telMfeTicks = Math.Max(0, pSide * ((pSide > 0 ? telHigh : telLow) - epx) / TickSize);
+                telMaeTicks = Math.Max(0, pSide * (epx - (pSide > 0 ? telLow : telHigh)) / TickSize);
+            }
+            catch { }
+        }
+
+        private void TelBar()
+        {
+            try
+            {
+                if (!telReady || BacktestChain || State != State.Realtime) return;
+                if (botDate == lastEodDate)
+                {
+                    telDayYardstick = yardstick;
+                    if (vDate == botDate) telOpeningWidth = Math.Max(0, openingHigh - openingLow);
+                }
+                if (entryActive && filledQty > exitQty && !tradeBooked) TelObserve(High[0], Low[0]);
+            }
+            catch { }
+        }
+
+        private void TelFill(DateTime time, double price, int quantity, CloseState closing, Order order)
+        {
+            try
+            {
+                if (!telReady || BacktestChain) return;
+                DateTime utc = time.Kind == DateTimeKind.Utc ? time :
+                    TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(time, DateTimeKind.Unspecified), barTimeZone);
+                if (closing == null)
+                {
+                    if (++telEntryFillCount == 1 || utc < telFirstFillUtc) telFirstFillUtc = utc;
+                    if (utc > telLastFillUtc) telLastFillUtc = utc;
+                }
+                else
+                {
+                    if (utc > telExitUtc) telExitUtc = utc;
+                    // Use the specific OCO leg for split exits, or the bid/ask already validated
+                    // by the dispatch path. Never query a quote or commission for telemetry.
+                    OrderObservation terms = closing.Terms ?? closing.DrillTerms;
+                    double expected = closing.Name == "Stop loss" ? (terms?.Stop ?? order.StopPrice) :
+                        closing.Name == "Profit target" ? (terms?.Limit ?? order.LimitPrice) : closing.TelQuote;
+                    if (Finite(expected) && expected > 0)
+                    {
+                        telExpectedValue += quantity * expected;
+                        telExpectedQty += quantity;
+                    }
+                }
+                TelObserve(price, price);
+            }
+            catch { }
+        }
+
+        private void TelTrade(double gross, double cost)
+        {
+            try
+            {
+                if (!telReady || BacktestChain || filledQty <= 0) return;
+                telTrades++;
+                double entry = entryValue / filledQty, exit = exitValue / filledQty;
+                double signal = telSignalPrice > 0 && Finite(telSignalPrice) ? telSignalPrice : entry;
+                // A weighted benchmark requires a captured price for every exit fill.
+                double? expectedExit = telExpectedQty == filledQty && Finite(telExpectedValue)
+                    ? telExpectedValue / filledQty : (double?)null;
+                double? fees = reportedFees;
+                if (VerifiedRoundTurn < 0 && !(Finite(reportedFees) && reportedFees > 0))
+                    fees = null;
+                else if (CashOnly || !Finite(reportedFees))
+                    fees = VerifiedRoundTurn * filledQty;
+                string reason = lastExitName == "Stop loss" ? "StopLoss" : lastExitName == "Profit target" ? "ProfitTarget" :
+                    lastExitName == "Exit on session close" ? "SessionClose" : telNews ? "NewsFlatten" : "FPX";
+                string signalId = System.Text.RegularExpressions.Regex.IsMatch(entryName ?? "",
+                    @"\AFP[LS][0-9]+(?:_[0-9a-f]{32})?\z") ? entryName : (pSide > 0 ? "FPL" : "FPS");
+                DateTime first = telFirstFillUtc == DateTime.MinValue ? telSubmitUtc : telFirstFillUtc;
+                TelEmit("trade_complete", pendingTradingDate,
+                    "slot", pType == 2 ? "VORB" : pType == 3 ? "VBreak2" : pType == 4 ? "Drill" : "Night",
+                    "side", pSide > 0 ? "LONG" : "SHORT", "entrySignal", signalId,
+                    "qtyRequested", pN, "qtyFilled", filledQty, "fillCount", telEntryFillCount,
+                    "entrySpanMs", Math.Max(0, (telLastFillUtc - first).TotalMilliseconds),
+                    "signalPrice", signal, "avgEntryPrice", entry, "entrySlipTicks", pSide * (entry - signal) / TickSize,
+                    "exitReason", reason, "expectedExitPrice", expectedExit, "avgExitPrice", exit,
+                    "exitSlipTicks", pSide * (expectedExit - exit) / TickSize,
+                    "mfeTicks", telMfeTicks, "maeTicks", telMaeTicks, "grossUSD", gross, "actualFeeUSD", fees ?? -1,
+                    "modeledFeeUSD", cost, "netActualUSD", gross - fees, "netModeledUSD", gross - cost,
+                    "driftUSD", cost - fees, "holdSeconds", Math.Max(0, (telExitUtc - first).TotalSeconds),
+                    "yardstick", telYardstick, "roomBefore", telRoomBefore, "stopTicks", pSt, "targetTicks", pTg);
+            }
+            catch { }
+        }
+
+        // Snapshot the unconstrained risk size even when an earlier gate vetoes sizing.
+        // Only the existing strategy gates determine which limits were actually applied.
+        private void TelBeginSignal(int type, int side, double nativeStop, DateTime date)
+        {
+            try
+            {
+                telSignal = null;
+                if (!telReady || BacktestChain || State != State.Realtime || (type != 2 && type != 3)) return;
+                var s = new SignalObservation { Type = type, Side = side, Date = date, Bar = Time[0],
+                    Price = Close[0], Room = x - floorRel, Yardstick = yardstick, Pnl = dayPnl };
+                telSignal = s;
+                double pv = Instrument.MasterInstrument.PointValue;
+                double native = type == 2 ? nativeStop : side > 0 ? VbLongSL : VbShortSL;
+                double share = type == 2 ? fShareOpen : fShareMid;
+                double risk = Math.Min(native, Math.Floor(share * yardstick / TickSize + 1e-9)) * TickSize * pv;
+                double size = Math.Floor((floorRel >= FloorLock ? fRiskFrac2 : fRiskFrac) * s.Room / risk);
+                if (fMin1 && size < 1 && risk <= .20 * s.Room) size = 1;
+                if (risk > 0 && Finite(risk)) s.Intended = (int)Math.Min(int.MaxValue, Math.Max(0, size));
+            }
+            catch { }
+        }
+
+        private void TelLimit(string reason, double capped = 0, double intended = -1)
+        {
+            try
+            {
+                var s = telSignal;
+                if (s == null || BacktestChain) return;
+                foreach (var prior in s.Limits) if (prior.Reason == reason) return;
+                if (capped <= 0) s.Blocked = true;
+                s.Limits.Add(new SignalLimit { Reason = reason, Intended = intended < 0 ? s.Intended : (int)intended,
+                    Capped = (int)Math.Max(0, capped) });
+            }
+            catch { }
+        }
+
+        private void TelSize(double size, double roomLimit)
+        {
+            try
+            {
+                if (telSignal == null || BacktestChain) return;
+                if (telSignal.Intended > MaxMicros) TelLimit("MaxMicrosCap", MaxMicros);
+                if (size < 1 || roomLimit < 1) TelLimit("FloorCap", 0, size);
+                else if (roomLimit < size) TelLimit("FloorCap", roomLimit, size);
+            }
+            catch { }
+        }
+
+        // Defer diagnostics until any managed order call has returned. A cap can coexist
+        // with a subsequent veto. Deduplicate by session, slot, bar and reason, not side.
+        private void TelEndSignal()
+        {
+            try
+            {
+                var s = telSignal;
+                if (s == null || BacktestChain) return;
+                if (!s.Submitted && !s.Blocked)
+                    TelLimit(held || manualHold ? "HoldActive" : status == "REPLACE" || status == "STUCK" ?
+                        "AbandonBelowRoom" : status == "FAILED" ? "FloorCap" :
+                        (authorizedOnly || DrillOnly) ? "DrillOnly" : "Other");
+                telSignal = null;
+                foreach (var limit in s.Limits)
+                {
+                    string key = s.Date.Ticks.ToString(Inv) + "/" + s.Type.ToString(Inv) + "/" +
+                        s.Bar.Ticks.ToString(Inv) + "/" + limit.Reason;
+                    if (!telSeen.Add(key)) continue;
+                    telBlocked++;
+                    TelEmit("signal_blocked", s.Date, "slot", s.Type == 2 ? "VORB" : "VBreak2",
+                        "side", s.Side > 0 ? "LONG" : "SHORT", "reason", limit.Reason, "signalPrice", s.Price,
+                        "yardstick", s.Yardstick, "room", s.Room, "dayPnl", s.Pnl,
+                        "intendedQty", limit.Intended, "cappedQty", limit.Capped);
+                }
+            }
+            catch { }
+        }
+
+        private bool telNews;
+
+        private void TelNewsExit(string reason)
+        {
+            try
+            {
+                if (!telReady || BacktestChain || telNews || !entryActive || tradeBooked) return;
+                // A late audit can miss the entire window but still hit the news-clamped deadline.
+                if (reason != "MFFU Tier-1 news blackout" &&
+                    !(reason.StartsWith("scheduled CT deadline ", StringComparison.Ordinal) &&
+                      EnforceTier1NewsBlackout && Tier1Window(liveExitDeadline, false, out _))) return;
+                telNews = true;
+                TelQueueSafety("NEWS_FLATTEN", "Tier1");
+            }
+            catch { }
+        }
+
+        private void TelExitQuote(CloseState sent, double quote)
+        {
+            try { sent.TelQuote = quote; }
+            catch { }
+        }
+
+        private void TelShortSignal(int type, int side, double stop, DateTime date)
+        {
+            try
+            {
+                if (!telReady || BacktestChain) return;
+                TelBeginSignal(type, side, stop, date);
+                TelLimit("ShortenedSession");
+                TelEndSignal();
+            }
+            catch { }
+        }
+
+        // Shortened sessions do not run the order-producing VORB path. Observe the same
+        // breakout and delayed-candle rules using separate state, never the order flags.
+        private DateTime telBreakoutDate;
+        private int telPendingMinute, telPendingSide;
+        private bool telPendingCandle;
+
+        private void TelShortVorb(int minute, int m)
+        {
+            try
+            {
+                if (!telReady || BacktestChain || history.Count != HistoryLength) return;
+                int side;
+                if (telBreakoutDate == vDate)
+                {
+                    if (minute != telPendingMinute) return;
+                    side = telPendingSide;
+                    if (telPendingCandle && side * (Close[0] - Open[0]) > 0) side = -side;
+                    telPendingMinute = -1;
+                }
+                else
+                {
+                    if (minute % 15 != 0 || minute < SignalFirst || minute > SignalLast || quarterCloses.Count == 0) return;
+                    side = BreakoutSide(minute, Close[0] / quarterCloses.Peek() - 1, out int delay);
+                    if (side == 0) return;
+                    telBreakoutDate = vDate;
+                    telPendingMinute = minute + delay;
+                    telPendingSide = side;
+                    telPendingCandle = delay == 1;
+                    if (delay > 0) return;
+                }
+                if (m + 1 >= OpenFirstFill && m + 1 < OpenLastFill)
+                    TelShortSignal(2, side, AbsoluteOffsetTicks(-side * Math.Min(100, (openingHigh - openingLow) * 1.25)), vDate);
+            }
+            catch { }
+        }
+
         private void Note(string text)
         {
             string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + text;
             Print("FastFunded50K_MFFU " + line);
             if (liveLogPath != null)
             {
+                if (text.StartsWith("TELEMETRY_V1 ", StringComparison.Ordinal))
+                {
+                    // A telemetry write failure must never enter the mandatory log's HOLD path.
+                    try
+                    {
+                        // Fleet's startup grammar lasts through BeginDay, after awaitingCash clears.
+                        string prefix = telSessionLogged ? "waiting: " : "no entry: CT session awaiting validation, ";
+                        File.AppendAllText(liveLogPath, line.Insert(24, prefix) + Environment.NewLine);
+                    }
+                    catch { }
+                    return;
+                }
                 try { File.AppendAllText(liveLogPath, line + Environment.NewLine); }
                 catch (Exception e)
                 {

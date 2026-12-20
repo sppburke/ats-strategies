@@ -49,6 +49,7 @@ def profile(alias="lucid_e1", route="cash"):
     funded = "_f" in alias
     bot = ("FastFunded50K" if funded else "FastEval50K") + ("_MFFU" if mffu else "")
     rithmic = firm == "boxcar"
+    turn = 1 if rithmic else (1.90 if mffu else 1.88)
     c = dict(
         alias=alias,
         firm=firm,
@@ -59,14 +60,14 @@ def profile(alias="lucid_e1", route="cash"):
         revision=1,
         contract="MNQ 03-27",
         binding="b" * 32,
-        turn=1 if rithmic else 1.88,
+        turn=turn,
         maxMicros=30 if mffu else 40,
         build="v1" if mffu else ("v7" if funded else "v46"),
         loadedMvid=MVID,
         diskMvid=DISK,
-        cash=(-1 if route == "execution" else 0.5) if rithmic else 0.94,
+        cash=-1 if route == "execution" else turn / 2,
         dllSha256="c" * 64,
-        sourceSha256="d" * 64,
+        sourceSha256=fleet.SOURCES[bot][1],
         abandon=300,
         reopen="",
         age=30,
@@ -82,7 +83,7 @@ def profile(alias="lucid_e1", route="cash"):
     return c
 
 
-def request(c=None, now=NOW, trade=False, burst_ms=5, delay_ms=1000):
+def request(c=None, now=NOW, trade=False, burst_ms=5, delay_ms=1000, single=False):
     c = c or profile()
     funded = "Funded" in c["bot"]
     bot, turn = c["bot"], c["turn"]
@@ -148,8 +149,9 @@ def request(c=None, now=NOW, trade=False, burst_ms=5, delay_ms=1000):
     if trade:
         sig = "FPL1_" + "1" * 32
         t = start + timedelta(hours=1)
-        fee = 0.5 if c["cash"] == -1 else 0
-        parts = [0.5] if turn == 1 else [0.20, 0.14, 0.30, 0.30]
+        fee = turn / 2 if c["cash"] == -1 else 0
+        entry = fee or c["cash"]
+        parts = [entry] if single or turn != 1.88 else [0.20, 0.14, 0.30, 0.30]
         note(t, f"recovery marker installed for {sig}, entry cutoff CT {DAY}T10:30:00")
         note(
             t,
@@ -193,12 +195,15 @@ def request(c=None, now=NOW, trade=False, burst_ms=5, delay_ms=1000):
             f"cash expected {50020 - turn:.2f} from 50000.00, gross 20.00, modeled net 18.00, execution fees {fee * 2}, execution sequence {seq}",
         )
         note(t, f"closed long 1 micros, 25000 -> 25010 (Profit target), model 18.00, daily 18.00 on {DAY}")
-        for part in parts:
+        for part in ([turn - entry] if len(parts) == 1 else parts):
             post(500, -part)
         post(1000, 20)
         t += timedelta(seconds=1)
         note(t, f"cash observed {cash:.2f}, update {cash:.2f} sequence {seq}, pre-trade sequence 0")
-        note(t, f"cash confirmed {cash:.2f}, real profit {20 - turn:.2f}, model 18.00, sizing 18.00")
+        note(
+            t,
+            f"cash confirmed {cash:.2f}, real profit {20 - turn:.2f}, model 18.00, sizing {min(18, 20 - turn):.2f}",
+        )
         note(t, f"retired {sig}, flat and cleaned up, recovery marker cleared, status trading")
 
     record = dict(
@@ -243,7 +248,7 @@ def verification(c):
         host=c["host"],
         firm=c["firm"],
         feed=c["feed"],
-        revision=1,
+        revision=c["revision"],
         roster=[{k: c[k] for k in ("alias", "binding", "bot", "profileSha256")}],
         sources=[dict(bot=c["bot"], build=c["build"], sha256=c["sourceSha256"])],
         dllSha256=c["dllSha256"],
@@ -253,6 +258,54 @@ def verification(c):
 
 
 class ReplayTests(unittest.TestCase):
+    def test_mffu_eval_operational_limits(self):
+        d = request(profile("mffu_e1"))
+        fields = ", EvalRiskFrac 0.25, DailyTargetCap 875, DailyEntryStop 650, MaxEntriesPerSlot 1"
+        for risk, cap, stop, slots, valid in (
+            (1, 150, 0, 1, True),
+            (0.5, 890, 890, 2, True),
+            (0, 875, 650, 1, False),
+            (1.01, 875, 650, 1, False),
+            (1, 149.99, 0, 1, False),
+            (1, 890.01, 0, 1, False),
+            (1, 875, -0.01, 1, False),
+            (1, 875, 875.01, 1, False),
+            (1, 875, 500, 0, False),
+            (1, 875, 500, 1.5, False),
+        ):
+            settings = f", EvalRiskFrac {risk}, DailyTargetCap {cap}, DailyEntryStop {stop}, MaxEntriesPerSlot {slots}"
+            with self.subTest(settings=settings):
+                candidate = dict(d, log=d["log"].replace(fields, settings))
+                if valid:
+                    self.assertEqual(replay.replay(candidate)["issues"], [])
+                else:
+                    self.assert_rejected(candidate)
+        for bad in ("", fields * 2, fields.replace("EvalRiskFrac", "Risk"), fields.replace("0.25", "NaN")):
+            self.assert_rejected(dict(d, log=d["log"].replace(fields, bad)))
+
+    def assert_rejected(self, candidate):
+        try:
+            result = replay.replay(candidate)
+        except ValueError:
+            return
+        self.assertTrue(result["issues"])
+
+    def test_mffu_news_covers_trading_day(self):
+        # At Sunday reopen the calendar must already cover Monday.
+        now = datetime(2026, 12, 20, 17, 1, tzinfo=CT)
+        d = request(profile("mffu_f1"), now=now)
+        valid = (
+            d["log"]
+            .replace(DAY + " 08:00", "2026-12-20 17:00")
+            .replace("56 distinct", "12 distinct")
+            .replace("2027-12-31", DAY)
+        )
+        self.assertEqual(replay.replay(dict(d, log=valid))["issues"], [])
+        for bad in ("2020-01-01", "2026-12-20", "2027-02-29"):
+            self.assert_rejected(dict(d, log=valid.replace("valid through " + DAY, "valid through " + bad)))
+        for old, replacement in (("12 distinct", "11 distinct"), ("pad 5", "pad 2"), ("pad 5", "pad 31")):
+            self.assert_rejected(dict(d, log=valid.replace(old, replacement)))
+
     def test_all_bots_and_expiries(self):
         for firm in fleet.FEEDS:
             for phase in "ef":
@@ -313,7 +366,7 @@ class ReplayTests(unittest.TestCase):
                     log = d["log"].replace("waiting for confirmed cash", status)
                     wire = replay.replay(dict(d, log=log))
                     self.assertEqual(wire["issues"], [])
-                    self.assertEqual(wire["measuredFeePerSideUSD"], 0.94)
+                    self.assertEqual(wire["measuredFeePerSideUSD"], d["turn"] / 2)
 
         d, first = delayed(profile())
         self.assertEqual(replay.replay(d)["issues"], [])
@@ -333,7 +386,7 @@ class ReplayTests(unittest.TestCase):
             self.assertTrue(replay.replay(dict(d, log=invalid))["issues"])
         early, first = delayed(profile(), now=datetime(2026, 12, 21, 8, 0, 15, tzinfo=CT))
         early["log"] = early["log"].replace(first, "")
-        self.assertEqual(replay.replay(early)["issues"], [])
+        self.assertEqual(replay.replay(early)["issues"], ["PENDING_CASH"])
 
     def test_position_account_recovery(self):
         d = request(trade=True)
@@ -385,9 +438,50 @@ class ReplayTests(unittest.TestCase):
         d["log"] = d["log"].replace("commission 0.5", "commission 0")
         self.assertTrue(replay.replay(d)["issues"])
 
+    def test_verified_fee_routes_all_firms(self):
+        for firm in fleet.FEEDS:
+            for route in ("cash", "execution"):
+                c = profile(f"{firm}_f1", route)
+                if firm == "lucid" and route == "execution":
+                    c["turn"] = 1
+                c["profileSha256"] = fleet.profile_hash(c)
+                with self.subTest(firm=firm, route=route):
+                    d = request(c, trade=True, single=True)
+                    w = replay.replay(d)
+                    self.assertEqual(w["issues"], [])
+                    self.assertEqual(w["measuredFeePerSideUSD"], c["turn"] / 2)
+                    self.assertEqual(fleet.validate_state(w, c, "close", NOW), set())
+                    with self.assertRaisesRegex(fleet.Invalid, "FEE"):
+                        fleet.validate_state(dict(w, measuredFeePerSideUSD=0.93), c, "close", NOW)
+                    # A single exit update can combine the exit fee and gross settlement.
+                    combined = "".join(
+                        row for row in d["log"].splitlines(True) if "USD CashValue #2 " not in row
+                    )
+                    combined = combined.replace("CashValue #3", "CashValue #2").replace(
+                        "sequence 3,", "sequence 2,"
+                    )
+                    self.assertEqual(replay.replay(dict(d, log=combined))["issues"], [])
+                    d["profile"]["cashOnlyEntryPerMicro"] = -1 if route == "cash" else c["turn"] / 2
+                    self.assert_rejected(d)
+        for cash in (-1, 1.45):
+            c = dict(profile(), turn=2.90, cash=cash)
+            c["profileSha256"] = fleet.profile_hash(c)
+            w = replay.replay(request(c, trade=True, single=True))
+            self.assertEqual(fleet.validate_state(w, c, "close", NOW), set())
+        c = dict(profile(), cash=0.95)
+        d = request(c, trade=True, single=True)
+        self.assertEqual(replay.replay(d)["issues"], [])
+        # The same round turn with the wrong entry debit still fails.
+        d["profile"]["cashOnlyEntryPerMicro"] = 0.94
+        self.assert_rejected(d)
+
     def test_net_only_execution_settlement(self):
-        c = profile("boxcar_e1", "execution")
-        d = request(c, trade=True)
+        for firm in fleet.FEEDS:
+            with self.subTest(firm=firm):
+                self.check_net_settlement(profile(f"{firm}_e1", "execution"))
+
+    def check_net_settlement(self, c):
+        d = request(c, trade=True, single=True)
         rows = [
             line
             for line in d["log"].splitlines(True)
@@ -399,12 +493,18 @@ class ReplayTests(unittest.TestCase):
             .replace("USD CashValue #3", "USD CashValue #1")
             .replace("sequence 3,", "sequence 1,")
         )
-        self.assertEqual(replay.replay(d)["issues"], [])
-        d["log"] = d["log"].replace("#1 50019.00", "#1 50020.00")
+        w = replay.replay(d)
+        self.assertEqual(fleet.validate_state(w, c, "close", NOW), set())
+        d["log"] = d["log"].replace(f"#1 {50020 - c['turn']:.2f}", "#1 50020.00")
         self.assertTrue(replay.replay(d)["issues"])
 
     def test_calibration_hold_is_private_evidence_only(self):
-        for c in (profile(), profile("boxcar_e1"), profile("boxcar_e1", "execution")):
+        for c in (
+            profile(),
+            profile("boxcar_e1"),
+            profile("boxcar_e1", "execution"),
+            profile("mffu_e1", "execution"),
+        ):
             d = request(c, trade=True)
             d["profile"].update(
                 verifiedRoundTurn=-1, cashOnlyEntryPerMicro=-1, maxMicros=1, stage2ReopenCT=DAY + "T07:00"
@@ -428,7 +528,7 @@ class ReplayTests(unittest.TestCase):
             log.append(log[-1][:24] + replay.COMMISSION_HOLD)
             d["log"] = (
                 ("\n".join(log) + "\n")
-                .replace("MaxMicros 40", "MaxMicros 1")
+                .replace(f"MaxMicros {c['maxMicros']}", "MaxMicros 1")
                 .replace(
                     f"fees per micro={c['turn']}", "fees per micro=unknown, first fill requires reconciliation"
                 )
@@ -640,6 +740,32 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertIn("PASS inventory", proc.stdout)
 
+    def test_installed_sources_independent_of_active_roster(self):
+        for firm in fleet.FEEDS:
+            for phase, other in (("f", "e"), ("e", "f")):
+                c = profile(f"{firm}_{phase}1")
+                group = {c["alias"]: c}
+                v = verification(c)
+                active = v["sources"][0]
+                extra = verification(profile(f"{firm}_{other}1"))["sources"][0]
+                foreign = verification(profile("lucid_e1" if firm == "mffu" else "mffu_e1"))["sources"][0]
+                with self.subTest(alias=c["alias"]):
+                    fleet.verify(v, group)
+                    fleet.verify(dict(v, sources=[extra, active]), group)
+                    for sources in (
+                        [extra],
+                        [active, extra, extra],
+                        [active, foreign],
+                        [active, dict(extra, bot="Unknown")],
+                        [active, dict(extra, build="v99")],
+                        [active, dict(extra, sha256="d" * 64)],
+                        [dict(active, sha256="d" * 64), extra],
+                    ):
+                        with self.assertRaisesRegex(fleet.Invalid, "BINARY"):
+                            fleet.verify(dict(v, sources=sources), group)
+                    with self.assertRaises(ValueError):
+                        fleet.verify(dict(v, roster=[], sources=[active, extra]), group)
+
     def test_verify_and_continuity(self):
         c = profile()
         v = verification(c)
@@ -748,7 +874,7 @@ class ContractTests(unittest.TestCase):
             root = Path(tmp)
             ok, msg = fleet.check(root, profiles, set(), "midday", None, 0)
             self.assertTrue(ok, msg)
-            previous = fleet.prior_states(root, profiles)
+            previous, _ = fleet.prior_states(root, profiles)
             waves = [36, 29, 20, 10, 0]  # first two audits age from 1s at fetch to 37s at decision
             ok, msg = fleet.check(root, profiles, set(), "close", None, 0)
             self.assertFalse(ok)
@@ -758,7 +884,7 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(summary["hedge"], "UNKNOWN")
             self.assertEqual(summary["totals"]["confirmedProfit"], 0)
             self.assertIsNone(summary["totals"]["drawdown"])
-            updated = fleet.prior_states(root, profiles)
+            updated, _ = fleet.prior_states(root, profiles)
             for alias in ("lucid_e1", "lucid_e2", "lucid_e3"):
                 self.assertEqual(summary["problems"][alias], ["STALE"])
                 self.assertNotIn(alias, summary["accounts"])
@@ -875,7 +1001,6 @@ class TransportTests(unittest.TestCase):
             PRIVATE_HOST="fixture.invalid",
             ABSOLUTE_SSH_KEY=self.lab / "key",
             ABSOLUTE_KNOWN_HOSTS=self.lab / "hosts",
-            SOURCE_SHA256="d" * 64,
             HOST_DLL_SHA256="c" * 64,
             LOADED_MVID=MVID,
             DISK_MVID=DISK,
@@ -938,8 +1063,8 @@ sys.exit(f.main(sys.argv[1:]))
         path.write_text(data)
         path.chmod(mode)
 
-    def check_slot(self, *args, now=NOW, offset=0, rc=0, **extra):
-        d = request(now=now)
+    def check_slot(self, *args, now=NOW, offset=0, rc=0, sample=None, **extra):
+        d = sample or request(self.c, now=now)
         d["since"] = offset
         w = replay.replay(d)
         self.put(self.lab / "wire", json.dumps(w))
@@ -952,6 +1077,194 @@ sys.exit(f.main(sys.argv[1:]))
         if rc != 75:
             self.assertEqual(len(result.stdout.splitlines()), 1)
         return result.stdout.strip()
+
+    def test_profile_fee_and_stage_limits(self):
+        env = fleet.parse_env(self.env_path)
+        for firm in fleet.FEEDS:
+            c = profile(f"{firm}_e1")
+            enrollment = {k: c[k] for k in ("host", "binding", "history")}
+            env.update(
+                FIRM=firm,
+                FEED=c["feed"],
+                BOT=c["bot"],
+                LIVE_EXPECTED_BUILD=c["build"],
+                LIVE_EXPECTED_SOURCE_SHA256=c["sourceSha256"],
+            )
+            for stage, size, turn, cash, valid in (
+                ("verified", 1, c["turn"], c["cash"], True),
+                ("verified", 1, c["turn"], -1, True),
+                ("verified", 1, 1, -1, True),
+                ("verified", 1, 2.90, 1.44, True),
+                ("verified", 1, 2.91, -1, False),
+                ("verified", 1, 1.90, 0.93, False),
+                ("verified", 1, 1, 1.01, False),
+                ("verified", 1, 1, -0.01, False),
+                ("verified", 1, 0, -1, False),
+                ("verified", 1, -1, -1, False),
+                ("calibrate", 1, -1, -1, True),
+                ("calibrate", 1, 1, -1, False),
+                ("observe", 1, -1, -1, True),
+                ("observe", 30, -1, -1, False),
+                ("observe", 30, c["turn"], c["cash"], False),
+                ("observe", 1, c["turn"], -1, False),
+                ("observe", 1, -1, 0, False),
+            ):
+                with self.subTest(firm=firm, stage=stage, size=size, turn=turn, cash=cash):
+                    env.update(
+                        STAGE=stage,
+                        LIVE_EXPECTED_MAX_MICROS=str(size),
+                        LIVE_EXPECTED_VERIFIED_FEE=str(turn),
+                        CASH_ONLY_ENTRY_PER_MICRO=str(cash),
+                        STAGE2_REOPEN_CT=DAY + "T07:00" if stage == "calibrate" else "",
+                    )
+                    if valid:
+                        actual = fleet.config(c["alias"], enrollment, env)
+                        self.assertEqual((actual["turn"], actual["cash"]), (turn, cash))
+                    else:
+                        with self.assertRaises(fleet.Invalid):
+                            fleet.config(c["alias"], enrollment, env)
+                        d = request(dict(c, stage=stage, maxMicros=size, turn=turn, cash=cash))
+                        with self.assertRaises(ValueError):
+                            replay.replay(d)
+
+    def test_four_bot_examples(self):
+        registry = json.loads((ROOT / "fleet_accounts.json.example").read_text())
+        pins = json.loads((ROOT / "profiles.json.example").read_text())
+        roster = json.loads((ROOT / "fleet.json.example").read_text())
+        base = fleet.parse_env(self.env_path)
+        sections = (ROOT / "alias.env.example").read_text().split("\n\n")
+        self.assertEqual(len(sections), 4)
+        for i, section in enumerate(sections, 1):
+            alias = re.search(r"# \[(\w+)\]", section)[1]
+            enrollment = roster["accounts"][alias]
+            host = enrollment["host"]
+            r, p = registry[host], pins[host]
+            account = r["accounts"][alias]
+            self.assertEqual(enrollment["binding"], account["binding"])
+            self.assertIn("BINDING=" + account["binding"], section)
+            env = base | dict(re.findall(r"^# (\w+)=(.*)$", section, re.M))
+            binding = enrollment["binding"] = f"{i:032x}"
+            enrollment["history"]["tradeDate"] = DAY
+            env.update(
+                BINDING=binding,
+                LIVE_SSH_HOST=host + ".invalid",
+                LIVE_EXPECTED_DLL_SHA256="c" * 64,
+                LIVE_EXPECTED_MVID=MVID,
+                DISK_MVID=DISK,
+            )
+            self.put(self.config / "fleet.d" / (alias + ".env"), text_fields(env))
+            self.assertEqual(env["BOT"], account["bot"])
+            self.assertEqual(env["STAGE"], account["stage"])
+            self.assertEqual(env["FIRM"], r["firm"])
+            self.assertEqual(env["FEED"], r["feed"])
+            self.assertEqual(env["CONTRACT"], r["contract"])
+            self.assertEqual(int(env["REVISION"]), r["revision"])
+            self.assertEqual(int(env["LIVE_EXPECTED_MAX_MICROS"]), p["profiles"][alias]["maxMicros"])
+            self.assertEqual(
+                float(env["LIVE_EXPECTED_VERIFIED_FEE"]), p["profiles"][alias]["verifiedRoundTurn"]
+            )
+            self.assertEqual(
+                float(env["CASH_ONLY_ENTRY_PER_MICRO"]), p["profiles"][alias]["cashOnlyEntryPerMicro"]
+            )
+            source = p["sources"][account["bot"]]
+            self.assertEqual((source["build"], source["sha256"]), fleet.SOURCES[account["bot"]])
+            self.assertEqual(env["LIVE_EXPECTED_SOURCE_SHA256"], source["sha256"])
+        self.put(self.config / "fleet.json", json.dumps(roster))
+        profiles, _, _, _ = fleet.load_roster(self.config)
+        self.assertEqual({c["bot"] for c in profiles.values()}, set(fleet.SOURCES))
+        for c in profiles.values():
+            self.assertFalse(fleet.validate_state(replay.replay(request(c, trade=True)), c, "close", NOW))
+
+    def test_pending_initial_cash_blocks_close(self):
+        d = request()
+        rows = d["log"].replace("08:00:00", "15:05:45").splitlines(True)
+        first = rows[5].replace("15:05:45", "15:05:58")
+        rows[5] = rows[5][:24] + "waiting for account cash\n"
+        rows[6] = rows[6].replace("status trading", "status waiting for confirmed cash")
+        d["log"] = "".join(rows)
+        msg = self.check_slot("close", sample=d, rc=1)
+        self.assertEqual(msg, "FLEET ATTENTION close 0/1 UNKNOWN lucid_e1=PENDING_CASH")
+        summary = json.loads(next(self.state.rglob("summary.json")).read_text())
+        self.assertFalse(summary["healthy"])
+        self.assertEqual(summary["accounts"], {})
+        self.assertEqual(json.loads((self.state / "enrollments.json").read_text()), {})
+        self.assertFalse(list(self.state.rglob("state.json")))
+        d["log"] += first
+        self.assertIn("OK close 1/1 CLEAR", self.check_slot("close", sample=d))
+        saved = json.loads(next(self.state.rglob("state.json")).read_text())
+        self.assertEqual(saved["history"]["tradeDate"], "2026-12-22")
+
+    def test_funded_transition_with_revision(self):
+        self.promote(revision=2)
+
+    def test_explicit_eval_retirement(self):
+        self.promote(retired={"lucid_e1": self.c["binding"]})
+        for alias, binding in (("lucid_e1", "a" * 32), ("lucid_e2", "b" * 32)):
+            reused = dict(profile(alias), binding=binding)
+            with self.assertRaisesRegex(fleet.Invalid, "ROSTER"):
+                fleet.prior_states(self.state, {"lucid_f1": self.c, alias: reused})
+        # A revision increase never silently discards a funded cursor.
+        with self.assertRaisesRegex(fleet.Invalid, "ROSTER"):
+            fleet.prior_states(self.state, {"lucid_e2": profile("lucid_e2")}, revision=2)
+
+    def promote(self, **authorization):
+        self.check_slot("midday", now=NOW - timedelta(minutes=1))
+        prior_path = next(self.state.rglob("state.json"))
+        prior = prior_path.read_bytes()
+        old = self.c
+        c = self.c = profile("lucid_f1")
+        c.update(binding="f" * 32, revision=2)
+        c["profileSha256"] = fleet.profile_hash(c)
+        env = fleet.parse_env(self.env_path)
+        env.update(
+            BOT=c["bot"],
+            BINDING=c["binding"],
+            REVISION="2",
+            LIVE_EXPECTED_BUILD=c["build"],
+            LIVE_EXPECTED_SOURCE_SHA256=c["sourceSha256"],
+        )
+        self.env_path.unlink()
+        self.put(self.config / "fleet.d/lucid_f1.env", text_fields(env))
+        path = self.config / "fleet.json"
+        roster = dict(
+            schema=2, shortened=[], accounts={"lucid_f1": {k: c[k] for k in ("host", "binding", "history")}}
+        )
+        v = verification(c)
+        v["sources"].extend(verification(old)["sources"])
+        self.put(self.lab / "verify", json.dumps(v))
+        # Neither deleting an eval nor naming the wrong binding authorizes retirement.
+        for bad in ({}, {"retired": {"lucid_e1": "a" * 32}}):
+            self.put(path, json.dumps(dict(roster, **bad)))
+            self.assertIn("ROSTER", self.check_slot("close", rc=1))
+        self.put(path, json.dumps(dict(roster, **authorization)))
+        self.assertEqual(self.check_slot("close"), "FLEET OK close 1/1 CLEAR")
+        self.assertEqual(self.calls.read_text().splitlines()[-1], "state lucid_f1 0")
+        self.assertEqual(prior_path.read_bytes(), prior)
+        index = json.loads((self.state / "enrollments.json").read_text())
+        self.assertEqual(index["retired"], {"lucid_e1": old["binding"]})
+        self.assertEqual(set(index["accounts"]), {"lucid_f1"})
+        self.assertEqual(index["accounts"]["lucid_f1"]["history"]["cycleNet"], 0)
+        if "revision" in authorization:
+            self.put(path, json.dumps(dict(roster, revision=1)))
+            self.assertIn("ROSTER", self.check_slot("close", rc=1))
+
+    def test_revision_preserves_continuing_alias(self):
+        self.check_slot("midday", now=NOW - timedelta(minutes=2))
+        path = next(self.state.rglob("state.json"))
+        previous = path.read_bytes()
+        self.c["revision"] = 2
+        self.c["profileSha256"] = fleet.profile_hash(self.c)
+        changed = dict(self.c, maxMicros=10)
+        changed["profileSha256"] = fleet.profile_hash(changed)
+        with self.assertRaisesRegex(fleet.Invalid, "IDENTITY"):
+            fleet.validate_cursor(json.loads(previous), changed)
+        self.put(self.lab / "verify", json.dumps(verification(self.c)))
+        self.put(self.env_path, self.env_path.read_text().replace("REVISION=1", "REVISION=2"))
+        roster = self.config / "fleet.json"
+        self.put(roster, json.dumps(dict(json.loads(roster.read_text()), revision=2)))
+        self.assertIn("PREFIX", self.check_slot("close", offset=0, rc=1))
+        self.assertEqual(path.read_bytes(), previous)
+        self.assertIn("OK close", self.check_slot("close", offset=8))
 
     def test_full_day_and_evidence(self):
         for index, (slot, h, m) in enumerate(

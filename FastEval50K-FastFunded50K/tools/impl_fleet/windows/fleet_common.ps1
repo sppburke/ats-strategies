@@ -128,10 +128,10 @@ function Assert-FleetProfile($Registry, $Alias, $Profile) {
     foreach ($v in $turn,$cash) { Assert-Fleet ($v -is [int] -or $v -is [decimal]) }
     if ($turn -eq -1) {
         Assert-Fleet ($a.stage -cne 'verified' -and $cash -eq -1 -and $Profile.maxMicros -eq 1)
-    } elseif ($Registry.feed -ceq 'rithmic') {
-        Assert-Fleet ($a.stage -cne 'calibrate' -and $turn -eq 1 -and ($cash -eq -1 -or $cash -eq 0.5d))
     } else {
-        Assert-Fleet ($a.stage -cne 'calibrate' -and $turn -eq 1.88d -and $cash -eq 0.94d)
+        Assert-Fleet ($a.stage -ceq 'verified' -and $turn -gt 0 -and $turn -le 2.90d)
+        Assert-Fleet ($cash -eq -1 -or ($cash -ge 0 -and $cash -le $turn -and
+            [Math]::Abs(2d * $cash - $turn) -le 0.02d))
     }
     if ($a.stage -ceq 'calibrate') {
         [void][datetime]::ParseExact($Profile.stage2ReopenCT, 'yyyy-MM-ddTHH:mm', [cultureinfo]::InvariantCulture)
@@ -183,7 +183,7 @@ function Get-FleetConfig {
     Assert-LocalPath $p.ntRoot
     Assert-LocalPath $p.python
     foreach ($bot in $p.sources.Keys) {
-        Assert-Fleet ($bot -cin $FleetBots.Keys)
+        Assert-Fleet ($bot -cin $FleetBots.Keys -and $bot.EndsWith('_MFFU') -eq ($r.firm -ceq 'mffu'))
         $s = $p.sources[$bot]
         Assert-Keys $s 'build sha256'
         Assert-Fleet ($s.build -cmatch '\Av[1-9][0-9]*\z' -and $s.sha256 -cmatch $FleetHashPattern)

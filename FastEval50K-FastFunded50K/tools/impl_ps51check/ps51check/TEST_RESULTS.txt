@@ -1,0 +1,109 @@
+PS51 compatibility kit | offline only
+Linux, private replica, stub transports, local PowerShell. No Windows, NinjaTrader,
+production dispatch or network. All PASS lines below are from the stub run.
+Both diffs restore the proof placeholder for display. UUIDs are shown as <uuid>.
+The tests check byte equality on every writer command after reversing only the
+document/profile inputs, offline clock inputs and the transport proof argument.
+
+Commands from bot/impl_ps51check
+export DOTNET_ROOT="$HOME/.dotnet-sdk" PATH="$HOME/.local/pwsh:$HOME/.dotnet-sdk:$PATH" POWERSHELL_TELEMETRY_OPTOUT=1 POWERSHELL_UPDATECHECK=Off DOTNET_CLI_TELEMETRY_OPTOUT=1
+python3 --version && bash -n ps51check/run_ps51check.sh && shellcheck ps51check/run_ps51check.sh && python3 -IB -u ps51check/test_ps51check.py
+
+Python 3.12.3
+test_both_writers_and_diff (__main__.Offline.test_both_writers_and_diff) ... 
+Offline host 7.4.6
+PS51 PASS guard
+PS51 PASS preflight
+PS51 PASS swap-setup
+PS51 PASS swap-normal
+PS51 PASS swap-wrong-hash
+PS51 PASS swap-held-lock
+PS51 PASS swap-manual
+PS51 PASS swap-cleanup
+PS51 PASS install-setup
+PS51 PASS install-normal
+PS51 PASS install-wrong-hash
+PS51 PASS install-held-lock
+PS51 PASS install-manual
+PS51 PASS install-cleanup
+PS51 ALL PASS
+swap UTF-16LE base64 lengths setup=5960 writer=8072 verify=6896 writer=8072 verify=6900 hold=3268 probe=3320 writer=8072 release=2580 verify=6896 writer=8072 verify=6896 cleanup=3776
+swap new record SHA-256 verified 09561edb735179c7be9bcba27c379211a46ffcca5bb0b159ed6bf3dd4e7fd85b
+record_swap_fe.ps1 SHA-256 1e3bdeedea5564956503d74a6cf7d9227f163da73298252f0947e8b3aad84863
+--- record_swap_fe.ps1
++++ windows
+@@ -17,4 +17,4 @@
+  $e='paths'
+- $u=$env:USERPROFILE
+- $b=[Environment]::GetFolderPath('MyDocuments')
++ $u='C:\ats\tmp\ps51check\<uuid>'
++ $b="$u\Documents"
+  if(!$u -or $b -ne (Join-Path $u Documents)){throw}
+--- record_swap_fe.ps1
++++ offline
+@@ -10,3 +10,3 @@
+  function G{
+-  $t=[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetime]::UtcNow,'Central Standard Time')
++  $t=[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId($clock.UtcDateTime,'Central Standard Time')
+   $w=[int]$t.DayOfWeek;$n=$t.Hour*100+$t.Minute
+@@ -17,4 +17,4 @@
+  $e='paths'
+- $u=$env:USERPROFILE
+- $b=[Environment]::GetFolderPath('MyDocuments')
++ $u=$env:SYNTHETIC
++ $b=$env:DOCS
+  if(!$u -or $b -ne (Join-Path $u Documents)){throw}
+@@ -59,3 +59,3 @@
+  G
+- if(([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()-[long]$ts) -notin 0..120){throw}
++ if(($clock.ToUnixTimeSeconds()-[long]$ts) -notin 0..120){throw}
+  $e='archive'
+install UTF-16LE base64 lengths setup=5960 writer=8016 verify=6916 writer=8016 verify=6920 hold=3268 probe=3320 writer=8016 release=2580 verify=6916 writer=8016 verify=6916 cleanup=3776
+install new record SHA-256 verified 89a1003deb86f520bae99f5a1fbf4ab0fd2ecf5158243e96a0ec8a009f2039b5
+record_install_drill.ps1 SHA-256 ee6b9f7299a1eb69adba669dae1934ef1b740cfebfc531dddcd3aeec53694048
+--- record_install_drill.ps1
++++ windows
+@@ -18,4 +18,4 @@
+ $e='paths'
+-$u=$env:USERPROFILE
+-$l=[Environment]::GetFolderPath('MyDocuments')
++$u='C:\ats\tmp\ps51check\<uuid>'
++$l="$u\Documents"
+ if(!$u-or $l-ne (Join-Path $u Documents)){throw}
+--- record_install_drill.ps1
++++ offline
+@@ -10,5 +10,5 @@
+ $script:e='guard'
+-$t=[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetime]::UtcNow,'Central Standard Time')
++$t=[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId($clock.UtcDateTime,'Central Standard Time')
+ $i=[int]$t.DayOfWeek;$n=$t.Hour*100+$t.Minute
+-if(($i-in 1..5-and $n-in (625..645+725..745+810..830))-or ($i-eq 6-and $n-in 955..1020)-or ($t.Date-eq '2026-12-14'-and $n-le 640)-or ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()-$ts)-notin 0..120){throw}
++if(($i-in 1..5-and $n-in (625..645+725..745+810..830))-or ($i-eq 6-and $n-in 955..1020)-or ($t.Date-eq '2026-12-14'-and $n-le 640)-or ($clock.ToUnixTimeSeconds()-$ts)-notin 0..120){throw}
+ $script:e='nt'
+@@ -18,4 +18,4 @@
+ $e='paths'
+-$u=$env:USERPROFILE
+-$l=[Environment]::GetFolderPath('MyDocuments')
++$u=$env:SYNTHETIC
++$l=$env:DOCS
+ if(!$u-or $l-ne (Join-Path $u Documents)){throw}
+ok
+test_cap_and_argument_filter (__main__.Offline.test_cap_and_argument_filter) ... ok
+test_changed_source_never_dispatched (__main__.Offline.test_changed_source_never_dispatched) ... ok
+test_cleanup_cannot_override_guard (__main__.Offline.test_cleanup_cannot_override_guard) ... ok
+test_cleanup_rejects_directory_link (__main__.Offline.test_cleanup_rejects_directory_link) ... ok
+test_errors_and_cleanup (__main__.Offline.test_errors_and_cleanup) ... ok
+test_guard_requires_empty_streams_and_status_one (__main__.Offline.test_guard_requires_empty_streams_and_status_one) ... ok
+test_guard_reserves_all_calls_and_inclusive_minutes (__main__.Offline.test_guard_reserves_all_calls_and_inclusive_minutes) ... ok
+test_interrupt_waits_for_inflight_transport (__main__.Offline.test_interrupt_waits_for_inflight_transport) ... ok
+test_lost_cleanup_is_not_a_pass (__main__.Offline.test_lost_cleanup_is_not_a_pass) ... ok
+test_marker_prevents_unowned_cleanup (__main__.Offline.test_marker_prevents_unowned_cleanup) ... ok
+test_recheck_before_writer (__main__.Offline.test_recheck_before_writer) ... ok
+test_reject_actual_linux_version (__main__.Offline.test_reject_actual_linux_version) ... ok
+test_transport_overrides_disabled (__main__.Offline.test_transport_overrides_disabled) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 153.330s
+
+OK
+Combined exit status 0

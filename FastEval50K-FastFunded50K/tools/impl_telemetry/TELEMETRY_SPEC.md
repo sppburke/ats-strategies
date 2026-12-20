@@ -1,0 +1,52 @@
+# telemetry.v1 emitter contract
+
+This is the shared log contract for v47, v8, FastEval50K_MFFU and FastFunded50K_MFFU. No telemetry reader runs inside a strategy. Emit only through the strategy's existing bounded `Note()` log path wrapped in `try/catch` (drop silently on any telemetry formatting or write failure). Never retry on telemetry failure, call a watcher, write SQLite, latch HOLD for telemetry errors, or change an order or safety decision for logging.
+
+## Bytes on disk
+
+Each record is the ASCII literal `TELEMETRY_V1`, **one ASCII space**, one compact UTF-8 JSON object, and LF. No BOM, surrounding array, trailing comma, text suffix, nested payload, duplicate property, comments or embedded physical newline. Emit properties in the order below. JSON property names and enum strings are case sensitive. Use ordinary JSON escaping, invariant decimal numbers, lowercase booleans and no nulls. Each physical line is at most 1 MiB including its terminator.
+
+The discriminator is `event`. The marker carries the version. No separate schema field is required. All eight objects start with exactly these five keys in order.
+
+| Key | JSON type | Meaning |
+|---|---|---|
+| event | string | One of the eight literal names below |
+| ts | string | UTC event time formatted by C# as `utcInstant.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)` for a DateTimeOffset. Seven fractional digits and Z |
+| tradingDate | string | Strategy session date in `yyyy-MM-dd`, including the assigned session date for overnight trading. Never infer it from UTC in the emitter |
+| bot | string | Public strategy label |
+| build | string | Public release label, never a deployment fingerprint |
+
+The following lines are complete golden examples. Each is a standalone event. Every key shown is required. No other keys belong in the wire object. To integrate in C#, serialize the ordered properties with a compact JSON writer, then concatenate `"TELEMETRY_V1 " + compactJson` and use the existing line writer once. Keep the timestamp fixed on retries. Distinguish otherwise identical fills with their real event times.
+
+```text
+TELEMETRY_V1 {"event":"session_start","ts":"2026-12-21T14:30:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","alias":"lane-a","yardstick":8,"roomStart":400,"activeContract":true}
+TELEMETRY_V1 {"event":"signal_eval","ts":"2026-12-21T14:31:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VORB","side":"LONG","signalPrice":100,"yardstick":8,"room":400,"dayPnl":0,"intendedQty":2,"cappedQty":2}
+TELEMETRY_V1 {"event":"signal_blocked","ts":"2026-12-21T14:32:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VBreak2","side":"SHORT","reason":"NewsBlackout","signalPrice":100,"yardstick":8,"room":400,"dayPnl":0,"intendedQty":2,"cappedQty":0}
+TELEMETRY_V1 {"event":"order_submit","ts":"2026-12-21T14:35:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VORB","side":"LONG","entrySignal":"break","qtyRequested":2,"signalPrice":100}
+TELEMETRY_V1 {"event":"fill_exec","ts":"2026-12-21T14:35:00.0100000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VORB","side":"LONG","entrySignal":"break","qtyFilled":2,"fillPrice":100.25,"actualFeeUSD":2.5}
+TELEMETRY_V1 {"event":"trade_complete","ts":"2026-12-21T14:36:20.0100000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","alias":"lane-a","slot":"VORB","side":"LONG","entrySignal":"break","qtyRequested":2,"qtyFilled":2,"fillCount":1,"entrySpanMs":0,"signalPrice":100,"avgEntryPrice":100.25,"entrySlipTicks":1,"exitReason":"StopLoss","expectedExitPrice":98.5,"avgExitPrice":97.75,"exitSlipTicks":3,"mfeTicks":5,"maeTicks":12,"grossUSD":-10,"actualFeeUSD":5,"modeledFeeUSD":4,"netActualUSD":-15,"netModeledUSD":-14,"driftUSD":-1,"holdSeconds":80,"yardstick":8,"roomBefore":400,"stopTicks":7,"targetTicks":20}
+TELEMETRY_V1 {"event":"session_eod","ts":"2026-12-21T21:05:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","yardstick":8,"orWidthPts":10,"roomStart":400,"roomEnd":385,"floorRel":-500,"confirmedProfit":-15,"modelProfit":-14,"driftUSD":-1,"dayPnl":-15,"tradesCount":1,"blockedCount":1,"holdCount":1}
+TELEMETRY_V1 {"event":"safety_event","ts":"2026-12-21T14:37:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","kind":"HOLD","detail":"connection review"}
+```
+
+## Types and accounting
+
+- Strings are the five common fields plus `alias`, `slot`, `side`, `entrySignal`, `reason`, `exitReason`, `kind` and `detail`. Labels are 1–96 public ASCII letters, digits or characters from `_.+ /:@-`. Use a stable nonidentifying alias per account and the same alias in the ingest command for events without one. Use short public reason text for detail, at most 512 characters. Never include credentials, account identifiers, operator identities, addresses, paths, raw broker messages, keys or pins.
+- `activeContract` is a boolean. `qtyRequested`, `qtyFilled`, `fillCount`, `intendedQty`, `cappedQty`, `tradesCount`, `blockedCount` and `holdCount` are nonnegative JSON integers. On completion require `0 < fillCount <= qtyFilled <= qtyRequested`. Count entry executions only. Per-fill quantity and fee describe that execution alone. A completion is one closed round trip, including all partial fills.
+- All remaining fields are finite JSON numbers with magnitude at most 10^15. Use instrument price units for prices, opening range width and yardstick, positive magnitudes for stop/target distance and excursions in ticks, milliseconds between first and last entry fills (zero for one), and nonnegative seconds held. Quantity-weight entry and exit prices. For a long use `(avgEntryPrice - signalPrice) / tickSize` and `(expectedExitPrice - avgExitPrice) / tickSize`. Reverse both signs for a short. Positive slippage is adverse.
+- Monetary fields, room, profit, floor and day P&L are USD. Use total all-in round-trip fees across filled contracts as expenses. `netActualUSD = grossUSD - actualFeeUSD`. Supply `netModeledUSD` from the comparable modeled trade after its modeled fee. `driftUSD = netActualUSD - netModeledUSD` on completions and `confirmedProfit - modelProfit` at EOD. Emit one EOD per bot, alias and trading date. The scorecard recomputes paired trade differences independently.
+- Emit one blocked event per rejected or size-reduced decision with the binding reason, original intended size and remaining size (zero if rejected). Log the evaluation separately. Do not emit an extra completion for cash adjustments. Keep an authoritative source per trade. A plain-text completion and a wire completion are different records.
+
+## Closed enumerations
+
+| Field | Exact permitted strings |
+|---|---|
+| slot | `VORB`, `VBreak2`, `Night`, `Drill` |
+| side | `LONG`, `SHORT` |
+| exitReason | `StopLoss`, `ProfitTarget`, `FPX`, `NewsFlatten`, `SessionClose` |
+| reason | `DailyTargetCap`, `DailyEntryStop`, `MaxEntriesPerSlot`, `MaxMicrosCap`, `AbandonBelowRoom`, `NewsBlackout`, `ShortenedSession`, `ActiveContractFalse`, `FloorCap`, `DrillOnly`, `NightDisabled`, `HoldActive`, `Other` |
+| kind | `HOLD`, `RECOVERY`, `DISCONNECT`, `RECONNECT`, `WATCHDOG_STALE`, `NEWS_FLATTEN`, `MANUAL_SWITCH` |
+
+## Reader compatibility
+
+The importer tolerates a log prefix, UTF-8 BOM, CRLF, different JSON whitespace or property order, one to seven fractional digits or whole seconds, explicit UTC offsets, and `type` or `eventType` as unambiguous discriminator aliases. It drops unknown fields. A supplied `schema` must equal `telemetry.v1`. These concessions do not change the emitter contract. The warehouse JSONL is a sanitized projection with added metadata and normalized types. It is separate from the line protocol.

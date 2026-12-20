@@ -1,0 +1,43 @@
+FastEval50K D1/D2 stopped record installer
+Offline verification on Linux with Python 3.12.3 and PowerShell 7.4.6
+
+Commands from bot/impl_drillrec
+
+export DOTNET_ROOT="$HOME/.dotnet-sdk" PATH="$HOME/.local/pwsh:$HOME/.dotnet-sdk:$PATH" POWERSHELL_TELEMETRY_OPTOUT=1 POWERSHELL_UPDATECHECK=Off DOTNET_CLI_TELEMETRY_OPTOUT=1
+bash -n drillrec/record_install_drill.sh && python3 -IB drillrec/test_record_install_drill.py
+
+Shell syntax check passed. Combined exit status 0.
+Ran 67 tests in 100.276s
+OK
+67 passed, 0 failures, 0 errors, 0 skipped.
+
+UTF-16LE base64 characters including the substituted argument
+  record_install_drill     8040
+  plan                     6720
+  state_read               7832
+All three are strictly below 8100. The writer bound uses the full 323-character
+argument with three signed eight-digit amounts plus cents, four complete SHA-256
+digests and every separator. The resulting script has 3014 ASCII characters.
+The plan test fills the longest numeric and signal fields, including exponents.
+Both Python encoding and iconv agree. The wrapper also checks each dispatch.
+
+The tests use private copies under this folder, synthetic DEMO files, stub
+transport, process and clocks, the existing guard projection, real local pwsh
+file handles, flush, SHA-256, archive copy and File.Replace. The POST integration
+uses a private copy of the POST script with local fixture reads and a saved
+synthetic reconciliation. Success cases run the original state reader against
+the synthetic profile and the existing baseline.py verify on installed.state.
+The stopped evaluator, runs checker and baseline gate are the sibling tools.
+
+Cases include flat D1 and D2, each allowed protected outcome, independent
+handoff, separate model and day balances, both fee routes, short side, terminal
+statuses, rejected or changed evidence, wrong hashes, held locks and probes of
+both exclusive handles, missing or unexpected switches, second stems, links,
+archive collisions, corrupt copies and writes, guard diagnostics and overlap,
+stale or future samples and a guard transition after copy verification.
+The commit guard test requires a byte-identical archive and original, no
+temporary file, STOP: guard and exit 7. Every installer invocation checks both
+output streams and every retained receipt for private fixture values.
+
+No production transport, network, Windows host or NinjaTrader instance was used.
+Windows PowerShell 5.1 and NTFS behavior were not exercised on the test machine.

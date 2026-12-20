@@ -1,5 +1,7 @@
 {
   "schema": 2,
+  "revision": 1,
+  "retired": {},
   "shortened": ["2026-12-24", "2026-12-25", "2027-01-01"],
   "accounts": {
     "lucid_e1": {
@@ -11,6 +13,39 @@
         "previousProfit": 0,
         "cycleNet": null,
         "bestDay": null
+      }
+    },
+    "lucid_f1": {
+      "host": "chi1",
+      "binding": "<LUCID_F1_RANDOM_32_HEX>",
+      "history": {
+        "tradeDate": "<FIRST_MONITORED_YYYY-MM-DD>",
+        "peakEodEquity": 50000,
+        "previousProfit": 0,
+        "cycleNet": 0,
+        "bestDay": 0
+      }
+    },
+    "mffu_e1": {
+      "host": "chi4",
+      "binding": "<MFFU_E1_RANDOM_32_HEX>",
+      "history": {
+        "tradeDate": "<FIRST_MONITORED_YYYY-MM-DD>",
+        "peakEodEquity": 50000,
+        "previousProfit": 0,
+        "cycleNet": null,
+        "bestDay": null
+      }
+    },
+    "mffu_f1": {
+      "host": "chi4",
+      "binding": "<MFFU_F1_RANDOM_32_HEX>",
+      "history": {
+        "tradeDate": "<FIRST_MONITORED_YYYY-MM-DD>",
+        "peakEodEquity": 50000,
+        "previousProfit": 0,
+        "cycleNet": 0,
+        "bestDay": 0
       }
     }
   }

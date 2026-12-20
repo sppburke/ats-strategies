@@ -7,7 +7,7 @@ Fleet reads NinjaTrader 8 evidence and reports account and fleet health. It poll
 - `windows/` contains the dedicated SSH dispatcher, registry and inventory checks, source and PE verifier, dual-sample reader, and local Python replay and grammar.
 - `owner/` contains desktop-only HOLD and release commands. Keep these inaccessible to the SSH identity.
 - `linux/` contains the Bash entry point and Python configuration, polling, validation and risk code. `systemd/` contains one user service template and four timers.
-- The four root examples show matching settings for one enrollment. Replace every placeholder privately, outside the source tree. `tests/` uses disposable synthetic accounts. `FLEET_V2.md` is the original design.
+- The four root examples cover four enrollments on two Windows hosts. Replace every placeholder privately, outside the source tree. `tests/` uses disposable synthetic accounts. `FLEET_V2.md` is the original design.
 
 | Firm | Feeds | Evaluation | Funded | MaxMicros ceiling |
 |---|---|---|---|---:|
@@ -20,11 +20,30 @@ Use exactly `<firm>_[ef][1-9][0-9]?` in lowercase. The prefix must match both re
 
 Each Windows host has one firm, feed, contract and revision. Fleet combines multiple hosts. The standard evaluation and funded builds are v46 and v7 respectively. Both MFFU builds are v1. The four strategy namespace suffixes in evaluation, funded, MFFU evaluation and MFFU funded order are `FastEval`, `FastFunded`, `FastEvalMffu` and `FastFundedMffu`. Test each installation and live adapter separately before use.
 
+### Four-bot examples
+
+| Host and alias | Strategy | Mode | Source SHA-256 |
+|---|---|---|---|
+| chi1 / lucid_e1 | FastEval50K v46 | Evaluation | `5b1eeadf99b771da44828f0d9e945f31c9588bd2c77bdc9becd233f556282a6c` |
+| chi1 / lucid_f1 | FastFunded50K v7 | Preset 11 | `86acbce5f91cd02e378b7a3e63e9a51ae24f9e2ebe20a55caaa89fec76f1f4ff` |
+| chi4 / mffu_e1 | FastEval50K_MFFU v1 | Evaluation | `0fb779c7dbc0e67ee98678cc3f3fe3d70b0effec951a6730a4d60a0cfbdd1023` |
+| chi4 / mffu_f1 | FastFunded50K_MFFU v1 | Preset 21 | `a341404d9bee22f6c3cb2a248e668c5485752b73262a6832bebee192888bf155` |
+
+All four canonical source pins match the current verified sibling strategy files (including the Dec 20 B1/B5/B2 multi-fill hardening in both MFFU bots; `v46`/`v7` remain frozen for Monday Dec 21).
+
+1. On Windows, select the **inner object for the same host** from both `fleet_accounts.json.example` and `profiles.json.example`. For example, `(Get-Content -Raw .\profiles.json.example | ConvertFrom-Json).chi4 | ConvertTo-Json -Depth 8` prints the MFFU template. Remove the host wrapper before installing each file. The live parser accepts one host per file.
+2. On Linux, use the entire `fleet.json.example` for this fleet. Copy `alias.env.example` once per alias. Its active lines are for `lucid_e1`. For each other alias, replace the corresponding lines with that alias's uncommented overrides. Each key must appear exactly once. Match each binding across the three files that contain it.
+3. Select the funded preset in the strategy. Fleet checks the mode and version in the record and log. It derives the reserve from the firm. The MFFU funded example uses Preset 21, a $1,500 strategic reserve and a $1.90 round turn.
+
+For MFFU evaluation, the trading-hours banner must report `0 < EvalRiskFrac <= 1`, `150 <= DailyTargetCap <= 890`, `0 <= DailyEntryStop <= DailyTargetCap` and integer `MaxEntriesPerSlot >= 1`, in that order. For MFFU funded, the Tier-1 calendar must include at least 12 distinct CT releases, a 3–30 minute pad and a validity date covering the Chicago trading date, including after the evening reopen.
+
 ## Windows
 
 Use PowerShell 7.2+ and an owner-pinned Python 3.11+ installation with IANA timezone data available in isolated mode (on Windows install `tzdata` into that interpreter). Use Chicago local time. Install the `windows` and `owner` subdirectories under `C:\ats-fleet`. Protect code, runtime and private configuration from changes by the monitoring identity.
 
-In `C:\ats-fleet\private` provision `fleet_accounts.json`, `profiles.json` and `hmac.key`. The key file holds a unique, random 32-byte host key as 64 lowercase hex characters. Keep it on that VPS. Use UTF-8 without a BOM. Set `ntRoot` to the owner's absolute Documents\NinjaTrader 8 folder and `python` to the absolute interpreter executable. Pin SHA-256 for the interpreter, each installed strategy source and the compiled DLL. Use lowercase hashes and GUIDs. Obtain disk and loaded MVID independently. Include one source pin per enrolled bot type and one profile per alias.
+In `C:\ats-fleet\private` provision `fleet_accounts.json`, `profiles.json` and `hmac.key`. The key file holds a unique, random 32-byte host key as 64 lowercase hex characters. Keep it on that VPS. Use UTF-8 without a BOM. Set `ntRoot` to the owner's absolute Documents\NinjaTrader 8 folder and `python` to the absolute interpreter executable. Pin SHA-256 for the interpreter, each installed strategy source and the compiled DLL. Use lowercase hashes and GUIDs. Obtain disk and loaded MVID independently. Include one source pin per installed bot type and one profile per active alias.
+
+The alias roster must match Linux exactly. Both approved source files for the host's firm can stay installed when only one phase is active. Linux checks active builds against their alias pins and inactive builds against the canonical pins above. Missing active sources, duplicates, unknown builds, wrong hashes and cross-firm sources fail verification.
 
 Each source lives at `bin\Custom\Strategies\<Bot>.cs`. The shared `bin\Custom\NinjaTrader.Custom.dll` must be newer than the sources. Each state folder `<ntRoot>\<Bot>\` requires exactly `<stem>.txt`, `.txt.heartbeat`, `.log` and `.lock` per registration. The gate `.manual.gate` is optional. A `.manual` switch demands attention. Stems replace every non-letter/non-digit UTF-16 code unit with an underscore. Duplicate bindings, accounts, aliases, case-insensitive stem collisions, digits-only, DEMO and Sim names, links, stray files and wrong folders fail validation.
 
@@ -38,13 +57,19 @@ Use Bash, Python 3.11+, OpenSSH, GNU timeout and Chicago timezone data. Install 
 
 Use matching profiles, builds and pins on both sides. Profile hashes cover host, firm, feed, revision, contract, enrollment, stage, start, size, fee assumptions, modeling cost, abandon room and calibration reopen time. Supported MNQ quarter codes include `03-27`, `MAR27`, `06-27` and `JUN27`. Use the same spelling in both configs.
 
-| Evidence route | Verified round turn | Cash-only entry per micro |
+| Example evidence route | Verified round turn | Cash-only entry per micro |
 |---|---:|---:|
-| Tradovate/CQG four matching debits per side | 1.88 | 0.94 |
-| Rithmic execution commission | 1.00 | -1 |
-| Rithmic single debit per side | 1.00 | 0.50 |
+| Lucid or FundedNext cash debits | 1.88 | 0.94 |
+| MFFU cash debits | 1.90 | 0.95 |
+| Boxcar cash debits | 1.00 | 0.50 |
+| Lucid or Boxcar execution commission | 1.00 | -1 |
+| MFFU execution commission | 1.90 | -1 |
 
-These are acceptance profiles. Qualify the actual feed, cash path, OCO handling, outages and rollover independently. Ambiguous fills and unexplained cash fail closed. Modeling cost stays at 2.00. Use `observe` for initial observation, `calibrate` with one micro, both fee fields -1 and explicit `YYYY-MM-DDTHH:MM` Chicago reopen for calibration. Otherwise leave the reopen value empty. Only `verified` can advance a healthy cursor. A calibration measurement does not clear HOLD.
+Independently verify the fee route for each firm and feed before using `verified`. The round turn must be positive and at most $2.90. Set the entry field to -1 for execution commissions. For cash-only fees, execution commissions must be zero and the entry debit must be between zero and the round turn. Twice the entry debit must be within $0.02 of the round turn. Replay checks the actual entry debit and full settlement against the pins. The measured per-side value is half the total fee per micro.
+
+All four firms support a single debit per side or fees reported on executions. The latter can settle in one net cash update after the exit. Tradovate and CQG also support four matching components per side within 5 ms. Cash postings must arrive within two seconds of the corresponding fill. Ambiguous fills and unexplained cash fail closed. Modeling cost stays at 2.00. Qualify OCO handling, outages and rollover independently.
+
+Both `observe` and `calibrate` require one micro and both fee fields set to -1. Set an explicit `YYYY-MM-DDTHH:MM` Chicago reopen only for calibration. Leave it empty otherwise. Only `verified` can advance a healthy cursor. A calibration measurement does not clear HOLD.
 
 Seed each alias's history with its first monitored trading date, independent peak EOD equity and previous confirmed profit relative to start. For funded accounts set numeric cycleNet and bestDay since the last approved payout, including zeroes for a new cycle. Evaluation accounts use null for both. The healthy close snapshot supplies that day's EOD observation. A missing seed or skipped close leaves drawdown unknown and requires reconciliation. The floor alone cannot establish peak equity. A single nonpositive cash or sizing room fails the fleet.
 
@@ -61,6 +86,15 @@ Funded cycle reports subtract a $2,100 buffer and a firm-specific strategic rese
 Scheduled passes lock the configuration directory with flock, verify once per host, then allow two concurrent reads per host. Requests have a 30-second ceiling and the pass has 180 seconds. The single public summary goes to stdout. Optionally set `FLEET_WAKE_BIN` to an absolute executable receiving it as one argument. Exit 0 means healthy, 1 means attention, 2 means invalid CLI and 75 means another pass owns the lock. Evidence uses a 30-second total budget, verifies the host and reads the selected alias at offset zero. It prints private JSON without changing caches or invoking wake.
 
 After all hosts finish, Fleet checks each second heartbeat's audit time against the same decision time. An audit older than `LIVE_MAX_HB_AGE` (at most 30 seconds) marks the alias `STALE`, excludes it from coverage and risk totals, leaves its cursor unchanged and makes the hedge verdict `UNKNOWN`.
+
+A startup waiting for its first confirmed cash session reports `PENDING_CASH` even inside the 60-second wait. The alias is excluded from coverage and risk totals, the hedge verdict is `UNKNOWN`, and a close cannot advance its history. Repeat the close after the session confirms.
+
+### Retiring an evaluation
+
+1. Reconcile the evaluation flat and stopped. Archive its Windows state files outside the monitored folders. Remove its account and profile, and retain the source pin if the build remains installed.
+2. For a promotion, add a funded alias with a **fresh binding**, matching Windows profile, Linux environment file and independent funded history seed. Update the Windows host revision and every `REVISION` on that host together. Continuing aliases retain their history, log prefix and run checks. A revision change cannot authorize other profile changes.
+3. Remove the eval from Linux `accounts` and `fleet.d`. Authorize the retirement in `fleet.json` either by increasing the top-level fleet `revision` (defaults to 1) or by adding the exact prior binding, for example `"retired": {"lucid_e1": "<PRIOR_32_HEX_BINDING>"}`. A fleet revision increase retires **all omitted cached evaluations**. Use the binding map for individual retirements. The fleet revision is independent of each Windows host revision.
+4. Check the next pass for the exact active roster. Fleet preserves retired cursor files, records the old aliases and bindings in the enrollment index, and starts the new alias at offset zero. Reusing a retired alias or binding, rolling back the fleet revision, omitting a funded alias or dropping an evaluation without authorization fails the pass.
 
 Private evidence lives under `~/.local/state/live_watch_fleet/` or `FLEET_STATE_DIR`. Each `checks/<timestamp>/summary.json` precedes cursor updates under `<host>/<alias>/<binding>/state.json`. The enrollment index detects missing or inconsistent cursors. Preserve all evidence on restart, changed pins, payout, missing history or continuity failures. Reconcile flat and stopped before provisioning a fresh state root with updated history. Never reuse a binding for a different account.
 

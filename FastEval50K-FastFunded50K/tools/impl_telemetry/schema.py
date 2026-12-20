@@ -1,0 +1,727 @@
+"""Wire validation, privacy boundary and offline adapters for telemetry.v1."""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
+
+CT = ZoneInfo("America/Chicago")
+MASK = "[redacted]"
+MARKER = "TELEMETRY_V1 "
+SCHEMA = "telemetry.v1"
+SLOTS = ("VORB", "VBreak2", "Night", "Drill")
+SIDES = ("LONG", "SHORT")
+EXITS = ("StopLoss", "ProfitTarget", "FPX", "NewsFlatten", "SessionClose")
+REASONS = (
+    "DailyTargetCap",
+    "DailyEntryStop",
+    "DailyCap",
+    "DailyLossCap",
+    "MaxEntriesPerSlot",
+    "MaxMicrosCap",
+    "AbandonBelowRoom",
+    "NewsBlackout",
+    "ShortenedSession",
+    "ActiveContractFalse",
+    "FloorCap",
+    "DrillOnly",
+    "NightDisabled",
+    "HoldActive",
+    "EntryCutoff",
+    "Reserved",
+    "Unreconciled",
+    "ProfitTarget",
+    "SizingUnavailable",
+    "Other",
+)
+OPTIONAL_WIRE = {
+    "session_start": {"alias"},
+    "trade_complete": {
+        "alias",
+        "expectedExitPrice",
+        "exitSlipTicks",
+        "actualFeeUSD",
+        "netActualUSD",
+        "driftUSD",
+    },
+    "session_eod": {"orWidthPts", "yardstick", "roomStart"},
+}
+KINDS = (
+    "HOLD",
+    "RECOVERY",
+    "DISCONNECT",
+    "RECONNECT",
+    "WATCHDOG_STALE",
+    "NEWS_FLATTEN",
+    "MANUAL_SWITCH",
+)
+COMMON = "ts tradingDate bot build"
+FIELDS = {
+    "session_start": "alias yardstick roomStart activeContract",
+    "signal_eval": "slot side signalPrice yardstick room dayPnl intendedQty cappedQty",
+    "signal_blocked": "slot side reason signalPrice yardstick room dayPnl intendedQty cappedQty",
+    "order_submit": "slot side entrySignal qtyRequested signalPrice",
+    "fill_exec": "slot side entrySignal qtyFilled fillPrice actualFeeUSD",
+    "trade_complete": (
+        "alias slot side entrySignal qtyRequested qtyFilled fillCount entrySpanMs "
+        "signalPrice avgEntryPrice entrySlipTicks exitReason expectedExitPrice "
+        "avgExitPrice exitSlipTicks mfeTicks maeTicks grossUSD actualFeeUSD "
+        "modeledFeeUSD netActualUSD netModeledUSD driftUSD holdSeconds yardstick "
+        "roomBefore stopTicks targetTicks"
+    ),
+    "session_eod": (
+        "yardstick orWidthPts roomStart roomEnd floorRel confirmedProfit modelProfit "
+        "driftUSD dayPnl tradesCount blockedCount holdCount"
+    ),
+    "safety_event": "kind detail",
+}
+WIRE = {name: (COMMON + " " + fields).split() for name, fields in FIELDS.items()}
+OPS_FIELDS = (
+    "sshRttMs ntpOffsetMs ntPid ntSessionId ntCpuSec ntWorkingSetMB sshdStatus "
+    "pendingReboot diskFreeGB connected openOrders openPositions watcherLatencyMs "
+    "stale updateStatus status source memberIndex"
+).split()
+LEGACY_FIELDS = (
+    "kind activeContract contractMonth orHigh orLow orWidthPts yardstick cashExpectedUSD "
+    "netModeledUSD driftUSD actualFeeUSD grossUSD netActualUSD dayPnl room "
+    "confirmedProfit modelProfit"
+).split()
+LEDGER_FIELDS = ("phase evalCostUSD resetCostUSD vpsCostUSD payoutUSD status reference").split()
+EXTRA = {"ops_health": OPS_FIELDS, "legacy_observation": LEGACY_FIELDS, "prop_ledger": LEDGER_FIELDS}
+ENUM = {"slot": SLOTS, "side": SIDES, "exitReason": EXITS, "reason": REASONS, "kind": KINDS}
+INTEGERS = set(
+    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty ntPid ntSessionId openOrders openPositions memberIndex".split()
+)
+BOOLS = {"activeContract", "pendingReboot", "connected", "stale"}
+NONNEGATIVE = INTEGERS | set(
+    "entrySpanMs mfeTicks maeTicks holdSeconds stopTicks targetTicks orWidthPts sshRttMs ntCpuSec ntWorkingSetMB diskFreeGB watcherLatencyMs evalCostUSD resetCostUSD vpsCostUSD payoutUSD".split()
+)
+TEXT = set(
+    "ts tradingDate bot build alias firm entrySignal detail slot side exitReason reason kind phase status reference sshdStatus updateStatus source contractMonth".split()
+)
+
+_PRIVATE = re.compile(
+    r"""(?ix)
+    (?:[a-z]:[\\/]+users[\\/]+|/(?:home|users)/)[^\\/\s"']+(?:[ ][^\\/"'\r\n]+)? |
+    (?:LTE\w+|LTTWB\w+|DEMO\d+|SIM\d+) |
+    (?:\d{1,3}\.){3}\d{1,3} |
+    (?<![\w:])(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4} |
+    (?<![\w:])(?:[0-9a-f]{1,4}:)*[0-9a-f]{0,4}::[0-9a-f:]* |
+    [0-9a-f]{64,} | [0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12} |
+    (?<![\w.+-])[\w.+-]+@[\w.-]+ | (?<![\w.-])[\w.-]+\\[\w.-]+ |
+    (?:bearer\s+|(?:orderflox(?:[ _-]*(?:api|license))?(?:[ _-]*key)?|
+    (?:api|license|private|access|secret)[ _-]*key|
+    secret|authorization|pass(?:word|wd)|(?:auth[ _-]*)?token|credential|user(?:[ _-]*name)?|login|
+    (?:account|acct)(?:[ _-]*(?:name|number|num|id))?|mvid|deploy(?:ment)?[ _-]*pin)
+    ["']?\s*(?:[=:]\s*|\s+)["']?)(?:bearer\s+)?[^\s,;"']+
+    """
+)
+_KEY = re.compile(
+    r"(?i)account|username|^user$|login|password|passwd|secret|token|orderflox|credential|authorization|apikey|privatekey|licensekey|mvid|pin$|^ip(?:address)?$|hostname|userprofile"
+)
+
+
+def sanitize_text(value: str) -> str:
+    return _PRIVATE.sub(MASK, value)
+
+
+def sanitize_obj(value):
+    if isinstance(value, dict):
+        return {
+            sanitize_text(str(k)): MASK
+            if _KEY.search(re.sub(r"[^a-zA-Z]", "", str(k)))
+            else sanitize_obj(v)
+            for k, v in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [sanitize_obj(v) for v in value]
+    return sanitize_text(value) if isinstance(value, str) else value
+
+
+def label(value):
+    """Only operator-assigned, public labels belong in indexed dimensions."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("invalid label")
+    clean = sanitize_text(value.strip())
+    if MASK in clean:
+        return MASK
+    if not re.fullmatch(r"[A-Za-z0-9_.+ /:@-]{1,96}", clean):
+        raise ValueError("invalid label")
+    return clean
+
+
+def number(value, key):
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or abs(value) > 1e15
+    ):
+        raise ValueError("invalid number")
+    if key in NONNEGATIVE and value < 0:
+        raise ValueError("negative measurement")
+    if key in INTEGERS and not isinstance(value, int):
+        raise ValueError("integer required")
+    return value if key in INTEGERS else float(value) or 0.0
+
+
+def iso_day(day):
+    if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
+        raise ValueError("invalid trading date")
+    return day
+
+
+def timestamp(value, *, local=False):
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d{1,7})?(?:Z|[+-]\d\d:\d\d)?", value
+    ):
+        raise ValueError("invalid timestamp")
+    dt = datetime.fromisoformat(value)
+    if not dt.tzinfo:
+        if not local:
+            raise ValueError("offset required")
+        dt = dt.replace(tzinfo=CT)
+    # Preserve the seventh .NET fractional digit when normalizing to UTC.
+    fraction = re.search(r"\.(\d{7})", value)
+    return (
+        dt.astimezone(timezone.utc).isoformat(timespec="microseconds")[:-6]
+        + (fraction[1][-1] if fraction else "0")
+        + "Z"
+    )
+
+
+def trading_day(ts):
+    return datetime.fromisoformat(ts).astimezone(CT).date().isoformat()
+
+
+def strict_json(raw):
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate JSON keys")
+        return result
+
+    def reject(_):
+        raise ValueError("non-finite number")
+
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=reject)
+
+
+def validate(event, *, legacy=False):
+    """Project only known fields. Never retain a raw log message or snapshot."""
+    kind = event["event"]
+    fields = WIRE.get(kind) or EXTRA[kind]
+    if legacy and kind == "trade_complete":
+        fields = fields + ["cashExpectedUSD"]
+    clean = {
+        "schema": SCHEMA,
+        "event": kind,
+        "ts": timestamp(event["ts"]),
+        "tradingDate": iso_day(event["tradingDate"]),
+    }
+    for key in ("firm", "alias", "bot", "build"):
+        clean[key] = label(event.get(key))
+    optional = OPTIONAL_WIRE.get(kind, set())
+    if kind in WIRE and not legacy:
+        if not event.get("bot") or not event.get("build") or any(
+            key not in event for key in fields if key not in optional
+        ):
+            raise ValueError("missing wire fields")
+    for key in fields:
+        val = event.get(key)
+        if kind == "trade_complete" and key == "actualFeeUSD" and val == -1 and not isinstance(val, bool):
+            # Stage 2 unverified calibration trades emit -1 for unknown fee; store as unknown (NULL).
+            val = None
+        if val is None:
+            if kind in WIRE and not legacy and key not in optional:
+                raise ValueError("null wire field")
+            continue
+        if key in clean:
+            continue
+        if key in ENUM and kind in WIRE and val not in ENUM[key]:
+            raise ValueError("unknown enumeration")
+        if key in BOOLS:
+            if not isinstance(val, bool):
+                raise ValueError("expected boolean")
+        elif key == "detail":
+            if not isinstance(val, str):
+                raise ValueError("invalid detail")
+            val = sanitize_text(val)[:512]
+        elif key in TEXT:
+            val = label(val)
+        else:
+            val = number(val, key)
+        clean[key] = val
+    if kind == "trade_complete" and not legacy:
+        if (
+            not 0 < clean["qtyFilled"] <= clean["qtyRequested"]
+            or not 0 < clean["fillCount"] <= clean["qtyFilled"]
+        ):
+            raise ValueError("inconsistent fills")
+    if legacy:
+        clean["legacy"] = True
+    return sanitize_obj(clean)
+
+
+def parse_wire(line, context):
+    data = strict_json(line.split(MARKER, 1)[1])
+    if not isinstance(data, dict) or data.get("schema", SCHEMA) != SCHEMA:
+        raise ValueError("invalid envelope")
+    if "v" in data and (isinstance(data["v"], bool) or data["v"] != 1):
+        raise ValueError("unsupported telemetry version")
+    name = data.get("event", data.get("type", data.get("eventType")))
+    if name not in WIRE:
+        raise ValueError("missing wire fields")
+    optional = OPTIONAL_WIRE.get(name, set())
+    merged = {
+        **{k: context.get(k) for k in ("alias", "firm") if context.get(k) is not None},
+        **data,
+        "firm": context.get("firm"),
+        "event": name,
+    }
+    if any(key not in merged for key in WIRE[name] if key not in optional):
+        raise ValueError("missing wire fields")
+    if any(data[key] != name for key in ("type", "eventType") if key in data):
+        raise ValueError("unsupported event")
+    # Source metadata supplies the firm and the alias on events without one.
+    return validate(merged)
+
+
+_DATE = re.compile(
+    r"(?<!\d)(\d{4}[-/]\d\d[-/]\d\d|\d{1,2}/\d{1,2}/\d{4}|\d{8})[ T_\]]+\[?(\d\d?:\d\d:\d\d(?:[.,]\d{1,7})?(?:Z|[+-]\d\d:\d\d)?)"
+)
+_NUM = r"\(?[+-]?\$?[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\)?"
+_METRICS = {
+    "qtyFilled": "qtyFilled|filledQty|qty|quantity|contracts|size",
+    "qtyRequested": "qtyRequested|requestedQty",
+    "fillCount": "fillCount|fills",
+    "entrySpanMs": "entrySpanMs|spanMs",
+    "entrySlipTicks": "entrySlipTicks|entrySlip",
+    "exitSlipTicks": "exitSlipTicks|exitSlip",
+    "avgEntryPrice": "avgEntryPrice|avgEntry",
+    "avgExitPrice": "avgExitPrice|avgExit",
+    "signalPrice": "signalPrice|signalPx",
+    "mfeTicks": "mfeTicks|mfe",
+    "maeTicks": "maeTicks|mae",
+    "holdSeconds": "holdSeconds|holdSec",
+    "stopTicks": "stopTicks",
+    "targetTicks": "targetTicks",
+    "roomBefore": "roomBefore|room",
+    "yardstick": "yardstick|ys",
+    "orWidthPts": "orWidthPts|orWidth|rangeWidth|rangePts|widthPts|width",
+    "orHigh": "orHigh|orH|high|hi",
+    "orLow": "orLow|orL|low|lo",
+    "grossUSD": "grossUSD|grossPnl|grossPL|gross",
+    "dayPnl": "dayPnl|dailyPnl",
+    "actualFeeUSD": "actualFeeUSD|actualFees?|fees?USD|exec(?:ution)?Fees?|fees?|comm(?:issions?)?",
+    "modeledFeeUSD": "modeledFeeUSD|model(?:ed)?Fees?",
+    "netActualUSD": "netActualUSD|actualNet|netActual|tradePnl|tradePL|realizedPnl|p&?l|pnl|net",
+    "netModeledUSD": "netModeledUSD|modeledNet|netModeled|modelNet|netModel|modelledNet|modeled|model",
+    "cashExpectedUSD": "cashExpectedUSD|cashExpectedNet|expectedCashNet|cashExpected|expectedCash|cashNet|expectedNet",
+    "driftUSD": "driftUSD|drift|delta",
+    "confirmedProfit": "confirmedProfit|confirmed",
+    "modelProfit": "modelProfit",
+    "floorRel": "floorRel",
+    "roomStart": "roomStart",
+    "roomEnd": "roomEnd",
+    "tradesCount": "tradesCount|trades",
+    "blockedCount": "blockedCount|blocked",
+    "holdCount": "holdCount|holds",
+    "intendedQty": "intendedQty",
+    "cappedQty": "cappedQty",
+}
+_PAIR = re.compile(
+    r"(?i)(?<![A-Za-z0-9])(?:"
+    + "|".join(f"(?P<{field}>{options})" for field, options in _METRICS.items())
+    + r")\s*(?:[=:]\s*|\s+)(?P<amount>"
+    + _NUM
+    + ")"
+)
+
+
+def legacy_timestamp(line, day=None):
+    found = _DATE.search(line)
+    if found:
+        stamp, clock = found.groups()
+        if re.match(r"\d{1,2}/", stamp):
+            stamp = datetime.strptime(stamp, "%m/%d/%Y").date().isoformat()
+        else:
+            stamp = date.fromisoformat(stamp.replace("/", "-")).isoformat()
+    elif day and (match := re.search(r"\b(\d\d?:\d\d:\d\d(?:\.\d{1,7})?)", line)):
+        stamp, clock = day, match[1]
+    else:
+        raise ValueError("legacy timestamp required")
+    return timestamp(
+        stamp + "T" + clock.replace(",", ".").rjust(len(clock) + (clock[1] == ":"), "0"), local=True
+    )
+
+
+def _pick(line, items):
+    return next((s for s in items if re.search(r"(?i)(?<![a-z])" + s + "(?![a-z])", line)), None)
+
+
+def parse_legacy(raw, context):
+    line = sanitize_text(raw)
+    # R171 B2: Explicitly parse strategy's "cash expected <abs> from <pre>, gross <g>, modeled net <m>, execution fees <f>"
+    # so cashExpectedUSD stores the NET expected trade cash delta (abs - pre), NOT the ~$50,000 absolute balance!
+    cash_exp_match = re.search(
+        r"(?i)\bcash\s+expected\s+(NaN|[+-]?\d+(?:\.\d+)?)\s+from\s+([+-]?\d+(?:\.\d+)?)"
+        r",\s*gross\s+([+-]?\d+(?:\.\d+)?),\s*modeled\s+net\s+([+-]?\d+(?:\.\d+)?)"
+        r"(?:,\s*execution\s+fees\s+(NaN|[+-]?\d+(?:\.\d+)?))?",
+        line,
+    )
+    if cash_exp_match:
+        ts = legacy_timestamp(line, context.get("tradingDate"))
+        day = context.get("tradingDate") or trading_day(ts)
+        exp_s, pre_s, gross_s, mod_s, fee_s = cash_exp_match.groups()
+        fields = {
+            "grossUSD": float(gross_s),
+            "netModeledUSD": float(mod_s),
+        }
+        if exp_s.lower() != "nan":
+            net_exp = round(float(exp_s) - float(pre_s), 6)
+            fields["cashExpectedUSD"] = net_exp
+            fields["driftUSD"] = round(net_exp - float(mod_s), 6)
+        if fee_s and fee_s.lower() != "nan" and float(fee_s) > 0:
+            fields["actualFeeUSD"] = float(fee_s)
+        return validate(
+            {
+                **context,
+                **fields,
+                "event": "legacy_observation",
+                "ts": ts,
+                "tradingDate": day,
+                "kind": "CASH",
+                "detail": "CASH",
+            },
+            legacy=True,
+        )
+
+    # R171 B1: Strategy's plain-text "closed long/short N micros, ... model <cum>, daily <day> on <date>"
+    # logs CUMULATIVE model balance (xi), NOT a standalone per-trade completion. Keep it as a
+    # legacy_observation so structured TELEMETRY_V1 trade_complete rows are never double-counted!
+    closed_summary_match = re.search(
+        r"(?i)\bclosed\s+(long|short)\s+\d+\s+micros\b.*?\bmodel\s+([+-]?\d+(?:\.\d+)?),\s*daily\s+([+-]?\d+(?:\.\d+)?)(?:\s+on\s+(\d{4}-\d\d-\d\d))?",
+        line,
+    )
+    if closed_summary_match:
+        ts = legacy_timestamp(line, context.get("tradingDate"))
+        _, mod_cum_s, day_pnl_s, explicit_day = closed_summary_match.groups()
+        day = explicit_day or context.get("tradingDate") or trading_day(ts)
+        return validate(
+            {
+                **context,
+                "event": "legacy_observation",
+                "ts": ts,
+                "tradingDate": day,
+                "kind": "CLOSED_SUMMARY",
+                "detail": "CLOSED_SUMMARY",
+                "modelProfit": float(mod_cum_s),
+                "dayPnl": float(day_pnl_s),
+            },
+            legacy=True,
+        )
+
+    # Fold common multiword field spellings, preserving value signs and separators.
+    line = re.sub(
+        r"(?i)\b(cash|expected|model(?:ed)?|net|actual|exec(?:ution)?|or|day)[ _-]+(?=expected|cash|net|model|actual|pnl|fees?|width|high|low)",
+        r"\1",
+        line,
+    )
+    line = re.sub(r"(?i)\btrade[ _-]+pnl", "tradePnl", line)
+    line = re.sub(r"(?i)\bcashExpected[ _-]+net", "cashExpectedNet", line)
+    line = re.sub(r"(?i)\b(stop|profit)[ _-]+(loss|target)\b", r"\1\2", line)
+    upper = line.upper()
+    fields = {}
+    for match in _PAIR.finditer(line):
+        name = next(key for key in _METRICS if match[key])
+        raw_value = match["amount"]
+        v = float(raw_value.strip("()").replace("$", "").replace(",", ""))
+        if raw_value.startswith("("):
+            v = -abs(v)
+        fields[name] = int(v) if name in INTEGERS and v.is_integer() else v
+    if "roomBefore" in fields:
+        fields["room"] = fields["roomBefore"]
+    slot, side = _pick(line, SLOTS), _pick(line, SIDES)
+    event = "legacy_observation"
+    kind = None
+    if re.search(r"\b(?:EOD|SESSION[_ ]?END|SESSION[_ ]?EOD)\b", upper) and fields:
+        event = "session_eod"
+    elif re.search(r"\b(?:BLOCK(?:ED)?|SIGNAL[_ ]?BLOCKED|SKIP(?:PED)?|CAPPED)\b", upper):
+        event = "signal_blocked"
+        reason = _pick(line, REASONS)
+        if not reason:
+            reason = (
+                "DailyTargetCap"
+                if "FDAYCAP" in upper
+                else "MaxMicrosCap"
+                if "MAXMICROS" in upper
+                else "Other"
+            )
+        fields["reason"] = reason
+    elif re.search(
+        r"\b(?:TRADE(?:[_ ]?(?:COMPLETE[D]?|CLOSE[D]?|DONE|PNL|PL|EXIT|RESULT))?|EXIT(?:ED)?|CLOSED|ROUNDTRIP)\b",
+        upper,
+    ) and any(k in fields for k in ("grossUSD", "netActualUSD", "netModeledUSD", "cashExpectedUSD")):
+        event = "trade_complete"
+        fields["exitReason"] = _pick(line, EXITS)
+        for key in ("entrySignal", "signal"):
+            if match := re.search(r"(?i)\b" + key + r"[=:]([\w.-]+)", line):
+                fields["entrySignal"] = match[1]
+                break
+    elif "WATCHDOG" in upper and "HOLD" not in upper:
+        kind = _pick(line, ("WATCHDOG_STALE",)) or (
+            "WATCHDOG_STALE"
+            if "STALE" in upper
+            else "WATCHDOG_STOP"
+            if "STOP" in upper
+            else "WATCHDOG_START"
+            if "START" in upper
+            else "WATCHDOG"
+        )
+        if kind == "WATCHDOG_STALE":
+            event = "safety_event"
+    elif match := re.search(
+        r"(?i)\bactive[ _-]?contract(?:ok)?\s*[=: ]+\s*(true|false|yes|no|1|0)", line
+    ):
+        kind = "ACTIVE_CONTRACT"
+        fields["activeContract"] = match[1].lower() in ("true", "yes", "1")
+    elif match := re.search(
+        r"(?i)\bactive[ _-]?contract\s*[=: ]+\s*[a-z]{1,6}\s+(0[1-9]|1[012])-(\d\d)\b", line
+    ):
+        kind = "ACTIVE_CONTRACT"
+        fields["contractMonth"] = f"{match[1]}-{match[2]}"
+    elif re.search(
+        r"\b(?:HOLD(?:[ _-](?:CLEARED|RELEASED|OFF|END))|RECOVER(?:Y|ED)|RESUME[D]?)\b", upper
+    ):
+        event, kind = "safety_event", "RECOVERY"
+    elif match := re.search(
+        r"(?<![A-Z])(?:HOLD|DISCONNECT(?:ED)?|RECONNECT(?:ED)?|NEWS[ _]FLATTEN|MANUAL[ _]SWITCH)(?![A-Z])",
+        upper,
+    ):
+        event, kind = "safety_event", match[0].replace(" ", "_").removesuffix("ED")
+    elif "CASH" in upper and "netActualUSD" in fields:
+        kind = "CASH"
+    elif "cashExpectedUSD" in fields or "netModeledUSD" in fields or "confirmedProfit" in fields:
+        kind = "CASH"
+    elif "actualFeeUSD" in fields:
+        kind = "EXEC_FEE"
+    elif any(k in fields for k in ("orHigh", "orLow", "orWidthPts", "yardstick")):
+        kind = "RANGE"
+    else:
+        return None
+    ts = legacy_timestamp(line, context.get("tradingDate"))
+    explicit = re.search(
+        r"(?i)\b(?:tradingDate|tradeDate|tradingDay|td)[:= ]+(\d{4}-?\d\d-?\d\d)", line
+    )
+    day = (
+        date.fromisoformat(explicit[1]).isoformat()
+        if explicit
+        else context.get("tradingDate") or trading_day(ts)
+    )
+    if "orHigh" in fields and "orLow" in fields:
+        fields.setdefault("orWidthPts", fields["orHigh"] - fields["orLow"])
+    return validate(
+        {
+            **context,
+            **fields,
+            "event": event,
+            "ts": ts,
+            "tradingDate": day,
+            "slot": slot,
+            "side": side,
+            "kind": kind,
+            "detail": kind,
+        },
+        legacy=True,
+    )
+
+
+def parse_line(line, context):
+    if "TELEMETRY_V1" in line:
+        if MARKER not in line:
+            raise ValueError("invalid wire prefix")
+        return parse_wire(line, context)
+    return parse_legacy(line, context)
+
+
+def _flat(obj):
+    return {re.sub("[^a-z0-9]", "", k.lower()): v for k, v in obj.items()}
+
+
+def _get(obj, *names):
+    return next((obj[n.lower()] for n in names if obj.get(n.lower()) is not None), None)
+
+
+def _status(value):
+    if isinstance(value, bool):
+        return "OK" if value else "FAIL"
+    if not isinstance(value, str):
+        return None
+    status = value.strip().upper().replace(" ", "_")
+    if status in {
+        "OK",
+        "FAIL",
+        "FAILED",
+        "PASS",
+        "WARN",
+        "WARNING",
+        "ERROR",
+        "STALE",
+        "RUNNING",
+        "STOPPED",
+        "HEALTHY",
+        "UNHEALTHY",
+        "PENDING",
+        "DISABLED",
+        "UNKNOWN",
+        "DEGRADED",
+        "CRITICAL",
+        "GREEN",
+        "RED",
+        "YELLOW",
+        "CLEAR",
+        "UP_TO_DATE",
+        "REBOOT_REQUIRED",
+        "MISSING",
+        "DISCONNECTED",
+        "CONNECTED",
+    }:
+        return status
+    return "UNKNOWN"
+
+
+def snapshots(data, source, context, fallback):
+    """Extract per-account checks when available, otherwise one aggregate snapshot."""
+    if isinstance(data, list):
+        for item in data:
+            yield from snapshots(item, source, context, fallback)
+        return
+    if not isinstance(data, dict):
+        raise ValueError("snapshot object required")
+    root = _flat(data)
+    rows = _get(
+        root, "accounts", "results", "bots", "targets", "members", "summaries", "accountResults"
+    )
+    checks = root.get("checks")
+    if (
+        rows is None
+        and isinstance(checks, list)
+        and any(
+            isinstance(check, dict) and _get(_flat(check), "alias", "accountAlias", "bot")
+            for check in checks
+        )
+    ):
+        rows = checks
+    if isinstance(rows, dict):
+        # Dictionary keys can be private identifiers. Only explicit public labels cross the boundary.
+        rows = [item for item in rows.values() if isinstance(item, dict)]
+    if not isinstance(rows, list) or not rows:
+        rows = [{}]
+    for index, item in enumerate(rows):
+        if not isinstance(item, dict):
+            raise ValueError("invalid check")
+        row = _flat(item)
+        values = {}
+        for group in (root, row):
+            values.update(group)
+            for key in (
+                "summary",
+                "health",
+                "metrics",
+                "watcher",
+                "ops",
+                "checks",
+                "state",
+                "nt",
+                "probe",
+                "connection",
+                "snapshot",
+            ):
+                if isinstance(group.get(key), dict):
+                    values.update(_flat(group[key]))
+        stamps = (
+            "ts",
+            "timestamp",
+            "checkedUtc",
+            "checkedAtUtc",
+            "generatedUtc",
+            "generatedAtUtc",
+            "timestampUtc",
+            "asOfUtc",
+            "createdUtc",
+            "finishedUtc",
+            "utc",
+            "capturedUtc",
+            "checkUtc",
+            "generatedAt",
+            "checkedAt",
+            "observedUtc",
+            "tsUtc",
+            "asOf",
+            "startedUtc",
+            "runUtc",
+            "timeUtc",
+        )
+        raw_ts = _get(row, *stamps) or _get(values, *stamps)
+        ts = timestamp(raw_ts or fallback)
+        event = {
+            "event": "ops_health",
+            "source": source,
+            "ts": ts,
+            "tradingDate": _get(values, "tradingDate", "tradeDate") or trading_day(ts),
+            **{key: context.get(key) or _get(values, key) for key in ("firm", "alias", "bot")},
+        }
+        event["alias"] = event["alias"] or _get(values, "accountAlias", "targetAlias")
+        if len(rows) > 1 and label(event["alias"]) in (None, MASK):
+            event["memberIndex"] = index
+        aliases = {
+            "watcherLatencyMs": (
+                "latencyMs",
+                "durationMs",
+                "elapsedMs",
+                "pollMs",
+                "checkMs",
+                "watchLatencyMs",
+            ),
+            "stale": ("isStale", "watcherStale", "watchdogStale", "stalePoll"),
+            "connected": ("isConnected", "ntConnected"),
+            "openOrders": ("openOrderCount", "ordersOpen"),
+            "openPositions": ("openPositionCount", "positionsOpen"),
+            "updateStatus": ("windowsUpdateStatus", "wuauservStatus"),
+            "status": ("overall", "verdict", "result", "ok", "healthy", "overallStatus", "severity"),
+        }
+        for key in OPS_FIELDS:
+            if key in ("source", "memberIndex"):
+                continue
+            value = _get(row, key, *aliases.get(key, ()))
+            if value is None:
+                value = _get(values, key, *aliases.get(key, ()))
+            if value is None:
+                continue
+            if key in ("sshdStatus", "updateStatus", "status"):
+                value = _status(value)
+            elif key in ("openOrders", "openPositions") and isinstance(value, list):
+                value = len(value)
+            elif key in BOOLS and isinstance(value, str):
+                value = {"true": True, "false": False, "connected": True, "disconnected": False}.get(
+                    value.lower()
+                )
+            if value is not None:
+                event[key] = value
+        if "watcherLatencyMs" not in event:
+            seconds = _get(values, "durationSec", "elapsedSec", "elapsedSeconds", "durationSeconds")
+            if seconds is not None:
+                event["watcherLatencyMs"] = number(seconds, "watcherLatencyMs") * 1000
+        if event.get("status") == "DISCONNECTED":
+            event.setdefault("connected", False)
+        if event.get("status") == "STALE":
+            event["stale"] = True
+        if not any(k in event for k in OPS_FIELDS if k != "source"):
+            raise ValueError("no recognized measurements")
+        yield validate(event)

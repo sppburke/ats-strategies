@@ -1,0 +1,96 @@
+Offline tests from bot/impl_recswap
+PowerShell host: ~/.local/pwsh/pwsh -NoLogo -NonInteractive -NoProfile -File <local test stub>
+Only private fixtures and stub transports. No box, desktop or network access.
+
+$ bash -n recswap/record_swap_fe.sh
+Exit 0
+
+$ DOTNET_ROOT="$HOME/.dotnet-sdk" python3 -IB recswap/test_record_swap.py -v
+test_account_cash_mismatch (__main__.RecordSwap.test_account_cash_mismatch) ... ok
+test_ambiguous_state (__main__.RecordSwap.test_ambiguous_state) ... ok
+test_archive_collision (__main__.RecordSwap.test_archive_collision) ... ok
+test_archive_hash_failure (__main__.RecordSwap.test_archive_hash_failure) ... ok
+test_b7_failed (__main__.RecordSwap.test_b7_failed) ... ok
+test_b8_failed (__main__.RecordSwap.test_b8_failed) ... ok
+test_box_guard_at_commit (__main__.RecordSwap.test_box_guard_at_commit) ... ok
+test_box_guard_endpoints (__main__.RecordSwap.test_box_guard_endpoints) ... ok
+test_changed_replacement_value (__main__.RecordSwap.test_changed_replacement_value) ... ok
+test_current_record_does_not_match_b7 (__main__.RecordSwap.test_current_record_does_not_match_b7) ... ok
+test_existing_archive_parent (__main__.RecordSwap.test_existing_archive_parent) ... ok
+test_existing_backup (__main__.RecordSwap.test_existing_backup) ... ok
+test_future_proof (__main__.RecordSwap.test_future_proof) ... ok
+test_grid_fail_closed (__main__.RecordSwap.test_grid_fail_closed) ... ok
+test_grid_transport_privacy (__main__.RecordSwap.test_grid_transport_privacy) ... ok
+test_guard_lookahead (__main__.RecordSwap.test_guard_lookahead) ... ok
+test_guard_rechecked (__main__.RecordSwap.test_guard_rechecked) ... ok
+test_guard_reserves_post_checks (__main__.RecordSwap.test_guard_reserves_post_checks) ... ok
+test_hard_link (__main__.RecordSwap.test_hard_link) ... ok
+test_held_gate (__main__.RecordSwap.test_held_gate) ... ok
+test_held_lock (__main__.RecordSwap.test_held_lock) ... ok
+test_invalid_proof (__main__.RecordSwap.test_invalid_proof) ... ok
+test_late_hard_link (__main__.RecordSwap.test_late_hard_link) ... ok
+test_late_heartbeat_edit (__main__.RecordSwap.test_late_heartbeat_edit) ... ok
+test_late_log_edit (__main__.RecordSwap.test_late_log_edit) ... ok
+test_late_manual (__main__.RecordSwap.test_late_manual) ... ok
+test_late_record_edit (__main__.RecordSwap.test_late_record_edit) ... ok
+test_late_second_stem (__main__.RecordSwap.test_late_second_stem) ... ok
+test_linked_archive (__main__.RecordSwap.test_linked_archive) ... ok
+test_local_guard (__main__.RecordSwap.test_local_guard) ... ok
+test_log_changed_since_b7 (__main__.RecordSwap.test_log_changed_since_b7) ... ok
+test_loss_execution_fees (__main__.RecordSwap.test_loss_execution_fees) ... ok
+test_manual_before_read (__main__.RecordSwap.test_manual_before_read) ... ok
+test_manual_reported (__main__.RecordSwap.test_manual_reported) ... ok
+test_missing_gate (__main__.RecordSwap.test_missing_gate) ... ok
+test_noisy_path_check (__main__.RecordSwap.test_noisy_path_check) ... ok
+test_noisy_verify (__main__.RecordSwap.test_noisy_verify) ... ok
+test_normal (__main__.RecordSwap.test_normal) ... ok
+test_plan_output_invalid (__main__.RecordSwap.test_plan_output_invalid) ... ok
+test_post_history_failure (__main__.RecordSwap.test_post_history_failure) ... ok
+test_post_job_noise (__main__.RecordSwap.test_post_job_noise) ... ok
+test_post_read_failure (__main__.RecordSwap.test_post_read_failure) ... ok
+test_pre_read_must_be_fresh (__main__.RecordSwap.test_pre_read_must_be_fresh) ... ok
+test_readback_hash_failure (__main__.RecordSwap.test_readback_hash_failure) ... ok
+test_redirected_documents (__main__.RecordSwap.test_redirected_documents) ... ok
+test_row_present (__main__.RecordSwap.test_row_present) ... ok
+test_run_report_extra_output (__main__.RecordSwap.test_run_report_extra_output) ... ok
+test_runs_not_stopped (__main__.RecordSwap.test_runs_not_stopped) ... ok
+test_second_stem (__main__.RecordSwap.test_second_stem) ... ok
+test_stale_proof (__main__.RecordSwap.test_stale_proof) ... ok
+test_symlink (__main__.RecordSwap.test_symlink) ... ok
+test_tag_inside_proof (__main__.RecordSwap.test_tag_inside_proof) ... ok
+test_temp_hash_failure (__main__.RecordSwap.test_temp_hash_failure) ... ok
+test_transport_size (__main__.RecordSwap.test_transport_size) ... ok
+test_unknown_swap_result_privacy (__main__.RecordSwap.test_unknown_swap_result_privacy) ... ok
+test_unsafe_or_wrong_tag (__main__.RecordSwap.test_unsafe_or_wrong_tag) ... ok
+test_wrong_current_sha (__main__.RecordSwap.test_wrong_current_sha) ... ok
+test_wrong_replacement_sha (__main__.RecordSwap.test_wrong_replacement_sha) ... ok
+
+----------------------------------------------------------------------
+Ran 58 tests in 46.772s
+
+OK
+Transport base64 characters (UTF-16LE)  swap max 8088, state read 7832
+Exit 0
+
+R157 fixes applied by the session (16 Dec 2026 ~21:45 CT; review: 2026-12-08-per-future/reports/R157_recswap.md, VERDICT FIX FIRST)
+1. record_swap_fe.ps1: the commit-time guard sets $e='guard' (was reported as 'write', exit 9); Guard renamed G to stay under 8,100.
+2. record_swap_fe.sh:174: only 'RESULT: FEE MODEL VERIFIED:' / 'RESULT: NOT VERIFIED:' lines count as B8 verdicts (quoted evidence lines no longer stop the plan).
+3. test_record_swap.py: test_box_guard_at_commit_point, test_b8_report_quotes_other_results, receipt privacy in invoke() (note 3).
+   RUNBOOK_record_swap.md: the guard row explains a guard stop after GRID CLEAR (archive copy may exist; rename it before a rerun).
+Pre-fix copies: ../before_r157/. Offline sandbox (network off), same command as above, run from bot/impl_recswap in mirrors:
+  pre-fix scripts + new tests:  Ran 60 tests, FAILED (failures=2): test_b8_report_quotes_other_results (rc 9 'STOP: plan'),
+                                test_box_guard_at_commit_point (rc 9 'STOP: write'); transport max 8088
+  fixed scripts + new tests:    Ran 60 tests, OK; transport base64 characters swap max 8072, state read 7832
+
+I168 Thursday preflight fixes applied (16 Dec 2026; findings 9.4, 10.1, 10.2, 10.3, 10.4, 10.6):
+1. record_swap_fe.sh (10.3): fresh complete account view (rehearsal_fe/tabs_full.py -> pre_tf.txt) parsed strictly via cal_fe/cal_eval.py parse_tf(strict=True) BEFORE the final pre-write state read; compares zero positions, zero working orders, order/execution IDs, and cash with accepted plan; post-write checks preserved.
+2. record_swap_fe.sh + verify_record_recovery.py (10.4): normal swap requires normal, matching B6 evidence (cal_b6*_off_result.txt SESSION OFF OK + full latest-attempt receipts matching run and morning_summary.txt) and confirmed M4 (cal_m4*_remove_* latest-attempt receipts matching run, plus ROW REMOVED OK if _remove_result.txt is present); any emergency B6 resolution sends the swap to STOP: separate reconciliation.
+3. verify_record_recovery.py (9.4): cash-only mode requires entry debit established by observed entry_cash or strategy timestamped USD CashValue events in the calibration log.
+4. RUNBOOK_record_swap.md + PROCEDURE_record_recovery.md (10.1, 10.2, 10.6): precedence notice for decisions 20-21, real M4/swap receipt locations, and guard-interrupted archive rename stated as the sole exception to "never rename".
+See ../../TEST_RESULTS.txt and ../../CHANGES.md for full commands, before/after results, and diffs:
+  before-run (prev/ + new tests):
+    impl_recrec:  Ran 19 tests, FAILED (failures=5) [all 14 existing ok; all 5 new regression tests fail]
+    impl_recswap: Ran 7 new regression tests, FAILED (failures=7)
+  after-run (fixed + new tests):
+    impl_recrec:  Ran 19 tests, OK
+    impl_recswap: Ran 67 tests, OK; transport base64 characters (UTF-16LE) swap max 8072, state read 7832

@@ -1,0 +1,54 @@
+FastFunded50K v5 readiness | 16 December 2026
+
+Execution status    NOT RUN under the owner's no-execution instruction
+Scope               payout_check.py and test_payout_check.py
+Synthetic suite     9 unittest methods, no dependency outside the Python standard library
+Runtime verdict     Unknown. No interpreter, strategy, desktop job or timer was started for testing.
+
+Future offline invocation if authorized, from bot/impl_ffready
+    python3 -B -m unittest -v test_payout_check
+
+Checks by inspection
+
+* Compared the DEMO command argument order, history selection, first-date
+  rule, seven-day calendars and scheduled checks with the deployed ord_ff
+  controller, slots and evaluator. The first weeks start 28 and 29 December.
+  The calendar requires independent holiday confirmation before scheduling.
+* Compared the payout edit with v5 LoadState, SaveState, BeginDay and
+  ReconcileCore. The private record has 17 fields. The checker takes 16
+  redacted fields, excluding the identity. Only the two profit fields change.
+* Reviewed the synthetic test expectations below by hand. These calculations
+  are independent reference values, not observed Python test results.
+
+Synthetic example in PAYOUT_PROCEDURE.md, integer cents
+
+    5 x 93,000 = 465,000 cycle net
+    93,000 / 465,000 = 20% best day
+    5,000,000 + 465,000 = 5,465,000 before
+    465,000 - 93,000 + 92,950 = 464,950 modeled profit
+    5,465,000 - 50,000 = 5,415,000 after
+    465,000 - 50,000 = 415,000 confirmed profit
+    464,950 - 50,000 = 414,950 modeled profit
+    414,950 >= 410,000 required retained profit
+    92,950 daily result and 10,000 relative floor remain unchanged
+
+Expected behavior of the synthetic suite
+
+    Posted example, preserving the 50-cent gap                  exit 0
+    First 50,000 debit with 460,000 on both profit ledgers      exit 0
+    Either ledger one cent short of the reserve                exit 1
+    Cycle 50,000 with a losing day and best 20,000              exit 0
+    Best 20,001 on the same cycle or cycle 49,999               exit 1
+    First cap 200,000 and later cap 250,000, enough retained    exit 0
+    Above cap, below minimum or ordinal outside 1 through 5    exit 1
+    Cash mismatch, net receipt substituted or double posting   exit 1
+    Wrong opening, cash bridge, date order or dated balances   exit 1
+    Wrong mode, preset, start, floor, status or pending work   exit 1
+    Bad model anchor, day reset, re-dating or extra deduction  exit 1
+    Missing, extra or duplicate key, malformed date or JSON,
+    Boolean, floating or nonfinite amount, identity supplied   exit 2
+
+Exit 0 is an arithmetic comparison only. The checker does not verify
+agreement compliance, qualifying-day counts, actual custody of the stopped
+record, prior application of a transaction or permission to request or restart.
+No installed diagnostic, DEMO observation or funded approval is claimed.

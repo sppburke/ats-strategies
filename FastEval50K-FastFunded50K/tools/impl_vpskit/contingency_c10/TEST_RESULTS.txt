@@ -1,0 +1,149 @@
+C10 offline checks | 16 Dec 2026, America/Chicago
+=================================================
+Run from bot/impl_vpskit/contingency_c10 on Linux using ~/.local/pwsh/pwsh
+and DOTNET_ROOT=~/.dotnet-sdk. Separate temporary homes and suite copies
+under this folder. Synthetic files and local SSH/wake stubs only.
+
+Matrix | python3 -B tests/test_matrix.py
+-----------------------------------------
+M1 through M7 follow the requested 2C order, with playback appended.
+The names appear only in test inputs. IDs here identify the fixtures.
+
+  M1   Ordinary prop stem with a hyphen in account= mapped to underscore
+  M2   Uppercase Sim prefix followed by prop letters and digits
+  M3   Exact local simulation name
+  M4   Uppercase DEMO prefix followed by prop letters and digits
+  M5   DEMO prefix followed by digits
+  M6   All digits, leading zero
+  M7   Exact local playback name
+  X1   Mixed-case local simulation
+  X2   Mixed-case local playback
+  X3   Mixed-case DEMO prefix from the reviewed hand-off test
+  X4   Mixed-case Sim prefix from the reviewed hand-off test
+  X5   Local simulation spelling with one extra digit
+  X6   Local playback spelling with an added hyphen and word
+
+verify   verify_live_install.ps1 with recognized state files
+other    same verifier with a lone unrecognized suffix, testing the leading token
+read     live_state_read.ps1 with -SampleWaitSeconds 0
+request  manual_on_live.ps1
+check    manual_release_live.ps1 -CheckStop
+release  manual_release_live.ps1 in the same session
+
+ACCEPT means exit 0 with the expected success output. REFUSE means exit 1
+with the expected stem reason. A different failure does not count as a pass.
+clean means no test account or stem in any captured stream, case-insensitive.
+
+case   ID    verify   other    read     request  check    release  output
+case1  M1    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case1  M2    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  M3    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  M4    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  M5    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  M6    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  M7    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case1  X1    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  X2    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case1  X3    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  X4    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  X5    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case1  X6    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case2  M1    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case2  M2    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case2  M3    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case2  M4    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case2  M5    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case2  M6    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case2  M7    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case2  X1    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case2  X2    REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   REFUSE   clean
+case2  X3    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case2  X4    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case2  X5    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+case2  X6    ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   ACCEPT   clean
+26 rows, 0 failures
+
+Exit 0. All 156 calls matched. In 12 accepted rows the helpers created
+a switch, captured proof and removed the switch after a real 20-second
+still check. For 14 refusals, the harness supplied the switch and gate
+after the refused request so both release modes faced a complete file set.
+The tests checked the final files and contents, including gate and lock.
+
+LiveFixture from impl_livewatch supplied the format-9 record, heartbeat,
+startup, watchdog, namespace and build bytes. The source was the bundled
+FastEval50K.cs v44, verified against its reviewed pin. The synthetic DLL
+exercises the verifier's byte scans only. The stop proof follows the
+reviewed hand-off fixture. No strategy was compiled, loaded or run.
+
+The harness checks all PowerShell streams, stdout and stderr. Accepted
+reads must show rec.account=LIVE and the correct masked startup, heartbeat
+and manual paths, including a case-swapped raw name and stem in a log line.
+Unrelated numeric demo and simulation tokens must still be redacted. The
+verifier must show only masked file labels and the expected flags and
+failure list. Failures are reported by fixture ID without raw script output.
+
+Reviewed suites | Python 3.12.3 and PowerShell 7.4.6
+----------------------------------------------------
+Each run used a fresh copy under this folder, with the case scripts copied
+over their counterparts. Commands inside the copies were
+
+  impl_livewatch     python3 -B live_watch/tests/test_live_watch.py
+  impl_livehandoff   bash test_offline.sh ~/.local/pwsh/pwsh
+
+The live-watch runner uses a Linux /proc path to its disposable working
+directory for TMPDIR. This keeps all test data here while the workspace
+has an empty .git mount. The guard and the fake-repository test ran intact.
+
+python3 -B tests/run_suites.py case1 both --reviewed
+  Unchanged live-watch tests, exit 0
+  Ran 27 tests in 185.778s
+  OK
+  Unchanged hand-off tests, exit 0
+  PASS 85 helper calls in 50 fixtures, 67 refusals, 2 real 20 s waits,
+  16 dual lock probes, 2 removals, 0 unmasked results, 0 failures
+
+python3 -B tests/run_suites.py case2 both --reviewed
+  Unchanged live-watch tests, exit 1
+  Ran 27 tests in 183.465s
+  FAILED (failures=4)
+  Only test_11 failed, in demo_digits, demo_alpha, valid_stem_demo_inside
+  and valid_stem_sim_inside. Each two-field record still fails validation.
+  The old assertions expect forbidden_stem or forbidden_account before
+  record validation for names the new rule permits.
+  Unchanged hand-off tests, exit 1
+  Stopped at fixture 2. The old test requires rejecting a mixed-case demo
+  prefix even with a matching record. X3 and X4 exercise both old prefix
+  examples with complete valid files in both cases.
+
+python3 -B tests/run_suites.py case2 both
+  Full suites with only the two case2/tests/*.diff changes
+  Live-watch, exit 0
+  Ran 27 tests in 191.797s
+  OK
+  Hand-off, exit 0
+  PASS 85 helper calls in 50 fixtures, 67 refusals, 2 real 20 s waits,
+  16 dual lock probes, 2 removals, 0 unmasked results, 0 failures
+
+The case 2 live-watch test keeps all four incomplete records and expects
+the reviewed generic invalid-record error. It also checks forbidden local
+stems and both built-ins inside account=. The hand-off test uses mixed-case
+built-ins in place of the old broad prefix refusal fixtures. Both suites
+kept their tests for links, record identity and ambiguous files.
+
+Integrity and application rehearsal
+------------------------------------
+* Parsed all eight script copies and the fixture driver with the PowerShell
+  parser. Both Python runners compiled successfully.
+* Verified all four SHA-256 entries per case. Five nonempty unified diffs
+  matched diff -u and rebuilt the delivered scripts with patch -p1 --fuzz=0.
+  The three empty case 1 diffs correspond to byte-identical originals.
+  Both readers are byte-identical to the original from the sanitizer onward.
+* Ran the APPLY.md Bash block separately on two fresh mock source and
+  bundle trees under this folder. Each verified all nine resulting bundle
+  entries, matched the tested scripts and test files, and stopped a repeat
+  application at the reviewed baseline check.
+* SHA-256 of each resulting nine-entry SHA256SUMS file
+  case1  a1ba921afb32be7dc37f2d5879493fef7c4dd251cd068b7fb8445888b28f8ebc
+  case2  a35a185c4939be1076499d634f0bf80ed2ab2764dbfb305a3cfcafdbc4a83ebb
+* Rechecked the original bundle (9/9) and original source scripts and
+  test files. No deployment, network use, Windows or live-account test.

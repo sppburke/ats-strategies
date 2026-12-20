@@ -1,0 +1,12 @@
+[Unit]
+Description=Offline ATS telemetry sync and daily scorecard
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/ats_telemetry/environment
+ExecStart=/bin/bash %h/.local/lib/ats_telemetry/telemetry_sync.sh
+UMask=0077
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=10min
+NoNewPrivileges=yes

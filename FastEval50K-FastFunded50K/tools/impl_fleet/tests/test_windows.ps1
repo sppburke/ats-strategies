@@ -60,6 +60,32 @@ try {
     Check ((Get-FleetStem 'A-Ω𝔸1') -ceq 'A_Ω__1') 'UTF16 stem'
     foreach ($bad in 'DEMO12','sImAcct','123','１２３') { Reject { Get-FleetStem $bad } 'forbidden account' }
     foreach ($firm in 'lucid','mffu','fundednext','boxcar') {
+        $r = New-LabRegistry $firm 1
+        $alias = "${firm}_e1"
+        foreach ($pair in @(@(1,0.50d),@(1,-1),@(1.88d,0.94d),@(1.90d,0.95d),@(1.90d,-1),@(2.90d,1.44d))) {
+            $profile = @{maxMicros=1; verifiedRoundTurn=$pair[0]; cashOnlyEntryPerMicro=$pair[1]
+                abandonRoom=300; stage2ReopenCT=''}
+            Assert-FleetProfile $r $alias $profile
+        }
+        foreach ($pair in @(@(0,-1),@(-1,-1),@(2.91d,-1),@(1.90d,0.93d),@(1.90d,-0.01d),@(1,1.01d))) {
+            $profile.verifiedRoundTurn = $pair[0]
+            $profile.cashOnlyEntryPerMicro = $pair[1]
+            Reject { Assert-FleetProfile $r $alias $profile } 'invalid verified commission'
+        }
+        foreach ($stage in 'observe','calibrate') {
+            $r.accounts[$alias].stage = $stage
+            if ($stage -eq 'calibrate') { $profile.stage2ReopenCT = '2026-12-20T17:00' }
+            $profile.verifiedRoundTurn = -1
+            $profile.cashOnlyEntryPerMicro = -1
+            Assert-FleetProfile $r $alias $profile
+            $profile.maxMicros = 30
+            Reject { Assert-FleetProfile $r $alias $profile } 'unqualified size'
+            $profile.maxMicros = 1
+            $profile.cashOnlyEntryPerMicro = 0.50d
+            Reject { Assert-FleetProfile $r $alias $profile } 'unqualified debit'
+            $profile.verifiedRoundTurn = 1
+            Reject { Assert-FleetProfile $r $alias $profile } 'unqualified verified rate'
+        }
         foreach ($n in 1,5,10) {
             $r = New-LabRegistry $firm $n
             Assert-FleetRegistry $r
@@ -105,6 +131,20 @@ try {
     Reject { Assert-FleetRegistry $r } 'unknown field'
     Reject { Assert-FleetMatrix lucid_e1 fundednext cqg FastEval50K 1 } 'firm mismatch'
     Reject { Assert-FleetMatrix mffu_f1 mffu cqg FastFunded50K_MFFU 1 } 'feed mismatch'
+    $registries = ConvertFrom-FleetJson (Read-FleetText "$root/fleet_accounts.json.example")
+    $examples = ConvertFrom-FleetJson (Read-FleetText "$root/profiles.json.example")
+    foreach ($id in 'chi1','chi4') {
+        $r = $registries[$id]
+        $i = 0
+        foreach ($alias in $r.accounts.Keys) {
+            $a = $r.accounts[$alias]
+            $a.account = 'SYNTH-EXAMPLE' + (++$i)
+            $a.stem = Get-FleetStem $a.account
+            $a.binding = $i.ToString('x32')
+            Assert-FleetProfile $r $alias $examples[$id].profiles[$alias]
+        }
+        Assert-FleetRegistry $r
+    }
     if ($InventoryOnly) { Write-Output 'PASS inventory'; exit 0 }
 
     foreach ($cmd in 'verify ','VERIFY','state lucid_e1 01','state MFFU_e1','state SYNTH_ACCT1',"verify`n","state lucid_e1`n") {
@@ -127,10 +167,8 @@ try {
     $source = 'namespace NinjaTrader.NinjaScript.Strategies.FastEval { public class FastEval50K { public string Build = "FastEval50K v46, module "; } }'
     Save $src $source
     $funded = 'namespace NinjaTrader.NinjaScript.Strategies.FastFunded { public class FastFunded50K { public string Build = "FastFunded50K v7, module "; public string Exclude = "FastPass50K"; } }'
-    $mffu = $funded.Replace('FastFunded {','FastFundedMffu {').Replace('FastFunded50K','FastFunded50K_MFFU').Replace('v7','v1')
     Save "$sourceDir/FastFunded50K.cs" $funded
-    Save "$sourceDir/FastFunded50K_MFFU.cs" $mffu
-    $assembly = $source + $funded + $mffu
+    $assembly = $source + $funded
     Add-Type -TypeDefinition $assembly -OutputAssembly $dll
     foreach ($file in [IO.Directory]::GetFiles($sourceDir, '*.cs')) {
         [IO.File]::SetLastWriteTimeUtc($file, [DateTime]::UtcNow.AddMinutes(-2))
@@ -144,7 +182,6 @@ try {
         loadedMvid=$mvid; sources=@{
             FastEval50K=@{build='v46'; sha256=(Get-FleetDigest (Read-FleetBytes $src))}
             FastFunded50K=@{build='v7'; sha256=(Get-FleetDigest (Read-FleetBytes "$sourceDir/FastFunded50K.cs"))}
-            FastFunded50K_MFFU=@{build='v1'; sha256=(Get-FleetDigest (Read-FleetBytes "$sourceDir/FastFunded50K_MFFU.cs"))}
         }
         profiles=@{lucid_e1=$profile; lucid_e2=$profile}}
     Save "$priv/fleet_accounts.json" (ConvertTo-Json $r -Depth 6)
@@ -155,7 +192,43 @@ try {
     $wire = Run-Script windows/verify_live_install_fleet @{} 0
     $v = $wire | ConvertFrom-Json
     Check ($v.inventoryOk -and $v.roster.Count -eq 2 -and $wire -notmatch 'SYNTH') 'verify response'
-    Check ($v.sources.Count -eq 3) 'both funded bots with FastPass50K directory exclusions'
+    Check ($v.sources.Count -eq 2) 'inactive funded bot with FastPass50K directory exclusion'
+    $p.sources.FastFunded50K_MFFU = $examples.chi4.sources.FastFunded50K_MFFU
+    Save "$priv/profiles.json" (ConvertTo-Json $p -Depth 6)
+    Reject { Get-FleetConfig } 'cross-firm source pin'
+    $p.sources.Remove('FastFunded50K_MFFU')
+
+    # Verify a separate, funded-only MFFU host with both v1 sources compiled.
+    $mr = $registries.chi4
+    $mr.accounts.Remove('mffu_e1')
+    $mp = $p.Clone()
+    $mp.ntRoot = Join-Path $testDir 'MFFU'
+    $mp.profiles = @{mffu_f1=$examples.chi4.profiles.mffu_f1}
+    $mp.sources = @{}
+    New-LabFiles $mr $mp.ntRoot
+    $mdir = Join-Path $mp.ntRoot 'bin/Custom/Strategies'
+    [void][IO.Directory]::CreateDirectory($mdir)
+    $mdll = Join-Path (Split-Path $mdir) NinjaTrader.Custom.dll
+    $massembly = ''
+    foreach ($type in 'Eval','Funded') {
+        $bot = "Fast${type}50K"
+        $code = if ($type -eq 'Eval') { $source } else { $funded }
+        $code = $code.Replace("Fast$type {","Fast${type}Mffu {").Replace($bot,"${bot}_MFFU") -replace 'v(46|7),','v1,'
+        $massembly += $code
+        $path = Join-Path $mdir "${bot}_MFFU.cs"
+        Save $path $code
+        [IO.File]::SetLastWriteTimeUtc($path, [DateTime]::UtcNow.AddMinutes(-2))
+        $mp.sources["${bot}_MFFU"] = @{build='v1'; sha256=(Get-FleetDigest (Read-FleetBytes $path))}
+    }
+    Add-Type -TypeDefinition $massembly -OutputAssembly $mdll
+    $mp.dllSha256 = Get-FleetDigest (Read-FleetBytes $mdll)
+    $mp.diskMvid = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($mdll)).ManifestModule.ModuleVersionId.ToString()
+    Save "$priv/fleet_accounts.json" (ConvertTo-Json $mr -Depth 6)
+    Save "$priv/profiles.json" (ConvertTo-Json $mp -Depth 6)
+    $mv = (Run-Script windows/verify_live_install_fleet @{} 0) | ConvertFrom-Json
+    Check ($mv.sources.Count -eq 2 -and $mv.roster.Count -eq 1 -and $mv.roster[0].alias -ceq 'mffu_f1') 'MFFU funded only'
+    Save "$priv/fleet_accounts.json" (ConvertTo-Json $r -Depth 6)
+    Save "$priv/profiles.json" (ConvertTo-Json $p -Depth 6)
     # Pin each modified assembly so only the legacy signature can cause rejection.
     $goodDll = [IO.File]::ReadAllBytes($dll)
     foreach ($legacy in @(

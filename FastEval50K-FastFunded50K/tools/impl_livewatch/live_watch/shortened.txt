@@ -1,0 +1,8 @@
+# Shortened & holiday CME US Index Futures ETH sessions (owner decision: "Off for shortened days").
+# Verified against CME Group Equity Index Futures holiday schedule (2026-12-19).
+# Note: Thu 2026-12-31 has regular daytime close 16:00 CT with NO evening session; morning check on
+# 2026-12-31 emits the 2027-01-01 reminder so the row is switched off before 16:00 CT Dec 31.
+# Format: YYYY-MM-DD  [# optional note]
+2026-12-24  # CME Christmas Eve early close 12:15 CT, no evening session (off before 17:00 CT Wed 23 Dec)
+2026-12-25  # CME Christmas Day closed (reopens Sun 27 Dec 17:00 CT)
+2027-01-01  # CME New Year's Day closed (no Dec 31 evening session; off before 16:00 CT Thu 31 Dec, reopens Sun 3 Jan 17:00 CT)

@@ -1,0 +1,197 @@
+Build log for bot/impl_vpskit final documents
+Date: 2026-12-16 (US Central)
+Working directory: bot/impl_vpskit
+Tool: GNU patch 2.7.6
+
+All three reviewed diffs were applied to copied originals with --batch --verbose --fuzz=0.
+Both the upstream originals and the copied originals under docs/orig/ remain untouched.
+
+1. Copy originals into docs/orig/
+---------------------------------
+Command:
+  mkdir -p docs/orig
+  cp ../impl_livehost/SETUP_HOST.md docs/orig/SETUP_HOST.md
+  cp ../impl_livehost/INSTALL_LIVE.md docs/orig/INSTALL_LIVE.md
+  cp ../review_live41/RECOVERY.md docs/orig/RECOVERY.md
+
+Exit status: 0
+
+2. Apply SETUP_HOST.diff -> docs/SETUP_HOST.md
+----------------------------------------------
+Command:
+  patch --batch --verbose --fuzz=0 -o docs/SETUP_HOST.md docs/orig/SETUP_HOST.md ../impl_livewatch/live_watch/SETUP_HOST.diff
+
+Output:
+Hmm...  Looks like a unified diff to me...
+The text leading up to this was:
+--------------------------
+|--- a/bot/impl_livehost/SETUP_HOST.md
+|+++ b/bot/impl_livehost/SETUP_HOST.md
+--------------------------
+patching file docs/SETUP_HOST.md (read from docs/orig/SETUP_HOST.md)
+Using Plan A...
+Hunk #1 succeeded at 184.
+Hunk #2 succeeded at 202.
+done
+
+Exit status: 0 (2 hunks, 0 offsets, 0 fuzz, 0 failures)
+
+3. Apply INSTALL_LIVE.diff -> docs/INSTALL_LIVE.md
+--------------------------------------------------
+Command:
+  patch --batch --verbose --fuzz=0 -o docs/INSTALL_LIVE.md docs/orig/INSTALL_LIVE.md ../impl_livehandoff/INSTALL_LIVE.diff
+
+Output:
+Hmm...  Looks like a unified diff to me...
+The text leading up to this was:
+--------------------------
+|--- a/impl_livehost/INSTALL_LIVE.md
+|+++ b/impl_livehost/INSTALL_LIVE.md
+--------------------------
+patching file docs/INSTALL_LIVE.md (read from docs/orig/INSTALL_LIVE.md)
+Using Plan A...
+Hunk #1 succeeded at 195.
+Hunk #2 succeeded at 210.
+done
+
+Exit status: 0 (2 hunks, 0 offsets, 0 fuzz, 0 failures)
+
+4. Apply RECOVERY.diff -> docs/RECOVERY.md
+------------------------------------------
+Command:
+  patch --batch --verbose --fuzz=0 -o docs/RECOVERY.md docs/orig/RECOVERY.md ../impl_livehandoff/RECOVERY.diff
+
+Output:
+Hmm...  Looks like a unified diff to me...
+The text leading up to this was:
+--------------------------
+|--- a/review_live41/RECOVERY.md
+|+++ b/review_live41/RECOVERY.md
+--------------------------
+patching file docs/RECOVERY.md (read from docs/orig/RECOVERY.md)
+Using Plan A...
+Hunk #1 succeeded at 53.
+Hunk #2 succeeded at 99.
+Hunk #3 succeeded at 296.
+Hunk #4 succeeded at 330.
+done
+
+Exit status: 0 (4 hunks, 0 offsets, 0 fuzz, 0 failures)
+
+5. SHA-256 verification (originals, diffs, copies, final documents)
+-------------------------------------------------------------------
+Command:
+  sha256sum ../impl_livehost/SETUP_HOST.md ../impl_livehost/INSTALL_LIVE.md ../review_live41/RECOVERY.md \
+    ../impl_livewatch/live_watch/SETUP_HOST.diff ../impl_livehandoff/INSTALL_LIVE.diff ../impl_livehandoff/RECOVERY.diff \
+    docs/orig/SETUP_HOST.md docs/orig/INSTALL_LIVE.md docs/orig/RECOVERY.md \
+    docs/SETUP_HOST.md docs/INSTALL_LIVE.md docs/RECOVERY.md
+
+Output:
+c4ba720f40ca399b49b64218e2f0182713b99963095c793d668810b15c898f5c  ../impl_livehost/SETUP_HOST.md
+4e1ca74a05b3c8b6f8da87aaa3f880f8554c2f16e02990f3009deff4399245c9  ../impl_livehost/INSTALL_LIVE.md
+ea4c18d18a512fb3b165fd1b629c144703a3e7349cd242870bba21a1a310e9b4  ../review_live41/RECOVERY.md
+b2c0b6737cd3d0d6389acc1635fecbf527486645ae8debac2167376121b6de4e  ../impl_livewatch/live_watch/SETUP_HOST.diff
+8c566f5f16ec60c3dba2af68ca3c25c5e20ee6c90546ab6e1f6e288aa9304590  ../impl_livehandoff/INSTALL_LIVE.diff
+119cbaf96f5f3b89294274848c492347c76cc29f408babb766d0cb5c45dbc7fe  ../impl_livehandoff/RECOVERY.diff
+c4ba720f40ca399b49b64218e2f0182713b99963095c793d668810b15c898f5c  docs/orig/SETUP_HOST.md
+4e1ca74a05b3c8b6f8da87aaa3f880f8554c2f16e02990f3009deff4399245c9  docs/orig/INSTALL_LIVE.md
+ea4c18d18a512fb3b165fd1b629c144703a3e7349cd242870bba21a1a310e9b4  docs/orig/RECOVERY.md
+4b3b1961e5fee5f481cab7b3df98cf3a5ab9d18d502a49616c000a0848c9ae71  docs/SETUP_HOST.md
+299d86a68080437eda76fbf3116f9ed8c6871cbfe3829ba6d6ca18941ffc2b0a  docs/INSTALL_LIVE.md
+942a6d0f1b32387735b93ae31a4664c2218f42ba10b9ead2c483ad8e8790d8dd  docs/RECOVERY.md
+
+Notes:
+- docs/INSTALL_LIVE.md and docs/RECOVERY.md (Pass 1 post-patch) matched the staged SHA-256 values recorded in ../impl_livehandoff/TEST_RESULTS.txt.
+- Upstream originals match docs/orig/ byte for byte.
+
+===================================================================
+Pass 2 — Contradiction Resolution (C1-C12) inside bot/impl_vpskit/
+===================================================================
+Date: 2026-12-16 (US Central)
+Scope: Strictly inside bot/impl_vpskit/ only. Upstream source folders, docs/orig/*,
+       and all 5 reviewed .ps1 scripts + 2 pinned .cs strategy payloads remain byte-identical.
+
+Actions applied:
+1. Snapshotted untouched ../impl_livehandoff/HANDOFF_LIVE.md -> docs/orig/HANDOFF_LIVE.md
+   (sha256: 76e120e183dacde04e84e25b9bdebd04c009933fe59289b27f71aafbd46b8cac).
+2. Renamed bundled strategy files to NinjaTrader's required installed filenames (C7),
+   preserving byte-identical contents:
+   - vps_bundle/FastEval50K_v44.cs -> vps_bundle/FastEval50K.cs
+     (sha256: 5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4)
+   - vps_bundle/later_funded/FastFunded50K_v5.cs -> vps_bundle/later_funded/FastFunded50K.cs
+     (sha256: ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376)
+3. Added reconciled vps_bundle/HANDOFF_LIVE.md (C6/C5/C8/C9/C10), updated vps_bundle/README.txt,
+   and regenerated vps_bundle/SHA256SUMS (9/9 OK).
+4. Created OPEN_FOR_SESSION.md documenting C5 (PowerShell 5.1 vs 7 runtime failure) and
+   C10 (stem exclusion differences & valid-account failure risk), exact smallest fixes,
+   reproducer tests, and owner interim instructions without patching reviewed scripts.
+5. Reconciled docs/SETUP_HOST.md, docs/INSTALL_LIVE.md, docs/RECOVERY.md, and SATURDAY_RUN.md
+   for C1-C12 and all owner decisions through 16 Dec ~19:55 CT, keeping SATURDAY_1219.md
+   STOP 1-5 verbatim and first.
+
+Final Pass 2 SHA-256 checksums:
+c4ba720f40ca399b49b64218e2f0182713b99963095c793d668810b15c898f5c  docs/orig/SETUP_HOST.md
+4e1ca74a05b3c8b6f8da87aaa3f880f8554c2f16e02990f3009deff4399245c9  docs/orig/INSTALL_LIVE.md
+ea4c18d18a512fb3b165fd1b629c144703a3e7349cd242870bba21a1a310e9b4  docs/orig/RECOVERY.md
+76e120e183dacde04e84e25b9bdebd04c009933fe59289b27f71aafbd46b8cac  docs/orig/HANDOFF_LIVE.md
+4eaadd7a520d235089881136d69f417c11f36c03baabfc7d721822910f91dc09  docs/SETUP_HOST.md
+ceb239efd77c2d44fb7d51efbba67a3626fe5da8281453fa278d4e1e2183e35b  docs/INSTALL_LIVE.md
+a57049618a417a9d3320188a96b7ed719a2c524d150130d719937da87f5262be  docs/RECOVERY.md
+8dcaacba48996738f8a75dcc7f84431c3a1b03d955ae9e7c33bdb17ad7af7cd3  SATURDAY_RUN.md
+eb82b394d9fef1dd86471c1cbecb76ecec62769988dbf647c22fa4ef22179594  OPEN_FOR_SESSION.md
+5457cd1bab60d972ea15a314412b52871a8a81d1b49d9e95543cc05e005f64f4  vps_bundle/FastEval50K.cs
+ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376  vps_bundle/later_funded/FastFunded50K.cs
+0c0ac085b60a5ac0036c5dd26f1bfef5660ca305d790ee61c795d024acea4a1e  vps_bundle/verify_live_install.ps1
+d97457839be8fb1e734326167271aca6c80e08ad52099bead0c4fdb3266b922f  vps_bundle/live_state_read.ps1
+fcba1e6d3c33b982e4ca4ef1adc4b93a209aac04db09d24454ee0a773c275e5f  vps_bundle/ssh_dispatch.ps1
+4882e21b0affe5df4a9eb317b4ef727ad4349bceea4ef4187d967f3e96e50c12  vps_bundle/manual_on_live.ps1
+786e25861a2d0bfd9109d4614f4d713ff50b1e26bed6775c445bbd1153fdf331  vps_bundle/manual_release_live.ps1
+b16ece6da19937553809bd48454056910a3841c9f6ff33fe7207367e026dfd12  vps_bundle/HANDOFF_LIVE.md
+ceadb1fef1e784f658d29be44440ca135dfca107ec3f3962ed7671e6b0b48f08  vps_bundle/README.txt
+061b3f9bf777d4c47cb890772efa78d277913fa6880aeebda7134fc5c7a84604  vps_bundle/SHA256SUMS
+
+2026-12-18 CT  I179 §5 item 10, offline v45 refresh
+===================================================
+The earlier build log above is historical. Current source and review chain
+are v45/FastEval50K_v45.cs and v45/README_FINAL.md (R161, R162, final fixes).
+Only the evaluation strategy, README and handoff guide changed in the bundle.
+The five base PowerShell files still match their kit sources. Funded v5 is
+unchanged. The VPS must verify its own compiled DLL and loaded module.
+
+6f9e36e2cce77addbc51eeff5015a6a3e17f3297c174e5d79af6482f4236ba9a  vps_bundle/FastEval50K.cs
+ed483d359a75a59a11f04d6cb7d8c56312ea13aa1145c0e6284d43cc6d474376  vps_bundle/later_funded/FastFunded50K.cs
+0c0ac085b60a5ac0036c5dd26f1bfef5660ca305d790ee61c795d024acea4a1e  vps_bundle/verify_live_install.ps1
+d97457839be8fb1e734326167271aca6c80e08ad52099bead0c4fdb3266b922f  vps_bundle/live_state_read.ps1
+fcba1e6d3c33b982e4ca4ef1adc4b93a209aac04db09d24454ee0a773c275e5f  vps_bundle/ssh_dispatch.ps1
+4882e21b0affe5df4a9eb317b4ef727ad4349bceea4ef4187d967f3e96e50c12  vps_bundle/manual_on_live.ps1
+786e25861a2d0bfd9109d4614f4d713ff50b1e26bed6775c445bbd1153fdf331  vps_bundle/manual_release_live.ps1
+46100b0c726919d63a79650802797cbec4ea6e96ef3746701f281d5978128672  vps_bundle/HANDOFF_LIVE.md
+7abbf8eaa8e1f61dfd008594c3f98f57d736df83eb1a5a99b3c1e202548bf8c3  vps_bundle/README.txt
+05f6ef75eb63ae510d8f158d766ccdefec6fd3304afc36889f45bedb57a889ff  vps_bundle/SHA256SUMS
+
+sha256sum --strict -c SHA256SUMS verified all nine files. The C10 block
+was run separately on two fresh offline copies. The selected final
+SHA256SUMS digests follow. Use only the owner-selected case before transfer.
+88427c650b81dcd68c5b80a038b62a51be2f99965ef49489f5c6d72484d56fbd  case1
+726639d564f179c7b4a2990b8982008184fc57f42e45196dcbd19bbbc29b7faa  case2
+
+No Windows VPS operation or live approval is implied. No Saturday strategy
+install, compile, row activation or flat tests. Earliest owner-authorized
+install Tuesday 22 December, 16:00–16:50 CT, subject to all gates.
+
+
+2026-12-18 CT  R163 required fixes
+==================================
+The v45 bundle, both four-script payloads and their manifests are unchanged.
+C10 now pins the selected payload manifest and checks the exact bundle
+inventory. Case 2 uses the updated watcher tests with the same prefix changes.
+The Saturday guides below supersede the earlier guide copies.
+
+1590fa2d0104b4f44c3cde1d0a65700f3af012d14aa6a034b0f4d888248f53eb  docs/SETUP_HOST.md
+1aac874b9f5ae5c537870f60dffc2296568ae2f55ab008b3109001d995b722c5  SATURDAY_RUN.md
+2c2828bc62fc73a28df40ec278eb08e6f5043a7ffcdf72e172c9b87ae483577f  contingency_c10/APPLY.md
+94cbfce8ebf1d5d5fa28fccaec890cea8910efecf2688479f4541090ceaf6dca  contingency_c10/case1/SHA256SUMS
+53ad77866e7971d501f49d6593d0da68c922a1245265a42995ab98aaf9e1b623  contingency_c10/case2/SHA256SUMS
+b3473b6dacf6b2dcde309c85adfaaae0cfbca71fd357509d1d3b47a057f9679c  ../impl_livewatch/live_watch/tests/test_live_watch.py
+54915d223070d967d71590f3273ba83843dc6ebc24d32d8120986d21fe49aec5  contingency_c10/case2/tests/test_live_watch.py.diff
+4737edf4c42232fe9823bea597f599bc3e40078038a5619b1bb5390136f12953  case2 patched test_live_watch.py

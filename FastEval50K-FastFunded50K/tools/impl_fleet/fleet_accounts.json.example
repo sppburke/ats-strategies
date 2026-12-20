@@ -1,17 +1,50 @@
 {
-  "schema": 2,
-  "host": "chi1",
-  "firm": "lucid",
-  "feed": "tradovate",
-  "revision": 1,
-  "contract": "MNQ 03-27",
-  "accounts": {
-    "lucid_e1": {
-      "bot": "FastEval50K",
-      "account": "<PRIVATE_EXACT_ACCOUNT>",
-      "stem": "<PRIVATE_DERIVED_STEM>",
-      "binding": "<RANDOM_32_HEX>",
-      "stage": "verified"
+  "chi1": {
+    "schema": 2,
+    "host": "chi1",
+    "firm": "lucid",
+    "feed": "tradovate",
+    "revision": 1,
+    "contract": "MNQ 03-27",
+    "accounts": {
+      "lucid_e1": {
+        "bot": "FastEval50K",
+        "account": "<PRIVATE_LUCID_E1_ACCOUNT>",
+        "stem": "<PRIVATE_LUCID_E1_STEM>",
+        "binding": "<RANDOM_32_HEX>",
+        "stage": "verified"
+      },
+      "lucid_f1": {
+        "bot": "FastFunded50K",
+        "account": "<PRIVATE_LUCID_F1_ACCOUNT>",
+        "stem": "<PRIVATE_LUCID_F1_STEM>",
+        "binding": "<LUCID_F1_RANDOM_32_HEX>",
+        "stage": "verified"
+      }
+    }
+  },
+  "chi4": {
+    "schema": 2,
+    "host": "chi4",
+    "firm": "mffu",
+    "feed": "tradovate",
+    "revision": 1,
+    "contract": "MNQ 03-27",
+    "accounts": {
+      "mffu_e1": {
+        "bot": "FastEval50K_MFFU",
+        "account": "<PRIVATE_MFFU_E1_ACCOUNT>",
+        "stem": "<PRIVATE_MFFU_E1_STEM>",
+        "binding": "<MFFU_E1_RANDOM_32_HEX>",
+        "stage": "verified"
+      },
+      "mffu_f1": {
+        "bot": "FastFunded50K_MFFU",
+        "account": "<PRIVATE_MFFU_F1_ACCOUNT>",
+        "stem": "<PRIVATE_MFFU_F1_STEM>",
+        "binding": "<MFFU_F1_RANDOM_32_HEX>",
+        "stage": "verified"
+      }
     }
   }
 }

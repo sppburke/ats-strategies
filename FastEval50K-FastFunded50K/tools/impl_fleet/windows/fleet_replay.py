@@ -719,7 +719,7 @@ def record_dispatch(trade, kind, stamp, row):
         trade["dispatches"].append(Dispatch(kind, log_ticks(stamp), row, filled_units))
 
 
-def dispatch_agrees(actions, debits, initial, pinned_rate):
+def dispatch_agrees(actions, debits, initial, entry_rate):
     # The queued cash log can be flushed after dispatch. At the same local
     # millisecond only log order distinguishes a posting from the action.
     for action in actions:
@@ -730,12 +730,7 @@ def dispatch_agrees(actions, debits, initial, pinned_rate):
         ]
         if len(prior) < 2:
             continue
-        if pinned_rate is None:
-            # Legacy two-burst reads can still prove ordering. Never use the
-            # banner to price a partial debit. Require the entire entry burst.
-            if not action.filled or len(prior) != len(debits):
-                return False
-        elif abs(initial - prior[-1] - pinned_rate * action.filled / 2) > Decimal(".005"):
+        if abs(initial - prior[-1] - entry_rate * action.filled) > Decimal(".005"):
             return False
     return True
 
@@ -747,15 +742,13 @@ def cash_components(
     last_seq,
     opening,
     pnl,
-    rate,
     end_row,
-    pinned_rate=None,
     *,
-    rithmic=False,
-    execution=False,
+    turn=None,
+    cash=None,
+    allow_burst=True,
 ):
-    """Measure one complete fill per side, using the pinned route and exact event ticks."""
-    side_rate = Decimal("0.50" if rithmic else "0.94")
+    """Return half the measured total fee for one complete fill per side."""
     fills = reservation["execs"]
     if (
         len(fills) != 2
@@ -763,17 +756,25 @@ def cash_components(
         or fills[1].link != reservation["signal"]
         or fills[0].qty != fills[1].qty
         or fills[0].qty <= 0
-        or any(f.fee != (0.5 * f.qty if execution else 0) for f in fills)
-        or (rate is None and fills[0].qty != 1)
+        or (turn is None and fills[0].qty != 1)
     ):
         return None, "cash fill ambiguity"
+    qty = fills[0].qty
+    # Only calibration may infer the route. Verified fills must use the enrolled one.
+    execution = cash == -1 if turn is not None else any(f.fee for f in fills)
+    if execution:
+        side = turn * qty / 2 if turn is not None else Decimal(str(fills[0].fee))
+        if not 0 < side <= Decimal("1.45") * qty or any(Decimal(str(f.fee)) != side for f in fills):
+            return None, "fee profile"
+    elif any(f.fee for f in fills):
+        return None, "fee profile"
     (entry_row, entry_tick), (exit_row, exit_tick) = reservation["fill_points"]
     boundary = int(reservation["expected"][-1])
     # With execution commissions both sides are priced independently even
     # when the only cash event is a net settlement after the closing fill.
-    if execution and rithmic and first_seq == boundary and last_seq == boundary + 1:
+    if execution and first_seq == boundary and last_seq == boundary + 1:
         event = events.get(last_seq)
-        net = Decimal(str(pnl)) - Decimal(fills[0].qty)
+        net = Decimal(str(pnl)) - 2 * side
         if (
             entry_tick is None
             or exit_tick is None
@@ -786,7 +787,7 @@ def cash_components(
             or abs(event.amount - Decimal(str(opening)) - net) > Decimal(".005")
         ):
             return None, "cash settlement mismatch"
-        return side_rate * fills[0].qty, None
+        return side, None
     if (
         entry_tick is None
         or exit_tick is None
@@ -800,7 +801,7 @@ def cash_components(
     previous_tick = 0
     bursts = [[], []]
     entry_debits = []
-    combined_exit = rithmic and last_seq == boundary + 1
+    combined_exit = boundary == first_seq + 1 and last_seq == boundary + 1
     starts = [None, None]
     for number in range(first_seq + 1, last_seq + 1):
         event = events.get(number)
@@ -818,11 +819,10 @@ def cash_components(
         movement = event.amount - prior
         prior = event.amount
         if combined_exit and number == last_seq:
-            if rate is not None and (pinned_rate != rate or rate != 1):
-                return None, "build or settings mismatch"
-            full_fee = side_rate * 2 * fills[0].qty
-            if event.row >= reservation["observed_row"] or prior != initial + gross_amount - full_fee:
+            exit_fee = gross_amount - movement
+            if not movement or exit_fee <= 0:
                 return None, "cash settlement mismatch"
+            bursts[1].append(exit_fee)
             break
         if number == last_seq and gross_amount:
             if movement != gross_amount:
@@ -839,15 +839,22 @@ def cash_components(
             entry_debits.append(event)
 
     entry_parts, exit_parts = bursts
-    parts = 1 if rithmic else 4
-    if len(entry_parts) != parts or (not combined_exit and exit_parts != entry_parts):
+    if len(entry_parts) != 1 and not (allow_burst and len(entry_parts) == 4):
         return None, "cash burst incomplete or duplicated"
-    per_side = sum(entry_parts)
-    if per_side != side_rate * fills[0].qty or (rate is not None and rate != 2 * side_rate):
+    if len(entry_parts) != len(exit_parts) or (len(entry_parts) == 4 and entry_parts != exit_parts):
+        return None, "cash burst incomplete or duplicated"
+    entry, exit_fee = sum(entry_parts), sum(exit_parts)
+    if execution:
+        if entry != side or exit_fee != side:
+            return None, "cash burst fee mismatch"
+    elif turn is None:
+        if entry != exit_fee or entry > Decimal("1.45"):
+            return None, "cash burst fee mismatch"
+    elif entry != cash * qty or entry + exit_fee != turn * qty:
         return None, "cash burst fee mismatch"
-    if rate is not None and not dispatch_agrees(reservation["dispatches"], entry_debits, initial, pinned_rate):
+    if turn is not None and not dispatch_agrees(reservation["dispatches"], entry_debits, initial, entry / qty):
         return None, "incomplete entry debit at dispatch"
-    return per_side, None
+    return (entry + exit_fee) / 2, None
 
 
 def check_heartbeat(samples):
@@ -901,26 +908,25 @@ def replay(data):
     require(type(data["manual"]) is bool and type(p["abandonRoom"]) is int and p["abandonRoom"] >= 60)
     require(data["base"].replace("/", chr(92)).endswith(chr(92) + bot + chr(92) + a["stem"]))
     contract_id(data["contract"])
-    rithmic = data["feed"] == "rithmic"
     calibration = a["stage"] == "calibrate"
     require(a["stage"] in ("verified", "calibrate", "observe"))
     turn = p["verifiedRoundTurn"]
     cash = p["cashOnlyEntryPerMicro"]
     require(type(turn) in (int, float) and type(cash) in (int, float))
+    pinned_turn, pinned_cash = Decimal(str(turn)), Decimal(str(cash))
     if turn == -1:
         require(a["stage"] != "verified" and cash == -1 and p["maxMicros"] == 1)
     else:
+        require(a["stage"] == "verified" and 0 < pinned_turn <= Decimal("2.90"))
         require(
-            not calibration
-            and ((rithmic and turn == 1 and cash in (-1, 0.5)) or (not rithmic and turn == 1.88 and cash == 0.94))
+            cash == -1
+            or (0 <= pinned_cash <= pinned_turn and abs(2 * pinned_cash - pinned_turn) <= Decimal(".02"))
         )
     args = SimpleNamespace(
         bot=bot,
         expected_build=data["build"],
         expected_mvid=data["loadedMvid"],
         expected_status="",
-        expected_max_micros=p["maxMicros"],
-        expected_verified_fee=turn,
         expected_cost_per_micro=2,
     )
     abandon_room = p["abandonRoom"]
@@ -1034,9 +1040,9 @@ def replay(data):
         if news_m is not None:
             try:
                 news_ok = (
-                    int(news_m.group(1)) >= 1
+                    int(news_m.group(1)) >= 12
                     and 3 <= int(news_m.group(2)) <= 30
-                    and datetime.strptime(news_m.group(3), "%Y-%m-%d").strftime("%Y-%m-%d") == news_m.group(3)
+                    and datetime.strptime(news_m[3], "%Y-%m-%d").date().isoformat() >= vps_day
                 )
             except ValueError:
                 news_ok = False
@@ -1069,8 +1075,6 @@ def replay(data):
     s2_lines = [p for p in pre if p.startswith("trading hours ")]
     verified_fee = None
     unknown_fee = False
-    component_rate = None
-    pinned_turn = Decimal(str(args.expected_verified_fee)) if args.expected_verified_fee is not None else None
     need(len(s1_lines) == 1 and len(s2_lines) == 1, "build or settings mismatch")
     if len(s1_lines) == 1:
         m_s1 = re.fullmatch(
@@ -1083,28 +1087,27 @@ def replay(data):
             unknown_fee = fee_str == "unknown, first fill requires reconciliation"
             if not unknown_fee:
                 verified_fee = finite_float(fee_str)
-                if verified_fee is not None:
-                    component_rate = Decimal(fee_str)
-                need(verified_fee is not None and verified_fee >= 0, "build or settings mismatch")
-                if args.expected_verified_fee is not None:
-                    need(same(verified_fee, args.expected_verified_fee, 1e-9), "build or settings mismatch")
-            elif args.expected_verified_fee is not None and args.expected_verified_fee >= 0:
-                add("build or settings mismatch")
+                need(verified_fee is not None and Decimal(fee_str) == pinned_turn, "build or settings mismatch")
     max_micros = 0
     if len(s2_lines) == 1:
+        settings = ""
+        if bot == "FastEval50K_MFFU":
+            settings = rf", EvalRiskFrac {NUM}, DailyTargetCap {NUM}, DailyEntryStop {NUM}, MaxEntriesPerSlot ([0-9]+)"
         m_s2 = re.fullmatch(
-            r"trading hours .+US Index Futures ETH.+, cash sessions (\d+), ranges (\d+), MaxMicros (\d+), quantity Strategy, brackets PerEntryExecution",
+            r"trading hours [^,]+US Index Futures ETH[^,]*"
+            + settings
+            + r", cash sessions (\d+), ranges (\d+), MaxMicros (\d+), quantity Strategy, brackets PerEntryExecution",
             s2_lines[0],
         )
-        need(
-            m_s2 is not None and int(m_s2.group(1)) >= 120 and int(m_s2.group(2)) >= 10,
-            "build or settings mismatch",
-        )
-        if m_s2:
-            max_micros = int(m_s2.group(3))
-            need(max_micros > 0, "build or settings mismatch")
-            if args.expected_max_micros is not None:
-                need(max_micros == args.expected_max_micros, "build or settings mismatch")
+        if need(m_s2 is not None, "build or settings mismatch"):
+            sessions_count, ranges, max_micros = map(int, m_s2.groups()[-3:])
+            need(sessions_count >= 120 and ranges >= 10, "build or settings mismatch")
+            if settings:
+                risk, cap, stop = map(Decimal, m_s2.groups()[:3])
+                need(
+                    0 < risk <= 1 and 150 <= cap <= 890 and 0 <= stop <= cap and int(m_s2[4]) >= 1,
+                    "build or settings mismatch",
+                )
     need(
         not any(p.startswith("warning: ") for p in pre),
         "build or settings mismatch",
@@ -1655,10 +1658,6 @@ def replay(data):
                     eq = sum(e.qty for e in ent)
                     xq = sum(e.qty for e in ext)
                     need(eq == xq, "open position")
-                    need(
-                        all(f.fee == (0.5 * f.qty if rithmic and cash == -1 else 0) for f in tr["execs"]),
-                        "fee profile",
-                    )
                     need(set(tr["applied"]) == {e.eid for e in ext}, "record inconsistent")
                     need(eq <= (tr["qty_req"] or 0), "order evidence")
                     need(eq or not tr["closed"], "model inconsistent")
@@ -1675,11 +1674,7 @@ def replay(data):
                         gross = (recv - paid) * side * 2.0
                         modeled_net = gross - eq * cost_per_micro
                         rep_fees = sum(e.fee for e in tr["execs"])
-                        component_route = (
-                            eq > 0
-                            and rep_fees == 0
-                            and (unknown_fee or (verified_fee is not None and verified_fee > 0))
-                        )
+                        component_route = cash >= 0
                         new_model = model + modeled_net
                         new_daily = daily + modeled_net
                         if tr["expected"] is not None:
@@ -1699,8 +1694,6 @@ def replay(data):
                                 add("record inconsistent")
                             if component_route:
                                 need(Decimal(efees) == 0 and ecash != "NaN", "record inconsistent")
-                                if component_rate is not None and pinned_turn is not None:
-                                    need(component_rate == pinned_turn, "build or settings mismatch")
                             exp_cash_val = float(ecash)
                         else:
                             add("model inconsistent")
@@ -1757,11 +1750,10 @@ def replay(data):
                                         oseq,
                                         before,
                                         gross,
-                                        component_rate,
                                         ledger_row,
-                                        pinned_turn,
-                                        rithmic=rithmic,
-                                        execution=not component_route,
+                                        turn=pinned_turn,
+                                        cash=pinned_cash,
+                                        allow_burst=data["feed"] != "rithmic",
                                     )
                                     if cash_problem:
                                         add(cash_problem)
@@ -1881,10 +1873,8 @@ def replay(data):
                         pending_end,
                         balance,
                         pending_gross,
-                        None,
                         active_trade["observed_row"],
-                        rithmic=rithmic,
-                        execution=rithmic and pending_fees > 0,
+                        allow_burst=data["feed"] != "rithmic",
                     )
                     if pending_problem:
                         add(pending_problem)
@@ -1904,6 +1894,8 @@ def replay(data):
     need(agreements_needed == 0, "exposure mismatch")
 
     # Final reconciliation of running ledger vs durable format-9 record
+    if delayed_cash and not sessions:
+        add("pending initial cash")
     record_ok = False
     model_ok = False
     if (
@@ -1950,6 +1942,7 @@ def replay(data):
         "manual or drill": "MANUAL",
         "connection problem": "CONNECTION",
         "unexplained cash change": "CASH",
+        "pending initial cash": "PENDING_CASH",
         "fee profile": "FEE",
         "log grammar": "GRAMMAR",
     }

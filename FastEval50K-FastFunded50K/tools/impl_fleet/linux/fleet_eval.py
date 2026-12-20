@@ -30,10 +30,19 @@ FEEDS = {
     "mffu": {"tradovate"},
     "fundednext": {"tradovate", "cqg"},
 }
+# Inactive builds have no alias.env. Pin them independently of the host's reply.
+SOURCES = {
+    "FastEval50K": ("v46", "5b1eeadf99b771da44828f0d9e945f31c9588bd2c77bdc9becd233f556282a6c"),
+    "FastFunded50K": ("v7", "86acbce5f91cd02e378b7a3e63e9a51ae24f9e2ebe20a55caaa89fec76f1f4ff"),
+    "FastEval50K_MFFU": ("v1", "0fb779c7dbc0e67ee98678cc3f3fe3d70b0effec951a6730a4d60a0cfbdd1023"),
+    "FastFunded50K_MFFU": ("v1", "a341404d9bee22f6c3cb2a248e668c5485752b73262a6832bebee192888bf155"),
+}
 HASH = r"[a-f0-9]{64}"
 GUID = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
 WIRE_LIMIT = 256 * 1024
-ISSUES = set("HOLD RESERVATION WORKING EXPOSURE RECOVERY MANUAL CONNECTION CASH FEE GRAMMAR INCOMPLETE".split())
+ISSUES = set(
+    "HOLD RESERVATION WORKING EXPOSURE RECOVERY MANUAL CONNECTION CASH PENDING_CASH FEE GRAMMAR INCOMPLETE".split()
+)
 ENV_KEYS = """HOST_ID FIRM FEED BOT CONTRACT STAGE REVISION BINDING LIVE_SSH_HOST LIVE_SSH_USER
 LIVE_SSH_PORT LIVE_SSH_KEY LIVE_KNOWN_HOSTS LIVE_SSH_TIMEOUT LIVE_EXPECTED_BUILD
 LIVE_EXPECTED_START_BALANCE LIVE_EXPECTED_MAX_MICROS LIVE_EXPECTED_VERIFIED_FEE
@@ -194,16 +203,7 @@ def config(alias, enrollment, e):
     need(re.fullmatch(r"MNQ (?:(?:03|06|09|12)-|MAR|JUN|SEP|DEC)[0-9]{2}", e["CONTRACT"]))
     need(e["LIVE_EXPECTED_START_BALANCE"] == "50000" and decimal(e["LIVE_EXPECTED_COST_PER_MICRO"]) == 2)
     build = e["LIVE_EXPECTED_BUILD"]
-    need(re.fullmatch(r"v[1-9][0-9]*", build))
-    need(
-        build
-        == {
-            "FastEval50K": "v46",
-            "FastFunded50K": "v7",
-            "FastEval50K_MFFU": "v1",
-            "FastFunded50K_MFFU": "v1",
-        }[bot]
-    )
+    need(build == SOURCES[bot][0])
     for k in ("LIVE_EXPECTED_SOURCE_SHA256", "LIVE_EXPECTED_DLL_SHA256"):
         need(re.fullmatch(HASH, e[k]))
     for k in ("LIVE_EXPECTED_MVID", "DISK_MVID"):
@@ -217,10 +217,9 @@ def config(alias, enrollment, e):
     turn, cash = map(decimal, (e["LIVE_EXPECTED_VERIFIED_FEE"], e["CASH_ONLY_ENTRY_PER_MICRO"]))
     if turn == -1:
         need(stage != "verified" and maximum == 1 and cash == -1)
-    elif feed == "rithmic":
-        need(stage != "calibrate" and turn == 1 and cash in (-1, Decimal(".50")))
     else:
-        need(stage != "calibrate" and turn == Decimal("1.88") and cash == Decimal(".94"))
+        need(stage == "verified" and 0 < turn <= Decimal("2.90"))
+        need(cash == -1 or (0 <= cash <= turn and abs(2 * cash - turn) <= Decimal(".02")))
     need(
         e["LIVE_SSH_USER"] == "fleetwatch_ro"
         and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,252}", e["LIVE_SSH_HOST"])
@@ -266,9 +265,20 @@ def config(alias, enrollment, e):
     return c
 
 
+def check_retired(retired):
+    need(type(retired) is dict, "ROSTER")
+    for alias, binding in retired.items():
+        m = re.fullmatch(ALIAS, alias)
+        need(m and m[2] == "e" and re.fullmatch(r"[a-f0-9]{32}", binding), "ROSTER")
+    need(len(set(retired.values())) == len(retired), "ROSTER")
+
+
 def load_roster(root):
     private(root, True)
     registry = decode(read(root / "fleet.json"))
+    revision = integer(registry.pop("revision", 1), 1)
+    retired = registry.pop("retired", {})
+    check_retired(retired)
     keys(registry, "schema accounts shortened")
     integer(registry["schema"], 2, 2)
     need(type(registry["shortened"]) is list)
@@ -291,7 +301,8 @@ def load_roster(root):
         source = (c["build"], c["sourceSha256"])
         need(sources.setdefault((host, c["bot"]), source) == source)
         profiles[alias] = c
-    return profiles, shortened
+    need(not (profiles.keys() & retired.keys() or bindings.intersection(retired.values())), "ROSTER")
+    return profiles, shortened, revision, retired
 
 
 def match(w, c, names):
@@ -310,7 +321,7 @@ def verify(w, group):
     common(w, first, "verify")
     match(w, first, "diskMvid")
     need(type(w["roster"]) is list and type(w["sources"]) is list)
-    seen, sources = set(), {}
+    seen, installed = set(), {}
     for row in w["roster"]:
         keys(row, "alias bot binding profileSha256")
         a = row["alias"]
@@ -320,14 +331,27 @@ def verify(w, group):
     need(seen == group.keys(), "ROSTER")
     for row in w["sources"]:
         keys(row, "bot build sha256")
-        need(row["bot"] not in sources)
-        sources[row["bot"]] = row["build"], row["sha256"]
-    need(sources == {c["bot"]: (c["build"], c["sourceSha256"]) for c in group.values()}, "BINARY")
+        bot = row["bot"]
+        need(bot in SOURCES and bot not in installed, "BINARY")
+        need(bot.endswith("_MFFU") == (first["firm"] == "mffu"), "BINARY")
+        need(row["build"] == SOURCES[bot][0] and re.fullmatch(HASH, row["sha256"]), "BINARY")
+        installed[bot] = row["build"], row["sha256"]
+    for c in group.values():
+        need(installed.get(c["bot"]) == (c["build"], c["sourceSha256"]), "BINARY")
+    for bot in installed.keys() - {c["bot"] for c in group.values()}:
+        need(installed[bot] == SOURCES[bot], "BINARY")
 
 
 def validate_cursor(prev, c):
-    keys(prev, CURSOR)
-    match(prev, c, "host alias binding bot profileSha256")
+    keys(prev, CURSOR + (" revision" if "revision" in prev else ""))
+    match(prev, c, "host alias binding bot")
+    # A host roster edit can advance the revision of continuing aliases. Prove
+    # the old hash with that revision alone changed, keeping all cursor checks.
+    old_revision = integer(prev.get("revision", 1), 1, c["revision"])
+    if old_revision < c["revision"] and prev["profileSha256"] != c["profileSha256"]:
+        need(prev["profileSha256"] == profile_hash(dict(c, revision=old_revision)), "IDENTITY")
+    else:
+        match(prev, c, "profileSha256")
     integer(prev["count"], 1)
     need(number(prev["start"]) == 50000 and -2000 <= number(prev["floor"]) <= 100)
     need(all(re.fullmatch(HASH, prev[k]) for k in ("fullTag", "runTag")))
@@ -415,7 +439,9 @@ def validate_state(w, c, slot, now, prev=None):
         need(end == samples[-1] and w["intervals"][-1]["qty"] == w["signedQty"])
     measured = w["measuredFeePerSideUSD"]
     if measured is not None:
-        need(number(measured) == (0.50 if c["feed"] == "rithmic" else 0.94), "FEE")
+        need(0 < number(measured) <= 1.45, "FEE")
+        if c["turn"] > 0:
+            need(measured == c["turn"] / 2, "FEE")
     elif w["intervals"]:
         faults.add("FEE")
     if w["signedQty"] or w["pendingSides"] or w["workingOrders"]:
@@ -561,15 +587,41 @@ def state_path(root, c):
     return folder / "state.json"
 
 
-def prior_states(root, profiles):
+def prior_states(root, profiles, revision=1, retired=None):
     index = root / "enrollments.json"
     existing = index.exists() or index.is_symlink()
+    old_revision, archived = 1, {}
     if existing:
         saved = decode(read(index))
-        need(type(saved) is dict and saved.keys() <= profiles.keys(), "ROSTER")
+        need(type(saved) is dict, "CACHE")
+        # Original schema-2 indices were plain alias -> cursor maps.
+        if "accounts" in saved:
+            keys(saved, "revision retired accounts")
+            old_revision = integer(saved["revision"], 1)
+            archived, saved = saved["retired"], saved["accounts"]
+            check_retired(archived)
+            need(type(saved) is dict, "CACHE")
     else:
         need(not list(root.iterdir()), "CACHE")
         saved = {}
+    need(revision >= old_revision, "ROSTER")
+    retired = retired or {}
+    for a in saved.keys() - profiles.keys():
+        prev = saved.pop(a)
+        m = re.fullmatch(ALIAS, a)
+        need(m and m[2] == "e" and prev["alias"] == a and a not in archived, "ROSTER")
+        need(revision > old_revision or retired.get(a) == prev["binding"], "ROSTER")
+        need(
+            re.fullmatch(r"[a-z][a-z0-9-]{0,31}", prev["host"])
+            and re.fullmatch(r"[a-f0-9]{32}", prev["binding"]),
+            "CACHE",
+        )
+        need(decode(read(state_path(root, prev))) == prev, "CACHE")
+        archived[a] = prev["binding"]
+    check_retired(archived)
+    need(retired.items() <= archived.items(), "ROSTER")
+    need(not (profiles.keys() & archived.keys()), "ROSTER")
+    need(not set(archived.values()).intersection(c["binding"] for c in profiles.values()), "ROSTER")
     for a, c in profiles.items():
         if a in saved:
             validate_cursor(saved[a], c)
@@ -578,7 +630,7 @@ def prior_states(root, profiles):
             need(not state_path(root, c).exists(), "CACHE")
     if not existing:
         atomic(index, {})
-    return saved
+    return saved, archived
 
 
 async def ssh(c, request, deadline):
@@ -696,7 +748,7 @@ async def poll(profiles, previous, slot, selected, deadline):
     return states, failures
 
 
-def check(root, profiles, shortened, slot, selected, deadline):
+def check(root, profiles, shortened, slot, selected, deadline, revision=1, retired=None):
     if selected:
         need(selected in profiles, "ROSTER")
         states, failures = asyncio.run(poll(profiles, {}, slot, selected, deadline))
@@ -706,13 +758,14 @@ def check(root, profiles, shortened, slot, selected, deadline):
 
     root.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     mkdir(root)
-    previous = prior_states(root, profiles)
+    previous, archived = prior_states(root, profiles, revision, retired)
     states, failures = asyncio.run(poll(profiles, previous, slot, None, deadline))
     decision_utc = datetime.now(UTC)
     # Earlier waves may have expired while other hosts or aliases were still polling.
     for a, w in list(states.items()):
         if decision_utc - utc(w["heartbeat"][1]["auditUtc"]) > timedelta(seconds=profiles[a]["age"]):
             failures[a].add("STALE")
+        if failures[a] & {"STALE", "PENDING_CASH"}:
             del states[a]
     report, updated = {}, previous.copy()
     today = trading_day(decision_utc)
@@ -728,7 +781,9 @@ def check(root, profiles, shortened, slot, selected, deadline):
             failures[a].add("SHORTENED")
         report[a] = row
         if not failures[a]:
-            cursor = {k: w[k] for k in "host alias binding bot profileSha256 count fullTag runTag".split()}
+            cursor = {
+                k: w[k] for k in "host alias binding bot revision profileSha256 count fullTag runTag".split()
+            }
             cursor.update(
                 auditUtc=w["heartbeat"][-1]["auditUtc"],
                 history=next_history,
@@ -761,7 +816,8 @@ def check(root, profiles, shortened, slot, selected, deadline):
     for a, cursor in updated.items():
         if cursor != previous.get(a):
             atomic(state_path(root, profiles[a]), cursor)
-    atomic(root / "enrollments.json", updated)
+    index = dict(revision=revision, retired=archived, accounts=updated) if revision > 1 or archived else updated
+    atomic(root / "enrollments.json", index)
     message = f"FLEET {'OK' if ok else 'ATTENTION'} {slot} {len(states)}/{len(profiles)} {verdict}"
     for a in sorted(problems):
         message += " " + a + "=" + ",".join(problems[a])
@@ -786,8 +842,10 @@ def main(args):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return 75
-        profiles, shortened = load_roster(root)
-        ok, message = check(state, profiles, shortened, slot, selected, deadline - (0 if selected else 5))
+        profiles, shortened, revision, retired = load_roster(root)
+        ok, message = check(
+            state, profiles, shortened, slot, selected, deadline - (0 if selected else 5), revision, retired
+        )
     except Exception as exc:
         ok = False
         message = f"FLEET ATTENTION {slot} " + reason(exc, "INCOMPLETE")

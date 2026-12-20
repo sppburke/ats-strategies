@@ -2,6 +2,62 @@
 
 **For MFFU Rapid EOD $50K Sim-Funded only.** Use MNQ one-minute bars. The strategy cannot identify the account program from a NinjaTrader account name.
 
+## 2026-12-20 · R171 telemetry corrections
+
+- **B3** When Stage 2 has no verified round-turn rate and no positive finite execution fees, `trade_complete` reports `actualFeeUSD=-1`, `netActualUSD=null` and `driftUSD=null`. Modeled fees and net remain numeric. The calibration HOLD is unchanged.
+- **B4** Until the first session line of each run, persisted telemetry uses `no entry: CT session awaiting validation, TELEMETRY_V1 `. This includes the prior session’s `session_eod` after delayed cash arrives. Later telemetry keeps the `waiting: ` prefix.
+- **B6** A platform `SessionClose` without a dispatch quote keeps the average fill price and reports `expectedExitPrice=null` and `exitSlipTicks=null`. A weighted benchmark requires a captured price for every exit fill.
+
+The offline NT8 suite passed 105/105 groups and 1,538 checks with zero failures. The standalone build and both four-strategy builds pairing the MFFU strategies with v46/ff7 and v47/ff8 passed Roslyn `-langversion:7.3 -warnaserror+` with zero errors and zero warnings.
+
+`run_tests.sh` also runs the shared Python replay check against the unmodified Fleet CLI. Ordinary startup and the Friday-to-Monday restart with delayed cash both returned `issues=[]`. Changing only the early `session_eod` prefix back to `waiting: ` reproduced `INCOMPLETE`.
+
+| File | SHA-256 |
+| --- | --- |
+| `FastFunded50K_MFFU.cs` | `a341404d9bee22f6c3cb2a248e668c5485752b73262a6832bebee192888bf155` |
+| `tests/MffuFundedTests.cs` | `bfdc280c5a30ecb8c103c79e181c9ba3ca6671b9aefbefc8d4628177c35a9cc9` |
+| `tests/run_tests.sh` | `f7dc1daf0b7d2c143f1e37f85b6ea194da9bc051a642810db6dd2f6538758847` |
+| `../impl_mffu_eval_v1/tests/check_fleet.py` | `c485947529ab0d4edb6a8eb8f5772e1e5571faf8562906434b9baaded25c67de` |
+
+## 2026-12-20 · Live TELEMETRY_V1
+
+- Each booked trade with fills records entry execution count, first-to-last fill span, fill-weighted prices, hold time and fees. Positive slippage means adverse fills. Managed exits use the stop or limit price, and FPX uses the checked bid or ask. Excursions use primary bar highs and lows while exposed plus execution prices. Cash-only trades use the verified round-turn fee.
+- Blocked and capped signals count once per trading date, slot, bar and reason. Funded records Tier-1 entry blackouts at signal and dispatch time. A news exit adds one `NEWS_FLATTEN` safety event and classifies the resulting FPX as `NewsFlatten`, including overdue news deadlines.
+- Rollover records the completed session before updating the floor. Drift is confirmed minus modeled profit. Room uses the lower balance. The opening range width and counters are observations from the running instance. Format 9 is unchanged.
+- Safety events use fixed labels. No account values identifying the user, paths or free-form fault messages enter JSON. Telemetry failures never latch HOLD. The startup banners and mandatory log failure handling are unchanged.
+- The printed message starts with `TELEMETRY_V1 ` after the timestamp. Fleet rejects an unrecognized bare prefix, so the persisted log uses `waiting: ` before the marker, or `signal skipped, ` for a blocked signal during initial cash reconciliation. Read JSON after the marker. The trade payload omits `alias` as specified. The separate `impl_telemetry/schema.py` reader currently requires that field on trades and rejects them without it.
+
+The offline suite passed 102/102 groups and 1,517 checks with zero failures. Standalone and four-strategy Roslyn builds with v46/ff7 and v47/ff8 passed under `-langversion:7.3 -warnaserror+` with zero warnings or errors. All 480 synthetic Analyzer comparisons matched the prior source across 460 round trips and 10 byte-identical CSVs, with no telemetry. Unmodified Fleet replay returned no issues on ordinary and delayed-cash startup logs and on execution-fee and cash-only trade fixtures with all four event types.
+
+| File | SHA-256 |
+| --- | --- |
+| `FastFunded50K_MFFU.cs` | `921b915506e5d59724b1c6c4670354eb27422f19e033603223866c108341fdc1` |
+| `tests/MffuFundedTests.cs` | `2b4c177a1afb621e7f4aa46c79b2c6d8fb630736b5828783533ee9ee96441262` |
+
+## 2026-12-20 · R170 cash reconciliation
+
+- **B1.2** A partial exit can post its commission before gross profit. Debits must decrease monotonically and stay within the fee for the newly closed quantity. The two-micro test follows $50,000.00 → $49,998.10 → $49,997.15 → $50,037.15 and sends FPX for one micro.
+- **B1.3** Once a settled exit matches its calculated net, the strategy retains the exact net and observed fee debits for later exits and final reconciliation. The FPX fill adds $10 gross, confirms $50,046.20 and clears the recovery marker. Tests also cover three micros, excess debits and reversals to previously matched balances.
+- **B1.4** A stale `Account.Get` read of $49,998.10 after cash events of $49,996.20 and $50,016.20 leaves the closing fee history intact. Dispatch and confirmation still require agreement with the latest event. An unfamiliar cache value remains evidence.
+
+The offline NT8 suite passed all 93 groups and 1,426 checks. The standalone build and four-strategy builds pairing both MFFU strategies with v47/ff8 and v46/ff7 passed with zero errors and zero warnings under Roslyn `-langversion:7.3 -warnaserror+`.
+
+| File | SHA-256 |
+| --- | --- |
+| `FastFunded50K_MFFU.cs` | `70c302e7afaf9bf84d556c436b46d88ecb784b94ef5b0bb549b1eb8534c5c435` |
+| `tests/MffuFundedTests.cs` | `9a38a530dfd54d1bb4575a9fb2fdab631154dbb0c1deb03ce4bce64cc57c551d` |
+
+## 2026-12-20 · Audit Lens 4
+
+- **B1** Verified entry fees can post in components across partial fills, including before execution callbacks. The pending order quantity bounds the debit until settlement. A partial cancellation immediately reduces that bound. A lagging cash cache can delay dispatch without triggering a false reversal.
+- Before the 11:15, 14:30 and 15:05 CT exits or the 12:55 CT Tier-1 flatten, confirmed fills must cover the observed debit. Execution-reported fees cap that debit. Cash-only fees must match the configured entry amount within half a cent. Credits, reversals and excess debits still veto dispatch. Reconciliation accepts intermediate entry balances.
+- **B5** Live stop-room checks reserve the higher of modeled cost and verified round-turn fees. Analyzer sizing, targets and modeled P&L retain `CostPerMicro`.
+- **B2** After 60 seconds, a flat calibration trade with matching exposure and settled orders logs one informational note. The original HOLD and recovery marker remain until manual reconciliation. Unresolved exposure or orders still trigger the cleanup fault.
+
+The offline suite passed all 87 groups and 1,326 checks. It covers two and five fills spaced 20, 200 and 1,500 ms apart, single and four-component fees, pre-fill debits, 30 micros, partial closes and cancellations, cash vetoes, $2.90 sizing and clean versus dirty calibration at 65 seconds.
+
+The standalone and four-strategy joint builds used Roslyn `-langversion:7.3 -warnaserror+` and the offline NT8 stub. Both passed with zero errors and zero warnings.
+
 ## Changes from FastFunded50K v7
 
 - Dedicated class, namespace `NinjaTrader.NinjaScript.Strategies.FastFundedMffu`, chart tag, build banners and `Documents\NinjaTrader 8\FastFunded50K_MFFU` folder. Preset 21 is fixed. Both live and Analyzer paths are separate from sibling strategies.
