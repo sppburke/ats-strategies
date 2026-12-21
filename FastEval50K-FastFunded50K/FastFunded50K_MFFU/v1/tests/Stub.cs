@@ -350,15 +350,25 @@ namespace NinjaTrader.NinjaScript
         public RealtimeErrorHandling RealtimeErrorHandling;
         public State State;
         public object ChartControl;
-        public Instrument Instrument = new Instrument();
+        public Instrument[] Instruments = new Instrument[2];
+        public Strategy() { Instrument = new Instrument(); }
+        public Instrument Instrument
+        {
+            get => Instruments[BarsInProgress];
+            set { Instruments[0] = Instruments[1] = value; }
+        }
+
         public Account Account = new Account();
-        public Position Position = new Position(), PositionAccount = new Position();
+        public Position[] Positions = { new Position(), new Position() };
+        public Position[] PositionsAccount = { new Position(), new Position() };
+        public Position Position { get => Positions[BarsInProgress]; set => Positions[0] = value; }
+        public Position PositionAccount { get => PositionsAccount[BarsInProgress]; set => PositionsAccount[0] = value; }
         public Bars[] BarsArray =
         {
             new Bars(),
             new Bars()
         };
-        public Bars Bars => BarsArray[0];
+        public Bars Bars => BarsArray[BarsInProgress];
         public BarsPeriod BarsPeriod => Bars.BarsPeriod;
 
         public double TickSize = .25;
@@ -367,7 +377,7 @@ namespace NinjaTrader.NinjaScript
             new DateTime[1],
             new DateTime[1]
         };
-        public DateTime[] Time => Times[0];
+        public DateTime[] Time => Times[BarsInProgress];
 
         public double[][] Closes =
         {
@@ -382,9 +392,9 @@ namespace NinjaTrader.NinjaScript
             new double[1],
             new double[1]
         };
-        public double[] High => Highs[0];
-        public double[] Low => Lows[0];
-        public double[] Close => Closes[0];
+        public double[] High => Highs[BarsInProgress];
+        public double[] Low => Lows[BarsInProgress];
+        public double[] Close => Closes[BarsInProgress];
 
         public double[] Open = new double[1], Volume = new double[1];
         public List<string> Log = new List<string>();
@@ -406,6 +416,21 @@ namespace NinjaTrader.NinjaScript
                 Dispatch(f);
             else
                 f(o);
+        }
+
+        public int LastCustomEventBarsIndex = -1;
+        public int CustomEventWithSeriesCalls;
+        public void TriggerCustomEvent(Action<object> f, int barsSeriesIndex, object o)
+        {
+            LastCustomEventBarsIndex = barsSeriesIndex;
+            ++CustomEventWithSeriesCalls;
+            TriggerCustomEvent(unused =>
+            {
+                int previous = BarsInProgress;
+                BarsInProgress = barsSeriesIndex;
+                try { f(o); }
+                finally { BarsInProgress = previous; }
+            }, o);
         }
 
         public double Market = 20000;

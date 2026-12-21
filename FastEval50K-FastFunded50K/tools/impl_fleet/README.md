@@ -18,18 +18,18 @@ Fleet reads NinjaTrader 8 evidence and reports account and fleet health. It poll
 
 Use exactly `<firm>_[ef][1-9][0-9]?` in lowercase. The prefix must match both registry firm and Linux FIRM. The phase fixes the bot. A promotion gets a new alias and a fresh, unique 32-character lowercase hex binding. The binding is an enrollment identifier. Keep it identical on both hosts. Never put raw account names or stems on Linux.
 
-Each Windows host has one firm, feed, contract and revision. Fleet combines multiple hosts. The standard evaluation and funded builds are v46 and v7 respectively. Both MFFU builds are v1. The four strategy namespace suffixes in evaluation, funded, MFFU evaluation and MFFU funded order are `FastEval`, `FastFunded`, `FastEvalMffu` and `FastFundedMffu`. Test each installation and live adapter separately before use.
+Each Windows host has one firm, feed, contract and revision. Fleet combines multiple hosts. The standard evaluation and funded builds are v47 and v8 respectively. Both MFFU builds are v1. The four strategy namespace suffixes in evaluation, funded, MFFU evaluation and MFFU funded order are `FastEval`, `FastFunded`, `FastEvalMffu` and `FastFundedMffu`. Test each installation and live adapter separately before use.
 
-### Four-bot examples
+### Canonical production pins and example enrollments
 
 | Host and alias | Strategy | Mode | Source SHA-256 |
 |---|---|---|---|
-| chi1 / lucid_e1 | FastEval50K v46 | Evaluation | `5b1eeadf99b771da44828f0d9e945f31c9588bd2c77bdc9becd233f556282a6c` |
-| chi1 / lucid_f1 | FastFunded50K v7 | Preset 11 | `86acbce5f91cd02e378b7a3e63e9a51ae24f9e2ebe20a55caaa89fec76f1f4ff` |
-| chi4 / mffu_e1 | FastEval50K_MFFU v1 | Evaluation | `0fb779c7dbc0e67ee98678cc3f3fe3d70b0effec951a6730a4d60a0cfbdd1023` |
-| chi4 / mffu_f1 | FastFunded50K_MFFU v1 | Preset 21 | `a341404d9bee22f6c3cb2a248e668c5485752b73262a6832bebee192888bf155` |
+| chi1 / lucid_e1 | FastEval50K v47 | Evaluation | `3eb0c124ec87094c70c498f0c8f7880328b6250d18a4f63c7ffaec595919ab64` |
+| chi1 / lucid_f1 | FastFunded50K v8 | Preset 11 | `98c2efd4ff9651e71b30af8f848f188a2d7f93843031d8d70f0548d8905b83f8` |
+| chi4 / mffu_e1 | FastEval50K_MFFU v1 | Evaluation | `050e31461245456ee564d9ba5c0f1554678a4c7c8a8aaaa0a23ee75d03dde15b` |
+| chi4 / mffu_f1 | FastFunded50K_MFFU v1 | Preset 21 | `174a85bdb4ca1baaf0d39c509c19355ac7973f1b94b31273bf7811ab2c84a979` |
 
-All four canonical source pins match the current verified sibling strategy files (including the Dec 20 B1/B5/B2 multi-fill hardening in both MFFU bots; `v46`/`v7` remain frozen for Monday Dec 21).
+All four builds include the Dec 21 NinjaTrader 8.1.9.3 primary-series fix. Exposure checks use `Positions[0]` and `PositionsAccount[0]` even when `BarsInProgress` selects a secondary series where `PositionAccount` can report a different position. Both MFFU builds retain the Dec 20 multi-fill hardening.
 
 1. On Windows, select the **inner object for the same host** from both `fleet_accounts.json.example` and `profiles.json.example`. For example, `(Get-Content -Raw .\profiles.json.example | ConvertFrom-Json).chi4 | ConvertTo-Json -Depth 8` prints the MFFU template. Remove the host wrapper before installing each file. The live parser accepts one host per file.
 2. On Linux, use the entire `fleet.json.example` for this fleet. Copy `alias.env.example` once per alias. Its active lines are for `lucid_e1`. For each other alias, replace the corresponding lines with that alias's uncommented overrides. Each key must appear exactly once. Match each binding across the three files that contain it.
@@ -59,11 +59,14 @@ Use matching profiles, builds and pins on both sides. Profile hashes cover host,
 
 | Example evidence route | Verified round turn | Cash-only entry per micro |
 |---|---:|---:|
-| Lucid or FundedNext cash debits | 1.88 | 0.94 |
+| LucidPro / Tradovate cash debits (live-verified) | 1.00 | 0.50 |
+| FundedNext cash debits | 1.88 | 0.94 |
 | MFFU cash debits | 1.90 | 0.95 |
 | Boxcar cash debits | 1.00 | 0.50 |
 | Lucid or Boxcar execution commission | 1.00 | -1 |
 | MFFU execution commission | 1.90 | -1 |
+
+The Lucid examples use the live-verified LucidPro rate of $1.00 per micro round turn. Stage 2 and Stage 3 logs showed zero execution commissions, one $0.50 cash debit at entry and one $0.50 debit at exit. Gross P&L posted separately 2 ms after the exit debit. Stage 2 keeps the calibration HOLD. Use the measured rates in Stage 3 (`verified`).
 
 Independently verify the fee route for each firm and feed before using `verified`. The round turn must be positive and at most $2.90. Set the entry field to -1 for execution commissions. For cash-only fees, execution commissions must be zero and the entry debit must be between zero and the round turn. Twice the entry debit must be within $0.02 of the round turn. Replay checks the actual entry debit and full settlement against the pins. The measured per-side value is half the total fee per micro.
 

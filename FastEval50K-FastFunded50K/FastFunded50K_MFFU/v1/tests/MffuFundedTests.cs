@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -872,6 +873,77 @@ sealed class MffuFundedTests : Bot
         }
     }
 
+    static MffuFundedTests SecondaryShort()
+    {
+        var d = Create(Noon, s => s.MaxMicros = 1);
+        d.Signal(Noon, side: -1);
+        d.OpenPosition();
+        d.Positions[1] = new Position { Instrument = d.Instrument, MarketPosition = M.Short, Quantity = 1 };
+        d.BarsInProgress = 1;
+        Check(d.Position.MarketPosition == M.Short && d.PositionAccount.MarketPosition == M.Flat &&
+              d.PositionAccount.Quantity == 0 && d.Account.Positions.Single().MarketPosition == M.Short,
+              "secondary account slot flat while short");
+        return d;
+    }
+
+    void CheckShortExposure()
+    {
+        const string agree = "signed strategy -1, PositionAccount -1, account row -1, ledger -1, other exposure False: agree";
+        Check(Get<string>("lastExposure") == agree && Log.Any(line => line.Contains(agree)), "primary exposure agrees");
+        Check(!Get<bool>("held") && !Get<bool>("ownershipLost") && !Log.Any(line => line.Contains("HOLD:")),
+              "short remains owned");
+    }
+
+    static void PrimarySeriesTests()
+    {
+        Test("BIP 1 position callbacks retain ownership through scheduled FPX", () => {
+            var d = SecondaryShort();
+            for (int i = 0; i < 2; ++i)
+            {
+                d.OnPositionUpdate(d.Position, d.Market, 1, M.Short);
+                Check((bool)d.Call("SafeWatch") && d.BarsInProgress == 1, "callback audit on secondary series");
+                d.CheckShortExposure();
+                d.Now = d.Now.AddSeconds(20);
+            }
+            Check(d.Exits == 0, "no premature exit");
+            d.Now = d.Get<DateTime>("liveExitDeadline");
+            d.Tick();
+            Check(d.Exits == 1 && d.X.Name == "FPX1_" + d.E.Name && d.X.FromEntrySignal == d.E.Name &&
+                  d.X.OrderAction == A.BuyToCover && d.X.Quantity == 1 && d.X.OrderType == OrderType.Market,
+                  "scheduled short FPX");
+            d.CheckShortExposure();
+        });
+        Test("WatchTick dispatches on BIP 0 and restores BIP 1", () => {
+            var d = SecondaryShort();
+            int calls = d.CustomEventWithSeriesCalls, observed = -1;
+            Action<object> queued = null;
+            d.Dispatch = f => queued = f;
+            d.PriceRead = () => observed = d.BarsInProgress;
+            d.Tick();
+            Check(queued != null && d.CustomEventWithSeriesCalls == calls + 1 && d.LastCustomEventBarsIndex == 0 &&
+                  d.BarsInProgress == 1, "queued primary watchdog");
+            queued(null);
+            Check(observed == 0 && d.BarsInProgress == 1, "primary audit scoped to callback");
+            d.CheckShortExposure();
+        });
+        Test("BIP 1 genuine primary account mismatch still latches HOLD", () => {
+            var d = SecondaryShort();
+            // Replace only the account slot, leaving the independent account row short.
+            d.PositionsAccount[0] = new Position { Instrument = d.Instrument };
+            var age = d.Get<Stopwatch>("mismatchAge");
+            Check(!(bool)d.Call("ReadExposure", false, false) && age.IsRunning && !d.Get<bool>("held") &&
+                  d.Get<string>("lastExposure").Contains("PositionAccount 0, account row -1, ledger -1, other exposure False: discrepancy"),
+                  "primary mismatch starts settlement timer");
+            typeof(Stopwatch).GetField("_elapsed", Private).SetValue(age, 16L * Stopwatch.Frequency);
+            d.Call("SafeWatch");
+            Check(d.Get<bool>("held") && d.Get<bool>("ownershipLost") &&
+                  d.Log.Any(line => line.Contains("HOLD: signed exposure unresolved")), "unresolved after 15 seconds");
+            d.Now = d.Get<DateTime>("liveExitDeadline");
+            d.Tick();
+            Check(d.Exits == 0, "unowned FPX vetoed");
+        });
+    }
+
     static void AuditRegressions()
     {
         Test("B5 verified $2.90 stop room and unchanged Analyzer sizing", FeeRoom);
@@ -1292,6 +1364,7 @@ sealed class MffuFundedTests : Bot
     static int Main()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        PrimarySeriesTests();
         TelemetryTests();
         Test("identity, preset 21, state, calendar and properties", Identity);
         Test("reject 31 micros", () => Refuse(s => s.MaxMicros = 31, "MFFU Rapid EOD 50K allows at most 30 micros"));

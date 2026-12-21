@@ -143,11 +143,11 @@ sealed partial class StrategyTests : Bot
                       state, Now, ErrorCode.NoError, "");
     }
 
-    void PositionAt(int qty)
+    void PositionAt(int qty, M side = M.Long)
     {
         Position.Instrument = PositionAccount.Instrument = Instrument;
         Position.Quantity = PositionAccount.Quantity = qty;
-        Position.MarketPosition = PositionAccount.MarketPosition = qty == 0 ? M.Flat : M.Long;
+        Position.MarketPosition = PositionAccount.MarketPosition = qty == 0 ? M.Flat : side;
         Account.Positions.Clear();
         if (qty > 0) Account.Positions.Add(PositionAccount);
         OnPositionUpdate(Position, 0, qty, Position.MarketPosition);
@@ -165,7 +165,8 @@ sealed partial class StrategyTests : Bot
         int total = Filled + qty;
         E.AverageFillPrice = Market;
         Report(E, total == E.Quantity ? S.Filled : S.PartFilled, total);
-        PositionAt(total);
+        int side = E.OrderAction == A.Buy ? 1 : -1;
+        PositionAt(total, side > 0 ? M.Long : M.Short);
         if (straddle)
         {
             Account.Send(StartCash - Filled * SideFee - .35);
@@ -176,11 +177,12 @@ sealed partial class StrategyTests : Bot
         if (straddle)
             foreach (double part in new[] { .54, .55, .94 })
                 Account.Send(StartCash - (Filled - 1) * SideFee - part);
-        var stop = Make("Stop loss", qty, A.Sell, E.Name);
-        stop.StopPrice = Market - St * TickSize;
+        A action = side > 0 ? A.Sell : A.BuyToCover;
+        var stop = Make("Stop loss", qty, action, E.Name);
+        stop.StopPrice = Market - side * St * TickSize;
         stop.OrderType = OrderType.StopMarket;
-        var target = Make("Profit target", qty, A.Sell, E.Name);
-        target.LimitPrice = Market + Tg * TickSize;
+        var target = Make("Profit target", qty, action, E.Name);
+        target.LimitPrice = Market + side * Tg * TickSize;
         target.OrderType = OrderType.Limit;
         stop.Oco = target.Oco = "pair" + total;
         foreach (var o in new[] { stop, target })
@@ -619,6 +621,80 @@ sealed partial class StrategyTests : Bot
         else Check(d.Count(fault) == 1 && d.Count(info) == 0, "real cleanup alarm");
     }
 
+    static StrategyTests SecondaryShort()
+    {
+        var d = Start(1, -1);
+        d.Call("TryEnter", 2, -1, 40d, 80d, 975, Day);
+        d.Account.Orders.Add(d.E);
+        d.Report(d.E);
+        d.Fill(1);
+        foreach (double part in new[] { .35, .54, .55, .94 }) d.Account.Send(StartCash - part);
+        d.Positions[1] = new Position { Instrument = d.Instrument, MarketPosition = M.Short, Quantity = 1 };
+        d.BarsInProgress = 1;
+        Check(d.Position.MarketPosition == M.Short && d.PositionAccount.MarketPosition == M.Flat &&
+              d.PositionAccount.Quantity == 0 && d.Account.Positions.Single().MarketPosition == M.Short,
+              "secondary account slot flat while short");
+        return d;
+    }
+
+    void CheckShortExposure()
+    {
+        const string agree = "signed strategy -1, PositionAccount -1, account row -1, ledger -1, other exposure False: agree";
+        Check(Get<string>("lastExposure") == agree && Log.Any(line => line.Contains(agree)), "primary exposure agrees");
+        Check(!Get<bool>("held") && !Get<bool>("ownershipLost") && !Log.Any(line => line.Contains("HOLD:")),
+              "short remains owned");
+    }
+
+    static void PrimarySeriesTests()
+    {
+        Test("BIP 1 position callbacks retain ownership through scheduled FPX", () => {
+            var d = SecondaryShort();
+            for (int i = 0; i < 2; ++i)
+            {
+                d.OnPositionUpdate(d.Position, d.Market, 1, M.Short);
+                Check((bool)d.Call("SafeWatch") && d.BarsInProgress == 1, "callback audit on secondary series");
+                d.CheckShortExposure();
+                d.Now = d.Now.AddSeconds(20);
+            }
+            Check(d.Exits == 0, "no premature exit");
+            d.Now = d.Get<DateTime>("liveExitDeadline");
+            d.Tick();
+            Check(d.Exits == 1 && d.X.Name == "FPX1_" + d.E.Name && d.X.FromEntrySignal == d.E.Name &&
+                  d.X.OrderAction == A.BuyToCover && d.X.Quantity == 1 && d.X.OrderType == OrderType.Market,
+                  "scheduled short FPX");
+            d.CheckShortExposure();
+        });
+        Test("WatchTick dispatches on BIP 0 and restores BIP 1", () => {
+            var d = SecondaryShort();
+            int calls = d.CustomEventWithSeriesCalls, observed = -1;
+            Action<object> queued = null;
+            d.Dispatch = f => queued = f;
+            d.PriceRead = () => observed = d.BarsInProgress;
+            d.Tick();
+            Check(queued != null && d.CustomEventWithSeriesCalls == calls + 1 && d.LastCustomEventBarsIndex == 0 &&
+                  d.BarsInProgress == 1, "queued primary watchdog");
+            queued(null);
+            Check(observed == 0 && d.BarsInProgress == 1, "primary audit scoped to callback");
+            d.CheckShortExposure();
+        });
+        Test("BIP 1 genuine primary account mismatch still latches HOLD", () => {
+            var d = SecondaryShort();
+            // Replace only the account slot, leaving the independent account row short.
+            d.PositionsAccount[0] = new Position { Instrument = d.Instrument };
+            var age = d.Get<Stopwatch>("mismatchAge");
+            Check(!(bool)d.Call("ReadExposure", false, false) && age.IsRunning && !d.Get<bool>("held") &&
+                  d.Get<string>("lastExposure").Contains("PositionAccount 0, account row -1, ledger -1, other exposure False: discrepancy"),
+                  "primary mismatch starts settlement timer");
+            typeof(Stopwatch).GetField("_elapsed", Private).SetValue(age, 16L * Stopwatch.Frequency);
+            d.Call("SafeWatch");
+            Check(d.Get<bool>("held") && d.Get<bool>("ownershipLost") &&
+                  d.Log.Any(line => line.Contains("HOLD: signed exposure unresolved")), "unresolved after 15 seconds");
+            d.Now = d.Get<DateTime>("liveExitDeadline");
+            d.Tick();
+            Check(d.Exits == 0, "unowned FPX vetoed");
+        });
+    }
+
     static void Banner()
     {
         var d = Start(5, 1, .50);
@@ -638,6 +714,7 @@ sealed partial class StrategyTests : Bot
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         Test("startup banner", Banner);
         SizingTests();
+        PrimarySeriesTests();
         TelemetryTests();
         foreach (int gap in new[] { 20, 200, 1500 })
         {

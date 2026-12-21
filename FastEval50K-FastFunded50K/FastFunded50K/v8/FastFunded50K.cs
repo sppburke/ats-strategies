@@ -2766,7 +2766,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
         {
             completedAnalyzerRange = fundedLastBar && State == State.Historical && botDate == requestedFundedEnd &&
                 pos == 0 && !pen && !pex && !lastFundedNonflat &&
-                Position.MarketPosition == MarketPosition.Flat && Position.Quantity == 0;
+                PrimaryPosition.MarketPosition == MarketPosition.Flat && PrimaryPosition.Quantity == 0;
         }
 
         private bool TrySettleFundedDay(DateTime nextDate)
@@ -2807,7 +2807,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
                           !Finite(a.AverageFillPrice) ||
                           Math.Abs(a.AverageFillPrice -
                               o.Value / o.Executed) > 1e-6))))) return false;
-            if (State == State.Historical && (Position.MarketPosition != MarketPosition.Flat || Position.Quantity != 0)) return false;
+            if (State == State.Historical && (PrimaryPosition.MarketPosition != MarketPosition.Flat || PrimaryPosition.Quantity != 0)) return false;
             if (fundedSettledDate == botDate) return true;
             if (botDate >= ChainStart.Date && !fundedAtSessionEnd)
             {
@@ -5984,10 +5984,18 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
             return ReadExposure(immediate, false);
         }
 
+        // Callbacks can inherit the 59-minute series, whose account position stays flat.
+        private Position PrimaryPosition => Positions != null && Positions.Length > 0 && Positions[0] != null ? Positions[0] : Position;
+        private Position PrimaryPositionAccount => PositionsAccount != null && PositionsAccount.Length > 0 && PositionsAccount[0] != null ? PositionsAccount[0] : PositionAccount;
+        private Instrument PrimaryInstrument => Instruments != null && Instruments.Length > 0 && Instruments[0] != null ? Instruments[0] : Instrument;
+
         private bool ReadExposure(bool immediate, bool captureOnly)
         {
-            int strategy = SignedQuantity(Position.MarketPosition, Position.Quantity);
-            int account = SignedQuantity(PositionAccount.MarketPosition, PositionAccount.Quantity);
+            var primary = PrimaryPosition;
+            var primaryAccount = PrimaryPositionAccount;
+            var primaryInst = PrimaryInstrument;
+            int strategy = SignedQuantity(primary.MarketPosition, primary.Quantity);
+            int account = SignedQuantity(primaryAccount.MarketPosition, primaryAccount.Quantity);
             int direct = 0;
             bool foreign = false;
             var positions = Account.Positions;
@@ -5998,7 +6006,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
                 {
                     int q = SignedQuantity(p.MarketPosition, p.Quantity);
                     if (q == 0) continue;
-                    if (p.Instrument != Instrument || direct != 0) foreign = true;
+                    if (p.Instrument != primaryInst || direct != 0) foreign = true;
                     else direct = q;
                 }
             }
@@ -7360,7 +7368,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
                     }
                     catch (Exception e) { Hold("watchdog heartbeat: " + e.Message); }
                     finally { System.Threading.Interlocked.Exchange(ref current.Queued, 0); }
-                }, null);
+                }, 0, null);
             }
             catch (Exception e)
             {
@@ -7641,7 +7649,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
         {
             try
             {
-                double price = type == 1 ? Closes[1][0] : Close[0];
+                double price = type == 1 ? Closes[1][0] : Closes[0][0];
                 if (price > 0 && Finite(price)) return price;
             }
             catch { }
@@ -7684,8 +7692,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
                 if (filledQty > exitQty && TelLive())
                 {
                     TelExcursion(TelPrice(0));
-                    TelExcursion(High[0]);
-                    TelExcursion(Low[0]);
+                    TelExcursion(Highs[0][0]);
+                    TelExcursion(Lows[0][0]);
                 }
             }
             catch { }
@@ -7880,7 +7888,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
                     reason = held || manualHold ? "HoldActive" : status == "REPLACE" ? "AbandonBelowRoom" :
                         status == "STUCK" || status == "FAILED" ? "FloorCap" : status == "PASSED" ? "ProfitTarget" :
                         entryActive || pen || pex || pos != 0 ? "Reserved" : "Unreconciled";
-                DateTime bar = type == 1 ? Times[1][0] : Time[0];
+                DateTime bar = type == 1 ? Times[1][0] : Times[0][0];
                 if (telSeen == null) telSeen = new HashSet<Tuple<DateTime, int, DateTime, string>>();
                 if (!telSeen.Add(Tuple.Create(date, type, bar, reason))) return;
                 ++telBlocks;

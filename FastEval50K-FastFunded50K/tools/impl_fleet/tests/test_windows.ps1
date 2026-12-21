@@ -164,9 +164,9 @@ try {
     [void][IO.Directory]::CreateDirectory($sourceDir)
     $src = Join-Path $sourceDir FastEval50K.cs
     $dll = Join-Path (Split-Path $sourceDir) NinjaTrader.Custom.dll
-    $source = 'namespace NinjaTrader.NinjaScript.Strategies.FastEval { public class FastEval50K { public string Build = "FastEval50K v46, module "; } }'
+    $source = 'namespace NinjaTrader.NinjaScript.Strategies.FastEval { public class FastEval50K { public string Build = "FastEval50K v47, module "; } }'
     Save $src $source
-    $funded = 'namespace NinjaTrader.NinjaScript.Strategies.FastFunded { public class FastFunded50K { public string Build = "FastFunded50K v7, module "; public string Exclude = "FastPass50K"; } }'
+    $funded = 'namespace NinjaTrader.NinjaScript.Strategies.FastFunded { public class FastFunded50K { public string Build = "FastFunded50K v8, module "; public string Exclude = "FastPass50K"; } }'
     Save "$sourceDir/FastFunded50K.cs" $funded
     $assembly = $source + $funded
     Add-Type -TypeDefinition $assembly -OutputAssembly $dll
@@ -176,12 +176,12 @@ try {
     $python = (Get-Command python3 -CommandType Application | Select-Object -First 1).Source
     if ((Get-Item $python).LinkType) { $python = (Get-Item $python).ResolveLinkTarget($true).FullName }
     $mvid = '12345678-abcd-1234-1234-1234567890ab'
-    $profile = @{maxMicros=40; verifiedRoundTurn=1.88; cashOnlyEntryPerMicro=0.94; abandonRoom=300; stage2ReopenCT=''}
+    $profile = @{maxMicros=40; verifiedRoundTurn=1.00; cashOnlyEntryPerMicro=0.50; abandonRoom=300; stage2ReopenCT=''}
     $p = @{ntRoot=$nt; python=$python; pythonSha256=(Get-FleetDigest (Read-FleetBytes $python 134217728))
         dllSha256=(Get-FleetDigest (Read-FleetBytes $dll)); diskMvid=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes($dll)).ManifestModule.ModuleVersionId.ToString()
         loadedMvid=$mvid; sources=@{
-            FastEval50K=@{build='v46'; sha256=(Get-FleetDigest (Read-FleetBytes $src))}
-            FastFunded50K=@{build='v7'; sha256=(Get-FleetDigest (Read-FleetBytes "$sourceDir/FastFunded50K.cs"))}
+            FastEval50K=@{build='v47'; sha256=(Get-FleetDigest (Read-FleetBytes $src))}
+            FastFunded50K=@{build='v8'; sha256=(Get-FleetDigest (Read-FleetBytes "$sourceDir/FastFunded50K.cs"))}
         }
         profiles=@{lucid_e1=$profile; lucid_e2=$profile}}
     Save "$priv/fleet_accounts.json" (ConvertTo-Json $r -Depth 6)
@@ -213,7 +213,7 @@ try {
     foreach ($type in 'Eval','Funded') {
         $bot = "Fast${type}50K"
         $code = if ($type -eq 'Eval') { $source } else { $funded }
-        $code = $code.Replace("Fast$type {","Fast${type}Mffu {").Replace($bot,"${bot}_MFFU") -replace 'v(46|7),','v1,'
+        $code = $code.Replace("Fast$type {","Fast${type}Mffu {").Replace($bot,"${bot}_MFFU") -replace 'v(47|8),','v1,'
         $massembly += $code
         $path = Join-Path $mdir "${bot}_MFFU.cs"
         Save $path $code
@@ -246,14 +246,14 @@ try {
     }
     [IO.File]::WriteAllBytes($dll, $goodDll)
     Save "$priv/profiles.json" (ConvertTo-Json $p -Depth 6)
-    Check (($v.roster | Where-Object alias -eq lucid_e1).profileSha256 -ceq '4c0f9b70e02fbaf4eed86e06c9b3d492ee14ade9bbbb6bedf0fab7ecbf01c78a') 'Linux profile parity'
+    Check (($v.roster | Where-Object alias -eq lucid_e1).profileSha256 -ceq '7e1f3b463980a00c108028f7c6fc75b3bb796f87d8541cd38389807cfd02a4fd') 'Linux profile parity'
     $env:SSH_ORIGINAL_COMMAND = 'verify'
     $dispatched = Run-Script windows/ssh_dispatch_fleet @{} 0
     Check (($dispatched | ConvertFrom-Json).op -ceq 'verify') 'dispatch absolute verifier'
     $env:SSH_ORIGINAL_COMMAND = 'state lucid_e9 99999999'
     $null = Run-Script windows/ssh_dispatch_fleet @{} 126
     $env:SSH_ORIGINAL_COMMAND = $null
-    Save "$src" ($source.Replace('v46','v45'))
+    Save "$src" ($source.Replace('v47','v46'))
     $null = Run-Script windows/verify_live_install_fleet @{} 1
     Save $src $source
     [IO.File]::SetLastWriteTimeUtc($src, [DateTime]::UtcNow.AddMinutes(-2))
@@ -284,9 +284,9 @@ try {
     $d = [datetime]::Now.AddHours(7).ToString('yyyy-MM-dd')
     $ts = [datetime]::Now.AddSeconds(-15).ToString('yyyy-MM-dd HH:mm:ss.fff')
     $rows = @(
-        'session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=1.88'
+        'session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=1'
         'trading hours CME US Index Futures ETH / CME US Index Futures ETH, cash sessions 120, ranges 25, MaxMicros 40, quantity Strategy, brackets PerEntryExecution'
-        "FastEval50K v46, module $mvid, Calculate=OnBarClose"
+        "FastEval50K v47, module $mvid, Calculate=OnBarClose"
         "startup SYNTH-ACCT1 MNQ 03-27, run=$rid, stateOk=True, orders and prices connected=True, flat=True, recovery required=False "
         'signed strategy 0, PositionAccount 0, account row 0, ledger 0, other exposure False: agree'
         "session $d, confirmed cash 50000.00, model 0.00, floor -2000.00, room 2000.00, daily 0.00, status trading"

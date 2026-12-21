@@ -2832,7 +2832,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
         {
             completedAnalyzerRange = fundedLastBar && State == State.Historical && botDate == requestedFundedEnd &&
                 pos == 0 && !pen && !pex && !lastFundedNonflat &&
-                Position.MarketPosition == MarketPosition.Flat && Position.Quantity == 0;
+                PrimaryPosition.MarketPosition == MarketPosition.Flat && PrimaryPosition.Quantity == 0;
         }
 
         private bool TrySettleFundedDay(DateTime nextDate)
@@ -2873,7 +2873,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                           !Finite(a.AverageFillPrice) ||
                           Math.Abs(a.AverageFillPrice -
                               o.Value / o.Executed) > 1e-6))))) return false;
-            if (State == State.Historical && (Position.MarketPosition != MarketPosition.Flat || Position.Quantity != 0)) return false;
+            if (State == State.Historical && (PrimaryPosition.MarketPosition != MarketPosition.Flat || PrimaryPosition.Quantity != 0)) return false;
             if (fundedSettledDate == botDate) return true;
             if (botDate >= ChainStart.Date && !fundedAtSessionEnd)
             {
@@ -3413,7 +3413,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 }
 
                 TelResetTrade();
-                TelCapturePrice();
+                TelCapturePrice(type);
                 pSide = side; pN = qty; pSt = st; pTg = tg; pType = type;
                 filledQty = exitQty = entryReported = 0;
                 entryValue = exitValue = 0;
@@ -6092,10 +6092,18 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             return ReadExposure(immediate, false);
         }
 
+        // Callbacks can inherit the 59-minute series, whose account position stays flat.
+        private Position PrimaryPosition => Positions != null && Positions.Length > 0 && Positions[0] != null ? Positions[0] : Position;
+        private Position PrimaryPositionAccount => PositionsAccount != null && PositionsAccount.Length > 0 && PositionsAccount[0] != null ? PositionsAccount[0] : PositionAccount;
+        private Instrument PrimaryInstrument => Instruments != null && Instruments.Length > 0 && Instruments[0] != null ? Instruments[0] : Instrument;
+
         private bool ReadExposure(bool immediate, bool captureOnly)
         {
-            int strategy = SignedQuantity(Position.MarketPosition, Position.Quantity);
-            int account = SignedQuantity(PositionAccount.MarketPosition, PositionAccount.Quantity);
+            var primary = PrimaryPosition;
+            var primaryAccount = PrimaryPositionAccount;
+            var primaryInst = PrimaryInstrument;
+            int strategy = SignedQuantity(primary.MarketPosition, primary.Quantity);
+            int account = SignedQuantity(primaryAccount.MarketPosition, primaryAccount.Quantity);
             int direct = 0;
             bool foreign = false;
             var positions = Account.Positions;
@@ -6106,7 +6114,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                 {
                     int q = SignedQuantity(p.MarketPosition, p.Quantity);
                     if (q == 0) continue;
-                    if (p.Instrument != Instrument || direct != 0) foreign = true;
+                    if (p.Instrument != primaryInst || direct != 0) foreign = true;
                     else direct = q;
                 }
             }
@@ -7475,7 +7483,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                     }
                     catch (Exception e) { Hold("watchdog heartbeat: " + e.Message); }
                     finally { System.Threading.Interlocked.Exchange(ref current.Queued, 0); }
-                }, null);
+                }, 0, null);
             }
             catch (Exception e)
             {
@@ -7843,9 +7851,9 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             catch { }
         }
 
-        private void TelCapturePrice()
+        private void TelCapturePrice(int type)
         {
-            try { telSignalPrice = telSignal != null ? telSignal.Price : Close[0]; }
+            try { telSignalPrice = telSignal != null ? telSignal.Price : type == 1 ? Closes[1][0] : Closes[0][0]; }
             catch { }
         }
 
@@ -7887,7 +7895,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
                     telDayYardstick = yardstick;
                     if (vDate == botDate) telOpeningWidth = Math.Max(0, openingHigh - openingLow);
                 }
-                if (entryActive && filledQty > exitQty && !tradeBooked) TelObserve(High[0], Low[0]);
+                if (entryActive && filledQty > exitQty && !tradeBooked) TelObserve(Highs[0][0], Lows[0][0]);
             }
             catch { }
         }
@@ -7968,8 +7976,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
             {
                 telSignal = null;
                 if (!telReady || BacktestChain || State != State.Realtime || (type != 2 && type != 3)) return;
-                var s = new SignalObservation { Type = type, Side = side, Date = date, Bar = Time[0],
-                    Price = Close[0], Room = x - floorRel, Yardstick = yardstick, Pnl = dayPnl };
+                var s = new SignalObservation { Type = type, Side = side, Date = date, Bar = Times[0][0],
+                    Price = Closes[0][0], Room = x - floorRel, Yardstick = yardstick, Pnl = dayPnl };
                 telSignal = s;
                 double pv = Instrument.MasterInstrument.PointValue;
                 double native = type == 2 ? nativeStop : side > 0 ? VbLongSL : VbShortSL;

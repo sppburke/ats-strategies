@@ -49,7 +49,7 @@ def profile(alias="lucid_e1", route="cash"):
     funded = "_f" in alias
     bot = ("FastFunded50K" if funded else "FastEval50K") + ("_MFFU" if mffu else "")
     rithmic = firm == "boxcar"
-    turn = 1 if rithmic else (1.90 if mffu else 1.88)
+    turn = {"lucid": 1.00, "boxcar": 1.00, "fundednext": 1.88, "mffu": 1.90}[firm]
     c = dict(
         alias=alias,
         firm=firm,
@@ -62,7 +62,7 @@ def profile(alias="lucid_e1", route="cash"):
         binding="b" * 32,
         turn=turn,
         maxMicros=30 if mffu else 40,
-        build="v1" if mffu else ("v7" if funded else "v46"),
+        build="v1" if mffu else ("v8" if funded else "v47"),
         loadedMvid=MVID,
         diskMvid=DISK,
         cash=-1 if route == "execution" else turn / 2,
@@ -83,7 +83,7 @@ def profile(alias="lucid_e1", route="cash"):
     return c
 
 
-def request(c=None, now=NOW, trade=False, burst_ms=5, delay_ms=1000, single=False):
+def request(c=None, now=NOW, trade=False, burst_ms=5, delay_ms=1000, single=False, gross_gap_ms=500):
     c = c or profile()
     funded = "Funded" in c["bot"]
     bot, turn = c["bot"], c["turn"]
@@ -197,7 +197,7 @@ def request(c=None, now=NOW, trade=False, burst_ms=5, delay_ms=1000, single=Fals
         note(t, f"closed long 1 micros, 25000 -> 25010 (Profit target), model 18.00, daily 18.00 on {DAY}")
         for part in ([turn - entry] if len(parts) == 1 else parts):
             post(500, -part)
-        post(1000, 20)
+        post(500 + gross_gap_ms, 20)
         t += timedelta(seconds=1)
         note(t, f"cash observed {cash:.2f}, update {cash:.2f} sequence {seq}, pre-trade sequence 0")
         note(
@@ -403,7 +403,7 @@ class ReplayTests(unittest.TestCase):
 
         recovered = replay_exposure(reduction)
         self.assertEqual(recovered["issues"], [])
-        self.assertEqual(recovered["measuredFeePerSideUSD"], 0.94)
+        self.assertEqual(recovered["measuredFeePerSideUSD"], 0.50)
         for invalid in (
             replay_exposure(reduction, audits=0),  # only the final flat agreement
             replay_exposure(reduction, audits=0, tail=""),
@@ -416,8 +416,41 @@ class ReplayTests(unittest.TestCase):
             self.assertIn("INCOMPLETE", invalid["issues"])
             self.assertIsNone(invalid["measuredFeePerSideUSD"])
 
+    def test_lucid_stage3_single_debits_and_telemetry(self):
+        for alias, bot, build in (("lucid_e1", "FastEval50K", "v47"), ("lucid_f1", "FastFunded50K", "v8")):
+            with self.subTest(alias=alias):
+                c = profile(alias)
+                d = request(c, trade=True, single=True, gross_gap_ms=2)
+                self.assertEqual(d["account"]["stage"], "verified")
+                self.assertEqual(d["profile"]["maxMicros"], 40)
+                self.assertEqual(d["profile"]["verifiedRoundTurn"], 1.00)
+                self.assertEqual(d["profile"]["cashOnlyEntryPerMicro"], 0.50)
+
+                # NT writes telemetry as diagnostics between ledger events.
+                rows = []
+                for row in d["log"].splitlines(keepends=True):
+                    rows.append(row)
+                    if row[24:].startswith("USD CashValue #1 "):
+                        rows.append(
+                            f'{DAY} 09:01:00.000 waiting: TELEMETRY_V1 {{"v":1,"event":"signal_blocked",'
+                            f'"ts":"{DAY}T15:01:00Z","tradingDate":"{DAY}","bot":"{bot}","build":"{build}",'
+                            '"slot":"VORB","side":"LONG","reason":"Reserved"}\n'
+                        )
+                    if row[24:].startswith("cash expected "):
+                        rows.append(
+                            f'{row[:24]}waiting: TELEMETRY_V1 {{"v":1,"event":"trade_complete",'
+                            f'"ts":"{DAY}T15:05:00Z","tradingDate":"{DAY}","bot":"{bot}","build":"{build}",'
+                            '"qtyFilled":1,"grossUSD":20,"actualFeeUSD":1,"modeledFeeUSD":2,"netActualUSD":19}\n'
+                        )
+                d["log"] = "".join(rows)
+                wire = replay.replay(d)
+                self.assertEqual((wire["bot"], wire["build"]), (bot, build))
+                self.assertEqual(wire["issues"], [])
+                self.assertEqual(wire["measuredFeePerSideUSD"], 0.50)
+                self.assertEqual(fleet.validate_state(wire, c, "close", NOW), set())
+
     def test_fee_routes_and_bounds(self):
-        for c in (profile(), profile("boxcar_e1"), profile("boxcar_f1", "execution")):
+        for c in (profile(), profile("fundednext_e1"), profile("boxcar_e1"), profile("boxcar_f1", "execution")):
             for delay in (1000, 2000, 2001):
                 with self.subTest(c=c["alias"], delay=delay):
                     w = replay.replay(request(c, trade=True, delay_ms=delay))
@@ -432,7 +465,7 @@ class ReplayTests(unittest.TestCase):
             d = request(c, trade=True)
             d["log"] = d["log"].replace(f"{50020 - c['turn']:.2f}", "50020.00")
             self.assertTrue(replay.replay(d)["issues"])
-        self.assertTrue(replay.replay(request(trade=True, burst_ms=6))["issues"])
+        self.assertTrue(replay.replay(request(profile("fundednext_e1"), trade=True, burst_ms=6))["issues"])
         c = profile("boxcar_e1", "execution")
         d = request(c, trade=True)
         d["log"] = d["log"].replace("commission 0.5", "commission 0")
@@ -442,9 +475,6 @@ class ReplayTests(unittest.TestCase):
         for firm in fleet.FEEDS:
             for route in ("cash", "execution"):
                 c = profile(f"{firm}_f1", route)
-                if firm == "lucid" and route == "execution":
-                    c["turn"] = 1
-                c["profileSha256"] = fleet.profile_hash(c)
                 with self.subTest(firm=firm, route=route):
                     d = request(c, trade=True, single=True)
                     w = replay.replay(d)
@@ -468,11 +498,11 @@ class ReplayTests(unittest.TestCase):
             c["profileSha256"] = fleet.profile_hash(c)
             w = replay.replay(request(c, trade=True, single=True))
             self.assertEqual(fleet.validate_state(w, c, "close", NOW), set())
-        c = dict(profile(), cash=0.95)
+        c = dict(profile(), cash=0.51)
         d = request(c, trade=True, single=True)
         self.assertEqual(replay.replay(d)["issues"], [])
         # The same round turn with the wrong entry debit still fails.
-        d["profile"]["cashOnlyEntryPerMicro"] = 0.94
+        d["profile"]["cashOnlyEntryPerMicro"] = 0.50
         self.assert_rejected(d)
 
     def test_net_only_execution_settlement(self):
@@ -501,11 +531,12 @@ class ReplayTests(unittest.TestCase):
     def test_calibration_hold_is_private_evidence_only(self):
         for c in (
             profile(),
+            profile("fundednext_e1"),
             profile("boxcar_e1"),
             profile("boxcar_e1", "execution"),
             profile("mffu_e1", "execution"),
         ):
-            d = request(c, trade=True)
+            d = request(c, trade=True, gross_gap_ms=2)
             d["profile"].update(
                 verifiedRoundTurn=-1, cashOnlyEntryPerMicro=-1, maxMicros=1, stage2ReopenCT=DAY + "T07:00"
             )
