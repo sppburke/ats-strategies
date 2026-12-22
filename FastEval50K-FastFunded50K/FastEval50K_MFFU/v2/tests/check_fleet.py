@@ -22,7 +22,9 @@ def replay(request):
 
 
 def check(alias, case, now):
-    log = Path(case + ".log").read_text()
+    timing = Path("timing.log").read_text()
+    assert [timing.count(f"waiting: {kind} timing ms ") for kind in ("dispatch", "exit")] == [2, 2]
+    log = Path(case + ".log").read_text() + timing
     config = fixture.profile(alias)
     config["loadedMvid"] = re.search(r"module ([a-f0-9-]+),", log)[1]
     request = fixture.request(config, now=now)

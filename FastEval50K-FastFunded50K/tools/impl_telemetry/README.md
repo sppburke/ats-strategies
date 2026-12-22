@@ -1,6 +1,6 @@
 # ATS offline telemetry
 
-This directory contains an independent Linux reader, private SQLite warehouse, JSONL mirror, optional masked log pull and read-only Windows inventory over SSH, and a daily Markdown scorecard. It uses Python 3.11+ with SQLite and the America/Chicago time zone database, Bash and standard Linux utilities. The optional VPS scripts use OpenSSH and Windows PowerShell. There are no Python packages to install.
+This directory contains an independent Linux reader, private SQLite warehouse, JSONL mirror, optional masked log pull, bar pull and read-only Windows inventory over SSH, a fill by fill comparison with the backtest model, and a daily Markdown scorecard. It uses Python 3.11+ with SQLite and the America/Chicago time zone database, Bash and standard Linux utilities. The optional VPS scripts use OpenSSH and Windows PowerShell. Only `ncd_bars.py` and `drift_audit.py` need Python packages: pandas, pyarrow and numba.
 
 ## Isolation and privacy
 
@@ -76,7 +76,7 @@ The default window is all history. Choose 7, 30 or 90 inclusive Chicago calendar
 | Fill and fee | Multi-fill fraction among measured fill counts, partial fraction by filled versus requested, entry span p95, and total actual fees divided by matching filled contracts |
 | Excursions | MFE capture is total gross divided by total favorable excursion dollars on measured rows. MAE loss capture uses absolute gross losses divided by adverse excursion dollars on losing rows. MFE/MAE compares matched excursion totals |
 | Statistical health | Wins are positive actual net trades. Profit factor divides positive net sum by absolute negative sum. Expectancy is average actual net. Per-risk expectancy divides paired actual net sum by total initial stop risk in USD |
-| Drift | Sum actual less modeled net on paired completions. EOD drift and legacy expected cash gaps are independent cross-checks. Model quality depends on upstream matched values. No backtest is executed here |
+| Drift | Sum actual less modeled net on paired completions. EOD drift and legacy expected cash gaps are independent cross-checks. Model quality depends on upstream matched values. The model audit below replays the backtest itself |
 | Trading days | Distinct observed dates with starts, EODs, evaluations, blocks or trades. Each slot uses the same denominator, including days with zero slot trades |
 | Firm economics | Pass rate uses completed evaluations. Cost/pass includes eval, reset and allocated VPS dollars. Net cash is payouts less costs. ROI is net cash divided by costs. Payout velocity is count and USD per 30 calendar days using the selected window or first-to-last ledger date in all history |
 | Reliability | Disconnect and HOLD events are incidents. Disconnected and stale checks are samples. Absolute clock offset, RAM peaks, minimum free disk, service states and reboot samples describe observed evidence only |
@@ -128,13 +128,53 @@ Use the same firm, alias and bot as any earlier ingestion of that log. Different
 
 An invalid or duplicate row prints its row number and is skipped. Exit 0 means every row was pulled and ingested, 1 means at least one failed and 2 means the map is missing. Windows limits a command line to 8191 characters, so the wrapper removes comments and indentation from the script and refuses to send more than 8000. A test enforces this.
 
+## Optional bar pull and model audit
+
+Every live trade is compared with the trade the backtest takes on the same bars. The model is the real `twin.py`, `funded.py`, `sig_vorb.py`, `vbreak2_py.py` and `s6_py.py`, loaded read-only from `ATS_TELEMETRY_MODEL_DIR`. Compiled code goes to `cache/numba` under the state directory, never beside those files.
+
+```bash
+bash bars_pull.sh
+python3 -B ncd_bars.py decode 20261221.Last.ncd
+python3 -B ncd_bars.py stitch --hist history.parquet --ncd-dir ncd --out live.parquet --json
+python3 -B drift_audit.py --days 30 --through 2026-12-21 --markdown
+python3 -B drift_audit.py --days all --legacy-log lane-a_v46.log --write-json drift.json --json
+```
+
+**Bars.** `bars_pull.sh` reads NinjaTrader's own MNQ minute files from `ATS_TELEMETRY_SSH_HOST`, or from the first host in the pull map. `vps_bars_pull.ps1` opens only `db\minute\MNQ MM-YY\YYYYMMDD.Last.ncd` for the four quarterly contracts, with read, write and delete sharing, and writes nothing. The request covers the last 14 days, or more when the local cache ends earlier. A file is stored under `bars/ncd` only after it decodes completely, and never replaces a cached file that holds more bars. The files then extend the historical parquet into `bars/MNQ_live_1m.parquet`. The contract changes for the session after the second Friday of March, June, September and December, and one session never mixes two contracts. Every overlapping bar must equal the history in open, high, low and close and within 1% in volume. Otherwise the previous series stays in place.
+
+**Trades.** The audit reads the warehouse. Trades from before `TELEMETRY_V1` come from `snapshots/*_v46.log` and any `--legacy-log`. Other snapshots add settings, starting balances and exact fill times. One round trip counts once, whichever sources hold it. Each session starts from the recorded live balance and floor. Within the day the model follows the live balance and position, so one early stop does not turn later trades into mismatches.
+
+| Status | Meaning |
+|---|---|
+| MATCHED | Live and model took the trade. Path divergence means a different exit, not a parity break |
+| MISSED_BLOCKED | Only the model traded, and live recorded why: a blocked signal at that bar, a HOLD, a lost connection, a stopped strategy or a short session |
+| MISSED_UNEXPLAINED | Only the model traded and nothing explains it |
+| PHANTOM_SIGNAL | Only live traded |
+| PENDING, PENDING_LIVE_LOG | The bars, or the live log, do not cover the session yet. Live slippage and fees are still shown |
+| DRILL | A calibration trade without a model signal |
+
+| Session bar_status | Meaning |
+|---|---|
+| COMPLETE | Compared trade by trade |
+| PENDING_BAR_FLUSH | NinjaTrader has not written the whole cash session, or the pull has not run. NinjaTrader does not write the running day continuously, so today usually stays pending until a later pull |
+| INSUFFICIENT_HISTORY | Fewer than 120 full cash sessions before it, or a gap that shifts the yardstick |
+| UNSUPPORTED_BOT, MODEL_UNAVAILABLE | No model for this bot or preset, or the model could not run |
+
+Adverse slippage is positive. Entries compare with the open of the model's fill bar, exits with the stop, target or quoted price. Live less model equals fees less entry slippage less exit slippage plus the path remainder, which holds everything a shifted bracket changed. Parity is ALERT on any phantom or unexplained trade, a yardstick more than 0.25 points off, or a different side, entry minute, quantity, stop or target.
+
+| Mean ticks | Up to 2 | Up to 5 | Up to 10 | Up to 15 | Above |
+|---|---|---|---|---|---|
+| Regime | GREEN | AMBER | WARN | PAUSE | STOP |
+
+The VORB regime uses entry slippage and the overall regime the round trip. The report shows both for the window and for the last 30 fills. It raises P1 MODEL_PARITY_MISMATCH, DRIFT_PAUSE and DRIFT_STOP, and P2 VORB_SLIP_WARN. Sizing follows the strategy sources where they differ from the Python files: the MFFU evaluation risks 25% of the room, and funded bots take a last single micro only within 20% of it. A bot started with other values for settings its log does not print needs the same change in `drift_audit.py`.
+
 ## Optional Windows inventory
 
 `bash ops_probe.sh` reads `ATS_TELEMETRY_SSH_HOST` or one positional public SSH configuration alias. It requires existing noninteractive authentication and a known host. It never adds a host key, sends a file, requests a tunnel or changes services. Two bounded SSH commands measure fresh end-to-end SSH command time including handshake, then read the PowerShell sample. The RTT metric includes authentication and process startup. Windows Time phase offset uses the English status label. Missing, inaccessible or ambiguous measurements stay null. Windows Update reports service state and common reboot indicators, not patch compliance. Connection and open-order or position state require watcher evidence. A process alone does not establish these facts.
 
 ## Daily user service
 
-For later deployment, place this suite's Python and shell files plus both PowerShell scripts in `~/.local/lib/ats_telemetry/` and the two user units in `~/.config/systemd/user/`. No deployment is performed by this repository. The optional environment file is `~/.config/ats_telemetry/environment`. Use absolute paths and keep it free of credentials.
+For later deployment, place this suite's Python and shell files plus the three PowerShell scripts in `~/.local/lib/ats_telemetry/` and the two user units in `~/.config/systemd/user/`. No deployment is performed by this repository. The optional environment file is `~/.config/ats_telemetry/environment`. Use absolute paths and keep it free of credentials.
 
 Create `sources.tsv` in the telemetry state directory. Each non-comment row has four nonempty tab-separated fields in order, the absolute local log path, firm, public alias and bot. Do not use shell quoting or wildcards. The following settings are optional.
 
@@ -145,7 +185,10 @@ Create `sources.tsv` in the telemetry state directory. Each non-comment row has 
 | ATS_TELEMETRY_FLEET_DIR | ~/.local/state/live_watch_fleet/checks |
 | ATS_TELEMETRY_LIVEWATCH_DIR | ~/.local/state/live_watch |
 | ATS_TELEMETRY_PULL_MAP | pull_map.tsv under the state directory |
-| ATS_TELEMETRY_SSH_BIN | ssh. Log pull only, for offline tests |
+| ATS_TELEMETRY_SSH_BIN | ssh. Log and bar pulls only, for offline tests |
+| ATS_TELEMETRY_BARS_PULL | 1. Set 0 to keep the cached bars |
+| ATS_TELEMETRY_HIST_PARQUET | the MNQ_m1.parquet the backtest was verified on |
+| ATS_TELEMETRY_MODEL_DIR | the folder with twin.py and funded.py |
 | ATS_TELEMETRY_OPS_JSON | disabled |
 | ATS_TELEMETRY_SSH_HOST | disabled |
 | ATS_TELEMETRY_DAYS | 30 |
@@ -161,19 +204,22 @@ systemctl --user enable --now ats-telemetry-daily.timer
 systemctl --user list-timers ats-telemetry-daily.timer
 ```
 
-The user manager must be running. Weekdays at 15:15 Chicago time follow the 15:05 SafetyFlat and 15:06 Fleet checks. Missed starts do not trigger catch-up during another trading session. The low-priority sync attempts each configured source independently and atomically publishes `reports/YYYY-MM-DD.md` under the state directory. A partial ingestion produces a marked report and nonzero exit. A failed render preserves the prior report. Absent default directories and an absent default pull map are optional. Explicit missing paths are errors. An unreachable host marks the report as incomplete but never stops local sources.
+The user manager must be running. Weekdays at 15:15 Chicago time follow the 15:05 SafetyFlat and 15:06 Fleet checks. Missed starts do not trigger catch-up during another trading session. The low-priority sync attempts each configured source independently and atomically publishes `reports/YYYY-MM-DD.md` under the state directory. A partial ingestion produces a marked report and nonzero exit. A failed render preserves the prior report. Absent default directories and an absent default pull map are optional. Explicit missing paths are errors. An unreachable host marks the report as incomplete but never stops local sources. The bar pull and the audit run after the log pull and before the report. Neither can fail the sync: the report names the day its bars and its audit end. The first audit compiles the model. That takes half a minute on an idle host and up to two on a busy one, so the audit may use whatever remains of the service's 10 minutes.
 
 ## Verification
 
-Tests generate synthetic local evidence, use temporary state under this project and substitute a local executable for SSH. They never require a broker, remote access or a running watcher. The `vps_log_pull.ps1` tests need PowerShell 7 and are skipped without it. They cannot cover Windows PowerShell 5.1, so check that version with one manual pull after deployment.
+Tests generate synthetic local evidence, use temporary state under this project and substitute a local executable for SSH. They never require a broker, remote access or a running watcher. The PowerShell tests need PowerShell 7, and the audit tests the model folder. Both are skipped without them. They cannot cover Windows PowerShell 5.1, so check that version with one manual pull after deployment.
 
 ```bash
 python3 -B -m unittest discover -s tests -v
-python3 -B -m py_compile schema.py store.py ingest.py report.py tests/test_telemetry.py tests/test_log_pull.py
+python3 -B -m py_compile schema.py store.py ingest.py report.py ncd_bars.py drift_audit.py tests/*.py
 bash -n log_pull.sh
+bash -n bars_pull.sh
 bash -n ops_probe.sh
 bash -n telemetry_sync.sh
 ruff check --no-cache .
-shellcheck log_pull.sh ops_probe.sh telemetry_sync.sh
+shellcheck log_pull.sh bars_pull.sh ops_probe.sh telemetry_sync.sh
 systemd-analyze calendar 'Mon..Fri *-*-* 15:15:00 America/Chicago'
 ```
+
+Set `ATS_TELEMETRY_TEST_NCD` to a folder of real `.ncd` files to add a full comparison with the history.

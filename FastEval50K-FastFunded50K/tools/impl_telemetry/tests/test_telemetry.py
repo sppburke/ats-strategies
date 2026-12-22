@@ -685,6 +685,27 @@ class Suite(Harness):
         self.assertNotIn("EXAMPLE-12345", mirror_text)
         self.assertNotIn("EXAMPLE-KEY-12345", mirror_text)
 
+    def test_realized_model_line_is_not_read_as_a_year(self):
+        """The generic pair pattern took the 2026 of the date for the modeled result."""
+        event = schema.parse_legacy("2026-12-21 09:49:08.640 realized model 2026-12-21 -202.00", {})
+        self.assertEqual(
+            (event["event"], event["kind"], event["tradingDate"], event["netModeledUSD"]),
+            ("legacy_observation", "REALIZED_MODEL", DAY, -202.0),
+        )
+        self.log.write_text(
+            f"{DAY} 09:49:08.640 realized model {DAY} -202.00\n"
+            # A trade closed after 17:00 belongs to the date in the line, not to the calendar day.
+            f"{DAY} 17:30:00.000 realized model 2026-12-22 12.5\n"
+        )
+        self.assertEqual(self.strategy()["inserted"], 2)
+        self.assertEqual(
+            self.query("select trading_date,kind,net_modeled_usd from legacy_observations order by 1"),
+            [(DAY, "REALIZED_MODEL", -202.0), ("2026-12-22", "REALIZED_MODEL", 12.5)],
+        )
+        # It is one side of a comparison, so it adds neither a trade nor a cash gap.
+        report = self.report()
+        self.assertEqual((report["counts"]["trades"], report["performance"]["legacy_cash_gap_usd"]["n"]), (0, 0))
+
     def test_rollback_projection_failure(self):
         with patch.dict(os.environ, self.env, clear=True):
             db = store.connect()

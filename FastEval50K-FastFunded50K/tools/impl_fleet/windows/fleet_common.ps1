@@ -187,10 +187,10 @@ function Get-FleetConfig {
         $s = $p.sources[$bot]
         Assert-Keys $s 'build sha256'
         Assert-Fleet ($s.build -cmatch '\Av[1-9][0-9]*\z' -and $s.sha256 -cmatch $FleetHashPattern)
-        if ($bot -ceq 'FastEval50K') { Assert-Fleet ($s.build -ceq 'v47') }
-        if ($bot -ceq 'FastFunded50K') { Assert-Fleet ($s.build -ceq 'v8') }
-        if ($bot -ceq 'FastEval50K_MFFU') { Assert-Fleet ($s.build -ceq 'v1') }
-        if ($bot -ceq 'FastFunded50K_MFFU') { Assert-Fleet ($s.build -ceq 'v1') }
+        if ($bot -ceq 'FastEval50K') { Assert-Fleet ($s.build -ceq 'v48') }
+        if ($bot -ceq 'FastFunded50K') { Assert-Fleet ($s.build -ceq 'v9') }
+        if ($bot -ceq 'FastEval50K_MFFU') { Assert-Fleet ($s.build -ceq 'v2') }
+        if ($bot -ceq 'FastFunded50K_MFFU') { Assert-Fleet ($s.build -ceq 'v2') }
     }
     foreach ($alias in $r.accounts.Keys) {
         Assert-Fleet ($p.sources.ContainsKey($r.accounts[$alias].bot))

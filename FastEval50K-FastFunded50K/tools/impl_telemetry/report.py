@@ -10,7 +10,9 @@ import sys
 from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
+import drift_audit
 import schema
 import store
 from ingest import Parser
@@ -226,12 +228,37 @@ def operations(ops, safety, observations):
     }
 
 
-def recommendations(e, p, blocks, ops, firms, floor):
+def recommendations(e, p, blocks, ops, firms, floor, drift=None):
     actions = []
 
     def flag(priority, name, text):
         actions.append({"priority": priority, "flag": name, "action": text})
 
+    audit = drift["summary"] if drift else {}
+    if audit.get("parity_status") == "ALERT":
+        flag(
+            1,
+            "MODEL_PARITY_MISMATCH",
+            f"Live and model disagree on {', '.join(audit['flags'])}. Compare settings, bars and logs for those rows before the next session.",
+        )
+    if audit.get("overall_slip_regime") == "STOP":
+        flag(
+            1,
+            "DRIFT_STOP",
+            "Slippage averages above 15 ticks per round trip, next to the $8.50 out-of-sample breakeven. Stop until the cause is known.",
+        )
+    if audit.get("overall_slip_regime") == "PAUSE":
+        flag(
+            1,
+            "DRIFT_PAUSE",
+            "Slippage averages above 10 ticks per round trip. Pause new sessions and review fills by slot and time.",
+        )
+    if audit.get("vorb_entry_regime") in ("WARN", "PAUSE", "STOP"):
+        flag(
+            2,
+            "VORB_SLIP_WARN",
+            "VORB entries average above 5 ticks behind the model open. Shorten the time from bar close to order.",
+        )
     if ops["disconnects"] or ops["holds"] or ops["disconnected_checks"]:
         flag(
             1,
@@ -297,7 +324,7 @@ def recommendations(e, p, blocks, ops, firms, floor):
     return sorted(actions, key=lambda x: x["priority"])
 
 
-def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=0.5):
+def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=0.5, drift=None):
     if days != "all":
         end = end or datetime.now(schema.CT).date()
         start = end - timedelta(days=int(days) - 1)
@@ -358,7 +385,9 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
     blocks = blocked_attribution(rows["blocked_signals"])
     firms = economics(rows["prop_ledger"], start, end)
     ops = operations(rows["ops_health"], rows["safety_events"], rows["legacy_observations"])
-    actions = recommendations(e, p, blocks, ops, firms, floor)
+    if drift:
+        drift = drift_audit.select(drift, start=start, end=end, firm=firm, bot=bot)
+    actions = recommendations(e, p, blocks, ops, firms, floor, drift)
     return schema.sanitize_obj(
         {
             "schema": schema.SCHEMA,
@@ -373,6 +402,7 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
             "counts": counts,
             "execution": e,
             "performance": p,
+            "drift": drift,
             "blocked": blocks,
             "firms": firms,
             "ops": ops,
@@ -454,6 +484,12 @@ def markdown(data):
     ]
     for slot, item in p["by_slot"].items():
         lines.append(f"| {slot} | {item['trades']} | {fmt(item['per_day'])} |")
+    lines += ["", "## Model Drift & Backtest Parity (1-for-1 Fill Audit)", ""]
+    lines += (
+        drift_audit.section(data["drift"])
+        if data["drift"]
+        else ["No readable audit. `drift_audit.py` stores one."]
+    )
     lines += ["", "## Blocked signals", "", f"Most active rule · {b['top_reason'] or '—'}", ""]
     if b["total"]:
         lines += ["| Reason | Slot | Count |", "|---|---|---:|"]
@@ -499,6 +535,7 @@ def main(argv=None):
     parser.add_argument("--bot", type=schema.label)
     parser.add_argument("--tick-usd", type=float, default=0.5)
     parser.add_argument("--win-rate-floor", type=float, default=0.5)
+    parser.add_argument("--drift-json", type=Path, default=store.state_dir() / "drift_latest.json")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     if not 0 < args.tick_usd <= 1e6 or not 0 <= args.win_rate_floor <= 1:
@@ -513,6 +550,7 @@ def main(argv=None):
                 firm=args.firm,
                 tick=args.tick_usd,
                 floor=args.win_rate_floor,
+                drift=drift_audit.load(args.drift_json),
             )
         if args.json:
             print(json.dumps(schema.sanitize_obj(data), sort_keys=True, allow_nan=False, indent=2))

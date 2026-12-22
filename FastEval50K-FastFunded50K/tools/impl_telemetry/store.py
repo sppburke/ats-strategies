@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sqlite3
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,6 +34,22 @@ COLUMNS["trade_complete"].append("cashExpectedUSD")
 
 def state_dir():
     return Path(os.environ.get("ATS_TELEMETRY_DIR") or "~/.local/state/ats_telemetry").expanduser()
+
+
+def write_private(path, data):
+    """Replace a file with complete, synced bytes. Readers see the old file or the new one."""
+    path = Path(path)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, scratch = tempfile.mkstemp(dir=path.parent, prefix=".write.")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(scratch, path)
+    except BaseException:
+        os.unlink(scratch)
+        raise
 
 
 def canonical(value):

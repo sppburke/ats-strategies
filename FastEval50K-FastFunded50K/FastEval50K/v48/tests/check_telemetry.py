@@ -86,7 +86,7 @@ def check(directory, bot, build):
     capped, trade, eod = read("multi")
     assert capped == dict(event="signal_blocked", slot="VORB", side="LONG", reason="MaxMicrosCap",
                           signalPrice=19999.75, yardstick=40, room=2000, dayPnl=0,
-                          intendedQty=83 if build == "v47" else 7, cappedQty=2)
+                          intendedQty=83 if build == "v48" else 7, cappedQty=2)
     assert trade == dict(event="trade_complete", slot="VORB", side="LONG", entrySignal="FPL1",
                          qtyRequested=2, qtyFilled=2, fillCount=2, entrySpanMs=45,
                          signalPrice=19999.75, avgEntryPrice=20000, entrySlipTicks=1,
@@ -119,14 +119,14 @@ def check(directory, bot, build):
     first, second = [t for t in read("consecutive") if t["event"] == "trade_complete"]
     assert first["qtyRequested"] == 2 and first["qtyFilled"] == 1 and first["mfeTicks"] == 200
     assert second["slot"] == "VBreak2" and second["entrySignal"] == "FPL2" and second["fillCount"] == 1
-    assert second["mfeTicks"] == (457 if build == "v47" else 64) and second["maeTicks"] == 0 and second["roomBefore"] == 2008
+    assert second["mfeTicks"] == (457 if build == "v48" else 64) and second["maeTicks"] == 0 and second["roomBefore"] == 2008
     assert second["exitReason"] == "ProfitTarget" and second["exitSlipTicks"] == 0
     fallback, = [t for t in read("fallback") if t["event"] == "trade_complete"]
     assert fallback["actualFeeUSD"] == .94 and fallback["driftUSD"] == 1.06
     assert fallback["exitSlipTicks"] is None and fallback["expectedExitPrice"] is None
     unknown = [e for e in events if e.get("actualFeeUSD") == -1]
     assert unknown and all(t["netActualUSD"] is None and t["driftUSD"] is None for t in unknown)
-    if build == "v8":
+    if build == "v9":
         assert [(e["reason"], e["room"], e["dayPnl"], e["intendedQty"], e["cappedQty"])
                 for e in read("funded_limits")] == [
             ("DailyCap", 2000, 300, 7, 0), ("DailyLossCap", 2000, -50, 7, 0), ("FloorCap", 100, 0, 1, 0),

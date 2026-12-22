@@ -26,8 +26,8 @@ ev=impl_v47/FastEval50K.cs
 ff=impl_ff8/FastFunded50K.cs
 compile stubs -target:library -out:"$build/Services.dll" impl_mffu_eval_v1/tests/Stub.cs
 compiler+=("-r:$build/Services.dll")
-compile v47 -target:library -out:"$build/Eval.dll" "$ev"
-compile ff8 -target:library -out:"$build/Funded.dll" "$ff"
+compile v48 -target:library -out:"$build/Eval.dll" "$ev"
+compile ff9 -target:library -out:"$build/Funded.dll" "$ff"
 compile joint -target:library -out:"$build/Joint.dll" "$ev" "$ff" \
     impl_mffu_eval_v1/FastEval50K_MFFU.cs impl_mffu_funded_v1/FastFunded50K_MFFU.cs
 sha256sum "$ev" "$ff"
@@ -35,19 +35,29 @@ if [[ ${1:-} == --build-only ]]; then exit 0; fi
 compile original -target:library -out:"$build/Original.dll" impl_v46/FastEval50K.cs impl_ff7/FastFunded50K.cs
 compile ChainRegression -target:exe -out:"$build/ChainRegression.dll" impl_v47/tests/ChainRegression.cs
 compile EvalTests -target:exe -r:"$build/Eval.dll" -out:"$build/EvalTests.dll" \
-    impl_v47/tests/{StrategyTests,TelemetryTests,EvalTests}.cs
+    impl_v47/tests/{StrategyTests,TelemetryTests,DispatchTests,SpeedTests,CashTrailTests,EvalTests}.cs
 compile FundedTests -target:exe -define:FUNDED -r:"$build/Funded.dll" -out:"$build/FundedTests.dll" \
-    impl_v47/tests/{StrategyTests,TelemetryTests}.cs impl_ff8/tests/FundedTests.cs
-status=0
+    impl_v47/tests/{StrategyTests,TelemetryTests,DispatchTests,SpeedTests,CashTrailTests}.cs impl_ff8/tests/FundedTests.cs
 run_suite() {
-    local suite=$1 dir=$2
+    local suite=$1 dir=$2 status=0 mode
     echo '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}' > "$build/${suite}Tests.runtimeconfig.json"
     (cd "$dir" && "$DOTNET_ROOT/dotnet" exec --runtimeconfig "$build/${suite}Tests.runtimeconfig.json" \
         "$build/ChainRegression.dll" "$build/Original.dll" "$build/$suite.dll") || status=1
     (cd "$dir" && "$DOTNET_ROOT/dotnet" "$build/${suite}Tests.dll") || status=1
+    # Fresh processes with full compilation, as on .NET Framework.
+    for mode in ondemand prepared; do
+        (cd "$dir" && DOTNET_TieredCompilation=0 "$DOTNET_ROOT/dotnet" "$build/${suite}Tests.dll" "$mode") || status=1
+    done
     python3 -B -W error impl_v47/tests/check_startup.py "$dir/startup.log" "$suite" || status=1
     python3 -B -W error impl_v47/tests/check_fleet.py "$dir" "$suite" || status=1
+    return "$status"
 }
-run_suite Eval "$build"
-run_suite Funded "$fund"
+# The suites share only the compiled DLLs. Run both at once and print them in order.
+status=0
+run_suite Eval "$build" > "$build/Eval.out" 2>&1 & eval_job=$!
+run_suite Funded "$fund" > "$fund/Funded.out" 2>&1 & fund_job=$!
+wait "$eval_job" || status=1
+cat "$build/Eval.out"
+wait "$fund_job" || status=1
+cat "$fund/Funded.out"
 exit "$status"

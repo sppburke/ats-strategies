@@ -709,13 +709,15 @@ sealed partial class StrategyTests : Bot
         File.WriteAllLines("startup.log", lines);
     }
 
-    static int Main()
+    static int Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        if (args.Length != 0) return DispatchTests.Cold(args[0]);
         Test("startup banner", Banner);
         SizingTests();
         PrimarySeriesTests();
         TelemetryTests();
+        DispatchTests.Run(Test, Check);
         foreach (int gap in new[] { 20, 200, 1500 })
         {
             Test("exec 1+1 gap " + gap, () => Multi(new[] {1,1}, gap, -1, 2));

@@ -72,3 +72,24 @@ On disk the strategies place a diagnostic phrase between the timestamp and the m
 ## Masked transport
 
 `log_pull.sh` reads these logs from the VPS after `vps_log_pull.ps1` has masked them. The JSON payload never changes, because it holds only fixed codes and numbers. Keep it that way. A payload with an account name, path or address would arrive altered or be refused. The placeholders `LIVE`, `NT8_STATE`, `[PATH]`, `[IP]`, `[ID]` and `[USER]` are reserved for masking. The [README](README.md) lists what each one replaces.
+
+## Minute bar files
+
+`ncd_bars.py` reads NinjaTrader 8 minute files, `db\minute\<contract>\YYYYMMDD.Last.ncd`. One file holds the bars that close from 00:01 to 24:00 on its day, in Chicago time. The 28-byte header is little-endian: uint32 version 1, float64 tick size, float64 first open and int64 .NET ticks of the first bar.
+
+Each record starts with two mask bytes. Payload integers are big-endian and follow in this order.
+
+| Payload | Mask bits | Widths by code | Meaning |
+|---|---|---|---|
+| time | first, 0–1 | none, 1, 2, 4 bytes | Minutes since the previous bar. Code 0 is one minute |
+| open | first, 2–4 | none, 1, 2, 4 bytes, offset 0x80, 0x8000, 0x40000000 | Ticks from the previous open. Codes 4–7 are invalid |
+| high | second, 4–5 | none, 1, 2, 4 bytes | Ticks above the open |
+| low | second, 6–7 | none, 1, 2, 4 bytes | Ticks below the open |
+| close | second, 0–1 | none, 1, 2, 4 bytes | Ticks above the low |
+| volume | first, 5–7 | none, 1 byte, 1 byte ×100, ×500, ×1000, 2, 4, 8 bytes | Contracts |
+
+Bits 2–3 of the second byte are zero. The first record repeats the header time with a step of zero. Any other bit pattern, a close outside the bar, a time that does not advance or a partial record refuses the whole file. A header without records is an empty day.
+
+## Drift document
+
+`drift_audit.py --write-json` stores one object with `schema` equal to `telemetry.drift.v1`, `scope`, `bars`, `summary` and `sessions`. A session names its `bar_status`, `twin_audited`, settings, starting balance and both yardsticks, and lists its trades by `status`. Live values start with `live`, model values with `twin`. Dollar and tick fields use the sign rules above. `report.py` sanitizes the document again and treats an unreadable one as absent. The daily sync writes `drift_latest.json` in the state directory.

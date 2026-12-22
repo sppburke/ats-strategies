@@ -62,7 +62,7 @@ def profile(alias="lucid_e1", route="cash"):
         binding="b" * 32,
         turn=turn,
         maxMicros=30 if mffu else 40,
-        build="v1" if mffu else ("v8" if funded else "v47"),
+        build="v2" if mffu else ("v9" if funded else "v48"),
         loadedMvid=MVID,
         diskMvid=DISK,
         cash=-1 if route == "execution" else turn / 2,
@@ -417,7 +417,7 @@ class ReplayTests(unittest.TestCase):
             self.assertIsNone(invalid["measuredFeePerSideUSD"])
 
     def test_lucid_stage3_single_debits_and_telemetry(self):
-        for alias, bot, build in (("lucid_e1", "FastEval50K", "v47"), ("lucid_f1", "FastFunded50K", "v8")):
+        for alias, bot, build in (("lucid_e1", "FastEval50K", "v48"), ("lucid_f1", "FastFunded50K", "v9")):
             with self.subTest(alias=alias):
                 c = profile(alias)
                 d = request(c, trade=True, single=True, gross_gap_ms=2)

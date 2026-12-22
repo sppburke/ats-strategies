@@ -468,6 +468,25 @@ def parse_legacy(raw, context):
             legacy=True,
         )
 
+    # "realized model <date> <amount>" is one trade's modeled net. Without this branch the generic
+    # pair pattern reads the year of the date as the amount.
+    realized_match = re.search(
+        r"(?i)\brealized\s+model\s+(\d{4}-\d\d-\d\d)\s+([+-]?\d+(?:\.\d+)?)(?!\S)", line
+    )
+    if realized_match:
+        return validate(
+            {
+                **context,
+                "event": "legacy_observation",
+                "ts": legacy_timestamp(line, context.get("tradingDate")),
+                "tradingDate": iso_day(realized_match[1]),
+                "kind": "REALIZED_MODEL",
+                "detail": "REALIZED_MODEL",
+                "netModeledUSD": float(realized_match[2]),
+            },
+            legacy=True,
+        )
+
     # Fold common multiword field spellings, preserving value signs and separators.
     line = re.sub(
         r"(?i)\b(cash|expected|model(?:ed)?|net|actual|exec(?:ution)?|or|day)[ _-]+(?=expected|cash|net|model|actual|pnl|fees?|width|high|low)",

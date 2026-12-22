@@ -1,6 +1,6 @@
 sealed partial class StrategyTests
 {
-    const string Version = "v8";
+    const string Version = "v9";
     const string Extra = "extra settings: DrillOnly=False, EnableNight=False, ProfitTarget=3000, AbandonBelowRoom=1000, CashOnlyEntryPerMicro=0.5, FundedVersion=11, FundedMargin=100";
 
     static void SizingTests()

@@ -18,16 +18,16 @@ Fleet reads NinjaTrader 8 evidence and reports account and fleet health. It poll
 
 Use exactly `<firm>_[ef][1-9][0-9]?` in lowercase. The prefix must match both registry firm and Linux FIRM. The phase fixes the bot. A promotion gets a new alias and a fresh, unique 32-character lowercase hex binding. The binding is an enrollment identifier. Keep it identical on both hosts. Never put raw account names or stems on Linux.
 
-Each Windows host has one firm, feed, contract and revision. Fleet combines multiple hosts. The standard evaluation and funded builds are v47 and v8 respectively. Both MFFU builds are v1. The four strategy namespace suffixes in evaluation, funded, MFFU evaluation and MFFU funded order are `FastEval`, `FastFunded`, `FastEvalMffu` and `FastFundedMffu`. Test each installation and live adapter separately before use.
+Each Windows host has one firm, feed, contract and revision. Fleet combines multiple hosts. The standard evaluation and funded builds are v48 and v9 respectively. Both MFFU builds are v2. The four strategy namespace suffixes in evaluation, funded, MFFU evaluation and MFFU funded order are `FastEval`, `FastFunded`, `FastEvalMffu` and `FastFundedMffu`. Test each installation and live adapter separately before use.
 
 ### Canonical production pins and example enrollments
 
 | Host and alias | Strategy | Mode | Source SHA-256 |
 |---|---|---|---|
-| chi1 / lucid_e1 | FastEval50K v47 | Evaluation | `3eb0c124ec87094c70c498f0c8f7880328b6250d18a4f63c7ffaec595919ab64` |
-| chi1 / lucid_f1 | FastFunded50K v8 | Preset 11 | `98c2efd4ff9651e71b30af8f848f188a2d7f93843031d8d70f0548d8905b83f8` |
-| chi4 / mffu_e1 | FastEval50K_MFFU v1 | Evaluation | `050e31461245456ee564d9ba5c0f1554678a4c7c8a8aaaa0a23ee75d03dde15b` |
-| chi4 / mffu_f1 | FastFunded50K_MFFU v1 | Preset 21 | `174a85bdb4ca1baaf0d39c509c19355ac7973f1b94b31273bf7811ab2c84a979` |
+| chi1 / lucid_e1 | FastEval50K v48 | Evaluation | `b3f763eaaa3a66ecb0d6ca45b2ea32a744a763987f39d04c128268b7ca98f4c9` |
+| chi1 / lucid_f1 | FastFunded50K v9 | Preset 11 | `308bd6f73cf61485c1d37766bd8aef7aec20bbb9b0d745c4147d573b15eddfc3` |
+| chi4 / mffu_e1 | FastEval50K_MFFU v2 | Evaluation | `b943adcae46758d2bfd8917c036813b56c0facbe3b859934c663b98243407bde` |
+| chi4 / mffu_f1 | FastFunded50K_MFFU v2 | Preset 21 | `3eb55a3bd1d8838421539edce3ed6af059f62f615a9f9d778ece27759f55aa6a` |
 
 All four builds include the Dec 21 NinjaTrader 8.1.9.3 primary-series fix. Exposure checks use `Positions[0]` and `PositionsAccount[0]` even when `BarsInProgress` selects a secondary series where `PositionAccount` can report a different position. Both MFFU builds retain the Dec 20 multi-fill hardening.
 

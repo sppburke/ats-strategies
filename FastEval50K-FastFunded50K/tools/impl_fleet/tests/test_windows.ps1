@@ -164,9 +164,9 @@ try {
     [void][IO.Directory]::CreateDirectory($sourceDir)
     $src = Join-Path $sourceDir FastEval50K.cs
     $dll = Join-Path (Split-Path $sourceDir) NinjaTrader.Custom.dll
-    $source = 'namespace NinjaTrader.NinjaScript.Strategies.FastEval { public class FastEval50K { public string Build = "FastEval50K v47, module "; } }'
+    $source = 'namespace NinjaTrader.NinjaScript.Strategies.FastEval { public class FastEval50K { public string Build = "FastEval50K v48, module "; } }'
     Save $src $source
-    $funded = 'namespace NinjaTrader.NinjaScript.Strategies.FastFunded { public class FastFunded50K { public string Build = "FastFunded50K v8, module "; public string Exclude = "FastPass50K"; } }'
+    $funded = 'namespace NinjaTrader.NinjaScript.Strategies.FastFunded { public class FastFunded50K { public string Build = "FastFunded50K v9, module "; public string Exclude = "FastPass50K"; } }'
     Save "$sourceDir/FastFunded50K.cs" $funded
     $assembly = $source + $funded
     Add-Type -TypeDefinition $assembly -OutputAssembly $dll
@@ -180,8 +180,8 @@ try {
     $p = @{ntRoot=$nt; python=$python; pythonSha256=(Get-FleetDigest (Read-FleetBytes $python 134217728))
         dllSha256=(Get-FleetDigest (Read-FleetBytes $dll)); diskMvid=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes($dll)).ManifestModule.ModuleVersionId.ToString()
         loadedMvid=$mvid; sources=@{
-            FastEval50K=@{build='v47'; sha256=(Get-FleetDigest (Read-FleetBytes $src))}
-            FastFunded50K=@{build='v8'; sha256=(Get-FleetDigest (Read-FleetBytes "$sourceDir/FastFunded50K.cs"))}
+            FastEval50K=@{build='v48'; sha256=(Get-FleetDigest (Read-FleetBytes $src))}
+            FastFunded50K=@{build='v9'; sha256=(Get-FleetDigest (Read-FleetBytes "$sourceDir/FastFunded50K.cs"))}
         }
         profiles=@{lucid_e1=$profile; lucid_e2=$profile}}
     Save "$priv/fleet_accounts.json" (ConvertTo-Json $r -Depth 6)
@@ -198,7 +198,7 @@ try {
     Reject { Get-FleetConfig } 'cross-firm source pin'
     $p.sources.Remove('FastFunded50K_MFFU')
 
-    # Verify a separate, funded-only MFFU host with both v1 sources compiled.
+    # Verify a separate, funded-only MFFU host with both v2 sources compiled.
     $mr = $registries.chi4
     $mr.accounts.Remove('mffu_e1')
     $mp = $p.Clone()
@@ -213,12 +213,12 @@ try {
     foreach ($type in 'Eval','Funded') {
         $bot = "Fast${type}50K"
         $code = if ($type -eq 'Eval') { $source } else { $funded }
-        $code = $code.Replace("Fast$type {","Fast${type}Mffu {").Replace($bot,"${bot}_MFFU") -replace 'v(47|8),','v1,'
+        $code = $code.Replace("Fast$type {","Fast${type}Mffu {").Replace($bot,"${bot}_MFFU") -replace 'v(48|9),','v2,'
         $massembly += $code
         $path = Join-Path $mdir "${bot}_MFFU.cs"
         Save $path $code
         [IO.File]::SetLastWriteTimeUtc($path, [DateTime]::UtcNow.AddMinutes(-2))
-        $mp.sources["${bot}_MFFU"] = @{build='v1'; sha256=(Get-FleetDigest (Read-FleetBytes $path))}
+        $mp.sources["${bot}_MFFU"] = @{build='v2'; sha256=(Get-FleetDigest (Read-FleetBytes $path))}
     }
     Add-Type -TypeDefinition $massembly -OutputAssembly $mdll
     $mp.dllSha256 = Get-FleetDigest (Read-FleetBytes $mdll)
@@ -253,7 +253,7 @@ try {
     $env:SSH_ORIGINAL_COMMAND = 'state lucid_e9 99999999'
     $null = Run-Script windows/ssh_dispatch_fleet @{} 126
     $env:SSH_ORIGINAL_COMMAND = $null
-    Save "$src" ($source.Replace('v47','v46'))
+    Save "$src" ($source.Replace('v48','v47'))
     $null = Run-Script windows/verify_live_install_fleet @{} 1
     Save $src $source
     [IO.File]::SetLastWriteTimeUtc($src, [DateTime]::UtcNow.AddMinutes(-2))
@@ -286,7 +286,7 @@ try {
     $rows = @(
         'session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=1'
         'trading hours CME US Index Futures ETH / CME US Index Futures ETH, cash sessions 120, ranges 25, MaxMicros 40, quantity Strategy, brackets PerEntryExecution'
-        "FastEval50K v47, module $mvid, Calculate=OnBarClose"
+        "FastEval50K v48, module $mvid, Calculate=OnBarClose"
         "startup SYNTH-ACCT1 MNQ 03-27, run=$rid, stateOk=True, orders and prices connected=True, flat=True, recovery required=False "
         'signed strategy 0, PositionAccount 0, account row 0, ledger 0, other exposure False: agree'
         "session $d, confirmed cash 50000.00, model 0.00, floor -2000.00, room 2000.00, daily 0.00, status trading"

@@ -1,0 +1,1919 @@
+"""Offline tests for the bar decoder, the contract stitcher and the fill by fill model audit."""
+
+import base64
+import json
+import os
+import re
+import site
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import closing
+from datetime import date, datetime, timedelta
+from functools import lru_cache
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
+
+import drift_audit
+import ncd_bars
+import schema
+import store
+from test_log_pull import SSH_OPTIONS, PullHarness, powershell, text_log
+from test_telemetry import ROOT, Harness, private_tokens
+
+# Compiled model code is kept between runs, never beside the frozen model files.
+CACHE = ROOT / "__pycache__" / "numba"
+os.environ["NUMBA_CACHE_DIR"] = str(CACHE)
+DAY = "2026-12-21"
+SAMPLE = "ATS_TELEMETRY_TEST_NCD"  # Optional folder of real .ncd files for a full parity run.
+HAS_HISTORY = Path(ncd_bars.HIST).is_file()
+HAS_MODEL = (Path(drift_audit.MODEL) / "twin.py").is_file()
+# The first 36 bars of a real NinjaTrader file, 7 December 2026, MNQ 12-26.
+GOLDEN = base64.b64decode(
+    "AQAAAAAAAAAAANA/AAAAACAT2kAARi4t9VPfCKFRABYFCQKcpFGFDiYfBiOkUXoyBR8E3aRRkikICgQ/pBGBPTAEXqRRrAE/"
+    "DgXUpFFLawkiCCWkUZUqDCUD+aQRmEA3BOakUbZDEkkG86RRuC4OKAa7pBGbLQsEq6RRkhlnFgc+pFEwPgw0BEukUahjAz4G"
+    "GKRRuyIUCAQGpFF0BD0SBFOkUVoFIgoCgaRBZ00sBnOkUV8TFhACx6RRdwNDCwWtpFFJFRkQA/mkUXsHOwoGA6RRTAMoJAW9"
+    "pFF7IiMxBlykUY4JGBkCtaRRf1kFQwYVpFG5EBYLA7KkUXYlBA4Cf6RRiyYUEQM8pFF+KBENBQKkUXwcIQMDz6RRYwQgFAWD"
+    "pFFyPgUwA2mkEa0jEANqpEGRVBwFmA=="
+)
+
+
+# ---------- synthetic .ncd files ----------
+
+
+def packed(value, code, bias=0):
+    size = (0, 1, 2, 4)[code]
+    return (value + ((0, 0x80, 0x8000, 0x40000000)[code] if bias else 0)).to_bytes(size, "big")
+
+
+def record(minutes=1, move=0, up=0, down=0, body=0, volume=0, codes=None):
+    """One record. codes forces (time, open, high, low, close, volume) widths, else the smallest fit."""
+
+    def least(value, limits):
+        return next(i for i, limit in enumerate(limits) if value <= limit)
+
+    wide = (0, 0xFF, 0xFFFF, 0xFFFFFFFF)
+    t, o, h, low, c, v = codes or (
+        0 if minutes == 1 else least(minutes, (-1, *wide[1:])),
+        0 if not move else 1 if -0x80 <= move < 0x80 else 2 if -0x8000 <= move < 0x8000 else 3,
+        least(up, wide),
+        least(down, wide),
+        least(body, wide),
+        0 if not volume else 1 if volume < 256 else 5 if volume < 65536 else 6,
+    )
+    scale, size = (0, 1, 100, 500, 1000, 1, 1, 1)[v], (0, 1, 1, 1, 1, 2, 4, 8)[v]
+    data = bytes([v << 5 | o << 2 | t, low << 6 | h << 4 | c])
+    data += packed(minutes, t) if t else b""
+    data += packed(move, o, True) + packed(up, h) + packed(down, low) + packed(body, c)
+    return data + (volume // scale if scale else 0).to_bytes(size, "big")
+
+
+def header(price=28000.0, start="2026-12-07 00:01", version=1, tick=0.25):
+    ticks = (datetime.fromisoformat(start) - datetime.min) // timedelta(microseconds=1) * 10
+    return struct.pack("<Iddq", version, tick, price, ticks)
+
+
+def encode(frame):
+    """A complete file for bars on a quarter-point grid."""
+    out = [header(frame["open"].iloc[0], frame["time"].iloc[0].isoformat())]
+    last_time, last_open = frame["time"].iloc[0], frame["open"].iloc[0]
+    for i, b in enumerate(frame.itertuples()):
+        minutes = int((b.time - last_time).total_seconds() // 60)
+        steps = [
+            int(x * 4) for x in (b.open - last_open, b.high - b.open, b.open - b.low, b.close - b.low)
+        ]
+        out.append(record(minutes, *steps, int(b.volume)) if i else record(0, *steps, int(b.volume)))
+        last_time, last_open = b.time, b.open
+    return b"".join(out)
+
+
+def bars(start, count, price=28000.0, volume=100):
+    """A short run of plausible bars with moving prices."""
+    times = pd.date_range(start, periods=count, freq="min", unit="us")
+    move = np.arange(count) % 7
+    frame = pd.DataFrame({"time": times, "open": price + move * 0.25})
+    frame["high"], frame["low"] = frame["open"] + 1.5, frame["open"] - 2.0
+    frame["close"], frame["volume"] = frame["open"] - 0.5, volume + move
+    return frame
+
+
+class NcdFormat(unittest.TestCase):
+    def test_every_width_round_trips(self):
+        data, expected = header(), []
+        now, price = datetime(2026, 12, 7, 0, 1), 28000.0
+        moves = {0: (0,), 1: (-128, 127), 2: (-32768, 32767), 3: (-(2**20), 2**20)}
+        volumes = {0: 0, 1: 255, 2: 25500, 3: 127500, 4: 255000, 5: 65535, 6: 2**32 - 1, 7: 2**40}
+        for i in range(192):
+            t, o, h, low, v = i % 4, i // 4 % 4, i // 16 % 4, (i // 16 + i) % 4, i % 8
+            up, down = (0, 200, 60000, 70000)[h], (0, 255, 65535, 65536)[low]
+            body = min(up + down, (0, 255, 65535, 2**20)[(i + 1) % 4])
+            c = next(k for k, limit in enumerate((0, 255, 65535, 2**32)) if body <= limit)
+            minutes, move = (1, 200, 300, 2)[t], moves[o][i // 64 % len(moves[o])]
+            data += record(minutes, move, up, down, body, volumes[v], (t, o, h, low, c, v))
+            now, price = now + timedelta(minutes=minutes), price + move / 4
+            floor = price - down / 4
+            expected.append((now, price, price + up / 4, floor, floor + body / 4, volumes[v]))
+        frame = ncd_bars.decode_ncd_bytes(data)
+        self.assertEqual(list(frame.itertuples(index=False, name=None)), expected)
+        self.assertEqual(list(frame.columns), ["time", "open", "high", "low", "close", "volume"])
+
+    def test_header_only_weekend_and_long_gap(self):
+        empty = ncd_bars.decode_ncd_bytes(header())
+        self.assertEqual((len(empty), str(empty["time"].dtype)), (0, "datetime64[us]"))
+        # A weekend file is about 40 bytes, a header and one record.
+        weekend = header(start="2026-12-05 12:00") + record(0, 0, 4, 4, 4, 70000)
+        self.assertEqual(len(weekend), 38)
+        self.assertEqual(ncd_bars.decode_ncd_bytes(weekend)["volume"].tolist(), [70000])
+
+    def test_damage_is_refused(self):
+        good = header() + record(0, 0, 8, 8, 8, 9) + record(1, 3, 2, 2, 1, 300)
+        self.assertEqual(len(ncd_bars.decode_ncd_bytes(good)), 2)
+        ends = {28, 28 + len(record(0, 0, 8, 8, 8, 9)), len(good)}
+        for size in range(len(good)):
+            if size not in ends:
+                with self.assertRaises(ValueError, msg=size):
+                    ncd_bars.decode_ncd_bytes(good[:size])
+        flagged = bytearray(good)
+        flagged[29] |= 0b0100
+        wide = bytearray(good)
+        wide[28] |= 4 << 2
+        for bad in (
+            b"",
+            good + b"\0",
+            bytes(flagged),
+            bytes(wide),
+            good + record(0, codes=(1, 0, 0, 0, 0, 0)),  # A second bar in the same minute.
+            header() + record(0, 0, 1, 1, 3),  # A close above the high.
+            header(version=2),
+            header(tick=0.0),
+            header(tick=float("nan")),
+            header(price=float("inf")),
+            struct.pack("<Iddq", 1, 0.25, 1.0, 2**62),
+            struct.pack("<Iddq", 1, 0.25, 1.0, -1),
+        ):
+            with self.assertRaises(ValueError):
+                ncd_bars.decode_ncd_bytes(bad)
+
+    def test_real_file_excerpt(self):
+        frame = ncd_bars.decode_ncd_bytes(GOLDEN)
+        self.assertEqual(len(frame), 36)
+        rows = [
+            (str(t), *rest) for t, *rest in frame.iloc[[0, 17, 35]].itertuples(index=False, name=None)
+        ]
+        self.assertEqual(
+            rows,
+            [
+                ("2026-12-07 00:01:00", 26700.5, 26706.0, 26699.25, 26701.5, 668),
+                ("2026-12-07 00:18:00", 26745.0, 26746.25, 26736.5, 26739.0, 641),
+                ("2026-12-07 00:36:00", 26720.0, 26720.0, 26699.0, 26706.0, 1432),
+            ],
+        )
+
+    @unittest.skipUnless(HAS_HISTORY, "history parquet not present")
+    def test_parity_with_history(self):
+        def history(first, last):
+            limits = [("time", ">=", pd.Timestamp(first)), ("time", "<=", pd.Timestamp(last))]
+            frame = pd.read_parquet(ncd_bars.HIST, columns=list(ncd_bars.FIELDS), filters=limits)
+            return frame.reset_index(drop=True)
+
+        excerpt = ncd_bars.decode_ncd_bytes(GOLDEN)
+        pd.testing.assert_frame_equal(excerpt, history("2026-12-07 00:01", "2026-12-07 00:36"))
+        whole = history("2026-12-07 00:01", "2026-12-08 00:00")
+        self.assertEqual(len(whole), 1380)
+        pd.testing.assert_frame_equal(ncd_bars.decode_ncd_bytes(encode(whole)), whole)
+
+    @unittest.skipUnless(
+        os.environ.get(SAMPLE) and HAS_HISTORY, f"set {SAMPLE} to a folder of real files"
+    )
+    def test_every_real_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "bars.parquet"
+            result = ncd_bars.build_stitched_bars(Path(ncd_bars.HIST), Path(os.environ[SAMPLE]), out)
+        self.assertGreater(result["overlap_checked"], 1380)
+        self.assertEqual(result["overlap_ohlc_exact"], result["overlap_checked"])
+        self.assertEqual(result["refused_files"], 0)
+
+
+class Stitching(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(dir=ROOT)
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.hist, self.cache, self.out = (
+            self.root / n for n in ("hist.parquet", "ncd", "out/bars.parquet")
+        )
+
+    def history(self, *frames):
+        joined = pd.concat(frames, ignore_index=True)
+        joined.assign(day=(joined["time"] + pd.Timedelta(hours=7)).dt.date).to_parquet(self.hist)
+
+    def store(self, contract, frame):
+        for stamp, part in frame.groupby(
+            (frame["time"] - pd.Timedelta(minutes=1)).dt.strftime("%Y%m%d")
+        ):
+            path = self.cache / contract / f"{stamp}.Last.ncd"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(encode(part.reset_index(drop=True)))
+
+    def stitch(self, **options):
+        summary = ncd_bars.build_stitched_bars(self.hist, self.cache, self.out, **options)
+        frame = pd.read_parquet(self.out)
+        self.assertEqual(list(frame.columns), ["time", "open", "high", "low", "close", "volume", "day"])
+        self.assertTrue(frame["time"].is_monotonic_increasing and frame["time"].is_unique)
+        return summary, frame
+
+    def test_quarterly_calendar(self):
+        for day, contract in (
+            ("2026-01-05", "03-26"),
+            ("2026-09-11", "09-26"),
+            ("2026-09-14", "12-26"),
+            ("2026-12-11", "12-26"),
+            ("2026-12-14", "03-27"),
+            ("2027-03-12", "03-27"),
+            ("2027-03-15", "06-27"),
+        ):
+            self.assertEqual(ncd_bars.front_month(date.fromisoformat(day)), contract, day)
+
+    def test_december_roll_uses_one_contract_per_session(self):
+        overlap = bars("2026-12-08 17:01", 60, 26000)
+        self.history(bars("2026-12-07 17:01", 60, 25900), overlap)
+        # Both contracts trade through the roll, the new one 250 points higher.
+        for day, price in ((8, 26000), (9, 26100), (10, 26200), (13, 26300)):
+            self.store("MNQ_12-26", bars(f"2026-12-{day:02d} 17:01", 60, price))
+            self.store("MNQ 03-27", bars(f"2026-12-{day:02d} 17:01", 50, price + 250))
+        self.store("MNQ_12-26", bars("2026-12-14 17:01", 60, 26400))
+        self.store("MNQ_12-26", bars("2026-12-12 10:00", 5, 1))  # Saturday
+        (self.cache / "ES 03-27").mkdir()
+        summary, frame = self.stitch()
+        opens = frame.groupby(frame["day"].astype(str))["open"].agg(["first", "size"])
+        self.assertEqual(
+            {d: tuple(r) for d, r in opens.iterrows()},
+            {
+                "2026-12-08": (25900, 60),
+                "2026-12-09": (26000, 60),
+                "2026-12-10": (26100, 60),
+                "2026-12-11": (26200, 60),
+                "2026-12-14": (26550, 50),  # Rolled, and never topped up from the old contract.
+                "2026-12-15": (26400, 60),  # Only the old contract exists.
+            },
+        )
+        self.assertEqual((summary["overlap_checked"], summary["overlap_ohlc_exact"]), (60, 60))
+        self.assertEqual((summary["bars"], summary["trading_days"], summary["ok"]), (350, 6, True))
+        self.assertEqual(
+            (summary["from"], summary["through"]), ("2026-12-07T17:01", "2026-12-14T18:00")
+        )
+        self.assertEqual(self.out.stat().st_mode & 0o777, 0o600)
+        self.assertEqual([p.name for p in self.out.parent.iterdir()], [self.out.name])
+
+    def test_overlap_must_match_exactly(self):
+        base = bars("2026-12-08 17:01", 60, 26000, 1000)
+        self.history(base)
+        self.store("MNQ_12-26", base.assign(volume=base["volume"] + (base.index == 7) * 9))
+        summary, _ = self.stitch()
+        self.assertEqual((summary["overlap_ohlc_exact"], summary["overlap_volume_diffs"]), (60, 1))
+        before = self.out.read_bytes()
+        shifted = base.copy()
+        shifted.loc[5, "high"] += 0.25
+        for bad, exact in ((shifted, 59), (base.assign(volume=base["volume"] * 2), 60)):
+            self.store("MNQ_12-26", bad)
+            with self.assertRaises(ncd_bars.BarError) as caught:
+                self.stitch()
+            self.assertEqual(caught.exception.stats["overlap_ohlc_exact"], exact)
+            self.assertEqual(self.out.read_bytes(), before)
+        self.assertIsNone(self.stitch(verify_overlap=False)[0]["overlap_checked"])
+
+    def test_lookback_damage_and_empty_cache(self):
+        self.history(bars("2026-02-02 17:01", 30), bars("2026-12-07 17:01", 30))
+        self.cache.mkdir()
+        self.assertEqual(self.stitch()[0]["trading_days"], 1)
+        self.assertEqual(self.stitch(lookback_days=400)[0]["trading_days"], 2)
+        self.store("MNQ_12-26", bars("2026-12-08 17:01", 30))
+        folder = self.cache / "MNQ_12-26"
+        (folder / "20261209.Last.ncd").write_bytes(b"\1" * 40)
+        (folder / "20261210.Last.ncd").write_bytes(
+            (folder / "20261208.Last.ncd").read_bytes()
+        )  # Wrong day.
+        (folder / "20261211.Last.ncd").write_bytes(header(tick=0.5))
+        summary, _ = self.stitch()
+        self.assertEqual((summary["refused_files"], summary["trading_days"]), (3, 2))
+
+    def test_pull_window_covers_an_outage(self):
+        today = date(2026, 12, 22)
+        self.cache.mkdir()
+        self.assertEqual(ncd_bars.pull_since(self.cache, today), date(2026, 12, 8))
+        self.store("MNQ_12-26", bars("2026-12-07 17:01", 5))
+        self.assertEqual(ncd_bars.pull_since(self.cache, today), date(2026, 12, 4))
+        self.store("MNQ_03-27", bars("2026-12-21 17:01", 5))
+        self.assertEqual(ncd_bars.pull_since(self.cache, today), date(2026, 12, 8))
+
+    def test_command_line(self):
+        def run(*argv):
+            res = subprocess.run(
+                [sys.executable, "-B", "ncd_bars.py", *map(str, argv)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            return res.returncode, res.stdout + res.stderr
+
+        self.history(bars("2026-12-08 17:01", 30))
+        self.store("MNQ_12-26", bars("2026-12-08 17:01", 40))
+        paths = ("--hist", self.hist, "--ncd-dir", self.cache, "--out", self.out)
+        code, out = run("stitch", *paths, "--json")
+        self.assertEqual((code, json.loads(out)["bars"]), (0, 40))
+        self.assertTrue(run("stitch", *paths)[1].startswith("ok=True bars=40 "))
+        code, out = run("decode", self.cache / "MNQ_12-26" / "20261208.Last.ncd")
+        self.assertEqual(
+            (code, out.splitlines()[:2]),
+            (
+                0,
+                [
+                    "time,open,high,low,close,volume",
+                    "2026-12-08 17:01:00,28000.0,28001.5,27998.0,27999.5,100",
+                ],
+            ),
+        )
+        # Failures never repeat a path.
+        code, out = run(
+            "stitch", "--hist", self.root / "none", "--ncd-dir", self.cache, "--out", self.out, "--json"
+        )
+        self.assertEqual((code, json.loads(out)), (1, {"ok": False, "error": "unavailable"}))
+        code, out = run("decode", self.hist)
+        self.assertEqual((code, json.loads(out)["ok"]), (1, False))
+        self.assertEqual(run("stitch", "--unknown"), (2, '{"error":"invalid arguments; see --help"}\n'))
+
+
+# ---------- synthetic market ----------
+
+
+def session(day, number, path=None, spikes=None, last=1380):
+    """A flat session at 28000 with a scripted close path. Minutes count from 17:00 the day before.
+
+    Each cash session spans 555.50 or 555.75 points in turn, so the yardstick is 555.625.
+    """
+    close = np.full(1381, 28000.0)
+    for minute, price in sorted((path or {}).items()):
+        close[minute:] = price
+    opened = np.concatenate((close[:1], close[:-1]))
+    high, low = np.maximum(opened, close), np.minimum(opened, close)
+    extra = number % 2 * 0.25
+    for minute, (top, bottom) in {
+        935: (28005, 27995),
+        1300: (28277.75 + extra, 27722.25),
+        **(spikes or {}),
+    }.items():
+        high[minute], low[minute] = max(high[minute], top), min(low[minute], bottom)
+    start = pd.Timestamp(day) - pd.Timedelta(hours=7)
+    frame = pd.DataFrame(
+        dict(open=opened, high=high, low=low, close=close, volume=100), index=range(1381)
+    )
+    frame.insert(0, "time", start + pd.to_timedelta(frame.index, unit="min"))
+    return frame.iloc[1 : last + 1]
+
+
+# A short breaks 32 points below a 100-point opening range at 09:00 and fills at 28028. Its stop is
+# 100 points, and the wide range halves the target to 125.
+RANGE = {935: (28160, 28060)}
+BREAK = {0: 28050, 930: 28100, 946: 28080, 958: 28060, 959: 28040, 960: 28028}
+SCRIPTS = {
+    # Stopped at 28128 in the bar that closes at 09:50. The shape of the first live trade.
+    "2026-12-21": (
+        {**BREAK, 962: 28020, 1009: 28120, 1011: 28110, 1020: 28050},
+        {**RANGE, 1010: (28135, 28105)},
+    ),
+    # A spike to 28115 misses the model stop, then the target at 27903 trades.
+    "2026-12-22": ({**BREAK, 1040: 27900, 1060: 28050}, {**RANGE, 980: (28115, 28020)}),
+    # VBreak2 buys at 11:30 and reaches its own target, 114.25 points higher.
+    "2026-12-23": ({1110: 28260, 1150: 28380, 1160: 28000}, {}),
+    # The day before spans 658 points, so the next breakouts need a larger move.
+    "2026-12-24": ({1110: 28310}, {}),
+    "2026-12-28": ({}, {}),
+    # A VORB short that only ends with its slot, then VBreak2 the same day.
+    "2026-12-29": ({**BREAK, 1090: 28000, 1110: 28310, 1200: 28380, 1210: 28050}, RANGE),
+    "2026-12-30": ({1110: 28310, 1150: 28430, 1160: 28000}, {}),
+}
+
+
+@lru_cache(maxsize=None)
+def market(first="2026-06-26", last_minute=1380, skip=()):
+    days = [
+        d
+        for d in pd.bdate_range(first, "2026-12-30")
+        if d.date().isoformat() not in (*skip, "2026-12-25")
+    ]
+    frames = []
+    for number, day in enumerate(days):
+        name = day.date().isoformat()
+        path, spikes = SCRIPTS.get(name, ({}, {}))
+        end = 1155 if name == "2026-12-24" else last_minute if name == "2026-12-30" else 1380
+        frames.append(session(day, number, path, spikes, end))
+    return pd.concat(frames, ignore_index=True)
+
+
+@lru_cache(maxsize=None)
+def twin(**options):
+    return drift_audit.Twin(market(**options))
+
+
+def utc(day, stamp):
+    """Chicago wall time on a trading day, in UTC. All scripted days are in winter."""
+    return (
+        datetime.fromisoformat(f"{day}T{stamp}")
+        .replace(tzinfo=schema.CT)
+        .astimezone(schema.timezone.utc)
+    )
+
+
+def event(name, day, stamp, bot="FastEval50K", build="v47", **fields):
+    when = utc(day, stamp).strftime("%Y-%m-%dT%H:%M:%SZ")
+    head = {"v": 1, "event": name, "ts": when, "tradingDate": day, "bot": bot, "build": build}
+    return "TELEMETRY_V1 " + json.dumps({**head, **fields})
+
+
+def trade(day, enter, leave, slot, side, entry, out, qty, stop, target, *, reason="StopLoss", fee=1.0, room=2000.0, bot="FastEval50K", **changes):  # fmt: skip
+    """A trade_complete line with consistent money, emitted when the exit filled."""
+    sign = 1 if side == "LONG" else -1
+    gross = sign * (out - entry) * 2 * qty
+    held = (utc(day, leave) - utc(day, enter)).total_seconds()
+    known = fee is not None
+    fields = dict(
+        slot=slot, side=side, entrySignal=f"FP{side[0]}1", qtyRequested=qty, qtyFilled=qty, fillCount=1, entrySpanMs=0,
+        signalPrice=entry, avgEntryPrice=entry, entrySlipTicks=0, exitReason=reason, expectedExitPrice=out,
+        avgExitPrice=out, exitSlipTicks=0, mfeTicks=1, maeTicks=1, grossUSD=gross, actualFeeUSD=fee * qty if known else -1,
+        modeledFeeUSD=2 * qty, netActualUSD=gross - fee * qty if known else None, netModeledUSD=gross - 2 * qty,
+        driftUSD=(2 - fee) * qty if known else None, holdSeconds=held, yardstick=555.625, roomBefore=room, stopTicks=stop,
+        targetTicks=target,
+    )  # fmt: skip
+    return event("trade_complete", day, leave, bot, **{**fields, **changes})
+
+
+def blocked(day, stamp, slot, side, reason, *, qty=0, bot="FastEval50K"):
+    fields = dict(
+        signalPrice=28260, yardstick=555.625, room=2000, dayPnl=0, intendedQty=8, cappedQty=qty
+    )
+    return event("signal_blocked", day, stamp, bot, slot=slot, side=side, reason=reason, **fields)
+
+
+def closed(day, x=0.0, today=0.0, floor=-2000.0, bot="FastEval50K", yard=555.625):
+    """The end of day record. It proves the log covers the session and fixes its starting balance."""
+    return event(
+        "session_eod", day, "17:00:05", bot, yardstick=yard, orWidthPts=10, roomStart=None, roomEnd=x + today - floor,
+        floorRel=floor, confirmedProfit=x + today, modelProfit=x + today, driftUSD=0, dayPnl=today, tradesCount=1,
+        blockedCount=0, holdCount=0,
+    )  # fmt: skip
+
+
+GUID, ORDER = "ab" * 16, "7431" + "2718"
+
+
+def start_lines(
+    day, stamp, micros=40, build="v47", bot="FastEval50K", extra="", x=0.0, floor=-2000.0, yard=555.63
+):
+    """The lines a strategy prints when it starts, as the masked log keeps them."""
+    lines = [
+        f"session close enabled=True, seconds=30, tick=0.25, point value=2, fees per micro=1{extra}",
+        f"trading hours CME US Index Futures ETH / CME US Index Futures ETH, cash sessions 120, ranges 214, MaxMicros {micros}, quantity Strategy, brackets PerEntryExecution",
+        f"{bot} {build}, module [ID], Calculate=OnBarClose",
+        f"startup LIVE MNQ 03-27, run={GUID}, stateOk=True, flat=True, recovery required=False ",
+        "no entry: CT session awaiting validation, extra settings: DrillOnly=False, EnableNight=False, ProfitTarget=3025, AbandonBelowRoom=300, CashOnlyEntryPerMicro=0.5",
+        f"session {day}, confirmed cash {50000 + x:.2f}, model {x:.2f}, floor {floor:.2f}, room {x - floor:.2f}, daily 0.00, status trading",
+        f"live on MNQ 03-27, start 50000.00, yardstick {yard:.2f}, active contract True, mode evaluation, status trading",
+    ]
+    return "".join(f"{stamp} {text}\r\n" for text in lines)
+
+
+def first_trade(build="v46", cash=True):
+    """The log of the first live trade, 21 December, with synthetic order numbers."""
+    name, day = f"FPS1_{GUID}", DAY
+    rows = [
+        ("09:00:00.141", f"submitting open entry {name} side -1 qty 1 stop 400 target 500 ticks, CT deadline {day}T11:15:00, cash 50000.00, model 0.00, room 2000.00"),
+        ("09:00:01.125", f"execution {ORDER}_1 order {ORDER} {name} SellShort qty 1 price 28032 signal  at {day}T09:00:00.6210000 commission 0"),
+        ("09:00:01.277", f"order {ORDER}5 Stop loss ({name}) BuyToCover Submitted qty 1 filled 0 stop 28132 limit 0 error NoError  OCO {ORDER}_1 at {day}T09:00:01.1380000"),
+        ("09:00:01.285", f"USD CashValue #1 49999.5 UTC {day}T15:00:01.1657664Z"),
+        ("09:00:01.316", f"order {ORDER}8 Profit target ({name}) BuyToCover Submitted qty 1 filled 0 stop 0 limit 27907 error NoError  OCO {ORDER}_1 at {day}T09:00:01.1550000"),
+        ("09:49:08.630", f"execution {ORDER}5_1 order {ORDER}5 Stop loss BuyToCover qty 1 price 28132 signal {name} at {day}T09:49:08.5590000 commission 0"),
+        ("09:49:08.636", "cash expected NaN from 50000.00, gross -200.00, modeled net -202.00, execution fees 0, execution sequence 1"),
+        ("09:49:08.640", f"realized model {day} -202.00"),
+        ("09:49:08.640", f"closed short 1 micros, 28032 -> 28132 (Stop loss), model -202.00, daily -202.00 on {day}"),
+    ]  # fmt: skip
+    if cash:
+        rows += [
+            ("09:49:08.669", f"USD CashValue #2 49999 UTC {day}T15:49:08.6410414Z"),
+            ("09:49:08.669", f"USD CashValue #3 49799 UTC {day}T15:49:08.6430399Z"),
+        ]
+    body = "".join(f"{day} {stamp} {text}\r\n" for stamp, text in rows)
+    return start_lines(day, f"{day} 08:25:47.788", 1, build) + body
+
+
+class AuditHarness(Harness):
+    """Scripted sessions through the real signal generators and exit walk."""
+
+    maxDiff = None
+
+    def setUp(self):
+        super().setUp()
+        self.snapshots = self.state / "snapshots"
+        self.snapshots.mkdir(parents=True)
+        self.bars = self.root / "bars.parquet"
+        self.bars.touch()  # Only its presence matters while Twin is replaced below.
+        self.enterContext(
+            patch.dict(os.environ, {**self.env, "NUMBA_CACHE_DIR": str(CACHE)}, clear=True)
+        )
+
+    def snapshot(self, text, name="lane-a_v46.log", seen=None):
+        path = self.snapshots / name
+        path.write_text(text)
+        if seen:
+            os.utime(path, (utc(*seen).timestamp(),) * 2)
+        return path
+
+    def fresh(self):
+        """Continue with an empty warehouse and no logs."""
+        self.state = Path(tempfile.mkdtemp(dir=self.root))
+        os.environ["ATS_TELEMETRY_DIR"] = self.env["ATS_TELEMETRY_DIR"] = str(self.state)
+        self.snapshots = self.state / "snapshots"
+        self.snapshots.mkdir()
+
+    def audit(self, *lines, model=None, legacy=(), firm="lucid", through="2026-12-30", **options):
+        with closing(store.connect()) as db, db:
+            for text in lines:
+                store.insert(db, schema.parse_line(text, {"firm": firm, "alias": "lane-a"}))
+        model = model or twin()
+        with (
+            closing(store.connect(readonly=True)) as db,
+            patch.object(drift_audit, "Twin", lambda frame: model),
+            patch.object(pd, "read_parquet", lambda *_, **__: market()),
+        ):
+            doc = drift_audit.audit(
+                db, bars=self.bars, through=date.fromisoformat(through), legacy=legacy, **options
+            )
+        self.assertTrue(drift_audit.section(doc))
+        return doc
+
+    def only(self, doc):
+        """The single trade row of a document with one session."""
+        (one,) = doc["sessions"]
+        (row,) = one["trades"]
+        return row
+
+    def outcome(self, doc):
+        return [(t["status"], t.get("reason")) for s in doc["sessions"] for t in s["trades"]]
+
+
+@unittest.skipUnless(HAS_MODEL, "backtest model not present")
+class FirstTrade(AuditHarness):
+    def test_scripted_market_has_the_expected_signals(self):
+        model = twin()
+        rows = {}
+        for day in SCRIPTS:
+            d = model.index[date.fromisoformat(day)]
+            events = model.signals[model.first[d] : model.first[d + 1]]
+            rows[day] = [tuple(map(int, r[1:7])) for r in events if r[3] != 1]  # Night is switched off.
+            self.assertAlmostEqual(model.yard[d], 555.625, delta=0.25)
+        short = (960, 961, 2, -1, 400, 500)
+        self.assertEqual(rows["2026-12-21"], [short])
+        self.assertIn(short, rows["2026-12-22"])
+        self.assertIn((1110, 1111, 3, 1, 0, 0), rows["2026-12-23"])
+        self.assertEqual(rows["2026-12-28"], [])
+        self.assertEqual(model.yard[model.index[date(2026, 12, 21)]], 555.625)
+
+    def test_first_live_trade_from_its_plain_log(self):
+        self.snapshot(first_trade())
+        doc = self.audit()
+        (one,), row = doc["sessions"], self.only(doc)
+        self.assertEqual(
+            (one["bar_status"], one["twin_audited"], one["yardstickDiffPts"]), ("COMPLETE", True, 0.005)
+        )
+        self.assertEqual(
+            (one["alias"], one["bot"], one["settings"]["MaxMicros"]), ("lane-a", "FastEval50K", 1)
+        )
+        expected = dict(
+            status="MATCHED", slot="VORB", side="SHORT", source="legacy_log", liveQty=1, twinQty=1,
+            liveAvgEntry=28032, twinEntryOpen=28028, signalBarClose=28028, liveAvgExit=28132, twinExitPrice=28128,
+            entryVsNextOpenTicks=-16, entryVsSignalCloseTicks=-16, exitVsExpectedTicks=0, exitVsTwinTicks=16,
+            totalSlipTicks=-16, entrySlipUSD=-8, exitSlipUSD=0, feeDriftUSD=1, totalModelDriftUSD=1, pathResidualUSD=-8,
+            pathDivergence=False, liveActualFeeUSD=1, liveNetActualUSD=-201, liveNetModeledUSD=-202, twinNetModeledUSD=-202,
+            liveStopTicks=400, twinStopTicks=400, liveTargetTicks=500, twinTargetTicks=500, liveRoom=2000, twinRoom=2000,
+            submitToFillMs=480, barCloseToFillMs=621, twinEntryBar="09:01", twinExitBar="09:50", flags=[],
+        )  # fmt: skip
+        self.assertEqual({k: row[k] for k in expected}, expected)
+        for key in ("side", "bar", "qty", "stopTicks", "targetTicks", "exitReason", "exitBar"):
+            self.assertIs(row[key + "Match"], True, key)
+        s = doc["summary"]
+        self.assertEqual((s["parity_status"], s["flags"], s["counts"]["MATCHED"]), ("OK", [], 1))
+        self.assertEqual((s["vorb_entry_regime"], s["overall_slip_regime"]), ("GREEN", "GREEN"))
+        self.assertEqual((s["total_model_drift_usd"], s["fee_drift_usd"]), (1, 1))
+
+    def test_a_trade_in_both_sources_counts_once(self):
+        self.snapshot(first_trade())
+        path = self.snapshot(first_trade("v47"), "lane-a_FastEval50K.log")
+        lines = [
+            trade(DAY, "09:00:00.621", "09:49:08.559", "VORB", "SHORT", 28032, 28132, 1, 400, 500),
+            closed(DAY, today=-202),
+        ]
+        for legacy in ((), [path, path]):
+            doc = self.audit(*lines, legacy=legacy)
+            row = self.only(doc)
+            self.assertEqual(
+                (row["source"], row["status"], row["totalModelDriftUSD"]), ("telemetry", "MATCHED", 1)
+            )
+            # The plain log adds what the wire does not carry.
+            self.assertEqual(
+                (row["submitToFillMs"], row["liveEntryTime"][11:23]), (480, "09:00:00.621")
+            )
+        self.assertEqual(self.only(self.audit(firm=None))["status"], "MATCHED")
+
+    def test_wire_times_stay_inside_their_bars(self):
+        """The wire cuts its time to whole seconds and never states the entry time."""
+        for enter, leave in (("09:00:00.050", "09:49:08.990"), ("09:00:00.900", "09:49:08.010")):
+            text = trade(DAY, enter, leave, "VORB", "SHORT", 28028, 28128, 1, 400, 500)
+            event_ = schema.parse_line(text, {"firm": "lucid", "alias": "lane-a"})
+            moment = datetime.fromisoformat(event_["ts"]) + timedelta(seconds=1 - event_["holdSeconds"])
+            self.assertEqual(drift_audit.minute_of(moment, date.fromisoformat(DAY)), 961)
+
+    def test_unsettled_cash_leaves_the_fee_unknown(self):
+        self.snapshot(first_trade(cash=False))
+        doc = self.audit()
+        row = self.only(doc)
+        self.assertEqual(
+            (row["liveActualFeeUSD"], row["feeDriftUSD"], row["totalModelDriftUSD"]), (None, None, None)
+        )
+        self.assertEqual(
+            (row["status"], row["entryVsNextOpenTicks"], doc["summary"]["total_model_drift_usd"]),
+            ("MATCHED", -16, None),
+        )
+        wire = trade(
+            "2026-12-22",
+            "09:00:00.5",
+            "10:20:30",
+            "VORB",
+            "SHORT",
+            28028,
+            27903,
+            1,
+            400,
+            500,
+            reason="ProfitTarget",
+            fee=None,
+        )
+        self.snapshot(start_lines("2026-12-22", "2026-12-21 17:02:32.256", 1), "lane-a_FastEval50K.log")
+        self.assertIsNone(self.audit(wire)["sessions"][1]["trades"][0]["feeDriftUSD"])
+
+
+@unittest.skipUnless(HAS_MODEL, "backtest model not present")
+class Drift(AuditHarness):
+    def test_adverse_entry_flips_the_outcome(self):
+        """72 ticks of slippage pull the stop into a spike that the model survives on its way to target."""
+        self.snapshot(start_lines("2026-12-22", "2026-12-21 17:02:32.256", 1), "lane-a_FastEval50K.log")
+        doc = self.audit(
+            trade("2026-12-22", "09:00:01.2", "09:19:30", "VORB", "SHORT", 28010, 28110, 1, 400, 500),
+            closed("2026-12-22", today=-202),
+        )
+        row = self.only(doc)
+        self.assertEqual(
+            (row["entryVsNextOpenTicks"], row["exitVsExpectedTicks"], row["entrySlipUSD"]), (72, 0, 36)
+        )
+        self.assertEqual(
+            (row["liveExitReason"], row["twinExitReason"], row["twinExitPrice"]),
+            ("StopLoss", "ProfitTarget", 27903),
+        )
+        self.assertEqual(
+            (row["pathDivergence"], row["exitReasonMatch"], row["exitBarMatch"], row["flags"]),
+            (True, False, False, []),
+        )
+        self.assertEqual(
+            (row["liveNetActualUSD"], row["twinNetModeledUSD"], row["totalModelDriftUSD"]),
+            (-201, 248, -449),
+        )
+        parts = -row["entrySlipUSD"] - row["exitSlipUSD"] + row["feeDriftUSD"] + row["pathResidualUSD"]
+        self.assertEqual((parts, row["pathResidualUSD"]), (row["totalModelDriftUSD"], -414))
+        s = doc["summary"]
+        # The model agreed on every decision, so this is drift and not a parity break.
+        self.assertEqual(
+            (s["parity_status"], s["path_divergences"], s["overall_slip_regime"]), ("OK", 1, "STOP")
+        )
+
+    def test_second_trade_is_sized_from_the_live_balance(self):
+        """One point of exit slippage moves the next target by four ticks. That is not a mismatch."""
+        day = "2026-12-29"
+        self.snapshot(
+            start_lines(day, "2026-12-28 17:02:32.256", 2, x=2700, floor=100), "lane-a_FastEval50K.log"
+        )
+        lines = [
+            trade(
+                day,
+                "09:00:00.4",
+                "11:15:00.5",
+                "VORB",
+                "SHORT",
+                28028,
+                28001,
+                2,
+                400,
+                329,
+                reason="FPX",
+                room=2600,
+            ),
+            trade(
+                day,
+                "11:30:00.4",
+                "13:00:10",
+                "VBreak2",
+                "LONG",
+                28310,
+                28366.25,
+                2,
+                177,
+                225,
+                reason="ProfitTarget",
+                room=2704,
+            ),
+            closed(day, 2700, 325, 100),
+        ]
+        doc = self.audit(*lines)
+        first, second = doc["sessions"][0]["trades"]
+        self.assertEqual(
+            (first["twinExitPrice"], first["twinExitBar"], first["exitVsTwinTicks"]),
+            (28000, "11:16", 4),
+        )
+        self.assertEqual(
+            (second["twinRoom"], second["twinTargetTicks"], second["targetTicksMatch"]),
+            (2704, 225, True),
+        )
+        self.assertEqual(
+            (doc["summary"]["parity_status"], doc["summary"]["counts"]["MATCHED"]), ("OK", 2)
+        )
+        cfg = {**drift_audit.COMMON, **drift_audit.PRESETS["FastEval50K"], "MaxMicros": 2}
+        alone = twin().replay(date.fromisoformat(day), cfg, 2700, 100)
+        self.assertEqual([t["target"] for t in alone], [329, 221])
+
+    def test_parameter_mismatches_raise_the_alert(self):
+        base = ("2026-12-23", "11:30:00.4", "12:10:20", "VBreak2", "LONG", 28260, 28374.25)
+        good = trade(*base, 8, 177, 457, reason="ProfitTarget")
+        self.assertEqual(self.audit(good, closed("2026-12-23"))["summary"]["parity_status"], "OK")
+        row = drift_audit.matched  # Compare one altered live trade at a time.
+        model = twin().replay(
+            date(2026, 12, 23), {**drift_audit.COMMON, **drift_audit.PRESETS["FastEval50K"]}, 0, -2000
+        )[0]
+        with closing(store.connect(readonly=True)) as db:
+            live = drift_audit.Evidence(db).trades[0]
+        self.assertEqual(row(live, model)["flags"], [])
+        for change, flag in (
+            ({"qtyRequested": 7}, "QTY_MISMATCH"),
+            ({"stopTicks": 176}, "STOP_MISMATCH"),
+            ({"targetTicks": 456}, "TARGET_MISMATCH"),
+            ({"side": "SHORT"}, "SIDE_MISMATCH"),
+            ({"entryBar": 1113}, "ENTRY_BAR_MISMATCH"),
+        ):
+            self.assertEqual(row({**live, **change}, model)["flags"], [flag])
+        for change in ({"stopTicks": None}, {"entryBar": 1112}, {"entryBar": None}, {"qtyFilled": 3}):
+            self.assertEqual(row({**live, **change}, model)["flags"], [])
+
+    def test_yardstick_tolerance(self):
+        for live, agrees in (
+            (555.63, True),
+            (555.875, True),
+            (555.375, True),
+            (555.88, False),
+            (300.0, False),
+        ):
+            self.fresh()
+            entry = trade(
+                DAY,
+                "09:00:00.4",
+                "09:49:20",
+                "VORB",
+                "SHORT",
+                28028,
+                28128,
+                5,
+                400,
+                500,
+                yardstick=live,
+            )
+            doc = self.audit(entry, closed(DAY, yard=None))
+            self.assertEqual(doc["sessions"][0]["yardstickMatch"], agrees, live)
+            self.assertEqual(doc["summary"]["flags"], [] if agrees else ["YARDSTICK_MISMATCH"])
+            self.assertEqual(doc["summary"]["parity_status"], "OK" if agrees else "ALERT")
+        self.assertIn("yardstick live 300.00, model 555.62", "\n".join(drift_audit.section(doc)))
+
+
+@unittest.skipUnless(HAS_MODEL, "backtest model not present")
+class Unmatched(AuditHarness):
+    """Trades that only one side took."""
+
+    DAY = "2026-12-23"  # The model buys VBreak2 at 11:30.
+    BUY = ("11:30:00.4", "12:10:20", "VBreak2", "LONG", 28260, 28374.25, 8, 177, 457)
+
+    def test_blocked_signals_explain_only_their_own_miss(self):
+        end = closed(self.DAY)
+        for lines, expected in (
+            (
+                [blocked(self.DAY, "11:30:00", "VBreak2", "LONG", "DailyCap")],
+                ("MISSED_BLOCKED", "DailyCap"),
+            ),
+            ([], ("MISSED_UNEXPLAINED", None)),
+            # Another time, another slot, and a size cut that still trades.
+            (
+                [blocked(self.DAY, "10:00:00", "VBreak2", "LONG", "EntryCutoff")],
+                ("MISSED_UNEXPLAINED", None),
+            ),
+            ([blocked(self.DAY, "11:30:00", "VORB", "LONG", "DailyCap")], ("MISSED_UNEXPLAINED", None)),
+            (
+                [blocked(self.DAY, "11:30:00", "VBreak2", "LONG", "MaxMicrosCap", qty=4)],
+                ("MISSED_UNEXPLAINED", None),
+            ),
+        ):
+            self.fresh()
+            doc = self.audit(*lines, end)
+            self.assertEqual(self.outcome(doc), [expected])
+            row, s = self.only(doc), doc["summary"]
+            self.assertEqual((row["twinEntryOpen"], row["twinQty"], row["side"]), (28260, 8, "LONG"))
+            alert = expected[0] == "MISSED_UNEXPLAINED"
+            self.assertEqual(
+                (s["parity_status"], s["flags"]),
+                ("ALERT", ["MISSED_UNEXPLAINED"]) if alert else ("OK", []),
+            )
+            self.assertEqual((s["fills"], s["overall_slip_regime"]), (0, "NO_DATA"))
+
+    def test_safety_events_explain_until_the_restart(self):
+        day = self.DAY
+
+        def safety(stamp, kind):
+            return event("safety_event", day, stamp, kind=kind, detail="Cash")
+
+        def runs(*stamps):
+            return "".join(start_lines(day, f"{when}:00.000") for when in stamps)
+
+        evening, restart = "2026-12-22 17:02", f"{day} 10:30"
+        for lines, log, expected in (
+            ([safety("09:00:25", "HOLD")], "", ("MISSED_BLOCKED", "HOLD")),
+            ([safety("09:00:25", "HOLD")], runs(evening), ("MISSED_BLOCKED", "HOLD")),
+            ([safety("09:00:25", "HOLD")], runs(evening, restart), ("MISSED_UNEXPLAINED", None)),
+            ([safety("12:00:00", "HOLD")], "", ("MISSED_UNEXPLAINED", None)),
+            ([safety("11:20:00", "DISCONNECT")], "", ("MISSED_BLOCKED", "DISCONNECT")),
+            (
+                [safety("11:20:00", "DISCONNECT"), safety("11:25:00", "RECONNECT")],
+                "",
+                ("MISSED_UNEXPLAINED", None),
+            ),
+            # Plain logs print a connection line at every start. It says nothing about 11:30.
+            (
+                [f"{day} 11:29:00.000 connection update PreviousStatus=Disconnected"],
+                "",
+                ("MISSED_UNEXPLAINED", None),
+            ),
+            ([], runs(f"{day} 12:00"), ("MISSED_BLOCKED", "NotRunning")),
+            (
+                [],
+                runs(evening) + f"{day} 11:00:00.000 watchdog stopped, run={GUID}\r\n",
+                ("MISSED_BLOCKED", "NotRunning"),
+            ),
+        ):
+            self.fresh()
+            if log:
+                self.snapshot(log, "lane-a_FastEval50K.log")
+            self.assertEqual(self.outcome(self.audit(*lines, closed(day))), [expected])
+
+    def test_an_early_log_cannot_prove_a_miss(self):
+        """The position may still be open. Only a log that reaches the end of the slot counts."""
+        log = start_lines(self.DAY, "2026-12-22 17:02:32.256")
+        for seen, status in (("13:00:00", "PENDING_LIVE_LOG"), ("15:15:00", "MISSED_UNEXPLAINED")):
+            self.snapshot(log, "lane-a_FastEval50K.log", (self.DAY, seen))
+            doc = self.audit()
+            self.assertEqual(self.only(doc)["status"], status)
+        self.assertEqual(doc["summary"]["flags"], ["MISSED_UNEXPLAINED"])
+
+    def test_short_session_is_skipped_on_purpose(self):
+        doc = self.audit(closed("2026-12-24"))
+        self.assertEqual(self.outcome(doc), [("MISSED_BLOCKED", "ShortenedSession")])
+        self.assertEqual(doc["summary"]["parity_status"], "OK")
+
+    def test_phantom_signal(self):
+        day = "2026-12-28"
+        doc = self.audit(
+            trade(day, "11:30:00.4", "12:10:20", "VBreak2", "SHORT", 28000, 27990, 8, 390, 130),
+            closed(day),
+        )
+        row, s = self.only(doc), doc["summary"]
+        self.assertEqual(
+            (row["status"], row["liveAvgEntry"], row.get("twinEntryOpen")),
+            ("PHANTOM_SIGNAL", 28000, None),
+        )
+        self.assertEqual(
+            (s["parity_status"], s["flags"], s["counts"]["PHANTOM_SIGNAL"]),
+            ("ALERT", ["PHANTOM_SIGNAL"], 1),
+        )
+        self.assertIn("**PHANTOM**", "\n".join(drift_audit.section(doc)))
+
+    def test_late_entry_is_the_same_trade_on_the_wrong_bar(self):
+        day = self.DAY
+        doc = self.audit(
+            trade(day, "11:36:00.4", "12:10:20", *self.BUY[2:], reason="ProfitTarget"), closed(day)
+        )
+        self.assertEqual(
+            (self.only(doc)["status"], doc["summary"]["flags"]), ("MATCHED", ["ENTRY_BAR_MISMATCH"])
+        )
+
+    def test_equal_price_trades_thirty_minutes_apart_are_distinct(self):
+        """R174 B1 regression: two equal-price trades in the same slot 30+ min apart must not merge."""
+        day = self.DAY
+        first = {
+            "tradingDate": day, "alias": "lucid_f1", "bot": "FastFunded50K", "slot": "VBreak2",
+            "side": "LONG", "qtyFilled": 2, "avgEntryPrice": 28100.0, "avgExitPrice": 28200.0,
+            "entryBar": 1111,
+        }
+        second = {**first, "entryBar": 1201}
+        self.assertFalse(drift_audit.same_trade(first, second))
+        self.assertTrue(drift_audit.same_trade(first, {**first, "entryBar": 1112}))
+        self.assertEqual(
+            ncd_bars.pull_since(self.root / "empty_cache_r174", date(2026, 12, 24), hist_end=date(2026, 12, 8)),
+            date(2026, 12, 8),
+        )
+
+    def test_drill_is_listed_without_alarm(self):
+        day = "2026-12-28"
+        doc = self.audit(
+            trade(
+                day, "09:15:00.4", "09:25:00", "Drill", "LONG", 28000, 28001, 1, 40, 80, reason="FPX"
+            ),
+            closed(day),
+        )
+        self.assertEqual((self.outcome(doc), doc["summary"]["flags"]), ([("DRILL", None)], []))
+
+    # ---------- incomplete evidence ----------
+
+    def test_bars_that_have_not_flushed_never_raise_a_phantom(self):
+        day = "2026-12-30"
+        buy = trade(
+            day,
+            *self.BUY[:4],
+            28310,
+            28424.25,
+            *self.BUY[6:],
+            reason="ProfitTarget",
+            signalPrice=28309.5,
+            entrySlipTicks=2,
+        )
+        partial = twin(last_minute=1120)
+        doc = self.audit(buy, closed(day), model=partial)
+        (one,), row, s = doc["sessions"], self.only(doc), doc["summary"]
+        self.assertEqual(
+            (one["bar_status"], one["twin_audited"], row["status"]),
+            ("PENDING_BAR_FLUSH", False, "PENDING"),
+        )
+        # The live side alone still reports its slippage, fees and result.
+        self.assertEqual(
+            (row["entrySlipTicks"], row["exitSlipTicks"], row["feeDriftUSD"], row["netVsOwnModelUSD"]),
+            (2, 0, 8, 8),
+        )
+        self.assertEqual(
+            (s["parity_status"], s["audited_sessions"], s["counts"]["PENDING"]), ("OK", 0, 1)
+        )
+        self.assertIn("waiting for bars", "\n".join(drift_audit.section(doc)))
+        # The same evidence is judged as soon as the bars arrive.
+        self.assertEqual(self.outcome(self.audit()), [("MATCHED", None)])
+        with closing(store.connect(readonly=True)) as db:
+            doc = drift_audit.audit(db, bars=self.root / "none", through=date(2026, 12, 30))
+        self.assertEqual(
+            (self.only(doc)["status"], doc["bars"], doc["problem"]), ("PENDING", None, None)
+        )
+
+    def test_early_close_counts_only_once_a_later_session_exists(self):
+        full, days = market(), twin().index
+        cut = drift_audit.Twin(full[full["time"] <= "2026-12-24 12:15"])
+        self.assertEqual(cut.coverage(date(2026, 12, 24)), "PENDING_BAR_FLUSH")
+        self.assertEqual(twin().coverage(date(2026, 12, 24)), "COMPLETE")
+        self.assertEqual(twin().coverage(date(2026, 12, 31)), "PENDING_BAR_FLUSH")
+        self.assertNotIn(date(2026, 12, 25), days)
+        self.assertEqual(twin().coverage(date(2026, 12, 28)), "COMPLETE")  # Christmas is no gap.
+
+    def test_history_must_be_long_and_unbroken(self):
+        buy = trade(self.DAY, *self.BUY, reason="ProfitTarget")
+        young = twin(first="2026-08-03")
+        doc = self.audit(buy, closed(self.DAY), model=young)
+        self.assertEqual(
+            (doc["sessions"][0]["bar_status"], self.only(doc)["status"]),
+            ("INSUFFICIENT_HISTORY", "PENDING"),
+        )
+        # An older hole is harmless while live confirms the yardstick. The session before is not.
+        hole, last = twin(skip=("2026-12-09",)), twin(skip=("2026-12-22",))
+        d = date.fromisoformat(self.DAY)
+        self.assertEqual(hole.coverage(d, yards=(555.63,)), "COMPLETE")
+        self.assertEqual(hole.coverage(d, yards=(540.0,)), "INSUFFICIENT_HISTORY")
+        self.assertEqual(hole.coverage(d), "INSUFFICIENT_HISTORY")
+        self.assertEqual(last.coverage(d, yards=(555.63,)), "INSUFFICIENT_HISTORY")
+
+    def test_unknown_bot_and_unreadable_model(self):
+        doc = self.audit(trade(self.DAY, *self.BUY, bot="Other"), closed(self.DAY, bot="Other"))
+        self.assertEqual(
+            (doc["sessions"][0]["bar_status"], doc["summary"]["flags"]), ("UNSUPPORTED_BOT", [])
+        )
+        self.fresh()
+        self.audit(trade(self.DAY, *self.BUY), closed(self.DAY))
+        with closing(store.connect(readonly=True)) as db:
+            doc = drift_audit.audit(db, bars=self.bars, through=date(2026, 12, 30))  # An empty file.
+        self.assertEqual((doc["sessions"][0]["bar_status"], doc["problem"]), ("MODEL_UNAVAILABLE",) * 2)
+        self.assertIn("could not be read", "\n".join(drift_audit.section(doc)))
+
+    def test_evening_lines_belong_to_the_next_session(self):
+        for stamp, day in (
+            ("2026-12-20 18:00:00", "2026-12-21"),  # Sunday evening
+            ("2026-12-21 16:59:59", "2026-12-21"),
+            ("2026-12-21 17:00:00", "2026-12-22"),
+            ("2026-12-18 17:30:00", "2026-12-21"),  # Friday after the close
+            ("2026-12-19 12:00:00", "2026-12-21"),
+        ):
+            moment = datetime.fromisoformat(stamp).replace(tzinfo=schema.CT)
+            self.assertEqual(drift_audit.session_of(moment).isoformat(), day, stamp)
+        doc = self.audit(
+            "2026-12-20 18:00:00.000 signal skipped, reserved or unreconciled date, status trading"
+        )
+        self.assertEqual([s["tradingDate"] for s in doc["sessions"]], [DAY])
+
+    def test_unusable_sources_are_counted(self):
+        self.snapshot(first_trade())
+        (self.state / "sources.tsv").write_text(
+            f"{self.snapshot('x', 'odd.log')}\tlucid\tbad|label\tFastEval50K\n"
+        )
+        partial = "2026-12-21 09:00:00 TRADE COMPLETE VORB LONG StopLoss qty=2 net=-15 modeledNet=-14"
+        doc = self.audit(partial)
+        self.assertEqual((doc["incomplete_trades"], doc["unread_logs"]), (1, 1))
+        self.assertIn(
+            "1 live trades without prices and 1 unreadable logs", "\n".join(drift_audit.section(doc))
+        )
+        self.assertEqual(doc["summary"]["counts"]["MATCHED"], 1)
+
+    def test_window_and_restart_settings(self):
+        day = self.DAY
+        log = start_lines(day, "2026-12-22 17:02:00.000", 3) + start_lines(
+            day, f"{day} 12:30:00.000", 40
+        )
+        self.snapshot(log, "lane-a_FastEval50K.log")
+        buy = trade(day, *self.BUY[:6], 3, 177, 457, reason="ProfitTarget")
+        old = trade(
+            "2026-12-22",
+            "09:00:00.4",
+            "10:20:30",
+            "VORB",
+            "SHORT",
+            28028,
+            27903,
+            5,
+            400,
+            500,
+            reason="ProfitTarget",
+        )
+        # The entry is judged with the settings in force at 11:30, not the later ones.
+        doc = self.audit(buy, old, closed("2026-12-22"), closed(day), days="1", through=day)
+        self.assertEqual((self.only(doc)["twinQty"], doc["summary"]["parity_status"]), (3, "OK"))
+        self.assertEqual(doc["scope"], {"from": day, "through": day})
+        self.assertEqual(len(self.audit(days="2", through=day)["sessions"]), 2)
+        self.assertEqual(self.audit(days="all", through="2026-12-01")["sessions"], [])
+
+
+class Sizing(unittest.TestCase):
+    """Order sizes against values worked out by hand from the strategy sources."""
+
+    YARD = 555.625
+
+    def size(
+        self,
+        bot,
+        kind=2,
+        side=-1,
+        stop=400,
+        target=500,
+        x=0.0,
+        floor=-2000.0,
+        today=0.0,
+        entries=0,
+        **settings,
+    ):
+        cfg = {**drift_audit.COMMON, **drift_audit.PRESETS[bot], **settings}
+        return drift_audit.size(cfg, kind, side, self.YARD, stop, target, x, floor, today, entries)
+
+    def test_eval(self):
+        # Room 2000 over 166.6875 points at $2 allows 5, and VBreak2 over 111.125 points allows 8.
+        self.assertEqual(self.size("FastEval50K"), (5, 400, 500))
+        self.assertEqual(self.size("FastEval50K", MaxMicros=1), (1, 400, 500))
+        self.assertEqual(self.size("FastEval50K", 3, 1), (8, 177, 457))
+        self.assertEqual(self.size("FastEval50K", 3, -1), (8, 390, 130))
+        # Today's live order: room 1799 at a yardstick of 529.75 sells 5 with 400 and 1200 ticks.
+        with patch.object(self, "YARD", 529.75, create=True):
+            self.assertEqual(self.size("FastEval50K", target=1200, x=-201.0), (5, 400, 1200))
+        # Close to the goal the target is what is missing: (3025 - 2900 + 4) / 4 points.
+        self.assertEqual(self.size("FastEval50K", x=2900.0, floor=100.0, MaxMicros=2), (2, 400, 129))
+        self.assertIsNone(self.size("FastEval50K", x=-1700.0))
+
+    def test_mffu_eval(self):
+        bot = "FastEval50K_MFFU"
+        # A quarter of the room is $500 at risk: 2 at $200, 5 at $88.50. The $875 daily cap allows 6 and 15.
+        self.assertEqual(self.size(bot), (2, 400, 500))
+        self.assertEqual(self.size(bot, 3, 1), (5, 177, 354))
+        self.assertEqual(self.size(bot, 3, 1, today=600.0), (4, 177, 142))
+        self.assertIsNone(self.size(bot, 3, 1, today=650.0))  # DailyEntryStop
+        self.assertIsNone(self.size(bot, 3, 1, today=649.0, entries=1))  # One entry per slot
+        with patch.dict(drift_audit.MFFU, stop=900.0):
+            self.assertIsNone(self.size(bot, 3, 1, today=730.0))  # Less than $150 below the cap
+        self.assertEqual(self.size(bot, x=3040.0, floor=100.0), (1, 400, 54))
+        # One micro is allowed up to 35% of the room.
+        self.assertEqual(self.size(bot, x=-1400.0), (1, 400, 500))
+        self.assertIsNone(self.size(bot, x=-1450.0))
+
+    def test_funded_presets(self):
+        for bot in ("FastFunded50K", "FastFunded50K_MFFU"):
+            # 7.5% of 2000 buys no VORB contract at $200. One is allowed because $200 is within 20%.
+            self.assertEqual(self.size(bot), (1, 400, 500))
+            self.assertEqual(self.size(bot, target=1200), (1, 400, 800))
+            self.assertIsNone(self.size(bot, x=-1100.0))
+            # VBreak2 risks $88.50. The share rises from 7.5% to 10% once the floor locks at +100.
+            self.assertEqual(self.size(bot, 3, 1, x=2600.0, floor=99.0), (2, 177, 354))
+            self.assertEqual(self.size(bot, 3, 1, x=3000.0, floor=100.0), (3, 177, 354))
+            self.assertEqual(self.size(bot, 3, 1, x=3000.0, floor=99.0), (2, 177, 354))
+            self.assertIsNone(self.size(bot, 3, 1, x=-1820.0))
+        self.assertIsNone(self.size("FastFunded50K", 3, 1, today=300.0))
+        self.assertEqual(self.size("FastFunded50K", 3, 1, today=299.0), (1, 177, 354))
+        self.assertEqual(self.size("FastFunded50K_MFFU", 3, 1, today=900.0), (1, 177, 354))
+        self.assertEqual(self.size("FastFunded50K", 3, 1, x=9000.0, floor=100.0), (10, 177, 354))
+
+    def test_regime_limits(self):
+        cases = {
+            None: "NO_DATA",
+            -16.0: "GREEN",
+            2.0: "GREEN",
+            2.01: "AMBER",
+            5.0: "AMBER",
+            5.01: "WARN",
+        }
+        cases |= {10.0: "WARN", 10.01: "PAUSE", 15.0: "PAUSE", 15.01: "STOP"}
+        self.assertEqual({k: drift_audit.regime(k) for k in cases}, cases)
+
+    def test_summary_regimes_and_trailing_window(self):
+        def fill(slot, entry, leave):
+            keys = (
+                "feeDriftUSD",
+                "totalModelDriftUSD",
+                "entrySlipUSD",
+                "exitSlipUSD",
+                "pathResidualUSD",
+            )
+            total = entry + (leave or 0)
+            return {"slot": slot, "status": "MATCHED", "flags": [], "pathDivergence": False, "entryVsNextOpenTicks": entry,
+                    "exitVsExpectedTicks": leave, "totalSlipTicks": total, **dict.fromkeys(keys, 1.0)}  # fmt: skip
+
+        old, new = (
+            [fill("VORB", 0.0, 0.0)] * 30,
+            [fill("VORB", 12.0, None)] * 10 + [fill("VBreak2", 30.0, 2.0)] * 20,
+        )
+        s = drift_audit.summarize([{"flags": [], "twin_audited": True, "trades": old + new}])
+        self.assertEqual((s["fills"], s["vorb_fills"], s["mean_vorb_entry_ticks"]), (60, 40, 3.0))
+        self.assertEqual((s["vorb_entry_regime"], s["overall_slip_regime"]), ("AMBER", "PAUSE"))
+        self.assertEqual((s["mean_total_ticks"], s["mean_exit_ticks"]), (760 / 60, 0.8))
+        tail = s["trailing_30"]
+        self.assertEqual(
+            (tail["fills"], tail["vorb_entry_regime"], tail["overall_slip_regime"]),
+            (30, "PAUSE", "STOP"),
+        )
+        self.assertEqual(drift_audit.summarize([])["parity_status"], "OK")
+
+
+@unittest.skipUnless(HAS_MODEL, "backtest model not present")
+class OtherBots(AuditHarness):
+    """The funded and MFFU strategies through the same scripted sessions."""
+
+    def test_each_bot_matches_its_own_sizing(self):
+        day, vbreak = "2026-12-23", ("11:30:00.4", "12:10:20", "VBreak2", "LONG", 28260, 28348.5)
+        for bot, qty, target, out in (
+            ("FastFunded50K", 1, 354, 28348.5),
+            ("FastFunded50K_MFFU", 1, 354, 28348.5),
+            ("FastEval50K_MFFU", 5, 354, 28348.5),
+        ):
+            self.fresh()
+            entry = trade(day, *vbreak[:5], out, qty, 177, target, reason="ProfitTarget", bot=bot)
+            doc = self.audit(entry, closed(day, bot=bot))
+            row = self.only(doc)
+            self.assertEqual(
+                (row["status"], row["flags"], doc["summary"]["parity_status"]),
+                ("MATCHED", [], "OK"),
+                bot,
+            )
+            self.assertEqual(
+                (row["twinQty"], row["twinTargetTicks"], row["twinExitPrice"]), (qty, target, out)
+            )
+            self.assertEqual((row["totalModelDriftUSD"], row["pathResidualUSD"]), (qty, 0))
+
+    def test_locked_floor_and_logged_preset(self):
+        """A funded balance above the lock risks 10%, and the log can name another preset."""
+        day, bot = "2026-12-23", "FastFunded50K"
+        log = start_lines(day, "2026-12-22 17:02:32.256", 40, "v8", bot, x=3000, floor=100)
+        entry = trade(
+            day,
+            "11:30:00.4",
+            "12:10:20",
+            "VBreak2",
+            "LONG",
+            28260,
+            28348.5,
+            3,
+            177,
+            354,
+            reason="ProfitTarget",
+            bot=bot,
+            room=2900,
+        )
+        for version, status in ((11, "OK"), (10, "OK"), (7, None)):
+            self.fresh()
+            self.snapshot(
+                log.replace(
+                    "CashOnlyEntryPerMicro=0.5",
+                    f"CashOnlyEntryPerMicro=0.5, FundedVersion={version}, FundedMargin=100",
+                ),
+                f"lane-a_{bot}.log",
+            )
+            doc = self.audit(entry)
+            one = doc["sessions"][0]
+            self.assertEqual((one["settings"]["FundedVersion"], one["start"]["room"]), (version, 2900))
+            self.assertEqual(one["bar_status"], "COMPLETE" if status else "UNSUPPORTED_BOT")
+            self.assertEqual(self.only(doc).get("twinQty"), 3 if status else None)
+
+    def test_starting_balance_sources(self):
+        """The session log, then the day's own closing record, then the previous one, then the first trade."""
+        day, who = "2026-12-23", ("lane-a", "FastEval50K")
+
+        def start(*lines, log=None):
+            self.fresh()
+            if log:
+                self.snapshot(log, "lane-a_FastEval50K.log")
+            with closing(store.connect()) as db, db:
+                for text in lines:
+                    store.insert(db, schema.parse_line(text, {"firm": "lucid", "alias": "lane-a"}))
+            with closing(store.connect(readonly=True)) as db:
+                evidence = drift_audit.Evidence(db)
+            return evidence.start(day, who, evidence.trades)
+
+        buy = trade(
+            day, "11:30:00.4", "12:10:20", "VBreak2", "LONG", 28260, 28374.25, 8, 177, 457, room=1799
+        )
+        log = start_lines(day, "2026-12-22 17:02:32.256", x=-201)
+        self.assertEqual(start(buy, closed(day, x=5), log=log), (-201, -2000, "session_log"))
+        self.assertEqual(start(closed(day, x=-201, today=55)), (-201, -2000, "session_eod"))
+        self.assertEqual(start(closed("2026-12-22", x=500, today=400)), (900, -1100, "previous_eod"))
+        self.assertEqual(start(closed("2026-12-22", x=2500, today=100)), (2600, 100, "previous_eod"))
+        self.assertEqual(start(buy), (-201, -2000, "first_trade_room"))
+        self.assertEqual(start(), (0, -2000, "default"))
+
+
+@unittest.skipUnless(HAS_MODEL and HAS_HISTORY, "backtest model or history not present")
+class ModelParity(unittest.TestCase):
+    """The session replay against the simulators it restates, on the last 200 real sessions."""
+
+    @classmethod
+    def setUpClass(cls):
+        limits = [("time", ">=", pd.Timestamp("2025-06-01"))]
+        frame = pd.read_parquet(ncd_bars.HIST, filters=limits)
+        cls.twin = drift_audit.Twin(frame)
+        cls.model, cls.funded = drift_audit.load_model()
+        d = cls.twin.data
+        cls.arrays = [d[k] for k in "OHLC"]
+        cls.yard, cls.first, cls.signals = (
+            np.array(cls.twin.yard),
+            np.array(cls.twin.first),
+            np.array(cls.twin.signals),
+        )
+        cls.last = len(cls.twin.days)
+        cls.start = cls.last - 200
+
+    def by_day(self, log, column=0):
+        days = {}
+        for row in log:
+            days.setdefault(int(row[column]), []).append(row)
+        return days
+
+    def test_loads_the_right_files_and_writes_nothing_beside_them(self):
+        for module, name in ((self.model, "twin"), (self.funded, "funded")):
+            self.assertEqual(Path(module.__file__), Path(drift_audit.MODEL) / f"{name}.py")
+        self.assertTrue(any(CACHE.rglob("*.nbi")))
+        self.assertNotIn(drift_audit.MODEL, sys.path)
+
+    def test_matrix_equals_the_model_cache(self):
+        cache = Path(drift_audit.MODEL).parent / "ctx" / "rawV_MNQ.npz"
+        if not cache.is_file():
+            self.skipTest("model cache not present")
+        with np.load(cache) as known:
+            days = known["days"]
+            mine = self.twin.data
+            first = int(np.searchsorted(days, mine["days"][1]))  # The filter may cut the first session.
+            count = len(days) - first
+            for key in ("O", "H", "L", "C", "V", "ref", "days"):
+                np.testing.assert_array_equal(mine[key][1 : 1 + count], known[key][first:], key)
+
+    def test_eval_replay_equals_twin_run(self):
+        log = np.zeros((20000, 15))
+        goal = 3025.0
+        *_, rows = self.model.run(
+            *self.arrays, self.yard, self.first, self.signals, self.start, self.last, 10**9, False, self.model.params(T=goal), log
+        )  # fmt: skip
+        cfg = {
+            **drift_audit.COMMON,
+            **drift_audit.PRESETS["FastEval50K"],
+            "PassProfit": goal,
+            "EnableNight": True,
+        }
+        days, kinds = self.by_day(log[:rows]), {v: k for k, v in drift_audit.SLOT.items()}
+        reasons = {v: k for k, v in drift_audit.REASON.items()}
+        number, alive, x, floor, compared = 0, False, 0.0, -2000.0, 0
+        for d in range(self.start, self.last):
+            if not alive or x - floor < 1000:
+                number, alive, x, floor = number + 1, True, 0.0, -2000.0
+            # A second account opened the same day is outside a one-session replay.
+            known = [
+                (int(r[8]), int(r[4]), int(r[5]), *r[[12, 13, 1, 3, 6, 7, 11]])
+                for r in days.get(d, [])
+                if r[9] == number
+            ]
+            mine = [
+                (kinds[t["slot"]], t["side"], t["qty"], t["stop"], t["target"], t["fill"], t["exitBar"], t["entry"], t["exit"], reasons[t["reason"]])
+                for t in self.twin.replay(self.twin.days[d], cfg, x, floor)
+            ]  # fmt: skip
+            self.assertEqual(mine, known, self.twin.days[d])
+            compared += len(known)
+            for r in days.get(d, []):
+                if int(r[9]) != number:
+                    number, floor = int(r[9]), -2000.0
+                x = r[10]
+                alive = not (x >= goal - 1e-6 or x <= floor + 1)
+            if alive:
+                floor = max(floor, min(x - 2000, 100.0))
+                alive = x - floor >= 60
+        self.assertGreater(compared, 150)
+
+    def test_funded_replay_equals_funded_chain(self):
+        paths = self.funded.paths(
+            *self.arrays, self.yard, self.signals, np.full(len(self.signals), -1, np.int64), np.array([0, 0.2, 0.3, 0.2]), 2.0, 1
+        )  # fmt: skip
+        log, payouts = np.zeros((20000, 12)), np.zeros((500, 4))
+        rows, paid = self.funded.chain(
+            self.signals, self.first, paths, self.start, self.last, 0.0, 0.10, 300.0, 0.0, np.array([0, 0, 1, 1], np.int64),
+            2.0, 40.0, 100.0, 0, 2000.0, 1, log, payouts,
+        )  # fmt: skip
+        days, after = self.by_day(log[:rows]), {int(r[0]): r[3] for r in payouts[:paid]}
+        cfg = {**drift_audit.COMMON, **drift_audit.PRESETS["FastFunded50K"], "FundedVersion": 10}
+        reasons = {v: k for k, v in drift_audit.REASON.items()}
+        alive, x, floor, peak, compared = False, 0.0, -2000.0, 0.0, 0
+        # funded.py has no limit on the last micro's share of the room. The live strategies do.
+        with patch.object(drift_audit, "FUNDED_SINGLE", float("inf")):
+            for d in range(self.start, self.last):
+                if not alive or x - floor < 400:
+                    alive, x, floor, peak = True, 0.0, -2000.0, 0.0
+                known = [
+                    (int(r[3]), int(r[4]), r[10] * 4, int(r[1]), int(r[2]), r[5], int(r[9]))
+                    for r in days.get(d, [])
+                ]
+                mine = [
+                    (t["side"], t["qty"], t["stop"], t["fill"], t["exitBar"], t["side"] * (t["exit"] - t["entry"]), reasons[t["reason"]])
+                    for t in self.twin.replay(self.twin.days[d], cfg, x, floor)
+                ]  # fmt: skip
+                self.assertEqual(mine, known, self.twin.days[d])
+                compared += len(known)
+                for r in days.get(d, []):
+                    x, alive = r[8], r[8] > floor
+                if alive:
+                    peak = max(peak, x)
+                    floor, x = max(floor, min(peak - 2000, 100.0)), after.get(d, x)
+        self.assertGreater(compared, 200)
+
+
+# ---------- report ----------
+
+
+@unittest.skipUnless(HAS_MODEL, "backtest model not present")
+class Report(AuditHarness):
+    TITLE = "## Model Drift & Backtest Parity (1-for-1 Fill Audit)"
+
+    def stored(self, *lines, **options):
+        doc = self.audit(*lines, **options)
+        store.write_private(self.state / "drift_latest.json", json.dumps(doc).encode())
+        return doc
+
+    def flags(self, *args):
+        return {a["flag"]: a["priority"] for a in self.report(*args)["recommendations"]}
+
+    def test_section_table_and_quiet_flags(self):
+        self.assertIn("No readable audit", self.report(md=True))
+        self.snapshot(first_trade())
+        self.stored(through=DAY)
+        text = self.report("--days", "7", "--through", DAY, md=True)
+        self.assertLess(text.index("## Live vs model"), text.index(self.TITLE))
+        self.assertLess(text.index(self.TITLE), text.index("## Blocked signals"))
+        for part in (
+            "**Parity OK** · 1 of 1 sessions audited through 2026-12-21 · bars through 2026-12-30T16:00",
+            "VORB entry **GREEN** · mean -16.00 ticks on 1 fills",
+            "Live less model +$1.00 · fees +$1.00 · entry slippage +$8.00 · exit slippage +$0.00 · path -$8.00",
+            "| 2026-12-21 | lane-a | VORB | SHORT | 1 / 1 | 28,032.00 / 28,028.00 / -16.00 | 28,132.00 / 28,128.00 / +0.00 / StopLoss | 1.00 / 2.00 | -201.00 / -202.00 | +$1.00 | OK |",
+        ):
+            self.assertIn(part, text)
+        self.assertFalse(
+            {"MODEL_PARITY_MISMATCH", "DRIFT_STOP", "DRIFT_PAUSE", "VORB_SLIP_WARN"} & set(self.flags())
+        )
+        # The privacy patterns also match inside ordinary words. None of the fixed text may trip them.
+        self.assertNotIn(schema.MASK, text)
+
+    def test_priorities(self):
+        self.stored(closed("2026-12-23"))
+        self.assertEqual(self.flags()["MODEL_PARITY_MISMATCH"], 1)
+        self.assertIn("MISSED_UNEXPLAINED", self.report(md=True))
+        for slip, found in (
+            (2, {}),
+            (6, {"VORB_SLIP_WARN": 2}),
+            (11, {"VORB_SLIP_WARN": 2, "DRIFT_PAUSE": 1}),
+            (16, {"VORB_SLIP_WARN": 2, "DRIFT_STOP": 1}),
+        ):
+            self.fresh()
+            price = 28028 - slip / 4
+            self.stored(
+                trade(DAY, "09:00:00.4", "09:49:20", "VORB", "SHORT", price, price + 100, 5, 400, 500),
+                closed(DAY),
+            )
+            flags = self.flags()
+            names = ("MODEL_PARITY_MISMATCH", "DRIFT_STOP", "DRIFT_PAUSE", "VORB_SLIP_WARN")
+            self.assertEqual({k: flags[k] for k in names if k in flags}, found, slip)
+            self.assertNotIn(schema.MASK, self.report(md=True))
+
+    def test_filters_recompute_the_totals(self):
+        doc = self.stored(
+            trade(DAY, "09:00:00.4", "09:49:20", "VORB", "SHORT", 28028, 28128, 5, 400, 500),
+            closed(DAY),
+            closed("2026-12-23"),
+        )
+        self.assertEqual(doc["summary"]["parity_status"], "ALERT")
+        day = self.report("--days", "7", "--through", DAY)["drift"]
+        self.assertEqual(
+            (day["summary"]["parity_status"], day["summary"]["fills"], len(day["sessions"])),
+            ("OK", 1, 1),
+        )
+        for args in (("--firm", "mffu"), ("--bot", "FastFunded50K")):
+            self.assertEqual(self.report(*args)["drift"]["sessions"], [])
+            self.assertNotIn("MODEL_PARITY_MISMATCH", self.flags(*args))
+
+    def test_unreadable_or_hostile_file_never_stops_the_report(self):
+        path = self.state / "drift_latest.json"
+        doc = self.stored(closed("2026-12-23"))
+        for bad in (
+            "",
+            "{",
+            "[]",
+            '{"schema":"telemetry.drift.v1"}',
+            json.dumps({**doc, "schema": "other"}),
+            json.dumps({**doc, "sessions": 5}),
+        ):
+            path.write_text(bad)
+            self.assertIn("No readable audit", self.report(md=True))
+        tokens = private_tokens()
+        doc["sessions"][0]["alias"] = tokens[0]
+        doc["sessions"][0]["trades"][0].update(
+            status="MISSED_BLOCKED", reason=" ".join(tokens), flags=[tokens[1]]
+        )
+        other = self.root / "other.json"
+        other.write_text(json.dumps(doc))
+        for out in (
+            self.report("--drift-json", other, md=True),
+            json.dumps(self.report("--drift-json", other)),
+        ):
+            self.assertFalse(any(token in out for token in tokens))
+            self.assertIn(schema.MASK, out)
+
+    def test_long_tables_name_what_they_leave_out(self):
+        doc = self.stored(closed("2026-12-23"))
+        doc["sessions"][0]["trades"] *= drift_audit.TABLE_ROWS + 7
+        text = "\n".join(drift_audit.section(drift_audit.select(doc)))
+        self.assertIn("The JSON holds 7 older rows.", text)
+        self.assertEqual(text.count("| 2026-12-23 |"), drift_audit.TABLE_ROWS)
+
+
+# ---------- command line, bar pull and daily sync ----------
+
+FAKE_SSH = """#!/usr/bin/python3
+import base64, json, sys
+from pathlib import Path
+here = Path(__file__).parent
+with (here / "calls").open("a") as log:
+    log.write(json.dumps(sys.argv[1:]) + "\\n")
+script = base64.b64decode(sys.argv[-1].split()[-1]).decode("utf-16le")
+name = "bars" if "db\\\\minute" in script else "reply"
+if (here / name).exists():
+    sys.stdout.buffer.write((here / name).read_bytes())
+status = here / (name + ".status")
+sys.exit(int(status.read_text()) if status.exists() else 0)
+"""
+
+
+class BarHarness(PullHarness):
+    ROW = ("chi1", "lucid", "lane-a", "FastEval50K")
+
+    def setUp(self):
+        super().setUp()
+        (self.remote / "ssh").write_text(FAKE_SSH)
+        self.hist = self.root / "hist.parquet"
+        frame = bars("2026-12-07 17:01", 120, 26000, 1000)
+        frame.assign(day=date(2026, 12, 8)).to_parquet(self.hist)
+        self.env.update(ATS_TELEMETRY_HIST_PARQUET=str(self.hist), NUMBA_CACHE_DIR=str(CACHE))
+        self.env["PYTHONUSERBASE"] = (
+            site.getuserbase()
+        )  # HOME is private here, installed packages are not.
+        self.cache = self.state / "bars" / "ncd"
+        self.live = self.state / "bars" / "MNQ_live_1m.parquet"
+
+    def send(self, files, **extra):
+        coded = {
+            k: base64.b64encode(v).decode() if isinstance(v, bytes) else v for k, v in files.items()
+        }
+        (self.remote / "bars").write_text(json.dumps({"files": coded, **extra}))
+
+    def pull_bars(self, code=0):
+        lines = self.invoke("bash", "bars_pull.sh", code=code).splitlines()
+        self.assertEqual(len(lines), 1)
+        return json.loads(lines[0])
+
+
+class BarsPull(BarHarness):
+    EVENING = "MNQ 12-26/20261207.Last.ncd"
+    NEXT = "MNQ 12-26/20261208.Last.ncd"
+
+    def files(self, count=100):
+        return {
+            self.EVENING: encode(bars("2026-12-07 17:01", 120, 26000, 1000)),
+            self.NEXT: encode(bars("2026-12-08 17:01", count, 26000)),
+        }
+
+    def test_pull_validate_stitch_and_repeat(self):
+        self.rows(
+            ("# ssh_alias", "firm", "alias", "bot"), self.ROW, ("chi2", *self.ROW[1:3], "FastFunded50K")
+        )
+        self.send(self.files())
+        first = self.pull_bars()
+        self.assertEqual(
+            first,
+            {"ok": True, "pulled": 2, "skipped": 0, "errors": 0, "bars_through": "2026-12-08T18:40"},
+        )
+        self.assertEqual(len(pd.read_parquet(self.live)), 220)
+        for path in (self.live, self.cache / "MNQ_12-26" / "20261207.Last.ncd"):
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.pull_bars(), {**first, "pulled": 0, "skipped": 2})
+        # Only the first mapped host is asked, with the same hardened options as the log pull.
+        for argv in self.calls():
+            self.assertEqual(argv[:-1], [*SSH_OPTIONS, "chi1"])
+            command, encoded = argv[-1].rsplit(" ", 1)
+            self.assertEqual(
+                command, "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand"
+            )
+            self.assertLess(len(argv[-1]), 8000)
+            script = base64.b64decode(encoded, validate=True).decode("utf-16le")
+            self.assertRegex(script, r"\A& \{\nparam\([\s\S]*\n\} -SinceDate '\d{8}'\Z")
+
+    def test_bad_files_never_replace_good_ones(self):
+        self.rows(self.ROW)
+        evenings = {d: f"MNQ 12-26/202612{d:02d}.Last.ncd" for d in (7, 8, 9, 10)}
+        evenings |= {d: f"MNQ 03-27/202612{d:02d}.Last.ncd" for d in (14, 15, 16)}
+
+        def file(day, count=100):
+            old = day == 7
+            return encode(
+                bars(f"2026-12-{day:02d} 17:01", 120 if old else count, 26000, 1000 if old else 100)
+            )
+
+        good = {name: file(day) for day, name in evenings.items()}
+        self.send(good)
+        self.assertEqual((self.pull_bars()["pulled"], self.pull_bars()["skipped"]), (7, 7))
+        bad = {
+            8: good[evenings[8]][:-1],  # Cut in transit.
+            9: b"\1" * 40,
+            10: file(9, 200),  # Another day.
+            14: "not base64!",
+            15: None,
+            16: file(16, 60),  # Valid but less complete.
+        }
+        self.send({evenings[d]: data for d, data in bad.items()})
+        result = self.pull_bars(code=1)
+        self.assertEqual((result["pulled"], result["skipped"], result["errors"]), (0, 1, 5))
+        self.assertEqual(result["bars_through"], "2026-12-16T18:40")
+        paths = {name: self.cache / name.replace(" ", "_") for name in good}
+        self.assertEqual({name: path.read_bytes() for name, path in paths.items()}, good)
+        # A longer file replaces the cached one, and a good one replaces a copy that went bad.
+        paths[evenings[9]].write_bytes(b"\1" * 40)
+        self.send({evenings[9]: good[evenings[9]], evenings[16]: file(16, 150)})
+        self.assertEqual(
+            self.pull_bars(),
+            {"ok": True, "pulled": 2, "skipped": 0, "errors": 0, "bars_through": "2026-12-16T19:30"},
+        )
+
+    def test_names_cannot_leave_the_cache(self):
+        self.rows(self.ROW)
+        data = self.files()[self.NEXT]
+        names = ["MNQ 12-26/../../x.Last.ncd", "../MNQ 12-26/20261208.Last.ncd", "ES 12-26/20261208.Last.ncd", "MNQ 01-27/20261208.Last.ncd",
+                 "MNQ 12-26/20261208.Last.ncd/x", "MNQ 12-26/20261208.Last.ncd\n", "/MNQ 12-26/20261208.Last.ncd", "MNQ 12-26/20261399.Last.ncd"]  # fmt: skip
+        self.send(
+            {**dict.fromkeys(names, data), "MNQ 12-26/20261212.Last.ncd": b"weekend", self.NEXT: data},
+            unread=2,
+        )
+        result = self.pull_bars(code=1)
+        self.assertEqual(
+            (result["pulled"], result["skipped"], result["errors"]), (1, 1, len(names) + 2)
+        )
+        self.assertEqual([p.name for p in self.cache.rglob("*") if p.is_file()], ["20261208.Last.ncd"])
+
+    def test_failed_replies_keep_the_cached_bars(self):
+        self.rows(self.ROW)
+        self.send(self.files())
+        self.pull_bars()
+        before = self.live.read_bytes()
+        clean = (
+            self.remote / "bars"
+        ).read_text()  # A dropped connection can still deliver a clean reply.
+        for reply, status in ((clean, 255), ("[]", 0), ('{"files":[]}', 0), (clean + " " * 2**24, 0)):
+            (self.remote / "bars").write_text(reply)
+            (self.remote / "bars.status").write_text(str(status))
+            result = self.pull_bars(code=1)
+            self.assertEqual((result["ok"], result["pulled"], result["errors"]), (False, 0, 1))
+            self.assertEqual(result["bars_through"], "2026-12-08T18:40")
+        self.assertEqual(len(self.live.read_bytes()), len(before))
+
+    def test_overlap_failure_keeps_the_previous_series(self):
+        self.rows(self.ROW)
+        self.send(self.files())
+        self.pull_bars()
+        before = self.live.read_bytes()
+        frame = bars("2026-12-07 17:01", 121, 26001, 1000)
+        self.send({self.EVENING: encode(frame)})
+        result = self.pull_bars(code=1)
+        self.assertEqual((result["pulled"], result["errors"], result["bars_through"]), (1, 1, None))
+        self.assertEqual(self.live.read_bytes(), before)
+
+    def test_target_selection(self):
+        self.assertEqual(self.invoke("bash", "bars_pull.sh", code=2), "")
+        self.rows(("-oProxyCommand=true", *self.ROW[1:]))
+        self.assertEqual(self.invoke("bash", "bars_pull.sh", code=2), "")
+        self.assertEqual(self.calls(), [])
+        self.env["ATS_TELEMETRY_SSH_HOST"] = "named"
+        self.send(self.files())
+        self.pull_bars()
+        self.assertEqual([argv[-2] for argv in self.calls()], ["named"])
+
+    def test_missing_package_is_reported(self):
+        self.rows(self.ROW)
+        (self.root / "pandas.py").write_text("raise ImportError('private')")
+        self.env["PYTHONPATH"] = str(self.root)
+        self.assertEqual(self.pull_bars(code=1), {"ok": False, "error": "unavailable"})
+        self.assertEqual(self.calls(), [])
+
+
+@unittest.skipUnless(HAS_MODEL, "backtest model not present")
+class Commands(BarHarness):
+    """The installed scripts in their own processes, from the pull to the daily report."""
+
+    @classmethod
+    def setUpClass(cls):
+        # Compile the model once here, so no child process spends its time limit on that.
+        cfg = {**drift_audit.COMMON, **drift_audit.PRESETS["FastEval50K"]}
+        twin().replay(date.fromisoformat(DAY), cfg, 0, -2000)
+
+    def setUp(self):
+        super().setUp()
+        self.today = datetime.now(schema.CT).date().isoformat()
+        self.snapshots.mkdir()
+
+    def test_audit_command_line(self):
+        self.live.parent.mkdir()
+        market().to_parquet(self.live)
+        log = self.root / "lane-a_v46.log"
+        log.write_text(first_trade())
+        out = self.root / "out" / "drift.json"
+        base = [sys.executable, "-B", "drift_audit.py", "--through", DAY, "--legacy-log", log]
+        doc = json.loads(self.invoke(*base, "--days", "all", "--json", "--write-json", out))
+        self.assertEqual(json.loads(out.read_text()), doc)
+        self.assertEqual(out.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(
+            (doc["summary"]["parity_status"], doc["summary"]["total_model_drift_usd"]), ("OK", 1)
+        )
+        self.assertEqual(doc["bars"]["last_complete_session"], "2026-12-30")
+        # The audit reads the warehouse and never creates one.
+        self.assertFalse(self.db.exists())
+        self.assertIn("| 2026-12-21 | lane-a | VORB | SHORT |", self.invoke(*base, "--markdown"))
+        for bad in (("--days", "0"), ("--days", "x"), ("--through", "today"), ("--json", "--markdown")):
+            self.assertIn(
+                "invalid arguments", self.invoke(sys.executable, "-B", "drift_audit.py", *bad, code=2)
+            )
+        for text in (json.dumps(doc), out.read_text()):
+            for private in (GUID, ORDER, str(self.root), "NT8_STATE", "module"):
+                self.assertNotIn(private, text)
+
+    def sync(self, code=0):
+        self.invoke("bash", "telemetry_sync.sh", code=code)
+        self.assertFalse(list(self.state.glob(".sync.*")))
+        return (self.state / "reports" / f"{self.today}.md").read_text()
+
+    def test_daily_sync_pulls_bars_then_audits(self):
+        self.rows(self.ROW)
+        (self.remote / "reply").write_text(text_log("HOLD: one"))
+        self.send({"MNQ 12-26/20261208.Last.ncd": encode(bars("2026-12-08 17:01", 30, 26000))})
+        (self.snapshots / "lane-a_v46.log").write_text(first_trade().replace(DAY, self.today))
+        report = self.sync()
+        self.assertTrue(self.live.is_file())
+        doc = json.loads((self.state / "drift_latest.json").read_text())
+        self.assertEqual(
+            (doc["scope"]["through"], doc["bars"]["through"]), (self.today, "2026-12-08T17:30")
+        )
+        self.assertEqual([t["status"] for s in doc["sessions"] for t in s["trades"]], ["PENDING"])
+        self.assertIn("**Parity OK** · 0 of", report)
+        self.assertIn("bars through 2026-12-08T17:30", report)
+        self.assertNotIn("Incomplete evidence", report)
+        self.assertEqual(len(self.calls()), 2)
+
+    def test_daily_sync_without_bars(self):
+        self.rows(self.ROW)
+        (self.remote / "reply").write_text(text_log("HOLD: one"))
+        self.env["ATS_TELEMETRY_BARS_PULL"] = "0"
+        self.assertIn("No readable audit", self.sync())
+        self.assertEqual(len(self.calls()), 1)
+        # A failed bar pull leaves the report and its exit code alone.
+        del self.env["ATS_TELEMETRY_BARS_PULL"]
+        (self.remote / "bars.status").write_text("255")
+        self.assertNotIn("Incomplete evidence", self.sync())
+        self.assertEqual(len(self.calls()), 3)
+        # A host that just refused the log pull is not asked again, unless it was named.
+        (self.remote / "reply.status").write_text("255")
+        self.assertIn("Incomplete evidence", self.sync(code=1))
+        self.assertEqual(len(self.calls()), 4)
+        self.env["ATS_TELEMETRY_SSH_HOST"] = "named"
+        self.sync(code=1)
+        self.assertIn("named", [argv[-2] for argv in self.calls()[4:]])
+
+
+# ---------- VPS script and shipped files ----------
+
+
+class VpsBarsScript(BarHarness):
+    SCRIPT = ROOT / "vps_bars_pull.ps1"
+
+    def setUp(self):
+        super().setUp()
+        self.pwsh, self.shell = powershell(self.root)
+        self.shell.update(USERPROFILE=str(self.root / "profile"))
+        self.minute = self.root / "profile/Documents/NinjaTrader 8/db/minute"
+
+    def add(self, name, data=b"x" * 40):
+        path = self.minute / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return path
+
+    def run_script(self, *cases):
+        """Run every case in one PowerShell process. Return (exit code, stdout) pairs."""
+        driver = self.root / "driver.ps1"
+        driver.write_text(
+            """param($Script, $Cases)
+            $stdout = [Console]::OpenStandardOutput()
+            foreach ($case in ([IO.File]::ReadAllText($Cases) | ConvertFrom-Json -AsHashtable)) {
+                & $Script @case
+                $mark = [Text.Encoding]::UTF8.GetBytes("@@$LASTEXITCODE@@")
+                $stdout.Write($mark, 0, $mark.Length)
+            }"""
+        )
+        command = [
+            self.pwsh,
+            "-NoProfile",
+            "-NonInteractive",
+            "-File",
+            driver,
+            self.SCRIPT,
+            self.write_json("cases.json", cases),
+        ]
+        res = subprocess.run(list(map(str, command)), env=self.shell, capture_output=True, timeout=60)
+        self.assertEqual((res.returncode, res.stderr), (0, b""))
+        return [(int(code), out) for out, code in re.findall(rb"(?s)(.*?)@@(\d+)@@", res.stdout)]
+
+    def test_selects_only_dated_quarterly_mnq_files(self):
+        wanted = {f"MNQ 03-27/2026122{i}.Last.ncd": bytes([i]) * (28 + i) for i in range(3)}
+        wanted["MNQ 12-26/20261220.Last.ncd"] = b"old contract" * 3
+        for name, data in wanted.items():
+            self.add(name, data)
+        for name in ("MNQ 01-27", "MNQ 03-27 copy", "ES 03-27", "NQ 03-27", "mnq 06-27"):
+            self.add(name + "/20261221.Last.ncd")
+        for name in (
+            "20261221.Bid.ncd",
+            "20261221.Last.ncd.bak",
+            "x20261221.Last.ncd",
+            "2026122.Last.ncd",
+            "20261219.Last.ncd",
+        ):
+            self.add("MNQ 03-27/" + name)
+        self.add("MNQ 06-27/20261221.Last.ncd", b"x" * 27)
+        self.add("MNQ 09-27/20261221.Last.ncd", b"x" * (512 * 1024 + 1))
+        before = {
+            p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.minute.rglob("*") if p.is_file()
+        }
+        since = {"SinceDate": "20261220"}
+        with (self.minute / "MNQ 03-27/20261222.Last.ncd").open("r+b"):  # NinjaTrader holds it open.
+            results = self.run_script(
+                since,
+                {**since, "MaxFiles": 1},
+                {**since, "MaxTotalBytes": 60},
+                {"SinceDate": "20270101"},
+                {"SinceDate": "2026-12-20"},
+                {"SinceDate": "20261220' -MaxFiles 9 '"},
+                {**since, "MaxFiles": 0},
+                {**since, "NtDir": str(self.root / "none")},
+            )
+        self.assertEqual([code for code, _ in results], [0, 0, 0, 0, 2, 2, 2, 1])
+        replies = [json.loads(out) if out else None for _, out in results]
+        self.assertEqual({k: base64.b64decode(v) for k, v in replies[0]["files"].items()}, wanted)
+        self.assertEqual([list(r) for r in replies[:4]], [["files"]] * 4)
+        newest = ["MNQ 03-27/20261222.Last.ncd"]
+        self.assertEqual(
+            [list(r["files"]) for r in replies[1:4]],
+            [newest, [*newest, "MNQ 03-27/20261221.Last.ncd"], []],
+        )
+        self.assertEqual(replies[4:], [None] * 4)
+        self.assertEqual(
+            before,
+            {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.minute.rglob("*") if p.is_file()},
+        )
+
+    def test_parses_and_survives_the_wrapper(self):
+        self.rows(self.ROW)
+        self.send({})
+        self.pull_bars()
+        sent = self.root / "sent.ps1"
+        sent.write_bytes(
+            base64.b64decode(self.calls()[0][-1].rsplit(" ", 1)[1]).decode("utf-16le").encode()
+        )
+        driver = self.root / "parse.ps1"
+        driver.write_text(
+            """param($Source, $Sent)
+            function Read-Code($Path) {
+                $tokens = $errors = $null
+                [void][Management.Automation.Language.Parser]::ParseFile($Path, [ref]$tokens, [ref]$errors)
+                @{ errors = @($errors).Count; tokens = @($tokens | Where-Object Kind -NotIn Comment, NewLine, EndOfInput) }
+            }
+            $full = Read-Code $Source
+            $wire = Read-Code $Sent
+            # Windows PowerShell 5.1 cannot parse these operators.
+            $newer = 'QuestionMark', 'QuestionQuestion', 'QuestionQuestionEquals', 'QuestionDot', 'QuestionLBracket', 'AndAnd', 'OrOr'
+            @{
+                errors = $full.errors + $wire.errors
+                newer = @($full.tokens | Where-Object { "$($_.Kind)" -in $newer }).Count
+                full = @($full.tokens | ForEach-Object Text)
+                sent = @($wire.tokens | ForEach-Object Text)
+            } | ConvertTo-Json -Compress"""
+        )
+        command = [self.pwsh, "-NoProfile", "-NonInteractive", "-File", driver, self.SCRIPT, sent]
+        res = subprocess.run(list(map(str, command)), env=self.shell, capture_output=True, timeout=60)
+        result = json.loads(res.stdout)
+        self.assertEqual((result["errors"], result["newer"]), (0, 0))
+        self.assertEqual(result["sent"][:-2], ["&", "{", *result["full"], "}"])
+        self.assertEqual(result["sent"][-2], "-SinceDate")
+
+
+class ShippedFiles(unittest.TestCase):
+    def test_vps_script_is_read_only(self):
+        source = (ROOT / "vps_bars_pull.ps1").read_text(encoding="ascii")
+        for part in (
+            "[IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete",
+            "[IO.FileMode]::Open, [IO.FileAccess]::Read, $share",
+            "finally { if ($stream) { $stream.Dispose() } }",
+            "'^MNQ (03|06|09|12)-\\d\\d$'",
+            "'^\\d{8}\\.Last\\.ncd$'",
+            "Join-Path $NtDir 'db\\minute'",
+        ):
+            self.assertIn(part, source)
+        code = re.sub(r"(?s)<#.*?#>", "", source)
+        self.assertNotRegex(
+            code,
+            r"(?i)\b(Set|Add|Out|New|Remove|Move|Copy|Rename|Clear|Start|Stop|Invoke)-\w+|WriteAll|FileMode\]::(?!Open\b)|FileAccess\]::(?!Read\b)|\bReadAll",
+        )
+
+    def test_no_private_values_in_shipped_files(self):
+        """User folders, addresses, account names, GUIDs, hashes and mail names stay out of the code."""
+        private = re.compile(
+            r"/(?:home|Users)/\w|Users\\+\w|(?:\d{1,3}\.){3}\d{1,3}|\b(?:LTE|LTTWB|DEMO|Sim)-?\d|[\w.+-]+@\w+\.\w"
+            r"|[0-9a-f]{8}-[0-9a-f]{4}-|[0-9a-f]{32}"
+        )
+        for name in (
+            "ncd_bars.py",
+            "drift_audit.py",
+            "report.py",
+            "bars_pull.sh",
+            "vps_bars_pull.ps1",
+            "telemetry_sync.sh",
+            "tests/test_drift_audit.py",
+        ):
+            self.assertEqual(private.findall((ROOT / name).read_text()), [], name)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,1165 @@
+#!/usr/bin/env python3
+"""Compare every live fill with the NinjaTrader-verified backtest model on the same MNQ bars."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import math
+import os
+import re
+import statistics
+import sys
+from collections import defaultdict
+from contextlib import closing
+from datetime import date, datetime, time, timedelta, timezone
+from functools import lru_cache
+from pathlib import Path
+
+import schema
+import store
+from ingest import Parser, open_source
+
+DOCUMENT = "telemetry.drift.v1"
+MODEL = "/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot"
+TICK, POINT = 0.25, 2.0  # MNQ price step, and dollars per point for one micro
+TICK_USD = TICK * POINT
+
+# The rest of this block restates twin.py and the four strategy sources. Signal types keep twin.py's
+# numbers, and minutes count from 17:00 CT, so 960 is the bar that closes at 09:00.
+SLOT = {1: "Night", 2: "VORB", 3: "VBreak2"}
+SIDE = {1: "LONG", -1: "SHORT"}
+REASON = {1: "StopLoss", 2: "ProfitTarget", 3: "FPX"}
+SHARE = {1: 0.20, 2: 0.30, 3: 0.20}
+ENTRY = {1: (1, 900), 2: (945, 1050), 3: (1110, 1275)}
+FLAT = {1: 930, 2: 1095, 3: 1290}
+VBREAK2 = {1: (177.0, 457.0), -1: (390.0, 130.0)}
+LAST_CASH, CLOSE = 1320, 1380
+EARLY_CLOSE = (915, 1140, 1155)  # 08:15, 12:00 and 12:15 CT, every scheduled short session since 2019
+HISTORY, RANGES = 120, 20
+PRESETS = {
+    "FastEval50K": dict(sizing="eval", ProfitTarget=3025.0, MaxMicros=40),
+    "FastEval50K_MFFU": dict(sizing="mffu", ProfitTarget=3035.0, MaxMicros=30),
+    "FastFunded50K": dict(sizing="funded", FundedVersion=11, MaxMicros=40),
+    "FastFunded50K_MFFU": dict(sizing="funded", FundedVersion=21, MaxMicros=30),
+}
+COMMON = dict(EnableNight=False, CostPerMicro=2.0, VerifiedFee=0.0, AbandonBelowRoom=300.0)
+FIRM_PASS, STUCK_ROOM = 3000.0, 400.0
+MFFU = dict(risk=0.25, single=0.35, dead=60.0, cap=875.0, stop=650.0, least=150.0, fill=0.65)
+# Risk share of the room before and after the floor locks, then the daily profit cap.
+FUNDED = {10: (0.10, 0.10, 300.0), 11: (0.075, 0.10, 300.0), 21: (0.075, 0.10, 0.0)}
+FUNDED_SINGLE, FUNDED_MARGIN, FLOOR_LOCK = 0.20, 100.0, 100.0
+
+TABLE_ROWS = 100
+LIMITS = ((2.0, "GREEN"), (5.0, "AMBER"), (10.0, "WARN"), (15.0, "PAUSE"))
+MISMATCHES = {
+    "sideMatch": "SIDE_MISMATCH",
+    "barMatch": "ENTRY_BAR_MISMATCH",
+    "qtyMatch": "QTY_MISMATCH",
+    "stopTicksMatch": "STOP_MISMATCH",
+    "targetTicksMatch": "TARGET_MISMATCH",
+}
+
+
+# ---------- model ----------
+
+
+@lru_cache(maxsize=1)
+def load_model():
+    """Import the frozen model by path. Write neither bytecode nor numba caches beside it.
+
+    twin.py edits sys.path and the project root holds another funded.py, so a plain import can
+    silently pick the wrong file.
+    """
+    folder = Path(os.environ.get("ATS_TELEMETRY_MODEL_DIR") or MODEL)
+    os.environ.setdefault("NUMBA_CACHE_DIR", str(store.state_dir() / "cache" / "numba"))
+    path, quiet = list(sys.path), sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    modules = []
+    try:
+        for name in ("twin", "funded"):
+            spec = importlib.util.spec_from_file_location(name, folder / f"{name}.py")
+            sys.modules[name] = module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            modules.append(module)
+    finally:
+        sys.path[:], sys.dont_write_bytecode = path, quiet
+    return modules
+
+
+def matrix(bars):
+    """Session by minute arrays, the same mapping as sig_vorb.raw without its cache file."""
+    import numpy as np
+    import pandas as pd
+
+    from ncd_bars import session_minutes
+
+    day, minute = session_minutes(bars["time"])
+    keep = (minute >= 1) & (minute <= CLOSE) & ((day + 3) % 7 < 5)
+    bars, day, minute = bars[keep], day[keep], minute[keep]
+    days = np.unique(day)
+    row = np.searchsorted(days, day)
+    data = {k: np.full((len(days), CLOSE + 1), np.nan) for k in "OHLC"}
+    for key, column in zip("OHLC", ("open", "high", "low", "close")):
+        data[key][row, minute] = bars[column].to_numpy()
+    volume = np.zeros((len(days), CLOSE + 1))
+    volume[row, minute] = bars["volume"].to_numpy()
+    # VORB's reference bar opens at 23:00 UTC, the first bar in winter and the 61st in summer.
+    evenings = pd.to_datetime(days, unit="D") - pd.Timedelta(hours=6)
+    winter = np.array([t.tz_localize(schema.CT).utcoffset() == timedelta(hours=-6) for t in evenings])
+    return dict(days=days, V=volume, ref=np.where(winter, 1, 61).astype(np.int64), **data)
+
+
+def full_holiday(day):
+    """Weekdays without any equity index session. Every other one should have bars."""
+    from dateutil.easter import easter
+
+    fixed = {("12-25", None), ("01-01", None), ("12-24", 4), ("12-26", 0), ("01-02", 0)}
+    name = day.strftime("%m-%d")
+    return bool({(name, None), (name, day.weekday())} & fixed) or day == easter(day.year) - timedelta(
+        days=2
+    )
+
+
+def size(cfg, kind, side, yard, stop, target, x, floor, today, entries):
+    """Contracts, stop ticks and target ticks the strategy submits, or None when it declines.
+
+    x is the profit used for sizing, today the day's profit so far and entries the slot's trades so
+    far. The arithmetic keeps the order of twin.run, funded.account and the MFFU source.
+    """
+    room, cost = x - floor, cfg["CostPerMicro"]
+    held = max(cost, cfg["VerifiedFee"])  # Live reserves a verified fee above the modeled one.
+    wide = SHARE[kind] * yard
+    if kind == 3:
+        stop, target = VBREAK2[side]
+    elif kind == 1:
+        stop = target = math.inf
+
+    if cfg["sizing"] == "eval":
+        n = min(cfg["MaxMicros"], math.floor(room / (wide * POINT)))
+        if n < 1:
+            return None
+        fees = n * held
+        goal = (cfg["ProfitTarget"] - x + fees) / (n * POINT)
+        ticks = math.floor(min(wide, (room - fees) / (n * POINT)) / TICK + 1e-9)
+        ticks, aim = min(ticks, stop), min(math.ceil(goal / TICK - 1e-9), target)
+        return (int(n), ticks, aim) if ticks >= 2 and aim >= 1 else None
+
+    if cfg["sizing"] == "mffu":
+        ticks = math.floor(min(wide / TICK, stop) + 1e-9)
+        if entries or today >= MFFU["stop"] - 1e-6 or ticks < 2:
+            return None
+        risk = ticks * TICK * POINT
+        n = min(cfg["MaxMicros"], math.floor(MFFU["risk"] * room / risk))
+        if n < 1 and risk <= MFFU["single"] * room:
+            n = 1
+        fit = math.floor((room - MFFU["dead"]) / (risk + held))
+        if fit < 1:
+            return None
+        n, goal = min(n, fit), cfg["ProfitTarget"] - x
+        if goal <= 0:
+            n, goal = 1, 25.0
+        elif MFFU["cap"] - today < goal:
+            goal = MFFU["cap"] - today
+            if goal < MFFU["least"]:
+                return None
+            n = min(n, max(1, math.floor(goal / (MFFU["fill"] * risk))))
+        if n < 1:
+            return None
+        aim = min(math.ceil((goal + n * cost) / (n * POINT) / TICK - 1e-9), target)
+        ticks = math.floor(min(ticks * TICK, (room - n * held) / (n * POINT)) / TICK + 1e-9)
+        return (int(n), ticks, aim) if ticks >= 2 and aim >= 1 else None
+
+    before, after, cap = FUNDED[cfg["FundedVersion"]]
+    ticks = min(math.floor(wide / TICK + 1e-9), stop)
+    if cap and today >= cap or ticks < 1:
+        return None
+    aim = math.ceil(min(2.0 * ticks * TICK, target * TICK) / TICK - 1e-9)
+    risk = ticks * TICK * POINT
+    n = min(cfg["MaxMicros"], math.floor((after if floor >= FLOOR_LOCK else before) * room / risk))
+    # The strategies raise a zero to one micro only while its risk stays within 20% of the room.
+    if n < 1 and risk <= FUNDED_SINGLE * room:
+        n = 1
+    n = min(n, math.floor((room - FUNDED_MARGIN) / (risk + held)))
+    return (int(n), ticks, aim) if n >= 1 else None
+
+
+class Twin:
+    """The real signal generators and exit walk, one session at a time."""
+
+    def __init__(self, bars):
+        import numpy as np
+
+        model, funded = load_model()
+        self.data = data = matrix(bars)
+        self.days = [date(1970, 1, 1) + timedelta(days=int(d)) for d in data["days"]]
+        self.index = {d: i for i, d in enumerate(self.days)}
+        self.yard = model.yard(data).tolist()
+        try:
+            first, signals = model.events(data)
+            self.first, self.signals = first.tolist(), signals.tolist()
+        except IndexError:  # twin.events cannot sort an empty table.
+            self.first, self.signals = [0] * (len(self.days) + 1), []
+        self.walk = funded.walk
+        seen = np.isfinite(data["C"])
+        rows = np.arange(len(self.days))
+        self.last = (CLOSE - np.argmax(seen[:, ::-1], axis=1)).tolist()
+        start = np.isfinite(data["O"][rows, data["ref"]])
+        self.opened = (start & np.isfinite(data["O"][:, 1])).tolist()
+        self.full = np.cumsum(start & seen[:, 931 : LAST_CASH + 1].all(axis=1)).tolist()
+
+    def _whole(self, d):
+        """The cash session has ended. A short session counts once a later one proves it was final."""
+        last = self.last[d]
+        return last >= LAST_CASH or last in EARLY_CLOSE and d + 1 < len(self.days)
+
+    def short(self, day):
+        return self.last[self.index[day]] < LAST_CASH
+
+    def _joined(self, d):
+        """The session before this one is present and whole."""
+        a, b = self.days[d - 1], self.days[d]
+        skipped = (a + timedelta(days=n) for n in range(1, (b - a).days))
+        return self._whole(d - 1) and all(x.weekday() > 4 or full_holiday(x) for x in skipped)
+
+    def coverage(self, day, trades=(), yards=()):
+        """Whether the bars can judge a session. Missing bars must never look like a wrong trade."""
+        d = self.index.get(day)
+        if d is None or not self.opened[d] or not self._whole(d):
+            return "PENDING_BAR_FLUSH"
+        if any(t["exitBar"] > self.last[d] for t in trades):
+            return "PENDING_BAR_FLUSH"
+        # VBreak2 needs the session before. An older gap only shifts the yardstick, so it does no
+        # harm while the live yardstick confirms the model's.
+        if d == 0 or self.full[d - 1] < HISTORY or not self._joined(d):
+            return "INSUFFICIENT_HISTORY"
+        sound = all(self._joined(i) for i in range(max(1, d - RANGES + 1), d))
+        if not sound and not (yards and all(abs(y - self.yard[d]) <= TICK for y in yards)):
+            return "INSUFFICIENT_HISTORY"
+        return "COMPLETE"
+
+    def replay(self, day, cfg, x, floor, live=None):
+        """Model trades of one session from its starting balance, optionally beside the live trades.
+
+        Alone, the model carries its own result and position through the day, exactly like twin.run
+        and funded.chain. Beside live trades it follows the real account between signals: the cash
+        booked so far and the minutes spent in the market. Every fill is then judged on its own
+        decision, and one shifted stop cannot surface as a second, unrelated mismatch. The settings
+        may be a function of the minute, for a strategy restarted during the session.
+        """
+        d = self.index[day]
+        yard, data = self.yard[d], self.data
+        settings = cfg if callable(cfg) else lambda minute: cfg
+        cfg = settings(0)
+        funded = cfg["sizing"] == "funded"
+        rows = self.signals[self.first[d] : self.first[d + 1]]
+        trades, busy, taken = [], 0, set()
+        if not yard > 0 or x - floor < (STUCK_ROOM if funded else cfg["AbandonBelowRoom"]):
+            return trades
+        for i, (_, decided, fill, kind, side, stop, target, _) in enumerate(rows):
+            decided, fill, kind, side = int(decided), int(fill), int(kind), int(side)
+            cfg = settings(decided)
+            slot, (opens, ends) = SLOT[kind], ENTRY[kind]
+            # Strategy 6 rows carry the closing minute of their 59-minute bar in the stop column.
+            if (
+                kind == 1
+                and not cfg["EnableNight"]
+                or not opens <= (stop + 1 if kind == 1 else fill) < ends
+            ):
+                continue
+            pair = None
+            for t in live or ():
+                if (
+                    t["slot"] == slot
+                    and id(t) not in taken
+                    and t["entryBar"]
+                    and abs(t["entryBar"] - fill) <= 1
+                ):
+                    pair = t
+                    break
+            if decided < busy and not pair:
+                continue
+            own = sum(t["slot"] == slot for t in trades)
+            if live is None:
+                booked = real = sum(t["net"] for t in trades)
+            else:
+                done = [t for t in live if t["exitBar"] <= decided]
+                booked = math.fsum(t["netModeledUSD"] or 0.0 for t in done)
+                real = math.fsum(
+                    t["netModeledUSD"] or 0.0 if t["netActualUSD"] is None else t["netActualUSD"]
+                    for t in done
+                )
+                there = sum(t["slot"] == slot and (t["entryBar"] or 0) <= decided for t in live)
+                own = there if pair else max(own, there)
+            now = x + min(booked, real)
+            if now <= floor + 1.0 or not funded and x + real >= cfg.get("PassProfit", FIRM_PASS) - 1e-6:
+                break
+            today = booked if funded else max(booked, real)
+            order = size(cfg, kind, side, yard, stop, target, now, floor, today, own)
+            if order is None:
+                continue
+            n, ticks, aim = order
+            late = FLAT[kind]
+            if kind == 1:  # The next change of side closes the position early.
+                late = min([late, *(int(r[1]) for r in rows[i + 1 :] if r[3] == 1)])
+            bar, price, why = self.walk(
+                data["O"],
+                data["H"],
+                data["L"],
+                data["C"],
+                d,
+                fill,
+                side,
+                ticks * TICK,
+                aim * TICK,
+                late,
+            )
+            entry = float(data["O"][d, fill])
+            fee = n * cfg["CostPerMicro"]
+            trades.append(
+                dict(slot=slot, side=side, qty=n, stop=ticks, target=aim, decided=decided, fill=fill, exitBar=int(bar),
+                     flat=FLAT[kind], signal=float(data["C"][d, decided]), entry=entry, exit=float(price), reason=REASON[int(why)],
+                     fee=fee, net=side * (price - entry) * n * POINT - fee, room=now - floor, live=pair)
+            )  # fmt: skip
+            busy = int(bar)
+            if pair:
+                taken.add(id(pair))
+                busy = pair["exitBar"]
+        return trades
+
+
+# ---------- live evidence ----------
+
+_N = r"(-?\d+(?:\.\d+)?|NaN)"
+_LINE = re.compile(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{1,7}) (.*)")
+_BANNER = re.compile(r"(Fast(?:Eval|Funded)50K(?:_MFFU)?) (v\d+), module ")
+_SETTING = re.compile(
+    r"\b(MaxMicros|ProfitTarget|EnableNight|AbandonBelowRoom|FundedVersion)[ =](True|False|\d+(?:\.\d+)?)"
+)
+_FEE = re.compile(r"\bfees per micro=(\d+(?:\.\d+)?)")
+_SESSION = re.compile(
+    rf"session (\d{{4}}-\d\d-\d\d), confirmed cash {_N}, model {_N}, floor {_N}, room {_N}, daily {_N},"
+)
+_LIVE = re.compile(rf"live on MNQ [\d-]+, start {_N}, yardstick {_N},")
+_SUBMIT = re.compile(
+    rf"submitting (night|open|midday|drill) entry (\S+) side (-?1) qty (\d+) stop {_N} target {_N} ticks,"
+    rf".*? cash {_N}, model {_N}, room {_N}"
+)
+_FILL = re.compile(
+    rf"execution (\S+) order (\S+) (.+?) (?:BuyToCover|SellShort|Buy|Sell) qty (\d+) price {_N}"
+    rf" signal (\S*) +at (\S+) commission "
+)
+_BRACKET = re.compile(rf"order (\S+) (Stop loss|Profit target) \(\S*\) .*? stop {_N} limit {_N} ")
+_BOOKED = re.compile(rf"cash expected {_N} from {_N}, gross {_N}, modeled net {_N},")
+_CLOSED = re.compile(r"closed (?:long|short) \d+ micros, .* on (\d{4}-\d\d-\d\d)$")
+_CASH = re.compile(rf"(?:USD CashValue #\d+|cash confirmed) {_N}")
+_NAME = re.compile(r"([A-Za-z][A-Za-z0-9_-]*?)_(?:v\d+|Fast(?:Eval|Funded)50K(?:_MFFU)?)\.log")
+_WORDS = {"night": "Night", "open": "VORB", "midday": "VBreak2", "drill": "Drill"}
+_EXITS = {
+    "Stop loss": "StopLoss",
+    "Profit target": "ProfitTarget",
+    "Exit on session close": "SessionClose",
+}
+FIRMS = ("lucid", "boxcar", "mffu", "fundednext")
+SETTLE = timedelta(minutes=2)
+
+
+def minute_of(moment, day):
+    """Bar that holds a fill, in minutes after 17:00 CT. A fill on the minute opens the next bar."""
+    start = datetime.combine(day - timedelta(days=1), time(17), schema.CT)
+    return int((moment.astimezone(schema.CT) - start).total_seconds() // 60) + 1
+
+
+def moment_of(day, minute):
+    return datetime.combine(day - timedelta(days=1), time(17), schema.CT) + timedelta(minutes=minute)
+
+
+def session_of(moment):
+    """Trading day that a moment belongs to. Each session starts at 17:00 CT the evening before."""
+    day = (moment.astimezone(schema.CT) + timedelta(hours=7)).date()
+    return day + timedelta(days=max(0, 7 - day.weekday()) if day.weekday() > 4 else 0)
+
+
+def clock(minute):
+    return None if minute is None else f"{(1020 + minute) // 60 % 24:02d}:{(1020 + minute) % 60:02d}"
+
+
+def number(text):
+    value = float(text)
+    return int(value) if value.is_integer() else value
+
+
+def average(fills):
+    return math.fsum(q * p for _, q, p, _ in fills) / sum(q for _, q, _, _ in fills)
+
+
+def close_trade(raw, day, label):
+    """Turn the log lines of one finished round trip into a wire-shaped trade."""
+    entries, exits = raw["entries"], raw["exits"]
+    held = sum(q for _, q, _, _ in entries)
+    if not held or held != sum(q for _, q, _, _ in exits):
+        return None
+    side = raw["side"]
+    paid, got = average(entries), average(exits)
+    prices = [raw["brackets"].get(order) for *_, order in exits]
+    expected = None
+    if None not in prices:
+        expected = math.fsum(q * p for (_, q, _, _), p in zip(exits, prices)) / held
+    gross, modeled = raw["gross"], raw["modeled"]
+    fee = None
+    if raw["cash"] is not None:
+        fee = round(raw["before"] + gross - raw["cash"], 6)
+        # Until all postings arrive the balance does not explain the trade. Leave the fee unknown.
+        if not 0 <= fee <= 10 * held:
+            fee = None
+    first, last = min(entries)[0], max(entries)[0]
+    submitted = raw["submitted"]
+    return {
+        **label, "tradingDate": day, "slot": raw["slot"], "side": SIDE[side],
+        "entrySignal": raw["signal"].split("_")[0], "qtyRequested": raw["qty"], "qtyFilled": held,
+        "fillCount": len(entries), "entrySpanMs": (last - first) / timedelta(milliseconds=1),
+        "signalPrice": None, "avgEntryPrice": paid, "entrySlipTicks": None, "exitReason": raw["reason"],
+        "expectedExitPrice": expected, "avgExitPrice": got,
+        "exitSlipTicks": None if expected is None else side * (expected - got) / TICK,
+        "grossUSD": gross, "actualFeeUSD": fee, "modeledFeeUSD": round(gross - modeled, 6),
+        "netActualUSD": None if fee is None else gross - fee, "netModeledUSD": modeled,
+        "holdSeconds": (max(exits)[0] - first).total_seconds(), "yardstick": raw["yardstick"],
+        "roomBefore": raw["room"], "stopTicks": raw["stop"], "targetTicks": raw["target"],
+        "submitToFillMs": round((first - submitted) / timedelta(milliseconds=1)),
+        "barCloseToFillMs": round((first - submitted.replace(second=0, microsecond=0)) / timedelta(milliseconds=1)),
+        "entry": first, "exit": max(exits)[0], "source": "legacy_log",
+    }  # fmt: skip
+
+
+def read_log(path, firm, alias, bot=None):
+    """Runs with their settings, session balances and finished trades of one plain-text strategy log."""
+    runs, sessions, trades, seen = [], {}, [], None
+    build, session, raw = None, None, None
+
+    def finish():
+        nonlocal raw
+        if raw and raw["day"]:
+            label = {"firm": firm, "alias": alias, "bot": bot, "build": build}
+            trade = close_trade(raw, raw["day"], label)
+            if trade:
+                trades.append(trade)
+        raw = None
+
+    with open_source(path) as stream:
+        written = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, timezone.utc)
+        for line in stream:
+            head = _LINE.match(line.decode("utf-8", "replace").rstrip())
+            if not head:
+                continue
+            text = head[3]
+            seen = datetime.fromisoformat(f"{head[1]}T{head[2]}").replace(tzinfo=schema.CT)
+            if text.startswith("session close enabled="):
+                finish()
+                runs.append({"from": seen, "until": None, "settings": {}})
+                if m := _FEE.search(text):
+                    runs[-1]["settings"]["VerifiedFee"] = float(m[1])
+            elif text.startswith("trading hours ") or "extra settings: " in text:
+                if runs:
+                    runs[-1]["settings"].update(
+                        (k, v == "True" if v in ("True", "False") else number(v))
+                        for k, v in _SETTING.findall(text)
+                    )
+            elif m := _BANNER.match(text):
+                bot, build = m.groups()
+            elif text.startswith("watchdog stopped") and runs:
+                runs[-1]["until"] = seen
+            elif m := _SESSION.match(text):
+                finish()
+                cash, model, floor, _, daily = map(float, m.groups()[1:])
+                session = sessions.setdefault(
+                    m[1], {"x": model - daily, "floor": floor, "yardstick": None}
+                )
+            elif (m := _LIVE.match(text)) and session:
+                session["yardstick"] = session["yardstick"] or float(m[2])
+            elif m := _SUBMIT.match(text):
+                finish()
+                numbers = [float(v) for v in m.groups()[4:]]
+                raw = dict(slot=_WORDS[m[1]], signal=m[2], side=int(m[3]), qty=int(m[4]), stop=numbers[0], target=numbers[1],
+                           before=numbers[2], room=numbers[4], submitted=seen, entries=[], exits=[], brackets={}, ids=set(),
+                           gross=None, modeled=None, cash=None, reason=None, day=None,
+                           yardstick=session and session["yardstick"])  # fmt: skip
+            elif raw is None:
+                continue
+            elif m := _FILL.match(text):
+                execution, order, name, qty, price, signal, at = m.groups()
+                if execution in raw["ids"] or raw["signal"] not in (name, signal):
+                    continue
+                raw["ids"].add(execution)
+                fill = (
+                    datetime.fromisoformat(at).replace(tzinfo=schema.CT),
+                    int(qty),
+                    float(price),
+                    order,
+                )
+                if name == raw["signal"]:
+                    raw["entries"].append(fill)
+                else:
+                    raw["exits"].append(fill)
+                    raw["reason"] = _EXITS.get(name, "FPX")
+            elif m := _BRACKET.match(text):
+                raw["brackets"][m[1]] = float(m[3] if m[2] == "Stop loss" else m[4])
+            elif m := _BOOKED.match(text):
+                raw["gross"], raw["modeled"] = float(m[3]), float(m[4])
+            elif (m := _CLOSED.match(text)) and raw["gross"] is not None:
+                raw["day"] = m[1]
+            elif (m := _CASH.match(text)) and raw["exits"] and seen <= max(raw["exits"])[0] + SETTLE:
+                raw["cash"] = float(m[1])
+        finish()
+    return {
+        "bot": bot,
+        "runs": runs,
+        "sessions": sessions,
+        "trades": trades,
+        "seen": max(written, seen or written),
+    }
+
+
+def tab_rows(path, width):
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return []
+    rows = (line.split("\t") for line in lines if line.strip() and not line.startswith("#"))
+    return [row for row in rows if len(row) == width]
+
+
+def logs(extra):
+    """Every strategy log on this host with its public labels, and whether to rebuild its trades."""
+    root = store.state_dir()
+    pulled = tab_rows(os.environ.get("ATS_TELEMETRY_PULL_MAP") or root / "pull_map.tsv", 4)
+    known = {
+        (root / "snapshots" / f"{alias}_{bot}.log").absolute(): (firm, alias, bot)
+        for _, firm, alias, bot in pulled
+    }
+    for file, firm, alias, bot in tab_rows(
+        os.environ.get("ATS_TELEMETRY_SOURCES") or root / "sources.tsv", 4
+    ):
+        known.setdefault(Path(file).absolute(), (firm, alias, bot))
+    extra = [Path(p).absolute() for p in extra]
+    found = {p.absolute() for p in (root / "snapshots").glob("*.log")}
+    for path in sorted(found | {p for p in known if p.is_file()} | set(extra)):
+        name = _NAME.fullmatch(path.name)
+        plain = name[1] if name else re.sub(r"[^A-Za-z0-9_.-]+", "-", path.stem)[:96] or "log"
+        firm, alias, bot = known.get(path) or (None, plain, None)
+        if firm is None:
+            firm = next((f for f in FIRMS if alias.split("_")[0] == f), None)
+        yield path, firm, alias, bot, path in extra or path.name.endswith("_v46.log")
+
+
+def table(db, kind):
+    keys = store.COLUMNS[kind]
+    for row in db.execute(f"SELECT * FROM {store.TABLES[kind]} ORDER BY ts"):
+        yield {"legacy": row["legacy"], **{k: row[store.snake(k)] for k in keys}}
+
+
+def same_trade(a, b):
+    """One round trip seen in two sources: the same entry minute, give or take one, or equal fills."""
+    if any(a[k] != b[k] for k in ("tradingDate", "alias", "bot", "slot")):
+        return False
+    if a["entryBar"] and b["entryBar"]:
+        gap = abs(a["entryBar"] - b["entryBar"])
+        if gap <= 1 or gap >= 30:  # Slots re-enter on 30-minute bars.
+            return gap <= 1
+    prices = ("avgEntryPrice", "avgExitPrice")
+    return (a["side"], a["qtyFilled"]) == (b["side"], b["qtyFilled"]) and all(
+        abs(a[k] - b[k]) < 1e-6 for k in prices
+    )
+
+
+class Evidence:
+    """Everything the live side recorded, from the warehouse first and plain logs second."""
+
+    def __init__(self, db, extra=()):
+        self.trades, self.incomplete, self.unread = [], 0, 0
+        self.runs, self.starts = defaultdict(list), defaultdict(dict)
+        self.blocked, self.safety, self.eod = defaultdict(list), defaultdict(list), {}
+        self.yards, self.seen, self.sessions = defaultdict(list), {}, {}
+        with db:
+            db.execute("BEGIN")
+            for kind in (
+                "trade_complete",
+                "signal_blocked",
+                "safety_event",
+                "session_start",
+                "session_eod",
+            ):
+                for row in table(db, kind):
+                    self._row(kind, row)
+        for path, firm, alias, bot, rebuild in logs(extra):
+            try:
+                firm, alias = schema.label(firm), schema.label(alias)
+                log = read_log(path, firm, alias, bot)
+            except (OSError, ValueError):
+                self.unread += 1
+                continue
+            who = alias, log["bot"]
+            self._saw(who, log["seen"])
+            self.runs[who] += log["runs"]
+            for day, start in log["sessions"].items():
+                self._session(day, firm, who)
+                self.starts[who].setdefault(day, start)
+                if start["yardstick"]:
+                    self.yards[day, *who].append(start["yardstick"])
+            for trade in log["trades"]:
+                self._trade(trade, rebuild)
+        for runs in self.runs.values():
+            runs.sort(key=lambda r: r["from"])
+        self.trades.sort(key=lambda t: (t["tradingDate"], t["entry"] or t["exit"]))
+
+    def _saw(self, who, moment):
+        self.seen[who] = max(moment, self.seen.get(who, moment))
+
+    def _session(self, day, firm, who):
+        self.sessions[day, *who] = self.sessions.get((day, *who)) or firm
+
+    def _row(self, kind, row):
+        who, day = (row["alias"], row["bot"]), row["tradingDate"]
+        moment = datetime.fromisoformat(row["ts"])
+        self._saw(who, moment)
+        if kind == "trade_complete":
+            if any(
+                row[k] is None for k in ("slot", "side", "qtyFilled", "avgEntryPrice", "avgExitPrice")
+            ):
+                self.incomplete += 1
+                return
+            hold = row["holdSeconds"]
+            # The wire cuts its time to whole seconds. Rounding up keeps an entry that filled just
+            # after a bar closed inside its own bar.
+            entry = None if hold is None else moment + timedelta(seconds=1 - hold)
+            self._trade({**row, "entry": entry, "exit": moment, "source": "telemetry"})
+        elif kind == "safety_event":
+            self.safety[who].append((moment, row["kind"], row["legacy"]))
+            return
+        elif kind == "signal_blocked":
+            if row["legacy"]:  # Plain lines carry the calendar day, which differs in the evening.
+                day = session_of(moment).isoformat()
+            self.blocked[day, *who].append((moment, row))
+        elif kind == "session_eod":
+            self.eod[day, *who] = row
+        self._session(day, row["firm"], who)
+        if row["yardstick"]:
+            self.yards[day, *who].append(row["yardstick"])
+
+    def _trade(self, trade, add=True):
+        """Count a round trip once. A plain log refines a wire trade and adds one only when told to."""
+        day = date.fromisoformat(trade["tradingDate"])
+        trade["entryBar"] = minute_of(trade["entry"], day) if trade["entry"] else None
+        trade["exitBar"] = minute_of(trade["exit"], day)
+        for known in self.trades:
+            if same_trade(known, trade):
+                if trade["source"] == "legacy_log":  # Execution times are exact, wire times derived.
+                    known.update({k: trade[k] for k in ("entry", "exit", "entryBar", "exitBar")})
+                known.update({k: v for k, v in trade.items() if known.get(k) is None})
+                return
+        if add:
+            self.trades.append(trade)
+            self._session(trade["tradingDate"], trade["firm"], (trade["alias"], trade["bot"]))
+
+    def settings(self, who, moment):
+        """Settings in force at one moment, and whether the strategy was running then."""
+        runs = self.runs.get(who, [])
+        run = next((r for r in reversed(runs) if r["from"] <= moment), None)
+        running = not runs or bool(run) and not (run["until"] and run["until"] <= moment)
+        return {
+            **COMMON,
+            **PRESETS[who[1]],
+            **(run or (runs or [{"settings": {}}])[0])["settings"],
+        }, running
+
+    def start(self, day, who, trades):
+        """Profit and floor at the start of a session, and where they came from."""
+        eod, own = self.eod.get((day, *who)), self.starts[who].get(day)
+        if own:
+            return own["x"], own["floor"], "session_log"
+        if eod and None not in (eod["modelProfit"], eod["dayPnl"], eod["floorRel"]):
+            return eod["modelProfit"] - eod["dayPnl"], eod["floorRel"], "session_eod"
+        past = max((k[0] for k in self.eod if k[1:] == who and k[0] < day), default=None)
+        x, floor, source = 0.0, -2000.0, "default"
+        if past:
+            row = self.eod[past, *who]
+            if None not in (row["confirmedProfit"], row["floorRel"]):
+                x = row["confirmedProfit"]
+                floor, source = max(row["floorRel"], min(x - 2000.0, FLOOR_LOCK)), "previous_eod"
+        if (
+            trades
+            and trades[0]["roomBefore"] is not None
+            and abs(x - floor - trades[0]["roomBefore"]) > 0.01
+        ):
+            x, source = trades[0]["roomBefore"] + floor, "first_trade_room"
+        return x, floor, source
+
+    def why_missed(self, day, who, trade):
+        """Recorded reason why live did not take one model trade, or None."""
+        at = moment_of(date.fromisoformat(day), trade["decided"])
+        near = [
+            row["reason"]
+            for moment, row in self.blocked.get((day, *who), ())
+            if abs(moment - at) <= SETTLE
+            and not row["cappedQty"]
+            and row["slot"] in (None, trade["slot"])
+        ]
+        if near:
+            return near[0]
+        if not self.settings(who, at)[1]:
+            return "NotRunning"
+        # A HOLD lasts until the strategy restarts. Plain-text connection lines also print at every
+        # start, so only wire events count as a lost connection.
+        started = [r["from"] for r in self.runs.get(who, ()) if r["from"] <= at]
+        since = max([moment_of(date.fromisoformat(day), 0), *started])
+        state = {}
+        for moment, kind, legacy in self.safety.get(who, ()):
+            if not since <= moment <= at:
+                continue
+            if kind == "RECONNECT":
+                state.pop("DISCONNECT", None)
+            elif kind in ("HOLD", "RECOVERY") or kind == "DISCONNECT" and not legacy:
+                state[kind] = moment
+        return next(iter(state), None)
+
+
+# ---------- comparison ----------
+
+
+def agree(a, b, tolerance=1e-6):
+    return None if a is None or b is None else abs(a - b) <= tolerance
+
+
+def live_fields(t):
+    """What the live side alone can say about a trade, before any model is involved."""
+    side = 1 if t["side"] == "LONG" else -1
+    signal, slip = t["signalPrice"], t["entrySlipTicks"]
+    if slip is None and signal is not None:
+        slip = side * (t["avgEntryPrice"] - signal) / TICK
+    fee, model = t["actualFeeUSD"], t["modeledFeeUSD"]
+    actual, modeled = t["netActualUSD"], t["netModeledUSD"]
+    return {
+        "slot": t["slot"], "side": t["side"], "source": t["source"], "entrySignal": t.get("entrySignal"),
+        "liveEntryTime": t["entry"] and t["entry"].astimezone(schema.CT).isoformat(timespec="milliseconds"),
+        "liveExitTime": t["exit"].astimezone(schema.CT).isoformat(timespec="milliseconds"),
+        "liveQty": t["qtyFilled"], "liveQtyRequested": t["qtyRequested"], "liveFillCount": t["fillCount"],
+        "liveStopTicks": t["stopTicks"], "liveTargetTicks": t["targetTicks"], "liveRoom": t["roomBefore"],
+        "liveAvgEntry": t["avgEntryPrice"], "liveExpectedExit": t["expectedExitPrice"], "liveAvgExit": t["avgExitPrice"],
+        "liveExitReason": t["exitReason"], "liveActualFeeUSD": fee, "liveNetActualUSD": actual, "liveNetModeledUSD": modeled,
+        "submitToFillMs": t.get("submitToFillMs"), "barCloseToFillMs": t.get("barCloseToFillMs"),
+        "entrySlipTicks": slip, "exitSlipTicks": t["exitSlipTicks"],
+        "feeDriftUSD": None if None in (fee, model) else model - fee,
+        "netVsOwnModelUSD": None if None in (actual, modeled) else actual - modeled,
+    }  # fmt: skip
+
+
+def twin_fields(t):
+    return {
+        "slot": t["slot"], "side": SIDE[t["side"]], "twinSide": SIDE[t["side"]], "twinQty": t["qty"],
+        "twinStopTicks": t["stop"], "twinTargetTicks": t["target"], "twinRoom": t["room"],
+        "signalBar": clock(t["decided"]), "signalBarClose": t["signal"], "twinEntryBar": clock(t["fill"]),
+        "twinEntryOpen": t["entry"], "twinExitBar": clock(t["exitBar"]), "twinExitPrice": t["exit"],
+        "twinExitReason": t["reason"], "twinModeledFeeUSD": t["fee"], "twinNetModeledUSD": t["net"],
+    }  # fmt: skip
+
+
+def matched(t, m):
+    """One live trade beside its model trade. Adverse slippage is positive on every leg."""
+    side = 1 if t["side"] == "LONG" else -1
+    qty = t["qtyFilled"]
+    reason = "FPX" if t["exitReason"] == "SessionClose" else t["exitReason"]
+    entry = side * (t["avgEntryPrice"] - m["entry"]) / TICK
+    leave = t["exitSlipTicks"]
+    if t["expectedExitPrice"] is not None:
+        leave = side * (t["expectedExitPrice"] - t["avgExitPrice"]) / TICK
+    entry_usd, exit_usd = entry * TICK_USD * qty, (leave or 0.0) * TICK_USD * qty
+    fee = drift = residual = None
+    if t["actualFeeUSD"] is not None:
+        fee = m["fee"] - t["actualFeeUSD"]
+    if t["netActualUSD"] is not None:
+        drift = t["netActualUSD"] - m["net"]
+    if None not in (fee, drift):
+        residual = drift - (-entry_usd - exit_usd + fee)
+    requested = t["qtyFilled"] if t["qtyRequested"] is None else t["qtyRequested"]
+    row = {
+        **live_fields(t), **twin_fields(m), "status": "MATCHED", "side": t["side"],
+        "sideMatch": side == m["side"], "barMatch": agree(t["entryBar"], m["fill"], 1),
+        "qtyMatch": requested == m["qty"], "stopTicksMatch": agree(t["stopTicks"], m["stop"]),
+        "targetTicksMatch": agree(t["targetTicks"], m["target"]),
+        "exitReasonMatch": reason and reason == m["reason"], "exitBarMatch": agree(t["exitBar"], m["exitBar"], 1),
+        "entryVsNextOpenTicks": entry, "entryVsSignalCloseTicks": side * (t["avgEntryPrice"] - m["signal"]) / TICK,
+        "exitVsExpectedTicks": leave, "exitVsTwinTicks": side * (m["exit"] - t["avgExitPrice"]) / TICK,
+        "totalSlipTicks": entry + (leave or 0.0), "entrySlipUSD": entry_usd, "exitSlipUSD": exit_usd,
+        "feeDriftUSD": fee, "totalModelDriftUSD": drift, "pathResidualUSD": residual,
+    }  # fmt: skip
+    row["pathDivergence"] = row["exitReasonMatch"] is False or row["exitBarMatch"] is False
+    row["flags"] = [flag for key, flag in MISMATCHES.items() if row[key] is False]
+    return row
+
+
+def audit_session(evidence, twin, day, firm, alias, bot):
+    """Every live trade and every model trade of one bot on one trading day."""
+    who, session = (alias, bot), date.fromisoformat(day)
+    trades = [t for t in evidence.trades if (t["tradingDate"], t["alias"], t["bot"]) == (day, *who)]
+    known = bot in PRESETS
+    yards = evidence.yards.get((day, *who), [])
+    status = "PENDING_BAR_FLUSH" if twin is None else twin.coverage(session, trades, yards)
+    result = {
+        "tradingDate": day, "firm": firm, "alias": alias, "bot": bot, "bar_status": status, "twin_audited": False,
+        "settings": None, "start": None, "liveYardstick": None, "twinYardstick": None, "yardstickDiffPts": None,
+        "yardstickMatch": None, "flags": [], "trades": [],
+    }  # fmt: skip
+    if yards:
+        result["liveYardstick"] = yards[0]
+    if known:
+        cfg, _ = evidence.settings(who, moment_of(session, CLOSE))
+        x, floor, source = evidence.start(day, who, trades)
+        result["settings"] = {
+            k: cfg[k]
+            for k in ("MaxMicros", "ProfitTarget", "EnableNight", "CostPerMicro", "FundedVersion")
+            if k in cfg
+        }
+        result["start"] = {"confirmedProfit": x, "floorRel": floor, "room": x - floor, "source": source}
+        known = cfg["sizing"] != "funded" or cfg["FundedVersion"] in FUNDED
+    if not known or status != "COMPLETE":
+        result["trades"] = [{**live_fields(t), "status": "PENDING", "flags": []} for t in trades]
+        if not known:
+            result["bar_status"] = "UNSUPPORTED_BOT"
+        return result
+
+    result["twin_audited"] = True
+    result["twinYardstick"] = yard = twin.yard[twin.index[session]]
+    if yards:
+        gap = max((y - yard for y in yards), key=abs)
+        result["yardstickDiffPts"], result["yardstickMatch"] = gap, abs(gap) <= TICK
+        if not result["yardstickMatch"]:
+            result["flags"].append("YARDSTICK_MISMATCH")
+
+    model = twin.replay(
+        session, lambda m: evidence.settings(who, moment_of(session, m))[0], x, floor, trades
+    )
+    left = [t for t in trades if t["slot"] != "Drill" and not any(m["live"] is t for m in model)]
+    for m in model:
+        if not m["live"]:
+            # Every strategy sits out a short session, but only some of them say so on the wire.
+            m["why"] = evidence.why_missed(day, who, m) or (
+                "ShortenedSession" if twin.short(session) else None
+            )
+        if not m["live"] and m["why"] is None:
+            # A late or early entry in the same slot is still that slot's trade, on the wrong bar.
+            m["live"] = next((t for t in left if t["slot"] == m["slot"]), None)
+            left = [t for t in left if t is not m["live"]]
+    rows = []
+    for m in model:
+        if m["live"]:
+            row = matched(m["live"], m)
+        else:
+            # A position can stay open until its slot ends, so an earlier log cannot prove a miss.
+            stale = (
+                evidence.seen.get(who, moment_of(session, 0)) < moment_of(session, m["flat"]) + SETTLE
+            )
+            status = (
+                "MISSED_BLOCKED" if m["why"] else "PENDING_LIVE_LOG" if stale else "MISSED_UNEXPLAINED"
+            )
+            row = {**twin_fields(m), "status": status, "reason": m["why"], "flags": []}
+            if status == "MISSED_UNEXPLAINED":
+                row["flags"] = [status]
+        rows.append((m["fill"], row))
+    for t in left:
+        rows.append(
+            (
+                t["entryBar"] or t["exitBar"],
+                {**live_fields(t), "status": "PHANTOM_SIGNAL", "flags": ["PHANTOM_SIGNAL"]},
+            )
+        )
+    for t in trades:
+        if t["slot"] == "Drill":  # A drill calibrates fees on purpose. No model signal belongs to it.
+            rows.append(
+                (t["entryBar"] or t["exitBar"], {**live_fields(t), "status": "DRILL", "flags": []})
+            )
+    result["trades"] = [row for _, row in sorted(rows, key=lambda r: r[0])]
+    return result
+
+
+# ---------- summary ----------
+
+
+def mean(rows, key):
+    known = [r[key] for r in rows if r.get(key) is not None]
+    return statistics.fmean(known) if known else None
+
+
+def total(rows, key):
+    known = [r[key] for r in rows if r.get(key) is not None]
+    return math.fsum(known) if known else None
+
+
+def regime(value):
+    """Limits in ticks per round trip from the R173 study. Out of sample breakeven is 17 ticks."""
+    if value is None:
+        return "NO_DATA"
+    return next((name for limit, name in LIMITS if value <= limit), "STOP")
+
+
+def slippage(rows):
+    vorb = [r for r in rows if r["slot"] == "VORB"]
+    result = {
+        "fills": len(rows),
+        "vorb_fills": len(vorb),
+        "mean_vorb_entry_ticks": mean(vorb, "entryVsNextOpenTicks"),
+        "mean_entry_ticks": mean(rows, "entryVsNextOpenTicks"),
+        "mean_exit_ticks": mean(rows, "exitVsExpectedTicks"),
+        "mean_total_ticks": mean(rows, "totalSlipTicks"),
+    }
+    return {
+        **result,
+        "vorb_entry_regime": regime(result["mean_vorb_entry_ticks"]),
+        "overall_slip_regime": regime(result["mean_total_ticks"]),
+    }
+
+
+def summarize(sessions):
+    """Totals for any selection of audited sessions, oldest first."""
+    rows = [t for s in sessions for t in s["trades"]]
+    pairs = [t for t in rows if t["status"] == "MATCHED"]
+    flags = sorted({f for part in (*sessions, *rows) for f in part["flags"]})
+    count = {name: sum(t["status"] == name for t in rows) for name in STATUSES}
+    slip = slippage(pairs)
+    return {
+        "parity_status": "ALERT" if flags else "OK",
+        "flags": flags,
+        "sessions": len(sessions),
+        "audited_sessions": sum(s["twin_audited"] for s in sessions),
+        "counts": count,
+        "path_divergences": sum(t["pathDivergence"] for t in pairs),
+        **slip,
+        "trailing_30": slippage(pairs[-30:]),
+        "total_model_drift_usd": total(pairs, "totalModelDriftUSD"),
+        "fee_drift_usd": total(pairs, "feeDriftUSD"),
+        "entry_slip_usd": total(pairs, "entrySlipUSD"),
+        "exit_slip_usd": total(pairs, "exitSlipUSD"),
+        "path_residual_usd": total(pairs, "pathResidualUSD"),
+    }
+
+
+STATUSES = (
+    "MATCHED",
+    "MISSED_BLOCKED",
+    "MISSED_UNEXPLAINED",
+    "PHANTOM_SIGNAL",
+    "PENDING",
+    "PENDING_LIVE_LOG",
+    "DRILL",
+)
+
+
+def rounded(value):
+    if isinstance(value, dict):
+        return {k: rounded(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [rounded(v) for v in value]
+    return round(value, 6) + 0.0 if isinstance(value, float) else value
+
+
+def audit(db, *, bars=None, days="all", through=None, legacy=()):
+    """The complete document. Bars or a model that cannot be read leave live measurements only."""
+    evidence = Evidence(db, legacy)
+    through = through or datetime.now(schema.CT).date()
+    start = None if days == "all" else through - timedelta(days=int(days) - 1)
+    keys = sorted(
+        (
+            (day, firm, alias, bot)
+            for (day, alias, bot), firm in evidence.sessions.items()
+            if (start is None or day >= start.isoformat()) and day <= through.isoformat()
+        ),
+        key=lambda k: tuple(v or "" for v in k),
+    )
+    twin, coverage, problem = None, None, None
+    if keys and bars and Path(bars).is_file():
+        try:
+            import pandas as pd
+
+            frame = pd.read_parquet(bars, columns=["time", "open", "high", "low", "close", "volume"])
+            twin = Twin(frame)
+            done = [d for i, d in enumerate(twin.days) if twin._whole(i)]
+            coverage = {
+                "from": twin.days[0].isoformat(),
+                "through": frame["time"].max().isoformat(timespec="minutes"),
+                "last_complete_session": done[-1].isoformat() if done else None,
+            }
+        except Exception:
+            twin, problem = None, "MODEL_UNAVAILABLE"
+    sessions = [audit_session(evidence, twin, *key) for key in keys]
+    if problem:
+        for s in sessions:
+            s["bar_status"] = problem
+    return schema.sanitize_obj(
+        rounded(
+            {
+                "schema": DOCUMENT,
+                "generatedUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "scope": {"from": start and start.isoformat(), "through": through.isoformat()},
+                "bars": coverage,
+                "problem": problem,
+                "incomplete_trades": evidence.incomplete,
+                "unread_logs": evidence.unread,
+                "summary": summarize(sessions),
+                "sessions": sessions,
+            }
+        )
+    )
+
+
+# ---------- reading and rendering ----------
+
+
+def select(doc, *, start=None, end=None, firm=None, bot=None):
+    """The same document for a narrower report, with its totals recomputed."""
+    sessions = [
+        s
+        for s in doc["sessions"]
+        if (start is None or s["tradingDate"] >= start.isoformat())
+        and (end is None or s["tradingDate"] <= end.isoformat())
+        and firm in (None, s["firm"])
+        and bot in (None, s["bot"])
+    ]
+    return rounded({**doc, "sessions": sessions, "summary": summarize(sessions)})
+
+
+def load(path):
+    """A stored audit, sanitized again. Anything unreadable counts as no audit."""
+    try:
+        doc = schema.sanitize_obj(schema.strict_json(Path(path).read_text(encoding="utf-8")))
+        if doc["schema"] != DOCUMENT:
+            return None
+        section(select(doc))
+        return doc
+    except Exception:
+        return None
+
+
+def show(value, style="{:,.2f}"):
+    return "—" if value is None else style.format(value)
+
+
+def money(value):
+    return "—" if value is None else f"{'-' if value < 0 else '+'}${abs(value):,.2f}"
+
+
+def verdict(session, row):
+    waiting = {
+        "PENDING_BAR_FLUSH": "waiting for bars",
+        "INSUFFICIENT_HISTORY": "too little bar history",
+        "MODEL_UNAVAILABLE": "model unavailable",
+        "UNSUPPORTED_BOT": "no model for this bot",
+    }
+    names = {
+        "PENDING": waiting.get(session["bar_status"]),
+        "PENDING_LIVE_LOG": "waiting for live log",
+        "MISSED_BLOCKED": f"missed, {row.get('reason')}",
+        "MISSED_UNEXPLAINED": "**MISSED**",
+        "PHANTOM_SIGNAL": "**PHANTOM**",
+        "DRILL": "drill",
+    }
+    if row["status"] != "MATCHED":
+        return names[row["status"]]
+    text = ", ".join(f"**{f.removesuffix('_MISMATCH')}**" for f in row["flags"]) or "OK"
+    return text + (", path" if row["pathDivergence"] else "")
+
+
+def section(doc):
+    """Markdown lines shared by the daily report and --markdown."""
+    s, bars = doc["summary"], doc["bars"] or {}
+    n, tail = s["counts"], s["trailing_30"]
+    ticks = "{:+.2f}"
+    waiting = n["PENDING"] + n["PENDING_LIVE_LOG"]
+    lines = [
+        f"**Parity {s['parity_status']}** · {s['audited_sessions']} of {s['sessions']} sessions audited through {doc['scope']['through']} · bars through {bars.get('through') or '—'}",
+        "",
+        f"- Matched {n['MATCHED']} · missed {n['MISSED_BLOCKED']} for a known reason, {n['MISSED_UNEXPLAINED']} unexplained · phantom {n['PHANTOM_SIGNAL']} · waiting for evidence {waiting}",
+        f"- VORB entry **{s['vorb_entry_regime']}** · mean {show(s['mean_vorb_entry_ticks'], ticks)} ticks on {s['vorb_fills']} fills · last 30 fills {tail['vorb_entry_regime']}",
+        f"- Round trip **{s['overall_slip_regime']}** · mean {show(s['mean_total_ticks'], ticks)} ticks · entry against next open {show(s['mean_entry_ticks'], ticks)} · exit against expected {show(s['mean_exit_ticks'], ticks)} · last 30 fills {tail['overall_slip_regime']}",
+        f"- Live less model {money(s['total_model_drift_usd'])} · fees {money(s['fee_drift_usd'])} · entry slippage {money(s['entry_slip_usd'] and -s['entry_slip_usd'])} · exit slippage {money(s['exit_slip_usd'] and -s['exit_slip_usd'])} · path {money(s['path_residual_usd'])}",
+    ]
+    if s["flags"]:
+        lines.append(f"- Flags {', '.join(s['flags'])}")
+    if doc["incomplete_trades"] or doc["unread_logs"]:
+        lines.append(
+            f"- Left out {doc['incomplete_trades']} live trades without prices and {doc['unread_logs']} unreadable logs"
+        )
+    if doc["problem"]:
+        lines.append("- The bar file or the model could not be read. Rows show live measurements only.")
+    for x in doc["sessions"]:
+        if x["yardstickMatch"] is False:
+            lines.append(
+                f"- {x['tradingDate']} {x['alias']} yardstick live {show(x['liveYardstick'])}, model {show(x['twinYardstick'])}"
+            )
+    rows = [(x, t) for x in doc["sessions"] for t in x["trades"]]
+    older = max(0, len(rows) - TABLE_ROWS)
+    if rows:
+        lines += [
+            "",
+            "Live / model. SlipT is ticks, positive when adverse."
+            + f" The JSON holds {older} older rows." * bool(older),
+            "",
+            "| Date | Alias | Slot | Side | Qty (L/M) | Entry (Live / TwinOpen / SlipT) | Exit (Live / Twin / SlipT / Reason) | Fee (L/M) | Net (L/M) | Drift$ | Parity |",
+            "|---|---|---|---|---:|---:|---:|---:|---:|---:|---|",
+        ]
+    for x, t in rows[older:]:
+        g = t.get
+        slip = g("entryVsNextOpenTicks", g("entrySlipTicks"))
+        leave = g("exitVsExpectedTicks", g("exitSlipTicks"))
+        reasons = (
+            "/".join(dict.fromkeys(r for r in (g("liveExitReason"), g("twinExitReason")) if r)) or "—"
+        )
+        lines.append(
+            f"| {x['tradingDate']} | {x['alias']} | {t['slot']} | {t['side']} | {g('liveQty') or '—'} / {g('twinQty') or '—'} "
+            f"| {show(g('liveAvgEntry'))} / {show(g('twinEntryOpen'))} / {show(slip, ticks)} "
+            f"| {show(g('liveAvgExit'))} / {show(g('twinExitPrice'))} / {show(leave, ticks)} / {reasons} "
+            f"| {show(g('liveActualFeeUSD'))} / {show(g('twinModeledFeeUSD'))} "
+            f"| {show(g('liveNetActualUSD'))} / {show(g('twinNetModeledUSD'))} "
+            f"| {money(g('totalModelDriftUSD', g('netVsOwnModelUSD')))} | {verdict(x, t)} |"
+        )
+    return lines
+
+
+def window(value):
+    if value != "all" and not (value.isdecimal() and 0 < int(value) <= 36500):
+        raise ValueError("invalid window")
+    return value
+
+
+def main(argv=None):
+    os.umask(0o077)
+    parser = Parser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--days", type=window, default="30")
+    parser.add_argument("--through", type=date.fromisoformat)
+    parser.add_argument("--bars", type=Path, default=store.state_dir() / "bars" / "MNQ_live_1m.parquet")
+    parser.add_argument(
+        "--legacy-log", type=Path, nargs="+", action="extend", default=[], metavar="PATH"
+    )
+    parser.add_argument("--write-json", type=Path, metavar="PATH")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--markdown", action="store_true", help="default")
+    args = parser.parse_args(argv)
+    try:
+        with closing(store.connect(readonly=True)) as db:
+            doc = audit(
+                db, bars=args.bars, days=args.days, through=args.through, legacy=args.legacy_log
+            )
+        text = json.dumps(doc, sort_keys=True, allow_nan=False)
+        if args.write_json:
+            store.write_private(args.write_json, text.encode() + b"\n")
+        if args.json:
+            print(text)
+        else:
+            print(schema.sanitize_text("\n".join(["# Model drift", "", *section(doc)])))
+        return 0
+    except Exception:
+        # Library messages can contain private paths.
+        print('{"error":"drift audit unavailable"}', file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline user service. Only the optional SSH log pull and ops sample perform network I/O.
+# Offline user service. Only the optional SSH log pull, bar pull and ops sample perform network I/O.
 set -eu
 # Shell diagnostics can contain private source paths. CLI summaries carry error counts.
 exec 2>/dev/null
@@ -17,10 +17,24 @@ ingest_source() {
 }
 # Refresh remote snapshots first. An unreachable host never stops local evidence or the report.
 pull_map="${ATS_TELEMETRY_PULL_MAP:-$ATS_TELEMETRY_DIR/pull_map.tsv}"
+bars_host="${ATS_TELEMETRY_SSH_HOST:-}"
 if [[ -f "$pull_map" ]]; then
-    bash log_pull.sh || errors=1
+    pulled=$(bash log_pull.sh) || errors=1
+    [[ -z "$pulled" ]] || printf '%s\n' "$pulled"
+    if [[ -z "$bars_host" ]]; then
+        # Bars come from the first mapped host. Do not ask again right after SSH failed there.
+        IFS=$'\t' read -r bars_host _ alias bot < <(grep -vE '^[[:space:]]*(#|$)' "$pull_map") || :
+        if grep -qF "{\"alias\":\"$alias\",\"bot\":\"$bot\",\"error\":\"pull failed\",\"status\":255}" <<< "$pulled"; then
+            bars_host=
+        fi
+    fi
 elif [[ -n "${ATS_TELEMETRY_PULL_MAP:-}" ]]; then
     errors=1
+fi
+# The service stops after 10 minutes, so a slow log pull skips the bars. Cached bars stay in use and
+# the audit names the day they end, so a failure here does not mark the evidence as incomplete.
+if [[ "${ATS_TELEMETRY_BARS_PULL:-1}" != 0 && -n "$bars_host" ]] && (( SECONDS < 300 )); then
+    bash bars_pull.sh || :
 fi
 sources="${ATS_TELEMETRY_SOURCES:-$ATS_TELEMETRY_DIR/sources.tsv}"
 if [[ -f "$sources" ]]; then
@@ -60,6 +74,14 @@ if [[ -n "${ATS_TELEMETRY_SSH_HOST:-}" ]]; then
     else
         errors=1
     fi
+fi
+# Compare fills with the backtest model. Without a result the report shows the previous audit date.
+legacy=("$ATS_TELEMETRY_DIR"/snapshots/*_v46.log)
+if [[ -f "$ATS_TELEMETRY_DIR/bars/MNQ_live_1m.parquet" || -f "${legacy[0]}" ]]; then
+    # The first run compiles the model, slowly on a busy host. It may use what is left of the 10 minutes.
+    limit=$((560 - SECONDS))
+    timeout -k 5 "$((limit > 60 ? limit : 60))" python3 -B drift_audit.py --days "${ATS_TELEMETRY_DAYS:-30}" --through "$day" \
+        --write-json "$ATS_TELEMETRY_DIR/drift_latest.json" >/dev/null || :
 fi
 if python3 -B report.py --through "$day" --days "${ATS_TELEMETRY_DAYS:-30}" \
     --tick-usd "${ATS_TELEMETRY_TICK_USD:-0.50}" --win-rate-floor "${ATS_TELEMETRY_WIN_FLOOR:-0.50}" > "$scratch/report.md"; then

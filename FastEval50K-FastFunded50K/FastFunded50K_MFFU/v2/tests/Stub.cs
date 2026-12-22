@@ -28,8 +28,12 @@ namespace NinjaTrader.NinjaScript.DrawingTools
 {
     public static class Draw
     {
+        public static int Texts;
+        public static Action OnText;
         public static void TextFixed(object x, string id, string txt, object y)
         {
+            OnText?.Invoke();
+            ++Texts;
         }
     }
 }
@@ -137,7 +141,8 @@ namespace NinjaTrader.Cbi
         Connected,
         Disconnected,
         Connecting,
-        ConnectionLost
+        ConnectionLost,
+        Disconnecting
     }
 
     public enum Currency
