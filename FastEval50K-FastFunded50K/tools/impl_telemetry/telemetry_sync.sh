@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline user service. Only the optional SSH sample performs network I/O.
+# Offline user service. Only the optional SSH log pull and ops sample perform network I/O.
 set -eu
 # Shell diagnostics can contain private source paths. CLI summaries carry error counts.
 exec 2>/dev/null
@@ -15,6 +15,13 @@ ingest_source() {
         errors=1
     fi
 }
+# Refresh remote snapshots first. An unreachable host never stops local evidence or the report.
+pull_map="${ATS_TELEMETRY_PULL_MAP:-$ATS_TELEMETRY_DIR/pull_map.tsv}"
+if [[ -f "$pull_map" ]]; then
+    bash log_pull.sh || errors=1
+elif [[ -n "${ATS_TELEMETRY_PULL_MAP:-}" ]]; then
+    errors=1
+fi
 sources="${ATS_TELEMETRY_SOURCES:-$ATS_TELEMETRY_DIR/sources.tsv}"
 if [[ -f "$sources" ]]; then
     while IFS=$'\t' read -r file firm alias bot extra || [[ -n "$file" ]]; do

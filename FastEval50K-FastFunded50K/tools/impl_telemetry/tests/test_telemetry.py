@@ -122,7 +122,9 @@ def private_tokens():
     ]
 
 
-class Suite(unittest.TestCase):
+class Harness(unittest.TestCase):
+    """Private temporary state and CLI helpers, shared with test_log_pull.py."""
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory(dir=ROOT)
         self.addCleanup(temp.cleanup)
@@ -166,6 +168,8 @@ class Suite(unittest.TestCase):
         path.write_text(json.dumps(data))
         return path
 
+
+class Suite(Harness):
     def test_empty_is_read_only(self):
         self.assertFalse(self.report()["performance"]["trades"])
         self.assertIn("NO_TRADES", self.report(md=True))

@@ -44,9 +44,31 @@ TELEMETRY_V1 {"event":"safety_event","ts":"2026-12-21T14:37:00.0000000Z","tradin
 | slot | `VORB`, `VBreak2`, `Night`, `Drill` |
 | side | `LONG`, `SHORT` |
 | exitReason | `StopLoss`, `ProfitTarget`, `FPX`, `NewsFlatten`, `SessionClose` |
-| reason | `DailyTargetCap`, `DailyEntryStop`, `MaxEntriesPerSlot`, `MaxMicrosCap`, `AbandonBelowRoom`, `NewsBlackout`, `ShortenedSession`, `ActiveContractFalse`, `FloorCap`, `DrillOnly`, `NightDisabled`, `HoldActive`, `Other` |
+| reason | `DailyTargetCap`, `DailyEntryStop`, `DailyCap`, `DailyLossCap`, `MaxEntriesPerSlot`, `MaxMicrosCap`, `AbandonBelowRoom`, `NewsBlackout`, `ShortenedSession`, `ActiveContractFalse`, `FloorCap`, `DrillOnly`, `NightDisabled`, `HoldActive`, `EntryCutoff`, `Reserved`, `Unreconciled`, `ProfitTarget`, `SizingUnavailable`, `Other` |
 | kind | `HOLD`, `RECOVERY`, `DISCONNECT`, `RECONNECT`, `WATCHDOG_STALE`, `NEWS_FLATTEN`, `MANUAL_SWITCH` |
 
 ## Reader compatibility
 
-The importer tolerates a log prefix, UTF-8 BOM, CRLF, different JSON whitespace or property order, one to seven fractional digits or whole seconds, explicit UTC offsets, and `type` or `eventType` as unambiguous discriminator aliases. It drops unknown fields. A supplied `schema` must equal `telemetry.v1`. These concessions do not change the emitter contract. The warehouse JSONL is a sanitized projection with added metadata and normalized types. It is separate from the line protocol.
+The importer tolerates a log prefix, UTF-8 BOM, CRLF, different JSON whitespace or property order, one to seven fractional digits or whole seconds, explicit UTC offsets, and `type` or `eventType` as unambiguous discriminator aliases. It drops unknown fields. A supplied `schema` must equal `telemetry.v1`, and a supplied `v` must be the integer 1. These concessions do not change the emitter contract. The warehouse JSONL is a sanitized projection with added metadata and normalized types. It is separate from the line protocol.
+
+v47 and v8 write `null` for a measurement they could not observe. The reader stores these as unknown and rejects any other null.
+
+| Event | Fields that may be null |
+|---|---|
+| signal_blocked | `signalPrice`, `yardstick`, `intendedQty` |
+| trade_complete | `signalPrice`, `entrySlipTicks`, `holdSeconds`, `yardstick`, `expectedExitPrice`, `exitSlipTicks`, `actualFeeUSD`, `netActualUSD`, `driftUSD` |
+| session_eod | `yardstick`, `roomStart`, `orWidthPts` |
+
+The `trade_complete` fields from `expectedExitPrice` on and all `session_eod` fields in this table may also be absent. An `actualFeeUSD` of -1 means the fee is unknown.
+
+On disk the strategies place a diagnostic phrase between the timestamp and the marker. The reader accepts any phrase. Current builds use the following three.
+
+```text
+2026-12-21 08:30:01.000 no entry: CT session awaiting validation, TELEMETRY_V1 {"v":1,"event":"session_eod",...}
+2026-12-21 08:35:01.000 signal skipped, TELEMETRY_V1 {"v":1,"event":"signal_blocked",...}
+2026-12-21 08:40:01.000 waiting: TELEMETRY_V1 {"v":1,"event":"trade_complete",...}
+```
+
+## Masked transport
+
+`log_pull.sh` reads these logs from the VPS after `vps_log_pull.ps1` has masked them. The JSON payload never changes, because it holds only fixed codes and numbers. Keep it that way. A payload with an account name, path or address would arrive altered or be refused. The placeholders `LIVE`, `NT8_STATE`, `[PATH]`, `[IP]`, `[ID]` and `[USER]` are reserved for masking. The [README](README.md) lists what each one replaces.

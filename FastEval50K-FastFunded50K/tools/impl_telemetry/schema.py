@@ -49,6 +49,11 @@ OPTIONAL_WIRE = {
     },
     "session_eod": {"orWidthPts", "yardstick", "roomStart"},
 }
+# The key must be present. v47 and v8 write null when they could not observe the value.
+NULLABLE_WIRE = {
+    "signal_blocked": {"signalPrice", "yardstick", "intendedQty"},
+    "trade_complete": {"signalPrice", "entrySlipTicks", "holdSeconds", "yardstick"},
+}
 KINDS = (
     "HOLD",
     "RECOVERY",
@@ -122,6 +127,32 @@ _PRIVATE = re.compile(
 _KEY = re.compile(
     r"(?i)account|username|^user$|login|password|passwd|secret|token|orderflox|credential|authorization|apikey|privatekey|licensekey|mvid|pin$|^ip(?:address)?$|hostname|userprofile"
 )
+
+
+# vps_log_pull.ps1 masks every form below at the source, so a match means the masking failed.
+_UNMASKED = re.compile(
+    r"""(?x)
+    (?i:(?<![a-z0-9])(?:LT[a-z0-9]{6,}|LTE\w+|SIM\d+)|LTTWB[a-z0-9]+|DEMO\d+) | LT[A-Z0-9]{6,} |
+    (?i:[a-z]:[\\/]|[\\/](?:users|home)[\\/]) | \\\\[^\\/:*?"<>|\r\n]+[\\/] |
+    (?:\d{1,3}\.){3}\d{1,3} |
+    (?i:(?<![\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:)*[0-9a-f]{0,4}::)) |
+    (?i:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|[0-9a-f]{64}) | [\w.+-]@[\w.-] |
+    # Positions that always hold an identity, whatever format a firm uses for account names.
+    (?m:^\S+\ \S+\ startup\ (?!LIVE\ MNQ\ ).+\ MNQ\ ) |
+    Simulation\ drills\ enabled\ on\ (?!LIVE\ at\ ) | NT8_STATE\\(?!LIVE\b)
+    """
+)
+_BINARY = re.compile(r"[^\t\r\n\x20-\x7e\xa0-\U0010ffff]")
+
+
+def guard_log(raw: bytes) -> bytes:
+    """Return a pulled log unchanged if it is whole, masked UTF-8 text. Errors never quote it."""
+    text = raw.decode("utf-8")
+    if not text.endswith("\n") or _BINARY.search(text):
+        raise ValueError("incomplete or binary log")
+    if _UNMASKED.search(text):
+        raise ValueError("unmasked log")
+    return raw
 
 
 def sanitize_text(value: str) -> str:
@@ -227,6 +258,7 @@ def validate(event, *, legacy=False):
     for key in ("firm", "alias", "bot", "build"):
         clean[key] = label(event.get(key))
     optional = OPTIONAL_WIRE.get(kind, set())
+    nullable = set() if legacy else NULLABLE_WIRE.get(kind, set())
     if kind in WIRE and not legacy:
         if not event.get("bot") or not event.get("build") or any(
             key not in event for key in fields if key not in optional
@@ -238,7 +270,10 @@ def validate(event, *, legacy=False):
             # Stage 2 unverified calibration trades emit -1 for unknown fee; store as unknown (NULL).
             val = None
         if val is None:
-            if kind in WIRE and not legacy and key not in optional:
+            if key in nullable:
+                # Keep the key, because store.insert validates the projection again.
+                clean[key] = None
+            elif kind in WIRE and not legacy and key not in optional:
                 raise ValueError("null wire field")
             continue
         if key in clean:
@@ -361,6 +396,12 @@ def legacy_timestamp(line, day=None):
     )
 
 
+# Each normal start, entry and exit names the recovery record. Only required=True needs attention.
+_ROUTINE_RECOVERY = re.compile(
+    r"\bRECOVERY (?:REQUIRED=FALSE|MARKER INSTALLED|MARKER CLEARED, STATUS)\b.*"
+)
+
+
 def _pick(line, items):
     return next((s for s in items if re.search(r"(?i)(?<![a-z])" + s + "(?![a-z])", line)), None)
 
@@ -437,6 +478,7 @@ def parse_legacy(raw, context):
     line = re.sub(r"(?i)\bcashExpected[ _-]+net", "cashExpectedNet", line)
     line = re.sub(r"(?i)\b(stop|profit)[ _-]+(loss|target)\b", r"\1\2", line)
     upper = line.upper()
+    alert = _ROUTINE_RECOVERY.sub("", upper)
     fields = {}
     for match in _PAIR.finditer(line):
         name = next(key for key in _METRICS if match[key])
@@ -497,12 +539,12 @@ def parse_legacy(raw, context):
         kind = "ACTIVE_CONTRACT"
         fields["contractMonth"] = f"{match[1]}-{match[2]}"
     elif re.search(
-        r"\b(?:HOLD(?:[ _-](?:CLEARED|RELEASED|OFF|END))|RECOVER(?:Y|ED)|RESUME[D]?)\b", upper
+        r"\b(?:HOLD(?:[ _-](?:CLEARED|RELEASED|OFF|END))|RECOVER(?:Y|ED)|RESUME[D]?)\b", alert
     ):
         event, kind = "safety_event", "RECOVERY"
     elif match := re.search(
         r"(?<![A-Z])(?:HOLD|DISCONNECT(?:ED)?|RECONNECT(?:ED)?|NEWS[ _]FLATTEN|MANUAL[ _]SWITCH)(?![A-Z])",
-        upper,
+        alert,
     ):
         event, kind = "safety_event", match[0].replace(" ", "_").removesuffix("ED")
     elif "CASH" in upper and "netActualUSD" in fields:

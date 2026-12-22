@@ -1,10 +1,10 @@
 # ATS offline telemetry
 
-This directory contains an independent Linux reader, private SQLite warehouse, JSONL mirror, optional read-only Windows inventory and a daily Markdown scorecard. It uses Python 3.11+ with SQLite and the America/Chicago time zone database, Bash and standard Linux utilities. The optional VPS probe uses OpenSSH and Windows PowerShell. There are no Python packages to install.
+This directory contains an independent Linux reader, private SQLite warehouse, JSONL mirror, optional masked log pull and read-only Windows inventory over SSH, and a daily Markdown scorecard. It uses Python 3.11+ with SQLite and the America/Chicago time zone database, Bash and standard Linux utilities. The optional VPS scripts use OpenSSH and Windows PowerShell. There are no Python packages to install.
 
 ## Isolation and privacy
 
-Run after the close against **local copies of completed evidence**. Never call this suite from NinjaTrader or a watcher. No trade, safety rule, poll or lock depends on the reader. Ingestion opens regular source files read-only, takes no source locks, never follows a final file symlink and reads at most the size seen at open. Only the telemetry database and mirror coordinate writers. Neither the sync nor its service installs hooks, copies remote logs, updates other units, controls a process, invokes a broker API or writes a watcher directory. SSH is disabled unless explicitly configured.
+Run after the close against **local copies of completed evidence**. Never call this suite from NinjaTrader or a watcher. No trade, safety rule, poll or lock depends on the reader. Ingestion opens regular source files read-only, takes no source locks, never follows a final file symlink and reads at most the size seen at open. Only the telemetry database and mirror coordinate writers. Neither the sync nor its service installs hooks, updates other units, controls a process, invokes a broker API or writes a watcher directory. SSH is disabled unless explicitly configured. A configured log pull stores only text that was masked on the VPS and passed a second check here.
 
 Use a dedicated local state directory with owner-only access. The default is `~/.local/state/ats_telemetry`. Set `ATS_TELEMETRY_DIR` to override it. Keep it separate from every source. The CLI uses a private umask. Report stdout inherits the caller's redirection permissions. Never pass identifying values as labels, references or free text. Use stable public labels such as `lane-a`, independent of account names. Ensure one source maps to one firm and alias. Labels are case sensitive.
 
@@ -43,7 +43,7 @@ Supply a public firm label such as `lucid`, `boxcar`, `mffu` or `fundednext`, al
 
 - The wire contract uses explicit offset-aware timestamps and a strategy trading date. Keep the CLI alias consistent with wire completions. The wire bot, build and alias take precedence where present.
 - Plain logs accept timestamped messages like the following synthetic examples. Local timestamps use Chicago time. Formats include ISO, slash dates, compact calendar dates, optional square brackets and fractional seconds. Use `--trading-date YYYY-MM-DD` for a clock-only single-session log or an overnight assignment. A line's explicit trading date wins. Supply `--build` for known legacy release labels.
-- Trade markers and labeled P&L, quantities, fees and modeled net values create partial rows. Unknown measurements remain null. Cash expectations, standalone execution fees, active contract state, range, yardstick and watchdog start/stop entries stay in `legacy_observations`. HOLDs, recoveries, stale events, disconnects and reconnects enter `safety_events`. Legacy `fDayCap` maps to DailyTargetCap and MaxMicros to MaxMicrosCap. No heuristic joins standalone fees or cash to a nearby trade. Validate recognition against a sanitized sample of each actual build before assuming full coverage.
+- Trade markers and labeled P&L, quantities, fees and modeled net values create partial rows. Unknown measurements remain null. Cash expectations, standalone execution fees, active contract state, range, yardstick and watchdog start/stop entries stay in `legacy_observations`. HOLDs, recoveries, stale events, disconnects and reconnects enter `safety_events`. Legacy `fDayCap` maps to DailyTargetCap and MaxMicros to MaxMicrosCap. Routine mentions of the recovery record at a normal start, entry or exit are ignored. No heuristic joins standalone fees or cash to a nearby trade. Validate recognition against a sanitized sample of each actual build before assuming full coverage.
 - Fleet recursively selects `summary.json`. Live Watch selects a directory's summary when present, otherwise files named for evidence, health, checks, watcher, status, results, snapshots, summaries or probes, and JSON directly under checks or evidence. Use a dedicated evidence tree to avoid unrelated files. Common snake_case and camelCase spellings, nested health/metrics, account lists, results, account-keyed maps and alias-tagged checks are supported. Explicit aliases are preferred. Private map keys are discarded. Missing aliases in multi-member summaries use a row ordinal. Keep their order stable.
 - Ops accepts one object or a list. Public fields include `ts`, `tradingDate`, `firm`, `bot`, `alias`, `sshRttMs`, `ntpOffsetMs`, `ntPid`, `ntSessionId`, `ntCpuSec`, `ntWorkingSetMB`, `sshdStatus`, `updateStatus`, `pendingReboot`, `diskFreeGB`, `connected`, `openOrders`, `openPositions`, `watcherLatencyMs`, `stale` and `status`. Include a stable timestamp on every check. Missing snapshot times fall back to file modification time, so copied timestamp-free evidence can look new. Dates default to Chicago calendar dates.
 
@@ -61,7 +61,7 @@ Supply a public firm label such as `lucid`, `boxcar`, `mffu` or `fundednext`, al
 
 ## Persistence and recovery
 
-`telemetry.db` uses WAL and full synchronous commits. The `events` registry has a unique SHA-256 hash of canonical sanitized event JSON including source dimensions and normalized UTC time. Normalized tables are `trades`, `blocked_signals`, `sessions`, `safety_events`, `ops_health`, `prop_ledger`, `legacy_observations`, `session_starts`, `signal_evals`, `order_submits` and `fills`. Their indexed dimensions are trading date, firm and bot. `ingested_sources` tracks offsets, verified prefix hashes and context hashes. An unchanged prefix skips parsing older lines. Truncation or replacement forces replay. Keep labels stable across retries. Content deduplication cannot distinguish two identical records or reconcile a wire completion with a separate legacy representation of it.
+`telemetry.db` uses WAL and full synchronous commits. The `events` registry has a unique SHA-256 hash of canonical sanitized event JSON including source dimensions and normalized UTC time. Normalized tables are `trades`, `blocked_signals`, `sessions`, `safety_events`, `ops_health`, `prop_ledger`, `legacy_observations`, `session_starts`, `signal_evals`, `order_submits` and `fills`. Their indexed dimensions are trading date, firm and bot. `ingested_sources` tracks offsets, verified prefix hashes and context hashes. An unchanged prefix skips parsing older lines. Truncation or replacement forces replay. Keep labels stable across retries. Content deduplication cannot distinguish two identical records or reconcile a wire completion with a separate legacy representation of it. The current strategies write each HOLD, and some skipped signals, as both plain text and a wire event, so those counts can exceed the number of incidents.
 
 Each committed event is mirrored once to `events.jsonl`. An export cursor advances only after the append is synced. The next ingestion can resume a matching partial append or rebuild a missing mirror from SQLite. On an unexpected suffix, preserve the damaged mirror separately for investigation and let a subsequent ingestion rebuild it. Use SQLite's online backup API for a consistent database copy. Retain protected backups and monitor available disk space. There is no automatic deletion or retention cutoff.
 
@@ -83,13 +83,58 @@ The default window is all history. Choose 7, 30 or 90 inclusive Chicago calendar
 
 Priorities put safety and service failures first, followed by execution and drift, then coverage, rule and cash reviews. Flags trigger on mean stop slippage above 2 ticks, fee above $2.00 or the $2.90 ceiling, more than 25% multi-fill, and negative paired drift. WINRATE_UNDER_BAND requires at least 20 measured trades and the upper two-sided 95% Wilson bound below the configured reference floor (default 50%). Set the floor from an independent baseline. These are investigation prompts. No rule changes a trading parameter.
 
+## Optional masked log pull
+
+`bash log_pull.sh` copies live strategy logs from Windows hosts into `snapshots/<alias>_<bot>.log` under the state directory and ingests each one. The daily sync runs it first when a pull map exists. The map is `pull_map.tsv` in the state directory or the file named by `ATS_TELEMETRY_PULL_MAP`. Each row has exactly four fields separated by single tabs. Blank lines and lines starting with `#` are ignored.
+
+```text
+# ssh_alias	firm	alias	bot
+chi1	lucid	lane-a	FastEval50K
+```
+
+| Field | Accepted |
+|---|---|
+| ssh_alias | A host alias from your SSH configuration. A letter, then up to 62 letters, digits, `_` or `-` |
+| firm | `lucid`, `boxcar`, `mffu` or `fundednext` |
+| alias | Your public label for the account. Same characters as ssh_alias |
+| bot | `FastEval50K`, `FastFunded50K`, `FastEval50K_MFFU` or `FastFunded50K_MFFU` |
+
+Use the same firm, alias and bot as any earlier ingestion of that log. Different labels, including a `--build` value, store its plain-text events a second time.
+
+**On the VPS.** `vps_log_pull.ps1` runs from memory through `-EncodedCommand`. Nothing is installed or written. It reads `Documents\NinjaTrader 8\<bot>` in the profile of the Windows user who signs in, so the SSH alias must use the account that runs NinjaTrader. The log opens with read, write and delete sharing and closes before masking starts, so NinjaTrader is never blocked. The folder must hold exactly one log, or exactly one `.txt` account record that names one of the logs. Anything else is refused. Only whole lines are sent. A log above 16 MiB sends its newest lines, and events already in the warehouse stay.
+
+| In the log | Sent |
+|---|---|
+| Account name, file stem, any name in the `startup` or drill position, Lucid, demo and sim account patterns | `LIVE` |
+| Path to a file in the bot folder | `NT8_STATE\LIVE` plus the original suffix |
+| Any other drive or network path | `[PATH]` |
+| IPv4 or IPv6 address | `[IP]` |
+| Module GUID or hash of 64 or more hexadecimal digits | `[ID]` |
+| Windows user name, computer name or email address | `[USER]` |
+
+`TELEMETRY_V1` lines, accounting lines and safety lines otherwise arrive unchanged. User and computer names of one or two characters are masked only inside paths.
+
+**On this host.** The reply stays in memory until `schema.guard_log` accepts it. The guard refuses binary data, invalid UTF-8, an unfinished last line and every private form listed above. An accepted log replaces the snapshot atomically with mode 600. A failed pull leaves the previous snapshot in place and still ingests it. Each failure prints public labels and a number.
+
+| Status | Meaning |
+|---|---|
+| 1 | The script failed on the VPS, for example because the bot folder is missing |
+| 3 | No single log could be identified |
+| 65 | The guard refused the reply, or a label looks private |
+| 73 | The snapshot could not be written |
+| 124 | No complete reply within 120 seconds, or the 5-minute pull budget was used up |
+| 126 | The SSH account only accepts fixed commands. The restricted watcher accounts do |
+| 255 | SSH could not connect or authenticate |
+
+An invalid or duplicate row prints its row number and is skipped. Exit 0 means every row was pulled and ingested, 1 means at least one failed and 2 means the map is missing. Windows limits a command line to 8191 characters, so the wrapper removes comments and indentation from the script and refuses to send more than 8000. A test enforces this.
+
 ## Optional Windows inventory
 
 `bash ops_probe.sh` reads `ATS_TELEMETRY_SSH_HOST` or one positional public SSH configuration alias. It requires existing noninteractive authentication and a known host. It never adds a host key, sends a file, requests a tunnel or changes services. Two bounded SSH commands measure fresh end-to-end SSH command time including handshake, then read the PowerShell sample. The RTT metric includes authentication and process startup. Windows Time phase offset uses the English status label. Missing, inaccessible or ambiguous measurements stay null. Windows Update reports service state and common reboot indicators, not patch compliance. Connection and open-order or position state require watcher evidence. A process alone does not establish these facts.
 
 ## Daily user service
 
-For later deployment, place this suite's Python and shell files plus the PowerShell script in `~/.local/lib/ats_telemetry/` and the two user units in `~/.config/systemd/user/`. No deployment is performed by this repository. The optional environment file is `~/.config/ats_telemetry/environment`. Use absolute paths and keep it free of credentials.
+For later deployment, place this suite's Python and shell files plus both PowerShell scripts in `~/.local/lib/ats_telemetry/` and the two user units in `~/.config/systemd/user/`. No deployment is performed by this repository. The optional environment file is `~/.config/ats_telemetry/environment`. Use absolute paths and keep it free of credentials.
 
 Create `sources.tsv` in the telemetry state directory. Each non-comment row has four nonempty tab-separated fields in order, the absolute local log path, firm, public alias and bot. Do not use shell quoting or wildcards. The following settings are optional.
 
@@ -99,6 +144,8 @@ Create `sources.tsv` in the telemetry state directory. Each non-comment row has 
 | ATS_TELEMETRY_SOURCES | sources.tsv under the state directory |
 | ATS_TELEMETRY_FLEET_DIR | ~/.local/state/live_watch_fleet/checks |
 | ATS_TELEMETRY_LIVEWATCH_DIR | ~/.local/state/live_watch |
+| ATS_TELEMETRY_PULL_MAP | pull_map.tsv under the state directory |
+| ATS_TELEMETRY_SSH_BIN | ssh. Log pull only, for offline tests |
 | ATS_TELEMETRY_OPS_JSON | disabled |
 | ATS_TELEMETRY_SSH_HOST | disabled |
 | ATS_TELEMETRY_DAYS | 30 |
@@ -114,18 +161,19 @@ systemctl --user enable --now ats-telemetry-daily.timer
 systemctl --user list-timers ats-telemetry-daily.timer
 ```
 
-The user manager must be running. Weekdays at 15:15 Chicago time follow the 15:05 SafetyFlat and 15:06 Fleet checks. Missed starts do not trigger catch-up during another trading session. The low-priority sync attempts each configured source independently and atomically publishes `reports/YYYY-MM-DD.md` under the state directory. A partial ingestion produces a marked report and nonzero exit. A failed render preserves the prior report. Absent default directories are optional. Explicit missing paths are errors.
+The user manager must be running. Weekdays at 15:15 Chicago time follow the 15:05 SafetyFlat and 15:06 Fleet checks. Missed starts do not trigger catch-up during another trading session. The low-priority sync attempts each configured source independently and atomically publishes `reports/YYYY-MM-DD.md` under the state directory. A partial ingestion produces a marked report and nonzero exit. A failed render preserves the prior report. Absent default directories and an absent default pull map are optional. Explicit missing paths are errors. An unreachable host marks the report as incomplete but never stops local sources.
 
 ## Verification
 
-Tests generate synthetic local evidence, use temporary state under this project and substitute a local executable for SSH. They never require a broker, remote access or a running watcher.
+Tests generate synthetic local evidence, use temporary state under this project and substitute a local executable for SSH. They never require a broker, remote access or a running watcher. The `vps_log_pull.ps1` tests need PowerShell 7 and are skipped without it. They cannot cover Windows PowerShell 5.1, so check that version with one manual pull after deployment.
 
 ```bash
 python3 -B -m unittest discover -s tests -v
-python3 -B -m py_compile schema.py store.py ingest.py report.py tests/test_telemetry.py
+python3 -B -m py_compile schema.py store.py ingest.py report.py tests/test_telemetry.py tests/test_log_pull.py
+bash -n log_pull.sh
 bash -n ops_probe.sh
 bash -n telemetry_sync.sh
 ruff check --no-cache .
-shellcheck ops_probe.sh telemetry_sync.sh
+shellcheck log_pull.sh ops_probe.sh telemetry_sync.sh
 systemd-analyze calendar 'Mon..Fri *-*-* 15:15:00 America/Chicago'
 ```
