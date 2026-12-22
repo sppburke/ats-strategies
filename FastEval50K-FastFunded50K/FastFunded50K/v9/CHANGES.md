@@ -1,9 +1,13 @@
 # FastFunded50K v9
 
 `impl_ff8/FastFunded50K.cs` SHA-256  
-`308bd6f73cf61485c1d37766bd8aef7aec20bbb9b0d745c4147d573b15eddfc3`
+`73b31987e23ed6ad9ca891d40e271a368dd4f0b0fcd5bfa98a81b097bc3d29de`
 
 The directory keeps its v8 name so existing scripts still work. The last v8 source was `98c2efd4ff9651e71b30af8f848f188a2d7f93843031d8d70f0548d8905b83f8`.
+
+## v9: combined-net cache-only evidence check (SPD-021, 2026-12-22)
+
+Same 7-line `OnTrail` / `NetEndsTrail` / `CashPathAgrees` fix as [FastEval50K v48](../impl_v47/CHANGES.md) (from `308bd6f73cf61485c1d37766bd8aef7aec20bbb9b0d745c4147d573b15eddfc3`). 194 groups and 4,178 assertions passed (`R176` delta-reviewed).
 
 ## v9: multi-fill cash settlement (2026-12-22)
 

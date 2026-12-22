@@ -119,6 +119,28 @@ def execution(trades, tick):
     }
 
 
+# Stages in the order they happen. Entry stages from save to enter add up to total.
+WATERFALL = {
+    "entry_dispatch": (
+        "Entry",
+        "barToSub watch recon save brackets check enter total barLag".split(),
+    ),
+    "exit_dispatch": ("Scheduled exit", "barToExit prep exitCall barLag".split()),
+    "startup_prep": ("Startup", ["prep"]),
+}
+
+
+def latency(rows):
+    """Milliseconds per stage of every timing line. One prep is an exit check, the other startup work."""
+    return {
+        kind: {
+            stage: stats(r[store.snake(stage + "Ms")] for r in rows if r["kind"] == kind)
+            for stage in stages
+        }
+        for kind, (_, stages) in WATERFALL.items()
+    }
+
+
 def performance(trades, sessions, active_days, tick):
     pnl = values(trades, "net_actual_usd")
     wins, losses = [x for x in pnl if x > 0], [-x for x in pnl if x < 0]
@@ -216,6 +238,9 @@ def operations(ops, safety, observations):
         "min_disk_gb": min(values(ops, "disk_free_gb"), default=None),
         "disconnects": kinds["DISCONNECT"],
         "holds": kinds["HOLD"],
+        "unresolved_recoveries": sum(
+            r["kind"] == "RECOVERY" and not schema.recovered(r) for r in safety
+        ),
         "stale_events": kinds["WATCHDOG_STALE"],
         "stale_polls": sum(r["stale"] == 1 for r in ops),
         "disconnected_checks": sum(r["connected"] == 0 for r in ops),
@@ -360,7 +385,8 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
             "trades": "*",
             "sessions": "drift_usd",
             "blocked_signals": "reason,slot",
-            "safety_events": "kind",
+            "safety_events": "kind,detail,legacy",
+            "exec_timings": "*",
             "legacy_observations": "kind,cash_expected_usd,net_modeled_usd,actual_fee_usd",
             "prop_ledger": "*",
             "ops_health": "source,ssh_rtt_ms,watcher_latency_ms,ntp_offset_ms,nt_working_set_mb,disk_free_gb,stale,connected,pending_reboot,sshd_status,update_status,status",
@@ -382,6 +408,8 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
     e["legacy_execution_fees_usd"] = stats(
         r["actual_fee_usd"] for r in rows["legacy_observations"] if r["kind"] == "EXEC_FEE"
     )
+    e["latency_ms"] = latency(rows["exec_timings"])
+    e["startup_methods"] = stats(values(rows["exec_timings"], "prep_prepared"))
     blocks = blocked_attribution(rows["blocked_signals"])
     firms = economics(rows["prop_ledger"], start, end)
     ops = operations(rows["ops_health"], rows["safety_events"], rows["legacy_observations"])
@@ -424,6 +452,33 @@ def tally(counts):
     return ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "—"
 
 
+def waterfall(e):
+    """The latency subsection. Stages nobody measured stay out of the table."""
+    stages = e["latency_ms"]
+    lines = ["### Execution Engine Latency Waterfall (`v48`)", ""]
+    if any(sample["n"] for kind in stages.values() for sample in kind.values()):
+        lines += [
+            "Milliseconds. `save`, `brackets`, `check` and `enter` add up to `total`. `watch` and `recon` are parts of `barToSub`. `barLag` runs from the bar close to the return of the order call.",
+            "",
+            "| Path | Stage | n | Median | p95 | Max |",
+            "|---|---|---:|---:|---:|---:|",
+        ]
+        for kind, (path, _) in WATERFALL.items():
+            for stage, sample in stages[kind].items():
+                if sample["n"]:
+                    cols = " | ".join(fmt(sample[k]) for k in ("median", "p95", "max"))
+                    lines.append(f"| {path} | {stage} | {sample['n']} | {cols} |")
+        lines.append("")
+    methods = e["startup_methods"]
+    if methods["n"]:
+        starts = f", the median of {methods['n']} starts" if methods["n"] > 1 else ""
+        lines += [f"Startup compiled {methods['median']:,.0f} methods{starts}.", ""]
+    orders = (stages["entry_dispatch"], stages["exit_dispatch"])
+    if not any(sample["n"] for kind in orders for sample in kind.values()):
+        lines += ["Awaiting the first v48 fill in this window.", ""]
+    return lines
+
+
 def markdown(data):
     data = schema.sanitize_obj(data)
     s, e, p, b, o = (data[k] for k in ("scope", "execution", "performance", "blocked", "ops"))
@@ -459,6 +514,7 @@ def markdown(data):
         f"- All-in per RT {fmt(e['fee_per_rt_usd'], '$')} across {e['fee_contracts']} contracts · model $2.00 · ceiling $2.90",
         f"- MFE capture {fmt(e['mfe_capture'], '%')} · MAE captured as loss {fmt(e['mae_loss_capture'], '%')} · MFE/MAE {fmt(e['mfe_mae_ratio'])}",
         "",
+        *waterfall(e),
         "## Live vs model",
         "",
         *(
@@ -488,7 +544,9 @@ def markdown(data):
     lines += (
         drift_audit.section(data["drift"])
         if data["drift"]
-        else ["No readable audit. `drift_audit.py` stores one."]
+        else [
+            "No readable audit. `drift_audit.py` stores one. Until then every trade above is booked, and none is confirmed as settled."
+        ]
     )
     lines += ["", "## Blocked signals", "", f"Most active rule · {b['top_reason'] or '—'}", ""]
     if b["total"]:
@@ -513,7 +571,7 @@ def markdown(data):
         "",
         f"- SSH p50/p95 {fmt(o['ssh_rtt_ms']['median'])} / {fmt(o['ssh_rtt_ms']['p95'])} ms · watcher p95 {fmt(o['watcher_latency_ms']['p95'])} ms · peak absolute NTP offset {fmt(o['max_abs_ntp_ms'])} ms",
         f"- NT peak {fmt(o['peak_ram_mb'])} MB · minimum disk free {fmt(o['min_disk_gb'])} GB · pending reboot samples {o['pending_reboot_checks']}",
-        f"- Disconnects {o['disconnects']} · disconnected checks {o['disconnected_checks']} · HOLDs {o['holds']} · stale polls {o['stale_polls']} · stale events {o['stale_events']}",
+        f"- Disconnects {o['disconnects']} · disconnected checks {o['disconnected_checks']} · HOLDs {o['holds']} · unresolved recoveries {o['unresolved_recoveries']} · stale polls {o['stale_polls']} · stale events {o['stale_events']}",
         f"- sshd {tally(o['sshd'])} · updates {tally(o['updates'])} · check status {tally(o['statuses'])}",
         f"- Safety events {tally(o['safety'])} · legacy observations {tally(o['legacy'])}",
         "",

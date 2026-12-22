@@ -1095,6 +1095,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastEval
 
         private bool OnTrail(double value)
         {
+            if (cashSteps > cashTrail.Length) return false;
             for (int i = 0; i < cashSteps; ++i)
                 if (cashTrail[i] == value) return true;
             return false;
@@ -1340,6 +1341,10 @@ namespace NinjaTrader.NinjaScript.Strategies.FastEval
         {
             int first = cashSteps > cashTrail.Length ? -1 : EntryEvents(FeeBurst);
             if (first < 0) return false;
+            foreach (double v in observedCash)
+                if (v != preCash && !OnTrail(v)) return false;
+            foreach (double v in cacheDebits)
+                if (!OnTrail(v)) return false;
             for (int i = first; i < cashSteps - 1; ++i)
             {
                 if (!matchedPartials.Contains(cashTrail[i])) return false;
@@ -1359,6 +1364,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastEval
                 return true;
             if (exitQty == filledQty && CashProven(filledQty) &&
                 Math.Abs(cashTrail[cashSteps - 1] - expectedNetCash) <= 0.005) return true;
+            foreach (double value in cacheDebits)
+                if (!OnTrail(value)) return false;
             if (authorizedDebit >= 0 && authorizedFee > 0 && !NetEndsTrail()) return false;
             foreach (double value in observedCash)
             {

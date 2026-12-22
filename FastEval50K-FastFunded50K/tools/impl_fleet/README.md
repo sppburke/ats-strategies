@@ -24,10 +24,10 @@ Each Windows host has one firm, feed, contract and revision. Fleet combines mult
 
 | Host and alias | Strategy | Mode | Source SHA-256 |
 |---|---|---|---|
-| chi1 / lucid_e1 | FastEval50K v48 | Evaluation | `b3f763eaaa3a66ecb0d6ca45b2ea32a744a763987f39d04c128268b7ca98f4c9` |
-| chi1 / lucid_f1 | FastFunded50K v9 | Preset 11 | `308bd6f73cf61485c1d37766bd8aef7aec20bbb9b0d745c4147d573b15eddfc3` |
-| chi4 / mffu_e1 | FastEval50K_MFFU v2 | Evaluation | `b943adcae46758d2bfd8917c036813b56c0facbe3b859934c663b98243407bde` |
-| chi4 / mffu_f1 | FastFunded50K_MFFU v2 | Preset 21 | `3eb55a3bd1d8838421539edce3ed6af059f62f615a9f9d778ece27759f55aa6a` |
+| chi1 / lucid_e1 | FastEval50K v48 | Evaluation | `ded1f9519b9795c679b5c1f9176dcd513b31622b69ec0a0c01319e051942bd89` |
+| chi1 / lucid_f1 | FastFunded50K v9 | Preset 11 | `73b31987e23ed6ad9ca891d40e271a368dd4f0b0fcd5bfa98a81b097bc3d29de` |
+| chi4 / mffu_e1 | FastEval50K_MFFU v2 | Evaluation | `9b3a0e8f6ec4983a1a180785944ffb8caf35dddfdb209f584ae866b3d5aeacb3` |
+| chi4 / mffu_f1 | FastFunded50K_MFFU v2 | Preset 21 | `1d3555ee8e666d44703b1ae9f1ff2b6e88f4fafa75ca8d465d6c45f75af8d3aa` |
 
 All four builds include the Dec 21 NinjaTrader 8.1.9.3 primary-series fix. Exposure checks use `Positions[0]` and `PositionsAccount[0]` even when `BarsInProgress` selects a secondary series where `PositionAccount` can report a different position. Both MFFU builds retain the Dec 20 multi-fill hardening.
 
@@ -71,6 +71,12 @@ The Lucid examples use the live-verified LucidPro rate of $1.00 per micro round 
 Independently verify the fee route for each firm and feed before using `verified`. The round turn must be positive and at most $2.90. Set the entry field to -1 for execution commissions. For cash-only fees, execution commissions must be zero and the entry debit must be between zero and the round turn. Twice the entry debit must be within $0.02 of the round turn. Replay checks the actual entry debit and full settlement against the pins. The measured per-side value is half the total fee per micro.
 
 All four firms support a single debit per side or fees reported on executions. The latter can settle in one net cash update after the exit. Tradovate and CQG also support four matching components per side within 5 ms. Cash postings must arrive within two seconds of the corresponding fill. Ambiguous fills and unexplained cash fail closed. Modeling cost stays at 2.00. Qualify OCO handling, outages and rollover independently.
+
+A verified cash-only trade can fill in several parts. Every fill posts its own fee, as one debit or four matching components, and all entry fees precede the first exit. After its own fee, a closing fill posts the exact gross of its micros, one entry price per posting. Micros closed at their entry price post nothing. The two-second window runs from each fill separately. Every posting, fee and micro counts exactly once, and the balance must end on the exact net. The search for an explanation is bounded, and running out fails closed.
+
+This is stricter than the strategies. They also settle a gross posting ahead of its fee, and one posting for several fees or entry prices. Fleet flags both. Execution commissions and calibration still need one fill per side.
+
+Fills that share a provider time form one exposure step. Each execution is first checked on its own and in log order.
 
 Both `observe` and `calibrate` require one micro and both fee fields set to -1. Set an explicit `YYYY-MM-DDTHH:MM` Chicago reopen only for calibration. Leave it empty otherwise. Only `verified` can advance a healthy cursor. A calibration measurement does not clear HOLD.
 

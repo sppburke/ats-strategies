@@ -1,9 +1,13 @@
 # FastEval50K v48
 
 `impl_v47/FastEval50K.cs` SHA-256  
-`b3f763eaaa3a66ecb0d6ca45b2ea32a744a763987f39d04c128268b7ca98f4c9`
+`ded1f9519b9795c679b5c1f9176dcd513b31622b69ec0a0c01319e051942bd89`
 
 The directory keeps its v47 name so existing scripts still work. The last v47 source was `3eb0c124ec87094c70c498f0c8f7880328b6250d18a4f63c7ffaec595919ab64`.
+
+## v48: combined-net cache-only evidence check (SPD-021, 2026-12-22)
+
+Hardened `OnTrail`, `NetEndsTrail`, and `CashPathAgrees` (from `b3f763eaaa3a66ecb0d6ca45b2ea32a744a763987f39d04c128268b7ca98f4c9`) so an unexplained cache-only balance (`cacheDebits` or non-trail `observedCash`) cannot bypass fail-closed rejection when the broker settles in a single combined final net update, and guarded `OnTrail` against trail overflow. 189 groups and 4,179 assertions passed (`R176` delta-reviewed).
 
 ## v48: multi-fill cash settlement (2026-12-22)
 

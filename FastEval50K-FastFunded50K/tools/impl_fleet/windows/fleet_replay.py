@@ -1,9 +1,10 @@
 """VPS-local replay. Private input on stdin, one explicitly projected JSON object on stdout."""
 
-from collections import namedtuple
+from collections import Counter, namedtuple
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import hmac
+from itertools import groupby, pairwise
 import json
 import math
 from pathlib import Path
@@ -677,6 +678,8 @@ CashEvent = namedtuple("CashEvent", "amount ticks row")
 Dispatch = namedtuple("Dispatch", "kind ticks row filled")
 BURST_TICKS = 50_000
 FILL_WINDOW_TICKS = 20_000_000  # 2 seconds from the fill, independently of burst width
+SplitFill = namedtuple("SplitFill", "tick price qty row")
+SPLIT_SEARCH = 50_000  # pairings tried for one split trade. Running out proves nothing.
 
 
 def cash_ticks(instant, stamp):
@@ -748,8 +751,13 @@ def cash_components(
     cash=None,
     allow_burst=True,
 ):
-    """Return half the measured total fee for one complete fill per side."""
+    """Return half the measured total fee for one complete fill per side, or for a proven split trade."""
     fills = reservation["execs"]
+    # Calibration and execution commissions still require one fill per side.
+    if len(fills) > 2 and turn is not None and cash >= 0:
+        return split_components(
+            reservation, events, first_seq, last_seq, opening, pnl, end_row, turn, cash, allow_burst
+        )
     if (
         len(fills) != 2
         or fills[0].link
@@ -857,6 +865,157 @@ def cash_components(
     return (entry + exit_fee) / 2, None
 
 
+def split_components(reservation, events, first_seq, last_seq, opening, pnl, end_row, turn, cash, allow_burst):
+    """Explain every cash event of a cash-only trade that filled in parts.
+
+    Each fill posts its own fee, as one debit or four matching components, and every entry fee precedes the
+    first exit. After its own fee, a closing fill posts the exact gross of its micros, one entry price per
+    event. Micros closed at their entry price post nothing. Each event, fee and micro is used exactly once,
+    within two seconds of its own fill.
+    """
+    fills = reservation["execs"]
+    parts = [
+        SplitFill(tick, Decimal(str(fill.price)), fill.qty, row)
+        for fill, (row, tick) in zip(fills, reservation["fill_points"], strict=True)
+    ]
+    count = sum(not fill.link for fill in fills)
+    entries, exits = parts[:count], parts[count:]
+    quantity = sum(part.qty for part in entries)
+    boundary = int(reservation["expected"][-1])
+    if (
+        not entries
+        or any(fill.link for fill in fills[:count])
+        or any(fill.link != reservation["signal"] for fill in fills[count:])
+        or any(part.tick is None or part.qty <= 0 for part in parts)
+        or any(later.tick < part.tick for part, later in pairwise(parts))
+        or quantity != sum(part.qty for part in exits)
+        or not 0 <= first_seq < boundary < last_seq <= len(events)
+    ):
+        return None, "cash fill ambiguity"
+    if any(fill.fee for fill in fills):
+        return None, "fee profile"
+
+    # Sequence order is authoritative. Two events that share a time stay two events.
+    trail = []
+    start = balance = Decimal(str(opening))
+    clock = 0
+    for number in range(first_seq + 1, last_seq + 1):
+        event = events.get(number)
+        if event is None or event.ticks is None or event.ticks < clock:
+            return None, "cash posting order"
+        if event.amount == balance:
+            return None, "cash component credit or repeat"
+        # Cash for one fill can reach the log while the strategy still handles the fill before it, ahead of
+        # its own execution line. The first line of each side and the provider times fix the order instead.
+        # Anything logged before the last execution must be in the sequence recorded with that execution.
+        if not entries[0].row < event.row < min(reservation["observed_row"], end_row) or (
+            event.row < exits[-1].row and number > boundary
+        ):
+            return None, "cash outside fill window"
+        trail.append(CashEvent(event.amount - balance, event.ticks, event.row))
+        balance, clock = event.amount, event.ticks
+    side = 1 if fills[0].action == "Buy" else -1
+    gross = 2 * side * (sum(x.qty * x.price for x in exits) - sum(e.qty * e.price for e in entries))
+    if gross != Decimal(str(pnl)) or balance != start + gross - turn * quantity:
+        return None, "cash settlement mismatch"
+
+    # Every fee of a trade has the same shape. Components keep one amount per micro on both sides.
+    shapes = [((cash,), (turn - cash,))]
+    first = [-debit.amount for debit in trail[:4]]
+    if allow_burst and len(first) == 4 and min(first) > 0:
+        units = tuple(cash * amount / sum(first) for amount in first)
+        shapes.append((units, units))
+    for entry_units, exit_units in shapes:
+        size = len(entry_units)
+        debits, closes = trail[: size * count], trail[size * count :]
+        owed = list(entries)
+        for at in range(0, len(debits), size):
+            # Fills of one size differ only in time, so the oldest that fits always goes first.
+            part = next((part for part in owed if fee_posted(debits[at : at + size], part, entry_units)), None)
+            if part is None:
+                break
+            owed.remove(part)
+        if (
+            owed
+            or not closes
+            or debits[-1].ticks >= exits[0].tick
+            or not debits[-1].row < exits[0].row < closes[0].row
+        ):
+            continue
+        # The strategy sends neither an exit nor a cancellation before the whole entry debit has posted.
+        for action in reservation["dispatches"]:
+            paid = -sum(
+                debit.amount
+                for debit in debits
+                if (debit.ticks // 10_000, debit.row) < (action.ticks // 10_000, action.row)
+            )
+            if paid != cash * action.filled:
+                return None, "incomplete entry debit at dispatch"
+        if closes_explained(closes, entries, exits, side, exit_units):
+            return turn * quantity / 2, None
+    return None, "cash split unexplained"
+
+
+def fee_posted(debits, part, units):
+    """The whole fee of one fill, as one debit or one burst of components."""
+    return (
+        len(debits) == len(units)
+        and all(debit.amount == -unit * part.qty for debit, unit in zip(debits, units))
+        and part.tick <= debits[0].ticks
+        and debits[-1].ticks <= min(part.tick + FILL_WINDOW_TICKS, debits[0].ticks + BURST_TICKS)
+    )
+
+
+def closes_explained(closes, entries, exits, side, units):
+    """Search for one complete use of the closing events, fees and micros."""
+    held = Counter()
+    for part in entries:
+        held[part.price] += part.qty
+    # A state is the next event, the closing fills with their open micros and whether each fee has posted,
+    # and the open micros at each entry price. Without rows, interchangeable fills are equal.
+    fills = tuple(sorted((part._replace(row=0), False) for part in exits))
+    stack = [(0, fills, tuple(held.items()))]
+    seen = set()
+    tries = SPLIT_SEARCH
+    while stack and tries > 0:
+        state = stack.pop()
+        if state in seen:
+            continue
+        seen.add(state)
+        at, fills, held = state
+        if at == len(closes):
+            silent = Counter()
+            for part, _ in fills:
+                silent[part.price] += part.qty
+            if all(paid for _, paid in fills) and silent == Counter(dict(held)):
+                return True
+            continue
+        event = closes[at]
+        for i, (part, paid) in enumerate(fills):
+            if i and fills[i] == fills[i - 1]:
+                continue
+            tries -= len(held)
+            others = fills[:i] + fills[i + 1 :]
+            if not paid:
+                if fee_posted(closes[at : at + len(units)], part, units):
+                    stack.append((at + len(units), tuple(sorted(others + ((part, True),))), held))
+                continue
+            if event.ticks > part.tick + FILL_WINDOW_TICKS:
+                continue
+            for j, (basis, micros) in enumerate(held):
+                gain = 2 * side * (part.price - basis)
+                if not gain:
+                    continue
+                lot, odd = divmod(event.amount, gain)
+                if not odd and 1 <= lot <= min(part.qty, micros):
+                    # Used up fills and prices leave the state.
+                    rest, left = part.qty - int(lot), micros - int(lot)
+                    open_fills = others + (((part._replace(qty=rest), True),) if rest else ())
+                    open_micros = held[:j] + (((basis, left),) if left else ()) + held[j + 1 :]
+                    stack.append((at + 1, tuple(sorted(open_fills)), open_micros))
+    return False
+
+
 def check_heartbeat(samples):
     rows, audits, runs = [], [], set()
     require(len(samples) == 2)
@@ -877,15 +1036,30 @@ def check_heartbeat(samples):
 
 
 def intervals_from_fills(points, end):
+    """Net fills that share a time into one exposure step. Only here: the ledger has already checked
+    every execution on its own and in order.
+    """
     intervals = []
-    last = None
+    start = last = None
     qty = 0
-    for instant, delta in points + [(end, 0)]:
-        if last and qty:
-            require(instant > last)
-            intervals.append(dict(fromUtc=last.isoformat(), toUtc=instant.isoformat(), qty=qty))
-        qty += delta
+
+    def close(instant):
+        intervals.append(dict(fromUtc=start.isoformat(), toUtc=instant.isoformat(), qty=qty))
+
+    for instant, fills in groupby(points, key=lambda point: point[0]):
+        require(not qty or instant > last)
         last = instant
+        change = sum(delta for _, delta in fills)
+        if change:
+            if qty:
+                close(instant)
+            start = instant
+            qty += change
+    if qty:
+        # Exposure that starts at the sample itself has no duration yet.
+        require(end >= last)
+        if end > start:
+            close(end)
     return intervals
 
 
@@ -1270,6 +1444,7 @@ def replay(data):
     measured_fee = None
     component_seen = False
     previous_trade_tick = None
+    last_execution_tick = None
     tolerance_ticks = int(TOL.total_seconds() * 10_000_000)
 
     for ledger_row, line in enumerate(segment):
@@ -1392,9 +1567,15 @@ def replay(data):
                 dt = dt.astimezone(CT).replace(tzinfo=None)
             instant = dt.replace(tzinfo=CT).astimezone(timezone.utc)
             require(instant.astimezone(CT).replace(tzinfo=None) == dt)
-            if points:
-                need(instant >= points[-1][0], "execution chronology")
-            points.append((instant, int(qty) if action in ("Buy", "BuyToCover") else -int(qty)))
+            execution_tick = cash_ticks(dt, when)
+            need(
+                execution_tick is not None
+                and (last_execution_tick is None or execution_tick >= last_execution_tick),
+                "execution chronology",
+            )
+            last_execution_tick = execution_tick
+            delta = int(qty) if action in ("Buy", "BuyToCover") else -int(qty)
+            points.append((instant, delta))
             fill = Fill(eid, oid, name, action, link, int(qty), float(price), float(fee), dt)
             need(
                 fill.qty > 0
@@ -1404,11 +1585,17 @@ def replay(data):
                 and fill.fee >= 0,
                 "record inconsistent",
             )
-            net_signed_qty += fill.qty if action in ("Buy", "BuyToCover") else -fill.qty
+            # Equal times are netted later. That must never hide an exit ahead of its entry, an exit larger
+            # than the open position or a reversal.
+            held = net_signed_qty + delta
+            need(
+                net_signed_qty * held >= 0 and (abs(held) > abs(net_signed_qty)) == (not link),
+                "exposure mismatch",
+            )
+            net_signed_qty = held
             if active_trade is not None:
                 need(active_trade["expected"] is None, "record inconsistent")
                 active_trade["execs"].append(fill)
-                execution_tick = cash_ticks(dt, when)
                 submitted_tick = active_trade["submitted_tick"]
                 callback_tick = log_ticks(line)
                 need(

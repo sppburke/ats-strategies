@@ -4,6 +4,14 @@ For the [MFFU Rapid EOD $50K evaluation](https://help.myfundedfutures.com/en/art
 
 The directory keeps its v1 name so existing scripts still work. The last v1 source was `050e31461245456ee564d9ba5c0f1554678a4c7c8a8aaaa0a23ee75d03dde15b`. Sections below this one describe v1.
 
+## 2026-12-22 · v2 combined-net cache-only evidence check (SPD-021)
+
+Hardened `OnTrail` and `NetEndsTrail` (from `b943adcae46758d2bfd8917c036813b56c0facbe3b859934c663b98243407bde`) so an unexplained cache-only `observedCash` balance cannot bypass fail-closed rejection on a single combined final net update. 155 groups and 3,791 checks passed with zero failures (`R176` delta-reviewed).
+
+| File | SHA-256 |
+| --- | --- |
+| `FastEval50K_MFFU.cs` | `9b3a0e8f6ec4983a1a180785944ffb8caf35dddfdb209f584ae866b3d5aeacb3` |
+
 ## 2026-12-22 · v2 multi-fill cash settlement
 
 The same fix as in [FastEval50K v48](../impl_v47/CHANGES.md), which describes the live fault, the ordered cash trail and what still latches HOLD. This round shares the v2 label. The previous round's source was `96bb1205c188c9d7049e6b679e50feb9fcebaa0116e1318eff3b5eafb12fb3c8`.

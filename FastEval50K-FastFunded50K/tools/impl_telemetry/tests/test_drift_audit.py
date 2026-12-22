@@ -469,6 +469,9 @@ def closed(day, x=0.0, today=0.0, floor=-2000.0, bot="FastEval50K", yard=555.625
 
 
 GUID, ORDER = "ab" * 16, "7431" + "2718"
+# How v47 reported the failed commit of 22 December, and how a trade ends when its commit succeeds.
+FAILED = "HOLD: state write failed: recovery changed during final commit (no new entries until restart)"
+CLEARED = f"retired FPS1_{GUID}, flat and cleaned up, recovery marker cleared, status trading"
 
 
 def start_lines(
@@ -841,6 +844,51 @@ class Unmatched(AuditHarness):
             )
             self.assertEqual((s["fills"], s["overall_slip_regime"]), (0, "NO_DATA"))
 
+    def plain(self, *lines):
+        """Store plain log lines. Unlike wire events they do not name their bot."""
+        label = {"firm": "lucid", "alias": "lane-a", "bot": "FastEval50K"}
+        with closing(store.connect()) as db, db:
+            for text in lines:
+                store.insert(db, schema.parse_line(text, label))
+
+    def test_a_block_on_the_other_side_explains_nothing(self):
+        """The model buys at 11:30. A short that was blocked there is another signal."""
+        day = self.DAY
+        short = blocked(day, "11:30:00", "VBreak2", "SHORT", "Reserved")
+        for lines, expected in (
+            ([short], ("MISSED_UNEXPLAINED", None)),
+            (
+                [short, blocked(day, "11:30:00", "VBreak2", "LONG", "DailyCap")],
+                ("MISSED_BLOCKED", "DailyCap"),
+            ),
+            # The strategy stood still on both sides, and that is the reason.
+            (
+                [event("safety_event", day, "11:15:00", kind="HOLD", detail="SafetyFault"), short],
+                ("MISSED_BLOCKED", "HOLD"),
+            ),
+        ):
+            self.fresh()
+            doc = self.audit(*lines, closed(day))
+            self.assertEqual(self.outcome(doc), [expected])
+            alert = expected[0] == "MISSED_UNEXPLAINED"
+            self.assertEqual(doc["summary"]["flags"], ["MISSED_UNEXPLAINED"] if alert else [])
+        # A plain line names no side, so it can explain either one.
+        self.fresh()
+        self.plain(f"{day} 11:30:00.100 signal skipped, reserved or unreconciled date, status trading")
+        self.assertEqual(self.outcome(self.audit(closed(day))), [("MISSED_BLOCKED", "Reserved")])
+
+    def test_only_an_open_recovery_explains_a_miss(self):
+        day = self.DAY
+        waiting = f"{day} 11:15:00.223 exit (scheduled CT deadline) waiting for platform recovery"
+        for lines, expected in (
+            ([waiting], ("MISSED_BLOCKED", "RECOVERY")),
+            ([waiting, f"{day} 11:15:00.340 {FAILED}"], ("MISSED_BLOCKED", "HOLD")),
+            ([f"{day} 11:15:00.340 recovery marker cleared"], ("MISSED_UNEXPLAINED", None)),
+        ):
+            self.fresh()
+            self.plain(*lines)
+            self.assertEqual(self.outcome(self.audit(closed(day))), [expected])
+
     def test_safety_events_explain_until_the_restart(self):
         day = self.DAY
 
@@ -1075,6 +1123,105 @@ class Unmatched(AuditHarness):
         self.assertEqual(doc["scope"], {"from": day, "through": day})
         self.assertEqual(len(self.audit(days="2", through=day)["sessions"]), 2)
         self.assertEqual(self.audit(days="all", through="2026-12-01")["sessions"], [])
+
+
+@unittest.skipUnless(HAS_MODEL, "backtest model not present")
+class Settlement(AuditHarness):
+    """A completed trade is booked. It is settled once the durable account record holds it."""
+
+    def check(self, doc, state, day=DAY):
+        (one,) = (s for s in doc["sessions"] if s["tradingDate"] == day)
+        (row,) = (t for t in one["trades"] if "settlement" in t)
+        s = doc["summary"]
+        self.assertEqual(row["settlement"], state)
+        self.assertEqual(one["unsettled_trades"], int(state == "UNSETTLED"))
+        self.assertEqual(
+            (s["booked_trades"], s["settlement_confirmed_trades"], s["unsettled_trades"]),
+            (1, int(state == "CONFIRMED"), int(state == "UNSETTLED")),
+        )
+        text = "\n".join(drift_audit.section(doc))
+        self.assertEqual("unsettled 1, a HOLD followed" in text, state == "UNSETTLED")
+        self.assertNotIn(schema.MASK, schema.sanitize_text(text))
+
+    def test_plain_log_evidence(self):
+        restart = start_lines(DAY, f"{DAY} 12:30:00.000", build="v48")
+        pending = restart.replace("recovery required=False", f"recovery required=True FPS1_{GUID} {DAY}")
+        fault = "additional safety fault: trade cash or cleanup unconfirmed for 60 seconds"
+
+        def at(stamp, text):
+            return f"{DAY} {stamp} {text}\r\n"
+
+        for lines, state in (
+            ("", "UNPROVEN"),
+            (at("09:49:08.700", FAILED), "UNSETTLED"),
+            (at("09:50:09.073", fault), "UNSETTLED"),
+            (at("09:49:08.700", CLEARED), "CONFIRMED"),
+            # The marker decides. An earlier or a later HOLD is another matter.
+            (at("09:49:08.700", CLEARED.replace("trading", "HOLD: feed lost")), "CONFIRMED"),
+            (at("09:49:08.700", CLEARED) + at("10:30:00.000", "HOLD: feed lost"), "CONFIRMED"),
+            # After a failed commit only a start that reads a clean record counts.
+            (at("09:49:08.700", FAILED) + restart, "CONFIRMED"),
+            (at("09:49:08.700", FAILED) + pending, "UNSETTLED"),
+            (at("09:49:08.700", FAILED) + restart.replace("stateOk=True", "stateOk=False"), "UNSETTLED"),
+        ):
+            self.fresh()
+            self.snapshot(first_trade("v47") + lines)
+            self.check(self.audit(), state)
+
+    def test_wire_events_alone(self):
+        sold = trade(DAY, "09:00:00.4", "09:49:20", "VORB", "SHORT", 28028, 28128, 5, 400, 500)
+        for day, stamp, state in (
+            (DAY, "09:49:20", "UNSETTLED"),  # Whole seconds hide which came first.
+            (DAY, "09:50:30", "UNSETTLED"),
+            (DAY, "09:30:00", "UNPROVEN"),
+            ("2026-12-22", "09:50:30", "UNPROVEN"),
+        ):
+            self.fresh()
+            hold = event("safety_event", day, stamp, kind="HOLD", detail="SafetyFault")
+            # The day's closing record says nothing about the marker of one trade.
+            self.check(self.audit(sold, hold, closed(DAY)), state)
+
+    def test_the_failed_commit_of_22_december(self):
+        """That exit from the log to the report, with synthetic order numbers and prices."""
+        day, log = "2026-12-22", self.snapshots / "lane-a_FastEval50K.log"
+        rows = [
+            ("09:00:00.208", f"recovery marker installed for FPS1_{GUID}, entry cutoff CT {day}T10:30:00"),
+            ("11:15:00.223", f"exit (scheduled CT deadline {day}T11:15:00) waiting for ownership or platform recovery"),
+            ("11:15:00.272", "waiting: " + trade(day, "09:00:00.4", "11:15:00", "VORB", "SHORT", 28028, 28050, 5, 400, 500, reason="FPX")),
+            ("11:15:00.340", FAILED),
+            ("11:15:00.341", "waiting: " + event("safety_event", day, "11:15:00", kind="HOLD", detail="SafetyFault")),
+            ("11:16:02.745", "additional safety fault: trade cash or cleanup unconfirmed for 60 seconds"),
+            ("11:16:02.746", "waiting: " + event("safety_event", day, "11:16:02", kind="HOLD", detail="Cash")),
+            *((f"{at}:00.120", "waiting: " + blocked(day, f"{at}:00", "VBreak2", "SHORT", "Reserved")) for at in ("11:30", "12:00", "12:30", "13:00")),
+        ]  # fmt: skip
+        log.write_text(
+            start_lines(day, "2026-12-21 17:02:32.257")
+            + "".join(f"{day} {stamp} {text}\r\n" for stamp, text in rows)
+        )
+        source = ("--strategy-log", log, "--firm", "lucid", "--alias", "lane-a", "--bot", "FastEval50K")
+        self.assertEqual(self.ingest(*source)["rejected"], 0)
+        doc = self.audit()
+        self.check(doc, "UNSETTLED", day)
+        store.write_private(self.state / "drift_latest.json", json.dumps(doc).encode())
+        report = self.report()
+        self.assertEqual((report["counts"]["trades"], report["drift"]["summary"]["unsettled_trades"]), (1, 1))
+        self.assertEqual(report["ops"]["safety"], {"HOLD": 3, "RECOVERY": 1})
+        self.assertEqual(report["ops"]["unresolved_recoveries"], 1)
+        self.assertEqual(report["blocked"]["by_reason"], {"Reserved": 4})
+        text = self.report(md=True)
+        for part in (
+            "Booked trades 1 · durable settlement confirmed 0 · unsettled 1 · unproven 0",
+            f"- {day} lane-a unsettled 1, a HOLD followed and no line cleared the recovery marker",
+        ):
+            self.assertIn(part, text)
+        self.assertNotIn(schema.MASK, text)
+        for private in (GUID, ORDER, str(self.root)):
+            self.assertNotIn(private, text + json.dumps(report) + self.mirror.read_text())
+        # The next start reads a clean record, so the trade has settled after all.
+        with log.open("a") as out:
+            out.write(start_lines(day, f"{day} 16:05:00.000", build="v48"))
+        self.assertEqual(self.ingest(*source)["rejected"], 0)
+        self.check(self.audit(), "CONFIRMED", day)
 
 
 class Sizing(unittest.TestCase):
@@ -1460,6 +1607,33 @@ class Report(AuditHarness):
         for args in (("--firm", "mffu"), ("--bot", "FastFunded50K")):
             self.assertEqual(self.report(*args)["drift"]["sessions"], [])
             self.assertNotIn("MODEL_PARITY_MISMATCH", self.flags(*args))
+
+    def test_settlement_follows_the_filters_and_older_documents(self):
+        self.assertIn("none is confirmed as settled", self.report(md=True))
+        self.snapshot(first_trade() + f"{DAY} 09:49:08.700 {FAILED}\r\n")
+        doc = self.stored(closed("2026-12-23"), through="2026-12-30")
+        keys = ("booked_trades", "settlement_confirmed_trades", "unsettled_trades")
+
+        def counts(*args):
+            return [self.report(*args)["drift"]["summary"][k] for k in keys]
+
+        self.assertEqual(counts(), [1, 0, 1])
+        self.assertEqual(counts("--days", "7", "--through", "2026-12-30"), [0, 0, 0])
+        self.assertEqual(counts("--firm", "mffu"), [0, 0, 0])
+        # An audit stored before settlement was tracked proves nothing about it.
+        for one in doc["sessions"]:
+            del one["unsettled_trades"]
+            for row in one["trades"]:
+                row.pop("settlement", None)
+        doc["summary"] = {k: v for k, v in doc["summary"].items() if k not in keys}
+        store.write_private(self.state / "drift_latest.json", json.dumps(doc).encode())
+        self.assertIn("Booked trades 1 · durable settlement confirmed 0 · unsettled 0 · unproven 1", self.report(md=True))
+        tokens = private_tokens()
+        doc["sessions"][0]["unsettled_trades"] = " ".join(tokens)
+        doc["sessions"][0]["trades"][0]["settlement"] = tokens[0]
+        store.write_private(self.state / "drift_latest.json", json.dumps(doc).encode())
+        for out in (self.report(md=True), json.dumps(self.report())):
+            self.assertFalse(any(token in out for token in tokens))
 
     def test_unreadable_or_hostile_file_never_stops_the_report(self):
         path = self.state / "drift_latest.json"

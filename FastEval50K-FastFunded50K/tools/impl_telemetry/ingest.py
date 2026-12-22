@@ -134,7 +134,17 @@ def open_source(path):
     return stream
 
 
+def next_stamp(stream, size):
+    """Date and time of the next line that has them. The read position stays where it was."""
+    here, stamp = stream.tell(), None
+    while not stamp and stream.tell() < size:
+        stamp = schema.stamp(stream.readline(MAX_LINE).decode("utf-8", "replace"))
+    stream.seek(here)
+    return stamp
+
+
 def consume_log(stream, size, previous, context, accept, result):
+    stamp = None
     prefix = hashlib.sha256()
     offset = 0
     if previous and 0 < previous["last_offset"] <= size:
@@ -157,6 +167,11 @@ def consume_log(stream, size, previous, context, accept, result):
         offset += len(raw)
         try:
             line = raw.decode("utf-8-sig").strip()
+            if found := schema.stamp(line):
+                stamp = found
+            elif "live path prepared" in line and (near := next_stamp(stream, size) or stamp):
+                # Only the Output window shows this line, without a clock, just before the first dated one.
+                line = f"{near} {line}"
             event = schema.parse_line(line, context)
             if event:
                 accept(event)

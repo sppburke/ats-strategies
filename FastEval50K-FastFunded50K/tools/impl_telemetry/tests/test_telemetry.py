@@ -1,14 +1,17 @@
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
+import ingest
 import schema
 import store
 
@@ -98,6 +101,21 @@ OPS = dict(
     openPositions=1,
     updateStatus="Stopped",
 )
+
+# The four live strategies. Tests that read them are skipped where the sources are missing.
+STRATEGIES = {
+    "FastEval50K": ROOT.parent / "impl_v47/FastEval50K.cs",
+    "FastFunded50K": ROOT.parent / "impl_ff8/FastFunded50K.cs",
+    "FastEval50K_MFFU": ROOT.parent / "impl_mffu_eval_v1/FastEval50K_MFFU.cs",
+    "FastFunded50K_MFFU": ROOT.parent / "impl_mffu_funded_v1/FastFunded50K_MFFU.cs",
+}
+HAS_SOURCES = all(path.is_file() for path in STRATEGIES.values())
+# Lines as v48 writes them. A timer or a callback has no bar, and its line leaves those values out.
+STAGES = "recon=0.4 total=20.9 save=15.3 brackets=1.0 check=4.0 enter=0.5"
+DISPATCH = f"waiting: dispatch timing ms barToSub=0.6 watch=0.2 {STAGES} barLag=422.0"
+EXIT = "waiting: exit timing ms barToExit=0.2 prep=0.4 exitCall=0.3 barLag=104.0"
+TIMER_EXIT = "waiting: exit timing ms prep=1.4 exitCall=0.7 barLag=-50.0"
+PREPARED = "FastEval50K live path prepared, methods=563, ms=412"
 
 
 def line(name="trade_complete", **changes):
@@ -705,6 +723,260 @@ class Suite(Harness):
         # It is one side of a comparison, so it adds neither a trade nor a cash gap.
         report = self.report()
         self.assertEqual((report["counts"]["trades"], report["performance"]["legacy_cash_gap_usd"]["n"]), (0, 0))
+
+    # ---------- v48 timing lines ----------
+
+    def test_timing_lines_reach_the_scorecard(self):
+        # The strategy prints the startup line without a clock, right before its first dated line.
+        self.log.write_text(
+            f"{PREPARED}\n"
+            f"FastEval50K {DAY} 08:25:47.788 session close enabled=True, seconds=30\r\n"
+            f"{DAY} 10:01:00.422 {DISPATCH}\r\n"
+            f"{DAY} 11:15:00.104 {EXIT}\r\n"
+            f"{DAY} 11:31:00.090 waiting: dispatch timing ms {STAGES}\r\n"
+            f"{DAY} 13:00:00.050 {TIMER_EXIT}\r\n"
+        )
+        runs = [self.strategy() for _ in range(3)]
+        self.assertEqual([(r["inserted"], r["rejected"], r["errors"]) for r in runs], [(5, 0, 0), (0, 0, 0), (0, 0, 0)])
+        self.assertEqual(
+            self.query(
+                "select ts,trading_date,bot,kind,prep_prepared,prep_ms,prep_attempted,prep_failed "
+                "from exec_timings where kind='startup_prep'"
+            ),
+            [("2026-12-21T14:25:47.7880000Z", DAY, "v47", "startup_prep", 563, 412, None, None)],
+        )
+        self.assertEqual(
+            self.query(
+                "select bar_to_sub_ms,watch_ms,recon_ms,total_ms,save_ms,brackets_ms,check_ms,enter_ms,bar_lag_ms "
+                "from exec_timings where kind='entry_dispatch' order by ts"
+            ),
+            [(0.6, 0.2, 0.4, 20.9, 15.3, 1, 4, 0.5, 422), (None, None, 0.4, 20.9, 15.3, 1, 4, 0.5, None)],
+        )
+        self.assertEqual(
+            self.query(
+                "select bar_to_exit_ms,prep_ms,exit_call_ms,bar_lag_ms,total_ms from exec_timings "
+                "where kind='exit_dispatch' order by ts"
+            ),
+            [(0.2, 0.4, 0.3, 104, None), (None, 1.4, 0.7, -50, None)],
+        )
+        mirrored = [json.loads(x) for x in self.mirror.read_text().splitlines()]
+        self.assertEqual([x["event"] for x in mirrored], ["exec_timing"] * 5)
+        data = self.report()
+        stages = data["execution"]["latency_ms"]
+        self.assertEqual(data["counts"]["exec_timings"], 5)
+        self.assertEqual({k: stages["entry_dispatch"]["barToSub"][k] for k in ("n", "max")}, {"n": 1, "max": 0.6})
+        self.assertEqual(stages["entry_dispatch"]["total"]["n"], 2)
+        # An exit check and the startup work share a column. They must never share a distribution.
+        self.assertEqual({k: round(v, 6) for k, v in stages["exit_dispatch"]["prep"].items()},
+                         {"n": 2, "mean": 0.9, "median": 0.9, "p95": 1.35, "max": 1.4})  # fmt: skip
+        self.assertEqual((stages["startup_prep"]["prep"]["n"], stages["startup_prep"]["prep"]["max"]), (1, 412))
+        text = self.report(md=True)
+        for part in (
+            "### Execution Engine Latency Waterfall (`v48`)",
+            "| Path | Stage | n | Median | p95 | Max |",
+            "| Entry | barToSub | 1 | 0.60 | 0.60 | 0.60 |",
+            "| Entry | total | 2 | 20.90 | 20.90 | 20.90 |",
+            "| Scheduled exit | prep | 2 | 0.90 | 1.35 | 1.40 |",
+            "| Scheduled exit | barLag | 2 | 27.00 | 96.30 | 104.00 |",
+            "| Startup | prep | 1 | 412.00 | 412.00 | 412.00 |",
+            "Startup compiled 563 methods.",
+        ):
+            self.assertIn(part, text)
+        self.assertNotIn("Awaiting", text)
+        self.assertNotIn(schema.MASK, text)
+        self.assertLess(text.index("## Execution quality"), text.index("### Execution Engine"))
+        self.assertLess(text.index("### Execution Engine"), text.index("## Live vs model"))
+        self.assertEqual(self.report("--bot", "other")["execution"]["latency_ms"]["entry_dispatch"]["total"]["n"], 0)
+
+    def test_waterfall_waits_for_the_first_fill(self):
+        for text, awaiting in (
+            ("unrelated", True),
+            (f"{DAY} 08:25:47 {PREPARED}", True),
+            (f"{DAY} 10:01:00 waiting: dispatch timing ms enter=0.5", False),  # Any one stage is a fill.
+            (f"{DAY} 11:15:00 {EXIT}", False),
+        ):
+            self.log.write_text(text + "\n")
+            self.assertEqual(self.strategy()["rejected"], 0)
+            report = self.report(md=True)
+            self.assertEqual("Awaiting the first v48 fill" in report, awaiting, text)
+            self.assertEqual("| Entry | total |" in report, False)
+
+    def test_startup_line_takes_the_nearest_time(self):
+        self.log.write_text(f"{DAY} 08:25:47.788 session close enabled=True\nunrelated\n{PREPARED}\n")
+        self.assertEqual(self.strategy()["inserted"], 1)
+        self.assertEqual(self.query("select ts from exec_timings"), [("2026-12-21T14:25:47.7880000Z",)])
+        counted = "live path prepared: attempted=600 prepared=563 failed=37 ms=412"
+        event = schema.parse_line(f"{DAY} 08:25:47 {counted}", {})
+        self.assertEqual([event[k] for k in ("prepAttempted", "prepPrepared", "prepFailed", "prepMs")], [600, 563, 37, 412])
+        # Alone it has no time at all. The reader never invents one.
+        self.log.write_text(PREPARED + "\n")
+        self.assertEqual(self.strategy(code=1)["rejected"], 1)
+
+    def test_timing_values_outside_the_format_are_rejected(self):
+        whole = f"waiting: dispatch timing ms {STAGES}"
+        bad = [whole.replace("20.9", x) for x in ("NaN", "Infinity", "-0.1", "1e3", "20", "20,9", "x", "", "9" * 400 + ".0")]
+        bad += [whole + x for x in (" barLag=-2000.1", " barLag=120000.1", " barLag=NaN", " barLag", " enter=0.5", " note", " =1.0")]
+        bad += ["waiting: dispatch timing ms", "waiting: dispatch timing ms prep=0.4", "waiting: exit timing ms total=0.4"]
+        bad += [PREPARED.replace("563", x) for x in ("-1", "5.5", "many")] + [PREPARED.replace("412", "NaN")]
+        self.log.write_text("".join(f"{DAY} 10:01:00.422 {text}\n" for text in bad))
+        result = self.strategy(code=1)
+        self.assertEqual((result["inserted"], result["rejected"]), (0, len(bad)))
+        for lag in (-2000.0, -50.0, 0.0, 120000.0):
+            event = schema.parse_line(f"{DAY} 10:01:00.422 {whole} barLag={lag}", {})
+            self.assertEqual(event["barLagMs"], lag)
+        base = {**BASE, "event": "exec_timing", "kind": "exit_dispatch", "prepMs": 1}
+        self.assertEqual(schema.validate(base)["prepMs"], 1.0)
+        for change in ({"kind": "other"}, {"kind": None}, {"totalMs": 1}, {"prepMs": None}, {"prepMs": float("inf")}, {"barLagMs": True}):
+            with self.assertRaises(ValueError):
+                schema.validate({**base, **change})
+
+    def test_a_cut_timing_line_never_yields_a_wrong_number(self):
+        whole = f"{DAY} 10:01:00.422 {DISPATCH}"
+        known = schema.parse_line(whole, {})
+        for size in range(whole.index("barToSub"), len(whole)):
+            try:
+                event = schema.parse_line(whole[:size], {})
+            except ValueError:
+                continue
+            self.assertLessEqual(event.items(), known.items(), whole[:size])
+        self.log.write_text(whole[:-2])
+        self.assertEqual(self.strategy(code=1)["rejected"], 1)
+        self.log.write_text(whole + "\n")
+        self.assertEqual(self.strategy()["inserted"], 1)
+
+    @unittest.skipUnless(HAS_SOURCES, "strategy sources not present")
+    def test_reader_matches_the_strategy_sources(self):
+        """Fill the format strings of each strategy with numbers and read the result."""
+        for bot, path in STRATEGIES.items():
+            source = path.read_text(encoding="utf-8")
+            for call, kind in (("dispatch", "entry_dispatch"), ("exit", "exit_dispatch")):
+                start = source.index(f'Note("waiting: {call} timing ms ')
+                texts = [x for x in re.findall(r'"([^"]*)"', source[start : source.index(";", start)]) if x]
+                self.assertEqual(len(texts), 4)  # The marker, the bar's values, the others and the bar lag.
+                full, fewer = "".join(texts), texts[0] + texts[2]
+                for text, names in ((full, set(schema.TIMINGS[kind])), (fewer, set(re.findall(r"(\w+)=", texts[2])))):
+                    event = schema.parse_line(f"{DAY} 10:01:00.422 " + re.sub(r"\{\d:F1\}", "1.5", text), {})
+                    measured = {name for name, field in schema.TIMINGS[kind].items() if event.get(field) == 1.5}
+                    self.assertEqual((event["kind"], measured), (kind, names), bot)
+            printed = re.search(r'"(\w+ live path prepared, methods=)\{0\}(, ms=)\{1:F0\}"', source)
+            event = schema.parse_line(f"{DAY} 08:25:47 {printed[1]}563{printed[2]}412", {})
+            self.assertEqual((event["bot"], event["prepPrepared"], event["prepMs"]), (bot, 563, 412))
+
+    # ---------- upgrade of an existing warehouse ----------
+
+    def test_existing_warehouse_gains_the_timing_table(self):
+        """The file holds the schema of a warehouse in use before the table existed."""
+        self.state.mkdir()
+        self.log.write_text("".join(line(k) for k in FIXTURES) + f"{DAY} 09:00:30 HOLD connection\n")
+        context = dict(firm="lucid", alias="lane-a", bot="v47", build=None, tradingDate=None)
+        with patch.dict(os.environ, self.env, clear=True), closing(sqlite3.connect(self.db)) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA journal_mode=WAL")
+            db.executescript((ROOT / "tests/warehouse_2026-12-22.sql").read_text())
+            db.execute("INSERT INTO export_cursor VALUES(1,0,0)")
+            db.commit()
+            ingest.ingest_file(db, self.log, "strategy", context, dict.fromkeys(("inserted", "duplicates", "ignored", "rejected"), 0))
+            for event in (
+                {**OPS, "event": "ops_health", "tradingDate": DAY},
+                {**BASE, "event": "prop_ledger", "firm": "lucid", "status": "pass", "phase": "eval", "payoutUSD": 0},
+                {**BASE, "event": "legacy_observation", "kind": "CASH", "netModeledUSD": 5},
+            ):
+                store.insert(db, schema.validate(event))
+            db.commit()
+            store.flush_jsonl(db)
+
+        def tables():
+            names = [n for (n,) in self.query("select name from sqlite_master where type='table' order by 1")]
+            return {n: self.query(f"select * from {n} order by 1") for n in names}
+
+        before, mirror = tables(), self.mirror.read_bytes()
+        self.assertNotIn("exec_timings", before)
+        self.assertTrue(all(before[t] for t in before))  # Every old table holds at least one row.
+        # A report must not need a writer first, and must not change the file.
+        self.assertEqual(self.report()["counts"], {**{t: len(before[t]) for t in store.TABLES.values() if t in before}, "exec_timings": 0})
+        self.assertEqual(tables(), before)
+        with self.log.open("a") as out:
+            out.write(f"{DAY} 10:01:00.422 {DISPATCH}\n")
+        result = self.strategy()
+        # The old checkpoint still counts, so no earlier line is read again.
+        self.assertEqual((result["inserted"], result["duplicates"], result["ok"]), (1, 0, True))
+        after = tables()
+        self.assertEqual(len(after.pop("exec_timings")), 1)
+        for name in set(before) - {"ingested_sources", "export_cursor", "events"}:
+            self.assertEqual(after[name], before[name], name)
+        self.assertEqual(after["events"][:-1], before["events"])
+        self.assertTrue(self.mirror.read_bytes().startswith(mirror))
+        self.assertEqual(self.query("pragma integrity_check") + self.query("pragma foreign_key_check"), [("ok",)])
+        # The upgraded file has the columns of a new one.
+        columns = "select name,type from pragma_table_info('{}')"
+        with patch.dict(os.environ, {**self.env, "ATS_TELEMETRY_DIR": str(self.root / "fresh")}, clear=True), closing(store.connect()) as db:
+            for table in store.TABLES.values():
+                self.assertEqual([tuple(r) for r in db.execute(columns.format(table))], self.query(columns.format(table)), table)
+
+    # ---------- HOLD and recovery ----------
+
+    def test_hold_lines_outrank_the_recovery_they_mention(self):
+        def parse(message):
+            event = schema.parse_line(f"2026-12-22 11:15:00.340 {message}", {})
+            return event and (event["event"], event["kind"], event["detail"])
+
+        hold = "HOLD: state write failed: recovery changed during final commit (no new entries until restart)"
+        self.assertEqual(parse(hold), ("safety_event", "HOLD", "HOLD"))
+        for message, kind, detail in (
+            ("HOLD: manual recovery, all authored order actions disabled until restart", "HOLD", "HOLD"),
+            ("HOLD recovery marker retained", "HOLD", "HOLD"),
+            ("exit (scheduled CT deadline 2026-12-22T11:15:00) waiting for ownership or platform recovery", "RECOVERY", "RECOVERY"),
+            ("startup LIVE MNQ 03-27, stateOk=True, recovery required=True FPS1", "RECOVERY", "RECOVERY"),
+            # Only these state an outcome.
+            ("recovery marker cleared", "RECOVERY", "RECOVERY MARKER CLEARED"),
+            ("HOLD CLEARED", "RECOVERY", "HOLD CLEARED"),
+        ):
+            self.assertEqual(parse(message), ("safety_event", kind, detail), message)
+        for message in (
+            "recovery marker installed for FPS1, entry cutoff CT 2026-12-22T10:30:00",
+            "startup LIVE MNQ 03-27, stateOk=True, recovery required=False ",
+            "retired FPS1, flat and cleaned up, recovery marker cleared, status trading",
+        ):
+            self.assertIsNone(parse(message), message)
+        self.log.write_text(f"2026-12-22 11:15:00.340 {hold}\n2026-12-22 11:15:00.223 waiting for platform recovery\n2026-12-22 11:20:00.000 recovery marker cleared\n")
+        self.assertEqual(self.strategy()["inserted"], 3)
+        ops = self.report()["ops"]
+        self.assertEqual((ops["safety"], ops["holds"], ops["unresolved_recoveries"]), ({"HOLD": 1, "RECOVERY": 2}, 1, 1))
+        self.assertIn("HOLDs 1 · unresolved recoveries 1", self.report(md=True))
+
+    @unittest.skipUnless(HAS_SOURCES, "strategy sources not present")
+    def test_every_hold_reason_of_the_strategies_is_a_hold(self):
+        reasons = set()
+        for path in STRATEGIES.values():
+            source = path.read_text(encoding="utf-8")
+            for words in re.findall(r"\b(?:Hold|LatchFromWorker|LoseOwnership)\(((?:[^;\"]|\"[^\"]*\")*)\);", source):
+                reasons.add(" 7 ".join(re.findall(r'"([^"]*)"', words)))
+            reasons |= {"state write failed: " + x for x in re.findall(r'Exception\("([^"]*)"\)', source)}
+        reasons.discard("")
+        self.assertGreater(len(reasons), 100)
+        self.assertTrue(any("recovery" in reason for reason in reasons))
+        for reason in reasons:
+            event = schema.parse_line(f"2026-12-22 11:15:00.340 HOLD: {reason} (no new entries until restart)", {})
+            self.assertEqual((event["event"], event["kind"]), ("safety_event", "HOLD"), reason)
+
+    def test_new_output_holds_no_private_text(self):
+        tokens = private_tokens()
+        text = " ".join(tokens)
+        self.log.write_text(
+            f"{DAY} 10:01:00.422 {text} {DISPATCH}\n"
+            f"{DAY} 10:01:00.423 {DISPATCH} {text}\n"  # Refused, and never repeated.
+            f"{text} {PREPARED}\n"
+            f"{DAY} 11:15:00.340 HOLD: state write failed: recovery changed at {text}\n"
+        )
+        context = ["--firm", "lucid", "--bot", tokens[4], "--alias", tokens[0]]
+        result = self.ingest("--strategy-log", self.log, *context, code=1)
+        self.assertEqual((result["inserted"], result["rejected"]), (3, 1))
+        outputs = [json.dumps(result), json.dumps(self.report()), self.report(md=True), self.mirror.read_text()]
+        with closing(sqlite3.connect(self.db)) as db:
+            outputs.append("\n".join(db.iterdump()))
+        for token in [*tokens, tokens[3].split(chr(92))[-1]]:
+            self.assertFalse(any(token in out for out in outputs))
+        self.assertIn("| Entry | total | 1 |", outputs[2])
 
     def test_rollback_projection_failure(self):
         with patch.dict(os.environ, self.env, clear=True):

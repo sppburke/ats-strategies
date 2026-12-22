@@ -95,14 +95,45 @@ LEGACY_FIELDS = (
     "confirmedProfit modelProfit"
 ).split()
 LEDGER_FIELDS = ("phase evalCostUSD resetCostUSD vpsCostUSD payoutUSD status reference").split()
-EXTRA = {"ops_health": OPS_FIELDS, "legacy_observation": LEGACY_FIELDS, "prop_ledger": LEDGER_FIELDS}
+# What each timing line measures, by its name in the log. Every kind may leave some of its values out.
+TIMINGS = {
+    "entry_dispatch": {
+        name: name + "Ms"
+        for name in "barToSub watch recon total save brackets check enter barLag".split()
+    },
+    "exit_dispatch": {name: name + "Ms" for name in "barToExit prep exitCall barLag".split()},
+    # v48 writes methods, which counts the successes, and ms. The other names wait for a later build.
+    "startup_prep": {
+        "attempted": "prepAttempted",
+        "methods": "prepPrepared",
+        "prepared": "prepPrepared",
+        "failed": "prepFailed",
+        "ms": "prepMs",
+    },
+}
+TIMING_FIELDS = (
+    "kind barToSubMs watchMs reconMs totalMs saveMs bracketsMs checkMs enterMs barToExitMs prepMs "
+    "exitCallMs barLagMs prepAttempted prepPrepared prepFailed"
+).split()
+EXTRA = {
+    "ops_health": OPS_FIELDS,
+    "legacy_observation": LEGACY_FIELDS,
+    "prop_ledger": LEDGER_FIELDS,
+    "exec_timing": TIMING_FIELDS,
+}
 ENUM = {"slot": SLOTS, "side": SIDES, "exitReason": EXITS, "reason": REASONS, "kind": KINDS}
 INTEGERS = set(
-    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty ntPid ntSessionId openOrders openPositions memberIndex".split()
+    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty ntPid ntSessionId openOrders openPositions memberIndex prepAttempted prepPrepared prepFailed".split()
 )
 BOOLS = {"activeContract", "pendingReboot", "connected", "stale"}
-NONNEGATIVE = INTEGERS | set(
-    "entrySpanMs mfeTicks maeTicks holdSeconds stopTicks targetTicks orWidthPts sshRttMs ntCpuSec ntWorkingSetMB diskFreeGB watcherLatencyMs evalCostUSD resetCostUSD vpsCostUSD payoutUSD".split()
+# The strategies leave barLag out beyond these limits. It goes below zero when the clock runs behind.
+BAR_LAG = (-2000, 120000)
+NONNEGATIVE = (
+    INTEGERS
+    | set(
+        "entrySpanMs mfeTicks maeTicks holdSeconds stopTicks targetTicks orWidthPts sshRttMs ntCpuSec ntWorkingSetMB diskFreeGB watcherLatencyMs evalCostUSD resetCostUSD vpsCostUSD payoutUSD".split()
+    )
+    | set(TIMING_FIELDS) - {"kind", "barLagMs"}
 )
 TEXT = set(
     "ts tradingDate bot build alias firm entrySignal detail slot side exitReason reason kind phase status reference sshdStatus updateStatus source contractMonth".split()
@@ -196,6 +227,8 @@ def number(value, key):
         raise ValueError("invalid number")
     if key in NONNEGATIVE and value < 0:
         raise ValueError("negative measurement")
+    if key == "barLagMs" and not BAR_LAG[0] <= value <= BAR_LAG[1]:
+        raise ValueError("bar lag out of range")
     if key in INTEGERS and not isinstance(value, int):
         raise ValueError("integer required")
     return value if key in INTEGERS else float(value) or 0.0
@@ -298,6 +331,10 @@ def validate(event, *, legacy=False):
             or not 0 < clean["fillCount"] <= clean["qtyFilled"]
         ):
             raise ValueError("inconsistent fills")
+    if kind == "exec_timing":
+        measured = clean.keys() & set(TIMING_FIELDS) - {"kind"}
+        if not measured or not measured <= set(TIMINGS.get(clean.get("kind"), {}).values()):
+            raise ValueError("inconsistent timing")
     if legacy:
         clean["legacy"] = True
     return sanitize_obj(clean)
@@ -396,10 +433,31 @@ def legacy_timestamp(line, day=None):
     )
 
 
-# Each normal start, entry and exit names the recovery record. Only required=True needs attention.
-_ROUTINE_RECOVERY = re.compile(
-    r"\bRECOVERY (?:REQUIRED=FALSE|MARKER INSTALLED|MARKER CLEARED, STATUS)\b.*"
+def stamp(line):
+    """The date and time a line carries, as written there, or None."""
+    found = _DATE.search(line)
+    return found and found[0]
+
+
+# Each normal start and entry names the recovery record. Only required=True needs attention.
+_ROUTINE_RECOVERY = re.compile(r"\bRECOVERY (?:REQUIRED=FALSE|MARKER INSTALLED)\b.*")
+# The strategy clears the marker once its account record holds the trade. That proves the settlement and
+# is no alert, so drift_audit.py reads it from the log. The status after it only repeats an older HOLD.
+_SETTLED = re.compile(r"\bRECOVERY MARKER CLEARED, STATUS\b.*")
+# A line that starts with HOLD is a HOLD, whatever its reason mentions.
+_HOLD = re.compile(
+    r":\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:\d\d)?\]?\s+HOLD\b(?![ _-](?:CLEARED|RELEASED|OFF|END)\b)"
 )
+# The bare word means that recovery is still needed. Every other form states its outcome.
+_RECOVERY = re.compile(
+    r"\bHOLD[ _-](?:CLEARED|RELEASED|OFF|END)\b|\bRECOVER(?:ED|Y(?: MARKER CLEARED)?)\b|\bRESUMED?\b"
+)
+MARKER_CLEARED = "RECOVERY MARKER CLEARED"
+
+
+def recovered(row):
+    """Whether a safety row confirms a recovery. The wire reports one only while it is still needed."""
+    return row["kind"] == "RECOVERY" and bool(row["legacy"]) and row["detail"] != "RECOVERY"
 
 
 def _pick(line, items):
@@ -497,7 +555,7 @@ def parse_legacy(raw, context):
     line = re.sub(r"(?i)\bcashExpected[ _-]+net", "cashExpectedNet", line)
     line = re.sub(r"(?i)\b(stop|profit)[ _-]+(loss|target)\b", r"\1\2", line)
     upper = line.upper()
-    alert = _ROUTINE_RECOVERY.sub("", upper)
+    alert = _SETTLED.sub("", _ROUTINE_RECOVERY.sub("", upper))
     fields = {}
     for match in _PAIR.finditer(line):
         name = next(key for key in _METRICS if match[key])
@@ -510,8 +568,10 @@ def parse_legacy(raw, context):
         fields["room"] = fields["roomBefore"]
     slot, side = _pick(line, SLOTS), _pick(line, SIDES)
     event = "legacy_observation"
-    kind = None
-    if re.search(r"\b(?:EOD|SESSION[_ ]?END|SESSION[_ ]?EOD)\b", upper) and fields:
+    kind = detail = None
+    if _HOLD.search(upper):
+        event, kind = "safety_event", "HOLD"
+    elif re.search(r"\b(?:EOD|SESSION[_ ]?END|SESSION[_ ]?EOD)\b", upper) and fields:
         event = "session_eod"
     elif re.search(r"\b(?:BLOCK(?:ED)?|SIGNAL[_ ]?BLOCKED|SKIP(?:PED)?|CAPPED)\b", upper):
         event = "signal_blocked"
@@ -557,10 +617,8 @@ def parse_legacy(raw, context):
     ):
         kind = "ACTIVE_CONTRACT"
         fields["contractMonth"] = f"{match[1]}-{match[2]}"
-    elif re.search(
-        r"\b(?:HOLD(?:[ _-](?:CLEARED|RELEASED|OFF|END))|RECOVER(?:Y|ED)|RESUME[D]?)\b", alert
-    ):
-        event, kind = "safety_event", "RECOVERY"
+    elif "HOLD:" not in alert and (match := _RECOVERY.search(alert)):
+        event, kind, detail = "safety_event", "RECOVERY", match[0]
     elif match := re.search(
         r"(?<![A-Z])(?:HOLD|DISCONNECT(?:ED)?|RECONNECT(?:ED)?|NEWS[ _]FLATTEN|MANUAL[ _]SWITCH)(?![A-Z])",
         alert,
@@ -597,9 +655,44 @@ def parse_legacy(raw, context):
             "slot": slot,
             "side": side,
             "kind": kind,
-            "detail": kind,
+            "detail": detail or kind,
         },
         legacy=True,
+    )
+
+
+# v48, v9 and MFFU v2 time each entry, each scheduled exit and the compilation at startup.
+_TIMING = re.compile(
+    r"\b(?:(?P<call>dispatch|exit) timing ms\b"
+    r"|(?:(?P<bot>Fast(?:Eval|Funded)50K(?:_MFFU)?) )?live path prepared\b[,:]?)(?P<values>.*)"
+)
+
+
+def parse_timing(line, context):
+    """The milliseconds in one timing line, or None for any other line."""
+    match = _TIMING.search(line)
+    if not match:
+        return None
+    kind = {"dispatch": "entry_dispatch", "exit": "exit_dispatch"}.get(match["call"], "startup_prep")
+    # Entry and exit values always have a decimal, so one cut short by an unfinished line is refused.
+    amount = r"-?\d+\.\d+" if match["call"] else r"\d+"
+    found = {}
+    for part in match["values"].replace(",", " ").split():
+        pair = re.fullmatch(rf"([A-Za-z]\w*)=({amount})", part)
+        if not pair or pair[1] in found:
+            raise ValueError("invalid timing")
+        found[pair[1]] = float(pair[2]) if match["call"] else int(pair[2])
+    ts = legacy_timestamp(line, context.get("tradingDate"))
+    return validate(
+        {
+            **context,
+            **{TIMINGS[kind][name]: value for name, value in found.items() if name in TIMINGS[kind]},
+            "event": "exec_timing",
+            "ts": ts,
+            "tradingDate": context.get("tradingDate") or trading_day(ts),
+            "bot": context.get("bot") or match["bot"],
+            "kind": kind,
+        }
     )
 
 
@@ -608,7 +701,7 @@ def parse_line(line, context):
         if MARKER not in line:
             raise ValueError("invalid wire prefix")
         return parse_wire(line, context)
-    return parse_legacy(line, context)
+    return parse_timing(line, context) or parse_legacy(line, context)
 
 
 def _flat(obj):

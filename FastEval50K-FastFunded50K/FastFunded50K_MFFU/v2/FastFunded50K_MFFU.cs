@@ -1007,6 +1007,7 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
 
         private bool OnTrail(double value)
         {
+            if (cashSteps > cashTrail.Length) return false;
             for (int i = 0; i < cashSteps; ++i)
                 if (cashTrail[i] == value) return true;
             return false;
@@ -1250,6 +1251,8 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFundedMffu
         {
             int first = cashSteps > cashTrail.Length ? -1 : EntryEvents(long.MaxValue);
             if (first < 0) return false;
+            foreach (double v in observedCash)
+                if (v != preCash && !OnTrail(v)) return false;
             for (int i = first; i < cashSteps - 1; ++i)
             {
                 if (!verifiedPartialCash.Contains(cashTrail[i])) return false;

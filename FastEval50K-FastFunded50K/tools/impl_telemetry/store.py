@@ -26,6 +26,7 @@ TABLES = {
     "signal_eval": "signal_evals",
     "order_submit": "order_submits",
     "fill_exec": "fills",
+    "exec_timing": "exec_timings",
 }
 BASE = ("ts", "tradingDate", "firm", "alias", "bot", "build")
 COLUMNS = {k: list(dict.fromkeys([*BASE, *v])) for k, v in {**schema.WIRE, **schema.EXTRA}.items()}
@@ -70,6 +71,13 @@ def sql_type(key):
     return "INTEGER" if key in schema.INTEGERS | schema.BOOLS else "REAL"
 
 
+def create_table(db, kind, temporary=""):
+    columns = ", ".join(f"{snake(key)} {sql_type(key)}" for key in COLUMNS[kind])
+    db.execute(f"""CREATE {temporary} TABLE IF NOT EXISTS {TABLES[kind]} (
+        event_hash TEXT PRIMARY KEY NOT NULL REFERENCES events(event_hash),
+        legacy INTEGER NOT NULL, {columns})""")
+
+
 def initialize(db):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS ingested_sources(
@@ -82,10 +90,7 @@ def initialize(db):
         INSERT OR IGNORE INTO export_cursor VALUES(1,0,0);
     """)
     for kind, table in TABLES.items():
-        columns = ", ".join(f"{snake(key)} {sql_type(key)}" for key in COLUMNS[kind])
-        db.execute(f"""CREATE TABLE IF NOT EXISTS {table} (
-            event_hash TEXT PRIMARY KEY NOT NULL REFERENCES events(event_hash),
-            legacy INTEGER NOT NULL, {columns})""")
+        create_table(db, kind)
         for cols in ("trading_date", "firm,trading_date", "bot,trading_date"):
             db.execute(
                 f"CREATE INDEX IF NOT EXISTS {table}_{cols.replace(',', '_')} ON {table}({cols})"
@@ -125,6 +130,12 @@ def connect(*, readonly=False):
             initialize(db)
         else:
             db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)
+            # Only a writer upgrades an older file. Until then its missing tables read as empty ones.
+            db.execute("PRAGMA temp_store=MEMORY")
+            known = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            for kind, table in TABLES.items():
+                if table not in known:
+                    create_table(db, kind, "TEMP")
         db.execute("PRAGMA query_only=ON")
     else:
         root.mkdir(mode=0o700, parents=True, exist_ok=True)

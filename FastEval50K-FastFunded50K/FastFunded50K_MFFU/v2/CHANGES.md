@@ -4,6 +4,14 @@
 
 The directory keeps its v1 name so existing scripts still work. The last v1 source was `174a85bdb4ca1baaf0d39c509c19355ac7973f1b94b31273bf7811ab2c84a979`. Sections below this one describe v1.
 
+## 2026-12-22 · v2 combined-net cache-only evidence check (SPD-021)
+
+Hardened `OnTrail` and `NetEndsTrail` (from `3eb55a3bd1d8838421539edce3ed6af059f62f615a9f9d778ece27759f55aa6a`) so an unexplained cache-only `observedCash` balance cannot bypass fail-closed rejection on a single combined final net update. 187 groups and 4,376 checks passed with zero failures (`R176` delta-reviewed).
+
+| File | SHA-256 |
+| --- | --- |
+| `FastFunded50K_MFFU.cs` | `1d3555ee8e666d44703b1ae9f1ff2b6e88f4fafa75ca8d465d6c45f75af8d3aa` |
+
 ## 2026-12-22 · v2 multi-fill cash settlement
 
 The same fix as in [FastEval50K v48](../impl_v47/CHANGES.md), which describes the live fault, the ordered cash trail and what still latches HOLD. This round shares the v2 label. The previous round's source was `19e284c994601f8db9fc6a19f6a5b53385a6b28b2f7b95edb701d46fa550930a`.

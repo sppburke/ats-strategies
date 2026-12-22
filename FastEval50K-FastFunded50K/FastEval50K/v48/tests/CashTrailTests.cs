@@ -323,24 +323,44 @@ sealed partial class DispatchTests
         d.Commits(50009);
     }
 
-    // Only the cache ever showed these balances, one inside the entry debit and one below it.
+    // Only the cache ever showed these balances, one inside the entry debit and one below it,
+    // followed either by split exit postings or by one combined final net posting (SPD-021).
     static void CacheOnly()
     {
+        // Control: identical trade with no phantom cached balance commits on one combined final net posting.
+        var ok = Before();
+        ok.Reserve(-1, 5, 27730);
+        ok.Part(ok.E, 1, 27730);
+        ok.Post(49798.50);
+        ok.Part(ok.E, 4, 27729.75);
+        ok.Post(49796.50);
+        ok.Market = 27430;
+        foreach (var leg in ok.legs.Where(l => l.Name == "Profit target").ToArray()) ok.Part(leg, leg.Quantity, leg.LimitPrice);
+        ok.Post(52794.00);
+        ok.Commits(52794);
+        Release();
+
         foreach (double cached in new[] { 49798.80, 49790.00 })
         {
-            var d = Before();
-            d.Reserve(-1, 5, 27730);
-            d.Part(d.E, 1, 27730);
-            if (cached > 49798.50) { d.Account.Cash = cached; d.Tick(); }
-            d.Post(49798.50);
-            d.Part(d.E, 4, 27729.75);
-            d.Post(49796.50);
-            if (cached < 49796.50) { d.Account.Cash = cached; d.Tick(); d.Account.Cash = 49796.50; }
-            d.Market = 27430;
-            foreach (var leg in d.legs.Where(l => l.Name == "Profit target").ToArray()) d.Part(leg, leg.Quantity, leg.LimitPrice);
-            d.Post(49796.00, 50396.00, 50394.00, 52794.00);
-            d.Refuses(52794, "an unexplained cached balance of " + cached);
-            Release();
+            foreach (double[] closing in new[] {
+                new[] { 49796.00, 50396.00, 50394.00, 52794.00 },
+                new[] { 52794.00 }
+            })
+            {
+                var d = Before();
+                d.Reserve(-1, 5, 27730);
+                d.Part(d.E, 1, 27730);
+                if (cached > 49798.50) { d.Account.Cash = cached; d.Tick(); }
+                d.Post(49798.50);
+                d.Part(d.E, 4, 27729.75);
+                d.Post(49796.50);
+                if (cached < 49796.50) { d.Account.Cash = cached; d.Tick(); d.Account.Cash = 49796.50; }
+                d.Market = 27430;
+                foreach (var leg in d.legs.Where(l => l.Name == "Profit target").ToArray()) d.Part(leg, leg.Quantity, leg.LimitPrice);
+                d.Post(closing);
+                d.Refuses(52794, "an unexplained cached balance of " + cached + " (" + closing.Length + " close post)");
+                Release();
+            }
         }
     }
 

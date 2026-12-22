@@ -69,6 +69,26 @@ On disk the strategies place a diagnostic phrase between the timestamp and the m
 2026-12-21 08:40:01.000 waiting: TELEMETRY_V1 {"v":1,"event":"trade_complete",...}
 ```
 
+## Timing lines
+
+v48, v9 and MFFU v2 also write plain lines with milliseconds, one after each entry and one after each exit they send. These lines are no wire events. The reader stores each as an `exec_timing` event in `exec_timings`.
+
+```text
+2026-12-21 10:01:00.422 waiting: dispatch timing ms barToSub=0.6 watch=0.2 recon=0.4 total=20.9 save=15.3 brackets=1.0 check=4.0 enter=0.5 barLag=422.0
+2026-12-21 11:15:00.104 waiting: exit timing ms barToExit=0.2 prep=0.4 exitCall=0.3 barLag=104.0
+FastEval50K live path prepared, methods=563, ms=412
+```
+
+| kind | Fields in the log | Columns |
+|---|---|---|
+| entry_dispatch | `barToSub` `watch` `recon` `total` `save` `brackets` `check` `enter` `barLag` | The same names with `_ms`, such as `bar_to_sub_ms` |
+| exit_dispatch | `barToExit` `prep` `exitCall` `barLag` | `bar_to_exit_ms` `prep_ms` `exit_call_ms` `bar_lag_ms` |
+| startup_prep | `methods` `ms` | `prep_prepared` `prep_ms`. `prep_attempted` and `prep_failed` stay null until a build reports them |
+
+Every field may be absent. A timer or a callback has no bar, so its line omits `barToSub` and `watch`, or `barToExit`. The strategy omits `barLag` outside −2000 to 120000. Entry and exit values always carry a decimal. The reader drops unknown names and rejects a line with a negative duration, a `barLag` outside those limits, a value that is not a plain decimal number, a repeated name or no known field.
+
+The startup line goes to the NinjaTrader Output window only and has no clock. The reader gives it the time of the next dated line, or of the last one before it at the end of a file.
+
 ## Masked transport
 
 `log_pull.sh` reads these logs from the VPS after `vps_log_pull.ps1` has masked them. The JSON payload never changes, because it holds only fixed codes and numbers. Keep it that way. A payload with an account name, path or address would arrive altered or be refused. The placeholders `LIVE`, `NT8_STATE`, `[PATH]`, `[IP]`, `[ID]` and `[USER]` are reserved for masking. The [README](README.md) lists what each one replaces.
@@ -92,4 +112,4 @@ Bits 2–3 of the second byte are zero. The first record repeats the header time
 
 ## Drift document
 
-`drift_audit.py --write-json` stores one object with `schema` equal to `telemetry.drift.v1`, `scope`, `bars`, `summary` and `sessions`. A session names its `bar_status`, `twin_audited`, settings, starting balance and both yardsticks, and lists its trades by `status`. Live values start with `live`, model values with `twin`. Dollar and tick fields use the sign rules above. `report.py` sanitizes the document again and treats an unreadable one as absent. The daily sync writes `drift_latest.json` in the state directory.
+`drift_audit.py --write-json` stores one object with `schema` equal to `telemetry.drift.v1`, `scope`, `bars`, `summary` and `sessions`. A session names its `bar_status`, `twin_audited`, settings, starting balance and both yardsticks, and lists its trades by `status`. Live values start with `live`, model values with `twin`. Each live trade has a `settlement` of `CONFIRMED`, `UNSETTLED` or `UNPROVEN`. A session counts its `unsettled_trades`, and the summary adds `booked_trades` and `settlement_confirmed_trades`. Dollar and tick fields use the sign rules above. `report.py` sanitizes the document again and treats an unreadable one as absent. The daily sync writes `drift_latest.json` in the state directory.

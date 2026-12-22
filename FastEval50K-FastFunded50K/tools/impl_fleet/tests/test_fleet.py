@@ -1,12 +1,14 @@
 """Offline NT8-shaped samples. All writable test directories are inside Fleet."""
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import asyncio
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
+import random
 import re
 import shutil
 import subprocess
@@ -239,6 +241,173 @@ def request(c=None, now=NOW, trade=False, burst_ms=5, delay_ms=1000, single=Fals
         log="".join(log),
         key="e" * 64,
     )
+
+
+# The four fills and seven cash events of 22 December 2026, in the order and at the times the live log has them.
+# A fill is (log time, provider time, signed micros, price). Cash is (log time, its own time, change).
+LIVE_SPLIT = (
+    ("10:01:01.008", "10:01:00.6710000", -1, 27730.00),
+    ("10:01:01.071", "10:01:01.0118366", -0.50),
+    ("10:01:01.074", "10:01:00.6710000", -4, 27729.75),
+    ("10:01:01.093", "10:01:01.0768403", -2.00),
+    ("11:15:00.222", "11:15:00.1320000", 4, 27645.75),
+    ("11:15:00.243", "11:15:00.2286919", -2.00),
+    ("11:15:00.243", "11:15:00.2326934", 504.00),
+    ("11:15:00.243", "11:15:00.2326934", 168.50),
+    ("11:15:00.248", "11:15:00.1320000", 1, 27646.00),
+    ("11:15:00.285", "11:15:00.2836934", -0.50),
+    ("11:15:00.285", "11:15:00.2846926", 167.50),
+)
+LIVE_DAY = "2026-12-22"
+
+
+def live_split(*groups):
+    """The live fills, each followed by the given changes in cash 100 ns apart."""
+    fills = [step for step in LIVE_SPLIT if len(step) > 3]
+    clocks = (
+        ("10:01:01.071", "10:01:01.011"),
+        ("10:01:01.093", "10:01:01.076"),
+        ("11:15:00.243", "11:15:00.228"),
+        ("11:15:00.285", "11:15:00.283"),
+    )
+    steps = []
+    for fill, (logged, posted), changes in zip(fills, clocks, groups, strict=True):
+        steps.append(fill)
+        steps.extend((logged, f"{posted}{i:04}", change) for i, change in enumerate(changes))
+    return steps
+
+
+def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
+    """A v48 log of one trade that filled in parts, from its fills and cash in log order.
+
+    A closing fill belongs to the scheduled exit unless a fifth field numbers the entry fill whose target it is.
+    """
+    c = c or profile()
+    now = datetime.fromisoformat(day + "T15:06").replace(tzinfo=CT).astimezone(UTC)
+    d = request(c, now=now)
+    fills = [step for step in steps if len(step) > 3]
+    side = 1 if fills[0][2] > 0 else -1
+    enter, leave = ("Buy", "Sell") if side == 1 else ("SellShort", "BuyToCover")
+    sig = f"FP{'L' if side == 1 else 'S'}1_" + "1" * 32
+    fpx = "FPX1_" + sig
+    total = sum(abs(f[2]) for f in fills if f[2] * side > 0)
+    scheduled = sum(abs(f[2]) for f in fills if f[2] * side < 0 and len(f) == 4)
+    paid, received = (sum(abs(f[2]) * f[3] for f in fills if f[2] * side * way > 0) for way in (1, -1))
+    gross = (received - paid) * side * 2
+    modeled = gross - 2 * total
+    model = opening - 50000 + modeled
+    rate = c["turn"] / 2 if c["cash"] == -1 else 0
+    net = opening + gross - total * c["turn"]
+    last = max(i for i, step in enumerate(steps) if len(step) > 3)
+    log = []
+
+    def note(clock, msg):
+        log.append(f"{day} {clock} {msg}\n")
+
+    def order(clock, oid, name, link, action, state, qty, filled, stop=0, limit=0, oco=""):
+        note(
+            clock,
+            f"order {oid} {name} ({link}) {action} {state} qty {qty} filled {filled} stop {stop} limit {limit} "
+            f"error NoError  OCO {oco} at {day}T{clock}",
+        )
+
+    def bracket(clock, k, state, filled=0):
+        """Both legs of one entry fill. A filled target cancels its stop."""
+        _, _, qty, price = entries[k]
+        terms = (price - side * 100, 0), (0, price + side * 300)
+        for oid, name, (stop, limit) in zip((f"STOP{k}", f"TARGET{k}"), ("Stop loss", "Profit target"), terms):
+            done = filled if name == "Profit target" else 0
+            leg = "Filled" if done else state
+            order(clock, oid, name, sig, leave, leg, abs(qty), done, stop, limit, f"EXE{k}")
+
+    entries, targets, closed, count, balance = {}, set(), 0, 0, Decimal(str(opening))
+    numbers = iter(range(len(fills)))
+    begin = fills[0][0][:9] + "000"
+    note(begin, f"recovery marker installed for {sig}, entry cutoff CT {day}T10:30:00")
+    note(
+        begin,
+        f"submitting open entry {sig} side {side} qty {total} stop 400 target 1200 ticks, CT deadline {day}T11:15:00, "
+        f"cash {opening:.2f}, model {opening - 50000:.2f}, room {opening - 48000:.2f}",
+    )
+    note(begin, f"entry return {sig} ENTRY")
+    order(begin, "ENTRY", sig, "", enter, "Filled", total, total)
+    for i, step in enumerate(steps):
+        clock, instant, amount = step[:3]
+        if len(step) == 3:
+            count += 1
+            balance += Decimal(str(amount))
+            shown = f"{balance:.2f}".rstrip("0").rstrip(".")
+            # Central Standard Time is six hours behind UTC.
+            utc = f"{int(instant[:2]) + 6}{instant[2:]}"
+            note(clock, f"USD CashValue #{count} {shown} UTC {day}T{utc}Z")
+            continue
+        k, qty = next(numbers), abs(amount)
+        entering = amount * side > 0
+        oid, name, link = ("ENTRY", sig, "") if entering else ("EXIT", fpx, sig)
+        if entering:
+            entries[k] = step[:4]
+        elif len(step) > 4:
+            oid, name = f"TARGET{step[4]}", "Profit target"
+            targets.add(step[4])
+            bracket(clock, step[4], "Cancelled", qty)
+        elif not any(row[24:].startswith(fpx) for row in log):
+            note(clock, f"{fpx} returned order EXIT")
+            order(clock, "EXIT", fpx, sig, leave, "Filled", scheduled, scheduled)
+        note(
+            clock,
+            f"execution EXE{k} order {oid} {name} {enter if entering else leave} qty {qty} price {step[3]:.15g} "
+            f"signal {link} at {day}T{instant} commission {rate * qty:.15g}",
+        )
+        if entering:
+            bracket(clock, k, "Working")
+        else:
+            closed += qty
+            closer = name
+            note(
+                clock, f"applied EXE{k} on {day}, entry qty {total}, closed {closed}, remaining {total - closed}"
+            )
+        held = side * (sum(abs(f[2]) for f in entries.values()) - closed)
+        note(
+            clock,
+            f"signed strategy {held}, PositionAccount {held}, account row {held}, ledger {held}, "
+            "other exposure False: agree",
+        )
+        if i == last:
+            for other in entries.keys() - targets:
+                bracket(clock, other, "Cancelled")
+            note(
+                clock,
+                f"cash expected {net:.2f} from {opening:.2f}, gross {gross:.2f}, modeled net {modeled:.2f}, "
+                f"execution fees {rate * 2 * total:.15g}, execution sequence {count}",
+            )
+            note(
+                clock,
+                f"closed {'long' if side == 1 else 'short'} {total} micros, {paid / total:.15g} -> "
+                f"{received / total:.15g} ({closer}), model {model:.2f}, daily {modeled:.2f} on {day}",
+            )
+    end = steps[-1][0]
+    note(end, f"cash observed {balance:.2f}, update {balance:.2f} sequence {count}, pre-trade sequence 0")
+    changed = dict(confirmedProfit=net - 50000, modelProfit=model, dayPnl=modeled)
+    if hold:
+        note(end, "HOLD: state write failed: recovery changed during final commit (no new entries until restart)")
+        changed = dict(confirmedProfit=opening - 50000, modelProfit=opening - 50000, dayPnl=0)
+        changed.update(status="RECOVERY", recoveryRequired=1, pendingSignal=sig, pendingDate=day)
+        for item in d["samples"]:
+            for flag in ("held", "recoveryRequired"):
+                item["text"] = item["text"].replace(flag + "=False", flag + "=True")
+    else:
+        profit = net - 50000
+        sizing = min(profit, model)
+        note(end, f"cash confirmed {net:.2f}, real profit {profit:.2f}, model {model:.2f}, sizing {sizing:.2f}")
+        note(end, f"retired {sig}, flat and cleaned up, recovery marker cleared, status trading")
+    d["record"] = re.sub(
+        r"(?m)^(\w+)=.*$", lambda m: f"{m[1]}={changed[m[1]]}" if m[1] in changed else m[0], d["record"]
+    ).replace(DAY, day)
+    d["log"] = d["log"].replace(DAY, day).replace(
+        "cash 50000.00, model 0.00, floor -2000.00, room 2000.00",
+        f"cash {opening:.2f}, model {opening - 50000:.2f}, floor -2000.00, room {opening - 48000:.2f}",
+    ) + "".join(log)
+    return d
 
 
 def verification(c):
@@ -632,6 +801,552 @@ class ReplayTests(unittest.TestCase):
         d["log"] = d["log"].rstrip()
         with self.assertRaises(ValueError):
             replay.replay(d)
+
+
+class SplitFillTests(unittest.TestCase):
+    """Cash-only trades that fill in parts, and exposure between fills that share a time."""
+
+    def live(self, steps=LIVE_SPLIT, **options):
+        return split_request(steps, day=LIVE_DAY, opening=49799.0, **options)
+
+    def assert_settled(self, d, c=None):
+        wire = replay.replay(d)
+        c = c or profile()
+        self.assertEqual(wire["issues"], [])
+        self.assertEqual(wire["measuredFeePerSideUSD"], c["turn"] / 2)
+        self.assertEqual((wire["signedQty"], wire["workingOrders"], wire["pendingSides"]), (0, 0, []))
+        now = datetime.fromisoformat(wire["tradeDate"] + "T15:06").replace(tzinfo=CT).astimezone(UTC)
+        self.assertEqual(fleet.validate_state(wire, c, "close", now), set())
+        return wire
+
+    def assert_unproven(self, d):
+        wire = replay.replay(d)
+        self.assertIn("CASH", wire["issues"])
+        self.assertIsNone(wire["measuredFeePerSideUSD"])
+        return wire
+
+    def assert_exposure(self, wire, *expected):
+        found = [
+            (
+                i["qty"],
+                (datetime.fromisoformat(i["toUtc"]) - datetime.fromisoformat(i["fromUtc"])).total_seconds(),
+            )
+            for i in wire["intervals"]
+        ]
+        self.assertEqual(found, list(expected))
+
+    def test_live_trade_of_22_december(self):
+        d = self.live()
+        with patch.object(replay, "cash_components", wraps=replay.cash_components) as proof:
+            wire = self.assert_settled(d)
+        self.assert_exposure(wire, (-5, 4439.461))
+        self.assertEqual(wire["intervals"][0]["fromUtc"], "2026-12-22T16:01:00.671000+00:00")
+        self.assertEqual(wire["record"]["confirmedProfit"], 634)
+        proof.assert_called_once()
+        args, options = proof.call_args
+        half, problem = replay.cash_components(*args, **options)
+        gross = Decimal(str(args[5]))
+        self.assertIsNone(problem)
+        self.assertEqual((gross, 2 * half, gross - 2 * half), (840, 5, 835))
+        # The seven events of the live log add up to the same figures.
+        changes = [Decimal(str(step[2])) for step in LIVE_SPLIT if len(step) == 3]
+        self.assertEqual((len(changes), sum(changes)), (7, 835))
+        self.assertEqual(sum(change for change in changes if change > 0), gross)
+
+    def test_losing_split_trade(self):
+        # The live fills on the other side. Lots and fees are all debits, and two of the debits are equal.
+        steps = [
+            (*step[:2], -step[2] if len(step) > 3 or abs(step[2]) > 2 else step[2], *step[3:])
+            for step in LIVE_SPLIT
+        ]
+        self.assertEqual(
+            [step[2] for step in steps if len(step) == 3], [-0.5, -2, -2, -504, -168.5, -0.5, -167.5]
+        )
+        wire = self.assert_settled(self.live(steps))
+        self.assert_exposure(wire, (5, 4439.461))
+        self.assertEqual(wire["record"]["confirmedProfit"], -201 - 840 - 5)
+        # A lot worth exactly one fee, next to that fee.
+        steps = [
+            ("09:00:00.300", "09:00:00.0000000", 1, 25000),
+            ("09:00:00.320", "09:00:00.3100000", -0.50),
+            ("09:00:00.330", "09:00:00.0000000", 2, 25000.25),
+            ("09:00:00.350", "09:00:00.3400000", -1),
+            ("09:05:00.300", "09:05:00.0000000", -3, 25000),
+            ("09:05:00.320", "09:05:00.3100000", -1.50),
+            ("09:05:00.320", "09:05:00.3110000", -1),
+        ]
+        self.assert_exposure(self.assert_settled(split_request(steps)), (3, 300))
+        steps[-2:] = [(*steps[-2][:2], -1), (*steps[-1][:2], -1.50)]
+        self.assert_unproven(split_request(steps))
+
+    def test_target_then_scheduled_exit(self):
+        # A target closes four micros. The account pairs one of them with the other entry price.
+        steps = list(LIVE_SPLIT[:4]) + [
+            ("10:30:00.222", "10:30:00.1320000", 4, 27429.75, 1),
+            ("10:30:00.243", "10:30:00.2286919", -2.00),
+            ("10:30:00.243", "10:30:00.2326934", 1800.00),
+            ("10:30:00.243", "10:30:00.2326934", 600.50),
+            ("11:15:00.222", "11:15:00.1320000", 1, 27646.00),
+            ("11:15:00.243", "11:15:00.2286919", -0.50),
+            ("11:15:00.243", "11:15:00.2326934", 167.50),
+        ]
+        self.assert_exposure(self.assert_settled(self.live(steps)), (-5, 1739.461), (-1, 2700))
+        # A posting of one exit never belongs to the other, 45 minutes away.
+        for k, stamp in ((7, "11:15:00.1330000"), (9, "10:30:00.2400000")):
+            moved = list(steps)
+            moved[k] = (stamp[:12], stamp, moved[k][2])
+            moved.sort(key=lambda step: step[0])
+            self.assert_unproven(self.live(moved))
+
+    def test_postings_that_explain_a_split_trade(self):
+        for name, steps in (
+            ("lots of one fill in the other order", live_split([-0.5], [-2], [-2, 168.5, 504], [-0.5, 167.5])),
+            ("both fees before any lot", live_split([-0.5], [-2], [-2], [-0.5, 504, 168.5, 167.5])),
+            ("one price posted in two lots", live_split([-0.5], [-2], [-2, 336, 168.5, 168], [-0.5, 167.5])),
+        ):
+            with self.subTest(name):
+                self.assert_exposure(self.assert_settled(self.live(steps)), (-5, 4439.461))
+        # Cash for a second fill can reach the log ahead of its execution line, once the first line is there.
+        steps = list(LIVE_SPLIT)
+        steps[2:4] = ("10:01:01.077", *steps[3][1:]), ("10:01:01.078", *steps[2][1:])
+        self.assert_settled(self.live(steps))
+        steps = list(LIVE_SPLIT)
+        steps[8:10] = ("11:15:00.284", *steps[9][1:]), ("11:15:00.285", *steps[8][1:])
+        d = self.live(steps)
+        self.assertIn("execution sequence 6\n", d["log"])
+        self.assert_settled(d)
+        # The sequence recorded with the last execution has to include what was logged before it.
+        self.assert_unproven(dict(d, log=d["log"].replace("execution sequence 6\n", "execution sequence 5\n")))
+        # No cash belongs ahead of the first line on either side.
+        for k in (0, 4):
+            steps = list(LIVE_SPLIT)
+            steps[k], steps[k + 1] = (steps[k][0], *steps[k + 1][1:]), (steps[k + 1][0], *steps[k][1:])
+            self.assert_unproven(self.live(steps))
+
+    def test_flat_lots_and_one_sided_splits(self):
+        def cash(clock, *changes):
+            return [(f"{clock}.400", f"{clock}.390000{i}", change) for i, change in enumerate(changes)]
+
+        def entry(*fills):
+            return [("09:00:00.300", "09:00:00.0000000", *fill) for fill in fills]
+
+        def leave(*fills, apart=0):
+            return [("09:05:00.300", f"09:05:00.{i * apart:07}", *fill) for i, fill in enumerate(fills)]
+
+        in_two = entry((2, 25000), (3, 25000.25)) + cash("09:00:00", -1, -1.5)
+        for name, steps, exposure in (
+            ("entry only", in_two + leave((-5, 25010)) + cash("09:05:00", -2.5, 58.5, 40), [(5, 300)]),
+            (
+                "entry only, at one price",
+                entry((2, 25000), (3, 25000))
+                + cash("09:00:00", -1, -1.5)
+                + leave((-5, 25010))
+                + cash("09:05:00", -2.5, 100),
+                [(5, 300)],
+            ),
+            (
+                "exit only, 1 ms apart",
+                entry((5, 25000))
+                + cash("09:00:00", -2.5)
+                + leave((-2, 25010), (-3, 25010), apart=10_000)
+                + cash("09:05:00", -1, 40, -1.5, 60),
+                [(5, 300), (3, 0.001)],
+            ),
+            ("a lot at its entry price", in_two + leave((-5, 25000)) + cash("09:05:00", -2.5, -1.5), [(5, 300)]),
+            (
+                "every lot at its entry price",
+                entry((2, 25000), (3, 25000))
+                + cash("09:00:00", -1, -1.5)
+                + leave((-1, 25000), (-4, 25000))
+                + cash("09:05:00", -0.5, -2),
+                [(5, 300)],
+            ),
+        ):
+            with self.subTest(name):
+                self.assert_exposure(self.assert_settled(split_request(steps)), *exposure)
+
+    def test_tampered_split_cash(self):
+        for name, groups in {
+            "$50 credited and taken back inside the lots": ([-0.5], [-2], [-2, 554, 118.5], [-0.5, 167.5]),
+            "$50 in and out between the exits": ([-0.5], [-2], [-2, 504, 168.5, 50, -50], [-0.5, 167.5]),
+            "$50 out and in after the net": ([-0.5], [-2], [-2, 504, 168.5], [-0.5, 167.5, -50, 50]),
+            "$50 in and out during the entry": ([-0.5, 50, -50], [-2], [-2, 504, 168.5], [-0.5, 167.5]),
+            "a cent in and out": ([-0.5], [-2], [-2, 504, 168.5, 0.01, -0.01], [-0.5, 167.5]),
+            "an extra fee": ([-0.5], [-2], [-2, 504, 168.5], [-0.5, -0.5, 167.5]),
+            "an extra fee refunded": ([-0.5], [-2], [-2, 504, 168.5], [-0.5, -0.5, 0.5, 167.5]),
+            "an extra fee inside a lot": ([-0.5], [-2], [-2, 504, 168.5], [-0.5, -0.5, 168]),
+            "a missing exit fee": ([-0.5], [-2], [-2, 504, 168.5], [167.5]),
+            "a missing entry fee": ([], [-2], [-2, 504, 168.5], [-0.5, 167.5]),
+            "an exit fee only inside a lot": ([-0.5], [-2], [502, 168.5], [-0.5, 167.5]),
+            "the last fee only inside a lot": ([-0.5], [-2], [-2, 504, 168.5], [167]),
+            "an entry fee after the exit": ([-0.5], [], [-2, -2, 504, 168.5], [-0.5, 167.5]),
+            "one debit for two entry fills": ([], [-2.5], [-2, 504, 168.5], [-0.5, 167.5]),
+            "entry fees in the wrong parts": ([-0.5], [-1.5, -0.5], [-2, 504, 168.5], [-0.5, 167.5]),
+            "gross ahead of its own fee": ([-0.5], [-2], [504, -2, 168.5], [-0.5, 167.5]),
+            "the last gross ahead of its own fee": ([-0.5], [-2], [-2, 504, 168.5], [167.5, -0.5]),
+            "a lot off by ten cents": ([-0.5], [-2], [-2, 504.1, 168.4], [-0.5, 167.5]),
+            "a lot off by a dollar": ([-0.5], [-2], [-2, 503, 169.5], [-0.5, 167.5]),
+            "one posting for two entry prices": ([-0.5], [-2], [-2, 672.5], [-0.5, 167.5]),
+            "one micro closed twice": ([-0.5], [-2], [-2, 168.5, 168.5, 335.5], [-0.5, 167.5]),
+            "a lot of the last fill ahead of it": ([-0.5], [-2], [-2, 167.5, 504, 168.5], [-0.5]),
+            "one update for the whole exit": ([-0.5], [-2], [], [837.5]),
+        }.items():
+            with self.subTest(name):
+                self.assert_unproven(self.live(live_split(*groups)))
+        # Any single event lost, folded into the next one or repeated.
+        cash = [k for k, step in enumerate(LIVE_SPLIT) if len(step) == 3]
+        for k, after in zip(cash, cash[1:] + [None]):
+            lost = list(LIVE_SPLIT[:k] + LIVE_SPLIT[k + 1 :])
+            folded = list(lost)
+            if after:
+                folded[after - 1] = (*LIVE_SPLIT[after][:2], LIVE_SPLIT[k][2] + LIVE_SPLIT[after][2])
+            for name, steps in (
+                ("lost", lost),
+                ("folded", folded),
+                ("repeated", LIVE_SPLIT[: k + 1] + LIVE_SPLIT[k:]),
+            ):
+                with self.subTest(event=k, change=name):
+                    self.assert_unproven(self.live(steps))
+        # An unchanged balance is not a posting either.
+        d = self.live()
+        row = next(row for row in d["log"].splitlines(True) if " #7 50634 " in row)
+        again = d["log"].replace(row, row + row.replace("#7", "#8")).replace("sequence 7,", "sequence 8,")
+        self.assert_unproven(dict(d, log=again))
+
+    def test_misplaced_split_micros_and_fees(self):
+        def trade(entries, debits, exits, closes):
+            return split_request(
+                [("09:00:00.300", "09:00:00.0000000", *fill) for fill in entries]
+                + [("09:00:00.400", f"09:00:00.390000{i}", change) for i, change in enumerate(debits)]
+                + [("09:05:00.300", "09:05:00.0000000", *fill) for fill in exits]
+                + [("09:05:00.400", f"09:05:00.390000{i}", change) for i, change in enumerate(closes)]
+            )
+
+        for name, entries, exits, good, bad in (
+            (
+                "a lot larger than its closing fill",
+                [(5, 25000)],
+                [(-2, 25010), (-3, 25010)],
+                [-1, 40, -1.5, 60],
+                [-1, 60, -1.5, 40],
+            ),
+            (
+                "ten cents moved from a loss to a win",
+                [(2, 25000)],
+                [(-1, 25010), (-1, 24990)],
+                [-0.5, 20, -0.5, -20],
+                [-0.5, 20.1, -0.5, -20.1],
+            ),
+            (
+                "two lots that cancel out, never posted",
+                [(2, 25000)],
+                [(-1, 25000.25), (-1, 24999.75)],
+                [-0.5, 0.5, -0.5, -0.5],
+                [-0.5, -0.5],
+            ),
+        ):
+            debits = [-qty / 2 for qty, _ in entries]
+            with self.subTest(name):
+                self.assert_settled(trade(entries, debits, exits, good))
+                self.assert_unproven(trade(entries, debits, exits, bad))
+        # A commission on one execution does not belong to the cash-only route.
+        d = self.live()
+        charged = d["log"].replace("commission 0\n", "commission 0.5\n", 1)
+        self.assert_unproven(dict(d, log=charged.replace("execution fees 0,", "execution fees 0.5,")))
+        # A quick exit. The last entry debit posts after it traded, or is logged after its line.
+        steps = [
+            ("09:00:00.300", "09:00:00.0000000", 1, 25000),
+            ("09:00:00.350", "09:00:00.3100000", -0.5),
+            ("09:00:00.400", "09:00:00.0000000", 1, 25000),
+            ("09:00:00.450", "09:00:00.4100000", -0.5),
+            ("09:00:01.300", "09:00:01.2000000", -2, 25010),
+            ("09:00:01.500", "09:00:01.4000000", -1),
+            ("09:00:01.500", "09:00:01.4010000", 40),
+        ]
+        self.assert_settled(split_request(steps))
+        late = [*steps[:3], ("09:00:01.250", "09:00:01.2000000", -0.5), *steps[4:]]
+        self.assert_unproven(split_request(late))
+        logged = [*steps[:3], steps[4], ("09:00:01.300", "09:00:01.1000000", -0.5), *steps[5:]]
+        self.assert_unproven(split_request(logged))
+
+    def test_split_posting_windows(self):
+        def delayed(k, logged, posted):
+            """The event at k and everything posted after the same fill, no earlier than the given times."""
+            return self.live(
+                LIVE_SPLIT[:k]
+                + tuple(
+                    (max(logged, step[0]), max(posted, step[1]), step[2]) if len(step) == 3 else step
+                    for step in LIVE_SPLIT[k:]
+                )
+            )
+
+        # Two seconds from the fill itself, inclusive, to the last digit.
+        self.assert_settled(delayed(9, "11:15:02.200", "11:15:02.1320000"))
+        self.assert_unproven(delayed(9, "11:15:02.200", "11:15:02.1320001"))
+        self.assert_settled(delayed(3, "10:01:02.700", "10:01:02.6710000"))
+        self.assert_unproven(delayed(3, "10:01:02.700", "10:01:02.6710001"))
+        # Cash cannot precede its fill, even in the right place in the log.
+        for k, stamp in ((1, "10:01:00.6709999"), (5, "11:15:00.1319999")):
+            steps = list(LIVE_SPLIT)
+            steps[k] = (steps[k][0], stamp, steps[k][2])
+            self.assert_unproven(self.live(steps))
+        # Log order and time order have to agree.
+        steps = list(LIVE_SPLIT)
+        steps[7] = (steps[7][0], "11:15:00.2326933", steps[7][2])
+        self.assert_unproven(self.live(steps))
+
+    def test_split_fee_components(self):
+        def split(components, width=48_000, other=None):
+            """Two fills a side. The components of each fee are spread over the given number of 100 ns ticks."""
+
+            def pay(clock, start, qty, parts=components):
+                gaps = [0, 16_000, 32_000, width][: len(parts)]
+                return [
+                    (f"{clock}.900", f"{clock}.{start + gap:07}", round(-part * qty, 2))
+                    for gap, part in zip(gaps, parts, strict=True)
+                ]
+
+            def lot(posted, change):
+                return ("09:05:00.900", f"09:05:00.{posted}", change)
+
+            return [
+                ("09:00:00.300", "09:00:00.0000000", -1, 25000),
+                ("09:00:00.300", "09:00:00.0000000", -4, 25000.25),
+                *pay("09:00:00", 3_500_000, 1),
+                *pay("09:00:00", 4_500_000, 4),
+                ("09:05:00.300", "09:05:00.0000000", 3, 24990),
+                ("09:05:00.300", "09:05:00.0000000", 2, 24990),
+                *pay("09:05:00", 3_500_000, 3, other or components),
+                lot("4100000", 41.0),
+                lot("4100000", 20.0),
+                *pay("09:05:00", 4_500_000, 2),
+                lot("5100000", 41.0),
+            ]
+
+        c = profile("fundednext_e1")
+        parts = [0.35, 0.19, 0.01, 0.39]
+        self.assert_settled(split_request(split(parts), c), c)
+        self.assert_settled(split_request(split([0.94]), c), c)
+        # Five milliseconds, inclusive, to the last digit.
+        self.assert_settled(split_request(split(parts, width=50_000), c), c)
+        self.assert_unproven(split_request(split(parts, width=50_001), c))
+        for name, steps in (
+            ("three components", split([0.35, 0.20, 0.39])),
+            ("components in another order", split(parts, other=[0.19, 0.35, 0.01, 0.39])),
+            ("one debit among components", split(parts, other=[0.94])),
+            ("a credit among components", split([0.50, 0.50, -0.10, 0.04])),
+        ):
+            with self.subTest(name):
+                self.assert_unproven(split_request(steps, c))
+        # With uneven rates, the same components on both sides cannot add up to the round turn.
+        c = dict(c, cash=0.95)
+        c["profileSha256"] = fleet.profile_hash(c)
+        self.assert_unproven(split_request(split([0.36, 0.19, 0.01, 0.39]), c))
+        # Rithmic posts one debit per fee and never components.
+        c = profile("boxcar_e1")
+        self.assert_settled(split_request(split([0.5]), c), c)
+        self.assert_unproven(split_request(split([0.2, 0.1, 0.1, 0.1]), c))
+        self.assert_settled(split_request(split([0.2, 0.1, 0.1, 0.1])))
+        # Fees reported on executions keep their own rule of one fill per side.
+        self.assert_unproven(split_request(split([0.5]), profile("lucid_e1", "execution")))
+
+    def test_split_dispatch_waits_for_the_whole_entry_debit(self):
+        d = self.live()
+        rows = d["log"].splitlines(True)
+        sent = next(row for row in rows if " returned order EXIT" in row)
+        for event in (sent[24:], "cancellation requested for remaining FPS1_" + "1" * 32 + "\n"):
+            rest = [row for row in rows if row[24:] != event]
+            at = next(i for i, row in enumerate(rest) if "CashValue #2 " in row)
+            early = [*rest[:at], f"{LIVE_DAY} 10:01:01.075 {event}", *rest[at:]]
+            complete = [*rest[: at + 1], f"{LIVE_DAY} 10:01:01.093 {event}", *rest[at + 1 :]]
+            with self.subTest(event=event[:12]):
+                self.assert_unproven(dict(d, log="".join(early)))
+                self.assert_settled(dict(d, log="".join(complete)))
+
+    def test_split_search_is_bounded(self):
+        with patch.object(replay, "SPLIT_SEARCH", 3):
+            self.assert_unproven(self.live())
+        self.assert_settled(self.live())
+        # Forty micros at eight prices a side allow countless pairings, and the last two events fit none.
+        fees = [-2.5] * 8
+        lots = [2.5, -2.5] * 12 + [0.25, -0.25]
+        steps = [
+            *((f"09:00:00.{300 + i}", "09:00:00.0000000", 5, 25000 + i / 4) for i in range(8)),
+            *(("09:00:00.900", f"09:00:00.{4_000_000 + i}", change) for i, change in enumerate(fees)),
+            *((f"09:05:00.{300 + i}", "09:05:00.0000000", -5, 25001.75 - i / 4) for i in range(8)),
+            *(("09:05:00.900", f"09:05:00.{4_000_000 + i}", change) for i, change in enumerate(fees + lots)),
+        ]
+        with patch.object(replay, "divmod", wraps=divmod, create=True) as pairing:
+            self.assert_unproven(split_request(steps))
+        self.assertGreater(pairing.call_count, 1000)
+        self.assertLess(pairing.call_count, replay.SPLIT_SEARCH + 100)
+
+    def test_random_split_trades(self):
+        # A first in, first out account. It charges each fill and then posts the lots of that fill, newest first.
+        for seed in range(30):
+            rng = random.Random(seed)
+            side, qty = rng.choice((1, -1)), rng.randint(5, 40)
+
+            def fills(clock, way, around):
+                cuts = [0, *sorted(rng.sample(range(1, qty), rng.randint(1, 3))), qty]
+                return [
+                    (f"{clock}.300", f"{clock}.0000000", side * way * (b - a), around + rng.randrange(5) / 4)
+                    for a, b in zip(cuts, cuts[1:])
+                ]
+
+            def posted(clock, changes):
+                changes = [change for change in changes if change]
+                return [(f"{clock}.900", f"{clock}.{4_000_000 + i}", change) for i, change in enumerate(changes)]
+
+            entries = fills("09:00:00", 1, 25000)
+            exits = fills("09:05:00", -1, 25000 + rng.randint(-30, 30))
+            queue = [[abs(fill[2]), fill[3]] for fill in entries]
+            changes = []
+            for _, _, size, price in exits:
+                left, lots = abs(size), []
+                while left:
+                    n = min(left, queue[0][0])
+                    lots.insert(0, side * (price - queue[0][1]) * 2 * n)
+                    queue[0][0] -= n
+                    left -= n
+                    if not queue[0][0]:
+                        queue.pop(0)
+                changes += [-abs(size) / 2, *lots]
+            steps = entries + posted("09:00:00", [-abs(fill[2]) / 2 for fill in entries])
+            steps += exits + posted("09:05:00", changes)
+            with self.subTest(seed=seed):
+                self.assert_exposure(self.assert_settled(split_request(steps)), (side * qty, 300))
+                k = rng.choice([i for i, step in enumerate(steps) if len(step) == 3])
+                bounce = [(*steps[k][:2], 50), (*steps[k][:2], -50)]
+                self.assert_unproven(split_request(steps[: k + 1] + bounce + steps[k + 1 :]))
+
+    def test_split_hold_reporting(self):
+        # The same trade as v47 left it, unresolved. Its exposure is still one interval.
+        wire = replay.replay(self.live(hold=True))
+        self.assertLessEqual({"HOLD", "RECOVERY", "RESERVATION"}, set(wire["issues"]))
+        self.assertIsNone(wire["measuredFeePerSideUSD"])
+        self.assertEqual(wire["record"]["status"], "RECOVERY")
+        self.assert_exposure(wire, (-5, 4439.461))
+        # A HOLD after a settled split trade is reported too.
+        d = self.live()
+        d["log"] += f"{LIVE_DAY} 11:20:00.000 HOLD: unexpected (no new entries until restart)\n"
+        self.assertEqual(replay.replay(d)["issues"], ["HOLD"])
+
+    def test_every_split_execution_is_checked_first(self):
+        d = self.live()
+        rows = d["log"].splitlines(True)
+        _, second, _, fourth = [row for row in rows if row[24:].startswith("execution EXE")]
+
+        def changed(*pairs):
+            log = d["log"]
+            for old, new in pairs:
+                self.assertEqual(log.count(old), 1)
+                log = log.replace(old, new)
+            return dict(d, log=log)
+
+        # NT8 can report one execution again. That adds nothing.
+        self.assert_exposure(self.assert_settled(changed((second, second * 2))), (-5, 4439.461))
+        note = second[:24] + "duplicate execution EXE1\n"
+        self.assert_settled(changed((second, second * 2 + note)))
+        for name, pairs in {
+            "time runs back 100 ns within the entry": [(second, second.replace("00.6710000", "00.6709999"))],
+            "time runs back 100 ns within the exit": [(fourth, fourth.replace("00.1320000", "00.1319999"))],
+            "one ID with another quantity": [(second, second + second.replace("qty 4", "qty 3"))],
+            "one ID with another price": [(second, second + second.replace("27729.75", "27730"))],
+            "one ID on another order": [(fourth, fourth.replace("EXE3", "EXE2"))],
+            "one fill under two IDs": [(second, second + second.replace("EXE1", "EXE9"))],
+            "a fill without an ID": [(second, second.replace("EXE1 ", " "))],
+            "a fill of an unknown order": [(second, second.replace("order ENTRY", "order OTHER"))],
+            "a fill that never arrived": [(second, "")],
+            "a repeat of an unknown fill": [(second, second + note.replace("EXE1", "EXE9"))],
+        }.items():
+            with self.subTest(name):
+                try:
+                    wire = replay.replay(changed(*pairs))
+                except ValueError:
+                    continue
+                self.assertTrue(wire["issues"])
+                self.assertIsNone(wire["measuredFeePerSideUSD"])
+
+    def test_equal_times_never_hide_an_illegal_order(self):
+        enter, leave = ("09:00:00.300", "09:00:00.0000000"), ("09:05:00.300", "09:05:00.0000000")
+        after = ("09:00:00.300", "09:00:00.0000001")
+        # Netted by time, each of these is a sound position that ends flat. With the order and cash evidence
+        # taken as proven, only the sequence of the executions can tell the two versions apart.
+        with (
+            patch.object(replay, "reconcile_orders", return_value=0),
+            patch.object(replay, "cash_components") as proof,
+        ):
+            for name, fills in {
+                "an exit ahead of its entry": [(*enter, 1, 25000), (*leave, -2, 25010), (*leave, 1, 25000)],
+                "an exit larger than the position": [(*enter, 4, 25000), (*leave, -5, 25010), (*leave, 1, 25000)],
+                "a reversal inside one instant": [(*enter, 3, 25000), (*enter, -5, 25010), (*enter, 2, 25000)],
+                "an exit on a flat position": [
+                    (*enter, 1, 25000),
+                    (*leave, -1, 25010),
+                    (*leave, -4, 25010),
+                    (*leave, 4, 25000),
+                ],
+                "a time 100 ns before the last": [(*after, 3, 25000), (*enter, 2, 25000), (*leave, -5, 25010)],
+            }.items():
+                quantity = sum(fill[2] for fill in fills if fill[2] > 0)
+                proof.return_value = (Decimal(quantity) / 2, None)
+                net = ("09:05:00.900", "09:05:00.4000000", 20 * quantity - quantity)
+                legal = sorted(fills, key=lambda fill: (fill[2] < 0, fill[1]))
+                with self.subTest(name):
+                    self.assertEqual(replay.replay(split_request([*legal, net]))["issues"], [])
+                    self.assertEqual(replay.replay(split_request([*fills, net]))["issues"], ["INCOMPLETE"])
+
+    def test_exposure_intervals(self):
+        t = [NOW + timedelta(seconds=n) for n in range(5)]
+        end = t[4]
+
+        def spans(*points, until=end):
+            return [
+                (i["qty"], datetime.fromisoformat(i["fromUtc"]), datetime.fromisoformat(i["toUtc"]))
+                for i in replay.intervals_from_fills(list(points), until)
+            ]
+
+        for name, points, expected in (
+            ("no fills", [], []),
+            ("one fill per side", [(t[0], 2), (t[1], -2)], [(2, t[0], t[1])]),
+            ("entry tie", [(t[0], -1), (t[0], -4), (t[1], 5)], [(-5, t[0], t[1])]),
+            ("exit tie", [(t[0], 5), (t[1], -4), (t[1], -1)], [(5, t[0], t[1])]),
+            ("both ties", [(t[0], -1), (t[0], -4), (t[1], 4), (t[1], 1)], [(-5, t[0], t[1])]),
+            (
+                "steps",
+                [(t[0], 1), (t[1], 4), (t[2], -2), (t[3], -3)],
+                [(1, t[0], t[1]), (5, t[1], t[2]), (3, t[2], t[3])],
+            ),
+            ("opened and closed at once", [(t[0], 3), (t[0], -3)], []),
+            ("closed and opened at once", [(t[0], 5), (t[1], -5), (t[1], 5), (t[2], -5)], [(5, t[0], t[2])]),
+            (
+                "reversed at once",
+                [(t[0], 5), (t[1], -5), (t[1], -2), (t[2], 2)],
+                [(5, t[0], t[1]), (-2, t[1], t[2])],
+            ),
+            ("still open", [(t[0], 1), (t[0], 1)], [(2, t[0], end)]),
+            ("opened at the sample", [(end, 1), (end, 4)], []),
+            ("raised at the sample", [(t[0], 1), (end, 4)], [(1, t[0], end)]),
+        ):
+            with self.subTest(name):
+                self.assertEqual(spans(*points), expected)
+        for name, points in (
+            ("entry runs back", [(t[1], 1), (t[0], 4), (t[2], -5)]),
+            ("exit runs back", [(t[0], 5), (t[2], -4), (t[1], -1)]),
+            ("fill after the sample", [(end + timedelta(microseconds=1), 1)]),
+        ):
+            with self.subTest(name), self.assertRaises(ValueError):
+                spans(*points)
+
+    def test_trade_without_duration(self):
+        # Entry and exit on one provider time. No exposure to report, and no crash. Its cash stays unproven,
+        # because no entry debit can have posted before the exit.
+        when = ("09:00:00.300", "09:00:00.0000000")
+        steps = [(*when, 2, 25000), (*when, 3, 25000), (*when, -5, 25010)]
+        steps += [("09:00:00.900", f"09:00:00.400000{i}", x) for i, x in enumerate((-1, -1.5, -2.5, 100))]
+        wire = self.assert_unproven(split_request(steps))
+        self.assertEqual((wire["intervals"], wire["signedQty"]), ([], 0))
 
 
 class ContractTests(unittest.TestCase):
@@ -1205,6 +1920,13 @@ sys.exit(f.main(sys.argv[1:]))
         self.assertEqual({c["bot"] for c in profiles.values()}, set(fleet.SOURCES))
         for c in profiles.values():
             self.assertFalse(fleet.validate_state(replay.replay(request(c, trade=True)), c, "close", NOW))
+
+    def test_split_fill_day_passes_the_close(self):
+        msg = self.check_slot("close", sample=split_request(LIVE_SPLIT, self.c))
+        self.assertEqual(msg, "FLEET OK close 1/1 CLEAR")
+        summary = json.loads(next(self.state.rglob("summary.json")).read_text())
+        self.assertTrue(summary["healthy"])
+        self.assertEqual(summary["totals"]["confirmedProfit"], 835)
 
     def test_pending_initial_cash_blocks_close(self):
         d = request()

@@ -353,6 +353,12 @@ _BRACKET = re.compile(rf"order (\S+) (Stop loss|Profit target) \(\S*\) .*? stop 
 _BOOKED = re.compile(rf"cash expected {_N} from {_N}, gross {_N}, modeled net {_N},")
 _CLOSED = re.compile(r"closed (?:long|short) \d+ micros, .* on (\d{4}-\d\d-\d\d)$")
 _CASH = re.compile(rf"(?:USD CashValue #\d+|cash confirmed) {_N}")
+# The first HOLD of a run and every later reason for it.
+_HELD = ("HOLD: ", "additional safety fault: ")
+# The strategy cleared its marker, or a later start read an account record without a pending trade.
+_SETTLED = re.compile(
+    r"\brecovery marker cleared\b|^startup .*\bstateOk=True\b.*\brecovery required=False\b"
+)
 _NAME = re.compile(r"([A-Za-z][A-Za-z0-9_-]*?)_(?:v\d+|Fast(?:Eval|Funded)50K(?:_MFFU)?)\.log")
 _WORDS = {"night": "Night", "open": "VORB", "midday": "VBreak2", "drill": "Drill"}
 _EXITS = {
@@ -434,6 +440,7 @@ def close_trade(raw, day, label):
 def read_log(path, firm, alias, bot=None):
     """Runs with their settings, session balances and finished trades of one plain-text strategy log."""
     runs, sessions, trades, seen = [], {}, [], None
+    holds, settled = [], []
     build, session, raw = None, None, None
 
     def finish():
@@ -453,6 +460,10 @@ def read_log(path, firm, alias, bot=None):
                 continue
             text = head[3]
             seen = datetime.fromisoformat(f"{head[1]}T{head[2]}").replace(tzinfo=schema.CT)
+            if text.startswith(_HELD):
+                holds.append(seen)
+            elif _SETTLED.search(text):
+                settled.append(seen)
             if text.startswith("session close enabled="):
                 finish()
                 runs.append({"from": seen, "until": None, "settings": {}})
@@ -515,6 +526,8 @@ def read_log(path, firm, alias, bot=None):
         "runs": runs,
         "sessions": sessions,
         "trades": trades,
+        "holds": holds,
+        "settled": settled,
         "seen": max(written, seen or written),
     }
 
@@ -579,6 +592,7 @@ class Evidence:
         self.runs, self.starts = defaultdict(list), defaultdict(dict)
         self.blocked, self.safety, self.eod = defaultdict(list), defaultdict(list), {}
         self.yards, self.seen, self.sessions = defaultdict(list), {}, {}
+        self.holds, self.settled = defaultdict(list), defaultdict(list)
         with db:
             db.execute("BEGIN")
             for kind in (
@@ -600,6 +614,8 @@ class Evidence:
             who = alias, log["bot"]
             self._saw(who, log["seen"])
             self.runs[who] += log["runs"]
+            self.holds[who] += log["holds"]
+            self.settled[who] += log["settled"]
             for day, start in log["sessions"].items():
                 self._session(day, firm, who)
                 self.starts[who].setdefault(day, start)
@@ -633,7 +649,12 @@ class Evidence:
             entry = None if hold is None else moment + timedelta(seconds=1 - hold)
             self._trade({**row, "entry": entry, "exit": moment, "source": "telemetry"})
         elif kind == "safety_event":
-            self.safety[who].append((moment, row["kind"], row["legacy"]))
+            if row["kind"] == "HOLD":
+                self.holds[who].append(moment)
+            elif row["detail"] == schema.MARKER_CLEARED:
+                self.settled[who].append(moment)
+            if not schema.recovered(row):  # A finished recovery explains no missed trade.
+                self.safety[who].append((moment, row["kind"], row["legacy"]))
             return
         elif kind == "signal_blocked":
             if row["legacy"]:  # Plain lines carry the calendar day, which differs in the evening.
@@ -693,6 +714,15 @@ class Evidence:
             x, source = trades[0]["roomBefore"] + floor, "first_trade_room"
         return x, floor, source
 
+    def settlement(self, day, who, trade):
+        """Whether a booked trade also reached the durable account record, as far as the logs prove it."""
+        done = trade["exit"].replace(microsecond=0)  # The wire cuts its times to whole seconds.
+        if any(moment >= done for moment in self.settled[who]):
+            return "CONFIRMED"
+        if any(m >= done and session_of(m).isoformat() == day for m in self.holds[who]):
+            return "UNSETTLED"
+        return "UNPROVEN"
+
     def why_missed(self, day, who, trade):
         """Recorded reason why live did not take one model trade, or None."""
         at = moment_of(date.fromisoformat(day), trade["decided"])
@@ -702,6 +732,7 @@ class Evidence:
             if abs(moment - at) <= SETTLE
             and not row["cappedQty"]
             and row["slot"] in (None, trade["slot"])
+            and row["side"] in (None, SIDE[trade["side"]])
         ]
         if near:
             return near[0]
@@ -719,6 +750,8 @@ class Evidence:
                 state.pop("DISCONNECT", None)
             elif kind in ("HOLD", "RECOVERY") or kind == "DISCONNECT" and not legacy:
                 state[kind] = moment
+        if "HOLD" in state:  # The line that asks for recovery often comes just before the HOLD itself.
+            state.pop("RECOVERY", None)
         return next(iter(state), None)
 
 
@@ -739,6 +772,7 @@ def live_fields(t):
     actual, modeled = t["netActualUSD"], t["netModeledUSD"]
     return {
         "slot": t["slot"], "side": t["side"], "source": t["source"], "entrySignal": t.get("entrySignal"),
+        "settlement": t.get("settlement"),
         "liveEntryTime": t["entry"] and t["entry"].astimezone(schema.CT).isoformat(timespec="milliseconds"),
         "liveExitTime": t["exit"].astimezone(schema.CT).isoformat(timespec="milliseconds"),
         "liveQty": t["qtyFilled"], "liveQtyRequested": t["qtyRequested"], "liveFillCount": t["fillCount"],
@@ -801,12 +835,15 @@ def audit_session(evidence, twin, day, firm, alias, bot):
     who, session = (alias, bot), date.fromisoformat(day)
     trades = [t for t in evidence.trades if (t["tradingDate"], t["alias"], t["bot"]) == (day, *who)]
     known = bot in PRESETS
+    for t in trades:
+        t["settlement"] = evidence.settlement(day, who, t)
     yards = evidence.yards.get((day, *who), [])
     status = "PENDING_BAR_FLUSH" if twin is None else twin.coverage(session, trades, yards)
     result = {
         "tradingDate": day, "firm": firm, "alias": alias, "bot": bot, "bar_status": status, "twin_audited": False,
         "settings": None, "start": None, "liveYardstick": None, "twinYardstick": None, "yardstickDiffPts": None,
         "yardstickMatch": None, "flags": [], "trades": [],
+        "unsettled_trades": sum(t["settlement"] == "UNSETTLED" for t in trades),
     }  # fmt: skip
     if yards:
         result["liveYardstick"] = yards[0]
@@ -930,6 +967,9 @@ def summarize(sessions):
         "sessions": len(sessions),
         "audited_sessions": sum(s["twin_audited"] for s in sessions),
         "counts": count,
+        "booked_trades": sum(count[name] for name in BOOKED),
+        "settlement_confirmed_trades": sum(t.get("settlement") == "CONFIRMED" for t in rows),
+        "unsettled_trades": sum(t.get("settlement") == "UNSETTLED" for t in rows),
         "path_divergences": sum(t["pathDivergence"] for t in pairs),
         **slip,
         "trailing_30": slippage(pairs[-30:]),
@@ -950,6 +990,7 @@ STATUSES = (
     "PENDING_LIVE_LOG",
     "DRILL",
 )
+BOOKED = ("MATCHED", "PHANTOM_SIGNAL", "PENDING", "DRILL")  # The live side closed these trades.
 
 
 def rounded(value):
@@ -1072,10 +1113,13 @@ def section(doc):
     n, tail = s["counts"], s["trailing_30"]
     ticks = "{:+.2f}"
     waiting = n["PENDING"] + n["PENDING_LIVE_LOG"]
+    booked, settled = s["booked_trades"], s["settlement_confirmed_trades"]
+    unsettled = s["unsettled_trades"]
     lines = [
         f"**Parity {s['parity_status']}** · {s['audited_sessions']} of {s['sessions']} sessions audited through {doc['scope']['through']} · bars through {bars.get('through') or '—'}",
         "",
         f"- Matched {n['MATCHED']} · missed {n['MISSED_BLOCKED']} for a known reason, {n['MISSED_UNEXPLAINED']} unexplained · phantom {n['PHANTOM_SIGNAL']} · waiting for evidence {waiting}",
+        f"- Booked trades {booked} · durable settlement confirmed {settled} · unsettled {unsettled} · unproven {booked - settled - unsettled}",
         f"- VORB entry **{s['vorb_entry_regime']}** · mean {show(s['mean_vorb_entry_ticks'], ticks)} ticks on {s['vorb_fills']} fills · last 30 fills {tail['vorb_entry_regime']}",
         f"- Round trip **{s['overall_slip_regime']}** · mean {show(s['mean_total_ticks'], ticks)} ticks · entry against next open {show(s['mean_entry_ticks'], ticks)} · exit against expected {show(s['mean_exit_ticks'], ticks)} · last 30 fills {tail['overall_slip_regime']}",
         f"- Live less model {money(s['total_model_drift_usd'])} · fees {money(s['fee_drift_usd'])} · entry slippage {money(s['entry_slip_usd'] and -s['entry_slip_usd'])} · exit slippage {money(s['exit_slip_usd'] and -s['exit_slip_usd'])} · path {money(s['path_residual_usd'])}",
@@ -1092,6 +1136,10 @@ def section(doc):
         if x["yardstickMatch"] is False:
             lines.append(
                 f"- {x['tradingDate']} {x['alias']} yardstick live {show(x['liveYardstick'])}, model {show(x['twinYardstick'])}"
+            )
+        if x.get("unsettled_trades"):
+            lines.append(
+                f"- {x['tradingDate']} {x['alias']} unsettled {x['unsettled_trades']}, a HOLD followed and no line cleared the recovery marker"
             )
     rows = [(x, t) for x in doc["sessions"] for t in x["trades"]]
     older = max(0, len(rows) - TABLE_ROWS)
