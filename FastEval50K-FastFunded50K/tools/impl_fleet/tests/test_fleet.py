@@ -1982,6 +1982,42 @@ class ContractTests(unittest.TestCase):
             _, nxt_fut, probs_fut = fleet.risk(c, w, h_future, False, shortened, allow_rollover=True)
             self.assertIn("HISTORY", probs_fut)
             self.assertIsNone(nxt_fut)
+            # Exposure on any excluded intervening date (shortened or weekend, or spanning into one) fails HISTORY.
+            for label_iv, t0, t1 in (
+                ("shortened_day", datetime(2026, 12, 24, 9, 0, tzinfo=CT), datetime(2026, 12, 24, 9, 5, tzinfo=CT)),
+                ("shortened_eve", datetime(2026, 12, 23, 17, 5, tzinfo=CT), datetime(2026, 12, 23, 17, 10, tzinfo=CT)),
+                ("spanning_shortened", datetime(2026, 12, 23, 15, 55, tzinfo=CT), datetime(2026, 12, 24, 9, 5, tzinfo=CT)),
+                ("weekend_day", datetime(2026, 12, 26, 10, 0, tzinfo=CT), datetime(2026, 12, 26, 10, 5, tzinfo=CT)),
+            ):
+                with self.subTest(alias=alias, interval=label_iv):
+                    w_ex = dict(
+                        w,
+                        intervals=[dict(fromUtc=iso(t0.astimezone(UTC)), toUtc=iso(t1.astimezone(UTC)), qty=1)],
+                    )
+                    row_ex, nxt_ex, probs_ex = fleet.risk(c, w_ex, h, False, shortened, allow_rollover=True)
+                    self.assertIn("HISTORY", probs_ex)
+                    self.assertIsNone(nxt_ex)
+                    self.assertIsNone(row_ex["drawdown"])
+            # Exposure strictly on eligible Dec 23 (up to half-open 17:00 CT boundary) or current Dec 28 still recovers.
+            w_ok_iv = dict(
+                w,
+                intervals=[
+                    dict(
+                        fromUtc=iso(datetime(2026, 12, 23, 14, 30, tzinfo=CT).astimezone(UTC)),
+                        toUtc=iso(datetime(2026, 12, 23, 17, 0, tzinfo=CT).astimezone(UTC)),
+                        qty=1,
+                    ),
+                    dict(
+                        fromUtc=iso(datetime(2026, 12, 27, 17, 5, tzinfo=CT).astimezone(UTC)),
+                        toUtc=iso(datetime(2026, 12, 28, 8, 30, tzinfo=CT).astimezone(UTC)),
+                        qty=-1,
+                    ),
+                ],
+            )
+            row_ok_iv, nxt_ok_iv, probs_ok_iv = fleet.risk(c, w_ok_iv, h, False, shortened, allow_rollover=True)
+            self.assertFalse(probs_ok_iv)
+            self.assertEqual(row_ok_iv["rolledCloses"], 1)
+            self.assertEqual(nxt_ok_iv["tradeDate"], "2026-12-28")
         # Passing Dec 23 close advances cleanly across Dec 24-25 shortened + weekend to Dec 28 with no rollover.
         c = profile("lucid_e1")
         w23 = replay.replay(request(c))
@@ -2103,6 +2139,10 @@ class Clock(f.datetime):
     def now(cls,tz):
         return cls.fromisoformat(os.environ["LAB_NOW"]).astimezone(tz)
 f.datetime = Clock
+if os.environ.get("RAISE_VALIDATE_STATE"):
+    def _boom(*_a, **_kw):
+        raise RuntimeError("boom")
+    f.validate_state = _boom
 sys.exit(f.main(sys.argv[1:]))
 """,
         )
@@ -2455,6 +2495,91 @@ sys.exit(f.main(sys.argv[1:]))
         d["record"] = text_fields(rec)
         return d
 
+    @staticmethod
+    def _trade_lines(day_str, t_entry, sig, seq_start, cash_start, model_start, day_start,
+                     exit_price=25010.0, turn=1.0, fee_debit=0.50, fee_comm=0.0, tag="01"):
+        lines = []
+
+        def note(ts, msg):
+            lines.append(ts.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3] + " " + msg + "\n")
+
+        t = t_entry
+        gross = round((exit_price - 25000.0) * 2.0, 2)
+        modeled_net = round(gross - 2.0, 2)
+        model_end = round(model_start + modeled_net, 2)
+        day_end = round(day_start + modeled_net, 2)
+        real_net = round(gross - turn, 2)
+        real_profit_end = round((cash_start - 50000.0) + real_net, 2)
+        room = round(min(cash_start - 50000.0, model_start) + 2000.0, 2)
+        note(t, f"recovery marker installed for {sig}, entry cutoff CT {day_str}T10:30:00")
+        note(
+            t,
+            f"submitting open entry {sig} side 1 qty 1 stop 200 target 200 ticks, CT deadline {day_str}T11:15:00, "
+            f"cash {cash_start:.2f}, model {model_start:.2f}, room {room:.2f}",
+        )
+        note(t, f"entry return {sig} SYNTHORDER{tag}")
+        note(
+            t,
+            f"order SYNTHORDER{tag} {sig} () Buy Filled qty 1 filled 1 stop 0 limit 0 error NoError provider OCO  at {iso(t)}",
+        )
+        note(
+            t,
+            f"execution EXE{tag}A order SYNTHORDER{tag} {sig} Buy qty 1 price 25000 signal  at {iso(t)} commission {fee_comm}",
+        )
+        note(t, "signed strategy 1, PositionAccount 1, account row 1, ledger 1, other exposure False: agree")
+        sl = f"order STOP{tag} Stop loss ({sig}) Sell "
+        tp = f"order TARGET{tag} Profit target ({sig}) Sell "
+        note(t, sl + f"Working qty 1 filled 0 stop 24925 limit 0 error NoError  OCO EXE{tag}A at {iso(t)}")
+        note(t, tp + f"Working qty 1 filled 0 stop 0 limit 25076 error NoError  OCO EXE{tag}A at {iso(t)}")
+        seq, cash = seq_start, cash_start
+
+        def post(ms, amount):
+            nonlocal seq, cash
+            ts = t + timedelta(milliseconds=ms)
+            seq += 1
+            cash = round(cash + amount, 2)
+            note(ts, f"USD CashValue #{seq} {cash:.2f} UTC {iso(ts)}")
+
+        if fee_debit:
+            post(500, -fee_debit)
+        t += timedelta(minutes=5)
+        closer_is_tp = exit_price >= 25000.0
+        if closer_is_tp:
+            note(t, sl + f"Cancelled qty 1 filled 0 stop 24925 limit 0 error NoError  OCO EXE{tag}A at {iso(t)}")
+            note(t, tp + f"Filled qty 1 filled 1 stop 0 limit 25076 error NoError  OCO EXE{tag}A at {iso(t)}")
+            exit_oid, exit_name = f"TARGET{tag}", "Profit target"
+        else:
+            note(t, tp + f"Cancelled qty 1 filled 0 stop 0 limit 25076 error NoError  OCO EXE{tag}A at {iso(t)}")
+            note(t, sl + f"Filled qty 1 filled 1 stop 24925 limit 0 error NoError  OCO EXE{tag}A at {iso(t)}")
+            exit_oid, exit_name = f"STOP{tag}", "Stop loss"
+        note(
+            t,
+            f"execution EXE{tag}B order {exit_oid} {exit_name} Sell qty 1 price {exit_price:g} signal {sig} at {iso(t)} commission {fee_comm}",
+        )
+        note(t, f"applied EXE{tag}B on {day_str}, entry qty 1, closed 1, remaining 0")
+        note(t, FLAT)
+        note(
+            t,
+            f"cash expected {cash_start + real_net:.2f} from {cash_start:.2f}, gross {gross:.2f}, "
+            f"modeled net {modeled_net:.2f}, execution fees {fee_comm * 2}, execution sequence {seq}",
+        )
+        note(
+            t,
+            f"closed long 1 micros, 25000 -> {exit_price:g} ({exit_name}), model {model_end:.2f}, daily {day_end:.2f} on {day_str}",
+        )
+        if fee_debit:
+            post(500, -(turn - fee_debit))
+        post(502, gross)
+        t += timedelta(seconds=1)
+        note(t, f"cash observed {cash:.2f}, update {cash:.2f} sequence {seq}, pre-trade sequence {seq_start}")
+        note(
+            t,
+            f"cash confirmed {cash:.2f}, real profit {real_profit_end:.2f}, model {model_end:.2f}, "
+            f"sizing {min(model_end, real_profit_end):.2f}",
+        )
+        note(t, f"retired {sig}, flat and cleaned up, recovery marker cleared, status trading")
+        return lines, seq, cash, model_end, day_end
+
     def test_single_close_rollover_and_outdated_seed_boundaries(self):
         shortened = ["2026-12-24", "2026-12-25"]
         self.c["history"]["tradeDate"] = "2026-12-23"
@@ -2508,6 +2633,7 @@ sys.exit(f.main(sys.argv[1:]))
         # 5. Blocked conditions (HOLD, FLOOR, BREACH, RESTART, persistent replay failure) suppress ROLLED & cursor advancement.
         for label_case, mod_kwargs, expect_code in (
             ("HOLD", dict(held=True), "HOLD"),
+            ("FLOOR", dict(confirmed=1000.0, model=1000.0, floor=-1500.0), "FLOOR"),
             ("BREACH", dict(confirmed=-2000.0, model=-2000.0), "BREACH"),
             ("RESTART", dict(run_id="9" * 32), "RESTART"),
         ):
@@ -2528,23 +2654,119 @@ sys.exit(f.main(sys.argv[1:]))
                     "2026-12-23",
                 )
 
-        # 6. Persistent replay failure (e.g. unresolved cash/INCOMPLETE in continuous log) retains ATTENTION & suppresses ROLLED.
+        # 6. Persistent replay failure (FEE,INCOMPLETE in continuous log) retains ATTENTION & suppresses ROLLED.
         shutil.rmtree(self.state)
         self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
-        bad_line = "2026-12-23 14:40:00.000 cash changed outside a trade, saved 50000.00, observed 50010.00\n"
-        d23_bad = self._dated_sample(self.c, "2026-12-23", t23_close, prior_log=d23["log"], extra_lines=(bad_line,))
-        self.assertIn("CASH", self.check_slot("close", now=t23_close, sample=d23_bad, offset=n23, rc=1))
+        fee_lines, _, _, _, _ = self._trade_lines(
+            "2026-12-23",
+            datetime(2026, 12, 23, 14, 40, tzinfo=CT),
+            "FPL1_" + "2" * 32,
+            0,
+            50000.0,
+            0.0,
+            0.0,
+            exit_price=25010.0,
+            turn=1.0,
+            fee_debit=0.0,
+            fee_comm=0.50,
+            tag="02",
+        )
+        d23_bad = self._dated_sample(
+            self.c,
+            "2026-12-23",
+            t23_close,
+            prior_log=d23["log"],
+            confirmed=19.0,
+            model=18.0,
+            day_pnl=18.0,
+            extra_lines=fee_lines,
+        )
+        cl_bad = self.check_slot("close", now=t23_close, sample=d23_bad, offset=n23, rc=1)
+        self.assertIn("FEE", cl_bad)
+        self.assertIn("INCOMPLETE", cl_bad)
         d28_persist = self._dated_sample(
-            self.c, "2026-12-28", t28_morn, prior_log=d23_bad["log"], rollover_from="2026-12-23"
+            self.c,
+            "2026-12-28",
+            t28_morn,
+            prior_log=d23_bad["log"],
+            rollover_from="2026-12-23",
+            confirmed=19.0,
+            model=18.0,
+            day_pnl=0.0,
         )
         p_msg = self.check_slot("morning", now=t28_morn, sample=d28_persist, offset=n23, rc=1)
-        self.assertIn("CASH", p_msg)
+        self.assertIn("FEE", p_msg)
+        self.assertIn("INCOMPLETE", p_msg)
         self.assertNotIn("ROLLED", p_msg)
         self.assertEqual(
             json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"], "2026-12-23"
         )
 
-        # 7. Outdated seed WITHOUT a saved cursor (initial PENDING_CASH + next-session changed run) MUST fail HISTORY!
+        # 7. Calendar mismatch: validated replay showing trading on excluded shortened 2026-12-24 rejects rollover with HISTORY.
+        shutil.rmtree(self.state)
+        self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
+        t23_win_lines, seq23, cash23, model23, _ = self._trade_lines(
+            "2026-12-23",
+            datetime(2026, 12, 23, 14, 40, tzinfo=CT),
+            "FPL1_" + "3" * 32,
+            0,
+            50000.0,
+            0.0,
+            0.0,
+            exit_price=25076.0,
+            turn=1.0,
+            fee_debit=0.50,
+            fee_comm=0.0,
+            tag="03",
+        )
+        t24_loss_lines, _, cash24, model24, _ = self._trade_lines(
+            "2026-12-24",
+            datetime(2026, 12, 24, 9, 0, tzinfo=CT),
+            "FPL1_" + "4" * 32,
+            seq23,
+            cash23,
+            model23,
+            0.0,
+            exit_price=24925.0,
+            turn=1.0,
+            fee_debit=0.50,
+            fee_comm=0.0,
+            tag="04",
+        )
+        d24_roll = self._dated_sample(
+            self.c,
+            "2026-12-24",
+            datetime(2026, 12, 24, 9, 10, tzinfo=CT).astimezone(UTC),
+            prior_log=d23["log"] + "".join(t23_win_lines),
+            rollover_from="2026-12-23",
+            confirmed=round(cash24 - 50000.0, 2),
+            model=model24,
+            day_pnl=round(model24 - model23, 2),
+            floor=-1849.0,
+            extra_lines=t24_loss_lines,
+        )
+        d28_excl = self._dated_sample(
+            self.c,
+            "2026-12-28",
+            t28_morn,
+            prior_log=d24_roll["log"],
+            rollover_from="2026-12-24",
+            confirmed=round(cash24 - 50000.0, 2),
+            model=model24,
+            day_pnl=0.0,
+            floor=-1849.0,
+        )
+        before_excl = set(self.state.rglob("summary.json"))
+        excl_msg = self.check_slot("morning", now=t28_morn, sample=d28_excl, offset=n23, rc=1)
+        self.assertIn("HISTORY", excl_msg)
+        self.assertNotIn("ROLLED", excl_msg)
+        excl_sum = json.loads(next(iter(set(self.state.rglob("summary.json")) - before_excl)).read_text())
+        self.assertIsNone(excl_sum["accounts"]["lucid_e1"]["drawdown"])
+        self.assertEqual(
+            json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"], "2026-12-23"
+        )
+
+        # 8. Outdated seed WITHOUT a saved cursor (initial PENDING_CASH + next-session changed run) MUST fail HISTORY!
         shutil.rmtree(self.state)
         d23_pend = self._dated_sample(self.c, "2026-12-23", t23_close, pending_cash=True)
         self.assertIn("PENDING_CASH", self.check_slot("close", now=t23_close, sample=d23_pend, rc=1))
@@ -2603,13 +2825,14 @@ sys.exit(f.main(sys.argv[1:]))
                 shortened_summary_path = sorted(self.state.rglob("summary.json"))[-1]
         self.assertEqual(next(self.state.rglob("state.json")).read_bytes(), cursor_before)
 
-        # 2. Transient holiday transport/verify/wire failures never emit PLANNED_OFF_UNVERIFIED, and next poll stays independent.
+        # 2. Transient holiday transport/verify/wire/local-state failures never emit PLANNED_OFF_UNVERIFIED, and next poll stays independent.
         t24_open = datetime(2026, 12, 24, 11, 20, tzinfo=CT).astimezone(UTC)
         for label_err, env_extra, expect_err in (
             ("SSH_255", dict(STATE_RC="255"), "lucid_e1=SSH"),
             ("VERIFY_1", dict(VERIFY_RC="1"), "lucid_e1=VERIFY"),
             ("WIRE_BAD_JSON", dict(RAW_WIRE="{broken"), "lucid_e1=WIRE"),
             ("WIRE_DUP_KEY", dict(RAW_WIRE='{"a":1,"a":2}'), "lucid_e1=WIRE"),
+            ("LOCAL_STATE_EXC", dict(RAISE_VALIDATE_STATE="1"), "lucid_e1=STATE"),
         ):
             with self.subTest(err=label_err):
                 em = self.check_slot("open", now=t24_open, sample=d23, rc=1, **env_extra)

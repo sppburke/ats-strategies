@@ -508,13 +508,22 @@ def payout(firm, profit, cycle_net, best):
     )
 
 
-def _missed_closes(stored, current, shortened):
-    missed = 0
+def _missed_closes(stored, current, shortened, intervals):
+    missed, excluded = 0, set()
     cursor = stored
     while cursor < current:
         if cursor.weekday() < 5 and cursor not in shortened:
             missed += 1
+        else:
+            excluded.add(cursor)
         cursor += timedelta(days=1)
+    if excluded:
+        for item in intervals:
+            start, stop = utc(item["fromUtc"]), utc(item["toUtc"])
+            first = trading_day(start)
+            last = trading_day(max(start, stop - timedelta(microseconds=1)))
+            if any(first <= d <= last for d in excluded):
+                return None
     return missed
 
 
@@ -543,8 +552,8 @@ def risk(c, w, history, close, shortened, allow_rollover=False):
         if not allow_rollover or c["bot"].startswith("FastFunded") or stored > current:
             problems.add("HISTORY")
             return row, None, problems
-        missed = _missed_closes(stored, current, shortened)
-        if missed > 1:
+        missed = _missed_closes(stored, current, shortened, w["intervals"])
+        if missed is None or missed > 1:
             problems.add("HISTORY")
             return row, None, problems
         rolled = True
