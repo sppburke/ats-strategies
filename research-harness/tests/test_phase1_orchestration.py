@@ -7,6 +7,7 @@ Run the full host integration suite with:
 from __future__ import annotations
 
 import json
+import math
 import os
 import sqlite3
 import stat
@@ -1071,6 +1072,554 @@ class Phase1PortableTests(unittest.TestCase):
             )
             diff_rows = [r for r in res_diff["rows"] if r["arm"] == "no_canary" and r["scenario"] == "base"]
             self.assertTrue(any(abs(r["delta_vs_inc"]) > 1.0 for r in diff_rows))
+
+    def test_bootstrap_stride_and_outlay_budget_controls(self):
+        primary = _synthetic_mnq_grid("unadj_dev", seed=51, n_days=140, start="2020-05-01")
+        secondary = _synthetic_mnq_grid("nt_backadj", seed=52, n_days=140, start="2020-05-01")
+        eras = {
+            "era_1": (primary.dates[35], primary.dates[85]),  # 51 sessions
+            "era_2": (primary.dates[86], primary.dates[-1]),  # 54 sessions
+        }
+        strat_calls = [0]
+
+        def empty_fn(grid, inst, params):
+            strat_calls[0] += 1
+            return np.empty((0, 7), dtype=np.int64)
+
+        def simple_standalone_fn(grid, inst, params):
+            strat_calls[0] += 1
+            st = int(params.get("stop_ticks", 40))
+            ev = [(d, 960, 1, 1, st, 2 * st, 1080) for d in range(30, len(grid.days)) if np.isfinite(grid.C[d, 960])]
+            return np.asarray(ev, dtype=np.int64).reshape(-1, 7)
+
+        pg = {"a1": {"stop_ticks": 40}, "a2": {"stop_ticks": 60}}
+        gl = ["a1", "a2"]
+        ap6 = {"a1": {"f_day_cap_p1": 600.0}, "a2": {"f_day_cap_p1": 900.0}}
+
+        # 1. Default canonical reservation digest stays byte-identical (including -0.0 normalization).
+        for ob_zero in (0.0, -0.0):
+            p6 = lucid_bridge.build_policy_reservation_payload(
+                pg, gl, "composite", arm_policies=ap6, bootstrap_stride=None, outlay_budget=ob_zero
+            )
+            self.assertNotIn("horizon", p6)
+            self.assertNotIn("bootstrap_stride", p6)
+            self.assertNotIn("outlay_budget", p6)
+            self.assertEqual(
+                registry.params_digest(p6),
+                "6846d6c2d0e234f772ef186311a67d11d32e3a5dd0ec439ab5348a75195b6591",
+            )
+
+        # 2. Invalid horizon / bootstrap_stride / outlay_budget / max_outlay rejected in BOTH builder and runner.
+        for bad_kw in (
+            dict(horizon=True),
+            dict(horizon=0),
+            dict(horizon=-5),
+            dict(horizon=2.5),
+            dict(horizon=25, bootstrap_stride=True),
+            dict(horizon=25, bootstrap_stride=0),
+            dict(horizon=25, bootstrap_stride=-1),
+            dict(horizon=25, bootstrap_stride=2.5),
+            dict(horizon=25, bootstrap_stride=26),
+            dict(outlay_budget=True, max_outlay=4500.0),
+            dict(outlay_budget=-1.0, max_outlay=4500.0),
+            dict(outlay_budget=float("nan"), max_outlay=4500.0),
+            dict(outlay_budget=float("inf"), max_outlay=4500.0),
+            dict(outlay_budget=3500.0),  # missing max_outlay for positive budget
+            dict(outlay_budget=3500.0, max_outlay=3000.0),
+            dict(outlay_budget=0.0, max_outlay=0.0),
+            dict(outlay_budget=0.0, max_outlay=-10.0),
+            dict(outlay_budget=0.0, max_outlay=float("nan")),
+        ):
+            with self.subTest(builder_bad=bad_kw):
+                with self.assertRaises(ValueError):
+                    lucid_bridge.build_policy_reservation_payload(pg, gl, "composite", **bad_kw)
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            reg_dir = tdp / "registry"
+            reg_dir.mkdir()
+            reg = registry.Phase1Registry(reg_dir / "phase1_lucid_mnq.jsonl")
+            reg.init()
+            phys = tdp / "phys.json"
+            src_d = tdp / "empty.json"
+            src_d.write_text(json.dumps({"sessions": []}))
+            tbbo.write_execution_physics(src_d, phys)
+
+            for bad_run in (
+                dict(horizon=True),
+                dict(horizon=0),
+                dict(horizon=25, bootstrap_stride=True),
+                dict(horizon=25, bootstrap_stride=0),
+                dict(horizon=25, bootstrap_stride=26),
+                dict(horizon=25, outlay_budget=True),
+                dict(horizon=25, outlay_budget=-1.0),
+                dict(horizon=25, outlay_budget=float("nan")),
+                dict(horizon=25, outlay_budget=4600.0, max_outlay=4500.0),
+                dict(horizon=25, max_outlay=float("inf")),
+            ):
+                with self.subTest(runner_bad=bad_run):
+                    strat_calls[0] = 0
+                    l_bad = tdp / "l_bad_val.jsonl"
+                    kw = {"max_outlay": 4500.0, **bad_run}
+                    with self.assertRaises(ValueError):
+                        lucid_bridge.run_phase1_lucid_study(
+                            "s_bad_val", primary, empty_fn, pg, gl,
+                            study_s=4, eras=eras, warmup_end_date=primary.dates[30],
+                            ledger_path=l_bad, delta_min=500, max_ruin_prob=0.10,
+                            mode="composite", secondary_grid=secondary, B=4, blocks=(5,),
+                            git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True, **kw,
+                        )
+                    self.assertEqual(strat_calls[0], 0)
+                    self.assertFalse(l_bad.exists())
+
+            # 3. Default numerical scoring matches explicit (bootstrap_stride=horizon, outlay_budget=-0.0).
+            res_def = lucid_bridge.run_phase1_lucid_study(
+                "s_def_eq", primary, empty_fn, pg, gl,
+                study_s=4, eras=eras, warmup_end_date=primary.dates[30],
+                ledger_path=tdp / "l_def_a.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                mode="composite", secondary_grid=secondary, B=4, horizon=25, blocks=(5,),
+                git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+            )
+            res_exp = lucid_bridge.run_phase1_lucid_study(
+                "s_def_eq", primary, empty_fn, pg, gl,
+                study_s=4, eras=eras, warmup_end_date=primary.dates[30],
+                ledger_path=tdp / "l_def_b.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                mode="composite", secondary_grid=secondary, B=4, horizon=25, bootstrap_stride=25,
+                outlay_budget=-0.0, blocks=(5,), git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+            )
+            self.assertEqual(res_def["rows"], res_exp["rows"])
+            self.assertEqual(res_def["verdicts"], res_exp["verdicts"])
+            self.assertEqual(res_exp["bootstrap_stride"], 25)
+            self.assertEqual(res_exp["outlay_budget"], 0.0)
+            self.assertFalse(math.copysign(1.0, res_exp["outlay_budget"]) < 0)
+
+            # 4. Memory allocation guard rejects oversized B * max_K * horizon * 8 BEFORE strategy_fn or ledger!
+            strat_calls[0] = 0
+            l_mem = tdp / "l_mem.jsonl"
+            with mock.patch.object(lucid_bridge, "MAX_BOOTSTRAP_INDEX_BYTES", 1024):
+                with self.assertRaisesRegex(ValueError, "MAX_BOOTSTRAP_INDEX_BYTES"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_mem_fail", primary, empty_fn, pg, gl,
+                        study_s=4, eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=l_mem, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                        mode="composite", secondary_grid=secondary, B=4, horizon=25, bootstrap_stride=5,
+                        blocks=(5,), git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                    )
+            self.assertEqual(strat_calls[0], 0)
+            self.assertFalse(l_mem.exists())
+
+            # 5. Descendant boundary + sequential standalone-to-composite ledger reuse check!
+            # 5a. Composite with incumbent_descendant=False rejected before strategy_fn or ledger.
+            strat_calls[0] = 0
+            l_comp_desc = tdp / "l_comp_desc.jsonl"
+            with self.assertRaisesRegex(ValueError, "incumbent_descendant=True"):
+                lucid_bridge.run_phase1_lucid_study(
+                    "s_comp_desc", primary, empty_fn, pg, gl,
+                    study_s=4, eras=eras, warmup_end_date=primary.dates[30],
+                    ledger_path=l_comp_desc, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                    mode="composite", secondary_grid=secondary, incumbent_descendant=False,
+                    B=4, horizon=25, bootstrap_stride=5, blocks=(5,), git_sha="a" * 40,
+                    physics_path=phys, allow_small_b_synthetic=True,
+                )
+            self.assertEqual(strat_calls[0], 0)
+            self.assertFalse(l_comp_desc.exists())
+
+            # 5b. Novel standalone (incumbent_descendant=False, default policies, eval_mode="same") with
+            #     reserved bootstrap_stride + outlay_budget succeeds with 0 prior trials!
+            novel_payload = lucid_bridge.build_policy_reservation_payload(
+                pg, gl, "standalone", horizon=25, bootstrap_stride=5, outlay_budget=3500.0, max_outlay=4500.0
+            )
+            self.assertEqual(novel_payload["horizon"], 25)
+            self.assertEqual(novel_payload["bootstrap_stride"], 5)
+            self.assertEqual(novel_payload["outlay_budget"], 3500.0)
+            r_nov = reg.reserve(
+                "novel_standalone_stride_mech", novel_payload, pack_id="p_novel_stride",
+                dataset_hashes={"u": "a"}, code_version="a" * 40,
+                delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+            )
+            shared_ledger = tdp / "l_shared_reuse.jsonl"
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_nov["reservation_id"]}):
+                res_nov = lucid_bridge.run_phase1_lucid_study(
+                    "s_nov_ok", primary, simple_standalone_fn, pg, gl,
+                    study_s=r_nov["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                    ledger_path=shared_ledger, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                    mode="standalone", eval_mode="same", secondary_grid=secondary, incumbent_descendant=False,
+                    B=4, horizon=25, bootstrap_stride=5, outlay_budget=3500.0, blocks=(5,),
+                    git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                )
+            reg.complete(r_nov["reservation_id"], res_nov["verdict"], {})
+            self.assertEqual(res_nov["n_trials"], 2)  # 0 prior trials + 2 arms
+
+            # 5c. Sequential reuse of that 0-prior ledger by an incumbent_descendant=True composite run MUST FAIL
+            #     without modifying any existing ledger row!
+            before_bytes = shared_ledger.read_bytes()
+            with self.assertRaisesRegex(ValueError, "prior trials"):
+                lucid_bridge.run_phase1_lucid_study(
+                    "s_reuse_fail", primary, empty_fn, pg, gl,
+                    study_s=5, eras=eras, warmup_end_date=primary.dates[30],
+                    ledger_path=shared_ledger, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                    mode="composite", secondary_grid=secondary, incumbent_descendant=True,
+                    B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                    allow_small_b_synthetic=True,
+                )
+            self.assertEqual(shared_ledger.read_bytes(), before_bytes)
+            self.assertEqual(stats.TrialLedger(shared_ledger).verify_chain(), res_nov["ledger_head"])
+
+            # 5d. Standalone explicit-default fleet reservation isolates the reserved-policy descendant guard
+            #     (without being masked by the composite caller guard), rejecting incumbent_descendant=False before strategy_fn/ledger!
+            sa_def_flt_payload = lucid_bridge.build_policy_reservation_payload(
+                pg, gl, "standalone", arm_policies={"a1": {"canary_gate": True}}
+            )
+            r_sa_flt = reg.reserve(
+                "standalone_explicit_default_fleet_desc_mech", sa_def_flt_payload, pack_id="p_sa_flt",
+                dataset_hashes={"u": "a"}, code_version="a" * 40,
+                delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+            )
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_sa_flt["reservation_id"]}):
+                strat_calls[0] = 0
+                l_sa_flt = tdp / "l_sa_flt.jsonl"
+                with self.assertRaisesRegex(ValueError, "Policy-bearing reservations require incumbent_descendant=True"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_sa_flt_desc", primary, simple_standalone_fn, pg, gl,
+                        study_s=r_sa_flt["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=l_sa_flt, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                        mode="standalone", eval_mode="same", secondary_grid=secondary,
+                        arm_policies=None, incumbent_descendant=False,
+                        B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(strat_calls[0], 0)
+                self.assertFalse(l_sa_flt.exists())
+            reg.complete(r_sa_flt["reservation_id"], "KEEP", {})
+
+            # 6. Symmetric reservation verification: forward omissions/tampering/horizon-change AND reverse caller-only!
+            r_bare = reg.reserve(
+                "bare_scoring_rev_mech", pg, pack_id="p_bare_sc",
+                dataset_hashes={"u": "a"}, code_version="a" * 40,
+                delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+            )
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_bare["reservation_id"]}):
+                for rev_kw in (
+                    dict(bootstrap_stride=5, outlay_budget=0.0),
+                    dict(bootstrap_stride=None, outlay_budget=3500.0),
+                    dict(bootstrap_stride=5, outlay_budget=3500.0),
+                ):
+                    with self.subTest(reverse_bare=rev_kw):
+                        strat_calls[0] = 0
+                        l_rev = tdp / "l_rev_bare.jsonl"
+                        with self.assertRaisesRegex(ValueError, "params_hash"):
+                            lucid_bridge.run_phase1_lucid_study(
+                                "s_rev_bare", primary, empty_fn, pg, gl,
+                                study_s=r_bare["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                                ledger_path=l_rev, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                                mode="composite", secondary_grid=secondary, B=4, horizon=25, blocks=(5,),
+                                git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True, **rev_kw,
+                            )
+                        self.assertEqual(strat_calls[0], 0)
+                        self.assertFalse(l_rev.exists())
+            reg.complete(r_bare["reservation_id"], "KEEP", {})
+
+            # 7. Integrated non-live E2E reserved 5-slot proof: horizon=25, bootstrap_stride=5, outlay_budget=3500,
+            #    max_outlay=4500, two neighboring arms, canary_gate=False fleet override, temporary registry + report + ledger!
+            fleet_ap = {
+                "a1": {"canary_gate": False, "stagger": 1},
+                "a2": {"canary_gate": False, "stagger": 3},
+            }
+            full_payload = lucid_bridge.build_policy_reservation_payload(
+                pg, gl, "composite", arm_policies=fleet_ap, eval_mode="incumbent_v48",
+                horizon=25, bootstrap_stride=5, outlay_budget=3500.0, max_outlay=4500.0,
+                fixed={"tag": "e2e_stride_budget"},
+            )
+            r_e2e = reg.reserve(
+                "e2e_stride_budget_mech", full_payload, pack_id="p_e2e_sb",
+                dataset_hashes={"u": "a"}, code_version="a" * 40,
+                delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+            )
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_e2e["reservation_id"]}):
+                # Every mismatch (omitted stride, altered stride, omitted budget, altered budget, changed horizon,
+                # omitted eval_mode, one-control-vs-two-control) fails BEFORE strategy_fn or ledger creation!
+                for tamper_kw in (
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=None, outlay_budget=3500.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=10, outlay_budget=3500.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=5, outlay_budget=0.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=5, outlay_budget=3600.0),
+                    dict(eval_mode="incumbent_v48", horizon=20, bootstrap_stride=5, outlay_budget=3500.0),  # B2 horizon bypass closed!
+                    dict(eval_mode="same", horizon=25, bootstrap_stride=5, outlay_budget=3500.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=None, outlay_budget=0.0),
+                ):
+                    with self.subTest(tamper=tamper_kw):
+                        strat_calls[0] = 0
+                        l_tamp = tdp / "l_tamp.jsonl"
+                        with self.assertRaisesRegex(ValueError, "params_hash"):
+                            lucid_bridge.run_phase1_lucid_study(
+                                "s_tamp", primary, empty_fn, pg, gl,
+                                study_s=r_e2e["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                                ledger_path=l_tamp, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                                mode="composite", secondary_grid=secondary, arm_policies=fleet_ap,
+                                B=4, blocks=(5, 10), git_sha="a" * 40, physics_path=phys,
+                                allow_small_b_synthetic=True, **tamper_kw,
+                            )
+                        self.assertEqual(strat_calls[0], 0)
+                        self.assertFalse(l_tamp.exists())
+
+                # Matching E2E run: spy pass-through _simulate_fleet_matrix shapes AND evaluate_verdict budgets!
+                seen_shapes: list[tuple[int, int, int]] = []
+                seen_verdict_calls: list[tuple[float, float | None]] = []
+                orig_sim = lucid_bridge._simulate_fleet_matrix
+                orig_ev = stats.evaluate_verdict
+
+                def spy_sim(years, A_, eo_, E_, P_, ev_, pol_):
+                    seen_shapes.append(tuple(years.shape))
+                    return orig_sim(years, A_, eo_, E_, P_, ev_, pol_)
+
+                def spy_ev(*args, **kwargs):
+                    seen_verdict_calls.append((float(kwargs.get("budget", 0.0)), kwargs.get("max_outlay")))
+                    return orig_ev(*args, **kwargs)
+
+                l_e2e = tdp / "l_e2e.jsonl"
+                rep_e2e = tdp / "decision_e2e.md"
+                with (
+                    mock.patch.object(lucid_bridge, "_simulate_fleet_matrix", side_effect=spy_sim),
+                    mock.patch.object(stats, "evaluate_verdict", side_effect=spy_ev),
+                ):
+                    res_e2e = lucid_bridge.run_phase1_lucid_study(
+                        "s_e2e_ok", primary, empty_fn, pg, gl,
+                        study_s=r_e2e["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=l_e2e, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                        mode="composite", eval_mode="incumbent_v48", secondary_grid=secondary,
+                        arm_policies=fleet_ap, B=4, horizon=25, bootstrap_stride=5, outlay_budget=3500.0,
+                        blocks=(5, 10), git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                        report_out=rep_e2e,
+                    )
+            reg.complete(r_e2e["reservation_id"], res_e2e["verdict"], {})
+            self.assertEqual(reg.status()["open_reservations"], [])
+
+            # 51-session and 54-session eras both yield K=11 starts at stride=5 (vs K=3 at stride=25), B stays 4!
+            self.assertTrue(seen_shapes)
+            self.assertEqual(set(seen_shapes), {(4, 11, 25)})
+            # Compare against default stride=25 (K=3 starts) on same eras:
+            default_shapes: list[tuple[int, int, int]] = []
+            with mock.patch.object(
+                lucid_bridge, "_simulate_fleet_matrix",
+                side_effect=lambda y, *a: (default_shapes.append(tuple(y.shape)), orig_sim(y, *a))[1],
+            ):
+                lucid_bridge.run_phase1_lucid_study(
+                    "s_e2e_def", primary, empty_fn, pg, gl,
+                    study_s=9, eras=eras, warmup_end_date=primary.dates[30],
+                    ledger_path=tdp / "l_e2e_def.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                    mode="composite", secondary_grid=secondary, arm_policies=fleet_ap,
+                    B=4, horizon=25, blocks=(5, 10), git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                )
+            self.assertEqual(set(default_shapes), {(4, 3, 25)})
+            # vs_inc calls received budget=3500.0 & max_outlay=None; vs_zero calls received budget=0.0 & max_outlay=4500.0!
+            inc_calls = [c for c in seen_verdict_calls if c[1] is None]
+            zero_calls = [c for c in seen_verdict_calls if c[1] is not None]
+            self.assertEqual(len(inc_calls), 4)   # 2 arms x (base + target_first)
+            self.assertEqual(len(zero_calls), 4)
+            self.assertTrue(all(b == 3500.0 for b, _ in inc_calls))
+            self.assertTrue(all(b == 0.0 and mo == 4500.0 for b, mo in zero_calls))
+
+            # Exact provenance in result, ledger (0 open trials, verified chain), and report (including fractional cent)!
+            self.assertEqual((res_e2e["horizon"], res_e2e["bootstrap_stride"], res_e2e["outlay_budget"]), (25, 5, 3500.0))
+            self.assertEqual(stats.TrialLedger(l_e2e).verify_chain(), res_e2e["ledger_head"])
+            l_rows = [json.loads(ln) for ln in l_e2e.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            opened = {r["trial_id"] for r in l_rows if r.get("status") == "PRE_REGISTERED"}
+            closed = {r["trial_id"] for r in l_rows if r.get("status") in ("COMPLETED", "FAILED")}
+            self.assertEqual(opened - closed, set())
+            for r in l_rows:
+                if r.get("status") == "PRE_REGISTERED":
+                    self.assertEqual(r["params"]["horizon"], 25)
+                    self.assertEqual(r["params"]["bootstrap_stride"], 5)
+                    self.assertEqual(r["params"]["outlay_budget"], 3500.0)
+            rep_txt = rep_e2e.read_text(encoding="utf-8")
+            self.assertIn("`horizon=25`", rep_txt)
+            self.assertIn("`stride=5`", rep_txt)
+            self.assertIn("`outlay_budget=$3,500.00`", rep_txt)
+
+            # Fractional-cent outlay_budget precision preserved verbatim via repr in ledger, result, and report!
+            frac_budget = 3500.125
+            rep_frac = tdp / "decision_frac.md"
+            l_frac = tdp / "l_frac.jsonl"
+            res_frac = lucid_bridge.run_phase1_lucid_study(
+                "s_frac", primary, empty_fn, pg, gl,
+                study_s=10, eras=eras, warmup_end_date=primary.dates[30],
+                ledger_path=l_frac, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                mode="composite", secondary_grid=secondary, B=4, horizon=25, bootstrap_stride=5,
+                outlay_budget=frac_budget, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                allow_small_b_synthetic=True, report_out=rep_frac,
+            )
+            self.assertEqual(res_frac["outlay_budget"], frac_budget)
+            self.assertIn(f"`outlay_budget=${frac_budget!r}`", rep_frac.read_text(encoding="utf-8"))
+            frac_rows = [json.loads(ln) for ln in l_frac.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            self.assertTrue(any(
+                r.get("status") == "PRE_REGISTERED" and r["params"]["outlay_budget"] == frac_budget
+                for r in frac_rows
+            ))
+
+            # Short-era circular sampling (len(idx)=15 < horizon=25): K=3 at stride=5, K=1 at stride=25.
+            short_eras = {"era_short": (primary.dates[35], primary.dates[49])}
+            short_shapes: list[tuple[int, int, int]] = []
+            with mock.patch.object(
+                lucid_bridge, "_simulate_fleet_matrix",
+                side_effect=lambda y, *a: (short_shapes.append(tuple(y.shape)), orig_sim(y, *a))[1],
+            ):
+                lucid_bridge.run_phase1_lucid_study(
+                    "s_short_era", primary, empty_fn, pg, gl,
+                    study_s=11, eras=short_eras, warmup_end_date=primary.dates[30],
+                    ledger_path=tdp / "l_short.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                    mode="composite", secondary_grid=secondary, B=4, horizon=25, bootstrap_stride=5,
+                    blocks=(5,), git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                )
+            self.assertEqual(set(short_shapes), {(4, 3, 25)})
+
+    def test_outlay_budget_boundaries_and_additive_stride_calibration(self):
+        primary = _synthetic_mnq_grid("unadj_dev", seed=61, n_days=140, start="2020-05-01")
+        secondary = _synthetic_mnq_grid("nt_backadj", seed=62, n_days=140, start="2020-05-01")
+        eras = {
+            "era_1": (primary.dates[35], primary.dates[85]),
+            "era_2": (primary.dates[86], primary.dates[-1]),
+        }
+        pg = {"a1": {"k": 1}, "a2": {"k": 2}}
+        gl = ["a1", "a2"]
+        arm_policies = {"a1": {"f_risk2": 0.11}, "a2": {"f_risk2": 0.12}}
+
+        def empty_fn(grid, inst, params):
+            return np.empty((0, 7), dtype=np.int64)
+
+        def run_controlled_case(
+            tdp: Path,
+            name: str,
+            *,
+            base_outlay: float = 1750.0,
+            cand_outlay: float = 1750.0,
+            outlay_budget: float = 0.0,
+            max_outlay: float = 4500.0,
+            base_ruin: float = 0.0,
+            cand_ruin: float = 0.0,
+            max_ruin_prob: float = 0.05,
+            fail_stress: bool = False,
+            flip_target_first: bool = False,
+        ) -> dict:
+            phys = tdp / "phys.json"
+            B = 200  # enough for s=4 (alpha_4 = 0.005 -> 1/201 < 0.005)
+            # Track which scenario is currently running via priced lookup or simple call-order stub:
+            # _simulate_fleet_matrix receives (years, A, eo, E, P, ev, pol_use). Identify arm via pol_use.f_risk2
+            # and stress/target_first via ev.real_fee / ev.stop_first / slip.
+            def fake_sim(years, A_, eo_, E_, P_, ev_, pol_):
+                b, k = years.shape[0], years.shape[1]
+                is_cand = abs(pol_.f_risk2 - 0.10) > 1e-6
+                # Distinct deterministic variation across replicates b so se > 0 and p_adj = 1/(B+1) <= alpha_4!
+                jitter = np.linspace(-50.0, 50.0, b)[:, None]
+                if not is_cand:
+                    cash = np.full((b, k), 1000.0) + jitter
+                    return cash, {
+                        "mean": 1000.0, "mean_per_day": 1000.0 / 25.0,
+                        "P05": 950.0, "P10": 960.0, "P50": 1000.0, "P90": 1040.0,
+                        "p_zero_payouts": 0.0, "p_ruin": base_ruin, "worst5_outlay": base_outlay,
+                    }
+                outlay = cand_outlay
+                mean_cash = 3000.0
+                if fail_stress and pol_.real_rt_fee > 3.0:
+                    mean_cash = -200.0
+                if flip_target_first and not ev_.stop_first:
+                    outlay = max(base_outlay, outlay_budget) + 50.0
+                cash = np.full((b, k), mean_cash) + jitter * 1.1
+                return cash, {
+                    "mean": mean_cash, "mean_per_day": mean_cash / 25.0,
+                    "P05": mean_cash - 50.0, "P10": mean_cash - 40.0, "P50": mean_cash, "P90": mean_cash + 40.0,
+                    "p_zero_payouts": 0.0, "p_ruin": cand_ruin, "worst5_outlay": outlay,
+                }
+
+            with mock.patch.object(lucid_bridge, "_simulate_fleet_matrix", side_effect=fake_sim):
+                return lucid_bridge.run_phase1_lucid_study(
+                    name, primary, empty_fn, pg, gl,
+                    study_s=4, eras=eras, warmup_end_date=primary.dates[30],
+                    ledger_path=tdp / f"l_{name}.jsonl", delta_min=500.0,
+                    max_ruin_prob=max_ruin_prob, max_outlay=max_outlay,
+                    mode="composite", secondary_grid=secondary, arm_policies=arm_policies,
+                    B=B, horizon=25, outlay_budget=outlay_budget, blocks=(5, 10),
+                    git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                )
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            src_d = tdp / "empty.json"
+            src_d.write_text(json.dumps({"sessions": []}))
+            tbbo.write_execution_physics(src_d, tdp / "phys.json")
+
+            # 1. Exact relative worst-5% outlay boundary cases (limit = max(base, budget) + 0.005):
+            r_no_bud = run_controlled_case(tdp, "no_bud_ok", base_outlay=1750.0, cand_outlay=1750.004, outlay_budget=0.0)
+            self.assertEqual(r_no_bud["verdict"], stats.CHANGE)
+
+            r_bud_ok = run_controlled_case(tdp, "bud_tol_ok", base_outlay=1750.0, cand_outlay=3500.005, outlay_budget=3500.0)
+            self.assertEqual(r_bud_ok["verdict"], stats.CHANGE)
+
+            r_bud_fail = run_controlled_case(tdp, "bud_tol_fail", base_outlay=1750.0, cand_outlay=3500.006, outlay_budget=3500.0)
+            self.assertEqual(r_bud_fail["verdict"], stats.KEEP)
+            self.assertTrue(any("worst-5% outlay rises" in x for x in r_bud_fail["verdicts"]["a1"]["reasons"]))
+
+            # Discriminating max(base, budget) case: base=3600 > budget=3500, cand=3550 MUST pass!
+            r_max_rule = run_controlled_case(tdp, "max_rule_ok", base_outlay=3600.0, cand_outlay=3550.0, outlay_budget=3500.0)
+            self.assertEqual(r_max_rule["verdict"], stats.CHANGE)
+
+            # Direct stats.evaluate_verdict cross-check across the same boundary cases!
+            prim_ok = {e: {L: {"mean": 2000.0, "adj_lower": 1500.0, "upper": 2500.0} for L in (5, 10)} for e in eras}
+            sec_ok = {e: 1000.0 for e in eras}
+            str_ok = {s: {e: {"net_cash": 1000.0, "delta": 500.0} for e in eras} for s in lucid_bridge.MANDATORY_STRESSES}
+            for base_o, bud_o, cand_o, exp_v in (
+                (1750.0, 0.0, 1750.004, stats.CHANGE),
+                (1750.0, 3500.0, 3500.005, stats.CHANGE),
+                (1750.0, 3500.0, 3500.006, stats.KEEP),
+                (3600.0, 3500.0, 3550.0, stats.CHANGE),
+            ):
+                rk = {e: {"cand": {"p_ruin": 0.0, "worst5_outlay": cand_o}, "base": {"p_ruin": 0.0, "worst5_outlay": base_o}} for e in eras}
+                v_dir, _ = stats.evaluate_verdict(
+                    500.0, prim_ok, sec_ok, str_ok, rk, True, budget=bud_o,
+                    eras=tuple(eras), blocks=(5, 10), stresses_list=lucid_bridge.MANDATORY_STRESSES, require_secondary=True,
+                )
+                self.assertEqual(v_dir, exp_v)
+
+            # 2. Independent risk/stress/target_first gates stay strictly enforced even with outlay_budget:
+            # Absolute vs_zero max_outlay fails when base=4600 permits vs_inc (4550 <= 4600) but cand > max_outlay=4500!
+            r_abs_out = run_controlled_case(tdp, "abs_out_fail", base_outlay=4600.0, cand_outlay=4550.0, outlay_budget=3500.0, max_outlay=4500.0)
+            self.assertEqual(r_abs_out["verdict"], stats.KEEP)
+            self.assertTrue(any("[vs_zero]" in x and "worst-5% outlay exceeds" in x for x in r_abs_out["verdicts"]["a1"]["reasons"]))
+
+            r_ruin_inc = run_controlled_case(tdp, "ruin_inc_fail", base_ruin=0.01, cand_ruin=0.02, outlay_budget=3500.0, max_ruin_prob=0.05)
+            self.assertEqual(r_ruin_inc["verdict"], stats.KEEP)
+            self.assertTrue(any("[vs_inc]" in x and "P(ruin) rises" in x for x in r_ruin_inc["verdicts"]["a1"]["reasons"]))
+
+            r_ruin_zero = run_controlled_case(tdp, "ruin_zero_fail", base_ruin=0.08, cand_ruin=0.06, outlay_budget=3500.0, max_ruin_prob=0.05)
+            self.assertEqual(r_ruin_zero["verdict"], stats.KEEP)
+            self.assertTrue(any("[vs_zero]" in x and "P(ruin) exceeds" in x for x in r_ruin_zero["verdicts"]["a1"]["reasons"]))
+
+            r_stress = run_controlled_case(tdp, "stress_fail", base_outlay=1750.0, cand_outlay=3000.0, outlay_budget=3500.0, fail_stress=True)
+            self.assertEqual(r_stress["verdict"], stats.KEEP)
+            self.assertTrue(any("all_in_3.30" in x for x in r_stress["verdicts"]["a1"]["reasons"]))
+
+            r_tf = run_controlled_case(tdp, "tf_flip", base_outlay=1750.0, cand_outlay=3000.0, outlay_budget=3500.0, flip_target_first=True)
+            self.assertEqual(r_tf["verdict"], stats.INSUFFICIENT)
+            self.assertTrue(any("target_first decision flip" in x for x in r_tf["verdicts"]["a1"]["reasons"]))
+
+        # 3. Reproducible seeded correlated additive calibration regression on non-divisible era (n=668, L=21).
+        noise = np.random.default_rng(5).normal(0, 20, size=(200, 668 + 5)).cumsum(axis=1)
+        eras_add = 1.0 + noise[:, 5:] - noise[:, :-5]
+        covs = {}
+        for st, exp_k in ((252, 3), (42, 16), (21, 32)):
+            paths = stats.era_bootstrap_paths(668, 21, horizon=252, stride=st, B=200, seed=1)
+            self.assertEqual(paths.shape, (200, exp_k, 252))
+            visits = np.array([np.bincount(row, minlength=668) / exp_k for row in paths.reshape(200, -1)], dtype=np.float64)
+            means = eras_add @ visits.T
+            lows = np.quantile(means, 0.05, axis=1)
+            highs = np.quantile(means, 0.95, axis=1)
+            covs[st] = float(np.mean((lows <= 252.0) & (252.0 <= highs)))
+            self.assertTrue(0.78 < covs[st] < 0.97, f"stride={st} coverage={covs[st]}")
+        # On divisible n=1008, stride=252 and stride=21 yield identical bootstrap replicate means!
+        p_div_252 = stats.era_bootstrap_paths(1008, 21, horizon=252, stride=252, B=20, seed=3)
+        p_div_21 = stats.era_bootstrap_paths(1008, 21, horizon=252, stride=21, B=20, seed=3)
+        w252 = np.array([np.bincount(r, minlength=1008) / 4.0 for r in p_div_252.reshape(20, -1)])
+        w21 = np.array([np.bincount(r, minlength=1008) / 48.0 for r in p_div_21.reshape(20, -1)])
+        np.testing.assert_allclose(w252, w21, rtol=0, atol=1e-12)
 
 
 @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")
