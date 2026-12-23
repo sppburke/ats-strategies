@@ -487,6 +487,221 @@ class Phase1PortableTests(unittest.TestCase):
             live_rows = [json.loads(ln) for ln in live_ledger.read_text().splitlines() if ln.strip()]
             self.assertEqual([r["status"] for r in live_rows], ["GENESIS", "PRE_REGISTERED"])
 
+    def test_arm_policies_validation_reservation_digest_diagnostics_and_empty_composite(self):
+        primary = _synthetic_mnq_grid("unadj_dev", seed=31, n_days=120, start="2020-05-01")
+        secondary = _synthetic_mnq_grid("nt_backadj", seed=32, n_days=120, start="2020-05-01")
+        eras = {
+            "era_1": (primary.dates[30], primary.dates[70]),
+            "era_2": (primary.dates[71], primary.dates[-1]),
+        }
+        empty_gen_calls = [0]
+
+        def empty_policy_only_strategy(grid, inst, params):
+            empty_gen_calls[0] += 1
+            return np.empty((0, 7), dtype=np.int64)
+
+        # 1. Validation: reject unknown keys, bools, unknown arm, baseline collisions, min_request > P1 cap ($2,000).
+        base_pg = {"a1": {"k": 1}, "a2": {"k": 2}}
+        for bad_pg, bad_ap in (
+            ({"incumbent_v9": {"k": 1}}, None),
+            ({"no_trade": {"k": 1}}, None),
+            (base_pg, {"incumbent_v9": {"f_day_cap_p1": 600.0}}),
+            (base_pg, {"missing_arm": {"f_day_cap_p1": 600.0}}),
+            (base_pg, {"a1": {"n_slots": 10}}),
+            (base_pg, {"a1": {"f_day_cap_p1": True}}),
+            (base_pg, {"a1": {"min_request": 2100.0}}),
+            (base_pg, {"a1": {"min_request": 400.0}}),
+            (base_pg, {"a1": {"f_risk1": 0.0}}),
+            (base_pg, {"a1": {"f_day_cap_repeat": -10.0}}),
+        ):
+            with self.subTest(bad_pg=bad_pg, bad_ap=bad_ap):
+                with self.assertRaises(ValueError):
+                    lucid_bridge.resolve_arm_policies(bad_pg, arm_policies=bad_ap)
+
+        # Dual-book payout boundary remains preserved with customized f_risk1/f_risk2.
+        A = np.full(2, 400.0)
+        E = np.array([[0, 944, 2, 1, 200, 1000, 1365]], dtype=np.float64)
+        eo = np.array([0, 1, 1], dtype=np.int64)
+        P = np.array([[50.0, 946.0, 50.5, 2.0, 10000.0, 10050.5]], dtype=np.float64)
+        st0 = fleet_sim._Account(cash=4200.0, floor=100.0, cycle_start=3000.0, best=400.0, paid=0, qualifying=0)
+        pol_custom_dual = lucid_bridge.lucid_phase1_policy(f_risk1=0.05, f_risk2=0.10, f_day_cap_p1=0.0)
+        st_out, _, amt_out, _, _, _ = fleet_sim._funded_day(0, eo, E, P, st0, pol_custom_dual)
+        self.assertAlmostEqual(amt_out, 0.0)
+        self.assertAlmostEqual(st_out.cash, 4600.0)
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            reg_dir = tdp / "registry"
+            reg_dir.mkdir()
+            reg = registry.Phase1Registry(reg_dir / "phase1_lucid_mnq.jsonl")
+            reg.init()
+            phys = tdp / "phys.json"
+            src_d = tdp / "empty.json"
+            src_d.write_text(json.dumps({"sessions": []}))
+            tbbo.write_execution_physics(src_d, phys)
+
+            param_grid = {"base_v9": {"cap": 300}, "p1_off_drain": {"cap": 0}}
+            grid_layout = ["base_v9", "p1_off_drain"]
+            arm_policies = {
+                "base_v9": {},
+                "p1_off_drain": {
+                    "reserves_5": lucid_bridge.P5_DRAIN_RESERVES,
+                    "min_request": -1.0,
+                    "f_day_cap_p1": 0.0,
+                    "f_day_cap_repeat": 300.0,
+                    "f_risk1": 0.08,
+                    "f_risk2": 0.12,
+                },
+            }
+            canon_payload = lucid_bridge.build_policy_reservation_payload(
+                param_grid, grid_layout, "composite", arm_policies=arm_policies, fixed={"family": "p1_cap"}
+            )
+
+            # 2a. Caller passes arm_policies, host reserved bare param_grid -> fails BEFORE strategy_fn & ledger.
+            r_bare = reg.reserve(
+                "bare_mech", param_grid, pack_id="p_bare", dataset_hashes={"u": "a"},
+                code_version="a" * 40, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+            )
+            empty_gen_calls[0] = 0
+            l_bare = tdp / "l_bare.jsonl"
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_bare["reservation_id"]}):
+                with self.assertRaisesRegex(ValueError, "params_hash"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s4_bare_fail", primary, empty_policy_only_strategy, param_grid, grid_layout,
+                        study_s=r_bare["study_s"], eras=eras, warmup_end_date=primary.dates[25],
+                        ledger_path=l_bare, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", secondary_grid=secondary, arm_policies=arm_policies,
+                        B=4, horizon=20, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(empty_gen_calls[0], 0)
+                self.assertFalse(l_bare.exists())
+
+                # 2b. Caller passes non-default reserves_5 without arm_policies under bare reservation -> fails before scoring.
+                with self.assertRaisesRegex(ValueError, "params_hash"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s4_res5_fail", primary, empty_policy_only_strategy, param_grid, grid_layout,
+                        study_s=r_bare["study_s"], eras=eras, warmup_end_date=primary.dates[25],
+                        ledger_path=l_bare, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", secondary_grid=secondary, reserves_5=lucid_bridge.P5_DRAIN_RESERVES,
+                        B=4, horizon=20, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(empty_gen_calls[0], 0)
+                self.assertFalse(l_bare.exists())
+
+                # 2c. Legacy unchanged-policy study succeeds under bare reservation.
+                l_leg = tdp / "l_leg.jsonl"
+                res_leg = lucid_bridge.run_phase1_lucid_study(
+                    "s4_legacy_ok", primary, empty_policy_only_strategy, param_grid, grid_layout,
+                    study_s=r_bare["study_s"], eras=eras, warmup_end_date=primary.dates[25],
+                    ledger_path=l_leg, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                    mode="composite", secondary_grid=secondary, B=4, horizon=20, blocks=(5,),
+                    git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                )
+                self.assertEqual(stats.TrialLedger(l_leg).verify_chain(), res_leg["ledger_head"])
+            reg.complete(r_bare["reservation_id"], "KEEP", {})
+
+            # 3. Host reserved canonical policy-bearing payload (with fixed):
+            r_pol = reg.reserve(
+                "policy_mech", canon_payload, pack_id="p_pol", dataset_hashes={"u": "a"},
+                code_version="a" * 40, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+            )
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_pol["reservation_id"]}):
+                # 3a. Reverse omission: caller passes arm_policies=None & unmodified reserves -> fails before scoring!
+                empty_gen_calls[0] = 0
+                l_rev = tdp / "l_rev.jsonl"
+                with self.assertRaisesRegex(ValueError, "params_hash"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s5_rev_fail", primary, empty_policy_only_strategy, param_grid, grid_layout,
+                        study_s=r_pol["study_s"], eras=eras, warmup_end_date=primary.dates[25],
+                        ledger_path=l_rev, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", secondary_grid=secondary, B=4, horizon=20, blocks=(5,),
+                        git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(empty_gen_calls[0], 0)
+                self.assertFalse(l_rev.exists())
+
+                # 3b. Tampered policy value -> fails before scoring!
+                tampered_ap = {**arm_policies, "p1_off_drain": {**arm_policies["p1_off_drain"], "f_day_cap_p1": 600.0}}
+                with self.assertRaisesRegex(ValueError, "params_hash"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s5_tamper_fail", primary, empty_policy_only_strategy, param_grid, grid_layout,
+                        study_s=r_pol["study_s"], eras=eras, warmup_end_date=primary.dates[25],
+                        ledger_path=l_rev, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", secondary_grid=secondary, arm_policies=tampered_ap,
+                        B=4, horizon=20, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(empty_gen_calls[0], 0)
+                self.assertFalse(l_rev.exists())
+
+                # 3c. Matching reservation succeeds; verify diagnostics, scoring, empty composite, report, and ledger!
+                diag_policies: list[fleet_sim.FleetPolicy] = []
+                sim_policies: list[fleet_sim.FleetPolicy] = []
+                orig_diag = lucid_bridge._yearly_diagnostics
+                orig_sim = lucid_bridge._simulate_fleet_matrix
+
+                def spy_diag(grid, A_, eo_, E_, P_, ev_, pol_, mask):
+                    diag_policies.append(pol_)
+                    return orig_diag(grid, A_, eo_, E_, P_, ev_, pol_, mask)
+
+                def spy_sim(years, A_, eo_, E_, P_, ev_, pol_):
+                    sim_policies.append(pol_)
+                    return orig_sim(years, A_, eo_, E_, P_, ev_, pol_)
+
+                l_ok = tdp / "l_ok.jsonl"
+                rep_ok = tdp / "rep_ok.md"
+                with (
+                    mock.patch.object(lucid_bridge, "_yearly_diagnostics", side_effect=spy_diag),
+                    mock.patch.object(lucid_bridge, "_simulate_fleet_matrix", side_effect=spy_sim),
+                ):
+                    res_ok = lucid_bridge.run_phase1_lucid_study(
+                        "s5_policy_ok", primary, empty_policy_only_strategy, param_grid, grid_layout,
+                        study_s=r_pol["study_s"], eras=eras, warmup_end_date=primary.dates[25],
+                        ledger_path=l_ok, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", secondary_grid=secondary, arm_policies=arm_policies,
+                        B=4, horizon=20, blocks=(5, 10), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True, report_out=rep_ok,
+                    )
+
+            # Empty generic composite yields 0 overlap and unmodified arm matches incumbent identically.
+            for arm in param_grid:
+                ov = res_ok["composite_overlap"][arm]
+                self.assertEqual((ov["generic_trade_days"], ov["overlap_days"]), (0, 0))
+                self.assertEqual((ov["overlap_frac_of_generic"], ov["jaccard_overlap"]), (0.0, 0.0))
+            base_rows = [r for r in res_ok["rows"] if r["arm"] == "base_v9"]
+            self.assertTrue(base_rows)
+            for row in base_rows:
+                self.assertAlmostEqual(row["delta_vs_inc"], 0.0, places=9)
+
+            # Yearly diagnostics received exact resolved policy for incumbent_v9, base_v9, and p1_off_drain.
+            self.assertEqual(len(diag_policies), 3)
+            self.assertEqual((diag_policies[0].f_day_cap_p1, diag_policies[0].f_risk1), (300.0, 0.075))
+            self.assertEqual((diag_policies[1].f_day_cap_p1, diag_policies[1].f_risk1), (300.0, 0.075))
+            self.assertEqual((diag_policies[2].f_day_cap_p1, diag_policies[2].f_day_cap_repeat), (0.0, 300.0))
+            self.assertEqual((diag_policies[2].f_risk1, diag_policies[2].f_risk2, diag_policies[2].min_request), (0.08, 0.12, -1.0))
+            self.assertEqual(diag_policies[2].reserves_5.tolist(), lucid_bridge.P5_DRAIN_RESERVES.tolist())
+            # Scoring simulations saw customized policies on p1_off_drain and unmodified v9 on incumbent_v9.
+            self.assertTrue(any(p.f_day_cap_p1 == 0.0 and p.f_risk2 == 0.12 for p in sim_policies))
+            self.assertEqual(res_ok["arm_policies"]["p1_off_drain"]["f_day_cap_p1"], 0.0)
+            self.assertEqual(res_ok["arm_policies"]["p1_off_drain"]["min_request"], -1.0)
+            rep_txt = rep_ok.read_text(encoding="utf-8")
+            self.assertIn("## Effective Funded Policies", rep_txt)
+            self.assertIn("`p1_off_drain`", rep_txt)
+            self.assertIn("full-cap (-1)", rep_txt)
+            self.assertIn("off (0)", rep_txt)
+
+            # Trial ledger chain verifies cleanly with zero open registrations and records arm_policy.
+            self.assertEqual(stats.TrialLedger(l_ok).verify_chain(), res_ok["ledger_head"])
+            l_rows = [json.loads(ln) for ln in l_ok.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            opened = {r["trial_id"] for r in l_rows if r.get("status") == "PRE_REGISTERED"}
+            closed = {r["trial_id"] for r in l_rows if r.get("status") in ("COMPLETED", "FAILED")}
+            self.assertEqual(opened - closed, set())
+            pre_by_arm = {r["hypothesis_id"]: r["params"] for r in l_rows if r.get("status") == "PRE_REGISTERED"}
+            self.assertEqual(pre_by_arm["p1_off_drain"]["arm_policy"]["f_day_cap_p1"], 0.0)
+            self.assertEqual(pre_by_arm["p1_off_drain"]["reserves_5"], lucid_bridge.P5_DRAIN_RESERVES.tolist())
+
 
 @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")
 class HostFlow(unittest.TestCase):

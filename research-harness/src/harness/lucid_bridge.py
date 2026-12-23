@@ -9,7 +9,9 @@ Scores risk-adjusted after-tax, bank-settled owner cash per trading day (/252) a
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from copy import deepcopy
+from math import isfinite
 import os
 from pathlib import Path
 from typing import Any, Callable
@@ -28,8 +30,9 @@ from .fleet_sim import (
 from .gate_b_verify import _sanitize_text
 from .instruments import InstrumentSpec, load_instrument
 from .optimizer import GENERIC_EVENT_COLUMNS, assert_causal_strategy, resolve_code_version
-from .registry import PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study
+from .registry import PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study, params_digest
 from .signals import build_events, compute_yardstick
+from .sim_core import _V9
 
 LUCID = load_firm_spec("lucidpro_50k_dll_off.json")
 MAX_EXIT_M = 1365  # 15:45 CT flat on a 1380-minute CME session starting at 17:00 CT
@@ -41,6 +44,16 @@ UNMODIFIED_V9_RESERVES = np.array([2000.0, 2000.0, 2000.0, 2000.0, 2000.0])
 UNMODIFIED_V9_RESERVES.flags.writeable = False
 P5_DRAIN_RESERVES = np.array([2000.0, 2000.0, 2000.0, 2000.0, 0.0])
 P5_DRAIN_RESERVES.flags.writeable = False
+
+ALLOWED_ARM_POLICY_KEYS = frozenset({
+    "reserves_5",
+    "min_request",
+    "f_day_cap_p1",
+    "f_day_cap_repeat",
+    "f_risk1",
+    "f_risk2",
+})
+RESERVED_BASELINE_ARMS = frozenset({"incumbent_v9", "no_trade"})
 
 MANDATORY_STRESSES = ("half_edge", "all_in_3.30", "track2_2tick", "track2_4tick", "list_223")
 SCENARIOS: dict[str, dict[str, Any]] = {
@@ -56,17 +69,144 @@ SCENARIOS: dict[str, dict[str, Any]] = {
 }
 
 
-def lucid_phase1_policy(*, reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES, eval_fee: float = LUCID_STANDARD_FEE,
-                        real_rt_fee: float = 1.0, dual_book_payout_check: bool = True) -> FleetPolicy:
+def lucid_phase1_policy(
+    *,
+    reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
+    eval_fee: float = LUCID_STANDARD_FEE,
+    real_rt_fee: float = 1.0,
+    dual_book_payout_check: bool = True,
+    min_request: float = float(LUCID.funded.min_request_usd),
+    f_day_cap_p1: float = _V9.day_cap,
+    f_day_cap_repeat: float = _V9.day_cap,
+    f_risk1: float = _V9.risk1,
+    f_risk2: float = _V9.risk2,
+) -> FleetPolicy:
     """5-slot LucidPro $50K DLL_OFF contractual fleet policy (never combined with Boxcar)."""
     return FleetPolicy(
         n_slots=5,
-        reserves_5=reserves_5,
-        lucid_eval_fee=eval_fee,
-        real_rt_fee=real_rt_fee,
+        reserves_5=_normalize_reserves_5(reserves_5),
+        min_request=_as_real_float(min_request, "min_request"),
+        lucid_eval_fee=float(eval_fee),
+        real_rt_fee=float(real_rt_fee),
         opening_wallet=5000.0,
         dual_book_payout_check=dual_book_payout_check,
+        f_day_cap_p1=_as_real_float(f_day_cap_p1, "f_day_cap_p1"),
+        f_day_cap_repeat=_as_real_float(f_day_cap_repeat, "f_day_cap_repeat"),
+        f_risk1=_as_real_float(f_risk1, "f_risk1"),
+        f_risk2=_as_real_float(f_risk2, "f_risk2"),
     )
+
+
+def _as_real_float(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+        raise ValueError(f"{name} must be a finite real number (got {value!r})")
+    val = float(value)
+    if not isfinite(val):
+        raise ValueError(f"{name} must be finite (got {value!r})")
+    return val
+
+
+def _normalize_reserves_5(reserves_5: Any) -> np.ndarray:
+    if isinstance(reserves_5, (str, bytes)) or not hasattr(reserves_5, "__len__"):
+        raise ValueError(f"reserves_5 must be a 5-element numeric sequence (got {reserves_5!r})")
+    vals = list(reserves_5)
+    if len(vals) != 5:
+        raise ValueError(f"reserves_5 must have length 5 (got {len(vals)})")
+    out = np.array([_as_real_float(v, f"reserves_5[{i}]") for i, v in enumerate(vals)], dtype=np.float64)
+    if np.any(out < 0.0):
+        raise ValueError(f"reserves_5 values must be nonnegative (got {out.tolist()})")
+    out.flags.writeable = False
+    return out
+
+
+def resolve_arm_policies(
+    param_grid: Mapping[str, Mapping[str, Any]],
+    *,
+    reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
+    arm_policies: Mapping[str, Mapping[str, Any]] | None = None,
+) -> tuple[dict[str, FleetPolicy], dict[str, dict[str, Any]]]:
+    """Validate and resolve per-arm funded policies once for scoring, diagnostics, and reservation hashing."""
+    for arm in param_grid:
+        if arm in RESERVED_BASELINE_ARMS:
+            raise ValueError(f"Candidate arm {arm!r} collides with reserved baseline name")
+    base_res = _normalize_reserves_5(reserves_5)
+    overrides: Mapping[str, Mapping[str, Any]] = {}
+    if arm_policies is not None:
+        if not isinstance(arm_policies, Mapping):
+            raise ValueError("arm_policies must be a mapping of arm -> override dict")
+        for arm, cfg in arm_policies.items():
+            if arm in RESERVED_BASELINE_ARMS:
+                raise ValueError(f"Cannot override reserved baseline {arm!r} in arm_policies")
+            if arm not in param_grid:
+                raise ValueError(f"Unknown arm {arm!r} in arm_policies (not in param_grid)")
+            if not isinstance(cfg, Mapping):
+                raise ValueError(f"arm_policies[{arm!r}] must be a mapping")
+            unknown = sorted(set(cfg.keys()) - ALLOWED_ARM_POLICY_KEYS)
+            if unknown:
+                raise ValueError(f"Unsupported arm_policies keys for {arm!r}: {unknown}")
+        overrides = arm_policies
+
+    min_req_lo = float(LUCID.funded.min_request_usd)
+    p1_cap = float(LUCID.funded.max_request_caps_usd[0])
+    resolved_policies: dict[str, FleetPolicy] = {}
+    resolved_dicts: dict[str, dict[str, Any]] = {}
+    for arm in param_grid:
+        cfg = overrides.get(arm, {})
+        r5 = _normalize_reserves_5(cfg["reserves_5"]) if "reserves_5" in cfg else base_res
+        min_req = _as_real_float(cfg.get("min_request", min_req_lo), f"arm_policies[{arm!r}].min_request")
+        if min_req != -1.0 and not (min_req_lo <= min_req <= p1_cap):
+            raise ValueError(
+                f"arm_policies[{arm!r}].min_request must be -1.0 or in [{min_req_lo}, {p1_cap}] (got {min_req})"
+            )
+        cap_p1 = _as_real_float(cfg.get("f_day_cap_p1", _V9.day_cap), f"arm_policies[{arm!r}].f_day_cap_p1")
+        cap_rep = _as_real_float(cfg.get("f_day_cap_repeat", _V9.day_cap), f"arm_policies[{arm!r}].f_day_cap_repeat")
+        if cap_p1 < 0.0 or cap_rep < 0.0:
+            raise ValueError(f"arm_policies[{arm!r}] daily caps must be nonnegative (got {cap_p1}, {cap_rep})")
+        r1 = _as_real_float(cfg.get("f_risk1", _V9.risk1), f"arm_policies[{arm!r}].f_risk1")
+        r2 = _as_real_float(cfg.get("f_risk2", _V9.risk2), f"arm_policies[{arm!r}].f_risk2")
+        if not (0.0 < r1 <= 1.0 and 0.0 < r2 <= 1.0):
+            raise ValueError(f"arm_policies[{arm!r}] risk fractions must be in (0, 1] (got {r1}, {r2})")
+        resolved_policies[arm] = lucid_phase1_policy(
+            reserves_5=r5,
+            min_request=min_req,
+            f_day_cap_p1=cap_p1,
+            f_day_cap_repeat=cap_rep,
+            f_risk1=r1,
+            f_risk2=r2,
+        )
+        resolved_dicts[arm] = {
+            "reserves_5": [float(x) for x in r5],
+            "min_request": min_req,
+            "f_day_cap_p1": cap_p1,
+            "f_day_cap_repeat": cap_rep,
+            "f_risk1": r1,
+            "f_risk2": r2,
+        }
+    return resolved_policies, resolved_dicts
+
+
+def build_policy_reservation_payload(
+    param_grid: Mapping[str, Mapping[str, Any]],
+    grid_layout: list[Any],
+    mode: str,
+    *,
+    reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
+    arm_policies: Mapping[str, Mapping[str, Any]] | None = None,
+    fixed: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build the canonical policy-bearing payload hashed into Phase1Registry reservations."""
+    if mode not in ("standalone", "composite"):
+        raise ValueError("mode must be 'standalone' or 'composite'")
+    _, resolved_dicts = resolve_arm_policies(param_grid, reserves_5=reserves_5, arm_policies=arm_policies)
+    payload: dict[str, Any] = {
+        "param_grid": param_grid,
+        "grid_layout": grid_layout,
+        "mode": mode,
+        "arm_policies": resolved_dicts,
+    }
+    if fixed is not None:
+        payload["fixed"] = fixed
+    return payload
 
 
 def assert_truncated_future_causal(
@@ -351,6 +491,7 @@ def run_phase1_lucid_study(
     seed: int = 20261222,
     incumbent_descendant: bool = True,
     reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
+    arm_policies: Mapping[str, Mapping[str, Any]] | None = None,
     git_sha: str | None = None,
     physics_path: str | Path | None = None,
     allow_small_b_synthetic: bool = False,
@@ -373,6 +514,11 @@ def run_phase1_lucid_study(
         raise ValueError("Invalid eras, blocks, B, or horizon")
     if delta_min <= 0 or not (0 < max_ruin_prob <= 1) or max_outlay <= 0:
         raise ValueError("Preregistered delta_min, max_ruin_prob, and max_outlay must be positive/valid")
+
+    base_reserves = _normalize_reserves_5(reserves_5)
+    arm_base_policies, arm_policy_dicts = resolve_arm_policies(
+        param_grid, reserves_5=base_reserves, arm_policies=arm_policies
+    )
 
     grids = {"primary": primary_grid}
     if secondary_grid is not None:
@@ -399,6 +545,19 @@ def run_phase1_lucid_study(
                 or abs(float(info["max_ruin_prob"]) - float(max_ruin_prob)) > 1e-9
                 or abs(float(info["max_outlay"]) - float(max_outlay)) > 1e-9):
             raise ValueError(f"Study thresholds disagree with open reservation {host_res_id!r}")
+        res_params = info.get("params")
+        has_reserved_policy = isinstance(res_params, Mapping) and "arm_policies" in res_params
+        has_caller_policy = arm_policies is not None or not np.array_equal(base_reserves, UNMODIFIED_V9_RESERVES)
+        if has_reserved_policy or has_caller_policy:
+            expected_payload = build_policy_reservation_payload(
+                param_grid, grid_layout, mode, reserves_5=base_reserves, arm_policies=arm_policies
+            )
+            if isinstance(res_params, Mapping) and "fixed" in res_params:
+                expected_payload["fixed"] = res_params["fixed"]
+            if params_digest(expected_payload) != info["params_hash"]:
+                raise ValueError(
+                    f"Resolved funded arm_policies disagree with open reservation {host_res_id!r} params_hash"
+                )
     alpha_s = alpha_for_study(study_s)
     mnq = load_instrument("MNQ")
     physics = tbbo.read_execution_physics(physics_path)
@@ -420,11 +579,12 @@ def run_phase1_lucid_study(
     main_block = blocks[0]
     try:
         for arm, params in param_grid.items():
+            eff = arm_policy_dicts[arm]
             trials[arm] = ledger.preregister(
                 study_id, arm,
                 {"params": params, "mode": mode, "study_s": study_s, "alpha_s": alpha_s, "B": B,
                  "delta_min": delta_min, "max_ruin_prob": max_ruin_prob, "max_outlay": max_outlay,
-                 "reserves_5": reserves_5.tolist(), "dual_book_payout_check": True},
+                 "reserves_5": eff["reserves_5"], "arm_policy": eff, "dual_book_payout_check": True},
                 dataset_id, git_sha=resolved_sha,
             )
 
@@ -458,6 +618,9 @@ def run_phase1_lucid_study(
             scenarios_to_run = SCENARIOS if series == "primary" else {"base": SCENARIOS["base"]}
             priced: dict[str, dict[str, tuple[np.ndarray, Any, dict[str, Any]]]] = {k: {} for k in tapes}
             for arm_key, (eo, E, inc_flag, s_names) in tapes.items():
+                if mode == "composite" and arm_key != incumbent_label and len(gen_raw[arm_key]) == 0:
+                    priced[arm_key] = priced[incumbent_label]
+                    continue
                 for sc_name, sc in scenarios_to_run.items():
                     priced[arm_key][sc_name] = price_phase1_tape(
                         grid, A, eo, E, inc_flag, s_names, sc, warmup_end_date=warmup_end_date
@@ -466,11 +629,10 @@ def run_phase1_lucid_study(
             if series == "primary":
                 scored_mask = (dates >= warmup_end_date) & (dates <= max(e for _, e in eras.values()))
                 pol_inc_base = lucid_phase1_policy(reserves_5=UNMODIFIED_V9_RESERVES)
-                pol_cand_base = lucid_phase1_policy(reserves_5=reserves_5)
                 for arm_key in tapes:
                     eo, E, _, _ = tapes[arm_key]
                     P0, ev0, _ = priced[arm_key]["base"]
-                    p_diag = pol_inc_base if arm_key == incumbent_label else pol_cand_base
+                    p_diag = pol_inc_base if arm_key == incumbent_label else arm_base_policies[arm_key]
                     yearly_diag[arm_key] = _yearly_diagnostics(grid, A, eo, E, P0, ev0, p_diag, scored_mask)
                 if mode == "composite":
                     _, E_inc, _, _ = tapes[incumbent_label]
@@ -494,17 +656,19 @@ def run_phase1_lucid_study(
                             eval_fee=sc["eval_fee"],
                             real_rt_fee=sc["rt_fee"],
                         )
-                        pol_cand = lucid_phase1_policy(
-                            reserves_5=reserves_5,
-                            eval_fee=sc["eval_fee"],
-                            real_rt_fee=sc["rt_fee"],
-                        )
                         cash_by_arm: dict[str, np.ndarray] = {}
                         row_by_arm: dict[str, dict[str, Any]] = {}
                         for arm_key in (incumbent_label, *cand_keys):
                             eo, E, _, _ = tapes[arm_key]
                             P, ev, _ = priced[arm_key][sc_name]
-                            pol_use = pol_inc if arm_key == incumbent_label else pol_cand
+                            pol_use = (
+                                pol_inc
+                                if arm_key == incumbent_label
+                                else arm_base_policies[arm_key]._replace(
+                                    lucid_eval_fee=float(sc["eval_fee"]),
+                                    real_rt_fee=float(sc["rt_fee"]),
+                                )
+                            )
                             c_mat, r_dict = _simulate_fleet_matrix(years, A, eo, E, P, ev, pol_use)
                             cash_by_arm[arm_key] = c_mat
                             row_by_arm[arm_key] = r_dict
@@ -666,7 +830,8 @@ def run_phase1_lucid_study(
         "horizon": horizon,
         "git_sha": resolved_sha,
         "dataset_id": dataset_id,
-        "reserves_5": reserves_5.tolist(),
+        "reserves_5": base_reserves.tolist(),
+        "arm_policies": arm_policy_dicts,
         "dual_book_payout_check": True,
         "execution_physics_status": physics["status"],
         "v48_distinct_trades": physics["v48_distinct_trades"],
@@ -704,6 +869,23 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
     for arm, info in result["verdicts"].items():
         reason_str = "; ".join(info["reasons"]) if info["reasons"] else "all gates passed"
         lines.append(f"- `{arm}`: **{info['verdict']}** ({reason_str})")
+    lines += [
+        "",
+        "## Effective Funded Policies",
+        "",
+        "| Arm | Reserves (P1..P5) | Min Request | P1 Day Cap | Repeat Day Cap | Risk1 | Risk2 |",
+        "|---|---|---:|---:|---:|---:|---:|",
+        f"| `incumbent_v9` | `{UNMODIFIED_V9_RESERVES.tolist()}` | ${float(LUCID.funded.min_request_usd):,.2f} "
+        f"| ${_V9.day_cap:,.2f} | ${_V9.day_cap:,.2f} | {_V9.risk1:.4g} | {_V9.risk2:.4g} |",
+    ]
+    for arm, eff in result.get("arm_policies", {}).items():
+        min_req_s = "full-cap (-1)" if eff["min_request"] == -1.0 else f"${eff['min_request']:,.2f}"
+        cap_p1_s = "off (0)" if eff["f_day_cap_p1"] == 0.0 else f"${eff['f_day_cap_p1']:,.2f}"
+        cap_rep_s = "off (0)" if eff["f_day_cap_repeat"] == 0.0 else f"${eff['f_day_cap_repeat']:,.2f}"
+        lines.append(
+            f"| `{arm}` | `{eff['reserves_5']}` | {min_req_s} | {cap_p1_s} | {cap_rep_s} "
+            f"| {eff['f_risk1']:.4g} | {eff['f_risk2']:.4g} |"
+        )
     lines += [
         "",
         "## Primary Base Summary (5-Slot LucidPro After-Tax Net Owner Payouts)",

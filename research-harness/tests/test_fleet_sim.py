@@ -418,5 +418,175 @@ class DiagnosticTests(unittest.TestCase):
                          run(data, 100, p).total_net_payouts_settled)
 
 
+class FundedPolicyHookTests(unittest.TestCase):
+    def test_default_identity_and_validation(self):
+        data = market(200., -60., 90.)
+        seq = np.array([0, 2, 1, 2, 0, 1, 0, 0, 2, 0] * 3, dtype=np.int64)
+        # Raw FleetPolicy() defaults equal explicit legacy v9 constants identically.
+        raw_default = FleetPolicy()
+        explicit_v9 = raw_default._replace(
+            f_day_cap_p1=300.0, f_day_cap_repeat=300.0, f_risk1=0.075, f_risk2=0.10
+        )
+        r_raw = simulate_fleet_path(seq, *data, raw_default)
+        r_exp = simulate_fleet_path(seq, *data, explicit_v9)
+        self.assertEqual(r_raw, r_exp)
+
+        # Independently constructed Phase-1 incumbent (5 slots, [2000]*5 reserves, dual-book) matches too.
+        p1_inc = FleetPolicy(
+            n_slots=5, reserves_5=np.full(5, 2000.0), lucid_eval_fee=156.10,
+            real_rt_fee=1.0, opening_wallet=5000.0, dual_book_payout_check=True,
+        )
+        p1_exp = p1_inc._replace(
+            f_day_cap_p1=300.0, f_day_cap_repeat=300.0, f_risk1=0.075, f_risk2=0.10
+        )
+        self.assertEqual(simulate_fleet_path(seq, *data, p1_inc), simulate_fleet_path(seq, *data, p1_exp))
+
+        # Invalid caps and risk fractions fail closed in _validate.
+        for bad in (
+            dict(f_day_cap_p1=-1.0),
+            dict(f_day_cap_p1=np.nan),
+            dict(f_day_cap_p1=np.inf),
+            dict(f_day_cap_repeat=-0.01),
+            dict(f_day_cap_repeat=np.nan),
+            dict(f_risk1=0.0),
+            dict(f_risk1=-0.05),
+            dict(f_risk1=1.01),
+            dict(f_risk1=np.nan),
+            dict(f_risk2=0.0),
+            dict(f_risk2=1.5),
+            dict(f_risk2=np.inf),
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    run(data, 1, policy(**bad))
+
+    def test_second_trade_blocked_at_300_and_executed_under_higher_or_disabled_cap(self):
+        # Single session with two eligible trades (VORB at 944, VBreak2 at 1109).
+        # Trade 1 yields modeled +$358 (1 micro * ($360 - $2)), >= $300 and < $500.
+        # Trade 2 yields confirmed +$99 (1 micro * ($100 - $1)).
+        b = Bars(1, 400.)
+        b.signal(0, 944, 2)
+        b.bar(0, 945, high=10201.)
+        b.signal(0, 1109, 3)
+        b.bar(0, 1110, high=10100.)
+        args = b.args()
+        P = precompute_funded_paths(*args)
+        P[:, 2] = [180.0, 50.0]  # gross $360 and $100 per micro
+        data = (*args[5:8], P, None)
+
+        r_300 = run(data, 1, policy(start_funded=True, f_day_cap_p1=300.0))
+        r_500 = run(data, 1, policy(start_funded=True, f_day_cap_p1=500.0))
+        r_off = run(data, 1, policy(start_funded=True, f_day_cap_p1=0.0))
+        # At $300 cap: Trade 2 is suppressed -> 1 micro * ($360 - $1) = $359.
+        self.assertAlmostEqual(r_300.retained_account_equity, 359.0)
+        # At $500 cap or disabled (0.0): Trade 2 executes -> $359 + $99 = $458.
+        self.assertAlmostEqual(r_500.retained_account_equity, 458.0)
+        self.assertAlmostEqual(r_off.retained_account_equity, 458.0)
+
+        # Even if Trade 1 earns modeled $698 (>= $500, growing room to $2,698), disabled cap (0.0) still executes Trade 2
+        # (2 micros at VBreak2's 50-pt native stop -> 2 * $99 = +$198 -> $699 + $198 = $897).
+        P[0, 2] = 350.0  # gross $700, modeled $698, confirmed $699
+        self.assertAlmostEqual(run(data, 1, policy(start_funded=True, f_day_cap_p1=500.0)).retained_account_equity, 699.0)
+        self.assertAlmostEqual(run(data, 1, policy(start_funded=True, f_day_cap_p1=0.0)).retained_account_equity, 897.0)
+
+    def test_first_payout_transitions_cap_while_floor_lock_alone_does_not_and_consistency_holds(self):
+        # Day 0: two trades. Trade 1 earns +$2,200 gross (+$2,199 confirmed, +$2,198 modeled) -> locks floor at +$100!
+        #        Trade 2 earns +$100 gross (+$99 confirmed). Total day 0 = +$2,298 (best = $2,298).
+        # Day 1: two trades. Trade 1 earns +$400 gross (+$399 confirmed, +$398 modeled). Trade 2 earns +$100 gross (+$99).
+        #        With paid == 0 and floor ALREADY locked at +$100, f_day_cap_p1=0.0 still allows Trade 2 (+$498 total).
+        #        With paid == 1, f_day_cap_repeat=300.0 blocks Trade 2 (+$399 total).
+        b = Bars(2, 400.)
+        for d in (0, 1):
+            b.signal(d, 944, 2)
+            b.bar(d, 945, high=10201.)
+            b.signal(d, 1109, 3)
+            b.bar(d, 1110, high=10100.)
+        args = b.args()
+        P = precompute_funded_paths(*args)
+        # Keep stop=100 pts ($200 risk/micro); at room=$2000..$6000 with f_risk1=f_risk2=0.001,
+        # _funded_size falls back to 1 micro via min-1 (since 200 <= 0.20 * room), making PnL exact per trade!
+        P[:, 2] = [1100.0, 50.0, 200.0, 50.0]
+        data = (*args[5:8], P, None)
+        p = policy(
+            start_funded=True, settlement_lag=0, payout_downtime_sessions=0,
+            qualifying_days_req=0, tax_rate=0.0,
+            f_day_cap_p1=0.0, f_day_cap_repeat=300.0,
+            f_risk1=0.001, f_risk2=0.001,
+        )
+        # After [0]: cash=$2,298, floor=+$100 (LOCKED!), paid=0.
+        r1 = run(data, [0], p)
+        self.assertEqual(r1.payout_count, 0)
+        self.assertAlmostEqual(r1.retained_account_equity, 2298.0)
+        # After [0, 1]: floor was ALREADY locked entering day 1, yet paid==0 so f_day_cap_p1=0.0 STILL executes Trade 2!
+        # Cash = 2298 + 498 = 2796; best = 2298 > 0.40 * 2796 = 1118.4 -> 40% consistency STILL blocks payout!
+        r2 = run(data, [0, 1], p)
+        self.assertEqual(r2.payout_count, 0)
+        self.assertAlmostEqual(r2.retained_account_equity, 2796.0)
+        # Keep running Day 1 (+$498/day) until cycle >= 2298 / 0.40 = 5745:
+        # 2298 + 6*498 = 5286 (still blocked: 2298 > 0.40*5286=2114.4)
+        # 2298 + 7*498 = 5784 (passes 40%: 2298 <= 2313.6! Payout 1 approves $2,000 cap -> cash=3784, paid=1!)
+        r_before_p1 = run(data, [0] + [1] * 6, p)
+        self.assertEqual(r_before_p1.payout_count, 0)
+        self.assertAlmostEqual(r_before_p1.retained_account_equity, 5286.0)
+        r_at_p1 = run(data, [0] + [1] * 7, p)
+        self.assertEqual(r_at_p1.payout_count, 1)
+        self.assertAlmostEqual(r_at_p1.total_net_payouts_settled, 1800.0)
+        self.assertAlmostEqual(r_at_p1.retained_account_equity, 3784.0)
+        # Next session [1] with paid == 1 now switches to f_day_cap_repeat=300.0 -> blocks Trade 2 (+$399 only, NOT +$498)!
+        # Note 3784 + 399 = 4183 -> cycle=399 < 500 -> no P2 yet.
+        r_after_p1 = run(data, [0] + [1] * 8, p)
+        self.assertEqual(r_after_p1.payout_count, 1)
+        self.assertAlmostEqual(r_after_p1.retained_account_equity, 3784.0 + 399.0)
+
+    def test_risk_scaling_preserves_room_retirement_and_parallel_identity(self):
+        # Stop = 50 pts ($100 risk/micro); at initial room = $2,000, f_risk1=0.075 -> 1 micro, f_risk1=0.15 -> 2 micros.
+        b = Bars(2, 200.)
+        b.signal(0, 944, 2, 1, 200, 1200)
+        b.bar(0, 945, high=10100.)
+        b.signal(1, 944, 2, 1, 200, 1200)
+        b.bar(1, 945, high=10100.)
+        args = b.args()
+        P = precompute_funded_paths(*args)
+        P[:, 0] = [50.0, 50.0]
+        P[:, 2] = [100.0, 100.0]  # gross $200/micro, confirmed $199/micro
+        data = (*args[5:8], P, None)
+
+        # Pre-lock: f_risk1 scales quantity (floor(0.075*2000/100)=1 micro -> $199 vs floor(0.15*2000/100)=3 micros -> $597).
+        r_lo = run(data, [0], policy(start_funded=True, f_risk1=0.075))
+        r_hi = run(data, [0], policy(start_funded=True, f_risk1=0.15))
+        self.assertAlmostEqual(r_lo.retained_account_equity, 199.0)
+        self.assertAlmostEqual(r_hi.retained_account_equity, 597.0)
+
+        # Post-lock (floor >= $100) uses f_risk2 independently of paid count.
+        # Day 0 earns +$2,500 on 1 micro (room becomes $4,500, floor locked at $100, paid=0).
+        P_lock = P.copy()
+        P_lock[0, 2] = 1250.5  # 1 micro -> +$2,500 confirmed (room = 2500 - 100 = 2400 -> wait: floor=100, room=2400)
+        P_lock[1, 2] = 50.5    # +$100 confirmed per micro
+        data_lock = (*args[5:8], P_lock, None)
+        # Entering day 1: cash=2500, floor=100, room=2400. Stop=$100/micro + $2 cost = $102/micro.
+        # f_risk2=0.05 -> floor(120/102)=1 micro (+$100); f_risk2=0.10 -> floor(240/102)=2 micros (+$200).
+        r_r2_lo = run(data_lock, [0, 1], policy(start_funded=True, reserves_5=np.full(5, 2000.), f_risk1=0.075, f_risk2=0.05))
+        r_r2_hi = run(data_lock, [0, 1], policy(start_funded=True, reserves_5=np.full(5, 2000.), f_risk1=0.075, f_risk2=0.10))
+        self.assertAlmostEqual(r_r2_lo.retained_account_equity, 2600.0)
+        self.assertAlmostEqual(r_r2_hi.retained_account_equity, 2700.0)
+
+        # Retirement below $400 room still triggers even with high f_risk1.
+        P_ret = P.copy()
+        P_ret[0, 2] = -849.5  # 1 micro at f_risk1=0.075 loses -$1,700 -> room=$300 < $400 -> retires on day 1!
+        data_ret = (*args[5:8], P_ret, None)
+        r_ret = run(data_ret, [0, 1], policy(start_funded=True, f_risk1=0.075, f_risk2=0.25))
+        self.assertEqual(r_ret.stuck_retirements, 1.0)
+
+        # Scalar == parallel batch identity with custom caps and risks.
+        mdata = market(200., -60., 90.)
+        seqs = np.array([[0, 2, 1, 2, 0, 1, 0], [2, 1, 0, 0, 1, 1, 1]], dtype=np.int64)
+        p_custom = policy(
+            n_slots=5, f_day_cap_p1=600.0, f_day_cap_repeat=300.0, f_risk1=0.09, f_risk2=0.12
+        )
+        batch = simulate_fleet_batch(seqs, *mdata, p_custom)
+        for row, seq in zip(batch, seqs):
+            np.testing.assert_allclose(row, simulate_fleet_path(seq, *mdata, p_custom))
+
+
 if __name__ == "__main__":
     unittest.main()

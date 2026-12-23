@@ -153,6 +153,10 @@ class FleetPolicy(NamedTuple):
     inactivity_sessions: int = 21
     start_funded: bool = False
     dual_book_payout_check: bool = False
+    f_day_cap_p1: float = _V9.day_cap
+    f_day_cap_repeat: float = _V9.day_cap
+    f_risk1: float = _V9.risk1
+    f_risk2: float = _V9.risk2
 
 
 PATH_COLUMNS = ("stop_pts", "exit_bar", "raw_pts_per_micro", "exit_reason",
@@ -484,7 +488,8 @@ def _funded_day(d, eo, E, P, state, policy):
     cash = model = state.cash
     modeled_day = net = 0.
     busy = -1
-    risk_frac = _V9.risk2 if state.floor >= _LOCK else _V9.risk1
+    risk_frac = policy.f_risk2 if state.floor >= _LOCK else policy.f_risk1
+    day_cap = policy.f_day_cap_p1 if state.paid == 0 else policy.f_day_cap_repeat
     cost = policy.internal_cost_per_micro
     room_cost = max(cost, policy.real_rt_fee)
     vorb_block = vbreak_block = vorb_taken = False
@@ -492,7 +497,7 @@ def _funded_day(d, eo, E, P, state, policy):
         st = P[k, 0]
         if st <= 0 or E[k, 1] < busy:
             continue
-        if modeled_day >= _V9.day_cap:
+        if day_cap > 0.0 and modeled_day >= day_cap:
             break
         room = min(cash, model) - state.floor
         # The precomputed stop is already capped and tick-aligned. Reuse the
@@ -649,7 +654,11 @@ def _validate(A, eo, E, P, ev, p):
             or p.sync_law3_max_pause < 0 or p.freeze_sessions < 0
             or not 0 < p.freeze_after_fails <= p.stop_after_fails
             or (p.opening_wallet < 0 and p.opening_wallet != -1.)
-            or not 0 <= p.tax_rate <= 1 or p.real_rt_fee < 0 or p.internal_cost_per_micro < 0):
+            or not 0 <= p.tax_rate <= 1 or p.real_rt_fee < 0 or p.internal_cost_per_micro < 0
+            or not isfinite(p.f_day_cap_p1) or p.f_day_cap_p1 < 0.0
+            or not isfinite(p.f_day_cap_repeat) or p.f_day_cap_repeat < 0.0
+            or not isfinite(p.f_risk1) or not 0.0 < p.f_risk1 <= 1.0
+            or not isfinite(p.f_risk2) or not 0.0 < p.f_risk2 <= 1.0):
         raise ValueError("Invalid fleet policy")
     for reserve in p.reserves_5:
         if not isfinite(reserve) or reserve < 0:
