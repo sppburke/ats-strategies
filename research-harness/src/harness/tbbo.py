@@ -684,12 +684,16 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             raise ValueError("Invalid latency_ms.entry_dispatch stages")
         for st, sv in ed.items():
             _validate_stat_dict(sv, f"latency_ms.entry_dispatch.{st}")
+            if sv["n"] > n_pub:
+                raise ValueError(f"latency_ms.entry_dispatch.{st}.n exceeds v48_distinct_trades")
     if "fill_latency" in lat:
         fl = lat["fill_latency"]
         if not isinstance(fl, dict) or set(fl.keys()) != {"submit_to_fill", "bar_close_to_fill"}:
             raise ValueError("Invalid latency_ms.fill_latency keys")
         for fk in ("submit_to_fill", "bar_close_to_fill"):
             _validate_stat_dict(fl[fk], f"latency_ms.fill_latency.{fk}")
+        if fl["submit_to_fill"]["n"] != fl["bar_close_to_fill"]["n"] or fl["submit_to_fill"]["n"] > n_pub:
+            raise ValueError("Inconsistent fill_latency sample counts")
     if n_pub == 0:
         if (
             doc["generated_utc"] is not None

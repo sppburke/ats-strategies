@@ -1130,6 +1130,20 @@ def snapshots(data, source, context, fallback):
             if not fleet_untrusted and isinstance(settings_obj, dict) and settings_obj.get("maxMicros") is not None:
                 merged["maxMicros"] = settings_obj["maxMicros"]
             fleet_rows.append(merged)
+        # B2: Real fleet_eval.py omits failed/restarted aliases from evidence and records them under problems[alias].
+        problems_map = data.get("problems") if isinstance(data.get("problems"), dict) else {}
+        seen_aliases = {r.get("alias") for r in fleet_rows if r.get("alias")}
+        untrusted_problems = {"RESTART", "TRUNCATED", "PREFIX", "OFFSET", "REPLAY", "HEARTBEAT", "STALE"}
+        for p_key, p_vals in problems_map.items():
+            if not isinstance(p_vals, list) or not (set(p_vals) & untrusted_problems):
+                continue
+            try:
+                clean_p = label(p_key)
+            except ValueError:
+                continue
+            if clean_p in (None, MASK) or clean_p != p_key or clean_p in seen_aliases:
+                continue
+            fleet_rows.append({"alias": clean_p, "status": "FAIL"})
         if fleet_rows:
             rows = fleet_rows
         else:

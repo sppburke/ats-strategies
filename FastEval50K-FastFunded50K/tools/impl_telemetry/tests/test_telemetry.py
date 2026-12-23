@@ -1274,8 +1274,8 @@ class Suite(Harness):
             f"{DAY} 09:00:00.000 watchdog stopped\n"
             f"{PREPARED}\n"
             f"{PREPARED}\n"
-            f"{DAY} 16:04:00.100 session close enabled=True\n"
-            f"{DAY} 16:04:00.110 FastEval50K v49, module s\n"
+            f"{DAY} 16:04:30.100 session close enabled=True\n"
+            f"{DAY} 16:04:30.110 FastEval50K v49, module s\n"
         )
         r_stall = self.ingest("--strategy-log", stall_log, *self.context, code=1)
         self.assertEqual((r_stall["inserted"], r_stall["rejected"]), (2, 1))

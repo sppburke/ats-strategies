@@ -438,7 +438,12 @@ class Phase1PortableTests(unittest.TestCase):
             tampered = tdp / "tampered_phys.json"
             tampered_doc = tbbo._canonical_empty_physics(min_required=1, min_slot_required=1, min_bucket_required=1)
             tampered.write_text(json.dumps(tampered_doc))
-            doc = tbbo.read_execution_physics(tampered)
+            with self.assertRaises(ValueError):
+                tbbo.read_execution_physics(tampered)
+
+            valid_empty = tdp / "valid_empty_phys.json"
+            valid_empty.write_text(json.dumps(tbbo._canonical_empty_physics()))
+            doc = tbbo.read_execution_physics(valid_empty)
             self.assertEqual(doc["min_required"], 30)
             self.assertEqual(doc["min_slot_required"], 10)
             self.assertEqual(doc["min_bucket_required"], 10)
@@ -453,7 +458,7 @@ class Phase1PortableTests(unittest.TestCase):
                         "s_mismatch", primary, _simple_causal_strategy, {"a1": {"stop_ticks": 40}}, ["a1"],
                         study_s=4, eras=eras, warmup_end_date=primary.dates[25],
                         ledger_path=tdp / "lm.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
-                        B=4, horizon=20, blocks=(5,), git_sha="f" * 40, physics_path=tampered,
+                        B=4, horizon=20, blocks=(5,), git_sha="f" * 40, physics_path=valid_empty,
                         allow_small_b_synthetic=True,
                     )
 

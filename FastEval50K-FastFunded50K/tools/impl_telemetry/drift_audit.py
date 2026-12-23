@@ -426,6 +426,20 @@ def close_trade(raw, day, label):
     first, last = min(entries)[0], max(entries)[0]
     submitted = raw["submitted"]
     trigger_bar = raw.get("triggerBar")
+    entry_ticks = raw.get("entry_ticks")
+    if entry_ticks and raw.get("submitted_ticks") is not None:
+        first_ticks = min(entry_ticks)
+        sub_ms = round(schema.delta_ms_100ns(first_ticks, raw["submitted_ticks"]))
+    else:
+        first_ticks = None
+        sub_ms = round((first - submitted) / timedelta(milliseconds=1))
+    if trigger_bar is None:
+        bar_ms = None
+    elif first_ticks is not None:
+        _, trig_ticks = schema.parse_log_ts_100ns(trigger_bar.isoformat())
+        bar_ms = round(schema.delta_ms_100ns(first_ticks, trig_ticks))
+    else:
+        bar_ms = round((first - trigger_bar) / timedelta(milliseconds=1))
     adj_lo, adj_hi, bound_ms = schema.compute_clock_bounds(
         raw.get("lowers", ()), raw.get("uppers", ())
     )
@@ -440,12 +454,10 @@ def close_trade(raw, day, label):
         "netActualUSD": None if fee is None else gross - fee, "netModeledUSD": modeled,
         "holdSeconds": (max(exits)[0] - first).total_seconds(), "yardstick": raw["yardstick"],
         "roomBefore": raw["room"], "stopTicks": raw["stop"], "targetTicks": raw["target"],
-        "submitToFillMs": round((first - submitted) / timedelta(milliseconds=1)),
-        "barCloseToFillMs": (
-            None if trigger_bar is None else round((first - trigger_bar) / timedelta(milliseconds=1))
-        ),
+        "submitToFillMs": sub_ms,
+        "barCloseToFillMs": bar_ms,
         "clockOffsetMinMs": adj_lo, "clockOffsetMaxMs": adj_hi, "clockOffsetBoundMs": bound_ms,
-        "exactEntryTime": True,
+        "exactEntryTime": True, "entryTicks": first_ticks,
         "entry": first, "exit": max(exits)[0], "source": "legacy_log",
     }  # fmt: skip
 
@@ -453,7 +465,7 @@ def close_trade(raw, day, label):
 def read_log(path, firm, alias, bot=None, *, is_archive=False):
     """Runs with their settings, session balances and finished trades of one plain-text strategy log."""
     runs, sessions, trades, seen = [], {}, [], None
-    holds, settled = [], []
+    holds, settled, stops = [], [], []
     build, session, raw = None, None, None
     source_str = str(Path(path).absolute())
 
@@ -503,9 +515,11 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
                 bot, build = m.groups()
                 if runs and runs[-1]["build"] is None:
                     runs[-1]["build"] = build
-            elif text.startswith("watchdog stopped") and runs:
-                runs[-1]["until"] = seen
-                runs[-1]["ended_by_log_eof"] = False
+            elif text.startswith("watchdog stopped"):
+                stops.append(seen)
+                if runs:
+                    runs[-1]["until"] = seen
+                    runs[-1]["ended_by_log_eof"] = False
             elif m := _SESSION.match(text):
                 finish()
                 cash, model, floor, _, daily = map(float, m.groups()[1:])
@@ -519,7 +533,7 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
                 numbers = [float(v) for v in m.groups()[4:]]
                 raw = dict(slot=_WORDS[m[1]], signal=m[2], side=int(m[3]), qty=int(m[4]), stop=numbers[0], target=numbers[1],
                            before=numbers[2], room=numbers[4], submitted=seen, submitted_ticks=seen_ticks,
-                           entries=[], exits=[], brackets={}, ids=set(),
+                           entries=[], entry_ticks=[], exits=[], brackets={}, ids=set(),
                            gross=None, modeled=None, cash=None, reason=None, day=None,
                            yardstick=session and session["yardstick"],
                            uppers=[], lowers=[], order_init={}, order_cancel_req={},
@@ -534,13 +548,14 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
                 if execution in raw["ids"] or raw["signal"] not in (name, signal):
                     continue
                 try:
-                    b_ts, _ = schema.record_fill_clock_evidence(raw, name, at, seen_ticks)
+                    b_ts, b_ticks = schema.record_fill_clock_evidence(raw, name, at, seen_ticks)
                 except (ValueError, TypeError):
                     continue
                 raw["ids"].add(execution)
                 fill = (b_ts, int(qty), float(price), order)
                 if name == raw["signal"]:
                     raw["entries"].append(fill)
+                    raw["entry_ticks"].append(b_ticks)
                 else:
                     raw["exits"].append(fill)
                     raw["reason"] = _EXITS.get(name, "FPX")
@@ -570,6 +585,7 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
         "trades": trades,
         "holds": holds,
         "settled": settled,
+        "stops": stops,
         "seen": (seen if is_archive else max(written, seen or written)),
     }
 
@@ -673,8 +689,9 @@ class Evidence:
         self.runs, self.starts = defaultdict(list), defaultdict(dict)
         self.blocked, self.safety, self.eod = defaultdict(list), defaultdict(list), {}
         self.yards, self.seen, self.sessions = defaultdict(list), {}, {}
-        self.holds, self.settled = defaultdict(list), defaultdict(list)
+        self.holds, self.settled, self.stops = defaultdict(list), defaultdict(list), defaultdict(list)
         self.fleet_caps = defaultdict(list)
+        self.fleet_untrusted = set()
         self.fill_latencies = defaultdict(list)
         self.entry_dispatches = defaultdict(list)
         with db:
@@ -705,6 +722,7 @@ class Evidence:
             self.runs[who] += log["runs"]
             self.holds[who] += log["holds"]
             self.settled[who] += log["settled"]
+            self.stops[who] += log.get("stops", ())
             for day, start in log["sessions"].items():
                 self._session(day, firm, who)
                 self.starts[who].setdefault(day, start)
@@ -757,11 +775,17 @@ class Evidence:
         if "max_micros" not in cols:
             return
         run_since_expr = "run_since" if "run_since" in cols else "NULL AS run_since"
+        status_expr = "status" if "status" in cols else "NULL AS status"
         for row in db.execute(
-            f"SELECT ts, trading_date, firm, alias, bot, build, max_micros, {run_since_expr} "
+            f"SELECT ts, trading_date, firm, alias, bot, build, max_micros, {run_since_expr}, {status_expr} "
             "FROM ops_health WHERE source='fleet' ORDER BY ts"
         ):
-            if not (row["trading_date"] and row["alias"] and row["bot"]):
+            if not (row["trading_date"] and row["alias"]):
+                continue
+            if row["max_micros"] is None and row["status"] in ("FAIL", "ERROR", "STALE", "DISCONNECTED"):
+                self.fleet_untrusted.add((row["trading_date"], row["alias"]))
+                continue
+            if not row["bot"]:
                 continue
             self.fleet_caps[(row["trading_date"], row["alias"], row["bot"])].append(
                 {
@@ -788,9 +812,11 @@ class Evidence:
                 bound = None
                 if lo is not None and hi is not None and math.isfinite(lo) and math.isfinite(hi) and lo <= hi:
                     bound = max(abs(float(lo)), abs(float(hi)))
+                fl_dt, fl_ticks = schema.parse_log_ts_100ns(row["ts"])
                 self.fill_latencies[(row["trading_date"], row["alias"], row["bot"], row["slot"])].append(
                     {
-                        "ts": schema.parse_log_ts(row["ts"]),
+                        "ts": fl_dt,
+                        "ts_ticks": fl_ticks,
                         "build": row["build"],
                         "entrySignal": row["entry_signal"],
                         "submitToFillMs": row["submit_to_fill_ms"],
@@ -833,7 +859,7 @@ class Evidence:
                         continue
                     matched_fl.append((fl, fl_bar))
                 if len(matched_fl) > 1:
-                    # Reconcile duplicate revisions of the same fill (e.g. tightened clock bound), keeping tightest valid bound.
+                    # Reconcile duplicate revisions of the same fill, preserving the most conservative (widest) bound.
                     dedup_fl = {}
                     for fl, fl_bar in matched_fl:
                         k = (fl["ts"], fl["entrySignal"], fl["submitToFillMs"])
@@ -843,12 +869,13 @@ class Evidence:
                         else:
                             pb = prev_item[0].get("clockOffsetBoundMs")
                             cb = fl.get("clockOffsetBoundMs")
-                            if cb is not None and (pb is None or cb < pb):
+                            if pb is not None and (cb is None or cb > pb):
                                 dedup_fl[k] = (fl, fl_bar)
                     matched_fl = list(dedup_fl.values())
                 if len(matched_fl) == 1:
                     fl, fl_bar = matched_fl[0]
                     t["entry"] = fl["ts"]
+                    t["entryTicks"] = fl.get("ts_ticks")
                     t["entryBar"] = fl_bar
                     t["exactEntryTime"] = True
                     t["submitToFillMs"] = fl["submitToFillMs"]
@@ -942,6 +969,8 @@ class Evidence:
     def _fleet_cap_proof(self, who, moment, *, expected_build=None, expected_firm=None):
         """Return Fleet-proven MaxMicros when firm, bot, build, cap, and pre-decision continuous observation agree."""
         day = session_of(moment).isoformat()
+        if (day, who[0]) in getattr(self, "fleet_untrusted", ()):
+            return None
         rows = getattr(self, "fleet_caps", {}).get((day, *who), ())
         if expected_firm:
             rows = [r for r in rows if not r.get("firm") or r["firm"] == expected_firm]
@@ -974,11 +1003,16 @@ class Evidence:
         """Single time-aware settings resolver returning (cfg, running, logged_max_micros)."""
         runs = self.runs.get(who, [])
         candidates = [r for r in runs if r["from"] <= moment]
-        if build:
-            matching = [r for r in candidates if not r.get("build") or r["build"] == build]
-            latest = matching[-1] if matching else (candidates[-1] if candidates else None)
+        if candidates:
+            max_from = candidates[-1]["from"]
+            tied = [r for r in candidates if r["from"] == max_from]
+            if build and len(tied) > 1:
+                matching = [r for r in tied if not r.get("build") or r["build"] == build]
+                latest = matching[-1] if matching else tied[-1]
+            else:
+                latest = tied[-1]
         else:
-            latest = candidates[-1] if candidates else None
+            latest = None
         active = latest if latest is not None and (latest["until"] is None or moment < latest["until"]) else None
         if not runs or active is not None:
             running = True
@@ -986,17 +1020,27 @@ class Evidence:
             running = True
         else:
             running = False
-        if active is not None and build and active.get("build") and active["build"] != build:
-            if active.get("is_archive") or (
-                active.get("log_end") is not None and session_of(active["log_end"]) < session_of(moment)
-            ):
-                active = None
+        # Standalone watchdog stopped lines in a rolling tail (without startup header) also mark stopped.
+        run_floor = latest["from"] if latest is not None else datetime.min.replace(tzinfo=schema.CT)
+        if any(run_floor <= st <= moment for st in self.stops.get(who, ())):
+            running = False
+            active = None
+        build_mismatch = bool(active is not None and build and active.get("build") and active["build"] != build)
+        if build_mismatch and (
+            active.get("is_archive")
+            or (active.get("log_end") is not None and session_of(active["log_end"]) < session_of(moment))
+        ):
+            active = None
+            build_mismatch = False
+        active_settings = active["settings"] if active is not None else {}
+        if build_mismatch:
+            active_settings = {k: v for k, v in active_settings.items() if k != "MaxMicros"}
         cfg = {
             **COMMON,
             **PRESETS[who[1]],
-            **(active["settings"] if active is not None else {}),
+            **active_settings,
         }
-        logged_max_micros = bool(active is not None and "MaxMicros" in active.get("settings", {}))
+        logged_max_micros = bool(active is not None and not build_mismatch and "MaxMicros" in active.get("settings", {}))
         if running and not logged_max_micros:
             fleet_cap = self._fleet_cap_proof(who, moment, expected_build=build, expected_firm=firm)
             if fleet_cap is not None:
@@ -1178,7 +1222,11 @@ def matched(t, m):
     ):
         trig_min = m.get("triggerMinute", m["decided"])
         bar_close = moment_of(date.fromisoformat(t["tradingDate"]), trig_min)
-        row["barCloseToFillMs"] = round((t["entry"] - bar_close) / timedelta(milliseconds=1))
+        if t.get("entryTicks") is not None:
+            _, bar_ticks = schema.parse_log_ts_100ns(bar_close.isoformat())
+            row["barCloseToFillMs"] = round(schema.delta_ms_100ns(t["entryTicks"], bar_ticks))
+        else:
+            row["barCloseToFillMs"] = round((t["entry"] - bar_close) / timedelta(milliseconds=1))
     row["flags"] = [flag for key, flag in MISMATCHES.items() if row[key] is False]
     return row
 
@@ -1810,12 +1858,16 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             raise ValueError("Invalid latency_ms.entry_dispatch stages")
         for st, sv in ed.items():
             _validate_stat_dict(sv, f"latency_ms.entry_dispatch.{st}")
+            if sv["n"] > n_pub:
+                raise ValueError(f"latency_ms.entry_dispatch.{st}.n exceeds v48_distinct_trades")
     if "fill_latency" in lat:
         fl = lat["fill_latency"]
         if not isinstance(fl, dict) or set(fl.keys()) != {"submit_to_fill", "bar_close_to_fill"}:
             raise ValueError("Invalid latency_ms.fill_latency keys")
         for fk in ("submit_to_fill", "bar_close_to_fill"):
             _validate_stat_dict(fl[fk], f"latency_ms.fill_latency.{fk}")
+        if fl["submit_to_fill"]["n"] != fl["bar_close_to_fill"]["n"] or fl["submit_to_fill"]["n"] > n_pub:
+            raise ValueError("Inconsistent fill_latency sample counts")
     if n_pub == 0:
         if (
             doc["generated_utc"] is not None

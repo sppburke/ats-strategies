@@ -2953,10 +2953,8 @@ class Cycle16HardeningTests(unittest.TestCase):
                 self.assertEqual((cfg_ab["MaxMicros"], proven_ab), (40, True))  # Fleet v48 proves 40, not old v46 cap 1!
                 old_arch.unlink()
 
-                # Fixture 3c: Explicit watchdog stop must NOT allow Fleet proof to report running=False, proven=True!
+                # Fixture 3c: Explicit standalone watchdog stop (rolling tail without startup header) blocks Fleet proof!
                 (snaps / "lucid_e1_FastEval50K.log").write_text(
-                    "2026-12-23 08:25:00.000 session close enabled=True\n"
-                    "2026-12-23 08:25:00.010 FastEval50K v48, module stoptest\n"
                     "2026-12-23 08:45:00.000 watchdog stopped\n"
                 )
                 ev_stopped = drift_audit.Evidence(db)
@@ -2964,27 +2962,34 @@ class Cycle16HardeningTests(unittest.TestCase):
                     who, datetime(2026, 12, 23, 9, 15, 0, tzinfo=schema.CT), build="v48", firm="lucid"
                 )
                 self.assertEqual((run_st, prov_st), (False, False))
+
+                # Fixture 3c2: Same-session active v47 cap 1 must NOT certify or override MaxMicros for v48!
+                (snaps / "lucid_e1_FastEval50K.log").write_text(
+                    "2026-12-23 08:25:00.000 session close enabled=True\n"
+                    "2026-12-23 08:25:00.010 trading hours 08:30-15:00 MaxMicros=1\n"
+                    "2026-12-23 08:25:00.020 FastEval50K v47, module oldv47\n"
+                )
+                ev_mism = drift_audit.Evidence(db)
+                cfg_m, _, prov_m = ev_mism.settings_provenance(
+                    who, datetime(2026, 12, 23, 9, 15, 0, tzinfo=schema.CT), build="v48", firm="lucid"
+                )
+                self.assertEqual(cfg_m["MaxMicros"], 40)
                 (snaps / "lucid_e1_FastEval50K.log").unlink()
 
-                # Fixture 3d: Fleet RESTART issue (untrusted row with max_micros=NULL) invalidates cap proof!
+                # Fixture 3d (B2): Real fleet_eval.py restart summary omits account from evidence and puts RESTART in problems[alias]!
                 with db:
                     for ev_row in schema.snapshots(
                         {
                             "slot": "open",
-                            "checkedUtc": "2026-12-23T17:20:14+00:00",
+                            "checkedUtc": "2026-12-23T15:05:14+00:00",
                             "healthy": False,
-                            "accounts": {"lucid_e1": {"dayPnl": 0.0}},
-                            "evidence": {
-                                "lucid_e1": {
-                                    "alias": "lucid_e1", "firm": "lucid", "bot": "FastEval50K", "build": "v48",
-                                    "tradeDate": "2026-12-23", "since": 0, "count": 10, "identityOk": True,
-                                    "issues": ["RESTART"], "settings": {"maxMicros": 40},
-                                }
-                            },
+                            "accounts": {},
+                            "problems": {"lucid_e1": ["RESTART"]},
+                            "evidence": {},
                         },
                         "fleet",
                         {},
-                        "2026-12-23T17:20:14+00:00",
+                        "2026-12-23T15:05:14+00:00",
                     ):
                         store.insert(db, ev_row)
                 ev_restart = drift_audit.Evidence(db)
@@ -3135,6 +3140,29 @@ class Cycle16HardeningTests(unittest.TestCase):
         self.assertEqual(p_b7_b9["slot_strata"]["VORB"]["exit_slip_ticks"]["n"], 0)
         self.assertEqual(p_b7_b9["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 29)
         self.assertEqual(p_b7_b9["latency_ms"]["fill_latency"]["bar_close_to_fill"]["n"], 29)
+        # B8/B9: Validator rejects unequal [30, 29] paired fill_latency counts so legacy files are replaced!
+        bad_pair = json.loads(json.dumps(p_b7_b9))
+        bad_pair["latency_ms"]["fill_latency"]["submit_to_fill"]["n"] = 30
+        with self.assertRaises(ValueError):
+            drift_audit._validate_execution_physics(bad_pair)
+
+        # B10/B12: Plain-log and persisted fill_latency agree on 7-digit 100-ns rounding (.100 -> .1445001 = 45 ms)!
+        lines_100ns = [
+            "2026-12-29 08:25:00.000 session close enabled=True\n",
+            "2026-12-29 08:25:00.010 FastEval50K v48, module ns\n",
+            "2026-12-29 09:00:00.100 submitting open entry FPS1_ns side -1 qty 1 stop 400 target 500 ticks, CT deadline 2026-12-29T11:15:00, cash 50000.00, model 0.00, room 2000.00\n",
+            "2026-12-29 09:00:00.160 execution E1 order ORD2 FPS1_ns SellShort qty 1 price 28000 signal  at 2026-12-29T09:00:00.1445001-06:00 commission 0\n",
+            "2026-12-29 11:15:00.100 execution E2 order ORD3 FPX1_FPS1_ns BuyToCover qty 1 price 27990 signal FPS1_ns at 2026-12-29T11:15:00.0800000-06:00 commission 0\n",
+            "2026-12-29 11:15:00.102 cash expected 50018.00 from 50000.00, gross 20.00, modeled net 18.00, execution fees 0, execution sequence 1\n",
+            "2026-12-29 11:15:00.105 closed short 1 micros, 28000 -> 27990 (FPX1_FPS1_ns), model 18.00, daily 18.00 on 2026-12-29\n",
+        ]
+        with tempfile.TemporaryDirectory() as td2:
+            p_ns = Path(td2) / "ns.log"
+            p_ns.write_text("".join(lines_100ns))
+            fl_ns = schema.extract_fill_latencies(lines_100ns, context={"firm": "lucid", "alias": "a"})
+            log_ns = drift_audit.read_log(p_ns, "lucid", "a", "FastEval50K")
+            self.assertEqual(fl_ns[0]["submitToFillMs"], 45.0)
+            self.assertEqual(log_ns["trades"][0]["submitToFillMs"], 45)
 
 
 if __name__ == "__main__":
