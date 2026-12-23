@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 # Kernel-enforced isolation, quarantine masking, and resource cap wrapper.
+# Works from any research-harness checkout; keeps build/cache/data in HARNESS_STATE so the git repo stays clean.
 # Usage: scripts/sandbox.sh --mode=<quick|build|sweep> [--allow-high-load] [--] <command...>
 set -euo pipefail
 
-WS="/mnt/data/ats-strategies-backtests/2026-12-22-research-harness"
+WS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+if [[ -n "${HARNESS_STATE:-}" ]]; then
+    STATE="$HARNESS_STATE"
+elif [[ ! -d "$WS/data" && -d "/mnt/data/ats-strategies-backtests/2026-12-22-research-harness" ]]; then
+    STATE="/mnt/data/ats-strategies-backtests/2026-12-22-research-harness"
+else
+    STATE="$WS"
+fi
+
 MODE=""
 ALLOW_HIGH_LOAD=0
 if [[ "${1:-}" == --mode=* ]]; then
@@ -23,12 +32,12 @@ if [[ $# -eq 0 ]]; then
     exit 2
 fi
 
-mkdir -p "$WS/.build/tmp" "$WS/.build/dotnet" "$WS/.cache/numba" "$WS/data" "$WS/inputs"
+mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.cache/numba"
 
 # Disk cap check (< 18 GiB headroom under 20 GiB limit)
-WS_KB=$(du -sk "$WS" | awk '{print $1}')
-if (( WS_KB > 18 * 1024 * 1024 )); then
-    echo "BLOCKED_DISK_CAP: workspace size $((WS_KB / 1024)) MiB exceeds 18 GiB limit" >&2
+STATE_KB=$(du -sk "$STATE" | awk '{print $1}')
+if (( STATE_KB > 18 * 1024 * 1024 )); then
+    echo "BLOCKED_DISK_CAP: state size $((STATE_KB / 1024)) MiB exceeds 18 GiB limit" >&2
     exit 42
 fi
 
@@ -55,7 +64,6 @@ load1 = os.getloadavg()[0]
 if load1 > 16.0 and os.environ.get("ALLOW_HIGH_LOAD") != "1":
     print(f"BLOCKED_HOST_LOAD: 1-min load={load1:.2f} > 16.0", file=sys.stderr)
     sys.exit(44)
-# Compute exact seconds until next weekday 08:25 CT (hard RuntimeMaxSec ceiling)
 target = now.replace(hour=8, minute=25, second=0, microsecond=0)
 if now >= target:
     target += dt.timedelta(days=1)
@@ -77,18 +85,53 @@ esac
 
 # Build kernel-enforced quarantine mask arguments (--ro-bind /dev/null <file>)
 QUARANTINE_MASKS=()
+declare -A _SEEN_MASK=()
+_add_mask() {
+    local f="$1"
+    if [[ -f "$f" ]]; then
+        local real
+        real=$(realpath -e "$f" 2>/dev/null || printf '%s' "$f")
+        if [[ -z "${_SEEN_MASK[$real]:-}" ]]; then
+            _SEEN_MASK[$real]=1
+            QUARANTINE_MASKS+=(--ro-bind /dev/null "$real")
+        fi
+    fi
+}
+BACKTESTS_ROOTS=("/mnt/data/ats-strategies-backtests")
+if [[ -n "${HARNESS_BACKTESTS_DIR:-}" && "$HARNESS_BACKTESTS_DIR" != "/mnt/data/ats-strategies-backtests" ]]; then
+    BACKTESTS_ROOTS+=("$HARNESS_BACKTESTS_DIR")
+fi
 shopt -s nullglob
 for f in \
     /mnt/data/cme-futures-1s/*/*2026-08-01* \
     "$HOME/git/reverse-engineered-trading/data/market-data/derived/mnq_session_volume_2010_20261028.parquet" \
-    "$HOME/git/reverse-engineered-trading/data/market-data/derived/nq_session_volume_2010_20261028.parquet" \
-    /mnt/data/ats-strategies-backtests/2026-12-03-regime-research/data/bars2/NQ_m1.parquet
+    "$HOME/git/reverse-engineered-trading/data/market-data/derived/nq_session_volume_2010_20261028.parquet"
 do
-    if [[ -f "$f" ]]; then
-        QUARANTINE_MASKS+=(--ro-bind /dev/null "$f")
+    _add_mask "$f"
+done
+for root in "${BACKTESTS_ROOTS[@]}"; do
+    _add_mask "$root/2026-12-03-regime-research/data/bars2/NQ_m1.parquet"
+    # During sweeps, also mask non-MNQ full-range parquets and raw NinjaTrader CSV exports (through 2026-12-08)
+    if [[ "$MODE" == "sweep" ]]; then
+        for f in "$root"/2026-12-08-per-future/data/bars/*_m1.parquet "$root"/2026-12-08-per-future/data/bars/*_Minute1_*.csv; do
+            if [[ -f "$f" && "$(basename "$f")" != "MNQ_m1.parquet" ]]; then
+                _add_mask "$f"
+            fi
+        done
     fi
 done
+if [[ -n "${HARNESS_QUARANTINE_FILES:-}" ]]; then
+    IFS=':' read -ra EXTRA_Q <<< "$HARNESS_QUARANTINE_FILES"
+    for f in "${EXTRA_Q[@]}"; do
+        _add_mask "$f"
+    done
+fi
 shopt -u nullglob
+
+STATE_BINDS=(--bind "$WS" "$WS")
+if [[ "$STATE" != "$WS" ]]; then
+    STATE_BINDS+=(--bind "$STATE" "$STATE")
+fi
 
 exec systemd-run --user --scope --quiet \
     -p CPUQuota=400% \
@@ -107,24 +150,26 @@ exec systemd-run --user --scope --quiet \
         --tmpfs "$HOME/.ssh" \
         --tmpfs "$HOME/.config" \
         --tmpfs "$HOME/.local/state" \
+        "${STATE_BINDS[@]}" \
         "${QUARANTINE_MASKS[@]}" \
-        --bind "$WS" "$WS" \
+        --chdir "$WS" \
         --unshare-net \
         --unshare-pid \
         --die-with-parent \
         -- \
     env \
+        HARNESS_STATE="$STATE" \
         PYTHONDONTWRITEBYTECODE=1 \
         NUMBA_NUM_THREADS=4 \
         OMP_NUM_THREADS=1 \
         OPENBLAS_NUM_THREADS=1 \
         DOTNET_ROOT="$HOME/.dotnet-sdk" \
-        DOTNET_CLI_HOME="$WS/.build/dotnet" \
+        DOTNET_CLI_HOME="$STATE/.build/dotnet" \
         DOTNET_PROCESSOR_COUNT=3 \
         DOTNET_EnableDiagnostics=0 \
         COMPlus_EnableDiagnostics=0 \
         DOTNET_CLI_TELEMETRY_OPTOUT=1 \
         DOTNET_NOLOGO=1 \
-        NUMBA_CACHE_DIR="$WS/.cache/numba" \
-        TMPDIR="$WS/.build/tmp" \
+        NUMBA_CACHE_DIR="$STATE/.cache/numba" \
+        TMPDIR="$STATE/.build/tmp" \
         "$@"

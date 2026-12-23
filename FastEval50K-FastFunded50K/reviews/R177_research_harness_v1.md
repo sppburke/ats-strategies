@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-22 (finalized `2026-12-23T01:53Z`)  
 **Scope:** Feature spec, 6-agent plan review, implementation, multi-model adversarial code/math audit, live Windows NinjaTrader 8.1.9.1 parity on `a7-max`, and full `B=1000` paired circular block bootstrap execution of Q1–Q3 for `FastEval50K v48` + `FastFunded50K v9` (LucidPro `$50K` DLL OFF & BoxcarPrime `$50K` DLL OFF).  
-**Harness Package:** [`tools/impl_research_harness/`](../tools/impl_research_harness/README.md) (`3,967` lines Python across 9 modules, `253` lines `csharp/Driver.cs`, **`127 / 127` unit tests PASS** in `49.52s` inside `CPUQuota=400%`).  
-**Full Report:** [`tools/impl_research_harness/reports/V1_DECISION_REPORT.md`](../tools/impl_research_harness/reports/V1_DECISION_REPORT.md).
+**Harness Package:** Top-level [`research-harness/`](../../research-harness/README.md) (promoted from `tools/impl_research_harness/` into a generic futures & equities research harness with [`PLAYBOOK.md`](../../research-harness/PLAYBOOK.md); MNQ pack in `research-harness/packs/mnq_fast50k/`, **`160 / 160` unit tests PASS** including all `127` MNQ tests + `33` cross-instrument optimizer tests inside `CPUQuota=400%`).  
+**Full Report:** [`research-harness/packs/mnq_fast50k/reports/V1_DECISION_REPORT.md`](../../research-harness/packs/mnq_fast50k/reports/V1_DECISION_REPORT.md).
 
 ---
 

@@ -3,20 +3,34 @@
 A trading date runs from 17:00 CT the evening before to 16:00 CT. Grid column `m` holds the bar that closes `m` minutes
 after 17:00 CT, the count the C# `Clock` uses, and NaN marks a minute without a bar. Session ends come from the pinned
 CME calendar, never from the bars.
+
+`load_instrument_bars` builds the same grid for any instrument under configs/, counting from its own calendar's open.
 """
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import os
 from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
+
+from .instruments import InstrumentSpec, load_calendar
 
 ROOT = Path(__file__).resolve().parents[2]
-UNADJ_DEV = ROOT / 'data' / 'mnq_unadj_dev_2019_20260731.parquet'
-NT_BACKADJ = ROOT.parent / '2026-12-08-per-future' / 'data' / 'bars' / 'MNQ_m1.parquet'
+_DEFAULT_STATE = Path('/mnt/data/ats-strategies-backtests/2026-12-22-research-harness')
+STATE_ROOT = (
+    Path(os.environ['HARNESS_STATE'])
+    if os.environ.get('HARNESS_STATE')
+    else (_DEFAULT_STATE if (not (ROOT / 'data').exists() and _DEFAULT_STATE.exists()) else ROOT)
+)
+BACKTESTS_ROOT = Path(os.environ.get('HARNESS_BACKTESTS_DIR', '/mnt/data/ats-strategies-backtests'))
+MNQ_PACK = ROOT / 'packs' / 'mnq_fast50k'
+UNADJ_DEV = STATE_ROOT / 'data' / 'mnq_unadj_dev_2019_20260731.parquet'
+NT_BACKADJ = BACKTESTS_ROOT / '2026-12-08-per-future' / 'data' / 'bars' / 'MNQ_m1.parquet'
 
 CHICAGO = ZoneInfo('America/Chicago')
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -91,19 +105,21 @@ def refuse_quarantined(ts_utc: pd.DatetimeIndex) -> None:
 
 @dataclass(frozen=True, slots=True)
 class BarGrid:
-    """Sessions by row, minutes after 17:00 CT by column (1..1380; column 0 is unused)."""
+    """Sessions by row, minutes after the open by column (column 0 is unused). MNQ has 1..1380 after 17:00 CT."""
     days: np.ndarray                                    # int64[nd], trading dates as days since 1970-01-01
     dates: list[str]                                    # the same dates as 'YYYY-MM-DD'
-    O: np.ndarray                                       # float64[nd, 1381], as are H, L, C and V
+    O: np.ndarray                                       # float64[nd, full session + 1], as are H, L, C and V
     H: np.ndarray
     L: np.ndarray
     C: np.ndarray
     V: np.ndarray
     ref: np.ndarray                                     # int64[nd], column of the 23:01 UTC bar: 1 in CST, 61 in CDT
     session_end: np.ndarray                             # int64[nd], calendar close
-    is_shortened: np.ndarray                            # bool[nd], session_end <= 1320
+    is_shortened: np.ndarray                            # bool[nd], the calendar closes early (MNQ: session_end <= 1320)
     dataset_id: str = 'synthetic'
     cutoff_utc: str = ''                                # first UTC instant the loader refused
+    symbol: str = 'MNQ'
+    price_adjustment: str = 'unadjusted'                # set by build_instrument_grid only, not by load_nt_backadj
 
 
 def build_grid(closed_ct: pd.Series | pd.DatetimeIndex, bars: pd.DataFrame, dataset_id: str,
@@ -193,3 +209,99 @@ def write_bars_bin(grid: BarGrid, out_path: str | Path, max_date: str | None = N
             np.column_stack([m, *prices]).astype('<f8').tofile(out)
             written += m.size
     return written
+
+
+def build_instrument_grid(closed_local: pd.Series | pd.DatetimeIndex, bars: pd.DataFrame, instrument: InstrumentSpec, *,
+                          horizon: tuple[str, str] = RESEARCH, drop: Iterable[str] = (), dataset_id: str | None = None,
+                          price_adjustment: str = 'unadjusted', require_on_tick: bool = True) -> BarGrid:
+    """`build_grid` for any instrument: place bars by their naive closing stamp in its calendar's local time.
+
+    Bars outside the regular hours are dropped. A bar on a full holiday or after an early close is refused, because the
+    file and the calendar then disagree, and so is an unadjusted price between two ticks.
+    """
+    cal = load_calendar(instrument.calendar_name)
+    open_min, last_m, tick = cal.open_minute_of_day(), cal.regular_session_length_min, instrument.tick_size
+    through, cutoff_utc = horizon
+    dataset_id = dataset_id or f'{instrument.symbol}_{price_adjustment}'
+
+    stamp = closed_local.to_numpy().astype('datetime64[m]').astype(np.int64)
+    if cal.overnight_session:
+        day = (stamp - (open_min + 1)) // 1440 + 1      # the first bar after the open starts the next trading date
+        minute = stamp - open_min - (day - 1) * 1440
+    else:
+        day = stamp // 1440
+        minute = stamp - day * 1440 - open_min          # below 1 before the open: as an index it would wrap to the end
+    keep = (minute >= 1) & (minute <= last_m) & ((day + 3) % 7 < 5) & (day <= np.datetime64(through).astype(np.int64))
+    keep &= ~np.isin(day, np.array(tuple(drop), dtype='datetime64[D]').astype(np.int64))
+
+    days, row = np.unique(day[keep], return_inverse=True)
+    column = minute[keep]
+    dates = days.astype('datetime64[D]').astype(str).tolist()
+    session_end = np.array([cal.session_end(date) for date in dates], dtype=np.int64)
+    late = column > session_end[row]
+    if late.any():
+        raise ValueError(f'{dataset_id}: bars after the early close on {sorted({dates[i] for i in row[late]})}')
+    if np.unique(row * (last_m + 1) + column).size != column.size:
+        raise ValueError(f'{dataset_id}: two bars share one session minute')
+    if require_on_tick and price_adjustment == 'unadjusted':
+        price = bars[OHLCV[:4]].to_numpy(dtype=np.float64)[keep]
+        off = np.abs(price - np.round(price / tick) * tick) > 1e-6 * tick
+        if off.any():
+            raise ValueError(f'{dataset_id}: {off.sum()} prices are not multiples of {tick}, such as {price[off][0]}')
+
+    def place(name: str) -> np.ndarray:
+        values = np.full((days.size, last_m + 1), np.nan)
+        values[row, column] = bars[name].to_numpy()[keep]
+        return values
+
+    if cal.overnight_session and cal.timezone == 'America/Chicago':
+        ref = np.array([_reference_minute(d) for d in days], dtype=np.int64)
+    else:
+        ref = np.ones(days.size, dtype=np.int64)
+    return BarGrid(days, dates, *map(place, OHLCV), ref=ref, session_end=session_end, is_shortened=session_end < last_m,
+                   dataset_id=dataset_id, cutoff_utc=cutoff_utc, symbol=instrument.symbol,
+                   price_adjustment=price_adjustment)
+
+
+def load_instrument_bars(path: str | Path, instrument: InstrumentSpec, *, time_col: str = 'ts',
+                         timestamp_mode: Literal['open', 'close'] = 'open',
+                         horizon: Literal['research', 'parity'] | tuple[str, str] = 'research',
+                         drop: Iterable[str] = (), price_adjustment: str = 'unadjusted', require_on_tick: bool = True,
+                         dataset_id: str | None = None) -> BarGrid:
+    """One-minute bars from a .parquet or .csv file, each stamped at its open or at its close.
+
+    A stamp with a zone is an instant. One without is read as the calendar's local time, whatever clock wrote it. A
+    horizon that stops before the quarantine refuses a file holding any quarantined bar, before filtering anything.
+    """
+    if timestamp_mode not in ('open', 'close'):
+        raise ValueError(f"timestamp_mode must be 'open' or 'close', not {timestamp_mode!r}")
+    h = RESEARCH if horizon == 'research' else PARITY if horizon == 'parity' else horizon
+    path, columns = Path(path), [time_col, *OHLCV]
+    if path.suffix == '.csv':
+        bars = pd.read_csv(path, usecols=columns)
+    else:
+        bars = pq.read_table(path, columns=columns).to_pandas()
+    if bars[time_col].dtype.kind in 'iuf':              # pandas would take epoch numbers for naive local time
+        raise TypeError(f'{path.name}: {time_col} must hold dates, not numbers')
+
+    zone = load_calendar(instrument.calendar_name).zoneinfo()
+    try:
+        stamps = pd.DatetimeIndex(pd.to_datetime(bars[time_col]))
+    except ValueError:
+        stamps = pd.DatetimeIndex(pd.to_datetime(bars[time_col], utc=True))
+    if stamps.tz is None:
+        stamps = stamps.tz_localize(zone, ambiguous='NaT')
+    stamps_utc = stamps.tz_convert('UTC')
+    if h[1] <= RESEARCH[1]:
+        refuse_quarantined(stamps_utc)
+    if h[1] and horizon != 'parity':
+        cutoff = pd.Timestamp(h[1])
+        if cutoff.tzinfo is None:
+            cutoff = cutoff.tz_localize('UTC')
+        if not stamps_utc.max() < cutoff:
+            raise QuarantineError(f'newest bar {stamps_utc.max()} is not before {cutoff}')
+    # Shift to the close as an instant, then drop the zone before any date arithmetic, so DST cannot move a bar.
+    closed = stamps + pd.Timedelta(seconds=60 if timestamp_mode == 'open' else 0)
+    return build_instrument_grid(closed.tz_convert(zone).tz_localize(None), bars, instrument, horizon=h, drop=drop,
+                                 dataset_id=dataset_id or path.stem, price_adjustment=price_adjustment,
+                                 require_on_tick=require_on_tick)

@@ -13,8 +13,14 @@
 set -euo pipefail
 
 WS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+STATE="${HARNESS_STATE:-/mnt/data/ats-strategies-backtests/2026-12-22-research-harness}"
+[[ -d "$STATE" ]] || STATE="$WS"
+VENDOR="$STATE/vendor"
+[[ -d "$VENDOR" ]] || VENDOR="$WS/vendor"
+REPORTS_DIR="$WS/packs/mnq_fast50k/reports"
+[[ -d "$REPORTS_DIR" ]] || REPORTS_DIR="$WS/reports"
 A7="$WS/scripts/a7tools"
-OUT="$WS/.build/gate_b"
+OUT="$STATE/.build/gate_b"
 MODE="non-mutating"
 REUSE_EXPORT=0
 RUN_TAG="gateb_$(TZ=America/Chicago date +%Y%m%d_%H%M%S)"
@@ -47,7 +53,7 @@ check_guard_window() {
 }
 check_guard_window
 
-mkdir -p "$OUT" "$WS/reports"
+mkdir -p "$OUT" "$REPORTS_DIR"
 
 # 2. Pre-flight safety audit (Control Center UI + DLL SHA-256)
 cat > "$OUT/preflight_ui.py" << 'PY'
@@ -285,9 +291,10 @@ echo "DLL SHA-256 unchanged: $DLL_AFTER"
 
 # 6. Run Linux Driver(s) on the EXACT matched BarDump CSV inside kernel sandbox & verify 0 diffs!
 echo "=== [Gate B ($MODE)] Step 5: Verify matched BarDump parity inside sandbox.sh ==="
-(cd "$WS/vendor" && sha256sum -c --quiet MANIFEST.sha256) || { echo "vendor/ MANIFEST check failed" >&2; exit 1; }
+(cd "$VENDOR" && sha256sum -c --quiet MANIFEST.sha256) || { echo "vendor/ MANIFEST check failed" >&2; exit 1; }
 "$WS/scripts/sandbox.sh" --mode=build -- env PYTHONPATH="$WS/src" \
-    GATEB_WS="$WS" GATEB_MODE="$MODE" GATEB_DLL_SHA="$DLL_AFTER" GATEB_FE_SHA="$FE_HASH" GATEB_FF_SHA="$FF_HASH" \
+    GATEB_WS="$WS" GATEB_STATE="$STATE" GATEB_VENDOR="$VENDOR" GATEB_REPORTS="$REPORTS_DIR" \
+    GATEB_MODE="$MODE" GATEB_DLL_SHA="$DLL_AFTER" GATEB_FE_SHA="$FE_HASH" GATEB_FF_SHA="$FF_HASH" \
     GATEB_REUSED="$REUSE_EXPORT" python3 -B - << 'PY'
 import json, os, subprocess
 from pathlib import Path
@@ -298,8 +305,12 @@ from harness.gate_b_verify import (
 )
 
 ws = Path(os.environ["GATEB_WS"])
+state = Path(os.environ["GATEB_STATE"])
+vendor = Path(os.environ["GATEB_VENDOR"])
+reports = Path(os.environ["GATEB_REPORTS"])
 mode = os.environ["GATEB_MODE"]
-out = ws / ".build" / "gate_b"
+out = state / ".build" / "gate_b"
+csharp_dir = state / ".build" / "csharp"
 dotnet = Path(os.environ.get("DOTNET_ROOT", Path.home() / ".dotnet-sdk")) / "dotnet"
 
 if mode == "v48-v9":
@@ -314,7 +325,7 @@ if mode == "v48-v9":
     print(f"BarDump bars.bin: {n_bars:,} bars across {len(grid.dates)} days ({grid.dates[0]}..{grid.dates[-1]})")
 
     r48 = subprocess.run(
-        [str(dotnet), str(ws / ".build" / "csharp" / "Driver_V48.dll"), str(bars_bin), str(drv_v48_csv),
+        [str(dotnet), str(csharp_dir / "Driver_V48.dll"), str(bars_bin), str(drv_v48_csv),
          "--end", "2026-12-08", "--profit-target", "3025", "--abandon", "300", "--enable-night", "0",
          "--cost", "2", "--max-micros", "40"],
         capture_output=True, text=True, check=True,
@@ -326,7 +337,7 @@ if mode == "v48-v9":
     last_bar_m = int(max(idx for idx, val in enumerate(grid.C[end_idx]) if val == val))
     nt8_trunc_final = (last_bar_m == 1379 and int(grid.session_end[end_idx]) == 1380)
     v9_cmd = [
-        str(dotnet), str(ws / ".build" / "csharp" / "Driver_V9.dll"), str(bars_bin), str(drv_v9_csv),
+        str(dotnet), str(csharp_dir / "Driver_V9.dll"), str(bars_bin), str(drv_v9_csv),
         "--end", "2026-12-08", "--exceptions", "2020-09-10,2020-09-11,2020-10-23,2025-08-29",
         "--cost", "2", "--max-micros", "40",
     ]
@@ -401,7 +412,7 @@ if mode == "v48-v9":
         raise SystemExit(1)
 
     write_gate_b_manifest(
-        ws / "reports" / "gate_b_manifest.json",
+        reports / "gate_b_manifest.json",
         artifacts_dict={
             "bardump_mnq_1226_csv": bars_csv,
             "nt8_v48_meta_json": out / "fe_v48_meta.json",
@@ -412,8 +423,8 @@ if mode == "v48-v9":
             "nt8_v9_payouts_csv": out / "ff_v9_payouts.csv",
             "linux_driver_v9_trades_csv": drv_v9_csv,
             "linux_driver_v9_payouts_csv": drv_v9_pay,
-            "vendor_v48_cs": ws / "vendor" / "FastEval50K_v48.cs",
-            "vendor_v9_cs": ws / "vendor" / "FastFunded50K_v9.cs",
+            "vendor_v48_cs": vendor / "FastEval50K_v48.cs",
+            "vendor_v9_cs": vendor / "FastFunded50K_v9.cs",
         },
         status="PASS",
         checks=checks,
@@ -430,7 +441,7 @@ else:
     print(f"BarDump bars.bin: {n_bars:,} bars across {len(grid.dates)} days ({grid.dates[0]}..{grid.dates[-1]})")
 
     res = subprocess.run(
-        [str(dotnet), str(ws / ".build" / "csharp" / "Driver_V45.dll"), str(bars_bin), str(drv_csv),
+        [str(dotnet), str(csharp_dir / "Driver_V45.dll"), str(bars_bin), str(drv_csv),
          "--end", "2026-12-08", "--profit-target", "3000", "--abandon", "1000", "--cost", "2", "--max-micros", "40"],
         capture_output=True, text=True, check=True,
     )
@@ -455,15 +466,15 @@ else:
             raise SystemExit(1)
 
     write_gate_b_manifest(
-        ws / "reports" / "gate_b_manifest.json",
+        reports / "gate_b_manifest.json",
         artifacts_dict={
             "bardump_mnq_1226_csv": bars_csv,
             "nt8_analyzer_meta_json": out / "fe_meta.json",
             "nt8_analyzer_trades_csv": out / "fe_chain.csv",
             "linux_driver_v45_trades_csv": drv_csv,
-            "vendor_v45_ref_cs": ws / "vendor" / "FastEval50K_v45_a7ref.cs",
-            "vendor_v48_cs": ws / "vendor" / "FastEval50K_v48.cs",
-            "vendor_v9_cs": ws / "vendor" / "FastFunded50K_v9.cs",
+            "vendor_v45_ref_cs": vendor / "FastEval50K_v45_a7ref.cs",
+            "vendor_v48_cs": vendor / "FastEval50K_v48.cs",
+            "vendor_v9_cs": vendor / "FastFunded50K_v9.cs",
         },
         status="BLOCKED_AWAITING_NT8_EXPORT",
         checks={

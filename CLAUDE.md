@@ -41,6 +41,15 @@ When you answer:
 | `rag/index/ats.db` | `ats index` | no |
 | `rag/eval/questions.jsonl` | by hand: the retrieval test set | yes |
 | `src/ats/`, `tests/`, `README.md`, this file | by hand | yes |
+| `research-harness/` | by hand: generic strategy research, optimization, and execution-parity harness (futures and equities) | yes |
+
+## Creating and optimizing trading strategies
+
+For any task that designs, tests, optimizes, or audits a trading strategy (futures or equities), read `research-harness/PLAYBOOK.md` and `research-harness/README.md` in full before running any backtest or writing code:
+
+- Run all harness commands through `research-harness/scripts/sandbox.sh` (`--mode=build` for tests/extraction, `--mode=sweep` for studies). Never bypass quarantine masks, time/load guards, or the append-only trial ledger.
+- Add each new strategy as its own pack under `research-harness/packs/<pack>/` (using `research-harness/packs/example_orb/strategy.py` as template) with its own fresh trial ledger and pinned instrument/calendar configs in `research-harness/configs/`.
+- Keep raw bars, vendored platform sources, and build/cache artifacts outside git in `HARNESS_STATE`.
 
 After changing anything under `src/ats`, run `uv run pytest`, then `uv run ats build` (OCR for new images, render, catalog, index, verify). `ats build` must end with `"ok": true`.
 

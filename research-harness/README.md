@@ -1,0 +1,104 @@
+# Research harness
+
+Local research, optimization and execution-parity checks for trading strategies, futures first and equities ready.
+
+It answers one question: would this strategy, or this change to one, leave the owner with more money after fees, slippage, margin, payout rules and tax, and is the evidence strong enough to act on?
+
+It never trades. Studies run in a sandbox without network access, and a study ends in a report, not a deployment.
+
+**[PLAYBOOK.md](PLAYBOOK.md) is the method:** the rules, the instrument contract, the six phases with their gates, and a prompt you can paste to launch an agent. Read it before you run a study on real bars.
+
+## Quick start
+
+You need Linux with `systemd-run` and `bwrap`, and Python 3.12 with NumPy, Numba, pandas and PyArrow. Run everything from this folder.
+
+**Run all the tests.** That's the 127 from the first production pack, plus the generic engine, account and optimizer tests. The files run in parallel:
+
+```bash
+scripts/sandbox.sh --mode=build -- env PYTHONPATH=src:tests bash -c \
+  'for t in tests/test_*.py; do basename "$t" .py; done | xargs -P 4 -n 1 python3 -B -m unittest'
+```
+
+**Run the example study.** An opening-range breakout goes through the whole pipeline on ES and then on SPY: causality check, trial ledger, six pricing runs, verdict and report. The bars are synthetic and the ledger is temporary:
+
+```bash
+scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B tests/test_generic_optimizer.py -v \
+  StudyTests.test_es_futures StudyTests.test_spy_equity
+```
+
+To run it on real ES bars, follow [Phase 0](PLAYBOOK.md#phase-0-hypothesis-profile-and-holdout) and [Phase 4](PLAYBOOK.md#phase-4-the-study) of the playbook. No equity bars are included, so bring your own for SPY.
+
+**Verify a trial ledger.** This prints the head hash, or raises at the first broken row:
+
+```bash
+scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B -c \
+  'import sys; from harness.stats import TrialLedger; print(TrialLedger(sys.argv[1]).verify_chain())' \
+  packs/mnq_fast50k/ledger/trials.jsonl
+```
+
+For the MNQ pack it prints `6f3ea970185c038144f059490c5b42a6d6c913268fc51e5adc41041bf8fe3c01`.
+
+**Replay the first production pack.** This checks that the unmodified C# strategies and the Python engine make identical trades on the same bars:
+
+```bash
+scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B scripts/verify_gate_a.py
+```
+
+It needs .NET SDK 8.0.428, the vendored C# sources and both MNQ bar files, none of which are in git. It also rewrites `packs/mnq_fast50k/reports/gate_a_c_receipt.json`.
+
+Don't rerun `harness.studies q1`, `q2`, `q3` or `all` out of curiosity. Their saved results aren't in git, so a rerun adds new trials to the committed ledger.
+
+## How a study runs
+
+```text
+instrument profile + calendar ─┐
+one-minute bars ───────────────┴─▶ data ─▶ session grid
+session grid ─▶ your strategy.py ─▶ decisions
+decisions ─▶ optimizer ─▶ fills in whole ticks, in six pricing runs
+fills ─▶ account ─▶ after-tax dollars per year
+dollars ─▶ stats ─▶ paired bootstrap, verdict, ledger, report
+```
+
+## Layout
+
+```text
+research-harness/
+├── PLAYBOOK.md               the method, and the agent launch prompt
+├── configs/
+│   ├── instruments/          MNQ, ES, SPY_EQUITY: tick, point value, fees, slippage, margin
+│   ├── calendars/            cme_equity_index, us_equities_nyse: hours, holidays, early closes
+│   └── firms/                prop-firm contracts used by the MNQ pack
+├── packs/
+│   ├── example_orb/          opening-range breakout, the template for a new strategy
+│   └── mnq_fast50k/          first production pack: spec, C# driver, ledger, reports, handoff
+├── src/harness/
+│   ├── instruments.py        profiles, calendars, ticks, fees
+│   ├── data.py               bar loaders, session grid, holdout refusal
+│   ├── optimizer.py          fills, causality check, run_generic_study
+│   ├── account.py            direct brokerage account: size, margin, fees, tax
+│   ├── stats.py              bootstrap, selection control, verdict, trial ledger
+│   ├── gate_b_verify.py      trade-list and bar-linkage comparisons
+│   ├── signals.py, sim_core.py, fleet_sim.py     MNQ signals and prop-firm accounts
+│   └── studies.py, tbbo.py                       MNQ studies and quote replay
+├── scripts/                  sandbox.sh and the parity gates
+└── tests/
+```
+
+Start with these:
+
+- [PLAYBOOK.md](PLAYBOOK.md): how to take a strategy from idea to proposal
+- [configs/instruments/](configs/instruments/): copy a profile to add an instrument
+- [packs/example_orb/](packs/example_orb/): copy the strategy to start a new one
+- [packs/mnq_fast50k/](packs/mnq_fast50k/): a finished pack, with its [decision report](packs/mnq_fast50k/reports/V1_DECISION_REPORT.md) and [handoff](packs/mnq_fast50k/HANDOFF_TO_LIVE_OPS.md)
+
+## State and limits
+
+Bars, vendored sources and build output stay out of git, in the folder named by `HARNESS_STATE`. Set it on a new machine. Don't create a `data/` folder in this checkout: without `HARNESS_STATE`, the harness would switch to using the checkout as its state folder.
+
+| | Today |
+|---|---|
+| Instruments | Any futures or equity symbol with a profile and a calendar |
+| Accounts | Direct brokerage for any profile. Prop-firm accounts for MNQ only |
+| Holding period | Intraday only. Overnight trades raise an error |
+| Research data | Sessions through 2026-07-31. Later ones are refused as holdout |
+| Parity gates | The C# and quote-replay tools are wired to the MNQ pack. A new strategy needs its own drivers |

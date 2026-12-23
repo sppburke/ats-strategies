@@ -16,7 +16,13 @@ die() {
 }
 
 WS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-build=$WS/.build/csharp
+STATE="${HARNESS_STATE:-$WS}"
+PACK="$WS/packs/mnq_fast50k"
+DRIVER_CS="$PACK/csharp/Driver.cs"
+[[ -f "$DRIVER_CS" ]] || DRIVER_CS="$WS/csharp/Driver.cs"
+VENDOR_DIR="$STATE/vendor"
+[[ -d "$VENDOR_DIR" ]] || VENDOR_DIR="$WS/vendor"
+build="$STATE/.build/csharp"
 
 mode=${1:-}
 case $mode in
@@ -29,7 +35,7 @@ case $mode in
         [[ $target =~ ^V(3|5|45|48|9)$ ]] || usage
         bars=$(realpath -e -- "$3") || die "no bars file: $3"
         out=$(realpath -m -- "$4")
-        [[ $out == "$WS"/* ]] || die "the output must be inside the workspace"
+        [[ $out == "$WS"/* || $out == "$STATE"/* ]] || die "the output must be inside the workspace or HARNESS_STATE"
         shift 4
         ;;
     *)
@@ -37,10 +43,10 @@ case $mode in
         ;;
 esac
 
-# RULES.md section 3: no build or replay without the read-only root. Outside the sandbox the parent directory is writable.
+# No build or replay without the read-only root. Outside the sandbox the parent directory is writable.
 [[ ! -w $WS/.. ]] || die "run this through scripts/sandbox.sh --mode=build"
 
-(cd "$WS/vendor" && sha256sum -c --quiet MANIFEST.sha256) || die "vendor/ does not match MANIFEST.sha256"
+(cd "$VENDOR_DIR" && sha256sum -c --quiet MANIFEST.sha256) || die "vendor/ does not match MANIFEST.sha256"
 
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet-sdk}"
 roslyn=$DOTNET_ROOT/sdk/8.0.428/Roslyn/bincore/csc.dll
@@ -59,12 +65,12 @@ compiler=("$DOTNET_ROOT/dotnet" "$roslyn" -nologo -langversion:7.3 -warnaserror+
 for ref in "$refs"/*.dll; do
     compiler+=("-r:$ref")
 done
-"${compiler[@]}" -target:library -out:"$stage/Services.dll" "$WS/vendor/Stub.cs" || die "Stub.cs did not compile"
+"${compiler[@]}" -target:library -out:"$stage/Services.dll" "$VENDOR_DIR/Stub.cs" || die "Stub.cs did not compile"
 
 compile_target() {   # <target> <vendored strategy>
-    "${compiler[@]}" -r:"$stage/Services.dll" -target:library -out:"$stage/$1.dll" "$WS/vendor/$2" &&
+    "${compiler[@]}" -r:"$stage/Services.dll" -target:library -out:"$stage/$1.dll" "$VENDOR_DIR/$2" &&
     "${compiler[@]}" -r:"$stage/Services.dll" -r:"$stage/$1.dll" -target:exe -define:"$1" \
-        -out:"$stage/Driver_$1.dll" "$WS/csharp/Driver.cs" &&
+        -out:"$stage/Driver_$1.dll" "$DRIVER_CS" &&
     echo '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}' \
         > "$stage/Driver_$1.runtimeconfig.json"
 }

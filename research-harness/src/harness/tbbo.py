@@ -22,11 +22,11 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .data import CHICAGO, ROOT, cme_session_end, load_nt_backadj, load_unadj_dev
+from .data import CHICAGO, ROOT, STATE_ROOT, cme_session_end, load_nt_backadj, load_unadj_dev
 
-BOUNDARIES = ROOT / "data" / "mnq_tbbo_boundaries_202601_05.parquet"
-WINDOWS = ROOT / "data" / "mnq_tbbo_windows_202601_05.parquet"
-DRIFT = ROOT / "inputs" / "drift_latest.json"
+BOUNDARIES = STATE_ROOT / "data" / "mnq_tbbo_boundaries_202601_05.parquet"
+WINDOWS = STATE_ROOT / "data" / "mnq_tbbo_windows_202601_05.parquet"
+DRIFT = STATE_ROOT / "inputs" / "drift_latest.json"
 BBO_1S = Path("/mnt/data/cme-futures-1s/bbo_1s/MNQ_v0_bbo1s_2026-01-01_to_2026-05-22.parquet")
 RAW_TBBO = Path(os.environ.get("MNQ_TBBO_DBN") or Path.home() / "git/reverse-engineered-trading/data"
                 "/market-data/depth/glbx-mdp3-20260101-20260522.mnq-fut.tbbo.dbn")

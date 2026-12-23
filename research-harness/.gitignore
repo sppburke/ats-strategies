@@ -1,0 +1,16 @@
+# Local runtime state, build artifacts, caches, and heavy market-data files stay outside git.
+.build/
+.cache/
+data/
+inputs/
+__pycache__/
+*.pyc
+*.parquet
+*.bin
+*.npz
+*.db
+vendor/*.cs
+vendor/refs/
+packs/*/vendor/*.cs
+packs/*/vendor/refs/
+packs/*/reports/q*_results.json

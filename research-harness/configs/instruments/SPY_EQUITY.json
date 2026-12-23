@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "effective_date": "2026-12-22",
+  "symbol": "SPY",
+  "asset_class": "equities",
+  "calendar_name": "us_equities_nyse",
+  "tick_size": 0.01,
+  "point_value": 1.0,
+  "fee_per_unit_rt": 0.01,
+  "fee_bps_notional_rt": 0.5,
+  "stress_fee_per_unit_rt": 0.02,
+  "default_slippage_ticks": 1.0,
+  "margin_per_unit": 0.0,
+  "margin_notional_frac": 0.50
+}

@@ -20,14 +20,14 @@ import numpy as np
 import pyarrow.parquet as pq
 
 from harness import stats, tbbo
-from harness.data import RESEARCH, ROOT, BarGrid, QuarantineError, load_nt_backadj, load_unadj_dev
+from harness.data import MNQ_PACK, RESEARCH, ROOT, BarGrid, QuarantineError, load_nt_backadj, load_unadj_dev
 from harness.fleet_sim import (FLEET_COLUMNS, FleetPolicy, diagnose_v9_stuck_accounts, load_firm_spec,
                                precompute_eval_outcomes, precompute_funded_paths, simulate_fleet_batch)
 from harness.gate_b_verify import _sanitize_text
 from harness.signals import VORB, build_events, compute_yardstick
 from harness.stats import CHANGE, HORIZON, INSUFFICIENT, KEEP, TrialLedger
 
-REPORTS = ROOT / "reports"
+REPORTS = MNQ_PACK / "reports" if (MNQ_PACK / "reports").exists() else ROOT / "reports"
 OUTPUTS = {"gate-d": "gate_d_tbbo_receipt.json", "q1": "q1_results.json", "q2": "q2_results.json",
            "q3": "q3_results.json", "report": "V1_DECISION_REPORT.md"}
 
@@ -927,10 +927,10 @@ def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None):
 # ---- Command line ----
 
 def code_version():
-    """HEAD, marked when src/ or configs/ differ from it, so a trial never cites a commit it did not run."""
+    """HEAD, marked when src/, configs/, or packs/ differ from it, so a trial never cites a commit it did not run."""
     def git(*args):
         return subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True, text=True).stdout.strip()
-    return git("rev-parse", "HEAD") + ("+uncommitted" if git("status", "--porcelain", "--", "src", "configs") else "")
+    return git("rev-parse", "HEAD") + ("+uncommitted" if git("status", "--porcelain", "--", "src", "configs", "packs") else "")
 
 
 def main():

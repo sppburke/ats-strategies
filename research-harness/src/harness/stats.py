@@ -32,7 +32,12 @@ CHANGE = "CHANGE (PROVISIONAL_RETROSPECTIVE)"
 KEEP = "KEEP"
 INSUFFICIENT = "INSUFFICIENT_EVIDENCE"
 PRIOR_TRIALS = {"DECISION.md funded trials": 36_288, "R173 comparisons": 92}
-LEDGER = Path(__file__).resolve().parents[2] / "ledger" / "trials.jsonl"
+_ROOT = Path(__file__).resolve().parents[2]
+LEDGER = (
+    _ROOT / "packs" / "mnq_fast50k" / "ledger" / "trials.jsonl"
+    if (_ROOT / "packs" / "mnq_fast50k" / "ledger").exists()
+    else _ROOT / "ledger" / "trials.jsonl"
+)
 
 
 def _chronological(dates):
@@ -46,26 +51,37 @@ def _chronological(dates):
 
 
 def compute_causal_half_edge_shift(dates, trade_session, trade_sleeve, trade_pts,
-                                   warmup_end_date="2020-05-25"):
+                                   warmup_end_date="2020-05-25", *, sleeve_names=None,
+                                   entry_prices=None, relative=False):
     """Adverse entry shift h = 0.5 * max(0, mean points per trade over sessions < d).
 
-    dates holds every session. Each trade gives its index into dates, its SLEEVES code and
+    dates holds every session. Each trade gives its index into dates, its sleeve code and
     its gross 1-micro points. The mean is per trade because h moves each entry and VBreak2
     can re-enter within a session. Pass filled trades only: fleet_sim's table keeps unfilled
     candidates at 0 points, which would shrink h.
 
+    sleeve_names maps the codes to names, SLEEVES unless given. With relative=True a trade
+    counts as points / |its entry price|, and h is a fraction of the price it will shift.
+
     Warm-up trades feed the later means, since the first scored session needs a history, but
     warm-up sessions get h = 0 and valid_mask False. Score both arms on valid sessions only.
 
-    Returns h_pts (sessions, 4), indexed by sleeve code as fleet_sim expects, and valid_mask.
+    Returns h (sessions, highest code + 1), indexed by sleeve code as fleet_sim expects, and
+    valid_mask.
     """
     days = _chronological(dates)
+    mapping = SLEEVES if sleeve_names is None else sleeve_names
     session = np.asarray(trade_session, dtype=np.int64)
     sleeve = np.asarray(trade_sleeve, dtype=np.int64)
-    if (session < 0).any() or not np.isin(sleeve, list(SLEEVES)).all():
-        raise ValueError(f"trades need a session index >= 0 and a sleeve in {list(SLEEVES)}")
+    if (session < 0).any() or not np.isin(sleeve, list(mapping)).all():
+        raise ValueError(f"trades need a session index >= 0 and a sleeve in {list(mapping)}")
+    if relative:
+        price = np.abs(np.asarray(entry_prices, dtype=np.float64))  # None becomes NaN
+        if not (np.isfinite(price) & (price > 0)).all():
+            raise ValueError("a relative shift needs finite, non-zero entry_prices")
+        trade_pts = np.asarray(trade_pts, dtype=np.float64) / price
     # Session d is booked on row d + 1, so the running sums on row d cover sessions < d only.
-    points, trades = np.zeros((2, len(days) + 1, max(SLEEVES) + 1))
+    points, trades = np.zeros((2, len(days) + 1, max(mapping) + 1))
     np.add.at(points, (session + 1, sleeve), trade_pts)
     np.add.at(trades, (session + 1, sleeve), 1)
     mu_prior = (points.cumsum(axis=0) / np.maximum(trades.cumsum(axis=0), 1))[:-1]
@@ -73,7 +89,7 @@ def compute_causal_half_edge_shift(dates, trade_session, trade_sleeve, trade_pts
     return 0.5 * np.maximum(0.0, mu_prior) * valid_mask[:, None], valid_mask
 
 
-def realized_haircut_summary(raw_pts, shifted_pts, sleeves, era_mask):
+def realized_haircut_summary(raw_pts, shifted_pts, sleeves, era_mask, *, sleeve_names=None):
     """Realized haircut per sleeve, as % of the raw mean, over the trades in one era's mask.
 
     A shifted entry moves its stop and target too, so the haircut is measured, not assumed
@@ -82,7 +98,7 @@ def realized_haircut_summary(raw_pts, shifted_pts, sleeves, era_mask):
     raw = np.asarray(raw_pts, dtype=np.float64)
     shifted = np.asarray(shifted_pts, dtype=np.float64)
     summary = {}
-    for code, name in SLEEVES.items():
+    for code, name in (SLEEVES if sleeve_names is None else sleeve_names).items():
         pick = np.asarray(era_mask, dtype=bool) & (np.asarray(sleeves) == code)
         n = int(pick.sum())
         before, after = float(raw[pick].sum() / max(n, 1)), float(shifted[pick].sum() / max(n, 1))
@@ -261,39 +277,56 @@ def adjacent_grid_check(grid_deltas, best_coord):
     return bool(neighbors) and all(bool(v >= 0) for v in neighbors)
 
 
-def evaluate_verdict(delta_min, unadj_dev, nt_backadj, stresses, risk, neighbors_ok, budget=0.0):
+def evaluate_verdict(delta_min, unadj_dev, nt_backadj, stresses, risk, neighbors_ok, budget=0.0, *,
+                     eras=ERAS, blocks=BLOCKS, stresses_list=STRESSES, require_secondary=True,
+                     max_ruin_prob=None, max_outlay=None):
     """SPEC 5.4 as a total partition: one of CHANGE, KEEP or INSUFFICIENT, plus the reasons.
 
     delta_min             DELTA_MIN["Q1"] or DELTA_MIN["Q2"]. All cash is per slot per year.
     unadj_dev[era][L]     mean, adj_lower (romano_wolf_max_t), upper (end of the 90% paired CI)
-    nt_backadj[era]       E[DeltaCash] on bars before 2026-08-01Z
+    nt_backadj[era]       E[DeltaCash] on bars before 2026-08-01Z, or None without a second feed
     stresses[name][era]   net_cash and delta with that one stress applied
     risk[era]             {"cand", "base"}, each an annual_outcomes() row
     neighbors_ok          adjacent_grid_check()
     budget                worst-5% outlay may rise this far before it counts as worse
+    eras, blocks          the cells to judge, the V1 study's unless given
+    stresses_list         the stresses each era must survive, the V1 study's unless given
+    require_secondary     False lets a study without a second feed reach CHANGE
+    max_ruin_prob         absolute limit on P(ruin), in place of the baseline's
+    max_outlay            absolute limit on worst-5% outlay, in place of baseline and budget
 
     KEEP is decided first, so a failed safety check outranks any gain. A CI that ends below
     delta_min in either era, at either block length, is enough for it. Every test is phrased
     so that NaN fails it, so a missing number can never reach CHANGE.
     """
-    cells = [(era, L, unadj_dev[era][L]) for era in ERAS for L in BLOCKS]
+    eras, blocks, stresses_list = tuple(eras), tuple(blocks), tuple(stresses_list)
+    cells = [(era, L, unadj_dev[era][L]) for era in eras for L in blocks]
+    if not cells:  # nothing to judge would pass every test below
+        raise ValueError("a verdict needs at least one era and one block length")
     keep = [f"{era} L={L}: 90% CI ends below delta_min" for era, L, cell in cells
             if not cell["upper"] >= delta_min]
-    for era in ERAS:
+    for era in eras:
         cand, base = risk[era]["cand"], risk[era]["base"]
-        if not cand["p_ruin"] <= base["p_ruin"]:
-            keep.append(f"{era}: P(ruin) rises")
+        limit = base["p_ruin"] if max_ruin_prob is None else max_ruin_prob
+        if not cand["p_ruin"] <= limit:
+            excess = "rises" if max_ruin_prob is None else f"exceeds {limit}"
+            keep.append(f"{era}: P(ruin) {excess}")
+        limit = max(base["worst5_outlay"], budget) if max_outlay is None else max_outlay
         # Half a cent absorbs float noise between two equal sums of cash.
-        if not cand["worst5_outlay"] <= max(base["worst5_outlay"], budget) + 0.005:
-            keep.append(f"{era}: worst-5% outlay rises")
-        keep += [f"{era}: fails the {name} stress" for name in STRESSES
+        if not cand["worst5_outlay"] <= limit + 0.005:
+            excess = "rises" if max_outlay is None else f"exceeds {limit}"
+            keep.append(f"{era}: worst-5% outlay {excess}")
+        keep += [f"{era}: fails the {name} stress" for name in stresses_list
                  if not (stresses[name][era]["net_cash"] > 0 and stresses[name][era]["delta"] >= 0)]
     if keep:
         return KEEP, keep
 
     doubt = [f"{era} L={L}: gain is below delta_min or not significant" for era, L, cell in cells
              if not (cell["mean"] >= delta_min and cell["adj_lower"] > 0)]
-    doubt += [f"{era}: nt_backadj disagrees" for era in ERAS if not nt_backadj[era] >= 0]
+    if nt_backadj is not None:
+        doubt += [f"{era}: secondary series disagrees" for era in eras if not nt_backadj[era] >= 0]
+    elif require_secondary:
+        doubt.append("no secondary series confirmation")
     doubt += [] if neighbors_ok else ["adjacent grid check fails"]
     return (INSUFFICIENT, doubt) if doubt else (CHANGE, [])
 
@@ -322,17 +355,21 @@ class TrialLedger:
     """Append-only JSONL. Each entry_hash covers its own row and the entry_hash before it.
 
     A trial is registered before it runs and closed after, failures included. n_trials is
-    the running count of closed trials, starting from PRIOR_TRIALS.
+    the running count of closed trials, starting from the prior trials in the genesis row.
     """
 
     def __init__(self, path=LEDGER):
         self.path = Path(path)
 
-    def seed_prior_trials(self):
-        """Write genesis row 0. Once it exists, later calls only return it."""
+    def seed_prior_trials(self, prior_trials=None):
+        """Write genesis row 0 from {source: trials}, PRIOR_TRIALS unless given.
+
+        Once it exists, later calls only return it, whatever they pass.
+        """
+        prior = PRIOR_TRIALS if prior_trials is None else dict(prior_trials)
         with self._locked() as (rows, append):
             return rows[0] if rows else append(
-                status="GENESIS", n_trials=sum(PRIOR_TRIALS.values()), prior_trials=PRIOR_TRIALS)
+                status="GENESIS", n_trials=sum(prior.values()), prior_trials=prior)
 
     def preregister(self, study_id, hypothesis_id, params, dataset_id, git_sha):
         """Record a trial before running it. Returns its trial_id."""

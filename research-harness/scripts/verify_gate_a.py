@@ -17,16 +17,18 @@ from pathlib import Path
 
 import numpy as np
 
-from harness.data import BarGrid, load_nt_backadj, load_unadj_dev, write_bars_bin
+from harness.data import BarGrid, MNQ_PACK, STATE_ROOT, load_nt_backadj, load_unadj_dev, write_bars_bin
 from harness.gate_b_verify import compare_payout_csvs, compare_trade_csvs
 from harness.signals import build_events, compute_yardstick
 from harness.sim_core import run_eval_chain, run_funded_chain
 
 WS = Path(__file__).resolve().parents[1]
-BUILD = WS / ".build" / "gate_a"
-CSHARP_DIR = WS / ".build" / "csharp"
-REFS = WS / "vendor" / "refs"
-REPORTS = WS / "reports"
+VENDOR = STATE_ROOT / "vendor" if (STATE_ROOT / "vendor").exists() else WS / "vendor"
+DRIVER_CS = MNQ_PACK / "csharp" / "Driver.cs" if (MNQ_PACK / "csharp" / "Driver.cs").exists() else WS / "csharp" / "Driver.cs"
+BUILD = STATE_ROOT / ".build" / "gate_a"
+CSHARP_DIR = STATE_ROOT / ".build" / "csharp"
+REFS = VENDOR / "refs"
+REPORTS = MNQ_PACK / "reports" if (MNQ_PACK / "reports").exists() else WS / "reports"
 
 NT_EXCEPTIONS = ("2020-09-10", "2020-09-11", "2020-10-23", "2025-08-29")
 CHAIN_START = "2019-11-25"
@@ -193,11 +195,11 @@ def main() -> int:
     REPORTS.mkdir(parents=True, exist_ok=True)
 
     # 1. Compile all 4 C# drivers only if missing or stale (still verifies vendor/ MANIFEST every run)
-    if subprocess.run(["sha256sum", "-c", "--quiet", "MANIFEST.sha256"], cwd=WS / "vendor").returncode != 0:
+    if subprocess.run(["sha256sum", "-c", "--quiet", "MANIFEST.sha256"], cwd=VENDOR).returncode != 0:
         raise RuntimeError("vendor/ MANIFEST.sha256 check failed")
     driver_src_mtime = max(
         p.stat().st_mtime
-        for p in [WS / "csharp" / "Driver.cs", *(WS / "vendor").glob("*.cs")]
+        for p in [DRIVER_CS, *VENDOR.glob("*.cs")]
     )
     need_compile = any(
         not (CSHARP_DIR / f"Driver_{t}.dll").exists()
