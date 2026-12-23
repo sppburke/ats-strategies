@@ -161,7 +161,7 @@ case "$MODE" in
         LIMIT=10
         ;;
     build)
-        LIMIT=120
+        LIMIT=240
         ;;
     agent)
         LIMIT=1800
