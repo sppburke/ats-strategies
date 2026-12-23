@@ -2235,6 +2235,20 @@ class Spd074And075Tests(unittest.TestCase):
         cfg_act, _, logged_act = ev.settings_provenance(who, datetime(2026, 12, 22, 11, 30, 0, tzinfo=schema.CT))
         self.assertTrue(logged_act)
         self.assertEqual(cfg_act["MaxMicros"], 40)
+        # Consecutive startups where run 1 never logged a stop (until=None) and run 2 stopped cleanly at 11:00:
+        # at 11:30, run 1 MUST NOT resurrect!
+        ev_restart = drift_audit.Evidence.__new__(drift_audit.Evidence)
+        ev_restart.runs = {who: [
+            {"from": datetime(2026, 12, 22, 8, 0, 0, tzinfo=schema.CT), "until": None, "settings": {"MaxMicros": 10}},
+            {"from": datetime(2026, 12, 22, 10, 0, 0, tzinfo=schema.CT),
+             "until": datetime(2026, 12, 22, 11, 0, 0, tzinfo=schema.CT), "settings": {"MaxMicros": 5}},
+        ]}
+        cfg_post, running_post, logged_post = ev_restart.settings_provenance(
+            who, datetime(2026, 12, 22, 11, 30, 0, tzinfo=schema.CT)
+        )
+        self.assertFalse(running_post)
+        self.assertFalse(logged_post)
+        self.assertEqual(cfg_post["MaxMicros"], drift_audit.PRESETS["FastEval50K"]["MaxMicros"])
 
         # Finding 5: PENDING_LIVE_LOG session (incomplete log with 0 recorded trades) & PENDING_BAR_FLUSH must be non-comparable and counted in excluded.
         class PendingTwin:
@@ -2397,19 +2411,46 @@ class Spd074And075Tests(unittest.TestCase):
                 sys.path.remove(str(fleet_root / "tests"))
 
         # Post-cutoff trading date (2026-12-29) matching SCRIPTS/twin():
-        # Model takes VORB SHORT 5 (09:01 -> 11:15 FPX, +$270) then VBreak2 LONG 5 (11:31 -> 13:10 StopLoss, -$452.50).
-        # Live takes the settled VORB SHORT 5 (+$275 actual net) and records a VBreak2 BarGap at 11:30 CT (barMinute=690).
+        # Model takes VORB SHORT 5 (09:01 -> 11:15 FPX, 28028 -> 28000, +$270 modeled / +$275 actual)
+        # then VBreak2 LONG 5 (11:31 -> 13:10 StopLoss, -$452.50).
+        # Build ONE completely coherent Fleet + TELEMETRY_V1 log describing that exact single VORB SHORT 5 trade + 11:30 BarGap!
         cfg = fleet_fixture.profile("lucid_e1")
         cfg.update(build="v49", maxMicros=5, turn=1.0, cash=0.5)
-        req = fleet_fixture.request(cfg, trade=True)
-        req_29 = json.loads(
-            json.dumps(req)
-            .replace("2026-12-21", "2026-12-29")
-            .replace("09:05:", "11:15:")
-            .replace("T15:05:", "T17:15:")
-            .replace("T21:05:", "T21:05:")
+        req_base = fleet_fixture.request(cfg, trade=False)
+        req_29 = json.loads(json.dumps(req_base).replace("2026-12-21", "2026-12-29"))
+        req_29["record"] = (
+            req_29["record"]
+            .replace("confirmedProfit=0\n", "confirmedProfit=275\n")
+            .replace("modelProfit=0\n", "modelProfit=270\n")
+            .replace("dayPnl=0\n", "dayPnl=270\n")
         )
-        base_log = req_29["log"]
+        sig = "FPS1_" + "1" * 32
+        trade_lines = [
+            f"2026-12-29 09:01:00.000 recovery marker installed for {sig}, entry cutoff CT 2026-12-29T10:30:00\n",
+            f"2026-12-29 09:01:00.000 submitting open entry {sig} side -1 qty 5 stop 400 target 500 ticks, CT deadline 2026-12-29T11:15:00, cash 50000.00, model 0.00, room 2000.00\n",
+            f"2026-12-29 09:01:00.000 entry return {sig} SYNTHORDER\n",
+            f"2026-12-29 09:01:00.000 order SYNTHORDER {sig} () SellShort Filled qty 5 filled 5 stop 0 limit 0 error NoError provider OCO  at 2026-12-29T15:01:00.0000000Z\n",
+            f"2026-12-29 09:01:00.000 execution EXE01 order SYNTHORDER {sig} SellShort qty 5 price 28028 signal  at 2026-12-29T15:01:00.0000000Z commission 0\n",
+            "2026-12-29 09:01:00.000 signed strategy -5, PositionAccount -5, account row -5, ledger -5, other exposure False: agree\n",
+            f"2026-12-29 09:01:00.000 order STOP01 Stop loss ({sig}) BuyToCover Working qty 5 filled 0 stop 28128 limit 0 error NoError  OCO EXE01 at 2026-12-29T15:01:00.0000000Z\n",
+            f"2026-12-29 09:01:00.000 order TARGET01 Profit target ({sig}) BuyToCover Working qty 5 filled 0 stop 0 limit 27903 error NoError  OCO EXE01 at 2026-12-29T15:01:00.0000000Z\n",
+            "2026-12-29 09:01:01.000 USD CashValue #1 49997.50 UTC 2026-12-29T15:01:01.0000000Z\n",
+            f"2026-12-29 11:15:00.000 exit (scheduled CT deadline 2026-12-29T11:15:00) qty 5 for {sig}\n",
+            f"2026-12-29 11:15:00.000 order STOP01 Stop loss ({sig}) BuyToCover Cancelled qty 5 filled 0 stop 28128 limit 0 error NoError  OCO EXE01 at 2026-12-29T17:15:00.0000000Z\n",
+            f"2026-12-29 11:15:00.000 order TARGET01 Profit target ({sig}) BuyToCover Cancelled qty 5 filled 0 stop 0 limit 27903 error NoError  OCO EXE01 at 2026-12-29T17:15:00.0000000Z\n",
+            f"2026-12-29 11:15:00.000 order EXIT01 FPX1_{sig} ({sig}) BuyToCover Filled qty 5 filled 5 stop 0 limit 0 error NoError  OCO  at 2026-12-29T17:15:00.0000000Z\n",
+            f"2026-12-29 11:15:00.000 execution EXE02 order EXIT01 FPX1_{sig} BuyToCover qty 5 price 28000 signal {sig} at 2026-12-29T17:15:00.0000000Z commission 0\n",
+            "2026-12-29 11:15:00.000 applied EXE02 on 2026-12-29, entry qty 5, closed 5, remaining 0\n",
+            "2026-12-29 11:15:00.000 signed strategy 0, PositionAccount 0, account row 0, ledger 0, other exposure False: agree\n",
+            "2026-12-29 11:15:00.000 cash expected 50275.00 from 50000.00, gross 280.00, modeled net 270.00, execution fees 0, execution sequence 1\n",
+            f"2026-12-29 11:15:00.000 closed short 5 micros, 28028 -> 28000 (FPX1_{sig}), model 270.00, daily 270.00 on 2026-12-29\n",
+            "2026-12-29 11:15:00.500 USD CashValue #2 49995.00 UTC 2026-12-29T17:15:00.5000000Z\n",
+            "2026-12-29 11:15:01.000 USD CashValue #3 50275.00 UTC 2026-12-29T17:15:01.0000000Z\n",
+            "2026-12-29 11:15:01.000 cash observed 50275.00, update 50275.00 sequence 3, pre-trade sequence 0\n",
+            "2026-12-29 11:15:01.000 cash confirmed 50275.00, real profit 275.00, model 270.00, sizing 270.00\n",
+            f"2026-12-29 11:15:01.000 retired {sig}, flat and cleaned up, recovery marker cleared, status trading\n",
+        ]
+        base_log = req_29["log"] + "".join(trade_lines)
 
         def tel(ts_prefix, payload):
             return f"{ts_prefix} waiting: TELEMETRY_V1 " + json.dumps(payload, separators=(",", ":")) + "\n"

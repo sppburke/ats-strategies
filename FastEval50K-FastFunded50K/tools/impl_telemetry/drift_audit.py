@@ -700,16 +700,10 @@ class Evidence:
         }, running
 
     def settings_provenance(self, who, moment):
-        """Active settings strictly in force at moment (from <= moment < until) and MaxMicros provenance."""
+        """Active settings strictly in force at moment (latest run <= moment, still active) and MaxMicros provenance."""
         runs = self.runs.get(who, [])
-        active = next(
-            (
-                r
-                for r in reversed(runs)
-                if r["from"] <= moment and (r["until"] is None or moment < r["until"])
-            ),
-            None,
-        )
+        latest = next((r for r in reversed(runs) if r["from"] <= moment), None)
+        active = latest if latest is not None and (latest["until"] is None or moment < latest["until"]) else None
         running = not runs or active is not None
         logged_max_micros = bool(active is not None and "MaxMicros" in active.get("settings", {}))
         return {

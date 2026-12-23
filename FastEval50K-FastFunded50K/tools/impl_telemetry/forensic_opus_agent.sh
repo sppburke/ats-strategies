@@ -56,11 +56,14 @@ from pathlib import Path
 state = Path(sys.argv[1])
 out = []
 
-# Redact any accidental cash/account-balance figures in text summaries.
-BAL_RE = re.compile(r"\b(?:confirmed cash|cash expected|cash observed|cash confirmed|cash)\s+\$?-?\d[\d,]*\.\d{2}\b", re.I)
+# Redact any absolute account cash/balance figures in text summaries or prior notes.
+BAL_RE = re.compile(
+    r"\b(?:confirmed\s+cash|cash\s+expected|cash\s+observed|cash\s+confirmed|cash|from|update|start|balance)\s*[:=]?\s*\$?-?\d[\d,]*\.\d{2}\b",
+    re.I,
+)
 
 def scrub_text(text: str) -> str:
-    return BAL_RE.sub("cash [REDACTED]", text)
+    return BAL_RE.sub("[BALANCE_REDACTED]", text)
 
 reports = sorted((state / "reports").glob("*.md"))
 if reports:
@@ -83,11 +86,11 @@ if drift.exists():
             "sessions": safe_sessions,
         }
         out.append("### Latest 1-for-1 Live Fills vs Backtest Model Drift Audit (structured, balance-free)")
-        out.append(json.dumps(safe_doc, indent=2)[:6000])
+        out.append(scrub_text(json.dumps(safe_doc, indent=2))[:6000])
     except Exception:
         pass
 
-# Extract strictly whitelisted structured TELEMETRY_V1 execution/timing/block/safety records only (zero raw log lines).
+# Extract strictly whitelisted structured TELEMETRY_V1 records and parsed numeric timing fields only (zero raw log lines).
 ALLOW_KEYS = {
     "trade_complete": ("ts", "bot", "build", "tradingDate", "slot", "side", "qtyRequested", "qtyFilled", "fillCount",
                        "entrySpanMs", "entrySlipTicks", "exitReason", "exitSlipTicks", "mfeTicks", "maeTicks",
@@ -95,7 +98,8 @@ ALLOW_KEYS = {
     "signal_blocked": ("ts", "bot", "build", "tradingDate", "slot", "side", "reason", "cappedQty", "barMinute"),
     "safety_event": ("ts", "bot", "build", "tradingDate", "kind", "detail"),
 }
-TIMING_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(?:waiting:\s+)?((?:dispatch|exit)\s+timing\s+ms\s+.+)$")
+TIMING_HDR_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(?:waiting:\s+)?(dispatch|exit)\s+timing\s+ms\s+(.+)$")
+TIMING_KV_RE = re.compile(r"\b(total|save|brackets|check|enter|barToSub|watch|recon|barLag|prep|cancel|submit)=(-?\d+(?:\.\d+)?)\b")
 
 snaps = sorted((state / "snapshots").glob("*.log"))
 for s in snaps:
@@ -110,17 +114,32 @@ for s in snaps:
             except Exception:
                 continue
         else:
-            m = TIMING_RE.match(ln)
+            m = TIMING_HDR_RE.match(ln)
             if m:
-                structured.append(f"{m.group(1)} {m.group(2)}")
+                metrics = {k: float(v) for k, v in TIMING_KV_RE.findall(m.group(3))}
+                if metrics:
+                    structured.append(json.dumps({"event": f"{m.group(2)}_timing_ms", "ts": m.group(1), **metrics}))
     if structured:
         out.append(f"### Structured Execution & Timing Telemetry ({s.name}, last {min(len(structured), 40)} records)")
         out.append("\n".join(structured[-40:]))
 
 prev = state / "forensic" / "latest_recommendations.json"
 if prev.exists():
-    out.append("### Previous Forensic Backlog (latest_recommendations.json)")
-    out.append(scrub_text(prev.read_text(errors="ignore")[:4000]))
+    try:
+        items = json.loads(prev.read_text(errors="ignore"))
+        if isinstance(items, list):
+            safe_items = [
+                {
+                    k: (scrub_text(v) if isinstance(v, str) else v)
+                    for k, v in item.items()
+                    if k in ("id", "status", "layer", "title", "est_ms_saved", "est_ticks_saved_per_rt", "risk", "parity_impact", "ready_to_dev_cycle_now")
+                }
+                for item in items if isinstance(item, dict)
+            ]
+            out.append("### Previous Forensic Backlog (structured, balance-free)")
+            out.append(json.dumps(safe_items, indent=2)[:4000])
+    except Exception:
+        pass
 
 print("\n\n".join(out))
 PY

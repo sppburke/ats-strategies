@@ -791,13 +791,13 @@ class Suite(Harness):
             db.commit()
 
         def upgrade_once():
-            with patch.dict(os.environ, {**self.env, "ATS_TELEMETRY_DIR": str(conc_dir)}, clear=True):
-                with closing(store.connect()) as c:
-                    cols = {r[1] for r in c.execute("PRAGMA table_info(ops_health)")}
-                    return "nt_priority_class" in cols and "logical_processor_count" in cols
+            with closing(store.connect()) as c:
+                cols = {r[1] for r in c.execute("PRAGMA table_info(ops_health)")}
+                return "nt_priority_class" in cols and "logical_processor_count" in cols
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-            results = [f.result() for f in [pool.submit(upgrade_once) for _ in range(4)]]
+        with patch.dict(os.environ, {**self.env, "ATS_TELEMETRY_DIR": str(conc_dir)}, clear=True):
+            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+                results = [f.result() for f in [pool.submit(upgrade_once) for _ in range(4)]]
         self.assertEqual(results, [True, True, True, True])
 
     def test_daily_report_and_partial_failure(self):
