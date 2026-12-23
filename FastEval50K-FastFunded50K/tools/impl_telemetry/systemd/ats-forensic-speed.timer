@@ -2,10 +2,11 @@
 Description=Schedule ATS Continuous Forensic Execution-Speed Sub-Agent (Astra 6.3 Ultra)
 
 [Timer]
-# Continuous hourly execution-speed & forensic cycles across trading + research hours (flock prevents overlap)
-OnCalendar=Mon..Fri 08..22:25:00 America/Chicago
+# Continuous hourly execution-speed & forensic cycles outside weekday trading hours (flock prevents overlap)
+OnCalendar=Mon..Fri 00..07:25:00 America/Chicago
+OnCalendar=Mon..Fri 17..23:25:00 America/Chicago
 OnCalendar=Sat,Sun 12:00:00 America/Chicago
-Persistent=true
+Persistent=false
 RandomizedDelaySec=15
 
 [Install]

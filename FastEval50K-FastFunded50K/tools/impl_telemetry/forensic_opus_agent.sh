@@ -19,6 +19,61 @@ if ! flock -n 9; then
     exit 0
 fi
 
+# SPD-077: Block weekday trading hours [08:20, 17:05) CT and bound weekday pre-08:20 starts to finish before 08:25 CT.
+GATE_OUT=$(DEFAULT_TIMEOUT=1800 python3 - <<'PY'
+import datetime as dt, os, sys
+from zoneinfo import ZoneInfo
+
+tz = ZoneInfo("America/Chicago")
+check_only = os.environ.get("ATS_FORENSIC_CHECK_ONLY") == "1"
+allow_override = os.environ.get("ATS_FORENSIC_ALLOW_TRADING_HOURS") == "1"
+raw_override = os.environ.get("ATS_FORENSIC_NOW_CT", "").strip()
+if check_only and raw_override:
+    try:
+        parsed = dt.datetime.fromisoformat(raw_override.replace("Z", "+00:00"))
+    except ValueError:
+        print("INVALID_CLOCK", file=sys.stderr)
+        sys.exit(2)
+    if parsed.tzinfo is None:
+        print("INVALID_CLOCK_NAIVE", file=sys.stderr)
+        sys.exit(2)
+    now = parsed.astimezone(tz)
+else:
+    now = dt.datetime.now(tz)
+
+default_timeout = int(os.environ.get("DEFAULT_TIMEOUT", "1800"))
+hhmm = now.hour * 100 + now.minute
+if not allow_override and now.weekday() < 5:
+    if 820 <= hhmm < 1705:
+        print(f"BLOCKED_TRADING_HOURS {now.strftime('%Y-%m-%dT%H:%M:%S%z')}")
+        sys.exit(0)
+    if hhmm < 820:
+        cutoff = now.replace(hour=8, minute=25, second=0, microsecond=0)
+        rem = int((cutoff - now).total_seconds()) - 15
+        if rem < 60:
+            print(f"BLOCKED_TRADING_HOURS {now.strftime('%Y-%m-%dT%H:%M:%S%z')}")
+            sys.exit(0)
+        print(f"ALLOW {min(default_timeout, rem)}")
+        sys.exit(0)
+print(f"ALLOW {default_timeout}")
+PY
+) || exit $?
+
+if [[ "$GATE_OUT" == BLOCKED_TRADING_HOURS* ]]; then
+    echo "forensic_opus_agent: $GATE_OUT, skipping cycle"
+    exit 0
+fi
+MAX_RUN_SEC="${GATE_OUT#ALLOW }"
+if [[ "${ATS_FORENSIC_CHECK_ONLY:-0}" == "1" ]]; then
+    echo "forensic_opus_agent: ALLOW budget=${MAX_RUN_SEC}s"
+    exit 0
+fi
+DEADLINE_EPOCH=$(( $(date +%s) + MAX_RUN_SEC ))
+remaining_sec() {
+    local rem=$(( DEADLINE_EPOCH - $(date +%s) ))
+    echo $(( rem > 0 ? rem : 0 ))
+}
+
 STAMP=$(TZ=America/Chicago date +%Y%m%d_%H%M)
 ISO_CT=$(TZ=America/Chicago date -Iseconds)
 PROMPT_FILE="$FORENSIC_DIR/.prompt_${STAMP}.md"
@@ -36,6 +91,11 @@ cleanup() {
 trap cleanup EXIT
 
 # 1. Refresh masked logs, bars, drift_audit.py (1-for-1 live vs backtest model), and daily report fail-open
+SYNC_BUDGET=$(remaining_sec)
+if (( SYNC_BUDGET < 30 )); then
+    echo "forensic_opus_agent: deadline reached before sync, skipping cycle"
+    exit 0
+fi
 if [[ -x "$HOME/.local/lib/ats_telemetry/telemetry_sync.sh" ]]; then
     if [[ -f "$HOME/.config/ats_telemetry/environment" ]]; then
         set -a
@@ -43,17 +103,32 @@ if [[ -x "$HOME/.local/lib/ats_telemetry/telemetry_sync.sh" ]]; then
         source "$HOME/.config/ats_telemetry/environment" || true
         set +a
     fi
-    ATS_TELEMETRY_DIR="$STATE_DIR" bash "$HOME/.local/lib/ats_telemetry/telemetry_sync.sh" >/dev/null 2>&1 || true
+    timeout -k 5 "$SYNC_BUDGET" env ATS_TELEMETRY_DIR="$STATE_DIR" bash "$HOME/.local/lib/ats_telemetry/telemetry_sync.sh" >/dev/null 2>&1 || true
 elif [[ -x "$HOME/.local/lib/ats_telemetry/log_pull.sh" ]]; then
-    ATS_TELEMETRY_DIR="$STATE_DIR" bash "$HOME/.local/lib/ats_telemetry/log_pull.sh" >/dev/null 2>&1 || true
+    timeout -k 5 "$SYNC_BUDGET" env ATS_TELEMETRY_DIR="$STATE_DIR" bash "$HOME/.local/lib/ats_telemetry/log_pull.sh" >/dev/null 2>&1 || true
+fi
+
+SCAN_BUDGET=$(remaining_sec)
+if (( SCAN_BUDGET < 30 )); then
+    echo "forensic_opus_agent: deadline reached after sync, skipping cycle"
+    exit 0
 fi
 
 # 2. Gather fresh local structured telemetry and 1-for-1 drift evidence (never forwarding raw logs or balances)
-SNAP_SUMMARY=$(python3 - "$STATE_DIR" <<'PY'
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+SNAP_SUMMARY=$(timeout -k 5 "$SCAN_BUDGET" python3 -B - "$STATE_DIR" "$SCRIPT_DIR" <<'PY'
 import json, re, sys
 from pathlib import Path
 
 state = Path(sys.argv[1])
+script_dir = Path(sys.argv[2])
+for cand in (script_dir, Path.home() / ".local/lib/ats_telemetry"):
+    if (cand / "schema.py").is_file():
+        if str(cand) not in sys.path:
+            sys.path.insert(0, str(cand))
+        break
+import schema
+
 out = []
 
 # Redact any absolute account cash/balance figures in text summaries or prior notes.
@@ -63,7 +138,7 @@ BAL_RE = re.compile(
 )
 
 def scrub_text(text: str) -> str:
-    return BAL_RE.sub("[BALANCE_REDACTED]", text)
+    return schema.sanitize_text(BAL_RE.sub("[BALANCE_REDACTED]", text))
 
 reports = sorted((state / "reports").glob("*.md"))
 if reports:
@@ -90,7 +165,7 @@ if drift.exists():
     except Exception:
         pass
 
-# Extract strictly whitelisted structured TELEMETRY_V1 records and parsed numeric timing fields only (zero raw log lines).
+# Extract strictly whitelisted structured TELEMETRY_V1 records (validated via schema.parse_wire) and numeric timing fields only.
 ALLOW_KEYS = {
     "trade_complete": ("ts", "bot", "build", "tradingDate", "slot", "side", "qtyRequested", "qtyFilled", "fillCount",
                        "entrySpanMs", "entrySlipTicks", "exitReason", "exitSlipTicks", "mfeTicks", "maeTicks",
@@ -99,7 +174,7 @@ ALLOW_KEYS = {
     "safety_event": ("ts", "bot", "build", "tradingDate", "kind", "detail"),
 }
 TIMING_HDR_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(?:waiting:\s+)?(dispatch|exit)\s+timing\s+ms\s+(.+)$")
-TIMING_KV_RE = re.compile(r"\b(total|save|brackets|check|enter|barToSub|watch|recon|barLag|prep|cancel|submit)=(-?\d+(?:\.\d+)?)\b")
+TIMING_KV_RE = re.compile(r"\b(total|save|brackets|check|enter|barToSub|watch|recon|barLag|barToExit|prep|exitCall|cancel|submit)=(-?\d+(?:\.\d+)?)\b")
 
 snaps = sorted((state / "snapshots").glob("*.log"))
 for s in snaps:
@@ -107,10 +182,13 @@ for s in snaps:
     for ln in s.read_text(errors="ignore").splitlines():
         if "TELEMETRY_V1 " in ln:
             try:
-                payload = json.loads(ln.split("TELEMETRY_V1 ", 1)[1])
+                payload = schema.parse_wire(ln, {})
                 ev = payload.get("event")
                 if ev in ALLOW_KEYS:
-                    structured.append(json.dumps({"event": ev, **{k: payload.get(k) for k in ALLOW_KEYS[ev] if k in payload}}))
+                    proj = {"event": ev, **{k: payload.get(k) for k in ALLOW_KEYS[ev] if k in payload}}
+                    if ev == "safety_event" and "detail" in proj:
+                        proj["detail"] = proj["detail"] if proj["detail"] in schema.PUBLIC_SAFETY_DETAILS else "Other"
+                    structured.append(json.dumps(proj))
             except Exception:
                 continue
         else:
@@ -189,11 +267,15 @@ RUNNER_USED="none"
 RC=1
 
 for prof in claude-da4 claude-da3 claude-da; do
+    RUN_BUDGET=$(remaining_sec)
+    if (( RUN_BUDGET < 30 )); then
+        break
+    fi
     if command -v "$prof" >/dev/null 2>&1; then
         RC=0
         (
             cd "$BACKTESTS_DIR"
-            CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
+            timeout -k 5 "$RUN_BUDGET" env CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
             "$prof" -p \
                 --model claude-opus-5-6 \
                 --effort max \
@@ -215,18 +297,20 @@ for prof in claude-da4 claude-da3 claude-da; do
     fi
 done
 
-if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
+RUN_BUDGET=$(remaining_sec)
+if [[ $RC -ne 0 ]] && (( RUN_BUDGET >= 30 )) && command -v multicodex >/dev/null 2>&1; then
     RC=0
-    multicodex exec --sandbox read-only --ephemeral --color never --skip-git-repo-check \
+    timeout -k 5 "$RUN_BUDGET" multicodex exec --sandbox read-only --ephemeral --color never --skip-git-repo-check \
         -C "$BACKTESTS_DIR" --add-dir "$REPO_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>"$STDERR_FILE" || RC=$?
     if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
         RUNNER_USED="multicodex:astra-6.3-ultra"
     fi
 fi
 
-if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
+POST_BUDGET=$(remaining_sec)
+if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && (( POST_BUDGET >= 1 )); then
     ln -sf "$OUT_FILE" "$LATEST_LINK"
-    python3 - "$OUT_FILE" "$LATEST_JSON" <<'PY'
+    timeout -k 5 "$POST_BUDGET" python3 -B - "$OUT_FILE" "$LATEST_JSON" <<'PY' || true
 import json, re, sys
 from pathlib import Path
 text = Path(sys.argv[1]).read_text(errors="ignore")

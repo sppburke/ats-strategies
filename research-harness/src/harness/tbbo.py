@@ -13,9 +13,10 @@ Build the cache in two steps, with PYTHONPATH=src, because no one interpreter ha
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
@@ -31,9 +32,40 @@ WINDOWS = STATE_ROOT / "data" / "mnq_tbbo_windows_202601_05.parquet"
 DRIFT = STATE_ROOT / "inputs" / "drift_latest.json"
 PHYSICS = STATE_ROOT / "inputs" / "execution_physics.json"
 PHYSICS_SCHEMA = "execution_physics.v1"
+PUBLIC_BATCH_SIZE = 30
+MAX_CLOCK_OFFSET_BOUND_MS = 50.0
+_ENTRY_DISPATCH_STAGES = ("barToSub", "watch", "recon", "total", "save", "brackets", "check", "enter")
+_SIZE_BUCKETS = ("1-5", "6-19", "20-40")
+_REQUIRED_SLOTS = ("VORB", "VBreak2")
+_ALLOWED_SLOTS = ("VORB", "VBreak2", "Night")
+_PHYSICS_TOP_KEYS = frozenset(
+    (
+        "schema_version",
+        "generated_utc",
+        "source_sha256",
+        "status",
+        "v48_distinct_trades",
+        "total_booked_trades",
+        "pre_v48_trades",
+        "unverified_trades",
+        "min_required",
+        "min_slot_required",
+        "min_bucket_required",
+        "leg_slippage_ticks",
+        "slot_strata",
+        "size_strata",
+        "mean_verified_rt_fee_usd",
+        "latency_ms",
+    )
+)
+_STAT_KEYS = frozenset(("n", "mean", "p50", "p95"))
 _FORBIDDEN_PHYSICS_KEYS = frozenset({
-    "pnl", "net", "profit", "win", "loss", "side", "price", "room", "equity", "ev", "balance",
-    "liveAvgEntry", "liveAvgExit", "liveNetActualUSD", "liveNetModeledUSD", "twinNetModeledUSD",
+    "pnl", "net", "profit", "win", "loss", "side", "price", "room", "equity", "ev", "balance", "cash", "floor",
+    "direction", "wins", "losses", "win_rate", "win_pct", "net_usd", "net_actual", "net_modeled",
+    "liveAvgEntry", "liveAvgExit", "liveExpectedExit", "signalBarClose", "twinEntryOpen", "twinExitPrice",
+    "liveNetActualUSD", "liveNetModeledUSD", "twinNetModeledUSD", "totalModelDriftUSD",
+    "stop", "target", "timed", "stoploss", "stop_loss", "profittarget", "profit_target",
+    "fpx", "exitreason", "exit_reason", "liveexitreason", "twinexitreason", "timedexit", "sessionclose",
 })
 BBO_1S = Path("/mnt/data/cme-futures-1s/bbo_1s/MNQ_v0_bbo1s_2026-01-01_to_2026-05-22.parquet")
 RAW_TBBO = Path(os.environ.get("MNQ_TBBO_DBN") or Path.home() / "git/reverse-engineered-trading/data"
@@ -498,42 +530,38 @@ def read_live_calibration(path=None, min_required=30):
     }
 
 
+def _physics_percentile(ordered, q):
+    if len(ordered) == 1:
+        return float(ordered[0])
+    pos = (len(ordered) - 1) * q
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    return float(ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo))
+
+
 def _slip_summary(values):
-    clean = [float(v) for v in values if v is not None and np.isfinite(v)]
+    clean = sorted(float(v) for v in values if v is not None and math.isfinite(float(v)))
     if not clean:
         return {"n": 0, "mean": None, "p50": None, "p95": None}
-    arr = np.asarray(clean, dtype=np.float64)
     return {
-        "n": int(len(arr)),
-        "mean": float(arr.mean()),
-        "p50": float(np.percentile(arr, 50)),
-        "p95": float(np.percentile(arr, 95)),
+        "n": len(clean),
+        "mean": float(math.fsum(clean) / len(clean)),
+        "p50": _physics_percentile(clean, 0.50),
+        "p95": _physics_percentile(clean, 0.95),
     }
-
-
-def _strip_wall_clock_latency(latency_ms):
-    """Keep monotonic execution timing stages only; drop wall-clock barLag."""
-    if not isinstance(latency_ms, dict):
-        return {}
-    out = {}
-    for kind, stages in latency_ms.items():
-        if not isinstance(stages, dict):
-            continue
-        out[str(kind)] = {
-            str(stage): dict(vals) if isinstance(vals, dict) else vals
-            for stage, vals in stages.items()
-            if str(stage) != "barLag"
-        }
-    return out
 
 
 def _assert_outcome_blind(obj, trail=""):
     if isinstance(obj, dict):
         for k, v in obj.items():
-            low = str(k).lower()
-            if str(k) in _FORBIDDEN_PHYSICS_KEYS or any(
-                tok in low for tok in ("pnl", "profit", "win_rate", "winrate", "equity", "room", "balance", "price")
-            ) or low in ("net", "win", "loss", "side", "ev"):
+            key_s = str(k)
+            low = key_s.lower()
+            if (
+                key_s in _FORBIDDEN_PHYSICS_KEYS
+                or low in _FORBIDDEN_PHYSICS_KEYS
+                or any(tok in low for tok in ("pnl", "profit", "win_rate", "winrate", "equity", "room", "balance", "price"))
+                or low in ("net", "win", "loss", "side", "ev", "stop", "target", "timed", "fpx")
+            ):
                 raise ValueError(f"Forbidden outcome key in execution_physics.v1: {trail}{k}")
             _assert_outcome_blind(v, f"{trail}{k}.")
     elif isinstance(obj, list):
@@ -541,137 +569,575 @@ def _assert_outcome_blind(obj, trail=""):
             _assert_outcome_blind(item, f"{trail}[{i}].")
 
 
-def build_execution_physics(drift_path, *, latency_ms=None, min_required=30):
+def _validate_stat_dict(stat, label_path):
+    if not isinstance(stat, dict) or set(stat.keys()) != _STAT_KEYS:
+        raise ValueError(f"Invalid stat keys at {label_path}")
+    n = stat["n"]
+    if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+        raise ValueError(f"Invalid stat n at {label_path}")
+    if n == 0:
+        if any(stat[k] is not None for k in ("mean", "p50", "p95")):
+            raise ValueError(f"Non-null stats with n=0 at {label_path}")
+    else:
+        for k in ("mean", "p50", "p95"):
+            v = stat[k]
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+                raise ValueError(f"Non-finite stat {k} at {label_path}")
+
+
+def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
+    if not isinstance(doc, dict) or set(doc.keys()) != _PHYSICS_TOP_KEYS:
+        raise ValueError("Invalid execution_physics.v1 top-level keys")
+    _assert_outcome_blind(doc)
+    if doc["schema_version"] != PHYSICS_SCHEMA:
+        raise ValueError(f"Expected {PHYSICS_SCHEMA}, got {doc['schema_version']!r}")
+    if doc["status"] not in ("CALIBRATED", "UNCALIBRATED"):
+        raise ValueError("Invalid calibration status")
+    for k in (
+        "v48_distinct_trades", "total_booked_trades", "pre_v48_trades", "unverified_trades",
+        "min_required", "min_slot_required", "min_bucket_required",
+    ):
+        v = doc[k]
+        if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+            raise ValueError(f"Invalid integer field {k}")
+    if doc["min_required"] < 1 or doc["min_slot_required"] < 1 or doc["min_bucket_required"] < 1:
+        raise ValueError("Minimum thresholds must be >= 1")
+    if batch_size == PUBLIC_BATCH_SIZE:
+        if doc["min_required"] < PUBLIC_BATCH_SIZE or doc["min_required"] % PUBLIC_BATCH_SIZE != 0:
+            raise ValueError(f"Public min_required must be a multiple of {PUBLIC_BATCH_SIZE}")
+        if doc["min_slot_required"] < 10 or doc["min_bucket_required"] < 10:
+            raise ValueError("Public min_slot_required and min_bucket_required must be >= 10")
+    n_pub = doc["v48_distinct_trades"]
+    if batch_size and n_pub % batch_size != 0:
+        raise ValueError(f"v48_distinct_trades={n_pub} is not a multiple of batch_size={batch_size}")
+    expected_status = "CALIBRATED" if n_pub >= doc["min_required"] else "UNCALIBRATED"
+    if doc["status"] != expected_status:
+        raise ValueError("Calibration status disagrees with v48_distinct_trades and min_required")
+    legs = doc["leg_slippage_ticks"]
+    if not isinstance(legs, dict) or set(legs.keys()) != {"entry", "exit"}:
+        raise ValueError("leg_slippage_ticks must have exact keys {'entry', 'exit'}")
+    min_slot = doc["min_slot_required"]
+    for leg in ("entry", "exit"):
+        _validate_stat_dict(legs[leg], f"leg_slippage_ticks.{leg}")
+        if legs[leg]["n"] > n_pub:
+            raise ValueError(f"leg_slippage_ticks.{leg}.n exceeds v48_distinct_trades")
+        if 0 < legs[leg]["n"] < min_slot:
+            raise ValueError(f"Undersupported pooled distribution leaked for leg_slippage_ticks.{leg}")
+    slots = doc["slot_strata"]
+    if not isinstance(slots, dict) or not set(_REQUIRED_SLOTS) <= set(slots.keys()) or not set(slots.keys()) <= set(_ALLOWED_SLOTS):
+        raise ValueError("Invalid slot_strata keys")
+    for sk, sv in slots.items():
+        if not isinstance(sv, dict) or set(sv.keys()) != {"distinct_signals", "sufficient", "entry_slip_ticks", "exit_slip_ticks"}:
+            raise ValueError(f"Invalid slot_strata entry {sk}")
+        if isinstance(sv["distinct_signals"], bool) or not isinstance(sv["distinct_signals"], int) or sv["distinct_signals"] < 0:
+            raise ValueError(f"Invalid distinct_signals for slot {sk}")
+        if not isinstance(sv["sufficient"], bool) or sv["sufficient"] != (sv["distinct_signals"] >= min_slot):
+            raise ValueError(f"Invalid sufficient flag for slot {sk}")
+        _validate_stat_dict(sv["entry_slip_ticks"], f"slot_strata.{sk}.entry_slip_ticks")
+        _validate_stat_dict(sv["exit_slip_ticks"], f"slot_strata.{sk}.exit_slip_ticks")
+        if sv["entry_slip_ticks"]["n"] > sv["distinct_signals"] or sv["exit_slip_ticks"]["n"] > sv["distinct_signals"]:
+            raise ValueError(f"Slot contributor count exceeds distinct_signals for {sk}")
+        if 0 < sv["entry_slip_ticks"]["n"] < min_slot or 0 < sv["exit_slip_ticks"]["n"] < min_slot:
+            raise ValueError(f"Undersupported slot distribution leaked for {sk}")
+    if sum(sv["distinct_signals"] for sv in slots.values()) != n_pub:
+        raise ValueError("slot_strata distinct_signals sum disagrees with v48_distinct_trades")
+    for metric in ("entry_slip_ticks", "exit_slip_ticks"):
+        tot = legs["entry" if metric == "entry_slip_ticks" else "exit"]["n"]
+        rel = sum(sv[metric]["n"] for sv in slots.values() if sv[metric]["n"] > 0)
+        if rel > tot:
+            raise ValueError(f"Released slot_strata.{metric} exceeds pooled total")
+        if rel > 0 and 0 < (tot - rel) < min_slot:
+            raise ValueError(f"Complementary suppression violated on slot_strata.{metric}")
+    sizes = doc["size_strata"]
+    if not isinstance(sizes, dict) or set(sizes.keys()) != set(_SIZE_BUCKETS):
+        raise ValueError("Invalid size_strata keys")
+    min_bkt = doc["min_bucket_required"]
+    for bk, bv in sizes.items():
+        if not isinstance(bv, dict) or set(bv.keys()) != {"distinct_signals", "total_contracts", "sufficient", "entry_slip_ticks"}:
+            raise ValueError(f"Invalid size_strata entry {bk}")
+        for ck in ("distinct_signals", "total_contracts"):
+            if isinstance(bv[ck], bool) or not isinstance(bv[ck], int) or bv[ck] < 0:
+                raise ValueError(f"Invalid {ck} for size bucket {bk}")
+        if not isinstance(bv["sufficient"], bool) or bv["sufficient"] != (bv["distinct_signals"] >= min_bkt):
+            raise ValueError(f"Invalid sufficient flag for size bucket {bk}")
+        _validate_stat_dict(bv["entry_slip_ticks"], f"size_strata.{bk}.entry_slip_ticks")
+        if bv["entry_slip_ticks"]["n"] > bv["distinct_signals"]:
+            raise ValueError(f"Size contributor count exceeds distinct_signals for {bk}")
+        if 0 < bv["entry_slip_ticks"]["n"] < min_bkt:
+            raise ValueError(f"Undersupported size distribution leaked for {bk}")
+    if sum(bv["distinct_signals"] for bv in sizes.values()) > n_pub:
+        raise ValueError("size_strata distinct_signals sum exceeds v48_distinct_trades")
+    rel_sz = sum(bv["entry_slip_ticks"]["n"] for bv in sizes.values() if bv["entry_slip_ticks"]["n"] > 0)
+    if rel_sz > legs["entry"]["n"]:
+        raise ValueError("Released size_strata.entry_slip_ticks exceeds pooled total")
+    if rel_sz > 0 and 0 < (legs["entry"]["n"] - rel_sz) < min_bkt:
+        raise ValueError("Complementary suppression violated on size_strata.entry_slip_ticks")
+    fee = doc["mean_verified_rt_fee_usd"]
+    if fee is not None and (isinstance(fee, bool) or not isinstance(fee, (int, float)) or not math.isfinite(float(fee)) or float(fee) < 0):
+        raise ValueError("Invalid mean_verified_rt_fee_usd")
+    lat = doc["latency_ms"]
+    if not isinstance(lat, dict) or not set(lat.keys()) <= {"entry_dispatch", "fill_latency"}:
+        raise ValueError("Invalid latency_ms kinds")
+    if "entry_dispatch" in lat:
+        ed = lat["entry_dispatch"]
+        if not isinstance(ed, dict) or not set(ed.keys()) <= set(_ENTRY_DISPATCH_STAGES):
+            raise ValueError("Invalid latency_ms.entry_dispatch stages")
+        for st, sv in ed.items():
+            _validate_stat_dict(sv, f"latency_ms.entry_dispatch.{st}")
+            if sv["n"] > n_pub:
+                raise ValueError(f"latency_ms.entry_dispatch.{st}.n exceeds v48_distinct_trades")
+    if "fill_latency" in lat:
+        fl = lat["fill_latency"]
+        if not isinstance(fl, dict) or set(fl.keys()) != {"submit_to_fill", "bar_close_to_fill"}:
+            raise ValueError("Invalid latency_ms.fill_latency keys")
+        for fk in ("submit_to_fill", "bar_close_to_fill"):
+            _validate_stat_dict(fl[fk], f"latency_ms.fill_latency.{fk}")
+        if fl["submit_to_fill"]["n"] != fl["bar_close_to_fill"]["n"] or fl["submit_to_fill"]["n"] > n_pub:
+            raise ValueError("Inconsistent fill_latency sample counts")
+    if n_pub == 0:
+        if (
+            doc["generated_utc"] is not None
+            or doc["source_sha256"] is not None
+            or doc["total_booked_trades"] != 0
+            or doc["pre_v48_trades"] != 0
+            or doc["unverified_trades"] != 0
+            or legs["entry"]["n"] != 0
+            or legs["exit"]["n"] != 0
+            or fee is not None
+            or lat != {}
+            or any(
+                sv["distinct_signals"] != 0
+                or sv["entry_slip_ticks"]["n"] != 0
+                or sv["exit_slip_ticks"]["n"] != 0
+                for sv in slots.values()
+            )
+            or any(
+                bv["distinct_signals"] != 0
+                or bv["total_contracts"] != 0
+                or bv["entry_slip_ticks"]["n"] != 0
+                for bv in sizes.values()
+            )
+        ):
+            raise ValueError("Non-canonical empty execution_physics.v1 document")
+    else:
+        if not isinstance(doc["generated_utc"], str) or not re.fullmatch(
+            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)", doc["generated_utc"]
+        ):
+            raise ValueError("Invalid generated_utc")
+        if not isinstance(doc["source_sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", doc["source_sha256"]):
+            raise ValueError("Invalid source_sha256")
+        if doc["total_booked_trades"] < n_pub:
+            raise ValueError("total_booked_trades < v48_distinct_trades")
+
+
+def _session_minute_of_signal(day_str, signal_bar, live_entry_time):
+    if isinstance(signal_bar, str) and re.fullmatch(r"\d\d:\d\d", signal_bar):
+        hh, mm = int(signal_bar[:2]), int(signal_bar[3:])
+        return ((hh * 60 + mm) - 1020) % 1440
+    if isinstance(live_entry_time, str) and live_entry_time.strip():
+        try:
+            text = live_entry_time.strip()
+            if text.endswith("Z"):
+                text = text[:-1] + "+00:00"
+            dt = datetime.fromisoformat(text)
+            dt = dt.replace(tzinfo=CHICAGO) if dt.tzinfo is None else dt.astimezone(CHICAGO)
+            start = datetime.combine(date.fromisoformat(day_str) - timedelta(days=1), time(17), CHICAGO)
+            return int((dt - start).total_seconds() // 60) + 1
+        except ValueError:
+            pass
+    return 0
+
+
+def _complementary_releasable(counts_by_key, total_contributors, min_slice):
+    cand = [k for k, n in counts_by_key.items() if n >= min_slice]
+    while cand:
+        released = sum(counts_by_key[k] for k in cand)
+        residual = total_contributors - released
+        if residual == 0 or residual >= min_slice:
+            break
+        drop = min(cand, key=lambda k: (counts_by_key[k], k))
+        cand.remove(drop)
+    return set(cand)
+
+
+def _canonical_empty_physics(*, min_required=30, min_slot_required=10, min_bucket_required=10):
+    empty = _slip_summary([])
+    return {
+        "schema_version": PHYSICS_SCHEMA,
+        "generated_utc": None,
+        "source_sha256": None,
+        "status": "UNCALIBRATED",
+        "v48_distinct_trades": 0,
+        "total_booked_trades": 0,
+        "pre_v48_trades": 0,
+        "unverified_trades": 0,
+        "min_required": int(min_required),
+        "min_slot_required": int(min_slot_required),
+        "min_bucket_required": int(min_bucket_required),
+        "leg_slippage_ticks": {"entry": dict(empty), "exit": dict(empty)},
+        "slot_strata": {
+            s: {
+                "distinct_signals": 0,
+                "sufficient": False,
+                "entry_slip_ticks": dict(empty),
+                "exit_slip_ticks": dict(empty),
+            }
+            for s in _REQUIRED_SLOTS
+        },
+        "size_strata": {
+            b: {
+                "distinct_signals": 0,
+                "total_contracts": 0,
+                "sufficient": False,
+                "entry_slip_ticks": dict(empty),
+            }
+            for b in _SIZE_BUCKETS
+        },
+        "mean_verified_rt_fee_usd": None,
+        "latency_ms": {},
+    }
+
+
+def build_execution_physics(
+    drift_path,
+    *,
+    min_required=30,
+    min_slot_required=10,
+    min_bucket_required=10,
+    batch_size=None,
+):
     """Host/Slot-11 ONLY: build strictly outcome-blind execution_physics.v1 from cumulative drift JSON."""
     raw_bytes = Path(drift_path).read_bytes()
-    source_sha = hashlib.sha256(raw_bytes).hexdigest()
     payload = json.loads(raw_bytes.decode("utf-8"))
-    summary = read_live_calibration(drift_path, min_required=min_required)
 
-    # Group verified v48+ MATCHED+CONFIRMED rows across synchronized accounts by distinct signal.
+    min_req = int(min_required)
+    min_slot = int(min_slot_required)
+    min_bkt = int(min_bucket_required)
+    batch = max(1, int(PUBLIC_BATCH_SIZE if batch_size is None else batch_size))
+
     grouped = {}
     for session in payload.get("sessions", []):
-        if session.get("tradingDate", "") <= LAST_PRE_V48_DATE:
+        day_str = session.get("tradingDate", "")
+        if day_str <= LAST_PRE_V48_DATE:
             continue
         sess_bot = session.get("bot")
-        for trade in session.get("trades", []):
-            if (trade.get("status") == "MATCHED"
-                    and trade.get("settlement") == "CONFIRMED"
-                    and is_calibrated_build(trade.get("bot", sess_bot), trade.get("build", session.get("build")))):
-                key = _signal_dedup_key(session, trade)
-                grouped.setdefault(key, []).append(trade)
+        for tr in session.get("trades", []):
+            slot = tr.get("slot")
+            if slot == "Drill" or slot not in _ALLOWED_SLOTS:
+                continue
+            if (
+                tr.get("status") == "MATCHED"
+                and tr.get("settlement") == "CONFIRMED"
+                and is_calibrated_build(tr.get("bot", sess_bot), tr.get("build", session.get("build")))
+            ):
+                sig_ref = tr.get("signalBar") or tr.get("liveEntryTime")
+                key = (day_str, slot, sig_ref)
+                sort_key = (
+                    day_str,
+                    _session_minute_of_signal(day_str, tr.get("signalBar"), tr.get("liveEntryTime")),
+                    slot,
+                    str(sig_ref or ""),
+                )
+                entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "trades": []})
+                entry["trades"].append(tr)
 
-    leg_vals = {"entry": [], "stop": [], "target": [], "timed": []}
-    strata = {
-        "1-5": {"distinct_signals": 0, "total_contracts": 0, "_entry_slips": []},
-        "6-19": {"distinct_signals": 0, "total_contracts": 0, "_entry_slips": []},
-        "20-40": {"distinct_signals": 0, "total_contracts": 0, "_entry_slips": []},
-    }
-    fee_contracts = 0.0
-    fee_usd_total = 0.0
+    ordered = sorted(grouped.values(), key=lambda g: g["sort"])
+    published_n = (len(ordered) // batch) * batch
+    if published_n == 0:
+        out = _canonical_empty_physics(
+            min_required=min_req, min_slot_required=min_slot, min_bucket_required=min_bkt
+        )
+        _validate_execution_physics(out, batch_size=batch)
+        return out
 
-    for trades in grouped.values():
+    selected = ordered[:published_n]
+    leg_entry, leg_exit = [], []
+    slot_data = {s: {"distinct_signals": 0, "_entry": [], "_exit": []} for s in _REQUIRED_SLOTS}
+    size_data = {b: {"distinct_signals": 0, "total_contracts": 0, "_entry": []} for b in _SIZE_BUCKETS}
+    ed_vals = {st: [] for st in _ENTRY_DISPATCH_STAGES}
+    fl_sub, fl_bar = [], []
+    fee_contracts, fee_usd = 0.0, 0.0
+    safe_digest_rows = []
+
+    for grp in selected:
+        slot = grp["slot"]
+        trades = grp["trades"]
+        srec = slot_data.setdefault(slot, {"distinct_signals": 0, "_entry": [], "_exit": []})
+        srec["distinct_signals"] += 1
+
         total_qty = sum(int(t.get("liveQty") or 0) for t in trades)
-        entry_slips = [
-            float(t["entryVsNextOpenTicks"]) if t.get("entryVsNextOpenTicks") is not None
-            else float(t["entrySlipTicks"])
+        e_vals = [
+            float(t["entryVsNextOpenTicks"]) if t.get("entryVsNextOpenTicks") is not None else float(t["entrySlipTicks"])
             for t in trades
             if (t.get("entryVsNextOpenTicks") is not None or t.get("entrySlipTicks") is not None)
+            and math.isfinite(float(t["entryVsNextOpenTicks"] if t.get("entryVsNextOpenTicks") is not None else t["entrySlipTicks"]))
         ]
-        if entry_slips:
-            mean_e = float(np.mean(entry_slips))
-            leg_vals["entry"].append(mean_e)
-        else:
-            mean_e = None
+        e_mean = float(math.fsum(e_vals) / len(e_vals)) if e_vals else None
+        if e_mean is not None:
+            leg_entry.append(e_mean)
+            srec["_entry"].append(e_mean)
 
-        bucket = "1-5" if total_qty <= 5 else ("6-19" if total_qty <= 19 else "20-40")
-        strata[bucket]["distinct_signals"] += 1
-        strata[bucket]["total_contracts"] += total_qty
-        if mean_e is not None:
-            strata[bucket]["_entry_slips"].append(mean_e)
+        x_vals = [
+            float(t["exitSlipTicks"])
+            for t in trades
+            if t.get("exitSlipTicks") is not None and math.isfinite(float(t["exitSlipTicks"]))
+        ]
+        x_mean = float(math.fsum(x_vals) / len(x_vals)) if x_vals else None
+        if x_mean is not None:
+            leg_exit.append(x_mean)
+            srec["_exit"].append(x_mean)
 
+        if 1 <= total_qty <= 40:
+            bkt = "1-5" if total_qty <= 5 else ("6-19" if total_qty <= 19 else "20-40")
+            size_data[bkt]["distinct_signals"] += 1
+            size_data[bkt]["total_contracts"] += total_qty
+            if e_mean is not None:
+                size_data[bkt]["_entry"].append(e_mean)
+
+        sig_ed = {}
+        for st in _ENTRY_DISPATCH_STAGES:
+            vals = [
+                float(t["entryDispatchMs"][st])
+                for t in trades
+                if isinstance(t.get("entryDispatchMs"), dict)
+                and t["entryDispatchMs"].get(st) is not None
+                and math.isfinite(float(t["entryDispatchMs"][st]))
+            ]
+            if vals:
+                v_mean = float(math.fsum(vals) / len(vals))
+                ed_vals[st].append(v_mean)
+                sig_ed[st] = v_mean
+
+        sub_ok, bar_ok = [], []
         for t in trades:
-            es = t.get("exitSlipTicks")
-            reason = str(t.get("liveExitReason") or "")
-            if es is not None:
-                if reason == "StopLoss":
-                    leg_vals["stop"].append(float(es))
-                elif reason in ("ProfitTarget", "Target"):
-                    leg_vals["target"].append(float(es))
-                elif reason in ("FPX", "SessionClose", "TimedExit"):
-                    leg_vals["timed"].append(float(es))
+            bound = t.get("clockOffsetBoundMs")
+            lo = t.get("clockOffsetMinMs")
+            hi = t.get("clockOffsetMaxMs")
+            if bound is None or isinstance(bound, bool) or not math.isfinite(float(bound)):
+                continue
+            if lo is not None and hi is not None and float(lo) > float(hi):
+                continue
+            sub_v = t.get("submitToFillMs")
+            bar_v = t.get("barCloseToFillMs")
+            if (
+                0.0 <= float(bound) <= MAX_CLOCK_OFFSET_BOUND_MS
+                and sub_v is not None
+                and bar_v is not None
+                and not isinstance(sub_v, bool)
+                and not isinstance(bar_v, bool)
+                and math.isfinite(float(sub_v))
+                and math.isfinite(float(bar_v))
+            ):
+                sub_ok.append(float(sub_v))
+                bar_ok.append(float(bar_v))
+        sig_sub = float(math.fsum(sub_ok) / len(sub_ok)) if sub_ok else None
+        sig_bar = float(math.fsum(bar_ok) / len(bar_ok)) if bar_ok else None
+        if sig_sub is not None:
+            fl_sub.append(sig_sub)
+        if sig_bar is not None:
+            fl_bar.append(sig_bar)
+
+        sig_fee_qty, sig_fee_usd = 0.0, 0.0
+        for t in trades:
             qty = int(t.get("liveQty") or 0)
             fee = t.get("liveActualFeeUSD")
-            if qty > 0 and fee is not None:
+            if qty > 0 and fee is not None and math.isfinite(float(fee)):
                 fee_contracts += qty
-                fee_usd_total += float(fee)
+                fee_usd += float(fee)
+                sig_fee_qty += qty
+                sig_fee_usd += float(fee)
 
-    strata_clean = {
+        safe_digest_rows.append(
+            {
+                "slot": slot,
+                "qty": total_qty,
+                "e": e_mean,
+                "x": x_mean,
+                "fee": (sig_fee_usd / sig_fee_qty) if sig_fee_qty > 0 else None,
+                "ed": sig_ed,
+                "sub": sig_sub,
+                "bar": sig_bar,
+            }
+        )
+
+    pub_leg_entry = leg_entry if len(leg_entry) >= min_slot else []
+    pub_leg_exit = leg_exit if len(leg_exit) >= min_slot else []
+    rel_slot_e = (
+        _complementary_releasable({k: len(v["_entry"]) for k, v in slot_data.items()}, len(pub_leg_entry), min_slot)
+        if pub_leg_entry
+        else set()
+    )
+    rel_slot_x = (
+        _complementary_releasable({k: len(v["_exit"]) for k, v in slot_data.items()}, len(pub_leg_exit), min_slot)
+        if pub_leg_exit
+        else set()
+    )
+    rel_size_e = (
+        _complementary_releasable({k: len(v["_entry"]) for k, v in size_data.items()}, len(pub_leg_entry), min_bkt)
+        if pub_leg_entry
+        else set()
+    )
+
+    empty = _slip_summary([])
+    slot_strata = {
+        k: {
+            "distinct_signals": v["distinct_signals"],
+            "sufficient": v["distinct_signals"] >= min_slot,
+            "entry_slip_ticks": _slip_summary(v["_entry"]) if k in rel_slot_e else dict(empty),
+            "exit_slip_ticks": _slip_summary(v["_exit"]) if k in rel_slot_x else dict(empty),
+        }
+        for k, v in slot_data.items()
+    }
+    size_strata = {
         k: {
             "distinct_signals": v["distinct_signals"],
             "total_contracts": v["total_contracts"],
-            "entry_slip_ticks": _slip_summary(v["_entry_slips"]),
+            "sufficient": v["distinct_signals"] >= min_bkt,
+            "entry_slip_ticks": _slip_summary(v["_entry"]) if k in rel_size_e else dict(empty),
         }
-        for k, v in strata.items()
+        for k, v in size_data.items()
     }
+    latency_ms = {
+        "fill_latency": {
+            "submit_to_fill": _slip_summary(fl_sub),
+            "bar_close_to_fill": _slip_summary(fl_bar),
+        }
+    }
+    ed_clean = {st: _slip_summary(vals) for st, vals in ed_vals.items() if vals}
+    if ed_clean:
+        latency_ms["entry_dispatch"] = ed_clean
+
+    source_sha = hashlib.sha256(
+        json.dumps(safe_digest_rows, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
     doc = {
         "schema_version": PHYSICS_SCHEMA,
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_sha256": source_sha,
-        "status": summary["status"],
-        "v48_distinct_trades": summary["v48_distinct_trades"],
-        "total_booked_trades": summary["total_booked_trades"],
-        "pre_v48_trades": summary["pre_v48_trades"],
-        "unverified_trades": summary["unverified_trades"],
-        "min_required": summary["min_required"],
-        "leg_slippage_ticks": {leg: _slip_summary(vals) for leg, vals in leg_vals.items()},
-        "size_strata": strata_clean,
-        "mean_verified_rt_fee_usd": (fee_usd_total / fee_contracts) if fee_contracts > 0 else None,
-        "latency_ms": _strip_wall_clock_latency(latency_ms),
+        "status": "CALIBRATED" if published_n >= min_req else "UNCALIBRATED",
+        "v48_distinct_trades": published_n,
+        "total_booked_trades": published_n,
+        "pre_v48_trades": 0,
+        "unverified_trades": 0,
+        "min_required": min_req,
+        "min_slot_required": min_slot,
+        "min_bucket_required": min_bkt,
+        "leg_slippage_ticks": {
+            "entry": _slip_summary(pub_leg_entry),
+            "exit": _slip_summary(pub_leg_exit),
+        },
+        "slot_strata": slot_strata,
+        "size_strata": size_strata,
+        "mean_verified_rt_fee_usd": (float(fee_usd / fee_contracts) if fee_contracts > 0 else None),
+        "latency_ms": latency_ms,
     }
-    _assert_outcome_blind(doc)
+    _validate_execution_physics(doc, batch_size=batch)
     return doc
 
 
-def write_execution_physics(drift_path, out_path=None, *, latency_ms=None, min_required=30):
-    """Atomically publish validated execution_physics.v1 (tmp -> os.replace)."""
+def write_execution_physics(
+    drift_path,
+    out_path=None,
+    *,
+    min_required=PUBLIC_BATCH_SIZE,
+    min_slot_required=10,
+    min_bucket_required=10,
+):
+    """Atomically publish validated execution_physics.v1 (fixed 30-signal cadence, byte-preserving)."""
+    min_req = int(min_required)
+    min_slot = int(min_slot_required)
+    min_bkt = int(min_bucket_required)
+    if min_req < PUBLIC_BATCH_SIZE or min_req % PUBLIC_BATCH_SIZE != 0:
+        raise ValueError(f"min_required must be a multiple of {PUBLIC_BATCH_SIZE}, got {min_req}")
+    if min_slot < 10 or min_bkt < 10:
+        raise ValueError("min_slot_required and min_bucket_required must be >= 10")
     target = PHYSICS if out_path is None else Path(out_path)
-    doc = build_execution_physics(drift_path, latency_ms=latency_ms, min_required=min_required)
+    doc = build_execution_physics(
+        drift_path,
+        min_required=min_req,
+        min_slot_required=min_slot,
+        min_bucket_required=min_bkt,
+        batch_size=PUBLIC_BATCH_SIZE,
+    )
+    if target.is_file():
+        try:
+            existing = json.loads(target.read_text(encoding="utf-8"))
+            _validate_execution_physics(existing, batch_size=PUBLIC_BATCH_SIZE)
+            if (
+                existing["min_required"] == min_req
+                and existing["min_slot_required"] == min_slot
+                and existing["min_bucket_required"] == min_bkt
+                and existing["v48_distinct_trades"] >= doc["v48_distinct_trades"]
+            ):
+                return existing
+        except Exception:
+            pass
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(target.suffix + f".tmp.{os.getpid()}")
-    tmp.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(doc, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     os.replace(tmp, target)
     return doc
 
 
-def read_execution_physics(path=None, min_required=30):
+def read_execution_physics(path=None, min_required=30, min_slot_required=10, min_bucket_required=10):
     """Read validated outcome-blind execution_physics.v1 (research consumer entry point)."""
     target = PHYSICS if path is None else Path(path)
+    min_req = max(PUBLIC_BATCH_SIZE, int(min_required))
+    min_slot = max(10, int(min_slot_required))
+    min_bkt = max(10, int(min_bucket_required))
     if not target.is_file():
-        return {
-            "schema_version": PHYSICS_SCHEMA,
-            "generated_utc": None,
-            "source_sha256": None,
-            "status": "UNCALIBRATED",
-            "v48_distinct_trades": 0,
-            "total_booked_trades": 0,
-            "pre_v48_trades": 0,
-            "unverified_trades": 0,
-            "min_required": min_required,
-            "leg_slippage_ticks": {k: _slip_summary([]) for k in ("entry", "stop", "target", "timed")},
-            "size_strata": {},
-            "mean_verified_rt_fee_usd": None,
-            "latency_ms": {},
-        }
+        return _canonical_empty_physics(
+            min_required=min_req, min_slot_required=min_slot, min_bucket_required=min_bkt
+        )
     doc = json.loads(target.read_text(encoding="utf-8"))
-    if doc.get("schema_version") != PHYSICS_SCHEMA:
-        raise ValueError(f"Expected {PHYSICS_SCHEMA}, got {doc.get('schema_version')!r}")
-    _assert_outcome_blind(doc)
-    v48_count = int(doc.get("v48_distinct_trades", 0))
-    req = max(int(min_required), int(doc.get("min_required", min_required)))
+    _validate_execution_physics(doc, batch_size=PUBLIC_BATCH_SIZE)
+    v48_count = int(doc["v48_distinct_trades"])
+    req = max(min_req, int(doc["min_required"]))
+    slot_req = max(min_slot, int(doc["min_slot_required"]))
+    bkt_req = max(min_bkt, int(doc["min_bucket_required"]))
     doc["min_required"] = req
+    doc["min_slot_required"] = slot_req
+    doc["min_bucket_required"] = bkt_req
     doc["status"] = "CALIBRATED" if v48_count >= req else "UNCALIBRATED"
+    empty = _slip_summary([])
+    legs = doc["leg_slippage_ticks"]
+    for leg in ("entry", "exit"):
+        if 0 < int(legs[leg]["n"]) < slot_req:
+            legs[leg] = dict(empty)
+    slot_e_counts = {k: int(v["entry_slip_ticks"]["n"]) for k, v in doc["slot_strata"].items()}
+    slot_x_counts = {k: int(v["exit_slip_ticks"]["n"]) for k, v in doc["slot_strata"].items()}
+    size_e_counts = {k: int(v["entry_slip_ticks"]["n"]) for k, v in doc["size_strata"].items()}
+    rel_slot_e = _complementary_releasable(slot_e_counts, int(legs["entry"]["n"]), slot_req) if legs["entry"]["n"] > 0 else set()
+    rel_slot_x = _complementary_releasable(slot_x_counts, int(legs["exit"]["n"]), slot_req) if legs["exit"]["n"] > 0 else set()
+    rel_size_e = _complementary_releasable(size_e_counts, int(legs["entry"]["n"]), bkt_req) if legs["entry"]["n"] > 0 else set()
+    for sk, sv in doc["slot_strata"].items():
+        sv["sufficient"] = int(sv["distinct_signals"]) >= slot_req
+        if sk not in rel_slot_e:
+            sv["entry_slip_ticks"] = dict(empty)
+        if sk not in rel_slot_x:
+            sv["exit_slip_ticks"] = dict(empty)
+    for bk, bv in doc["size_strata"].items():
+        bv["sufficient"] = int(bv["distinct_signals"]) >= bkt_req
+        if bk not in rel_size_e:
+            bv["entry_slip_ticks"] = dict(empty)
+    _validate_execution_physics(doc, batch_size=PUBLIC_BATCH_SIZE)
     return doc
+
+
+def format_physics_slice_summary(doc):
+    """Compact human-readable slice sufficiency summary (slots & size buckets)."""
+    slots = doc.get("slot_strata") or {}
+    sizes = doc.get("size_strata") or {}
+
+    def _tag(item):
+        if not item.get("sufficient"):
+            return "insuff"
+        e_n = int((item.get("entry_slip_ticks") or {}).get("n") or 0)
+        return "ok" if e_n > 0 else "suppressed"
+
+    slot_parts = [f"{k}={v.get('distinct_signals', 0)}({_tag(v)})" for k, v in sorted(slots.items())]
+    size_parts = [f"{k}={v.get('distinct_signals', 0)}({_tag(v)})" for k, v in sizes.items()]
+    return f"slots[{', '.join(slot_parts)}] sizes[{', '.join(size_parts)}]"
 
 
 def main():

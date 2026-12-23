@@ -362,7 +362,7 @@ The MNQ pack's Gate A found 0 differences in 373,760 fields.
 - Trades that share an exchange timestamp repeat one snapshot. Subtract the whole burst from the displayed size before you fill.
 - If your order is bigger than what's left, tag it `unmodelable_without_MBP10`, meaning you'd need level-2 depth to price it. Never invent a price.
 - Keep two cost tracks and never add them together. **Track 1** is one all-in dollar figure (`stress_fee`). **Track 2** is the real fee plus slippage ticks (`slippage_1x` and `slippage_2x`).
-- The status stays `UNCALIBRATED` until there are 30 distinct verified live fills. Split fills of one order count once.
+- The status stays `UNCALIBRATED` until there are 30 distinct verified live fills (published strictly in 30-signal batches with pooled `entry`/`exit` slippage, `>= 10` finite contributors per slot and size bucket with single-snapshot complementary suppression, and clock-bounded `<= 50 ms` fill latency; raw drift files are masked to `/dev/null` in sandboxes). Split fills of one order count once.
 
 `harness.tbbo` does this for MNQ from January to May 2026. `query_causal_quote` is reusable, but the file paths, dates and symbols aren't.
 

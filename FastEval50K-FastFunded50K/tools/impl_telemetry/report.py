@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -523,8 +524,48 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
     e["legacy_execution_fees_usd"] = stats(
         r["actual_fee_usd"] for r in rows["legacy_observations"] if r["kind"] == "EXEC_FEE"
     )
-    e["latency_ms"] = latency(rows["exec_timings"])
-    e["startup_methods"] = stats(values(rows["exec_timings"], "prep_prepared"))
+    raw_waterfall = [r for r in rows["exec_timings"] if r["kind"] in WATERFALL]
+    # Prefer build-attributed rows when an identical (ts, alias, bot, kind) arrived both bannerless and attributed.
+    attributed_keys = {
+        (r["ts"], r["alias"] or "", r["bot"] or "", r["kind"])
+        for r in raw_waterfall
+        if r["build"] is not None
+    }
+    waterfall_rows = [
+        r
+        for r in raw_waterfall
+        if r["build"] is not None
+        or (r["ts"], r["alias"] or "", r["bot"] or "", r["kind"]) not in attributed_keys
+    ]
+    e["latency_ms"] = latency(waterfall_rows)
+    e["startup_methods"] = stats(values(waterfall_rows, "prep_prepared"))
+    by_group = {}
+    for r in waterfall_rows:
+        b = r["build"] or "unknown"
+        bot_name = r["bot"] or ""
+        by_group.setdefault((bot_name, b), []).append(r)
+    multi_bot = len({bot_name for bot_name, _ in by_group if bot_name}) > 1
+    colliding_builds = {
+        b for _, b in by_group if len({bn for bn, bb in by_group if bb == b}) > 1
+    }
+
+    def _build_sort_key(item):
+        bot_name, b = item[0]
+        m = re.fullmatch(r"v(\d+)", b)
+        return (b == "unknown", bot_name, 0 if m else 1, int(m[1]) if m else 0, b)
+
+    e["latency_ms_by_build"] = {}
+    for (bot_name, b), grp in sorted(by_group.items(), key=_build_sort_key):
+        if multi_bot or b in colliding_builds:
+            key = f"{bot_name or 'unspecified'} {b}"
+        else:
+            key = b
+        e["latency_ms_by_build"][key] = {
+            "bot": bot_name or None,
+            "build": None if b == "unknown" else b,
+            "latency_ms": latency(grp),
+            "startup_methods": stats(values(grp, "prep_prepared")),
+        }
     blocks = blocked_attribution(rows["blocked_signals"])
     firms = economics(rows["prop_ledger"], start, end)
     ops = operations(rows["ops_health"], rows["safety_events"], rows["legacy_observations"])
@@ -567,10 +608,8 @@ def tally(counts):
     return ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "—"
 
 
-def waterfall(e):
-    """The latency subsection. Stages nobody measured stay out of the table."""
-    stages = e["latency_ms"]
-    lines = ["### Execution Engine Latency Waterfall (`v48`)", ""]
+def _render_waterfall_block(title, stages, methods):
+    lines = [f"### {title}", ""]
     if any(sample["n"] for kind in stages.values() for sample in kind.values()):
         lines += [
             "Milliseconds. `save`, `brackets`, `check` and `enter` add up to `total`. `watch` and `recon` are parts of `barToSub`. `barLag` runs from the bar close to the return of the order call.",
@@ -584,14 +623,32 @@ def waterfall(e):
                     cols = " | ".join(fmt(sample[k]) for k in ("median", "p95", "max"))
                     lines.append(f"| {path} | {stage} | {sample['n']} | {cols} |")
         lines.append("")
-    methods = e["startup_methods"]
     if methods["n"]:
         starts = f", the median of {methods['n']} starts" if methods["n"] > 1 else ""
         lines += [f"Startup compiled {methods['median']:,.0f} methods{starts}.", ""]
     orders = (stages["entry_dispatch"], stages["exit_dispatch"])
     if not any(sample["n"] for kind in orders for sample in kind.values()):
-        lines += ["Awaiting the first v48 fill in this window.", ""]
+        lines += ["Awaiting the first execution timing sample in this window.", ""]
     return lines
+
+
+def waterfall(e):
+    """The latency subsection, grouped per build when timing rows exist."""
+    groups = e.get("latency_ms_by_build") or {}
+    if groups:
+        lines = []
+        for label_key, grp in groups.items():
+            lines += _render_waterfall_block(
+                f"Execution Engine Latency Waterfall (`{label_key}`)",
+                grp["latency_ms"],
+                grp["startup_methods"],
+            )
+        return lines
+    return _render_waterfall_block(
+        "Execution Engine Latency Waterfall",
+        e["latency_ms"],
+        e["startup_methods"],
+    )
 
 
 def markdown(data):

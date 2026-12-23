@@ -7,10 +7,11 @@
 set -euo pipefail
 
 WS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+DEFAULT_STATE="/mnt/data/ats-strategies-backtests/2026-12-22-research-harness"
 if [[ -n "${HARNESS_STATE:-}" ]]; then
     STATE="$HARNESS_STATE"
-elif [[ ! -d "$WS/data" && -d "/mnt/data/ats-strategies-backtests/2026-12-22-research-harness" ]]; then
-    STATE="/mnt/data/ats-strategies-backtests/2026-12-22-research-harness"
+elif [[ ! -d "$WS/data" && -d "$DEFAULT_STATE" ]]; then
+    STATE="$DEFAULT_STATE"
 else
     STATE="$WS"
 fi
@@ -537,6 +538,11 @@ if [[ -n "${HARNESS_QUARANTINE_FILES:-}" ]]; then
         _add_mask "$f"
     done
 fi
+# SPD-076: Always mask raw drift files in general mode across active state, default state, and workspace.
+for raw_dir in "$STATE/inputs" "$DEFAULT_STATE/inputs" "$WS/inputs"; do
+    _add_mask "$raw_dir/drift_latest.json"
+    _add_mask "$raw_dir/drift_cumulative.json"
+done
 shopt -u nullglob
 
 STATE_BINDS=(--bind "$WS" "$WS")

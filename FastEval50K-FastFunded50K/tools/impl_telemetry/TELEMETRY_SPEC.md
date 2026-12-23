@@ -85,10 +85,20 @@ FastEval50K live path prepared, methods=563, ms=412
 | entry_dispatch | `barToSub` `watch` `recon` `total` `save` `brackets` `check` `enter` `barLag` | The same names with `_ms`, such as `bar_to_sub_ms` |
 | exit_dispatch | `barToExit` `prep` `exitCall` `barLag` | `bar_to_exit_ms` `prep_ms` `exit_call_ms` `bar_lag_ms` |
 | startup_prep | `methods` `ms` | `prep_prepared` `prep_ms`. `prep_attempted` and `prep_failed` stay null until a build reports them |
+| fill_latency | Derived from plain-log submission, broker fills, and causal order timestamps (`SPD-078` / `SPD-052`) | `slot`, `entry_signal`, `submit_to_fill_ms`, `bar_close_to_fill_ms`, `clock_offset_min_ms`, `clock_offset_max_ms` |
 
-Every field may be absent. A timer or a callback has no bar, so its line omits `barToSub` and `watch`, or `barToExit`. The strategy omits `barLag` outside −2000 to 120000. Entry and exit values always carry a decimal. The reader drops unknown names and rejects a line with a negative duration, a `barLag` outside those limits, a value that is not a plain decimal number, a repeated name or no known field.
+Every field may be absent. A timer or a callback has no bar, so its line omits `barToSub` and `watch`, or `barToExit`. The strategy omits `barLag` outside −2000 to 120000. Entry and exit values always carry a decimal. The reader drops unknown names and rejects a line with a negative duration, a `barLag` outside those limits, a value that is not a plain decimal number, a repeated name or no known field. `ingest.py` stamps `build` onto `exec_timing` events from the active four-family strategy banner (`schema.BANNER`, including across resumed prefixes and startup lookahead) without altering wire or legacy hashes, assigns `exec_timing` trading dates on the 17:00 CT strategy session boundary, and excludes `fill_latency` rows from per-build latency waterfalls.
 
-The startup line goes to the NinjaTrader Output window only and has no clock. The reader gives it the time of the next dated line, or of the last one before it at the end of a file.
+The startup line goes to the NinjaTrader Output window only and has no clock. The reader gives it the time of the next dated line, or of the last one before it at the end of a file (deferring an unfinished startup at EOF after an earlier run's stop so later appends never emit duplicate hashes).
+
+## Outcome-blind physics export (`execution_physics.v1`)
+
+`drift_audit.py --write-physics` publishes a closed-schema, outcome-blind `execution_physics.v1` JSON document for offline research (`SPD-076`, `SPD-078`):
+
+- **Pooled exit leg:** `leg_slippage_ticks` contains exact keys `{"entry", "exit"}` only (each suppressed unless at least `10` finite contributing signals exist); split exit reasons (`stop`, `target`, `timed`, `StopLoss`, `ProfitTarget`, `FPX`, etc.) are forbidden and rejected recursively by `_assert_outcome_blind`.
+- **Fixed 30-signal cadence:** Public snapshots advance strictly at multiples of `30` distinct eligible (`MATCHED`, `CONFIRMED`, post-`2026-12-22`, calibrated-build, non-`Drill`) signals ordered by trading-session minute (`published_n = 30 * (qualified_n // 30)`). Below `30`, one canonical empty `UNCALIBRATED` document is emitted; between multiples, valid existing files are preserved byte-for-byte.
+- **Per-slot & per-size sufficiency:** `slot_strata` (`VORB`, `VBreak2`, optional `Night`) and `size_strata` (`1-5`, `6-19`, `20-40`; totals `<= 0` or `> 40` excluded) require at least `10` finite contributing signals per slice and enforce single-snapshot complementary suppression (`29 + 1` and sparse-exit views withhold revealing distributions).
+- **Clock-bounded fill latency:** `latency_ms` exports only signal-linked `entry_dispatch` stages (excluding `barLag`, `exit_dispatch`, `startup_prep`) and `fill_latency` (`submit_to_fill`, `bar_close_to_fill`) restricted to trades with a proven triggering bar (`SPD-052`) and unrounded conservative broker-vs-local clock offset bound `<= 50.0 ms`.
 
 ## Masked transport
 

@@ -273,6 +273,84 @@ class LogPull(PullHarness):
     def test_missing_map(self):
         self.assertEqual(self.pull(code=2), [])
 
+    def test_spd046_lazy_atomic_archiving_rolling_tail_and_fail_closed(self):
+        self.rows(self.ROW)
+        v48_run1 = (
+            f"{DAY} 08:25:00.000 session close enabled=True\n"
+            f"{DAY} 08:25:00.010 FastEval50K v48, module test\n"
+            f"{DAY} 09:00:00.000 trading hours 08:30-15:00 MaxMicros=40\n"
+        )
+        # 1. Initial pull -> no archive dir created lazily.
+        self.reply(v48_run1)
+        self.pull()
+        arch_dir = self.snapshots / "archive"
+        self.assertFalse(arch_dir.exists())
+
+        # 2. Identical retry & append continuation -> still NO archive created.
+        self.pull()
+        self.assertFalse(arch_dir.exists())
+        v48_appended = v48_run1 + f"{DAY} 09:15:00.000 unrelated note\n"
+        self.reply(v48_appended)
+        self.pull()
+        self.assertFalse(arch_dir.exists())
+
+        # 3. Clean rolling-tail overlap (dropped prefix has no startup/banner/trade/settlement evidence) -> NO archive.
+        filler = "".join(f"{DAY} 09:16:{i:02d}.000 heartbeat ok {i:04d} xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n" for i in range(40))
+        self.snapshot.write_text(f"{DAY} 09:15:30.000 noise only\n" + filler)
+        self.reply(filler + f"{DAY} 09:17:00.000 tail line\n")
+        self.pull()
+        self.assertFalse(arch_dir.exists())
+
+        # 3b (B4): Rolling-tail overlap dropping settlement evidence ('recovery marker cleared') MUST archive!
+        self.snapshot.write_text(f"{DAY} 09:15:30.000 retired FPS1, recovery marker cleared, status trading\n" + filler)
+        self.reply(filler + f"{DAY} 09:17:05.000 tail line\n")
+        self.pull()
+        self.assertTrue(arch_dir.is_dir())
+        self.assertEqual(len(list(arch_dir.glob("*.log"))), 1)
+        for p in arch_dir.glob("*.log"):
+            p.unlink()
+        arch_dir.rmdir()
+
+        # 4. Genuine build replacement (v48 -> v49) -> archives v48 atomically with mode 0600!
+        self.snapshot.write_text(v48_appended)
+        v49_run = (
+            "2026-12-28 08:25:00.000 session close enabled=True\n"
+            "2026-12-28 08:25:00.010 FastEval50K v49, module test\n"
+        )
+        self.reply(v49_run)
+        self.pull()
+        self.assertTrue(arch_dir.is_dir())
+        archived = sorted(p.name for p in arch_dir.glob("*.log"))
+        self.assertEqual(archived, [f"lane-a_FastEval50K_v48_{DAY}.log"])
+        arch_file = arch_dir / archived[0]
+        self.assertEqual(arch_file.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(arch_file.read_text(), v48_appended)
+        self.assertEqual(self.snapshot.read_text(), v49_run)
+
+        # 5. Identical archive bytes deduplicate; distinct collision gets -2 suffix.
+        self.snapshot.write_text(v48_appended)
+        self.reply(v49_run)
+        self.pull()
+        self.assertEqual(sorted(p.name for p in arch_dir.glob("*.log")), [f"lane-a_FastEval50K_v48_{DAY}.log"])
+        self.snapshot.write_text(v48_appended + f"{DAY} 09:20:00.000 extra\n")
+        self.reply(v49_run)
+        self.pull()
+        self.assertEqual(
+            sorted(p.name for p in arch_dir.glob("*.log")),
+            [f"lane-a_FastEval50K_v48_{DAY}-2.log", f"lane-a_FastEval50K_v48_{DAY}.log"],
+        )
+
+        # 6. Fail-closed on archive failure (make archive path unwritable): preserves active snapshot!
+        before_snap = self.snapshot.read_bytes()
+        arch_dir.chmod(0o500)
+        try:
+            self.reply(v48_run1)
+            failed = self.pull(code=1)
+            self.assertEqual(failed[0]["status"], 73)
+            self.assertEqual(self.snapshot.read_bytes(), before_snap)
+        finally:
+            arch_dir.chmod(0o700)
+
 
 class DailySync(PullHarness):
     def setUp(self):

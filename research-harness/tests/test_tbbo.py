@@ -291,10 +291,152 @@ class LiveCalibrationTests(unittest.TestCase):
             self.assertEqual(live["v48_distinct_trades"], 6)
             self.assertEqual(live["unverified_trades"], 3)
             self.assertEqual(live["status"], "CALIBRATED")
-            phys = build_execution_physics(report, min_required=6)
+            phys = build_execution_physics(report, min_required=6, min_slot_required=2, min_bucket_required=2, batch_size=6)
             self.assertEqual(phys["v48_distinct_trades"], 6)
             self.assertEqual(phys["status"], "CALIBRATED")
+            self.assertEqual(set(phys["leg_slippage_ticks"].keys()), {"entry", "exit"})
             self.assertEqual(phys["leg_slippage_ticks"]["entry"]["n"], 6)
+            self.assertEqual(phys["leg_slippage_ticks"]["exit"]["n"], 6)
+
+    def test_cycle16_pooled_exit_batching_complementary_suppression_and_clock_gate(self):
+        from harness.tbbo import write_execution_physics, read_execution_physics, _validate_execution_physics
+
+        def make_signal(i, *, slot="VORB", qty=5, slip=1.0, exit_slip=0.5, reason="StopLoss",
+                        bar="09:00", bound=25.0, sub_ms=420.0, bar_ms=520.0, ed=None, add_sib=False):
+            day = (pd.Timestamp("2026-12-28") + pd.Timedelta(days=i)).strftime("%Y-%m-%d")
+            tr = {
+                "status": "MATCHED", "settlement": "CONFIRMED", "bot": "FastEval50K", "build": "v48",
+                "slot": slot, "signalBar": bar, "liveQty": qty, "entryVsNextOpenTicks": slip,
+                "exitSlipTicks": exit_slip, "liveExitReason": reason, "liveActualFeeUSD": float(qty),
+                "submitToFillMs": sub_ms, "barCloseToFillMs": bar_ms,
+                "clockOffsetMinMs": -bound if bound is not None else None,
+                "clockOffsetMaxMs": bound if bound is not None else None,
+                "clockOffsetBoundMs": bound,
+            }
+            if ed:
+                tr["entryDispatchMs"] = dict(ed)
+            rows = [{"alias": "e1", "tradingDate": day, "trades": [tr]}]
+            if add_sib:
+                rows.append({"alias": "e2", "tradingDate": day, "trades": [dict(tr)]})
+            return rows
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            out = tdp / "execution_physics.json"
+            # 1. Sequential 0..45 trades produce strictly 2 distinct byte files (empty 0..29, batch 30..45).
+            seen_bytes = set()
+            sessions = []
+            for k in range(1, 46):
+                sessions.extend(make_signal(k, slot=("VORB" if k <= 15 else "VBreak2"), qty=(5 if k <= 15 else 10),
+                                            reason=("StopLoss" if k % 2 else "ProfitTarget"),
+                                            ed={"total": 18.0, "barToSub": 1.4}))
+                drift = tdp / "drift.json"
+                drift.write_text(json.dumps({"sessions": sessions}))
+                write_execution_physics(drift, out)
+                seen_bytes.add(out.read_bytes())
+            self.assertEqual(len(seen_bytes), 2)
+            doc = read_execution_physics(out)
+            self.assertEqual(doc["v48_distinct_trades"], 30)
+            self.assertEqual(doc["status"], "CALIBRATED")
+            self.assertEqual(set(doc["leg_slippage_ticks"].keys()), {"entry", "exit"})
+            self.assertEqual(doc["slot_strata"]["VORB"]["distinct_signals"], 15)
+            self.assertTrue(doc["slot_strata"]["VORB"]["sufficient"])
+            self.assertEqual(doc["slot_strata"]["VBreak2"]["distinct_signals"], 15)
+            self.assertTrue(doc["slot_strata"]["VBreak2"]["sufficient"])
+            self.assertEqual(doc["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 30)
+            self.assertEqual(doc["latency_ms"]["entry_dispatch"]["total"]["n"], 30)
+
+            # 2. 29 + 1 complementary suppression blocks singleton recovery on both size and slot views.
+            s_29_1 = []
+            for k in range(1, 31):
+                s_29_1.extend(make_signal(k, slot=("VORB" if k <= 29 else "VBreak2"), qty=(5 if k <= 29 else 10),
+                                          slip=(1.0 if k <= 29 else 7.0)))
+            d_29_1 = tdp / "d_29_1.json"
+            d_29_1.write_text(json.dumps({"sessions": s_29_1}))
+            p_29_1 = build_execution_physics(d_29_1)
+            self.assertEqual(p_29_1["size_strata"]["1-5"]["entry_slip_ticks"]["n"], 0)
+            self.assertEqual(p_29_1["size_strata"]["6-19"]["entry_slip_ticks"]["n"], 0)
+            self.assertEqual(p_29_1["slot_strata"]["VORB"]["entry_slip_ticks"]["n"], 0)
+            self.assertEqual(p_29_1["slot_strata"]["VBreak2"]["entry_slip_ticks"]["n"], 0)
+
+            # 3. Missing-exit sparse contributor (10 VBreak2 signals, only 1 measured exit) suppresses exit slip!
+            s_sparse_x = []
+            for k in range(1, 31):
+                slot = "VORB" if k <= 20 else "VBreak2"
+                ex_s = 0.5 if (slot == "VORB" or k == 21) else None
+                s_sparse_x.extend(make_signal(k, slot=slot, exit_slip=ex_s))
+            d_sx = tdp / "d_sx.json"
+            d_sx.write_text(json.dumps({"sessions": s_sparse_x}))
+            p_sx = build_execution_physics(d_sx)
+            self.assertEqual(p_sx["slot_strata"]["VBreak2"]["exit_slip_ticks"]["n"], 0)
+            self.assertEqual(p_sx["slot_strata"]["VORB"]["exit_slip_ticks"]["n"], 0)
+
+            # 4. Out-of-range > 40 synchronized total excluded from 20-40; full-precision 50.00 vs 50.04 & 750ms clock gate.
+            s_clk = []
+            for k in range(1, 31):
+                if k == 1:
+                    s_clk.extend(make_signal(k, qty=30, add_sib=True, bound=50.0))   # 60 micros > 40, bound=50.00 OK
+                elif k == 2:
+                    s_clk.extend(make_signal(k, qty=5, bound=50.04))                 # 50.04 > 50.0 REJECTED
+                elif k == 3:
+                    s_clk.extend(make_signal(k, qty=5, bound=750.0))                 # 750.0 REJECTED
+                else:
+                    s_clk.extend(make_signal(k, qty=5, bound=25.0))                  # 27 trades OK
+            d_clk = tdp / "d_clk.json"
+            d_clk.write_text(json.dumps({"sessions": s_clk}))
+            p_clk = build_execution_physics(d_clk)
+            self.assertEqual(p_clk["size_strata"]["20-40"]["distinct_signals"], 0)
+            self.assertEqual(p_clk["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 28)
+
+            # 5. write_execution_physics rejects min_required=31 and replaces invalid legacy split-leg files.
+            with self.assertRaises(ValueError):
+                write_execution_physics(d_clk, tdp / "bad31.json", min_required=31)
+            legacy_out = tdp / "legacy_split.json"
+            legacy_doc = dict(p_clk)
+            legacy_doc["leg_slippage_ticks"] = {
+                "entry": p_clk["leg_slippage_ticks"]["entry"],
+                "stop": p_clk["leg_slippage_ticks"]["exit"],
+                "target": {"n": 0, "mean": None, "p50": None, "p95": None},
+                "timed": {"n": 0, "mean": None, "p50": None, "p95": None},
+            }
+            legacy_out.write_text(json.dumps(legacy_doc))
+            with self.assertRaises(ValueError):
+                read_execution_physics(legacy_out)
+            repaired = write_execution_physics(d_clk, legacy_out)
+            self.assertEqual(set(repaired["leg_slippage_ticks"].keys()), {"entry", "exit"})
+            _validate_execution_physics(read_execution_physics(legacy_out))
+
+            # 6. B6/B7/B8/B9: reader rejects diagnostic min_slot=1 file, sparse pooled exit suppressed,
+            #    inconsistent empty/non-empty metadata rejected, missing barCloseToFillMs drops BOTH fill latencies!
+            diag_29_1 = build_execution_physics(d_29_1, min_required=30, min_slot_required=1, min_bucket_required=1, batch_size=1)
+            diag_path = tdp / "diag_min1.json"
+            diag_path.write_text(json.dumps(diag_29_1))
+            with self.assertRaises(ValueError):
+                read_execution_physics(diag_path)
+
+            s_sparse_pool = []
+            for k in range(1, 31):
+                s_sparse_pool.extend(make_signal(
+                    k, slot="VORB", qty=5,
+                    exit_slip=(1.25 if k == 1 else None),
+                    bar_ms=(None if k == 2 else 520.0),
+                ))
+            d_sp = tdp / "d_sp.json"
+            d_sp.write_text(json.dumps({"sessions": s_sparse_pool}))
+            p_sp = build_execution_physics(d_sp)
+            self.assertEqual(p_sp["leg_slippage_ticks"]["exit"]["n"], 0)
+            self.assertEqual(p_sp["slot_strata"]["VORB"]["exit_slip_ticks"]["n"], 0)
+            self.assertEqual(p_sp["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 29)
+            self.assertEqual(p_sp["latency_ms"]["fill_latency"]["bar_close_to_fill"]["n"], 29)
+
+            bad_empty = json.loads(json.dumps(read_execution_physics(tdp / "nonexistent.json")))
+            bad_empty["slot_strata"]["VORB"]["entry_slip_ticks"] = {"n": 10, "mean": 1.0, "p50": 1.0, "p95": 1.0}
+            with self.assertRaises(ValueError):
+                _validate_execution_physics(bad_empty)
+            bad_gen = dict(p_sp)
+            bad_gen["generated_utc"] = {"nested": "bad"}
+            with self.assertRaises(ValueError):
+                _validate_execution_physics(bad_gen)
 
 
 if __name__ == "__main__":
