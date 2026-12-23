@@ -130,6 +130,25 @@ WATERFALL = {
     "exit_dispatch": ("Scheduled exit", "barToExit prep exitCall barLag".split()),
     "startup_prep": ("Startup", ["prep"]),
 }
+# Verified inclusive non-emitting production release ranges (none emit signal_eval/order_submit/fill_exec).
+# FastEval50K v31-v34 used the FastPass50K identity; FastEval50K begins at v35.
+NON_GRANULAR_VERSION_RANGES = {
+    "FastEval50K": (35, 49),
+    "FastFunded50K": (1, 10),
+    "FastEval50K_MFFU": (1, 3),
+    "FastFunded50K_MFFU": (1, 3),
+}
+
+
+def _is_verified_non_granular_build(bot, build):
+    rng = NON_GRANULAR_VERSION_RANGES.get(bot)
+    if rng is None or not isinstance(build, str):
+        return False
+    m = re.fullmatch(r"v([1-9]\d*)", build)
+    if not m:
+        return False
+    ver = int(m[1])
+    return rng[0] <= ver <= rng[1]
 
 
 def latency(rows):
@@ -480,6 +499,30 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
                 for r in db.execute(f"SELECT DISTINCT trading_date FROM {name}{where}", args)
             }
         )
+        cap_tables = ("trades", "sessions", "session_starts", "blocked_signals", "safety_events", "exec_timings")
+        observed_builds = set()
+        unattributed_non_legacy = False
+        for name in cap_tables:
+            tcols = {r[1] for r in db.execute(f"PRAGMA table_info({name})")}
+            if not {"bot", "build"} <= tcols:
+                continue
+            for r in db.execute(f"SELECT DISTINCT bot, build FROM {name}{where}", args):
+                if r[1] is not None:
+                    observed_builds.add((r[0], r[1]))
+            if "legacy" in tcols:
+                null_clause = f"{where} AND " if where else " WHERE "
+                if db.execute(
+                    f"SELECT 1 FROM {name}{null_clause}legacy=0 AND build IS NULL LIMIT 1", args
+                ).fetchone():
+                    unattributed_non_legacy = True
+        granular_events_logged = not (
+            counts["signal_evals"] == 0
+            and counts["order_submits"] == 0
+            and counts["fills"] == 0
+            and observed_builds
+            and not unattributed_non_legacy
+            and all(_is_verified_non_granular_build(b_bot, b_ver) for b_bot, b_ver in observed_builds)
+        )
         ops_cols = {r[1] for r in db.execute("PRAGMA table_info(ops_health)")}
         ops_select = ", ".join(
             [
@@ -601,6 +644,7 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
                 "win_rate_floor": floor,
             },
             "counts": counts,
+            "granular_events_logged": granular_events_logged,
             "execution": e,
             "performance": p,
             "drift": drift,
@@ -671,6 +715,18 @@ def waterfall(e):
 def markdown(data):
     data = schema.sanitize_obj(data)
     s, e, p, b, o = (data[k] for k in ("scope", "execution", "performance", "blocked", "ops"))
+    if data.get("granular_events_logged") is False:
+        granular_line = (
+            "Evaluations not logged by this build · "
+            "orders submitted not logged by this build · "
+            "fill executions not logged by this build"
+        )
+    else:
+        granular_line = (
+            f"Evaluations {data['counts']['signal_evals']} · "
+            f"orders submitted {data['counts']['order_submits']} · "
+            f"fill executions {data['counts']['fills']}"
+        )
     lines = [
         "# Trading telemetry",
         "",
@@ -678,7 +734,7 @@ def markdown(data):
         "",
         f"**Trades {p['trades']}** · blocked {b['total']} · checks {o['checks']} · trading days {p['trading_days']}",
         "",
-        f"Evaluations {data['counts']['signal_evals']} · orders submitted {data['counts']['order_submits']} · fill executions {data['counts']['fills']}",
+        granular_line,
         "",
         "## Execution quality",
         "",

@@ -277,10 +277,11 @@ def live_split(*groups):
     return steps
 
 
-def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
+def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False, *, numeric_ids=False, temp_brackets=False):
     """A v49 log of one trade that filled in parts, from its fills and cash in log order.
 
-    A closing fill belongs to the scheduled exit unless a fifth field numbers the entry fill whose target it is.
+    A closing fill belongs to the scheduled exit unless a fifth field names the entry fill whose bracket it is:
+    an int k for Profit target, or (k, "Stop loss") / (k, "Profit target").
     """
     c = c or profile()
     now = datetime.fromisoformat(day + "T15:06").replace(tzinfo=CT).astimezone(UTC)
@@ -301,6 +302,16 @@ def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
     last = max(i for i, step in enumerate(steps) if len(step) > 3)
     log = []
 
+    def stop_id(k):
+        return f"1000000{k + 1}" if numeric_ids else f"STOP{k}"
+
+    def target_id(k):
+        return f"2000000{k + 1}" if numeric_ids else f"TARGET{k}"
+
+    def temp_id(kind, k):
+        prefix = "a" if kind == "Stop loss" else "b"
+        return f"{prefix}{k:031x}"
+
     def note(clock, msg):
         log.append(f"{day} {clock} {msg}\n")
 
@@ -311,16 +322,17 @@ def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
             f"error NoError  OCO {oco} at {day}T{clock}",
         )
 
-    def bracket(clock, k, state, filled=0):
-        """Both legs of one entry fill. A filled target cancels its stop."""
+    def bracket(clock, k, state, filled=0, filled_leg="Profit target"):
+        """Both legs of one entry fill. A filled leg cancels its sibling."""
         _, _, qty, price = entries[k]
         terms = (price - side * 100, 0), (0, price + side * 300)
-        for oid, name, (stop, limit) in zip((f"STOP{k}", f"TARGET{k}"), ("Stop loss", "Profit target"), terms):
-            done = filled if name == "Profit target" else 0
+        for oid, name, (stop, limit) in zip((stop_id(k), target_id(k)), ("Stop loss", "Profit target"), terms):
+            done = filled if name == filled_leg else 0
             leg = "Filled" if done else state
             order(clock, oid, name, sig, leave, leg, abs(qty), done, stop, limit, f"EXE{k}")
 
-    entries, targets, closed, count, balance = {}, set(), 0, 0, Decimal(str(opening))
+    entries, closed_brackets, closed, count, balance = {}, set(), 0, 0, Decimal(str(opening))
+    entry_indices = [idx for idx, f in enumerate(fills) if f[2] * side > 0]
     numbers = iter(range(len(fills)))
     begin = fills[0][0][:9] + "000"
     note(begin, f"recovery marker installed for {sig}, entry cutoff CT {day}T10:30:00")
@@ -331,6 +343,7 @@ def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
     )
     note(begin, f"entry return {sig} ENTRY")
     order(begin, "ENTRY", sig, "", enter, "Filled", total, total)
+    retained_emitted = set()
     for i, step in enumerate(steps):
         clock, instant, amount = step[:3]
         if len(step) == 3:
@@ -347,9 +360,12 @@ def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
         if entering:
             entries[k] = step[:4]
         elif len(step) > 4:
-            oid, name = f"TARGET{step[4]}", "Profit target"
-            targets.add(step[4])
-            bracket(clock, step[4], "Cancelled", qty)
+            ref = step[4]
+            leg_k, leg_name = ref if isinstance(ref, tuple) else (ref, "Profit target")
+            oid = stop_id(leg_k) if leg_name == "Stop loss" else target_id(leg_k)
+            name = leg_name
+            closed_brackets.add(leg_k)
+            bracket(clock, leg_k, "Cancelled", qty, filled_leg=leg_name)
         elif not any(row[24:].startswith(fpx) for row in log):
             note(clock, f"{fpx} returned order EXIT")
             order(clock, "EXIT", fpx, sig, leave, "Filled", scheduled, scheduled)
@@ -359,7 +375,23 @@ def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
             f"signal {link} at {day}T{instant} commission {rate * qty:.15g}",
         )
         if entering:
-            bracket(clock, k, "Working")
+            if temp_brackets:
+                for leg_name in ("Stop loss", "Profit target"):
+                    note(clock, f"retaining account evidence {leg_name} {temp_id(leg_name, k)} Initialized filled 0")
+                    retained_emitted.add((leg_name, k))
+                # For multi-leg entries, emit interleaved waiting diagnostic on second entry's Stop loss
+                # AFTER first entry's final broker callbacks and BEFORE second entry's final callbacks.
+                if k == entry_indices[0]:
+                    bracket(clock, k, "Working")
+                else:
+                    note(
+                        clock,
+                        f"waiting: unresolved account evidence Stop loss {temp_id('Stop loss', k)} "
+                        "Initialized filled 0, reconcile order identity and executions",
+                    )
+                    bracket(clock, k, "Working")
+            else:
+                bracket(clock, k, "Working")
         else:
             closed += qty
             closer = name
@@ -373,7 +405,7 @@ def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
             "other exposure False: agree",
         )
         if i == last:
-            for other in entries.keys() - targets:
+            for other in entries.keys() - closed_brackets:
                 bracket(clock, other, "Cancelled")
             note(
                 clock,
@@ -964,6 +996,170 @@ class SplitFillTests(unittest.TestCase):
         ):
             with self.subTest(name):
                 self.assert_exposure(self.assert_settled(split_request(steps)), *exposure)
+
+    def test_spd087_split_fill_multi_bracket_group_resolution(self):
+        """Sanitized Dec 23 3+3 split entry with 4 bare 32-hex bracket notes, interleaved waiting diagnostic, and 2 stop exits."""
+        steps = [
+            ("09:00:00.300", "09:00:00.1000000", 3, 25000.0),
+            ("09:00:00.350", "09:00:00.3400000", -1.5),
+            ("09:00:00.400", "09:00:00.1000000", 3, 25000.0),
+            ("09:00:00.450", "09:00:00.4400000", -1.5),
+            ("09:19:00.200", "09:19:00.1000000", -3, 24900.0, (0, "Stop loss")),
+            ("09:19:00.250", "09:19:00.2400000", -1.5),
+            ("09:19:00.260", "09:19:00.2500000", -600.0),
+            ("09:19:00.300", "09:19:00.2000000", -3, 24900.0, (1, "Stop loss")),
+            ("09:19:00.350", "09:19:00.3400000", -1.5),
+            ("09:19:00.360", "09:19:00.3500000", -600.0),
+        ]
+        d = split_request(steps, day="2026-12-23", numeric_ids=True, temp_brackets=True)
+        # Verify internal aliases resolve all 4 bare temporary notes cleanly with 0 internal errors.
+        lines = d["log"].splitlines()
+        internal_errors, inv, res = [], {}, set()
+        aliases = replay.bracket_aliases(lines, internal_errors.append, inv, res)
+        self.assertEqual(internal_errors, [])
+        self.assertEqual(
+            aliases,
+            {
+                ("Stop loss", "a" + "0" * 31): "10000001",
+                ("Stop loss", "a" + "0" * 30 + "1"): "10000002",
+                ("Profit target", "b" + "0" * 31): "20000001",
+                ("Profit target", "b" + "0" * 30 + "1"): "20000002",
+            },
+        )
+        # End-to-end replay + Linux validate_state: exposure [6, 3], flat final state, fee 0.50, zero issues.
+        wire = self.assert_settled(d)
+        self.assertEqual([i["qty"] for i in wire["intervals"]], [6, 3])
+        self.assert_exposure(wire, (6, 1140.0), (3, 0.1))
+
+    def test_spd087_mixed_early_and_bare_and_negative_guards(self):
+        """Mixed early+bare group succeeds; every negative invariant fails closed with exact internal error."""
+        base_steps = [
+            ("09:00:00.300", "09:00:00.1000000", 3, 25000.0),
+            ("09:00:00.350", "09:00:00.3400000", -1.5),
+            ("09:00:00.400", "09:00:00.1000000", 3, 25000.5),
+            ("09:00:00.450", "09:00:00.4400000", -1.5),
+            ("09:19:00.200", "09:19:00.1000000", -3, 24900.0, (0, "Stop loss")),
+            ("09:19:00.250", "09:19:00.2400000", -1.5),
+            ("09:19:00.260", "09:19:00.2500000", -600.0),
+            ("09:19:00.300", "09:19:00.2000000", -3, 24900.5, (1, "Stop loss")),
+            ("09:19:00.350", "09:19:00.3400000", -1.5),
+            ("09:19:00.360", "09:19:00.3500000", -600.0),
+        ]
+        base_d = split_request(base_steps, day="2026-12-23", numeric_ids=True, temp_brackets=True)
+        sig = "FPL1_" + "1" * 32
+        t_s0 = "a" + "0" * 31
+        t_s1 = "a" + "0" * 30 + "1"
+
+        # 1. Mixed early callback on tempS0 + bare tempS1 resolves cleanly (Pass 1 assigns 10000001, Pass 2 assigns 10000002).
+        early_line = (
+            f"2026-12-23 09:00:00.300 order {t_s0} Stop loss ({sig}) Sell Submitted qty 3 filled 0 "
+            f"stop 24900 limit 0 error NoError  OCO EXE0 at 2026-12-23T09:00:00.300\n"
+        )
+        mixed_d = dict(base_d)
+        mixed_d["log"] = base_d["log"].replace(
+            f"retaining account evidence Stop loss {t_s0} Initialized filled 0\n",
+            f"retaining account evidence Stop loss {t_s0} Initialized filled 0\n{early_line}",
+            1,
+        )
+        errs, inv, res = [], {}, set()
+        aliases = replay.bracket_aliases(mixed_d["log"].splitlines(), errs.append, inv, res)
+        self.assertEqual(errs, [])
+        self.assertEqual((aliases[("Stop loss", t_s0)], aliases[("Stop loss", t_s1)]), ("10000001", "10000002"))
+        self.assert_settled(mixed_d)
+
+        def check_failure(mutated_log, expected_err):
+            errs_neg, inv_neg, res_neg = [], {}, set()
+            replay.bracket_aliases(mutated_log.splitlines(), errs_neg.append, inv_neg, res_neg)
+            self.assertIn(expected_err, errs_neg, f"expected {expected_err!r} in {errs_neg!r}")
+            wire_neg = replay.replay(dict(base_d, log=mutated_log))
+            self.assertTrue(wire_neg["issues"], f"public replay unexpectedly clean for {expected_err}")
+
+        # 2. Too many providers (extra third numeric Stop loss callback) -> ambiguous bracket provider.
+        extra_stop = (
+            f"2026-12-23 09:00:00.400 order 10000009 Stop loss ({sig}) Sell Working qty 3 filled 0 "
+            f"stop 24900 limit 0 error NoError  OCO EXE0 at 2026-12-23T09:00:00.400\n"
+        )
+        check_failure(
+            base_d["log"].replace(
+                "2026-12-23 09:00:00.400 order 10000002 Stop loss",
+                f"{extra_stop}2026-12-23 09:00:00.400 order 10000002 Stop loss",
+                1,
+            ),
+            "ambiguous bracket provider",
+        )
+
+        # 3. Too few providers (add third bare Stop loss temp note) -> missing bracket provider.
+        t_s2 = "a" + "0" * 30 + "2"
+        check_failure(
+            base_d["log"].replace(
+                f"retaining account evidence Stop loss {t_s1} Initialized filled 0\n",
+                f"retaining account evidence Stop loss {t_s1} Initialized filled 0\n"
+                f"2026-12-23 09:00:00.400 retaining account evidence Stop loss {t_s2} Initialized filled 0\n",
+                1,
+            ),
+            "missing bracket provider",
+        )
+
+        # 4. Incompatible provider state (Initialized on final 10000002) -> bracket provider state.
+        check_failure(
+            base_d["log"].replace("order 10000002 Stop loss (" + sig + ") Sell Working", "order 10000002 Stop loss (" + sig + ") Sell Initialized", 1),
+            "bracket provider state",
+        )
+
+        # 5. Filled before switch (first callback on 10000002 already Filled) -> bracket filled before switch.
+        check_failure(
+            base_d["log"].replace("order 10000002 Stop loss (" + sig + ") Sell Working qty 3 filled 0", "order 10000002 Stop loss (" + sig + ") Sell Filled qty 3 filled 3", 1),
+            "bracket filled before switch",
+        )
+
+        # 6. Invalid terms / quantity / parent / OCO on one of the two finals.
+        check_failure(
+            base_d["log"].replace("order 10000002 Stop loss (" + sig + ") Sell Working qty 3 filled 0 stop 24900.5", "order 10000002 Stop loss (" + sig + ") Sell Working qty 3 filled 0 stop 24899.0", 1),
+            "bracket terms",
+        )
+        check_failure(
+            base_d["log"].replace("order 10000002 Stop loss (" + sig + ") Sell Working qty 3 filled 0", "order 10000002 Stop loss (" + sig + ") Sell Working qty 2 filled 0", 1),
+            "bracket quantity",
+        )
+        check_failure(
+            base_d["log"].replace("order 10000002 Stop loss (" + sig + ") Sell Working", "order 10000002 Stop loss (WRONG_SIG) Sell Working", 1),
+            "bracket parent",
+        )
+        check_failure(
+            base_d["log"].replace("order 10000002 Stop loss (" + sig + ") Sell Working qty 3 filled 0 stop 24900.5 limit 0 error NoError  OCO EXE1", "order 10000002 Stop loss (" + sig + ") Sell Working qty 3 filled 0 stop 24900.5 limit 0 error NoError  OCO EXE9", 1),
+            "bracket OCO",
+        )
+
+        # 7. Late bare temp mention after BOTH finals -> temporary bracket after final.
+        late_wait = (
+            f"2026-12-23 09:00:00.400 waiting: unresolved account evidence Stop loss {t_s1} "
+            "Initialized filled 0, reconcile order identity and executions\n"
+        )
+        check_failure(
+            base_d["log"].replace("order 10000002 Stop loss (" + sig + ") Sell Working qty 3 filled 0 stop 24900.5 limit 0 error NoError  OCO EXE1 at 2026-12-23T09:00:00.400\n",
+                                  "order 10000002 Stop loss (" + sig + ") Sell Working qty 3 filled 0 stop 24900.5 limit 0 error NoError  OCO EXE1 at 2026-12-23T09:00:00.400\n" + late_wait, 1),
+            "temporary bracket after final",
+        )
+
+        # 8. Competing Pass 1 + bare assignment: early temp claims 10000001 and 10000002 while bare temp still needs a final.
+        early_line2 = (
+            f"2026-12-23 09:00:00.400 order {t_s1} Stop loss ({sig}) Sell Submitted qty 3 filled 0 "
+            f"stop 24900.5 limit 0 error NoError  OCO EXE1 at 2026-12-23T09:00:00.400\n"
+        )
+        t_s_extra = "a" + "0" * 30 + "9"
+        competing_log = mixed_d["log"].replace(
+            f"retaining account evidence Stop loss {t_s1} Initialized filled 0\n",
+            f"retaining account evidence Stop loss {t_s1} Initialized filled 0\n{early_line2}"
+            f"2026-12-23 09:00:00.300 retaining account evidence Stop loss {t_s_extra} Initialized filled 0\n",
+            1,
+        )
+        check_failure(competing_log, "competing temporary bracket IDs")
+
+        # 9. One early assignment consumes the sole later provider while two bare temps remain -> temporary bracket after final.
+        one_later_log = "\n".join(
+            ln for ln in competing_log.replace(early_line2, "", 1).splitlines() if "10000002" not in ln
+        ) + "\n"
+        check_failure(one_later_log, "temporary bracket after final")
 
     def test_tampered_split_cash(self):
         for name, groups in {

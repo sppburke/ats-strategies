@@ -127,6 +127,9 @@ BANNER = re.compile(r"(Fast(?:Eval|Funded)50K(?:_MFFU)?) (v\d+), module ")
 BROKER_ORDER_STATES = frozenset(
     ("Submitted", "Accepted", "Working", "PartFilled", "Filled", "CancelSubmitted", "Cancelled", "Rejected")
 )
+POST_CLOSE_CANCEL_STATES = frozenset(("CancelPending", "CancelSubmitted", "Cancelled"))
+POST_CLOSE_WINDOW_100NS = 5 * 10_000_000
+POST_CLOSE_SKEW_100NS = 2 * 10_000_000
 MAX_CLOCK_OFFSET_BOUND_MS = 50.0
 CLOCK_PRECISION_MS = 1.0
 EXTRA = {
@@ -871,8 +874,16 @@ _PLAIN_SLOTS = {"night": "Night", "open": "VORB", "midday": "VBreak2", "drill": 
 
 def record_order_clock_evidence(raw, oid, oname, osig, ostate, at, seen_ticks):
     """Record causal clock-offset inequalities from one strategy order callback (100-ns precision)."""
-    if raw.get("day") is not None or (oname != raw["signal"] and osig != raw["signal"]):
+    if oname != raw["signal"] and osig != raw["signal"]:
         return
+    if raw.get("day") is not None:
+        closed_ticks = raw.get("closed_ticks")
+        if (
+            ostate not in POST_CLOSE_CANCEL_STATES
+            or closed_ticks is None
+            or not (0 <= seen_ticks - closed_ticks < POST_CLOSE_WINDOW_100NS)
+        ):
+            return
     if ostate == "Initialized":
         raw["order_init"].setdefault(oid, seen_ticks)
     elif ostate == "CancelPending":
@@ -908,7 +919,7 @@ def record_fill_clock_evidence(raw, name, at, seen_ticks):
     return b_dt, b_ticks
 
 
-def extract_fill_latencies(lines, *, context=None):
+def extract_fill_latencies(lines, *, context=None, read_ticks=None, pending=None):
     """Extract durable fill_latency exec_timing events from plain strategy log lines (non-circular owner)."""
     ctx = dict(context or {})
     bot = ctx.get("bot")
@@ -916,31 +927,35 @@ def extract_fill_latencies(lines, *, context=None):
     raw = None
     out = []
 
+    def is_eligible(rec):
+        if not (rec and rec["entries"] and rec["exits"] and rec["day"]):
+            return False
+        held = sum(q for _, _, _, q in rec["entries"])
+        return bool(held and held == sum(q for _, _, q in rec["exits"]))
+
     def finish():
         nonlocal raw
         try:
-            if raw and raw["entries"] and raw["exits"] and raw["day"]:
-                held = sum(q for _, _, _, q in raw["entries"])
-                if held and held == sum(q for _, _, q in raw["exits"]):
-                    first_ticks, first_raw, first_dt, _ = min(raw["entries"], key=lambda item: item[0])
-                    sub_ms = round(delta_ms_100ns(first_ticks, raw["submitted_ticks"]))
-                    adj_lo, adj_hi, _ = compute_clock_bounds(raw["lowers"], raw["uppers"])
-                    ev = {
-                        **ctx,
-                        "event": "exec_timing",
-                        "kind": "fill_latency",
-                        "ts": timestamp(first_raw, local=True),
-                        "tradingDate": ctx.get("tradingDate") or raw["day"],
-                        "bot": ctx.get("bot") or raw["bot"],
-                        "build": ctx.get("build") or raw["build"],
-                        "slot": raw["slot"],
-                        "entrySignal": raw["signal"].split("_")[0],
-                        "submitToFillMs": float(sub_ms),
-                    }
-                    if adj_lo is not None and adj_hi is not None:
-                        ev["clockOffsetMinMs"] = float(adj_lo)
-                        ev["clockOffsetMaxMs"] = float(adj_hi)
-                    out.append(validate(ev))
+            if is_eligible(raw):
+                first_ticks, first_raw, first_dt, _ = min(raw["entries"], key=lambda item: item[0])
+                sub_ms = round(delta_ms_100ns(first_ticks, raw["submitted_ticks"]))
+                adj_lo, adj_hi, _ = compute_clock_bounds(raw["lowers"], raw["uppers"])
+                ev = {
+                    **ctx,
+                    "event": "exec_timing",
+                    "kind": "fill_latency",
+                    "ts": timestamp(first_raw, local=True),
+                    "tradingDate": ctx.get("tradingDate") or raw["day"],
+                    "bot": ctx.get("bot") or raw["bot"],
+                    "build": ctx.get("build") or raw["build"],
+                    "slot": raw["slot"],
+                    "entrySignal": raw["signal"].split("_")[0],
+                    "submitToFillMs": float(sub_ms),
+                }
+                if adj_lo is not None and adj_hi is not None:
+                    ev["clockOffsetMinMs"] = float(adj_lo)
+                    ev["clockOffsetMaxMs"] = float(adj_hi)
+                out.append(validate(ev))
         except (ValueError, TypeError, KeyError):
             pass
         raw = None
@@ -953,6 +968,12 @@ def extract_fill_latencies(lines, *, context=None):
             seen_dt, seen_ticks = parse_log_ts_100ns(f"{head[1]}T{head[2]}")
         except ValueError:
             continue
+        if (
+            raw is not None
+            and raw["closed_ticks"] is not None
+            and seen_ticks - raw["closed_ticks"] >= POST_CLOSE_WINDOW_100NS
+        ):
+            finish()
         text = head[3]
         if text.startswith("session close enabled="):
             finish()
@@ -973,6 +994,7 @@ def extract_fill_latencies(lines, *, context=None):
                 "exits": [],
                 "ids": set(),
                 "day": None,
+                "closed_ticks": None,
                 "uppers": [],
                 "lowers": [],
                 "order_init": {},
@@ -1006,9 +1028,17 @@ def extract_fill_latencies(lines, *, context=None):
                 raw["exits"].append((b_ticks, b_dt, int(qty)))
         elif m := _PLAIN_CLOSED.match(text):
             raw["day"] = m[1]
-            if raw["entries"] and raw["exits"] and sum(q for _, _, _, q in raw["entries"]) == sum(q for _, _, q in raw["exits"]):
-                finish()
-    finish()
+            raw["closed_ticks"] = seen_ticks
+    if (
+        is_eligible(raw)
+        and raw["closed_ticks"] is not None
+        and read_ticks is not None
+        and -POST_CLOSE_SKEW_100NS <= (read_ticks - raw["closed_ticks"]) < POST_CLOSE_WINDOW_100NS
+    ):
+        if pending is not None:
+            pending.append(raw["signal"])
+    else:
+        finish()
     return out
 
 

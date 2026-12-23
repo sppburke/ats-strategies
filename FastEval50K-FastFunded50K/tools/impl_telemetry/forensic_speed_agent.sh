@@ -135,7 +135,7 @@ drift = state / "drift_latest.json"
 if drift.exists():
     try:
         doc = json.loads(drift.read_text(errors="ignore"))
-        safe_sessions = [{k: v for k, v in s.items() if k != "start"} for s in doc.get("sessions", [])]
+        safe_sessions = [{k: v for k, v in s.items() if k not in ("start", "session_eod")} for s in doc.get("sessions", [])]
         safe_doc = {
             "scope": doc.get("scope"),
             "bars": doc.get("bars"),

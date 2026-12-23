@@ -335,6 +335,7 @@ def bracket_aliases(lines, issue, inventory, reserved):
             observations.setdefault(token, []).append((scope, pos, note, wait, event))
 
     aliases = {}
+    grouped = {}
     for temp, (owner, name, start) in notes.items():
         if temp in reserved:
             issue("temporary ID conflicts with terminal order")
@@ -375,20 +376,23 @@ def bracket_aliases(lines, issue, inventory, reserved):
                 issue("temporary bracket state")
                 break
         else:
+            grouped.setdefault((owner, name), []).append((temp, start, mentions[0][1], mentions[-1][1], early))
+
+    for (owner, name), items in grouped.items():
+        submit = submissions[owner]
+        lots = executions.get(owner, {})
+        cbs = callbacks.get((owner, name), {})
+        early_items = [item for item in items if item[4]]
+        bare_items = [item for item in items if not item[4]]
+
+        # Pass 1: resolve temporary IDs carrying early callbacks individually using distinguishing terms.
+        for temp, _start, first_mention, last_mention, early in early_items:
             final = bracket_provider(
-                name,
-                submissions[owner],
-                executions.get(owner, {}),
-                callbacks.get((owner, name), {}),
-                inventory,
-                early,
-                first_seen,
-                mentions[0][1],
-                issue,
+                name, submit, lots, cbs, inventory, early, first_seen, first_mention, issue
             )
             if not final:
                 continue
-            if first_seen[final] <= mentions[-1][1]:
+            if first_seen[final] <= last_mention:
                 issue("temporary bracket after final")
             elif final in filled_early:
                 issue("bracket filled before switch")
@@ -398,6 +402,66 @@ def bracket_aliases(lines, issue, inventory, reserved):
                 issue("competing temporary bracket IDs")
             else:
                 aliases[name, temp] = final
+
+        # Pass 2: resolve bare temporary IDs (no early callbacks) by exact cardinality, full validation, and sorted order.
+        if not bare_items:
+            continue
+        assigned = set(aliases.values())
+        all_candidates = _bracket_candidates(name, lots, cbs, inventory)
+        if len(bare_items) == 1:
+            temp, _start, first_mention, last_mention, _ = bare_items[0]
+            all_later = {oid for oid in all_candidates if first_seen.get(oid, first_mention + 1) > first_mention}
+            unmatched_later = all_later - assigned
+            if all_candidates and not all_later:
+                issue("temporary bracket after final")
+            elif not unmatched_later and all_later:
+                issue("competing temporary bracket IDs")
+            elif len(unmatched_later) > 1:
+                issue("ambiguous bracket provider")
+            elif not unmatched_later:
+                issue("missing bracket provider")
+            else:
+                (final,) = unmatched_later
+                if _validate_bracket_provider(
+                    final, name, submit, lots, cbs, inventory, [], first_seen, last_mention,
+                    filled_early, incompatible, assigned, issue,
+                ):
+                    aliases[name, temp] = final
+            continue
+
+        min_start = min(item[2] for item in bare_items)
+        all_later = {oid for oid in all_candidates if first_seen.get(oid, min_start + 1) > min_start}
+        unmatched_later = all_later - assigned
+        if len(unmatched_later) < len(bare_items) and len(all_later) >= len(bare_items):
+            issue("competing temporary bracket IDs")
+            continue
+        if not unmatched_later:
+            issue("temporary bracket after final" if all_candidates else "missing bracket provider")
+            continue
+        if len(unmatched_later) > len(bare_items):
+            issue("ambiguous bracket provider")
+            continue
+        if len(unmatched_later) < len(bare_items):
+            issue("missing bracket provider")
+            continue
+
+        sorted_finals = sorted(unmatched_later, key=lambda oid: (first_seen.get(oid, -1), oid))
+        group_valid = True
+        for final in sorted_finals:
+            if not _validate_bracket_provider(
+                final, name, submit, lots, cbs, inventory, [], first_seen, None,
+                filled_early, incompatible, assigned, issue,
+            ):
+                group_valid = False
+                break
+        if not group_valid:
+            continue
+        sorted_bare = sorted(bare_items, key=lambda item: (item[3], item[1], item[0]))
+        if any(first_seen[final] <= item[3] for item, final in zip(sorted_bare, sorted_finals)):
+            issue("temporary bracket after final")
+            continue
+        for item, final in zip(sorted_bare, sorted_finals):
+            aliases[name, item[0]] = final
     return aliases
 
 
@@ -423,11 +487,59 @@ def bracket_mismatch(event, submit, group, lots):
         return "bracket terms"
 
 
-def bracket_provider(name, submit, lots, callbacks, inventory, early, first_seen, start, issue):
-    """A bare retained note carries no terms. Never assign it by callback order."""
-    # Include even an extra callback absent from inventory or a leg missing its callback.
+def _bracket_candidates(name, lots, callbacks, inventory):
+    """Include even an extra callback absent from inventory or a leg missing its callback."""
     candidates = {oid for oid in callbacks if re.fullmatch(r"[0-9]+", oid)}
     candidates.update(oid for oid, (label, group) in inventory.items() if label == name and group in lots)
+    return candidates
+
+
+def _validate_bracket_provider(
+    final, name, submit, lots, callbacks, inventory, early, first_seen, last_mention,
+    filled_early, incompatible, assigned, issue,
+):
+    """Validate one final broker provider order against all ownership, state, OCO, and term invariants."""
+    if (
+        not re.fullmatch(r"[0-9]{1,31}", final)
+        or final not in callbacks
+        or final not in inventory
+        or inventory[final][0] != name
+    ):
+        issue("missing bracket provider")
+        return False
+    first = callbacks[final]
+    if first.filled or first.status in ("Filled", "PartFilled", "Cancelled", "Rejected"):
+        issue("bracket filled before switch")
+        return False
+    if first.status not in PROVIDER_STATES:
+        issue("bracket provider state")
+        return False
+    if not first.oco or first.oco != inventory[final][1]:
+        issue("bracket OCO")
+        return False
+    for observation in early + [first]:
+        problem = bracket_mismatch(observation, submit, inventory[final][1], lots)
+        if problem:
+            issue(problem)
+            return False
+    if last_mention is not None and first_seen[final] <= last_mention:
+        issue("temporary bracket after final")
+        return False
+    if final in filled_early:
+        issue("bracket filled before switch")
+        return False
+    if final in incompatible:
+        issue("bracket provider state")
+        return False
+    if assigned is not None and final in assigned:
+        issue("competing temporary bracket IDs")
+        return False
+    return True
+
+
+def bracket_provider(name, submit, lots, callbacks, inventory, early, first_seen, start, issue):
+    """A bare retained note carries no terms. Never assign it by callback order."""
+    candidates = _bracket_candidates(name, lots, callbacks, inventory)
     later = {oid for oid in candidates if first_seen.get(oid, start + 1) > start}
     if candidates and not later:
         issue("temporary bracket after final")
@@ -447,29 +559,10 @@ def bracket_provider(name, submit, lots, callbacks, inventory, early, first_seen
         issue("missing bracket provider")
         return
     (final,) = later
-    if (
-        not re.fullmatch(r"[0-9]{1,31}", final)
-        or final not in callbacks
-        or final not in inventory
-        or inventory[final][0] != name
+    if not _validate_bracket_provider(
+        final, name, submit, lots, callbacks, inventory, early, first_seen, None, (), (), None, issue
     ):
-        issue("missing bracket provider")
         return
-    first = callbacks[final]
-    if first.filled or first.status in ("Filled", "PartFilled", "Cancelled", "Rejected"):
-        issue("bracket filled before switch")
-        return
-    if first.status not in PROVIDER_STATES:
-        issue("bracket provider state")
-        return
-    if not first.oco or first.oco != inventory[final][1]:
-        issue("bracket OCO")
-        return
-    for observation in early + [first]:
-        problem = bracket_mismatch(observation, submit, inventory[final][1], lots)
-        if problem:
-            issue(problem)
-            return
     return final
 
 

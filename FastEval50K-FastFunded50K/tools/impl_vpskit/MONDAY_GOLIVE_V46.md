@@ -40,6 +40,7 @@ Follow **Steps 1–14** of [SATURDAY_RUN.md](SATURDAY_RUN.md) with these exact e
    - Disable Windows Update auto-reboots during Sun `17:00` – Fri `16:00 CT` and disable idle sleep/logoff on RDP disconnect.
 3. **Install NinjaTrader Desktop `8.1.9.1`:**
    - Configure `Tools > Settings` **before loading bars**: Time zone = **US Central**, Merge policy = **`MergeBackAdjusted`**, On connection loss = **`Recalculate`**, Order Confirmation = **`ON`** (`"Don't show again"` unchecked). Restart NinjaTrader.
+   - **Maintenance-break `Strategies` settings audit (`SPD-086`, Mon Dec 28 `16:00–16:50 CT` break, strategy disabled & verified flat):** Record actual observed values on `chi1` (separating requirements from observed demo/host values; no setting changes without demo authorization): `On connection loss` (expected `Recalculate`), `Disconnect delay` (expected `10 s`), `Restart attempts` and retry interval (observed `4` within `5 min` on demo), `Cancel entry orders when a strategy is disabled` (record observed), and `Cancel exit orders when a strategy is disabled` (expected `OFF`).
    - Sign into **Tradovate web first**, complete CME subscriber agreements, locate out-of-band `Cancel All` / `Flatten`.
    - Connect **ONLY** the Lucid/Tradovate account in NinjaTrader (`0` rows, `0` test orders, never connect plain-numeric or `Sim101`).
    - Open temporary `MNQ 03-27` 1-min chart (`Days = 300`, `<Use instrument settings>`, `Break at EOD = True`), confirm ~300 days loaded and `CME US Index Futures ETH`, then close the chart.

@@ -224,8 +224,11 @@ def consume_log(stream, size, previous, context, accept, result):
         if not raw or len(raw) > MAX_LINE:
             raise ValueError("invalid line size")
         line_decoded = raw.decode("utf-8-sig", "replace").strip()
-        if not raw.endswith(b"\n") and "cash confirmed" in line_decoded.lower():
-            # Unterminated cash confirmation at EOF: wait for the trailing newline before parsing.
+        if not raw.endswith(b"\n") and (
+            "cash confirmed" in line_decoded.lower()
+            or any(tok in line_decoded for tok in (" order ", " execution ", " closed ", " submitting "))
+        ):
+            # Unterminated cash confirmation or trade/order timing line at EOF: wait for the trailing newline before parsing.
             stream.seek(line_start)
             break
         if "live path prepared" in line_decoded and not schema.stamp(line_decoded):
@@ -305,14 +308,18 @@ def ingest_file(db, path, mode, context, result):
             (path_hash, context_hash),
         ).fetchone()
         checkpoint_offset = size
+        held_back = []
         if mode == "strategy":
+            read_ticks = info.st_mtime_ns // 100
             checkpoint_offset, content_hash, advanced = consume_log(
                 stream, size, previous, context, accept, result
             )
             if advanced and checkpoint_offset > 0:
                 stream.seek(0)
                 text_lines = stream.read(checkpoint_offset).decode("utf-8-sig", "replace").splitlines()
-                for fl_event in schema.extract_fill_latencies(text_lines, context=context):
+                for fl_event in schema.extract_fill_latencies(
+                    text_lines, context=context, read_ticks=read_ticks, pending=held_back
+                ):
                     accept(fl_event)
         else:
             if size > MAX_JSON:
@@ -330,7 +337,7 @@ def ingest_file(db, path, mode, context, result):
                 accept(event)
             if not added + duplicates:
                 raise ValueError("empty snapshot")
-        if before == result["rejected"]:
+        if before == result["rejected"] and not held_back:
             store.checkpoint(db, path_hash, checkpoint_offset, content_hash, context_hash)
     result["inserted"] += added
     result["duplicates"] += duplicates

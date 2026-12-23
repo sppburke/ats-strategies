@@ -485,16 +485,74 @@ def close_trade(raw, day, label):
     }  # fmt: skip
 
 
+def _reconcile_clock_bounds(observations, *, trade_build=None):
+    """Order-independent reconciliation of same-fill clock intervals with affirmative build provenance.
+
+    Returns (lo, hi, bound):
+      - Any half-null, non-finite, reversed, or mutually exclusive interval suppresses the bound to (None, None, None).
+      - When affirmative compatible build observations exist (obs_build == trade_build, non-null), returns their
+        intersection and bound so bannerless observations can never certify or tighten published fill_latency.
+      - When only bannerless/unattributed observations exist, preserves private (lo, hi) diagnostics and returns
+        bound=None so both drift_audit and research-harness tbbo exclude unattributed fill_latency from publication.
+    """
+    all_lo, all_hi = [], []
+    proven_lo, proven_hi = [], []
+    contradicted = False
+    for lo, hi, obs_build in observations:
+        if lo is None and hi is None:
+            continue
+        if (
+            lo is None
+            or hi is None
+            or isinstance(lo, bool)
+            or isinstance(hi, bool)
+            or not (math.isfinite(float(lo)) and math.isfinite(float(hi)))
+        ):
+            contradicted = True
+            continue
+        flo, fhi = float(lo), float(hi)
+        if flo > fhi:
+            contradicted = True
+            continue
+        all_lo.append(flo)
+        all_hi.append(fhi)
+        if obs_build is not None and trade_build is not None and obs_build == trade_build:
+            proven_lo.append(flo)
+            proven_hi.append(fhi)
+    if contradicted or not all_lo:
+        return None, None, None
+    eff_lo, eff_hi = max(all_lo), min(all_hi)
+    if eff_lo > eff_hi:
+        return None, None, None
+    if proven_lo:
+        p_lo, p_hi = max(proven_lo), min(proven_hi)
+        if p_lo > p_hi:
+            return None, None, None
+        return p_lo, p_hi, max(abs(p_lo), abs(p_hi))
+    return eff_lo, eff_hi, None
+
+
 def read_log(path, firm, alias, bot=None, *, is_archive=False):
     """Runs with their settings, session balances and finished trades of one plain-text strategy log."""
     runs, sessions, trades, seen = [], {}, [], None
     holds, settled, stops = [], [], []
     build, session, raw = None, None, None
     source_str = str(Path(path).absolute())
+    read_ticks = None
 
-    def finish():
+    def finish(at_eof=False):
         nonlocal raw
         if raw and raw["day"]:
+            if at_eof and raw.get("closed_ticks") is not None and not raw.get("clock_final"):
+                provisional = is_archive or (
+                    read_ticks is not None
+                    and -schema.POST_CLOSE_SKEW_100NS
+                    <= (read_ticks - raw["closed_ticks"])
+                    < schema.POST_CLOSE_WINDOW_100NS
+                )
+                if provisional:
+                    raw["lowers"] = []
+                    raw["uppers"] = []
             label = {"firm": firm, "alias": alias, "bot": bot, "build": build}
             trade = close_trade(raw, raw["day"], label)
             if trade:
@@ -502,19 +560,28 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
         raw = None
 
     with open_source(path) as stream:
-        written = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, timezone.utc)
+        st = os.fstat(stream.fileno())
+        written = datetime.fromtimestamp(st.st_mtime, timezone.utc)
+        read_ticks = st.st_mtime_ns // 100
         for line in stream:
             head = _LINE.match(line.decode("utf-8", "replace").rstrip())
             if not head:
                 continue
             text = head[3]
             seen, seen_ticks = schema.parse_log_ts_100ns(f"{head[1]}T{head[2]}")
+            if (
+                raw is not None
+                and raw["closed_ticks"] is not None
+                and seen_ticks - raw["closed_ticks"] >= schema.POST_CLOSE_WINDOW_100NS
+            ):
+                raw["clock_final"] = True
             if text.startswith(_HELD):
                 holds.append(seen)
             elif _SETTLED.search(text):
                 settled.append(seen)
             if text.startswith("session close enabled="):
                 finish()
+                build = None
                 runs.append(
                     {
                         "from": seen,
@@ -558,6 +625,7 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
                            before=numbers[2], room=numbers[4], submitted=seen, submitted_ticks=seen_ticks,
                            entries=[], entry_ticks=[], exits=[], brackets={}, ids=set(),
                            gross=None, modeled=None, cash=None, reason=None, day=None,
+                           closed_ticks=None, clock_final=False,
                            yardstick=session and session["yardstick"],
                            uppers=[], lowers=[], order_init={}, order_cancel_req={},
                            first_entry_fill_seen=None, exit_sched_seen=None)  # fmt: skip
@@ -596,9 +664,10 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
                 raw["gross"], raw["modeled"] = float(m[3]), float(m[4])
             elif (m := _CLOSED.match(text)) and raw["gross"] is not None:
                 raw["day"] = m[1]
+                raw["closed_ticks"] = seen_ticks
             elif (m := _CASH.match(text)) and raw["exits"] and seen <= max(raw["exits"])[0] + SETTLE:
                 raw["cash"] = float(m[1])
-        finish()
+        finish(at_eof=True)
     for r in runs:
         r["log_end"] = seen
     return {
@@ -711,9 +780,12 @@ class Evidence:
     def __init__(self, db, extra=()):
         self.trades, self.incomplete, self.unread = [], 0, 0
         self.runs, self.starts = defaultdict(list), defaultdict(dict)
+        self.structured_starts = defaultdict(list)
         self.blocked, self.safety, self.eod = defaultdict(list), defaultdict(list), {}
         self.yards, self.seen, self.sessions = defaultdict(list), {}, {}
         self.holds, self.settled, self.stops = defaultdict(list), defaultdict(list), defaultdict(list)
+        self.plain_holds = defaultdict(list)
+        self.hold_events = defaultdict(list)
         self.fleet_caps = defaultdict(list)
         self.fleet_untrusted = set()
         self.fill_latencies = defaultdict(list)
@@ -732,6 +804,7 @@ class Evidence:
             self._load_fleet_caps(db)
             self._load_exec_timings(db)
         archive_root = (store.state_dir() / "snapshots" / "archive").absolute()
+        log_trades = []
         for path, firm, alias, bot, rebuild in logs(extra):
             is_archive = path.parent.absolute() == archive_root
             try:
@@ -745,6 +818,7 @@ class Evidence:
                 self._saw(who, log["seen"])
             self.runs[who] += log["runs"]
             self.holds[who] += log["holds"]
+            self.plain_holds[who] += log["holds"]
             self.settled[who] += log["settled"]
             self.stops[who] += log.get("stops", ())
             for day, start in log["sessions"].items():
@@ -753,7 +827,14 @@ class Evidence:
                 if start["yardstick"]:
                     self.yards[day, *who].append(start["yardstick"])
             for trade in log["trades"]:
-                self._trade(trade, rebuild)
+                log_trades.append((trade, rebuild))
+        # Establish trade-creating logs before enrichment-only logs (archives) so pathname order never drops clock evidence.
+        for trade, rebuild in log_trades:
+            if rebuild:
+                self._trade(trade, True)
+        for trade, rebuild in log_trades:
+            if not rebuild:
+                self._trade(trade, False)
         for who, runs in self.runs.items():
             # Deduplicate overlapping archived/active runs before bounding cross-log open runs.
             dedup = {}
@@ -870,44 +951,51 @@ class Evidence:
     def _attach_persisted_timings(self):
         for t in self.trades:
             day = date.fromisoformat(t["tradingDate"])
-            if t.get("submitToFillMs") is None:
-                cands = self.fill_latencies.get((t["tradingDate"], t["alias"], t["bot"], t["slot"]), ())
-                matched_fl = []
-                for fl in cands:
-                    if t.get("entrySignal") and fl["entrySignal"] and t["entrySignal"] != fl["entrySignal"]:
+            cands = self.fill_latencies.get((t["tradingDate"], t["alias"], t["bot"], t["slot"]), ())
+            groups = defaultdict(list)
+            for fl in cands:
+                if t.get("entrySignal") and fl["entrySignal"] and t["entrySignal"] != fl["entrySignal"]:
+                    continue
+                if t.get("build") and fl["build"] and t["build"] != fl["build"]:
+                    continue
+                fl_bar = minute_of(fl["ts"], day)
+                if t.get("entryBar") is not None and abs(fl_bar - t["entryBar"]) > 1:
+                    continue
+                if t.get("submitToFillMs") is not None:
+                    if fl["submitToFillMs"] != t["submitToFillMs"]:
                         continue
-                    if t.get("build") and fl["build"] and t["build"] != fl["build"]:
+                    if t.get("entryTicks") is not None and fl["ts_ticks"] != t["entryTicks"]:
                         continue
-                    fl_bar = minute_of(fl["ts"], day)
-                    if t.get("entryBar") is not None and abs(fl_bar - t["entryBar"]) > 1:
+                    if t.get("entryTicks") is None and t.get("exactEntryTime") and t.get("entry") is not None and fl["ts"] != t["entry"]:
                         continue
-                    matched_fl.append((fl, fl_bar))
-                if len(matched_fl) > 1:
-                    # Reconcile duplicate revisions of the same fill, preserving the most conservative (widest) bound.
-                    dedup_fl = {}
-                    for fl, fl_bar in matched_fl:
-                        k = (fl["ts"], fl["entrySignal"], fl["submitToFillMs"])
-                        prev_item = dedup_fl.get(k)
-                        if prev_item is None:
-                            dedup_fl[k] = (fl, fl_bar)
-                        else:
-                            pb = prev_item[0].get("clockOffsetBoundMs")
-                            cb = fl.get("clockOffsetBoundMs")
-                            if pb is not None and (cb is None or cb > pb):
-                                dedup_fl[k] = (fl, fl_bar)
-                    matched_fl = list(dedup_fl.values())
-                if len(matched_fl) == 1:
-                    fl, fl_bar = matched_fl[0]
-                    t["entry"] = fl["ts"]
-                    t["entryTicks"] = fl.get("ts_ticks")
+                groups[(fl["ts_ticks"], fl["entrySignal"], fl["submitToFillMs"])].append((fl, fl_bar))
+            obs = list(t.pop("_clock_obs", ()))
+            if len(groups) == 1:
+                (fl_list,) = groups.values()
+                rep_fl, fl_bar = next(
+                    ((fl, fb) for fl, fb in fl_list if fl["build"] is not None and fl["barCloseToFillMs"] is not None),
+                    next(
+                        ((fl, fb) for fl, fb in fl_list if fl["build"] is not None),
+                        fl_list[0],
+                    ),
+                )
+                if t.get("submitToFillMs") is None:
+                    t["entry"] = rep_fl["ts"]
+                    t["entryTicks"] = rep_fl.get("ts_ticks")
                     t["entryBar"] = fl_bar
                     t["exactEntryTime"] = True
-                    t["submitToFillMs"] = fl["submitToFillMs"]
-                    if t.get("barCloseToFillMs") is None and fl["barCloseToFillMs"] is not None:
-                        t["barCloseToFillMs"] = fl["barCloseToFillMs"]
-                    t["clockOffsetMinMs"] = fl["clockOffsetMinMs"]
-                    t["clockOffsetMaxMs"] = fl["clockOffsetMaxMs"]
-                    t["clockOffsetBoundMs"] = fl["clockOffsetBoundMs"]
+                    t["submitToFillMs"] = rep_fl["submitToFillMs"]
+                if t.get("barCloseToFillMs") is None:
+                    bctf = next((fl["barCloseToFillMs"] for fl, _ in fl_list if fl["barCloseToFillMs"] is not None), None)
+                    if bctf is not None:
+                        t["barCloseToFillMs"] = bctf
+                for fl, _ in fl_list:
+                    obs.append((fl["clockOffsetMinMs"], fl["clockOffsetMaxMs"], fl["build"]))
+            if obs:
+                lo, hi, bound = _reconcile_clock_bounds(obs, trade_build=t.get("build"))
+                t["clockOffsetMinMs"] = lo
+                t["clockOffsetMaxMs"] = hi
+                t["clockOffsetBoundMs"] = bound
             if t.get("entry") is not None and t.get("entryDispatchMs") is None:
                 ed_cands = self.entry_dispatches.get((t["tradingDate"], t["alias"], t["bot"]), ())
                 linked_rows = [
@@ -955,6 +1043,8 @@ class Evidence:
         elif kind == "safety_event":
             if row["kind"] == "HOLD":
                 self.holds[who].append(moment)
+                hold_day = session_of(moment).isoformat() if row["legacy"] else day
+                self.hold_events[hold_day, *who].append((moment, bool(row["legacy"]), row["detail"]))
             elif row["detail"] == schema.MARKER_CLEARED:
                 self.settled[who].append(moment)
             if not schema.recovered(row):  # A finished recovery explains no missed trade.
@@ -964,6 +1054,8 @@ class Evidence:
             if row["legacy"]:  # Plain lines carry the calendar day, which differs in the evening.
                 day = session_of(moment).isoformat()
             self.blocked[day, *who].append((moment, row))
+        elif kind == "session_start":
+            self.structured_starts[day, *who].append(row)
         elif kind == "session_eod":
             self.eod[day, *who] = row
         self._session(day, row["firm"], who)
@@ -975,18 +1067,29 @@ class Evidence:
         day = date.fromisoformat(trade["tradingDate"])
         trade["entryBar"] = minute_of(trade["entry"], day) if trade["entry"] else None
         trade["exitBar"] = minute_of(trade["exit"], day)
+        obs = None
+        if trade["source"] == "legacy_log" and (
+            trade.get("clockOffsetMinMs") is not None or trade.get("clockOffsetMaxMs") is not None
+        ):
+            obs = (trade.get("clockOffsetMinMs"), trade.get("clockOffsetMaxMs"), trade.get("build"))
         for known in self.trades:
             if same_trade(known, trade):
                 if trade["source"] == "legacy_log":  # Execution times are exact, wire times derived.
                     known.update({k: trade[k] for k in ("entry", "exit", "entryBar", "exitBar")})
                     if trade.get("exactEntryTime"):
                         known["exactEntryTime"] = True
-                    for k in ("submitToFillMs", "barCloseToFillMs", "clockOffsetMinMs", "clockOffsetMaxMs", "clockOffsetBoundMs"):
+                    if trade.get("entryTicks") is not None:
+                        known["entryTicks"] = trade["entryTicks"]
+                    for k in ("submitToFillMs", "barCloseToFillMs"):
                         if trade.get(k) is not None:
                             known[k] = trade[k]
+                    if obs is not None:
+                        known.setdefault("_clock_obs", []).append(obs)
                 known.update({k: v for k, v in trade.items() if known.get(k) is None})
                 return
         if add:
+            if obs is not None:
+                trade.setdefault("_clock_obs", []).append(obs)
             self.trades.append(trade)
             self._session(trade["tradingDate"], trade["firm"], (trade["alias"], trade["bot"]))
 
@@ -1102,6 +1205,174 @@ class Evidence:
         ):
             x, source = trades[0]["roomBefore"] + floor, "first_trade_room"
         return x, floor, source
+
+    def session_eod_view(self, day, who):
+        """Pure reader-side completion for blank rollover session_eod rows (SPD-090).
+
+        Leaves populated rows and immutable SQLite/JSONL storage untouched.
+        """
+        eod = self.eod.get((day, *who))
+        if eod is None:
+            return None
+        if eod.get("yardstick") is not None or eod.get("roomStart") is not None:
+            return {**eod, "completedByReader": False}
+
+        session = date.fromisoformat(day)
+        at_1600 = moment_of(session, CLOSE)
+        firm = eod.get("firm") or self.sessions.get((day, *who))
+        day_trades = [t for t in self.trades if (t["tradingDate"], t["alias"], t["bot"]) == (day, *who)]
+
+        # 1. Build attribution: unique trading build -> proven active 16:00 CT run -> trusted continuous Fleet -> None.
+        trade_builds = {t.get("build") for t in day_trades if t.get("build")}
+        if len(trade_builds) == 1:
+            build = next(iter(trade_builds))
+        elif len(trade_builds) > 1:
+            build = None
+        else:
+            build = None
+            runs = self.runs.get(who, ())
+            prior_runs = [r for r in runs if r["from"] <= at_1600]
+            run_floor = prior_runs[-1]["from"] if prior_runs else datetime.min.replace(tzinfo=schema.CT)
+            stopped_standalone = any(run_floor <= st <= at_1600 for st in getattr(self, "stops", {}).get(who, ()))
+            if prior_runs and not stopped_standalone:
+                max_from = prior_runs[-1]["from"]
+                active_tied = [
+                    r
+                    for r in prior_runs
+                    if r["from"] == max_from
+                    and (r["until"] is None or at_1600 < r["until"])
+                    and (r.get("log_end") is None or session_of(r["log_end"]) >= session)
+                ]
+                active_builds = {r.get("build") for r in active_tied if r.get("build")}
+                if len(active_builds) == 1 and len(active_builds) == len({r.get("build") for r in active_tied}):
+                    build = next(iter(active_builds))
+            if build is None and (day, who[0]) not in getattr(self, "fleet_untrusted", ()):
+                f_rows = getattr(self, "fleet_caps", {}).get((day, *who), ())
+                if firm:
+                    f_rows = [r for r in f_rows if not r.get("firm") or r["firm"] == firm]
+                f_builds = {r["build"] for r in f_rows if r.get("build")}
+                if f_rows and len(f_builds) == 1 and not any(not r.get("build") for r in f_rows):
+                    prior_obs = [
+                        obs
+                        for r in f_rows
+                        if (obs := (r.get("run_since") or r.get("ts"))) is not None and obs <= at_1600
+                    ]
+                    if prior_obs:
+                        anchor = max(prior_obs)
+                        broken = any(
+                            (anchor < r["from"] <= at_1600)
+                            or (
+                                r.get("until") is not None
+                                and not r.get("ended_by_log_eof")
+                                and anchor < r["until"] <= at_1600
+                            )
+                            for r in runs
+                        ) or any(
+                            (anchor < st <= at_1600)
+                            or (
+                                session_of(st) == session
+                                and st <= at_1600
+                                and not any(st < r["from"] <= at_1600 for r in runs)
+                            )
+                            for st in getattr(self, "stops", {}).get(who, ())
+                        )
+                        if not broken:
+                            build = next(iter(f_builds))
+
+        # 2. Yardstick: same-session structured/plain start -> compatible trade yardstick -> None.
+        start_yards = [
+            float(r["yardstick"])
+            for r in self.structured_starts.get((day, *who), ())
+            if r.get("yardstick") is not None and math.isfinite(float(r["yardstick"]))
+        ]
+        own = self.starts.get(who, {}).get(day)
+        if own and own.get("yardstick") is not None and math.isfinite(float(own["yardstick"])):
+            start_yards.append(float(own["yardstick"]))
+        if start_yards:
+            yardstick = start_yards[0] if (max(start_yards) - min(start_yards)) <= TICK else None
+        else:
+            trade_yards = [
+                float(t["yardstick"])
+                for t in day_trades
+                if t.get("yardstick") is not None and math.isfinite(float(t["yardstick"]))
+            ]
+            yardstick = (
+                trade_yards[0]
+                if trade_yards and (max(trade_yards) - min(trade_yards)) <= TICK
+                else None
+            )
+
+        # 3. Starting room: first trade roomBefore -> structured session_start -> plain start -> EOD accounting identity -> None.
+        room_start = None
+        if day_trades and day_trades[0].get("roomBefore") is not None and math.isfinite(float(day_trades[0]["roomBefore"])):
+            room_start = float(day_trades[0]["roomBefore"])
+        else:
+            struct_rooms = [
+                float(r["roomStart"])
+                for r in self.structured_starts.get((day, *who), ())
+                if r.get("roomStart") is not None and math.isfinite(float(r["roomStart"]))
+            ]
+            if struct_rooms:
+                room_start = struct_rooms[0]
+            elif own and own.get("x") is not None and own.get("floor") is not None:
+                room_start = float(own["x"]) - float(own["floor"])
+            elif all(
+                eod.get(k) is not None and math.isfinite(float(eod[k]))
+                for k in ("modelProfit", "dayPnl", "floorRel")
+            ):
+                room_start = float(eod["modelProfit"]) - float(eod["dayPnl"]) - float(eod["floorRel"])
+
+        # 4. Counts: structured-first with deduplicated legacy-only fallback.
+        trades_count = len(day_trades)
+
+        b_rows = self.blocked.get((day, *who), ())
+        struct_b = [(m, r) for m, r in b_rows if not r.get("legacy")]
+        seen_bg = set()
+        if struct_b:
+            blocked_count = 0
+            for _, r in struct_b:
+                if r.get("reason") == "BarGap" and r.get("barMinute") is not None:
+                    sig = (day, who[0], who[1], r.get("slot"), r.get("barMinute"))
+                    if sig in seen_bg:
+                        continue
+                    seen_bg.add(sig)
+                blocked_count += 1
+        else:
+            blocked_count = 0
+            seen_leg = set()
+            for m, r in b_rows:
+                bm = r.get("barMinute")
+                if r.get("reason") == "BarGap" and bm is not None:
+                    sig = (day, who[0], who[1], r.get("slot"), bm)
+                    if sig in seen_bg:
+                        continue
+                    seen_bg.add(sig)
+                leg_key = (m, r.get("reason"), r.get("slot"), bm)
+                if leg_key in seen_leg:
+                    continue
+                seen_leg.add(leg_key)
+                blocked_count += 1
+
+        h_rows = self.hold_events.get((day, *who), ())
+        struct_h = [item for item in h_rows if not item[1]]
+        if struct_h:
+            hold_count = len(struct_h)
+        else:
+            legacy_moments = {m for m, leg, _ in h_rows if leg} | {
+                m for m in self.plain_holds.get(who, ()) if session_of(m).isoformat() == day
+            }
+            hold_count = len(legacy_moments)
+
+        return {
+            **eod,
+            "build": build,
+            "yardstick": yardstick,
+            "roomStart": room_start,
+            "tradesCount": trades_count,
+            "blockedCount": blocked_count,
+            "holdCount": hold_count,
+            "completedByReader": True,
+        }
 
     def settlement(self, day, who, trade):
         """Whether a booked trade also reached the durable account record, as far as the logs prove it."""
@@ -1266,7 +1537,8 @@ def audit_session(evidence, twin, day, firm, alias, bot):
     status = "PENDING_BAR_FLUSH" if twin is None else twin.coverage(session, trades, yards)
     result = {
         "tradingDate": day, "firm": firm, "alias": alias, "bot": bot, "bar_status": status, "twin_audited": False,
-        "settings": None, "start": None, "liveYardstick": None, "twinYardstick": None, "yardstickDiffPts": None,
+        "settings": None, "start": None, "session_eod": evidence.session_eod_view(day, who),
+        "liveYardstick": None, "twinYardstick": None, "yardstickDiffPts": None,
         "yardstickMatch": None, "flags": [], "trades": [],
         "unsettled_trades": sum(t["settlement"] == "UNSETTLED" for t in trades),
         "model_path_comparable": False,
