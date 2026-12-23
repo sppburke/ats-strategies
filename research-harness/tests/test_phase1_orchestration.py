@@ -714,6 +714,305 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertEqual(pre_by_arm["p1_off_drain"]["arm_policy"]["f_day_cap_p1"], 0.0)
             self.assertEqual(pre_by_arm["p1_off_drain"]["reserves_5"], lucid_bridge.P5_DRAIN_RESERVES.tolist())
 
+    def test_decoupled_eval_mode_and_fleet_coordination_hooks(self):
+        # Synthetic primary & secondary grids with positive drift so half_edge computes nonzero causal shifts.
+        primary = _synthetic_mnq_grid("unadj_dev", seed=41, n_days=140, start="2020-05-01")
+        secondary = _synthetic_mnq_grid("nt_backadj", seed=42, n_days=140, start="2020-05-01")
+        for g in (primary, secondary):
+            for d in range(len(g.days)):
+                base = float(g.O[d, 930])
+                for m in range(930, 1381):
+                    px = base + (m - 930) * 0.25
+                    g.O[d, m], g.H[d, m], g.L[d, m], g.C[d, m] = px, px + 1.5, px - 0.5, px + 0.25
+        eras = {
+            "era_1": (primary.dates[35], primary.dates[85]),
+            "era_2": (primary.dates[86], primary.dates[-1]),
+        }
+        strat_calls = [0]
+
+        def overlapping_codes_2_and_3_strategy(grid, inst, params):
+            """Emit causal generic events using sleeve codes 2 and 3 overlapping VORB/VBreak2 windows."""
+            strat_calls[0] += 1
+            st = int(params.get("stop_ticks", 40))
+            ev = []
+            for d in range(25, len(grid.days)):
+                if np.isfinite(grid.C[d, 940]):
+                    ev.append((d, 940, 2, 1, st, 2 * st, 1080))
+                if np.isfinite(grid.C[d, 1105]):
+                    ev.append((d, 1105, 3, 1, st, 2 * st, 1280))
+            return np.asarray(ev, dtype=np.int64).reshape(-1, 7)
+
+        # 1. Legacy 6-key policy hash stays unchanged when no fleet-coord keys and eval_mode="same".
+        pg = {"a1": {"stop_ticks": 40}, "a2": {"stop_ticks": 60}}
+        gl = ["a1", "a2"]
+        ap6 = {"a1": {"f_day_cap_p1": 600.0}, "a2": {"f_day_cap_p1": 900.0}}
+        p6 = lucid_bridge.build_policy_reservation_payload(pg, gl, "composite", arm_policies=ap6)
+        self.assertNotIn("eval_mode", p6)
+        self.assertEqual(set(p6["arm_policies"]["a1"].keys()), lucid_bridge.FUNDED_POLICY_KEYS)
+
+        # 2. Strict validation for all 7 fleet-coordination controls and eval_mode.
+        for bad_cfg in (
+            {"canary_gate": 1},
+            {"canary_gate": "false"},
+            {"stagger": True},
+            {"stagger": 1.5},
+            {"stagger": -1},
+            {"rebuy_cooldown": -1},
+            {"rebuy_cooldown": False},
+            {"freeze_after_fails": 0},
+            {"freeze_sessions": -2},
+            {"stop_after_fails": 0},
+            {"freeze_after_fails": 4, "stop_after_fails": 3},
+            {"sync_law3_max_pause": -1},
+        ):
+            with self.subTest(bad_cfg=bad_cfg):
+                with self.assertRaises(ValueError):
+                    lucid_bridge.resolve_arm_policies(pg, arm_policies={"a1": bad_cfg})
+        with self.assertRaises(ValueError):
+            lucid_bridge.build_policy_reservation_payload(pg, gl, "composite", eval_mode="bogus")
+
+        # 3. Direct tape pricing check: eval_mode="incumbent_v48" with overlapping generic sleeves 2 & 3
+        #    keeps ev.first AND multi-day eval_step_day bit-exact with incumbent_v9 under BOTH base AND half_edge!
+        mnq = load_instrument("MNQ")
+        A = lucid_bridge.compute_yardstick(primary)
+        eo_i, E_i, fl_i, sn_i = lucid_bridge.build_phase1_tape(primary, A, None, mode="incumbent")
+        ev_gen = overlapping_codes_2_and_3_strategy(primary, mnq, {"stop_ticks": 40})
+        eo_c, E_c, fl_c, sn_c = lucid_bridge.build_phase1_tape(primary, A, ev_gen, mode="composite")
+        # Generic codes 2 & 3 were offset to 5 & 6 so incumbent sleeve names 2/3 stay untouched!
+        self.assertEqual((sn_c[2], sn_c[3], sn_c[5], sn_c[6]), ("VORB", "VBreak2", "GEN_5", "GEN_6"))
+
+        for sc_name in ("base", "half_edge"):
+            sc = lucid_bridge.SCENARIOS[sc_name]
+            P_i, ev_i, _ = lucid_bridge.price_phase1_tape(
+                primary, A, eo_i, E_i, fl_i, sn_i, sc, warmup_end_date=primary.dates[30]
+            )
+            for funded_gen_only in (False, True):
+                P_d, ev_d, _ = lucid_bridge.price_phase1_tape(
+                    primary, A, eo_c, E_c, fl_c, sn_c, sc, warmup_end_date=primary.dates[30],
+                    eval_incumbent_only=True, funded_generic_only=funded_gen_only,
+                )
+                np.testing.assert_array_equal(ev_d.first, ev_i.first)
+                # Verify multi-day eval_step_day continuation replay bit-exact across scored days!
+                for d in range(35, 50):
+                    self.assertEqual(
+                        fleet_sim.eval_step_day(d, 500.0, -1500.0, A, eo_c, E_c, ev_d),
+                        fleet_sim.eval_step_day(d, 500.0, -1500.0, A, eo_i, E_i, ev_i),
+                    )
+                if funded_gen_only:
+                    # Incumbent rows masked out on funded book; generic rows active.
+                    self.assertTrue(np.all(P_d[fl_c != 0, 0] == 0.0))
+                    self.assertTrue(np.any(P_d[fl_c == 0, 0] > 0.0))
+                else:
+                    # Composite funded book retains both incumbent and generic active rows.
+                    self.assertTrue(np.any(P_d[fl_c != 0, 0] > 0.0))
+                    self.assertTrue(np.any(P_d[fl_c == 0, 0] > 0.0))
+                self.assertGreater(int((P_i[:, 0] > 0).sum()), 0)
+
+        # 4. Full reserved studies exercising BOTH modes ("composite" & "standalone"), eval_mode="incumbent_v48",
+        #    all 7 fleet controls, omission/tampering symmetry (incl. explicit-default fleet reservation!), and ledger!
+        fleet_ap = {
+            "a1": {
+                "canary_gate": False,
+                "stagger": 1,
+                "rebuy_cooldown": 1,
+                "freeze_after_fails": 3,
+                "freeze_sessions": 2,
+                "stop_after_fails": 6,
+                "sync_law3_max_pause": 4,
+            },
+            "a2": {
+                "canary_gate": True,
+                "stagger": 2,
+                "rebuy_cooldown": 2,
+                "freeze_after_fails": 2,
+                "freeze_sessions": 3,
+                "stop_after_fails": 5,
+                "sync_law3_max_pause": 8,
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            reg_dir = tdp / "registry"
+            reg_dir.mkdir()
+            reg = registry.Phase1Registry(reg_dir / "phase1_lucid_mnq.jsonl")
+            reg.init()
+            phys = tdp / "phys.json"
+            src_d = tdp / "empty.json"
+            src_d.write_text(json.dumps({"sessions": []}))
+            tbbo.write_execution_physics(src_d, phys)
+
+            # 4a. Reject incumbent_descendant=False for eval_mode="incumbent_v48" and for fleet overrides.
+            for kw in (
+                dict(eval_mode="incumbent_v48", arm_policies=None),
+                dict(eval_mode="same", arm_policies=fleet_ap),
+            ):
+                with self.assertRaisesRegex(ValueError, "incumbent_descendant=True"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_desc_reject", primary, overlapping_codes_2_and_3_strategy, pg, gl,
+                        study_s=4, eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=tdp / "l_desc.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="standalone", secondary_grid=secondary, incumbent_descendant=False,
+                        B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True, **kw,
+                    )
+
+            # 4b. Explicit-default fleet reservation (canary_gate=True + defaults) MUST reject caller omitting fleet keys
+            #     AND MUST reject incumbent_descendant=False — before strategy_fn or ledger creation!
+            default_fleet_payload = lucid_bridge.build_policy_reservation_payload(
+                pg, gl, "composite", arm_policies={"a1": {"canary_gate": True}}
+            )
+            self.assertEqual(set(default_fleet_payload["arm_policies"]["a1"].keys()), lucid_bridge.ALLOWED_ARM_POLICY_KEYS)
+            r_def_flt = reg.reserve(
+                "explicit_default_fleet_mech", default_fleet_payload, pack_id="p_def_flt",
+                dataset_hashes={"u": "a"}, code_version="a" * 40, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+            )
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_def_flt["reservation_id"]}):
+                strat_calls[0] = 0
+                l_omit = tdp / "l_omit.jsonl"
+                with self.assertRaisesRegex(ValueError, "Fleet-coordination policy presence"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_omit_flt", primary, overlapping_codes_2_and_3_strategy, pg, gl,
+                        study_s=r_def_flt["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=l_omit, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", secondary_grid=secondary, arm_policies=None,
+                        B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(strat_calls[0], 0)
+                self.assertFalse(l_omit.exists())
+
+                with self.assertRaisesRegex(ValueError, "incumbent_descendant=True"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_res_desc", primary, overlapping_codes_2_and_3_strategy, pg, gl,
+                        study_s=r_def_flt["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=l_omit, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", secondary_grid=secondary, arm_policies=None,
+                        incumbent_descendant=False, B=4, horizon=25, blocks=(5,), git_sha="a" * 40,
+                        physics_path=phys, allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(strat_calls[0], 0)
+                self.assertFalse(l_omit.exists())
+            reg.complete(r_def_flt["reservation_id"], "KEEP", {})
+
+            # 4c. Full reserved studies for BOTH mode="standalone" and mode="composite" under eval_mode="incumbent_v48"
+            #     plus all 7 fleet controls; verify tampering/omission rejections, diagnostics, report, and ledger!
+            for idx, mode in enumerate(("standalone", "composite")):
+                payload = lucid_bridge.build_policy_reservation_payload(
+                    pg, gl, mode, arm_policies=fleet_ap, eval_mode="incumbent_v48", fixed={"tag": mode}
+                )
+                self.assertEqual(payload["eval_mode"], "incumbent_v48")
+                r_m = reg.reserve(
+                    f"decoupled_{mode}_mech", payload, pack_id=f"p_{mode}",
+                    dataset_hashes={"u": "a"}, code_version="a" * 40,
+                    delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                )
+                with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_m["reservation_id"]}):
+                    # Omitted eval_mode ("same") fails before strategy_fn and ledger.
+                    strat_calls[0] = 0
+                    l_bad = tdp / f"l_bad_{mode}.jsonl"
+                    with self.assertRaisesRegex(ValueError, "params_hash"):
+                        lucid_bridge.run_phase1_lucid_study(
+                            f"s_bad_em_{mode}", primary, overlapping_codes_2_and_3_strategy, pg, gl,
+                            study_s=r_m["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                            ledger_path=l_bad, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                            mode=mode, eval_mode="same", secondary_grid=secondary, arm_policies=fleet_ap,
+                            B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                            allow_small_b_synthetic=True,
+                        )
+                    self.assertEqual(strat_calls[0], 0)
+                    self.assertFalse(l_bad.exists())
+
+                    # Tampered fleet control fails before strategy_fn and ledger.
+                    bad_flt = {**fleet_ap, "a1": {**fleet_ap["a1"], "rebuy_cooldown": 9}}
+                    with self.assertRaisesRegex(ValueError, "params_hash"):
+                        lucid_bridge.run_phase1_lucid_study(
+                            f"s_bad_flt_{mode}", primary, overlapping_codes_2_and_3_strategy, pg, gl,
+                            study_s=r_m["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                            ledger_path=l_bad, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                            mode=mode, eval_mode="incumbent_v48", secondary_grid=secondary, arm_policies=bad_flt,
+                            B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                            allow_small_b_synthetic=True,
+                        )
+                    self.assertEqual(strat_calls[0], 0)
+                    self.assertFalse(l_bad.exists())
+
+                    # Matching reservation succeeds; spy on diagnostics & scoring to confirm all 7 fleet controls reach both!
+                    diag_pols: list[fleet_sim.FleetPolicy] = []
+                    sim_pols: list[fleet_sim.FleetPolicy] = []
+                    orig_d = lucid_bridge._yearly_diagnostics
+                    orig_s = lucid_bridge._simulate_fleet_matrix
+
+                    def spy_d(grid, A_, eo_, E_, P_, ev_, pol_, mask):
+                        diag_pols.append(pol_)
+                        return orig_d(grid, A_, eo_, E_, P_, ev_, pol_, mask)
+
+                    def spy_s(years, A_, eo_, E_, P_, ev_, pol_):
+                        sim_pols.append(pol_)
+                        return orig_s(years, A_, eo_, E_, P_, ev_, pol_)
+
+                    l_ok = tdp / f"l_ok_{mode}.jsonl"
+                    rep_ok = tdp / f"rep_ok_{mode}.md"
+                    with (
+                        mock.patch.object(lucid_bridge, "_yearly_diagnostics", side_effect=spy_d),
+                        mock.patch.object(lucid_bridge, "_simulate_fleet_matrix", side_effect=spy_s),
+                    ):
+                        res = lucid_bridge.run_phase1_lucid_study(
+                            f"s_ok_{mode}", primary, overlapping_codes_2_and_3_strategy, pg, gl,
+                            study_s=r_m["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                            ledger_path=l_ok, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                            mode=mode, eval_mode="incumbent_v48", secondary_grid=secondary,
+                            arm_policies=fleet_ap, B=4, horizon=25, blocks=(5, 10),
+                            git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True, report_out=rep_ok,
+                        )
+                reg.complete(r_m["reservation_id"], res["verdict"], {})
+
+                self.assertEqual(res["eval_mode"], "incumbent_v48")
+                if mode == "composite":
+                    self.assertIn("a1", res["composite_overlap"])
+                else:
+                    self.assertEqual(res["composite_overlap"], {})
+
+                # Diagnostics received unmodified incumbent defaults + exact arm a1/a2 fleet controls.
+                self.assertEqual(len(diag_pols), 3)
+                self.assertEqual((diag_pols[0].canary_gate, diag_pols[0].stagger, diag_pols[0].stop_after_fails), (True, 3, 3))
+                self.assertEqual(
+                    (diag_pols[1].canary_gate, diag_pols[1].stagger, diag_pols[1].rebuy_cooldown,
+                     diag_pols[1].freeze_after_fails, diag_pols[1].freeze_sessions,
+                     diag_pols[1].stop_after_fails, diag_pols[1].sync_law3_max_pause),
+                    (False, 1, 1, 3, 2, 6, 4),
+                )
+                self.assertTrue(any(p.canary_gate is False and p.stop_after_fails == 6 and p.rebuy_cooldown == 1 for p in sim_pols))
+
+                # Report & ledger record eval_mode and fleet coordination cleanly with zero open registrations.
+                rep_txt = rep_ok.read_text(encoding="utf-8")
+                self.assertIn("**Eval mode:** `incumbent_v48`", rep_txt)
+                self.assertIn("## Effective Fleet Coordination", rep_txt)
+                self.assertIn("| `a1` | `False` | 1 | 1 | 3 | 2 | 6 | 4 |", rep_txt)
+                self.assertEqual(stats.TrialLedger(l_ok).verify_chain(), res["ledger_head"])
+                l_rows = [json.loads(ln) for ln in l_ok.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                opened = {r["trial_id"] for r in l_rows if r.get("status") == "PRE_REGISTERED"}
+                closed = {r["trial_id"] for r in l_rows if r.get("status") in ("COMPLETED", "FAILED")}
+                self.assertEqual(opened - closed, set())
+                pre_a1 = [r["params"] for r in l_rows if r.get("status") == "PRE_REGISTERED" and r.get("hypothesis_id") == "a1"][0]
+                self.assertEqual(pre_a1["eval_mode"], "incumbent_v48")
+                self.assertEqual(pre_a1["arm_policy"]["stop_after_fails"], 6)
+                self.assertEqual(pre_a1["arm_policy"]["freeze_sessions"], 2)
+
+            # 4d. Measurable fleet difference from fleet-coordination override (canary_gate=False vs True on same empty tape).
+            def empty_fn(grid, inst, params):
+                return np.empty((0, 7), dtype=np.int64)
+
+            res_diff = lucid_bridge.run_phase1_lucid_study(
+                "s_fleet_diff", primary, empty_fn, {"no_canary": {"k": 1}}, ["no_canary"],
+                study_s=6, eras=eras, warmup_end_date=primary.dates[30],
+                ledger_path=tdp / "l_diff.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                mode="composite", secondary_grid=secondary,
+                arm_policies={"no_canary": {"canary_gate": False, "stagger": 1, "stop_after_fails": 6}},
+                B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+            )
+            diff_rows = [r for r in res_diff["rows"] if r["arm"] == "no_canary" and r["scenario"] == "base"]
+            self.assertTrue(any(abs(r["delta_vs_inc"]) > 1.0 for r in diff_rows))
+
 
 @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")
 class HostFlow(unittest.TestCase):

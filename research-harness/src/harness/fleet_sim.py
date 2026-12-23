@@ -384,7 +384,8 @@ def _entry_generic(O, end, d, event, slip, shift, is_incumbent, max_exit_m):
 @njit
 def precompute_generic_funded_paths(O, H, L, C, session_end, A, eo, E, incumbent_flag,
                                     slip_entry, slip_exit, slip_stop, half_edge_shift_pts,
-                                    limit_on_touch=False, stop_first=True, max_exit_m=1365):
+                                    limit_on_touch=False, stop_first=True, max_exit_m=1365,
+                                    funded_generic_only=False):
     """Precompute funded paths for generic or composite (incumbent + generic) MNQ tapes."""
     nd = len(A)
     if (O.shape != H.shape or O.shape != L.shape or O.shape != C.shape
@@ -396,7 +397,7 @@ def precompute_generic_funded_paths(O, H, L, C, session_end, A, eo, E, incumbent
         end = int(session_end[d])
         for k in range(eo[d], eo[d + 1]):
             inc = incumbent_flag[k] != 0
-            if inc and not A[d] > 0:
+            if (funded_generic_only and inc) or (inc and not A[d] > 0):
                 continue
             bar, px = _entry_generic(O, end, d, E[k], slip_entry, half_edge_shift_pts, inc, max_exit_m)
             if bar < 0:
@@ -433,7 +434,8 @@ def precompute_generic_funded_paths(O, H, L, C, session_end, A, eo, E, incumbent
 def precompute_generic_eval_outcomes(O, H, L, C, session_end, A, eo, E, incumbent_flag,
                                      slip_entry, slip_exit, slip_stop, half_edge_shift_pts,
                                      limit_on_touch=False, stop_first=True, real_rt_fee=1.0,
-                                     internal_cost_per_micro=2.0, max_exit_m=1365):
+                                     internal_cost_per_micro=2.0, max_exit_m=1365,
+                                     eval_incumbent_only=False):
     """Cache launch-day eval outcomes for generic or composite MNQ tapes using fleet_sim."""
     nd = len(A)
     cutoff_m = np.full(len(E), -1, dtype=np.int64)
@@ -452,7 +454,7 @@ def precompute_generic_eval_outcomes(O, H, L, C, session_end, A, eo, E, incumben
         end = int(session_end[d])
         for k in range(eo[d], eo[d + 1]):
             inc = incumbent_flag[k] != 0
-            if inc and not A[d] > 0:
+            if (eval_incumbent_only and not inc) or (inc and not A[d] > 0):
                 ev.fills[k, 0], ev.fills[k, 1] = -1.0, 0.0
             else:
                 ev.fills[k, 0], ev.fills[k, 1] = _entry_generic(
