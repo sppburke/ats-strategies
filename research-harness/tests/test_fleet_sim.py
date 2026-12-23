@@ -7,6 +7,7 @@ import numpy as np
 from harness.fleet_sim import (
     FLEET_COLUMNS, EvalSpec, FleetPolicy, FundedSpec, diagnose_v9_stuck_accounts,
     eval_step_day, load_firm_spec, precompute_eval_outcomes, precompute_funded_paths,
+    precompute_generic_eval_outcomes, precompute_generic_funded_paths,
     simulate_fleet_batch, simulate_fleet_path,
 )
 
@@ -613,6 +614,58 @@ class FundedPolicyHookTests(unittest.TestCase):
         self.assertFalse(np.array_equal(batch_base, batch_custom))
         for row, seq in zip(batch_custom, seqs):
             np.testing.assert_array_equal(row, simulate_fleet_path(seq, *mdata, p_custom))
+
+    def test_decoupled_eval_incumbent_only_and_funded_generic_only_masks(self):
+        # Day 0: generic event at 935 (sleeve code 5) overlapping VORB at 944 (code 2).
+        # Day 1: VORB at 944 used for multi-day eval_step_day continuation replay.
+        b = Bars(2, 200.)
+        for d in (0, 1):
+            for m in (935, 936, 937, 944, 945, 946, 1095, 1096):
+                b.bar(d, m, 10000.)
+        b.bar(0, 936, 10000., high=10010., low=9900.)  # generic stop-out before VORB
+        b.bar(0, 945, 10000., high=10025., low=9995.)
+        b.bar(0, 1096, 10012.)                          # day 0 VORB timed exit -> partial eval progress
+        b.bar(1, 945, 10000., high=10200., low=9995.)  # day 1 VORB continuation passes eval
+
+        E_inc = np.array([[0, 944, 2, 1, 400, 1200, 0], [1, 944, 2, 1, 400, 1200, 0]], dtype=np.float64)
+        eo_inc = np.array([0, 1, 2], dtype=np.int64)
+        fl_inc = np.ones(2, dtype=np.int8)
+
+        E_comb = np.array([
+            [0, 935, 5, 1, 40, 80, 1000],
+            [0, 944, 2, 1, 400, 1200, 0],
+            [1, 944, 2, 1, 400, 1200, 0],
+        ], dtype=np.float64)
+        eo_comb = np.array([0, 2, 3], dtype=np.int64)
+        fl_comb = np.array([0, 1, 1], dtype=np.int8)
+
+        z6 = np.zeros(6)
+        s6 = np.zeros((2, 6))
+        P_inc = precompute_generic_funded_paths(*b.bars, b.end, b.A, eo_inc, E_inc, fl_inc, z6, z6, z6, s6)
+        ev_inc = precompute_generic_eval_outcomes(*b.bars, b.end, b.A, eo_inc, E_inc, fl_inc, z6, z6, z6, s6)
+
+        # eval_incumbent_only=True masks generic row 0 -> ev.first AND multi-day eval_step_day match incumbent bit-for-bit!
+        ev_dec = precompute_generic_eval_outcomes(
+            *b.bars, b.end, b.A, eo_comb, E_comb, fl_comb, z6, z6, z6, s6, eval_incumbent_only=True
+        )
+        self.assertEqual(ev_dec.fills[0, 0], -1.0)
+        np.testing.assert_array_equal(ev_dec.first, ev_inc.first)
+        c0, f0, st0 = ev_inc.first[0]
+        self.assertEqual(st0, 0.0)
+        self.assertEqual(
+            eval_step_day(1, c0, f0, b.A, eo_comb, E_comb, ev_dec),
+            eval_step_day(1, c0, f0, b.A, eo_inc, E_inc, ev_inc),
+        )
+
+        # funded_generic_only=True masks incumbent rows 1 & 2 while keeping generic row 0 active and len(P) == len(E).
+        P_gen_only = precompute_generic_funded_paths(
+            *b.bars, b.end, b.A, eo_comb, E_comb, fl_comb, z6, z6, z6, s6, funded_generic_only=True
+        )
+        self.assertEqual(len(P_gen_only), len(E_comb))
+        self.assertGreater(P_gen_only[0, 0], 0.0)
+        self.assertEqual(P_gen_only[1, 0], 0.0)
+        self.assertEqual(P_gen_only[2, 0], 0.0)
+        self.assertGreater(P_inc[0, 0], 0.0)
 
 
 if __name__ == "__main__":

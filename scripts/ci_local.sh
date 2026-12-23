@@ -165,7 +165,12 @@ run_harness() {
       }
       export -f run_one
       export cache_root
-      for t in tests/test_*.py; do basename "$t" .py; done | xargs -P "$workers" -n 1 bash -ec '\''run_one "$1"'\'' _
+      python3 -B -c '\''
+from pathlib import Path
+ts = sorted(Path("tests").glob("test_*.py"))
+heavy = lambda p: (any(k in p.read_text(encoding="utf-8") for k in ("fleet_sim", "studies", "lucid_bridge")), p.stat().st_size)
+print("\n".join(p.stem for p in sorted(ts, key=heavy, reverse=True)))
+'\'' | xargs -P "$workers" -n 1 bash -ec '\''run_one "$1"'\'' _
     '
 
     if [[ $CI_MODE -eq 1 ]]; then

@@ -45,7 +45,9 @@ UNMODIFIED_V9_RESERVES.flags.writeable = False
 P5_DRAIN_RESERVES = np.array([2000.0, 2000.0, 2000.0, 2000.0, 0.0])
 P5_DRAIN_RESERVES.flags.writeable = False
 
-ALLOWED_ARM_POLICY_KEYS = frozenset({
+_DEFAULT_FLEET_POLICY = FleetPolicy()
+
+FUNDED_POLICY_KEYS = frozenset({
     "reserves_5",
     "min_request",
     "f_day_cap_p1",
@@ -53,7 +55,18 @@ ALLOWED_ARM_POLICY_KEYS = frozenset({
     "f_risk1",
     "f_risk2",
 })
+FLEET_COORD_KEYS = frozenset({
+    "canary_gate",
+    "stagger",
+    "rebuy_cooldown",
+    "freeze_after_fails",
+    "freeze_sessions",
+    "stop_after_fails",
+    "sync_law3_max_pause",
+})
+ALLOWED_ARM_POLICY_KEYS = FUNDED_POLICY_KEYS | FLEET_COORD_KEYS
 RESERVED_BASELINE_ARMS = frozenset({"incumbent_v9", "no_trade"})
+VALID_EVAL_MODES = frozenset({"same", "incumbent_v48"})
 
 MANDATORY_STRESSES = ("half_edge", "all_in_3.30", "track2_2tick", "track2_4tick", "list_223")
 SCENARIOS: dict[str, dict[str, Any]] = {
@@ -80,21 +93,59 @@ def lucid_phase1_policy(
     f_day_cap_repeat: float = _V9.day_cap,
     f_risk1: float = _V9.risk1,
     f_risk2: float = _V9.risk2,
+    canary_gate: bool = _DEFAULT_FLEET_POLICY.canary_gate,
+    stagger: int = _DEFAULT_FLEET_POLICY.stagger,
+    rebuy_cooldown: int = _DEFAULT_FLEET_POLICY.rebuy_cooldown,
+    freeze_after_fails: int = _DEFAULT_FLEET_POLICY.freeze_after_fails,
+    freeze_sessions: int = _DEFAULT_FLEET_POLICY.freeze_sessions,
+    stop_after_fails: int = _DEFAULT_FLEET_POLICY.stop_after_fails,
+    sync_law3_max_pause: int = _DEFAULT_FLEET_POLICY.sync_law3_max_pause,
 ) -> FleetPolicy:
     """5-slot LucidPro $50K DLL_OFF contractual fleet policy (never combined with Boxcar)."""
+    cg = _as_bool(canary_gate, "canary_gate")
+    st = _as_int(stagger, "stagger", minimum=0)
+    rc = _as_int(rebuy_cooldown, "rebuy_cooldown", minimum=0)
+    faf = _as_int(freeze_after_fails, "freeze_after_fails", minimum=1)
+    fs = _as_int(freeze_sessions, "freeze_sessions", minimum=0)
+    saf = _as_int(stop_after_fails, "stop_after_fails", minimum=1)
+    sl3 = _as_int(sync_law3_max_pause, "sync_law3_max_pause", minimum=0)
+    if faf > saf:
+        raise ValueError(f"freeze_after_fails ({faf}) must be <= stop_after_fails ({saf})")
     return FleetPolicy(
         n_slots=5,
         reserves_5=_normalize_reserves_5(reserves_5),
         min_request=_as_real_float(min_request, "min_request"),
+        sync_law3_max_pause=sl3,
         lucid_eval_fee=float(eval_fee),
         real_rt_fee=float(real_rt_fee),
         opening_wallet=5000.0,
+        canary_gate=cg,
+        stagger=st,
+        rebuy_cooldown=rc,
+        freeze_after_fails=faf,
+        freeze_sessions=fs,
+        stop_after_fails=saf,
         dual_book_payout_check=dual_book_payout_check,
         f_day_cap_p1=_as_real_float(f_day_cap_p1, "f_day_cap_p1"),
         f_day_cap_repeat=_as_real_float(f_day_cap_repeat, "f_day_cap_repeat"),
         f_risk1=_as_real_float(f_risk1, "f_risk1"),
         f_risk2=_as_real_float(f_risk2, "f_risk2"),
     )
+
+
+def _as_bool(value: Any, name: str) -> bool:
+    if not isinstance(value, (bool, np.bool_)):
+        raise ValueError(f"{name} must be a bool (got {value!r})")
+    return bool(value)
+
+
+def _as_int(value: Any, name: str, *, minimum: int = 0) -> int:
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)):
+        raise ValueError(f"{name} must be an integer >= {minimum} (got {value!r})")
+    val = int(value)
+    if val < minimum:
+        raise ValueError(f"{name} must be >= {minimum} (got {val})")
+    return val
 
 
 def _as_real_float(value: Any, name: str) -> float:
@@ -125,7 +176,7 @@ def resolve_arm_policies(
     reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
     arm_policies: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> tuple[dict[str, FleetPolicy], dict[str, dict[str, Any]]]:
-    """Validate and resolve per-arm funded policies once for scoring, diagnostics, and reservation hashing."""
+    """Validate and resolve per-arm funded/fleet policies once for scoring, diagnostics, and reservation hashing."""
     for arm in param_grid:
         if arm in RESERVED_BASELINE_ARMS:
             raise ValueError(f"Candidate arm {arm!r} collides with reserved baseline name")
@@ -146,6 +197,7 @@ def resolve_arm_policies(
                 raise ValueError(f"Unsupported arm_policies keys for {arm!r}: {unknown}")
         overrides = arm_policies
 
+    caller_has_fleet = any(bool(set(cfg.keys()) & FLEET_COORD_KEYS) for cfg in overrides.values())
     min_req_lo = float(LUCID.funded.min_request_usd)
     p1_cap = float(LUCID.funded.max_request_caps_usd[0])
     resolved_policies: dict[str, FleetPolicy] = {}
@@ -166,6 +218,15 @@ def resolve_arm_policies(
         r2 = _as_real_float(cfg.get("f_risk2", _V9.risk2), f"arm_policies[{arm!r}].f_risk2")
         if not (0.0 < r1 <= 1.0 and 0.0 < r2 <= 1.0):
             raise ValueError(f"arm_policies[{arm!r}] risk fractions must be in (0, 1] (got {r1}, {r2})")
+        cg = _as_bool(cfg.get("canary_gate", _DEFAULT_FLEET_POLICY.canary_gate), f"arm_policies[{arm!r}].canary_gate")
+        st = _as_int(cfg.get("stagger", _DEFAULT_FLEET_POLICY.stagger), f"arm_policies[{arm!r}].stagger", minimum=0)
+        rc = _as_int(cfg.get("rebuy_cooldown", _DEFAULT_FLEET_POLICY.rebuy_cooldown), f"arm_policies[{arm!r}].rebuy_cooldown", minimum=0)
+        faf = _as_int(cfg.get("freeze_after_fails", _DEFAULT_FLEET_POLICY.freeze_after_fails), f"arm_policies[{arm!r}].freeze_after_fails", minimum=1)
+        fs = _as_int(cfg.get("freeze_sessions", _DEFAULT_FLEET_POLICY.freeze_sessions), f"arm_policies[{arm!r}].freeze_sessions", minimum=0)
+        saf = _as_int(cfg.get("stop_after_fails", _DEFAULT_FLEET_POLICY.stop_after_fails), f"arm_policies[{arm!r}].stop_after_fails", minimum=1)
+        sl3 = _as_int(cfg.get("sync_law3_max_pause", _DEFAULT_FLEET_POLICY.sync_law3_max_pause), f"arm_policies[{arm!r}].sync_law3_max_pause", minimum=0)
+        if faf > saf:
+            raise ValueError(f"arm_policies[{arm!r}].freeze_after_fails ({faf}) must be <= stop_after_fails ({saf})")
         resolved_policies[arm] = lucid_phase1_policy(
             reserves_5=r5,
             min_request=min_req,
@@ -173,8 +234,15 @@ def resolve_arm_policies(
             f_day_cap_repeat=cap_rep,
             f_risk1=r1,
             f_risk2=r2,
+            canary_gate=cg,
+            stagger=st,
+            rebuy_cooldown=rc,
+            freeze_after_fails=faf,
+            freeze_sessions=fs,
+            stop_after_fails=saf,
+            sync_law3_max_pause=sl3,
         )
-        resolved_dicts[arm] = {
+        eff_dict: dict[str, Any] = {
             "reserves_5": [float(x) for x in r5],
             "min_request": min_req,
             "f_day_cap_p1": cap_p1,
@@ -182,6 +250,17 @@ def resolve_arm_policies(
             "f_risk1": r1,
             "f_risk2": r2,
         }
+        if caller_has_fleet:
+            eff_dict.update({
+                "canary_gate": cg,
+                "stagger": st,
+                "rebuy_cooldown": rc,
+                "freeze_after_fails": faf,
+                "freeze_sessions": fs,
+                "stop_after_fails": saf,
+                "sync_law3_max_pause": sl3,
+            })
+        resolved_dicts[arm] = eff_dict
     return resolved_policies, resolved_dicts
 
 
@@ -191,14 +270,19 @@ def _policy_reservation_payload(
     mode: str,
     resolved_dicts: Mapping[str, Mapping[str, Any]],
     *,
+    eval_mode: str = "same",
     fixed: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if eval_mode not in VALID_EVAL_MODES:
+        raise ValueError(f"eval_mode must be one of {sorted(VALID_EVAL_MODES)} (got {eval_mode!r})")
     payload: dict[str, Any] = {
         "param_grid": param_grid,
         "grid_layout": grid_layout,
         "mode": mode,
         "arm_policies": resolved_dicts,
     }
+    if eval_mode != "same":
+        payload["eval_mode"] = eval_mode
     if fixed is not None:
         payload["fixed"] = fixed
     return payload
@@ -211,13 +295,18 @@ def build_policy_reservation_payload(
     *,
     reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
     arm_policies: Mapping[str, Mapping[str, Any]] | None = None,
+    eval_mode: str = "same",
     fixed: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the canonical policy-bearing payload hashed into Phase1Registry reservations."""
     if mode not in ("standalone", "composite"):
         raise ValueError("mode must be 'standalone' or 'composite'")
+    if eval_mode not in VALID_EVAL_MODES:
+        raise ValueError(f"eval_mode must be one of {sorted(VALID_EVAL_MODES)} (got {eval_mode!r})")
     _, resolved_dicts = resolve_arm_policies(param_grid, reserves_5=reserves_5, arm_policies=arm_policies)
-    return _policy_reservation_payload(param_grid, grid_layout, mode, resolved_dicts, fixed=fixed)
+    return _policy_reservation_payload(
+        param_grid, grid_layout, mode, resolved_dicts, eval_mode=eval_mode, fixed=fixed
+    )
 
 
 def assert_truncated_future_causal(
@@ -364,6 +453,8 @@ def price_phase1_tape(
     *,
     warmup_end_date: str,
     max_exit_m: int = MAX_EXIT_M,
+    eval_incumbent_only: bool = False,
+    funded_generic_only: bool = False,
 ) -> tuple[np.ndarray, Any, dict[str, Any]]:
     """Precompute funded paths and eval outcomes for one friction scenario."""
     max_code = max([3, *sleeve_names.keys()])
@@ -373,42 +464,59 @@ def price_phase1_tape(
     stop_first = bool(scenario.get("stop_first", True))
     rt_fee = float(scenario["rt_fee"])
 
-    P_raw = precompute_generic_funded_paths(
-        grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
-        np.zeros(max_code + 1), np.zeros(max_code + 1), np.zeros(max_code + 1),
-        zeros_s, False, stop_first, max_exit_m,
-    )
-    h_shift = zeros_s
-    if scenario.get("half_edge") and len(E):
-        # Filter to executable non-overlapping trades per session (matching optimizer._price / studies.one_micro_trades).
+    def _causal_shift(P_src: np.ndarray, row_mask: np.ndarray | None = None) -> np.ndarray:
+        # Filter to book-active rows BEFORE independent per-session non-overlap scanning.
         keep_idx: list[int] = []
         free_at = np.full(len(grid.days), -1.0)
         for k in range(len(E)):
-            if P_raw[k, 0] > 0:
+            if row_mask is not None and not row_mask[k]:
+                continue
+            if P_src[k, 0] > 0:
                 d = int(E[k, 0])
                 if E[k, 1] >= free_at[d]:
                     keep_idx.append(k)
-                    free_at[d] = P_raw[k, 1]
-        if keep_idx:
-            ki = np.asarray(keep_idx, dtype=np.int64)
-            h_shift, _ = stats.compute_causal_half_edge_shift(
-                grid.dates,
-                E[ki, 0].astype(np.int64),
-                E[ki, 2].astype(np.int64),
-                P_raw[ki, 2],
-                warmup_end_date=warmup_end_date,
-                sleeve_names=sleeve_names,
-                relative=False,
-            )
+                    free_at[d] = P_src[k, 1]
+        if not keep_idx:
+            return zeros_s
+        ki = np.asarray(keep_idx, dtype=np.int64)
+        h_s, _ = stats.compute_causal_half_edge_shift(
+            grid.dates,
+            E[ki, 0].astype(np.int64),
+            E[ki, 2].astype(np.int64),
+            P_src[ki, 2],
+            warmup_end_date=warmup_end_date,
+            sleeve_names=sleeve_names,
+            relative=False,
+        )
+        return h_s
+
+    h_shift_funded = zeros_s
+    h_shift_eval = zeros_s
+    if scenario.get("half_edge") and len(E):
+        P_raw = precompute_generic_funded_paths(
+            grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
+            np.zeros(max_code + 1), np.zeros(max_code + 1), np.zeros(max_code + 1),
+            zeros_s, False, stop_first, max_exit_m,
+        )
+        funded_mask = (inc_flag == 0) if funded_generic_only else None
+        h_shift_funded = _causal_shift(P_raw, funded_mask)
+        if eval_incumbent_only:
+            h_shift_eval = _causal_shift(P_raw, inc_flag != 0)
+        elif funded_generic_only:
+            h_shift_eval = _causal_shift(P_raw, None)
+        else:
+            h_shift_eval = h_shift_funded
 
     P = precompute_generic_funded_paths(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
-        slip_vec, slip_vec, slip_vec, h_shift, False, stop_first, max_exit_m,
+        slip_vec, slip_vec, slip_vec, h_shift_funded, False, stop_first, max_exit_m,
+        funded_generic_only,
     )
     ev = precompute_generic_eval_outcomes(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
-        slip_vec, slip_vec, slip_vec, h_shift, False, stop_first,
+        slip_vec, slip_vec, slip_vec, h_shift_eval, False, stop_first,
         real_rt_fee=rt_fee, internal_cost_per_micro=2.0, max_exit_m=max_exit_m,
+        eval_incumbent_only=eval_incumbent_only,
     )
     return P, ev, {"n_events": len(E), "n_filled_funded": int((P[:, 0] > 0).sum())}
 
@@ -495,6 +603,7 @@ def run_phase1_lucid_study(
     max_ruin_prob: float,
     max_outlay: float,
     mode: str = "composite",
+    eval_mode: str = "same",
     secondary_grid: BarGrid | None = None,
     blocks: tuple[int, ...] = (21, 63),
     B: int = 1000,
@@ -512,6 +621,8 @@ def run_phase1_lucid_study(
     """Execute a Phase-1 5-slot LucidPro $50K study with complete R5-R8 decision gates."""
     if mode not in ("standalone", "composite"):
         raise ValueError("mode must be 'standalone' or 'composite'")
+    if eval_mode not in VALID_EVAL_MODES:
+        raise ValueError(f"eval_mode must be one of {sorted(VALID_EVAL_MODES)} (got {eval_mode!r})")
     if not param_grid or len(param_grid) > 4:
         raise ValueError(f"Phase 1 restricts studies to 1..4 actable candidate arms (got {len(param_grid)})")
     layout_arr = np.asarray(grid_layout, dtype=object)
@@ -528,11 +639,15 @@ def run_phase1_lucid_study(
 
     base_reserves = _normalize_reserves_5(reserves_5)
     has_caller_policy = arm_policies is not None or not np.array_equal(base_reserves, UNMODIFIED_V9_RESERVES)
-    if has_caller_policy and not incumbent_descendant:
-        raise ValueError("Funded-policy studies require incumbent_descendant=True (seeding >= 113,231 prior MNQ trials)")
+    if (has_caller_policy or eval_mode == "incumbent_v48") and not incumbent_descendant:
+        raise ValueError(
+            "Funded/fleet policy and incumbent_v48 studies require incumbent_descendant=True "
+            "(seeding >= 113,231 prior MNQ trials)"
+        )
     arm_base_policies, arm_policy_dicts = resolve_arm_policies(
         param_grid, reserves_5=base_reserves, arm_policies=arm_policies
     )
+    caller_has_fleet = any(bool(set(cfg.keys()) & FLEET_COORD_KEYS) for cfg in arm_policy_dicts.values())
 
     grids = {"primary": primary_grid}
     if secondary_grid is not None:
@@ -560,14 +675,32 @@ def run_phase1_lucid_study(
                 or abs(float(info["max_outlay"]) - float(max_outlay)) > 1e-9):
             raise ValueError(f"Study thresholds disagree with open reservation {host_res_id!r}")
         res_params = info.get("params")
-        has_reserved_policy = isinstance(res_params, Mapping) and "arm_policies" in res_params
-        if has_reserved_policy or has_caller_policy:
-            expected_payload = _policy_reservation_payload(param_grid, grid_layout, mode, arm_policy_dicts)
+        has_reserved_policy = isinstance(res_params, Mapping) and (
+            "arm_policies" in res_params or "eval_mode" in res_params
+        )
+        if has_reserved_policy and not incumbent_descendant:
+            raise ValueError(
+                "Policy-bearing reservations require incumbent_descendant=True "
+                "(seeding >= 113,231 prior MNQ trials)"
+            )
+        if has_reserved_policy or has_caller_policy or eval_mode != "same":
+            reserved_arms = res_params.get("arm_policies") if isinstance(res_params, Mapping) else None
+            reserved_has_fleet = isinstance(reserved_arms, Mapping) and any(
+                isinstance(v, Mapping) and bool(set(v.keys()) & FLEET_COORD_KEYS)
+                for v in reserved_arms.values()
+            )
+            if caller_has_fleet != reserved_has_fleet:
+                raise ValueError(
+                    f"Fleet-coordination policy presence disagrees with open reservation {host_res_id!r} params_hash"
+                )
+            expected_payload = _policy_reservation_payload(
+                param_grid, grid_layout, mode, arm_policy_dicts, eval_mode=eval_mode
+            )
             if isinstance(res_params, Mapping) and "fixed" in res_params:
                 expected_payload["fixed"] = res_params["fixed"]
             if params_digest(expected_payload) != info["params_hash"]:
                 raise ValueError(
-                    f"Resolved funded arm_policies disagree with open reservation {host_res_id!r} params_hash"
+                    f"Resolved policies/eval_mode disagree with open reservation {host_res_id!r} params_hash"
                 )
     alpha_s = alpha_for_study(study_s)
     mnq = load_instrument("MNQ")
@@ -593,7 +726,7 @@ def run_phase1_lucid_study(
             eff = arm_policy_dicts[arm]
             trials[arm] = ledger.preregister(
                 study_id, arm,
-                {"params": params, "mode": mode, "study_s": study_s, "alpha_s": alpha_s, "B": B,
+                {"params": params, "mode": mode, "eval_mode": eval_mode, "study_s": study_s, "alpha_s": alpha_s, "B": B,
                  "delta_min": delta_min, "max_ruin_prob": max_ruin_prob, "max_outlay": max_outlay,
                  "reserves_5": eff["reserves_5"], "arm_policy": eff, "dual_book_payout_check": True},
                 dataset_id, git_sha=resolved_sha,
@@ -620,11 +753,12 @@ def run_phase1_lucid_study(
             tapes: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, dict[int, str]]] = {
                 incumbent_label: build_phase1_tape(grid, A, None, mode="incumbent")
             }
+            tape_mode = "composite" if eval_mode == "incumbent_v48" else mode
             gen_raw: dict[str, np.ndarray] = {}
             for arm, params in param_grid.items():
                 ev_gen = validate_generic_events(strategy_fn(grid, mnq, params), grid)
                 gen_raw[arm] = ev_gen
-                tapes[arm] = build_phase1_tape(grid, A, ev_gen, mode=mode)
+                tapes[arm] = build_phase1_tape(grid, A, ev_gen, mode=tape_mode)
 
             scenarios_to_run = SCENARIOS if series == "primary" else {"base": SCENARIOS["base"]}
             priced: dict[str, dict[str, tuple[np.ndarray, Any, dict[str, Any]]]] = {k: {} for k in tapes}
@@ -632,9 +766,15 @@ def run_phase1_lucid_study(
                 if mode == "composite" and arm_key != incumbent_label and len(gen_raw[arm_key]) == 0:
                     priced[arm_key] = priced[incumbent_label]
                     continue
+                is_cand = arm_key != incumbent_label
+                eval_inc_only = is_cand and eval_mode == "incumbent_v48"
+                funded_gen_only = is_cand and eval_mode == "incumbent_v48" and mode == "standalone"
                 for sc_name, sc in scenarios_to_run.items():
                     priced[arm_key][sc_name] = price_phase1_tape(
-                        grid, A, eo, E, inc_flag, s_names, sc, warmup_end_date=warmup_end_date
+                        grid, A, eo, E, inc_flag, s_names, sc,
+                        warmup_end_date=warmup_end_date,
+                        eval_incumbent_only=eval_inc_only,
+                        funded_generic_only=funded_gen_only,
                     )
 
             if series == "primary":
@@ -835,6 +975,7 @@ def run_phase1_lucid_study(
     result = {
         "study_id": study_id,
         "mode": mode,
+        "eval_mode": eval_mode,
         "study_s": study_s,
         "alpha_s": alpha_s,
         "B": B,
@@ -870,7 +1011,7 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
         f"# Phase-1 LucidPro $50K Study Report: {result['study_id']}",
         "",
         f"- **Lead arm:** `{result['lead']}` -> **`{result['verdict']}`**",
-        f"- **Mode:** `{result['mode']}` | **Study counter:** `s={result['study_s']}` (`alpha_s={result['alpha_s']:.6g}`, `B={result['B']}`)",
+        f"- **Mode:** `{result['mode']}` | **Eval mode:** `{result.get('eval_mode', 'same')}` | **Study counter:** `s={result['study_s']}` (`alpha_s={result['alpha_s']:.6g}`, `B={result['B']}`)",
         f"- **Provenance:** `{result['git_sha']}` | **Dataset:** `{result['dataset_id']}`",
         f"- **Live calibration (`execution_physics.v1`):** `{result['execution_physics_status']}` ({result['v48_distinct_trades']} verified distinct v48+ fills)",
         "",
@@ -900,6 +1041,23 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
             f"| `{arm}` | `{eff['reserves_5']}` | {min_req_s} | {cap_p1_s} | {cap_rep_s} "
             f"| {eff['f_risk1']!r} | {eff['f_risk2']!r} |"
         )
+    if any(bool(set(eff.keys()) & FLEET_COORD_KEYS) for eff in result.get("arm_policies", {}).values()):
+        dp = _DEFAULT_FLEET_POLICY
+        lines += [
+            "",
+            "## Effective Fleet Coordination",
+            "",
+            "| Arm | Canary Gate | Stagger | Rebuy Cooldown | Freeze Fails | Freeze Sessions | Stop Fails | Sync Law3 Pause |",
+            "|---|---|---:|---:|---:|---:|---:|---:|",
+            f"| `incumbent_v9` | `{dp.canary_gate}` | {dp.stagger} | {dp.rebuy_cooldown} | {dp.freeze_after_fails} "
+            f"| {dp.freeze_sessions} | {dp.stop_after_fails} | {dp.sync_law3_max_pause} |",
+        ]
+        for arm, eff in result.get("arm_policies", {}).items():
+            lines.append(
+                f"| `{arm}` | `{eff['canary_gate']}` | {eff['stagger']} | {eff['rebuy_cooldown']} "
+                f"| {eff['freeze_after_fails']} | {eff['freeze_sessions']} | {eff['stop_after_fails']} "
+                f"| {eff['sync_law3_max_pause']} |"
+            )
     lines += [
         "",
         "## Primary Base Summary (5-Slot LucidPro After-Tax Net Owner Payouts)",
