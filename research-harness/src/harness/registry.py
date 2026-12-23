@@ -67,6 +67,18 @@ def min_bootstrap_for_study(s: int) -> int:
     return max(1000, int(math.ceil(10 * s * (s + 1))))
 
 
+def _pid_alive(pid: int | None) -> bool:
+    if pid is None or pid <= 0:
+        return False
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
 def normalize_mechanism_key(mechanism_key: str) -> str:
     norm = " ".join(str(mechanism_key).strip().lower().split())
     if not norm:
@@ -223,6 +235,7 @@ class Phase1Registry:
         family_tag: str | None = None,
         slot: int | None = None,
         pack_ledger_path: str | Path | None = None,
+        owner_pid: int | None = None,
     ) -> dict:
         mkey = normalize_mechanism_key(mechanism_key)
         phash = params_digest(params)
@@ -255,6 +268,13 @@ class Phase1Registry:
                 raise ValueError(
                     f"Duplicate cell ({mkey!r}, {phash[:12]}) already reserved as {prev['reservation_id']}"
                 )
+            if pack_ledger_path is not None:
+                lstr = str(pack_ledger_path)
+                for open_rid, open_info in st["open_reservations"].items():
+                    if open_info.get("pack_ledger_path") == lstr:
+                        raise ValueError(
+                            f"Pack ledger {lstr!r} already has active reservation {open_rid}"
+                        )
             study_s = st["next_s"]
             rid = f"p1s{study_s:04d}-{pack_id}-{len(rows):05d}"
             return append(
@@ -275,6 +295,7 @@ class Phase1Registry:
                 delta_min=float(delta_min),
                 max_ruin_prob=float(max_ruin_prob),
                 max_outlay=float(max_outlay),
+                owner_pid=int(owner_pid) if owner_pid is not None else None,
                 trial_ids=[],
             )
 
@@ -313,9 +334,16 @@ class Phase1Registry:
                 ledger_head=ledger_head,
             )
 
-    def reconcile_abandoned(self, reservation_id: str | None = None, *, reason: str = "abandoned_crash") -> dict:
-        """Close open reservations AND any open PRE_REGISTERED trials in their pack ledgers together."""
+    def reconcile_abandoned(
+        self,
+        reservation_id: str | None = None,
+        *,
+        reason: str = "abandoned_crash",
+        force: bool = False,
+    ) -> dict:
+        """Close confirmed abandoned reservations (dead owner_pid or force) AND their bound open pack trials."""
         reconciled: list[dict] = []
+        skipped_active: list[str] = []
         with self._locked() as (rows, append):
             st = self._compute_state(rows)
             targets = (
@@ -326,6 +354,10 @@ class Phase1Registry:
             if reservation_id is not None and not targets:
                 raise ValueError(f"Reservation {reservation_id!r} is not open")
             for rid, info in targets.items():
+                pid = info.get("owner_pid")
+                if not force and _pid_alive(pid):
+                    skipped_active.append(rid)
+                    continue
                 closed_trials: list[str] = []
                 ledger_head = None
                 lpath = info.get("pack_ledger_path")
@@ -335,7 +367,16 @@ class Phase1Registry:
                     opened = {r["trial_id"] for r in recs if r.get("status") == "PRE_REGISTERED"}
                     done = {r["trial_id"] for r in recs if r.get("status") in ("COMPLETED", "FAILED")}
                     bound = set(info.get("trial_ids", []))
-                    to_close = sorted((opened - done) & bound) if bound else sorted(opened - done)
+                    other_open_same_ledger = any(
+                        other_rid != rid and other_info.get("pack_ledger_path") == lpath
+                        for other_rid, other_info in st["open_reservations"].items()
+                    )
+                    if bound:
+                        to_close = sorted((opened - done) & bound)
+                    elif not other_open_same_ledger:
+                        to_close = sorted(opened - done)
+                    else:
+                        to_close = []
                     tl = TrialLedger(path=lp)
                     for tid in to_close:
                         tl.complete(tid, {"reconciled_reason": reason}, "FAILED", status="FAILED")
@@ -349,7 +390,7 @@ class Phase1Registry:
                     ledger_head=ledger_head,
                 )
                 reconciled.append({"reservation_id": rid, "closed_pack_trials": closed_trials, "ledger_head": ledger_head})
-        return {"reconciled": reconciled, "count": len(reconciled)}
+        return {"reconciled": reconciled, "skipped_active": skipped_active, "count": len(reconciled)}
 
     def unlock_holdout(
         self,

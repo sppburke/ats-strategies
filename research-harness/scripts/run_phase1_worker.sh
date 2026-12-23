@@ -17,6 +17,12 @@ SLOT=""
 PACK=""
 PROMPT_FILE=""
 STUDY_SCRIPT=""
+MECHANISM_KEY=""
+PARAMS_JSON="{}"
+FAMILY_TAG=""
+DELTA_MIN="500"
+MAX_RUIN="0.05"
+MAX_OUTLAY="5000"
 ALLOW_HIGH_LOAD=0
 DRY_RUN=0
 OUT_FILE=""
@@ -27,6 +33,12 @@ while [[ $# -gt 0 ]]; do
         --pack) PACK="$2"; shift 2 ;;
         --prompt-file) PROMPT_FILE="$2"; shift 2 ;;
         --study-script) STUDY_SCRIPT="$2"; shift 2 ;;
+        --mechanism) MECHANISM_KEY="$2"; shift 2 ;;
+        --params-json) PARAMS_JSON="$2"; shift 2 ;;
+        --family-tag) FAMILY_TAG="$2"; shift 2 ;;
+        --delta-min) DELTA_MIN="$2"; shift 2 ;;
+        --max-ruin) MAX_RUIN="$2"; shift 2 ;;
+        --max-outlay) MAX_OUTLAY="$2"; shift 2 ;;
         --out) OUT_FILE="$2"; shift 2 ;;
         --allow-high-load) ALLOW_HIGH_LOAD=1; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
@@ -61,10 +73,12 @@ OUT_FILE="${OUT_FILE:-$PACK_DIR/reports/worker_slot${SLOT}_latest.md}"
 # Ensure host registry is initialized before launching any worker (workers receive it RO).
 PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry init >/dev/null
 
-# Stage 2 only mode: host verifies committed code_version RIGHT BEFORE admission, then runs --mode=sweep.
+# Stage 2 only mode: host verifies committed code_version, reserves atomically in Phase1Registry,
+# enforces assigned study_s, runs --mode=sweep (which revalidates code_version post-lock), and finalizes reservation.
 if [[ -n "$STUDY_SCRIPT" ]]; then
     STUDY_PATH="$PACK_DIR/$STUDY_SCRIPT"
     [[ -f "$STUDY_PATH" ]] || { echo "ERROR: missing study script $STUDY_PATH" >&2; exit 2; }
+    [[ -n "$MECHANISM_KEY" ]] || { echo "ERROR: --study-script requires --mechanism <key> for atomic registry reservation" >&2; exit 2; }
     CODE_VER=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -c '
 from harness import studies
 v = studies.code_version()
@@ -75,10 +89,55 @@ print(v)
     SWEEP_FLAGS=(--mode=sweep --worker-pack "$PACK" --code-version "$CODE_VER")
     (( ALLOW_HIGH_LOAD == 1 )) && SWEEP_FLAGS+=(--allow-high-load)
     if (( DRY_RUN == 1 )); then
-        echo "DRY_RUN STAGE2: sandbox.sh ${SWEEP_FLAGS[*]} -- python3 -B $STUDY_PATH"
+        echo "DRY_RUN STAGE2: mechanism=$MECHANISM_KEY sandbox.sh ${SWEEP_FLAGS[*]} -- python3 -B $STUDY_PATH"
         exit 0
     fi
-    exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" -- python3 -B "$STUDY_PATH"
+    RES_JSON=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$MECHANISM_KEY" "$PARAMS_JSON" "$PACK" "$CODE_VER" "$DELTA_MIN" "$MAX_RUIN" "$MAX_OUTLAY" "$FAMILY_TAG" "$SLOT" "$PACK_DIR/ledger/trials.jsonl" "$$" <<'PY'
+import json, sys
+from pathlib import Path
+from harness.registry import Phase1Registry
+
+mkey, pjson, pack, cver, dmin, mruin, mout, ftag, slot, lpath, pid = sys.argv[1:12]
+reg = Phase1Registry()
+reg.init()
+row = reg.reserve(
+    mkey, json.loads(pjson), pack_id=pack,
+    dataset_hashes={"manifest": str(Path(reg.path).parents[1] / "data" / "MANIFEST.sha256")},
+    code_version=cver, delta_min=float(dmin), max_ruin_prob=float(mruin), max_outlay=float(mout),
+    family_tag=ftag or None, slot=int(slot), pack_ledger_path=lpath, owner_pid=int(pid),
+)
+print(json.dumps({"reservation_id": row["reservation_id"], "study_s": row["study_s"]}))
+PY
+    )
+    RES_ID=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["reservation_id"])' "$RES_JSON")
+    STUDY_S=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["study_s"])' "$RES_JSON")
+    FINALIZED=0
+    finalize_stage2() {
+        local exit_rc="$1"
+        (( FINALIZED == 1 )) && return 0
+        FINALIZED=1
+        PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RES_ID" "$exit_rc" "$PACK_DIR/ledger/trials.jsonl" <<'PY' || true
+import sys
+from pathlib import Path
+from harness.registry import Phase1Registry
+from harness.stats import TrialLedger
+
+rid, rc, lpath = sys.argv[1], int(sys.argv[2]), Path(sys.argv[3])
+reg = Phase1Registry()
+head = TrialLedger(path=lpath).verify_chain() if lpath.is_file() and lpath.stat().st_size > 0 else None
+if rc == 0:
+    reg.complete(rid, "COMPLETED", {"exit_code": 0}, status="COMPLETED", ledger_head=head)
+else:
+    reg.reconcile_abandoned(rid, reason=f"stage2_exit_{rc}", force=True)
+PY
+    }
+    trap 'finalize_stage2 130' INT TERM EXIT
+    RC=0
+    env HARNESS_STATE="$STATE" HARNESS_STUDY_S="$STUDY_S" HARNESS_RESERVATION_ID="$RES_ID" \
+        "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" -- python3 -B "$STUDY_PATH" || RC=$?
+    finalize_stage2 "$RC"
+    trap - INT TERM EXIT
+    exit "$RC"
 fi
 
 # Stage 1 (Design): build default Phase-1 locked prompt if none passed.

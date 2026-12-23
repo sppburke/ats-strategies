@@ -344,6 +344,134 @@ class Phase1PortableTests(unittest.TestCase):
                 with self.assertRaises(data.QuarantineError):
                     data.load_nt_backadj("research")
 
+    def test_zero_target_trades_outlay_sign_and_incumbent_reserve_invariants(self):
+        grid = _synthetic_mnq_grid("unadj_dev", seed=21, n_days=40)
+        # Flat rising bars on day 30 from 970..1365 so a zero-target trade holds cleanly to cutoff 1365 (reason=3), NOT entry!
+        for m in range(970, 1366):
+            px = 20000.0 + (m - 970) * 0.25
+            grid.O[30, m], grid.H[30, m], grid.L[30, m], grid.C[30, m] = px, px + 0.5, px - 0.5, px + 0.25
+        ev_zero_tg = np.array([[30, 970, 1, 1, 200, 0, 1365]], dtype=np.int64)
+        A = np.full(len(grid.days), 400.0)
+        eo, E, inc_flag, s_names = lucid_bridge.build_phase1_tape(grid, A, ev_zero_tg, mode="standalone")
+        P, ev_out, _ = lucid_bridge.price_phase1_tape(
+            grid, A, eo, E, inc_flag, s_names, lucid_bridge.SCENARIOS["base"], warmup_end_date="2020-05-01"
+        )
+        # Funded path must NOT exit immediately at entry (bar 971) — must hold to cutoff 1365 with positive points!
+        self.assertGreater(P[0, 0], 0.0)
+        self.assertEqual(int(P[0, 1]), 1365)
+        self.assertEqual(int(P[0, 3]), 3)
+        self.assertGreater(P[0, 2], 50.0)
+        # Eval path must also take the trade and make positive progress (not silently skipped on tg == 0!)
+        self.assertGreater(ev_out.first[30, 0], 0.0)
+
+        # Outlay check: _simulate_fleet_matrix computes opening_wallet - min_wallet (NOT raw min_wallet!)
+        pol = lucid_bridge.lucid_phase1_policy()
+        fake_out = np.zeros((4, 18), dtype=np.float64)
+        fake_out[:, 0] = 5000.0
+        fake_out[:, 7] = pol.opening_wallet - np.array([100.0, 200.0, 300.0, 400.0])  # min_wallet -> outlay 100..400
+        with mock.patch.object(lucid_bridge, "simulate_fleet_batch", return_value=fake_out):
+            _, row = lucid_bridge._simulate_fleet_matrix(
+                np.zeros((1, 4, 10), dtype=np.int64), A, eo, E, P, ev_out, pol
+            )
+        self.assertAlmostEqual(row["worst5_outlay"], 400.0)
+
+        # Incumbent reserves remain UNMODIFIED_V9_RESERVES even when candidate uses P5_DRAIN_RESERVES
+        seen_inc_reserves = []
+        orig_sim = lucid_bridge._simulate_fleet_matrix
+
+        def spy_sim(years, A_, eo_, E_, P_, ev_, pol_):
+            if pol_.reserves_5.tolist() == lucid_bridge.UNMODIFIED_V9_RESERVES.tolist():
+                seen_inc_reserves.append(pol_.reserves_5.tolist())
+            return orig_sim(years, A_, eo_, E_, P_, ev_, pol_)
+
+        primary = _synthetic_mnq_grid("unadj_dev", seed=22, n_days=120, start="2020-05-01")
+        eras = {"e1": (primary.dates[30], primary.dates[70]), "e2": (primary.dates[71], primary.dates[-1])}
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            phys = tdp / "phys.json"
+            src_d = tdp / "empty.json"
+            src_d.write_text(json.dumps({"sessions": []}))
+            tbbo.write_execution_physics(src_d, phys)
+            with mock.patch.object(lucid_bridge, "_simulate_fleet_matrix", side_effect=spy_sim):
+                res = lucid_bridge.run_phase1_lucid_study(
+                    "s4_p5drain", primary, _simple_causal_strategy,
+                    {"a1": {"stop_ticks": 40, "target_ticks": 80}, "a2": {"stop_ticks": 60, "target_ticks": 120}},
+                    ["a1", "a2"], study_s=4, eras=eras, warmup_end_date=primary.dates[25],
+                    ledger_path=tdp / "l.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                    reserves_5=lucid_bridge.P5_DRAIN_RESERVES, B=4, horizon=20, blocks=(5,),
+                    git_sha="e" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                )
+        self.assertGreater(len(seen_inc_reserves), 0)
+        self.assertEqual(res["reserves_5"], lucid_bridge.P5_DRAIN_RESERVES.tolist())
+
+    def test_provenance_study_s_physics_floor_and_live_pid_reconcile(self):
+        # 1. Host HARNESS_CODE_VERSION rejects conflicting caller git_sha
+        with mock.patch.dict(os.environ, {"HARNESS_CODE_VERSION": "a" * 40}):
+            self.assertEqual(optimizer.resolve_code_version("a" * 40), "a" * 40)
+            with self.assertRaises(ValueError):
+                optimizer.resolve_code_version("b" * 40)
+
+        # 2. Tampered min_required=1 in execution_physics.json cannot bypass 30-signal calibration floor
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            tampered = tdp / "tampered_phys.json"
+            tampered.write_text(json.dumps({
+                "schema_version": tbbo.PHYSICS_SCHEMA,
+                "status": "CALIBRATED",
+                "v48_distinct_trades": 2,
+                "min_required": 1,
+                "slip_entry_ticks": {"n": 2, "p50": 0.5, "p90": 1.0, "mean": 0.5},
+            }))
+            doc = tbbo.read_execution_physics(tampered)
+            self.assertEqual(doc["min_required"], 30)
+            self.assertEqual(doc["status"], "UNCALIBRATED")
+
+            # 3. Host HARNESS_STUDY_S mismatch is rejected in run_phase1_lucid_study
+            primary = _synthetic_mnq_grid("unadj_dev", seed=23, n_days=80, start="2020-05-01")
+            eras = {"e1": (primary.dates[30], primary.dates[55]), "e2": (primary.dates[56], primary.dates[-1])}
+            with mock.patch.dict(os.environ, {"HARNESS_STUDY_S": "7"}):
+                with self.assertRaises(ValueError):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_mismatch", primary, _simple_causal_strategy, {"a1": {"stop_ticks": 40}}, ["a1"],
+                        study_s=4, eras=eras, warmup_end_date=primary.dates[25],
+                        ledger_path=tdp / "lm.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        B=4, horizon=20, blocks=(5,), git_sha="f" * 40, physics_path=tampered,
+                        allow_small_b_synthetic=True,
+                    )
+
+            # 4. reconcile_abandoned spares live owner_pid and recovers dead owner_pid + its own pack ledger
+            reg = registry.Phase1Registry(tdp / "reg.jsonl")
+            reg.init()
+            live_ledger = tdp / "live_pack.jsonl"
+            dead_ledger = tdp / "dead_pack.jsonl"
+            r_live = reg.reserve("live_mech", {"a": 1}, pack_id="p_live", dataset_hashes={"u": "1"},
+                                 code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=5000,
+                                 pack_ledger_path=live_ledger, owner_pid=os.getpid())
+            # Second concurrent reservation on the same pack_ledger_path must be rejected
+            with self.assertRaises(ValueError):
+                reg.reserve("live_mech_2", {"a": 2}, pack_id="p_live", dataset_hashes={"u": "1"},
+                            code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=5000,
+                            pack_ledger_path=live_ledger, owner_pid=os.getpid())
+            r_dead = reg.reserve("dead_mech", {"b": 1}, pack_id="p_dead", dataset_hashes={"u": "1"},
+                                 code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=5000,
+                                 pack_ledger_path=dead_ledger, owner_pid=999_999_999)
+            tl_live = stats.TrialLedger(path=live_ledger)
+            tl_live.seed_prior_trials({})
+            tl_live.preregister("s4", "a1", {"a": 1}, "u", "a" * 40)
+            tl_dead = stats.TrialLedger(path=dead_ledger)
+            tl_dead.seed_prior_trials({})
+            dead_tid = tl_dead.preregister("s5", "b1", {"b": 1}, "u", "a" * 40)
+
+            rec = reg.reconcile_abandoned()
+            self.assertEqual(rec["skipped_active"], [r_live["reservation_id"]])
+            self.assertEqual(rec["count"], 1)
+            self.assertEqual(rec["reconciled"][0]["reservation_id"], r_dead["reservation_id"])
+            self.assertEqual(rec["reconciled"][0]["closed_pack_trials"], [dead_tid])
+            self.assertIn(r_live["reservation_id"], reg.status()["open_reservations"])
+            # Live pack ledger untouched (trial still PRE_REGISTERED)
+            live_rows = [json.loads(ln) for ln in live_ledger.read_text().splitlines() if ln.strip()]
+            self.assertEqual([r["status"] for r in live_rows], ["GENESIS", "PRE_REGISTERED"])
+
 
 @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")
 class HostFlow(unittest.TestCase):
@@ -485,6 +613,56 @@ echo "STAGE1_CONFINEMENT_OK"
                 self.assertIn("runner=multicodex:astra-6.3-ultra", r_fail.stdout)
                 self.assertEqual(trace_file.read_text().splitlines(), ["da4", "da3", "da", "multicodex"])
                 self.assertIn("ASTRA_FALLBACK_REPORT", out_rep.read_text())
+
+                # 5. Stage-2 post-lock code-drift check (exit 45) & run_phase1_worker --study-script reservation
+                r_drift = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load",
+                     "--worker-pack", pack, "--code-version", "0" * 40, "--", "true"],
+                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(r_drift.returncode, 45)
+                self.assertIn("BLOCKED_CODE_DRIFT", r_drift.stderr)
+
+                # Stage-2 --study-script requires --mechanism and reserves atomically in Phase1Registry
+                study_py = pack_dir / "probe_study.py"
+                study_py.write_text(
+                    "import os, pathlib\n"
+                    "pathlib.Path('reports/study_env.txt').write_text("
+                    "f\"{os.environ.get('HARNESS_STUDY_S','')}|{os.environ.get('HARNESS_RESERVATION_ID','')}\")\n"
+                )
+                r_no_mech = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack,
+                     "--study-script", "probe_study.py"],
+                    env=env_base, capture_output=True, text=True,
+                )
+                self.assertEqual(r_no_mech.returncode, 2)
+
+                # If worktree is clean, run full Stage-2 reservation + duplicate rejection check
+                dirty = subprocess.run(
+                    ["git", "-C", str(self.WS), "status", "--porcelain", "--", "src", "configs", "packs"],
+                    capture_output=True, text=True, check=True,
+                ).stdout.strip()
+                if not dirty:
+                    r_st2 = subprocess.run(
+                        [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack,
+                         "--allow-high-load", "--study-script", "probe_study.py",
+                         "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                        env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                        capture_output=True, text=True, check=True,
+                    )
+                    env_txt = (pack_dir / "reports" / "study_env.txt").read_text().strip()
+                    self.assertTrue(env_txt.startswith("4|p1s0004-"), f"Unexpected study env: {env_txt}")
+                    # Duplicate (mechanism, params) on a second worker must be rejected!
+                    r_dup = subprocess.run(
+                        [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "6", "--pack", pack,
+                         "--allow-high-load", "--study-script", "probe_study.py",
+                         "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                        env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                        capture_output=True, text=True,
+                    )
+                    self.assertNotEqual(r_dup.returncode, 0)
+                    self.assertIn("Duplicate cell", r_dup.stderr)
         finally:
             import shutil
             shutil.rmtree(pack_dir, ignore_errors=True)

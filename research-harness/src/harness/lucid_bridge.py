@@ -10,6 +10,7 @@ Scores risk-adjusted after-tax, bank-settled owner cash per trading day (/252) a
 from __future__ import annotations
 
 from copy import deepcopy
+import os
 from pathlib import Path
 from typing import Any, Callable
 
@@ -228,13 +229,22 @@ def price_phase1_tape(
     )
     h_shift = zeros_s
     if scenario.get("half_edge") and len(E):
-        filled = P_raw[:, 0] > 0
-        if filled.any():
+        # Filter to executable non-overlapping trades per session (matching optimizer._price / studies.one_micro_trades).
+        keep_idx: list[int] = []
+        free_at = np.full(len(grid.days), -1.0)
+        for k in range(len(E)):
+            if P_raw[k, 0] > 0:
+                d = int(E[k, 0])
+                if E[k, 1] >= free_at[d]:
+                    keep_idx.append(k)
+                    free_at[d] = P_raw[k, 1]
+        if keep_idx:
+            ki = np.asarray(keep_idx, dtype=np.int64)
             h_shift, _ = stats.compute_causal_half_edge_shift(
                 grid.dates,
-                E[filled, 0].astype(np.int64),
-                E[filled, 2].astype(np.int64),
-                P_raw[filled, 2],
+                E[ki, 0].astype(np.int64),
+                E[ki, 2].astype(np.int64),
+                P_raw[ki, 2],
                 warmup_end_date=warmup_end_date,
                 sleeve_names=sleeve_names,
                 relative=False,
@@ -256,7 +266,8 @@ def _simulate_fleet_matrix(years: np.ndarray, A: np.ndarray, eo: np.ndarray, E: 
                            P: np.ndarray, ev: Any, policy: FleetPolicy) -> tuple[np.ndarray, dict[str, Any]]:
     out = simulate_fleet_batch(years.reshape(-1, years.shape[-1]), A, eo, E, P, ev, policy)
     cash = out[:, 0].reshape(years.shape[:2])
-    row = stats.annual_outcomes(out[:, 0], out[:, 16], out[:, 10], out[:, 7])
+    outlay = policy.opening_wallet - out[:, 7]
+    row = stats.annual_outcomes(out[:, 0], out[:, 16], out[:, 10], outlay)
     row["mean_per_day"] = float(row["mean"] / years.shape[-1])
     return cash, row
 
@@ -371,6 +382,9 @@ def run_phase1_lucid_study(
             raise QuarantineError(f"Grid {g.dataset_id} extends into holdout past {RESEARCH[0]}")
 
     resolved_sha = resolve_code_version(git_sha, allow_non_decision_unknown=allow_non_decision_unknown)
+    host_s = os.environ.get("HARNESS_STUDY_S", "").strip()
+    if host_s and int(host_s) != int(study_s):
+        raise ValueError(f"Caller study_s={study_s} conflicts with host HARNESS_STUDY_S={host_s}")
     alpha_s = alpha_for_study(study_s)
     mnq = load_instrument("MNQ")
     physics = tbbo.read_execution_physics(physics_path)
@@ -437,11 +451,13 @@ def run_phase1_lucid_study(
 
             if series == "primary":
                 scored_mask = (dates >= warmup_end_date) & (dates <= max(e for _, e in eras.values()))
-                pol_base = lucid_phase1_policy(reserves_5=reserves_5)
+                pol_inc_base = lucid_phase1_policy(reserves_5=UNMODIFIED_V9_RESERVES)
+                pol_cand_base = lucid_phase1_policy(reserves_5=reserves_5)
                 for arm_key in tapes:
                     eo, E, _, _ = tapes[arm_key]
                     P0, ev0, _ = priced[arm_key]["base"]
-                    yearly_diag[arm_key] = _yearly_diagnostics(grid, A, eo, E, P0, ev0, pol_base, scored_mask)
+                    p_diag = pol_inc_base if arm_key == incumbent_label else pol_cand_base
+                    yearly_diag[arm_key] = _yearly_diagnostics(grid, A, eo, E, P0, ev0, p_diag, scored_mask)
                 if mode == "composite":
                     _, E_inc, _, _ = tapes[incumbent_label]
                     P_inc, _, _ = priced[incumbent_label]["base"]
@@ -459,7 +475,12 @@ def run_phase1_lucid_study(
                     for sc_name, sc in scenarios_to_run.items():
                         if L != main_block and sc_name != "base":
                             continue
-                        pol = lucid_phase1_policy(
+                        pol_inc = lucid_phase1_policy(
+                            reserves_5=UNMODIFIED_V9_RESERVES,
+                            eval_fee=sc["eval_fee"],
+                            real_rt_fee=sc["rt_fee"],
+                        )
+                        pol_cand = lucid_phase1_policy(
                             reserves_5=reserves_5,
                             eval_fee=sc["eval_fee"],
                             real_rt_fee=sc["rt_fee"],
@@ -469,7 +490,8 @@ def run_phase1_lucid_study(
                         for arm_key in (incumbent_label, *cand_keys):
                             eo, E, _, _ = tapes[arm_key]
                             P, ev, _ = priced[arm_key][sc_name]
-                            c_mat, r_dict = _simulate_fleet_matrix(years, A, eo, E, P, ev, pol)
+                            pol_use = pol_inc if arm_key == incumbent_label else pol_cand
+                            c_mat, r_dict = _simulate_fleet_matrix(years, A, eo, E, P, ev, pol_use)
                             cash_by_arm[arm_key] = c_mat
                             row_by_arm[arm_key] = r_dict
 
@@ -520,7 +542,7 @@ def run_phase1_lucid_study(
                 len(coords) == 1
                 and stats.adjacent_grid_check(deltas_inc_grid, tuple(coords[0]))
                 and stats.adjacent_grid_check(deltas_zero_grid, tuple(coords[0]))
-            ) if layout_arr.size > 1 else True
+            )
 
             # 1. Versus incumbent baseline (relative risk + delta_min + stresses + secondary)
             prim_inc = {
@@ -594,7 +616,7 @@ def run_phase1_lucid_study(
         for arm in param_grid:
             v_base, r_base = _judge_arm(arm, "base")
             v_tf, _ = _judge_arm(arm, "target_first")
-            if v_base != v_tf and v_base != stats.KEEP:
+            if v_base != v_tf:
                 verdicts[arm] = (stats.INSUFFICIENT, [*r_base, f"target_first decision flip ({v_base} -> {v_tf})"])
             else:
                 verdicts[arm] = (v_base, r_base)

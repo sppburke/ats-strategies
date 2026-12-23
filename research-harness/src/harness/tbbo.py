@@ -642,7 +642,8 @@ def read_execution_physics(path=None, min_required=30):
         raise ValueError(f"Expected {PHYSICS_SCHEMA}, got {doc.get('schema_version')!r}")
     _assert_outcome_blind(doc)
     v48_count = int(doc.get("v48_distinct_trades", 0))
-    req = int(doc.get("min_required", min_required))
+    req = max(int(min_required), int(doc.get("min_required", min_required)))
+    doc["min_required"] = req
     doc["status"] = "CALIBRATED" if v48_count >= req else "UNCALIBRATED"
     return doc
 

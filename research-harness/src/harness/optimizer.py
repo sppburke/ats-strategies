@@ -190,8 +190,14 @@ def _compare(years, tables, world, grid, instrument, config, baseline):
 
 
 def resolve_code_version(git_sha: str | None = None, *, allow_non_decision_unknown: bool = False) -> str:
-    """Resolve provenance from explicit host-bound commit, HARNESS_CODE_VERSION, or git HEAD."""
-    candidate = git_sha if git_sha is not None else os.environ.get("HARNESS_CODE_VERSION", "").strip()
+    """Resolve provenance from host HARNESS_CODE_VERSION, explicit git_sha, or git HEAD.
+
+    If HARNESS_CODE_VERSION is bound by the host, a conflicting caller-supplied git_sha is rejected.
+    """
+    host_sha = os.environ.get("HARNESS_CODE_VERSION", "").strip()
+    if host_sha and git_sha is not None and git_sha.strip() and git_sha.strip() != host_sha:
+        raise ValueError(f"Caller git_sha {git_sha!r} conflicts with host HARNESS_CODE_VERSION {host_sha!r}")
+    candidate = host_sha or (git_sha.strip() if git_sha is not None else "")
     if not candidate:
         root = Path(__file__).resolve().parents[2]
         try:
@@ -212,7 +218,7 @@ def run_generic_study(study_id, grid, instrument, strategy_fn, sleeve_names, par
                       blocks=(21, 63), B=200, horizon=252, seed=20261222, secondary_grid=None,
                       require_secondary=False, max_ruin_prob=None, max_outlay=None,
                       relative_half_edge=True, report_out=None, git_sha=None,
-                      allow_non_decision_unknown=True):
+                      allow_non_decision_unknown=False):
     """Run a registered grid. Eras map names to inclusive ISO date pairs, layout cells to arm keys.
 
     As in studies.py, the first block length drives risk, neighbors, stresses and secondary

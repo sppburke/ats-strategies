@@ -137,6 +137,15 @@ if (( STATE_KB > 18 * 1024 * 1024 )); then
     exit 42
 fi
 
+# Revalidate clean committed code_version AFTER acquiring sweep lock so queue-wait edits cannot slip through.
+if [[ "$MODE" == "sweep" && -n "$CODE_VERSION" ]] && git -C "$WS" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    LIVE_VER=$(PYTHONPATH="$WS/src" python3 -B -c 'from harness import studies; print(studies.code_version())')
+    if [[ "$LIVE_VER" != "$CODE_VERSION" ]]; then
+        echo "BLOCKED_CODE_DRIFT: code changed while awaiting sweep admission ($CODE_VERSION -> $LIVE_VER)" >&2
+        exit 45
+    fi
+fi
+
 case "$MODE" in
     quick)
         LIMIT=10
@@ -301,6 +310,8 @@ if [[ -n "$WORKER_PACK" ]]; then
         HARNESS_STATE="$STATE"
         HARNESS_WORKER_PACK="$WORKER_PACK"
         HARNESS_CODE_VERSION="$CODE_VERSION"
+        HARNESS_STUDY_S="${HARNESS_STUDY_S:-}"
+        HARNESS_RESERVATION_ID="${HARNESS_RESERVATION_ID:-}"
         ACADEMIC_PAPERS_DB="$ACAD_DB"
         PYTHONPATH="${PYTHONPATH:-$WS/src:$WS}"
         PYTHONDONTWRITEBYTECODE=1
@@ -331,7 +342,14 @@ if [[ -n "$WORKER_PACK" ]]; then
     fi
 
     if [[ "$MODE" == "agent" ]]; then
-        exec nice -n 16 ionice -c 3 \
+        exec systemd-run --user --scope --quiet \
+            -p CPUQuota=400% \
+            -p CPUWeight=10 \
+            -p "RuntimeMaxSec=${LIMIT}" \
+            -p MemoryHigh=6G \
+            -p MemoryMax=8G \
+            -p MemorySwapMax=0 \
+            nice -n 16 ionice -c 3 \
             bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \
                 --chdir "$PACK_DIR" \
                 "${NET_FLAGS[@]}" \

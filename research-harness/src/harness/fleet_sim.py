@@ -216,17 +216,18 @@ def _walk_with_cutoff(O, H, L, C, end, d, bar, typ, side, entry, st, tg, timed, 
     # Generic / LucidPro mode: scheduled AND actual exit must occur at or before cutoff (<= min(1365, end)).
     if cutoff == 0 or cutoff > end:
         raise ValueError("Generic exit cutoff must be in 1..session_end")
+    tgp = (entry + side * tg * TICK) if tg > 0 else 0.0
     for m in range(bar, cutoff + 1):
         o, hi, lo, cl = O[d, m], H[d, m], L[d, m], C[d, m]
         if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
             continue
         if side * (o - stp) <= 0:
             return m, o - side * stop[typ] * TICK, 1
-        if tgp > 0 and side * (o - tgp) > 1e-12:
+        if tg > 0 and side * (o - tgp) > 1e-12:
             px = max(tgp, lo) if side > 0 else min(tgp, hi)
             return m, px, 2
         hs = lo <= stp if side > 0 else hi >= stp
-        if tgp > 0:
+        if tg > 0:
             ht = (hi >= tgp if touch else hi - tgp > 1e-12) if side > 0 else (lo <= tgp if touch else tgp - lo > 1e-12)
         else:
             ht = False
@@ -314,7 +315,8 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev):
         typ, side = int(E[k, 2]), int(E[k, 3])
         if ev.generic_mode and ev.incumbent_flag[k] == 0:
             ns = float(E[k, 4])
-            nt = float(E[k, 5])
+            # Zero target ticks means profit target disabled (timed/stop exit only; let eval profit target cap tg).
+            nt = float(E[k, 5]) if E[k, 5] > 0 else np.inf
             if ns < 2:
                 continue
             wide = ns * TICK
