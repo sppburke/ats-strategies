@@ -554,6 +554,7 @@ test ! -e "{state}/data/mnq_unadj_dev_2019_20260731.parquet"
 test ! -e "{sibling_dir}/secret_sibling.txt"
 test ! -e "/mnt/data/ats-strategies-backtests/2026-12-08-per-future/data/bars/MNQ_m1.parquet"
 test ! -e "/mnt/data/ats-strategies/PROP_FIRM_STRATEGY_MAP.md"
+test -r /etc/resolv.conf
 test -r "{state}/inputs/execution_physics.json"
 test -r "{state}/registry/phase1_lucid_mnq.jsonl"
 ! touch "{self.WS}/src/forbidden_write.tmp" 2>/dev/null
