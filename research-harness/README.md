@@ -112,4 +112,5 @@ Bars, vendored sources and build output stay out of git, in the folder named by 
 | Accounts | Direct brokerage for any profile. Prop-firm accounts for MNQ only |
 | Holding period | Intraday only. Overnight trades raise an error |
 | Research data | Sessions through 2026-07-31. Later ones are refused as holdout |
-| Parity gates | The C# and quote-replay tools are wired to the MNQ pack. A new strategy needs its own drivers |
+| Funded policy hooks | `FleetPolicy` supports `f_day_cap_p1`, `f_day_cap_repeat`, `f_risk1`, and `f_risk2`; `lucid_bridge.run_phase1_lucid_study(..., arm_policies=...)` binds resolved per-arm policies to `Phase1Registry` via `build_policy_reservation_payload(...)` (symmetric digest check before causality, ledger, and scoring). Existing `account_setting_grids` and `Q2` families remain closed. |
+| Parity gates | The C# and quote-replay tools are wired to the pinned MNQ incumbent (`FastEval50K v48` / `FastFunded50K v9`). Existing parity evidence applies only to that pinned incumbent; any changed strategy or funded-policy candidate requires its own independent parity verification before promotion |
