@@ -78,6 +78,8 @@ This is stricter than the strategies. They also settle a gross posting ahead of 
 
 Fills that share a provider time form one exposure step. Each execution is first checked on its own and in log order.
 
+When a split entry opens multiple bracket pairs with bare pre-broker 32-hex temporary order IDs (carrying no early callbacks), `windows/fleet_replay.py` resolves each `(submission, bracket name)` group only when the unmatched later broker IDs match exact cardinality, every final provider passes full state, OCO, parent, action, quantity, and price-term validation, and sorted temporary last-mention positions strictly precede the corresponding sorted final first-seen positions (preserving `FLEET_V2.md` unchanged and failing closed on any count, state, term, competing-assignment, or chronological violation).
+
 Both `observe` and `calibrate` require one micro and both fee fields set to -1. Set an explicit `YYYY-MM-DDTHH:MM` Chicago reopen only for calibration. Leave it empty otherwise. Only `verified` can advance a healthy cursor. A calibration measurement does not clear HOLD.
 
 Seed each alias's history with its first monitored trading date, independent peak EOD equity and previous confirmed profit relative to start. For funded accounts set numeric cycleNet and bestDay since the last approved payout, including zeroes for a new cycle. Evaluation accounts use null for both. The healthy close snapshot supplies that day's EOD observation. A missing seed or skipped close leaves drawdown unknown and requires reconciliation. The floor alone cannot establish peak equity. A single nonpositive cash or sizing room fails the fleet.

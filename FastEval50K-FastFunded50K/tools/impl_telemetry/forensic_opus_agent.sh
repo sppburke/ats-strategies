@@ -151,7 +151,7 @@ if drift.exists():
         doc = json.loads(drift.read_text(errors="ignore"))
         safe_sessions = []
         for s in doc.get("sessions", []):
-            safe_s = {k: v for k, v in s.items() if k != "start"}
+            safe_s = {k: v for k, v in s.items() if k not in ("start", "session_eod")}
             safe_sessions.append(safe_s)
         safe_doc = {
             "scope": doc.get("scope"),

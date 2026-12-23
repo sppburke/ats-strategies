@@ -3388,7 +3388,9 @@ class Cycle16HardeningTests(unittest.TestCase):
         _, t_brok = schema.parse_log_ts_100ns("2026-12-29T09:00:00.0000000-06:00")
         self.assertGreater(schema.compute_clock_bounds([-20.0], [schema.delta_ms_100ns(t_seen, t_brok)])[2], 50.0)
 
-        # B11 + B12: rejection comment containing 'at this time' AND late post-close callback!
+        # B11 + B12 (updated for SPD-089): rejection comment containing 'at this time', post-close cancel
+        # within [0, 5s) tightens bounds, callback at >= 5s or non-cancel post-close callback is ignored,
+        # and read_ticks inside [-2s, 5s) holds the row back until >= 5s elapses.
         lines_b11_12 = [
             "2026-12-29 08:25:00.000 session close enabled=True\n",
             "2026-12-29 08:25:00.010 FastEval50K v48, module b11\n",
@@ -3398,13 +3400,33 @@ class Cycle16HardeningTests(unittest.TestCase):
             "2026-12-29 11:15:00.100 execution E2 order ORD3 FPX1_FPS1_x BuyToCover qty 1 price 27990 signal FPS1_x at 2026-12-29T11:15:00.0800000-06:00 commission 0\n",
             "2026-12-29 11:15:00.105 closed short 1 micros, 28000 -> 27990 (FPX1_FPS1_x), model 18.00, daily 18.00 on 2026-12-29\n",
         ]
-        fl_before = schema.extract_fill_latencies(lines_b11_12, context={"firm": "lucid", "alias": "a"})
-        self.assertEqual(len(fl_before), 1)
-        lines_late = lines_b11_12 + [
-            "2026-12-29 11:15:01.000 order TGT1 Profit target (FPS1_x) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at 2026-12-29T11:15:00.9950000-06:00\n",
+        _, closed_t = schema.parse_log_ts_100ns("2026-12-29T11:15:00.105-06:00")
+        held = []
+        fl_held = schema.extract_fill_latencies(
+            lines_b11_12, context={"firm": "lucid", "alias": "a"},
+            read_ticks=closed_t + 10_000_000, pending=held,
+        )
+        self.assertEqual(fl_held, [])
+        self.assertEqual(held, ["FPS1_x"])
+        lines_cancel_in_window = lines_b11_12 + [
+            "2026-12-29 11:15:00.200 order TGT1 Profit target (FPS1_x) BuyToCover CancelPending qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at 2026-12-29T11:15:00.2000000-06:00\n",
+            "2026-12-29 11:15:00.250 order TGT1 Profit target (FPS1_x) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at 2026-12-29T11:15:00.2400000-06:00\n",
         ]
-        fl_after = schema.extract_fill_latencies(lines_late, context={"firm": "lucid", "alias": "a"})
-        self.assertEqual(fl_before, fl_after)
+        fl_tight = schema.extract_fill_latencies(
+            lines_cancel_in_window, context={"firm": "lucid", "alias": "a"},
+            read_ticks=closed_t + schema.POST_CLOSE_WINDOW_100NS,
+        )
+        self.assertEqual(len(fl_tight), 1)
+        # Non-cancel post-close callback inside 5s AND cancel at exactly 5.0000000s must NOT alter the finalized row.
+        lines_after_window = lines_cancel_in_window + [
+            "2026-12-29 11:15:01.000 order TGT1 Profit target (FPS1_x) BuyToCover Working qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at 2026-12-29T11:15:00.9990000-06:00\n",
+            "2026-12-29 11:15:05.105 order TGT1 Profit target (FPS1_x) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at 2026-12-29T11:15:05.1040000-06:00\n",
+        ]
+        fl_final = schema.extract_fill_latencies(
+            lines_after_window, context={"firm": "lucid", "alias": "a"},
+            read_ticks=closed_t + schema.POST_CLOSE_WINDOW_100NS,
+        )
+        self.assertEqual(fl_tight, fl_final)
 
         # B7 (sparse pooled exit singleton suppressed) & B9 (missing barCloseToFillMs drops BOTH submit & bar latency).
         s_b7_b9 = []
@@ -3451,6 +3473,637 @@ class Cycle16HardeningTests(unittest.TestCase):
             log_ns = drift_audit.read_log(p_ns, "lucid", "a", "FastEval50K")
             self.assertEqual(fl_ns[0]["submitToFillMs"], 45.0)
             self.assertEqual(log_ns["trades"][0]["submitToFillMs"], 45)
+
+
+class Cycle20HardeningTests(unittest.TestCase):
+    """Acceptance proofs for Issue #19 (SPD-089, SPD-090)."""
+
+    def _base_trade_lines(self, day, build, sig, *, close_ms="105", cancel_at=None, extra_after=()):
+        lines = [
+            f"{day} 08:25:00.000 session close enabled=True\n",
+            f"{day} 08:25:00.010 trading hours 08:30-15:00 MaxMicros=5 ProfitTarget=3025 EnableNight=False AbandonBelowRoom=300\n",
+            f"{day} 08:25:00.020 FastEval50K {build}, module m_{build}\n",
+            f"{day} 08:29:00.000 session {day}, confirmed cash 50000.00, model 0.00, floor -2000.00, room 2000.00, daily 0.00, status trading\n",
+            f"{day} 08:30:00.000 live on MNQ 03-27, start 28050.00, yardstick 555.625, room 2000.00\n",
+            f"{day} 09:00:00.100 submitting open entry {sig} side -1 qty 1 stop 400 target 500 ticks, CT deadline {day}T11:15:00, cash 50000.00, model 0.00, room 2000.00\n",
+            f"{day} 09:00:00.180 order ORD1 {sig} () SellShort Filled qty 1 filled 1 stop 0 limit 0 error NoError  OCO  at {day}T09:00:00.1400000-06:00\n",
+            f"{day} 09:00:00.182 execution E1 order ORD1 {sig} SellShort qty 1 price 28000 signal  at {day}T09:00:00.1400000-06:00 commission 0\n",
+            f"{day} 11:15:00.100 execution E2 order ORD2 Stop loss BuyToCover qty 1 price 27990 signal {sig} at {day}T11:15:00.0800000-06:00 commission 0\n",
+            f"{day} 11:15:00.102 cash expected 50018.00 from 50000.00, gross 20.00, modeled net 18.00, execution fees 0, execution sequence 1\n",
+            f"{day} 11:15:00.{close_ms} closed short 1 micros, 28000 -> 27990 (Stop loss), model 18.00, daily 18.00 on {day}\n",
+        ]
+        if cancel_at:
+            for line_text in cancel_at:
+                lines.append(line_text)
+        lines.extend(extra_after)
+        return lines
+
+    def test_spd089_post_close_boundaries_and_synthetic_live_bounds(self):
+        # Exact half-open window [0, 50_000_000) ticks, negative skew [-20_000_000, 0), and synthetic 41 ms (Dec 21) / 31 ms (Dec 23) cases.
+        day = "2026-12-23"
+        sig = "FPS1_bound"
+        _, closed_t = schema.parse_log_ts_100ns(f"{day}T11:15:00.105-06:00")
+        base = self._base_trade_lines(day, "v48", sig)
+        # Without post-close cancel: lower = 100 - 140 = -40 (adj -41), upper = 180 - 140 = +40 (adj +41) -> 41 ms.
+        # Now test exact Dec 21 (80 -> 41.0 ms) and Dec 23 (78 -> 31.0 ms) sanitized fixtures!
+        def make_fixture(fday, fbuild, fsig, entry_sub_ms, entry_seen_ms, entry_brok_ms, cancel_req_ms, cancel_seen_ms, cancel_brok_ms):
+            return [
+                f"{fday} 08:25:00.000 session close enabled=True\n",
+                f"{fday} 08:25:00.020 FastEval50K {fbuild}, module f_{fbuild}\n",
+                f"{fday} 09:00:00.{entry_sub_ms:03d} submitting open entry {fsig} side 1 qty 1 stop 400 target 500 ticks, CT deadline {fday}T11:15:00, cash 50000.00, model 0.00, room 2000.00\n",
+                f"{fday} 09:00:00.{entry_seen_ms:03d} execution E1 order O1 {fsig} Buy qty 1 price 28000 signal  at {fday}T09:00:00.{entry_brok_ms:03d}0000-06:00 commission 0\n",
+                f"{fday} 11:15:00.100 execution E2 order O2 Stop loss Sell qty 1 price 27990 signal {fsig} at {fday}T11:15:00.0700000-06:00 commission 0\n",
+                f"{fday} 11:15:00.102 cash expected 49978.00 from 50000.00, gross -20.00, modeled net -22.00, execution fees 0, execution sequence 1\n",
+                f"{fday} 11:15:00.105 closed long 1 micros, 28000 -> 27990 (Stop loss), model -22.00, daily -22.00 on {fday}\n",
+                f"{fday} 11:15:00.{cancel_req_ms:03d} order T1 Profit target ({fsig}) Sell CancelPending qty 1 filled 0 stop 0 limit 28100 error NoError  OCO E1 at {fday}T11:15:00.{cancel_req_ms:03d}0000-06:00\n",
+                f"{fday} 11:15:00.{cancel_seen_ms:03d} order T1 Profit target ({fsig}) Sell Cancelled qty 1 filled 0 stop 0 limit 28100 error NoError  OCO E1 at {fday}T11:15:00.{cancel_brok_ms:03d}0000-06:00\n",
+                f"{fday} 11:15:06.000 flat\n",
+            ]
+
+        # Dec 21 v46: pre-close [-80, 42] -> post-close cancel tightens to [-41.0, 27.0] => 41.0 ms.
+        dec21 = make_fixture("2026-12-21", "v46", "FPL1_dec21", 100, 220, 179, 200, 266, 240)
+        # Dec 23 v48: pre-close [-78, 52] -> post-close cancel tightens to [-28.0, 31.0] => 31.0 ms.
+        dec23 = make_fixture("2026-12-23", "v48", "FPL1_dec23", 100, 228, 177, 200, 257, 227)
+        with tempfile.TemporaryDirectory() as td:
+            for lines_fix, want_bound, fday, fbuild in (
+                (dec21, 41.0, "2026-12-21", "v46"),
+                (dec23, 31.0, "2026-12-23", "v48"),
+            ):
+                p = Path(td) / f"{fday}.log"
+                p.write_text("".join(lines_fix))
+                fl = schema.extract_fill_latencies(lines_fix, context={"firm": "lucid", "alias": "lucid_e1"})
+                self.assertEqual(len(fl), 1)
+                fl_bound = max(abs(fl[0]["clockOffsetMinMs"]), abs(fl[0]["clockOffsetMaxMs"]))
+                log = drift_audit.read_log(p, "lucid", "lucid_e1", "FastEval50K")
+                self.assertEqual(fl_bound, want_bound)
+                self.assertEqual(log["trades"][0]["clockOffsetBoundMs"], want_bound)
+                self.assertEqual(log["trades"][0]["clockOffsetMinMs"], fl[0]["clockOffsetMinMs"])
+                self.assertEqual(log["trades"][0]["clockOffsetMaxMs"], fl[0]["clockOffsetMaxMs"])
+                self.assertLessEqual(want_bound, schema.MAX_CLOCK_OFFSET_BOUND_MS)
+
+        # Boundary tests: negative skew (-2s held, -2.001s emitted), 0 (held), 4.9999999s (accepted/held), exact 5.0000000s (excluded/emitted).
+        for delta_ticks, want_held in (
+            (-schema.POST_CLOSE_SKEW_100NS - 1, False),
+            (-schema.POST_CLOSE_SKEW_100NS, True),
+            (0, True),
+            (schema.POST_CLOSE_WINDOW_100NS - 1, True),
+            (schema.POST_CLOSE_WINDOW_100NS, False),
+            (schema.POST_CLOSE_WINDOW_100NS + 10_000_000, False),
+        ):
+            pend = []
+            res = schema.extract_fill_latencies(
+                base, context={"firm": "lucid", "alias": "a"}, read_ticks=closed_t + delta_ticks, pending=pend
+            )
+            self.assertEqual((len(res) == 0, bool(pend)), (want_held, want_held), f"delta={delta_ticks}")
+
+        # Exact half-open callback acceptance: 4.9999999s accepted vs exact 5.0000000s rejected (both schema.py and drift_audit.py).
+        lines_just_below = self._base_trade_lines(
+            day, "v48", sig,
+            cancel_at=[
+                f"{day} 11:15:05.1049999 order T1 Profit target ({sig}) BuyToCover CancelPending qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:05.1049999-06:00\n",
+                f"{day} 11:15:05.1049999 order T1 Profit target ({sig}) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:05.1039999-06:00\n",
+            ],
+        )
+        lines_exact_5s = self._base_trade_lines(
+            day, "v48", sig,
+            cancel_at=[
+                f"{day} 11:15:05.1050000 order T1 Profit target ({sig}) BuyToCover CancelPending qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:05.1050000-06:00\n",
+                f"{day} 11:15:05.1050000 order T1 Profit target ({sig}) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:05.1040000-06:00\n",
+            ],
+        )
+        fl_below = schema.extract_fill_latencies(lines_just_below, context={"firm": "lucid", "alias": "a"})[0]
+        fl_exact = schema.extract_fill_latencies(lines_exact_5s, context={"firm": "lucid", "alias": "a"})[0]
+        fl_base = schema.extract_fill_latencies(base, context={"firm": "lucid", "alias": "a"})[0]
+        self.assertLess(max(abs(fl_below["clockOffsetMinMs"]), abs(fl_below["clockOffsetMaxMs"])),
+                        max(abs(fl_base["clockOffsetMinMs"]), abs(fl_base["clockOffsetMaxMs"])))
+        self.assertEqual(fl_exact, fl_base)
+        with tempfile.TemporaryDirectory() as td:
+            p_ex = Path(td) / "ex.log"
+            p_ex.write_text("".join(lines_exact_5s))
+            p_bs = Path(td) / "bs.log"
+            p_bs.write_text("".join(base))
+            os.utime(p_ex, ns=(closed_t * 100 + 6_000_000_000, closed_t * 100 + 6_000_000_000))
+            os.utime(p_bs, ns=(closed_t * 100 + 6_000_000_000, closed_t * 100 + 6_000_000_000))
+            t_ex = drift_audit.read_log(p_ex, "lucid", "a", "FastEval50K")["trades"][0]
+            t_bs = drift_audit.read_log(p_bs, "lucid", "a", "FastEval50K")["trades"][0]
+            self.assertEqual(t_ex["clockOffsetBoundMs"], t_bs["clockOffsetBoundMs"])
+
+    def test_spd089_ingest_deferral_checkpoint_archive_and_rolling_tails(self):
+        import ingest
+
+        day, sig = "2026-12-23", "FPS1_def"
+        _, closed_t = schema.parse_log_ts_100ns(f"{day}T11:15:00.105-06:00")
+        base_lines = self._base_trade_lines(day, "v48", sig)
+        cancel_lines = [
+            f"{day} 11:15:00.200 order T1 Profit target ({sig}) BuyToCover CancelPending qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:00.2000000-06:00\n",
+            f"{day} 11:15:00.220 order T1 Profit target ({sig}) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:00.2100000-06:00\n",
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td)
+            snaps = tdir / "snapshots"
+            arch = snaps / "archive"
+            arch.mkdir(parents=True)
+            log_p = snaps / "lucid_e1_FastEval50K.log"
+            env = {**os.environ, "ATS_TELEMETRY_DIR": str(tdir)}
+            ctx = {"firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K"}
+
+            with patch.dict(os.environ, env), closing(store.connect()) as db:
+                # 1. Fresh pull 1s after close -> held back, checkpoint NOT written!
+                log_p.write_text("".join(base_lines))
+                t_1s = (closed_t + 10_000_000) * 100
+                os.utime(log_p, ns=(t_1s, t_1s))
+                r1 = {"inserted": 0, "duplicates": 0, "ignored": 0, "rejected": 0, "unchanged": 0}
+                ingest.ingest_file(db, log_p, "strategy", ctx, r1)
+                self.assertEqual(db.execute("SELECT count(*) FROM exec_timings WHERE kind='fill_latency'").fetchone()[0], 0)
+                self.assertEqual(db.execute("SELECT count(*) FROM ingested_sources").fetchone()[0], 0)
+
+                # 2. Failed repull (unrefreshed mtime still 1s) -> remains held back!
+                r2 = {"inserted": 0, "duplicates": 0, "ignored": 0, "rejected": 0, "unchanged": 0}
+                ingest.ingest_file(db, log_p, "strategy", ctx, r2)
+                self.assertEqual(db.execute("SELECT count(*) FROM exec_timings WHERE kind='fill_latency'").fetchone()[0], 0)
+
+                # 3. Active provisional read_log suppresses bounds while archived short log also suppresses bounds!
+                provisional_active = drift_audit.read_log(log_p, "lucid", "lucid_e1", "FastEval50K")["trades"][0]
+                self.assertIsNone(provisional_active["clockOffsetBoundMs"])
+                arch_p = arch / "lucid_e1_FastEval50K_v48_2026-12-23.log"
+                arch_p.write_text("".join(base_lines))
+                t_10s = (closed_t + 100_000_000) * 100
+                os.utime(arch_p, ns=(t_10s, t_10s))
+                provisional_arch = drift_audit.read_log(arch_p, "lucid", "lucid_e1", "FastEval50K", is_archive=True)["trades"][0]
+                self.assertIsNone(provisional_arch["clockOffsetBoundMs"])
+                arch_p.unlink()
+
+                # 4. Unchanged byte-size repull with refreshed mtime >= 5s (simulating slow transfer crossing 5s) -> emits 1st revision & checkpoints.
+                os.utime(log_p, ns=(t_10s, t_10s))
+                r3 = {"inserted": 0, "duplicates": 0, "ignored": 0, "rejected": 0, "unchanged": 0}
+                ingest.ingest_file(db, log_p, "strategy", ctx, r3)
+                self.assertEqual(db.execute("SELECT count(*) FROM exec_timings WHERE kind='fill_latency'").fetchone()[0], 1)
+                self.assertEqual(db.execute("SELECT count(*) FROM ingested_sources").fetchone()[0], 1)
+
+                # 5. Later pull appends post-close cancel callbacks -> emits 2nd tighter immutable revision; Evidence reconciles to 1 effective tighter bound!
+                log_p.write_text("".join(base_lines + cancel_lines))
+                os.utime(log_p, ns=(t_10s + 1_000_000_000, t_10s + 1_000_000_000))
+                r4 = {"inserted": 0, "duplicates": 0, "ignored": 0, "rejected": 0, "unchanged": 0}
+                ingest.ingest_file(db, log_p, "strategy", ctx, r4)
+                self.assertEqual(db.execute("SELECT count(*) FROM exec_timings WHERE kind='fill_latency'").fetchone()[0], 2)
+                ev = drift_audit.Evidence(db, extra=[log_p])
+                self.assertEqual(len(ev.trades), 1)
+                self.assertEqual(ev.trades[0]["clockOffsetBoundMs"], 11.0)
+
+                # 6. Rolling tail losing submission emits 0 rows; rolling tail losing banner deduplicates against existing attributed row.
+                lost_sub = tdir / "lost_sub.log"
+                lost_sub.write_text("".join(base_lines[6:]))
+                os.utime(lost_sub, ns=(t_10s, t_10s))
+                self.assertEqual(schema.extract_fill_latencies(lost_sub.read_text().splitlines(), context=ctx), [])
+                lost_banner = tdir / "lost_banner.log"
+                lost_banner.write_text("".join(base_lines[3:] + cancel_lines))
+                os.utime(lost_banner, ns=(t_10s, t_10s))
+                before_cnt = db.execute("SELECT count(*) FROM exec_timings WHERE kind='fill_latency'").fetchone()[0]
+                r5 = {"inserted": 0, "duplicates": 0, "ignored": 0, "rejected": 0, "unchanged": 0}
+                ingest.ingest_file(db, lost_banner, "strategy", ctx, r5)
+                self.assertEqual(db.execute("SELECT count(*) FROM exec_timings WHERE kind='fill_latency'").fetchone()[0], before_cnt)
+
+    def test_spd089_reconcile_clock_bounds_contradictions_and_provenance_30_signal_parity(self):
+        import itertools
+        # 1. Pure order-independent intersection, missing pass-through, 3-revision contradiction, internally reversed contradiction.
+        obs_contradict = [(0.0, 10.0, "v48"), (20.0, 30.0, "v48"), (5.0, 8.0, "v48")]
+        for perm in itertools.permutations(obs_contradict):
+            self.assertEqual(drift_audit._reconcile_clock_bounds(perm, trade_build="v48"), (None, None, None))
+        for perm in itertools.permutations([(25.0, 10.0, "v48"), (5.0, 8.0, "v48")]):
+            self.assertEqual(drift_audit._reconcile_clock_bounds(perm, trade_build="v48"), (None, None, None))
+        self.assertEqual(
+            drift_audit._reconcile_clock_bounds([(None, None, "v48"), (-80.0, 42.0, "v48"), (-28.0, 31.0, "v48")], trade_build="v48"),
+            (-28.0, 31.0, 31.0),
+        )
+        # 2. Affirmative build provenance: bannerless-only keeps private (lo, hi) but sets bound=None; bannerless cannot tighten attributed; bannerless contradiction suppresses.
+        self.assertEqual(
+            drift_audit._reconcile_clock_bounds([(-28.0, 31.0, None)], trade_build="v48"),
+            (-28.0, 31.0, None),
+        )
+        self.assertEqual(
+            drift_audit._reconcile_clock_bounds([(-28.0, 31.0, None), (-80.0, 42.0, "v48")], trade_build="v48"),
+            (-80.0, 42.0, 80.0),
+        )
+        self.assertEqual(
+            drift_audit._reconcile_clock_bounds([(0.0, 10.0, None), (20.0, 30.0, "v48")], trade_build="v48"),
+            (None, None, None),
+        )
+
+        # 3. 30-signal fixture proving bannerless fill_latency excluded from published fill_latency while entry_dispatch stays 30 across BOTH drift_audit and tbbo!
+        env_harness = os.environ.get("ATS_RESEARCH_HARNESS_DIR")
+        harness_ws = next(
+            (Path(c) for c in ([env_harness] if env_harness else []) + [ROOT.parents[2] / "research-harness", Path("/mnt/data/ats-strategies/research-harness")] if c and Path(c).is_dir()),
+            None,
+        )
+        self.assertIsNotNone(harness_ws)
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td)
+            env = {**os.environ, "ATS_TELEMETRY_DIR": str(tdir)}
+            with patch.dict(os.environ, env), closing(store.connect()) as db:
+                with db:
+                    for k in range(1, 31):
+                        ds = (date(2026, 12, 28) + timedelta(days=k)).isoformat()
+                        store.insert(db, schema.validate({
+                            "event": "trade_complete", "ts": f"{ds}T11:15:00.000-06:00", "tradingDate": ds,
+                            "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v48",
+                            "slot": "VORB", "side": "SHORT", "entrySignal": "FPS1",
+                            "qtyRequested": 5, "qtyFilled": 5, "fillCount": 1, "entrySpanMs": 0.0,
+                            "signalPrice": 28028.0, "avgEntryPrice": 28028.0, "entrySlipTicks": 0.0,
+                            "exitReason": "FPX", "expectedExitPrice": 28000.0, "avgExitPrice": 28000.0,
+                            "exitSlipTicks": 0.0, "mfeTicks": 120.0, "maeTicks": 10.0,
+                            "grossUSD": 280.0, "actualFeeUSD": 5.0, "modeledFeeUSD": 10.0,
+                            "netActualUSD": 275.0, "netModeledUSD": 270.0, "driftUSD": 5.0,
+                            "holdSeconds": 8099.0, "yardstick": 555.625, "roomBefore": 2000.0,
+                            "stopTicks": 400.0, "targetTicks": 500.0,
+                        }))
+                        store.insert(db, schema.validate({
+                            "event": "exec_timing", "kind": "fill_latency", "ts": f"{ds}T09:00:00.4000000-06:00",
+                            "tradingDate": ds, "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K",
+                            "build": None if k == 1 else "v48",
+                            "slot": "VORB", "entrySignal": "FPS1", "submitToFillMs": 300.0,
+                            "barCloseToFillMs": 440.0, "clockOffsetMinMs": -20.0, "clockOffsetMaxMs": 20.0,
+                        }))
+                        store.insert(db, schema.validate({
+                            "event": "exec_timing", "kind": "entry_dispatch", "ts": f"{ds}T09:00:00.1500000-06:00",
+                            "tradingDate": ds, "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K",
+                            "build": "v48", "barToSubMs": 1.0, "totalMs": 10.0,
+                        }))
+                ev_before = drift_audit.Evidence(db)
+                t0 = ev_before.trades[0]
+                self.assertEqual((t0["submitToFillMs"], t0["clockOffsetMinMs"], t0["clockOffsetMaxMs"], t0["clockOffsetBoundMs"]), (300.0, -20.0, 20.0, None))
+
+                def build_doc(ev_obj):
+                    sessions = []
+                    for tr in ev_obj.trades:
+                        sessions.append({
+                            "alias": tr["alias"], "tradingDate": tr["tradingDate"],
+                            "trades": [{
+                                "status": "MATCHED", "settlement": "CONFIRMED", "bot": tr["bot"], "build": tr["build"],
+                                "slot": tr["slot"], "signalBar": "09:00", "liveQty": tr["qtyFilled"],
+                                "entryVsNextOpenTicks": 0.5, "exitSlipTicks": 0.5, "liveExitReason": "FPX",
+                                "liveActualFeeUSD": tr["actualFeeUSD"], "submitToFillMs": tr["submitToFillMs"],
+                                "barCloseToFillMs": tr["barCloseToFillMs"], "clockOffsetMinMs": tr["clockOffsetMinMs"],
+                                "clockOffsetMaxMs": tr["clockOffsetMaxMs"], "clockOffsetBoundMs": tr["clockOffsetBoundMs"],
+                                "entryDispatchMs": tr.get("entryDispatchMs"),
+                            }],
+                        })
+                    return {"sessions": sessions}
+
+                doc_before = build_doc(ev_before)
+                p_before = drift_audit.build_execution_physics(doc_before)
+                self.assertEqual(p_before["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 29)
+                self.assertEqual(p_before["latency_ms"]["entry_dispatch"]["total"]["n"], 30)
+
+                # Verify identical output from research-harness tbbo.build_execution_physics!
+                priv_p = tdir / "drift_before.json"
+                priv_p.write_text(json.dumps(doc_before))
+                sys.path.insert(0, str(harness_ws / "src"))
+                try:
+                    from harness import tbbo as h_tbbo
+                    hb_before = h_tbbo.build_execution_physics(priv_p)
+                    self.assertEqual(hb_before["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 29)
+                    self.assertEqual(hb_before["latency_ms"]["entry_dispatch"]["total"]["n"], 30)
+                    self.assertEqual(hb_before["source_sha256"], p_before["source_sha256"])
+
+                    # Now add attributed v48 revision for k=1 -> BOTH publishers rise to 30!
+                    with db:
+                        ds1 = (date(2026, 12, 28) + timedelta(days=1)).isoformat()
+                        store.insert(db, schema.validate({
+                            "event": "exec_timing", "kind": "fill_latency", "ts": f"{ds1}T09:00:00.4000000-06:00",
+                            "tradingDate": ds1, "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K",
+                            "build": "v48", "slot": "VORB", "entrySignal": "FPS1", "submitToFillMs": 300.0,
+                            "barCloseToFillMs": 440.0, "clockOffsetMinMs": -18.0, "clockOffsetMaxMs": 19.0,
+                        }))
+                    ev_after = drift_audit.Evidence(db)
+                    self.assertEqual(ev_after.trades[0]["clockOffsetBoundMs"], 19.0)
+                    doc_after = build_doc(ev_after)
+                    p_after = drift_audit.build_execution_physics(doc_after)
+                    priv_p2 = tdir / "drift_after.json"
+                    priv_p2.write_text(json.dumps(doc_after))
+                    hb_after = h_tbbo.build_execution_physics(priv_p2)
+                    self.assertEqual(p_after["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 30)
+                    self.assertEqual(hb_after["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 30)
+                    self.assertEqual(hb_after["source_sha256"], p_after["source_sha256"])
+                finally:
+                    if str(harness_ws / "src") in sys.path:
+                        sys.path.remove(str(harness_ws / "src"))
+
+    def test_spd090_reader_side_session_eod_completion_and_immutability(self):
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td)
+            snaps = tdir / "snapshots"
+            snaps.mkdir(parents=True)
+            env = {**os.environ, "ATS_TELEMETRY_DIR": str(tdir)}
+            who = ("lucid_e1", "FastEval50K")
+
+            with patch.dict(os.environ, env), closing(store.connect()) as db:
+                with db:
+                    # Dec 21 blank rollover written by v47 after v46 traded; Dec 22 blank rollover written by v48 after v47 traded;
+                    # Dec 23 populated EOD row stays unchanged; Dec 24 no-trade Fleet + standalone stop returns build=None;
+                    # Dec 25 structured session_start + evening legacy HOLD normalized to next trading session!
+                    for ds, b_eod, y, rs, conf, mod, flr, re_val, dpnl, drft in (
+                        ("2026-12-21", "v47", None, None, -201.0, -200.0, -2000.0, 1799.0, -201.0, -1.0),
+                        ("2026-12-22", "v48", None, None, 634.0, 640.0, -1366.0, 2000.0, 835.0, -6.0),
+                        ("2026-12-23", "v48", 550.0, 2000.0, -572.0, -578.0, -1366.0, 794.0, -1206.0, 6.0),
+                        ("2026-12-24", "v49", None, None, -572.0, -578.0, -1366.0, 794.0, 0.0, 6.0),
+                        ("2026-12-25", "v49", None, None, -572.0, -578.0, -1366.0, 794.0, 0.0, 6.0),
+                    ):
+                        store.insert(db, schema.validate({
+                            "event": "session_eod", "ts": f"{ds}T17:01:00.000-06:00", "tradingDate": ds,
+                            "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": b_eod,
+                            "yardstick": y, "roomStart": rs, "roomEnd": re_val, "floorRel": flr,
+                            "confirmedProfit": conf, "modelProfit": mod, "driftUSD": drft, "dayPnl": dpnl,
+                            "tradesCount": 0 if y is None else 1, "blockedCount": 0, "holdCount": 0,
+                        }))
+                    # Dec 21 trade by v46 + Dec 22 trade by v47 + duplicate structured & legacy HOLD/blocked on Dec 22.
+                    for ds, b_tr, rb, ys in (("2026-12-21", "v46", 2000.0, 510.0), ("2026-12-22", "v47", 1799.0, 520.0)):
+                        store.insert(db, schema.validate({
+                            "event": "trade_complete", "ts": f"{ds}T11:15:00.000-06:00", "tradingDate": ds,
+                            "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": b_tr,
+                            "slot": "VORB", "side": "SHORT", "entrySignal": "FPS1",
+                            "qtyRequested": 1, "qtyFilled": 1, "fillCount": 1, "entrySpanMs": 0.0,
+                            "signalPrice": 28000.0, "avgEntryPrice": 28000.0, "entrySlipTicks": 0.0,
+                            "exitReason": "FPX", "expectedExitPrice": 27990.0, "avgExitPrice": 27990.0,
+                            "exitSlipTicks": 0.0, "mfeTicks": 20.0, "maeTicks": 5.0,
+                            "grossUSD": 20.0, "actualFeeUSD": 1.0, "modeledFeeUSD": 2.0,
+                            "netActualUSD": 19.0, "netModeledUSD": 18.0, "driftUSD": 1.0,
+                            "holdSeconds": 100.0, "yardstick": ys, "roomBefore": rb,
+                            "stopTicks": 400.0, "targetTicks": 500.0,
+                        }))
+                    # Dec 22: 2 structured HOLDs + 1 legacy HOLD duplicate -> holdCount must be 2!
+                    # Plus 2 BarGap barMinute=0 duplicates + 1 Reserved structured + 1 legacy duplicate -> blockedCount must be 2!
+                    store.insert(db, schema.validate({"event": "safety_event", "ts": "2026-12-22T11:15:00-06:00", "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v47", "kind": "HOLD", "detail": "SafetyFault"}))
+                    store.insert(db, schema.validate({"event": "safety_event", "ts": "2026-12-22T11:16:02-06:00", "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v47", "kind": "HOLD", "detail": "Cash"}))
+                    store.insert(db, schema.validate({"event": "safety_event", "ts": "2026-12-22T11:15:00-06:00", "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": None, "kind": "HOLD", "detail": "legacy dup"}, legacy=True))
+                    for bm_ts in ("2026-12-22T11:30:00-06:00", "2026-12-22T11:31:00-06:00"):
+                        store.insert(db, schema.validate({"event": "signal_blocked", "ts": bm_ts, "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v47", "slot": "VBreak2", "side": "SHORT", "reason": "BarGap", "signalPrice": 28000.0, "yardstick": 520.0, "room": 1799.0, "dayPnl": 0.0, "intendedQty": 1, "cappedQty": 0, "barMinute": 0}))
+                    store.insert(db, schema.validate({"event": "signal_blocked", "ts": "2026-12-22T12:00:00-06:00", "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v47", "slot": "VBreak2", "side": "SHORT", "reason": "Reserved", "signalPrice": 28000.0, "yardstick": 520.0, "room": 1799.0, "dayPnl": 0.0, "intendedQty": 1, "cappedQty": 0}))
+                    store.insert(db, schema.validate({"event": "signal_blocked", "ts": "2026-12-22T12:00:00-06:00", "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": None, "slot": "VBreak2", "side": "SHORT", "reason": "Reserved", "signalPrice": None, "yardstick": None, "room": 0.0, "dayPnl": 0.0, "intendedQty": None, "cappedQty": 0}, legacy=True))
+
+                    # Dec 24: Fleet ops_health build=v48 at 15:06, invalidated by standalone watchdog stopped at 15:30!
+                    store.insert(db, schema.validate({
+                        "event": "ops_health", "source": "fleet", "ts": "2026-12-24T15:06:00-06:00",
+                        "tradingDate": "2026-12-24", "firm": "lucid", "alias": "lucid_e1",
+                        "bot": "FastEval50K", "build": "v48", "maxMicros": 40,
+                        "runSince": "2026-12-24T08:25:00-06:00", "status": "OK",
+                    }))
+                    # Dec 25: structured session_start + evening legacy HOLD at 2026-12-24T19:00:00-06:00 (normalized to tradingDate 2026-12-25!).
+                    store.insert(db, schema.validate({
+                        "event": "session_start", "ts": "2026-12-24T17:05:00-06:00", "tradingDate": "2026-12-25",
+                        "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v48",
+                        "yardstick": 533.25, "roomStart": 1450.0, "activeContract": True,
+                    }))
+                    store.insert(db, schema.validate({
+                        "event": "safety_event", "ts": "2026-12-24T19:00:00-06:00", "tradingDate": "2026-12-24",
+                        "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": None,
+                        "kind": "HOLD", "detail": "evening legacy",
+                    }, legacy=True))
+                store.flush_jsonl(db)
+                hashes_before = [r[0] for r in db.execute("SELECT event_hash FROM events ORDER BY id")]
+                mirror_before = (tdir / "events.jsonl").read_bytes()
+
+                (snaps / "lucid_e1_FastEval50K.log").write_text("2026-12-24 15:30:00.000 watchdog stopped\n")
+                ev = drift_audit.Evidence(db)
+
+                v21 = ev.session_eod_view("2026-12-21", who)
+                self.assertEqual((v21["build"], v21["yardstick"], v21["roomStart"], v21["tradesCount"], v21["completedByReader"]), ("v46", 510.0, 2000.0, 1, True))
+                self.assertEqual((v21["confirmedProfit"], v21["floorRel"], v21["roomEnd"]), (-201.0, -2000.0, 1799.0))
+
+                v22 = ev.session_eod_view("2026-12-22", who)
+                self.assertEqual((v22["build"], v22["yardstick"], v22["roomStart"], v22["tradesCount"], v22["blockedCount"], v22["holdCount"], v22["completedByReader"]),
+                                 ("v47", 520.0, 1799.0, 1, 2, 2, True))
+
+                v23 = ev.session_eod_view("2026-12-23", who)
+                self.assertEqual((v23["build"], v23["yardstick"], v23["roomStart"], v23["completedByReader"]), ("v48", 550.0, 2000.0, False))
+
+                # Dec 24 standalone stop at 15:30 invalidates Fleet build=v48 -> build is None (never rollover v49!).
+                v24 = ev.session_eod_view("2026-12-24", who)
+                self.assertIsNone(v24["build"])
+                self.assertEqual((v24["tradesCount"], v24["holdCount"], v24["completedByReader"]), (0, 0, True))
+
+                # Dec 25 structured session_start populates yardstick/roomStart AND evening Dec 24 19:00 legacy HOLD normalizes to Dec 25!
+                v25 = ev.session_eod_view("2026-12-25", who)
+                self.assertEqual((v25["yardstick"], v25["roomStart"], v25["holdCount"], v25["completedByReader"]), (533.25, 1450.0, 1, True))
+
+                # audit_session exposes session_eod even on PENDING_BAR_FLUSH and UNSUPPORTED_BOT!
+                s_pend = drift_audit.audit_session(ev, None, "2026-12-21", "lucid", "lucid_e1", "FastEval50K")
+                self.assertEqual(s_pend["bar_status"], "PENDING_BAR_FLUSH")
+                self.assertEqual(s_pend["session_eod"]["build"], "v46")
+                s_unsup = drift_audit.audit_session(ev, None, "2026-12-21", "lucid", "lucid_e1", "UnknownBot")
+                self.assertEqual(s_unsup["bar_status"], "UNSUPPORTED_BOT")
+                self.assertIsNone(s_unsup["session_eod"])
+
+                # Immutable warehouse & events.jsonl unchanged!
+                self.assertEqual([r[0] for r in db.execute("SELECT event_hash FROM events ORDER BY id")], hashes_before)
+                self.assertEqual((tdir / "events.jsonl").read_bytes(), mirror_before)
+
+    def test_spd090_report_granular_capability_boundaries(self):
+        import report
+
+        def run_case(events):
+            with tempfile.TemporaryDirectory() as td:
+                env = {**os.environ, "ATS_TELEMETRY_DIR": td}
+                with patch.dict(os.environ, env), closing(store.connect()) as db:
+                    with db:
+                        for ev, leg in events:
+                            store.insert(db, schema.validate(ev, legacy=leg))
+                    sc = report.scorecard(db, days="all")
+                    md = report.markdown(sc)
+                    return sc, md
+
+        def eod_ev(bot, build, day="2026-12-23"):
+            return ({
+                "event": "session_eod", "ts": f"{day}T17:00:00-06:00", "tradingDate": day,
+                "firm": "lucid", "alias": "lucid_e1", "bot": bot, "build": build,
+                "yardstick": 500.0, "roomStart": 2000.0, "roomEnd": 2000.0, "floorRel": -2000.0,
+                "confirmedProfit": 0.0, "modelProfit": 0.0, "driftUSD": 0.0, "dayPnl": 0.0,
+                "tradesCount": 0, "blockedCount": 0, "holdCount": 0,
+            }, False)
+
+        # Known verified non-emitting builds (including session_starts-only + legacy null-build safety row) -> "not logged by this build".
+        for label, evs in (
+            ("FastEval50K v35..v49", [eod_ev("FastEval50K", "v35", "2026-12-21"), eod_ev("FastEval50K", "v49", "2026-12-22")]),
+            ("FastFunded50K v1..v10", [eod_ev("FastFunded50K", "v1", "2026-12-21"), eod_ev("FastFunded50K", "v10", "2026-12-22")]),
+            ("MFFU v1..v3", [eod_ev("FastEval50K_MFFU", "v3", "2026-12-21"), eod_ev("FastFunded50K_MFFU", "v1", "2026-12-22")]),
+            ("session_starts only + legacy null safety", [
+                ({"event": "session_start", "ts": "2026-12-23T08:30:00-06:00", "tradingDate": "2026-12-23", "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v48", "yardstick": 500.0, "roomStart": 2000.0, "activeContract": True}, False),
+                ({"event": "safety_event", "ts": "2026-12-23T09:00:00-06:00", "tradingDate": "2026-12-23", "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": None, "kind": "HOLD", "detail": "legacy"}, True),
+            ]),
+        ):
+            with self.subTest(non_emitting=label):
+                sc, md = run_case(evs)
+                self.assertFalse(sc["granular_events_logged"])
+                self.assertEqual((sc["counts"]["signal_evals"], sc["counts"]["order_submits"], sc["counts"]["fills"]), (0, 0, 0))
+                self.assertIn("Evaluations not logged by this build · orders submitted not logged by this build · fill executions not logged by this build", md)
+
+        # Empty, below-range (v30), rename-boundary (FastEval50K v34, FastPass50K v34), future (v50/v11/v4), non-version (dev), mixed -> numeric output!
+        for label, evs in (
+            ("empty window", []),
+            ("below range FastEval50K v30", [eod_ev("FastEval50K", "v30")]),
+            ("rename boundary FastEval50K v34", [eod_ev("FastEval50K", "v34")]),
+            ("rename boundary FastPass50K v34", [eod_ev("FastPass50K", "v34")]),
+            ("future FastEval50K v50", [eod_ev("FastEval50K", "v50")]),
+            ("future FastFunded50K v11", [eod_ev("FastFunded50K", "v11")]),
+            ("future MFFU v4", [eod_ev("FastEval50K_MFFU", "v4")]),
+            ("non-version dev", [eod_ev("FastEval50K", "dev")]),
+            ("mixed v48 + v50", [eod_ev("FastEval50K", "v48", "2026-12-22"), eod_ev("FastEval50K", "v50", "2026-12-23")]),
+            ("unknown bot", [eod_ev("OtherBot", "v1")]),
+        ):
+            with self.subTest(numeric=label):
+                sc, md = run_case(evs)
+                self.assertTrue(sc["granular_events_logged"])
+                self.assertIn("Evaluations 0 · orders submitted 0 · fill executions 0", md)
+
+    def test_code_review_regressions_b2_b3_s1_s2_s3_n1(self):
+        """Targeted regressions for code review findings B2, B3, S1, S2, S3, and N1."""
+        import ingest
+
+        day, sig = "2026-12-21", "FPS1_rev"
+        _, closed_t = schema.parse_log_ts_100ns(f"{day}T11:15:00.105-06:00")
+        t_10s = (closed_t + 100_000_000) * 100
+        base = self._base_trade_lines(day, "v46", sig, extra_after=[f"{day} 11:15:06.000 flat\n"])
+        tight_cancel = [
+            f"{day} 11:15:00.200 order T1 Profit target ({sig}) BuyToCover CancelPending qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:00.2000000-06:00\n",
+            f"{day} 11:15:00.220 order T1 Profit target ({sig}) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:00.2100000-06:00\n",
+            f"{day} 11:15:06.000 flat\n",
+        ]
+        # B2: Archive (rebuild=False, sorts alphabetically before lucid_e1_v46.log) must still enrich & contradict legacy trade!
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td)
+            snaps = tdir / "snapshots"
+            arch = snaps / "archive"
+            arch.mkdir(parents=True)
+            env = {**os.environ, "ATS_TELEMETRY_DIR": str(tdir)}
+            (snaps / "lucid_e1_v46.log").write_text("".join(base))
+            arch_p = arch / f"lucid_e1_FastEval50K_v46_{day}.log"
+            arch_p.write_text("".join(base[:-1] + tight_cancel))
+            with patch.dict(os.environ, env), closing(store.connect()) as db:
+                ev = drift_audit.Evidence(db)
+            self.assertEqual(len(ev.trades), 1)
+            self.assertEqual(ev.trades[0]["clockOffsetBoundMs"], 11.0)
+            # Archive alone (without _v46.log) must still NOT create trades.
+            (snaps / "lucid_e1_v46.log").unlink()
+            with patch.dict(os.environ, env), closing(store.connect()) as db:
+                ev_only = drift_audit.Evidence(db)
+            self.assertEqual(ev_only.trades, [])
+
+        # B3: A new startup header without a banner must clear previous run's build so bannerless timing is NOT certified!
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td)
+            snaps = tdir / "snapshots"
+            snaps.mkdir(parents=True)
+            env = {**os.environ, "ATS_TELEMETRY_DIR": str(tdir)}
+            prev_run = [
+                f"{day} 08:00:00.000 session close enabled=True\n",
+                f"{day} 08:00:00.020 FastEval50K v48, module prev\n",
+                f"{day} 08:10:00.000 watchdog stopped\n",
+                f"{day} 08:25:00.000 session close enabled=True\n",
+                f"{day} 08:25:00.010 trading hours 08:30-15:00 MaxMicros=5\n",
+            ]
+            # Follow with trade lines (no second banner!) + structured v48 trade in DB.
+            log_p = snaps / "lucid_e1_FastEval50K.log"
+            log_p.write_text("".join(prev_run + base[3:-1] + tight_cancel))
+            os.utime(log_p, ns=(t_10s, t_10s))
+            with patch.dict(os.environ, env), closing(store.connect()) as db:
+                with db:
+                    store.insert(db, schema.validate({
+                        "event": "trade_complete", "ts": f"{day}T11:15:00.105-06:00", "tradingDate": day,
+                        "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v48",
+                        "slot": "VORB", "side": "SHORT", "entrySignal": "FPS1",
+                        "qtyRequested": 1, "qtyFilled": 1, "fillCount": 1, "entrySpanMs": 0.0,
+                        "signalPrice": 28000.0, "avgEntryPrice": 28000.0, "entrySlipTicks": 0.0,
+                        "exitReason": "StopLoss", "expectedExitPrice": 27990.0, "avgExitPrice": 27990.0,
+                        "exitSlipTicks": 0.0, "mfeTicks": 20.0, "maeTicks": 5.0,
+                        "grossUSD": 20.0, "actualFeeUSD": 1.0, "modeledFeeUSD": 2.0,
+                        "netActualUSD": 19.0, "netModeledUSD": 18.0, "driftUSD": 1.0,
+                        "holdSeconds": 8099.0, "yardstick": 555.625, "roomBefore": 2000.0,
+                        "stopTicks": 400.0, "targetTicks": 500.0,
+                    }))
+                ev_b3 = drift_audit.Evidence(db)
+            self.assertEqual(len(ev_b3.trades), 1)
+            self.assertIsNone(ev_b3.trades[0]["clockOffsetBoundMs"])
+
+        # S1 + S2 + N1: Archive covering 08:00-16:20 sets build; prior-day stop doesn't suppress fresh Fleet;
+        # structured 17:00:20 HOLD stays strictly on its structured tradingDate; session_eod_view doesn't mutate self.starts.
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td)
+            snaps = tdir / "snapshots"
+            arch = snaps / "archive"
+            arch.mkdir(parents=True)
+            env = {**os.environ, "ATS_TELEMETRY_DIR": str(tdir)}
+            who = ("lucid_e1", "FastEval50K")
+            # Archive covers Dec 22 08:00 through 16:20 -> valid active build at 16:00 CT!
+            (arch / "lucid_e1_FastEval50K_v47_2026-12-22.log").write_text(
+                "2026-12-22 08:00:00.000 session close enabled=True\n"
+                "2026-12-22 08:00:00.020 FastEval50K v47, module arch22\n"
+                "2026-12-22 16:20:00.000 flat\n"
+            )
+            # Standalone stop on prior session Dec 23 15:30 must NOT suppress fresh trusted Fleet on Dec 24;
+            # same-session standalone stop on Dec 25 14:30 BEFORE a heartbeat-derived Fleet run_since (15:05:51) MUST suppress Fleet!
+            (snaps / "lucid_e1_FastEval50K.log").write_text(
+                "2026-12-23 15:30:00.000 watchdog stopped\n"
+                "2026-12-25 14:30:00.000 watchdog stopped\n"
+            )
+            with patch.dict(os.environ, env), closing(store.connect()) as db:
+                with db:
+                    for ds in ("2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"):
+                        store.insert(db, schema.validate({
+                            "event": "session_eod", "ts": f"{ds}T17:01:00-06:00", "tradingDate": ds,
+                            "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v49",
+                            "yardstick": None, "roomStart": None, "roomEnd": 2000.0, "floorRel": -2000.0,
+                            "confirmedProfit": 0.0, "modelProfit": 0.0, "driftUSD": 0.0, "dayPnl": 0.0,
+                            "tradesCount": 0, "blockedCount": 0, "holdCount": 0,
+                        }))
+                    store.insert(db, schema.validate({
+                        "event": "ops_health", "source": "fleet", "ts": "2026-12-24T15:06:00-06:00",
+                        "tradingDate": "2026-12-24", "firm": "lucid", "alias": "lucid_e1",
+                        "bot": "FastEval50K", "build": "v48", "maxMicros": 40,
+                        "runSince": "2026-12-24T08:25:00-06:00", "status": "OK",
+                    }))
+                    store.insert(db, schema.validate({
+                        "event": "ops_health", "source": "fleet", "ts": "2026-12-25T15:06:00-06:00",
+                        "tradingDate": "2026-12-25", "firm": "lucid", "alias": "lucid_e1",
+                        "bot": "FastEval50K", "build": "v48", "maxMicros": 40,
+                        "runSince": "2026-12-25T15:05:51-06:00", "status": "OK",
+                    }))
+                    # S2: Structured HOLD at 2026-12-22 17:00:20 carrying tradingDate 2026-12-22 must NOT leak into 2026-12-23!
+                    store.insert(db, schema.validate({
+                        "event": "safety_event", "ts": "2026-12-22T17:00:20-06:00", "tradingDate": "2026-12-22",
+                        "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v47",
+                        "kind": "HOLD", "detail": "SafetyFault",
+                    }))
+                ev_s = drift_audit.Evidence(db)
+            starts_keys_before = set(ev_s.starts.keys())
+            self.assertEqual(ev_s.session_eod_view("2026-12-22", who)["build"], "v47")
+            self.assertEqual(ev_s.session_eod_view("2026-12-22", who)["holdCount"], 1)
+            self.assertEqual(ev_s.session_eod_view("2026-12-23", who)["holdCount"], 0)
+            self.assertEqual(ev_s.session_eod_view("2026-12-24", who)["build"], "v48")
+            self.assertIsNone(ev_s.session_eod_view("2026-12-25", who)["build"])
+            # N1: pure reader did not insert an empty key into self.starts!
+            self.assertEqual(set(ev_s.starts.keys()), starts_keys_before)
+
+        # S3: Unterminated truncated local cancel line without trailing newline is deferred until complete (no contradictory revision!).
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td)
+            env = {**os.environ, "ATS_TELEMETRY_DIR": str(tdir)}
+            ctx = {"firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K"}
+            log_p = tdir / "local.log"
+            trunc_cancel = (
+                f"{day} 11:15:00.200 order T1 Profit target ({sig}) BuyToCover CancelPending qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:00.2000000-06:00\n"
+                f"{day} 11:15:00.220 order T1 Profit target ({sig}) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at {day}T11:15:00"
+            )
+            log_p.write_text("".join(base[:-1]) + trunc_cancel)
+            os.utime(log_p, ns=(t_10s, t_10s))
+            with patch.dict(os.environ, env), closing(store.connect()) as db:
+                r1 = {"inserted": 0, "duplicates": 0, "ignored": 0, "rejected": 0, "unchanged": 0}
+                ingest.ingest_file(db, log_p, "strategy", ctx, r1)
+                # Now finish writing the line + newline and re-ingest!
+                log_p.write_text("".join(base[:-1] + tight_cancel))
+                os.utime(log_p, ns=(t_10s + 1_000_000_000, t_10s + 1_000_000_000))
+                r2 = {"inserted": 0, "duplicates": 0, "ignored": 0, "rejected": 0, "unchanged": 0}
+                ingest.ingest_file(db, log_p, "strategy", ctx, r2)
+                ev_s3 = drift_audit.Evidence(db, extra=[log_p])
+            self.assertEqual(ev_s3.trades[0]["clockOffsetBoundMs"], 11.0)
 
 
 if __name__ == "__main__":

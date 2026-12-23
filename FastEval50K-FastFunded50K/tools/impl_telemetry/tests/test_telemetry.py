@@ -1409,6 +1409,32 @@ class Suite(Harness):
             }, separators=(",", ":"))
             + "\n"
         )
+        (self.state / "drift_latest.json").write_text(
+            json.dumps({
+                "scope": {"days": "all"},
+                "bars": {},
+                "problem": None,
+                "summary": {"fills": 1},
+                "sessions": [{
+                    "tradingDate": DAY,
+                    "firm": "lucid",
+                    "alias": "lucid_e1",
+                    "bot": "FastEval50K",
+                    "bar_status": "COMPLETE",
+                    "start": {"confirmedProfit": 100.0, "floorRel": -2000.0, "room": 2100.0, "source": "session_log"},
+                    "session_eod": {
+                        "tradingDate": DAY,
+                        "build": "v48",
+                        "yardstick": 555.0,
+                        "roomStart": 1987.65,
+                        "confirmedProfit": 123.45,
+                        "completedByReader": True,
+                    },
+                    "trades": [],
+                }],
+            }),
+            encoding="utf-8",
+        )
         for script in ("forensic_speed_agent.sh", "forensic_opus_agent.sh"):
             src = (ROOT / script).read_text()
             py_block = re.search(r"python3 -B - \"\$STATE_DIR\" \"\$SCRIPT_DIR\" <<'PY'\n(.*?)\nPY", src, flags=re.S)
@@ -1422,6 +1448,11 @@ class Suite(Harness):
             self.assertNotIn(priv_token, out.stdout)
             self.assertIn("EvidenceContention", out.stdout)
             self.assertIn('"detail": "Other"', out.stdout)
+            self.assertIn('"bar_status": "COMPLETE"', out.stdout)
+            self.assertNotIn('"start":', out.stdout)
+            self.assertNotIn('"session_eod":', out.stdout)
+            self.assertNotIn("completedByReader", out.stdout)
+            self.assertNotIn("1987.65", out.stdout)
 
 
 if __name__ == "__main__":
