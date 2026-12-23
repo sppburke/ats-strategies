@@ -281,13 +281,55 @@ def trading_day(ts):
     return datetime.fromisoformat(ts).astimezone(CT).date().isoformat()
 
 
-def parse_log_ts(value):
-    """Parse an ISO log/execution timestamp into Chicago time without reinterpreting offsets."""
+_EPOCH_UTC = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+PUBLIC_SAFETY_DETAILS = frozenset(
+    {
+        "On",
+        "Off",
+        "EvidenceContention",
+        "CommissionUnverified",
+        "ManualRecovery",
+        "Connection",
+        "Cash",
+        "Execution",
+        "Order",
+        "SafetyFault",
+        "AdditionalFault",
+        "Latched",
+        "ServiceDown",
+        "ServiceRestored",
+        "OwnershipLost",
+        "NewsFlatten",
+        "NewsWindow",
+        "WatchdogStale",
+    }
+)
+
+
+def parse_log_ts_100ns(value):
+    """Parse an ISO log/execution timestamp into (Chicago datetime, exact integer 100-ns UTC ticks)."""
     text = value.strip()
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
+    m = re.search(r"\.(\d+)(?=[+-]\d\d:\d\d|$)", text)
+    frac7 = m[1].ljust(7, "0")[:7] if m else "0000000"
+    extra_100ns = int(frac7[6])
     dt = datetime.fromisoformat(text)
-    return dt.replace(tzinfo=CT) if dt.tzinfo is None else dt.astimezone(CT)
+    dt_ct = dt.replace(tzinfo=CT) if dt.tzinfo is None else dt.astimezone(CT)
+    delta = dt_ct.astimezone(timezone.utc) - _EPOCH_UTC
+    us = (delta.days * 86_400 + delta.seconds) * 1_000_000 + delta.microseconds
+    return dt_ct, us * 10 + extra_100ns
+
+
+def parse_log_ts(value):
+    """Parse an ISO log/execution timestamp into Chicago time without reinterpreting offsets."""
+    return parse_log_ts_100ns(value)[0]
+
+
+def delta_ms_100ns(later_ticks, earlier_ticks):
+    """Exact millisecond difference from integer 100-nanosecond ticks."""
+    return (later_ticks - earlier_ticks) / 10_000.0
 
 
 def session_day(ts):
@@ -540,12 +582,12 @@ def _parse_num_token(raw_value):
 
 def parse_legacy(raw, context):
     line = sanitize_text(raw)
-    # SPD-079: Parse strategy "cash confirmed <balance>, real profit <R>[, model <M>]" explicitly,
-    # discarding the raw account balance and refusing truncated confirmations missing real profit.
+    # SPD-079: Parse strategy "cash confirmed <balance>, real profit <R>, model <M>[, sizing <S>]" explicitly,
+    # discarding the raw account balance and refusing truncated confirmations.
     if not _HOLD.search(line.upper()) and re.search(r"(?i)\bcash\s+confirmed\b", line):
         conf_match = re.search(
-            rf"(?i)\bcash\s+confirmed\s+{_NUM}\s*,\s*real\s+profit\s+(?P<real>{_NUM})"
-            rf"(?:\s*,\s*model\s+(?P<model>{_NUM}))?",
+            r"(?i)\bcash\s+confirmed\s+[+-]?\d+(?:\.\d+)?\s*,\s*real\s+profit\s+(?P<real>[+-]?\d+\.\d+)"
+            r"\s*,\s*model\s+(?P<model>[+-]?\d+\.\d+)(?:\s*,\s*sizing\s+[+-]?\d+\.\d+|\s*$)",
             line,
         )
         if not conf_match:
@@ -811,20 +853,59 @@ def parse_line(line, context, *, timing_build=None):
     return parse_timing(line, timing_ctx) or parse_legacy(line, context)
 
 
-_PLAIN_LINE = re.compile(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{1,7}) (.*)")
-_PLAIN_SUBMIT = re.compile(
+PLAIN_LINE = _PLAIN_LINE = re.compile(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{1,7}) (.*)")
+PLAIN_SUBMIT = _PLAIN_SUBMIT = re.compile(
     r"submitting (night|open|midday|drill) entry (\S+) side (-?1) qty (\d+) "
 )
-_PLAIN_FILL = re.compile(
+PLAIN_FILL = _PLAIN_FILL = re.compile(
     r"execution (\S+) order (\S+) (.+?) (?:BuyToCover|SellShort|Buy|Sell) qty (\d+) price (-?\d+(?:\.\d+)?|NaN)"
     r" signal (\S*) +at (\S+) commission "
 )
-_PLAIN_ORDER = re.compile(
-    r"order (\S+) (.+?) \((\S*)\) (?:BuyToCover|SellShort|Buy|Sell) (\S+) .*?\bat (\S+)"
+PLAIN_ORDER = _PLAIN_ORDER = re.compile(
+    r"order (\S+) (.+?) \((\S*)\) (?:BuyToCover|SellShort|Buy|Sell) (\S+) .*\bat (\S+)$"
 )
-_PLAIN_EXIT_SCHED = re.compile(r"exit \(scheduled .*?\) qty \d+ for (\S+)")
-_PLAIN_CLOSED = re.compile(r"closed (?:long|short) \d+ micros, .* on (\d{4}-\d\d-\d\d)$")
+PLAIN_EXIT_SCHED = _PLAIN_EXIT_SCHED = re.compile(r"exit \(scheduled .*?\) qty \d+ for (\S+)")
+PLAIN_CLOSED = _PLAIN_CLOSED = re.compile(r"closed (?:long|short) \d+ micros, .* on (\d{4}-\d\d-\d\d)$")
 _PLAIN_SLOTS = {"night": "Night", "open": "VORB", "midday": "VBreak2", "drill": "Drill"}
+
+
+def record_order_clock_evidence(raw, oid, oname, osig, ostate, at, seen_ticks):
+    """Record causal clock-offset inequalities from one strategy order callback (100-ns precision)."""
+    if raw.get("day") is not None or (oname != raw["signal"] and osig != raw["signal"]):
+        return
+    if ostate == "Initialized":
+        raw["order_init"].setdefault(oid, seen_ticks)
+    elif ostate == "CancelPending":
+        raw["order_cancel_req"].setdefault(oid, seen_ticks)
+    elif ostate in BROKER_ORDER_STATES:
+        _, b_ticks = parse_log_ts_100ns(at)
+        raw["uppers"].append(delta_ms_100ns(seen_ticks, b_ticks))
+        if oid in raw["order_init"]:
+            raw["lowers"].append(delta_ms_100ns(raw["order_init"][oid], b_ticks))
+        if oname == raw["signal"]:
+            raw["lowers"].append(delta_ms_100ns(raw["submitted_ticks"], b_ticks))
+            if ostate in ("PartFilled", "Filled") and raw["first_entry_fill_seen"] is None:
+                raw["first_entry_fill_seen"] = seen_ticks
+        elif ostate in ("CancelSubmitted", "Cancelled") and oid in raw["order_cancel_req"]:
+            raw["lowers"].append(delta_ms_100ns(raw["order_cancel_req"][oid], b_ticks))
+        elif oname in ("Stop loss", "Profit target") and raw["first_entry_fill_seen"] is not None:
+            raw["lowers"].append(delta_ms_100ns(raw["first_entry_fill_seen"], b_ticks))
+        elif raw["exit_sched_seen"] is not None:
+            raw["lowers"].append(delta_ms_100ns(raw["exit_sched_seen"], b_ticks))
+
+
+def record_fill_clock_evidence(raw, name, at, seen_ticks):
+    """Record causal clock-offset inequalities from one execution fill and return (dt_ct, ticks_100ns)."""
+    b_dt, b_ticks = parse_log_ts_100ns(at)
+    if raw.get("day") is None:
+        raw["uppers"].append(delta_ms_100ns(seen_ticks, b_ticks))
+        if name == raw["signal"]:
+            if raw["first_entry_fill_seen"] is None or seen_ticks < raw["first_entry_fill_seen"]:
+                raw["first_entry_fill_seen"] = seen_ticks
+            raw["lowers"].append(delta_ms_100ns(raw["submitted_ticks"], b_ticks))
+        elif raw["exit_sched_seen"] is not None and name not in ("Stop loss", "Profit target"):
+            raw["lowers"].append(delta_ms_100ns(raw["exit_sched_seen"], b_ticks))
+    return b_dt, b_ticks
 
 
 def extract_fill_latencies(lines, *, context=None):
@@ -837,35 +918,41 @@ def extract_fill_latencies(lines, *, context=None):
 
     def finish():
         nonlocal raw
-        if raw and raw["entries"] and raw["exits"] and raw["day"]:
-            held = sum(q for _, q in raw["entries"])
-            if held and held == sum(q for _, q in raw["exits"]):
-                first = min(t for t, _ in raw["entries"])
-                sub_ms = round((first - raw["submitted"]) / timedelta(milliseconds=1))
-                adj_lo, adj_hi, _ = compute_clock_bounds(raw["lowers"], raw["uppers"])
-                ev = {
-                    **ctx,
-                    "event": "exec_timing",
-                    "kind": "fill_latency",
-                    "ts": timestamp(first.isoformat()),
-                    "tradingDate": ctx.get("tradingDate") or raw["day"],
-                    "bot": ctx.get("bot") or raw["bot"],
-                    "build": ctx.get("build") or raw["build"],
-                    "slot": raw["slot"],
-                    "entrySignal": raw["signal"].split("_")[0],
-                    "submitToFillMs": float(sub_ms),
-                }
-                if adj_lo is not None and adj_hi is not None:
-                    ev["clockOffsetMinMs"] = float(adj_lo)
-                    ev["clockOffsetMaxMs"] = float(adj_hi)
-                out.append(validate(ev))
+        try:
+            if raw and raw["entries"] and raw["exits"] and raw["day"]:
+                held = sum(q for _, _, _, q in raw["entries"])
+                if held and held == sum(q for _, _, q in raw["exits"]):
+                    first_ticks, first_raw, first_dt, _ = min(raw["entries"], key=lambda item: item[0])
+                    sub_ms = round(delta_ms_100ns(first_ticks, raw["submitted_ticks"]))
+                    adj_lo, adj_hi, _ = compute_clock_bounds(raw["lowers"], raw["uppers"])
+                    ev = {
+                        **ctx,
+                        "event": "exec_timing",
+                        "kind": "fill_latency",
+                        "ts": timestamp(first_raw, local=True),
+                        "tradingDate": ctx.get("tradingDate") or raw["day"],
+                        "bot": ctx.get("bot") or raw["bot"],
+                        "build": ctx.get("build") or raw["build"],
+                        "slot": raw["slot"],
+                        "entrySignal": raw["signal"].split("_")[0],
+                        "submitToFillMs": float(sub_ms),
+                    }
+                    if adj_lo is not None and adj_hi is not None:
+                        ev["clockOffsetMinMs"] = float(adj_lo)
+                        ev["clockOffsetMaxMs"] = float(adj_hi)
+                    out.append(validate(ev))
+        except (ValueError, TypeError, KeyError):
+            pass
         raw = None
 
     for line in lines:
         head = _PLAIN_LINE.match(line.rstrip("\r\n"))
         if not head:
             continue
-        seen = datetime.fromisoformat(f"{head[1]}T{head[2]}").replace(tzinfo=CT)
+        try:
+            seen_dt, seen_ticks = parse_log_ts_100ns(f"{head[1]}T{head[2]}")
+        except ValueError:
+            continue
         text = head[3]
         if text.startswith("session close enabled="):
             finish()
@@ -878,7 +965,8 @@ def extract_fill_latencies(lines, *, context=None):
             raw = {
                 "slot": _PLAIN_SLOTS[m[1]],
                 "signal": m[2],
-                "submitted": seen,
+                "submitted": seen_dt,
+                "submitted_ticks": seen_ticks,
                 "bot": bot,
                 "build": build,
                 "entries": [],
@@ -895,49 +983,31 @@ def extract_fill_latencies(lines, *, context=None):
         elif raw is None:
             continue
         elif m := _PLAIN_EXIT_SCHED.search(text):
-            if m[1] == raw["signal"]:
-                raw["exit_sched_seen"] = seen
+            if m[1] == raw["signal"] and raw["day"] is None:
+                raw["exit_sched_seen"] = seen_ticks
         elif m := _PLAIN_ORDER.match(text):
             oid, oname, osig, ostate, at = m.groups()
-            if oname != raw["signal"] and osig != raw["signal"]:
+            try:
+                record_order_clock_evidence(raw, oid, oname, osig, ostate, at, seen_ticks)
+            except (ValueError, TypeError):
                 continue
-            if ostate == "Initialized":
-                raw["order_init"].setdefault(oid, seen)
-            elif ostate == "CancelPending":
-                raw["order_cancel_req"].setdefault(oid, seen)
-            elif ostate in BROKER_ORDER_STATES:
-                b = parse_log_ts(at)
-                raw["uppers"].append((seen - b) / timedelta(milliseconds=1))
-                if oid in raw["order_init"]:
-                    raw["lowers"].append((raw["order_init"][oid] - b) / timedelta(milliseconds=1))
-                if oname == raw["signal"]:
-                    raw["lowers"].append((raw["submitted"] - b) / timedelta(milliseconds=1))
-                    if ostate in ("PartFilled", "Filled") and raw["first_entry_fill_seen"] is None:
-                        raw["first_entry_fill_seen"] = seen
-                elif ostate in ("CancelSubmitted", "Cancelled") and oid in raw["order_cancel_req"]:
-                    raw["lowers"].append((raw["order_cancel_req"][oid] - b) / timedelta(milliseconds=1))
-                elif oname in ("Stop loss", "Profit target") and raw["first_entry_fill_seen"] is not None:
-                    raw["lowers"].append((raw["first_entry_fill_seen"] - b) / timedelta(milliseconds=1))
-                elif raw["exit_sched_seen"] is not None:
-                    raw["lowers"].append((raw["exit_sched_seen"] - b) / timedelta(milliseconds=1))
         elif m := _PLAIN_FILL.match(text):
             execution, oid, name, qty, _, signal, at = m.groups()
             if execution in raw["ids"] or raw["signal"] not in (name, signal):
                 continue
+            try:
+                b_dt, b_ticks = record_fill_clock_evidence(raw, name, at, seen_ticks)
+            except (ValueError, TypeError):
+                continue
             raw["ids"].add(execution)
-            b = parse_log_ts(at)
-            raw["uppers"].append((seen - b) / timedelta(milliseconds=1))
             if name == raw["signal"]:
-                if raw["first_entry_fill_seen"] is None or seen < raw["first_entry_fill_seen"]:
-                    raw["first_entry_fill_seen"] = seen
-                raw["lowers"].append((raw["submitted"] - b) / timedelta(milliseconds=1))
-                raw["entries"].append((b, int(qty)))
+                raw["entries"].append((b_ticks, at, b_dt, int(qty)))
             else:
-                if raw["exit_sched_seen"] is not None and name not in ("Stop loss", "Profit target"):
-                    raw["lowers"].append((raw["exit_sched_seen"] - b) / timedelta(milliseconds=1))
-                raw["exits"].append((b, int(qty)))
+                raw["exits"].append((b_ticks, b_dt, int(qty)))
         elif m := _PLAIN_CLOSED.match(text):
             raw["day"] = m[1]
+            if raw["entries"] and raw["exits"] and sum(q for _, _, _, q in raw["entries"]) == sum(q for _, _, q in raw["exits"]):
+                finish()
     finish()
     return out
 
@@ -1028,10 +1098,36 @@ def snapshots(data, source, context, fallback):
                     "tradeDate": ev_obj.get("tradeDate"),
                 }
             )
-            if isinstance(ev_obj.get("since"), str) and ev_obj["since"].strip():
-                merged["runSince"] = ev_obj["since"].strip()
+            issues = set(ev_obj.get("issues") or ()) if isinstance(ev_obj.get("issues"), list) else set()
+            fleet_untrusted = (
+                ev_obj.get("identityOk") is False
+                or bool(issues & {"RESTART", "TRUNCATED", "PREFIX", "OFFSET", "REPLAY", "HEARTBEAT", "STALE"})
+            )
+            run_since_raw = None
+            if isinstance(ev_obj.get("runSince"), str) and ev_obj["runSince"].strip():
+                run_since_raw = ev_obj["runSince"].strip()
+            elif isinstance(ev_obj.get("since"), str) and ev_obj["since"].strip():
+                run_since_raw = ev_obj["since"].strip()
+            elif not fleet_untrusted:
+                hb_stamps = []
+                if isinstance(ev_obj.get("heartbeat"), list):
+                    for hb in ev_obj["heartbeat"]:
+                        if isinstance(hb, dict):
+                            for hk in ("dispatchUtc", "sampleUtc", "auditUtc"):
+                                hv = hb.get(hk)
+                                if isinstance(hv, str) and hv.strip():
+                                    try:
+                                        hb_stamps.append((parse_log_ts_100ns(hv)[1], hv.strip()))
+                                    except ValueError:
+                                        pass
+                if hb_stamps:
+                    run_since_raw = min(hb_stamps, key=lambda item: item[0])[1]
+                elif isinstance(root.get("checkedUtc"), str) and root["checkedUtc"].strip():
+                    run_since_raw = root["checkedUtc"].strip()
+            if run_since_raw is not None:
+                merged["runSince"] = run_since_raw
             settings_obj = ev_obj.get("settings")
-            if isinstance(settings_obj, dict) and settings_obj.get("maxMicros") is not None:
+            if not fleet_untrusted and isinstance(settings_obj, dict) and settings_obj.get("maxMicros") is not None:
                 merged["maxMicros"] = settings_obj["maxMicros"]
             fleet_rows.append(merged)
         if fleet_rows:

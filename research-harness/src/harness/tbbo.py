@@ -602,6 +602,11 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             raise ValueError(f"Invalid integer field {k}")
     if doc["min_required"] < 1 or doc["min_slot_required"] < 1 or doc["min_bucket_required"] < 1:
         raise ValueError("Minimum thresholds must be >= 1")
+    if batch_size == PUBLIC_BATCH_SIZE:
+        if doc["min_required"] < PUBLIC_BATCH_SIZE or doc["min_required"] % PUBLIC_BATCH_SIZE != 0:
+            raise ValueError(f"Public min_required must be a multiple of {PUBLIC_BATCH_SIZE}")
+        if doc["min_slot_required"] < 10 or doc["min_bucket_required"] < 10:
+            raise ValueError("Public min_slot_required and min_bucket_required must be >= 10")
     n_pub = doc["v48_distinct_trades"]
     if batch_size and n_pub % batch_size != 0:
         raise ValueError(f"v48_distinct_trades={n_pub} is not a multiple of batch_size={batch_size}")
@@ -611,12 +616,16 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
     legs = doc["leg_slippage_ticks"]
     if not isinstance(legs, dict) or set(legs.keys()) != {"entry", "exit"}:
         raise ValueError("leg_slippage_ticks must have exact keys {'entry', 'exit'}")
+    min_slot = doc["min_slot_required"]
     for leg in ("entry", "exit"):
         _validate_stat_dict(legs[leg], f"leg_slippage_ticks.{leg}")
+        if legs[leg]["n"] > n_pub:
+            raise ValueError(f"leg_slippage_ticks.{leg}.n exceeds v48_distinct_trades")
+        if 0 < legs[leg]["n"] < min_slot:
+            raise ValueError(f"Undersupported pooled distribution leaked for leg_slippage_ticks.{leg}")
     slots = doc["slot_strata"]
     if not isinstance(slots, dict) or not set(_REQUIRED_SLOTS) <= set(slots.keys()) or not set(slots.keys()) <= set(_ALLOWED_SLOTS):
         raise ValueError("Invalid slot_strata keys")
-    min_slot = doc["min_slot_required"]
     for sk, sv in slots.items():
         if not isinstance(sv, dict) or set(sv.keys()) != {"distinct_signals", "sufficient", "entry_slip_ticks", "exit_slip_ticks"}:
             raise ValueError(f"Invalid slot_strata entry {sk}")
@@ -626,11 +635,17 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             raise ValueError(f"Invalid sufficient flag for slot {sk}")
         _validate_stat_dict(sv["entry_slip_ticks"], f"slot_strata.{sk}.entry_slip_ticks")
         _validate_stat_dict(sv["exit_slip_ticks"], f"slot_strata.{sk}.exit_slip_ticks")
+        if sv["entry_slip_ticks"]["n"] > sv["distinct_signals"] or sv["exit_slip_ticks"]["n"] > sv["distinct_signals"]:
+            raise ValueError(f"Slot contributor count exceeds distinct_signals for {sk}")
         if 0 < sv["entry_slip_ticks"]["n"] < min_slot or 0 < sv["exit_slip_ticks"]["n"] < min_slot:
             raise ValueError(f"Undersupported slot distribution leaked for {sk}")
+    if sum(sv["distinct_signals"] for sv in slots.values()) != n_pub:
+        raise ValueError("slot_strata distinct_signals sum disagrees with v48_distinct_trades")
     for metric in ("entry_slip_ticks", "exit_slip_ticks"):
         tot = legs["entry" if metric == "entry_slip_ticks" else "exit"]["n"]
         rel = sum(sv[metric]["n"] for sv in slots.values() if sv[metric]["n"] > 0)
+        if rel > tot:
+            raise ValueError(f"Released slot_strata.{metric} exceeds pooled total")
         if rel > 0 and 0 < (tot - rel) < min_slot:
             raise ValueError(f"Complementary suppression violated on slot_strata.{metric}")
     sizes = doc["size_strata"]
@@ -646,9 +661,15 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
         if not isinstance(bv["sufficient"], bool) or bv["sufficient"] != (bv["distinct_signals"] >= min_bkt):
             raise ValueError(f"Invalid sufficient flag for size bucket {bk}")
         _validate_stat_dict(bv["entry_slip_ticks"], f"size_strata.{bk}.entry_slip_ticks")
+        if bv["entry_slip_ticks"]["n"] > bv["distinct_signals"]:
+            raise ValueError(f"Size contributor count exceeds distinct_signals for {bk}")
         if 0 < bv["entry_slip_ticks"]["n"] < min_bkt:
             raise ValueError(f"Undersupported size distribution leaked for {bk}")
+    if sum(bv["distinct_signals"] for bv in sizes.values()) > n_pub:
+        raise ValueError("size_strata distinct_signals sum exceeds v48_distinct_trades")
     rel_sz = sum(bv["entry_slip_ticks"]["n"] for bv in sizes.values() if bv["entry_slip_ticks"]["n"] > 0)
+    if rel_sz > legs["entry"]["n"]:
+        raise ValueError("Released size_strata.entry_slip_ticks exceeds pooled total")
     if rel_sz > 0 and 0 < (legs["entry"]["n"] - rel_sz) < min_bkt:
         raise ValueError("Complementary suppression violated on size_strata.entry_slip_ticks")
     fee = doc["mean_verified_rt_fee_usd"]
@@ -680,12 +701,26 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             or legs["exit"]["n"] != 0
             or fee is not None
             or lat != {}
-            or any(sv["distinct_signals"] != 0 for sv in slots.values())
-            or any(bv["distinct_signals"] != 0 or bv["total_contracts"] != 0 for bv in sizes.values())
+            or any(
+                sv["distinct_signals"] != 0
+                or sv["entry_slip_ticks"]["n"] != 0
+                or sv["exit_slip_ticks"]["n"] != 0
+                for sv in slots.values()
+            )
+            or any(
+                bv["distinct_signals"] != 0
+                or bv["total_contracts"] != 0
+                or bv["entry_slip_ticks"]["n"] != 0
+                for bv in sizes.values()
+            )
         ):
             raise ValueError("Non-canonical empty execution_physics.v1 document")
     else:
-        if not isinstance(doc["source_sha256"], str) or len(doc["source_sha256"]) != 64:
+        if not isinstance(doc["generated_utc"], str) or not re.fullmatch(
+            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)", doc["generated_utc"]
+        ):
+            raise ValueError("Invalid generated_utc")
+        if not isinstance(doc["source_sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", doc["source_sha256"]):
             raise ValueError("Invalid source_sha256")
         if doc["total_booked_trades"] < n_pub:
             raise ValueError("total_booked_trades < v48_distinct_trades")
@@ -878,11 +913,19 @@ def build_execution_physics(
                 continue
             if lo is not None and hi is not None and float(lo) > float(hi):
                 continue
-            if 0.0 <= float(bound) <= MAX_CLOCK_OFFSET_BOUND_MS:
-                if t.get("submitToFillMs") is not None and math.isfinite(float(t["submitToFillMs"])):
-                    sub_ok.append(float(t["submitToFillMs"]))
-                if t.get("barCloseToFillMs") is not None and math.isfinite(float(t["barCloseToFillMs"])):
-                    bar_ok.append(float(t["barCloseToFillMs"]))
+            sub_v = t.get("submitToFillMs")
+            bar_v = t.get("barCloseToFillMs")
+            if (
+                0.0 <= float(bound) <= MAX_CLOCK_OFFSET_BOUND_MS
+                and sub_v is not None
+                and bar_v is not None
+                and not isinstance(sub_v, bool)
+                and not isinstance(bar_v, bool)
+                and math.isfinite(float(sub_v))
+                and math.isfinite(float(bar_v))
+            ):
+                sub_ok.append(float(sub_v))
+                bar_ok.append(float(bar_v))
         sig_sub = float(math.fsum(sub_ok) / len(sub_ok)) if sub_ok else None
         sig_bar = float(math.fsum(bar_ok) / len(bar_ok)) if bar_ok else None
         if sig_sub is not None:
@@ -913,9 +956,23 @@ def build_execution_physics(
             }
         )
 
-    rel_slot_e = _complementary_releasable({k: len(v["_entry"]) for k, v in slot_data.items()}, len(leg_entry), min_slot)
-    rel_slot_x = _complementary_releasable({k: len(v["_exit"]) for k, v in slot_data.items()}, len(leg_exit), min_slot)
-    rel_size_e = _complementary_releasable({k: len(v["_entry"]) for k, v in size_data.items()}, len(leg_entry), min_bkt)
+    pub_leg_entry = leg_entry if len(leg_entry) >= min_slot else []
+    pub_leg_exit = leg_exit if len(leg_exit) >= min_slot else []
+    rel_slot_e = (
+        _complementary_releasable({k: len(v["_entry"]) for k, v in slot_data.items()}, len(pub_leg_entry), min_slot)
+        if pub_leg_entry
+        else set()
+    )
+    rel_slot_x = (
+        _complementary_releasable({k: len(v["_exit"]) for k, v in slot_data.items()}, len(pub_leg_exit), min_slot)
+        if pub_leg_exit
+        else set()
+    )
+    rel_size_e = (
+        _complementary_releasable({k: len(v["_entry"]) for k, v in size_data.items()}, len(pub_leg_entry), min_bkt)
+        if pub_leg_entry
+        else set()
+    )
 
     empty = _slip_summary([])
     slot_strata = {
@@ -962,8 +1019,8 @@ def build_execution_physics(
         "min_slot_required": min_slot,
         "min_bucket_required": min_bkt,
         "leg_slippage_ticks": {
-            "entry": _slip_summary(leg_entry),
-            "exit": _slip_summary(leg_exit),
+            "entry": _slip_summary(pub_leg_entry),
+            "exit": _slip_summary(pub_leg_exit),
         },
         "slot_strata": slot_strata,
         "size_strata": size_strata,
@@ -1038,10 +1095,28 @@ def read_execution_physics(path=None, min_required=30, min_slot_required=10, min
     doc["min_slot_required"] = slot_req
     doc["min_bucket_required"] = bkt_req
     doc["status"] = "CALIBRATED" if v48_count >= req else "UNCALIBRATED"
-    for sv in doc["slot_strata"].values():
+    empty = _slip_summary([])
+    legs = doc["leg_slippage_ticks"]
+    for leg in ("entry", "exit"):
+        if 0 < int(legs[leg]["n"]) < slot_req:
+            legs[leg] = dict(empty)
+    slot_e_counts = {k: int(v["entry_slip_ticks"]["n"]) for k, v in doc["slot_strata"].items()}
+    slot_x_counts = {k: int(v["exit_slip_ticks"]["n"]) for k, v in doc["slot_strata"].items()}
+    size_e_counts = {k: int(v["entry_slip_ticks"]["n"]) for k, v in doc["size_strata"].items()}
+    rel_slot_e = _complementary_releasable(slot_e_counts, int(legs["entry"]["n"]), slot_req) if legs["entry"]["n"] > 0 else set()
+    rel_slot_x = _complementary_releasable(slot_x_counts, int(legs["exit"]["n"]), slot_req) if legs["exit"]["n"] > 0 else set()
+    rel_size_e = _complementary_releasable(size_e_counts, int(legs["entry"]["n"]), bkt_req) if legs["entry"]["n"] > 0 else set()
+    for sk, sv in doc["slot_strata"].items():
         sv["sufficient"] = int(sv["distinct_signals"]) >= slot_req
-    for bv in doc["size_strata"].values():
+        if sk not in rel_slot_e:
+            sv["entry_slip_ticks"] = dict(empty)
+        if sk not in rel_slot_x:
+            sv["exit_slip_ticks"] = dict(empty)
+    for bk, bv in doc["size_strata"].items():
         bv["sufficient"] = int(bv["distinct_signals"]) >= bkt_req
+        if bk not in rel_size_e:
+            bv["entry_slip_ticks"] = dict(empty)
+    _validate_execution_physics(doc, batch_size=PUBLIC_BATCH_SIZE)
     return doc
 
 
@@ -1049,8 +1124,15 @@ def format_physics_slice_summary(doc):
     """Compact human-readable slice sufficiency summary (slots & size buckets)."""
     slots = doc.get("slot_strata") or {}
     sizes = doc.get("size_strata") or {}
-    slot_parts = [f"{k}={v.get('distinct_signals', 0)}({'ok' if v.get('sufficient') else 'insuff'})" for k, v in sorted(slots.items())]
-    size_parts = [f"{k}={v.get('distinct_signals', 0)}({'ok' if v.get('sufficient') else 'insuff'})" for k, v in sizes.items()]
+
+    def _tag(item):
+        if not item.get("sufficient"):
+            return "insuff"
+        e_n = int((item.get("entry_slip_ticks") or {}).get("n") or 0)
+        return "ok" if e_n > 0 else "suppressed"
+
+    slot_parts = [f"{k}={v.get('distinct_signals', 0)}({_tag(v)})" for k, v in sorted(slots.items())]
+    size_parts = [f"{k}={v.get('distinct_signals', 0)}({_tag(v)})" for k, v in sizes.items()]
     return f"slots[{', '.join(slot_parts)}] sizes[{', '.join(size_parts)}]"
 
 

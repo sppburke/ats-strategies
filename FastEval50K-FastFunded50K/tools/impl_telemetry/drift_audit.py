@@ -352,9 +352,7 @@ _FILL = re.compile(
     rf"execution (\S+) order (\S+) (.+?) (?:BuyToCover|SellShort|Buy|Sell) qty (\d+) price {_N}"
     rf" signal (\S*) +at (\S+) commission "
 )
-_ORDER = re.compile(
-    r"order (\S+) (.+?) \((\S*)\) (?:BuyToCover|SellShort|Buy|Sell) (\S+) .*?\bat (\S+)"
-)
+_ORDER = schema.PLAIN_ORDER
 _EXIT_SCHED = re.compile(r"exit \(scheduled .*?\) qty \d+ for (\S+)")
 _BRACKET = re.compile(rf"order (\S+) (Stop loss|Profit target) \(\S*\) .*? stop {_N} limit {_N} ")
 _BOOKED = re.compile(rf"cash expected {_N} from {_N}, gross {_N}, modeled net {_N},")
@@ -475,7 +473,7 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
             if not head:
                 continue
             text = head[3]
-            seen = datetime.fromisoformat(f"{head[1]}T{head[2]}").replace(tzinfo=schema.CT)
+            seen, seen_ticks = schema.parse_log_ts_100ns(f"{head[1]}T{head[2]}")
             if text.startswith(_HELD):
                 holds.append(seen)
             elif _SETTLED.search(text):
@@ -490,6 +488,7 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
                         "build": None,
                         "source": source_str,
                         "ended_by_log_eof": False,
+                        "is_archive": bool(is_archive),
                     }
                 )
                 if m := _FEE.search(text):
@@ -519,7 +518,8 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
                 finish()
                 numbers = [float(v) for v in m.groups()[4:]]
                 raw = dict(slot=_WORDS[m[1]], signal=m[2], side=int(m[3]), qty=int(m[4]), stop=numbers[0], target=numbers[1],
-                           before=numbers[2], room=numbers[4], submitted=seen, entries=[], exits=[], brackets={}, ids=set(),
+                           before=numbers[2], room=numbers[4], submitted=seen, submitted_ticks=seen_ticks,
+                           entries=[], exits=[], brackets={}, ids=set(),
                            gross=None, modeled=None, cash=None, reason=None, day=None,
                            yardstick=session and session["yardstick"],
                            uppers=[], lowers=[], order_init={}, order_cancel_req={},
@@ -527,48 +527,29 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
             elif raw is None:
                 continue
             elif m := _EXIT_SCHED.search(text):
-                if m[1] == raw["signal"]:
-                    raw["exit_sched_seen"] = seen
+                if m[1] == raw["signal"] and raw["day"] is None:
+                    raw["exit_sched_seen"] = seen_ticks
             elif m := _FILL.match(text):
                 execution, order, name, qty, price, signal, at = m.groups()
                 if execution in raw["ids"] or raw["signal"] not in (name, signal):
                     continue
+                try:
+                    b_ts, _ = schema.record_fill_clock_evidence(raw, name, at, seen_ticks)
+                except (ValueError, TypeError):
+                    continue
                 raw["ids"].add(execution)
-                b_ts = schema.parse_log_ts(at)
-                raw["uppers"].append((seen - b_ts) / timedelta(milliseconds=1))
                 fill = (b_ts, int(qty), float(price), order)
                 if name == raw["signal"]:
-                    if raw["first_entry_fill_seen"] is None or seen < raw["first_entry_fill_seen"]:
-                        raw["first_entry_fill_seen"] = seen
-                    raw["lowers"].append((raw["submitted"] - b_ts) / timedelta(milliseconds=1))
                     raw["entries"].append(fill)
                 else:
-                    if raw["exit_sched_seen"] is not None and name not in ("Stop loss", "Profit target"):
-                        raw["lowers"].append((raw["exit_sched_seen"] - b_ts) / timedelta(milliseconds=1))
                     raw["exits"].append(fill)
                     raw["reason"] = _EXITS.get(name, "FPX")
             elif m := _ORDER.match(text):
                 oid, oname, osig, ostate, at = m.groups()
-                if oname == raw["signal"] or osig == raw["signal"]:
-                    if ostate == "Initialized":
-                        raw["order_init"].setdefault(oid, seen)
-                    elif ostate == "CancelPending":
-                        raw["order_cancel_req"].setdefault(oid, seen)
-                    elif ostate in schema.BROKER_ORDER_STATES:
-                        b_ts = schema.parse_log_ts(at)
-                        raw["uppers"].append((seen - b_ts) / timedelta(milliseconds=1))
-                        if oid in raw["order_init"]:
-                            raw["lowers"].append((raw["order_init"][oid] - b_ts) / timedelta(milliseconds=1))
-                        if oname == raw["signal"]:
-                            raw["lowers"].append((raw["submitted"] - b_ts) / timedelta(milliseconds=1))
-                            if ostate in ("PartFilled", "Filled") and raw["first_entry_fill_seen"] is None:
-                                raw["first_entry_fill_seen"] = seen
-                        elif ostate in ("CancelSubmitted", "Cancelled") and oid in raw["order_cancel_req"]:
-                            raw["lowers"].append((raw["order_cancel_req"][oid] - b_ts) / timedelta(milliseconds=1))
-                        elif oname in ("Stop loss", "Profit target") and raw["first_entry_fill_seen"] is not None:
-                            raw["lowers"].append((raw["first_entry_fill_seen"] - b_ts) / timedelta(milliseconds=1))
-                        elif raw["exit_sched_seen"] is not None:
-                            raw["lowers"].append((raw["exit_sched_seen"] - b_ts) / timedelta(milliseconds=1))
+                try:
+                    schema.record_order_clock_evidence(raw, oid, oname, osig, ostate, at, seen_ticks)
+                except (ValueError, TypeError):
+                    pass
                 if bm := _BRACKET.match(text):
                     raw["brackets"][bm[1]] = float(bm[3] if bm[2] == "Stop loss" else bm[4])
             elif m := _BRACKET.match(text):
@@ -743,6 +724,8 @@ class Evidence:
                     if prev.get("until") is None and r.get("until") is not None:
                         prev["until"] = r["until"]
                         prev["ended_by_log_eof"] = r.get("ended_by_log_eof", False)
+                    if not r.get("is_archive"):
+                        prev["is_archive"] = False
                     if r.get("log_end") is not None and (
                         prev.get("log_end") is None or r["log_end"] > prev["log_end"]
                     ):
@@ -761,6 +744,10 @@ class Evidence:
                     if later_other is not None:
                         r["until"] = min(r["log_end"], later_other["from"])
                         r["ended_by_log_eof"] = True
+                    elif r.get("is_archive"):
+                        # Superseded archive-only run never extends past its own last observation.
+                        r["until"] = r["log_end"]
+                        r["ended_by_log_eof"] = True
             self.runs[who] = ordered
         self._attach_persisted_timings()
         self.trades.sort(key=lambda t: (t["tradingDate"], t["entry"] or t["exit"]))
@@ -772,7 +759,7 @@ class Evidence:
         run_since_expr = "run_since" if "run_since" in cols else "NULL AS run_since"
         for row in db.execute(
             f"SELECT ts, trading_date, firm, alias, bot, build, max_micros, {run_since_expr} "
-            "FROM ops_health WHERE source='fleet' AND max_micros IS NOT NULL ORDER BY ts"
+            "FROM ops_health WHERE source='fleet' ORDER BY ts"
         ):
             if not (row["trading_date"] and row["alias"] and row["bot"]):
                 continue
@@ -780,7 +767,7 @@ class Evidence:
                 {
                     "firm": row["firm"],
                     "build": row["build"],
-                    "max_micros": int(row["max_micros"]),
+                    "max_micros": int(row["max_micros"]) if row["max_micros"] is not None else None,
                     "ts": schema.parse_log_ts(row["ts"]),
                     "run_since": schema.parse_log_ts(row["run_since"]) if row["run_since"] else None,
                 }
@@ -845,6 +832,20 @@ class Evidence:
                     if t.get("entryBar") is not None and abs(fl_bar - t["entryBar"]) > 1:
                         continue
                     matched_fl.append((fl, fl_bar))
+                if len(matched_fl) > 1:
+                    # Reconcile duplicate revisions of the same fill (e.g. tightened clock bound), keeping tightest valid bound.
+                    dedup_fl = {}
+                    for fl, fl_bar in matched_fl:
+                        k = (fl["ts"], fl["entrySignal"], fl["submitToFillMs"])
+                        prev_item = dedup_fl.get(k)
+                        if prev_item is None:
+                            dedup_fl[k] = (fl, fl_bar)
+                        else:
+                            pb = prev_item[0].get("clockOffsetBoundMs")
+                            cb = fl.get("clockOffsetBoundMs")
+                            if cb is not None and (pb is None or cb < pb):
+                                dedup_fl[k] = (fl, fl_bar)
+                    matched_fl = list(dedup_fl.values())
                 if len(matched_fl) == 1:
                     fl, fl_bar = matched_fl[0]
                     t["entry"] = fl["ts"]
@@ -858,12 +859,24 @@ class Evidence:
                     t["clockOffsetBoundMs"] = fl["clockOffsetBoundMs"]
             if t.get("entry") is not None and t.get("entryDispatchMs") is None:
                 ed_cands = self.entry_dispatches.get((t["tradingDate"], t["alias"], t["bot"]), ())
-                linked = [
-                    ed["stages"]
+                linked_rows = [
+                    ed
                     for ed in ed_cands
                     if (not (t.get("build") and ed["build"]) or t["build"] == ed["build"])
                     and abs((ed["ts"] - t["entry"]).total_seconds()) <= 5.0
                 ]
+                if len(linked_rows) > 1:
+                    # Prefer build-attributed rows when an identical bannerless copy also exists.
+                    attributed = [ed for ed in linked_rows if ed.get("build") is not None]
+                    if attributed:
+                        linked_rows = attributed
+                    dedup_ed = {
+                        (ed["ts"], tuple(sorted(ed["stages"].items()))): ed["stages"]
+                        for ed in linked_rows
+                    }
+                    linked = list(dedup_ed.values())
+                else:
+                    linked = [ed["stages"] for ed in linked_rows]
                 if len(linked) == 1:
                     t["entryDispatchMs"] = dict(linked[0])
 
@@ -927,12 +940,12 @@ class Evidence:
             self._session(trade["tradingDate"], trade["firm"], (trade["alias"], trade["bot"]))
 
     def _fleet_cap_proof(self, who, moment, *, expected_build=None, expected_firm=None):
-        """Return Fleet-proven MaxMicros only when firm, bot, build, cap, and continuous run_since all agree."""
+        """Return Fleet-proven MaxMicros when firm, bot, build, cap, and pre-decision continuous observation agree."""
         day = session_of(moment).isoformat()
         rows = getattr(self, "fleet_caps", {}).get((day, *who), ())
         if expected_firm:
             rows = [r for r in rows if not r.get("firm") or r["firm"] == expected_firm]
-        if not rows:
+        if not rows or any(r["max_micros"] is None for r in rows):
             return None
         caps = {r["max_micros"] for r in rows}
         builds = {r["build"] for r in rows if r.get("build")}
@@ -941,22 +954,31 @@ class Evidence:
         fleet_build = next(iter(builds))
         if expected_build and fleet_build != expected_build:
             return None
-        sinces = {r["run_since"] for r in rows if r.get("run_since") is not None}
-        if len(sinces) != 1 or any(r.get("run_since") is None for r in rows):
+        # Require at least one Fleet observation at or before moment with no intervening logged restart or explicit stop.
+        prior_obs = [
+            obs
+            for r in rows
+            if (obs := (r.get("run_since") or r.get("ts"))) is not None and obs <= moment
+        ]
+        if not prior_obs:
             return None
-        run_since = next(iter(sinces))
-        if moment < run_since:
-            return None
-        # Reject if any logged run for this bot started strictly after run_since and before/at moment (intervening restart).
+        anchor = max(prior_obs)
         for r in self.runs.get(who, ()):
-            if run_since < r["from"] <= moment:
+            if anchor < r["from"] <= moment:
+                return None
+            if r.get("until") is not None and not r.get("ended_by_log_eof") and anchor < r["until"] <= moment:
                 return None
         return next(iter(caps))
 
     def _resolve_settings(self, who, moment, *, build=None, firm=None):
         """Single time-aware settings resolver returning (cfg, running, logged_max_micros)."""
         runs = self.runs.get(who, [])
-        latest = next((r for r in reversed(runs) if r["from"] <= moment), None)
+        candidates = [r for r in runs if r["from"] <= moment]
+        if build:
+            matching = [r for r in candidates if not r.get("build") or r["build"] == build]
+            latest = matching[-1] if matching else (candidates[-1] if candidates else None)
+        else:
+            latest = candidates[-1] if candidates else None
         active = latest if latest is not None and (latest["until"] is None or moment < latest["until"]) else None
         if not runs or active is not None:
             running = True
@@ -964,13 +986,18 @@ class Evidence:
             running = True
         else:
             running = False
+        if active is not None and build and active.get("build") and active["build"] != build:
+            if active.get("is_archive") or (
+                active.get("log_end") is not None and session_of(active["log_end"]) < session_of(moment)
+            ):
+                active = None
         cfg = {
             **COMMON,
             **PRESETS[who[1]],
             **(active["settings"] if active is not None else {}),
         }
         logged_max_micros = bool(active is not None and "MaxMicros" in active.get("settings", {}))
-        if not logged_max_micros:
+        if running and not logged_max_micros:
             fleet_cap = self._fleet_cap_proof(who, moment, expected_build=build, expected_firm=firm)
             if fleet_cap is not None:
                 cfg["MaxMicros"] = fleet_cap
@@ -1700,6 +1727,11 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             raise ValueError(f"Invalid integer field {k}")
     if doc["min_required"] < 1 or doc["min_slot_required"] < 1 or doc["min_bucket_required"] < 1:
         raise ValueError("Minimum thresholds must be >= 1")
+    if batch_size == PUBLIC_BATCH_SIZE:
+        if doc["min_required"] < PUBLIC_BATCH_SIZE or doc["min_required"] % PUBLIC_BATCH_SIZE != 0:
+            raise ValueError(f"Public min_required must be a multiple of {PUBLIC_BATCH_SIZE}")
+        if doc["min_slot_required"] < 10 or doc["min_bucket_required"] < 10:
+            raise ValueError("Public min_slot_required and min_bucket_required must be >= 10")
     n_pub = doc["v48_distinct_trades"]
     if batch_size and n_pub % batch_size != 0:
         raise ValueError(f"v48_distinct_trades={n_pub} is not a multiple of batch_size={batch_size}")
@@ -1709,12 +1741,16 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
     legs = doc["leg_slippage_ticks"]
     if not isinstance(legs, dict) or set(legs.keys()) != {"entry", "exit"}:
         raise ValueError("leg_slippage_ticks must have exact keys {'entry', 'exit'}")
+    min_slot = doc["min_slot_required"]
     for leg in ("entry", "exit"):
         _validate_stat_dict(legs[leg], f"leg_slippage_ticks.{leg}")
+        if legs[leg]["n"] > n_pub:
+            raise ValueError(f"leg_slippage_ticks.{leg}.n exceeds v48_distinct_trades")
+        if 0 < legs[leg]["n"] < min_slot:
+            raise ValueError(f"Undersupported pooled distribution leaked for leg_slippage_ticks.{leg}")
     slots = doc["slot_strata"]
     if not isinstance(slots, dict) or not set(_REQUIRED_SLOTS) <= set(slots.keys()) or not set(slots.keys()) <= set(_ALLOWED_SLOTS):
         raise ValueError("Invalid slot_strata keys")
-    min_slot = doc["min_slot_required"]
     for sk, sv in slots.items():
         if not isinstance(sv, dict) or set(sv.keys()) != {"distinct_signals", "sufficient", "entry_slip_ticks", "exit_slip_ticks"}:
             raise ValueError(f"Invalid slot_strata entry {sk}")
@@ -1724,12 +1760,18 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             raise ValueError(f"Invalid sufficient flag for slot {sk}")
         _validate_stat_dict(sv["entry_slip_ticks"], f"slot_strata.{sk}.entry_slip_ticks")
         _validate_stat_dict(sv["exit_slip_ticks"], f"slot_strata.{sk}.exit_slip_ticks")
+        if sv["entry_slip_ticks"]["n"] > sv["distinct_signals"] or sv["exit_slip_ticks"]["n"] > sv["distinct_signals"]:
+            raise ValueError(f"Slot contributor count exceeds distinct_signals for {sk}")
         if 0 < sv["entry_slip_ticks"]["n"] < min_slot or 0 < sv["exit_slip_ticks"]["n"] < min_slot:
             raise ValueError(f"Undersupported slot distribution leaked for {sk}")
+    if sum(sv["distinct_signals"] for sv in slots.values()) != n_pub:
+        raise ValueError("slot_strata distinct_signals sum disagrees with v48_distinct_trades")
     # Verify single-snapshot complementary suppression invariant on slot_strata & size_strata.
     for metric in ("entry_slip_ticks", "exit_slip_ticks"):
         tot = legs["entry" if metric == "entry_slip_ticks" else "exit"]["n"]
         rel = sum(sv[metric]["n"] for sv in slots.values() if sv[metric]["n"] > 0)
+        if rel > tot:
+            raise ValueError(f"Released slot_strata.{metric} exceeds pooled total")
         if rel > 0 and 0 < (tot - rel) < min_slot:
             raise ValueError(f"Complementary suppression violated on slot_strata.{metric}")
     sizes = doc["size_strata"]
@@ -1745,9 +1787,15 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
         if not isinstance(bv["sufficient"], bool) or bv["sufficient"] != (bv["distinct_signals"] >= min_bkt):
             raise ValueError(f"Invalid sufficient flag for size bucket {bk}")
         _validate_stat_dict(bv["entry_slip_ticks"], f"size_strata.{bk}.entry_slip_ticks")
+        if bv["entry_slip_ticks"]["n"] > bv["distinct_signals"]:
+            raise ValueError(f"Size contributor count exceeds distinct_signals for {bk}")
         if 0 < bv["entry_slip_ticks"]["n"] < min_bkt:
             raise ValueError(f"Undersupported size distribution leaked for {bk}")
+    if sum(bv["distinct_signals"] for bv in sizes.values()) > n_pub:
+        raise ValueError("size_strata distinct_signals sum exceeds v48_distinct_trades")
     rel_sz = sum(bv["entry_slip_ticks"]["n"] for bv in sizes.values() if bv["entry_slip_ticks"]["n"] > 0)
+    if rel_sz > legs["entry"]["n"]:
+        raise ValueError("Released size_strata.entry_slip_ticks exceeds pooled total")
     if rel_sz > 0 and 0 < (legs["entry"]["n"] - rel_sz) < min_bkt:
         raise ValueError("Complementary suppression violated on size_strata.entry_slip_ticks")
     fee = doc["mean_verified_rt_fee_usd"]
@@ -1779,12 +1827,26 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             or legs["exit"]["n"] != 0
             or fee is not None
             or lat != {}
-            or any(sv["distinct_signals"] != 0 for sv in slots.values())
-            or any(bv["distinct_signals"] != 0 or bv["total_contracts"] != 0 for bv in sizes.values())
+            or any(
+                sv["distinct_signals"] != 0
+                or sv["entry_slip_ticks"]["n"] != 0
+                or sv["exit_slip_ticks"]["n"] != 0
+                for sv in slots.values()
+            )
+            or any(
+                bv["distinct_signals"] != 0
+                or bv["total_contracts"] != 0
+                or bv["entry_slip_ticks"]["n"] != 0
+                for bv in sizes.values()
+            )
         ):
             raise ValueError("Non-canonical empty execution_physics.v1 document")
     else:
-        if not isinstance(doc["source_sha256"], str) or len(doc["source_sha256"]) != 64:
+        if not isinstance(doc["generated_utc"], str) or not re.fullmatch(
+            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)", doc["generated_utc"]
+        ):
+            raise ValueError("Invalid generated_utc")
+        if not isinstance(doc["source_sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", doc["source_sha256"]):
             raise ValueError("Invalid source_sha256")
         if doc["total_booked_trades"] < n_pub:
             raise ValueError("total_booked_trades < v48_distinct_trades")
@@ -1978,7 +2040,7 @@ def build_execution_physics(
                 ed_vals[st].append(v_mean)
                 sig_ed[st] = v_mean
 
-        # Clock-bounded fill_latency (unrounded full-precision bound <= 50.0 ms, non-empty interval).
+        # Clock-bounded fill_latency (require proven trigger bar + submission AND bound <= 50.0 ms).
         sub_ok, bar_ok = [], []
         for t in trades:
             bound = t.get("clockOffsetBoundMs")
@@ -1988,11 +2050,19 @@ def build_execution_physics(
                 continue
             if lo is not None and hi is not None and float(lo) > float(hi):
                 continue
-            if 0.0 <= float(bound) <= schema.MAX_CLOCK_OFFSET_BOUND_MS:
-                if t.get("submitToFillMs") is not None and math.isfinite(float(t["submitToFillMs"])):
-                    sub_ok.append(float(t["submitToFillMs"]))
-                if t.get("barCloseToFillMs") is not None and math.isfinite(float(t["barCloseToFillMs"])):
-                    bar_ok.append(float(t["barCloseToFillMs"]))
+            sub_v = t.get("submitToFillMs")
+            bar_v = t.get("barCloseToFillMs")
+            if (
+                0.0 <= float(bound) <= schema.MAX_CLOCK_OFFSET_BOUND_MS
+                and sub_v is not None
+                and bar_v is not None
+                and not isinstance(sub_v, bool)
+                and not isinstance(bar_v, bool)
+                and math.isfinite(float(sub_v))
+                and math.isfinite(float(bar_v))
+            ):
+                sub_ok.append(float(sub_v))
+                bar_ok.append(float(bar_v))
         sig_sub = float(math.fsum(sub_ok) / len(sub_ok)) if sub_ok else None
         sig_bar = float(math.fsum(bar_ok) / len(bar_ok)) if bar_ok else None
         if sig_sub is not None:
@@ -2023,9 +2093,23 @@ def build_execution_physics(
             }
         )
 
-    rel_slot_e = _complementary_releasable({k: len(v["_entry"]) for k, v in slot_data.items()}, len(leg_entry), min_slot)
-    rel_slot_x = _complementary_releasable({k: len(v["_exit"]) for k, v in slot_data.items()}, len(leg_exit), min_slot)
-    rel_size_e = _complementary_releasable({k: len(v["_entry"]) for k, v in size_data.items()}, len(leg_entry), min_bkt)
+    pub_leg_entry = leg_entry if len(leg_entry) >= min_slot else []
+    pub_leg_exit = leg_exit if len(leg_exit) >= min_slot else []
+    rel_slot_e = (
+        _complementary_releasable({k: len(v["_entry"]) for k, v in slot_data.items()}, len(pub_leg_entry), min_slot)
+        if pub_leg_entry
+        else set()
+    )
+    rel_slot_x = (
+        _complementary_releasable({k: len(v["_exit"]) for k, v in slot_data.items()}, len(pub_leg_exit), min_slot)
+        if pub_leg_exit
+        else set()
+    )
+    rel_size_e = (
+        _complementary_releasable({k: len(v["_entry"]) for k, v in size_data.items()}, len(pub_leg_entry), min_bkt)
+        if pub_leg_entry
+        else set()
+    )
 
     empty = _physics_slip_stats([])
     slot_strata = {
@@ -2072,8 +2156,8 @@ def build_execution_physics(
         "min_slot_required": min_slot,
         "min_bucket_required": min_bkt,
         "leg_slippage_ticks": {
-            "entry": _physics_slip_stats(leg_entry),
-            "exit": _physics_slip_stats(leg_exit),
+            "entry": _physics_slip_stats(pub_leg_entry),
+            "exit": _physics_slip_stats(pub_leg_exit),
         },
         "slot_strata": slot_strata,
         "size_strata": size_strata,

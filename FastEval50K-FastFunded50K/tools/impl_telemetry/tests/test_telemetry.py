@@ -1241,9 +1241,9 @@ class Suite(Harness):
         self.assertEqual((r3["inserted"], r3["duplicates"]), (0, 1))
         self.assertEqual(len(self.query("select * from exec_timings")), 3)
 
-        # Prefix-split banner across MAX_LINE read boundary still recovers build cleanly on resume!
-        pad = f"{DAY} 08:01:00.000 " + ("x" * 900) + "\n"
-        big_prefix = (pad * 75) + f"{DAY} 08:02:00.000 FastEval50K v50, module split\n"
+        # Prefix-split banner across actual 1 MiB (MAX_LINE) read boundary still recovers build cleanly on resume!
+        pad = f"{DAY} 08:01:00.000 " + ("x" * 1000) + "\n"
+        big_prefix = (pad * 1060) + f"{DAY} 08:02:00.000 FastEval50K v50, module split\n"
         big_log = self.root / "big_split.log"
         big_log.write_text(big_prefix)
         self.ingest("--strategy-log", big_log, *self.context)
@@ -1255,11 +1255,65 @@ class Suite(Harness):
             [("v50",)],
         )
 
+        # B13: Unterminated cash confirmed mid-decimal defers until newline (zero duplicate observations).
+        cc_log = self.root / "cc_split.log"
+        cc_log.write_text(f"{DAY} 09:19:08.947 cash confirmed 50000.00, real profit -57")
+        self.assertEqual(self.ingest("--strategy-log", cc_log, *self.context)["inserted"], 0)
+        with cc_log.open("a") as out:
+            out.write("2.00, model -578.00, sizing -578.00\n")
+        self.assertEqual(self.ingest("--strategy-log", cc_log, *self.context)["inserted"], 1)
+        self.assertEqual(
+            self.query("select confirmed_profit, model_profit from legacy_observations where ts='2026-12-21T15:19:08.9470000Z'"),
+            [(-572.0, -578.0)],
+        )
+
+        # B14: Stop + double PREPARED + valid startup never stalls; partial startup header never emits dual v48+v49!
+        stall_log = self.root / "stall.log"
+        stall_log.write_text(
+            f"{DAY} 08:00:00.000 FastEval50K v48, module s\n"
+            f"{DAY} 09:00:00.000 watchdog stopped\n"
+            f"{PREPARED}\n"
+            f"{PREPARED}\n"
+            f"{DAY} 16:04:00.100 session close enabled=True\n"
+            f"{DAY} 16:04:00.110 FastEval50K v49, module s\n"
+        )
+        r_stall = self.ingest("--strategy-log", stall_log, *self.context, code=1)
+        self.assertEqual((r_stall["inserted"], r_stall["rejected"]), (2, 1))
+        part_log = self.root / "part_start.log"
+        part_log.write_text(
+            f"{DAY} 08:00:00.000 FastEval50K v48, module p\n"
+            f"{DAY} 10:00:00.000 watchdog stopped\n"
+            f"{PREPARED}\n"
+            f"{DAY} 16:05:00.100 session close"
+        )
+        r_p1 = self.ingest("--strategy-log", part_log, *self.context)
+        self.assertEqual(r_p1["rejected"], 0)
+        with part_log.open("a") as out:
+            out.write(" enabled=True\n" f"{DAY} 16:05:00.110 FastEval50K v49, module p\n")
+        self.ingest("--strategy-log", part_log, *self.context)
+        self.assertEqual(
+            self.query("select build from exec_timings where ts='2026-12-21T22:05:00.1000000Z'"),
+            [("v49",)],
+        )
+
+        # B15: No report key collision when same build has both named-bot startup and unspecified-bot dispatch!
+        nobot_log = self.root / "nobot.log"
+        nobot_log.write_text(
+            f"{DAY} 08:00:00.000 session close enabled=True\n"
+            f"{DAY} 08:00:00.010 FastEval50K v51, module nb\n"
+            f"{DAY} 08:00:00.020 {PREPARED}\n"
+            f"{DAY} 09:00:00.000 waiting: dispatch timing ms {STAGES}\n"
+        )
+        self.ingest("--strategy-log", nobot_log, "--firm", "lucid", "--alias", "lane-nb")
+        data = self.report()
+        v51_groups = {k: v for k, v in data["execution"]["latency_ms_by_build"].items() if v["build"] == "v51"}
+        self.assertEqual(len(v51_groups), 2)
+        self.assertEqual(sum(v["latency_ms"]["entry_dispatch"]["total"]["n"] for v in v51_groups.values()), 1)
+
         md = self.report(md=True)
         self.assertIn("### Execution Engine Latency Waterfall (`v48`)", md)
         self.assertIn("### Execution Engine Latency Waterfall (`v49`)", md)
-        data = self.report()
-        self.assertEqual(set(data["execution"]["latency_ms_by_build"].keys()), {"v48", "v49", "v50"})
+        self.assertTrue({"v48", "v49", "v50"} <= set(data["execution"]["latency_ms_by_build"].keys()))
 
     def test_spd078_existing_exec_timings_table_migration(self):
         """A warehouse that already had pre-Cycle-16 exec_timings gains all 6 additive columns cleanly."""
@@ -1325,9 +1379,49 @@ class Suite(Harness):
         self.assertNotIn('"submitting "', speed_src)
         self.assertIn("barToExit", speed_src)
         self.assertIn("exitCall", speed_src)
+        self.assertIn("PUBLIC_SAFETY_DETAILS", speed_src)
+        self.assertIn("SCAN_BUDGET", speed_src)
+        self.assertIn("POST_BUDGET", speed_src)
         opus_src = (ROOT / "forensic_opus_agent.sh").read_text()
         self.assertIn("barToExit", opus_src)
         self.assertIn("exitCall", opus_src)
+        self.assertIn("PUBLIC_SAFETY_DETAILS", opus_src)
+        self.assertIn("SCAN_BUDGET", opus_src)
+        self.assertIn("POST_BUDGET", opus_src)
+
+        # B1: Verify embedded Python extractor sanitizes/redacts non-allowlisted safety_event.detail in BOTH launchers!
+        priv_token = "PRIVATE_ACCOUNT_LEAK_XYZ"
+        snap_dir = self.state / "snapshots"
+        snap_dir.mkdir(parents=True, exist_ok=True)
+        (snap_dir / "lucid_e1_FastEval50K.log").write_text(
+            f"{DAY} 09:00:00.100 waiting: TELEMETRY_V1 "
+            + json.dumps({
+                "v": 1, "event": "safety_event", "ts": f"{DAY}T09:00:00.100-06:00",
+                "bot": "FastEval50K", "build": "v48", "tradingDate": DAY,
+                "kind": "HOLD", "detail": priv_token,
+            }, separators=(",", ":"))
+            + "\n"
+            + f"{DAY} 09:00:01.100 waiting: TELEMETRY_V1 "
+            + json.dumps({
+                "v": 1, "event": "safety_event", "ts": f"{DAY}T09:00:01.100-06:00",
+                "bot": "FastEval50K", "build": "v48", "tradingDate": DAY,
+                "kind": "HOLD", "detail": "EvidenceContention",
+            }, separators=(",", ":"))
+            + "\n"
+        )
+        for script in ("forensic_speed_agent.sh", "forensic_opus_agent.sh"):
+            src = (ROOT / script).read_text()
+            py_block = re.search(r"python3 -B - \"\$STATE_DIR\" \"\$SCRIPT_DIR\" <<'PY'\n(.*?)\nPY", src, flags=re.S)
+            self.assertIsNotNone(py_block, script)
+            out = subprocess.run(
+                [sys.executable, "-B", "-", str(self.state), str(ROOT)],
+                input=py_block[1],
+                capture_output=True, text=True, timeout=15,
+            )
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertNotIn(priv_token, out.stdout)
+            self.assertIn("EvidenceContention", out.stdout)
+            self.assertIn('"detail": "Other"', out.stdout)
 
 
 if __name__ == "__main__":

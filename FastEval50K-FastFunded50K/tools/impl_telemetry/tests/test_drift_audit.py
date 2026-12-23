@@ -2712,17 +2712,24 @@ class Spd074And075Tests(unittest.TestCase):
             log_path = snaps / "lucid_e1_FastEval50K.log"
             log_path.write_text("".join(log_lines), encoding="utf-8")
 
-            # Coherent Fleet summary proving maxMicros=5, build=v48, since=08:25 on the last session.
+            # Real fleet.v2 summary shape (integer since/count, identityOk, heartbeat timestamps) proving maxMicros=5, build=v48 before 09:00 CT.
             (fleet_dir / "summary.json").write_text(json.dumps({
                 "slot": "morning",
-                "checkedUtc": f"{last_day}T14:31:00+00:00",
+                "checkedUtc": f"{last_day}T14:31:12.621095+00:00",
                 "healthy": True,
-                "accounts": {"lucid_e1": {"status": "OK", "dayPnl": 0.0}},
+                "accounts": {"lucid_e1": {"dayPnl": 0.0}},
                 "evidence": {
                     "lucid_e1": {
                         "alias": "lucid_e1", "firm": "lucid", "bot": "FastEval50K", "build": "v48",
-                        "tradeDate": last_day, "since": f"{last_day}T08:25:00-06:00",
-                        "settings": {"maxMicros": 5},
+                        "tradeDate": last_day, "since": 0, "count": 15, "identityOk": True, "issues": [],
+                        "settings": {"maxMicros": 5, "verifiedRoundTurn": 1.0},
+                        "heartbeat": [
+                            {
+                                "sampleUtc": f"{last_day}T14:31:04.8119708Z",
+                                "dispatchUtc": f"{last_day}T14:31:04.1278268Z",
+                                "auditUtc": f"{last_day}T14:31:04.1278268Z",
+                            }
+                        ],
                     }
                 },
             }), encoding="utf-8")
@@ -2815,10 +2822,16 @@ class Spd074And075Tests(unittest.TestCase):
             self.assertEqual(last_sess["trades"][0]["barCloseToFillMs"], 440)
 
             # 6. Exact producer parity with research-harness tbbo + real sandbox general-mode masking (under PHASE1_HOST_TEST=1).
-            harness_ws = Path("/mnt/data/ats-strategies-wt-cycle16/research-harness")
-            if not harness_ws.is_dir():
-                harness_ws = Path("/mnt/data/ats-strategies/research-harness")
-            if harness_ws.is_dir():
+            env_harness = os.environ.get("ATS_RESEARCH_HARNESS_DIR")
+            cands = (
+                ([Path(env_harness)] if env_harness else [])
+                + [
+                    ROOT.parents[2] / "research-harness",
+                    Path("/mnt/data/ats-strategies/research-harness"),
+                ]
+            )
+            harness_ws = next((cand for cand in cands if cand.is_dir()), None)
+            if harness_ws is not None:
                 sys.path.insert(0, str(harness_ws / "src"))
                 try:
                     from harness import tbbo as h_tbbo
@@ -2924,14 +2937,56 @@ class Cycle16HardeningTests(unittest.TestCase):
                     ev_fl.settings_provenance(who, datetime(2026, 12, 23, 9, 15, 0, tzinfo=schema.CT), build="v49", firm="lucid")[2],
                     False,
                 )
-                # Same-build restart (second Fleet check with different runSince) -> rejected (conditional)!
+                # Fixture 3b: Archive-only v46 cap 1 with rolling-tail active log (no startup) must NOT apply to v48!
+                (snaps / "lucid_e1_FastEval50K.log").write_text("2026-12-23 09:00:00.000 rolling tail no banner\n")
+                old_arch = arch / "lucid_e1_FastEval50K_v46_2026-12-21.log"
+                old_arch.write_text(
+                    "2026-12-21 08:25:00.000 session close enabled=True\n"
+                    "2026-12-21 08:25:00.010 trading hours 08:30-15:00 MaxMicros=1\n"
+                    "2026-12-21 08:25:00.020 FastEval50K v46, module old\n"
+                    "2026-12-21 15:00:00.000 flat\n"
+                )
+                ev_arch_bound = drift_audit.Evidence(db)
+                cfg_ab, _, proven_ab = ev_arch_bound.settings_provenance(
+                    who, datetime(2026, 12, 23, 9, 15, 0, tzinfo=schema.CT), build="v48", firm="lucid"
+                )
+                self.assertEqual((cfg_ab["MaxMicros"], proven_ab), (40, True))  # Fleet v48 proves 40, not old v46 cap 1!
+                old_arch.unlink()
+
+                # Fixture 3c: Explicit watchdog stop must NOT allow Fleet proof to report running=False, proven=True!
+                (snaps / "lucid_e1_FastEval50K.log").write_text(
+                    "2026-12-23 08:25:00.000 session close enabled=True\n"
+                    "2026-12-23 08:25:00.010 FastEval50K v48, module stoptest\n"
+                    "2026-12-23 08:45:00.000 watchdog stopped\n"
+                )
+                ev_stopped = drift_audit.Evidence(db)
+                _, run_st, prov_st = ev_stopped.settings_provenance(
+                    who, datetime(2026, 12, 23, 9, 15, 0, tzinfo=schema.CT), build="v48", firm="lucid"
+                )
+                self.assertEqual((run_st, prov_st), (False, False))
+                (snaps / "lucid_e1_FastEval50K.log").unlink()
+
+                # Fixture 3d: Fleet RESTART issue (untrusted row with max_micros=NULL) invalidates cap proof!
                 with db:
-                    store.insert(db, schema.validate({
-                        "event": "ops_health", "source": "fleet", "ts": "2026-12-23T18:31:00Z",
-                        "tradingDate": "2026-12-23", "firm": "lucid", "alias": "lucid_e1",
-                        "bot": "FastEval50K", "build": "v48", "maxMicros": 40,
-                        "runSince": "2026-12-23T12:15:00-06:00", "status": "OK",
-                    }))
+                    for ev_row in schema.snapshots(
+                        {
+                            "slot": "open",
+                            "checkedUtc": "2026-12-23T17:20:14+00:00",
+                            "healthy": False,
+                            "accounts": {"lucid_e1": {"dayPnl": 0.0}},
+                            "evidence": {
+                                "lucid_e1": {
+                                    "alias": "lucid_e1", "firm": "lucid", "bot": "FastEval50K", "build": "v48",
+                                    "tradeDate": "2026-12-23", "since": 0, "count": 10, "identityOk": True,
+                                    "issues": ["RESTART"], "settings": {"maxMicros": 40},
+                                }
+                            },
+                        },
+                        "fleet",
+                        {},
+                        "2026-12-23T17:20:14+00:00",
+                    ):
+                        store.insert(db, ev_row)
                 ev_restart = drift_audit.Evidence(db)
                 self.assertEqual(
                     ev_restart.settings_provenance(who, datetime(2026, 12, 23, 9, 15, 0, tzinfo=schema.CT), build="v48", firm="lucid")[2],
@@ -3033,6 +3088,53 @@ class Cycle16HardeningTests(unittest.TestCase):
             self.assertEqual(final_doc["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 29)  # k=2 (50.04ms) rejected!
             with self.assertRaises(ValueError):
                 drift_audit.write_execution_physics({"sessions": sessions}, tdp / "bad31.json", min_required=31)
+
+        # 5. B10 (7th fractional digit 49.0001 + 1.0 = 50.0001 > 50.0), B11 (rejection comment 'at this time'),
+        #    B12 (late callback after closure does not create ambiguous second fill_latency), B7/B8/B9 physics checks.
+        _, t_seen = schema.parse_log_ts_100ns("2026-12-29T09:00:00.0490001-06:00")
+        _, t_brok = schema.parse_log_ts_100ns("2026-12-29T09:00:00.0000000-06:00")
+        self.assertGreater(schema.compute_clock_bounds([-20.0], [schema.delta_ms_100ns(t_seen, t_brok)])[2], 50.0)
+
+        # B11 + B12: rejection comment containing 'at this time' AND late post-close callback!
+        lines_b11_12 = [
+            "2026-12-29 08:25:00.000 session close enabled=True\n",
+            "2026-12-29 08:25:00.010 FastEval50K v48, module b11\n",
+            "2026-12-29 09:00:00.100 submitting open entry FPS1_x side -1 qty 1 stop 400 target 500 ticks, CT deadline 2026-12-29T11:15:00, cash 50000.00, model 0.00, room 2000.00\n",
+            "2026-12-29 09:00:00.120 order ORD1 FPS1_x () SellShort Rejected qty 1 filled 0 stop 0 limit 0 error OrderRejected Cannot submit at this time OCO  at 2026-12-29T09:00:00.1100000-06:00\n",
+            "2026-12-29 09:00:00.400 execution E1 order ORD2 FPS1_x SellShort qty 1 price 28000 signal  at 2026-12-29T09:00:00.3800000-06:00 commission 0\n",
+            "2026-12-29 11:15:00.100 execution E2 order ORD3 FPX1_FPS1_x BuyToCover qty 1 price 27990 signal FPS1_x at 2026-12-29T11:15:00.0800000-06:00 commission 0\n",
+            "2026-12-29 11:15:00.105 closed short 1 micros, 28000 -> 27990 (FPX1_FPS1_x), model 18.00, daily 18.00 on 2026-12-29\n",
+        ]
+        fl_before = schema.extract_fill_latencies(lines_b11_12, context={"firm": "lucid", "alias": "a"})
+        self.assertEqual(len(fl_before), 1)
+        lines_late = lines_b11_12 + [
+            "2026-12-29 11:15:01.000 order TGT1 Profit target (FPS1_x) BuyToCover Cancelled qty 1 filled 0 stop 0 limit 27900 error NoError  OCO E1 at 2026-12-29T11:15:00.9950000-06:00\n",
+        ]
+        fl_after = schema.extract_fill_latencies(lines_late, context={"firm": "lucid", "alias": "a"})
+        self.assertEqual(fl_before, fl_after)
+
+        # B7 (sparse pooled exit singleton suppressed) & B9 (missing barCloseToFillMs drops BOTH submit & bar latency).
+        s_b7_b9 = []
+        for k in range(1, 31):
+            ds = (date(2026, 12, 28) + timedelta(days=k)).isoformat()
+            s_b7_b9.append({
+                "alias": "a", "tradingDate": ds,
+                "trades": [{
+                    "status": "MATCHED", "settlement": "CONFIRMED", "bot": "FastEval50K", "build": "v48",
+                    "slot": "VORB", "signalBar": "09:00", "liveQty": 5,
+                    "entryVsNextOpenTicks": 1.0,
+                    "exitSlipTicks": (2.5 if k == 1 else None),  # Single finite exit!
+                    "liveExitReason": "FPX", "liveActualFeeUSD": 5.0,
+                    "submitToFillMs": 400.0,
+                    "barCloseToFillMs": (None if k == 2 else 500.0),  # k==2 lacks proven trigger bar!
+                    "clockOffsetMinMs": -20.0, "clockOffsetMaxMs": 20.0, "clockOffsetBoundMs": 20.0,
+                }],
+            })
+        p_b7_b9 = drift_audit.build_execution_physics({"sessions": s_b7_b9})
+        self.assertEqual(p_b7_b9["leg_slippage_ticks"]["exit"]["n"], 0)
+        self.assertEqual(p_b7_b9["slot_strata"]["VORB"]["exit_slip_ticks"]["n"], 0)
+        self.assertEqual(p_b7_b9["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 29)
+        self.assertEqual(p_b7_b9["latency_ms"]["fill_latency"]["bar_close_to_fill"]["n"], 29)
 
 
 if __name__ == "__main__":

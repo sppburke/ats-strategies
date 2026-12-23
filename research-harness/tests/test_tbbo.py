@@ -406,6 +406,38 @@ class LiveCalibrationTests(unittest.TestCase):
             self.assertEqual(set(repaired["leg_slippage_ticks"].keys()), {"entry", "exit"})
             _validate_execution_physics(read_execution_physics(legacy_out))
 
+            # 6. B6/B7/B8/B9: reader rejects diagnostic min_slot=1 file, sparse pooled exit suppressed,
+            #    inconsistent empty/non-empty metadata rejected, missing barCloseToFillMs drops BOTH fill latencies!
+            diag_29_1 = build_execution_physics(d_29_1, min_required=30, min_slot_required=1, min_bucket_required=1, batch_size=1)
+            diag_path = tdp / "diag_min1.json"
+            diag_path.write_text(json.dumps(diag_29_1))
+            with self.assertRaises(ValueError):
+                read_execution_physics(diag_path)
+
+            s_sparse_pool = []
+            for k in range(1, 31):
+                s_sparse_pool.extend(make_signal(
+                    k, slot="VORB", qty=5,
+                    exit_slip=(1.25 if k == 1 else None),
+                    bar_ms=(None if k == 2 else 520.0),
+                ))
+            d_sp = tdp / "d_sp.json"
+            d_sp.write_text(json.dumps({"sessions": s_sparse_pool}))
+            p_sp = build_execution_physics(d_sp)
+            self.assertEqual(p_sp["leg_slippage_ticks"]["exit"]["n"], 0)
+            self.assertEqual(p_sp["slot_strata"]["VORB"]["exit_slip_ticks"]["n"], 0)
+            self.assertEqual(p_sp["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 29)
+            self.assertEqual(p_sp["latency_ms"]["fill_latency"]["bar_close_to_fill"]["n"], 29)
+
+            bad_empty = json.loads(json.dumps(read_execution_physics(tdp / "nonexistent.json")))
+            bad_empty["slot_strata"]["VORB"]["entry_slip_ticks"] = {"n": 10, "mean": 1.0, "p50": 1.0, "p95": 1.0}
+            with self.assertRaises(ValueError):
+                _validate_execution_physics(bad_empty)
+            bad_gen = dict(p_sp)
+            bad_gen["generated_utc"] = {"nested": "bad"}
+            with self.assertRaises(ValueError):
+                _validate_execution_physics(bad_gen)
+
 
 if __name__ == "__main__":
     unittest.main()

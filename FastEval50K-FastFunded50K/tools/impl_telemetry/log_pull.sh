@@ -108,6 +108,11 @@ if len(new_bytes) >= 1024:
             or schema.BANNER.search(dropped) is not None
             or "submitting " in dropped
             or "TELEMETRY_V1 " in dropped
+            or "recovery marker cleared" in dropped
+            or "trading hours " in dropped
+            or "watchdog stopped" in dropped
+            or "cash confirmed " in dropped
+            or "closed " in dropped
         )
         if not has_key_evidence:
             sys.exit(0)

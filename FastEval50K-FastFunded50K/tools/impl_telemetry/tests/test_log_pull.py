@@ -294,12 +294,22 @@ class LogPull(PullHarness):
         self.pull()
         self.assertFalse(arch_dir.exists())
 
-        # 3. Clean rolling-tail overlap (dropped prefix has no startup/banner/trade evidence) -> NO archive.
+        # 3. Clean rolling-tail overlap (dropped prefix has no startup/banner/trade/settlement evidence) -> NO archive.
         filler = "".join(f"{DAY} 09:16:{i:02d}.000 heartbeat ok {i:04d} xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n" for i in range(40))
         self.snapshot.write_text(f"{DAY} 09:15:30.000 noise only\n" + filler)
         self.reply(filler + f"{DAY} 09:17:00.000 tail line\n")
         self.pull()
         self.assertFalse(arch_dir.exists())
+
+        # 3b (B4): Rolling-tail overlap dropping settlement evidence ('recovery marker cleared') MUST archive!
+        self.snapshot.write_text(f"{DAY} 09:15:30.000 retired FPS1, recovery marker cleared, status trading\n" + filler)
+        self.reply(filler + f"{DAY} 09:17:05.000 tail line\n")
+        self.pull()
+        self.assertTrue(arch_dir.is_dir())
+        self.assertEqual(len(list(arch_dir.glob("*.log"))), 1)
+        for p in arch_dir.glob("*.log"):
+            p.unlink()
+        arch_dir.rmdir()
 
         # 4. Genuine build replacement (v48 -> v49) -> archives v48 atomically with mode 0600!
         self.snapshot.write_text(v48_appended)

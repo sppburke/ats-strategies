@@ -93,12 +93,27 @@ if (( SYNC_BUDGET < 30 )); then
 fi
 timeout -k 5 "$SYNC_BUDGET" env ATS_TELEMETRY_DIR="$STATE_DIR" bash "$HOME/.local/lib/ats_telemetry/log_pull.sh" >/dev/null 2>&1 || true
 
+SCAN_BUDGET=$(remaining_sec)
+if (( SCAN_BUDGET < 30 )); then
+    echo "forensic_speed_agent: deadline reached after pull, skipping cycle"
+    exit 0
+fi
+
 # Gather fresh local structured telemetry evidence only (strictly offline, sanitized, zero raw log lines or balances)
-SNAP_SUMMARY=$(python3 - "$STATE_DIR" <<'PY'
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+SNAP_SUMMARY=$(timeout -k 5 "$SCAN_BUDGET" python3 -B - "$STATE_DIR" "$SCRIPT_DIR" <<'PY'
 import json, re, sys
 from pathlib import Path
 
 state = Path(sys.argv[1])
+script_dir = Path(sys.argv[2])
+for cand in (script_dir, Path.home() / ".local/lib/ats_telemetry"):
+    if (cand / "schema.py").is_file():
+        if str(cand) not in sys.path:
+            sys.path.insert(0, str(cand))
+        break
+import schema
+
 out = []
 
 BAL_RE = re.compile(
@@ -107,7 +122,7 @@ BAL_RE = re.compile(
 )
 
 def scrub_text(text: str) -> str:
-    return BAL_RE.sub("[BALANCE_REDACTED]", text)
+    return schema.sanitize_text(BAL_RE.sub("[BALANCE_REDACTED]", text))
 
 # 1. Latest telemetry report summary
 reports = sorted((state / "reports").glob("*.md"))
@@ -133,7 +148,7 @@ if drift.exists():
     except Exception:
         pass
 
-# 3. Allowlisted structured TELEMETRY_V1 records and parsed numeric timing fields only (never raw log lines)
+# 3. Allowlisted structured TELEMETRY_V1 records (validated via schema.parse_wire) and numeric timing fields only
 ALLOW_KEYS = {
     "trade_complete": ("ts", "bot", "build", "tradingDate", "slot", "side", "qtyRequested", "qtyFilled", "fillCount",
                        "entrySpanMs", "entrySlipTicks", "exitReason", "exitSlipTicks", "mfeTicks", "maeTicks",
@@ -150,10 +165,13 @@ for s in snaps:
     for ln in s.read_text(errors="ignore").splitlines():
         if "TELEMETRY_V1 " in ln:
             try:
-                payload = json.loads(ln.split("TELEMETRY_V1 ", 1)[1])
+                payload = schema.parse_wire(ln, {})
                 ev = payload.get("event")
                 if ev in ALLOW_KEYS:
-                    structured.append(json.dumps({"event": ev, **{k: payload.get(k) for k in ALLOW_KEYS[ev] if k in payload}}))
+                    proj = {"event": ev, **{k: payload.get(k) for k in ALLOW_KEYS[ev] if k in payload}}
+                    if ev == "safety_event" and "detail" in proj:
+                        proj["detail"] = proj["detail"] if proj["detail"] in schema.PUBLIC_SAFETY_DETAILS else "Other"
+                    structured.append(json.dumps(proj))
             except Exception:
                 continue
         else:
@@ -234,12 +252,16 @@ RC=1
 if (( RUN_BUDGET >= 30 )); then
     RC=0
     timeout -k 5 "$RUN_BUDGET" multicodex exec --sandbox read-only --ephemeral --color never --skip-git-repo-check -C "$REPO_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>&1 || RC=$?
+else
+    echo "forensic_speed_agent: deadline reached before run, skipping cycle"
+    exit 0
 fi
 
-if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
+POST_BUDGET=$(remaining_sec)
+if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && (( POST_BUDGET >= 1 )); then
     ln -sf "$OUT_FILE" "$LATEST_LINK"
     # Extract trailing JSON recommendation block into latest_recommendations.json (if present)
-    python3 - "$OUT_FILE" "$LATEST_JSON" <<'PY'
+    timeout -k 5 "$POST_BUDGET" python3 -B - "$OUT_FILE" "$LATEST_JSON" <<'PY' || true
 import json, re, sys
 from pathlib import Path
 text = Path(sys.argv[1]).read_text(errors="ignore")

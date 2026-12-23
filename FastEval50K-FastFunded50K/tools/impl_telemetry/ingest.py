@@ -144,10 +144,14 @@ def peek_startup(stream, size, max_lines=30):
     saw_header = False
     build = None
     saw_post_startup = False
+    saw_partial = False
     scanned = 0
     while stream.tell() < size and scanned < max_lines:
         raw = stream.readline(min(MAX_LINE + 1, size - stream.tell()))
         if not raw:
+            break
+        if not raw.endswith(b"\n"):
+            saw_partial = True
             break
         scanned += 1
         line = raw.decode("utf-8", "replace").strip()
@@ -169,9 +173,9 @@ def peek_startup(stream, size, max_lines=30):
         ):
             saw_post_startup = True
             break
-    hit_eof_in_startup = stream.tell() >= size and not saw_post_startup and build is None
+    hit_eof_in_startup = (stream.tell() >= size or saw_partial) and not saw_post_startup and build is None
     stream.seek(here)
-    return next_ts, saw_header, build, hit_eof_in_startup
+    return next_ts, saw_header, build, hit_eof_in_startup, saw_partial
 
 
 def consume_log(stream, size, previous, context, accept, result):
@@ -198,6 +202,7 @@ def consume_log(stream, size, previous, context, accept, result):
                     stamp = found
                 if "watchdog stopped" in ln:
                     after_stop = True
+                    detected_build = None
                 elif "session close enabled=" in ln:
                     after_stop = False
                     detected_build = None
@@ -219,10 +224,15 @@ def consume_log(stream, size, previous, context, accept, result):
         if not raw or len(raw) > MAX_LINE:
             raise ValueError("invalid line size")
         line_decoded = raw.decode("utf-8-sig", "replace").strip()
+        if not raw.endswith(b"\n") and "cash confirmed" in line_decoded.lower():
+            # Unterminated cash confirmation at EOF: wait for the trailing newline before parsing.
+            stream.seek(line_start)
+            break
         if "live path prepared" in line_decoded and not schema.stamp(line_decoded):
-            next_ts, saw_header, startup_build, hit_eof_in_startup = peek_startup(stream, size)
-            if (after_stop and next_ts is None) or (
-                saw_header and startup_build is None and hit_eof_in_startup and not context.get("build")
+            next_ts, saw_header, startup_build, hit_eof_in_startup, saw_partial = peek_startup(stream, size)
+            if hit_eof_in_startup and (
+                (after_stop and next_ts is None)
+                or ((saw_header or saw_partial) and startup_build is None and not context.get("build"))
             ):
                 # Unfinished startup at EOF: stop checkpointing before this line so a later append
                 # ingests once with the real startup timestamp and banner build.
@@ -236,6 +246,7 @@ def consume_log(stream, size, previous, context, accept, result):
                 stamp = found
             if "watchdog stopped" in line:
                 after_stop = True
+                detected_build = None
             elif "session close enabled=" in line:
                 after_stop = False
                 detected_build = None
@@ -244,7 +255,7 @@ def consume_log(stream, size, previous, context, accept, result):
                 detected_build = m[2]
             timing_build = context.get("build") or detected_build
             if "live path prepared" in line:
-                next_ts, _, startup_build, _ = peek_startup(stream, size)
+                next_ts, _, startup_build, _, _ = peek_startup(stream, size)
                 if not schema.stamp(line):
                     near = next_ts or (None if after_stop else stamp)
                     if near:

@@ -524,7 +524,19 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
     e["legacy_execution_fees_usd"] = stats(
         r["actual_fee_usd"] for r in rows["legacy_observations"] if r["kind"] == "EXEC_FEE"
     )
-    waterfall_rows = [r for r in rows["exec_timings"] if r["kind"] in WATERFALL]
+    raw_waterfall = [r for r in rows["exec_timings"] if r["kind"] in WATERFALL]
+    # Prefer build-attributed rows when an identical (ts, alias, bot, kind) arrived both bannerless and attributed.
+    attributed_keys = {
+        (r["ts"], r["alias"] or "", r["bot"] or "", r["kind"])
+        for r in raw_waterfall
+        if r["build"] is not None
+    }
+    waterfall_rows = [
+        r
+        for r in raw_waterfall
+        if r["build"] is not None
+        or (r["ts"], r["alias"] or "", r["bot"] or "", r["kind"]) not in attributed_keys
+    ]
     e["latency_ms"] = latency(waterfall_rows)
     e["startup_methods"] = stats(values(waterfall_rows, "prep_prepared"))
     by_group = {}
@@ -533,6 +545,9 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
         bot_name = r["bot"] or ""
         by_group.setdefault((bot_name, b), []).append(r)
     multi_bot = len({bot_name for bot_name, _ in by_group if bot_name}) > 1
+    colliding_builds = {
+        b for _, b in by_group if len({bn for bn, bb in by_group if bb == b}) > 1
+    }
 
     def _build_sort_key(item):
         bot_name, b = item[0]
@@ -541,7 +556,10 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
 
     e["latency_ms_by_build"] = {}
     for (bot_name, b), grp in sorted(by_group.items(), key=_build_sort_key):
-        key = f"{bot_name} {b}".strip() if (multi_bot and bot_name) else b
+        if multi_bot or b in colliding_builds:
+            key = f"{bot_name or 'unspecified'} {b}"
+        else:
+            key = b
         e["latency_ms_by_build"][key] = {
             "bot": bot_name or None,
             "build": None if b == "unknown" else b,
