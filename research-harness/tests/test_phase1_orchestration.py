@@ -1265,6 +1265,33 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertEqual(shared_ledger.read_bytes(), before_bytes)
             self.assertEqual(stats.TrialLedger(shared_ledger).verify_chain(), res_nov["ledger_head"])
 
+            # 5d. Standalone explicit-default fleet reservation isolates the reserved-policy descendant guard
+            #     (without being masked by the composite caller guard), rejecting incumbent_descendant=False before strategy_fn/ledger!
+            sa_def_flt_payload = lucid_bridge.build_policy_reservation_payload(
+                pg, gl, "standalone", arm_policies={"a1": {"canary_gate": True}}
+            )
+            r_sa_flt = reg.reserve(
+                "standalone_explicit_default_fleet_desc_mech", sa_def_flt_payload, pack_id="p_sa_flt",
+                dataset_hashes={"u": "a"}, code_version="a" * 40,
+                delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+            )
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_sa_flt["reservation_id"]}):
+                strat_calls[0] = 0
+                l_sa_flt = tdp / "l_sa_flt.jsonl"
+                with self.assertRaisesRegex(ValueError, "Policy-bearing reservations require incumbent_descendant=True"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_sa_flt_desc", primary, simple_standalone_fn, pg, gl,
+                        study_s=r_sa_flt["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=l_sa_flt, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
+                        mode="standalone", eval_mode="same", secondary_grid=secondary,
+                        arm_policies=None, incumbent_descendant=False,
+                        B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(strat_calls[0], 0)
+                self.assertFalse(l_sa_flt.exists())
+            reg.complete(r_sa_flt["reservation_id"], "KEEP", {})
+
             # 6. Symmetric reservation verification: forward omissions/tampering/horizon-change AND reverse caller-only!
             r_bare = reg.reserve(
                 "bare_scoring_rev_mech", pg, pack_id="p_bare_sc",
@@ -1299,7 +1326,7 @@ class Phase1PortableTests(unittest.TestCase):
                 "a2": {"canary_gate": False, "stagger": 3},
             }
             full_payload = lucid_bridge.build_policy_reservation_payload(
-                pg, gl, "composite", arm_policies=fleet_ap,
+                pg, gl, "composite", arm_policies=fleet_ap, eval_mode="incumbent_v48",
                 horizon=25, bootstrap_stride=5, outlay_budget=3500.0, max_outlay=4500.0,
                 fixed={"tag": "e2e_stride_budget"},
             )
@@ -1310,14 +1337,15 @@ class Phase1PortableTests(unittest.TestCase):
             )
             with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_e2e["reservation_id"]}):
                 # Every mismatch (omitted stride, altered stride, omitted budget, altered budget, changed horizon,
-                # one-control-vs-two-control) fails BEFORE strategy_fn or ledger creation!
+                # omitted eval_mode, one-control-vs-two-control) fails BEFORE strategy_fn or ledger creation!
                 for tamper_kw in (
-                    dict(horizon=25, bootstrap_stride=None, outlay_budget=3500.0),
-                    dict(horizon=25, bootstrap_stride=10, outlay_budget=3500.0),
-                    dict(horizon=25, bootstrap_stride=5, outlay_budget=0.0),
-                    dict(horizon=25, bootstrap_stride=5, outlay_budget=3600.0),
-                    dict(horizon=20, bootstrap_stride=5, outlay_budget=3500.0),  # B2 horizon bypass closed!
-                    dict(horizon=25, bootstrap_stride=None, outlay_budget=0.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=None, outlay_budget=3500.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=10, outlay_budget=3500.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=5, outlay_budget=0.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=5, outlay_budget=3600.0),
+                    dict(eval_mode="incumbent_v48", horizon=20, bootstrap_stride=5, outlay_budget=3500.0),  # B2 horizon bypass closed!
+                    dict(eval_mode="same", horizon=25, bootstrap_stride=5, outlay_budget=3500.0),
+                    dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=None, outlay_budget=0.0),
                 ):
                     with self.subTest(tamper=tamper_kw):
                         strat_calls[0] = 0
@@ -1358,11 +1386,13 @@ class Phase1PortableTests(unittest.TestCase):
                         "s_e2e_ok", primary, empty_fn, pg, gl,
                         study_s=r_e2e["study_s"], eras=eras, warmup_end_date=primary.dates[30],
                         ledger_path=l_e2e, delta_min=500, max_ruin_prob=0.10, max_outlay=4500.0,
-                        mode="composite", secondary_grid=secondary, arm_policies=fleet_ap,
-                        B=4, horizon=25, bootstrap_stride=5, outlay_budget=3500.0, blocks=(5, 10),
-                        git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True, report_out=rep_e2e,
+                        mode="composite", eval_mode="incumbent_v48", secondary_grid=secondary,
+                        arm_policies=fleet_ap, B=4, horizon=25, bootstrap_stride=5, outlay_budget=3500.0,
+                        blocks=(5, 10), git_sha="a" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                        report_out=rep_e2e,
                     )
             reg.complete(r_e2e["reservation_id"], res_e2e["verdict"], {})
+            self.assertEqual(reg.status()["open_reservations"], [])
 
             # 51-session and 54-session eras both yield K=11 starts at stride=5 (vs K=3 at stride=25), B stays 4!
             self.assertTrue(seen_shapes)
@@ -1420,6 +1450,11 @@ class Phase1PortableTests(unittest.TestCase):
             )
             self.assertEqual(res_frac["outlay_budget"], frac_budget)
             self.assertIn(f"`outlay_budget=${frac_budget!r}`", rep_frac.read_text(encoding="utf-8"))
+            frac_rows = [json.loads(ln) for ln in l_frac.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            self.assertTrue(any(
+                r.get("status") == "PRE_REGISTERED" and r["params"]["outlay_budget"] == frac_budget
+                for r in frac_rows
+            ))
 
             # Short-era circular sampling (len(idx)=15 < horizon=25): K=3 at stride=5, K=1 at stride=25.
             short_eras = {"era_short": (primary.dates[35], primary.dates[49])}
@@ -1526,6 +1561,23 @@ class Phase1PortableTests(unittest.TestCase):
             # Discriminating max(base, budget) case: base=3600 > budget=3500, cand=3550 MUST pass!
             r_max_rule = run_controlled_case(tdp, "max_rule_ok", base_outlay=3600.0, cand_outlay=3550.0, outlay_budget=3500.0)
             self.assertEqual(r_max_rule["verdict"], stats.CHANGE)
+
+            # Direct stats.evaluate_verdict cross-check across the same boundary cases!
+            prim_ok = {e: {L: {"mean": 2000.0, "adj_lower": 1500.0, "upper": 2500.0} for L in (5, 10)} for e in eras}
+            sec_ok = {e: 1000.0 for e in eras}
+            str_ok = {s: {e: {"net_cash": 1000.0, "delta": 500.0} for e in eras} for s in lucid_bridge.MANDATORY_STRESSES}
+            for base_o, bud_o, cand_o, exp_v in (
+                (1750.0, 0.0, 1750.004, stats.CHANGE),
+                (1750.0, 3500.0, 3500.005, stats.CHANGE),
+                (1750.0, 3500.0, 3500.006, stats.KEEP),
+                (3600.0, 3500.0, 3550.0, stats.CHANGE),
+            ):
+                rk = {e: {"cand": {"p_ruin": 0.0, "worst5_outlay": cand_o}, "base": {"p_ruin": 0.0, "worst5_outlay": base_o}} for e in eras}
+                v_dir, _ = stats.evaluate_verdict(
+                    500.0, prim_ok, sec_ok, str_ok, rk, True, budget=bud_o,
+                    eras=tuple(eras), blocks=(5, 10), stresses_list=lucid_bridge.MANDATORY_STRESSES, require_secondary=True,
+                )
+                self.assertEqual(v_dir, exp_v)
 
             # 2. Independent risk/stress/target_first gates stay strictly enforced even with outlay_budget:
             # Absolute vs_zero max_outlay fails when base=4600 permits vs_inc (4550 <= 4600) but cand > max_outlay=4500!
