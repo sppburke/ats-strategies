@@ -35,7 +35,7 @@ Work through the phases in order. Each one ends at a gate, and only a file or a 
 | Costs | Runs all-in fees and fee-plus-slippage separately, so nothing is counted twice | Put honest numbers in the profile |
 | Risk | Demands `max_ruin_prob` and `max_outlay` when the baseline is `no_trade` | Choose them before you see a result |
 | Overnight | Raises, in the engine and in the account | |
-| Deployment | The sandbox has no network and hides `~/.ssh` and `~/.config` | Never run a study outside it |
+| Deployment | Study modes (`quick`/`build`/`sweep`) have no network and hide `~/.ssh` and `~/.config`; `--mode=agent` keeps network for CLI calls with zero real-bar parquets and credential-only isolation | Never run a study outside it |
 | Reproducibility | Hash-chains the ledger and stores the whole profile with each trial, but not the code version (`git_sha` is `"unknown"`) or the data file's hash | Commit first. Put the commit in `study_id` and the file hash in `dataset_id` |
 
 ---
@@ -612,22 +612,26 @@ scripts/sandbox.sh --mode=<quick|build|sweep> [--allow-high-load] -- <command>
 | Mode | Time limit | Use it for |
 |---|---|---|
 | `quick` | 10 seconds | Hashes and file checks |
-| `build` | 120 seconds | Tests, extraction, parity replays |
-| `sweep` | Until 08:25 CT on the next weekday, 12 hours at most | Studies. Refused from 08:25 to 17:05 CT on weekdays, and when the 1-minute load is above 16 |
+| `build` | 240 seconds | Tests, extraction, parity replays |
+| `sweep` | 12 hours (`43200` seconds), 24/7 | Studies. Strictly serialized (`HARNESS_SWEEP_SLOTS=1`), gated on free disk (`>= 10 GiB`) and `MemAvailable` (`>= 8 GiB`) with in-place scope freeze/thaw on pressure, plus manual 1-minute load `<= 16` unless `--allow-high-load` is passed |
 
-Every mode is limited to 4 CPUs and 8 GB of memory, has no network, and can write only to the checkout and the state folder (or strictly to `packs/<pack>/` when `--worker-pack <pack>` positive allowlist mode is active). `--mode=sweep` acquires a host-side `flock` admission slot (`HARNESS_SWEEP_SLOTS=1` default) before evaluating time, load, and disk caps. `--allow-high-load` skips the load check and nothing else; the owner's standing 2026-12-22 directive authorizes it strictly outside weekday trading hours (17:05–08:25 CT and weekends).
+Every mode is limited to 4 CPUs and 8 GB of memory (`MemorySwapMax=0`, `ionice 3`, `nice 19` for `quick`/`build`/`sweep` and `nice 16` for `agent`). `quick`, `build`, and `sweep` have no network; `--mode=agent` (Stage-1 worker design) keeps network access for CLI calls with zero real-bar parquets mounted and strict host/custom/sibling credential isolation. `--mode=sweep` acquires a host-side `flock` admission slot (`HARNESS_SWEEP_SLOTS=1` strictly) before evaluating disk, memory, code-drift, and load checks, and supervises running sweeps with automatic in-place `systemctl --user freeze`/`thaw` if host memory or disk headroom tightens. `--allow-high-load` skips ONLY the 1-minute load check (never disk, memory, or code drift) and is authorized around the clock under the owner's `2026-12-23` directive.
 
 | Exit code | Meaning |
 |---|---|
-| 2 | Wrong arguments |
-| 42 | The state folder is over 18 GiB |
-| 43 | Trading hours |
-| 44 | The machine is too busy |
+| 2 | Wrong arguments or invalid slot/headroom configuration |
+| 42 | The state folder is over 18 GiB or free disk headroom is below `HARNESS_MIN_DISK_FREE_GIB` |
+| 44 | The machine 1-minute load is above 16 (manual runs without `--allow-high-load`) |
+| 45 | Repository code changed while waiting for sweep admission |
+| 46 | Host `MemAvailable` is below `HARNESS_MIN_MEM_AVAIL_GIB` (or meminfo unreadable) |
 
 | Variable | Use |
 |---|---|
 | `HARNESS_STATE` | Folder for bars, vendored sources and build output, kept out of git |
 | `HARNESS_QUARANTINE_FILES` | Extra files to mask, separated by colons |
+| `HARNESS_MIN_DISK_FREE_GIB` | Minimum free GiB on the `HARNESS_STATE` filesystem for sweep admission/thaw (default `10`) |
+| `HARNESS_MIN_MEM_AVAIL_GIB` | Minimum host `MemAvailable` GiB for sweep admission/thaw (default `8`) |
+| `HARNESS_HEADROOM_POLL_SEC` | Polling interval in seconds for in-place sweep freeze/thaw supervision (default `5`) |
 
 To verify a ledger, run this. It prints the head hash, or raises at the first broken row:
 
@@ -662,10 +666,12 @@ AUTHORITY
 - Work in one new folder, packs/<a short lowercase name>/, called PACK below. You may also add a new profile, calendar or
   test file. Change nothing else. If shared code needs a fix, report it.
 - Run every harness command (tests, extraction, parity checks, studies) through scripts/sandbox.sh: --mode=build for
-  tests and extraction, --mode=sweep for studies. Git commits run on the host outside the sandbox. Exit codes 42, 43
-  and 44 mean blocked. Stop and report. Never work around them; --allow-high-load is authorized strictly outside
-  weekday trading hours (17:05-08:25 CT and weekends) under the owner's standing 2026-12-22 directive while sweeps are
-  serialized (never during trading hours).
+  tests and extraction, --mode=sweep (network-isolated) for studies; Stage-1 design workers run inside --mode=agent
+  (network-enabled for CLI calls, zero real-bar parquets mounted). Git commits run on the host outside the sandbox.
+  Exit codes 42, 44, 45, and 46 mean blocked (disk cap/headroom, manual load, code drift, or memory headroom). Stop and
+  report. Never bypass 42, 45, or 46; --allow-high-load skips ONLY the 1-minute load check and is authorized around the
+  clock under the owner's 2026-12-23 directive while sweeps stay serialized (HARNESS_SWEEP_SLOTS=1) with automatic
+  in-place pause/resume on tight memory or disk headroom.
 - Never open, summarize or plot data at or after the holdout cutoff. Opening the holdout is the owner's decision.
 
 PHASE 0. HYPOTHESIS

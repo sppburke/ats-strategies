@@ -1763,6 +1763,100 @@ class Phase1PortableTests(unittest.TestCase):
             # Double-check MEASURED_1 single source of truth is imported directly from harness.studies.
             self.assertIs(lucid_bridge.MEASURED_1, studies.MEASURED_1)
 
+    def test_sandbox_sweep_headroom_and_slot_admission_portable(self):
+        ws = Path(__file__).resolve().parents[1]
+        sb = str(ws / "scripts" / "sandbox.sh")
+        with tempfile.TemporaryDirectory(prefix="phase1_port_adm_") as td:
+            tdp = Path(td)
+            state = tdp / "state"
+            state.mkdir(parents=True)
+            low_mem = tdp / "meminfo_low"
+            low_mem.write_text("MemTotal:       32768000 kB\nMemAvailable:    4194304 kB\n", encoding="utf-8")
+            high_mem = tdp / "meminfo_high"
+            high_mem.write_text("MemTotal:       67108864 kB\nMemAvailable:   67108864 kB\n", encoding="utf-8")
+            base_env = {**os.environ, "HARNESS_STATE": str(state), "HARNESS_MEMINFO_PATH": str(high_mem)}
+
+            # Invalid numeric / finite / positive thresholds and HARNESS_SWEEP_SLOTS!=1 must exit 2.
+            for label, overrides in (
+                ("mem_zero", {"HARNESS_MIN_MEM_AVAIL_GIB": "0"}),
+                ("mem_neg", {"HARNESS_MIN_MEM_AVAIL_GIB": "-1"}),
+                ("mem_alpha", {"HARNESS_MIN_MEM_AVAIL_GIB": "abc"}),
+                ("mem_nan", {"HARNESS_MIN_MEM_AVAIL_GIB": "nan"}),
+                ("mem_inf", {"HARNESS_MIN_MEM_AVAIL_GIB": "inf"}),
+                ("disk_zero", {"HARNESS_MIN_DISK_FREE_GIB": "0"}),
+                ("disk_nan", {"HARNESS_MIN_DISK_FREE_GIB": "nan"}),
+                ("poll_zero", {"HARNESS_HEADROOM_POLL_SEC": "0"}),
+                ("poll_neg", {"HARNESS_HEADROOM_POLL_SEC": "-1"}),
+                ("slots_two", {"HARNESS_SWEEP_SLOTS": "2"}),
+            ):
+                with self.subTest(case=label):
+                    r = subprocess.run(
+                        [sb, "--mode=sweep", "--allow-high-load", "--", "true"],
+                        env={**base_env, **overrides}, capture_output=True, text=True,
+                    )
+                    self.assertEqual(r.returncode, 2, (r.stdout, r.stderr))
+
+            # Memory headroom below threshold -> exit 46 EVEN WITH --allow-high-load (disk threshold relaxed for CI runners).
+            r_mem = subprocess.run(
+                [sb, "--mode=sweep", "--allow-high-load", "--", "true"],
+                env={
+                    **base_env,
+                    "HARNESS_MIN_DISK_FREE_GIB": "0.0001",
+                    "HARNESS_MIN_MEM_AVAIL_GIB": "8",
+                    "HARNESS_MEMINFO_PATH": str(low_mem),
+                },
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r_mem.returncode, 46, (r_mem.stdout, r_mem.stderr))
+            self.assertIn("BLOCKED_MEMORY_HEADROOM", r_mem.stderr)
+
+            # Missing/unreadable HARNESS_MEMINFO_PATH -> fail closed exit 46.
+            r_missing = subprocess.run(
+                [sb, "--mode=sweep", "--allow-high-load", "--", "true"],
+                env={
+                    **base_env,
+                    "HARNESS_MIN_DISK_FREE_GIB": "0.0001",
+                    "HARNESS_MEMINFO_PATH": str(tdp / "nonexistent_meminfo"),
+                },
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r_missing.returncode, 46, (r_missing.stdout, r_missing.stderr))
+            self.assertIn("BLOCKED_MEMORY_HEADROOM", r_missing.stderr)
+
+            # Free disk below threshold -> exit 42 EVEN WITH --allow-high-load.
+            r_disk = subprocess.run(
+                [sb, "--mode=sweep", "--allow-high-load", "--", "true"],
+                env={**base_env, "HARNESS_MIN_DISK_FREE_GIB": "999999"},
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r_disk.returncode, 42, (r_disk.stdout, r_disk.stderr))
+            self.assertIn("BLOCKED_DISK_HEADROOM", r_disk.stderr)
+
+    def test_sandbox_and_worker_static_invariants_portable(self):
+        ws = Path(__file__).resolve().parents[1]
+        sb_txt = (ws / "scripts" / "sandbox.sh").read_text(encoding="utf-8")
+        wk_txt = (ws / "scripts" / "run_phase1_worker.sh").read_text(encoding="utf-8")
+        for forbidden in ("BLOCKED_TRADING_HOURS", "HARNESS_NOW_CT", "exit 43", ".claude-da{", ".codex-da{"):
+            self.assertNotIn(forbidden, sb_txt)
+        self.assertIn("LIMIT=43200", sb_txt)
+        self.assertIn('--tmpfs "$STATE/.build/workers"', sb_txt)
+        self.assertNotIn('--bind "$WORKER_BUILD" "$WORKER_BUILD"', sb_txt)
+        for cache_bind in ('--bind "$TMP_BIND" "$TMP_BIND"', '--bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"', '--bind "$NUMBA_BIND" "$NUMBA_BIND"'):
+            self.assertIn(cache_bind, sb_txt)
+        for forbidden_wk in ("claude-da4", "claude-da3", "claude-da\"", "claude-da)", "PROFILES=("):
+            self.assertNotIn(forbidden_wk, wk_txt)
+        # Ensure no claude-da* wrapper (including unnumbered `claude-da`) appears in executable lines of run_phase1_worker.sh.
+        wk_code = "\n".join(ln for ln in wk_txt.splitlines() if not ln.lstrip().startswith("#"))
+        self.assertNotRegex(wk_code, r"\bclaude-da[0-9]*\b")
+        # Ensure general-mode sandbox unconditionally creates and masks $STATE/.build/workers (and alternate roots).
+        gen_section = sb_txt.split("GEN_BWRAP_ARGS=(", 1)[1]
+        self.assertIn('--tmpfs "$STATE/.build/workers"', gen_section)
+        self.assertIn('for wroot in "$DEFAULT_STATE" "$WS"; do', gen_section)
+        self.assertIn('mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.build/workers"', sb_txt)
+        self.assertIn("ALLOW_HIGH_LOAD=1", wk_txt)
+        self.assertIn("--strict-load", wk_txt)
+        self.assertIn("claude -p", wk_txt)
+
 
 @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")
 class HostFlow(unittest.TestCase):
@@ -1793,15 +1887,17 @@ class HostFlow(unittest.TestCase):
         conn.commit()
         conn.close()
 
-    def test_host_isolation_papers_failover_queue_and_trading_window(self):
+    def test_host_isolation_papers_failover_queue_and_headroom(self):
+        import shutil
         pack = "tmp_hostflow_probe"
         pack_dir = self.WS / "packs" / pack
         sibling_pack = "tmp_hostflow_sibling"
         sibling_dir = self.WS / "packs" / sibling_pack
+        cstate_base = Path(tempfile.mkdtemp(prefix="phase1_cstate_", dir="/var/tmp"))
         try:
             with tempfile.TemporaryDirectory(prefix="phase1_hostflow_") as td:
                 tdp = Path(td)
-                state = tdp / "state"
+                state = cstate_base / "state"
                 (state / "data").mkdir(parents=True)
                 (state / "inputs").mkdir(parents=True)
                 (state / "registry").mkdir(parents=True)
@@ -1819,10 +1915,21 @@ class HostFlow(unittest.TestCase):
                 sibling_dir.mkdir(parents=True, exist_ok=True)
                 (sibling_dir / "secret_sibling.txt").write_text("SIBLING_PRIVATE")
 
+                # Synthetic meminfo files (high=16 GiB, exact=8 GiB, low=2 GiB) for deterministic host headroom tests.
+                mem_high = tdp / "meminfo_16g"
+                mem_exact = tdp / "meminfo_8g"
+                mem_low = tdp / "meminfo_2g"
+                mem_high.write_text("MemTotal:       33554432 kB\nMemAvailable:   16777216 kB\n", encoding="utf-8")
+                mem_exact.write_text("MemTotal:       33554432 kB\nMemAvailable:    8388608 kB\n", encoding="utf-8")
+                mem_low.write_text("MemTotal:       33554432 kB\nMemAvailable:    2097152 kB\n", encoding="utf-8")
+
                 env_base = {
                     **os.environ,
                     "HARNESS_STATE": str(state),
                     "ACADEMIC_PAPERS_DB": str(db_path),
+                    "HARNESS_MEMINFO_PATH": str(mem_high),
+                    "HARNESS_MIN_DISK_FREE_GIB": "0.001",
+                    "HARNESS_MIN_MEM_AVAIL_GIB": "8",
                 }
 
                 # 0. SPD-076: General sandbox mode masks BOTH drift_latest.json and drift_cumulative.json to /dev/null
@@ -1843,7 +1950,7 @@ echo "GENERAL_MASK_OK"
                 )
                 self.assertIn("GENERAL_MASK_OK", r0.stdout)
 
-                # 1. Stage-1 agent confinement: denied reads (drift, dev bars, MNQ_m1, sibling pack, strategy map) + denied write outside pack + RO papers query & research-brief
+                # 1. Stage-1 agent confinement: denied reads + denied write outside pack + RO papers query & research-brief
                 check_cmd = f"""
 set -e
 test ! -e "{state}/inputs/drift_latest.json"
@@ -1866,34 +1973,74 @@ echo "STAGE1_CONFINEMENT_OK"
                 )
                 self.assertIn("STAGE1_CONFINEMENT_OK", r1.stdout)
 
-                # 2. Stage-2 sweep: dev bars readable RO, strategy dir RO (ledger/reports RW), weekday trading hours refused (exit 43)
-                r_hours = subprocess.run(
-                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--", "true"],
-                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T10:00:00-06:00"},
-                    capture_output=True, text=True,
-                )
-                self.assertEqual(r_hours.returncode, 43)
-
+                # 2. Around-the-clock sweep: dev bars RO (denied write), strategy RO (reports RW),
+                # host-side RuntimeMaxUSec == 12h, and piped stdin (<&0) across BOTH general & unreserved worker sweeps.
                 r_ro_strat = subprocess.run(
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--",
-                     "bash", "-c", f'test -r "{state}/data/mnq_unadj_dev_2019_20260731.parquet" && ! touch "{pack_dir}/strategy_mutated.py" 2>/dev/null && touch "{pack_dir}/reports/ok.txt" && echo "STAGE2_RO_OK"'],
-                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
-                    capture_output=True, text=True, check=True,
+                     "bash", "-c",
+                     f'test -r "{state}/data/mnq_unadj_dev_2019_20260731.parquet" '
+                     f'&& ! (echo x >> "{state}/data/mnq_unadj_dev_2019_20260731.parquet") 2>/dev/null '
+                     f'&& ! touch "{pack_dir}/strategy_mutated.py" 2>/dev/null '
+                     f'&& touch "{pack_dir}/reports/ok.txt" && echo "STAGE2_RO_OK"'],
+                    env=env_base, capture_output=True, text=True, check=True,
                 )
                 self.assertIn("STAGE2_RO_OK", r_ro_strat.stdout)
 
+                # Verify piped stdin (<&0) survives both general --mode=sweep and --worker-pack --mode=sweep!
+                for label_stdin, extra_flags in (("general", []), ("worker", ["--worker-pack", pack])):
+                    with self.subTest(stdin=label_stdin):
+                        r_in = subprocess.run(
+                            [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", *extra_flags, "--", "python3", "-B", "-"],
+                            input=f"print('STDIN_{label_stdin.upper()}_OK')\n",
+                            env=env_base, capture_output=True, text=True, check=True,
+                        )
+                        self.assertIn(f"STDIN_{label_stdin.upper()}_OK", r_in.stdout)
+
+                # Host-side RuntimeMaxUSec inspection (12h) matched uniquely to our launched sweep PID!
+                p_rt = subprocess.Popen(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--",
+                     "python3", "-B", "-c", f"import pathlib, time; pathlib.Path('{pack_dir}/reports/rt_up.flag').write_text('1'); time.sleep(2.0)"],
+                    env={**env_base, "HARNESS_HEADROOM_POLL_SEC": "0.5"},
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                try:
+                    rt_flag = pack_dir / "reports" / "rt_up.flag"
+                    rt_deadline = time.time() + 10.0
+                    while time.time() < rt_deadline and not rt_flag.is_file():
+                        time.sleep(0.05)
+                    self.assertTrue(rt_flag.is_file(), "RuntimeMaxUSec probe sweep did not start")
+                    units_out = subprocess.check_output(
+                        ["systemctl", "--user", "list-units", "--type=scope", "--state=running", "--no-legend",
+                         f"ats-harness-sweep-{p_rt.pid}-*.scope"],
+                        text=True,
+                    )
+                    sweep_units = [ln.split()[0] for ln in units_out.splitlines() if ln.strip()]
+                    self.assertEqual(len(sweep_units), 1, f"Expected unique scope for pid {p_rt.pid}, got: {units_out!r}")
+                    rt_val = subprocess.check_output(
+                        ["systemctl", "--user", "show", "-p", "RuntimeMaxUSec", "--value", sweep_units[0]],
+                        text=True,
+                    ).strip()
+                    self.assertEqual(rt_val, "12h")
+                finally:
+                    if p_rt.poll() is None:
+                        try:
+                            p_rt.communicate(timeout=20)
+                        except subprocess.TimeoutExpired:
+                            p_rt.kill()
+                            p_rt.communicate(timeout=10)
+                self.assertEqual(p_rt.returncode, 0)
+
                 # 3. Exclusive flock admission queue (HARNESS_SWEEP_SLOTS=1): two concurrent sweeps must NOT overlap!
-                timeline = tdp / "timeline.log"
                 p_a = subprocess.Popen(
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--",
                      "python3", "-c", f"import time; open('{pack_dir}/reports/a.log','w').write(f'{{time.time():.3f}} '); time.sleep(1.2); open('{pack_dir}/reports/a.log','a').write(f'{{time.time():.3f}}')"],
-                    env={**env_base, "HARNESS_SWEEP_SLOTS": "1", "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                    env={**env_base, "HARNESS_SWEEP_SLOTS": "1"},
                 )
                 time.sleep(0.2)
                 p_b = subprocess.Popen(
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--",
                      "python3", "-c", f"import time; open('{pack_dir}/reports/b.log','w').write(f'{{time.time():.3f}} '); time.sleep(0.4); open('{pack_dir}/reports/b.log','a').write(f'{{time.time():.3f}}')"],
-                    env={**env_base, "HARNESS_SWEEP_SLOTS": "1", "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                    env={**env_base, "HARNESS_SWEEP_SLOTS": "1"},
                 )
                 self.assertEqual(p_a.wait(timeout=30), 0)
                 self.assertEqual(p_b.wait(timeout=30), 0)
@@ -1901,42 +2048,317 @@ echo "STAGE1_CONFINEMENT_OK"
                 b0, b1 = map(float, (pack_dir / "reports" / "b.log").read_text().split())
                 self.assertTrue(b0 >= a1 - 0.05 or a0 >= b1 - 0.05, f"Sweeps overlapped: A=({a0},{a1}) B=({b0},{b1})")
 
-                # 4. Launcher quota failover: claude-da4 (limit) -> claude-da3 (rc=1) -> claude-da (limit) -> multicodex (OK!)
+                # 4. Complete credential & sibling-auth isolation under custom HARNESS_STATE outside /mnt/data & /tmp!
+                # Seed sibling & cross-pack auth sentinels inside cstate_base (/var/tmp/...)!
+                sib_auth = state / ".build" / "workers" / pack / "auth.sentinel"
+                sib_auth.mkdir(parents=True, mode=0o700, exist_ok=True)
+                (sib_auth / "secret.txt").write_text("SIBLING_AUTH_SECRET")
+                xpack_auth = state / ".build" / "workers" / "other_pack" / "auth.other"
+                xpack_auth.mkdir(parents=True, mode=0o700, exist_ok=True)
+                (xpack_auth / "secret.txt").write_text("CROSS_PACK_AUTH_SECRET")
+
+                # Build synthetic home with ALL profile families + .claude.json* + custom env roots (and an empty home too).
+                fake_home = cstate_base / "fake_home"
+                fake_home.mkdir(mode=0o700)
+                profile_dirs = [
+                    ".ssh", ".config", ".local/state", ".gemini",
+                    ".claude", ".claude-da", ".claude-da2", ".claude-da3", ".claude-da4", ".claude-da5",
+                    ".codex", ".codex-da", ".codex-da2", ".codex-da3", ".codex-da4", ".codex-da5",
+                    ".codex-da-reset-backups", "multicodex",
+                ]
+                sentinel_files = [sib_auth / "secret.txt", xpack_auth / "secret.txt"]
+                for rel in profile_dirs:
+                    p = fake_home / rel
+                    p.mkdir(parents=True, mode=0o700, exist_ok=True)
+                    sf = p / "sentinel.txt"
+                    sf.write_text(f"SECRET_{rel}")
+                    sentinel_files.append(sf)
+                for fn in (".claude.json", ".claude.json.backup"):
+                    fp = fake_home / fn
+                    fp.write_text('{"secret":"SHOULD_BE_MASKED"}')
+                custom_cc = pack_dir / ".custom_claude_cfg"
+                custom_mc = cstate_base / "custom_mc_home"
+                for cd in (custom_cc, custom_mc):
+                    cd.mkdir(mode=0o700, exist_ok=True)
+                    sf = cd / "sentinel.txt"
+                    sf.write_text("CUSTOM_SECRET")
+                    sentinel_files.append(sf)
+
+                own_ac = state / ".build" / "workers" / pack / "auth.own"
+                own_ah = state / ".build" / "workers" / pack / "home.own"
+                own_ac.mkdir(parents=True, mode=0o700, exist_ok=True)
+                own_ah.mkdir(parents=True, mode=0o700, exist_ok=True)
+                (own_ac / "ok.txt").write_text("OWN_AC")
+                (own_ah / "ok.txt").write_text("OWN_AH")
+
+                check_sentinels_py = (
+                    "import json, os, pathlib, stat, sys\n"
+                    "for p in json.loads(sys.argv[1]):\n"
+                    "    assert not os.path.exists(p), f'LEAKED_PATH: {p}'\n"
+                    "for p in json.loads(sys.argv[2]):\n"
+                    "    st = os.stat(p)\n"
+                    "    assert stat.S_ISCHR(st.st_mode) and st.st_size == 0, f'UNMASKED_FILE: {p}'\n"
+                    "    try:\n"
+                    "        assert pathlib.Path(p).read_text() == '', f'LEAKED_FILE: {p}'\n"
+                    "    except PermissionError:\n"
+                    "        pass\n"
+                    "print('ALL_SENTINELS_CONCEALED')\n"
+                )
+                masked_files_json = json.dumps([str(fake_home / ".claude.json"), str(fake_home / ".claude.json.backup")])
+                sentinel_json = json.dumps([str(p) for p in sentinel_files])
+                iso_env = {
+                    **env_base,
+                    "HOME": str(fake_home),
+                    "CLAUDE_CONFIG_DIR": str(custom_cc),
+                    "MULTICODEX_HOME": str(custom_mc),
+                }
+                for mode_name, extra in (
+                    ("stage1_claude", ["--mode=agent", "--worker-pack", pack, "--agent-config-dir", str(own_ac)]),
+                    ("stage1_multicodex", ["--mode=agent", "--worker-pack", pack, "--agent-config-dir", str(own_ac), "--agent-home", str(own_ah)]),
+                    ("stage2_sweep", ["--mode=sweep", "--allow-high-load", "--worker-pack", pack]),
+                ):
+                    with self.subTest(isolation=mode_name):
+                        r_iso = subprocess.run(
+                            [str(self.WS / "scripts" / "sandbox.sh"), *extra, "--",
+                             "python3", "-B", "-c", check_sentinels_py, sentinel_json, masked_files_json],
+                            env=iso_env, capture_output=True, text=True, check=True,
+                        )
+                        self.assertIn("ALL_SENTINELS_CONCEALED", r_iso.stdout)
+
+                # Concurrent general-mode sandboxes (--mode=quick & --mode=sweep without --worker-pack) MUST ALSO conceal
+                # staged worker auth dirs inside $STATE/.build/workers!
+                gen_auth_sentinels = json.dumps([
+                    str(sib_auth / "secret.txt"),
+                    str(xpack_auth / "secret.txt"),
+                    str(own_ac / "ok.txt"),
+                    str(own_ah / "ok.txt"),
+                ])
+                for gen_mode in ("quick", "sweep"):
+                    with self.subTest(general_auth_mask=gen_mode):
+                        extra_g = ["--allow-high-load"] if gen_mode == "sweep" else []
+                        r_ga = subprocess.run(
+                            [str(self.WS / "scripts" / "sandbox.sh"), f"--mode={gen_mode}", *extra_g, "--",
+                             "python3", "-B", "-c", check_sentinels_py, gen_auth_sentinels, "[]"],
+                            env=env_base, capture_output=True, text=True, check=True,
+                        )
+                        self.assertIn("ALL_SENTINELS_CONCEALED", r_ga.stdout)
+
+                # General-sandbox-first launch-order regression: start a general sandbox on a completely FRESH
+                # HARNESS_STATE (no .build/workers yet), then stage worker credentials on the host while the
+                # general sandbox is running -> late-staged credentials MUST stay invisible inside the sandbox!
+                fresh_state = cstate_base / "fresh_state"
+                fresh_state.mkdir(mode=0o700)
+                ready_flag = fresh_state / "gen_ready.flag"
+                go_flag = fresh_state / "gen_go.flag"
+                late_secret = fresh_state / ".build" / "workers" / "late_pack" / "auth.late" / "secret.txt"
+                p_gen_first = subprocess.Popen(
+                    [
+                        str(self.WS / "scripts" / "sandbox.sh"), "--mode=quick", "--",
+                        "python3", "-B", "-c",
+                        (
+                            "import os, pathlib, time\n"
+                            f"pathlib.Path({str(ready_flag)!r}).write_text('1')\n"
+                            f"dl = time.time() + 8.0\n"
+                            f"while time.time() < dl and not pathlib.Path({str(go_flag)!r}).is_file(): time.sleep(0.05)\n"
+                            f"assert not os.path.exists({str(late_secret)!r}), 'LEAKED_LATE_CRED'\n"
+                            "print('GEN_FIRST_CONCEALED')\n"
+                        ),
+                    ],
+                    env={**env_base, "HARNESS_STATE": str(fresh_state)},
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                try:
+                    dl = time.time() + 8.0
+                    while time.time() < dl and not ready_flag.is_file():
+                        time.sleep(0.05)
+                    self.assertTrue(ready_flag.is_file(), "General-first sandbox did not reach ready state")
+                    late_secret.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+                    late_secret.write_text("LATE_WORKER_SECRET")
+                    go_flag.write_text("1")
+                    out_gf, err_gf = p_gen_first.communicate(timeout=10)
+                    self.assertEqual(p_gen_first.returncode, 0, (out_gf, err_gf))
+                    self.assertIn("GEN_FIRST_CONCEALED", out_gf)
+                finally:
+                    if p_gen_first.poll() is None:
+                        p_gen_first.kill()
+                        p_gen_first.communicate(timeout=5)
+                # Also verify absent standard roots do NOT crash bwrap!
+                empty_home = cstate_base / "empty_home"
+                empty_home.mkdir(mode=0o700)
+                r_empty_h = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=agent", "--worker-pack", pack, "--agent-config-dir", str(own_ac), "--",
+                     "python3", "-B", "-c", "import os; print('EMPTY_HOME_OK', os.path.exists(os.environ['CLAUDE_CONFIG_DIR']))"],
+                    env={**env_base, "HOME": str(empty_home)}, capture_output=True, text=True, check=True,
+                )
+                self.assertIn("EMPTY_HOME_OK True", r_empty_h.stdout)
+
+                # 5. Direct `claude` invocation (decoy claude-da4 & claude-da never called!), quota/error/missing failover,
+                # and empty-report rc=0 exiting non-zero while clearing stale OUT_FILE!
                 fake_bin = pack_dir / ".fake_bin"
                 fake_bin.mkdir(parents=True, exist_ok=True)
                 trace_file = pack_dir / "reports" / "failover_trace.txt"
-                for name, body in (
-                    ("claude-da4", f"#!/usr/bin/env bash\necho da4 >> '{trace_file}'\necho 'You have hit your limit'\nexit 0\n"),
-                    ("claude-da3", f"#!/usr/bin/env bash\necho da3 >> '{trace_file}'\nexit 1\n"),
-                    ("claude-da",  f"#!/usr/bin/env bash\necho da >> '{trace_file}'\necho 'quota exceeded'\nexit 0\n"),
-                    ("multicodex", f"#!/usr/bin/env bash\necho multicodex >> '{trace_file}'\nOUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\necho 'ASTRA_FALLBACK_REPORT' > \"$OUT\"\nexit 0\n"),
-                ):
-                    fp = fake_bin / name
-                    fp.write_text(body)
-                    fp.chmod(fp.stat().st_mode | stat.S_IXUSR)
+                args_file = pack_dir / "reports" / "claude_args.txt"
+                (fake_bin / "claude-da4").write_text(f"#!/usr/bin/env bash\necho DECOY_DA4 >> '{trace_file}'\nexit 99\n")
+                (fake_bin / "claude-da").write_text(f"#!/usr/bin/env bash\necho DECOY_DA >> '{trace_file}'\nexit 99\n")
+                (fake_bin / "claude").write_text(
+                    f"#!/usr/bin/env bash\necho claude >> '{trace_file}'\nprintf '%s\\n' \"$*\" > '{args_file}'\necho 'DIRECT_CLAUDE_OK'\nexit 0\n"
+                )
+                (fake_bin / "multicodex").write_text(
+                    f"#!/usr/bin/env bash\necho multicodex >> '{trace_file}'\nOUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\necho 'ASTRA_FALLBACK_REPORT' > \"$OUT\"\nexit 0\n"
+                )
+                for p in fake_bin.iterdir():
+                    p.chmod(p.stat().st_mode | stat.S_IXUSR)
 
                 out_rep = pack_dir / "reports" / "slot5_out.md"
-                r_fail = subprocess.run(
+                r_dir = subprocess.run(
                     [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
                     env={**env_base, "PATH": f"{fake_bin}:{os.environ.get('PATH', '/usr/bin:/bin')}"},
                     capture_output=True, text=True, check=True,
                 )
-                self.assertIn("runner=multicodex:astra-6.3-ultra", r_fail.stdout)
-                self.assertEqual(trace_file.read_text().splitlines(), ["da4", "da3", "da", "multicodex"])
-                self.assertIn("ASTRA_FALLBACK_REPORT", out_rep.read_text())
+                self.assertIn("runner=claude:opus-5.6-max", r_dir.stdout)
+                self.assertEqual(trace_file.read_text().splitlines(), ["claude"])
+                self.assertIn("--model claude-opus-5-6 --effort max", args_file.read_text())
+                self.assertIn("DIRECT_CLAUDE_OK", out_rep.read_text())
 
-                # 5. Stage-2 post-lock code-drift check (exit 45) & clean temp-repo Stage-2 end-to-end proof
+                # 5b. claude hits quota AND ordinary non-zero failure -> both fall over cleanly to isolated multicodex!
+                for cl_tag, cl_body in (
+                    ("claude_limit", f"#!/usr/bin/env bash\necho claude_limit >> '{trace_file}'\necho 'You have hit your limit'\nexit 0\n"),
+                    ("claude_err", f"#!/usr/bin/env bash\necho claude_err >> '{trace_file}'\necho 'transient error' >&2\nexit 1\n"),
+                ):
+                    with self.subTest(failover=cl_tag):
+                        trace_file.unlink(missing_ok=True)
+                        (fake_bin / "claude").write_text(cl_body)
+                        (fake_bin / "claude").chmod(0o700)
+                        r_fail = subprocess.run(
+                            [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
+                            env={**env_base, "PATH": f"{fake_bin}:{os.environ.get('PATH', '/usr/bin:/bin')}"},
+                            capture_output=True, text=True, check=True,
+                        )
+                        self.assertIn("runner=multicodex:astra-6.3-ultra", r_fail.stdout)
+                        self.assertEqual(trace_file.read_text().splitlines(), [cl_tag, "multicodex"])
+                        self.assertIn("ASTRA_FALLBACK_REPORT", out_rep.read_text())
+
+                # 5c. Missing claude binary -> falls over cleanly to multicodex!
+                trace_file.unlink(missing_ok=True)
+                fake_bin_nocl = pack_dir / ".fake_bin_nocl"
+                fake_bin_nocl.mkdir(exist_ok=True)
+                shutil.copy2(fake_bin / "multicodex", fake_bin_nocl / "multicodex")
+                shutil.copy2(fake_bin / "claude-da4", fake_bin_nocl / "claude-da4")
+                shutil.copy2(fake_bin / "claude-da", fake_bin_nocl / "claude-da")
+                r_nocl = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
+                    env={**env_base, "PATH": f"{fake_bin_nocl}:/usr/bin:/bin"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("runner=multicodex:astra-6.3-ultra", r_nocl.stdout)
+                self.assertEqual(trace_file.read_text().splitlines(), ["multicodex"])
+
+                # 5d. Empty report on rc=0 must remove stale OUT_FILE and exit non-zero (never 0)!
+                out_rep.write_text("STALE_OLD_REPORT")
+                (fake_bin_nocl / "multicodex").write_text("#!/usr/bin/env bash\nexit 0\n")
+                (fake_bin_nocl / "multicodex").chmod(0o700)
+                r_empty = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
+                    env={**env_base, "PATH": f"{fake_bin_nocl}:/usr/bin:/bin"},
+                    capture_output=True, text=True,
+                )
+                self.assertNotEqual(r_empty.returncode, 0)
+                self.assertFalse(out_rep.exists() and out_rep.stat().st_size > 0)
+
+                # 5e. Mandatory real `multicodex doctor --json` (100% ok) + `multicodex cli <profile> --version` against staged $ISO_HOME!
+                real_mc_bin = shutil.which("multicodex")
+                real_codex_bin = shutil.which("codex")
+                real_mc_root = Path(os.environ.get("MULTICODEX_HOME") or str(Path.home() / "multicodex"))
+                real_mc_cfg = real_mc_root / "config.json"
+                self.assertTrue(real_mc_bin, "HostFlow requires multicodex in PATH")
+                self.assertTrue(real_codex_bin, "HostFlow requires codex in PATH")
+                self.assertTrue(real_mc_cfg.is_file(), f"HostFlow requires multicodex config at {real_mc_cfg}")
+                self.assertTrue((Path.home() / ".local" / "libexec" / "multicodex").is_dir(), "HostFlow requires ~/.local/libexec/multicodex")
+                real_profiles = sorted(json.loads(real_mc_cfg.read_text(encoding="utf-8")).get("profiles", {}).keys())
+                self.assertTrue(real_profiles, "HostFlow requires at least one configured multicodex profile")
+                prof_name = real_profiles[0]
+
+                mc_git = pack_dir / "mc_git_probe"
+                mc_git.mkdir(exist_ok=True)
+                (mc_git / ".gitignore").write_text(
+                    "\n".join([
+                        ".env", ".env.*", ".codex/", ".multicodex/",
+                        "**/multicodex/config.json", "**/multicodex/profiles/",
+                        "**/.multicodex/config.json", "**/.multicodex/profiles/", "**/auth.json",
+                    ]) + "\n",
+                    encoding="utf-8",
+                )
+                subprocess.run(["git", "init", "-q"], cwd=mc_git, check=True)
+
+                mc_probe_bin = pack_dir / ".mc_probe_bin"
+                mc_probe_bin.mkdir(exist_ok=True)
+                real_node_bin = shutil.which("node")
+                for bname, bpath in (("codex", real_codex_bin), ("node", real_node_bin)):
+                    if bpath and not (mc_probe_bin / bname).exists():
+                        os.symlink(bpath, mc_probe_bin / bname)
+                mc_report = pack_dir / "reports" / "mc_doctor_probe.json"
+                (mc_probe_bin / "multicodex").write_text(
+                    "#!/usr/bin/env bash\n"
+                    "set -euo pipefail\n"
+                    f"cd '{mc_git}'\n"
+                    f"DOC=$('{real_mc_bin}' doctor --json --timeout 4s)\n"
+                    f"VER=$('{real_mc_bin}' cli '{prof_name}' --version)\n"
+                    f"python3 -B - \"$DOC\" \"$VER\" '{prof_name}' <<'PY'\n"
+                    "import json, os, pathlib, sys\n"
+                    "doc = json.loads(sys.argv[1])\n"
+                    "ver = sys.argv[2].strip()\n"
+                    "pname = sys.argv[3]\n"
+                    "home = pathlib.Path(os.environ['HOME'])\n"
+                    "def_toml = home / '.codex-da' / 'config.toml'\n"
+                    "prof_toml = home / 'multicodex' / 'profiles' / pname / 'codex-home' / 'config.toml'\n"
+                    "out = {\n"
+                    "    'checks': [{'name': c.get('name'), 'status': c.get('status')} for c in doc.get('checks', [])],\n"
+                    "    'ver': ver,\n"
+                    "    'prof_is_symlink': prof_toml.is_symlink(),\n"
+                    "    'prof_resolved': str(prof_toml.resolve()),\n"
+                    "    'def_resolved': str(def_toml.resolve()),\n"
+                    "    'def_content': def_toml.read_text(encoding='utf-8'),\n"
+                    "    'prof_history_exists': (home / 'multicodex' / 'profiles' / pname / 'codex-home' / 'history.jsonl').exists(),\n"
+                    "    'def_history_exists': (home / '.codex-da' / 'history.jsonl').exists(),\n"
+                    "}\n"
+                    f"pathlib.Path('{mc_report}').write_text(json.dumps(out), encoding='utf-8')\n"
+                    "PY\n"
+                    "OUT=''\n"
+                    "while [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                    "echo 'MC_DOCTOR_PROBE_OK' > \"$OUT\"\n",
+                    encoding="utf-8",
+                )
+                (mc_probe_bin / "multicodex").chmod(0o700)
+                r_mc = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
+                    env={
+                        **env_base,
+                        "PATH": f"{mc_probe_bin}:/usr/local/bin:/usr/bin:/bin",
+                    },
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("runner=multicodex:astra-6.3-ultra", r_mc.stdout)
+                probe_res = json.loads(mc_report.read_text(encoding="utf-8"))
+                checks = probe_res["checks"]
+                self.assertGreater(len(checks), 0)
+                bad_checks = [c for c in checks if c.get("status") != "ok"]
+                self.assertEqual(bad_checks, [], f"Non-ok multicodex doctor checks: {bad_checks}")
+                self.assertTrue(probe_res["ver"], "Expected non-empty multicodex cli --version")
+                self.assertTrue(probe_res["prof_is_symlink"])
+                self.assertEqual(probe_res["prof_resolved"], probe_res["def_resolved"])
+                self.assertEqual(probe_res["def_content"], 'cli_auth_credentials_store = "file"\n')
+                self.assertFalse(probe_res["prof_history_exists"])
+                self.assertFalse(probe_res["def_history_exists"])
+
+                # 6. Stage-2 post-lock code-drift check (exit 45) & clean temp-repo Stage-2 end-to-end proof
                 r_drift = subprocess.run(
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load",
                      "--worker-pack", pack, "--code-version", "0" * 40, "--", "true"],
-                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
-                    capture_output=True, text=True,
+                    env=env_base, capture_output=True, text=True,
                 )
                 self.assertEqual(r_drift.returncode, 45)
                 self.assertIn("BLOCKED_CODE_DRIFT", r_drift.stderr)
 
-                # Build an isolated committed mini-repo inside tdp so Stage-2 runs cleanly end-to-end without dirtying WS!
-                import shutil
                 mini_ws = tdp / "mini_ws"
                 shutil.copytree(self.WS / "src", mini_ws / "src", ignore=shutil.ignore_patterns("__pycache__"))
                 shutil.copytree(self.WS / "scripts", mini_ws / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
@@ -1945,7 +2367,7 @@ echo "STAGE1_CONFINEMENT_OK"
                 (mini_pack / "ledger").mkdir(parents=True)
                 (mini_pack / "reports").mkdir(parents=True)
                 (mini_pack / "probe_study.py").write_text(
-                    "import os, pathlib, sys\n"
+                    "import os, pathlib\n"
                     "from harness import stats\n"
                     "pdir = pathlib.Path(__file__).resolve().parent\n"
                     "(pdir / 'reports' / 'study_env.txt').write_text("
@@ -1953,6 +2375,18 @@ echo "STAGE1_CONFINEMENT_OK"
                     "tl = stats.TrialLedger(path=pdir / 'ledger' / 'trials.jsonl')\n"
                     "tl.seed_prior_trials({})\n"
                     "tid = tl.preregister('s_probe', 'arm1', {'k': 1}, 'unadj_dev', os.environ['HARNESS_CODE_VERSION'])\n"
+                    "tl.complete(tid, {'ok': True}, 'KEEP')\n"
+                )
+                (mini_pack / "freeze_study.py").write_text(
+                    "import os, pathlib, time\n"
+                    "from harness import stats\n"
+                    "pdir = pathlib.Path(__file__).resolve().parent\n"
+                    "tf = pdir / 'reports' / 'freeze_ticks.txt'\n"
+                    "for i in range(1, 26):\n"
+                    "    tf.write_text(str(i))\n"
+                    "    time.sleep(0.1)\n"
+                    "tl = stats.TrialLedger(path=pdir / 'ledger' / 'trials.jsonl')\n"
+                    "tid = tl.preregister('s_freeze', 'arm1', {'k': 3}, 'unadj_dev', os.environ['HARNESS_CODE_VERSION'])\n"
                     "tl.complete(tid, {'ok': True}, 'KEEP')\n"
                 )
                 (mini_pack / "sleep_study.py").write_text(
@@ -1969,25 +2403,39 @@ echo "STAGE1_CONFINEMENT_OK"
                 ):
                     subprocess.run(cmd, cwd=mini_ws, check=True)
 
-                # 5a. Trading-hours rejection (exit 43) must NOT reserve or consume study_s!
-                r_no_burn = subprocess.run(
+                # 6a. Headroom admission rejections (exit 46 memory & exit 42 disk) with --allow-high-load MUST NOT burn study_s or mutate registry!
+                reg_host = registry.Phase1Registry(state / "registry" / "phase1_lucid_mnq.jsonl")
+                pre_chain_head = reg_host.verify_chain()
+                pre_row_count = len([ln for ln in reg_host.path.read_text().splitlines() if ln.strip()])
+                r_no_burn_mem = subprocess.run(
                     [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", "hostflow_stage2",
-                     "--allow-high-load", "--study-script", "probe_study.py",
-                     "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
-                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T10:00:00-06:00"},
+                     "--study-script", "probe_study.py", "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                    env={**env_base, "HARNESS_MEMINFO_PATH": str(mem_low)},
                     capture_output=True, text=True,
                 )
-                self.assertEqual(r_no_burn.returncode, 43)
-                reg_host = registry.Phase1Registry(state / "registry" / "phase1_lucid_mnq.jsonl")
+                self.assertEqual(r_no_burn_mem.returncode, 46)
+                self.assertEqual(reg_host.verify_chain(), pre_chain_head)
+                self.assertEqual(len([ln for ln in reg_host.path.read_text().splitlines() if ln.strip()]), pre_row_count)
                 self.assertEqual(reg_host.status()["next_s"], 4)
                 self.assertEqual(reg_host.status()["open_reservations"], [])
 
-                # 5b. Off-hours admission succeeds: reserves s=4 with real SHA-256 dataset_hashes, verifies ledger, completes!
-                r_st2 = subprocess.run(
+                r_no_burn_disk = subprocess.run(
                     [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", "hostflow_stage2",
-                     "--allow-high-load", "--study-script", "probe_study.py",
-                     "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
-                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                     "--study-script", "probe_study.py", "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                    env={**env_base, "HARNESS_MIN_DISK_FREE_GIB": "999999"},
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(r_no_burn_disk.returncode, 42)
+                self.assertEqual(reg_host.verify_chain(), pre_chain_head)
+                self.assertEqual(len([ln for ln in reg_host.path.read_text().splitlines() if ln.strip()]), pre_row_count)
+                self.assertEqual(reg_host.status()["next_s"], 4)
+                self.assertEqual(reg_host.status()["open_reservations"], [])
+
+                # 6b. Exact equality admission (MemAvailable == HARNESS_MIN_MEM_AVAIL_GIB == 8.0 GiB) reserves s=4 & completes!
+                subprocess.run(
+                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", "hostflow_stage2",
+                     "--study-script", "probe_study.py", "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                    env={**env_base, "HARNESS_MEMINFO_PATH": str(mem_exact)},
                     capture_output=True, text=True, check=True,
                 )
                 env_txt = (mini_pack / "reports" / "study_env.txt").read_text().strip()
@@ -1998,40 +2446,130 @@ echo "STAGE1_CONFINEMENT_OK"
                 self.assertEqual(reg_host.status()["open_reservations"], [])
                 self.assertEqual(reg_host.status()["next_s"], 5)
 
-                # 5c. Duplicate (mechanism, params) on a second worker must be rejected!
+                # 6c. Duplicate (mechanism, params) on a second worker must be rejected!
                 r_dup = subprocess.run(
                     [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "6", "--pack", "hostflow_stage2",
-                     "--allow-high-load", "--study-script", "probe_study.py",
-                     "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
-                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
-                    capture_output=True, text=True,
+                     "--study-script", "probe_study.py", "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                    env=env_base, capture_output=True, text=True,
                 )
                 self.assertNotEqual(r_dup.returncode, 0)
                 self.assertIn("Duplicate cell", r_dup.stderr)
 
-                # 5d. SIGTERM to Stage-2 wrapper cancels child sweep, reconciles FAILED, and exits non-zero (143)!
-                p_sig = subprocess.Popen(
-                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "7", "--pack", "hostflow_stage2",
-                     "--allow-high-load", "--study-script", "sleep_study.py",
-                     "--mechanism", "hostflow_sigterm_mech", "--params-json", '{"k":2}'],
-                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                # 6d. Live in-place freeze/thaw E2E test: uniquely match our launched PID's scope, freeze, verify pause, thaw & finish!
+                dyn_mem = tdp / "meminfo_dyn"
+                dyn_mem.write_text("MemTotal:       33554432 kB\nMemAvailable:   16777216 kB\n", encoding="utf-8")
+                p_frz = subprocess.Popen(
+                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "6", "--pack", "hostflow_stage2",
+                     "--study-script", "freeze_study.py", "--mechanism", "hostflow_freeze_mech", "--params-json", '{"k":3}'],
+                    env={**env_base, "HARNESS_MEMINFO_PATH": str(dyn_mem), "HARNESS_HEADROOM_POLL_SEC": "0.2"},
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                 )
-                deadline = time.time() + 15.0
-                started_flag = mini_pack / "reports" / "sleep_started.flag"
-                while time.time() < deadline and not started_flag.is_file():
-                    time.sleep(0.1)
-                self.assertTrue(started_flag.is_file(), "Expected sleep_study to start before SIGTERM")
-                self.assertTrue(reg_host.status()["open_reservations"], "Expected open reservation before SIGTERM")
-                p_sig.terminate()
-                p_sig.communicate(timeout=15)
-                sig_rc = p_sig.returncode
-                self.assertNotEqual(sig_rc, 0)
+                frz_unit = None
+                try:
+                    tick_file = mini_pack / "reports" / "freeze_ticks.txt"
+                    dl = time.time() + 15.0
+                    while time.time() < dl and (not tick_file.is_file() or int(tick_file.read_text().strip() or "0") < 2):
+                        time.sleep(0.05)
+                    self.assertTrue(tick_file.is_file(), "freeze_study did not start ticking")
+                    u_out = subprocess.check_output(
+                        ["systemctl", "--user", "list-units", "--type=scope", "--state=running", "--no-legend",
+                         f"ats-harness-sweep-{p_frz.pid}-*.scope"],
+                        text=True,
+                    )
+                    frz_units = [ln.split()[0] for ln in u_out.splitlines() if ln.strip()]
+                    self.assertEqual(len(frz_units), 1, f"Expected unique scope for pid {p_frz.pid}, got: {u_out!r}")
+                    frz_unit = frz_units[0]
+                    dyn_mem.write_text("MemTotal:       33554432 kB\nMemAvailable:    2097152 kB\n", encoding="utf-8")
+                    dl = time.time() + 10.0
+                    fstate = ""
+                    while time.time() < dl:
+                        fstate = subprocess.check_output(
+                            ["systemctl", "--user", "show", "-p", "FreezerState", "--value", frz_unit], text=True
+                        ).strip()
+                        if fstate == "frozen":
+                            break
+                        time.sleep(0.1)
+                    self.assertEqual(fstate, "frozen", f"Scope {frz_unit} failed to freeze")
+                    t_frozen = int(tick_file.read_text().strip())
+                    time.sleep(0.6)
+                    self.assertEqual(int(tick_file.read_text().strip()), t_frozen, "Ticks advanced while scope frozen!")
+                    # Restore MemAvailable -> explicitly observe FreezerState == running before finishing cleanly.
+                    dyn_mem.write_text("MemTotal:       33554432 kB\nMemAvailable:   16777216 kB\n", encoding="utf-8")
+                    dl = time.time() + 10.0
+                    fstate2 = ""
+                    while time.time() < dl and p_frz.poll() is None:
+                        fstate2 = subprocess.check_output(
+                            ["systemctl", "--user", "show", "-p", "FreezerState", "--value", frz_unit], text=True
+                        ).strip()
+                        if fstate2 == "running":
+                            break
+                        time.sleep(0.05)
+                    self.assertEqual(fstate2, "running", f"Scope {frz_unit} did not report FreezerState=running after thaw")
+                    out_frz, err_frz = p_frz.communicate(timeout=20)
+                    self.assertEqual(p_frz.returncode, 0, (out_frz, err_frz))
+                finally:
+                    if frz_unit:
+                        subprocess.run(["systemctl", "--user", "thaw", frz_unit], capture_output=True)
+                    if p_frz.poll() is None:
+                        p_frz.terminate()
+                        try:
+                            p_frz.communicate(timeout=15)
+                        except subprocess.TimeoutExpired:
+                            p_frz.kill()
+                            p_frz.communicate(timeout=10)
+                self.assertEqual(int(tick_file.read_text().strip()), 25)
+                self.assertEqual(reg_host.status()["open_reservations"], [])
+                self.assertEqual(reg_host.status()["next_s"], 6)
+
+                # 6e. SIGTERM-while-frozen E2E test: uniquely match our launched PID's scope, freeze, SIGTERM while frozen -> thaws, exits 143!
+                dyn_mem.write_text("MemTotal:       33554432 kB\nMemAvailable:   16777216 kB\n", encoding="utf-8")
+                p_sig = subprocess.Popen(
+                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "7", "--pack", "hostflow_stage2",
+                     "--study-script", "sleep_study.py", "--mechanism", "hostflow_sigterm_mech", "--params-json", '{"k":2}'],
+                    env={**env_base, "HARNESS_MEMINFO_PATH": str(dyn_mem), "HARNESS_HEADROOM_POLL_SEC": "0.2"},
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                sig_unit = None
+                try:
+                    deadline = time.time() + 15.0
+                    started_flag = mini_pack / "reports" / "sleep_started.flag"
+                    while time.time() < deadline and not started_flag.is_file():
+                        time.sleep(0.05)
+                    self.assertTrue(started_flag.is_file(), "Expected sleep_study to start before freeze+SIGTERM")
+                    self.assertTrue(reg_host.status()["open_reservations"], "Expected open reservation before SIGTERM")
+                    u_out2 = subprocess.check_output(
+                        ["systemctl", "--user", "list-units", "--type=scope", "--state=running", "--no-legend",
+                         f"ats-harness-sweep-{p_sig.pid}-*.scope"],
+                        text=True,
+                    )
+                    sig_units = [ln.split()[0] for ln in u_out2.splitlines() if ln.strip()]
+                    self.assertEqual(len(sig_units), 1, f"Expected unique scope for pid {p_sig.pid}, got: {u_out2!r}")
+                    sig_unit = sig_units[0]
+                    dyn_mem.write_text("MemTotal:       33554432 kB\nMemAvailable:    2097152 kB\n", encoding="utf-8")
+                    dl = time.time() + 10.0
+                    sstate = ""
+                    while time.time() < dl:
+                        sstate = subprocess.check_output(
+                            ["systemctl", "--user", "show", "-p", "FreezerState", "--value", sig_unit], text=True
+                        ).strip()
+                        if sstate == "frozen":
+                            break
+                        time.sleep(0.1)
+                    self.assertEqual(sstate, "frozen", f"Scope {sig_unit} failed to freeze before SIGTERM")
+                    p_sig.terminate()
+                    p_sig.communicate(timeout=15)
+                finally:
+                    if sig_unit:
+                        subprocess.run(["systemctl", "--user", "thaw", sig_unit], capture_output=True)
+                    if p_sig.poll() is None:
+                        p_sig.kill()
+                        p_sig.communicate(timeout=10)
+                self.assertEqual(p_sig.returncode, 143)
                 self.assertEqual(reg_host.status()["open_reservations"], [])
         finally:
-            import shutil
             shutil.rmtree(pack_dir, ignore_errors=True)
             shutil.rmtree(sibling_dir, ignore_errors=True)
+            shutil.rmtree(cstate_base, ignore_errors=True)
 
 
 if __name__ == "__main__":
