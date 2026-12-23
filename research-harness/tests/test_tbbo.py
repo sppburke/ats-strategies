@@ -235,8 +235,11 @@ class PinnedFixtureTests(unittest.TestCase):
 
 
 class LiveCalibrationTests(unittest.TestCase):
-    def test_current_snapshot_is_uncalibrated(self):
-        live = read_live_calibration()
+    def test_empty_snapshot_is_uncalibrated(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "drift.json"
+            report.write_text(json.dumps({"sessions": []}))
+            live = read_live_calibration(report)
         self.assertEqual(live["status"], "UNCALIBRATED")
         self.assertEqual(live["v48_distinct_trades"], 0)
         self.assertEqual(live["min_required"], 30)

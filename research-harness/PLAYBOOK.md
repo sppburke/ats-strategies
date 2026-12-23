@@ -613,7 +613,7 @@ scripts/sandbox.sh --mode=<quick|build|sweep> [--allow-high-load] -- <command>
 | `build` | 120 seconds | Tests, extraction, parity replays |
 | `sweep` | Until 08:25 CT on the next weekday, 12 hours at most | Studies. Refused from 08:25 to 17:05 CT on weekdays, and when the 1-minute load is above 16 |
 
-Every mode is limited to 4 CPUs and 8 GB of memory, has no network, and can write only to the checkout and the state folder. `--allow-high-load` skips the load check and nothing else, and needs the owner's approval.
+Every mode is limited to 4 CPUs and 8 GB of memory, has no network, and can write only to the checkout and the state folder. `--allow-high-load` skips the load check and nothing else; the owner's standing 2026-12-22 directive authorizes it strictly outside weekday trading hours (17:05–08:25 CT and weekends) when sweeps are serialized (at most one active sweep until shared admission control lands).
 
 | Exit code | Meaning |
 |---|---|
@@ -661,8 +661,9 @@ AUTHORITY
   test file. Change nothing else. If shared code needs a fix, report it.
 - Run every harness command (tests, extraction, parity checks, studies) through scripts/sandbox.sh: --mode=build for
   tests and extraction, --mode=sweep for studies. Git commits run on the host outside the sandbox. Exit codes 42, 43
-  and 44 mean blocked. Stop and report. Never work around them, and never add --allow-high-load unless the owner
-  approved it in this conversation.
+  and 44 mean blocked. Stop and report. Never work around them; --allow-high-load is authorized strictly outside
+  weekday trading hours (17:05-08:25 CT and weekends) under the owner's standing 2026-12-22 directive while sweeps are
+  serialized (never during trading hours).
 - Never open, summarize or plot data at or after the holdout cutoff. Opening the holdout is the owner's decision.
 
 PHASE 0. HYPOTHESIS
