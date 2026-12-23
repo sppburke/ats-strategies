@@ -9,11 +9,11 @@
     "sources": {
       "FastEval50K": {
         "build": "v49",
-        "sha256": "17b165dabccc97d5ef857a4f9268e65d22ed6a7b563b57fcc91469c0e0b33a54"
+        "sha256": "19f303254050d648421d947725f1afb75aa24c0152e5c4f69fdf7fc02cd1e557"
       },
       "FastFunded50K": {
         "build": "v10",
-        "sha256": "ecc5af459d41e375535892d09768bad1772f0b726084349f45a28f26892d1586"
+        "sha256": "36717c41b2e26fbca647dfa76a8cf75c90bac2580b44ddfb85bfff57b56896a8"
       }
     },
     "profiles": {
@@ -43,11 +43,11 @@
     "sources": {
       "FastEval50K_MFFU": {
         "build": "v3",
-        "sha256": "18d9d7376e2385d2b4af83d0b733cac104deba2a81d7becf0a6194f8b51b45cf"
+        "sha256": "64aac0e38b115e1216d6d12c434cfcafecd69c13d01e20e425596183cd04ea38"
       },
       "FastFunded50K_MFFU": {
         "build": "v3",
-        "sha256": "0bd0869c2d35a452486a49005f98008aa12d17d30c1c031d7e51c663dc2c4cc7"
+        "sha256": "8df0641a48c8bf18d94925cc79533b122af7b2eef608119a9e40cc5302798a4b"
       }
     },
     "profiles": {

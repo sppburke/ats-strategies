@@ -1,13 +1,13 @@
 # FastEval50K v49
 
-`impl_v47/FastEval50K.cs` SHA-256  
-`17b165dabccc97d5ef857a4f9268e65d22ed6a7b563b57fcc91469c0e0b33a54`
+`impl_v47/FastEval50K.cs` SHA-256
+`19f303254050d648421d947725f1afb75aa24c0152e5c4f69fdf7fc02cd1e557`
 
 The directory keeps its v47 name so existing scripts still work. The last v47 source was `3eb0c124ec87094c70c498f0c8f7880328b6250d18a4f63c7ffaec595919ab64`.
 
 ## 2026-12-23 · v49 live account evidence and missing bars
 
-- **SPD-072.** The 26 account reads retry up to three times in 5 ms waits, starting each retry within a 15 ms monotonic budget. A late acquisition keeps the lock. Entry, cancellation and FPX paths recheck their dispatch windows after waits. Ledger acquisition and the emergency HOLD attempt stay zero-wait. An exhausted evidence read produces one `EvidenceContention` HOLD, including at startup. The optional drill order scan still skips a busy collection.
+- **SPD-072.** The 26 account reads retry up to three times in 5 ms waits, starting each retry within a 15 ms monotonic budget. A late acquisition keeps the lock. Entry, cancellation and FPX paths recheck their dispatch windows after waits. If a final read waits, cancellation and FPX checks refresh the quote, bracket protection and account evidence once. A second wait defers dispatch to the next tick. Ledger acquisition and the emergency HOLD attempt stay zero-wait. An exhausted evidence read produces one `EvidenceContention` HOLD, including at startup. The optional drill order scan still skips a busy collection.
 - **SPD-074.** A single structured `signal_blocked` observation reports the first missing VORB minute per session and each affected VBreak2 bucket close in Chicago time. Minute zero denotes an invalid VBreak2 session start. The wire format requires a side, so `LONG` is a placeholder for these directionless events. Current-session gaps found during historical preload publish at live startup. A failed telemetry write cannot trigger a HOLD.
 - The strategy name, sizing, stops, targets, account record format 9 and Fleet protocol are unchanged.
 
@@ -19,17 +19,19 @@ Hardened `OnTrail`, `NetEndsTrail`, and `CashPathAgrees` (from `b3f763eaaa3a66ec
 
 ## v48: multi-fill cash settlement (2026-12-22)
 
-On 22 December the live v47 account closed a 5-micro short with exactly the expected cash, $49,799.00 to $50,634.00, and still latched `HOLD: state write failed: recovery changed during final commit`. Both sides had filled in two parts. Tradovate posts each closing fill's fee and then one gross amount per entry price, so the fees and lots of several fills interleave. The strategy expected every exit fee first and then a single gross posting.
+On 22 December v47 closed a 5-micro short with exactly the expected cash and still latched `HOLD: state write failed: recovery changed during final commit`. Both sides had filled in two parts. Tradovate posts each closing fill's fee and then one gross amount per entry price, so the fees and lots of several fills interleave. The strategy expected every exit fee first and then a single gross posting.
 
-| Cash | Change | Explained by |
+The replay uses a synthetic starting balance of $39,799.00 and preserves each cash change.
+
+| Synthetic cash | Change | Explained by |
 | ---: | ---: | --- |
-| 49,798.50 | −0.50 | Entry fee, 1 micro |
-| 49,796.50 | −2.00 | Entry fee, 4 micros |
-| 49,794.50 | −2.00 | Exit fee, 4 micros |
-| 50,298.50 | +504.00 | 3 micros, 27,729.75 to 27,645.75 |
-| 50,467.00 | +168.50 | 1 micro, 27,730.00 to 27,645.75 |
-| 50,466.50 | −0.50 | Exit fee, 1 micro |
-| 50,634.00 | +167.50 | 1 micro, 27,729.75 to 27,646.00 |
+| 39,798.50 | −0.50 | Entry fee, 1 micro |
+| 39,796.50 | −2.00 | Entry fee, 4 micros |
+| 39,794.50 | −2.00 | Exit fee, 4 micros |
+| 40,298.50 | +504.00 | 3 micros, 27,729.75 to 27,645.75 |
+| 40,467.00 | +168.50 | 1 micro, 27,730.00 to 27,645.75 |
+| 40,466.50 | −0.50 | Exit fee, 1 micro |
+| 40,634.00 | +167.50 | 1 micro, 27,729.75 to 27,646.00 |
 
 This round shares the v48 label. The previous round's source was `34942d2adbc8a83c8fe30d86040aafb17347edf70c7dc49c1597be060fd93d44`. FastFunded50K v9 and both MFFU v2 builds have the same fix.
 

@@ -181,12 +181,31 @@ def performance(trades, sessions, active_days, tick):
 
 
 def blocked_attribution(rows):
-    grouped = Counter((r["reason"], r["slot"] or "Unknown") for r in rows)
-    reasons = Counter(r["reason"] for r in rows)
+    deduped = []
+    seen_bar_gaps = set()
+    for r in rows:
+        reason = r["reason"]
+        if reason == "BarGap":
+            keys = set(r.keys()) if hasattr(r, "keys") else set()
+            bm = r["bar_minute"] if "bar_minute" in keys else None
+            if bm is not None:
+                sig = (
+                    r["trading_date"] if "trading_date" in keys else None,
+                    r["alias"] if "alias" in keys else None,
+                    r["bot"] if "bot" in keys else None,
+                    r["slot"],
+                    bm,
+                )
+                if sig in seen_bar_gaps:
+                    continue
+                seen_bar_gaps.add(sig)
+        deduped.append(r)
+    grouped = Counter((r["reason"], r["slot"] or "Unknown") for r in deduped)
+    reasons = Counter(r["reason"] for r in deduped)
     return {
-        "total": len(rows),
+        "total": len(deduped),
         "by_reason": dict(sorted(reasons.items(), key=lambda p: (-p[1], p[0]))),
-        "by_slot": dict(Counter(r["slot"] or "Unknown" for r in rows)),
+        "by_slot": dict(Counter(r["slot"] or "Unknown" for r in deduped)),
         "breakdown": [
             {"reason": reason, "slot": slot, "count": n}
             for (reason, slot), n in sorted(grouped.items(), key=lambda p: (-p[1], p[0]))
@@ -228,7 +247,11 @@ def economics(ledger, start, end):
 
 
 def _ops_restarts(ops):
-    """Chronological same-host restart count, carrying last known start time across missing samples."""
+    """Chronological same-host restart count, carrying last known start time across missing samples.
+
+    Only falls back to anonymous (source,) grouping when every PID-bearing observation lacks an alias.
+    """
+    has_named = any(row["nt_pid"] is not None and row["alias"] for row in ops)
     groups = defaultdict(list)
     for row in ops:
         pid = row["nt_pid"]
@@ -236,6 +259,8 @@ def _ops_restarts(ops):
             continue
         alias = row["alias"]
         source = row["source"]
+        if has_named and not alias:
+            continue
         key = (alias, source) if alias else ("", source)
         groups[key].append((row["ts"] or "", pid, row["nt_start_time_utc"]))
     comparable_pairs = 0
@@ -460,10 +485,21 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
                 "status",
             ]
         )
+        blocked_cols = {r[1] for r in db.execute("PRAGMA table_info(blocked_signals)")}
+        blocked_select = ", ".join(
+            [
+                "trading_date",
+                "alias",
+                "bot",
+                "reason",
+                "slot",
+                "bar_minute" if "bar_minute" in blocked_cols else "NULL AS bar_minute",
+            ]
+        )
         projections = {
             "trades": "*",
             "sessions": "drift_usd",
-            "blocked_signals": "reason,slot",
+            "blocked_signals": blocked_select,
             "safety_events": "kind,detail,legacy",
             "exec_timings": "*",
             "legacy_observations": "kind,cash_expected_usd,net_modeled_usd,actual_fee_usd",

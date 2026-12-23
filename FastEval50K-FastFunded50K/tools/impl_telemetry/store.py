@@ -96,24 +96,32 @@ def initialize(db):
                 f"CREATE INDEX IF NOT EXISTS {table}_{cols.replace(',', '_')} ON {table}({cols})"
             )
     # Targeted idempotent column upgrades for existing pre-v49 SQLite warehouses.
-    for table, additions in (
-        (
-            "ops_health",
-            (
-                ("nt_priority_class", "TEXT"),
-                ("nt_start_time_utc", "TEXT"),
-                ("logical_processor_count", "INTEGER"),
-            ),
-        ),
-        ("blocked_signals", (("bar_minute", "INTEGER"),)),
-    ):
-        existing = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
-        for col, col_type in additions:
-            if col not in existing:
-                db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_type}")
-    db.execute("CREATE INDEX IF NOT EXISTS blocked_dims ON blocked_signals(reason,slot)")
-    db.execute("CREATE INDEX IF NOT EXISTS safety_kinds ON safety_events(kind,trading_date)")
+    # Run PRAGMA table_info + ALTER TABLE inside BEGIN IMMEDIATE so concurrent
+    # first-upgrade writers serialize cleanly without duplicate-column aborts.
     db.commit()
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        for table, additions in (
+            (
+                "ops_health",
+                (
+                    ("nt_priority_class", "TEXT"),
+                    ("nt_start_time_utc", "TEXT"),
+                    ("logical_processor_count", "INTEGER"),
+                ),
+            ),
+            ("blocked_signals", (("bar_minute", "INTEGER"),)),
+        ):
+            existing = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+            for col, col_type in additions:
+                if col not in existing:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_type}")
+        db.execute("CREATE INDEX IF NOT EXISTS blocked_dims ON blocked_signals(reason,slot)")
+        db.execute("CREATE INDEX IF NOT EXISTS safety_kinds ON safety_events(kind,trading_date)")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
 
 def enable_wal(db):

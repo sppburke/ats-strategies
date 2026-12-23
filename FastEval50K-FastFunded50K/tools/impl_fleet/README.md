@@ -24,10 +24,10 @@ Each Windows host has one firm, feed, contract and revision. Fleet combines mult
 
 | Host and alias | Strategy | Mode | Source SHA-256 |
 |---|---|---|---|
-| chi1 / lucid_e1 | FastEval50K v49 | Evaluation | `17b165dabccc97d5ef857a4f9268e65d22ed6a7b563b57fcc91469c0e0b33a54` |
-| chi1 / lucid_f1 | FastFunded50K v10 | Preset 11 | `ecc5af459d41e375535892d09768bad1772f0b726084349f45a28f26892d1586` |
-| chi4 / mffu_e1 | FastEval50K_MFFU v3 | Evaluation | `18d9d7376e2385d2b4af83d0b733cac104deba2a81d7becf0a6194f8b51b45cf` |
-| chi4 / mffu_f1 | FastFunded50K_MFFU v3 | Preset 21 | `0bd0869c2d35a452486a49005f98008aa12d17d30c1c031d7e51c663dc2c4cc7` |
+| chi1 / lucid_e1 | FastEval50K v49 | Evaluation | `19f303254050d648421d947725f1afb75aa24c0152e5c4f69fdf7fc02cd1e557` |
+| chi1 / lucid_f1 | FastFunded50K v10 | Preset 11 | `36717c41b2e26fbca647dfa76a8cf75c90bac2580b44ddfb85bfff57b56896a8` |
+| chi4 / mffu_e1 | FastEval50K_MFFU v3 | Evaluation | `64aac0e38b115e1216d6d12c434cfcafecd69c13d01e20e425596183cd04ea38` |
+| chi4 / mffu_f1 | FastFunded50K_MFFU v3 | Preset 21 | `8df0641a48c8bf18d94925cc79533b122af7b2eef608119a9e40cc5302798a4b` |
 
 All four builds include the Dec 21 NinjaTrader 8.1.9.3 primary-series fix. Exposure checks use `Positions[0]` and `PositionsAccount[0]` even when `BarsInProgress` selects a secondary series where `PositionAccount` can report a different position. Both MFFU builds retain the Dec 20 multi-fill hardening.
 

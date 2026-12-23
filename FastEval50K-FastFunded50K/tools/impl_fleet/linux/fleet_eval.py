@@ -32,10 +32,10 @@ FEEDS = {
 }
 # Inactive builds have no alias.env. Pin them independently of the host's reply.
 SOURCES = {
-    "FastEval50K": ("v49", "17b165dabccc97d5ef857a4f9268e65d22ed6a7b563b57fcc91469c0e0b33a54"),
-    "FastFunded50K": ("v10", "ecc5af459d41e375535892d09768bad1772f0b726084349f45a28f26892d1586"),
-    "FastEval50K_MFFU": ("v3", "18d9d7376e2385d2b4af83d0b733cac104deba2a81d7becf0a6194f8b51b45cf"),
-    "FastFunded50K_MFFU": ("v3", "0bd0869c2d35a452486a49005f98008aa12d17d30c1c031d7e51c663dc2c4cc7"),
+    "FastEval50K": ("v49", "19f303254050d648421d947725f1afb75aa24c0152e5c4f69fdf7fc02cd1e557"),
+    "FastFunded50K": ("v10", "36717c41b2e26fbca647dfa76a8cf75c90bac2580b44ddfb85bfff57b56896a8"),
+    "FastEval50K_MFFU": ("v3", "64aac0e38b115e1216d6d12c434cfcafecd69c13d01e20e425596183cd04ea38"),
+    "FastFunded50K_MFFU": ("v3", "8df0641a48c8bf18d94925cc79533b122af7b2eef608119a9e40cc5302798a4b"),
 }
 HASH = r"[a-f0-9]{64}"
 GUID = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"

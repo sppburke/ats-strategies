@@ -34,7 +34,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $given = $PSBoundParameters
 $inv = [cultureinfo]::InvariantCulture
-$fundedSha = 'ecc5af459d41e375535892d09768bad1772f0b726084349f45a28f26892d1586'
+$fundedSha = '36717c41b2e26fbca647dfa76a8cf75c90bac2580b44ddfb85bfff57b56896a8'
 $guid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
 
 $secrets = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)

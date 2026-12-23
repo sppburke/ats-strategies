@@ -2,14 +2,14 @@
 
 **For MFFU Rapid EOD $50K Sim-Funded only.** Use MNQ one-minute bars. The strategy cannot identify the account program from a NinjaTrader account name.
 
-`impl_mffu_funded_v1/FastFunded50K_MFFU.cs` SHA-256  
-`0bd0869c2d35a452486a49005f98008aa12d17d30c1c031d7e51c663dc2c4cc7`
+`impl_mffu_funded_v1/FastFunded50K_MFFU.cs` SHA-256
+`8df0641a48c8bf18d94925cc79533b122af7b2eef608119a9e40cc5302798a4b`
 
 The directory keeps its v1 name so existing scripts still work. The last v1 source was `174a85bdb4ca1baaf0d39c509c19355ac7973f1b94b31273bf7811ab2c84a979`.
 
 ## 2026-12-23 · v3 live account evidence and missing bars
 
-- **SPD-072.** The 26 account reads retry up to three times in 5 ms waits, starting each retry within a 15 ms monotonic budget. A late acquisition keeps the lock. Entry, cancellation and FPX paths recheck their dispatch windows after waits. Ledger acquisition and the emergency HOLD attempt stay zero-wait. An exhausted evidence read produces one `EvidenceContention` HOLD, including at startup. The optional drill order scan still skips a busy collection.
+- **SPD-072.** The 26 account reads retry up to three times in 5 ms waits, starting each retry within a 15 ms monotonic budget. A late acquisition keeps the lock. Entry, cancellation and FPX paths recheck their dispatch windows after waits. If a final read waits, cancellation and FPX checks refresh the quote, bracket protection and account evidence once. A second wait defers dispatch to the next tick. Ledger acquisition and the emergency HOLD attempt stay zero-wait. An exhausted evidence read produces one `EvidenceContention` HOLD, including at startup. The optional drill order scan still skips a busy collection.
 - **SPD-074.** A single structured `signal_blocked` observation reports the first missing VORB minute per session and each affected VBreak2 bucket close in Chicago time. Minute zero denotes an invalid VBreak2 session start. The wire format requires a side, so `LONG` is a placeholder for these directionless events. Current-session gaps found during historical preload publish at live startup. A failed telemetry write cannot trigger a HOLD.
 - The strategy name, sizing, stops, targets, account record format 9 and Fleet protocol are unchanged.
 

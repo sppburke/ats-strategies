@@ -239,6 +239,39 @@ sealed partial class DispatchTests
         return last;
     }
 
+    // Arm the last WorkerClear from the clean FPX's final cash read. Change the quote
+    // only once TryRead has missed the monitor, while the owner still holds it.
+    static void DispatchProtection(int last, bool touch, int waits = 1)
+    {
+        var d = Position1(); // short, so one tick below the stop is still safe
+        int reads = 0, updates = 0, initial = d.Get<int>("tryReadWaits");
+        Thread owner = null;
+        d.Account.OnRead = () =>
+        {
+            if (++reads < last || reads >= last + waits) return;
+            owner?.Join();
+            int before = d.Get<int>("tryReadWaits");
+            owner = Own(d.Gate("holdLock"), 0, () =>
+            {
+                if (!SpinWait.SpinUntil(() => d.Get<int>("tryReadWaits") != before, 1000)) return;
+                d.Market = touch ? d.stopLeg.StopPrice : d.stopLeg.StopPrice - d.TickSize;
+                ++updates;
+            });
+        };
+        try { d.Deadline(); }
+        finally { owner?.Join(); }
+        Check(updates == waits && d.Get<int>("tryReadWaits") == initial + waits &&
+              !d.Held && !d.Get<bool>("evidenceGap"), "expected successful final monitor retries");
+        Check(d.Exits == (touch || waits == 2 ? 0 : 1), "unexpected FPX after final wait: " + d.Exits);
+        if (touch) Check(d.Get<string>("lastCoverage").Contains("unsafe or closing"), "stop touch missed");
+        if (waits == 2)
+        {
+            d.Account.OnRead = null;
+            d.Tick();
+            Check(d.Exits == 1 && !d.Held, "clean tick after two waits must dispatch once");
+        }
+    }
+
     // No imposed monitor holds. Start the real cash publisher and fill callback together,
     // then require a protected open position, scheduled FPX and a committed settlement.
     static void NaturalRace(int side)
@@ -341,10 +374,22 @@ sealed partial class DispatchTests
                         DispatchWindow(action, last, ms: 40);
                         Release();
                     }
+                    if (action == "FPX")
+                    {
+                        current = "stop touched during final wait";
+                        DispatchProtection(last, true);
+                        Release();
+                        current = "one tick inside stop during final wait";
+                        DispatchProtection(last, false);
+                        Release();
+                        current = "both final passes waited";
+                        DispatchProtection(last, false, 2);
+                        Release();
+                    }
                 }
                 current = "120 ms BusyChecks";
                 BusyChecks();
-                Console.WriteLine("PASS {0} {1} forced holds, startup, attribution, 3 dispatch deadlines, BusyChecks", label, cases);
+                Console.WriteLine("PASS {0} {1} forced holds, startup, attribution, 3 dispatch deadlines, 3 FPX protection cases, BusyChecks", label, cases);
             }
             const int races = 100;
             for (int i = 0; i < races; ++i)

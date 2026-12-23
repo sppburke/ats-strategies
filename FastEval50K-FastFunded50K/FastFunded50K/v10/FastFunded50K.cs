@@ -227,13 +227,17 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
         // A retry can outlast the clock sample preceding it, even when the lock was acquired.
         [ThreadStatic] private static long readWaits;
 
-        private static bool TryRead(object gate, int wait)
+        // Final dispatch also needs to detect retries by this strategy's other callbacks.
+        private int tryReadWaits;
+
+        private bool TryRead(object gate, int wait)
         {
             if (System.Threading.Monitor.TryEnter(gate, wait)) return true;
             if (wait != 0) return false;
             long start = Stopwatch.GetTimestamp();
             long budget = (long)(0.015 * Stopwatch.Frequency);
             ++readWaits;
+            System.Threading.Interlocked.Increment(ref tryReadWaits);
             for (int retry = 0; retry < 3 && Stopwatch.GetTimestamp() - start < budget; ++retry)
                 if (System.Threading.Monitor.TryEnter(gate, 5)) return true;
             return false;
@@ -1496,15 +1500,24 @@ namespace NinjaTrader.NinjaScript.Strategies.FastFunded
                     !InspectClosing(remaining, out _, out _, true, pass == 0) ||
                     !Connected() || !OrdinaryCashSafe(true)) return false;
             }
-            // A late cash or service query can itself expose a fill or touch.
-            if (remaining > 0 && closes.Exists(c => c.Bracket && !c.Settled) &&
-                !ProtectionSafe(remaining)) return false;
-            return Connected() && OrdinaryCashSafe(true) && ExposureAgrees(true) &&
-                InspectClosing(remaining, out _, out _, true, false) &&
-                remaining == filledQty - exitQty && (!closeHint || partialCash) && !drillInvalidEvent &&
-                minimumClosed <= exitQty && provisionalClosed == 0 &&
-                !watchAgain && OrdinaryAuthority() && WorkerClear(dispatchSequence) &&
-                !PlatformWindow(at = ChicagoNow());
+            // Even a successful retry can leave the quote stale. Refresh all evidence
+            // once, then defer dispatch to the next tick if the second pass also waited.
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                int waitsBefore = System.Threading.Volatile.Read(ref tryReadWaits);
+                double finalQuote = pSide > 0 ? GetCurrentBid() : GetCurrentAsk();
+                if (!Finite(finalQuote) || finalQuote <= 0 ||
+                    (remaining > 0 && (!cancel || closes.Exists(c => c.Bracket && !c.Settled)) &&
+                     !ProtectionSafe(remaining, false, finalQuote))) return false;
+                if (!(Connected() && OrdinaryCashSafe(true) && ExposureAgrees(true) &&
+                      InspectClosing(remaining, out _, out _, true, false) &&
+                      remaining == filledQty - exitQty && (!closeHint || partialCash) && !drillInvalidEvent &&
+                      minimumClosed <= exitQty && provisionalClosed == 0 &&
+                      !watchAgain && OrdinaryAuthority() && WorkerClear(dispatchSequence) &&
+                      !PlatformWindow(at = ChicagoNow()))) return false;
+                if (System.Threading.Volatile.Read(ref tryReadWaits) == waitsBefore) return true;
+            }
+            return false;
         }
 
         private bool FinalEvidence() => ReadFinalEvidence(null);

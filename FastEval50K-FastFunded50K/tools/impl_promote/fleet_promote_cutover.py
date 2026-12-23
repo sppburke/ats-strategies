@@ -21,7 +21,7 @@ import tempfile
 sys.dont_write_bytecode = True  # never leave a cache beside the Fleet code
 
 BOT, BUILD = "FastFunded50K", "v10"
-SOURCE_SHA256 = "ecc5af459d41e375535892d09768bad1772f0b726084349f45a28f26892d1586"
+SOURCE_SHA256 = "36717c41b2e26fbca647dfa76a8cf75c90bac2580b44ddfb85bfff57b56896a8"
 ABANDON_ROOM = 300  # fixed in the Windows profile too, both sides hash it
 FIRMS = ("lucid", "boxcar", "fundednext")  # MFFU uses different bots
 SIZING = {"verified": ("40", "1.00", "0.50"), "observe": ("1", "-1", "-1")}

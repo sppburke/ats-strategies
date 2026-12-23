@@ -48,43 +48,79 @@ elif [[ -x "$HOME/.local/lib/ats_telemetry/log_pull.sh" ]]; then
     ATS_TELEMETRY_DIR="$STATE_DIR" bash "$HOME/.local/lib/ats_telemetry/log_pull.sh" >/dev/null 2>&1 || true
 fi
 
-# 2. Gather fresh local masked telemetry, 1-for-1 drift audit, and performance evidence (strictly offline & sanitized)
+# 2. Gather fresh local structured telemetry and 1-for-1 drift evidence (never forwarding raw logs or balances)
 SNAP_SUMMARY=$(python3 - "$STATE_DIR" <<'PY'
-import json, sys
+import json, re, sys
 from pathlib import Path
 
 state = Path(sys.argv[1])
 out = []
 
+# Redact any accidental cash/account-balance figures in text summaries.
+BAL_RE = re.compile(r"\b(?:confirmed cash|cash expected|cash observed|cash confirmed|cash)\s+\$?-?\d[\d,]*\.\d{2}\b", re.I)
+
+def scrub_text(text: str) -> str:
+    return BAL_RE.sub("cash [REDACTED]", text)
+
 reports = sorted((state / "reports").glob("*.md"))
 if reports:
     out.append(f"### Latest Telemetry & Strategy Performance Report ({reports[-1].name})")
-    out.append(reports[-1].read_text(errors="ignore")[:5000])
+    out.append(scrub_text(reports[-1].read_text(errors="ignore")[:5000]))
 
 drift = state / "drift_latest.json"
 if drift.exists():
-    out.append("### Latest 1-for-1 Live Fills vs Backtest Model Drift Audit (drift_latest.json)")
-    out.append(drift.read_text(errors="ignore")[:6000])
+    try:
+        doc = json.loads(drift.read_text(errors="ignore"))
+        safe_sessions = []
+        for s in doc.get("sessions", []):
+            safe_s = {k: v for k, v in s.items() if k != "start"}
+            safe_sessions.append(safe_s)
+        safe_doc = {
+            "scope": doc.get("scope"),
+            "bars": doc.get("bars"),
+            "problem": doc.get("problem"),
+            "summary": doc.get("summary"),
+            "sessions": safe_sessions,
+        }
+        out.append("### Latest 1-for-1 Live Fills vs Backtest Model Drift Audit (structured, balance-free)")
+        out.append(json.dumps(safe_doc, indent=2)[:6000])
+    except Exception:
+        pass
+
+# Extract strictly whitelisted structured TELEMETRY_V1 execution/timing/block/safety records only (zero raw log lines).
+ALLOW_KEYS = {
+    "trade_complete": ("ts", "bot", "build", "tradingDate", "slot", "side", "qtyRequested", "qtyFilled", "fillCount",
+                       "entrySpanMs", "entrySlipTicks", "exitReason", "exitSlipTicks", "mfeTicks", "maeTicks",
+                       "actualFeeUSD", "modeledFeeUSD", "driftUSD", "holdSeconds", "yardstick", "stopTicks", "targetTicks"),
+    "signal_blocked": ("ts", "bot", "build", "tradingDate", "slot", "side", "reason", "cappedQty", "barMinute"),
+    "safety_event": ("ts", "bot", "build", "tradingDate", "kind", "detail"),
+}
+TIMING_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(?:waiting:\s+)?((?:dispatch|exit)\s+timing\s+ms\s+.+)$")
 
 snaps = sorted((state / "snapshots").glob("*.log"))
 for s in snaps:
-    lines = s.read_text(errors="ignore").splitlines()
-    interesting = [
-        ln for ln in lines
-        if any(k in ln for k in (
-            "submitting ", "entry return ", "dispatch timing", "Submitted ",
-            "Filled ", "PartFilled ", "TELEMETRY_V1 ", "stop coverage", "HOLD",
-            "TRADE COMPLETE", "SESSION", "yardstick"
-        ))
-    ][-50:]
-    if interesting:
-        out.append(f"### Masked Execution Events ({s.name}, last {len(interesting)} lines)")
-        out.append("\n".join(interesting))
+    structured = []
+    for ln in s.read_text(errors="ignore").splitlines():
+        if "TELEMETRY_V1 " in ln:
+            try:
+                payload = json.loads(ln.split("TELEMETRY_V1 ", 1)[1])
+                ev = payload.get("event")
+                if ev in ALLOW_KEYS:
+                    structured.append(json.dumps({"event": ev, **{k: payload.get(k) for k in ALLOW_KEYS[ev] if k in payload}}))
+            except Exception:
+                continue
+        else:
+            m = TIMING_RE.match(ln)
+            if m:
+                structured.append(f"{m.group(1)} {m.group(2)}")
+    if structured:
+        out.append(f"### Structured Execution & Timing Telemetry ({s.name}, last {min(len(structured), 40)} records)")
+        out.append("\n".join(structured[-40:]))
 
 prev = state / "forensic" / "latest_recommendations.json"
 if prev.exists():
     out.append("### Previous Forensic Backlog (latest_recommendations.json)")
-    out.append(prev.read_text(errors="ignore")[:4000])
+    out.append(scrub_text(prev.read_text(errors="ignore")[:4000]))
 
 print("\n\n".join(out))
 PY

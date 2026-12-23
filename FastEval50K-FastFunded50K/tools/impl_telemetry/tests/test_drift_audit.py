@@ -11,7 +11,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from unittest.mock import patch
@@ -2197,7 +2197,84 @@ class Spd074And075Tests(unittest.TestCase):
         self.assertEqual(ev.why_missed("2026-12-28", who, {"slot": "VORB", "side": -1, "decided": 960}), "BarGap")
         self.assertEqual(ev.why_missed("2026-12-28", who, {"slot": "VBreak2", "side": -1, "decided": 1110}), "BarGap")
         self.assertIsNone(ev.why_missed("2026-12-28", who, {"slot": "VBreak2", "side": -1, "decided": 1140}))
+        # Session-wide invalid VBreak2 start (barMinute=0) explains any VBreak2 bucket on that session.
         self.assertEqual(ev.why_missed("2026-12-29", who, {"slot": "VBreak2", "side": 1, "decided": 1140}), "BarGap")
+
+        # Fallback without barMinute: stored UTC timestamp (17:35 UTC = 11:35 CT) converts to CT and normalizes to 11:30 bucket (690).
+        ev.blocked[("2026-12-30", *who)] = [
+            (datetime(2026, 12, 30, 17, 35, 0, tzinfo=timezone.utc),
+             {"reason": "BarGap", "slot": "VBreak2", "side": "LONG", "cappedQty": 0, "barMinute": None}),
+            (datetime(2026, 12, 30, 14, 40, 0, tzinfo=timezone.utc),
+             {"reason": "BarGap", "slot": "VORB", "side": "LONG", "cappedQty": 0, "barMinute": None}),
+        ]
+        self.assertEqual(ev.why_missed("2026-12-30", who, {"slot": "VBreak2", "side": -1, "decided": 1110}), "BarGap")
+        self.assertIsNone(ev.why_missed("2026-12-30", who, {"slot": "VBreak2", "side": -1, "decided": 1140}))
+        self.assertEqual(ev.why_missed("2026-12-30", who, {"slot": "VORB", "side": -1, "decided": 960}), "BarGap")
+
+    def test_spd075_future_expired_settings_and_pending_live_log_exclusion(self):
+        # Finding 4: future startups & expired runs must NEVER satisfy settings_provenance; minute-0 init must not taint conditional flag.
+        ev = drift_audit.Evidence.__new__(drift_audit.Evidence)
+        who = ("lucid_e1", "FastEval50K")
+        ev.runs = {who: [
+            {"from": datetime(2026, 12, 22, 8, 0, 0, tzinfo=schema.CT),
+             "until": datetime(2026, 12, 22, 10, 0, 0, tzinfo=schema.CT),
+             "settings": {"MaxMicros": 10}},
+            {"from": datetime(2026, 12, 22, 11, 0, 0, tzinfo=schema.CT),
+             "until": None,
+             "settings": {"MaxMicros": 40}},
+        ]}
+        # At 07:30 CT (before first startup): must NOT borrow future runs[0]!
+        cfg_pre, _, logged_pre = ev.settings_provenance(who, datetime(2026, 12, 22, 7, 30, 0, tzinfo=schema.CT))
+        self.assertFalse(logged_pre)
+        self.assertEqual(cfg_pre["MaxMicros"], drift_audit.PRESETS["FastEval50K"]["MaxMicros"])
+        # At 10:30 CT (between expired run and next run): must NOT borrow expired run!
+        cfg_gap, _, logged_gap = ev.settings_provenance(who, datetime(2026, 12, 22, 10, 30, 0, tzinfo=schema.CT))
+        self.assertFalse(logged_gap)
+        self.assertEqual(cfg_gap["MaxMicros"], drift_audit.PRESETS["FastEval50K"]["MaxMicros"])
+        # At 11:30 CT (inside active run): logged=True, MaxMicros=40!
+        cfg_act, _, logged_act = ev.settings_provenance(who, datetime(2026, 12, 22, 11, 30, 0, tzinfo=schema.CT))
+        self.assertTrue(logged_act)
+        self.assertEqual(cfg_act["MaxMicros"], 40)
+
+        # Finding 5: PENDING_LIVE_LOG session (incomplete log with 0 recorded trades) & PENDING_BAR_FLUSH must be non-comparable and counted in excluded.
+        class PendingTwin:
+            index = {date(2026, 12, 22): 0}
+            yard = [529.75]
+            def coverage(self, session, trades, yards):
+                return "COMPLETE"
+            def short(self, session):
+                return False
+            def replay(self, session, cfg_fn, x, floor, live=None):
+                cfg_fn(0)  # minute-0 setup must NOT taint model_path_conditional
+                cfg_fn(960)
+                return [{
+                    "slot": "VORB", "side": -1, "qty": 5, "stop": 400.0, "target": 500.0,
+                    "decided": 960, "fill": 961, "exitBar": 1095, "flat": 1095,
+                    "signal": 28028.0, "entry": 28028.0, "exit": 28038.0, "reason": "FPX",
+                    "fee": 10.0, "net": -100.0, "room": 1900.0, "live": None,
+                }]
+
+        ev.trades = []
+        ev.yards = {("2026-12-22", *who): [529.75]}
+        ev.eod = {}
+        ev.starts = {who: {"2026-12-22": {"x": 0.0, "floor": -2000.0}}}
+        ev.settled = {who: []}
+        ev.holds = {who: []}
+        ev.blocked = {}
+        ev.safety = {}
+        # Log ends at 09:30 CT, before VORB flat time 11:15 CT -> PENDING_LIVE_LOG!
+        ev.seen = {who: datetime(2026, 12, 22, 9, 30, 0, tzinfo=schema.CT)}
+        res_pending_log = drift_audit.audit_session(ev, PendingTwin(), "2026-12-22", "lucid", "lucid_e1", "FastEval50K")
+        self.assertEqual(res_pending_log["trades"][0]["status"], "PENDING_LIVE_LOG")
+        self.assertFalse(res_pending_log["model_path_comparable"])
+        self.assertFalse(res_pending_log["model_path_conditional"])  # minute-0 did NOT taint 09:00 verified run!
+        # Missing bars (twin=None) -> PENDING_BAR_FLUSH -> model_path_comparable=False and counted in excluded!
+        res_pending_bars = drift_audit.audit_session(ev, None, "2026-12-22", "lucid", "lucid_e1", "FastEval50K")
+        self.assertFalse(res_pending_bars["model_path_comparable"])
+        summ = drift_audit.summarize([res_pending_log, res_pending_bars])
+        self.assertEqual(summ["model_path_comparable_sessions"], 0)
+        self.assertEqual(summ["model_path_excluded_sessions"], 2)
+        self.assertEqual(summ["model_path_conditional_sessions"], 0)
 
     def test_spd075_sequential_model_path_provenance_zero_net_and_legacy_doc(self):
         # 1. Exact sequential accounting & funded vs eval threshold + zero actual net preserved.
@@ -2304,6 +2381,7 @@ class Spd074And075Tests(unittest.TestCase):
         self.assertEqual(sel["summary"]["model_path_comparable_sessions"], 0)
         self.assertTrue(drift_audit.section(sel))
 
+    @unittest.skipUnless(HAS_MODEL, "backtest model not present")
     def test_e2e_v49_pipeline(self):
         import sqlite3
         import ingest
@@ -2318,159 +2396,172 @@ class Spd074And075Tests(unittest.TestCase):
             if str(fleet_root / "tests") in sys.path:
                 sys.path.remove(str(fleet_root / "tests"))
 
+        # Post-cutoff trading date (2026-12-29) matching SCRIPTS/twin():
+        # Model takes VORB SHORT 5 (09:01 -> 11:15 FPX, +$270) then VBreak2 LONG 5 (11:31 -> 13:10 StopLoss, -$452.50).
+        # Live takes the settled VORB SHORT 5 (+$275 actual net) and records a VBreak2 BarGap at 11:30 CT (barMinute=690).
         cfg = fleet_fixture.profile("lucid_e1")
         cfg.update(build="v49", maxMicros=5, turn=1.0, cash=0.5)
         req = fleet_fixture.request(cfg, trade=True)
+        req_29 = json.loads(
+            json.dumps(req)
+            .replace("2026-12-21", "2026-12-29")
+            .replace("09:05:", "11:15:")
+            .replace("T15:05:", "T17:15:")
+            .replace("T21:05:", "T21:05:")
+        )
+        base_log = req_29["log"]
 
         def tel(ts_prefix, payload):
-            # Exact TelLogLine() wire format produced by FastEval50K v49 ("waiting: TELEMETRY_V1 {...}").
             return f"{ts_prefix} waiting: TELEMETRY_V1 " + json.dumps(payload, separators=(",", ":")) + "\n"
 
         v49_tel_lines = [
-            tel("2026-12-21 11:20:00.000", {
-                "v": 1, "event": "trade_complete", "ts": "2026-12-21T11:15:02.100-06:00",
-                "bot": "FastEval50K", "build": "v49", "tradingDate": "2026-12-21",
+            tel("2026-12-29 11:15:00.800", {
+                "v": 1, "event": "trade_complete", "ts": "2026-12-29T11:15:00.800-06:00",
+                "bot": "FastEval50K", "build": "v49", "tradingDate": "2026-12-29",
                 "slot": "VORB", "side": "SHORT", "entrySignal": "FPS1",
                 "qtyRequested": 5, "qtyFilled": 5, "fillCount": 1, "entrySpanMs": 12,
-                "signalPrice": 27729.0, "avgEntryPrice": 27729.8, "entrySlipTicks": 2.8,
-                "exitReason": "FPX", "expectedExitPrice": 27645.75, "avgExitPrice": 27645.75,
-                "exitSlipTicks": 0.2, "mfeTicks": 350.0, "maeTicks": 20.0,
-                "grossUSD": 840.0, "actualFeeUSD": 5.0, "modeledFeeUSD": 10.0,
-                "netActualUSD": 835.0, "netModeledUSD": 842.5, "driftUSD": -7.5,
-                "holdSeconds": 8040.0, "yardstick": 529.75, "roomBefore": 1799.0,
-                "stopTicks": 400.0, "targetTicks": 1200.0,
+                "signalPrice": 28028.0, "avgEntryPrice": 28028.0, "entrySlipTicks": 0.0,
+                "exitReason": "FPX", "expectedExitPrice": 28000.0, "avgExitPrice": 28000.0,
+                "exitSlipTicks": 0.0, "mfeTicks": 120.0, "maeTicks": 10.0,
+                "grossUSD": 280.0, "actualFeeUSD": 5.0, "modeledFeeUSD": 10.0,
+                "netActualUSD": 275.0, "netModeledUSD": 270.0, "driftUSD": 5.0,
+                "holdSeconds": 8040.0, "yardstick": 555.625, "roomBefore": 2000.0,
+                "stopTicks": 400.0, "targetTicks": 500.0,
             }),
-            tel("2026-12-21 11:30:01.000", {
-                "v": 1, "event": "signal_blocked", "ts": "2026-12-21T11:30:01.000-06:00",
-                "bot": "FastEval50K", "build": "v49", "tradingDate": "2026-12-21",
+            tel("2026-12-29 11:30:01.000", {
+                "v": 1, "event": "signal_blocked", "ts": "2026-12-29T11:30:01.000-06:00",
+                "bot": "FastEval50K", "build": "v49", "tradingDate": "2026-12-29",
                 "slot": "VBreak2", "side": "LONG", "reason": "BarGap",
-                "signalPrice": None, "yardstick": 529.75, "room": 1799.0, "dayPnl": 0.0,
+                "signalPrice": None, "yardstick": 555.625, "room": 2270.0, "dayPnl": 270.0,
                 "intendedQty": None, "cappedQty": 0, "barMinute": 690,
             }),
-            tel("2026-12-21 12:00:01.000", {
-                "v": 1, "event": "signal_blocked", "ts": "2026-12-21T12:00:01.000-06:00",
-                "bot": "FastEval50K", "build": "v49", "tradingDate": "2026-12-21",
+            # Duplicate same-bucket BarGap (e.g. after mid-session restart) must dedup in report.blocked_attribution.
+            tel("2026-12-29 11:35:01.000", {
+                "v": 1, "event": "signal_blocked", "ts": "2026-12-29T11:35:01.000-06:00",
+                "bot": "FastEval50K", "build": "v49", "tradingDate": "2026-12-29",
                 "slot": "VBreak2", "side": "LONG", "reason": "BarGap",
-                "signalPrice": None, "yardstick": 529.75, "room": 1799.0, "dayPnl": 0.0,
-                "intendedQty": None, "cappedQty": 0, "barMinute": 720,
+                "signalPrice": None, "yardstick": 555.625, "room": 2270.0, "dayPnl": 270.0,
+                "intendedQty": None, "cappedQty": 0, "barMinute": 690,
             }),
-            tel("2026-12-21 12:30:05.000", {
-                "v": 1, "event": "safety_event", "ts": "2026-12-21T12:30:05.000-06:00",
-                "bot": "FastEval50K", "build": "v49", "tradingDate": "2026-12-21",
+            tel("2026-12-29 15:05:00.000", {
+                "v": 1, "event": "safety_event", "ts": "2026-12-29T15:05:00.000-06:00",
+                "bot": "FastEval50K", "build": "v49", "tradingDate": "2026-12-29",
                 "kind": "HOLD", "detail": "EvidenceContention",
             }),
         ]
-        shared_log = req["log"] + "".join(v49_tel_lines)
+        # Replace synthetic fixture's 225.50 yardstick with scripted market's 555.625 so real Twin yardstick matches!
+        shared_log = base_log.replace("yardstick 225.50", "yardstick 555.625") + "".join(v49_tel_lines)
 
         # 1. Feed the exact shared v49 log into Fleet's unmodified fleet_replay.py.
         replay = subprocess.run(
             [sys.executable, "-I", "-B", "-W", "error", str(fleet_root / "windows/fleet_replay.py")],
-            input=json.dumps(dict(req, log=shared_log), allow_nan=False),
+            input=json.dumps({**req_29, "log": shared_log}, allow_nan=False),
             text=True, capture_output=True,
         )
         self.assertEqual(replay.returncode, 0, replay.stderr)
         self.assertEqual(replay.stderr, "")
-        replay_out = json.loads(replay.stdout)
-        self.assertEqual(replay_out["issues"], [])
+        self.assertEqual(json.loads(replay.stdout)["issues"], [])
 
-        # 2. Migrate pre-v49 warehouse_2026-12-22.sql, ingest the EXACT same v49 log + 2 ops probes.
+        # 2. Migrate pre-v49 warehouse_2026-12-22.sql, ingest the EXACT same v49 log + 2 chi1 ops probes.
         with tempfile.TemporaryDirectory() as tmp:
             tdir = Path(tmp)
-            db_path = tdir / "telemetry.db"
-            log_path = tdir / "v49_lucid_e1.log"
+            state_dir = tdir / "state"
+            snaps_dir = state_dir / "snapshots"
+            snaps_dir.mkdir(parents=True)
+            db_path = state_dir / "telemetry.db"
+            # Place the exact shared log in snapshots/ + pull_map.tsv matching production telemetry_sync layout.
+            (state_dir / "pull_map.tsv").write_text("chi1\tlucid\tlucid_e1\tFastEval50K\n", encoding="utf-8")
+            log_path = snaps_dir / "lucid_e1_FastEval50K.log"
             log_path.write_text(shared_log, encoding="utf-8")
-            with closing(sqlite3.connect(db_path)) as db:
-                db.row_factory = sqlite3.Row
-                db.executescript((ROOT / "tests/warehouse_2026-12-22.sql").read_text(encoding="utf-8"))
-                db.execute("INSERT INTO export_cursor VALUES(1,0,0)")
-                db.commit()
-                store.initialize(db)
-                res = dict(files=0, inserted=0, duplicates=0, ignored=0, rejected=0, unchanged=0, errors=0)
-                ingest.ingest_file(
-                    db, log_path, "strategy",
-                    dict(firm="lucid", alias="lucid_e1", bot="FastEval50K", build="v49", tradingDate="2026-12-21"),
-                    res,
-                )
-                self.assertEqual(res["rejected"], 0, res)
-                self.assertGreaterEqual(res["inserted"], 4)
-                ops_samples = [
-                    {
-                        "ts": "2026-12-21T08:05:00-06:00",
-                        "cpuPct": 12.0, "memAvailMB": 4096,
-                        "ntRunning": True, "ntPid": 2476, "ntPriorityClass": "High",
-                        "ntStartTimeUtc": "2026-12-21T13:00:00.0000000Z", "logicalProcessorCount": 4,
-                        "ntMemMB": 900, "ntThreads": 42, "diskFreeGB": 40.0,
-                        "cmeRttMs": 2.1, "vpsRttMs": 14.0, "pendingReboot": False, "uptimeHours": 20.0,
-                    },
-                    {
-                        "ts": "2026-12-21T10:05:00-06:00",
-                        "cpuPct": 15.0, "memAvailMB": 4000,
-                        "ntRunning": True, "ntPid": 3100, "ntPriorityClass": "High",
-                        "ntStartTimeUtc": "2026-12-21T15:50:00.0000000Z", "logicalProcessorCount": 4,
-                        "ntMemMB": 920, "ntThreads": 44, "diskFreeGB": 40.0,
-                        "cmeRttMs": 2.2, "vpsRttMs": 14.5, "pendingReboot": False, "uptimeHours": 22.0,
-                    },
-                ]
-                for idx, s in enumerate(ops_samples):
-                    ops_p = tdir / f"ops_{idx}.json"
-                    ops_p.write_text(json.dumps(s), encoding="utf-8")
+            bars_path = tdir / "bars.parquet"
+            bars_path.touch()
+
+            with patch.dict(os.environ, {"ATS_TELEMETRY_DIR": str(state_dir), "NUMBA_CACHE_DIR": str(CACHE)}, clear=False):
+                with closing(sqlite3.connect(db_path)) as db:
+                    db.row_factory = sqlite3.Row
+                    db.executescript((ROOT / "tests/warehouse_2026-12-22.sql").read_text(encoding="utf-8"))
+                    db.execute("INSERT INTO export_cursor VALUES(1,0,0)")
+                    db.commit()
+                    store.initialize(db)
+                    res = dict(files=0, inserted=0, duplicates=0, ignored=0, rejected=0, unchanged=0, errors=0)
                     ingest.ingest_file(
-                        db, ops_p, "ops",
-                        dict(firm=None, alias="chi1", bot=None, build=None, tradingDate=None),
+                        db, log_path, "strategy",
+                        dict(firm="lucid", alias="lucid_e1", bot="FastEval50K", build="v49", tradingDate="2026-12-29"),
                         res,
                     )
-                self.assertEqual(res["rejected"], 0, res)
-                db.commit()
+                    self.assertEqual(res["rejected"], 0, res)
+                    ops_samples = [
+                        {
+                            "ts": "2026-12-29T08:05:00-06:00", "ntPid": 2476,
+                            "ntPriorityClass": "High", "ntStartTimeUtc": "2026-12-29T13:00:00.0000000Z",
+                            "logicalProcessorCount": 4, "ntWorkingSetMB": 900, "diskFreeGB": 40.0,
+                        },
+                        {
+                            "ts": "2026-12-29T10:05:00-06:00", "ntPid": 3100,
+                            "ntPriorityClass": "High", "ntStartTimeUtc": "2026-12-29T15:50:00.0000000Z",
+                            "logicalProcessorCount": 4, "ntWorkingSetMB": 920, "diskFreeGB": 40.0,
+                        },
+                    ]
+                    for idx, s in enumerate(ops_samples):
+                        ops_p = tdir / f"ops_{idx}.json"
+                        ops_p.write_text(json.dumps(s), encoding="utf-8")
+                        ingest.ingest_file(
+                            db, ops_p, "ops",
+                            dict(firm=None, alias="chi1", bot=None, build=None, tradingDate=None),
+                            res,
+                        )
+                    self.assertEqual(res["rejected"], 0, res)
+                    db.commit()
 
-                # 3. Verify report.scorecard surfaces restart count, priority, CPUs, and recommendation.
-                card = report.scorecard(db, days="all", end=date(2026, 12, 21))
-                self.assertEqual(card["ops"]["nt_restarts"], 1)
-                self.assertEqual(card["ops"]["logical_processors"], [4])
-                self.assertEqual(card["ops"]["nt_priority_classes"], {"High": 2})
-                rec_codes = [r["flag"] for r in card["recommendations"]]
-                self.assertIn("NT_PROCESS_RESTART", rec_codes)
+                # 3. Run REAL drift_audit.audit() via Evidence.load() and real Twin() on the migrated DB!
+                model = twin()
+                with (
+                    closing(store.connect(readonly=True)) as ro_db,
+                    patch.object(drift_audit, "Twin", lambda frame: model),
+                    patch.object(pd, "read_parquet", lambda *_, **__: market()),
+                ):
+                    audit_doc = drift_audit.audit(ro_db, bars=bars_path, through=date(2026, 12, 29), days="all")
+                    self.assertEqual(len(audit_doc["sessions"]), 1)
+                    sess = audit_doc["sessions"][0]
+                    self.assertEqual(sess["bar_status"], "COMPLETE")
+                    self.assertTrue(sess["twin_audited"])
+                    self.assertTrue(sess["model_path_comparable"])
+                    self.assertFalse(sess["model_path_conditional"])
+                    # Real Twin sequential model on 2026-12-29: VORB +270.0 + VBreak2 -452.5 = -182.50.
+                    self.assertAlmostEqual(sess["model_path_net"], -182.5)
+                    self.assertAlmostEqual(sess["live_session_net"], 275.0)
+                    self.assertAlmostEqual(sess["live_minus_model_path"], 457.5)
+                    by_slot = {t["slot"]: t for t in sess["trades"]}
+                    self.assertEqual(by_slot["VORB"]["status"], "MATCHED")
+                    self.assertEqual(by_slot["VORB"]["settlement"], "CONFIRMED")
+                    self.assertEqual(by_slot["VBreak2"]["status"], "MISSED_BLOCKED")
+                    self.assertEqual(by_slot["VBreak2"]["reason"], "BarGap")
+                    # Filtered report.scorecard with real drift_doc + unfiltered ops scorecard.
+                    filt = report.scorecard(
+                        ro_db, days="all", end=date(2026, 12, 29),
+                        firm="lucid", bot="FastEval50K", drift=audit_doc,
+                    )
+                    self.assertEqual(filt["blocked"]["by_reason"].get("BarGap"), 1)
+                    self.assertEqual(filt["drift"]["summary"]["model_path_comparable_sessions"], 1)
+                    self.assertAlmostEqual(filt["drift"]["summary"]["total_model_path_net_usd"], -182.5)
+                    unfilt = report.scorecard(ro_db, days="all", end=date(2026, 12, 29), drift=audit_doc)
+                    self.assertEqual(unfilt["ops"]["nt_restarts"], 1)
+                    self.assertEqual(unfilt["ops"]["logical_processors"], [4])
+                    self.assertEqual(unfilt["ops"]["nt_priority_classes"], {"High": 2})
+                    self.assertIn("NT_PROCESS_RESTART", [r["flag"] for r in unfilt["recommendations"]])
 
-                # 4. Verify bucket-scoped BarGap & EvidenceContention attribution + sequential accounting.
-                rows_blocked = db.execute("SELECT ts, slot, side, reason, capped_qty, bar_minute FROM blocked_signals WHERE alias='lucid_e1'").fetchall()
-                self.assertEqual(sorted(r["bar_minute"] for r in rows_blocked), [690, 720])
-                ev = drift_audit.Evidence.__new__(drift_audit.Evidence)
-                who = ("lucid_e1", "FastEval50K")
-                ev.blocked = {("2026-12-21", *who): [
-                    (datetime.fromisoformat(r["ts"]), {
-                        "slot": r["slot"], "side": r["side"], "reason": r["reason"],
-                        "cappedQty": r["capped_qty"], "barMinute": r["bar_minute"],
-                    }) for r in rows_blocked
-                ]}
-                rows_safety = db.execute("SELECT ts, kind, detail, legacy FROM safety_events WHERE alias='lucid_e1'").fetchall()
-                self.assertTrue(any(r["kind"] == "HOLD" and r["detail"] == "EvidenceContention" for r in rows_safety), rows_safety)
-                ev.safety = {who: [
-                    (datetime.fromisoformat(r["ts"]), r["kind"], bool(r["legacy"]))
-                    for r in rows_safety
-                ]}
-                ev.runs = {who: [{
-                    "from": datetime(2026, 12, 21, 8, 0, 0, tzinfo=schema.CT),
-                    "until": None,
-                    "settings": {"MaxMicros": 5},
-                }]}
-                self.assertEqual(ev.why_missed("2026-12-21", who, {"slot": "VBreak2", "side": -1, "decided": 1110}), "BarGap")
-                self.assertEqual(ev.why_missed("2026-12-21", who, {"slot": "VBreak2", "side": -1, "decided": 1140}), "BarGap")
-                # At 12:30 CT (decided=1170), before the 12:30:05 HOLD -> unattributed (bucket 750 had no BarGap).
-                self.assertIsNone(ev.why_missed("2026-12-21", who, {"slot": "VBreak2", "side": -1, "decided": 1170}))
-                # At 13:00 CT (decided=1200), after the 12:30:05 HOLD (EvidenceContention) -> attributed to HOLD!
-                self.assertEqual(ev.why_missed("2026-12-21", who, {"slot": "VBreak2", "side": -1, "decided": 1200}), "HOLD")
-
-        # 5. Verify outcome-blind calibration crosses 29 -> 30 across mixed v48+/v9+/MFFU v2+ builds.
+        # 4. Use THAT EXACT real audited post-cutoff v49 session as the 30th qualifying calibration trade!
         mix_builds = [
             ("FastEval50K", "v48"), ("FastEval50K", "v49"),
             ("FastFunded50K", "v9"), ("FastFunded50K", "v10"),
             ("FastEval50K_MFFU", "v2"), ("FastEval50K_MFFU", "v3"),
             ("FastFunded50K_MFFU", "v2"), ("FastFunded50K_MFFU", "v3"),
         ]
-        sessions_30 = []
+        sessions_29 = []
         d0 = date(2027, 1, 4)
-        for i in range(30):
+        for i in range(29):
             bot_name, build_name = mix_builds[i % len(mix_builds)]
-            sessions_30.append({
+            sessions_29.append({
                 "alias": f"acct_{i % 4}", "tradingDate": (d0 + timedelta(days=i)).isoformat(),
                 "bot": bot_name,
                 "trades": [{
@@ -2480,8 +2571,8 @@ class Spd074And075Tests(unittest.TestCase):
                     "liveExitReason": "FPX", "liveActualFeeUSD": 4.0,
                 }],
             })
-        # Include an older pre-v48 trade that must be excluded.
-        sessions_29 = sessions_30[:29] + [{
+        # Pre-v48 trade must be excluded.
+        excluded_v47 = {
             "alias": "old_e1", "tradingDate": "2027-03-01", "bot": "FastEval50K",
             "trades": [{
                 "status": "MATCHED", "settlement": "CONFIRMED", "bot": "FastEval50K", "build": "v47",
@@ -2489,9 +2580,9 @@ class Spd074And075Tests(unittest.TestCase):
                 "entryVsNextOpenTicks": 1.0, "exitSlipTicks": 0.5,
                 "liveExitReason": "FPX", "liveActualFeeUSD": 4.0,
             }],
-        }]
-        p29 = drift_audit.build_execution_physics({"sessions": sessions_29}, min_required=30)
-        p30 = drift_audit.build_execution_physics({"sessions": sessions_30}, min_required=30)
+        }
+        p29 = drift_audit.build_execution_physics({"sessions": sessions_29 + [excluded_v47]}, min_required=30)
+        p30 = drift_audit.build_execution_physics({"sessions": sessions_29 + [excluded_v47, sess]}, min_required=30)
         self.assertEqual((p29["v48_distinct_trades"], p29["status"]), (29, "UNCALIBRATED"))
         self.assertEqual((p30["v48_distinct_trades"], p30["status"]), (30, "CALIBRATED"))
 

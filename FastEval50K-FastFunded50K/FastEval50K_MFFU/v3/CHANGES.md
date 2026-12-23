@@ -2,14 +2,14 @@
 
 For the [MFFU Rapid EOD $50K evaluation](https://help.myfundedfutures.com/en/articles/16158363-rapid-eod-50k-a-comprehensive-look) only. The plan has a $3,000 target, $2,000 end-of-day trailing loss limit, four trading days minimum, 30% consistency and a three-mini or 30-micro limit. SafetyFlat remains 15:05 CT, five minutes before the [15:10 CT cutoff](https://help.myfundedfutures.com/en/articles/9735811-futures-instrument-list).
 
-`impl_mffu_eval_v1/FastEval50K_MFFU.cs` SHA-256  
-`18d9d7376e2385d2b4af83d0b733cac104deba2a81d7becf0a6194f8b51b45cf`
+`impl_mffu_eval_v1/FastEval50K_MFFU.cs` SHA-256
+`64aac0e38b115e1216d6d12c434cfcafecd69c13d01e20e425596183cd04ea38`
 
 The directory keeps its v1 name so existing scripts still work. The last v1 source was `050e31461245456ee564d9ba5c0f1554678a4c7c8a8aaaa0a23ee75d03dde15b`.
 
 ## 2026-12-23 · v3 live account evidence and missing bars
 
-- **SPD-072.** The 26 account reads retry up to three times in 5 ms waits, starting each retry within a 15 ms monotonic budget. A late acquisition keeps the lock. Entry, cancellation and FPX paths recheck their dispatch windows after waits. Ledger acquisition and the emergency HOLD attempt stay zero-wait. An exhausted evidence read produces one `EvidenceContention` HOLD, including at startup. The optional drill order scan still skips a busy collection.
+- **SPD-072.** The 26 account reads retry up to three times in 5 ms waits, starting each retry within a 15 ms monotonic budget. A late acquisition keeps the lock. Entry, cancellation and FPX paths recheck their dispatch windows after waits. If a final read waits, cancellation and FPX checks refresh the quote, bracket protection and account evidence once. A second wait defers dispatch to the next tick. Ledger acquisition and the emergency HOLD attempt stay zero-wait. An exhausted evidence read produces one `EvidenceContention` HOLD, including at startup. The optional drill order scan still skips a busy collection.
 - **SPD-074.** A single structured `signal_blocked` observation reports the first missing VORB minute per session and each affected VBreak2 bucket close in Chicago time. Minute zero denotes an invalid VBreak2 session start. The wire format requires a side, so `LONG` is a placeholder for these directionless events. Current-session gaps found during historical preload publish at live startup. A failed telemetry write cannot trigger a HOLD.
 - The strategy name, sizing, stops, targets, account record format 9 and Fleet protocol are unchanged.
 

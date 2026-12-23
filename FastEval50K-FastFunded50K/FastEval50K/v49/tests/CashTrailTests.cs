@@ -18,11 +18,14 @@ sealed partial class DispatchTests
 #else
     const int Most = 40;
 #endif
+    const double TrailStart = 40000;
     const string Uncommitted = "state write failed: recovery changed during final commit";
     readonly List<Order> legs = new List<Order>();
     int opened, closed, way;
 
     static DispatchTests Rates(double debit = .50, double fee = 1) => Start(configure: d => {
+        d.AccountStartBalance = TrailStart;
+        d.Account.Cash = TrailStart;
         d.MaxMicros = Most;
         d.CashOnlyEntryPerMicro = debit;
         d.VerifiedRoundTurn = fee;
@@ -96,7 +99,7 @@ sealed partial class DispatchTests
         Tick();
         Check(!Held && !Log.Any(l => l.Contains("HOLD")), "no HOLD: " + Get<string>("holdReason"));
         Check(!Marked && !Get<bool>("recoveryRequired") && !Get<bool>("entryActive") && Confirmed(cash) == 1 &&
-              Get<string>("status") == "" && Math.Abs(Get<double>("confirmedProfit") - (cash - 50000)) < 1e-6, "committed at " + cash);
+              Get<string>("status") == "" && Math.Abs(Get<double>("confirmedProfit") - (cash - TrailStart)) < 1e-6, "committed at " + cash);
     }
 
     void Refuses(double cash, string why)
@@ -108,29 +111,29 @@ sealed partial class DispatchTests
         Check(Marked && Confirmed(cash) == 0, why + " is never released");
     }
 
-    // The account before the live trade of 22 December 2026: one losing micro from $50,000.00 to $49,799.00.
+    // One losing micro takes the synthetic balance from $40,000.00 to $39,799.00 before the split trade.
     static DispatchTests Before()
     {
         var d = Rates();
         d.Reserve(1, 1, 27800, 9.25);
         d.Part(d.E, 1, 27800);
-        d.Post(49999.50);
+        d.Post(39999.50);
         d.Market = 27700;
         d.Part(d.legs[0], 1, 27700);
-        d.Post(49999, 49799);
-        d.Commits(49799);
+        d.Post(39999, 39799);
+        d.Commits(39799);
         return d;
     }
 
-    // Its fills in either direction, up to the first exit. Short is the live trade and long the same loss.
+    // Replay the split fills through the first exit, also reversing the side to test a loss.
     static DispatchTests Live(int side = -1)
     {
         var d = Before();
         d.Reserve(side, 5, 27730);
         d.Part(d.E, 1, 27730);
-        d.Post(49798.50);
+        d.Post(39798.50);
         d.Part(d.E, 4, 27729.75);
-        d.Post(49796.50);
+        d.Post(39796.50);
         d.Tick();
         Check(d.legs[0].StopPrice == 27730 - side * 100 && d.legs[2].StopPrice == 27729.75 - side * 100, "two bracket prices");
         Check((bool)d.Call("OrdinaryCashSafe", true) && d.Exits == 0, "entry debit posted");
@@ -151,75 +154,75 @@ sealed partial class DispatchTests
 
     static void Golden()
     {
-        var d = Exit(-1, new[] { 49794.50, 50298.50, 50467.00 }, new[] { 50466.50, 50634.00 });
-        Check(d.Get<double>("expectedNetCash") == 50634 && (bool)d.Call("CashPathAgrees"), "all seven balances explained");
-        d.Commits(50634);
-        Check(d.Get<double>("confirmedProfit") == 634, "real profit 634.00");
+        var d = Exit(-1, new[] { 39794.50, 40298.50, 40467.00 }, new[] { 40466.50, 40634.00 });
+        Check(d.Get<double>("expectedNetCash") == 40634 && (bool)d.Call("CashPathAgrees"), "all seven balances explained");
+        d.Commits(40634);
+        Check(d.Get<double>("confirmedProfit") == 634, "cumulative profit 634.00");
         d.Set("yardstick", 100.0);
         d.Reserve(1, 1, 27600, 12, 3);
-        Check(d.Get<double>("preCash") == 50634 && d.Get<int>("cashSteps") == 0, "the next trade starts a new trail");
+        Check(d.Get<double>("preCash") == 40634 && d.Get<int>("cashSteps") == 0, "the next trade starts a new trail");
         d.Part(d.E, 1, 27600);
-        d.Post(50633.50);
+        d.Post(40633.50);
         d.Flatten(27610);
         d.Part(d.X, 1, 27610);
-        d.Post(50633, 50653);
-        d.Commits(50653);
+        d.Post(40633, 40653);
+        d.Commits(40653);
     }
 
     static void Variants()
     {
-        Exit(1, new[] { 49794.50, 49290.50, 49122.00 }, new[] { 49121.50, 48954.00 }).Commits(48954);
+        Exit(1, new[] { 39794.50, 39290.50, 39122.00 }, new[] { 39121.50, 38954.00 }).Commits(38954);
         Release();
-        Exit(-1, new[] { 49794.50, 50467.00 }, new[] { 50466.50, 50634.00 }).Commits(50634);          // one 672.50 posting
+        Exit(-1, new[] { 39794.50, 40467.00 }, new[] { 40466.50, 40634.00 }).Commits(40634);          // one 672.50 posting
         Release();
-        Exit(-1, new[] { 49794.50, 49963.00, 50467.00 }, new[] { 50466.50, 50634.00 }).Commits(50634); // first in, first posted
+        Exit(-1, new[] { 39794.50, 39963.00, 40467.00 }, new[] { 40466.50, 40634.00 }).Commits(40634); // first in, first posted
         Release();
-        Exit(-1, new[] { 49794.50, 50299.00, 50467.00 }, new[] { 50466.50, 50634.00 }).Commits(50634); // 504.50 pairs two and one
+        Exit(-1, new[] { 39794.50, 40299.00, 40467.00 }, new[] { 40466.50, 40634.00 }).Commits(40634); // 504.50 pairs two and one
         Release();
-        Exit(-1, new[] { 49794.50 }, new[] { 49794.00, 49961.50, 50465.50, 50634.00 }).Commits(50634); // lots after both fees
+        Exit(-1, new[] { 39794.50 }, new[] { 39794.00, 39961.50, 40465.50, 40634.00 }).Commits(40634); // lots after both fees
         Release();
-        Exit(-1, new[] { 50300.50, 50298.50, 50467.00 }, new[] { 50634.50, 50634.00 }).Commits(50634); // fees after lots
+        Exit(-1, new[] { 40300.50, 40298.50, 40467.00 }, new[] { 40634.50, 40634.00 }).Commits(40634); // fees after lots
         Release();
-        Exit(-1, new[] { 49794.50, 50298.50, 50467.00 }, new[] { 50466.75, 50466.50, 50634.00 }).Commits(50634); // quick fee halves
+        Exit(-1, new[] { 39794.50, 40298.50, 40467.00 }, new[] { 40466.75, 40466.50, 40634.00 }).Commits(40634); // quick fee halves
     }
 
     // Cash that leads the strategy's own execution callbacks.
     static void CashFirst()
     {
         var d = Live();
-        d.Part(d.X, 4, 27645.75, new[] { 49794.50, 50298.50, 50467.00 });
-        d.Part(d.X, 1, 27646, new[] { 50466.50, 50634.00 });
-        Check(d.Get<double>("expectedNetCash") == 50634, "booked");
-        d.Post(50634);
-        d.Commits(50634);
+        d.Part(d.X, 4, 27645.75, new[] { 39794.50, 40298.50, 40467.00 });
+        d.Part(d.X, 1, 27646, new[] { 40466.50, 40634.00 });
+        Check(d.Get<double>("expectedNetCash") == 40634, "booked");
+        d.Post(40634);
+        d.Commits(40634);
     }
 
     static void Tampered()
     {
         var bad = new Dictionary<string, double[][]> {
-            { "a $50 credit taken back", new[] { new[] { 49794.50, 50348.50, 50467.00 }, new[] { 50466.50, 50634.00 } } },
-            { "a $50 credit and debit between fills", new[] { new[] { 49794.50, 50298.50, 50467.00, 50517.00, 50467.00 }, new[] { 50466.50, 50634.00 } } },
-            { "a $50 debit and credit after the net", new[] { new[] { 49794.50, 50298.50, 50467.00 }, new[] { 50466.50, 50634.00, 50584.00, 50634.00 } } },
-            { "an extra fee refunded", new[] { new[] { 49794.50, 50298.50, 50467.00 }, new[] { 50466.50, 50466.00, 50466.50, 50634.00 } } },
-            { "an extra fee hidden in a lot", new[] { new[] { 49794.50, 50298.50, 50467.00 }, new[] { 50466.50, 50466.00, 50634.00 } } },
-            { "a first exit fee never posted alone", new[] { new[] { 50298.50, 50467.00 }, new[] { 50466.50, 50634.00 } } },
-            { "a last exit fee never posted alone", new[] { new[] { 49794.50, 50298.50, 50467.00 }, new[] { 50634.00 } } },
-            { "no exit fee posted alone", new[] { new[] { 50466.50 }, new[] { 50634.00 } } },
-            { "a lot off by ten cents", new[] { new[] { 49794.50, 50298.60, 50467.00 }, new[] { 50466.50, 50634.00 } } },
-            { "a lot off by a dollar", new[] { new[] { 49794.50, 50297.50, 50467.00 }, new[] { 50466.50, 50634.00 } } },
-            { "a cent that comes and goes", new[] { new[] { 49794.50, 50298.50, 50467.00 }, new[] { 50467.01, 50467.00, 50466.50, 50634.00 } } }
+            { "a $50 credit taken back", new[] { new[] { 39794.50, 40348.50, 40467.00 }, new[] { 40466.50, 40634.00 } } },
+            { "a $50 credit and debit between fills", new[] { new[] { 39794.50, 40298.50, 40467.00, 40517.00, 40467.00 }, new[] { 40466.50, 40634.00 } } },
+            { "a $50 debit and credit after the net", new[] { new[] { 39794.50, 40298.50, 40467.00 }, new[] { 40466.50, 40634.00, 40584.00, 40634.00 } } },
+            { "an extra fee refunded", new[] { new[] { 39794.50, 40298.50, 40467.00 }, new[] { 40466.50, 40466.00, 40466.50, 40634.00 } } },
+            { "an extra fee hidden in a lot", new[] { new[] { 39794.50, 40298.50, 40467.00 }, new[] { 40466.50, 40466.00, 40634.00 } } },
+            { "a first exit fee never posted alone", new[] { new[] { 40298.50, 40467.00 }, new[] { 40466.50, 40634.00 } } },
+            { "a last exit fee never posted alone", new[] { new[] { 39794.50, 40298.50, 40467.00 }, new[] { 40634.00 } } },
+            { "no exit fee posted alone", new[] { new[] { 40466.50 }, new[] { 40634.00 } } },
+            { "a lot off by ten cents", new[] { new[] { 39794.50, 40298.60, 40467.00 }, new[] { 40466.50, 40634.00 } } },
+            { "a lot off by a dollar", new[] { new[] { 39794.50, 40297.50, 40467.00 }, new[] { 40466.50, 40634.00 } } },
+            { "a cent that comes and goes", new[] { new[] { 39794.50, 40298.50, 40467.00 }, new[] { 40467.01, 40467.00, 40466.50, 40634.00 } } }
         };
         foreach (var path in bad)
         {
-            Exit(-1, path.Value[0], path.Value[1]).Refuses(50634, path.Key);
+            Exit(-1, path.Value[0], path.Value[1]).Refuses(40634, path.Key);
             Release();
         }
     }
 
     static void TamperedEntry()
     {
-        foreach (double[] entry in new[] { new[] { 49798.50, 49799.00, 49796.50 }, new[] { 49797.50, 49798.50, 49796.50 },
-                                           new[] { 49846.50, 49796.50 }, new[] { 49794.50 } })
+        foreach (double[] entry in new[] { new[] { 39798.50, 39799.00, 39796.50 }, new[] { 39797.50, 39798.50, 39796.50 },
+                                           new[] { 39846.50, 39796.50 }, new[] { 39794.50 } })
         {
             var d = Before();
             d.Reserve(-1, 5, 27730);
@@ -232,8 +235,8 @@ sealed partial class DispatchTests
                 d.Part(leg, leg.Quantity, leg.LimitPrice);
             }
             // Both targets pay 300 points. The fees and lots themselves are clean.
-            if (d.Account.Cash == 49796.50) d.Post(49796.00, 50396.00, 50394.00, 52794.00); else d.Post(50394.00, 52794.00);
-            d.Refuses(52794, "entry debits " + string.Join(", ", entry));
+            if (d.Account.Cash == 39796.50) d.Post(39796.00, 40396.00, 40394.00, 42794.00); else d.Post(40394.00, 42794.00);
+            d.Refuses(42794, "entry debits " + string.Join(", ", entry));
             Release();
         }
     }
@@ -243,29 +246,29 @@ sealed partial class DispatchTests
     {
         var d = Live();
         d.Part(d.X, 4, 27645.75);
-        d.Post(49794.50, 50298.50, 50467.00);
+        d.Post(39794.50, 40298.50, 40467.00);
         d.Part(d.X, 1, 27646);
-        d.Post(50466.75);
+        d.Post(40466.75);
         Thread.Sleep(20);
-        d.Post(50466.50, 50634.00);
-        d.Refuses(50634, "a slow exit fee");
+        d.Post(40466.50, 40634.00);
+        d.Refuses(40634, "a slow exit fee");
         Release();
 
         d = Before();
         d.Reserve(-1, 2, 27730);
         d.Part(d.E, 1, 27730);
-        d.Post(49798.75);
+        d.Post(39798.75);
         Thread.Sleep(20);
-        d.Post(49798.50);
+        d.Post(39798.50);
         d.Part(d.E, 1, 27729.75);
-        d.Post(49798.00);
+        d.Post(39798.00);
         foreach (var leg in d.legs.Where(l => l.Name == "Profit target").ToArray())
         {
             d.Market = leg.LimitPrice;
             d.Part(leg, 1, leg.LimitPrice);
         }
-        d.Post(49797.50, 50397.50, 50397.00, 50997.00);
-        d.Refuses(50997, "a slow entry fee");
+        d.Post(39797.50, 40397.50, 40397.00, 40997.00);
+        d.Refuses(40997, "a slow entry fee");
         Release();
 
         // A component can arrive long before its own execution callback. The window then starts at the callback,
@@ -273,25 +276,25 @@ sealed partial class DispatchTests
         d = Before();
         d.Reserve(-1, 5, 27730);
         d.Part(d.E, 1, 27730);
-        d.Post(49798.50);
-        d.Account.OnRead = () => { if (d.Get<int>("filledQty") == 5) { d.Account.OnRead = null; d.Post(49796.50); } };
-        d.Part(d.E, 4, 27729.75, new[] { 49797.75 }, 20);
+        d.Post(39798.50);
+        d.Account.OnRead = () => { if (d.Get<int>("filledQty") == 5) { d.Account.OnRead = null; d.Post(39796.50); } };
+        d.Part(d.E, 4, 27729.75, new[] { 39797.75 }, 20);
         d.Flatten(27645.75);
         d.Part(d.X, 4, 27645.75);
-        d.Post(49794.50, 50298.50, 50467.00);
+        d.Post(39794.50, 40298.50, 40467.00);
         d.Part(d.X, 1, 27646);
-        d.Post(50466.50, 50634.00);
-        d.Commits(50634);
+        d.Post(40466.50, 40634.00);
+        d.Commits(40634);
     }
 
     // A fee that never arrives, or one too many, leaves the wrong final cash. That times out into HOLD.
     static void WrongNet()
     {
-        foreach (double[] last in new[] { new[] { 50634.50 }, new[] { 50466.50, 50634.00, 50633.50 } })
+        foreach (double[] last in new[] { new[] { 40634.50 }, new[] { 40466.50, 40634.00, 40633.50 } })
         {
-            var d = Exit(-1, new[] { 49794.50, 50298.50, 50467.00 }, last);
+            var d = Exit(-1, new[] { 39794.50, 40298.50, 40467.00 }, last);
             d.Tick();
-            Check(d.Marked && d.Get<bool>("entryActive") && d.Confirmed(50634) == 0, "wrong cash cannot commit");
+            Check(d.Marked && d.Get<bool>("entryActive") && d.Confirmed(40634) == 0, "wrong cash cannot commit");
             var age = d.Get<Stopwatch>("cashAge");
             typeof(Stopwatch).GetField("_elapsed", Private).SetValue(age, 65L * Stopwatch.Frequency);
             d.Tick();
@@ -306,21 +309,21 @@ sealed partial class DispatchTests
         var d = Rates();
         d.Reserve(1, 1, 27600);
         d.Part(d.E, 1, 27600);
-        d.Post(49999.50);
+        d.Post(39999.50);
         d.Flatten(27605);
         d.Part(d.X, 1, 27605);
-        d.Post(50009.00, 49999.50, 50009.00);
-        d.Refuses(50009, "the entry balance after the net");
+        d.Post(40009.00, 39999.50, 40009.00);
+        d.Refuses(40009, "the entry balance after the net");
         Release();
 
         d = Rates();
         d.Reserve(1, 1, 27600);
         d.Part(d.E, 1, 27600);
-        d.Post(49999.50);
+        d.Post(39999.50);
         d.Flatten(27605);
         d.Part(d.X, 1, 27605);
-        d.Post(50009.00);
-        d.Commits(50009);
+        d.Post(40009.00);
+        d.Commits(40009);
     }
 
     // Only the cache ever showed these balances, one inside the entry debit and one below it,
@@ -331,34 +334,34 @@ sealed partial class DispatchTests
         var ok = Before();
         ok.Reserve(-1, 5, 27730);
         ok.Part(ok.E, 1, 27730);
-        ok.Post(49798.50);
+        ok.Post(39798.50);
         ok.Part(ok.E, 4, 27729.75);
-        ok.Post(49796.50);
+        ok.Post(39796.50);
         ok.Market = 27430;
         foreach (var leg in ok.legs.Where(l => l.Name == "Profit target").ToArray()) ok.Part(leg, leg.Quantity, leg.LimitPrice);
-        ok.Post(52794.00);
-        ok.Commits(52794);
+        ok.Post(42794.00);
+        ok.Commits(42794);
         Release();
 
-        foreach (double cached in new[] { 49798.80, 49790.00 })
+        foreach (double cached in new[] { 39798.80, 39790.00 })
         {
             foreach (double[] closing in new[] {
-                new[] { 49796.00, 50396.00, 50394.00, 52794.00 },
-                new[] { 52794.00 }
+                new[] { 39796.00, 40396.00, 40394.00, 42794.00 },
+                new[] { 42794.00 }
             })
             {
                 var d = Before();
                 d.Reserve(-1, 5, 27730);
                 d.Part(d.E, 1, 27730);
-                if (cached > 49798.50) { d.Account.Cash = cached; d.Tick(); }
-                d.Post(49798.50);
+                if (cached > 39798.50) { d.Account.Cash = cached; d.Tick(); }
+                d.Post(39798.50);
                 d.Part(d.E, 4, 27729.75);
-                d.Post(49796.50);
-                if (cached < 49796.50) { d.Account.Cash = cached; d.Tick(); d.Account.Cash = 49796.50; }
+                d.Post(39796.50);
+                if (cached < 39796.50) { d.Account.Cash = cached; d.Tick(); d.Account.Cash = 39796.50; }
                 d.Market = 27430;
                 foreach (var leg in d.legs.Where(l => l.Name == "Profit target").ToArray()) d.Part(leg, leg.Quantity, leg.LimitPrice);
                 d.Post(closing);
-                d.Refuses(52794, "an unexplained cached balance of " + cached + " (" + closing.Length + " close post)");
+                d.Refuses(42794, "an unexplained cached balance of " + cached + " (" + closing.Length + " close post)");
                 Release();
             }
         }
@@ -370,9 +373,9 @@ sealed partial class DispatchTests
         var d = Before();
         d.Reserve(-1, 5, 27730, target: 200);
         d.Part(d.E, 1, 27730);
-        d.Post(49798.50);
+        d.Post(39798.50);
         d.Part(d.E, 4, 27729.75);
-        d.Post(49796.50);
+        d.Post(39796.50);
         d.Market = 27679.75;
         d.Part(d.legs[3], 4, 27679.75);
         d.Tick();
@@ -383,46 +386,46 @@ sealed partial class DispatchTests
     static void PartialThenExit()
     {
         var d = Target();
-        d.Post(49794.50);
+        d.Post(39794.50);
         Check(!(bool)d.Call("OrdinaryCashSafe", true), "a fee alone proves nothing");
-        d.Post(50094.50);
+        d.Post(40094.50);
         Check(!(bool)d.Call("OrdinaryCashSafe", true), "three of four micros prove nothing");
-        d.Post(50195.00);
+        d.Post(40195.00);
         d.Tick();
         Check((bool)d.Call("OrdinaryCashSafe", true) && d.Get<bool>("partialCash") && !d.Held, "both lots explain the close");
         d.Flatten(27700);
         d.Part(d.X, 1, 27700);
-        d.Post(50194.50, 50254.00);
-        d.Commits(50254);
+        d.Post(40194.50, 40254.00);
+        d.Commits(40254);
         Release();
 
         // The same partial, then one update for the last fee and lot.
         d = Target();
-        d.Post(49794.50, 50094.50, 50195.00);
+        d.Post(39794.50, 40094.50, 40195.00);
         d.Flatten(27700);
         d.Part(d.X, 1, 27700);
-        d.Post(50254.00);
-        d.Commits(50254);
+        d.Post(40254.00);
+        d.Commits(40254);
         Release();
 
         // The proven balances of the partial, replayed before that last update.
         d = Target();
-        d.Post(49794.50, 50094.50, 50195.00);
+        d.Post(39794.50, 40094.50, 40195.00);
         d.Tick();
-        d.Post(50094.50, 50195.00);
+        d.Post(40094.50, 40195.00);
         d.Market = 27680;
         d.Part(d.legs[1], 1, 27680);
-        d.Post(50294.00);
-        d.Refuses(50294, "a replayed partial close");
+        d.Post(40294.00);
+        d.Refuses(40294, "a replayed partial close");
         Release();
 
         foreach (double[] path in new[] {
-            new[] { 50096.50, 50197.00 },                                  // no exit fee
-            new[] { 49794.50, 49895.00, 49995.50, 50195.50 },              // the one micro at 27730 closed twice
-            new[] { 49794.50, 50094.50, 50195.00, 50194.50 },              // the fifth micro's fee, not yet executed
-            new[] { 49794.50, 50094.50, 50195.00, 50194.50, 50195.00 },    // and taken back
-            new[] { 49794.50, 50144.50, 50195.00 },                        // $50 too early
-            new[] { 49794.50, 50094.50, 50195.00, 50254.50 } })            // the fifth micro's lot, not yet executed
+            new[] { 40096.50, 40197.00 },                                  // no exit fee
+            new[] { 39794.50, 39895.00, 39995.50, 40195.50 },              // the one micro at 27730 closed twice
+            new[] { 39794.50, 40094.50, 40195.00, 40194.50 },              // the fifth micro's fee, not yet executed
+            new[] { 39794.50, 40094.50, 40195.00, 40194.50, 40195.00 },    // and taken back
+            new[] { 39794.50, 40144.50, 40195.00 },                        // $50 too early
+            new[] { 39794.50, 40094.50, 40195.00, 40254.50 } })            // the fifth micro's lot, not yet executed
         {
             d = Target();
             d.Post(path);
@@ -443,25 +446,25 @@ sealed partial class DispatchTests
         var d = Before();
         d.Reserve(-1, 5, 27730);
         d.Part(d.E, 1, 27730);
-        d.Post(49798.50);
+        d.Post(39798.50);
         d.Part(d.E, 4, 27729.75);
-        d.Post(49796.50);
+        d.Post(39796.50);
         d.Flatten(27730);
         d.Part(d.X, 2, 27730);
-        d.Post(49795.50, 49795.00);
+        d.Post(39795.50, 39795.00);
         d.Part(d.X, 3, 27730);
-        d.Post(49793.50, 49792.00);
-        d.Commits(49792);
+        d.Post(39793.50, 39792.00);
+        d.Commits(39792);
         Release();
 
         // A whole close at its entry price, ahead of losses small enough to pass for fees.
         d = Rates();
-        var broker = new Broker(50000, .50, 1, -1);
+        var broker = new Broker(TrailStart, .50, 1, -1);
         d.Reserve(-1, 20, 27700);
         foreach (var (qty, price) in new[] { (5, 27700.75), (8, 27700.25), (7, 27700.00) }) { d.Part(d.E, qty, price); d.Post(broker.Open(qty, price)); }
         d.Flatten(27700.75);
         foreach (var (qty, price) in new[] { (5, 27700.75), (1, 27701.00), (14, 27700.50) }) { d.Part(d.X, qty, price); d.Post(broker.Close(qty, price)); }
-        d.Commits(49968);
+        d.Commits(39968);
     }
 
     // First in, first out. The lots of one closing fill post last to first, as on the live account.
@@ -500,7 +503,7 @@ sealed partial class DispatchTests
         var random = new Random(seed);
         int side = random.Next(2) * 2 - 1;
         var d = Rates(debit, fee);
-        var broker = new Broker(50000, debit, fee, side);
+        var broker = new Broker(TrailStart, debit, fee, side);
         int[] Sizes()
         {
             var cuts = Enumerable.Range(1, qty - 1).OrderBy(i => random.Next()).Take(parts - 1).OrderBy(i => i).ToList();
@@ -598,18 +601,18 @@ sealed partial class DispatchTests
     static void Overflow()
     {
         var d = Live();
-        for (int i = 0; i < 700; ++i) d.Post(49796.50 - (i + 1) % 2 * .01);
+        for (int i = 0; i < 700; ++i) d.Post(39796.50 - (i + 1) % 2 * .01);
         d.Part(d.X, 4, 27645.75);
-        d.Post(49794.50, 50298.50, 50467.00);
+        d.Post(39794.50, 40298.50, 40467.00);
         d.Part(d.X, 1, 27646);
-        d.Post(50466.50, 50634.00);
+        d.Post(40466.50, 40634.00);
         Check(d.Get<int>("cashSteps") == d.Get<double[]>("cashTrail").Length + 1, "bounded trail");
-        d.Refuses(50634, "an overflowing trail");
+        d.Refuses(40634, "an overflowing trail");
     }
 
     static void CashTrailTests(Action<string, Action> test)
     {
-        test("cash trail, live trade of 22 December, 49799.00 to 50634.00", Golden);
+        test("cash trail, synthetic split trade, 39799.00 to 40634.00", Golden);
         test("cash trail, loss, coalesced lots and other posting orders", Variants);
         test("cash trail, cash before the execution callbacks", CashFirst);
         test("cash trail, tampered exit cash", Tampered);

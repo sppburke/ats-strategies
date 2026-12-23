@@ -1,13 +1,13 @@
 # FastFunded50K v10
 
-`impl_ff8/FastFunded50K.cs` SHA-256  
-`ecc5af459d41e375535892d09768bad1772f0b726084349f45a28f26892d1586`
+`impl_ff8/FastFunded50K.cs` SHA-256
+`36717c41b2e26fbca647dfa76a8cf75c90bac2580b44ddfb85bfff57b56896a8`
 
 The directory keeps its v8 name so existing scripts still work. The last v8 source was `98c2efd4ff9651e71b30af8f848f188a2d7f93843031d8d70f0548d8905b83f8`.
 
 ## 2026-12-23 · v10 live account evidence and missing bars
 
-- **SPD-072.** The 26 account reads retry up to three times in 5 ms waits, starting each retry within a 15 ms monotonic budget. A late acquisition keeps the lock. Entry, cancellation and FPX paths recheck their dispatch windows after waits. Ledger acquisition and the emergency HOLD attempt stay zero-wait. An exhausted evidence read produces one `EvidenceContention` HOLD, including at startup. The optional drill order scan still skips a busy collection.
+- **SPD-072.** The 26 account reads retry up to three times in 5 ms waits, starting each retry within a 15 ms monotonic budget. A late acquisition keeps the lock. Entry, cancellation and FPX paths recheck their dispatch windows after waits. If a final read waits, cancellation and FPX checks refresh the quote, bracket protection and account evidence once. A second wait defers dispatch to the next tick. Ledger acquisition and the emergency HOLD attempt stay zero-wait. An exhausted evidence read produces one `EvidenceContention` HOLD, including at startup. The optional drill order scan still skips a busy collection.
 - **SPD-074.** A single structured `signal_blocked` observation reports the first missing VORB minute per session and each affected VBreak2 bucket close in Chicago time. Minute zero denotes an invalid VBreak2 session start. The wire format requires a side, so `LONG` is a placeholder for these directionless events. Current-session gaps found during historical preload publish at live startup. A failed telemetry write cannot trigger a HOLD.
 - The strategy name, sizing, stops, targets, account record format 9 and Fleet protocol are unchanged.
 

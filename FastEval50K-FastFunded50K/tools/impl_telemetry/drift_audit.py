@@ -238,7 +238,7 @@ class Twin:
             return "INSUFFICIENT_HISTORY"
         return "COMPLETE"
 
-    def replay(self, day, cfg, x, floor, live=None):
+    def replay(self, day, cfg, x, floor, live=None, on_size=None):
         """Model trades of one session from its starting balance, optionally beside the live trades.
 
         Alone, the model carries its own result and position through the day, exactly like twin.run
@@ -295,6 +295,8 @@ class Twin:
             if now <= floor + 1.0 or not funded and x + real >= cfg.get("PassProfit", FIRM_PASS) - 1e-6:
                 break
             today = booked if funded else max(booked, real)
+            if on_size is not None:
+                on_size(decided)
             order = size(cfg, kind, side, yard, stop, target, now, floor, today, own)
             if order is None:
                 continue
@@ -688,19 +690,32 @@ class Evidence:
 
     def settings(self, who, moment):
         """Settings in force at one moment, and whether the strategy was running then."""
-        cfg, running, _ = self.settings_provenance(who, moment)
-        return cfg, running
-
-    def settings_provenance(self, who, moment):
-        """Settings in force at one moment, running flag, and whether MaxMicros was logged <= moment."""
         runs = self.runs.get(who, [])
         run = next((r for r in reversed(runs) if r["from"] <= moment), None)
         running = not runs or bool(run) and not (run["until"] and run["until"] <= moment)
-        logged_max_micros = bool(run is not None and "MaxMicros" in run.get("settings", {}))
         return {
             **COMMON,
             **PRESETS[who[1]],
             **(run or (runs or [{"settings": {}}])[0])["settings"],
+        }, running
+
+    def settings_provenance(self, who, moment):
+        """Active settings strictly in force at moment (from <= moment < until) and MaxMicros provenance."""
+        runs = self.runs.get(who, [])
+        active = next(
+            (
+                r
+                for r in reversed(runs)
+                if r["from"] <= moment and (r["until"] is None or moment < r["until"])
+            ),
+            None,
+        )
+        running = not runs or active is not None
+        logged_max_micros = bool(active is not None and "MaxMicros" in active.get("settings", {}))
+        return {
+            **COMMON,
+            **PRESETS[who[1]],
+            **(active["settings"] if active is not None else {}),
         }, running, logged_max_micros
 
     def start(self, day, who, trades):
@@ -746,7 +761,9 @@ class Evidence:
                 continue
             gap_min = row.get("barMinute")
             if gap_min is None:
-                gap_min = moment.hour * 60 + moment.minute
+                ct_moment = moment.astimezone(schema.CT)
+                ct_min = ct_moment.hour * 60 + ct_moment.minute
+                gap_min = (ct_min // 30) * 30 if trade["slot"] == "VBreak2" else ct_min
             if trade["slot"] == "VORB" and gap_min <= dec_clock_min:
                 return "BarGap"
             if trade["slot"] == "VBreak2":
@@ -871,6 +888,7 @@ def audit_session(evidence, twin, day, firm, alias, bot):
         "settings": None, "start": None, "liveYardstick": None, "twinYardstick": None, "yardstickDiffPts": None,
         "yardstickMatch": None, "flags": [], "trades": [],
         "unsettled_trades": sum(t["settlement"] == "UNSETTLED" for t in trades),
+        "model_path_comparable": False,
     }  # fmt: skip
     if yards:
         result["liveYardstick"] = yards[0]
@@ -905,15 +923,18 @@ def audit_session(evidence, twin, day, firm, alias, bot):
     seq_logged = []
 
     def seq_settings(m):
-        c, _, logged = evidence.settings_provenance(who, moment_of(session, m))
-        seq_logged.append(logged)
-        return c
+        return evidence.settings_provenance(who, moment_of(session, m))[0]
 
-    seq_model = twin.replay(session, seq_settings, x, floor, live=None)
-    if not seq_logged:
-        _, _, base_logged = evidence.settings_provenance(who, moment_of(session, CLOSE))
-        seq_logged.append(base_logged)
-    seq_cfg, _ = evidence.settings(who, moment_of(session, CLOSE))
+    def on_seq_size(decided_m):
+        seq_logged.append(evidence.settings_provenance(who, moment_of(session, decided_m))[2])
+
+    try:
+        seq_model = twin.replay(session, seq_settings, x, floor, live=None, on_size=on_seq_size)
+    except TypeError:
+        seq_model = twin.replay(session, seq_settings, x, floor, live=None)
+        for t in seq_model:
+            on_seq_size(t["decided"])
+    seq_cfg, _, _ = evidence.settings_provenance(who, moment_of(session, CLOSE))
     seq_funded = seq_cfg["sizing"] == "funded"
     model_path_net = math.fsum(t["net"] for t in seq_model)
     model_end_room = x - floor + model_path_net
@@ -936,12 +957,8 @@ def audit_session(evidence, twin, day, firm, alias, bot):
             ),
             "model_below_stuck_threshold": (seq_funded and model_end_room < STUCK_ROOM),
             "model_path_trades": len(seq_model),
-            "model_path_conditional": not all(seq_logged),
-            "model_path_comparable": bool(
-                not twin.short(session)
-                and result["unsettled_trades"] == 0
-                and all_live_nets_known
-            ),
+            "model_path_conditional": bool(seq_logged) and not all(seq_logged),
+            "model_path_comparable": False,
             "live_session_net": live_session_net,
             "live_minus_model_path": live_minus_model_path,
         }
@@ -973,6 +990,13 @@ def audit_session(evidence, twin, day, firm, alias, bot):
             if status == "MISSED_UNEXPLAINED":
                 row["flags"] = [status]
         rows.append((m["fill"], row))
+    has_pending_live = any(r["status"] == "PENDING_LIVE_LOG" for _, r in rows)
+    result["model_path_comparable"] = bool(
+        not twin.short(session)
+        and result["unsettled_trades"] == 0
+        and all_live_nets_known
+        and not has_pending_live
+    )
     for t in left:
         rows.append(
             (
@@ -1034,9 +1058,9 @@ def summarize(sessions):
     count = {name: sum(t["status"] == name for t in rows) for name in STATUSES}
     slip = slippage(pairs)
     comp = [s for s in sessions if s.get("model_path_comparable") and s.get("live_minus_model_path") is not None]
-    cond_n = sum(bool(s.get("model_path_conditional")) for s in sessions if s.get("twin_audited"))
+    cond_n = sum(bool(s.get("model_path_conditional")) for s in comp)
     excl_n = sum(
-        bool(s.get("twin_audited") and not s.get("model_path_comparable"))
+        not bool(s.get("model_path_comparable"))
         for s in sessions
         if "model_path_comparable" in s
     )
