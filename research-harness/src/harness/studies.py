@@ -80,7 +80,8 @@ Q2_BASELINE = "0.20/fixed_$400"
 FEES = (1.00, 1.50, 2.00, 2.90, 3.30)
 LADDER, VORB_P90 = (0, 1, 2, 3, 4, 6, 8, 10, 12), 26  # ticks per side; 26 is R173's 90th percentile of VORB entry slip
 PAUSE, STOP = 10, 15  # R173: average ticks per round trip above which to pause new evaluations, and to stop
-TARGET = 2  # fleet_sim's exit reason for a limit target
+STOP_REASON, TARGET, TIMED_REASON = 1, 2, 3  # fleet_sim exit reasons: stop, limit target, timed/FPX exit
+FRICTION_VERSION = 2
 
 
 class Friction(NamedTuple):
@@ -91,9 +92,34 @@ class Friction(NamedTuple):
     vbreak2_ticks: float = 0.0
     half_edge: bool = False
     vorb_entry_only: bool = False
+    vorb_timed_ticks: float | None = None
+    vbreak2_timed_ticks: float | None = None
+    vorb_stop_ticks: float | None = None
+    vbreak2_stop_ticks: float | None = None
 
 
-SCENARIOS = {  # stats.STRESSES each apply alone; the two 2.00 worlds are reported and decide nothing
+# Jan-May 2026 pre-holdout Databento tick-archive per-leg mean slippage (531 ms entry / 132 ms timed exit).
+MEASURED_1 = Friction(
+    1.0, 6.85, 1.71,
+    vorb_timed_ticks=0.57, vbreak2_timed_ticks=2.73,
+    vorb_stop_ticks=0.0, vbreak2_stop_ticks=0.22,
+)
+MEASURED_6 = Friction(
+    1.0, 7.52, 2.18,
+    vorb_timed_ticks=0.89, vbreak2_timed_ticks=3.02,
+    vorb_stop_ticks=0.39, vbreak2_stop_ticks=0.55,
+)
+MEASURED_1_VORB_LOW = MEASURED_1._replace(vorb_ticks=1.80)
+MEASURED_1_VORB_HIGH = MEASURED_1._replace(vorb_ticks=11.80)
+MEASURED_RUNGS = {
+    "measured_1": MEASURED_1,
+    "measured_1_vorb_low": MEASURED_1_VORB_LOW,
+    "measured_1_vorb_high": MEASURED_1_VORB_HIGH,
+    "measured_6": MEASURED_6,
+}
+
+
+SCENARIOS = {  # stats.STRESSES each apply alone; 2.00 and archive measured worlds are reported and decide nothing
     "base": Friction(),
     "all_in_2.00": Friction(2.0),
     "all_in_3.30": Friction(3.3),
@@ -101,6 +127,8 @@ SCENARIOS = {  # stats.STRESSES each apply alone; the two 2.00 worlds are report
     "half_edge_2.00": Friction(2.0, half_edge=True),
     "track2_2tick": Friction(1.0, 2.0, 2.0),
     "track2_4tick": Friction(1.0, 4.0, 4.0),
+    "measured_1": MEASURED_1,
+    "measured_6": MEASURED_6,
 }
 
 
@@ -160,14 +188,32 @@ def one_micro_trades(E, paths):
     return np.array(rows, dtype=np.int64)
 
 
+def _leg_slip_arrays(friction):
+    """(entry_t, timed_t, stop_t) per-sleeve tick arrays of shape (4,), honoring explicit 0.0 overrides."""
+    entry_t = np.array([0.0, 0.0, friction.vorb_ticks, friction.vbreak2_ticks], dtype=np.float64)
+    vorb_default = 0.0 if friction.vorb_entry_only else friction.vorb_ticks
+    timed_t = np.array([
+        0.0,
+        0.0,
+        vorb_default if friction.vorb_timed_ticks is None else friction.vorb_timed_ticks,
+        friction.vbreak2_ticks if friction.vbreak2_timed_ticks is None else friction.vbreak2_timed_ticks,
+    ], dtype=np.float64)
+    stop_t = np.array([
+        0.0,
+        0.0,
+        vorb_default if friction.vorb_stop_ticks is None else friction.vorb_stop_ticks,
+        friction.vbreak2_ticks if friction.vbreak2_stop_ticks is None else friction.vbreak2_stop_ticks,
+    ], dtype=np.float64)
+    return entry_t, timed_t, stop_t
+
+
 def _execution(market, friction):
     """The arguments both fleet_sim precomputations share. Limit targets need a tick of penetration and never slip."""
     grid = market.grid
-    entry_t = np.array([0.0, 0.0, friction.vorb_ticks, friction.vbreak2_ticks])
-    exit_t = np.array([0.0, 0.0, 0.0 if friction.vorb_entry_only else friction.vorb_ticks, friction.vbreak2_ticks])
+    entry_t, timed_t, stop_t = _leg_slip_arrays(friction)
     shift = market.h_pts if friction.half_edge else np.zeros_like(market.h_pts)
     return (grid.O, grid.H, grid.L, grid.C, grid.session_end, market.A, market.eo, market.E,
-            entry_t, exit_t, exit_t, shift, False)
+            entry_t, timed_t, stop_t, shift, False)
 
 
 def price(market, friction):
@@ -203,10 +249,10 @@ def q2_policies():
 
 
 def q3_rungs():
-    """Track 1 is all-in dollars. Track 2 is a 1.00 fee plus ticks per side. They are never added together."""
+    """Track 1 is all-in dollars. Track 2 is a 1.00 fee plus ticks per side. Measured rungs use per-leg archive ticks."""
     fees = {f"fee_{fee:.2f}": Friction(fee) for fee in FEES}
     ladder = {f"ticks_{rung}": Friction(1.0, rung, rung) for rung in LADDER}
-    return fees | ladder | {f"ticks_{VORB_P90}_vorb": Friction(1.0, VORB_P90, 0.0, vorb_entry_only=True)}
+    return fees | ladder | {f"ticks_{VORB_P90}_vorb": Friction(1.0, VORB_P90, 0.0, vorb_entry_only=True)} | MEASURED_RUNGS
 
 
 def staff(policy, fleet, friction):
@@ -217,7 +263,7 @@ def staff(policy, fleet, friction):
 
 def design(B):
     """What must match before a saved study or a registered trial is taken up again."""
-    return {"B": B, "seed": SEED, "blocks": list(BLOCKS), "horizon": HORIZON}
+    return {"B": B, "seed": SEED, "blocks": list(BLOCKS), "horizon": HORIZON, "friction_version": FRICTION_VERSION}
 
 
 def ledger_rows(ledger):
@@ -421,14 +467,14 @@ def decompose_v9(inputs):
 # ---- Q3 and Gate D ----
 
 def round_trip_ticks(market, friction, paths, sessions):
-    """Average adverse ticks per round trip, R173's unit. Matches _execution's exact entry and exit slippage."""
+    """Average adverse ticks per round trip, R173's unit. Matches _execution's exact per-leg entry, timed, and stop slippage."""
     trades = one_micro_trades(market.E, paths)
     trades = trades[np.isin(market.E[trades, 0], sessions)]
-    is_vorb = market.E[trades, 2] == VORB
-    entry_t = np.where(is_vorb, friction.vorb_ticks, friction.vbreak2_ticks)
-    vorb_exit = 0.0 if friction.vorb_entry_only else friction.vorb_ticks
-    exit_t = np.where(is_vorb, vorb_exit, friction.vbreak2_ticks)
-    return (entry_t + np.where(paths[trades, 3] != TARGET, exit_t, 0.0)).mean()
+    sleeve = market.E[trades, 2].astype(np.int64)
+    entry_t, timed_t, stop_t = _leg_slip_arrays(friction)
+    why = paths[trades, 3]
+    exit_t = np.where(why == STOP_REASON, stop_t[sleeve], np.where(why == TIMED_REASON, timed_t[sleeve], 0.0))
+    return (entry_t[sleeve] + exit_t).mean()
 
 
 def first_below(ticks, values, level):
@@ -817,6 +863,14 @@ def _q3_section(q3, gate_d):
         _table(["Rung", "Ticks per round trip", *columns],
                [[f"`{rung}`", _pair(eras(rung), "round_trip_ticks", ".1f"), *outcomes(rung)]
                 for rung in q3_rungs() if rung.startswith("ticks")]),
+        "**Measured per-leg slippage (Jan–May 2026 archive, $1.00 fee).** Diagnostic archive scenarios "
+        "(`measured_1`: 1-micro mean, `measured_6`: 6-micro mean, `measured_1_vorb_low` / `measured_1_vorb_high`: "
+        "95% CI on VORB entry mean at 1.80 / 11.80 ticks). Limitations: 5-month Jan–May 2026 pre-holdout quote "
+        "window, constant per-leg means rather than full distributions, and multi-level depth extrapolation beyond "
+        "L1; these archive scenarios are diagnostic and do not establish live Gate D calibration.",
+        _table(["Rung", "Ticks per round trip", *columns],
+               [[f"`{rung}`", _pair(eras(rung), "round_trip_ticks", ".1f"), *outcomes(rung)]
+                for rung in MEASURED_RUNGS]),
         f"**Operating thresholds.** R173 pauses new evaluations above {PAUSE} ticks per average round trip and stops "
         f"above {STOP}.",
         _table(["Series", "Fleet", "Era", "Cash halves at", "Cash runs out at",
@@ -904,10 +958,63 @@ def _audit_section(ledger, q1):
         "development data that earlier studies had already used."]
 
 
+def _validate_report_receipts(q1, q2, q3):
+    """Require all three study receipts to share the same complete current design and required scenario/rung rows."""
+    q1_design = q1.get("design")
+    B = q1_design.get("B") if isinstance(q1_design, dict) else None
+    if not isinstance(B, int) or isinstance(B, bool) or B <= 0:
+        raise ValueError(f"q1 receipt has invalid design {q1_design!r}; regenerate q1/q2/q3 receipts under friction_version={FRICTION_VERSION}")
+    expected = design(B)
+    for name, doc in (("q1", q1), ("q2", q2), ("q3", q3)):
+        if doc.get("design") != expected:
+            raise ValueError(
+                f"{name} receipt design {doc.get('design')!r} does not match expected current design {expected!r}; "
+                f"regenerate q1/q2/q3 receipts together under friction_version={FRICTION_VERSION}"
+            )
+    for name, doc, arms in (("q1", q1, q1_policies()), ("q2", q2, q2_policies())):
+        cells = _index(doc.get("rows", ()))
+        for series in (PRIMARY, SECONDARY):
+            for scenario in SCENARIOS:
+                for era in SCORED:
+                    for fleet in FLEETS:
+                        for arm in arms:
+                            key = (series, scenario, era, MAIN_BLOCK, fleet, arm)
+                            if key not in cells:
+                                raise ValueError(
+                                    f"{name} receipt is missing required cell {key!r}; "
+                                    f"regenerate {name} under friction_version={FRICTION_VERSION}"
+                                )
+        for era in SCORED:
+            for fleet in FLEETS:
+                for arm in arms:
+                    key = (PRIMARY, "base", era, SECOND_BLOCK, fleet, arm)
+                    if key not in cells:
+                        raise ValueError(
+                            f"{name} receipt is missing required cell {key!r}; "
+                            f"regenerate {name} under friction_version={FRICTION_VERSION}"
+                        )
+    q3_keys = {
+        (row["series"], row["rung"], row["half_edge"], row["era"], row["fleet"])
+        for row in q3.get("rows", ())
+    }
+    for series in (PRIMARY, SECONDARY):
+        for rung in q3_rungs():
+            for half_edge in ((False, True) if rung.startswith("fee") else (False,)):
+                for era in SCORED:
+                    for fleet in FLEETS:
+                        key = (series, rung, half_edge, era, fleet)
+                        if key not in q3_keys:
+                            raise ValueError(
+                                f"q3 receipt is missing required cell {key!r}; "
+                                f"regenerate q3 under friction_version={FRICTION_VERSION}"
+                            )
+
+
 def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None):
     """Render the decision report from the saved receipts. Refuses to write text that identifies a person or host."""
     gate_ac, gate_d, q1, q2, q3 = (json.loads((reports / name).read_text()) for name in (
         "gate_a_c_receipt.json", *(OUTPUTS[step] for step in ("gate-d", "q1", "q2", "q3"))))
+    _validate_report_receipts(q1, q2, q3)
     # SPEC 3: a missing Gate B artifact reports as blocked, never as a pass.
     manifest = reports / "gate_b_manifest.json"
     gate_b = json.loads(manifest.read_text()) if manifest.exists() else {

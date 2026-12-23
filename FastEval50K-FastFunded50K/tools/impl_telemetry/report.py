@@ -335,23 +335,40 @@ def recommendations(e, p, blocks, ops, firms, floor, drift=None):
             "MODEL_PARITY_MISMATCH",
             f"Live and model disagree on {', '.join(audit['flags'])}. Compare settings, bars and logs for those rows before the next session.",
         )
-    if audit.get("overall_slip_regime") == "STOP":
+    n_total = audit.get("total_slip_measured") or 0
+    mean_total = audit.get("mean_total_ticks")
+    if (
+        n_total >= drift_audit.MIN_PAUSE_STOP_FILLS
+        and mean_total is not None
+        and mean_total > drift_audit.STOP_LIMIT
+    ):
         flag(
             1,
             "DRIFT_STOP",
-            "Slippage averages above 15 ticks per round trip, next to the $8.50 out-of-sample breakeven. Stop until the cause is known.",
+            "Round-trip slippage averages above 15 ticks across 30+ complete fills. Stop until the cause is known.",
         )
-    if audit.get("overall_slip_regime") == "PAUSE":
+    elif (
+        n_total >= drift_audit.MIN_PAUSE_STOP_FILLS
+        and mean_total is not None
+        and mean_total > drift_audit.PAUSE_LIMIT
+    ):
         flag(
             1,
             "DRIFT_PAUSE",
-            "Slippage averages above 10 ticks per round trip. Pause new sessions and review fills by slot and time.",
+            "Round-trip slippage averages above 10 ticks across 30+ complete fills. Pause new sessions and review fills by slot and time.",
         )
-    if audit.get("vorb_entry_regime") in ("WARN", "PAUSE", "STOP"):
+    elif audit.get("overall_slip_regime") == "ACT":
         flag(
-            2,
+            1,
+            "DRIFT_PAUSE",
+            f"Round-trip slippage averages above the 99th-percentile normal range for {n_total} complete fills. Pause new sessions and review fills by slot and time.",
+        )
+    vorb_regime = audit.get("vorb_entry_regime")
+    if vorb_regime in ("WATCH", "ACT"):
+        flag(
+            1 if vorb_regime == "ACT" else 2,
             "VORB_SLIP_WARN",
-            "VORB entries average above 5 ticks behind the model open. Shorten the time from bar close to order.",
+            "VORB entries are outside the normal range, check fill timing and order type.",
         )
     if ops["disconnects"] or ops["holds"] or ops["disconnected_checks"]:
         flag(

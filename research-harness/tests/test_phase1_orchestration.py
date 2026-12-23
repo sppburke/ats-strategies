@@ -275,7 +275,13 @@ class Phase1PortableTests(unittest.TestCase):
                 self.assertTrue(res["dual_book_payout_check"])
                 self.assertEqual(res["reserves_5"], [2000.0] * 5)
                 self.assertIn(res["verdict"], (stats.KEEP, stats.INSUFFICIENT, stats.CHANGE))
-                self.assertTrue(rep.is_file() and "Net/Day" in rep.read_text())
+                m1_rows = [r for r in res["rows"] if r["series"] == "primary" and r["scenario"] == "measured_1"]
+                self.assertTrue(m1_rows)
+                self.assertEqual({r["L"] for r in m1_rows}, {5})
+                rep_txt = rep.read_text()
+                self.assertTrue(rep.is_file() and "Net/Day" in rep_txt)
+                self.assertIn("Measured Archive Slippage Summary (`measured_1`", rep_txt)
+                self.assertIn("VBreak2 intraday proxy", rep_txt)
                 if mode == "composite":
                     self.assertIn("a1", res["composite_overlap"])
 
@@ -1640,6 +1646,122 @@ class Phase1PortableTests(unittest.TestCase):
         w252 = np.array([np.bincount(r, minlength=1008) / 4.0 for r in p_div_252.reshape(20, -1)])
         w21 = np.array([np.bincount(r, minlength=1008) / 48.0 for r in p_div_21.reshape(20, -1)])
         np.testing.assert_allclose(w252, w21, rtol=0, atol=1e-12)
+
+    def test_measured_1_per_leg_pricing_generic_code_collision_and_verdict_invariance(self):
+        from harness import studies
+
+        self.assertIn("measured_1", lucid_bridge.SCENARIOS)
+        self.assertNotIn("measured_1", lucid_bridge.MANDATORY_STRESSES)
+
+        # Build deterministic 1-day grid with 4 clean trades hitting stop (why=1), target (why=2),
+        # code-2 timed exit (why=3), and code-3 timed exit (why=3) across standalone generic codes 2 and 3
+        # (which collide numerically with VORB=2 and VBreak2=3!).
+        O = np.full((1, 1381), 20000.0, dtype=np.float64)
+        H = np.full((1, 1381), 20001.0, dtype=np.float64)
+        L = np.full((1, 1381), 19999.0, dtype=np.float64)
+        C = np.full((1, 1381), 20000.0, dtype=np.float64)
+        V = np.full((1, 1381), 100.0, dtype=np.float64)
+        # Trade 0 (dec_m=950 -> fills bar 951, stop hit bar 951): LONG stop_ticks=20 (5.0 pts), target_ticks=40 (10.0 pts)
+        L[0, 951] = 19990.0
+        # Trade 1 (dec_m=970 -> fills bar 971, target hit bar 971; limit target never slips!)
+        H[0, 971] = 20015.0
+        # Trade 2 (dec_m=990, code=2 -> flat bars through VORB cutoff 1095 -> timed exit why=3)
+        # Trade 3 (dec_m=1140, code=3 -> inside VBreak2 window [1110, 1275), flat bars through cutoff 1290 -> timed exit why=3)
+        grid = data.BarGrid(
+            days=np.array(["2021-01-04"], dtype="datetime64[D]").astype(np.int64),
+            dates=["2021-01-04"],
+            O=O, H=H, L=L, C=C, V=V,
+            ref=np.array([61], dtype=np.int64),
+            session_end=np.array([1380], dtype=np.int64),
+            is_shortened=np.zeros(1, dtype=bool),
+            dataset_id="synth_measured_1",
+            cutoff_utc=data.RESEARCH[1],
+            symbol="MNQ",
+        )
+        A = np.array([100.0], dtype=np.float64)
+        eo = np.array([0, 4], dtype=np.int64)
+        E_base = np.array([
+            [0.0, 950.0, 2.0, 1.0, 20.0, 40.0, 1095.0],
+            [0.0, 970.0, 2.0, 1.0, 20.0, 40.0, 1095.0],
+            [0.0, 990.0, 2.0, 1.0, 20.0, 40.0, 1095.0],
+            [0.0, 1140.0, 3.0, 1.0, 20.0, 40.0, 1290.0],
+        ], dtype=np.float64)
+        sc_m1 = lucid_bridge.SCENARIOS["measured_1"]
+
+        # 1. Incumbent sleeve names {"VORB", "VBreak2"} -> code 2 gets VORB (6.85 / 0.57 / 0.00), code 3 gets VBreak2 (1.71 / 2.73 / 0.22).
+        P_inc, ev_inc, _ = lucid_bridge.price_phase1_tape(
+            grid, A, eo, E_base, np.array([1, 1, 1, 1], dtype=np.int8),
+            {2: "VORB", 3: "VBreak2"}, sc_m1, warmup_end_date="2021-01-04",
+        )
+        # 2. Standalone generic sleeve names {2: "GEN_2", 3: "GEN_3"} colliding numerically with 2/3 -> BOTH get VBreak2 proxy (1.71 / 2.73 / 0.22)!
+        P_gen, ev_gen, _ = lucid_bridge.price_phase1_tape(
+            grid, A, eo, E_base, np.array([0, 0, 0, 0], dtype=np.int8),
+            {2: "GEN_2", 3: "GEN_3"}, sc_m1, warmup_end_date="2021-01-04",
+        )
+        # Zero-slip baseline for exact per-trade tick diff verification (P[:, 2] is points; TICK = 0.25 pts/tick).
+        # Brackets anchor to filled entry, so stop diff = stop_slip, target diff = 0.0, timed diff = entry_slip + timed_slip!
+        P_zero, _, _ = lucid_bridge.price_phase1_tape(
+            grid, A, eo, E_base, np.array([0, 0, 0, 0], dtype=np.int8),
+            {2: "GEN_2", 3: "GEN_3"}, lucid_bridge.SCENARIOS["base"], warmup_end_date="2021-01-04",
+        )
+        self.assertEqual(P_inc[:, 3].astype(int).tolist(), [1, 2, 3, 3])
+        self.assertEqual(P_gen[:, 3].astype(int).tolist(), [1, 2, 3, 3])
+        np.testing.assert_allclose((P_zero[:, 2] - P_inc[:, 2]) / 0.25, [0.0, 0.0, 6.85 + 0.57, 1.71 + 2.73], atol=1e-9)
+        np.testing.assert_allclose((P_zero[:, 2] - P_gen[:, 2]) / 0.25, [0.22, 0.0, 1.71 + 2.73, 1.71 + 2.73], atol=1e-9)
+        # Eval book must also apply exact sleeve-name-resolved entry prices AND distinct timed/stop arrays (catching any timed<->stop swap).
+        np.testing.assert_allclose(
+            ev_inc.fills[:, 1],
+            [20000.0 + 6.85 * 0.25, 20000.0 + 6.85 * 0.25, 20000.0 + 6.85 * 0.25, 20000.0 + 1.71 * 0.25],
+            atol=1e-9,
+        )
+        np.testing.assert_allclose(
+            ev_gen.fills[:, 1],
+            [20000.0 + 1.71 * 0.25] * 4,
+            atol=1e-9,
+        )
+        np.testing.assert_allclose(ev_inc.timed, [0.0, 0.0, 0.57, 2.73], atol=1e-9)
+        np.testing.assert_allclose(ev_inc.stop, [0.0, 0.0, 0.0, 0.22], atol=1e-9)
+        np.testing.assert_allclose(ev_gen.timed, [0.0, 0.0, 2.73, 2.73], atol=1e-9)
+        np.testing.assert_allclose(ev_gen.stop, [0.0, 0.0, 0.22, 0.22], atol=1e-9)
+        # Unsupported friction mode fails closed.
+        with self.assertRaises(ValueError):
+            lucid_bridge.price_phase1_tape(
+                grid, A, eo, E_base, np.array([1, 1, 1, 1], dtype=np.int8),
+                {2: "VORB", 3: "VBreak2"}, {**sc_m1, "friction": "unknown_world"}, warmup_end_date="2021-01-04",
+            )
+
+        # 3. Adding measured_1 to lucid_bridge.SCENARIOS leaves MANDATORY_STRESSES admission verdicts identical.
+        primary = _synthetic_mnq_grid("unadj_dev", seed=10, n_days=150, start="2020-05-01")
+        secondary = _synthetic_mnq_grid("nt_backadj", seed=11, n_days=150, start="2020-05-01")
+        eras = {"era_1": (primary.dates[30], primary.dates[85]), "era_2": (primary.dates[86], primary.dates[-1])}
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            phys = tdp / "execution_physics.json"
+            src_d = tdp / "empty.json"
+            src_d.write_text(json.dumps({"sessions": []}))
+            tbbo.write_execution_physics(src_d, phys)
+            r_with = lucid_bridge.run_phase1_lucid_study(
+                "s_m1_with", primary, _simple_causal_strategy,
+                {"a1": {"stop_ticks": 40, "target_ticks": 80}}, ["a1"],
+                study_s=4, eras=eras, warmup_end_date=primary.dates[25],
+                ledger_path=tdp / "l_with.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                mode="composite", secondary_grid=secondary, B=8, horizon=30, blocks=(5, 10),
+                git_sha="d" * 40, physics_path=phys, allow_small_b_synthetic=True,
+            )
+            orig_sc = {k: v for k, v in lucid_bridge.SCENARIOS.items() if k != "measured_1"}
+            with mock.patch.object(lucid_bridge, "SCENARIOS", orig_sc):
+                r_without = lucid_bridge.run_phase1_lucid_study(
+                    "s_m1_without", primary, _simple_causal_strategy,
+                    {"a1": {"stop_ticks": 40, "target_ticks": 80}}, ["a1"],
+                    study_s=4, eras=eras, warmup_end_date=primary.dates[25],
+                    ledger_path=tdp / "l_without.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                    mode="composite", secondary_grid=secondary, B=8, horizon=30, blocks=(5, 10),
+                    git_sha="d" * 40, physics_path=phys, allow_small_b_synthetic=True,
+                )
+            self.assertEqual(r_with["verdict"], r_without["verdict"])
+            self.assertEqual(r_with["verdicts"], r_without["verdicts"])
+            # Double-check MEASURED_1 single source of truth is imported directly from harness.studies.
+            self.assertIs(lucid_bridge.MEASURED_1, studies.MEASURED_1)
 
 
 @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")

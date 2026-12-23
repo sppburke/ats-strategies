@@ -100,14 +100,42 @@ class GridTests(unittest.TestCase):
 
     def test_q3_tracks_never_mix_fees_and_ticks(self):
         rungs = studies.q3_rungs()
+        self.assertEqual(len(rungs), 19)
+        self.assertEqual(len(studies.SCENARIOS), 9)
+        self.assertIn("measured_1", studies.SCENARIOS)
+        self.assertIn("measured_6", studies.SCENARIOS)
+        self.assertEqual(studies.stats.STRESSES, ("half_edge", "all_in_3.30", "track2_2tick", "track2_4tick"))
         fees = [rung for name, rung in rungs.items() if name.startswith("fee")]
         ticks = {name: rung for name, rung in rungs.items() if name.startswith("ticks")}
+        measured = {name: rung for name, rung in rungs.items() if name.startswith("measured_")}
         self.assertEqual([(rung.fee, rung.vorb_ticks) for rung in fees], [(fee, 0) for fee in (1, 1.5, 2, 2.9, 3.3)])
         self.assertEqual({rung.fee for rung in ticks.values()}, {1})
         tail = ticks.pop("ticks_26_vorb")
         self.assertEqual((tail.vorb_ticks, tail.vbreak2_ticks, tail.vorb_entry_only), (26, 0, True))
         self.assertEqual([(rung.vorb_ticks, rung.vbreak2_ticks) for rung in ticks.values()],
                          [(n, n) for n in (0, 1, 2, 3, 4, 6, 8, 10, 12)])
+        self.assertEqual(set(measured), {"measured_1", "measured_1_vorb_low", "measured_1_vorb_high", "measured_6"})
+        self.assertEqual({rung.fee for rung in measured.values()}, {1.0})
+        self.assertEqual(
+            (measured["measured_1"].vorb_ticks, measured["measured_1"].vbreak2_ticks,
+             measured["measured_1"].vorb_timed_ticks, measured["measured_1"].vbreak2_timed_ticks,
+             measured["measured_1"].vorb_stop_ticks, measured["measured_1"].vbreak2_stop_ticks),
+            (6.85, 1.71, 0.57, 2.73, 0.0, 0.22),
+        )
+        self.assertEqual(
+            (measured["measured_6"].vorb_ticks, measured["measured_6"].vbreak2_ticks,
+             measured["measured_6"].vorb_timed_ticks, measured["measured_6"].vbreak2_timed_ticks,
+             measured["measured_6"].vorb_stop_ticks, measured["measured_6"].vbreak2_stop_ticks),
+            (7.52, 2.18, 0.89, 3.02, 0.39, 0.55),
+        )
+        self.assertEqual(measured["measured_1_vorb_low"].vorb_ticks, 1.80)
+        self.assertEqual(measured["measured_1_vorb_high"].vorb_ticks, 11.80)
+        for edge in ("measured_1_vorb_low", "measured_1_vorb_high"):
+            self.assertEqual(
+                (measured[edge].vbreak2_ticks, measured[edge].vorb_timed_ticks, measured[edge].vbreak2_timed_ticks,
+                 measured[edge].vorb_stop_ticks, measured[edge].vbreak2_stop_ticks),
+                (1.71, 0.57, 2.73, 0.0, 0.22),
+            )
 
 
 class RuleTests(unittest.TestCase):
@@ -124,6 +152,45 @@ class RuleTests(unittest.TestCase):
         tail = studies.q3_rungs()["ticks_26_vorb"]
         self.assertEqual(studies.round_trip_ticks(market, tail, paths, np.array([0])), 26.0)
         self.assertEqual(studies.round_trip_ticks(market, tail, paths, np.array([0, 1])), 13.0)
+
+    def test_leg_slip_arrays_and_round_trip_ticks_per_leg(self):
+        # Explicit 0.0 override must not fall back to entry ticks, and _leg_slip_arrays preserves defaults.
+        e_m1, t_m1, s_m1 = studies._leg_slip_arrays(studies.MEASURED_1)
+        np.testing.assert_allclose(e_m1, [0.0, 0.0, 6.85, 1.71])
+        np.testing.assert_allclose(t_m1, [0.0, 0.0, 0.57, 2.73])
+        np.testing.assert_allclose(s_m1, [0.0, 0.0, 0.0, 0.22])
+
+        # Default inheritance and explicit 0.0 override when vorb_entry_only=False.
+        custom = studies.Friction(1.0, 5.0, 3.0, vorb_stop_ticks=0.0, vbreak2_timed_ticks=0.0)
+        e_c, t_c, s_c = studies._leg_slip_arrays(custom)
+        np.testing.assert_allclose(e_c, [0.0, 0.0, 5.0, 3.0])
+        np.testing.assert_allclose(t_c, [0.0, 0.0, 5.0, 0.0])
+        np.testing.assert_allclose(s_c, [0.0, 0.0, 0.0, 3.0])
+
+        # _execution must forward (entry_t, timed_t, stop_t) in exact fleet_sim order.
+        grid = SimpleNamespace(O=1, H=2, L=3, C=4, session_end=5)
+        market_ex = SimpleNamespace(grid=grid, A=6, eo=7, E=8, h_pts=np.zeros((2, 4)))
+        ex = studies._execution(market_ex, studies.MEASURED_1)
+        np.testing.assert_allclose(ex[8], e_m1)
+        np.testing.assert_allclose(ex[9], t_m1)
+        np.testing.assert_allclose(ex[10], s_m1)
+
+        # Six trades covering VORB & VBreak2 across all three exit reasons (1=stop, 2=target->0, 3=timed).
+        market = SimpleNamespace(E=np.array([
+            [0, 950, 2], [1, 950, 2], [2, 950, 2],
+            [3, 1140, 3], [4, 1140, 3], [5, 1140, 3],
+        ], dtype=float))
+        paths = np.array([
+            [50, 1000, 0, 1], [50, 1000, 0, 2], [50, 1000, 0, 3],
+            [50, 1200, 0, 1], [50, 1200, 0, 2], [50, 1200, 0, 3],
+        ], dtype=float)
+        expected = [6.85 + 0.0, 6.85 + 0.0, 6.85 + 0.57, 1.71 + 0.22, 1.71 + 0.0, 1.71 + 2.73]
+        for idx, exp in enumerate(expected):
+            self.assertAlmostEqual(studies.round_trip_ticks(market, studies.MEASURED_1, paths, np.array([idx])), exp)
+        self.assertAlmostEqual(
+            studies.round_trip_ticks(market, studies.MEASURED_1, paths, np.arange(6)),
+            sum(expected) / len(expected),
+        )
 
     def test_thresholds_interpolate_and_never_extrapolate(self):
         ladder = [{"round_trip_ticks": x, "mean": cash, "pass_rate": 0.5 - x / 100, "p_ruin": x / 100}
@@ -196,36 +263,119 @@ class StudyTests(unittest.TestCase):
             (reports / "empty_src.json").unlink()
             with mock.patch.object(tbbo, "PHYSICS", physics), mock.patch.object(tbbo, "DRIFT", drift):
                 ledger = TrialLedger(reports / "trials.jsonl")
+                # Pre-SPD-082 legacy checkpoint (missing friction_version) must be invalidated and regenerated.
+                legacy_q1_path = reports / studies.OUTPUTS["q1"]
+                legacy_design = {k: v for k, v in studies.design(8).items() if k != "friction_version"}
+                studies.write_json(legacy_q1_path, {"design": legacy_design, "rows": []})
+                ran_after_legacy = False
                 results = {}
                 for name, run in (("q1", studies.run_q1_study), ("q2", studies.run_q2_study), ("q3", studies.run_q3_study)):
                     out = reports / studies.OUTPUTS[name]
-                    results[name] = studies.checkpoint(out, 8, lambda: run(self.inputs, ledger, SHA))
+
+                    def _exec(run_fn=run, nm=name):
+                        nonlocal ran_after_legacy
+                        if nm == "q1":
+                            ran_after_legacy = True
+                        return run_fn(self.inputs, ledger, SHA)
+
+                    results[name] = studies.checkpoint(out, 8, _exec)
+                    self.assertEqual(results[name]["design"]["friction_version"], studies.FRICTION_VERSION)
                     saved = studies.checkpoint(out, 8, lambda: self.fail("a finished study ran again"))
                     self.assertEqual(saved, results[name])
+                self.assertTrue(ran_after_legacy)
                 rows = studies.ledger_rows(ledger)
-                self.assertEqual((len(rows), rows[-1]["n_trials"]), (1 + 2 * 51, 36_380 + 51))
+                # 21 Q1 + 15 Q2 + 19 Q3 = 55 synthetic trials -> 1 + 2 * 55 = 111 ledger entries -> 36,435 cumulative.
+                self.assertEqual((len(rows), rows[-1]["n_trials"]), (1 + 2 * 55, 36_380 + 55))
 
-                # 2 series x 7 worlds x 2 eras x L=21 (28), plus primary base L=63 x 2 eras (2) = 30 cells, for three fleets.
+                # 2 series x 9 worlds x 2 eras x L=21 (36), plus primary base L=63 x 2 eras (2) = 38 cells, for three fleets.
                 for name, arms in (("q1", 21), ("q2", 15)):
-                    self.assertEqual(len(results[name]["rows"]), arms * 3 * 30)
+                    self.assertEqual(len(results[name]["rows"]), arms * 3 * 38)
                     verdicts = {line["verdict"] for line in results[name]["summary"].values()}
                     self.assertLessEqual(verdicts, {KEEP, INSUFFICIENT, CHANGE})
+                self.assertEqual(len(results["q1"]["rows"]), 2_394)
+                self.assertEqual(len(results["q2"]["rows"]), 1_710)
+                # 2 series x 2 eras x 3 fleets x (19 rungs + 5 half-edge fee rungs) = 288 Q3 rows.
+                self.assertEqual(len(results["q3"]["rows"]), 288)
                 self.assertEqual(len(results["q2"]["decomposition"]), 4)
+
+                # Adding diagnostic measured_1/measured_6 to SCENARIOS must leave Q1/Q2 verdicts identical to the original 7-scenario set.
+                orig_scenarios = {k: v for k, v in studies.SCENARIOS.items() if not k.startswith("measured_")}
+                self.assertEqual(len(orig_scenarios), 7)
+                with mock.patch.object(studies, "SCENARIOS", orig_scenarios):
+                    l_orig = TrialLedger(reports / "trials_orig.jsonl")
+                    q1_orig = studies.run_q1_study(self.inputs, l_orig, SHA)
+                    q2_orig = studies.run_q2_study(self.inputs, l_orig, SHA)
+                self.assertEqual(results["q1"]["summary"], q1_orig["summary"])
+                self.assertEqual(results["q2"]["summary"], q2_orig["summary"])
+
                 rung = {(row["rung"], row["era"], row["fleet"]): row for row in results["q3"]["rows"]
                         if row["series"] == "unadj_dev" and not row["half_edge"]}
                 for era in studies.SCORED:
                     self.assertEqual(rung["ticks_0", era, "lucid"]["mean"], rung["fee_1.00", era, "lucid"]["mean"])
                     self.assertTrue(12 < rung["ticks_12", era, "lucid"]["round_trip_ticks"] < 24)
                     self.assertLess(rung["ticks_26_vorb", era, "lucid"]["round_trip_ticks"], 26.0)
+                    self.assertTrue(0 < rung["measured_1", era, "lucid"]["round_trip_ticks"] < rung["measured_6", era, "lucid"]["round_trip_ticks"])
+                    self.assertLess(
+                        rung["measured_1_vorb_low", era, "lucid"]["round_trip_ticks"],
+                        rung["measured_1_vorb_high", era, "lucid"]["round_trip_ticks"],
+                    )
 
                 (reports / "gate_a_c_receipt.json").write_text(json.dumps(GATE_AC))
                 studies.write_json(reports / studies.OUTPUTS["gate-d"], studies.run_gate_d(*synthetic_tbbo(reports)))
                 report = studies.generate_decision_report(reports, ledger)
                 self.assertEqual((reports / studies.OUTPUTS["report"]).read_text(), report)
                 self.assertIsNone(FORBIDDEN.search(report))
-            for text in ("`BLOCKED_AWAITING_NT8_EXPORT`", "`UNCALIBRATED`", "36,380", "36,431", ledger.verify_chain(),
-                         "`fixed_2000_r500`", "`0.20/fixed_$400`", "`ticks_26_vorb`", "2026-08-01Z"):
+            for text in (
+                "`BLOCKED_AWAITING_NT8_EXPORT`", "`UNCALIBRATED`", "36,380", "36,435", ledger.verify_chain(),
+                "`fixed_2000_r500`", "`0.20/fixed_$400`", "`ticks_26_vorb`", "2026-08-01Z",
+                "Measured per-leg slippage (Jan–May 2026 archive", "`measured_1`", "`measured_1_vorb_low`",
+                "`measured_1_vorb_high`", "`measured_6`",
+            ):
                 self.assertIn(text, report)
+
+            # generate_decision_report must fail closed (without writing out) on legacy, mixed-B, or incomplete receipts.
+            orig_q1 = (reports / studies.OUTPUTS["q1"]).read_text()
+            orig_q2 = (reports / studies.OUTPUTS["q2"]).read_text()
+            orig_q3 = (reports / studies.OUTPUTS["q3"]).read_text()
+            refused_out = reports / "refused_report.md"
+            try:
+                # 1. Legacy design missing friction_version
+                bad_q1 = json.loads(orig_q1)
+                bad_q1["design"].pop("friction_version")
+                (reports / studies.OUTPUTS["q1"]).write_text(json.dumps(bad_q1))
+                with self.assertRaises(ValueError):
+                    studies.generate_decision_report(reports, ledger, out=refused_out)
+                self.assertFalse(refused_out.exists())
+                (reports / studies.OUTPUTS["q1"]).write_text(orig_q1)
+
+                # 2. Mixed bootstrap count B across otherwise complete version-2 receipts
+                bad_q2 = json.loads(orig_q2)
+                bad_q2["design"] = studies.design(10)
+                (reports / studies.OUTPUTS["q2"]).write_text(json.dumps(bad_q2))
+                with self.assertRaises(ValueError):
+                    studies.generate_decision_report(reports, ledger, out=refused_out)
+                self.assertFalse(refused_out.exists())
+                (reports / studies.OUTPUTS["q2"]).write_text(orig_q2)
+
+                # 3. Missing required scenario row in q1 and missing measured rung in q3
+                bad_q1_rows = json.loads(orig_q1)
+                bad_q1_rows["rows"] = [r for r in bad_q1_rows["rows"] if r["scenario"] != "measured_1"]
+                (reports / studies.OUTPUTS["q1"]).write_text(json.dumps(bad_q1_rows))
+                with self.assertRaises(ValueError):
+                    studies.generate_decision_report(reports, ledger, out=refused_out)
+                self.assertFalse(refused_out.exists())
+                (reports / studies.OUTPUTS["q1"]).write_text(orig_q1)
+
+                bad_q3_rows = json.loads(orig_q3)
+                bad_q3_rows["rows"] = [r for r in bad_q3_rows["rows"] if r["rung"] != "measured_6"]
+                (reports / studies.OUTPUTS["q3"]).write_text(json.dumps(bad_q3_rows))
+                with self.assertRaises(ValueError):
+                    studies.generate_decision_report(reports, ledger, out=refused_out)
+                self.assertFalse(refused_out.exists())
+            finally:
+                (reports / studies.OUTPUTS["q1"]).write_text(orig_q1)
+                (reports / studies.OUTPUTS["q2"]).write_text(orig_q2)
+                (reports / studies.OUTPUTS["q3"]).write_text(orig_q3)
 
             leak = {"status": "FAIL", "checks": {"host": {"status": "192.0.2.1"}}}
             (reports / "gate_b_manifest.json").write_text(json.dumps(leak))

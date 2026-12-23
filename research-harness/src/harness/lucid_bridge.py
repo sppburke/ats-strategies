@@ -33,6 +33,7 @@ from .optimizer import GENERIC_EVENT_COLUMNS, assert_causal_strategy, resolve_co
 from .registry import PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study, params_digest
 from .signals import build_events, compute_yardstick
 from .sim_core import _V9
+from .studies import MEASURED_1, _leg_slip_arrays
 
 LUCID = load_firm_spec("lucidpro_50k_dll_off.json")
 MAX_EXIT_M = 1365  # 15:45 CT flat on a 1380-minute CME session starting at 17:00 CT
@@ -79,6 +80,7 @@ SCENARIOS: dict[str, dict[str, Any]] = {
     "half_edge": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "half_edge": True, "stop_first": True},
     "track2_2tick": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 2.0, "half_edge": False, "stop_first": True},
     "track2_4tick": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 4.0, "half_edge": False, "stop_first": True},
+    "measured_1": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "friction": "measured_1", "half_edge": False, "stop_first": True},
     "target_first": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "half_edge": False, "stop_first": False},
 }
 
@@ -511,8 +513,26 @@ def price_phase1_tape(
 ) -> tuple[np.ndarray, Any, dict[str, Any]]:
     """Precompute funded paths and eval outcomes for one friction scenario."""
     max_code = max([3, *sleeve_names.keys()])
-    slip_val = float(scenario["slip_ticks"])
-    slip_vec = np.full(max_code + 1, slip_val, dtype=np.float64)
+    friction_mode = scenario.get("friction")
+    if friction_mode is None:
+        slip_val = float(scenario["slip_ticks"])
+        entry_vec = np.full(max_code + 1, slip_val, dtype=np.float64)
+        timed_vec = entry_vec
+        stop_vec = entry_vec
+    elif friction_mode == "measured_1":
+        e_arr, t_arr, s_arr = _leg_slip_arrays(MEASURED_1)
+        entry_vec = np.zeros(max_code + 1, dtype=np.float64)
+        timed_vec = np.zeros(max_code + 1, dtype=np.float64)
+        stop_vec = np.zeros(max_code + 1, dtype=np.float64)
+        for code, name in sleeve_names.items():
+            # Resolve by sleeve name so standalone generic codes 2/3 never collide with VORB/VBreak2;
+            # non-VORB generic sleeves use the intraday VBreak2 archive profile as a documented proxy.
+            idx = 2 if name == "VORB" else 3
+            entry_vec[code] = e_arr[idx]
+            timed_vec[code] = t_arr[idx]
+            stop_vec[code] = s_arr[idx]
+    else:
+        raise ValueError(f"unsupported scenario friction mode: {friction_mode!r}")
     zeros_s = np.zeros((len(grid.days), max_code + 1), dtype=np.float64)
     stop_first = bool(scenario.get("stop_first", True))
     rt_fee = float(scenario["rt_fee"])
@@ -562,12 +582,12 @@ def price_phase1_tape(
 
     P = precompute_generic_funded_paths(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
-        slip_vec, slip_vec, slip_vec, h_shift_funded, False, stop_first, max_exit_m,
+        entry_vec, timed_vec, stop_vec, h_shift_funded, False, stop_first, max_exit_m,
         funded_generic_only,
     )
     ev = precompute_generic_eval_outcomes(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
-        slip_vec, slip_vec, slip_vec, h_shift_eval, False, stop_first,
+        entry_vec, timed_vec, stop_vec, h_shift_eval, False, stop_first,
         real_rt_fee=rt_fee, internal_cost_per_micro=2.0, max_exit_m=max_exit_m,
         eval_incumbent_only=eval_incumbent_only,
     )
@@ -1181,21 +1201,44 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
                 f"| {eff['freeze_after_fails']} | {eff['freeze_sessions']} | {eff['stop_after_fails']} "
                 f"| {eff['sync_law3_max_pause']} |"
             )
+    def _summary_rows(scenario_name: str) -> list[str]:
+        return [
+            f"| `{r['arm']}` | {r['era']} | {r['L']} | ${r['mean']:,.2f} | ${r['mean_per_day']:,.2f} "
+            f"| ${r['delta_vs_inc']:+,.2f} | ${r['delta_vs_inc_per_day']:+,.2f} "
+            f"| {r['p_adj_vs_inc']:.6g} | {r['p_ruin']:.2%} | ${r['worst5_outlay']:,.2f} |"
+            for r in result["rows"]
+            if r["series"] == "primary" and r["scenario"] == scenario_name and r["arm"] not in ("no_trade", "incumbent_v9")
+        ]
+
+    header = [
+        "| Arm | Era | Block | Net/Yr | Net/Day | Delta vs Inc/Yr | Delta vs Inc/Day | p_adj vs Inc | Ruin | Worst 5% Outlay |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
     lines += [
         "",
         "## Primary Base Summary (5-Slot LucidPro After-Tax Net Owner Payouts)",
         "",
-        "| Arm | Era | Block | Net/Yr | Net/Day | Delta vs Inc/Yr | Delta vs Inc/Day | p_adj vs Inc | Ruin | Worst 5% Outlay |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        *header,
+        *_summary_rows("base"),
     ]
-    for r in result["rows"]:
-        if r["series"] != "primary" or r["scenario"] != "base" or r["arm"] in ("no_trade", "incumbent_v9"):
-            continue
-        lines.append(
-            f"| `{r['arm']}` | {r['era']} | {r['L']} | ${r['mean']:,.2f} | ${r['mean_per_day']:,.2f} "
-            f"| ${r['delta_vs_inc']:+,.2f} | ${r['delta_vs_inc_per_day']:+,.2f} "
-            f"| {r['p_adj_vs_inc']:.6g} | {r['p_ruin']:.2%} | ${r['worst5_outlay']:,.2f} |"
-        )
+    measured_lines = _summary_rows("measured_1")
+    if measured_lines:
+        e_arr, t_arr, s_arr = _leg_slip_arrays(MEASURED_1)
+        lines += [
+            "",
+            "## Measured Archive Slippage Summary (`measured_1`, Jan–May 2026 pre-holdout archive; non-VORB generic sleeves use VBreak2 intraday proxy)",
+            "",
+            (
+                f"Diagnostic 1-micro archive slippage at `main_block` "
+                f"(VORB `{e_arr[2]:.2f} / {t_arr[2]:.2f} / {s_arr[2]:.2f}`, "
+                f"VBreak2 & generic proxy `{e_arr[3]:.2f} / {t_arr[3]:.2f} / {s_arr[3]:.2f}` "
+                f"entry/timed/stop ticks, `${MEASURED_1.fee:.2f}` RT fee; 5-month quote window, constant means, "
+                "L1 depth extrapolation, does not establish live Gate D calibration)."
+            ),
+            "",
+            *header,
+            *measured_lines,
+        ]
     lines += ["", f"Ledger head (`n_trials={result['n_trials']}`): `{result['ledger_head']}`", ""]
     text = "\n".join(lines)
     if _sanitize_text(text) != text:
