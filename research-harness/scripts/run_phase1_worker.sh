@@ -92,52 +92,24 @@ print(v)
         echo "DRY_RUN STAGE2: mechanism=$MECHANISM_KEY sandbox.sh ${SWEEP_FLAGS[*]} -- python3 -B $STUDY_PATH"
         exit 0
     fi
-    RES_JSON=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$MECHANISM_KEY" "$PARAMS_JSON" "$PACK" "$CODE_VER" "$DELTA_MIN" "$MAX_RUIN" "$MAX_OUTLAY" "$FAMILY_TAG" "$SLOT" "$PACK_DIR/ledger/trials.jsonl" "$$" <<'PY'
+    SPEC_JSON=$(python3 -B - "$MECHANISM_KEY" "$PARAMS_JSON" "$PACK" "$DELTA_MIN" "$MAX_RUIN" "$MAX_OUTLAY" "$FAMILY_TAG" "$SLOT" "$PACK_DIR/ledger/trials.jsonl" <<'PY'
 import json, sys
-from pathlib import Path
-from harness.registry import Phase1Registry
 
-mkey, pjson, pack, cver, dmin, mruin, mout, ftag, slot, lpath, pid = sys.argv[1:12]
-reg = Phase1Registry()
-reg.init()
-row = reg.reserve(
-    mkey, json.loads(pjson), pack_id=pack,
-    dataset_hashes={"manifest": str(Path(reg.path).parents[1] / "data" / "MANIFEST.sha256")},
-    code_version=cver, delta_min=float(dmin), max_ruin_prob=float(mruin), max_outlay=float(mout),
-    family_tag=ftag or None, slot=int(slot), pack_ledger_path=lpath, owner_pid=int(pid),
-)
-print(json.dumps({"reservation_id": row["reservation_id"], "study_s": row["study_s"]}))
+mkey, pjson, pack, dmin, mruin, mout, ftag, slot, lpath = sys.argv[1:10]
+print(json.dumps({
+    "mechanism_key": mkey,
+    "params": json.loads(pjson),
+    "pack_id": pack,
+    "delta_min": float(dmin),
+    "max_ruin_prob": float(mruin),
+    "max_outlay": float(mout),
+    "family_tag": ftag or None,
+    "slot": int(slot),
+    "pack_ledger_path": lpath,
+}))
 PY
     )
-    RES_ID=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["reservation_id"])' "$RES_JSON")
-    STUDY_S=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["study_s"])' "$RES_JSON")
-    FINALIZED=0
-    finalize_stage2() {
-        local exit_rc="$1"
-        (( FINALIZED == 1 )) && return 0
-        FINALIZED=1
-        PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RES_ID" "$exit_rc" "$PACK_DIR/ledger/trials.jsonl" <<'PY' || true
-import sys
-from pathlib import Path
-from harness.registry import Phase1Registry
-from harness.stats import TrialLedger
-
-rid, rc, lpath = sys.argv[1], int(sys.argv[2]), Path(sys.argv[3])
-reg = Phase1Registry()
-head = TrialLedger(path=lpath).verify_chain() if lpath.is_file() and lpath.stat().st_size > 0 else None
-if rc == 0:
-    reg.complete(rid, "COMPLETED", {"exit_code": 0}, status="COMPLETED", ledger_head=head)
-else:
-    reg.reconcile_abandoned(rid, reason=f"stage2_exit_{rc}", force=True)
-PY
-    }
-    trap 'finalize_stage2 130' INT TERM EXIT
-    RC=0
-    env HARNESS_STATE="$STATE" HARNESS_STUDY_S="$STUDY_S" HARNESS_RESERVATION_ID="$RES_ID" \
-        "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" -- python3 -B "$STUDY_PATH" || RC=$?
-    finalize_stage2 "$RC"
-    trap - INT TERM EXIT
-    exit "$RC"
+    exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" --reserve-spec "$SPEC_JSON" -- python3 -B "$STUDY_PATH"
 fi
 
 # Stage 1 (Design): build default Phase-1 locked prompt if none passed.

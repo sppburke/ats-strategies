@@ -447,11 +447,24 @@ class Phase1PortableTests(unittest.TestCase):
             r_live = reg.reserve("live_mech", {"a": 1}, pack_id="p_live", dataset_hashes={"u": "1"},
                                  code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=5000,
                                  pack_ledger_path=live_ledger, owner_pid=os.getpid())
-            # Second concurrent reservation on the same pack_ledger_path must be rejected
+            # Second concurrent reservation on the same pack_ledger_path (even via relative/unnormalized path) must be rejected
             with self.assertRaises(ValueError):
                 reg.reserve("live_mech_2", {"a": 2}, pack_id="p_live", dataset_hashes={"u": "1"},
                             code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=5000,
-                            pack_ledger_path=live_ledger, owner_pid=os.getpid())
+                            pack_ledger_path=str(live_ledger.parent / "." / live_ledger.name), owner_pid=os.getpid())
+            # HARNESS_RESERVATION_ID threshold/open-state check in run_phase1_lucid_study
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_live["reservation_id"]}):
+                reg_dir = tdp / "registry"
+                reg_dir.mkdir(exist_ok=True)
+                (reg_dir / "phase1_lucid_mnq.jsonl").write_text((tdp / "reg.jsonl").read_text())
+                with self.assertRaisesRegex(ValueError, "disagree with open reservation"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_res_mismatch", primary, _simple_causal_strategy, {"a1": {"stop_ticks": 40}}, ["a1"],
+                        study_s=r_live["study_s"], eras=eras, warmup_end_date=primary.dates[25],
+                        ledger_path=tdp / "lres.jsonl", delta_min=999, max_ruin_prob=0.05, max_outlay=5000,
+                        B=4, horizon=20, blocks=(5,), git_sha="f" * 40, physics_path=tampered,
+                        allow_small_b_synthetic=True,
+                    )
             r_dead = reg.reserve("dead_mech", {"b": 1}, pack_id="p_dead", dataset_hashes={"u": "1"},
                                  code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=5000,
                                  pack_ledger_path=dead_ledger, owner_pid=999_999_999)
@@ -614,7 +627,7 @@ echo "STAGE1_CONFINEMENT_OK"
                 self.assertEqual(trace_file.read_text().splitlines(), ["da4", "da3", "da", "multicodex"])
                 self.assertIn("ASTRA_FALLBACK_REPORT", out_rep.read_text())
 
-                # 5. Stage-2 post-lock code-drift check (exit 45) & run_phase1_worker --study-script reservation
+                # 5. Stage-2 post-lock code-drift check (exit 45) & clean temp-repo Stage-2 end-to-end proof
                 r_drift = subprocess.run(
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load",
                      "--worker-pack", pack, "--code-version", "0" * 40, "--", "true"],
@@ -624,45 +637,99 @@ echo "STAGE1_CONFINEMENT_OK"
                 self.assertEqual(r_drift.returncode, 45)
                 self.assertIn("BLOCKED_CODE_DRIFT", r_drift.stderr)
 
-                # Stage-2 --study-script requires --mechanism and reserves atomically in Phase1Registry
-                study_py = pack_dir / "probe_study.py"
-                study_py.write_text(
-                    "import os, pathlib\n"
-                    "pathlib.Path('reports/study_env.txt').write_text("
+                # Build an isolated committed mini-repo inside tdp so Stage-2 runs cleanly end-to-end without dirtying WS!
+                import shutil
+                mini_ws = tdp / "mini_ws"
+                shutil.copytree(self.WS / "src", mini_ws / "src", ignore=shutil.ignore_patterns("__pycache__"))
+                shutil.copytree(self.WS / "scripts", mini_ws / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+                shutil.copytree(self.WS / "configs", mini_ws / "configs")
+                mini_pack = mini_ws / "packs" / "hostflow_stage2"
+                (mini_pack / "ledger").mkdir(parents=True)
+                (mini_pack / "reports").mkdir(parents=True)
+                (mini_pack / "probe_study.py").write_text(
+                    "import os, pathlib, sys\n"
+                    "from harness import stats\n"
+                    "pdir = pathlib.Path(__file__).resolve().parent\n"
+                    "(pdir / 'reports' / 'study_env.txt').write_text("
                     "f\"{os.environ.get('HARNESS_STUDY_S','')}|{os.environ.get('HARNESS_RESERVATION_ID','')}\")\n"
+                    "tl = stats.TrialLedger(path=pdir / 'ledger' / 'trials.jsonl')\n"
+                    "tl.seed_prior_trials({})\n"
+                    "tid = tl.preregister('s_probe', 'arm1', {'k': 1}, 'unadj_dev', os.environ['HARNESS_CODE_VERSION'])\n"
+                    "tl.complete(tid, {'ok': True}, 'KEEP')\n"
                 )
-                r_no_mech = subprocess.run(
-                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack,
-                     "--study-script", "probe_study.py"],
-                    env=env_base, capture_output=True, text=True,
+                (mini_pack / "sleep_study.py").write_text(
+                    "import pathlib, time\n"
+                    "pathlib.Path(__file__).resolve().parent.joinpath('reports', 'sleep_started.flag').write_text('1')\n"
+                    "time.sleep(30)\n"
                 )
-                self.assertEqual(r_no_mech.returncode, 2)
+                for cmd in (
+                    ["git", "init", "-q"],
+                    ["git", "config", "user.email", "test@local"],
+                    ["git", "config", "user.name", "Test"],
+                    ["git", "add", "."],
+                    ["git", "commit", "-q", "-m", "init"],
+                ):
+                    subprocess.run(cmd, cwd=mini_ws, check=True)
 
-                # If worktree is clean, run full Stage-2 reservation + duplicate rejection check
-                dirty = subprocess.run(
-                    ["git", "-C", str(self.WS), "status", "--porcelain", "--", "src", "configs", "packs"],
+                # 5a. Trading-hours rejection (exit 43) must NOT reserve or consume study_s!
+                r_no_burn = subprocess.run(
+                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", "hostflow_stage2",
+                     "--allow-high-load", "--study-script", "probe_study.py",
+                     "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T10:00:00-06:00"},
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(r_no_burn.returncode, 43)
+                reg_host = registry.Phase1Registry(state / "registry" / "phase1_lucid_mnq.jsonl")
+                self.assertEqual(reg_host.status()["next_s"], 4)
+                self.assertEqual(reg_host.status()["open_reservations"], [])
+
+                # 5b. Off-hours admission succeeds: reserves s=4 with real SHA-256 dataset_hashes, verifies ledger, completes!
+                r_st2 = subprocess.run(
+                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", "hostflow_stage2",
+                     "--allow-high-load", "--study-script", "probe_study.py",
+                     "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
                     capture_output=True, text=True, check=True,
-                ).stdout.strip()
-                if not dirty:
-                    r_st2 = subprocess.run(
-                        [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack,
-                         "--allow-high-load", "--study-script", "probe_study.py",
-                         "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
-                        env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
-                        capture_output=True, text=True, check=True,
-                    )
-                    env_txt = (pack_dir / "reports" / "study_env.txt").read_text().strip()
-                    self.assertTrue(env_txt.startswith("4|p1s0004-"), f"Unexpected study env: {env_txt}")
-                    # Duplicate (mechanism, params) on a second worker must be rejected!
-                    r_dup = subprocess.run(
-                        [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "6", "--pack", pack,
-                         "--allow-high-load", "--study-script", "probe_study.py",
-                         "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
-                        env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
-                        capture_output=True, text=True,
-                    )
-                    self.assertNotEqual(r_dup.returncode, 0)
-                    self.assertIn("Duplicate cell", r_dup.stderr)
+                )
+                env_txt = (mini_pack / "reports" / "study_env.txt").read_text().strip()
+                self.assertTrue(env_txt.startswith("4|p1s0004-"), f"Unexpected study env: {env_txt}")
+                reg_rows = [json.loads(ln) for ln in reg_host.path.read_text().splitlines() if ln.strip()]
+                res_row = [r for r in reg_rows if r.get("event") == "RESERVE"][0]
+                self.assertEqual(len(next(iter(res_row["dataset_hashes"].values()))), 64)
+                self.assertEqual(reg_host.status()["open_reservations"], [])
+                self.assertEqual(reg_host.status()["next_s"], 5)
+
+                # 5c. Duplicate (mechanism, params) on a second worker must be rejected!
+                r_dup = subprocess.run(
+                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "6", "--pack", "hostflow_stage2",
+                     "--allow-high-load", "--study-script", "probe_study.py",
+                     "--mechanism", "hostflow_probe_mech", "--params-json", '{"k":1}'],
+                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                    capture_output=True, text=True,
+                )
+                self.assertNotEqual(r_dup.returncode, 0)
+                self.assertIn("Duplicate cell", r_dup.stderr)
+
+                # 5d. SIGTERM to Stage-2 wrapper cancels child sweep, reconciles FAILED, and exits non-zero (143)!
+                p_sig = subprocess.Popen(
+                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "7", "--pack", "hostflow_stage2",
+                     "--allow-high-load", "--study-script", "sleep_study.py",
+                     "--mechanism", "hostflow_sigterm_mech", "--params-json", '{"k":2}'],
+                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                deadline = time.time() + 15.0
+                started_flag = mini_pack / "reports" / "sleep_started.flag"
+                while time.time() < deadline and not started_flag.is_file():
+                    time.sleep(0.1)
+                self.assertTrue(started_flag.is_file(), "Expected sleep_study to start before SIGTERM")
+                self.assertTrue(reg_host.status()["open_reservations"], "Expected open reservation before SIGTERM")
+                p_sig.terminate()
+                p_sig.communicate(timeout=15)
+                sig_rc = p_sig.returncode
+                self.assertNotEqual(sig_rc, 0)
+                self.assertEqual(reg_host.status()["open_reservations"], [])
         finally:
             import shutil
             shutil.rmtree(pack_dir, ignore_errors=True)

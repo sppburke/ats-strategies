@@ -20,6 +20,7 @@ ALLOW_HIGH_LOAD=0
 WORKER_PACK=""
 AGENT_CONFIG_DIR=""
 CODE_VERSION="${HARNESS_CODE_VERSION:-}"
+RESERVE_SPEC=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -56,6 +57,15 @@ while [[ $# -gt 0 ]]; do
             ;;
         --code-version=*)
             CODE_VERSION="${1#--code-version=}"
+            shift
+            ;;
+        --reserve-spec)
+            [[ $# -ge 2 ]] || { echo "ERROR: --reserve-spec requires a JSON string or file path" >&2; exit 2; }
+            RESERVE_SPEC="$2"
+            shift 2
+            ;;
+        --reserve-spec=*)
+            RESERVE_SPEC="${1#--reserve-spec=}"
             shift
             ;;
         --)
@@ -355,6 +365,127 @@ if [[ -n "$WORKER_PACK" ]]; then
                 "${NET_FLAGS[@]}" \
                 -- \
             "${CLEAN_ENV[@]}" "$@"
+    elif [[ "$MODE" == "sweep" && -n "$RESERVE_SPEC" ]]; then
+        # Reserve atomically AFTER flock + disk + code-drift + trading-hours + load admission gates pass.
+        RES_JSON=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$STATE" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+from harness.registry import Phase1Registry
+
+spec_arg, cver, pid, state_dir = sys.argv[1], sys.argv[2], int(sys.argv[3]), Path(sys.argv[4])
+spec = json.loads(spec_arg) if spec_arg.lstrip().startswith("{") else json.loads(Path(spec_arg).read_text(encoding="utf-8"))
+data_dir = state_dir / "data"
+manifest = data_dir / "MANIFEST.sha256"
+hashes: dict[str, str] = {}
+if manifest.is_file():
+    for ln in manifest.read_text(encoding="utf-8").splitlines():
+        parts = ln.strip().split()
+        if len(parts) >= 2 and len(parts[0]) == 64:
+            hashes[parts[1]] = parts[0]
+if not hashes and data_dir.is_dir():
+    for fp in sorted(data_dir.iterdir()):
+        if fp.is_file():
+            h = hashlib.sha256()
+            with fp.open("rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+            hashes[fp.name] = h.hexdigest()
+if not hashes:
+    raise SystemExit("ERROR: no dataset files or MANIFEST.sha256 found for dataset_hashes")
+lpath = Path(spec["pack_ledger_path"])
+pre_completed = 0
+if lpath.is_file() and lpath.stat().st_size > 0:
+    pre_completed = sum(
+        1 for ln in lpath.read_text(encoding="utf-8").splitlines()
+        if ln.strip() and json.loads(ln).get("status") in ("COMPLETED", "FAILED")
+    )
+reg = Phase1Registry()
+reg.init()
+row = reg.reserve(
+    spec["mechanism_key"], spec["params"], pack_id=spec["pack_id"],
+    dataset_hashes=hashes, code_version=cver,
+    delta_min=float(spec["delta_min"]), max_ruin_prob=float(spec["max_ruin_prob"]),
+    max_outlay=float(spec["max_outlay"]), family_tag=spec.get("family_tag") or None,
+    slot=spec.get("slot"), pack_ledger_path=lpath, owner_pid=pid,
+)
+print(f"{row['reservation_id']}\t{row['study_s']}\t{lpath}\t{pre_completed}")
+PY
+        )
+        IFS=$'\t' read -r RES_ID STUDY_S RES_LEDGER PRE_COMPLETED <<< "$RES_JSON"
+        CHILD_PID=""
+        FINALIZED=0
+        finalize_reserved_sweep() {
+            local exit_rc="$1"
+            (( FINALIZED == 1 )) && return 0
+            FINALIZED=1
+            PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RES_ID" "$exit_rc" "$RES_LEDGER" "$PRE_COMPLETED" <<'PY'
+import json, sys
+from pathlib import Path
+from harness.registry import Phase1Registry
+from harness.stats import TrialLedger
+
+rid, rc, lpath, pre_done = sys.argv[1], int(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4])
+reg = Phase1Registry()
+if rc != 0:
+    reg.reconcile_abandoned(rid, reason=f"stage2_exit_{rc}", force=True)
+    raise SystemExit(0)
+if not lpath.is_file() or lpath.stat().st_size == 0:
+    reg.reconcile_abandoned(rid, reason="missing_pack_ledger_on_zero_exit", force=True)
+    raise SystemExit("ERROR: Stage-2 sweep exited 0 without writing pack trial ledger")
+head = TrialLedger(path=lpath).verify_chain()
+rows = [json.loads(ln) for ln in lpath.read_text(encoding="utf-8").splitlines() if ln.strip()]
+opened = {r["trial_id"] for r in rows if r.get("status") == "PRE_REGISTERED"}
+done = {r["trial_id"] for r in rows if r.get("status") in ("COMPLETED", "FAILED")}
+if opened - done:
+    reg.reconcile_abandoned(rid, reason="open_trials_left_on_zero_exit", force=True)
+    raise SystemExit(f"ERROR: Stage-2 sweep left open trials: {sorted(opened - done)}")
+if len(done) <= pre_done:
+    reg.reconcile_abandoned(rid, reason="no_completed_trials_recorded", force=True)
+    raise SystemExit("ERROR: Stage-2 sweep exited 0 without completing any new trial")
+reg.complete(rid, "COMPLETED", {"exit_code": 0, "new_trials": len(done) - pre_done}, status="COMPLETED", ledger_head=head)
+PY
+        }
+        on_signal() {
+            local sig_rc="$1"
+            if [[ -n "$CHILD_PID" ]]; then
+                kill -TERM "$CHILD_PID" 2>/dev/null || true
+                wait "$CHILD_PID" 2>/dev/null || true
+            fi
+            finalize_reserved_sweep "$sig_rc" || true
+            exit "$sig_rc"
+        }
+        trap 'on_signal 130' INT
+        trap 'on_signal 143' TERM
+
+        # Update CLEAN_ENV with host-assigned HARNESS_STUDY_S and HARNESS_RESERVATION_ID.
+        SWEEP_ENV=()
+        for kv in "${CLEAN_ENV[@]}"; do
+            case "$kv" in
+                HARNESS_STUDY_S=*) SWEEP_ENV+=("HARNESS_STUDY_S=$STUDY_S") ;;
+                HARNESS_RESERVATION_ID=*) SWEEP_ENV+=("HARNESS_RESERVATION_ID=$RES_ID") ;;
+                *) SWEEP_ENV+=("$kv") ;;
+            esac
+        done
+
+        systemd-run --user --scope --quiet \
+            -p CPUQuota=400% \
+            -p CPUWeight=10 \
+            -p "RuntimeMaxSec=${LIMIT}" \
+            -p MemoryHigh=6G \
+            -p MemoryMax=8G \
+            -p MemorySwapMax=0 \
+            nice -n 19 ionice -c 3 \
+            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \
+                --chdir "$WS" \
+                "${NET_FLAGS[@]}" \
+                -- \
+            "${SWEEP_ENV[@]}" "$@" &
+        CHILD_PID=$!
+        RC=0
+        wait "$CHILD_PID" || RC=$?
+        trap - INT TERM
+        finalize_reserved_sweep "$RC"
+        exit "$RC"
     else
         exec systemd-run --user --scope --quiet \
             -p CPUQuota=400% \

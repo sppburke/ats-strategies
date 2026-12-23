@@ -79,6 +79,12 @@ def _pid_alive(pid: int | None) -> bool:
         return True
 
 
+def _canon_ledger_path(path: str | Path | None) -> str | None:
+    if path is None or not str(path).strip():
+        return None
+    return str(Path(path).resolve())
+
+
 def normalize_mechanism_key(mechanism_key: str) -> str:
     norm = " ".join(str(mechanism_key).strip().lower().split())
     if not norm:
@@ -94,8 +100,12 @@ def params_digest(params: Any) -> str:
 class Phase1Registry:
     """Single host-owned, hash-chained append-only JSONL registry for Phase 1."""
 
-    def __init__(self, path: str | Path = DEFAULT_REGISTRY):
-        self.path = Path(path)
+    def __init__(self, path: str | Path | None = None):
+        if path is None:
+            env_state = os.environ.get("HARNESS_STATE", "").strip()
+            self.path = (Path(env_state) / "registry" / "phase1_lucid_mnq.jsonl") if env_state else DEFAULT_REGISTRY
+        else:
+            self.path = Path(path)
 
     @contextmanager
     def _locked(self):
@@ -172,13 +182,13 @@ class Phase1Registry:
                 reservations[rid] = {
                     **r,
                     "state": "OPEN",
-                    "pack_ledger_path": r.get("pack_ledger_path"),
+                    "pack_ledger_path": _canon_ledger_path(r.get("pack_ledger_path")),
                     "trial_ids": list(r.get("trial_ids", [])),
                 }
             elif ev == "BIND_TRIALS":
                 rid = r["reservation_id"]
                 if rid in reservations:
-                    reservations[rid]["pack_ledger_path"] = r["pack_ledger_path"]
+                    reservations[rid]["pack_ledger_path"] = _canon_ledger_path(r["pack_ledger_path"])
                     reservations[rid]["trial_ids"] = list(dict.fromkeys(
                         reservations[rid]["trial_ids"] + list(r["trial_ids"])
                     ))
@@ -220,6 +230,12 @@ class Phase1Registry:
             "holdout_used": len(st["holdout_uses"]),
             "holdout_max_looks": st["holdout_max_looks"],
         }
+
+    def get_open_reservation(self, reservation_id: str) -> dict | None:
+        rows = self._rows()
+        st = self._compute_state(rows)
+        info = st["open_reservations"].get(reservation_id)
+        return dict(info) if info is not None else None
 
     def reserve(
         self,
@@ -268,12 +284,12 @@ class Phase1Registry:
                 raise ValueError(
                     f"Duplicate cell ({mkey!r}, {phash[:12]}) already reserved as {prev['reservation_id']}"
                 )
-            if pack_ledger_path is not None:
-                lstr = str(pack_ledger_path)
+            canon_lp = _canon_ledger_path(pack_ledger_path)
+            if canon_lp is not None:
                 for open_rid, open_info in st["open_reservations"].items():
-                    if open_info.get("pack_ledger_path") == lstr:
+                    if _canon_ledger_path(open_info.get("pack_ledger_path")) == canon_lp:
                         raise ValueError(
-                            f"Pack ledger {lstr!r} already has active reservation {open_rid}"
+                            f"Pack ledger {canon_lp!r} already has active reservation {open_rid}"
                         )
             study_s = st["next_s"]
             rid = f"p1s{study_s:04d}-{pack_id}-{len(rows):05d}"
@@ -289,7 +305,7 @@ class Phase1Registry:
                 family_tag=family_tag,
                 slot=slot,
                 pack_id=pack_id,
-                pack_ledger_path=str(pack_ledger_path) if pack_ledger_path else None,
+                pack_ledger_path=canon_lp,
                 dataset_hashes=dataset_hashes,
                 code_version=code_version,
                 delta_min=float(delta_min),
@@ -307,7 +323,7 @@ class Phase1Registry:
             return append(
                 event="BIND_TRIALS",
                 reservation_id=reservation_id,
-                pack_ledger_path=str(pack_ledger_path),
+                pack_ledger_path=_canon_ledger_path(pack_ledger_path),
                 trial_ids=list(trial_ids),
             )
 
@@ -368,7 +384,7 @@ class Phase1Registry:
                     done = {r["trial_id"] for r in recs if r.get("status") in ("COMPLETED", "FAILED")}
                     bound = set(info.get("trial_ids", []))
                     other_open_same_ledger = any(
-                        other_rid != rid and other_info.get("pack_ledger_path") == lpath
+                        other_rid != rid and _canon_ledger_path(other_info.get("pack_ledger_path")) == _canon_ledger_path(lpath)
                         for other_rid, other_info in st["open_reservations"].items()
                     )
                     if bound:

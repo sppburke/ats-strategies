@@ -28,7 +28,7 @@ from .fleet_sim import (
 from .gate_b_verify import _sanitize_text
 from .instruments import InstrumentSpec, load_instrument
 from .optimizer import GENERIC_EVENT_COLUMNS, assert_causal_strategy, resolve_code_version
-from .registry import PRIOR_MNQ_TRIALS, alpha_for_study, min_bootstrap_for_study
+from .registry import PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study
 from .signals import build_events, compute_yardstick
 
 LUCID = load_firm_spec("lucidpro_50k_dll_off.json")
@@ -385,6 +385,20 @@ def run_phase1_lucid_study(
     host_s = os.environ.get("HARNESS_STUDY_S", "").strip()
     if host_s and int(host_s) != int(study_s):
         raise ValueError(f"Caller study_s={study_s} conflicts with host HARNESS_STUDY_S={host_s}")
+    host_res_id = os.environ.get("HARNESS_RESERVATION_ID", "").strip()
+    if host_res_id:
+        reg = Phase1Registry()
+        if not reg.path.is_file():
+            raise ValueError(f"Host HARNESS_RESERVATION_ID={host_res_id!r} requires readable host registry at {reg.path}")
+        info = reg.get_open_reservation(host_res_id)
+        if info is None:
+            raise ValueError(f"Host HARNESS_RESERVATION_ID={host_res_id!r} is not an open reservation")
+        if int(info["study_s"]) != int(study_s):
+            raise ValueError(f"Reservation {host_res_id!r} requires study_s={info['study_s']}, got {study_s}")
+        if (abs(float(info["delta_min"]) - float(delta_min)) > 1e-9
+                or abs(float(info["max_ruin_prob"]) - float(max_ruin_prob)) > 1e-9
+                or abs(float(info["max_outlay"]) - float(max_outlay)) > 1e-9):
+            raise ValueError(f"Study thresholds disagree with open reservation {host_res_id!r}")
     alpha_s = alpha_for_study(study_s)
     mnq = load_instrument("MNQ")
     physics = tbbo.read_execution_physics(physics_path)

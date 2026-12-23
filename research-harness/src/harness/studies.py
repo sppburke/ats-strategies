@@ -927,10 +927,16 @@ def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None):
 # ---- Command line ----
 
 def code_version():
-    """HEAD, marked when src/, configs/, or packs/ differ from it, so a trial never cites a commit it did not run."""
+    """HEAD, marked when src/, configs/, or pack strategy code differ from it (ignoring runtime ledger/reports outputs)."""
     def git(*args):
         return subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True, text=True).stdout.strip()
-    return git("rev-parse", "HEAD") + ("+uncommitted" if git("status", "--porcelain", "--", "src", "configs", "packs") else "")
+    dirty = git(
+        "status", "--porcelain", "-uall", "--",
+        "src", "configs", "packs",
+        ":(glob,exclude)packs/*/ledger/**",
+        ":(glob,exclude)packs/*/reports/**",
+    )
+    return git("rev-parse", "HEAD") + ("+uncommitted" if dirty else "")
 
 
 def main():

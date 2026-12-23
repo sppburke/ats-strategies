@@ -203,8 +203,12 @@ def resolve_code_version(git_sha: str | None = None, *, allow_non_decision_unkno
         try:
             head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
                                   check=True, capture_output=True, text=True).stdout.strip()
-            dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--", "src", "configs", "packs"],
-                                   check=True, capture_output=True, text=True).stdout.strip()
+            dirty = subprocess.run(
+                ["git", "-C", str(root), "status", "--porcelain", "-uall", "--",
+                 "src", "configs", "packs",
+                 ":(glob,exclude)packs/*/ledger/**", ":(glob,exclude)packs/*/reports/**"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
             candidate = head + ("+uncommitted" if dirty else "")
         except Exception:
             candidate = "unknown"
