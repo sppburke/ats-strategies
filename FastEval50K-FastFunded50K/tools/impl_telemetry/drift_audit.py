@@ -771,8 +771,8 @@ def live_fields(t):
     fee, model = t["actualFeeUSD"], t["modeledFeeUSD"]
     actual, modeled = t["netActualUSD"], t["netModeledUSD"]
     return {
-        "slot": t["slot"], "side": t["side"], "source": t["source"], "entrySignal": t.get("entrySignal"),
-        "settlement": t.get("settlement"),
+        "slot": t["slot"], "side": t["side"], "source": t["source"], "build": t.get("build"),
+        "entrySignal": t.get("entrySignal"), "settlement": t.get("settlement"),
         "liveEntryTime": t["entry"] and t["entry"].astimezone(schema.CT).isoformat(timespec="milliseconds"),
         "liveExitTime": t["exit"].astimezone(schema.CT).isoformat(timespec="milliseconds"),
         "liveQty": t["qtyFilled"], "liveQtyRequested": t["qtyRequested"], "liveFillCount": t["fillCount"],
@@ -1170,6 +1170,126 @@ def section(doc):
     return lines
 
 
+PHYSICS_SCHEMA = "execution_physics.v1"
+LAST_PRE_V48_DATE = "2026-12-22"
+_BOOKED_STATUSES = ("MATCHED", "PHANTOM_SIGNAL", "PENDING_LIVE_LOG")
+
+
+def _physics_percentile(ordered, q):
+    if len(ordered) == 1:
+        return float(ordered[0])
+    pos = (len(ordered) - 1) * q
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    return float(ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo))
+
+
+def _physics_slip_stats(values):
+    clean = sorted(float(v) for v in values if v is not None and math.isfinite(float(v)))
+    if not clean:
+        return {"n": 0, "mean": None, "p50": None, "p95": None}
+    return {
+        "n": len(clean),
+        "mean": float(sum(clean) / len(clean)),
+        "p50": _physics_percentile(clean, 0.50),
+        "p95": _physics_percentile(clean, 0.95),
+    }
+
+
+def build_execution_physics(doc, exec_timings=(), *, min_required=30):
+    """Build strictly outcome-blind execution_physics.v1 combining cumulative drift & monotonic timings."""
+    import hashlib
+    import report as tel_report
+
+    raw_bytes = json.dumps(doc, sort_keys=True, allow_nan=False).encode("utf-8")
+    source_sha = hashlib.sha256(raw_bytes).hexdigest()
+    booked, v48, pre_v48 = set(), set(), set()
+    grouped = {}
+    for session in doc.get("sessions", []):
+        day_str = session.get("tradingDate", "")
+        for tr in session.get("trades", []):
+            if tr.get("status") not in _BOOKED_STATUSES:
+                continue
+            key = (day_str, tr.get("slot"), tr.get("signalBar") or tr.get("liveEntryTime"))
+            booked.add(key)
+            if day_str <= LAST_PRE_V48_DATE:
+                pre_v48.add(key)
+            elif (
+                tr.get("build", session.get("build")) == "v48"
+                and tr.get("status") == "MATCHED"
+                and tr.get("settlement") == "CONFIRMED"
+            ):
+                v48.add(key)
+                grouped.setdefault(key, []).append(tr)
+
+    leg_vals = {"entry": [], "stop": [], "target": [], "timed": []}
+    strata = {
+        "1-5": {"distinct_signals": 0, "total_contracts": 0, "_entry": []},
+        "6-19": {"distinct_signals": 0, "total_contracts": 0, "_entry": []},
+        "20-40": {"distinct_signals": 0, "total_contracts": 0, "_entry": []},
+    }
+    fee_contracts, fee_usd = 0.0, 0.0
+    for trades in grouped.values():
+        total_qty = sum(int(t.get("liveQty") or 0) for t in trades)
+        e_vals = [
+            float(t["entryVsNextOpenTicks"]) if t.get("entryVsNextOpenTicks") is not None else float(t["entrySlipTicks"])
+            for t in trades
+            if (t.get("entryVsNextOpenTicks") is not None or t.get("entrySlipTicks") is not None)
+        ]
+        e_mean = float(sum(e_vals) / len(e_vals)) if e_vals else None
+        if e_mean is not None:
+            leg_vals["entry"].append(e_mean)
+        bucket = "1-5" if total_qty <= 5 else ("6-19" if total_qty <= 19 else "20-40")
+        strata[bucket]["distinct_signals"] += 1
+        strata[bucket]["total_contracts"] += total_qty
+        if e_mean is not None:
+            strata[bucket]["_entry"].append(e_mean)
+        for t in trades:
+            es = t.get("exitSlipTicks")
+            reason = str(t.get("liveExitReason") or "")
+            if es is not None:
+                if reason == "StopLoss":
+                    leg_vals["stop"].append(float(es))
+                elif reason in ("ProfitTarget", "Target"):
+                    leg_vals["target"].append(float(es))
+                elif reason in ("FPX", "SessionClose", "TimedExit"):
+                    leg_vals["timed"].append(float(es))
+            qty = int(t.get("liveQty") or 0)
+            fee = t.get("liveActualFeeUSD")
+            if qty > 0 and fee is not None:
+                fee_contracts += qty
+                fee_usd += float(fee)
+
+    # Reuse canonical report.latency() on exec_timings, explicitly stripping wall-clock barLag.
+    lat_raw = tel_report.latency(list(exec_timings)) if exec_timings else {}
+    lat_clean = {
+        kind: {st: vals for st, vals in stages.items() if st != "barLag"}
+        for kind, stages in lat_raw.items()
+    }
+    return {
+        "schema_version": PHYSICS_SCHEMA,
+        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "source_sha256": source_sha,
+        "status": "CALIBRATED" if len(v48) >= min_required else "UNCALIBRATED",
+        "v48_distinct_trades": len(v48),
+        "total_booked_trades": len(booked),
+        "pre_v48_trades": len(pre_v48),
+        "unverified_trades": len(booked - v48 - pre_v48),
+        "min_required": int(min_required),
+        "leg_slippage_ticks": {k: _physics_slip_stats(v) for k, v in leg_vals.items()},
+        "size_strata": {
+            k: {
+                "distinct_signals": v["distinct_signals"],
+                "total_contracts": v["total_contracts"],
+                "entry_slip_ticks": _physics_slip_stats(v["_entry"]),
+            }
+            for k, v in strata.items()
+        },
+        "mean_verified_rt_fee_usd": (fee_usd / fee_contracts) if fee_contracts > 0 else None,
+        "latency_ms": lat_clean,
+    }
+
+
 def window(value):
     if value != "all" and not (value.isdecimal() and 0 < int(value) <= 36500):
         raise ValueError("invalid window")
@@ -1186,6 +1306,7 @@ def main(argv=None):
         "--legacy-log", type=Path, nargs="+", action="extend", default=[], metavar="PATH"
     )
     parser.add_argument("--write-json", type=Path, metavar="PATH")
+    parser.add_argument("--write-physics", type=Path, metavar="PATH")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--markdown", action="store_true", help="default")
@@ -1195,9 +1316,21 @@ def main(argv=None):
             doc = audit(
                 db, bars=args.bars, days=args.days, through=args.through, legacy=args.legacy_log
             )
+            exec_timings = []
+            if args.write_physics:
+                try:
+                    exec_timings = db.execute("SELECT * FROM exec_timings").fetchall()
+                except Exception:
+                    exec_timings = []
         text = json.dumps(doc, sort_keys=True, allow_nan=False)
         if args.write_json:
             store.write_private(args.write_json, text.encode() + b"\n")
+        if args.write_physics:
+            physics = build_execution_physics(doc, exec_timings=exec_timings)
+            args.write_physics.parent.mkdir(parents=True, exist_ok=True)
+            tmp = args.write_physics.with_suffix(args.write_physics.suffix + f".tmp.{os.getpid()}")
+            tmp.write_text(json.dumps(physics, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+            os.replace(tmp, args.write_physics)
         if args.json:
             print(text)
         else:

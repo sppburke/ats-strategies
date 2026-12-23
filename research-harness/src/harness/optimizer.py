@@ -3,7 +3,9 @@
 from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
 from math import isfinite
+import os
 from pathlib import Path
+import subprocess
 
 import numpy as np
 from numba import njit
@@ -187,11 +189,40 @@ def _compare(years, tables, world, grid, instrument, config, baseline):
     return rows
 
 
+def resolve_code_version(git_sha: str | None = None, *, allow_non_decision_unknown: bool = False) -> str:
+    """Resolve provenance from host HARNESS_CODE_VERSION, explicit git_sha, or git HEAD.
+
+    If HARNESS_CODE_VERSION is bound by the host, a conflicting caller-supplied git_sha is rejected.
+    """
+    host_sha = os.environ.get("HARNESS_CODE_VERSION", "").strip()
+    if host_sha and git_sha is not None and git_sha.strip() and git_sha.strip() != host_sha:
+        raise ValueError(f"Caller git_sha {git_sha!r} conflicts with host HARNESS_CODE_VERSION {host_sha!r}")
+    candidate = host_sha or (git_sha.strip() if git_sha is not None else "")
+    if not candidate:
+        root = Path(__file__).resolve().parents[2]
+        try:
+            head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                                  check=True, capture_output=True, text=True).stdout.strip()
+            dirty = subprocess.run(
+                ["git", "-C", str(root), "status", "--porcelain", "-uall", "--",
+                 "src", "configs", "packs",
+                 ":(glob,exclude)packs/*/ledger/**", ":(glob,exclude)packs/*/reports/**"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+            candidate = head + ("+uncommitted" if dirty else "")
+        except Exception:
+            candidate = "unknown"
+    if not allow_non_decision_unknown and (not candidate or candidate == "unknown" or "+uncommitted" in candidate):
+        raise ValueError(f"Decision studies require a clean committed git_sha (got {candidate!r})")
+    return candidate
+
+
 def run_generic_study(study_id, grid, instrument, strategy_fn, sleeve_names, param_grid, grid_layout,
                       baseline_key, account_cfg, *, eras, warmup_end_date, ledger_path, delta_min,
                       blocks=(21, 63), B=200, horizon=252, seed=20261222, secondary_grid=None,
                       require_secondary=False, max_ruin_prob=None, max_outlay=None,
-                      relative_half_edge=True, report_out=None):
+                      relative_half_edge=True, report_out=None, git_sha=None,
+                      allow_non_decision_unknown=False):
     """Run a registered grid. Eras map names to inclusive ISO date pairs, layout cells to arm keys.
 
     As in studies.py, the first block length drives risk, neighbors, stresses and secondary
@@ -235,13 +266,14 @@ def run_generic_study(study_id, grid, instrument, strategy_fn, sleeve_names, par
                   symbol=instrument.symbol, instrument=asdict(instrument), sleeves=sleeve_names,
                   relative_half_edge=relative_half_edge, require_secondary=require_secondary,
                   max_ruin_prob=max_ruin_prob, max_outlay=max_outlay, worlds={k: asdict(v) for k, v in worlds.items()})
+    resolved_sha = resolve_code_version(git_sha, allow_non_decision_unknown=allow_non_decision_unknown)
     ledger = stats.TrialLedger(ledger_path)
     ledger.seed_prior_trials(prior_trials={})
     trials, cells, haircut, ambiguous = {}, {}, {}, {}
     main = blocks[0]
     try:
         for arm, params in param_grid.items():
-            trials[arm] = ledger.preregister(study_id, arm, dict(params=params, **design), dataset, git_sha="unknown")
+            trials[arm] = ledger.preregister(study_id, arm, dict(params=params, **design), dataset, git_sha=resolved_sha)
         for series, market in grids.items():
             dates = np.asarray(market.dates)
             sessions = {era: np.flatnonzero((dates >= max(start, warmup_end_date)) & (dates <= end))

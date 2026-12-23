@@ -92,4 +92,13 @@ if python3 -B report.py --through "$day" --days "${ATS_TELEMETRY_DAYS:-30}" \
 else
     errors=1
 fi
+# Publish cumulative (--days all) outcome-blind execution_physics.v1 AFTER daily report so it never delays reporting.
+# Default stays inside $ATS_TELEMETRY_DIR so isolated tests never overwrite shared research-harness state.
+physics_out="${ATS_EXECUTION_PHYSICS_OUT:-$ATS_TELEMETRY_DIR/execution_physics.json}"
+if [[ -f "$ATS_TELEMETRY_DIR/bars/MNQ_live_1m.parquet" || -f "${legacy[0]}" ]] && (( SECONDS < 520 )); then
+    limit=$((560 - SECONDS))
+    timeout -k 5 "$((limit > 30 ? limit : 30))" python3 -B drift_audit.py --days all --through "$day" \
+        --write-json "$ATS_TELEMETRY_DIR/drift_cumulative.json" \
+        --write-physics "$physics_out" >/dev/null || :
+fi
 exit "$errors"

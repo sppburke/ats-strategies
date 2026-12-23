@@ -73,14 +73,16 @@ research-harness/
 │   └── mnq_fast50k/          first production pack: spec, C# driver, ledger, reports, handoff
 ├── src/harness/
 │   ├── instruments.py        profiles, calendars, ticks, fees
-│   ├── data.py               bar loaders, session grid, holdout refusal
-│   ├── optimizer.py          fills, causality check, run_generic_study
+│   ├── data.py               bar loaders, pre-cutoff dev slices, holdout refusal
+│   ├── optimizer.py          fills, causality check, host-bound provenance, run_generic_study
 │   ├── account.py            direct brokerage account: size, margin, fees, tax
 │   ├── stats.py              bootstrap, selection control, verdict, trial ledger
+│   ├── registry.py           host-owned Phase-1 dedup, alpha-spending, and holdout lock ledger
+│   ├── lucid_bridge.py       generic/composite -> 5-slot LucidPro $50K lifecycle scorer
 │   ├── gate_b_verify.py      trade-list and bar-linkage comparisons
-│   ├── signals.py, sim_core.py, fleet_sim.py     MNQ signals and prop-firm accounts
-│   └── studies.py, tbbo.py                       MNQ studies and quote replay
-├── scripts/                  sandbox.sh and the parity gates
+│   ├── signals.py, sim_core.py, fleet_sim.py     MNQ signals and contractual prop-firm engine
+│   └── studies.py, tbbo.py                       MNQ studies, TBBO replay, execution_physics.v1
+├── scripts/                  sandbox.sh (--worker-pack, flock queue), query_papers_ro.py, run_phase1_worker.sh, parity gates
 └── tests/
 ```
 

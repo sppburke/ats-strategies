@@ -11,9 +11,10 @@ Build the cache in two steps, with PYTHONPATH=src, because no one interpreter ha
     /mnt/data/cme-futures-1s/.venv/bin/python -m harness.tbbo extract    # needs databento
 """
 import argparse
+import hashlib
 import json
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
@@ -27,6 +28,12 @@ from .data import CHICAGO, ROOT, STATE_ROOT, cme_session_end, load_nt_backadj, l
 BOUNDARIES = STATE_ROOT / "data" / "mnq_tbbo_boundaries_202601_05.parquet"
 WINDOWS = STATE_ROOT / "data" / "mnq_tbbo_windows_202601_05.parquet"
 DRIFT = STATE_ROOT / "inputs" / "drift_latest.json"
+PHYSICS = STATE_ROOT / "inputs" / "execution_physics.json"
+PHYSICS_SCHEMA = "execution_physics.v1"
+_FORBIDDEN_PHYSICS_KEYS = frozenset({
+    "pnl", "net", "profit", "win", "loss", "side", "price", "room", "equity", "ev", "balance",
+    "liveAvgEntry", "liveAvgExit", "liveNetActualUSD", "liveNetModeledUSD", "twinNetModeledUSD",
+})
 BBO_1S = Path("/mnt/data/cme-futures-1s/bbo_1s/MNQ_v0_bbo1s_2026-01-01_to_2026-05-22.parquet")
 RAW_TBBO = Path(os.environ.get("MNQ_TBBO_DBN") or Path.home() / "git/reverse-engineered-trading/data"
                 "/market-data/depth/glbx-mdp3-20260101-20260522.mnq-fut.tbbo.dbn")
@@ -434,32 +441,211 @@ def run_spd011_fixture(windows_df, vorb_boundaries, arrival_ms=500, chase_sec=1,
     return out
 
 
+def _signal_dedup_key(session, trade):
+    """Deduplicate synchronized sibling accounts & split fills into one distinct trading signal."""
+    return (session["tradingDate"], trade["slot"], trade.get("signalBar") or trade.get("liveEntryTime"))
+
+
 def read_live_calibration(path=None, min_required=30):
     """Whether enough distinct, settled v48 trades exist to calibrate slippage on live fills.
 
-    The drift report does not name the bot build, so only an explicit `build` of v48 counts. A later trade
-    without one is reported as unverified, never credited to v48.
+    Deduplicates across synchronized accounts by (tradingDate, slot, signalBar) so identical
+    signals across sibling accounts count once. Only explicit `build == 'v48'` MATCHED+CONFIRMED
+    fills count toward v48_distinct_trades.
     """
     path = DRIFT if path is None else path
     booked, v48, pre_v48 = set(), set(), set()
-    for session in json.loads(Path(path).read_text())["sessions"]:
+    for session in json.loads(Path(path).read_text(encoding="utf-8"))["sessions"]:
         for trade in session["trades"]:
             if trade["status"] not in BOOKED:
                 continue
-            # Split fills of one order share its signal bar, so they collapse into one trade.
-            key = (session["alias"], session["tradingDate"], trade["slot"],
-                   trade.get("signalBar") or trade["liveEntryTime"])
+            key = _signal_dedup_key(session, trade)
             booked.add(key)
             if session["tradingDate"] <= LAST_PRE_V48_DATE:
                 pre_v48.add(key)
             elif (trade.get("build", session.get("build")) == "v48" and trade["status"] == "MATCHED"
-                    and trade["settlement"] == "CONFIRMED"):
+                    and trade.get("settlement") == "CONFIRMED"):
                 v48.add(key)
     return {
         "status": "CALIBRATED" if len(v48) >= min_required else "UNCALIBRATED",
         "total_booked_trades": len(booked), "v48_distinct_trades": len(v48), "pre_v48_trades": len(pre_v48),
         "unverified_trades": len(booked - v48 - pre_v48), "min_required": min_required,
     }
+
+
+def _slip_summary(values):
+    clean = [float(v) for v in values if v is not None and np.isfinite(v)]
+    if not clean:
+        return {"n": 0, "mean": None, "p50": None, "p95": None}
+    arr = np.asarray(clean, dtype=np.float64)
+    return {
+        "n": int(len(arr)),
+        "mean": float(arr.mean()),
+        "p50": float(np.percentile(arr, 50)),
+        "p95": float(np.percentile(arr, 95)),
+    }
+
+
+def _strip_wall_clock_latency(latency_ms):
+    """Keep monotonic execution timing stages only; drop wall-clock barLag."""
+    if not isinstance(latency_ms, dict):
+        return {}
+    out = {}
+    for kind, stages in latency_ms.items():
+        if not isinstance(stages, dict):
+            continue
+        out[str(kind)] = {
+            str(stage): dict(vals) if isinstance(vals, dict) else vals
+            for stage, vals in stages.items()
+            if str(stage) != "barLag"
+        }
+    return out
+
+
+def _assert_outcome_blind(obj, trail=""):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            low = str(k).lower()
+            if str(k) in _FORBIDDEN_PHYSICS_KEYS or any(
+                tok in low for tok in ("pnl", "profit", "win_rate", "winrate", "equity", "room", "balance", "price")
+            ) or low in ("net", "win", "loss", "side", "ev"):
+                raise ValueError(f"Forbidden outcome key in execution_physics.v1: {trail}{k}")
+            _assert_outcome_blind(v, f"{trail}{k}.")
+    elif isinstance(obj, list):
+        for i, item in enumerate(obj):
+            _assert_outcome_blind(item, f"{trail}[{i}].")
+
+
+def build_execution_physics(drift_path, *, latency_ms=None, min_required=30):
+    """Host/Slot-11 ONLY: build strictly outcome-blind execution_physics.v1 from cumulative drift JSON."""
+    raw_bytes = Path(drift_path).read_bytes()
+    source_sha = hashlib.sha256(raw_bytes).hexdigest()
+    payload = json.loads(raw_bytes.decode("utf-8"))
+    summary = read_live_calibration(drift_path, min_required=min_required)
+
+    # Group verified v48 MATCHED+CONFIRMED rows across synchronized accounts by distinct signal.
+    grouped = {}
+    for session in payload.get("sessions", []):
+        if session.get("tradingDate", "") <= LAST_PRE_V48_DATE:
+            continue
+        for trade in session.get("trades", []):
+            if (trade.get("status") == "MATCHED"
+                    and trade.get("settlement") == "CONFIRMED"
+                    and trade.get("build", session.get("build")) == "v48"):
+                key = _signal_dedup_key(session, trade)
+                grouped.setdefault(key, []).append(trade)
+
+    leg_vals = {"entry": [], "stop": [], "target": [], "timed": []}
+    strata = {
+        "1-5": {"distinct_signals": 0, "total_contracts": 0, "_entry_slips": []},
+        "6-19": {"distinct_signals": 0, "total_contracts": 0, "_entry_slips": []},
+        "20-40": {"distinct_signals": 0, "total_contracts": 0, "_entry_slips": []},
+    }
+    fee_contracts = 0.0
+    fee_usd_total = 0.0
+
+    for trades in grouped.values():
+        total_qty = sum(int(t.get("liveQty") or 0) for t in trades)
+        entry_slips = [
+            float(t["entryVsNextOpenTicks"]) if t.get("entryVsNextOpenTicks") is not None
+            else float(t["entrySlipTicks"])
+            for t in trades
+            if (t.get("entryVsNextOpenTicks") is not None or t.get("entrySlipTicks") is not None)
+        ]
+        if entry_slips:
+            mean_e = float(np.mean(entry_slips))
+            leg_vals["entry"].append(mean_e)
+        else:
+            mean_e = None
+
+        bucket = "1-5" if total_qty <= 5 else ("6-19" if total_qty <= 19 else "20-40")
+        strata[bucket]["distinct_signals"] += 1
+        strata[bucket]["total_contracts"] += total_qty
+        if mean_e is not None:
+            strata[bucket]["_entry_slips"].append(mean_e)
+
+        for t in trades:
+            es = t.get("exitSlipTicks")
+            reason = str(t.get("liveExitReason") or "")
+            if es is not None:
+                if reason == "StopLoss":
+                    leg_vals["stop"].append(float(es))
+                elif reason in ("ProfitTarget", "Target"):
+                    leg_vals["target"].append(float(es))
+                elif reason in ("FPX", "SessionClose", "TimedExit"):
+                    leg_vals["timed"].append(float(es))
+            qty = int(t.get("liveQty") or 0)
+            fee = t.get("liveActualFeeUSD")
+            if qty > 0 and fee is not None:
+                fee_contracts += qty
+                fee_usd_total += float(fee)
+
+    strata_clean = {
+        k: {
+            "distinct_signals": v["distinct_signals"],
+            "total_contracts": v["total_contracts"],
+            "entry_slip_ticks": _slip_summary(v["_entry_slips"]),
+        }
+        for k, v in strata.items()
+    }
+    doc = {
+        "schema_version": PHYSICS_SCHEMA,
+        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "source_sha256": source_sha,
+        "status": summary["status"],
+        "v48_distinct_trades": summary["v48_distinct_trades"],
+        "total_booked_trades": summary["total_booked_trades"],
+        "pre_v48_trades": summary["pre_v48_trades"],
+        "unverified_trades": summary["unverified_trades"],
+        "min_required": summary["min_required"],
+        "leg_slippage_ticks": {leg: _slip_summary(vals) for leg, vals in leg_vals.items()},
+        "size_strata": strata_clean,
+        "mean_verified_rt_fee_usd": (fee_usd_total / fee_contracts) if fee_contracts > 0 else None,
+        "latency_ms": _strip_wall_clock_latency(latency_ms),
+    }
+    _assert_outcome_blind(doc)
+    return doc
+
+
+def write_execution_physics(drift_path, out_path=None, *, latency_ms=None, min_required=30):
+    """Atomically publish validated execution_physics.v1 (tmp -> os.replace)."""
+    target = PHYSICS if out_path is None else Path(out_path)
+    doc = build_execution_physics(drift_path, latency_ms=latency_ms, min_required=min_required)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(target.suffix + f".tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+    return doc
+
+
+def read_execution_physics(path=None, min_required=30):
+    """Read validated outcome-blind execution_physics.v1 (research consumer entry point)."""
+    target = PHYSICS if path is None else Path(path)
+    if not target.is_file():
+        return {
+            "schema_version": PHYSICS_SCHEMA,
+            "generated_utc": None,
+            "source_sha256": None,
+            "status": "UNCALIBRATED",
+            "v48_distinct_trades": 0,
+            "total_booked_trades": 0,
+            "pre_v48_trades": 0,
+            "unverified_trades": 0,
+            "min_required": min_required,
+            "leg_slippage_ticks": {k: _slip_summary([]) for k in ("entry", "stop", "target", "timed")},
+            "size_strata": {},
+            "mean_verified_rt_fee_usd": None,
+            "latency_ms": {},
+        }
+    doc = json.loads(target.read_text(encoding="utf-8"))
+    if doc.get("schema_version") != PHYSICS_SCHEMA:
+        raise ValueError(f"Expected {PHYSICS_SCHEMA}, got {doc.get('schema_version')!r}")
+    _assert_outcome_blind(doc)
+    v48_count = int(doc.get("v48_distinct_trades", 0))
+    req = max(int(min_required), int(doc.get("min_required", min_required)))
+    doc["min_required"] = req
+    doc["status"] = "CALIBRATED" if v48_count >= req else "UNCALIBRATED"
+    return doc
 
 
 def main():

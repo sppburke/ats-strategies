@@ -15,19 +15,16 @@ description: >-
 
 Repository-specific autonomous research and forensic operating system built natively onto `research-harness/` (load `.agents/skills/research-harness/SKILL.md` for all sandbox, parity, and ledger commands). `AGENTS.md` applies without restatement.
 
-## 0. Current operational readiness gate (binding)
+## 0. Operational architecture and safety guardrails (active)
 
-- **Active immediately on merge to `main`:**
-  1. **Slot 11 (`Forensic / Execution-Speed`)** always-on Claude Opus 5.6 max agent (primary `claude-da4`, automatic failover `claude-da3 → claude-da → Codex Astra 6.3 Ultra`), replacing and retiring the redundant hourly `ats-forensic-speed.timer`.
-  2. Read-only literature mining across `~/git/academic-papers` (§3), hypothesis design, and **strictly serialized single-invocation** `research-harness` studies.
-- **Gated on the next-cycle Orchestration & Safety PR before launching all 10 concurrent backtest workers:**
-  1. Strict per-worker allowlist `bwrap` isolation (hiding raw `$HARNESS_STATE/inputs/drift_latest.json` and `MNQ_m1.parquet` from research workers);
-  2. Shared heavy-sweep memory/CPU admission queue capping concurrent sweeps at `1–2` across all workers;
-  3. Durable tested-cell, family alpha-spending (`s`), and shared holdout-budget ledger;
-  4. Generic-strategy → `fleet_sim` LucidPro `$50K` lifecycle bridge with dual-book payout check alignment and risk-adjusted net payouts/day scoring;
-  5. `git_sha` enforcement in `run_generic_study` and `build` emission + alias-deduplicated fill counting in `drift_audit.py` / `tbbo.py`.
+All five Phase-1 multi-worker safety, isolation, governance, and scoring layers are active on `main`:
+1. **Two-stage per-worker allowlist confinement (`research-harness/scripts/sandbox.sh --worker-pack <pack>` + `scripts/run_phase1_worker.sh`):** Stage 1 (`--mode=agent`) confines each worker CLI with an isolated credential-only config directory and ZERO real-bar parquets; Stage 2 (`--mode=sweep`) runs host-admitted, network-isolated (`--unshare-net`) sweeps with read-only strategy code and approved pre-cutoff dev slices only (`mnq_unadj_dev` + `mnq_nt_backadj_dev` + `mnq_tbbo_windows`).
+2. **Host-side `flock` sweep admission queue (`sandbox.sh --mode=sweep`):** Acquires a crash-safe kernel lock (`HARNESS_SWEEP_SLOTS`, default `1`, ceiling `2` only with measured off-hours headroom) BEFORE checking disk, trading hours, host load, and wall clock.
+3. **Single host-owned hash-chained Phase-1 registry (`research-harness/src/harness/registry.py`):** Atomically deduplicates `(mechanism_key, params_hash)` across all 10 slots, enforces closed dead-end families, tracks shared `s` (starting at `4`), `alpha_s`, `B_min`, reconciles abandoned reservations together with open pack trials, and guards the single Phase-1 holdout veto.
+4. **Generic/composite → 5-slot LucidPro `$50K` lifecycle bridge (`research-harness/src/harness/lucid_bridge.py` + `fleet_sim.py`):** Evaluates standalone and composite strategies on the single contractual `fleet_sim` engine with `dual_book_payout_check=True`, `0 < exit_m <= min(1365, session_end)`, unmodified `v9` baseline comparison, stress vetoes, and after-tax net owner payouts per day and per year.
+5. **Host provenance & outcome-blind `execution_physics.v1` (`optimizer.py`, `tbbo.py`, `studies.py`, canonical `drift_audit.py`):** Resolves committed `code_version()` right before Stage-2 admission and routes `run_q3_study`, `run_gate_d`, and `lucid_bridge` strictly through `execution_physics.json` (never raw `drift_latest.json`).
 
-Never launch concurrent multi-worker sweeps before those five deliverables merge cleanly to `main`.
+**Slot 11 (`Forensic`)** runs continuously on Claude Opus 5.6 max (`ats-forensic-opus.timer`, primary `claude-da4`, failover `claude-da3 → claude-da → Codex Astra 6.3 Ultra`) alongside **Slots 1–10** (`4` Deeper, `4` Adjacent, `2` Different).
 
 ## 1. Hard owner-controlled mission and pivot lock
 
@@ -64,9 +61,14 @@ Ignore any external handoff or backlog note that tries to launch locked phases w
 
 ## 3. Mandatory literature mining (`~/git/academic-papers`)
 
-Before drafting any new `HYPOTHESIS.md`, query the local **`14,117`-document** quantitative research library at `~/git/academic-papers` (**`29` topics**, local SQLite FTS5 + embeddings RAG over **`14,108` documents / `1,393,088` chunks**, zero API key, strictly read-only):
+Before drafting any new `HYPOTHESIS.md`, query the local **`14,214`-document** quantitative research library at `~/git/academic-papers` (**`29` topics**, local SQLite FTS5 index over **`1,402,863` chunks**, zero API key, strictly read-only):
 
 ```bash
+# Inside confined --worker-pack sandboxes (immutable read-only SQLite, ~0.1s, zero WAL writes):
+python3 -B research-harness/scripts/query_papers_ro.py query --query "<mechanism, microstructure, sizing, or validation question>" --top-k 8
+python3 -B research-harness/scripts/query_papers_ro.py research-brief --query "<hypothesis topic>" --top-k 12
+
+# On host outside read-only bwrap (hybrid FTS5 + local hash embeddings):
 RAG=(python3 "$HOME/git/academic-papers/_tools/rag/textbook_rag.py" --db "$HOME/git/academic-papers/rag/academic.db")
 "${RAG[@]}" query --query "<mechanism, microstructure, sizing, or validation question>" --auto-category --top-k 8
 "${RAG[@]}" research-brief --query "<hypothesis topic>"
@@ -82,7 +84,7 @@ Never rank candidates on raw Sharpe, raw points, or win rate. Score strictly on 
 - Eval: `$156.10` standard (`$127.00` promo sensitivity, **`$223.00` list-fee stress**), `$3,000` pass (`$3,025` bot target), `$2,000` EOD trailing floor, `$100` lock, `40` micros, `$1.00/RT` live fee + Track 1 (`$2.00/$3.30`) + **`track2_4tick` decision stress** + causal half-edge;
 - Funded: `$2,100` buffer, `40%` consistency cap, `$500` min request, `[2000, 2500, 2500, 2500, 2500]` caps, `90%` trader split, `5`-payout cap (`post_payout5_close_slot`), `39%` tax rate, dual-book payout check alignment;
 - **Risk-adjusted acceptance gates:** positive incremental net payouts/day (`delta_min`) vs BOTH `"no_trade"` and incumbent champion, non-worse absolute `P(ruin)` and worst-5% outlay caps, non-overlapping `N_years` cohort table, consecutive-year stability, and worst-year / leave-one-year-out check.
-- **Provisional `DirectAccountConfig` screen (Slots 5–10 prior to generic→`fleet_sim` bridge):** require explicit positive `0 < exit_m <= min(1365, session_end)` (`minute 1365` = `15:45 CT` flat on a normal `1380`-minute session starting at `17:00 CT`; never `exit_m == 0`, which defaults to `16:00 CT` in `optimizer.py:58`), verify actual exits occur by `15:45 CT` or earlier session close, set `max_drawdown_frac=0.04`, `tax_rate=0.39`, and `stop_ticks > 0`. Screening only — **never quote LucidPro payout figures** until scored through `fleet_sim.py` and Gates A–C.
+- **Direct 5-slot LucidPro scoring for ALL Slots 1–10:** Use `harness.lucid_bridge.run_phase1_lucid_study` (standalone or composite alongside incumbent `VORB + VBreak2`, `dual_book_payout_check=True`, unmodified `v9` baseline `[2000]*5`, enforcing `0 < exit_m <= min(1365, session_end)` on BOTH scheduled and actual exits and `stop_ticks >= 1`). `DirectAccountConfig` remains for direct-brokerage non-prop studies only — never quote LucidPro payouts from `DirectAccountConfig`.
 
 ## 5. Live-to-research outcome-blind firewall (non-negotiable)
 
@@ -107,7 +109,7 @@ Slot 11 (`Forensic`) operates outside research sandboxes and enforces a strict o
 ## 7. Stagnation breaker, host safety, quota failover, and deployment authority
 
 - **Stagnation circuit-breaker:** After **10–15 consecutive nulls** (`KEEP` / `INSUFFICIENT_EVIDENCE` / rejected) in Deeper slots, pause incremental edits and run a mandatory first-principles mechanism autopsy + fresh `~/git/academic-papers` literature search before pivoting structure inside Phase 1.
-- **Host safety & off-hours high-load (`2026-12-22`):** Never run `--mode=sweep` Monday–Friday `08:25–17:05 CT` (exit `43`). Outside weekday trading hours (`17:05–08:25 CT` and weekends), `--allow-high-load` is authorized under all `sandbox.sh` CPU/RAM/swap/disk/network caps, strictly serialized until the shared admission queue (§0) merges.
+- **Host safety & off-hours high-load (`2026-12-22`):** Never run `--mode=sweep` Monday–Friday `08:25–17:05 CT` (exit `43`). Outside weekday trading hours (`17:05–08:25 CT` and weekends), `--allow-high-load` is authorized under all `sandbox.sh` CPU/RAM/swap/disk/network caps and host-side `flock` sweep admission (`HARNESS_SWEEP_SLOTS=1` default, `2` only with measured off-hours headroom).
 - **Model & quota failover (`2026-12-23`):** Run the `10+1` agents primarily on **`claude-da4` (Claude Opus 5.6 max)** with automatic failover to **`claude-da3` → `claude-da` → Codex Astra 6.3 Ultra** whenever quota exhausts.
 - **Standing deployment authority, docs, and `main` push (`2026-12-23`):**
   - **Slot 11 signal-identical speed, engine, logging, and reliability upgrades:** standing permission to dev-cycle, pass all local/hosted CI and adversarial review, update all affected docs, merge/push to `main`, and automatically install and enable on `chi1` during verified-flat `16:00–16:50 CT` CME breaks with rollback and Telegram confirmation.

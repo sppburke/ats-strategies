@@ -375,7 +375,8 @@ class StudyTests(unittest.TestCase):
                       grid_layout=[["shorter", "longer"]], baseline_key=baseline, account_cfg=DirectAccountConfig(),
                       eras={"early": (dates[0], dates[9]), "late": (dates[10], dates[-1])},
                       warmup_end_date=dates[2], ledger_path=self.root / "ledger.jsonl", delta_min=1.,
-                      blocks=(2, 4), B=24, horizon=4, report_out=self.root / "decision.md")
+                      blocks=(2, 4), B=24, horizon=4, report_out=self.root / "decision.md",
+                      allow_non_decision_unknown=True)
         if baseline == "no_trade":
             kwargs.update(max_ruin_prob=.05, max_outlay=5000.)
         return run_generic_study(**(kwargs | overrides))

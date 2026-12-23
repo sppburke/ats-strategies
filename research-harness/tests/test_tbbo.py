@@ -245,14 +245,16 @@ class LiveCalibrationTests(unittest.TestCase):
         self.assertEqual(live["min_required"], 30)
 
     def test_only_stamped_settled_v48_trades_count_and_only_once(self):
-        def trade(signal_bar, status="MATCHED", settlement="CONFIRMED"):
-            return {"slot": "VORB", "signalBar": signal_bar, "status": status, "settlement": settlement}
+        def trade(signal_bar, status="MATCHED", settlement="CONFIRMED", qty=5):
+            return {"slot": "VORB", "signalBar": signal_bar, "status": status, "settlement": settlement, "liveQty": qty}
 
         sessions = [
             {"alias": "a", "tradingDate": "2026-12-22", "trades": [trade("10:01")]},
             {"alias": "a", "tradingDate": "2026-12-28", "build": "v48", "trades": [
-                trade("09:00"), trade("09:00"),  # one order, two fills
+                trade("09:00", qty=5), trade("09:00", qty=5),  # one order, two fills
                 trade("09:15", settlement="UNSETTLED"), trade("11:30", status="MISSED_BLOCKED")]},
+            {"alias": "b", "tradingDate": "2026-12-28", "build": "v48", "trades": [
+                trade("09:00", qty=5)]},  # synchronized sibling account on same signal -> must NOT double-count!
             {"alias": "a", "tradingDate": "2026-12-29", "trades": [trade("09:30")]},  # no build stamp
         ]
         with tempfile.TemporaryDirectory() as folder:

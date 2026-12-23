@@ -1,0 +1,727 @@
+"""Phase-1 Generic/Composite Strategy -> 5-Slot LucidPro $50K Lifecycle Bridge (R5-R8).
+
+Adapts any causal generic MNQ strategy (standalone or combined additively with the
+FastEval50K v48 + FastFunded50K v9 incumbent) directly into the single existing
+`fleet_sim` contractual engine on `configs/firms/lucidpro_50k_dll_off.json`.
+
+Scores risk-adjusted after-tax, bank-settled owner cash per trading day (/252) and per
+252-session year across all mandatory friction worlds and statistical acceptance gates.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+import os
+from pathlib import Path
+from typing import Any, Callable
+
+import numpy as np
+
+from . import stats, tbbo
+from .data import RESEARCH, BarGrid, QuarantineError
+from .fleet_sim import (
+    FleetPolicy,
+    load_firm_spec,
+    precompute_generic_eval_outcomes,
+    precompute_generic_funded_paths,
+    simulate_fleet_batch,
+)
+from .gate_b_verify import _sanitize_text
+from .instruments import InstrumentSpec, load_instrument
+from .optimizer import GENERIC_EVENT_COLUMNS, assert_causal_strategy, resolve_code_version
+from .registry import PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study
+from .signals import build_events, compute_yardstick
+
+LUCID = load_firm_spec("lucidpro_50k_dll_off.json")
+MAX_EXIT_M = 1365  # 15:45 CT flat on a 1380-minute CME session starting at 17:00 CT
+LUCID_STANDARD_FEE = float(LUCID.eval.fee_usd)          # $156.10
+LUCID_PROMO_FEE = float(LUCID.eval.fee_promo_sensitivity_usd)  # $127.00
+LUCID_LIST_STRESS_FEE = 223.00
+
+UNMODIFIED_V9_RESERVES = np.array([2000.0, 2000.0, 2000.0, 2000.0, 2000.0])
+UNMODIFIED_V9_RESERVES.flags.writeable = False
+P5_DRAIN_RESERVES = np.array([2000.0, 2000.0, 2000.0, 2000.0, 0.0])
+P5_DRAIN_RESERVES.flags.writeable = False
+
+MANDATORY_STRESSES = ("half_edge", "all_in_3.30", "track2_2tick", "track2_4tick", "list_223")
+SCENARIOS: dict[str, dict[str, Any]] = {
+    "base": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "half_edge": False, "stop_first": True},
+    "promo_127": {"eval_fee": LUCID_PROMO_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "half_edge": False, "stop_first": True},
+    "list_223": {"eval_fee": LUCID_LIST_STRESS_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "half_edge": False, "stop_first": True},
+    "all_in_2.00": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 2.0, "slip_ticks": 0.0, "half_edge": False, "stop_first": True},
+    "all_in_3.30": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 3.3, "slip_ticks": 0.0, "half_edge": False, "stop_first": True},
+    "half_edge": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "half_edge": True, "stop_first": True},
+    "track2_2tick": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 2.0, "half_edge": False, "stop_first": True},
+    "track2_4tick": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 4.0, "half_edge": False, "stop_first": True},
+    "target_first": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "half_edge": False, "stop_first": False},
+}
+
+
+def lucid_phase1_policy(*, reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES, eval_fee: float = LUCID_STANDARD_FEE,
+                        real_rt_fee: float = 1.0, dual_book_payout_check: bool = True) -> FleetPolicy:
+    """5-slot LucidPro $50K DLL_OFF contractual fleet policy (never combined with Boxcar)."""
+    return FleetPolicy(
+        n_slots=5,
+        reserves_5=reserves_5,
+        lucid_eval_fee=eval_fee,
+        real_rt_fee=real_rt_fee,
+        opening_wallet=5000.0,
+        dual_book_payout_check=dual_book_payout_check,
+    )
+
+
+def assert_truncated_future_causal(
+    grid: BarGrid,
+    instrument: InstrumentSpec,
+    strategy_fn: Callable[[BarGrid, InstrumentSpec, dict], np.ndarray],
+    params: dict,
+    *,
+    probe_day: int,
+    probe_m: int,
+) -> None:
+    """Set all bars strictly after (probe_day, probe_m) to NaN and assert byte-identical prefix."""
+    base = np.asarray(strategy_fn(grid, instrument, params), dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS))
+    mutated = deepcopy(grid)
+    for bars in (mutated.O, mutated.H, mutated.L, mutated.C, mutated.V):
+        bars[probe_day, probe_m + 1:] = np.nan
+        bars[probe_day + 1:] = np.nan
+
+    def prefix(ev: np.ndarray) -> np.ndarray:
+        if not len(ev):
+            return ev
+        d, m = ev[:, 0], ev[:, 1]
+        return ev[(d < probe_day) | ((d == probe_day) & (m <= probe_m))]
+
+    after = np.asarray(strategy_fn(mutated, instrument, params), dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS))
+    b_pre, a_pre = prefix(base), prefix(after)
+    if b_pre.dtype != a_pre.dtype or b_pre.shape != a_pre.shape or b_pre.tobytes() != a_pre.tobytes():
+        raise AssertionError(f"Truncated-future NaN look-ahead at day {probe_day}, minute {probe_m}")
+
+
+def verify_causality_suite(
+    grid: BarGrid,
+    instrument: InstrumentSpec,
+    strategy_fn: Callable[[BarGrid, InstrumentSpec, dict], np.ndarray],
+    params: dict,
+) -> dict[str, int]:
+    """Run >= 5 perturbation probes + truncated-future NaN probes covering first/last/mid/shortened/decision bars."""
+    events = np.asarray(strategy_fn(grid, instrument, params), dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS))
+    nd = len(grid.days)
+    if nd < 2:
+        raise ValueError("Causality suite requires at least 2 sessions")
+    shortened = np.flatnonzero(grid.is_shortened)
+    mid_day = int(events[len(events) // 2, 0]) if len(events) else nd // 2
+    mid_m = int(events[len(events) // 2, 1]) if len(events) else min(960, int(grid.session_end[mid_day]) // 2)
+    probes: list[tuple[int, int]] = [
+        (0, min(945, int(grid.session_end[0]) // 2)),
+        (nd - 1, min(945, int(grid.session_end[nd - 1]) // 2)),
+        (mid_day, max(1, mid_m - 1)),
+        (mid_day, mid_m),
+        (mid_day, min(int(grid.session_end[mid_day]) - 1, mid_m + 1)),
+    ]
+    if len(shortened):
+        sd = int(shortened[0])
+        probes.append((sd, min(945, int(grid.session_end[sd]) // 2)))
+    for d, m in probes:
+        assert_causal_strategy(grid, instrument, strategy_fn, params, probe_day=d, probe_m=m)
+        assert_truncated_future_causal(grid, instrument, strategy_fn, params, probe_day=d, probe_m=m)
+    return {"perturbation_probes": len(probes), "nan_truncated_probes": len(probes)}
+
+
+def validate_generic_events(events: np.ndarray, grid: BarGrid, *, max_exit_m: int = MAX_EXIT_M) -> np.ndarray:
+    """Validate whole-tick positive stops and 0 < exit_m <= min(1365, session_end)."""
+    ev = np.asarray(events, dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS))
+    nd = len(grid.days)
+    for row in ev:
+        d, dec, sleeve, side, st, tg, exit_m = map(int, row)
+        if not (0 <= d < nd):
+            raise ValueError(f"Event day {d} out of range 0..{nd - 1}")
+        limit = min(int(grid.session_end[d]), max_exit_m)
+        if dec < 1 or dec >= limit:
+            raise ValueError(f"Event dec_m={dec} must be in 1..{limit - 1}")
+        if sleeve < 1:
+            raise ValueError(f"Event sleeve={sleeve} must be >= 1")
+        if side not in (-1, 1):
+            raise ValueError(f"Event side={side} must be -1 or +1")
+        if st < 1:
+            raise ValueError(f"Event stop_ticks={st} must be >= 1")
+        if tg < 0:
+            raise ValueError(f"Event target_ticks={tg} must be >= 0")
+        if exit_m <= 0 or exit_m > limit or dec >= exit_m:
+            raise ValueError(f"Event exit_m={exit_m} violates dec_m < exit_m <= min({max_exit_m}, session_end={grid.session_end[d]})")
+    return ev
+
+
+def build_phase1_tape(
+    grid: BarGrid,
+    A: np.ndarray,
+    generic_events: np.ndarray | None,
+    *,
+    mode: str,
+    max_exit_m: int = MAX_EXIT_M,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[int, str]]:
+    """Build deterministic (eo, E, incumbent_flag, sleeve_names) for incumbent, standalone, or composite modes."""
+    if mode not in ("incumbent", "standalone", "composite"):
+        raise ValueError(f"Unknown mode {mode!r}")
+    rows: list[np.ndarray] = []
+    flags: list[np.ndarray] = []
+    sleeve_names: dict[int, str] = {}
+
+    if mode in ("incumbent", "composite"):
+        _, E_inc = build_events(grid, include_s6=False)
+        if len(E_inc):
+            rows.append(E_inc.astype(np.float64))
+            flags.append(np.ones(len(E_inc), dtype=np.int8))
+        sleeve_names[2] = "VORB"
+        sleeve_names[3] = "VBreak2"
+
+    if mode in ("standalone", "composite"):
+        if generic_events is None:
+            raise ValueError(f"mode={mode!r} requires generic_events")
+        ev = validate_generic_events(generic_events, grid, max_exit_m=max_exit_m)
+        if len(ev):
+            ev_f = ev.astype(np.float64).copy()
+            # Offset generic sleeve codes cleanly above incumbent codes (2, 3) in composite mode.
+            if mode == "composite":
+                ev_f[:, 2] = ev_f[:, 2] + 3
+            rows.append(ev_f)
+            flags.append(np.zeros(len(ev_f), dtype=np.int8))
+            for code in sorted({int(c) for c in ev_f[:, 2]}):
+                sleeve_names[code] = f"GEN_{code}"
+
+    if not rows:
+        E = np.zeros((0, 7), dtype=np.float64)
+        inc_flag = np.zeros(0, dtype=np.int8)
+    else:
+        E_all = np.vstack(rows)
+        f_all = np.concatenate(flags)
+        # Deterministic ordering: (day, dec_m, incumbent-before-generic on tie, sleeve).
+        order = np.lexsort((E_all[:, 2], -f_all, E_all[:, 1], E_all[:, 0]))
+        E = E_all[order]
+        inc_flag = f_all[order]
+    eo = np.searchsorted(E[:, 0], np.arange(len(grid.days) + 1)).astype(np.int64)
+    return eo, E, inc_flag, sleeve_names
+
+
+def price_phase1_tape(
+    grid: BarGrid,
+    A: np.ndarray,
+    eo: np.ndarray,
+    E: np.ndarray,
+    inc_flag: np.ndarray,
+    sleeve_names: dict[int, str],
+    scenario: dict[str, Any],
+    *,
+    warmup_end_date: str,
+    max_exit_m: int = MAX_EXIT_M,
+) -> tuple[np.ndarray, Any, dict[str, Any]]:
+    """Precompute funded paths and eval outcomes for one friction scenario."""
+    max_code = max([3, *sleeve_names.keys()])
+    slip_val = float(scenario["slip_ticks"])
+    slip_vec = np.full(max_code + 1, slip_val, dtype=np.float64)
+    zeros_s = np.zeros((len(grid.days), max_code + 1), dtype=np.float64)
+    stop_first = bool(scenario.get("stop_first", True))
+    rt_fee = float(scenario["rt_fee"])
+
+    P_raw = precompute_generic_funded_paths(
+        grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
+        np.zeros(max_code + 1), np.zeros(max_code + 1), np.zeros(max_code + 1),
+        zeros_s, False, stop_first, max_exit_m,
+    )
+    h_shift = zeros_s
+    if scenario.get("half_edge") and len(E):
+        # Filter to executable non-overlapping trades per session (matching optimizer._price / studies.one_micro_trades).
+        keep_idx: list[int] = []
+        free_at = np.full(len(grid.days), -1.0)
+        for k in range(len(E)):
+            if P_raw[k, 0] > 0:
+                d = int(E[k, 0])
+                if E[k, 1] >= free_at[d]:
+                    keep_idx.append(k)
+                    free_at[d] = P_raw[k, 1]
+        if keep_idx:
+            ki = np.asarray(keep_idx, dtype=np.int64)
+            h_shift, _ = stats.compute_causal_half_edge_shift(
+                grid.dates,
+                E[ki, 0].astype(np.int64),
+                E[ki, 2].astype(np.int64),
+                P_raw[ki, 2],
+                warmup_end_date=warmup_end_date,
+                sleeve_names=sleeve_names,
+                relative=False,
+            )
+
+    P = precompute_generic_funded_paths(
+        grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
+        slip_vec, slip_vec, slip_vec, h_shift, False, stop_first, max_exit_m,
+    )
+    ev = precompute_generic_eval_outcomes(
+        grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
+        slip_vec, slip_vec, slip_vec, h_shift, False, stop_first,
+        real_rt_fee=rt_fee, internal_cost_per_micro=2.0, max_exit_m=max_exit_m,
+    )
+    return P, ev, {"n_events": len(E), "n_filled_funded": int((P[:, 0] > 0).sum())}
+
+
+def _simulate_fleet_matrix(years: np.ndarray, A: np.ndarray, eo: np.ndarray, E: np.ndarray,
+                           P: np.ndarray, ev: Any, policy: FleetPolicy) -> tuple[np.ndarray, dict[str, Any]]:
+    out = simulate_fleet_batch(years.reshape(-1, years.shape[-1]), A, eo, E, P, ev, policy)
+    cash = out[:, 0].reshape(years.shape[:2])
+    outlay = policy.opening_wallet - out[:, 7]
+    row = stats.annual_outcomes(out[:, 0], out[:, 16], out[:, 10], outlay)
+    row["mean_per_day"] = float(row["mean"] / years.shape[-1])
+    return cash, row
+
+
+def _yearly_diagnostics(grid: BarGrid, A: np.ndarray, eo: np.ndarray, E: np.ndarray,
+                        P: np.ndarray, ev: Any, policy: FleetPolicy, scored_mask: np.ndarray) -> dict[str, Any]:
+    """Consecutive-year stability, worst-year, leave-one-year-out, and non-overlapping N_years cohorts."""
+    dates = np.asarray(grid.dates)
+    idx_scored = np.flatnonzero(scored_mask)
+    if not len(idx_scored):
+        return {"by_year": {}, "worst_year": None, "loyo_min_mean": None, "cohorts": {}}
+    years_map: dict[str, np.ndarray] = {}
+    for d in idx_scored:
+        yr = str(dates[d])[:4]
+        years_map.setdefault(yr, [])
+        years_map[yr].append(int(d))
+    by_year: dict[str, float] = {}
+    for yr, seq in sorted(years_map.items()):
+        if len(seq) < 20:
+            continue
+        arr = np.asarray(seq, dtype=np.int64)[None, :]
+        out = simulate_fleet_batch(arr, A, eo, E, P, ev, policy)
+        by_year[yr] = float(out[0, 0])
+    vals = list(by_year.values())
+    loyo = {
+        yr: float(np.mean([v for k, v in by_year.items() if k != yr]))
+        for yr in by_year
+        if len(by_year) > 1
+    }
+    cohorts_cash: list[float] = []
+    if len(idx_scored) >= 252:
+        starts = np.arange(0, len(idx_scored) - 252 + 1, 252)
+        seqs = np.stack([idx_scored[s:s + 252] for s in starts])
+        cohorts_cash = [float(x) for x in simulate_fleet_batch(seqs, A, eo, E, P, ev, policy)[:, 0]]
+    return {
+        "by_year": by_year,
+        "positive_years": sum(1 for v in vals if v > 0),
+        "total_years": len(vals),
+        "worst_year": min(vals) if vals else None,
+        "loyo_min_mean": min(loyo.values()) if loyo else None,
+        "n_years_cohorts": len(cohorts_cash),
+        "cohort_means": cohorts_cash,
+        "n_eff_nw": float(stats.effective_sample_size_nw(np.asarray(vals))) if len(vals) >= 2 else float(len(vals)),
+    }
+
+
+def _composite_overlap_diagnostics(inc_events: np.ndarray, gen_events: np.ndarray,
+                                   P_inc: np.ndarray, P_gen: np.ndarray) -> dict[str, Any]:
+    inc_days = {int(inc_events[i, 0]) for i in range(len(inc_events)) if P_inc[i, 0] > 0}
+    gen_days = {int(gen_events[i, 0]) for i in range(len(gen_events)) if P_gen[i, 0] > 0}
+    union = inc_days | gen_days
+    inter = inc_days & gen_days
+    return {
+        "incumbent_trade_days": len(inc_days),
+        "generic_trade_days": len(gen_days),
+        "overlap_days": len(inter),
+        "overlap_frac_of_generic": (len(inter) / len(gen_days)) if gen_days else 0.0,
+        "jaccard_overlap": (len(inter) / len(union)) if union else 0.0,
+    }
+
+
+def run_phase1_lucid_study(
+    study_id: str,
+    primary_grid: BarGrid,
+    strategy_fn: Callable[[BarGrid, InstrumentSpec, dict], np.ndarray],
+    param_grid: dict[str, dict[str, Any]],
+    grid_layout: list[Any],
+    *,
+    study_s: int,
+    eras: dict[str, tuple[str, str]],
+    warmup_end_date: str,
+    ledger_path: str | Path,
+    delta_min: float,
+    max_ruin_prob: float,
+    max_outlay: float,
+    mode: str = "composite",
+    secondary_grid: BarGrid | None = None,
+    blocks: tuple[int, ...] = (21, 63),
+    B: int = 1000,
+    horizon: int = 252,
+    seed: int = 20261222,
+    incumbent_descendant: bool = True,
+    reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
+    git_sha: str | None = None,
+    physics_path: str | Path | None = None,
+    allow_small_b_synthetic: bool = False,
+    allow_non_decision_unknown: bool = False,
+    report_out: str | Path | None = None,
+) -> dict[str, Any]:
+    """Execute a Phase-1 5-slot LucidPro $50K study with complete R5-R8 decision gates."""
+    if mode not in ("standalone", "composite"):
+        raise ValueError("mode must be 'standalone' or 'composite'")
+    if not param_grid or len(param_grid) > 4:
+        raise ValueError(f"Phase 1 restricts studies to 1..4 actable candidate arms (got {len(param_grid)})")
+    layout_arr = np.asarray(grid_layout, dtype=object)
+    if layout_arr.ndim > 2:
+        raise ValueError(f"Phase 1 restricts grid_layout to <= 2 monotonic parameters (got ndim={layout_arr.ndim})")
+    if not allow_small_b_synthetic:
+        min_b = min_bootstrap_for_study(study_s)
+        if B < min_b:
+            raise ValueError(f"Study s={study_s} requires B >= {min_b} (got {B})")
+    if B < 2 or horizon < 1 or not eras or not blocks:
+        raise ValueError("Invalid eras, blocks, B, or horizon")
+    if delta_min <= 0 or not (0 < max_ruin_prob <= 1) or max_outlay <= 0:
+        raise ValueError("Preregistered delta_min, max_ruin_prob, and max_outlay must be positive/valid")
+
+    grids = {"primary": primary_grid}
+    if secondary_grid is not None:
+        grids["secondary"] = secondary_grid
+    for g in grids.values():
+        if max(g.dates) > RESEARCH[0]:
+            raise QuarantineError(f"Grid {g.dataset_id} extends into holdout past {RESEARCH[0]}")
+
+    resolved_sha = resolve_code_version(git_sha, allow_non_decision_unknown=allow_non_decision_unknown)
+    host_s = os.environ.get("HARNESS_STUDY_S", "").strip()
+    if host_s and int(host_s) != int(study_s):
+        raise ValueError(f"Caller study_s={study_s} conflicts with host HARNESS_STUDY_S={host_s}")
+    host_res_id = os.environ.get("HARNESS_RESERVATION_ID", "").strip()
+    if host_res_id:
+        reg = Phase1Registry()
+        if not reg.path.is_file():
+            raise ValueError(f"Host HARNESS_RESERVATION_ID={host_res_id!r} requires readable host registry at {reg.path}")
+        info = reg.get_open_reservation(host_res_id)
+        if info is None:
+            raise ValueError(f"Host HARNESS_RESERVATION_ID={host_res_id!r} is not an open reservation")
+        if int(info["study_s"]) != int(study_s):
+            raise ValueError(f"Reservation {host_res_id!r} requires study_s={info['study_s']}, got {study_s}")
+        if (abs(float(info["delta_min"]) - float(delta_min)) > 1e-9
+                or abs(float(info["max_ruin_prob"]) - float(max_ruin_prob)) > 1e-9
+                or abs(float(info["max_outlay"]) - float(max_outlay)) > 1e-9):
+            raise ValueError(f"Study thresholds disagree with open reservation {host_res_id!r}")
+    alpha_s = alpha_for_study(study_s)
+    mnq = load_instrument("MNQ")
+    physics = tbbo.read_execution_physics(physics_path)
+
+    # Causality suite across every candidate arm before any real-bar scoring.
+    causality_receipts = {
+        arm: verify_causality_suite(primary_grid, mnq, strategy_fn, params)
+        for arm, params in param_grid.items()
+    }
+
+    dataset_id = " + ".join(f"{g.dataset_id} < {g.cutoff_utc or RESEARCH[1]}" for g in grids.values())
+    if _sanitize_text(f"{study_id} {dataset_id}") != f"{study_id} {dataset_id}":
+        raise ValueError("Refusing to register study containing private identifiers")
+
+    ledger = stats.TrialLedger(path=ledger_path)
+    ledger.seed_prior_trials(prior_trials=PRIOR_MNQ_TRIALS if incumbent_descendant else {})
+
+    trials: dict[str, str] = {}
+    main_block = blocks[0]
+    try:
+        for arm, params in param_grid.items():
+            trials[arm] = ledger.preregister(
+                study_id, arm,
+                {"params": params, "mode": mode, "study_s": study_s, "alpha_s": alpha_s, "B": B,
+                 "delta_min": delta_min, "max_ruin_prob": max_ruin_prob, "max_outlay": max_outlay,
+                 "reserves_5": reserves_5.tolist(), "dual_book_payout_check": True},
+                dataset_id, git_sha=resolved_sha,
+            )
+
+        # Prepare tapes & resampled paths per series.
+        cells: dict[tuple[str, str, str, int], dict[str, dict[str, Any]]] = {}
+        yearly_diag: dict[str, dict[str, Any]] = {}
+        overlap_diag: dict[str, dict[str, Any]] = {}
+        incumbent_label = "incumbent_v9"
+
+        for series, grid in grids.items():
+            A = compute_yardstick(grid)
+            dates = np.asarray(grid.dates)
+            era_sessions = {
+                era: np.flatnonzero((dates >= max(start, warmup_end_date)) & (dates <= end))
+                for era, (start, end) in eras.items()
+            }
+            for era, idx in era_sessions.items():
+                if not len(idx):
+                    raise ValueError(f"Era {era!r} has zero scored sessions in {series}")
+
+            # Build incumbent tape and each candidate arm tape.
+            tapes: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, dict[int, str]]] = {
+                incumbent_label: build_phase1_tape(grid, A, None, mode="incumbent")
+            }
+            gen_raw: dict[str, np.ndarray] = {}
+            for arm, params in param_grid.items():
+                ev_gen = validate_generic_events(strategy_fn(grid, mnq, params), grid)
+                gen_raw[arm] = ev_gen
+                tapes[arm] = build_phase1_tape(grid, A, ev_gen, mode=mode)
+
+            scenarios_to_run = SCENARIOS if series == "primary" else {"base": SCENARIOS["base"]}
+            priced: dict[str, dict[str, tuple[np.ndarray, Any, dict[str, Any]]]] = {k: {} for k in tapes}
+            for arm_key, (eo, E, inc_flag, s_names) in tapes.items():
+                for sc_name, sc in scenarios_to_run.items():
+                    priced[arm_key][sc_name] = price_phase1_tape(
+                        grid, A, eo, E, inc_flag, s_names, sc, warmup_end_date=warmup_end_date
+                    )
+
+            if series == "primary":
+                scored_mask = (dates >= warmup_end_date) & (dates <= max(e for _, e in eras.values()))
+                pol_inc_base = lucid_phase1_policy(reserves_5=UNMODIFIED_V9_RESERVES)
+                pol_cand_base = lucid_phase1_policy(reserves_5=reserves_5)
+                for arm_key in tapes:
+                    eo, E, _, _ = tapes[arm_key]
+                    P0, ev0, _ = priced[arm_key]["base"]
+                    p_diag = pol_inc_base if arm_key == incumbent_label else pol_cand_base
+                    yearly_diag[arm_key] = _yearly_diagnostics(grid, A, eo, E, P0, ev0, p_diag, scored_mask)
+                if mode == "composite":
+                    _, E_inc, _, _ = tapes[incumbent_label]
+                    P_inc, _, _ = priced[incumbent_label]["base"]
+                    for arm in param_grid:
+                        eo_g, E_g, fl_g, sn_g = build_phase1_tape(grid, A, gen_raw[arm], mode="standalone")
+                        P_g, _, _ = price_phase1_tape(grid, A, eo_g, E_g, fl_g, sn_g, SCENARIOS["base"], warmup_end_date=warmup_end_date)
+                        overlap_diag[arm] = _composite_overlap_diagnostics(E_inc, E_g, P_inc, P_g)
+
+            cand_keys = list(param_grid.keys())
+            for era, indices in era_sessions.items():
+                L_list = blocks if series == "primary" else (main_block,)
+                for L in L_list:
+                    paths = stats.era_bootstrap_paths(len(indices), L, horizon=horizon, stride=horizon, B=B, seed=seed)
+                    years = indices[paths]
+                    for sc_name, sc in scenarios_to_run.items():
+                        if L != main_block and sc_name != "base":
+                            continue
+                        pol_inc = lucid_phase1_policy(
+                            reserves_5=UNMODIFIED_V9_RESERVES,
+                            eval_fee=sc["eval_fee"],
+                            real_rt_fee=sc["rt_fee"],
+                        )
+                        pol_cand = lucid_phase1_policy(
+                            reserves_5=reserves_5,
+                            eval_fee=sc["eval_fee"],
+                            real_rt_fee=sc["rt_fee"],
+                        )
+                        cash_by_arm: dict[str, np.ndarray] = {}
+                        row_by_arm: dict[str, dict[str, Any]] = {}
+                        for arm_key in (incumbent_label, *cand_keys):
+                            eo, E, _, _ = tapes[arm_key]
+                            P, ev, _ = priced[arm_key][sc_name]
+                            pol_use = pol_inc if arm_key == incumbent_label else pol_cand
+                            c_mat, r_dict = _simulate_fleet_matrix(years, A, eo, E, P, ev, pol_use)
+                            cash_by_arm[arm_key] = c_mat
+                            row_by_arm[arm_key] = r_dict
+
+                        zero_cash = np.zeros_like(cash_by_arm[incumbent_label])
+                        rw_inc = stats.romano_wolf_max_t(np.column_stack(
+                            [(cash_by_arm[a] - cash_by_arm[incumbent_label]).mean(axis=1) for a in cand_keys]
+                        ))
+                        rw_zero = stats.romano_wolf_max_t(np.column_stack(
+                            [(cash_by_arm[a] - zero_cash).mean(axis=1) for a in cand_keys]
+                        ))
+
+                        cell: dict[str, dict[str, Any]] = {
+                            incumbent_label: {**row_by_arm[incumbent_label], "delta_vs_inc": 0.0, "delta_vs_zero": row_by_arm[incumbent_label]["mean"]},
+                            "no_trade": {"mean": 0.0, "mean_per_day": 0.0, "p_ruin": 0.0, "worst5_outlay": 0.0},
+                        }
+                        for i, arm in enumerate(cand_keys):
+                            p_inc = stats.paired_bootstrap_summary(cash_by_arm[arm], cash_by_arm[incumbent_label])
+                            p_zero = stats.paired_bootstrap_summary(cash_by_arm[arm], zero_cash)
+                            cell[arm] = {
+                                **row_by_arm[arm],
+                                "delta_vs_inc": float(p_inc["expected_delta"]),
+                                "delta_vs_inc_per_day": float(p_inc["expected_delta"] / horizon),
+                                "ci90_vs_inc": p_inc["ci90_expected_delta"],
+                                "adj_lower_vs_inc": float(rw_inc["lower"][i]),
+                                "p_adj_vs_inc": float(rw_inc["p_adj"][i]),
+                                "delta_vs_zero": float(p_zero["expected_delta"]),
+                                "delta_vs_zero_per_day": float(p_zero["expected_delta"] / horizon),
+                                "ci90_vs_zero": p_zero["ci90_expected_delta"],
+                                "adj_lower_vs_zero": float(rw_zero["lower"][i]),
+                                "p_adj_vs_zero": float(rw_zero["p_adj"][i]),
+                            }
+                        cells[(series, sc_name, era, L)] = cell
+
+        # Complete R7 decision predicate for each arm.
+        era_names = tuple(eras.keys())
+
+        def _get(arm_k: str, era: str, L: int = main_block, world: str = "base", series: str = "primary") -> dict[str, Any]:
+            return cells[(series, world, era, L)][arm_k]
+
+        gains_inc = {a: min(_get(a, e)["delta_vs_inc"] for e in era_names) for a in param_grid}
+        gains_zero = {a: min(_get(a, e)["delta_vs_zero"] for e in era_names) for a in param_grid}
+        deltas_inc_grid = np.array([gains_inc.get(a, np.nan) for a in layout_arr.flat]).reshape(layout_arr.shape)
+        deltas_zero_grid = np.array([gains_zero.get(a, np.nan) for a in layout_arr.flat]).reshape(layout_arr.shape)
+
+        def _judge_arm(arm: str, primary_world: str = "base") -> tuple[str, list[str]]:
+            coords = np.argwhere(layout_arr == arm)
+            neigh_ok = (
+                len(coords) == 1
+                and stats.adjacent_grid_check(deltas_inc_grid, tuple(coords[0]))
+                and stats.adjacent_grid_check(deltas_zero_grid, tuple(coords[0]))
+            )
+
+            # 1. Versus incumbent baseline (relative risk + delta_min + stresses + secondary)
+            prim_inc = {
+                e: {
+                    L: {
+                        "mean": _get(arm, e, L, primary_world if L == main_block else "base")["delta_vs_inc"],
+                        "adj_lower": _get(arm, e, L, primary_world if L == main_block else "base")["adj_lower_vs_inc"],
+                        "upper": _get(arm, e, L, primary_world if L == main_block else "base")["ci90_vs_inc"][1],
+                    }
+                    for L in blocks
+                }
+                for e in era_names
+            }
+            sec_inc = {e: _get(arm, e, main_block, "base", "secondary")["delta_vs_inc"] for e in era_names} if secondary_grid is not None else None
+            stress_inc = {
+                s: {e: {"net_cash": _get(arm, e, main_block, s)["mean"], "delta": _get(arm, e, main_block, s)["delta_vs_inc"]}
+                    for e in era_names}
+                for s in MANDATORY_STRESSES
+            }
+            risk_inc = {e: {"cand": _get(arm, e, main_block, primary_world), "base": _get(incumbent_label, e, main_block, primary_world)} for e in era_names}
+            v_inc, r_inc = stats.evaluate_verdict(
+                delta_min, prim_inc, sec_inc, stress_inc, risk_inc, neigh_ok,
+                eras=era_names, blocks=blocks, stresses_list=MANDATORY_STRESSES,
+                require_secondary=True,
+            )
+
+            # 2. Versus no_trade baseline (absolute max_ruin_prob & max_outlay + stresses + secondary)
+            prim_zero = {
+                e: {
+                    L: {
+                        "mean": _get(arm, e, L, primary_world if L == main_block else "base")["delta_vs_zero"],
+                        "adj_lower": _get(arm, e, L, primary_world if L == main_block else "base")["adj_lower_vs_zero"],
+                        "upper": _get(arm, e, L, primary_world if L == main_block else "base")["ci90_vs_zero"][1],
+                    }
+                    for L in blocks
+                }
+                for e in era_names
+            }
+            sec_zero = {e: _get(arm, e, main_block, "base", "secondary")["delta_vs_zero"] for e in era_names} if secondary_grid is not None else None
+            stress_zero = {
+                s: {e: {"net_cash": _get(arm, e, main_block, s)["mean"], "delta": _get(arm, e, main_block, s)["delta_vs_zero"]}
+                    for e in era_names}
+                for s in MANDATORY_STRESSES
+            }
+            risk_zero = {e: {"cand": _get(arm, e, main_block, primary_world), "base": _get("no_trade", e, main_block, primary_world)} for e in era_names}
+            v_zero, r_zero = stats.evaluate_verdict(
+                delta_min, prim_zero, sec_zero, stress_zero, risk_zero, neigh_ok,
+                eras=era_names, blocks=blocks, stresses_list=MANDATORY_STRESSES,
+                require_secondary=True, max_ruin_prob=max_ruin_prob, max_outlay=max_outlay,
+            )
+
+            # 3. Unrounded family alpha_s gate across every era and block length for BOTH baselines
+            alpha_reasons: list[str] = []
+            for e in era_names:
+                for L in blocks:
+                    w = primary_world if L == main_block else "base"
+                    row = _get(arm, e, L, w)
+                    if not (row["p_adj_vs_inc"] <= alpha_s):
+                        alpha_reasons.append(f"{e} L={L}: p_adj_vs_inc={row['p_adj_vs_inc']:.6g} > alpha_s={alpha_s:.6g}")
+                    if not (row["p_adj_vs_zero"] <= alpha_s):
+                        alpha_reasons.append(f"{e} L={L}: p_adj_vs_zero={row['p_adj_vs_zero']:.6g} > alpha_s={alpha_s:.6g}")
+
+            if v_inc == stats.KEEP or v_zero == stats.KEEP:
+                return stats.KEEP, [*(f"[vs_inc] {x}" for x in r_inc), *(f"[vs_zero] {x}" for x in r_zero)]
+            if v_inc != stats.CHANGE or v_zero != stats.CHANGE or alpha_reasons:
+                return stats.INSUFFICIENT, [*(f"[vs_inc] {x}" for x in r_inc), *(f"[vs_zero] {x}" for x in r_zero), *alpha_reasons]
+            label = stats.CHANGE if incumbent_descendant else "CHANGE"
+            return label, []
+
+        verdicts: dict[str, tuple[str, list[str]]] = {}
+        for arm in param_grid:
+            v_base, r_base = _judge_arm(arm, "base")
+            v_tf, _ = _judge_arm(arm, "target_first")
+            if v_base != v_tf:
+                verdicts[arm] = (stats.INSUFFICIENT, [*r_base, f"target_first decision flip ({v_base} -> {v_tf})"])
+            else:
+                verdicts[arm] = (v_base, r_base)
+
+        def _rank(arm: str) -> tuple[int, float]:
+            v = verdicts[arm][0]
+            tier = 2 if v.startswith("CHANGE") else (1 if v == stats.INSUFFICIENT else 0)
+            return tier, gains_inc[arm]
+
+        lead = max(param_grid.keys(), key=_rank)
+        receipt = None
+        for arm in list(trials.keys()):
+            v_label = verdicts[arm][0]
+            metrics = {}
+            for e in era_names:
+                metrics[f"{e}/delta_vs_inc_yr"] = _get(arm, e)["delta_vs_inc"]
+                metrics[f"{e}/delta_vs_inc_day"] = _get(arm, e)["delta_vs_inc_per_day"]
+                metrics[f"{e}/mean_yr"] = _get(arm, e)["mean"]
+                metrics[f"{e}/mean_day"] = _get(arm, e)["mean_per_day"]
+            receipt = ledger.complete(trials[arm], metrics, v_label)
+            del trials[arm]
+    except Exception:
+        for tid in list(trials.values()):
+            ledger.complete(tid, {}, "FAILED", status="FAILED")
+        raise
+
+    result = {
+        "study_id": study_id,
+        "mode": mode,
+        "study_s": study_s,
+        "alpha_s": alpha_s,
+        "B": B,
+        "horizon": horizon,
+        "git_sha": resolved_sha,
+        "dataset_id": dataset_id,
+        "reserves_5": reserves_5.tolist(),
+        "dual_book_payout_check": True,
+        "execution_physics_status": physics["status"],
+        "v48_distinct_trades": physics["v48_distinct_trades"],
+        "causality": causality_receipts,
+        "lead": lead,
+        "verdict": verdicts[lead][0],
+        "verdicts": {k: {"verdict": v[0], "reasons": v[1]} for k, v in verdicts.items()},
+        "yearly_diagnostics": yearly_diag,
+        "composite_overlap": overlap_diag,
+        "n_trials": receipt["n_trials"] if receipt else 0,
+        "ledger_head": ledger.verify_chain(),
+        "rows": [
+            {"series": s, "scenario": w, "era": e, "L": L, "arm": a, **r}
+            for (s, w, e, L), arms in cells.items()
+            for a, r in arms.items()
+        ],
+    }
+    if report_out is not None:
+        _write_phase1_report(result, Path(report_out))
+    return result
+
+
+def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
+    lines = [
+        f"# Phase-1 LucidPro $50K Study Report: {result['study_id']}",
+        "",
+        f"- **Lead arm:** `{result['lead']}` -> **`{result['verdict']}`**",
+        f"- **Mode:** `{result['mode']}` | **Study counter:** `s={result['study_s']}` (`alpha_s={result['alpha_s']:.6g}`, `B={result['B']}`)",
+        f"- **Provenance:** `{result['git_sha']}` | **Dataset:** `{result['dataset_id']}`",
+        f"- **Live calibration (`execution_physics.v1`):** `{result['execution_physics_status']}` ({result['v48_distinct_trades']} verified distinct v48 fills)",
+        "",
+        "## Decisions",
+        "",
+    ]
+    for arm, info in result["verdicts"].items():
+        reason_str = "; ".join(info["reasons"]) if info["reasons"] else "all gates passed"
+        lines.append(f"- `{arm}`: **{info['verdict']}** ({reason_str})")
+    lines += [
+        "",
+        "## Primary Base Summary (5-Slot LucidPro After-Tax Net Owner Payouts)",
+        "",
+        "| Arm | Era | Block | Net/Yr | Net/Day | Delta vs Inc/Yr | Delta vs Inc/Day | p_adj vs Inc | Ruin | Worst 5% Outlay |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for r in result["rows"]:
+        if r["series"] != "primary" or r["scenario"] != "base" or r["arm"] in ("no_trade", "incumbent_v9"):
+            continue
+        lines.append(
+            f"| `{r['arm']}` | {r['era']} | {r['L']} | ${r['mean']:,.2f} | ${r['mean_per_day']:,.2f} "
+            f"| ${r['delta_vs_inc']:+,.2f} | ${r['delta_vs_inc_per_day']:+,.2f} "
+            f"| {r['p_adj_vs_inc']:.6g} | {r['p_ruin']:.2%} | ${r['worst5_outlay']:,.2f} |"
+        )
+    lines += ["", f"Ledger head (`n_trials={result['n_trials']}`): `{result['ledger_head']}`", ""]
+    text = "\n".join(lines)
+    if _sanitize_text(text) != text:
+        raise ValueError("Refusing to write report containing private identifiers")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
