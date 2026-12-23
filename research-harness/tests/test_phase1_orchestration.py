@@ -542,6 +542,7 @@ class Phase1PortableTests(unittest.TestCase):
 
             param_grid = {"base_v9": {"cap": 300}, "p1_off_drain": {"cap": 0}}
             grid_layout = ["base_v9", "p1_off_drain"]
+            precise_r2 = float(np.float32(0.12))
             arm_policies = {
                 "base_v9": {},
                 "p1_off_drain": {
@@ -550,9 +551,19 @@ class Phase1PortableTests(unittest.TestCase):
                     "f_day_cap_p1": 0.0,
                     "f_day_cap_repeat": 300.0,
                     "f_risk1": 0.08,
-                    "f_risk2": 0.12,
+                    "f_risk2": precise_r2,
                 },
             }
+            # Funded-policy studies must keep incumbent_descendant=True (seeding >= 113,231 prior trials).
+            with self.assertRaisesRegex(ValueError, "incumbent_descendant=True"):
+                lucid_bridge.run_phase1_lucid_study(
+                    "s4_desc_fail", primary, empty_policy_only_strategy, param_grid, grid_layout,
+                    study_s=4, eras=eras, warmup_end_date=primary.dates[25],
+                    ledger_path=tdp / "l_desc.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                    mode="composite", secondary_grid=secondary, arm_policies=arm_policies,
+                    incumbent_descendant=False, B=4, horizon=20, blocks=(5,), git_sha="a" * 40,
+                    physics_path=phys, allow_small_b_synthetic=True,
+                )
             canon_payload = lucid_bridge.build_policy_reservation_payload(
                 param_grid, grid_layout, "composite", arm_policies=arm_policies, fixed={"family": "p1_cap"}
             )
@@ -680,10 +691,10 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertEqual((diag_policies[0].f_day_cap_p1, diag_policies[0].f_risk1), (300.0, 0.075))
             self.assertEqual((diag_policies[1].f_day_cap_p1, diag_policies[1].f_risk1), (300.0, 0.075))
             self.assertEqual((diag_policies[2].f_day_cap_p1, diag_policies[2].f_day_cap_repeat), (0.0, 300.0))
-            self.assertEqual((diag_policies[2].f_risk1, diag_policies[2].f_risk2, diag_policies[2].min_request), (0.08, 0.12, -1.0))
+            self.assertEqual((diag_policies[2].f_risk1, diag_policies[2].f_risk2, diag_policies[2].min_request), (0.08, precise_r2, -1.0))
             self.assertEqual(diag_policies[2].reserves_5.tolist(), lucid_bridge.P5_DRAIN_RESERVES.tolist())
             # Scoring simulations saw customized policies on p1_off_drain and unmodified v9 on incumbent_v9.
-            self.assertTrue(any(p.f_day_cap_p1 == 0.0 and p.f_risk2 == 0.12 for p in sim_policies))
+            self.assertTrue(any(p.f_day_cap_p1 == 0.0 and p.f_risk2 == precise_r2 for p in sim_policies))
             self.assertEqual(res_ok["arm_policies"]["p1_off_drain"]["f_day_cap_p1"], 0.0)
             self.assertEqual(res_ok["arm_policies"]["p1_off_drain"]["min_request"], -1.0)
             rep_txt = rep_ok.read_text(encoding="utf-8")
@@ -691,6 +702,7 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertIn("`p1_off_drain`", rep_txt)
             self.assertIn("full-cap (-1)", rep_txt)
             self.assertIn("off (0)", rep_txt)
+            self.assertIn(repr(precise_r2), rep_txt)
 
             # Trial ledger chain verifies cleanly with zero open registrations and records arm_policy.
             self.assertEqual(stats.TrialLedger(l_ok).verify_chain(), res_ok["ledger_head"])

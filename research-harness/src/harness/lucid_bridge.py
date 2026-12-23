@@ -185,6 +185,25 @@ def resolve_arm_policies(
     return resolved_policies, resolved_dicts
 
 
+def _policy_reservation_payload(
+    param_grid: Mapping[str, Mapping[str, Any]],
+    grid_layout: list[Any],
+    mode: str,
+    resolved_dicts: Mapping[str, Mapping[str, Any]],
+    *,
+    fixed: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "param_grid": param_grid,
+        "grid_layout": grid_layout,
+        "mode": mode,
+        "arm_policies": resolved_dicts,
+    }
+    if fixed is not None:
+        payload["fixed"] = fixed
+    return payload
+
+
 def build_policy_reservation_payload(
     param_grid: Mapping[str, Mapping[str, Any]],
     grid_layout: list[Any],
@@ -198,15 +217,7 @@ def build_policy_reservation_payload(
     if mode not in ("standalone", "composite"):
         raise ValueError("mode must be 'standalone' or 'composite'")
     _, resolved_dicts = resolve_arm_policies(param_grid, reserves_5=reserves_5, arm_policies=arm_policies)
-    payload: dict[str, Any] = {
-        "param_grid": param_grid,
-        "grid_layout": grid_layout,
-        "mode": mode,
-        "arm_policies": resolved_dicts,
-    }
-    if fixed is not None:
-        payload["fixed"] = fixed
-    return payload
+    return _policy_reservation_payload(param_grid, grid_layout, mode, resolved_dicts, fixed=fixed)
 
 
 def assert_truncated_future_causal(
@@ -516,6 +527,9 @@ def run_phase1_lucid_study(
         raise ValueError("Preregistered delta_min, max_ruin_prob, and max_outlay must be positive/valid")
 
     base_reserves = _normalize_reserves_5(reserves_5)
+    has_caller_policy = arm_policies is not None or not np.array_equal(base_reserves, UNMODIFIED_V9_RESERVES)
+    if has_caller_policy and not incumbent_descendant:
+        raise ValueError("Funded-policy studies require incumbent_descendant=True (seeding >= 113,231 prior MNQ trials)")
     arm_base_policies, arm_policy_dicts = resolve_arm_policies(
         param_grid, reserves_5=base_reserves, arm_policies=arm_policies
     )
@@ -547,11 +561,8 @@ def run_phase1_lucid_study(
             raise ValueError(f"Study thresholds disagree with open reservation {host_res_id!r}")
         res_params = info.get("params")
         has_reserved_policy = isinstance(res_params, Mapping) and "arm_policies" in res_params
-        has_caller_policy = arm_policies is not None or not np.array_equal(base_reserves, UNMODIFIED_V9_RESERVES)
         if has_reserved_policy or has_caller_policy:
-            expected_payload = build_policy_reservation_payload(
-                param_grid, grid_layout, mode, reserves_5=base_reserves, arm_policies=arm_policies
-            )
+            expected_payload = _policy_reservation_payload(param_grid, grid_layout, mode, arm_policy_dicts)
             if isinstance(res_params, Mapping) and "fixed" in res_params:
                 expected_payload["fixed"] = res_params["fixed"]
             if params_digest(expected_payload) != info["params_hash"]:
@@ -869,22 +880,25 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
     for arm, info in result["verdicts"].items():
         reason_str = "; ".join(info["reasons"]) if info["reasons"] else "all gates passed"
         lines.append(f"- `{arm}`: **{info['verdict']}** ({reason_str})")
+    def _fmt_usd(val: float) -> str:
+        return f"${val:,.2f}" if val == round(val, 2) else f"${val!r}"
+
     lines += [
         "",
         "## Effective Funded Policies",
         "",
         "| Arm | Reserves (P1..P5) | Min Request | P1 Day Cap | Repeat Day Cap | Risk1 | Risk2 |",
         "|---|---|---:|---:|---:|---:|---:|",
-        f"| `incumbent_v9` | `{UNMODIFIED_V9_RESERVES.tolist()}` | ${float(LUCID.funded.min_request_usd):,.2f} "
-        f"| ${_V9.day_cap:,.2f} | ${_V9.day_cap:,.2f} | {_V9.risk1:.4g} | {_V9.risk2:.4g} |",
+        f"| `incumbent_v9` | `{UNMODIFIED_V9_RESERVES.tolist()}` | {_fmt_usd(float(LUCID.funded.min_request_usd))} "
+        f"| {_fmt_usd(_V9.day_cap)} | {_fmt_usd(_V9.day_cap)} | {_V9.risk1!r} | {_V9.risk2!r} |",
     ]
     for arm, eff in result.get("arm_policies", {}).items():
-        min_req_s = "full-cap (-1)" if eff["min_request"] == -1.0 else f"${eff['min_request']:,.2f}"
-        cap_p1_s = "off (0)" if eff["f_day_cap_p1"] == 0.0 else f"${eff['f_day_cap_p1']:,.2f}"
-        cap_rep_s = "off (0)" if eff["f_day_cap_repeat"] == 0.0 else f"${eff['f_day_cap_repeat']:,.2f}"
+        min_req_s = "full-cap (-1)" if eff["min_request"] == -1.0 else _fmt_usd(eff["min_request"])
+        cap_p1_s = "off (0)" if eff["f_day_cap_p1"] == 0.0 else _fmt_usd(eff["f_day_cap_p1"])
+        cap_rep_s = "off (0)" if eff["f_day_cap_repeat"] == 0.0 else _fmt_usd(eff["f_day_cap_repeat"])
         lines.append(
             f"| `{arm}` | `{eff['reserves_5']}` | {min_req_s} | {cap_p1_s} | {cap_rep_s} "
-            f"| {eff['f_risk1']:.4g} | {eff['f_risk2']:.4g} |"
+            f"| {eff['f_risk1']!r} | {eff['f_risk2']!r} |"
         )
     lines += [
         "",

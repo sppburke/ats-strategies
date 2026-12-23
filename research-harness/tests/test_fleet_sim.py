@@ -421,14 +421,26 @@ class DiagnosticTests(unittest.TestCase):
 class FundedPolicyHookTests(unittest.TestCase):
     def test_default_identity_and_validation(self):
         data = market(200., -60., 90.)
-        seq = np.array([0, 2, 1, 2, 0, 1, 0, 0, 2, 0] * 3, dtype=np.int64)
-        # Raw FleetPolicy() defaults equal explicit legacy v9 constants identically.
+        seq = np.array([0, 2, 1, 2, 0, 1, 0, 0, 2, 0] * 10, dtype=np.int64)
+        # Exact 23-column outputs independently captured on pre-change origin/main (72a31d8),
+        # exercising eval passes, canary unlock, 5-slot stagger, all 5 payouts, Law #3 pauses,
+        # P5 sibling closures, tax escrow, and VPS fees.
+        pre_change_raw_72a31d8 = (
+            3278.7690000000002, 5859.0, 0.0, 156.1, 200.0, 2224.131, 5278.769, 1793.9,
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 5.0, 0.0, 0.0, 0.0, 0.0, 0.0, 63.0,
+        )
+        pre_change_p1_72a31d8 = (
+            2248.966999999998, 4795.2, 0.0, 780.5, 200.0, 1565.733, 7248.966999999998,
+            4659.290999999998, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.0, 0.0, 5.0, 0.0, 10.0,
+            4.0, 0.0, 0.0, 189.0,
+        )
         raw_default = FleetPolicy()
         explicit_v9 = raw_default._replace(
             f_day_cap_p1=300.0, f_day_cap_repeat=300.0, f_risk1=0.075, f_risk2=0.10
         )
         r_raw = simulate_fleet_path(seq, *data, raw_default)
         r_exp = simulate_fleet_path(seq, *data, explicit_v9)
+        self.assertEqual(tuple(r_raw), pre_change_raw_72a31d8)
         self.assertEqual(r_raw, r_exp)
 
         # Independently constructed Phase-1 incumbent (5 slots, [2000]*5 reserves, dual-book) matches too.
@@ -439,7 +451,9 @@ class FundedPolicyHookTests(unittest.TestCase):
         p1_exp = p1_inc._replace(
             f_day_cap_p1=300.0, f_day_cap_repeat=300.0, f_risk1=0.075, f_risk2=0.10
         )
-        self.assertEqual(simulate_fleet_path(seq, *data, p1_inc), simulate_fleet_path(seq, *data, p1_exp))
+        r_p1 = simulate_fleet_path(seq, *data, p1_inc)
+        self.assertEqual(tuple(r_p1), pre_change_p1_72a31d8)
+        self.assertEqual(r_p1, simulate_fleet_path(seq, *data, p1_exp))
 
         # Invalid caps and risk fractions fail closed in _validate.
         for bad in (
@@ -577,15 +591,28 @@ class FundedPolicyHookTests(unittest.TestCase):
         r_ret = run(data_ret, [0, 1], policy(start_funded=True, f_risk1=0.075, f_risk2=0.25))
         self.assertEqual(r_ret.stuck_retirements, 1.0)
 
-        # Scalar == parallel batch identity with custom caps and risks.
-        mdata = market(200., -60., 90.)
-        seqs = np.array([[0, 2, 1, 2, 0, 1, 0], [2, 1, 0, 0, 1, 1, 1]], dtype=np.int64)
-        p_custom = policy(
-            n_slots=5, f_day_cap_p1=600.0, f_day_cap_repeat=300.0, f_risk1=0.09, f_risk2=0.12
+        # Exact scalar == parallel batch identity on a 2-trade multi-session path where custom caps & risks
+        # materially diverge from unmodified v9 defaults.
+        bm = Bars(2, 400.)
+        for d in (0, 1):
+            bm.signal(d, 944, 2)
+            bm.bar(d, 945, high=10201.)
+            bm.signal(d, 1109, 3)
+            bm.bar(d, 1110, high=10100.)
+        margs = bm.args()
+        Pm = precompute_funded_paths(*margs)
+        Pm[:, 2] = [180.0, 50.0, 120.0, 40.0]
+        mdata = (*margs[5:8], Pm, None)
+        seqs = np.array([[0, 1, 0, 1, 0, 0, 1], [1, 0, 0, 1, 1, 0, 0]], dtype=np.int64)
+        p_base = policy(n_slots=5, start_funded=True)
+        p_custom = p_base._replace(
+            f_day_cap_p1=0.0, f_day_cap_repeat=300.0, f_risk1=0.15, f_risk2=0.05
         )
-        batch = simulate_fleet_batch(seqs, *mdata, p_custom)
-        for row, seq in zip(batch, seqs):
-            np.testing.assert_allclose(row, simulate_fleet_path(seq, *mdata, p_custom))
+        batch_base = simulate_fleet_batch(seqs, *mdata, p_base)
+        batch_custom = simulate_fleet_batch(seqs, *mdata, p_custom)
+        self.assertFalse(np.array_equal(batch_base, batch_custom))
+        for row, seq in zip(batch_custom, seqs):
+            np.testing.assert_array_equal(row, simulate_fleet_path(seq, *mdata, p_custom))
 
 
 if __name__ == "__main__":
