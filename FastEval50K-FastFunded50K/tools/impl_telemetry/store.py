@@ -108,9 +108,22 @@ def initialize(db):
                     ("nt_priority_class", "TEXT"),
                     ("nt_start_time_utc", "TEXT"),
                     ("logical_processor_count", "INTEGER"),
+                    ("max_micros", "INTEGER"),
+                    ("run_since", "TEXT"),
                 ),
             ),
             ("blocked_signals", (("bar_minute", "INTEGER"),)),
+            (
+                "exec_timings",
+                (
+                    ("slot", "TEXT"),
+                    ("entry_signal", "TEXT"),
+                    ("submit_to_fill_ms", "REAL"),
+                    ("bar_close_to_fill_ms", "REAL"),
+                    ("clock_offset_min_ms", "REAL"),
+                    ("clock_offset_max_ms", "REAL"),
+                ),
+            ),
         ):
             existing = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
             for col, col_type in additions:

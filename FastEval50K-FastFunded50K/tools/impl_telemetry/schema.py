@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 CT = ZoneInfo("America/Chicago")
@@ -91,7 +91,7 @@ OPS_FIELDS = (
     "sshRttMs ntpOffsetMs ntPid ntSessionId ntCpuSec ntWorkingSetMB sshdStatus "
     "pendingReboot diskFreeGB connected openOrders openPositions watcherLatencyMs "
     "stale updateStatus status source memberIndex "
-    "ntPriorityClass ntStartTimeUtc logicalProcessorCount"
+    "ntPriorityClass ntStartTimeUtc logicalProcessorCount maxMicros runSince"
 ).split()
 LEGACY_FIELDS = (
     "kind activeContract contractMonth orHigh orLow orWidthPts yardstick cashExpectedUSD "
@@ -117,8 +117,18 @@ TIMINGS = {
 }
 TIMING_FIELDS = (
     "kind barToSubMs watchMs reconMs totalMs saveMs bracketsMs checkMs enterMs barToExitMs prepMs "
-    "exitCallMs barLagMs prepAttempted prepPrepared prepFailed"
+    "exitCallMs barLagMs prepAttempted prepPrepared prepFailed "
+    "slot entrySignal submitToFillMs barCloseToFillMs clockOffsetMinMs clockOffsetMaxMs"
 ).split()
+FILL_LATENCY_FIELDS = frozenset(
+    "slot entrySignal submitToFillMs barCloseToFillMs clockOffsetMinMs clockOffsetMaxMs".split()
+)
+BANNER = re.compile(r"(Fast(?:Eval|Funded)50K(?:_MFFU)?) (v\d+), module ")
+BROKER_ORDER_STATES = frozenset(
+    ("Submitted", "Accepted", "Working", "PartFilled", "Filled", "CancelSubmitted", "Cancelled", "Rejected")
+)
+MAX_CLOCK_OFFSET_BOUND_MS = 50.0
+CLOCK_PRECISION_MS = 1.0
 EXTRA = {
     "ops_health": OPS_FIELDS,
     "legacy_observation": LEGACY_FIELDS,
@@ -127,7 +137,7 @@ EXTRA = {
 }
 ENUM = {"slot": SLOTS, "side": SIDES, "exitReason": EXITS, "reason": REASONS, "kind": KINDS}
 INTEGERS = set(
-    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty barMinute ntPid ntSessionId logicalProcessorCount openOrders openPositions memberIndex prepAttempted prepPrepared prepFailed".split()
+    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty barMinute ntPid ntSessionId logicalProcessorCount maxMicros openOrders openPositions memberIndex prepAttempted prepPrepared prepFailed".split()
 )
 BOOLS = {"activeContract", "pendingReboot", "connected", "stale"}
 # The strategies leave barLag out beyond these limits. It goes below zero when the clock runs behind.
@@ -137,10 +147,10 @@ NONNEGATIVE = (
     | set(
         "entrySpanMs mfeTicks maeTicks holdSeconds stopTicks targetTicks orWidthPts sshRttMs ntCpuSec ntWorkingSetMB diskFreeGB watcherLatencyMs evalCostUSD resetCostUSD vpsCostUSD payoutUSD".split()
     )
-    | set(TIMING_FIELDS) - {"kind", "barLagMs"}
+    | (set(TIMING_FIELDS) - {"kind", "barLagMs"} - FILL_LATENCY_FIELDS)
 )
 TEXT = set(
-    "ts tradingDate bot build alias firm entrySignal detail slot side exitReason reason kind phase status reference sshdStatus updateStatus source contractMonth ntPriorityClass ntStartTimeUtc".split()
+    "ts tradingDate bot build alias firm entrySignal detail slot side exitReason reason kind phase status reference sshdStatus updateStatus source contractMonth ntPriorityClass ntStartTimeUtc runSince".split()
 )
 
 _PRIVATE = re.compile(
@@ -271,6 +281,42 @@ def trading_day(ts):
     return datetime.fromisoformat(ts).astimezone(CT).date().isoformat()
 
 
+def parse_log_ts(value):
+    """Parse an ISO log/execution timestamp into Chicago time without reinterpreting offsets."""
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    dt = datetime.fromisoformat(text)
+    return dt.replace(tzinfo=CT) if dt.tzinfo is None else dt.astimezone(CT)
+
+
+def session_day(ts):
+    """Trading session date for an instant. Each futures session starts at 17:00 CT the evening before."""
+    dt = parse_log_ts(ts) if isinstance(ts, str) else ts.astimezone(CT)
+    day = (dt + timedelta(hours=7)).date()
+    return (day + timedelta(days=max(0, 7 - day.weekday()) if day.weekday() > 4 else 0)).isoformat()
+
+
+def compute_clock_bounds(lowers, uppers):
+    """Conservative interval for delta = local_clock - broker_clock with 1 ms local-log precision widening.
+
+    Returns (adj_lo, adj_hi, bound_ms) where bound_ms = max(|adj_lo|, |adj_hi|) at full float precision,
+    or (raw_lo, raw_hi, None) on causal contradiction, or (None, None, None) when evidence is missing.
+    """
+    clean_lo = [float(v) for v in lowers if v is not None and math.isfinite(float(v))]
+    clean_hi = [float(v) for v in uppers if v is not None and math.isfinite(float(v))]
+    if not clean_lo or not clean_hi:
+        return None, None, None
+    raw_lo, raw_hi = max(clean_lo), min(clean_hi)
+    if raw_lo > raw_hi + CLOCK_PRECISION_MS:
+        return raw_lo, raw_hi, None
+    adj_lo = raw_lo - CLOCK_PRECISION_MS
+    adj_hi = raw_hi + CLOCK_PRECISION_MS
+    if adj_lo > adj_hi:
+        return adj_lo, adj_hi, None
+    return adj_lo, adj_hi, max(abs(adj_lo), abs(adj_hi))
+
+
 def strict_json(raw):
     def unique(pairs):
         result = dict(pairs)
@@ -329,6 +375,8 @@ def validate(event, *, legacy=False):
                 raise ValueError("invalid ntPriorityClass")
         elif key == "ntStartTimeUtc":
             val = timestamp(val)
+        elif key == "runSince":
+            val = timestamp(val, local=True)
         elif key == "detail":
             if not isinstance(val, str):
                 raise ValueError("invalid detail")
@@ -346,7 +394,15 @@ def validate(event, *, legacy=False):
             raise ValueError("inconsistent fills")
     if kind == "exec_timing":
         measured = clean.keys() & set(TIMING_FIELDS) - {"kind"}
-        if not measured or not measured <= set(TIMINGS.get(clean.get("kind"), {}).values()):
+        if clean.get("kind") == "fill_latency":
+            if (
+                not measured
+                or not measured <= FILL_LATENCY_FIELDS
+                or clean.get("slot") not in SLOTS
+                or ("submitToFillMs" not in clean and "barCloseToFillMs" not in clean)
+            ):
+                raise ValueError("inconsistent timing")
+        elif not measured or not measured <= set(TIMINGS.get(clean.get("kind"), {}).values()):
             raise ValueError("inconsistent timing")
     if legacy:
         clean["legacy"] = True
@@ -409,7 +465,7 @@ _METRICS = {
     "netModeledUSD": "netModeledUSD|modeledNet|netModeled|modelNet|netModel|modelledNet|modeled|model",
     "cashExpectedUSD": "cashExpectedUSD|cashExpectedNet|expectedCashNet|cashExpected|expectedCash|cashNet|expectedNet",
     "driftUSD": "driftUSD|drift|delta",
-    "confirmedProfit": "confirmedProfit|confirmed",
+    "confirmedProfit": r"confirmedProfit|real[ _-]?profit",
     "modelProfit": "modelProfit",
     "floorRel": "floorRel",
     "roomStart": "roomStart",
@@ -477,8 +533,41 @@ def _pick(line, items):
     return next((s for s in items if re.search(r"(?i)(?<![a-z])" + s + "(?![a-z])", line)), None)
 
 
+def _parse_num_token(raw_value):
+    val = float(raw_value.strip("()").replace("$", "").replace(",", ""))
+    return -abs(val) if raw_value.startswith("(") else val
+
+
 def parse_legacy(raw, context):
     line = sanitize_text(raw)
+    # SPD-079: Parse strategy "cash confirmed <balance>, real profit <R>[, model <M>]" explicitly,
+    # discarding the raw account balance and refusing truncated confirmations missing real profit.
+    if not _HOLD.search(line.upper()) and re.search(r"(?i)\bcash\s+confirmed\b", line):
+        conf_match = re.search(
+            rf"(?i)\bcash\s+confirmed\s+{_NUM}\s*,\s*real\s+profit\s+(?P<real>{_NUM})"
+            rf"(?:\s*,\s*model\s+(?P<model>{_NUM}))?",
+            line,
+        )
+        if not conf_match:
+            return None
+        ts = legacy_timestamp(line, context.get("tradingDate"))
+        day = context.get("tradingDate") or trading_day(ts)
+        fields = {"confirmedProfit": _parse_num_token(conf_match["real"])}
+        if conf_match["model"] is not None:
+            fields["modelProfit"] = _parse_num_token(conf_match["model"])
+        return validate(
+            {
+                **context,
+                **fields,
+                "event": "legacy_observation",
+                "ts": ts,
+                "tradingDate": day,
+                "kind": "CASH",
+                "detail": "CASH",
+            },
+            legacy=True,
+        )
+
     # R171 B2: Explicitly parse strategy's "cash expected <abs> from <pre>, gross <g>, modeled net <m>, execution fees <f>"
     # so cashExpectedUSD stores the NET expected trade cash delta (abs - pre), NOT the ~$50,000 absolute balance!
     cash_exp_match = re.search(
@@ -702,19 +791,155 @@ def parse_timing(line, context):
             **{TIMINGS[kind][name]: value for name, value in found.items() if name in TIMINGS[kind]},
             "event": "exec_timing",
             "ts": ts,
-            "tradingDate": context.get("tradingDate") or trading_day(ts),
+            "tradingDate": context.get("tradingDate") or session_day(ts),
             "bot": context.get("bot") or match["bot"],
             "kind": kind,
         }
     )
 
 
-def parse_line(line, context):
+def parse_line(line, context, *, timing_build=None):
     if "TELEMETRY_V1" in line:
         if MARKER not in line:
             raise ValueError("invalid wire prefix")
         return parse_wire(line, context)
-    return parse_timing(line, context) or parse_legacy(line, context)
+    timing_ctx = (
+        {**context, "build": timing_build}
+        if timing_build is not None and not context.get("build")
+        else context
+    )
+    return parse_timing(line, timing_ctx) or parse_legacy(line, context)
+
+
+_PLAIN_LINE = re.compile(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{1,7}) (.*)")
+_PLAIN_SUBMIT = re.compile(
+    r"submitting (night|open|midday|drill) entry (\S+) side (-?1) qty (\d+) "
+)
+_PLAIN_FILL = re.compile(
+    r"execution (\S+) order (\S+) (.+?) (?:BuyToCover|SellShort|Buy|Sell) qty (\d+) price (-?\d+(?:\.\d+)?|NaN)"
+    r" signal (\S*) +at (\S+) commission "
+)
+_PLAIN_ORDER = re.compile(
+    r"order (\S+) (.+?) \((\S*)\) (?:BuyToCover|SellShort|Buy|Sell) (\S+) .*?\bat (\S+)"
+)
+_PLAIN_EXIT_SCHED = re.compile(r"exit \(scheduled .*?\) qty \d+ for (\S+)")
+_PLAIN_CLOSED = re.compile(r"closed (?:long|short) \d+ micros, .* on (\d{4}-\d\d-\d\d)$")
+_PLAIN_SLOTS = {"night": "Night", "open": "VORB", "midday": "VBreak2", "drill": "Drill"}
+
+
+def extract_fill_latencies(lines, *, context=None):
+    """Extract durable fill_latency exec_timing events from plain strategy log lines (non-circular owner)."""
+    ctx = dict(context or {})
+    bot = ctx.get("bot")
+    build = ctx.get("build")
+    raw = None
+    out = []
+
+    def finish():
+        nonlocal raw
+        if raw and raw["entries"] and raw["exits"] and raw["day"]:
+            held = sum(q for _, q in raw["entries"])
+            if held and held == sum(q for _, q in raw["exits"]):
+                first = min(t for t, _ in raw["entries"])
+                sub_ms = round((first - raw["submitted"]) / timedelta(milliseconds=1))
+                adj_lo, adj_hi, _ = compute_clock_bounds(raw["lowers"], raw["uppers"])
+                ev = {
+                    **ctx,
+                    "event": "exec_timing",
+                    "kind": "fill_latency",
+                    "ts": timestamp(first.isoformat()),
+                    "tradingDate": ctx.get("tradingDate") or raw["day"],
+                    "bot": ctx.get("bot") or raw["bot"],
+                    "build": ctx.get("build") or raw["build"],
+                    "slot": raw["slot"],
+                    "entrySignal": raw["signal"].split("_")[0],
+                    "submitToFillMs": float(sub_ms),
+                }
+                if adj_lo is not None and adj_hi is not None:
+                    ev["clockOffsetMinMs"] = float(adj_lo)
+                    ev["clockOffsetMaxMs"] = float(adj_hi)
+                out.append(validate(ev))
+        raw = None
+
+    for line in lines:
+        head = _PLAIN_LINE.match(line.rstrip("\r\n"))
+        if not head:
+            continue
+        seen = datetime.fromisoformat(f"{head[1]}T{head[2]}").replace(tzinfo=CT)
+        text = head[3]
+        if text.startswith("session close enabled="):
+            finish()
+            if not ctx.get("build"):
+                build = None
+        elif m := BANNER.match(text):
+            bot, build = m.groups()
+        elif m := _PLAIN_SUBMIT.match(text):
+            finish()
+            raw = {
+                "slot": _PLAIN_SLOTS[m[1]],
+                "signal": m[2],
+                "submitted": seen,
+                "bot": bot,
+                "build": build,
+                "entries": [],
+                "exits": [],
+                "ids": set(),
+                "day": None,
+                "uppers": [],
+                "lowers": [],
+                "order_init": {},
+                "order_cancel_req": {},
+                "first_entry_fill_seen": None,
+                "exit_sched_seen": None,
+            }
+        elif raw is None:
+            continue
+        elif m := _PLAIN_EXIT_SCHED.search(text):
+            if m[1] == raw["signal"]:
+                raw["exit_sched_seen"] = seen
+        elif m := _PLAIN_ORDER.match(text):
+            oid, oname, osig, ostate, at = m.groups()
+            if oname != raw["signal"] and osig != raw["signal"]:
+                continue
+            if ostate == "Initialized":
+                raw["order_init"].setdefault(oid, seen)
+            elif ostate == "CancelPending":
+                raw["order_cancel_req"].setdefault(oid, seen)
+            elif ostate in BROKER_ORDER_STATES:
+                b = parse_log_ts(at)
+                raw["uppers"].append((seen - b) / timedelta(milliseconds=1))
+                if oid in raw["order_init"]:
+                    raw["lowers"].append((raw["order_init"][oid] - b) / timedelta(milliseconds=1))
+                if oname == raw["signal"]:
+                    raw["lowers"].append((raw["submitted"] - b) / timedelta(milliseconds=1))
+                    if ostate in ("PartFilled", "Filled") and raw["first_entry_fill_seen"] is None:
+                        raw["first_entry_fill_seen"] = seen
+                elif ostate in ("CancelSubmitted", "Cancelled") and oid in raw["order_cancel_req"]:
+                    raw["lowers"].append((raw["order_cancel_req"][oid] - b) / timedelta(milliseconds=1))
+                elif oname in ("Stop loss", "Profit target") and raw["first_entry_fill_seen"] is not None:
+                    raw["lowers"].append((raw["first_entry_fill_seen"] - b) / timedelta(milliseconds=1))
+                elif raw["exit_sched_seen"] is not None:
+                    raw["lowers"].append((raw["exit_sched_seen"] - b) / timedelta(milliseconds=1))
+        elif m := _PLAIN_FILL.match(text):
+            execution, oid, name, qty, _, signal, at = m.groups()
+            if execution in raw["ids"] or raw["signal"] not in (name, signal):
+                continue
+            raw["ids"].add(execution)
+            b = parse_log_ts(at)
+            raw["uppers"].append((seen - b) / timedelta(milliseconds=1))
+            if name == raw["signal"]:
+                if raw["first_entry_fill_seen"] is None or seen < raw["first_entry_fill_seen"]:
+                    raw["first_entry_fill_seen"] = seen
+                raw["lowers"].append((raw["submitted"] - b) / timedelta(milliseconds=1))
+                raw["entries"].append((b, int(qty)))
+            else:
+                if raw["exit_sched_seen"] is not None and name not in ("Stop loss", "Profit target"):
+                    raw["lowers"].append((raw["exit_sched_seen"] - b) / timedelta(milliseconds=1))
+                raw["exits"].append((b, int(qty)))
+        elif m := _PLAIN_CLOSED.match(text):
+            raw["day"] = m[1]
+    finish()
+    return out
 
 
 def _flat(obj):
@@ -772,9 +997,53 @@ def snapshots(data, source, context, fallback):
     if not isinstance(data, dict):
         raise ValueError("snapshot object required")
     root = _flat(data)
-    rows = _get(
-        root, "accounts", "results", "bots", "targets", "members", "summaries", "accountResults"
-    )
+    # SPD-046: For Fleet summary.json with explicit validated evidence.<alias> objects, join each
+    # validated evidence alias with its matching accounts entry so firm/alias/bot/build/maxMicros/runSince persist.
+    if source == "fleet" and isinstance(data.get("evidence"), dict):
+        evidence_map = data["evidence"]
+        accounts_map = data.get("accounts") if isinstance(data.get("accounts"), dict) else {}
+        fleet_rows = []
+        for ev_key, ev_obj in evidence_map.items():
+            if not isinstance(ev_obj, dict):
+                continue
+            ev_alias = ev_obj.get("alias")
+            if not isinstance(ev_alias, str) or not ev_alias.strip():
+                continue
+            try:
+                clean_alias = label(ev_alias)
+            except ValueError:
+                continue
+            if clean_alias in (None, MASK) or clean_alias != ev_key:
+                continue
+            merged = {}
+            acct_row = accounts_map.get(ev_key)
+            if isinstance(acct_row, dict):
+                merged.update(acct_row)
+            merged.update(
+                {
+                    "alias": clean_alias,
+                    "firm": ev_obj.get("firm"),
+                    "bot": ev_obj.get("bot"),
+                    "build": ev_obj.get("build"),
+                    "tradeDate": ev_obj.get("tradeDate"),
+                }
+            )
+            if isinstance(ev_obj.get("since"), str) and ev_obj["since"].strip():
+                merged["runSince"] = ev_obj["since"].strip()
+            settings_obj = ev_obj.get("settings")
+            if isinstance(settings_obj, dict) and settings_obj.get("maxMicros") is not None:
+                merged["maxMicros"] = settings_obj["maxMicros"]
+            fleet_rows.append(merged)
+        if fleet_rows:
+            rows = fleet_rows
+        else:
+            rows = None
+    else:
+        rows = None
+    if rows is None:
+        rows = _get(
+            root, "accounts", "results", "bots", "targets", "members", "summaries", "accountResults"
+        )
     checks = root.get("checks")
     if (
         rows is None
@@ -842,7 +1111,7 @@ def snapshots(data, source, context, fallback):
             "source": source,
             "ts": ts,
             "tradingDate": _get(values, "tradingDate", "tradeDate") or trading_day(ts),
-            **{key: context.get(key) or _get(values, key) for key in ("firm", "alias", "bot")},
+            **{key: context.get(key) or _get(values, key) for key in ("firm", "alias", "bot", "build")},
         }
         event["alias"] = event["alias"] or _get(values, "accountAlias", "targetAlias")
         if len(rows) > 1 and label(event["alias"]) in (None, MASK):

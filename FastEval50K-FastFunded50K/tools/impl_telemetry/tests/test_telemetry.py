@@ -151,7 +151,11 @@ class Harness(unittest.TestCase):
         self.log = self.root / "sample.log"
         self.db = self.state / "telemetry.db"
         self.mirror = self.state / "events.jsonl"
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("ATS_TELEMETRY_")}
+        self.env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith("ATS_TELEMETRY_") and k != "ATS_EXECUTION_PHYSICS_OUT"
+        }
         self.env.update(ATS_TELEMETRY_DIR=str(self.state), HOME=str(self.root), TMPDIR=str(self.root))
         self.context = ["--firm", "lucid", "--bot", "v47", "--alias", "lane-a"]
 
@@ -934,7 +938,7 @@ class Suite(Harness):
         self.assertEqual((stages["startup_prep"]["prep"]["n"], stages["startup_prep"]["prep"]["max"]), (1, 412))
         text = self.report(md=True)
         for part in (
-            "### Execution Engine Latency Waterfall (`v48`)",
+            "### Execution Engine Latency Waterfall (`unknown`)",
             "| Path | Stage | n | Median | p95 | Max |",
             "| Entry | barToSub | 1 | 0.60 | 0.60 | 0.60 |",
             "| Entry | total | 2 | 20.90 | 20.90 | 20.90 |",
@@ -960,7 +964,7 @@ class Suite(Harness):
             self.log.write_text(text + "\n")
             self.assertEqual(self.strategy()["rejected"], 0)
             report = self.report(md=True)
-            self.assertEqual("Awaiting the first v48 fill" in report, awaiting, text)
+            self.assertEqual("Awaiting the first execution timing sample" in report, awaiting, text)
             self.assertEqual("| Entry | total |" in report, False)
 
     def test_startup_line_takes_the_nearest_time(self):
@@ -1082,8 +1086,8 @@ class Suite(Harness):
         for name in set(before) - {"ingested_sources", "export_cursor", "events", "ops_health", "blocked_signals"}:
             self.assertEqual(after[name], before[name], name)
         # Migrated ops_health and blocked_signals preserve every pre-existing row value with NULL in new columns.
-        self.assertEqual([r[:-3] for r in after["ops_health"]], before["ops_health"])
-        self.assertTrue(all(r[-3:] == (None, None, None) for r in after["ops_health"]))
+        self.assertEqual([r[:-5] for r in after["ops_health"]], before["ops_health"])
+        self.assertTrue(all(r[-5:] == (None, None, None, None, None) for r in after["ops_health"]))
         self.assertEqual([r[:-1] for r in after["blocked_signals"]], before["blocked_signals"])
         self.assertTrue(all(r[-1:] == (None,) for r in after["blocked_signals"]))
         self.assertEqual(after["events"][:-1], before["events"])
@@ -1170,6 +1174,160 @@ class Suite(Harness):
                 self.assertEqual(db.execute("select count(*) from events").fetchone()[0], 0)
             finally:
                 db.close()
+
+    # ---------- Cycle 16 regressions (SPD-079, SPD-050, SPD-077, SPD-078 migration) ----------
+
+    def test_spd079_cash_confirmed_discards_raw_balance_and_refuses_truncated(self):
+        self.log.write_text(
+            f"{DAY} 09:19:08.947 cash confirmed 11111.00, real profit -572.00, model -578.00, sizing -578.00\n"
+            f"{DAY} 09:19:09.000 cash confirmed 22222.00\n"
+            f"{DAY} 09:19:10.000 HOLD: trade cash unconfirmed 33333.00\n"
+            f"{DAY} 08:25:00.000 session {DAY}, confirmed cash 50000.00, model 0.00, floor -2000.00, room 2000.00, daily 0.00, status trading\n"
+        )
+        res = self.strategy()
+        self.assertEqual((res["rejected"], res["errors"]), (0, 0))
+        rows = self.query(
+            "select kind, confirmed_profit, model_profit from legacy_observations where kind='CASH' order by ts"
+        )
+        self.assertIn(("CASH", -572.0, -578.0), rows)
+        mirror_text = self.mirror.read_text()
+        self.assertNotIn("11111", mirror_text)
+        self.assertNotIn("22222", mirror_text)
+        vals = [v for (v,) in self.query("select confirmed_profit from legacy_observations where confirmed_profit is not null")]
+        for bad_val in (11111.0, 22222.0, 50000.0):
+            self.assertNotIn(bad_val, vals)
+        self.assertTrue(all(abs(v) <= 10000.0 for v in vals))
+        self.assertEqual(self.query("select count(*) from safety_events where kind='HOLD'")[0][0], 1)
+
+    def test_spd050_build_tracking_prefix_split_startup_night_and_per_build_waterfall(self):
+        self.context = ["--firm", "lucid", "--bot", "FastEval50K", "--alias", "lane-a"]
+        chunk1 = (
+            f"{DAY} 08:00:00.000 session close enabled=True\n"
+            f"{DAY} 08:00:00.010 FastEval50K v48, module test\n"
+            f"{DAY} 09:15:00.246 waiting: {DISPATCH}\n"
+            f"{DAY} 10:00:00.000 watchdog stopped\n"
+            f"{PREPARED}\n"
+        )
+        self.log.write_text(chunk1)
+        r1 = self.strategy()
+        # Inserts 1 v48 entry_dispatch + 1 WATCHDOG_STOP legacy_observation; defers unfinished startup PREPARED!
+        self.assertEqual((r1["inserted"], r1["rejected"]), (2, 0))
+        self.assertEqual(self.query("select build, kind from exec_timings"), [("v48", "entry_dispatch")])
+
+        # Append v49 startup header + banner + evening Night dispatch (belongs to next trading session!).
+        chunk2 = (
+            f"{DAY} 16:04:00.100 session close enabled=True\n"
+            f"{DAY} 16:04:00.110 FastEval50K v49, module test\n"
+            f"{DAY} 23:00:00.100 waiting: dispatch timing ms {STAGES}\n"
+        )
+        with self.log.open("a") as out:
+            out.write(chunk2)
+        r2 = self.strategy()
+        self.assertEqual((r2["inserted"], r2["rejected"]), (2, 0))
+        self.assertEqual(self.strategy()["inserted"], 0)
+        rows = self.query("select build, kind, trading_date from exec_timings order by ts")
+        self.assertEqual(
+            rows,
+            [
+                ("v48", "entry_dispatch", DAY),
+                ("v49", "startup_prep", DAY),
+                ("v49", "entry_dispatch", "2026-12-22"),
+            ],
+        )
+
+        # Dropped-banner rolling-tail rewrite must NOT duplicate existing v49 row!
+        self.log.write_text(f"{DAY} 23:00:00.100 waiting: dispatch timing ms {STAGES}\n")
+        r3 = self.strategy()
+        self.assertEqual((r3["inserted"], r3["duplicates"]), (0, 1))
+        self.assertEqual(len(self.query("select * from exec_timings")), 3)
+
+        # Prefix-split banner across MAX_LINE read boundary still recovers build cleanly on resume!
+        pad = f"{DAY} 08:01:00.000 " + ("x" * 900) + "\n"
+        big_prefix = (pad * 75) + f"{DAY} 08:02:00.000 FastEval50K v50, module split\n"
+        big_log = self.root / "big_split.log"
+        big_log.write_text(big_prefix)
+        self.ingest("--strategy-log", big_log, *self.context)
+        with big_log.open("a") as out:
+            out.write(f"{DAY} 09:30:00.100 waiting: dispatch timing ms {STAGES}\n")
+        self.ingest("--strategy-log", big_log, *self.context)
+        self.assertEqual(
+            self.query("select build from exec_timings where ts='2026-12-21T15:30:00.1000000Z'"),
+            [("v50",)],
+        )
+
+        md = self.report(md=True)
+        self.assertIn("### Execution Engine Latency Waterfall (`v48`)", md)
+        self.assertIn("### Execution Engine Latency Waterfall (`v49`)", md)
+        data = self.report()
+        self.assertEqual(set(data["execution"]["latency_ms_by_build"].keys()), {"v48", "v49", "v50"})
+
+    def test_spd078_existing_exec_timings_table_migration(self):
+        """A warehouse that already had pre-Cycle-16 exec_timings gains all 6 additive columns cleanly."""
+        self.state.mkdir()
+        with patch.dict(os.environ, self.env, clear=True), closing(sqlite3.connect(self.db)) as db:
+            db.executescript((ROOT / "tests/warehouse_2026-12-22.sql").read_text())
+            db.execute("INSERT INTO export_cursor VALUES(1,0,0)")
+            db.execute(
+                "CREATE TABLE exec_timings ("
+                "event_hash TEXT PRIMARY KEY NOT NULL REFERENCES events(event_hash), "
+                "legacy INTEGER NOT NULL, ts TEXT, trading_date TEXT, firm TEXT, alias TEXT, "
+                "bot TEXT, build TEXT, kind TEXT, bar_to_sub_ms REAL, watch_ms REAL, recon_ms REAL, "
+                "total_ms REAL, save_ms REAL, brackets_ms REAL, check_ms REAL, enter_ms REAL, "
+                "bar_to_exit_ms REAL, prep_ms REAL, exit_call_ms REAL, bar_lag_ms REAL, "
+                "prep_attempted INTEGER, prep_prepared INTEGER, prep_failed INTEGER)"
+            )
+            db.commit()
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
+            migrated_cols = [tuple(r) for r in db.execute("SELECT name, type FROM pragma_table_info('exec_timings')")]
+        with patch.dict(os.environ, {**self.env, "ATS_TELEMETRY_DIR": str(self.root / "fresh2")}, clear=True), closing(store.connect()) as fresh:
+            fresh_cols = [tuple(r) for r in fresh.execute("SELECT name, type FROM pragma_table_info('exec_timings')")]
+        self.assertEqual(migrated_cols, fresh_cols)
+
+    def test_spd077_forensic_guards_timers_and_speed_launcher_privacy(self):
+        for timer_name, expected_weekend in (
+            ("ats-forensic-opus.timer", "Sat,Sun 08,12,16,20:25:00 America/Chicago"),
+            ("ats-forensic-speed.timer", "Sat,Sun 12:00:00 America/Chicago"),
+        ):
+            txt = (ROOT / "systemd" / timer_name).read_text()
+            self.assertIn("Persistent=false", txt)
+            self.assertIn("OnCalendar=Mon..Fri 00..07:25:00 America/Chicago", txt)
+            self.assertIn("OnCalendar=Mon..Fri 17..23:25:00 America/Chicago", txt)
+            self.assertIn(f"OnCalendar={expected_weekend}", txt)
+            cals = [ln.split("=", 1)[1].strip() for ln in txt.splitlines() if ln.startswith("OnCalendar=")]
+            res = subprocess.run(["systemd-analyze", "calendar", *cals], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+
+        cases = [
+            ("2026-12-23T08:19:00-06:00", "0", 0, "ALLOW budget=345s"),
+            ("2026-12-23T08:20:00-06:00", "0", 0, "BLOCKED_TRADING_HOURS"),
+            ("2026-12-23T17:04:00-06:00", "0", 0, "BLOCKED_TRADING_HOURS"),
+            ("2026-12-23T17:05:00-06:00", "0", 0, "ALLOW budget="),
+            ("2026-12-26T12:00:00-06:00", "0", 0, "ALLOW budget="),
+            ("2026-07-15T08:20:00-05:00", "0", 0, "BLOCKED_TRADING_HOURS"),
+            ("2026-07-15T17:05:00-05:00", "0", 0, "ALLOW budget="),
+            ("2026-12-23T10:00:00-06:00", "1", 0, "ALLOW budget="),
+            ("not-a-timestamp", "0", 2, ""),
+            ("2026-12-23T10:00:00", "0", 2, ""),
+        ]
+        for script in ("forensic_opus_agent.sh", "forensic_speed_agent.sh"):
+            for now_ct, override, rc, want in cases:
+                env = {
+                    **self.env,
+                    "ATS_FORENSIC_CHECK_ONLY": "1",
+                    "ATS_FORENSIC_NOW_CT": now_ct,
+                    "ATS_FORENSIC_ALLOW_TRADING_HOURS": override,
+                }
+                res = subprocess.run(["bash", str(ROOT / script)], env=env, capture_output=True, text=True, timeout=15)
+                self.assertEqual(res.returncode, rc, f"{script} {now_ct}: {res.stderr}")
+                if want:
+                    self.assertIn(want, res.stdout, f"{script} {now_ct}: {res.stdout}")
+        speed_src = (ROOT / "forensic_speed_agent.sh").read_text()
+        self.assertNotIn('"submitting "', speed_src)
+        self.assertIn("barToExit", speed_src)
+        self.assertIn("exitCall", speed_src)
+        opus_src = (ROOT / "forensic_opus_agent.sh").read_text()
+        self.assertIn("barToExit", opus_src)
+        self.assertIn("exitCall", opus_src)
 
 
 if __name__ == "__main__":

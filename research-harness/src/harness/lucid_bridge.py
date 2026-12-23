@@ -1102,6 +1102,7 @@ def run_phase1_lucid_study(
         "arm_policies": arm_policy_dicts,
         "dual_book_payout_check": True,
         "execution_physics_status": physics["status"],
+        "execution_physics_slices": tbbo.format_physics_slice_summary(physics),
         "v48_distinct_trades": physics["v48_distinct_trades"],
         "causality": causality_receipts,
         "lead": lead,
@@ -1137,7 +1138,7 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
             f"`outlay_budget={_fmt_usd(float(result.get('outlay_budget', 0.0)))}`)"
         ),
         f"- **Provenance:** `{result['git_sha']}` | **Dataset:** `{result['dataset_id']}`",
-        f"- **Live calibration (`execution_physics.v1`):** `{result['execution_physics_status']}` ({result['v48_distinct_trades']} verified distinct v48+ fills)",
+        f"- **Live calibration (`execution_physics.v1`):** `{result['execution_physics_status']}` ({result['v48_distinct_trades']} verified distinct v48+ fills; {result.get('execution_physics_slices', 'slices unavailable')})",
         "",
         "## Decisions",
         "",

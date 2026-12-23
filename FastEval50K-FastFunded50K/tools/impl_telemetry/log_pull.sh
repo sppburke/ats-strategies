@@ -68,15 +68,105 @@ except Exception:
 PY
 }
 
+# Archive a genuinely superseded snapshot lazily into snapshots/archive/ before replacement.
+archive_if_superseded() {
+    python3 -B - "$@" <<'PY'
+import hashlib
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+import schema
+
+old_path = Path(sys.argv[1])
+new_path = Path(sys.argv[2])
+alias = sys.argv[3]
+bot = sys.argv[4]
+
+if not old_path.is_file():
+    sys.exit(0)
+old_bytes = old_path.read_bytes()
+if not old_bytes:
+    sys.exit(0)
+new_bytes = new_path.read_bytes()
+
+# 1. Identical or exact byte-prefix continuation -> no archive needed.
+if new_bytes.startswith(old_bytes):
+    sys.exit(0)
+
+# 2. Rolling-tail continuation (16 MiB window): check if old suffix matches new prefix >= 1024 bytes.
+# If matched AND the dropped prefix has no startup/banner/trade evidence, skip archiving.
+if len(new_bytes) >= 1024:
+    probe = new_bytes[:1024]
+    idx = old_bytes.find(probe)
+    if idx > 0 and new_bytes.startswith(old_bytes[idx:]):
+        dropped = old_bytes[:idx].decode("utf-8", "replace")
+        has_key_evidence = (
+            "session close enabled=" in dropped
+            or schema.BANNER.search(dropped) is not None
+            or "submitting " in dropped
+            or "TELEMETRY_V1 " in dropped
+        )
+        if not has_key_evidence:
+            sys.exit(0)
+
+text = old_bytes.decode("utf-8", "replace")
+banners = schema.BANNER.findall(text)
+build = banners[-1][1] if banners else "unknown"
+dates = re.findall(r"^(\d{4}-\d\d-\d\d) \d\d:\d\d:\d\d\.\d{1,7} ", text, flags=re.M)
+day = dates[-1] if dates else "unknown"
+
+archive_dir = old_path.parent / "archive"
+if not archive_dir.exists():
+    archive_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(archive_dir, 0o700)
+else:
+    cur_mode = archive_dir.stat().st_mode & 0o777
+    if cur_mode & 0o077:
+        os.chmod(archive_dir, cur_mode & 0o700)
+
+stem = f"{alias}_{bot}_{build}_{day}"
+old_sha = hashlib.sha256(old_bytes).hexdigest()
+candidate = archive_dir / f"{stem}.log"
+seq = 1
+while candidate.exists():
+    if hashlib.sha256(candidate.read_bytes()).hexdigest() == old_sha:
+        sys.exit(0)
+    seq += 1
+    candidate = archive_dir / f"{stem}-{seq}.log"
+
+fd, tmp = tempfile.mkstemp(dir=archive_dir, prefix=".arch.")
+try:
+    with os.fdopen(fd, "wb") as out:
+        out.write(old_bytes)
+        out.flush()
+        os.fsync(out.fileno())
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, candidate)
+except BaseException:
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    raise
+PY
+}
+
 scratch=
 trap '[[ -z "$scratch" ]] || rm -f -- "$scratch"' EXIT
-# Replace the snapshot only after the whole reply passed the guard.
+# Replace the snapshot only after the whole reply passed the guard and any superseded log was archived.
 pull() {
     local code=0
     scratch=$(mktemp "$snapshots/.pull.XXXXXXXX") || return 73
     fetch "$1" "$2" "$3" > "$scratch" || code=$?
     if (( ! code )); then
-        chmod 600 -- "$scratch" && mv -fT -- "$scratch" "$4" || code=73
+        if ! archive_if_superseded "$4" "$scratch" "$2" "$3"; then
+            code=73
+        else
+            chmod 600 -- "$scratch" && mv -fT -- "$scratch" "$4" || code=73
+        fi
     fi
     rm -f -- "$scratch"
     return "$code"

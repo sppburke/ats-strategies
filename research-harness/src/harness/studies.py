@@ -677,7 +677,7 @@ def _gate_section(gate_ac, gate_b, gate_d):
         ["D. TBBO and live fills", gate_d["status"],
          f"A one-second bucket held a later quote on {clock['future_entry_k']} of {clock['N']} entries and "
          f"{clock['future_cover_k']} of {clock['N']} covers.{delay_txt} Live v48+ trades: {live['v48_distinct_trades']} of "
-         f"{live['min_required']}"]]
+         f"{live['min_required']} ({tbbo.format_physics_slice_summary(live)})"]]
     return [
         "## 2. Gates",
         _table(["Gate", "Status", "Evidence"], [[gate, f"`{status}`", evidence] for gate, status, evidence in rows]),

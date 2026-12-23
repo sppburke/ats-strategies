@@ -290,10 +290,14 @@ class Phase1PortableTests(unittest.TestCase):
                         "status": "MATCHED", "settlement": "CONFIRMED",
                         "bot": "FastEval50K" if i % 2 == 0 else "FastFunded50K",
                         "build": "v48" if i % 4 == 0 else ("v49" if i % 2 == 0 else "v10"),
-                        "slot": "VORB", "signalBar": "09:00", "liveQty": 5,
+                        "slot": "VORB" if i < 15 else "VBreak2", "signalBar": "09:00" if i < 15 else "11:30",
+                        "liveQty": 5 if i < 15 else 10,
                         "entryVsNextOpenTicks": 1.5, "exitSlipTicks": 0.5,
-                        "liveExitReason": "FPX", "liveActualFeeUSD": 5.0,
+                        "liveExitReason": "FPX", "liveActualFeeUSD": 5.0 if i < 15 else 10.0,
                         "liveNetActualUSD": 250.0, "side": "LONG",
+                        "entryDispatchMs": {"total": 4.2, "barToSub": 1.1},
+                        "submitToFillMs": 450.0, "barCloseToFillMs": 530.0,
+                        "clockOffsetMinMs": -25.0, "clockOffsetMaxMs": 20.0, "clockOffsetBoundMs": 25.0,
                     }
                     sessions.append({"alias": "lucid_e1", "tradingDate": d_str, "trades": [tr]})
                     if i == 0:
@@ -303,22 +307,24 @@ class Phase1PortableTests(unittest.TestCase):
                 p.write_text(json.dumps({"sessions": sessions}))
                 return p
 
-            lat = {"entry_dispatch": {"total": {"n": 3, "p50": 4.2}, "barLag": {"n": 3, "p50": 999.0}}}
             out29 = tdp / "phys29.json"
-            doc29 = tbbo.write_execution_physics(make_drift(29), out29, latency_ms=lat)
-            self.assertEqual(doc29["v48_distinct_trades"], 29)
+            doc29 = tbbo.write_execution_physics(make_drift(29), out29)
+            self.assertEqual(doc29["v48_distinct_trades"], 0)
             self.assertEqual(doc29["status"], "UNCALIBRATED")
-            self.assertNotIn("barLag", doc29["latency_ms"]["entry_dispatch"])
-            self.assertEqual(doc29["size_strata"]["6-19"]["total_contracts"], 10)
+            self.assertEqual(doc29["latency_ms"], {})
+            self.assertEqual(doc29["size_strata"]["6-19"]["total_contracts"], 0)
             read29 = tbbo.read_execution_physics(out29)
             self.assertEqual(read29["status"], "UNCALIBRATED")
 
             out30 = tdp / "phys30.json"
-            doc30 = tbbo.write_execution_physics(make_drift(30), out30, latency_ms=lat)
+            doc30 = tbbo.write_execution_physics(make_drift(30), out30)
             self.assertEqual(doc30["v48_distinct_trades"], 30)
             self.assertEqual(doc30["status"], "CALIBRATED")
+            self.assertEqual(set(doc30["leg_slippage_ticks"].keys()), {"entry", "exit"})
+            self.assertNotIn("barLag", doc30["latency_ms"].get("entry_dispatch", {}))
+            self.assertEqual(doc30["size_strata"]["6-19"]["total_contracts"], 160)
 
-            # Tampered physics file with outcome key must be refused!
+            # Tampered physics file with outcome key or split exit key must be refused!
             bad = tdp / "bad_phys.json"
             bad_doc = dict(doc30, live_pnl_usd=100.0)
             bad.write_text(json.dumps(bad_doc))
@@ -414,19 +420,28 @@ class Phase1PortableTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 optimizer.resolve_code_version("b" * 40)
 
-        # 2. Tampered min_required=1 in execution_physics.json cannot bypass 30-signal calibration floor
+        # 2. Incomplete partial physics document is rejected by closed schema, while tampered min_required=1
+        # on a valid closed-schema document cannot bypass the 30-signal calibration floor.
         with tempfile.TemporaryDirectory() as td:
             tdp = Path(td)
-            tampered = tdp / "tampered_phys.json"
-            tampered.write_text(json.dumps({
+            partial_bad = tdp / "partial_bad_phys.json"
+            partial_bad.write_text(json.dumps({
                 "schema_version": tbbo.PHYSICS_SCHEMA,
                 "status": "CALIBRATED",
                 "v48_distinct_trades": 2,
                 "min_required": 1,
                 "slip_entry_ticks": {"n": 2, "p50": 0.5, "p90": 1.0, "mean": 0.5},
             }))
+            with self.assertRaises(ValueError):
+                tbbo.read_execution_physics(partial_bad)
+
+            tampered = tdp / "tampered_phys.json"
+            tampered_doc = tbbo._canonical_empty_physics(min_required=1, min_slot_required=1, min_bucket_required=1)
+            tampered.write_text(json.dumps(tampered_doc))
             doc = tbbo.read_execution_physics(tampered)
             self.assertEqual(doc["min_required"], 30)
+            self.assertEqual(doc["min_slot_required"], 10)
+            self.assertEqual(doc["min_bucket_required"], 10)
             self.assertEqual(doc["status"], "UNCALIBRATED")
 
             # 3. Host HARNESS_STUDY_S mismatch is rejected in run_phase1_lucid_study
@@ -1665,6 +1680,7 @@ class HostFlow(unittest.TestCase):
                 (state / "registry").mkdir(parents=True)
                 (state / "data" / "mnq_unadj_dev_2019_20260731.parquet").write_bytes(b"DEV_SENTINEL")
                 (state / "inputs" / "drift_latest.json").write_text(json.dumps({"sessions": [], "secret_pnl": 999}))
+                (state / "inputs" / "drift_cumulative.json").write_text(json.dumps({"sessions": [], "secret_pnl": 999}))
                 src_empty = tdp / "empty_drift.json"
                 src_empty.write_text(json.dumps({"sessions": []}))
                 tbbo.write_execution_physics(src_empty, state / "inputs" / "execution_physics.json")
@@ -1681,6 +1697,24 @@ class HostFlow(unittest.TestCase):
                     "HARNESS_STATE": str(state),
                     "ACADEMIC_PAPERS_DB": str(db_path),
                 }
+
+                # 0. SPD-076: General sandbox mode masks BOTH drift_latest.json and drift_cumulative.json to /dev/null
+                # while keeping execution_physics.json readable!
+                gen_cmd = f"""
+set -e
+test -c "{state}/inputs/drift_latest.json"
+test ! -s "{state}/inputs/drift_latest.json"
+test -c "{state}/inputs/drift_cumulative.json"
+test ! -s "{state}/inputs/drift_cumulative.json"
+test -r "{state}/inputs/execution_physics.json"
+PYTHONPATH=src python3 -B -c "from harness import tbbo; d=tbbo.read_execution_physics('{state}/inputs/execution_physics.json'); assert d['status']=='UNCALIBRATED' and d['v48_distinct_trades']==0"
+echo "GENERAL_MASK_OK"
+"""
+                r0 = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=quick", "--", "bash", "-c", gen_cmd],
+                    env=env_base, capture_output=True, text=True, check=True,
+                )
+                self.assertIn("GENERAL_MASK_OK", r0.stdout)
 
                 # 1. Stage-1 agent confinement: denied reads (drift, dev bars, MNQ_m1, sibling pack, strategy map) + denied write outside pack + RO papers query & research-brief
                 check_cmd = f"""

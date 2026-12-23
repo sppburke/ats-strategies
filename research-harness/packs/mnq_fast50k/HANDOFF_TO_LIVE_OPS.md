@@ -58,7 +58,7 @@ Independent read-only reviews ran across **Claude Opus 5.6 max**, **Codex Astra 
 
 | # | Operator Action | Preconditions / Command | Prod Downtime | Resumable? |
 |---|---|---|---|---|
-| **1** | **Unlock Gate D Live Slippage Calibration (`N >= 30` distinct verified `v48` fills)** | Once `>= 30` distinct verified `v48` live fills accumulate in production telemetry, copy a frozen telemetry snapshot (or refreshed `drift_latest.json`) into `$WS/inputs/` and re-run:<br>`scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B -m harness.studies gate-d`<br>`scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B -m harness.studies report` | `0` | Yes |
+| **1** | **Unlock Gate D Live Slippage Calibration (`N >= 30` distinct verified `v48+` fills)** | Once `>= 30` distinct verified `v48+` live fills accumulate in production telemetry, publish the outcome-blind `execution_physics.v1` snapshot (pooled `entry`/`exit` legs, 30-signal cadence, slice sufficiency, clock-bounded `<= 50 ms` fill latency — **never copy raw `drift_latest.json` into research inputs**) via `drift_audit.py --days all --write-physics "$HARNESS_STATE/inputs/execution_physics.json"` and re-run:<br>`scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B -m harness.studies gate-d`<br>`scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B -m harness.studies report` | `0` | Yes |
 
 ---
 

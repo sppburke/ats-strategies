@@ -134,52 +134,132 @@ def open_source(path):
     return stream
 
 
-def next_stamp(stream, size):
-    """Date and time of the next line that has them. The read position stays where it was."""
-    here, stamp = stream.tell(), None
-    while not stamp and stream.tell() < size:
-        stamp = schema.stamp(stream.readline(MAX_LINE).decode("utf-8", "replace"))
+def peek_startup(stream, size, max_lines=30):
+    """Look ahead within the same startup block without moving stream.tell().
+
+    Returns (next_ts, saw_header, build, hit_eof_in_startup).
+    """
+    here = stream.tell()
+    next_ts = None
+    saw_header = False
+    build = None
+    saw_post_startup = False
+    scanned = 0
+    while stream.tell() < size and scanned < max_lines:
+        raw = stream.readline(min(MAX_LINE + 1, size - stream.tell()))
+        if not raw:
+            break
+        scanned += 1
+        line = raw.decode("utf-8", "replace").strip()
+        if "live path prepared" in line or "watchdog stopped" in line:
+            saw_post_startup = True
+            break
+        if next_ts is None:
+            next_ts = schema.stamp(line)
+        if "session close enabled=" in line:
+            saw_header = True
+        if m := schema.BANNER.search(line):
+            build = m[2]
+            break
+        if saw_header and (
+            "dispatch timing ms" in line
+            or "exit timing ms" in line
+            or "TELEMETRY_V1" in line
+            or "submitting " in line
+        ):
+            saw_post_startup = True
+            break
+    hit_eof_in_startup = stream.tell() >= size and not saw_post_startup and build is None
     stream.seek(here)
-    return stamp
+    return next_ts, saw_header, build, hit_eof_in_startup
 
 
 def consume_log(stream, size, previous, context, accept, result):
     stamp = None
+    detected_build = None
+    after_stop = False
     prefix = hashlib.sha256()
     offset = 0
     if previous and 0 < previous["last_offset"] <= size:
         end = previous["last_offset"]
+        buf = b""
+        last_block = b""
         while stream.tell() < end:
             block = stream.read(min(end - stream.tell(), MAX_LINE))
             if not block:
                 raise ValueError("short read")
             prefix.update(block)
-        if prefix.hexdigest() == previous["prefix_hash"] and block.endswith(b"\n"):
+            last_block = block
+            buf += block
+            while b"\n" in buf:
+                raw_ln, buf = buf.split(b"\n", 1)
+                ln = raw_ln.decode("utf-8-sig", "replace").strip()
+                if found := schema.stamp(ln):
+                    stamp = found
+                if "watchdog stopped" in ln:
+                    after_stop = True
+                elif "session close enabled=" in ln:
+                    after_stop = False
+                    detected_build = None
+                elif m := schema.BANNER.search(ln):
+                    after_stop = False
+                    detected_build = m[2]
+        if prefix.hexdigest() == previous["prefix_hash"] and last_block.endswith(b"\n"):
             offset = end
         else:
             stream.seek(0)
             prefix = hashlib.sha256()
+            stamp = None
+            detected_build = None
+            after_stop = False
+    start_offset = offset
     while offset < size:
+        line_start = offset
         raw = stream.readline(min(MAX_LINE + 1, size - offset))
         if not raw or len(raw) > MAX_LINE:
             raise ValueError("invalid line size")
+        line_decoded = raw.decode("utf-8-sig", "replace").strip()
+        if "live path prepared" in line_decoded and not schema.stamp(line_decoded):
+            next_ts, saw_header, startup_build, hit_eof_in_startup = peek_startup(stream, size)
+            if (after_stop and next_ts is None) or (
+                saw_header and startup_build is None and hit_eof_in_startup and not context.get("build")
+            ):
+                # Unfinished startup at EOF: stop checkpointing before this line so a later append
+                # ingests once with the real startup timestamp and banner build.
+                stream.seek(line_start)
+                break
         prefix.update(raw)
         offset += len(raw)
         try:
             line = raw.decode("utf-8-sig").strip()
             if found := schema.stamp(line):
                 stamp = found
-            elif "live path prepared" in line and (near := next_stamp(stream, size) or stamp):
-                # Only the Output window shows this line, without a clock, just before the first dated one.
-                line = f"{near} {line}"
-            event = schema.parse_line(line, context)
+            if "watchdog stopped" in line:
+                after_stop = True
+            elif "session close enabled=" in line:
+                after_stop = False
+                detected_build = None
+            elif m := schema.BANNER.search(line):
+                after_stop = False
+                detected_build = m[2]
+            timing_build = context.get("build") or detected_build
+            if "live path prepared" in line:
+                next_ts, _, startup_build, _ = peek_startup(stream, size)
+                if not schema.stamp(line):
+                    near = next_ts or (None if after_stop else stamp)
+                    if near:
+                        # Only the Output window shows this line, without a clock, just before the first dated one.
+                        line = f"{near} {line}"
+                if not context.get("build") and startup_build:
+                    timing_build = startup_build
+            event = schema.parse_line(line, context, timing_build=timing_build)
             if event:
                 accept(event)
             else:
                 result["ignored"] += 1
         except BAD_DATA:
             result["rejected"] += 1
-    return prefix.hexdigest()
+    return offset, prefix.hexdigest(), offset > start_offset
 
 
 def ingest_file(db, path, mode, context, result):
@@ -189,6 +269,16 @@ def ingest_file(db, path, mode, context, result):
 
     def accept(event):
         nonlocal added, duplicates
+        if event.get("event") == "exec_timing" and event.get("build") is None:
+            # Dropped-banner rolling-tail guard: never duplicate an already build-attributed timing row.
+            existing = db.execute(
+                "SELECT 1 FROM exec_timings WHERE ts=? AND coalesce(alias,'')=coalesce(?,'') "
+                "AND coalesce(bot,'')=coalesce(?,'') AND kind=? AND build IS NOT NULL LIMIT 1",
+                (event.get("ts"), event.get("alias"), event.get("bot"), event.get("kind")),
+            ).fetchone()
+            if existing is not None:
+                duplicates += 1
+                return
         if store.insert(db, event):
             added += 1
         else:
@@ -203,8 +293,16 @@ def ingest_file(db, path, mode, context, result):
             "SELECT * FROM ingested_sources WHERE source_path_hash=? AND context_hash=?",
             (path_hash, context_hash),
         ).fetchone()
+        checkpoint_offset = size
         if mode == "strategy":
-            content_hash = consume_log(stream, size, previous, context, accept, result)
+            checkpoint_offset, content_hash, advanced = consume_log(
+                stream, size, previous, context, accept, result
+            )
+            if advanced and checkpoint_offset > 0:
+                stream.seek(0)
+                text_lines = stream.read(checkpoint_offset).decode("utf-8-sig", "replace").splitlines()
+                for fl_event in schema.extract_fill_latencies(text_lines, context=context):
+                    accept(fl_event)
         else:
             if size > MAX_JSON:
                 raise ValueError("oversized JSON")
@@ -222,7 +320,7 @@ def ingest_file(db, path, mode, context, result):
             if not added + duplicates:
                 raise ValueError("empty snapshot")
         if before == result["rejected"]:
-            store.checkpoint(db, path_hash, size, content_hash, context_hash)
+            store.checkpoint(db, path_hash, checkpoint_offset, content_hash, context_hash)
     result["inserted"] += added
     result["duplicates"] += duplicates
 
