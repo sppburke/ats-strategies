@@ -11,7 +11,7 @@ Run `python3 -B scripts/check_agent_contracts.py` after any change to instructio
 3. **Standing live deployment authority (`2026-12-23`):**
    - **Verified engine, execution-speed, logging, and reliability upgrades (preserving bit-exact identical trading signals):** standing owner authorization to dev-cycle, review, pass all tests and continuous integration, and automatically install and enable on the live Chicago trading server during verified-flat `16:00–16:50 CT` CME maintenance breaks (never during trading hours or holiday shutdowns), preserving rollback and sending a Telegram confirmation.
    - **Changed trading signals or sizing rules:** require passing all statistical, slippage-stress, bit-exact NinjaTrader parity (Gates A–D), independent multi-model adversarial review, and simulated demo dry-run gates **plus explicit owner confirmation** before deploying to real money.
-4. **Continuous strategy improvement:** Keep `10+1` research and continuous forensic optimization advancing cleanly outside weekday trading hours (`08:25–17:05 CT`) without starving live monitoring or sibling host workloads.
+4. **Continuous strategy improvement:** Keep `10+1` strategy research advancing around the clock under measured hardware, memory, and disk headroom protections (strictly single-slot serialized sweeps with automatic in-place pause/resume on pressure, never starving live monitoring or sibling host workloads), while keeping Slot 11 live forensic timers (`ats-forensic-{opus,speed}.timer`) strictly outside weekday trading hours (`08:25–17:05 CT`). Invoke `claude` directly (never `claude-da*`) for all future Opus 5.6 max research sub-agents.
 
 ## Workflow routing
 

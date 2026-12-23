@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Host-controlled Phase-1 10-worker launcher (Slots 1-10: 4 Deeper, 4 Adjacent, 2 Different).
 # Confines Stage-1 agent design inside `sandbox.sh --mode=agent --worker-pack <pack>` (isolated
-# auth dir, zero real-bar parquets) and routes Stage-2 real-bar studies strictly through
-# host-admitted `sandbox.sh --mode=sweep --worker-pack <pack>` with verified code_version & registry.
+# credential-only dir / isolated effective HOME, zero real-bar parquets) and routes Stage-2 real-bar
+# studies strictly through host-admitted `sandbox.sh --mode=sweep --worker-pack <pack>` with verified
+# code_version, measured disk/memory headroom freeze/thaw, and atomic registry reservation.
 #
 # Usage:
 #   scripts/run_phase1_worker.sh --slot <1..10> --pack <pack> [--prompt-file <path>] \
-#       [--study-script <pack_rel_script.py>] [--allow-high-load] [--dry-run]
+#       [--study-script <pack_rel_script.py>] [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
 
 WS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -23,7 +24,7 @@ FAMILY_TAG=""
 DELTA_MIN="500"
 MAX_RUIN="0.05"
 MAX_OUTLAY="5000"
-ALLOW_HIGH_LOAD=0
+ALLOW_HIGH_LOAD=1
 DRY_RUN=0
 OUT_FILE=""
 
@@ -41,6 +42,7 @@ while [[ $# -gt 0 ]]; do
         --max-outlay) MAX_OUTLAY="$2"; shift 2 ;;
         --out) OUT_FILE="$2"; shift 2 ;;
         --allow-high-load) ALLOW_HIGH_LOAD=1; shift ;;
+        --strict-load) ALLOW_HIGH_LOAD=0; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
         *) echo "ERROR: unknown arg '$1'" >&2; exit 2 ;;
     esac
@@ -114,9 +116,10 @@ fi
 
 # Stage 1 (Design): build default Phase-1 locked prompt if none passed.
 TMP_PROMPT=""
+AUTH_TMP=""
 cleanup() {
     [[ -n "$TMP_PROMPT" ]] && rm -f "$TMP_PROMPT"
-    [[ -n "${AUTH_TMP:-}" ]] && rm -rf "$AUTH_TMP"
+    [[ -n "$AUTH_TMP" ]] && rm -rf "$AUTH_TMP"
 }
 trap cleanup EXIT
 
@@ -148,14 +151,14 @@ if (( DRY_RUN == 1 )); then
     exit 0
 fi
 
-# Build isolated per-worker auth config directory containing ONLY credential files (zero project/session history).
+# Build isolated per-worker auth config directory containing ONLY credential files (never config.toml or history).
 _stage_auth() {
     local src_dir="$1"
     local dst_dir="$2"
     rm -rf "$dst_dir"
     mkdir -p "$dst_dir"
     chmod 700 "$dst_dir"
-    for f in .credentials.json credentials.json auth.json config.toml; do
+    for f in .credentials.json credentials.json auth.json; do
         if [[ -f "$src_dir/$f" ]]; then
             cp -p "$src_dir/$f" "$dst_dir/$f"
             chmod 600 "$dst_dir/$f"
@@ -168,50 +171,116 @@ _stage_auth() {
     fi
 }
 
-AUTH_TMP=$(mktemp -d "/tmp/ats_worker_auth_${PACK}.XXXXXX")
+# Build ONE isolated effective HOME for multicodex (0700 hierarchy, normalized config.json,
+# minimal file-backed config.toml, auth.json only, and symlinked libexec binary; zero host config/history).
+_stage_multicodex_home() {
+    local src_mc="$1"
+    local src_def="$2"
+    local iso_home="$3"
+    local real_home="$HOME"
+    rm -rf "$iso_home"
+    mkdir -p "$iso_home/multicodex/profiles" "$iso_home/multicodex/run" \
+             "$iso_home/.codex-da" "$iso_home/.local/libexec"
+    chmod 700 "$iso_home" "$iso_home/multicodex" "$iso_home/multicodex/profiles" \
+              "$iso_home/multicodex/run" "$iso_home/.codex-da" \
+              "$iso_home/.local" "$iso_home/.local/libexec"
+    if [[ -d "$real_home/.local/libexec/multicodex" ]]; then
+        ln -s "$real_home/.local/libexec/multicodex" "$iso_home/.local/libexec/multicodex"
+    fi
+
+    python3 -B - "$src_mc" "$src_def" "$iso_home" <<'PY'
+import json, os, shutil, sys
+from pathlib import Path
+
+src_mc = Path(sys.argv[1])
+src_def = Path(sys.argv[2])
+iso_home = Path(sys.argv[3])
+dst_mc = iso_home / "multicodex"
+dst_def = iso_home / ".codex-da"
+
+minimal_toml = 'cli_auth_credentials_store = "file"\n'
+def_toml = dst_def / "config.toml"
+def_toml.write_text(minimal_toml, encoding="utf-8")
+os.chmod(def_toml, 0o600)
+if (src_def / "auth.json").is_file():
+    shutil.copy2(src_def / "auth.json", dst_def / "auth.json")
+    os.chmod(dst_def / "auth.json", 0o600)
+
+cfg_path = src_mc / "config.json"
+if cfg_path.is_file():
+    raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+    out_profiles = {}
+    for pname, pval in (raw.get("profiles") or {}).items():
+        if not isinstance(pval, dict):
+            continue
+        pdir = dst_mc / "profiles" / pname
+        chome = pdir / "codex-home"
+        chome.mkdir(parents=True, exist_ok=True)
+        os.chmod(pdir, 0o700)
+        os.chmod(chome, 0o700)
+        pt = chome / "config.toml"
+        pt.write_text(minimal_toml, encoding="utf-8")
+        os.chmod(pt, 0o600)
+        src_chome = Path(pval["codex_home"]) if pval.get("codex_home") else (src_mc / "profiles" / pname / "codex-home")
+        if (src_chome / "auth.json").is_file():
+            shutil.copy2(src_chome / "auth.json", chome / "auth.json")
+            os.chmod(chome / "auth.json", 0o600)
+        new_p = dict(pval)
+        new_p["codex_home"] = str(chome)
+        out_profiles[pname] = new_p
+    out_cfg = dict(raw)
+    out_cfg["profiles"] = out_profiles
+    dst_cfg = dst_mc / "config.json"
+    dst_cfg.write_text(json.dumps(out_cfg, indent=2) + "\n", encoding="utf-8")
+    os.chmod(dst_cfg, 0o600)
+PY
+}
+
+WORKER_BUILD="$STATE/.build/workers/$PACK"
+mkdir -p "$WORKER_BUILD"
+AUTH_TMP=$(mktemp -d "$WORKER_BUILD/auth.XXXXXX")
 chmod 700 "$AUTH_TMP"
 STDERR_TMP="$AUTH_TMP/stderr.log"
 
-PROFILES=(claude-da4 claude-da3 claude-da)
 RUNNER_USED="none"
 RC=1
 
-for prof in "${PROFILES[@]}"; do
-    if command -v "$prof" >/dev/null 2>&1; then
-        case "$prof" in
-            claude-da4) SRC_AUTH="${CLAUDE_DA4_HOME:-$HOME/.claude-da4}" ;;
-            claude-da3) SRC_AUTH="${CLAUDE_DA3_HOME:-$HOME/.claude-da3}" ;;
-            claude-da)  SRC_AUTH="${CLAUDE_DA_HOME:-$HOME/.claude-da}" ;;
-        esac
-        ISO_AUTH="$AUTH_TMP/$prof"
-        _stage_auth "$SRC_AUTH" "$ISO_AUTH"
-        RC=0
-        HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
-            --mode=agent --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" -- \
-            "$prof" -p \
-                --model claude-opus-5-6 \
-                --effort max \
-                --no-session-persistence \
-                --strict-mcp-config \
-                --disable-slash-commands \
-                --permission-mode bypassPermissions \
-                --disallowedTools WebFetch,WebSearch \
-            < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
-        if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
-            RUNNER_USED="$prof:opus-5.6-max"
-            break
-        fi
-        rm -f "$OUT_FILE"
-        RC=1
-    fi
-done
-
-if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
-    ISO_AUTH="$AUTH_TMP/codex"
-    _stage_auth "${CODEX_HOME:-$HOME/.codex}" "$ISO_AUTH"
+# Primary runner: direct `claude` CLI (Opus 5.6 max), never claude-da* wrappers.
+if command -v claude >/dev/null 2>&1; then
+    rm -f "$OUT_FILE"
+    SRC_CLAUDE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+    ISO_AUTH="$AUTH_TMP/claude"
+    _stage_auth "$SRC_CLAUDE" "$ISO_AUTH"
     RC=0
     HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
         --mode=agent --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" -- \
+        claude -p \
+            --model claude-opus-5-6 \
+            --effort max \
+            --no-session-persistence \
+            --strict-mcp-config \
+            --disable-slash-commands \
+            --permission-mode bypassPermissions \
+            --disallowedTools WebFetch,WebSearch \
+        < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
+    if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
+        RUNNER_USED="claude:opus-5.6-max"
+    else
+        rm -f "$OUT_FILE"
+        RC=1
+    fi
+fi
+
+# Failover runner: isolated effective-HOME multicodex (Astra 6.3 Ultra).
+if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
+    rm -f "$OUT_FILE"
+    ISO_AUTH="$AUTH_TMP/codex"
+    ISO_HOME="$AUTH_TMP/mc_home"
+    _stage_auth "${CODEX_HOME:-$HOME/.codex}" "$ISO_AUTH"
+    _stage_multicodex_home "${MULTICODEX_HOME:-$HOME/multicodex}" "${MULTICODEX_DEFAULT_CODEX_HOME:-$HOME/.codex-da}" "$ISO_HOME"
+    RC=0
+    HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
+        --mode=agent --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" --agent-home "$ISO_HOME" -- \
         multicodex exec --sandbox workspace-write --ephemeral --color never --skip-git-repo-check \
             -C "$PACK_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>"$STDERR_TMP" || RC=$?
     if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
@@ -224,5 +293,5 @@ if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
 else
     echo "PHASE1_WORKER_FAILED slot=$SLOT role=$ROLE pack=$PACK rc=$RC" >&2
     cat "$STDERR_TMP" >&2 || true
-    exit "${RC:-1}"
+    exit $(( RC != 0 ? RC : 1 ))
 fi

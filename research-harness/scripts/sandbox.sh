@@ -3,7 +3,8 @@
 # Works from any research-harness checkout; keeps build/cache/data in HARNESS_STATE so the git repo stays clean.
 # Usage:
 #   scripts/sandbox.sh --mode=<quick|build|sweep|agent> [--allow-high-load] \
-#       [--worker-pack <pack>] [--agent-config-dir <dir>] [--code-version <sha>] [--] <command...>
+#       [--worker-pack <pack>] [--agent-config-dir <dir>] [--agent-home <dir>] \
+#       [--hide-dir <dir>]... [--code-version <sha>] [--reserve-spec <json|path>] [--] <command...>
 set -euo pipefail
 
 WS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -16,10 +17,21 @@ else
     STATE="$WS"
 fi
 
+# Capture host home and incoming credential roots BEFORE any environment cleaning.
+REAL_HOME="$HOME"
+INCOMING_CRED_ROOTS=(
+    "${CLAUDE_CONFIG_DIR:-}"
+    "${MULTICODEX_HOME:-}"
+    "${MULTICODEX_DEFAULT_CODEX_HOME:-}"
+    "${CODEX_HOME:-}"
+)
+
 MODE=""
 ALLOW_HIGH_LOAD=0
 WORKER_PACK=""
 AGENT_CONFIG_DIR=""
+AGENT_HOME=""
+HIDE_DIRS=()
 CODE_VERSION="${HARNESS_CODE_VERSION:-}"
 RESERVE_SPEC=""
 
@@ -49,6 +61,24 @@ while [[ $# -gt 0 ]]; do
             ;;
         --agent-config-dir=*)
             AGENT_CONFIG_DIR="${1#--agent-config-dir=}"
+            shift
+            ;;
+        --agent-home)
+            [[ $# -ge 2 ]] || { echo "ERROR: --agent-home requires a directory" >&2; exit 2; }
+            AGENT_HOME="$2"
+            shift 2
+            ;;
+        --agent-home=*)
+            AGENT_HOME="${1#--agent-home=}"
+            shift
+            ;;
+        --hide-dir)
+            [[ $# -ge 2 ]] || { echo "ERROR: --hide-dir requires a directory" >&2; exit 2; }
+            HIDE_DIRS+=("$2")
+            shift 2
+            ;;
+        --hide-dir=*)
+            HIDE_DIRS+=("${1#--hide-dir=}")
             shift
             ;;
         --code-version)
@@ -91,6 +121,10 @@ if [[ "$MODE" == "agent" && -z "$WORKER_PACK" ]]; then
     echo "ERROR: --mode=agent requires --worker-pack <pack>" >&2
     exit 2
 fi
+if [[ -n "$AGENT_HOME" && "$MODE" != "agent" ]]; then
+    echo "ERROR: --agent-home requires --mode=agent" >&2
+    exit 2
+fi
 if [[ -n "$WORKER_PACK" && ! "$WORKER_PACK" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
     echo "ERROR: invalid --worker-pack name '$WORKER_PACK'" >&2
     exit 2
@@ -111,46 +145,108 @@ else
     NUMBA_BIND="$STATE/.cache/numba"
 fi
 
-# R3: Host-side flock sweep admission queue BEFORE time/load/disk checks (lock fd stays open across exec).
+# Validate and check measured disk & memory headroom for --mode=sweep (shared by pre-admission & supervisor).
+MIN_DISK_GIB="${HARNESS_MIN_DISK_FREE_GIB:-10}"
+MIN_MEM_GIB="${HARNESS_MIN_MEM_AVAIL_GIB:-8}"
+HEADROOM_POLL_SEC="${HARNESS_HEADROOM_POLL_SEC:-5}"
+MEMINFO_PATH="${HARNESS_MEMINFO_PATH:-/proc/meminfo}"
+
+_validate_headroom_config() {
+    MIN_DISK_GIB="$MIN_DISK_GIB" MIN_MEM_GIB="$MIN_MEM_GIB" HEADROOM_POLL_SEC="$HEADROOM_POLL_SEC" \
+    python3 -B - <<'PY'
+import math, os, sys
+
+for name, raw in (
+    ("HARNESS_MIN_DISK_FREE_GIB", os.environ["MIN_DISK_GIB"]),
+    ("HARNESS_MIN_MEM_AVAIL_GIB", os.environ["MIN_MEM_GIB"]),
+    ("HARNESS_HEADROOM_POLL_SEC", os.environ["HEADROOM_POLL_SEC"]),
+):
+    try:
+        val = float(raw)
+    except ValueError:
+        print(f"ERROR: {name} must be a positive finite float (got {raw!r})", file=sys.stderr)
+        sys.exit(2)
+    if not math.isfinite(val) or val <= 0.0:
+        print(f"ERROR: {name} must be a positive finite float (got {raw!r})", file=sys.stderr)
+        sys.exit(2)
+PY
+}
+
+_check_sweep_headroom() {
+    local quiet="${1:-0}"
+    STATE_DIR="$STATE" MEMINFO_PATH="$MEMINFO_PATH" MIN_DISK_GIB="$MIN_DISK_GIB" MIN_MEM_GIB="$MIN_MEM_GIB" QUIET="$quiet" \
+    python3 -B - <<'PY'
+import os, sys
+
+state_dir = os.environ["STATE_DIR"]
+meminfo_path = os.environ["MEMINFO_PATH"]
+min_disk = float(os.environ["MIN_DISK_GIB"])
+min_mem = float(os.environ["MIN_MEM_GIB"])
+quiet = os.environ.get("QUIET") == "1"
+
+try:
+    st = os.statvfs(state_dir)
+    avail_disk_gib = (st.f_bavail * st.f_frsize) / (1024.0 ** 3)
+except OSError as exc:
+    if not quiet:
+        print(f"BLOCKED_DISK_HEADROOM: unable to statvfs {state_dir!r}: {exc}", file=sys.stderr)
+    sys.exit(42)
+
+if avail_disk_gib < min_disk:
+    if not quiet:
+        print(f"BLOCKED_DISK_HEADROOM: free={avail_disk_gib:.2f} GiB < {min_disk:.2f} GiB on {state_dir}", file=sys.stderr)
+    sys.exit(42)
+
+avail_kib = None
+try:
+    with open(meminfo_path, "r", encoding="utf-8") as fh:
+        for line in fh:
+            parts = line.split()
+            if len(parts) >= 2 and parts[0] == "MemAvailable:":
+                avail_kib = float(parts[1])
+                break
+except (OSError, ValueError) as exc:
+    if not quiet:
+        print(f"BLOCKED_MEMORY_HEADROOM: unable to read {meminfo_path!r}: {exc}", file=sys.stderr)
+    sys.exit(46)
+
+if avail_kib is None or avail_kib < 0.0:
+    if not quiet:
+        print(f"BLOCKED_MEMORY_HEADROOM: MemAvailable missing or invalid in {meminfo_path!r}", file=sys.stderr)
+    sys.exit(46)
+
+avail_mem_gib = avail_kib / (1024.0 ** 2)
+if avail_mem_gib < min_mem:
+    if not quiet:
+        print(f"BLOCKED_MEMORY_HEADROOM: MemAvailable={avail_mem_gib:.2f} GiB < {min_mem:.2f} GiB", file=sys.stderr)
+    sys.exit(46)
+PY
+}
+
+# Host-side flock sweep admission queue BEFORE disk/headroom/code-drift/load checks (lock fd stays open across sweep).
 if [[ "$MODE" == "sweep" ]]; then
     SWEEP_SLOTS="${HARNESS_SWEEP_SLOTS:-1}"
-    if [[ ! "$SWEEP_SLOTS" =~ ^[12]$ ]]; then
-        echo "ERROR: HARNESS_SWEEP_SLOTS must be 1 or 2 (got '$SWEEP_SLOTS')" >&2
+    if [[ "$SWEEP_SLOTS" != "1" ]]; then
+        echo "ERROR: HARNESS_SWEEP_SLOTS must be 1 (got '$SWEEP_SLOTS')" >&2
         exit 2
     fi
+    _validate_headroom_config
     LOCK_DIR="${HARNESS_LOCK_DIR:-$STATE/.locks}"
     mkdir -p "$LOCK_DIR"
-    if (( SWEEP_SLOTS == 1 )); then
-        exec 9>"$LOCK_DIR/sweep_slot_0.lock"
-        flock 9
-    else
-        ACQUIRED=0
-        while (( ACQUIRED == 0 )); do
-            for s in 0 1; do
-                exec 9>"$LOCK_DIR/sweep_slot_${s}.lock"
-                if flock -n 9; then
-                    ACQUIRED=1
-                    break
-                fi
-                exec 9>&-
-            done
-            if (( ACQUIRED == 0 )); then
-                sleep 1
-            fi
-        done
-    fi
+    exec 9>"$LOCK_DIR/sweep_slot_0.lock"
+    flock 9
 fi
 
 # Disk cap check (< 18 GiB headroom under 20 GiB limit) — checked AFTER admission.
-STATE_KB=$(du -sk "$STATE" | awk '{print $1}')
+STATE_KB=$(du -sk "$STATE" </dev/null | awk '{print $1}')
 if (( STATE_KB > 18 * 1024 * 1024 )); then
     echo "BLOCKED_DISK_CAP: state size $((STATE_KB / 1024)) MiB exceeds 18 GiB limit" >&2
     exit 42
 fi
 
 # Revalidate clean committed code_version AFTER acquiring sweep lock so queue-wait edits cannot slip through.
-if [[ "$MODE" == "sweep" && -n "$CODE_VERSION" ]] && git -C "$WS" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    LIVE_VER=$(PYTHONPATH="$WS/src" python3 -B -c 'from harness import studies; print(studies.code_version())')
+if [[ "$MODE" == "sweep" && -n "$CODE_VERSION" ]] && git -C "$WS" rev-parse --is-inside-work-tree </dev/null >/dev/null 2>&1; then
+    LIVE_VER=$(PYTHONPATH="$WS/src" python3 -B -c 'from harness import studies; print(studies.code_version())' </dev/null)
     if [[ "$LIVE_VER" != "$CODE_VERSION" ]]; then
         echo "BLOCKED_CODE_DRIFT: code changed while awaiting sweep admission ($CODE_VERSION -> $LIVE_VER)" >&2
         exit 45
@@ -168,40 +264,107 @@ case "$MODE" in
         LIMIT=1800
         ;;
     sweep)
-        # Enforce US trading/deploy hours (08:25-17:05 CT Mon-Fri) and 1-min load <= 16.0 (unless --allow-high-load)
-        LIMIT=$(ALLOW_HIGH_LOAD="$ALLOW_HIGH_LOAD" HARNESS_NOW_CT="${HARNESS_NOW_CT:-}" python3 - << 'PY'
-import datetime as dt, os, sys
-from zoneinfo import ZoneInfo
+        # Around-the-clock sweep admission: measured disk (42) and memory (46) headroom, plus manual load1 <= 16.0 (44).
+        _check_sweep_headroom 0
+        ALLOW_HIGH_LOAD="$ALLOW_HIGH_LOAD" python3 -B - <<'PY'
+import os, sys
 
-tz = ZoneInfo("America/Chicago")
-override = os.environ.get("HARNESS_NOW_CT", "").strip()
-now = dt.datetime.fromisoformat(override).astimezone(tz) if override else dt.datetime.now(tz)
-hhmm = now.hour * 100 + now.minute
-if now.weekday() < 5 and 825 <= hhmm <= 1705:
-    print(f"BLOCKED_TRADING_HOURS: {now.strftime('%F %T %Z')} inside 08:25-17:05 CT Mon-Fri", file=sys.stderr)
-    sys.exit(43)
 load1 = os.getloadavg()[0]
 if load1 > 16.0 and os.environ.get("ALLOW_HIGH_LOAD") != "1":
     print(f"BLOCKED_HOST_LOAD: 1-min load={load1:.2f} > 16.0", file=sys.stderr)
     sys.exit(44)
-target = now.replace(hour=8, minute=25, second=0, microsecond=0)
-if now >= target:
-    target += dt.timedelta(days=1)
-while target.weekday() >= 5:
-    target += dt.timedelta(days=1)
-secs = int((target - now).total_seconds()) - 30
-if secs < 60:
-    print(f"BLOCKED_TRADING_HOURS: only {secs}s remain before 08:25 CT", file=sys.stderr)
-    sys.exit(43)
-print(min(secs, 43200))
 PY
-        ) || exit $?
+        LIMIT=43200
         ;;
     *)
         echo "ERROR: unknown mode '$MODE' (expected quick|build|sweep|agent)" >&2
         exit 2
         ;;
 esac
+
+# Unified running-sweep supervisor: launches systemd-run scope preserving piped stdin (<&0),
+# polls measured disk & memory headroom, freezes/thaws in-place without burning study_s, and thaws on INT/TERM.
+_run_supervised_sweep() {
+    local finalize_fn="$1"
+    shift
+    local scope_unit="ats-harness-sweep-$$-${RANDOM}.scope"
+    local child_pid=""
+    local sleep_pid=""
+    local frozen=0
+
+    _sweep_on_signal() {
+        local sig_rc="$1"
+        if [[ -n "$sleep_pid" ]]; then
+            kill "$sleep_pid" 2>/dev/null || true
+            wait "$sleep_pid" 2>/dev/null || true
+        fi
+        systemctl --user thaw "$scope_unit" </dev/null 2>/dev/null || true
+        if [[ -n "$child_pid" ]]; then
+            kill -TERM "$child_pid" 2>/dev/null || true
+            systemctl --user kill -s SIGTERM "$scope_unit" </dev/null 2>/dev/null || true
+            wait "$child_pid" 2>/dev/null || true
+        fi
+        if [[ -n "$finalize_fn" ]]; then
+            "$finalize_fn" "$sig_rc" || true
+        fi
+        exit "$sig_rc"
+    }
+    trap '_sweep_on_signal 130' INT
+    trap '_sweep_on_signal 143' TERM
+
+    systemd-run --user --scope --quiet \
+        --unit="$scope_unit" \
+        -p CPUQuota=400% \
+        -p CPUWeight=10 \
+        -p "RuntimeMaxSec=${LIMIT}" \
+        -p MemoryHigh=6G \
+        -p MemoryMax=8G \
+        -p MemorySwapMax=0 \
+        nice -n 19 ionice -c 3 \
+        "$@" <&0 &
+    child_pid=$!
+
+    local rc=0
+    local reaped=0
+    while (( reaped == 0 )); do
+        if ! kill -0 "$child_pid" 2>/dev/null; then
+            wait "$child_pid" || rc=$?
+            reaped=1
+            break
+        fi
+        if _check_sweep_headroom 1; then
+            if (( frozen == 1 )); then
+                if systemctl --user thaw "$scope_unit" </dev/null 2>/dev/null; then
+                    frozen=0
+                fi
+            fi
+        else
+            if (( frozen == 0 )); then
+                if systemctl --user freeze "$scope_unit" </dev/null 2>/dev/null; then
+                    frozen=1
+                fi
+            fi
+        fi
+        sleep "$HEADROOM_POLL_SEC" </dev/null &
+        sleep_pid=$!
+        local done_pid=""
+        local wrc=0
+        wait -p done_pid -n "$child_pid" "$sleep_pid" || wrc=$?
+        if [[ "$done_pid" == "$child_pid" ]]; then
+            rc=$wrc
+            reaped=1
+        fi
+        kill "$sleep_pid" 2>/dev/null || true
+        wait "$sleep_pid" 2>/dev/null || true
+        sleep_pid=""
+    done
+
+    trap - INT TERM
+    if [[ -n "$finalize_fn" ]]; then
+        "$finalize_fn" "$rc"
+    fi
+    return "$rc"
+}
 
 # Helper to add unique RO file mask (--ro-bind /dev/null <file>)
 QUARANTINE_MASKS=()
@@ -219,7 +382,7 @@ _add_mask() {
 }
 
 if [[ -n "$WORKER_PACK" ]]; then
-    # Positive allowlist confinement over /mnt/data and sensitive home paths.
+    # Positive allowlist confinement over /mnt/data and all host/custom credential roots.
     BWRAP_ARGS=(
         --ro-bind / /
         --dev /dev
@@ -227,15 +390,66 @@ if [[ -n "$WORKER_PACK" ]]; then
         --tmpfs /tmp
         --tmpfs /run
         --tmpfs /mnt/data
-        --tmpfs "$HOME/.ssh"
-        --tmpfs "$HOME/.config"
-        --tmpfs "$HOME/.local/state"
-        --tmpfs "$HOME/.gemini"
-        --tmpfs "$HOME/.claude-da"
-        --tmpfs "$HOME/.claude-da2"
-        --tmpfs "$HOME/.claude-da3"
-        --tmpfs "$HOME/.claude-da4"
     )
+
+    REAL_HOME_CANON=$(realpath -e "$REAL_HOME" 2>/dev/null || printf '%s' "$REAL_HOME")
+    ACTIVE_AC_CANON=""
+    ACTIVE_AH_CANON=""
+    [[ -n "$AGENT_CONFIG_DIR" ]] && ACTIVE_AC_CANON=$(realpath -m "$AGENT_CONFIG_DIR" 2>/dev/null || printf '%s' "$AGENT_CONFIG_DIR")
+    [[ -n "$AGENT_HOME" ]] && ACTIVE_AH_CANON=$(realpath -m "$AGENT_HOME" 2>/dev/null || printf '%s' "$AGENT_HOME")
+
+    _WORKER_HIDE_CANDIDATES=(
+        "$REAL_HOME/.ssh"
+        "$REAL_HOME/.config"
+        "$REAL_HOME/.local/state"
+        "$REAL_HOME/.gemini"
+        "$REAL_HOME/.claude"
+        "$REAL_HOME/.claude-da"
+        "$REAL_HOME/.claude-da2"
+        "$REAL_HOME/.claude-da3"
+        "$REAL_HOME/.claude-da4"
+        "$REAL_HOME/.claude-da5"
+        "$REAL_HOME/.codex"
+        "$REAL_HOME/.codex-da"
+        "$REAL_HOME/.codex-da2"
+        "$REAL_HOME/.codex-da3"
+        "$REAL_HOME/.codex-da4"
+        "$REAL_HOME/.codex-da5"
+        "$REAL_HOME/.codex-da-reset-backups"
+        "$REAL_HOME/multicodex"
+    )
+    for d in "${INCOMING_CRED_ROOTS[@]}" "${HIDE_DIRS[@]}"; do
+        [[ -n "$d" ]] && _WORKER_HIDE_CANDIDATES+=("$d")
+    done
+
+    declare -A _SEEN_TMPFS=()
+    for d in "${_WORKER_HIDE_CANDIDATES[@]}"; do
+        if [[ -n "$d" && -d "$d" ]]; then
+            real_d=$(realpath -e "$d" 2>/dev/null || printf '%s' "$d")
+            if [[ "$real_d" == "/" || "$real_d" == "$REAL_HOME_CANON" ]]; then
+                continue
+            fi
+            if [[ -n "$ACTIVE_AC_CANON" && "$real_d" == "$ACTIVE_AC_CANON" ]]; then
+                continue
+            fi
+            if [[ -n "$ACTIVE_AH_CANON" && "$real_d" == "$ACTIVE_AH_CANON" ]]; then
+                continue
+            fi
+            if [[ -z "${_SEEN_TMPFS[$real_d]:-}" ]]; then
+                _SEEN_TMPFS[$real_d]=1
+                BWRAP_ARGS+=(--tmpfs "$real_d")
+            fi
+        fi
+    done
+
+    # Mask top-level Claude config and any backup copies (e.g. .claude.json.backup).
+    shopt -s nullglob
+    _add_mask "$REAL_HOME/.claude.json"
+    for f in "$REAL_HOME"/.claude.json.*; do
+        _add_mask "$f"
+    done
+    shopt -u nullglob
+
     # Create parent dirs inside tmpfs /mnt/data and selectively RO-bind harness code & configs.
     BWRAP_ARGS+=(--dir "$WS" --dir "$WS/packs")
     for sub in src configs scripts PLAYBOOK.md README.md; do
@@ -248,29 +462,46 @@ if [[ -n "$WORKER_PACK" ]]; then
     fi
 
     # Hide post-cutoff derived datasets under ~/git/reverse-engineered-trading if present.
-    if [[ -d "$HOME/git/reverse-engineered-trading" ]]; then
-        BWRAP_ARGS+=(--tmpfs "$HOME/git/reverse-engineered-trading")
+    if [[ -d "$REAL_HOME/git/reverse-engineered-trading" ]]; then
+        BWRAP_ARGS+=(--tmpfs "$REAL_HOME/git/reverse-engineered-trading")
     fi
 
     # Read-only academic papers DB (queried via query_papers_ro.py using immutable=1).
-    ACAD_DB="${ACADEMIC_PAPERS_DB:-$HOME/git/academic-papers/rag/academic.db}"
+    ACAD_DB="${ACADEMIC_PAPERS_DB:-$REAL_HOME/git/academic-papers/rag/academic.db}"
     if [[ -f "$ACAD_DB" ]]; then
         BWRAP_ARGS+=(--ro-bind "$ACAD_DB" "$ACAD_DB")
     fi
 
-    # State allowlist: execution_physics.json (RO), registry JSONL (RO), and worker's own build/cache (RW).
-    BWRAP_ARGS+=(--dir "$STATE" --dir "$STATE/inputs" --dir "$STATE/registry" --dir "$STATE/.build" --dir "$STATE/.build/workers")
+    # State allowlist: fresh tmpfs over $STATE (or its data/inputs/registry subdirs if $STATE == $WS)
+    # and $STATE/.build/workers so custom HARNESS_STATE paths outside /mnt/data and /tmp conceal
+    # drift/raw-data/sibling-auth files; expose ONLY allowlisted files & caches.
+    if [[ "$STATE" != "$WS" ]]; then
+        BWRAP_ARGS+=(--tmpfs "$STATE")
+    else
+        BWRAP_ARGS+=(--dir "$STATE")
+        [[ -d "$STATE/inputs" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/inputs")
+        [[ -d "$STATE/data" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/data")
+        [[ -d "$STATE/registry" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/registry")
+    fi
+    BWRAP_ARGS+=(
+        --dir "$STATE/inputs"
+        --dir "$STATE/registry"
+        --dir "$STATE/.build"
+        --tmpfs "$STATE/.build/workers"
+        --dir "$WORKER_BUILD"
+        --bind "$TMP_BIND" "$TMP_BIND"
+        --bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"
+        --bind "$NUMBA_BIND" "$NUMBA_BIND"
+    )
     if [[ -f "$STATE/inputs/execution_physics.json" ]]; then
         BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
     fi
     if [[ -f "$STATE/registry/phase1_lucid_mnq.jsonl" ]]; then
         BWRAP_ARGS+=(--ro-bind "$STATE/registry/phase1_lucid_mnq.jsonl" "$STATE/registry/phase1_lucid_mnq.jsonl")
     fi
-    BWRAP_ARGS+=(--bind "$WORKER_BUILD" "$WORKER_BUILD")
 
     if [[ "$MODE" == "agent" ]]; then
-        # Stage 1 (agent): ZERO real-bar parquets mounted; pack directory is RW; isolated auth config dir RW.
-        # Preserve DNS resolution when /etc/resolv.conf points into /run (e.g. systemd-resolved stub-resolv.conf).
+        # Stage 1 (agent): ZERO real-bar parquets mounted; pack directory is RW; staged auth/home RW for owner only.
         RESOLV_TARGET=$(readlink -f /etc/resolv.conf 2>/dev/null || true)
         if [[ -n "$RESOLV_TARGET" && -f "$RESOLV_TARGET" && "$RESOLV_TARGET" == /run/* ]]; then
             BWRAP_ARGS+=(--ro-bind "$RESOLV_TARGET" "$RESOLV_TARGET")
@@ -279,6 +510,10 @@ if [[ -n "$WORKER_PACK" ]]; then
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
             mkdir -p "$AGENT_CONFIG_DIR"
             BWRAP_ARGS+=(--bind "$AGENT_CONFIG_DIR" "$AGENT_CONFIG_DIR")
+        fi
+        if [[ -n "$AGENT_HOME" ]]; then
+            mkdir -p "$AGENT_HOME"
+            BWRAP_ARGS+=(--bind "$AGENT_HOME" "$AGENT_HOME")
         fi
         NET_FLAGS=(--unshare-pid --die-with-parent)
     else
@@ -315,10 +550,15 @@ if [[ -n "$WORKER_PACK" ]]; then
         done
     fi
 
+    EFFECTIVE_HOME="$REAL_HOME"
+    if [[ "$MODE" == "agent" && -n "$AGENT_HOME" ]]; then
+        EFFECTIVE_HOME="$AGENT_HOME"
+    fi
+
     CLEAN_ENV=(
         env -i
         PATH="${PATH:-/usr/local/bin:/usr/bin:/bin}"
-        HOME="$HOME"
+        HOME="$EFFECTIVE_HOME"
         USER="${USER:-$(id -un)}"
         LANG="${LANG:-C.UTF-8}"
         LC_ALL="${LC_ALL:-C.UTF-8}"
@@ -334,7 +574,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         NUMBA_NUM_THREADS="${NUMBA_NUM_THREADS:-4}"
         OMP_NUM_THREADS=1
         OPENBLAS_NUM_THREADS=1
-        DOTNET_ROOT="$HOME/.dotnet-sdk"
+        DOTNET_ROOT="$REAL_HOME/.dotnet-sdk"
         DOTNET_CLI_HOME="$DOTNET_HOME_BIND"
         DOTNET_PROCESSOR_COUNT=3
         DOTNET_EnableDiagnostics=0
@@ -349,9 +589,6 @@ if [[ -n "$WORKER_PACK" ]]; then
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
             CLEAN_ENV+=(
                 CLAUDE_CONFIG_DIR="$AGENT_CONFIG_DIR"
-                CLAUDE_DA4_HOME="$AGENT_CONFIG_DIR"
-                CLAUDE_DA3_HOME="$AGENT_CONFIG_DIR"
-                CLAUDE_DA_HOME="$AGENT_CONFIG_DIR"
                 CODEX_HOME="$AGENT_CONFIG_DIR"
             )
         fi
@@ -372,7 +609,7 @@ if [[ -n "$WORKER_PACK" ]]; then
                 -- \
             "${CLEAN_ENV[@]}" "$@"
     elif [[ "$MODE" == "sweep" && -n "$RESERVE_SPEC" ]]; then
-        # Reserve atomically AFTER flock + disk + code-drift + trading-hours + load admission gates pass.
+        # Reserve atomically AFTER flock + disk + headroom + code-drift + load admission gates pass.
         RES_JSON=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$STATE" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
@@ -418,7 +655,6 @@ print(f"{row['reservation_id']}\t{row['study_s']}\t{lpath}\t{pre_completed}")
 PY
         )
         IFS=$'\t' read -r RES_ID STUDY_S RES_LEDGER PRE_COMPLETED <<< "$RES_JSON"
-        CHILD_PID=""
         FINALIZED=0
         finalize_reserved_sweep() {
             local exit_rc="$1"
@@ -451,17 +687,6 @@ if len(done) <= pre_done:
 reg.complete(rid, "COMPLETED", {"exit_code": 0, "new_trials": len(done) - pre_done}, status="COMPLETED", ledger_head=head)
 PY
         }
-        on_signal() {
-            local sig_rc="$1"
-            if [[ -n "$CHILD_PID" ]]; then
-                kill -TERM "$CHILD_PID" 2>/dev/null || true
-                wait "$CHILD_PID" 2>/dev/null || true
-            fi
-            finalize_reserved_sweep "$sig_rc" || true
-            exit "$sig_rc"
-        }
-        trap 'on_signal 130' INT
-        trap 'on_signal 143' TERM
 
         # Update CLEAN_ENV with host-assigned HARNESS_STUDY_S and HARNESS_RESERVATION_ID.
         SWEEP_ENV=()
@@ -473,25 +698,21 @@ PY
             esac
         done
 
-        systemd-run --user --scope --quiet \
-            -p CPUQuota=400% \
-            -p CPUWeight=10 \
-            -p "RuntimeMaxSec=${LIMIT}" \
-            -p MemoryHigh=6G \
-            -p MemoryMax=8G \
-            -p MemorySwapMax=0 \
-            nice -n 19 ionice -c 3 \
+        _run_supervised_sweep finalize_reserved_sweep \
             bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \
                 --chdir "$WS" \
                 "${NET_FLAGS[@]}" \
                 -- \
-            "${SWEEP_ENV[@]}" "$@" &
-        CHILD_PID=$!
-        RC=0
-        wait "$CHILD_PID" || RC=$?
-        trap - INT TERM
-        finalize_reserved_sweep "$RC"
-        exit "$RC"
+            "${SWEEP_ENV[@]}" "$@"
+        exit $?
+    elif [[ "$MODE" == "sweep" ]]; then
+        _run_supervised_sweep "" \
+            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \
+                --chdir "$WS" \
+                "${NET_FLAGS[@]}" \
+                -- \
+            "${CLEAN_ENV[@]}" "$@"
+        exit $?
     else
         exec systemd-run --user --scope --quiet \
             -p CPUQuota=400% \
@@ -517,8 +738,8 @@ fi
 shopt -s nullglob
 for f in \
     /mnt/data/cme-futures-1s/*/*2026-08-01* \
-    "$HOME/git/reverse-engineered-trading/data/market-data/derived/mnq_session_volume_2010_20261028.parquet" \
-    "$HOME/git/reverse-engineered-trading/data/market-data/derived/nq_session_volume_2010_20261028.parquet"
+    "$REAL_HOME/git/reverse-engineered-trading/data/market-data/derived/mnq_session_volume_2010_20261028.parquet" \
+    "$REAL_HOME/git/reverse-engineered-trading/data/market-data/derived/nq_session_volume_2010_20261028.parquet"
 do
     _add_mask "$f"
 done
@@ -550,6 +771,50 @@ if [[ "$STATE" != "$WS" ]]; then
     STATE_BINDS+=(--bind "$STATE" "$STATE")
 fi
 
+GEN_BWRAP_ARGS=(
+    --ro-bind / /
+    --dev /dev
+    --proc /proc
+    --tmpfs /tmp
+    --tmpfs /run
+)
+for d in "$REAL_HOME/.ssh" "$REAL_HOME/.config" "$REAL_HOME/.local/state"; do
+    [[ -d "$d" ]] && GEN_BWRAP_ARGS+=(--tmpfs "$d")
+done
+GEN_BWRAP_ARGS+=(
+    "${STATE_BINDS[@]}"
+    "${QUARANTINE_MASKS[@]}"
+    --chdir "$WS"
+    --unshare-net
+    --unshare-pid
+    --die-with-parent
+    --
+)
+
+GEN_ENV=(
+    env
+    HARNESS_STATE="$STATE"
+    HARNESS_CODE_VERSION="$CODE_VERSION"
+    PYTHONDONTWRITEBYTECODE=1
+    NUMBA_NUM_THREADS=4
+    OMP_NUM_THREADS=1
+    OPENBLAS_NUM_THREADS=1
+    DOTNET_ROOT="$REAL_HOME/.dotnet-sdk"
+    DOTNET_CLI_HOME="$DOTNET_HOME_BIND"
+    DOTNET_PROCESSOR_COUNT=3
+    DOTNET_EnableDiagnostics=0
+    COMPlus_EnableDiagnostics=0
+    DOTNET_CLI_TELEMETRY_OPTOUT=1
+    DOTNET_NOLOGO=1
+    NUMBA_CACHE_DIR="$NUMBA_BIND"
+    TMPDIR="$TMP_BIND"
+)
+
+if [[ "$MODE" == "sweep" ]]; then
+    _run_supervised_sweep "" bwrap "${GEN_BWRAP_ARGS[@]}" "${GEN_ENV[@]}" "$@"
+    exit $?
+fi
+
 exec systemd-run --user --scope --quiet \
     -p CPUQuota=400% \
     -p CPUWeight=10 \
@@ -558,36 +823,4 @@ exec systemd-run --user --scope --quiet \
     -p MemoryMax=8G \
     -p MemorySwapMax=0 \
     nice -n 19 ionice -c 3 \
-    bwrap \
-        --ro-bind / / \
-        --dev /dev \
-        --proc /proc \
-        --tmpfs /tmp \
-        --tmpfs /run \
-        --tmpfs "$HOME/.ssh" \
-        --tmpfs "$HOME/.config" \
-        --tmpfs "$HOME/.local/state" \
-        "${STATE_BINDS[@]}" \
-        "${QUARANTINE_MASKS[@]}" \
-        --chdir "$WS" \
-        --unshare-net \
-        --unshare-pid \
-        --die-with-parent \
-        -- \
-    env \
-        HARNESS_STATE="$STATE" \
-        HARNESS_CODE_VERSION="$CODE_VERSION" \
-        PYTHONDONTWRITEBYTECODE=1 \
-        NUMBA_NUM_THREADS=4 \
-        OMP_NUM_THREADS=1 \
-        OPENBLAS_NUM_THREADS=1 \
-        DOTNET_ROOT="$HOME/.dotnet-sdk" \
-        DOTNET_CLI_HOME="$DOTNET_HOME_BIND" \
-        DOTNET_PROCESSOR_COUNT=3 \
-        DOTNET_EnableDiagnostics=0 \
-        COMPlus_EnableDiagnostics=0 \
-        DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-        DOTNET_NOLOGO=1 \
-        NUMBA_CACHE_DIR="$NUMBA_BIND" \
-        TMPDIR="$TMP_BIND" \
-        "$@"
+    bwrap "${GEN_BWRAP_ARGS[@]}" "${GEN_ENV[@]}" "$@"
