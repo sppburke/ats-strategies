@@ -1,0 +1,422 @@
+"""Deterministic Ledger 2/3 fixtures. All bars and session sequences are synthetic."""
+
+import unittest
+
+import numpy as np
+
+from harness.fleet_sim import (
+    FLEET_COLUMNS, EvalSpec, FleetPolicy, FundedSpec, diagnose_v9_stuck_accounts,
+    eval_step_day, load_firm_spec, precompute_eval_outcomes, precompute_funded_paths,
+    simulate_fleet_batch, simulate_fleet_path,
+)
+
+
+class Bars:
+    def __init__(self, days=1, yard=100.):
+        self.bars = np.full((4, days, 1381), np.nan)
+        self.end = np.full(days, 1380)
+        self.A = np.full(days, float(yard))
+        self.events = []
+        self.entry, self.timed, self.stop = np.zeros((3, 4))
+        self.shift = np.zeros((days, 4))
+        for d in range(days):
+            self.bar(d, 1380)
+
+    def bar(self, d, m, price=10000., high=None, low=None):
+        self.bars[:, d, m] = (price, high if high is not None else price,
+                              low if low is not None else price, price)
+
+    def signal(self, d, m=944, typ=2, side=1, stop=400, target=1200):
+        self.events.append((d, m, typ, side, stop, target, 0.))
+        self.bar(d, m)
+
+    def args(self):
+        events = np.asarray(self.events, dtype=np.float64).reshape(-1, 7)
+        eo = np.searchsorted(events[:, 0], np.arange(len(self.A) + 1))
+        return (*self.bars, self.end, self.A, eo, events, self.entry, self.timed,
+                self.stop, self.shift)
+
+
+def market(*net, failed_eval=False):
+    """Real v48 launches, controlled single-micro funded net dollars per event."""
+    bars = Bars(len(net), 400.)
+    for d in range(len(net)):
+        bars.signal(d)
+        bars.bar(d, 945, high=10000. if failed_eval else 10250.)
+        bars.bar(d, 946, 9600.)
+    args = bars.args()
+    P = precompute_funded_paths(*args)
+    P[:, 2] = (np.asarray(net) + 1.) / 2.
+    return (*args[5:8], P, precompute_eval_outcomes(*args))
+
+
+def policy(**changes):
+    return FleetPolicy(reserves_5=np.zeros(5), stagger=0, canary_gate=False,
+                       vps_monthly_usd=0.)._replace(**changes)
+
+
+def run(data, sessions, p):
+    seq = np.zeros(sessions, np.int64) if isinstance(sessions, int) else np.asarray(sessions)
+    return simulate_fleet_path(seq, *data, p)
+
+
+class ExecutionTests(unittest.TestCase):
+    def test_firm_contracts(self):
+        lucid = load_firm_spec("lucidpro_50k_dll_off.json")
+        box = load_firm_spec("boxcar")
+        self.assertIsInstance(lucid.eval, EvalSpec)
+        self.assertIsInstance(box.funded, FundedSpec)
+        self.assertTrue(box.provisional_fee and box.provisional_post_payout5_reentry)
+        self.assertEqual(lucid.funded, box.funded)
+        self.assertEqual(lucid.funded.max_request_caps_usd, (2000.,) + (2500.,) * 4)
+        self.assertEqual((lucid.eval.fee_usd, box.eval.fee_usd), (156.10, 145.))
+
+    def test_reanchored_targets_stops_gaps_and_timed_exits(self):
+        b = Bars(6)
+        b.entry[2], b.timed[2], b.stop[2] = 2, 4, 3
+        b.shift[1:, 2] = 1.25
+        for d in range(6):
+            b.signal(d, side=-1 if d in (2, 4) else 1)
+            b.bar(d, 946)  # Missing minute 945
+        b.bar(0, 946, high=10061.)
+        b.bar(1, 946, high=10061.75)
+        b.bar(1, 947, high=10062.)
+        b.bar(2, 946, low=9938.)
+        b.bar(3, 946, low=9971.75)
+        b.bar(4, 947, 10080.)
+        b.bar(5, 1095)
+        b.bar(5, 1098, 10004.)
+        paths = precompute_funded_paths(*b.args())
+        np.testing.assert_allclose(paths, [
+            [30, 946, 60, 2, 10000.5, 10060.5],
+            [30, 947, 60, 2, 10001.75, 10061.75],
+            [30, 946, 60, 2, 9998.25, 9938.25],
+            [30, 946, -30.75, 1, 10001.75, 9971.],
+            [30, 947, -82.5, 1, 9998.25, 10080.75],
+            [30, 1098, 1.25, 3, 10001.75, 10003.],
+        ])
+        self.assertEqual(precompute_funded_paths(*b.args(), True)[1, 1], 946)
+
+    def test_gap_improvement_short_cap_and_busy_bar(self):
+        b = Bars(2, 500.)
+        b.signal(0)
+        b.signal(0, 945)
+        b.bar(0, 946, 10225., low=10222.)
+        b.signal(1, 1109, 3, -1)
+        b.bar(1, 1110)
+        b.bar(1, 1111, 9900., high=9904.)
+        args = b.args()
+        P = precompute_funded_paths(*args)
+        np.testing.assert_array_equal(P[[0, 2], :4], [[100, 946, 222, 2], [97.5, 1111, 96, 2]])
+        self.assertGreater(P[1, 0], 0)
+        P[0, 2] = 10.
+        P[1, 2] = 100.
+        result = run((*args[5:8], P, None), 1, policy(start_funded=True))
+        self.assertEqual(result.retained_account_equity, 19.)
+
+    def test_eval_aim_cash_pass_and_unclipped_gap(self):
+        b = Bars(4, 200.)
+        b.shift[:, 3] = 2.
+        b.entry[3], b.stop[3] = 1., 4.
+        for d in range(4):
+            b.signal(d, 1109, 3)
+            b.bar(d, 1110)
+        # 25 micros, 246-tick target. A touch alone cannot pass.
+        b.bar(0, 1110, high=10064.)
+        b.bar(1, 1110, high=10063.75)
+        b.bar(2, 1111, 9900.)
+        b.bar(3, 1290)
+        b.bar(3, 1291, 10062.75)  # Exactly $3,000 cash on a timed exit
+        ev = precompute_eval_outcomes(*b.args())
+        np.testing.assert_allclose(ev.first[:, 0], [3050., -137.5, -5187.5, 3000.])
+        np.testing.assert_array_equal(ev.first[:, 2], [1, 0, -1, 1])
+        costly = precompute_eval_outcomes(*b.args(), False, 3.30, 2.)
+        self.assertEqual(costly.first[3, 2], 0)
+
+    def test_continuation_replays_sampled_day_with_confirmed_cash(self):
+        b = Bars(3)
+        for d in range(3):
+            b.signal(d)
+            b.bar(d, 945)
+            b.bar(d, 1095)
+        b.bar(0, 1096, 10010.5)  # 33 micros, cash +660, model +627
+        b.bar(1, 946, 9800.)
+        b.bar(2, 945, high=10037.25)  # Reconciled target 37, stale model 37.5
+        args = b.args()
+        ev = precompute_eval_outcomes(*args)
+        self.assertEqual(tuple(ev.first[0]), (660., -1340., 0.))
+        self.assertEqual(eval_step_day(2, 660., -1340., *args[5:8], ev)[2], 1)
+        data = (*args[5:8], precompute_funded_paths(*args), ev)
+        self.assertEqual(run(data, [0, 1], policy()).eval_fails, 1)
+        self.assertEqual(run(data, [0, 2], policy()).eval_passes, 1)
+
+    def test_model_day_cap_and_verified_cash(self):
+        b = Bars(1, 400.)
+        b.signal(0)
+        b.bar(0, 945, high=10201.)
+        b.signal(0, 1109, 3)
+        b.bar(0, 1110, high=10100.)
+        args = b.args()
+        P = precompute_funded_paths(*args)
+        P[:, 2] = [150.75, 10.]
+        data = (*args[5:8], P, None)
+        # $300.50 cash, $299.50 model allows the second trade.
+        self.assertEqual(run(data, 1, policy(start_funded=True)).retained_account_equity, 319.50)
+        P[0, 2] = 151.
+        p = policy(start_funded=True, real_rt_fee=2.90)
+        self.assertAlmostEqual(run(data, 1, p).retained_account_equity, 299.10)
+
+
+class FleetTests(unittest.TestCase):
+    def assertConserved(self, r, opening):
+        self.assertAlmostEqual(r.ending_wallet + r.tax_escrow + r.owner_withdrawals,
+                               opening + r.total_net_payouts_settled - r.total_eval_fees
+                               - r.total_vps_fees, delta=1e-6)
+        self.assertAlmostEqual(r.net_after_tax_cash,
+                               r.ending_wallet - opening + r.owner_withdrawals, delta=1e-6)
+
+    def test_both_firms_cash_tax_and_pending(self):
+        data = market(200.)
+        for deduct in (True, False):
+            for days, pending in ((18, 5400.), (21, 0.)):
+                with self.subTest(deduct=deduct, days=days):
+                    p = policy(n_slots=10, tax_deduct_fees=deduct, vps_monthly_usd=50.)
+                    r = run(data, days, p)
+                    self.assertConserved(r, 5000.)
+                    fees = 5 * (156.10 + 145.)
+                    self.assertAlmostEqual(r.total_eval_fees, fees)
+                    self.assertEqual(r.total_vps_fees, 50. if days == 21 else 0.)
+                    self.assertEqual(r.pending_receivables_at_end, pending)
+                    self.assertEqual(r.total_net_payouts_settled, 9900. - pending)
+                    self.assertAlmostEqual(r.tax_escrow, .39 * (9900. - pending - fees * deduct))
+                    self.assertEqual(r.payout_count, 20)
+
+    def test_lag_canary_and_bank_only_purchases(self):
+        data = market(200.)
+        p = policy(opening_wallet=156.10, tax_deduct_fees=False)
+        for days in (14, 15):
+            r = run(data, days, p)
+            self.assertEqual(r.pending_receivables_at_end, 450.)
+            self.assertEqual((r.ending_wallet, r.tax_escrow, r.ruined), (0., 0., 0))
+        r = run(data, 16, p)
+        self.assertEqual((r.total_net_payouts_settled, r.tax_escrow, r.ending_wallet),
+                         (450., 175.50, 274.50))
+        for gate, opening, expected in ((True, 5000., 5), (False, 156.10, 2)):
+            q = p._replace(n_slots=5, canary_gate=gate, opening_wallet=opening)
+            self.assertEqual(run(data, 15, q).eval_passes, 1)
+            self.assertEqual(run(data, 16, q).eval_passes, expected)
+
+    def test_rebuy_waits_for_pending_cash_after_account_loss(self):
+        data = market(200., -3000.)
+        p = policy(opening_wallet=156.10, tax_deduct_fees=False, payout_downtime_sessions=0,
+                   rebuy_cooldown=0, settlement_lag=3)
+        seq = [0] * 14 + [1, 0]
+        r = run(data, seq, p)
+        self.assertEqual((r.eval_passes, r.ruined, r.pending_receivables_at_end), (1, 0, 450.))
+        r = run(data, seq + [0], p)
+        self.assertEqual(r.eval_passes, 2)
+        self.assertAlmostEqual(r.ending_wallet, 274.50 - 156.10)
+        self.assertAlmostEqual(r.peak_20s_rebuy_draw, 156.10)
+
+    def test_reconciliation_and_qualifying_days_reset(self):
+        data = market(200.)
+        p = policy(payout_downtime_sessions=0)
+        self.assertEqual(run(data, 17, p).payout_count, 2)
+        self.assertEqual(run(data, 17, p._replace(payout_downtime_sessions=1)).payout_count, 1)
+        q = p._replace(qualifying_days_req=5)
+        self.assertEqual(run(data, 18, q).payout_count, 1)
+        self.assertEqual(run(data, 19, q).payout_count, 2)
+
+    def test_canary_stagger_and_independent_firm_closure(self):
+        data = market(200.)
+        p = policy(n_slots=10, canary_gate=True, stagger=3, payout_downtime_sessions=0)
+        # Canary cash clears at j=15, expansion then starts every three sessions.
+        self.assertEqual(run(data, 18, p).eval_passes, 2)
+        self.assertEqual(run(data, 19, p).eval_passes, 3)
+        # With no pause the Lucid leader closes its firm at j=25. The first
+        # Boxcar evaluation can still start as scheduled at j=27.
+        q = p._replace(sync_law3_max_pause=0)
+        r = run(data, 28, q)
+        self.assertEqual((r.eval_passes, r.sibling_closures, r.unused_payout_tickets), (6, 4, 5))
+        self.assertConserved(r, 5000.)
+
+    def test_real_cash_best_day_and_cycle_minimum(self):
+        data = market(2000., 500., 250., 100.)
+        p = policy(start_funded=True, settlement_lag=0, qualifying_days_req=0)
+        # The first $2,000 day must comprise at most 40% of the cycle.
+        before = [0, 1, 1, 1, 1, 1]
+        self.assertEqual(run(data, before, p).payout_count, 0)
+        at_limit = run(data, before + [2], p)
+        self.assertEqual(at_limit.total_net_payouts_settled, 1800.)
+        self.assertEqual(at_limit.retained_account_equity, 3000.)
+        self.assertEqual(run(data, before + [2] + [3] * 4, p).payout_count, 1)
+
+    def test_five_payout_limit_and_reentry_cooldown(self):
+        data = market(200.)
+        p = policy(payout_downtime_sessions=0)
+        r = run(data, 252, p._replace(min_request=-1.))
+        self.assertEqual((r.payout_count, r.eval_passes, r.total_net_payouts_settled), (5, 1, 10800.))
+        self.assertEqual((r.unused_payout_tickets, r.retained_account_equity), (0, 0.))
+        q = p._replace(post_p5_close_firm=False)
+        self.assertEqual(run(data, 36, q).eval_passes, 1)
+        self.assertEqual(run(data, 37, q).eval_passes, 2)
+        self.assertEqual(run(data, 37, p).eval_passes, 1)
+
+    def test_leader_pause_then_firm_closure_with_unpaid_sibling(self):
+        data = market(200.)
+        p = policy(n_slots=5, stagger=20, payout_downtime_sessions=0)
+        # Leader P4 at j=22, then ten paused sessions, P5 at j=35.
+        before = run(data, 35, p)
+        self.assertEqual((before.sync_pause_sessions, before.payout_count), (10, 5))
+        r = run(data, 36, p)
+        self.assertEqual((r.payout_count, r.sibling_closures, r.unused_payout_tickets), (6, 1, 0))
+        self.assertEqual(r.pending_receivables_at_end, 540.)
+        keep = run(data, 36, p._replace(sibling_closure_on_p5=False))
+        self.assertEqual((keep.sibling_closures, keep.unused_payout_tickets), (0, 4))
+        self.assertEqual(run(data, 100, p).eval_passes, 2)
+        early = run(data, 26, p._replace(sync_law3_max_pause=0))
+        self.assertEqual((early.payout_count, early.sibling_closures), (5, 1))
+
+    def test_failure_cohorts_freeze_stop_and_ruin(self):
+        data = market(0., failed_eval=True)
+        p = policy(n_slots=5)
+        first = run(data, 1, p)
+        self.assertEqual((first.eval_fails, first.failed_attempts), (5, 1))
+        # Launches at 0, 4, 10. The second cohort freezes sessions 5..9.
+        self.assertEqual(run(data, 4, p).eval_fails, 5)
+        self.assertEqual(run(data, 10, p).eval_fails, 10)
+        r = run(data, 252, p)
+        self.assertEqual((r.eval_fails, r.failed_attempts, r.ruined), (15, 3, 0))
+        self.assertAlmostEqual(r.peak_20s_rebuy_draw, 1561.)
+        self.assertEqual(run(data, 252, p._replace(stop_after_fails=4)).failed_attempts, 4)
+        poor = run(data, 2, p._replace(opening_wallet=156.10))
+        self.assertEqual((poor.ruined, poor.zero_payouts), (1, 1))
+
+    def test_shared_noncontiguous_sequence_and_parallel_identity(self):
+        data = market(200., -60., 90.)
+        seqs = np.array([[0, 2, 1, 2, 0, 1, 0], [2, 1, 0, 0, 1, 1, 1]])
+        p = policy(n_slots=5)
+        batch = simulate_fleet_batch(seqs, *data, p)
+        self.assertEqual(batch.shape, (2, len(FLEET_COLUMNS)))
+        for row, seq in zip(batch, seqs):
+            one = run(data, seq, p._replace(n_slots=1))
+            five = run(data, seq, p)
+            np.testing.assert_allclose(row, five)
+            self.assertEqual(five.retained_account_equity, 5 * one.retained_account_equity)
+            self.assertEqual(five.funded_sessions, 5 * one.funded_sessions)
+        self.assertNotEqual(*batch[:, FLEET_COLUMNS.index("retained_account_equity")])
+        r = run(data, 252, p)
+        self.assertEqual((r.payout_count, r.sibling_closures), (25, 0))
+
+    def test_start_funded_and_scaled_retirement(self):
+        data = market(-1300., 100.)
+        data[0][1] = 50. / .30
+        data[3][1, 0] = 50.
+        p = policy(start_funded=True, stuck_room_mode=1, vps_monthly_usd=0.,
+                   tax_rate=0., payout_downtime_sessions=0)
+        # $700 room remains. Low risk retires below $500, high below $1,000.
+        low, high = run(data, [0, 1], p), run(data, [0, 0], p)
+        self.assertEqual((low.stuck_retirements, low.retained_account_equity), (0, -1200.))
+        self.assertEqual((high.stuck_retirements, high.unused_payout_tickets), (1, 0))
+        fixed = run(data, [0, 0], p._replace(stuck_room_mode=0))
+        self.assertEqual((fixed.stuck_retirements, fixed.retained_account_equity), (0, -1300.))
+        compat = run(market(200.), 252, p)
+        self.assertEqual((compat.total_eval_fees, compat.total_vps_fees, compat.tax_escrow),
+                         (0., 0., 0.))
+        self.assertEqual((compat.payout_count, compat.funded_sessions), (5, 25))
+        self.assertEqual(compat.net_after_tax_cash, compat.total_net_payouts_settled)
+        # Configured taxes, VPS fees, and downtime stay active when start_funded=True.
+        taxed = run(market(200.), 35, policy(start_funded=True, vps_monthly_usd=50.,
+                                             tax_rate=.39, payout_downtime_sessions=1))
+        self.assertEqual(taxed.total_vps_fees, 50.)
+        self.assertGreater(taxed.tax_escrow, 0.)
+
+    def test_request_reserve_and_minimum_micro_controls(self):
+        data = market(200.)
+        p = policy(start_funded=True, settlement_lag=0, tax_rate=0., payout_downtime_sessions=0)
+        dynamic = p._replace(reserves_5=np.array([0., 1000., 1000., 1000., 0.]))
+        self.assertEqual(run(data, 16, dynamic).payout_count, 1)
+        self.assertEqual(run(data, 16, p).payout_count, 2)
+        self.assertEqual(run(data, 13, p._replace(min_request=1000.)).payout_count, 0)
+        self.assertEqual(run(data, 13, p._replace(f_min1_cap_frac=0.)).retained_account_equity, 0.)
+        drain = p._replace(reserves_5=np.array([2000., 2000., 2000., 2000., 0.]))
+        retain = p._replace(reserves_5=np.full(5, 2000.))
+        self.assertGreater(run(data, 100, drain).net_after_tax_cash,
+                           run(data, 100, retain).net_after_tax_cash)
+
+    def test_fractional_half_edge_penetration_canary_cap_and_vps_insolvency(self):
+        # 1. Fractional half-edge shift: funded target = 2*st = 40 pts -> 10040.10 fills at high=10040.25.
+        b = Bars(1, 300.)
+        b.shift[0, 2] = 0.10
+        b.signal(0, 944, 2, 1, 80, 320)
+        b.bar(0, 945, 10000., high=10040.25, low=9999.)
+        P = precompute_funded_paths(*b.args())
+        self.assertEqual(P[0, 3], 2.)
+        self.assertAlmostEqual(P[0, 2], 40.)
+        # 2. Canary gate caps cumulative Phase-1 purchases at 4 even when eval passes reset streak.
+        data = market(3100., -2100.)  # day 0 passes eval; day 1 kills funded account with no payout
+        p = policy(n_slots=5, canary_gate=True, rebuy_cooldown=0, opening_wallet=5000.)
+        r = run(data, [0, 1] * 6, p)
+        self.assertEqual(r.eval_passes, 4)
+        self.assertAlmostEqual(r.total_eval_fees, 4 * 156.10)
+        # 3. VPS debit pushing wallet below zero latches permanent ruin.
+        r_vps = run(market(0.), 42, policy(n_slots=1, opening_wallet=200., vps_monthly_usd=50.))
+        self.assertEqual(r_vps.ruined, 1.)
+        self.assertLess(r_vps.min_wallet, 0.)
+
+    def test_eval_and_funded_inactivity_and_fee_mismatch(self):
+        args = Bars().args()
+        data = (*args[5:8], precompute_funded_paths(*args), precompute_eval_outcomes(*args))
+        for funded in (False, True):
+            p = policy(start_funded=funded)
+            self.assertEqual(run(data, 20, p).inactivity_closures, 0)
+            r = run(data, 21, p)
+            self.assertEqual((r.inactivity_closures, r.eval_fails), (1, int(not funded)))
+        with self.assertRaises(ValueError):
+            run(data, 1, policy(real_rt_fee=3.30))
+
+    def test_252_session_batch_conservation(self):
+        data = market(200., 0., -300., 125.)
+        # Circular blocks, including wrapping from the last index back to zero.
+        starts = np.random.default_rng(42).integers(4, size=(16, 12, 1))
+        seqs = ((starts + np.arange(21)) % 4).reshape(16, 252)
+        p = policy(n_slots=10, stagger=3, canary_gate=True, vps_monthly_usd=50.)
+        batch = simulate_fleet_batch(seqs, *data, p)
+        for result, seq in zip(batch, seqs):
+            r = run(data, seq, p)
+            self.assertConserved(r, 5000.)
+            np.testing.assert_array_equal(result, r)
+
+
+class DiagnosticTests(unittest.TestCase):
+    def test_v9_two_sleeve_freeze_recovery_and_retirement(self):
+        # Sessions 0 and 3 leave $700 and $300 room respectively. On day 1,
+        # both $200 VORB and $160 short VBreak2 exceed the $140 ceiling.
+        A = np.array([400., 400., 200., 400.])
+        eo = np.array([0, 1, 3, 4, 5])
+        E = np.array([[0, 944, 2], [1, 944, 2], [1, 1109, 3], [2, 944, 2],
+                      [3, 944, 2]], dtype=float)
+        P = np.array([[100, 945, -649.5], [100, 945, 10], [80, 1110, 10],
+                      [60, 945, 100.5], [100, 945, -849.5]])
+        r = diagnose_v9_stuck_accounts(A, eo, E, P, [[0, 1, 2], [3, 1, 2]])
+        self.assertEqual((r["pct_any_vorb_blocked"], r["pct_any_both_blocked"]), (50., 50.))
+        self.assertEqual(r["mean_sessions_vorb_blocked"], .5)
+        self.assertEqual(r["pct_retired_below_stuck_room"], 50.)
+        self.assertEqual(r["pct_recovered_after_vorb_block"], 100.)
+        self.assertEqual(r["mean_kept_stuck_vs_nonstuck"], (0., 0.))
+        idle = diagnose_v9_stuck_accounts(A, eo, E, P, [[0, 1, 1]], inactivity_sessions=3)
+        self.assertEqual(idle["pct_inactivity_closed"], 100.)
+        self.assertEqual(idle["pct_recovered_after_vorb_block"], 0.)
+
+    def test_chronological_starts_and_five_ticket_completion(self):
+        data = market(*([200.] * 101))
+        result = diagnose_v9_stuck_accounts(*data[:4], [0, 1], horizon=100)
+        self.assertEqual(result["pct_completed_5_payouts"], 100.)
+        self.assertEqual(result["pct_any_vorb_blocked"], 0.)
+        p = policy(start_funded=True, reserves_5=np.full(5, 2000.))
+        self.assertEqual(result["mean_kept_stuck_vs_nonstuck"][1],
+                         run(data, 100, p).total_net_payouts_settled)
+
+
+if __name__ == "__main__":
+    unittest.main()

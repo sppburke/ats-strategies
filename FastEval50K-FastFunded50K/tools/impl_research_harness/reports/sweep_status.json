@@ -1,0 +1,26 @@
+{
+  "generated_utc": "2026-12-23T01:42:00Z",
+  "status": "COMPLETED",
+  "override_used": "owner-approved --allow-high-load off-hours inside sandbox.sh (CPUQuota=400%, CPUWeight=10, MemoryMax=8G, --unshare-net)",
+  "gate_a": "PASS",
+  "gate_b": "PASS",
+  "gate_c": "PASS",
+  "gate_d": "UNCALIBRATED",
+  "trial_ledger_head_hash": "6f3ea970185c038144f059490c5b42a6d6c913268fc51e5adc41041bf8fe3c01",
+  "trial_ledger_prior_n": 36380,
+  "trial_ledger_new_n": 51,
+  "trial_ledger_total_n": 36431,
+  "open_trials": 0,
+  "verdicts_10slot_combined": {
+    "q1_payout_reserve": "INSUFFICIENT_EVIDENCE",
+    "q2_stuck_funded": "KEEP",
+    "q3_execution_cost": "INSUFFICIENT_EVIDENCE"
+  },
+  "outputs": [
+    "reports/gate_d_tbbo_receipt.json",
+    "reports/q1_results.json",
+    "reports/q2_results.json",
+    "reports/q3_results.json",
+    "reports/V1_DECISION_REPORT.md"
+  ]
+}

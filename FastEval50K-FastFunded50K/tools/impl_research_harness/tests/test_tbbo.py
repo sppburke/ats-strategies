@@ -1,0 +1,265 @@
+"""Gate D: burst depletion, clock causality, window extraction, pinned fixtures and the live-calibration seam."""
+import json
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from harness.tbbo import (COVER_CLOCK, ENTRY_CLOCK, MS, NS, ROLL_DATES, ROLL_NS, SCHEMA, Tape,
+                          calibrate_latency_bands, ct_ns, extract_tbbo_windows, fixed_clock_dates, in_windows,
+                          merge_windows, query_causal_quote, read_live_calibration, run_spd011_fixture,
+                          run_spd032_fixture, signal_boundaries)
+
+T0 = 1_767_325_151_990_557_349  # 2026-01-02 03:39:11.990557349Z, the audited MNQH6 burst
+BUY, SELL = 1, -1
+
+
+def windows(*prints):
+    """Window columns from (ts_event, side, price, size, bid_px, ask_px, bid_sz, ask_sz) in file order."""
+    frame = pd.DataFrame(list(prints), columns=["ts_event_ns", "side", "price", "size", "bid_px", "ask_px",
+                                                "bid_sz", "ask_sz"])
+    return frame.assign(raw_ordinal=range(len(frame)), ts_recv_ns=frame["ts_event_ns"])
+
+
+def signals(*rows):
+    return pd.DataFrame([("VORB", *row) for row in rows], columns=["sleeve", "date", "side", "entry_ns", "exit_ns"])
+
+
+class BurstDepletionTests(unittest.TestCase):
+    def test_real_tape_burst_empties_both_sides(self):
+        frozen = (25606.75, 25607.00, 3, 8)
+        tape = Tape(windows(
+            (T0 - 5 * MS, "B", 25607.00, 1, 25606.75, 25607.00, 3, 9),
+            (T0, "A", 25606.75, 3, *frozen),
+            *[(T0, "B", 25607.00, 1, *frozen)] * 8,
+        ))
+        # Subtracting only the last print would still promise seven contracts on the ask and three on the bid.
+        self.assertEqual(tape.deplete(9, 9, BUY), (7, None))
+        self.assertEqual(tape.deplete(9, 9, SELL), (3, None))
+        for side in (BUY, SELL):
+            quote = query_causal_quote(tape, T0, "ts_event", side, 1)
+            self.assertEqual((quote.residual_bid, quote.residual_ask), (0, 0))
+            self.assertTrue(quote.unmodelable_without_MBP10)
+            self.assertIsNone(quote.executable_px)
+
+    def test_a_new_snapshot_in_the_same_nanosecond_starts_a_new_burst(self):
+        tape = windows((T0, "B", 100.00, 10, 99.75, 100.00, 5, 10), (T0, "B", 100.25, 1, 100.00, 100.25, 4, 7))
+        quote = query_causal_quote(tape, T0, "ts_event", BUY, 6)
+        self.assertEqual((quote.status, quote.executable_px, quote.residual_ask), ("OK", 100.25, 6))
+
+    def test_sweep_through_l1_is_unmodelable(self):
+        tape = windows((T0, "B", 100.25, 2, 99.75, 100.00, 5, 50))
+        buy = query_causal_quote(tape, T0, "ts_event", BUY, 1)
+        self.assertEqual((buy.status, buy.residual_ask, buy.executable_px), ("UNMODELABLE_SWEPT_L1", 0, None))
+        self.assertTrue(buy.unmodelable_without_MBP10)
+        self.assertEqual(query_causal_quote(tape, T0, "ts_event", SELL, 5).executable_px, 99.75)
+
+    def test_a_buy_printed_below_the_ask_is_ambiguous_for_buyers_only(self):
+        tape = windows((T0, "B", 100.00, 1, 99.75, 100.25, 5, 5))
+        self.assertEqual(query_causal_quote(tape, T0, "ts_event", BUY, 1).status, "UNMODELABLE_AMBIGUOUS_PRINT")
+        self.assertEqual(query_causal_quote(tape, T0, "ts_event", SELL, 1).status, "OK")
+
+    def test_crossed_and_auction_quotes_are_unmodelable(self):
+        opening_cross = windows((T0, "N", 25500.00, 10, 25558.00, 25380.50, 4, 4))
+        auction_in_burst = windows((T0, "N", 100.00, 1, 99.75, 100.00, 9, 9), (T0, "B", 100.00, 1, 99.75, 100.00, 9, 9))
+        no_ask = windows((T0, "B", 100.00, 1, 99.75, np.nan, 9, 9))
+        for tape in (opening_cross, auction_in_burst, no_ask):
+            quote = query_causal_quote(tape, T0, "ts_event", BUY, 1)
+            self.assertEqual(quote.status, "UNMODELABLE_CROSSED_OR_AUCTION")
+            self.assertTrue(quote.unmodelable_without_MBP10)
+            self.assertIsNone(quote.executable_px)
+
+    def test_synchronized_accounts_share_one_book(self):
+        tape = windows((T0, "B", 100.00, 3, 99.75, 100.00, 9, 10), (T0, "B", 100.00, 1, 99.75, 100.00, 9, 10))
+        one_account = query_causal_quote(tape, T0, "ts_event", BUY, 4)
+        two_accounts = query_causal_quote(tape, T0, "ts_event", BUY, 8)
+        self.assertEqual((one_account.status, one_account.executable_px, one_account.residual_ask), ("OK", 100.00, 6))
+        self.assertTrue(two_accounts.unmodelable_without_MBP10)
+        self.assertIsNone(two_accounts.executable_px)
+
+
+class CausalClockTests(unittest.TestCase):
+    def test_a_record_still_in_flight_is_invisible_to_the_received_clock(self):
+        tape = windows(
+            (T0, "B", 100.00, 1, 99.75, 100.00, 9, 9),
+            (T0 + 100, "B", 101.00, 1, 100.75, 101.00, 9, 9),
+        ).assign(ts_recv_ns=[T0 + 50, T0 + 150])
+
+        def ask_seen(clock_mode, **kwargs):
+            return query_causal_quote(tape, T0 + 120, clock_mode, BUY, 1, **kwargs).executable_px
+
+        self.assertEqual(ask_seen("ts_event"), 101.00)
+        self.assertEqual(ask_seen("ts_recv"), 100.00)
+        self.assertEqual(ask_seen("ts_event_plus_delay", feed_delay_ns=20), 101.00)
+        self.assertEqual(ask_seen("ts_event_plus_delay", feed_delay_ns=21), 100.00)
+
+    def test_stale_quotes_and_missing_windows_are_told_apart(self):
+        tape = windows((T0, "B", 100.00, 1, 99.75, 100.00, 9, 9))
+        for ts_ns, status in ((T0 - 1, "MISSING_WINDOW"), (T0 + 5 * NS, "OK"), (T0 + 5 * NS + 1, "STALE_QUOTE"),
+                              (T0 + 61 * NS, "MISSING_WINDOW")):
+            quote = query_causal_quote(tape, ts_ns, "ts_event", BUY, 1)
+            self.assertEqual(quote.status, status)
+            self.assertFalse(quote.unmodelable_without_MBP10)
+
+    def test_a_reordered_tape_is_refused(self):
+        tape = windows((T0, "B", 100.00, 1, 99.75, 100.00, 9, 9), (T0, "A", 99.75, 1, 99.75, 100.00, 9, 9))
+        with self.assertRaises(ValueError):
+            Tape(tape.iloc[::-1])
+
+
+class ExtractionTests(unittest.TestCase):
+    def test_overlapping_windows_merge(self):
+        starts, ends = merge_windows([1100 * NS, 1000 * NS, 2000 * NS])
+        self.assertEqual((starts // NS).tolist(), [940, 1940])
+        self.assertEqual((ends // NS).tolist(), [1160, 2060])
+        inside = in_windows(np.array([939, 940, 1050, 1160, 1161, 2000]) * NS, starts, ends)
+        self.assertEqual(inside.tolist(), [False, True, True, True, False, True])
+
+    def test_boundaries_follow_chicago_daylight_saving(self):
+        def utc_ns(*moment):
+            return int(datetime(*moment, tzinfo=timezone.utc).timestamp()) * NS
+
+        grid = SimpleNamespace(dates=["2026-02-02", "2026-05-04"], dataset_id="synthetic")
+        events = np.array([[0, 960, 2, -1, 0, 0, 0], [1, 1171, 3, 1, 0, 0, 0]], dtype=float)
+        table = signal_boundaries(grid, events)
+        self.assertEqual(table["sleeve"].tolist(), ["VORB", "VBreak2"])
+        self.assertEqual(table["entry_ns"].tolist(), [utc_ns(2026, 2, 2, 15, 0), utc_ns(2026, 5, 4, 17, 31)])
+        self.assertEqual(table["exit_ns"].tolist(), [utc_ns(2026, 2, 2, 17, 15), utc_ns(2026, 5, 4, 19, 30)])
+
+    def test_fixed_clock_sample_is_the_pinned_96_dates(self):
+        dates = fixed_clock_dates()
+        self.assertEqual(len(dates), 99)
+        self.assertEqual(len(set(dates) - set(ROLL_DATES)), 96)
+        self.assertNotIn("2026-04-03", dates)
+
+    def test_chunks_keep_file_order_front_month_and_windows(self):
+        def chunk(*records):
+            frame = pd.DataFrame(list(records), columns=["ts_event", "symbol"]).astype({"ts_event": "uint64"})
+            frame = frame.assign(sequence=7, price=100.00, size=1, side="B", bid_px_00=99.75, ask_px_00=100.00,
+                                 bid_sz_00=3, ask_sz_00=8)
+            return frame.set_index(pd.Index(frame["ts_event"] + 500, name="ts_recv"))
+
+        before, after = ROLL_NS - 10 * NS, ROLL_NS + 3600 * NS
+        chunks = [
+            chunk((before - 61 * NS, "MNQH6"), (before, "MNQH6"), (before, "MNQM6")),
+            chunk((before, "MNQH6"), (ROLL_NS, "MNQH6"), (ROLL_NS, "MNQM6"), (after, "MNQM6")),
+        ]
+        store = SimpleNamespace(to_df=lambda **_: iter(chunks))
+        databento = SimpleNamespace(DBNStore=SimpleNamespace(from_file=lambda source: store))
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(sys.modules, databento=databento):
+            out = Path(folder) / "windows.parquet"
+            receipt = extract_tbbo_windows([before, after], "unused.dbn", out)
+            kept, schema = pq.read_table(out).to_pandas(), pq.read_schema(out)
+
+        self.assertTrue(schema.equals(SCHEMA))
+        self.assertEqual(receipt, {"records_streamed": 7, "rows_kept": 4, "windows": 2})
+        self.assertEqual(kept["raw_ordinal"].tolist(), [1, 3, 5, 6])
+        self.assertEqual(kept["symbol"].tolist(), ["MNQH6", "MNQH6", "MNQM6", "MNQM6"])
+        self.assertEqual((kept["ts_recv_ns"] - kept["ts_event_ns"]).tolist(), [500] * 4)
+
+
+class CalibrationTests(unittest.TestCase):
+    def test_unsupported_sizes_are_counted_but_never_priced(self):
+        entry, leave = ct_ns("2026-01-05", 960), ct_ns("2026-01-05", COVER_CLOCK)
+        tape = windows(
+            (entry - 10 * MS, "B", 100.00, 1, 99.75, 100.00, 9, 30),
+            (entry + 50 * MS, "B", 100.25, 1, 100.00, 100.25, 9, 6),
+        )
+        bands = calibrate_latency_bands(tape, signals(("2026-01-05", 1, entry, leave), ("2026-03-17", 1, T0, T0)))
+        self.assertEqual(set(bands["total_N"]), {1})  # the roll-date VORB signal is excluded
+        outcomes = bands[["supported_k", "unmodelable_without_MBP10_k", "stale_k", "missing_k"]].sum(axis=1)
+        self.assertEqual(outcomes.tolist(), bands["total_N"].tolist())
+
+        cell = {(row["leg"], row["latency_ms"], row["size"]): row for row in bands.to_dict("records")}
+        early, late = cell["entry", 0, 20], cell["entry", 100, 20]
+        self.assertEqual((early["supported_k"], early["supported_only_median_ticks"]), (1, -1.0))
+        self.assertEqual((late["supported_k"], late["unmodelable_without_MBP10_k"]), (0, 1))
+        self.assertTrue(np.isnan(late["supported_only_p95_ticks"]))
+        self.assertEqual(late["unconditional_l1_move_median_ticks"], 0.0)
+        self.assertEqual(cell["scheduled_exit", 0, 1]["missing_k"], 1)
+
+
+class PinnedFixtureTests(unittest.TestCase):
+    def test_spd032_future_buckets_and_coverage(self):
+        prints, buckets = [], []
+        for date in fixed_clock_dates():
+            entry, cover = ct_ns(date, ENTRY_CLOCK), ct_ns(date, COVER_CLOCK)
+            prints += [(entry + 100 * MS, "B", 100.25, 4, 100.00, 100.25, 9, 10)] * 2
+            if date == "2026-01-06":  # one contract is left on the ask by 671 ms
+                prints.append((entry + 600 * MS, "A", 100.00, 1, 100.00, 100.25, 9, 1))
+            prints += [(entry + 900 * MS, "B", 101.25, 1, 101.00, 101.25, 9, 9),  # four ticks away, and too late
+                       (cover + 50 * MS, "B", 100.25, 1, 100.00, 100.25, 9, 9)]
+            buckets += [(entry // NS, 101.00, 101.25), (cover // NS, 100.00, 100.25)]
+        vorb = signals(*((date, 1, ct_ns(date, ENTRY_CLOCK), ct_ns(date, COVER_CLOCK))
+                         for date in ("2026-01-05", "2026-01-06", "2026-03-17")))
+        with tempfile.TemporaryDirectory() as folder:
+            bbo_1s = Path(folder) / "bbo.parquet"
+            pq.write_table(pa.Table.from_pandas(pd.DataFrame(buckets, columns=["ts_sec", "bid_px", "ask_px"]), preserve_index=False), bbo_1s)
+            result = run_spd032_fixture(windows(*prints), bbo_1s, vorb)
+
+        self.assertEqual(result["fixed_clock"], {"N": 96, "future_entry_k": 96, "future_cover_k": 0,
+                                                 "p95_abs_round_trip_ticks": 4.0})
+        five = {row["basis"]: (row["k_671ms"], row["k_529_5ms"], row["k_paired"], row["N"])
+                for row in result["vorb_l1_coverage"] if row["size"] == 5}
+        self.assertEqual(five, {"raw": (1, 2, 1, 2), "last_print": (1, 2, 1, 2), "burst": (0, 0, 0, 2)})
+
+    def test_spd011_missed_breakouts_out_earn_filled_limits(self):
+        prints, rows = [], []
+        for date, ask, next_print, exit_bid in (
+            ("2026-01-05", 100.25, 99.75, 101.25),  # trades back through the 100.00 close: filled, +4 ticks
+            ("2026-01-06", 101.00, 101.25, 111.00),  # runs away from it: missed, +40 ticks
+        ):
+            entry, leave = ct_ns(date, 960), ct_ns(date, COVER_CLOCK)
+            prints += [
+                (entry - 10 * MS, "B", 100.00, 1, 99.75, 100.00, 9, 9),
+                (entry + 400 * MS, "B", ask, 1, ask - 0.25, ask, 9, 9),
+                (entry + 900 * MS, "A", next_print, 1, next_print, next_print + 0.25, 9, 9),
+                (leave + 100 * MS, "A", exit_bid, 1, exit_bid, exit_bid + 0.25, 9, 9),
+            ]
+            rows.append((date, 1, entry, leave))
+        result = run_spd011_fixture(windows(*prints), signals(*rows))
+        self.assertEqual((result["filled_k"], result["missed_k"]), (1, 1))
+        self.assertEqual((result["filled_market_pnl_ticks"], result["missed_market_pnl_ticks"]), (4.0, 40.0))
+        self.assertEqual(result["missed_to_filled_ratio"], 10.0)
+        self.assertTrue(result["adverse_selection_confirmed"])
+
+
+class LiveCalibrationTests(unittest.TestCase):
+    def test_current_snapshot_is_uncalibrated(self):
+        live = read_live_calibration()
+        self.assertEqual(live["status"], "UNCALIBRATED")
+        self.assertEqual(live["v48_distinct_trades"], 0)
+        self.assertEqual(live["min_required"], 30)
+
+    def test_only_stamped_settled_v48_trades_count_and_only_once(self):
+        def trade(signal_bar, status="MATCHED", settlement="CONFIRMED"):
+            return {"slot": "VORB", "signalBar": signal_bar, "status": status, "settlement": settlement}
+
+        sessions = [
+            {"alias": "a", "tradingDate": "2026-12-22", "trades": [trade("10:01")]},
+            {"alias": "a", "tradingDate": "2026-12-28", "build": "v48", "trades": [
+                trade("09:00"), trade("09:00"),  # one order, two fills
+                trade("09:15", settlement="UNSETTLED"), trade("11:30", status="MISSED_BLOCKED")]},
+            {"alias": "a", "tradingDate": "2026-12-29", "trades": [trade("09:30")]},  # no build stamp
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "drift.json"
+            report.write_text(json.dumps({"sessions": sessions}))
+            live = read_live_calibration(report)
+            self.assertEqual(read_live_calibration(report, min_required=1)["status"], "CALIBRATED")
+        self.assertEqual(live, {"status": "UNCALIBRATED", "total_booked_trades": 4, "v48_distinct_trades": 1,
+                                "pre_v48_trades": 1, "unverified_trades": 2, "min_required": 30})
+
+
+if __name__ == "__main__":
+    unittest.main()

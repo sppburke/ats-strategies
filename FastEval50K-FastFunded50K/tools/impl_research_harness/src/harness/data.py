@@ -1,0 +1,195 @@
+"""MNQ one-minute bars on a fixed session grid.
+
+A trading date runs from 17:00 CT the evening before to 16:00 CT. Grid column `m` holds the bar that closes `m` minutes
+after 17:00 CT, the count the C# `Clock` uses, and NaN marks a minute without a bar. Session ends come from the pinned
+CME calendar, never from the bars.
+"""
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Literal
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+UNADJ_DEV = ROOT / 'data' / 'mnq_unadj_dev_2019_20260731.parquet'
+NT_BACKADJ = ROOT.parent / '2026-12-08-per-future' / 'data' / 'bars' / 'MNQ_m1.parquet'
+
+CHICAGO = ZoneInfo('America/Chicago')
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+OHLCV = ['open', 'high', 'low', 'close', 'volume']
+LAST_M = 1380                                           # bar closing 16:00 CT
+CASH_LAST_M = 1320                                      # bar closing 15:00 CT
+
+FIRST_SESSION = '2019-05-06'
+# Horizons: the last trading date a loader admits, and the first UTC instant it does not.
+RESEARCH = ('2026-07-31', '2026-08-01T00:00:00Z')
+PARITY = ('2026-12-08', '2026-12-08T23:00:00Z')
+QUARANTINE_START = pd.Timestamp(RESEARCH[1])
+
+# Sessions with missing bars. They are dropped before any indicator state is built on them.
+UNADJ_DEFECTS = ('2020-02-28', '2020-06-30')
+NT_CORRUPT = ('2019-12-12', '2020-09-10', '2020-09-11', '2020-10-19', '2020-10-20', '2020-10-21', '2020-10-22',
+              '2020-10-23', '2025-08-29', '2025-11-28', '2026-01-23', '2026-06-11')
+
+# The 71 CME Equity Index early closes from FIRST_SESSION to PARITY, as minutes after 17:00 CT:
+#   915 = 08:15 CT, Good Friday with a payrolls release     1140 = 12:00 CT, exchange holiday
+#   930 = 08:30 CT, National Day of Mourning                1155 = 12:15 CT, day before or after a holiday
+CME_HALF_DAYS = {
+    '2019-05-27': 1140, '2019-07-03': 1155, '2019-07-04': 1140, '2019-09-02': 1140, '2019-11-28': 1140,
+    '2019-11-29': 1155, '2019-12-24': 1155,
+
+    '2020-01-20': 1140, '2020-02-17': 1140, '2020-05-25': 1140, '2020-07-03': 1140, '2020-09-07': 1140,
+    '2020-11-26': 1140, '2020-11-27': 1155, '2020-12-24': 1155,
+
+    '2021-01-18': 1140, '2021-02-15': 1140, '2021-04-02': 915, '2021-05-31': 1140, '2021-07-05': 1140,
+    '2021-09-06': 1140, '2021-11-25': 1140, '2021-11-26': 1155,
+
+    '2022-01-17': 1140, '2022-02-21': 1140, '2022-05-30': 1140, '2022-06-20': 1140, '2022-07-04': 1140,
+    '2022-09-05': 1140, '2022-11-24': 1140, '2022-11-25': 1155,
+
+    '2023-01-16': 1140, '2023-02-20': 1140, '2023-04-07': 915, '2023-05-29': 1140, '2023-06-19': 1140,
+    '2023-07-03': 1155, '2023-07-04': 1140, '2023-09-04': 1140, '2023-11-23': 1140, '2023-11-24': 1155,
+
+    '2024-01-15': 1140, '2024-02-19': 1140, '2024-05-27': 1140, '2024-06-19': 1140, '2024-07-03': 1155,
+    '2024-07-04': 1140, '2024-09-02': 1140, '2024-11-28': 1140, '2024-11-29': 1155, '2024-12-24': 1155,
+
+    '2025-01-09': 930, '2025-01-20': 1140, '2025-02-17': 1140, '2025-05-26': 1140, '2025-06-19': 1140,
+    '2025-07-03': 1155, '2025-07-04': 1140, '2025-09-01': 1140, '2025-11-27': 1140, '2025-11-28': 1155,
+    '2025-12-24': 1155,
+
+    '2026-01-19': 1140, '2026-02-16': 1140, '2026-04-03': 915, '2026-05-25': 1140, '2026-06-19': 1140,
+    '2026-07-03': 1140, '2026-09-07': 1140, '2026-11-26': 1140, '2026-11-27': 1155,
+}
+
+
+def cme_session_end(day: str) -> int:
+    """Calendar close in minutes after 17:00 CT: 915, 930, 1140 or 1155 on a pinned half-day, otherwise 1380."""
+    if not FIRST_SESSION <= day <= PARITY[0]:
+        raise ValueError(f'{day} is outside the verified CME calendar, {FIRST_SESSION} to {PARITY[0]}')
+    return CME_HALF_DAYS.get(day, LAST_M)
+
+
+def is_shortened_session(day: str) -> bool:
+    """The C# `shortened` flag: the session is over by 15:00 CT."""
+    return cme_session_end(day) <= CASH_LAST_M
+
+
+class QuarantineError(AssertionError):
+    """A bar from the quarantined holdout reached a research loader."""
+
+
+def refuse_quarantined(ts_utc: pd.DatetimeIndex) -> None:
+    """Raise unless every timestamp precedes 2026-08-01T00:00Z. Raised by hand, so `python -O` cannot strip it."""
+    newest = ts_utc.max()
+    if not newest < QUARANTINE_START:
+        raise QuarantineError(f'newest bar {newest} is not before {QUARANTINE_START}')
+
+
+@dataclass(frozen=True, slots=True)
+class BarGrid:
+    """Sessions by row, minutes after 17:00 CT by column (1..1380; column 0 is unused)."""
+    days: np.ndarray                                    # int64[nd], trading dates as days since 1970-01-01
+    dates: list[str]                                    # the same dates as 'YYYY-MM-DD'
+    O: np.ndarray                                       # float64[nd, 1381], as are H, L, C and V
+    H: np.ndarray
+    L: np.ndarray
+    C: np.ndarray
+    V: np.ndarray
+    ref: np.ndarray                                     # int64[nd], column of the 23:01 UTC bar: 1 in CST, 61 in CDT
+    session_end: np.ndarray                             # int64[nd], calendar close
+    is_shortened: np.ndarray                            # bool[nd], session_end <= 1320
+    dataset_id: str = 'synthetic'
+    cutoff_utc: str = ''                                # first UTC instant the loader refused
+
+
+def build_grid(closed_ct: pd.Series | pd.DatetimeIndex, bars: pd.DataFrame, dataset_id: str,
+               horizon: tuple[str, str], drop: Iterable[str] = ()) -> BarGrid:
+    """Place bars by their naive CT closing stamp, keeping weekday sessions up to the horizon and minutes 1..1380."""
+    through, cutoff_utc = horizon
+    stamp = closed_ct.to_numpy().astype('datetime64[m]').astype(np.int64)
+    day = (stamp - 1021) // 1440 + 1                    # the bar closing 17:01 CT opens the next trading date
+    minute = stamp - 1020 - (day - 1) * 1440            # 1..1440, where 1440 is the 17:00 maintenance minute
+    keep = (minute <= LAST_M) & ((day + 3) % 7 < 5) & (day <= np.datetime64(through).astype(np.int64))
+    keep &= ~np.isin(day, np.array(tuple(drop), dtype='datetime64[D]').astype(np.int64))
+
+    days, row = np.unique(day[keep], return_inverse=True)
+    column = minute[keep]
+    dates = days.astype('datetime64[D]').astype(str).tolist()
+    session_end = np.array([cme_session_end(date) for date in dates], dtype=np.int64)
+    late = column > session_end[row]
+    if late.any():
+        raise ValueError(f'bars after the pinned session end on {sorted({dates[i] for i in row[late]})}')
+    if np.unique(row * (LAST_M + 1) + column).size != column.size:
+        raise ValueError(f'{dataset_id}: two bars share one session minute')
+
+    def place(name: str) -> np.ndarray:
+        values = np.full((days.size, LAST_M + 1), np.nan)
+        values[row, column] = bars[name].to_numpy()[keep]
+        return values
+
+    return BarGrid(days, dates, *map(place, OHLCV), ref=np.array([_reference_minute(d) for d in days], dtype=np.int64),
+                   session_end=session_end, is_shortened=session_end <= CASH_LAST_M, dataset_id=dataset_id,
+                   cutoff_utc=cutoff_utc)
+
+
+def _reference_minute(day: int) -> int:
+    """Column of the bar closing at 23:01 UTC on the evening before `day`, whose open is VORB's reference price."""
+    ct = (EPOCH + timedelta(days=int(day) - 1, hours=23, minutes=1)).astimezone(CHICAGO)
+    return ct.hour * 60 + ct.minute - 1020
+
+
+def load_nt_backadj(mode: Literal['parity', 'research'], path: str | Path = NT_BACKADJ) -> BarGrid:
+    """NinjaTrader's back-adjusted MNQ bars, stamped at the close in CT.
+
+    'parity' keeps every raw session through 2026-12-08 and exists to reproduce NT8 and R173 results. 'research' stops
+    before the quarantine and drops the corrupt sessions.
+    """
+    if mode not in ('parity', 'research'):
+        raise ValueError(f"mode must be 'parity' or 'research', not {mode!r}")
+    bars = pd.read_parquet(path, columns=['time', *OHLCV])
+    if mode == 'parity':
+        return build_grid(bars['time'], bars, 'nt_backadj', PARITY)
+    return build_grid(bars['time'], bars, 'nt_backadj', RESEARCH, drop=NT_CORRUPT)
+
+
+def load_unadj_dev(path: str | Path = UNADJ_DEV, drop_anomalies: bool = True) -> BarGrid:
+    """Databento's unadjusted front-month bars, stamped at the open in UTC; refuses anything from the quarantine."""
+    bars = pd.read_parquet(path, columns=['ts', *OHLCV])
+    opened = pd.DatetimeIndex(bars['ts'])
+    refuse_quarantined(opened)
+    # Shift to the close while still in UTC, then drop the zone before any date arithmetic, so DST cannot move a bar.
+    closed_ct = (opened + pd.Timedelta(seconds=60)).tz_convert(CHICAGO).tz_localize(None)
+    return build_grid(closed_ct, bars, 'unadj_dev', RESEARCH, drop=UNADJ_DEFECTS if drop_anomalies else ())
+
+
+def load_bardump_csv(path: str | Path) -> BarGrid:
+    """A BarDump export (bar,time,open,high,low,close,volume; close stamps in CT), with or without its header row."""
+    with open(path, encoding='utf-8-sig') as export:
+        first = [field.strip().lower() for field in export.readline().split(',')]
+    titled = 'time' in first
+    names = first if titled else ['bar', 'time', *OHLCV][-len(first):]
+    bars = pd.read_csv(path, names=names, header=0 if titled else None, usecols=['time', *OHLCV], encoding='utf-8-sig')
+    return build_grid(pd.to_datetime(bars['time']), bars, 'bardump', PARITY)
+
+
+def write_bars_bin(grid: BarGrid, out_path: str | Path, max_date: str | None = None) -> int:
+    """Write the C# driver's input up to and including `max_date`, and return the number of bars written.
+
+    Each session is <i4 [day, session end, bar count] followed by <f8 [m, O, H, L, C, V] per bar. The end is the
+    calendar's, so a session that merely lost its last bars is not mistaken for an early close.
+    """
+    written = 0
+    with open(out_path, 'wb') as out:
+        for i, date in enumerate(grid.dates):
+            if max_date is not None and date > max_date:
+                break
+            m = np.flatnonzero(np.isfinite(grid.C[i]))
+            np.array([grid.days[i], grid.session_end[i], m.size], dtype='<i4').tofile(out)
+            prices = [values[i, m] for values in (grid.O, grid.H, grid.L, grid.C, grid.V)]
+            np.column_stack([m, *prices]).astype('<f8').tofile(out)
+            written += m.size
+    return written

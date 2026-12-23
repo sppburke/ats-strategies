@@ -88,3 +88,11 @@ Running unmodified `FastEval50K v46` or `FastFunded50K v7` on MFFU Rapid EOD `$5
 | **BoxcarPrime `$50K` (Wave 2)** | 1. Separate free Boxcar Chicago VPS (`chi2`) + Fleet v2 (`fleetwatch_ro`).<br>2. Install **`FastEval50K v47`** / **`FastFunded50K v8`**, run independent Stage-1 dry observation & Stage-2 1-micro Rithmic fee/order-ID calibration (`$1.00/RT` published).<br>3. Verify R\|Trader Pro manual kill switch & disconnect/rollover handling (local OCO). |
 | **MFFU Rapid EOD `$50K` (Wave 3)** | 1. Dedicated host/NT8 (`chi4`) + Fleet v2 (`mffu_*` aliases).<br>2. Install **`FastEval50K_MFFU v1`** (`050e3146...`) and verify 30-micro limit, `15:05 CT` flat, and `$1.90/RT` fee in Stage 1/2; confirm 4-day minimum & 30% consistency on MFFU dashboard before funded cutover.<br>3. Before enabling **`FastFunded50K_MFFU v1`** (`174a85bd...`) live: confirm in Stage 1 whether MFFU Tradovate reports `$50,000` or `$0` `CashValue`, verify `12:55 CT` FOMC flatten timing, and maintain attended broker-side flatness verification on Tier-1 news days. |
 | **FundedNext Rapid Pro `$50K` (Wave 2b)** | Written ToS confirmation permitting daytime `VORB + VBreak2` automation and same-owner copying + dedicated unoccupied host (`chi5`) before purchase. |
+
+---
+
+## 5. Offline Research & Bit-Exact C# Parity Harness
+
+All policy, risk-rule, and execution-cost research for `FastEval50K v48` and `FastFunded50K v9` runs offline in `FastEval50K-FastFunded50K/tools/impl_research_harness/` (usage guide `README.md`, review `R177_research_harness_v1.md`, and `reports/V1_DECISION_REPORT.md`):
+- **Bit-Exact Verification:** Gate A (`PASS`, `0` diffs across `373,760` fields), Gate B (`PASS`, live Windows NT8.1.9.1 `v48` + `v9` on `a7-max`, `0` diffs across `3,542` eval trades, `3,110` funded trades, `44` payouts, and `4` exception markers), Gate C (`PASS`), Gate D (`PASS` cache / `UNCALIBRATED` `0/30` live `v48` fills).
+- **V1 Study Verdicts (`B=1000`, `36,431` hash-chained trials):** Keep `FastFunded50K v9` (`0.20/fixed_$400`) unmodified (**Q2: `KEEP`**), keep baseline payout/reserve policy `fixed_2000_r500` (**Q1: `INSUFFICIENT_EVIDENCE`**), and hold live execution calibration at `UNCALIBRATED` until `>= 30` distinct verified `v48` fills accumulate (**Q3: `INSUFFICIENT_EVIDENCE`**, break-even `8.2 / 11.3` ticks/RT on `unadj_dev`).

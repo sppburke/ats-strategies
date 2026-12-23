@@ -1,0 +1,742 @@
+"""Contractual MNQ accounts and bank-settled owner cash on a shared session clock.
+
+Use the sim_core grid and event layout (day, decision, type, side, stop ticks,
+target ticks, ...). Prepare both tables once in historical order for a friction
+scenario. Pass (session_seq, A, eo, E, paths, evals, policy) to simulate_fleet_path
+or a B x 252 index matrix in place of session_seq to simulate_fleet_batch.
+Shorter sequences are useful for inspecting individual transitions.
+"""
+
+import json
+from dataclasses import dataclass, replace
+from math import floor, isfinite
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+from numba import njit, prange
+
+from .sim_core import (
+    POINT, TICK, _V9, _V48, _bracket_exit, _eval_size, _funded_size,
+    _native_ticks, _ratchet,
+)
+
+
+@dataclass(frozen=True)
+class EvalSpec:
+    fee_usd: float
+    fee_promo_sensitivity_usd: float
+    pass_profit_usd: float
+    bot_target_usd: float
+    trailing_dd_usd: float
+    floor_lock_usd: float
+    max_micros: int
+    verified_rt_fee_usd: float
+    inactivity_calendar_days: int
+    inactivity_min_pnl_usd: float
+
+
+@dataclass(frozen=True)
+class FundedSpec:
+    buffer_usd: float
+    trailing_dd_usd: float
+    floor_lock_usd: float
+    consistency_max_best_day_frac: float
+    min_cycle_profit_usd: float
+    min_request_usd: float
+    max_request_caps_usd: tuple[float, ...]
+    trader_split: float
+    max_payouts: int
+    qualifying_days_default: int
+    qualifying_days_sensitivity: int
+    qualifying_day_min_net_usd: float
+    settlement_lag_sessions: int
+    payout_downtime_sessions_default: int
+    payout_downtime_sessions_sensitivity: int
+    inactivity_calendar_days: int
+    inactivity_min_pnl_usd: float
+    post_payout5_close_slot: bool
+    live_terminal_value_usd: float
+    sibling_closure_on_payout5_default: bool
+    sync_law3_max_pause_sessions: int
+    post_payout5_reentry_cooldown_sensitivity_sessions: int
+
+
+@dataclass(frozen=True)
+class FirmSpec:
+    schema_version: str
+    effective_date: str
+    firm: str
+    product: str
+    option: str
+    provisional_fee: bool
+    provisional_post_payout5_reentry: bool
+    eval: EvalSpec
+    funded: FundedSpec
+
+
+_FIRMS = Path(__file__).resolve().parents[2] / "configs" / "firms"
+_FILES = {"lucid": "lucidpro_50k_dll_off.json", "boxcar": "boxcarprime_50k.json"}
+
+
+def load_firm_spec(firm: str | Path) -> FirmSpec:
+    """Load a V1 firm by short name, JSON filename or path."""
+    path = Path(_FILES.get(str(firm), firm))
+    if path.name not in _FILES.values():
+        raise ValueError("Unknown V1 firm")
+    if path.parent == Path("."):
+        path = _FIRMS / path
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["eval"] = EvalSpec(**data["eval"])
+    funded = data["funded"]
+    funded["max_request_caps_usd"] = tuple(funded["max_request_caps_usd"])
+    data["funded"] = FundedSpec(**funded)
+    spec = FirmSpec(**data)
+    if (spec.option != "DLL_OFF" or _FILES.get(spec.firm) != path.name
+            or spec.funded.max_payouts != 5 or len(spec.funded.max_request_caps_usd) != 5):
+        raise ValueError("Expected a five-payout DLL_OFF contract")
+    return spec
+
+
+_LUCID = load_firm_spec("lucid")
+_BOXCAR = load_firm_spec("boxcar")
+_EV, _FU = _LUCID.eval, _LUCID.funded
+if (replace(_EV, fee_usd=_BOXCAR.eval.fee_usd,
+            fee_promo_sensitivity_usd=_BOXCAR.eval.fee_promo_sensitivity_usd) != _BOXCAR.eval
+        or _FU != _BOXCAR.funded or _EV.trailing_dd_usd != _FU.trailing_dd_usd
+        or _EV.floor_lock_usd != _FU.floor_lock_usd
+        or _EV.inactivity_min_pnl_usd != _FU.inactivity_min_pnl_usd):
+    raise ValueError("V1 requires shared funded, drawdown and inactivity rules")
+
+# Numba constants for the common contract. Fees and all firm state are separate.
+_DD, _LOCK = _FU.trailing_dd_usd, _FU.floor_lock_usd
+_AIM, _PASS, _MAX_N = _EV.bot_target_usd, _EV.pass_profit_usd, _EV.max_micros
+_BUFFER, _CAPS, _SPLIT = _FU.buffer_usd, _FU.max_request_caps_usd, _FU.trader_split
+_CONSISTENCY, _CYCLE_MIN = _FU.consistency_max_best_day_frac, _FU.min_cycle_profit_usd
+_REQUEST_MIN, _QUAL_MIN = _FU.min_request_usd, _FU.qualifying_day_min_net_usd
+_ACTIVE_MIN = _FU.inactivity_min_pnl_usd
+_REENTRY = _FU.post_payout5_reentry_cooldown_sensitivity_sessions
+_RESERVES = np.array([2000., 2000., 2000., 2000., 0.])
+_RESERVES.flags.writeable = False
+
+
+class FleetPolicy(NamedTuple):
+    """Numba-compatible controls. Opening wallet -1 selects the fleet default."""
+
+    n_slots: int = 1
+    reserves_5: np.ndarray = _RESERVES
+    min_request: float = _REQUEST_MIN
+    qualifying_days_req: int = _FU.qualifying_days_default
+    payout_downtime_sessions: int = _FU.payout_downtime_sessions_default
+    post_p5_close_firm: bool = _FU.post_payout5_close_slot
+    sibling_closure_on_p5: bool = _FU.sibling_closure_on_payout5_default
+    sync_law3_max_pause: int = _FU.sync_law3_max_pause_sessions
+    f_min1_cap_frac: float = _V9.min1_cap_frac
+    stuck_room_mode: int = 0
+    stuck_room_fixed: float = _V9.stuck_room
+    stuck_room_mult: float = 5.0
+    real_rt_fee: float = _EV.verified_rt_fee_usd
+    internal_cost_per_micro: float = 2.0
+    lucid_eval_fee: float = _EV.fee_usd
+    boxcar_eval_fee: float = _BOXCAR.eval.fee_usd
+    opening_wallet: float = -1.0
+    vps_monthly_usd: float = 50.0
+    tax_rate: float = 0.39
+    tax_deduct_fees: bool = True
+    settlement_lag: int = _FU.settlement_lag_sessions
+    canary_gate: bool = True
+    stagger: int = 3
+    rebuy_cooldown: int = 3
+    freeze_after_fails: int = 2
+    freeze_sessions: int = 5
+    stop_after_fails: int = 3
+    inactivity_sessions: int = 21
+    start_funded: bool = False
+
+
+PATH_COLUMNS = ("stop_pts", "exit_bar", "raw_pts_per_micro", "exit_reason",
+                "entry_fill_px", "exit_fill_px")
+
+
+@njit
+def _check_slip(ticks):
+    if ticks.shape != (4,) or not np.all(np.isfinite(ticks)) or np.any(ticks < 0):
+        raise ValueError("Expected four nonnegative slippage values")
+
+
+@njit
+def _check_inputs(O, H, L, C, end, A, eo, E, entry, timed, stop, shifts):
+    nd = len(A)
+    if (O.shape != H.shape or O.shape != L.shape or O.shape != C.shape
+            or O.shape[0] != nd or len(end) != nd or np.any(end >= O.shape[1])
+            or len(eo) != nd + 1 or eo[0] != 0 or eo[-1] != len(E)
+            or np.any(eo[1:] < eo[:-1]) or E.shape[1] < 6):
+        raise ValueError("Inconsistent bars, session ends or event offsets")
+    _check_slip(entry)
+    _check_slip(timed)
+    _check_slip(stop)
+    if shifts.shape != (nd, 4) or not np.all(np.isfinite(shifts)) or np.any(shifts < 0):
+        raise ValueError("Expected causal nonnegative entry shifts by day and type")
+
+
+@njit
+def _entry(O, end, d, event, slip, shift):
+    m, typ, side = int(event[1]), int(event[2]), int(event[3])
+    if not ((typ == 2 and 945 <= m + 1 < 1050) or (typ == 3 and 1110 <= m + 1 < 1275)):
+        return -1, 0.0
+    if m < end and isfinite(O[d, m]):
+        for bar in range(m + 1, end + 1):
+            if isfinite(O[d, bar]):
+                return bar, O[d, bar] + side * (shift[d, typ] + slip[typ] * TICK)
+    return -1, 0.0
+
+
+@njit
+def _walk(O, H, L, C, end, d, bar, typ, side, entry, st, tg, timed, stop, touch):
+    """Bracket distances in ticks, anchored to the actual fill on both books."""
+    stp, tgp = entry - side * st * TICK, entry + side * tg * TICK
+    cutoff = 1095 if typ == 2 else 1290
+    flatten = False
+    for m in range(bar, end + 1):
+        o = O[d, m]
+        if not isfinite(o):
+            continue
+        if flatten:
+            return m, o - side * timed[typ] * TICK, 3
+        px, why = _bracket_exit(side, stp, tgp, o, H[d, m], L[d, m], C[d, m],
+                                m == end, touch)
+        if why:
+            slip = stop[typ] if why == 1 else (timed[typ] if why == 3 else 0.0)
+            return m, px - side * slip * TICK, why
+        flatten = m >= cutoff
+    raise ValueError("Open position at a missing session endpoint")
+
+
+@njit
+def precompute_funded_paths(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_by_type,
+                            slip_exit_ticks_by_type, slip_stop_ticks_by_type,
+                            half_edge_shift_pts, limit_on_touch=False):
+    """One row per candidate. Zero stop marks no fill. Points include slip, exclude fees."""
+    _check_inputs(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_by_type,
+                  slip_exit_ticks_by_type, slip_stop_ticks_by_type, half_edge_shift_pts)
+    paths = np.zeros((len(E), len(PATH_COLUMNS)))
+    for d in range(len(A)):
+        if not A[d] > 0:
+            continue
+        end = int(session_end[d])
+        for k in range(eo[d], eo[d + 1]):
+            bar, px = _entry(O, end, d, E[k], slip_entry_ticks_by_type, half_edge_shift_pts)
+            if bar < 0:
+                continue
+            typ, side = int(E[k, 2]), int(E[k, 3])
+            ns, nt = _native_ticks(typ, side, E[k, 4], E[k, 5])
+            wide = A[d] * (0.30 if typ == 2 else 0.20)
+            st = int(min(floor(wide / TICK + 1e-9), ns))
+            if st < 1:
+                continue
+            tg = min(2 * st, int(nt)) if nt > 0 else 2 * st
+            xb, xp, why = _walk(O, H, L, C, end, d, bar, typ, side, px, st, tg,
+                                slip_exit_ticks_by_type, slip_stop_ticks_by_type, limit_on_touch)
+            paths[k, 0], paths[k, 1], paths[k, 2] = st * TICK, xb, side * (xp - px)
+            paths[k, 3], paths[k, 4], paths[k, 5] = why, px, xp
+    return paths
+
+
+class EvalOutcomes(NamedTuple):
+    """Fresh-day (cash, floor, status) cache and inputs for state-dependent replays."""
+
+    first: np.ndarray
+    O: np.ndarray
+    H: np.ndarray
+    L: np.ndarray
+    C: np.ndarray
+    end: np.ndarray
+    fills: np.ndarray
+    timed: np.ndarray
+    stop: np.ndarray
+    touch: bool
+    real_fee: float
+    internal: float
+
+
+@njit
+def eval_step_day(d, cash, floor_rel, A, eo, E, ev):
+    """Advance one v48 evaluation. Status is +1 pass, -1 fail/replace, 0 open."""
+    if cash - floor_rel < _V48.abandon_below:
+        return cash, floor_rel, -1
+    model = cash
+    busy = -1
+    for k in range(eo[d], eo[d + 1]):
+        bar, px = int(ev.fills[k, 0]), ev.fills[k, 1]
+        if bar < 0 or E[k, 1] < busy:
+            continue
+        typ, side = int(E[k, 2]), int(E[k, 3])
+        ns, nt = _native_ticks(typ, side, E[k, 4], E[k, 5])
+        wide = A[d] * (0.30 if typ == 2 else 0.20)
+        n, st, tg = _eval_size(wide, ns, nt, min(model, cash), floor_rel, _AIM,
+                               _MAX_N, ev.internal, max(ev.internal, ev.real_fee))
+        if n == 0:
+            continue
+        busy, xp, _ = _walk(ev.O, ev.H, ev.L, ev.C, int(ev.end[d]), d, bar, typ,
+                            side, px, st, tg, ev.timed, ev.stop, ev.touch)
+        gross = side * (xp - px) * POINT
+        model += n * (gross - ev.internal)
+        cash += n * (gross - ev.real_fee)
+        if cash >= _PASS - 1e-6:
+            return cash, floor_rel, 1
+        if cash <= floor_rel:
+            return cash, floor_rel, -1
+    return cash, _ratchet(floor_rel, cash, _DD, _LOCK), 0
+
+
+@njit
+def precompute_eval_outcomes(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_by_type,
+                             slip_exit_ticks_by_type, slip_stop_ticks_by_type,
+                             half_edge_shift_pts, limit_on_touch=False, real_rt_fee=1.0,
+                             internal_cost_per_micro=2.0):
+    """Cache every launch day without assuming its historical successor is sampled."""
+    _check_inputs(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_by_type,
+                  slip_exit_ticks_by_type, slip_stop_ticks_by_type, half_edge_shift_pts)
+    ev = EvalOutcomes(np.empty((len(A), 3)), O, H, L, C, session_end,
+                      np.empty((len(E), 2)), slip_exit_ticks_by_type.copy(), slip_stop_ticks_by_type.copy(),
+                      limit_on_touch, real_rt_fee, internal_cost_per_micro)
+    for d in range(len(A)):
+        for k in range(eo[d], eo[d + 1]):
+            ev.fills[k, 0], ev.fills[k, 1] = _entry(
+                O, int(session_end[d]), d, E[k], slip_entry_ticks_by_type, half_edge_shift_pts)
+        ev.first[d, 0], ev.first[d, 1], ev.first[d, 2] = eval_step_day(
+            d, 0.0, -_DD, A, eo, E, ev)
+    return ev
+
+
+class _Account(NamedTuple):
+    cash: float
+    floor: float
+    cycle_start: float
+    best: float
+    paid: int
+    qualifying: int
+
+
+_NEW = _Account(0., -_DD, 0., 0., 0, 0)
+
+
+@njit
+def _retirement_room(yard, policy):
+    if policy.stuck_room_mode == 0:
+        return policy.stuck_room_fixed
+    risk = min(100.0, 0.30 * yard) * POINT if yard > 0 else 0.0
+    return min(_DD - 0.01, policy.stuck_room_mult * risk)
+
+
+@njit
+def _funded_day(d, eo, E, P, state, policy):
+    """Reconcile at the open, size from both books, then settle on firm cash."""
+    cash = model = state.cash
+    modeled_day = net = 0.
+    busy = -1
+    risk_frac = _V9.risk2 if state.floor >= _LOCK else _V9.risk1
+    cost = policy.internal_cost_per_micro
+    room_cost = max(cost, policy.real_rt_fee)
+    vorb_block = vbreak_block = vorb_taken = False
+    for k in range(eo[d], eo[d + 1]):
+        st = P[k, 0]
+        if st <= 0 or E[k, 1] < busy:
+            continue
+        if modeled_day >= _V9.day_cap:
+            break
+        room = min(cash, model) - state.floor
+        # The precomputed stop is already capped and tick-aligned. Reuse the
+        # exact Ledger 1 size and verified-room checks with that distance.
+        n, _, _ = _funded_size(st, np.inf, 0., room, risk_frac, policy.f_min1_cap_frac,
+                               _V9.margin, _MAX_N, cost, room_cost)
+        if n == 0:
+            if st * POINT > policy.f_min1_cap_frac * room:
+                vorb_block |= E[k, 2] == 2
+                vbreak_block |= E[k, 2] == 3
+            continue
+        vorb_taken |= E[k, 2] == 2
+        busy = int(P[k, 1])
+        gross = P[k, 2] * POINT
+        modeled = n * (gross - cost)
+        confirmed = n * (gross - policy.real_rt_fee)
+        model += modeled
+        cash += confirmed
+        modeled_day += modeled
+        net += confirmed
+        if cash <= state.floor:
+            break
+
+    floor_rel = _ratchet(state.floor, cash, _DD, _LOCK)
+    best = max(state.best, net)
+    start, paid = state.cycle_start, state.paid
+    qualifying = state.qualifying + int(net >= _QUAL_MIN)
+    cycle = cash - start
+    amount = 0.
+    if (paid < len(_CAPS) and qualifying >= policy.qualifying_days_req
+            and cycle >= _CYCLE_MIN and best <= _CONSISTENCY * cycle + 1e-9):
+        cap = _CAPS[paid]
+        minimum = cap if policy.min_request == -1. else max(_REQUEST_MIN, policy.min_request)
+        available = min(cap, cash - _BUFFER - policy.reserves_5[paid])
+        if available >= minimum and cash - available > floor_rel:
+            amount = available
+            cash -= amount
+            paid += 1
+            start, best, qualifying = cash, 0., 0
+    result = _Account(cash, floor_rel, start, best, paid, qualifying)
+    return result, net, amount, vorb_block, vbreak_block, vorb_taken
+
+
+@njit(cache=True)
+def _diagnose_lives(sequences, eo, E, P, policy):
+    rows = np.zeros((len(sequences), 8))
+    downtime = policy.payout_downtime_sessions
+    for i in range(len(sequences)):
+        state = _NEW
+        idle = 0
+        ready = 0
+        row = rows[i]
+        for j in range(len(sequences[i])):
+            d = sequences[i, j]
+            if state.cash - state.floor < _V9.stuck_room:
+                row[4] = 1
+                break
+            idle += 1
+            if j >= ready:
+                state, net, amount, vb, bb, took = _funded_day(d, eo, E, P, state, policy)
+                if took and row[0]:
+                    row[3] = 1
+                if vb:
+                    row[0] = 1
+                    row[2] += 1
+                    if bb:
+                        row[1] = 1
+                if net >= _ACTIVE_MIN:
+                    idle = 0
+                if amount > 0:
+                    row[7] += _SPLIT * amount
+                    ready = j + 1 + downtime
+                if state.paid == len(_CAPS):
+                    row[6] = 1
+                    break
+                if state.cash <= state.floor:
+                    break
+            if idle >= policy.inactivity_sessions:
+                row[5] = 1
+                break
+    return rows
+
+
+def diagnose_v9_stuck_accounts(A, eo, E, P, starts, horizon=252, real_rt_fee=1.0,
+                               inactivity_sessions=21):
+    """Run individual v9 lives, retaining the original $2,000 even at P5.
+
+    Supply historical starts or a matrix of sampled sessions. Percentages
+    use 0..100. A block requires an actual eligible candidate, both blocks
+    must occur in the same session, and recovery means a later VORB trade.
+    Recovery is conditional on ever being blocked. Kept means approved split
+    dollars for ever-blocked vs never-blocked lives. Empty groups report NaN.
+    """
+    seq = np.asarray(starts, dtype=np.int64)
+    if seq.ndim == 1:
+        seq = seq[:, None] + np.arange(horizon)
+    if seq.ndim != 2 or not seq.size or seq.min() < 0 or seq.max() >= len(A):
+        raise ValueError("Expected complete funded lives")
+    policy = FleetPolicy(reserves_5=np.full(5, _V9.reserve), real_rt_fee=real_rt_fee,
+                         inactivity_sessions=inactivity_sessions, start_funded=True,
+                         tax_rate=0.0, vps_monthly_usd=0.0)
+    _validate(A, eo, E, P, None, policy)
+    r = _diagnose_lives(seq, eo, E, P, policy)
+    blocked = r[:, 0] > 0
+    means = r.mean(axis=0)
+    kept = tuple(float(r[m, 7].mean()) if m.any() else np.nan for m in (blocked, ~blocked))
+    return dict(pct_any_vorb_blocked=100 * means[0], pct_any_both_blocked=100 * means[1],
+                mean_sessions_vorb_blocked=means[2],
+                pct_recovered_after_vorb_block=100 * means[3] / means[0] if means[0] else np.nan,
+                pct_retired_below_stuck_room=100 * means[4], pct_inactivity_closed=100 * means[5],
+                pct_completed_5_payouts=100 * means[6], mean_kept_stuck_vs_nonstuck=kept)
+
+
+class FleetResult(NamedTuple):
+    net_after_tax_cash: float
+    total_net_payouts_settled: float
+    pending_receivables_at_end: float
+    total_eval_fees: float
+    total_vps_fees: float
+    tax_escrow: float
+    ending_wallet: float
+    min_wallet: float
+    owner_withdrawals: float
+    peak_20s_rebuy_draw: float
+    ruined: float
+    zero_payouts: float
+    unused_payout_tickets: float
+    retained_account_equity: float
+    eval_passes: float
+    eval_fails: float
+    payout_count: float
+    failed_attempts: float
+    sync_pause_sessions: float
+    sibling_closures: float
+    stuck_retirements: float
+    inactivity_closures: float
+    funded_sessions: float
+
+
+FLEET_COLUMNS = FleetResult._fields
+_EMPTY, _EVAL, _FUNDED = 0, 1, 2
+
+
+@njit
+def _validate(A, eo, E, P, ev, p):
+    if (p.n_slots not in (1, 5, 10) or len(p.reserves_5) != len(_CAPS)
+            or p.stuck_room_mode not in (0, 1) or not 0 <= p.f_min1_cap_frac <= 1
+            or (p.min_request != -1. and not _REQUEST_MIN <= p.min_request <= max(_CAPS))
+            or p.settlement_lag < 0 or p.inactivity_sessions <= 0
+            or p.stagger < 0 or p.rebuy_cooldown < 0 or p.payout_downtime_sessions < 0
+            or p.stuck_room_fixed < 0 or p.stuck_room_mult < 0 or p.qualifying_days_req < 0
+            or p.lucid_eval_fee < 0 or p.boxcar_eval_fee < 0 or p.vps_monthly_usd < 0
+            or p.sync_law3_max_pause < 0 or p.freeze_sessions < 0
+            or not 0 < p.freeze_after_fails <= p.stop_after_fails
+            or (p.opening_wallet < 0 and p.opening_wallet != -1.)
+            or not 0 <= p.tax_rate <= 1 or p.real_rt_fee < 0 or p.internal_cost_per_micro < 0):
+        raise ValueError("Invalid fleet policy")
+    for reserve in p.reserves_5:
+        if not isfinite(reserve) or reserve < 0:
+            raise ValueError("Invalid payout reserve")
+    if (len(eo) != len(A) + 1 or eo[0] != 0 or eo[-1] != len(E) or len(E) != len(P)
+            or P.shape[1] < 3 or E.shape[1] < 3 or np.any(eo[1:] < eo[:-1])):
+        raise ValueError("Misaligned funded paths")
+    if not p.start_funded:
+        if ev is None:
+            raise ValueError("Evaluation outcomes required for clean starts")
+        if (len(ev.first) != len(A) or len(ev.fills) != len(E)
+                or ev.real_fee != p.real_rt_fee or ev.internal != p.internal_cost_per_micro):
+            raise ValueError("Evaluation outcomes must match the grid and fee scenario")
+
+
+@njit
+def _settle(receipt, wallet, settled, fees, escrow, rate, deduct):
+    settled += receipt
+    # Escrow is non-reinvestable. Later fees can offset future tax, never
+    # release prior withholding or tax the same cumulative profit twice.
+    due = rate * max(0., settled - fees) if deduct else escrow + rate * receipt
+    extra = max(0., due - escrow)
+    return wallet + receipt - extra, settled, escrow + extra
+
+
+@njit(cache=True)
+def _run_fleet(session_seq, A, eo, E, P, ev, p):
+    horizon, n = len(session_seq), p.n_slots
+    opening = p.opening_wallet if p.opening_wallet >= 0 else (2000. if n == 1 else 5000.)
+    wallet = low = opening
+    tax = p.tax_rate
+    downtime = p.payout_downtime_sessions
+    fees_by_firm = (float(p.lucid_eval_fee), float(p.boxcar_eval_fee))
+    bank = np.zeros(horizon)
+    rebuys = np.zeros(20)
+    settled = pending = fees = vps = escrow = rolling = peak = 0.
+    passes = fails = payouts = attempts = pauses = closures = retired = inactive = traded = 0
+    canary_buys = 0
+    insolvent = False
+
+    states = [_NEW for _ in range(n)]
+    phase = np.full(n, _FUNDED if p.start_funded else _EMPTY)
+    launched = np.full(n, -1)
+    ready = np.arange(n) * p.stagger
+    idle = np.zeros(n, np.int64)
+    paused = np.zeros(n, np.int64)
+    locked = p.canary_gate and not p.start_funded
+    if p.start_funded:
+        ready[:] = 0
+
+    firm_ready = np.zeros(2, np.int64)
+    streak = np.zeros(2, np.int64)
+    unpaid = np.zeros(2, np.bool_)
+    p5 = np.zeros(2, np.bool_)
+    resolved = np.zeros((2, horizon), np.int8)
+    for j in range(horizon):
+        d = session_seq[j]
+        # Morning bank receipts are spendable before purchases. A zero-lag
+        # receipt is instead posted at the close, after that day's trading.
+        if bank[j] > 0:
+            wallet, settled, escrow = _settle(bank[j], wallet, settled, fees, escrow,
+                                               tax, p.tax_deduct_fees)
+        if locked and settled > 0:
+            locked = False
+            for s in range(1, n):
+                ready[s] = max(ready[s], j + (s - 1) * p.stagger)
+        if (j + 1) % 21 == 0 and p.vps_monthly_usd > 0:
+            wallet -= p.vps_monthly_usd
+            vps += p.vps_monthly_usd
+            if wallet < -1e-9:
+                insolvent = True
+
+        rolling -= rebuys[j % 20]
+        rebuys[j % 20] = 0.
+        unpaid[:] = False
+        p5[:] = False
+        # Retire below-threshold funded accounts before constructing the sibling snapshot
+        # so a terminal sibling cannot force a P4 leader into a Law #3 pause.
+        ret_room = _retirement_room(A[d], p)
+        for s in range(n):
+            f = s // 5
+            if phase[s] == _FUNDED and states[s].cash - states[s].floor < ret_room:
+                retired += 1
+                phase[s], ready[s] = _EMPTY, j + 1 + p.rebuy_cooldown
+                continue
+            if phase[s] == _FUNDED and states[s].paid == 0:
+                unpaid[f] = True
+            if (phase[s] != _EMPTY or p.start_funded or insolvent
+                    or (locked and (s > 0 or canary_buys >= 4))
+                    or j < ready[s] or j < firm_ready[f]):
+                continue
+            fee = fees_by_firm[f]
+            if wallet + 1e-9 < fee:
+                continue
+            wallet -= fee
+            fees += fee
+            if locked:
+                canary_buys += 1
+            if launched[s] >= 0:
+                rebuys[j % 20] += fee
+            launched[s], phase[s], states[s] = j, _EVAL, _NEW
+            idle[s] = paused[s] = 0
+        rolling += rebuys[j % 20]
+        peak, low = max(peak, rolling), min(low, wallet)
+
+        # Every slot sees the same open-of-session sibling snapshot and d.
+        # Defer all cross-slot consequences until all trades have settled.
+        approvals = 0.
+        first_resolved = j + 1
+        for s in range(n):
+            if phase[s] == _EMPTY:
+                continue
+            f, state = s // 5, states[s]
+            if phase[s] == _EVAL and ev is not None:
+                if state.cash == 0. and state.floor == -_DD:
+                    cash, floor_rel, status = ev.first[d, 0], ev.first[d, 1], int(ev.first[d, 2])
+                else:
+                    cash, floor_rel, status = eval_step_day(d, state.cash, state.floor, A, eo, E, ev)
+                idle[s] = 0 if cash - state.cash >= _ACTIVE_MIN else idle[s] + 1
+                if not status and idle[s] >= p.inactivity_sessions:
+                    inactive += 1
+                    status = -1
+                if not status:
+                    states[s] = _Account(cash, floor_rel, 0., 0., 0, 0)
+                    continue
+                # Members with the same firm and launch date have identical
+                # evaluations on this tape. Record the outcome once per group.
+                resolved[f, launched[s]] = status
+                first_resolved = min(first_resolved, launched[s])
+                if status > 0:
+                    passes += 1
+                    phase[s], states[s], idle[s] = _FUNDED, _NEW, 0
+                else:
+                    fails += 1
+                    phase[s], ready[s] = _EMPTY, j + 1 + p.rebuy_cooldown
+                continue
+
+            idle[s] += 1
+            if j >= ready[s]:
+                if state.paid == 4 and unpaid[f] and paused[s] < p.sync_law3_max_pause:
+                    paused[s] += 1
+                    pauses += 1
+                else:
+                    traded += 1
+                    state, net, amount, _, _, _ = _funded_day(d, eo, E, P, state, p)
+                    states[s] = state
+                    if net >= _ACTIVE_MIN:
+                        idle[s] = 0
+                    if amount > 0:
+                        approvals += _SPLIT * amount
+                        payouts += 1
+                        ready[s] = j + 1 + downtime
+                        if state.paid == len(_CAPS):
+                            p5[f] = True
+                            phase[s] = _EMPTY
+                            continue
+                    if state.cash <= state.floor:
+                        phase[s], ready[s] = _EMPTY, j + 1 + p.rebuy_cooldown
+                        continue
+            if idle[s] >= p.inactivity_sessions:
+                inactive += 1
+                phase[s], ready[s] = _EMPTY, j + 1 + p.rebuy_cooldown
+
+        for f in range(2):
+            for start in range(first_resolved, j + 1):
+                outcome = resolved[f, start]
+                if outcome == 0:
+                    continue
+                resolved[f, start] = 0
+                if outcome > 0:
+                    streak[f] = 0
+                else:
+                    attempts += 1
+                    streak[f] += 1
+                    if streak[f] >= p.stop_after_fails:
+                        firm_ready[f] = horizon
+                    elif streak[f] == p.freeze_after_fails:
+                        firm_ready[f] = max(firm_ready[f], j + 1 + p.freeze_sessions)
+            if p5[f]:
+                until = horizon if p.post_p5_close_firm else j + 1 + _REENTRY
+                firm_ready[f] = max(firm_ready[f], until)
+                if p.sibling_closure_on_p5:
+                    for s in range(f * 5, min(n, f * 5 + 5)):
+                        if phase[s] != _EMPTY:
+                            closures += 1
+                            phase[s] = _EMPTY
+        if approvals > 0:
+            due = j + p.settlement_lag
+            if due == j:
+                wallet, settled, escrow = _settle(approvals, wallet, settled, fees, escrow,
+                                                   tax, p.tax_deduct_fees)
+            elif due < horizon:
+                bank[due] += approvals
+            else:
+                pending += approvals
+
+    # Only live funded slots retain tickets and equity. Neither enters cash.
+    tickets = 0
+    equity = 0.
+    for s in range(n):
+        if phase[s] == _FUNDED:
+            tickets += len(_CAPS) - states[s].paid
+            equity += states[s].cash
+    cheapest = fees_by_firm[0] if locked or n < 10 else min(fees_by_firm)
+    ruined = insolvent or (not p.start_funded and not np.any(phase) and pending == 0.
+                           and wallet + 1e-9 < cheapest)
+    withdrawals = 0.  # All spendable receipts stay in the owner wallet.
+    return FleetResult(wallet - opening + withdrawals, settled, pending, fees, vps, escrow,
+                       wallet, low, withdrawals, peak, 1. if ruined else 0., 1. if payouts == 0 else 0.,
+                       float(tickets), equity, float(passes), float(fails), float(payouts),
+                       float(attempts), float(pauses), float(closures), float(retired),
+                       float(inactive), float(traded))
+
+
+@njit
+def simulate_fleet_path(session_seq, A, eo, E, P, evals, policy):
+    """Run one shared timeline. Pass evals=None for a single funded life per slot.
+
+    Counts refer to approvals. Pending dollars are split-adjusted and untaxed.
+    Cooldowns skip full subsequent sessions. Peak draw counts replacement fees
+    only. Retained equity is signed funded cash relative to the original balance.
+    """
+    _validate(A, eo, E, P, evals, policy)
+    if np.any(session_seq < 0) or np.any(session_seq >= len(A)):
+        raise ValueError("Session index outside the precomputed grid")
+    return _run_fleet(session_seq, A, eo, E, P, evals, policy)
+
+
+@njit(parallel=True)
+def simulate_fleet_batch(session_seqs, A, eo, E, P, evals, policy):
+    """B independent fleets in FLEET_COLUMNS order. Set NUMBA_NUM_THREADS=4."""
+    _validate(A, eo, E, P, evals, policy)
+    if np.any(session_seqs < 0) or np.any(session_seqs >= len(A)):
+        raise ValueError("Session index outside the precomputed grid")
+    out = np.empty((len(session_seqs), len(FLEET_COLUMNS)))
+    for b in prange(len(session_seqs)):
+        row = _run_fleet(session_seqs[b], A, eo, E, P, evals, policy)
+        for col in range(len(FLEET_COLUMNS)):
+            out[b, col] = row[col]
+    return out

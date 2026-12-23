@@ -1,0 +1,437 @@
+{
+  "gate_a": {
+    "v3_cs_vs_ref": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 53942,
+      "nt8_rows": 3853,
+      "driver_rows": 3853,
+      "is_funded": false,
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "distinct_accounts": 2368,
+      "final_x_after": "-618.00"
+    },
+    "v3_py_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 53942,
+      "nt8_rows": 3853,
+      "driver_rows": 3853,
+      "is_funded": false,
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "distinct_accounts": 2368,
+      "final_x_after": "-618.00"
+    },
+    "v3_summary": {
+      "trades": 3853,
+      "passes": 958,
+      "accounts": 2368
+    },
+    "v5_cs_trades_vs_ref": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 38076,
+      "nt8_rows": 3173,
+      "driver_rows": 3173,
+      "is_funded": true,
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "floor"
+      ],
+      "distinct_accounts": 1,
+      "final_x_after": "876437.00"
+    },
+    "v5_cs_payouts_vs_ref": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 180,
+      "nt8_rows": 45,
+      "driver_rows": 45,
+      "compared_fields": [
+        "date",
+        "account",
+        "amount",
+        "balance_after"
+      ],
+      "nt8_markers_count": 0,
+      "driver_markers_count": 4,
+      "markers_match": false,
+      "total_payout_usd": "110612.00"
+    },
+    "v5_py_trades_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 44422,
+      "nt8_rows": 3173,
+      "driver_rows": 3173,
+      "is_funded": false,
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "distinct_accounts": 1,
+      "final_x_after": "876437.00"
+    },
+    "v5_py_payouts_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 180,
+      "nt8_rows": 45,
+      "driver_rows": 45,
+      "compared_fields": [
+        "date",
+        "account",
+        "amount",
+        "balance_after"
+      ],
+      "nt8_markers_count": 4,
+      "driver_markers_count": 0,
+      "markers_match": false,
+      "total_payout_usd": "110612.00"
+    },
+    "v5_summary": {
+      "trades": 3173,
+      "payouts": 45,
+      "payout_sum": 110612.0,
+      "accounts": 1
+    },
+    "negative_incomplete_settlement": {
+      "passed": true,
+      "funded_complete": false,
+      "csharp_expect_fail_exit": 0,
+      "python_raised_incomplete": true
+    },
+    "v48_nt_backadj_py_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 49588,
+      "nt8_rows": 3542,
+      "driver_rows": 3542,
+      "is_funded": false,
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "distinct_accounts": 1543,
+      "final_x_after": "762.00"
+    },
+    "v48_nt_backadj_summary": {
+      "trades": 3542,
+      "passes": 711,
+      "accounts": 1543
+    },
+    "v9_nt_backadj_py_trades_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 43540,
+      "nt8_rows": 3110,
+      "driver_rows": 3110,
+      "is_funded": false,
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "distinct_accounts": 1,
+      "final_x_after": "954491.50"
+    },
+    "v9_nt_backadj_py_payouts_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 176,
+      "nt8_rows": 44,
+      "driver_rows": 44,
+      "compared_fields": [
+        "date",
+        "account",
+        "amount",
+        "balance_after"
+      ],
+      "nt8_markers_count": 4,
+      "driver_markers_count": 0,
+      "markers_match": false,
+      "total_payout_usd": "108156.00"
+    },
+    "v9_nt_backadj_summary": {
+      "trades": 3110,
+      "payouts": 44,
+      "payout_sum": 108156.0,
+      "accounts": 1
+    },
+    "v48_unadj_dev_py_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 46760,
+      "nt8_rows": 3340,
+      "driver_rows": 3340,
+      "is_funded": false,
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "distinct_accounts": 1492,
+      "final_x_after": "-963.00"
+    },
+    "v48_unadj_dev_summary": {
+      "trades": 3340,
+      "passes": 674,
+      "accounts": 1492
+    },
+    "v9_unadj_dev_py_trades_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 42798,
+      "nt8_rows": 3057,
+      "driver_rows": 3057,
+      "is_funded": false,
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "distinct_accounts": 1,
+      "final_x_after": "635002.00"
+    },
+    "v9_unadj_dev_py_payouts_vs_cs": {
+      "status": "PASS",
+      "passed": true,
+      "diffs_count": 0,
+      "first_mismatch": null,
+      "fields_compared_count": 156,
+      "nt8_rows": 39,
+      "driver_rows": 39,
+      "compared_fields": [
+        "date",
+        "account",
+        "amount",
+        "balance_after"
+      ],
+      "nt8_markers_count": 0,
+      "driver_markers_count": 0,
+      "markers_match": true,
+      "total_payout_usd": "92714.00"
+    },
+    "v9_unadj_dev_summary": {
+      "trades": 3057,
+      "payouts": 39,
+      "payout_sum": 92714.0,
+      "accounts": 1
+    }
+  },
+  "gate_c": {
+    "window": "2019-11-25..2026-07-31",
+    "common_sessions": 1714,
+    "nt_only_sessions": [
+      "2020-02-28",
+      "2020-06-30"
+    ],
+    "unadj_only_sessions": [
+      "2019-12-12",
+      "2020-09-10",
+      "2020-09-11",
+      "2020-10-19",
+      "2020-10-20",
+      "2020-10-21",
+      "2020-10-22",
+      "2020-10-23",
+      "2025-08-29",
+      "2025-11-28",
+      "2026-01-23",
+      "2026-06-11"
+    ],
+    "vorb": {
+      "nt_days": 1478,
+      "unadj_days": 1485,
+      "both_days": 1477,
+      "exact_minute_side_match": 1380
+    },
+    "vbreak2": {
+      "nt_days": 1184,
+      "unadj_days": 1191,
+      "both_days": 1182,
+      "exact_minute_side_match": 1173
+    },
+    "jan_may_2026_spd031": {
+      "mnqh6": {
+        "sessions": 50,
+        "median_offset_pts": 809.75,
+        "aligned_disagree_gt_1tick": 10
+      },
+      "mnqm6": {
+        "sessions": 51,
+        "median_offset_pts": 595.5,
+        "aligned_disagree_gt_1tick": 13
+      },
+      "total_aligned_disagreements_gt_1tick": 23,
+      "vorb_diff_count": 3,
+      "vorb_diffs_sample": [
+        {
+          "date": "2026-01-15",
+          "nt_backadj": [
+            [
+              1005,
+              -1
+            ]
+          ],
+          "unadj_dev": [
+            [
+              1007,
+              1
+            ]
+          ]
+        },
+        {
+          "date": "2026-02-02",
+          "nt_backadj": [
+            [
+              960,
+              1
+            ]
+          ],
+          "unadj_dev": [
+            [
+              975,
+              1
+            ]
+          ]
+        },
+        {
+          "date": "2026-04-02",
+          "nt_backadj": [
+            [
+              960,
+              1
+            ]
+          ],
+          "unadj_dev": [
+            [
+              962,
+              -1
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "status": "PASS"
+}

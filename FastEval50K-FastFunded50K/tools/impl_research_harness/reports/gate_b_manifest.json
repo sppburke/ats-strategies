@@ -1,0 +1,542 @@
+{
+  "artifacts": {
+    "bardump_mnq_1226_csv": {
+      "path": ".build/gate_b/bardump_v48v9_mnq_1226.csv",
+      "present": true,
+      "sha256": "05f5c93367e39de4904435febd3c19c7414ac1a302732f1f134121b6d53ae905",
+      "size_bytes": 183204323
+    },
+    "linux_driver_v48_trades_csv": {
+      "path": ".build/gate_b/driver_v48_bardump.csv",
+      "present": true,
+      "sha256": "ea81bb3575339ef30c4f23f0fe3904aa5b058aeb983ed271364e8c976f6d0bbe",
+      "size_bytes": 367152
+    },
+    "linux_driver_v9_payouts_csv": {
+      "path": ".build/gate_b/driver_v9_bardump_payouts.csv",
+      "present": true,
+      "sha256": "980d075548f3c141d5232f99d430477ede2b50633229032c55eb51a27645bced",
+      "size_bytes": 1826
+    },
+    "linux_driver_v9_trades_csv": {
+      "path": ".build/gate_b/driver_v9_bardump.csv",
+      "present": true,
+      "sha256": "5fc30e42d5a77f90d28dd855b094b125a6c7c5cd1714c54ebd7b46126a5650fd",
+      "size_bytes": 312004
+    },
+    "nt8_v48_meta_json": {
+      "path": ".build/gate_b/fe_v48_meta.json",
+      "present": true,
+      "sha256": "044c9dbdf1d37e9e2c501fb33e0a788191244f8c6a25bbc01f54f992582893f1",
+      "size_bytes": 6482
+    },
+    "nt8_v48_trades_csv": {
+      "path": ".build/gate_b/fe_v48_chain.csv",
+      "present": true,
+      "sha256": "d2e94b78139c791e2c5eb84fb5bcf60f6cd202adb602a59e0de01c54b53cb25c",
+      "size_bytes": 370695
+    },
+    "nt8_v9_meta_json": {
+      "path": ".build/gate_b/ff_v9_meta.json",
+      "present": true,
+      "sha256": "50a05ffb830103def7914bdb631cef7ebbf2ebc457c29768fb81a05e7876327c",
+      "size_bytes": 6270
+    },
+    "nt8_v9_payouts_csv": {
+      "path": ".build/gate_b/ff_v9_payouts.csv",
+      "present": true,
+      "sha256": "0de0e11ee22fd2cc13e5c0a944fd6a88a60f3d02d9115682371a98b034a4c5f0",
+      "size_bytes": 1875
+    },
+    "nt8_v9_trades_csv": {
+      "path": ".build/gate_b/ff_v9_chain.csv",
+      "present": true,
+      "sha256": "91d470b4427adc2e74b333568fa8d7d5be31a376e94c1b293014284b28a4ded0",
+      "size_bytes": 315115
+    },
+    "vendor_v48_cs": {
+      "path": "vendor/FastEval50K_v48.cs",
+      "present": true,
+      "sha256": "ded1f9519b9795c679b5c1f9176dcd513b31622b69ec0a0c01319e051942bd89",
+      "size_bytes": 419710
+    },
+    "vendor_v9_cs": {
+      "path": "vendor/FastFunded50K_v9.cs",
+      "present": true,
+      "sha256": "73b31987e23ed6ad9ca891d40e271a368dd4f0b0fcd5bfa98a81b097bc3d29de",
+      "size_bytes": 424610
+    }
+  },
+  "checks": {
+    "a7_box_provenance": {
+      "a7_dll_sha256_unchanged": "654bc367d7fe05378c885ba240aa8f4dff69fa4cb988057247f824caa3ffea81",
+      "a7_installed_fasteval_sha256": "ded1f9519b9795c679b5c1f9176dcd513b31622b69ec0a0c01319e051942bd89",
+      "a7_installed_fastfunded_sha256": "73b31987e23ed6ad9ca891d40e271a368dd4f0b0fcd5bfa98a81b097bc3d29de",
+      "dll_mutated_during_gate_b": false,
+      "nt8_final_bar_last_minute": 1379,
+      "nt8_final_bar_truncated_parity": true,
+      "passed": true,
+      "reused_export": true,
+      "status": "PASS",
+      "v48_export_run_id": "gateb_20261222_192251_fasteval_mnq1226",
+      "v9_export_run_id": "gateb_20261222_192251_fastfunded_mnq1226"
+    },
+    "v48_bar_linkage": {
+      "bardump_rows": 2670436,
+      "checked_trades": 3542,
+      "first_bar_time": "2019-05-05 17:04:00",
+      "first_mismatch": null,
+      "last_bar_time": "2026-12-08 15:59:00",
+      "matched_timestamps": 6955,
+      "mismatch_count": 0,
+      "passed": true,
+      "status": "PASS",
+      "unique_trade_timestamps": 6955
+    },
+    "v48_meta": {
+      "calculate_check": "absent_in_nt8_grid_verify_in_output_build_line",
+      "checks": [
+        {
+          "detail": "MNQ 12-26",
+          "name": "expected_instrument_valid",
+          "passed": true
+        },
+        {
+          "detail": "2019-05-05..2026-12-08",
+          "name": "expected_date_range_valid",
+          "passed": true
+        },
+        {
+          "detail": "status='ok'",
+          "name": "status_ok_no_error",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "strategy_class",
+          "passed": true
+        },
+        {
+          "detail": "keys=52",
+          "name": "settings_actual_recorded",
+          "passed": true
+        },
+        {
+          "detail": "expected=MNQ 12-26, applied=MNQ 12-26",
+          "name": "instrument_exact",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "date_range_exact",
+          "passed": true
+        },
+        {
+          "detail": "applied='Minute', grid='Minute'",
+          "name": "bar_type_minute",
+          "passed": true
+        },
+        {
+          "detail": "applied='1', grid='1'",
+          "name": "bar_value_1",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "market_data_type_last",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "backtest_type_backtest",
+          "passed": true
+        },
+        {
+          "detail": "applied='<Use instrument settings>', grid='<Use instrument settings>'",
+          "name": "trading_hours",
+          "passed": true
+        },
+        {
+          "detail": "applied=False, grid=False",
+          "name": "tick_replay_off",
+          "passed": true
+        },
+        {
+          "detail": "applied='Standard', grid='Standard'",
+          "name": "fill_resolution_standard",
+          "passed": true
+        },
+        {
+          "detail": "applied='0', grid='0'",
+          "name": "slippage_zero",
+          "passed": true
+        },
+        {
+          "detail": "applied=False, grid=False",
+          "name": "fill_limit_on_touch_false",
+          "passed": true
+        },
+        {
+          "detail": "absent_in_nt8_grid_verify_in_output_build_line",
+          "name": "calculate_on_bar_close",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "runner_no_param_drift",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "output_capture_clean",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.BacktestChain",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.Funded",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.EnableNight",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.ProfitTarget",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.AbandonBelowRoom",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.MaxMicros",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.CostPerMicro",
+          "passed": true
+        },
+        {
+          "detail": "forbidden_count=0",
+          "name": "ntlog_errors_zero",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "from": "2019-05-05",
+      "instrument": "MNQ 12-26",
+      "meta_status": "ok",
+      "ntlog_forbidden_count": 0,
+      "passed": true,
+      "status": "PASS",
+      "strategy": "FastEval50K",
+      "to": "2026-12-08"
+    },
+    "v48_output": {
+      "build_calculate": "OnBarClose",
+      "build_line_count": 1,
+      "build_line_found": true,
+      "build_mvid_present": true,
+      "build_prefix": "FastEval50K v48",
+      "checks": [
+        {
+          "detail": "hits=0",
+          "name": "zero_forbidden_lines",
+          "passed": true
+        },
+        {
+          "detail": "strategy_build_lines=1",
+          "name": "build_line_exact",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "forbidden_hits_count": 0,
+      "forbidden_hits_sample": [],
+      "funded_complete_date": null,
+      "funded_complete_verified": null,
+      "historical_data_exceptions": null,
+      "passed": true,
+      "status": "PASS",
+      "total_lines": 694
+    },
+    "v48_trade_parity": {
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "diffs_count": 0,
+      "distinct_accounts": 1543,
+      "driver_rows": 3542,
+      "fields_compared_count": 49588,
+      "final_x_after": "762.00",
+      "first_mismatch": null,
+      "is_funded": false,
+      "nt8_rows": 3542,
+      "passed": true,
+      "status": "PASS"
+    },
+    "v9_bar_linkage": {
+      "bardump_rows": 2670436,
+      "checked_trades": 3110,
+      "first_bar_time": "2019-05-05 17:04:00",
+      "first_mismatch": null,
+      "last_bar_time": "2026-12-08 15:59:00",
+      "matched_timestamps": 6181,
+      "mismatch_count": 0,
+      "passed": true,
+      "status": "PASS",
+      "unique_trade_timestamps": 6181
+    },
+    "v9_meta": {
+      "calculate_check": "absent_in_nt8_grid_verify_in_output_build_line",
+      "checks": [
+        {
+          "detail": "MNQ 12-26",
+          "name": "expected_instrument_valid",
+          "passed": true
+        },
+        {
+          "detail": "2019-05-05..2026-12-08",
+          "name": "expected_date_range_valid",
+          "passed": true
+        },
+        {
+          "detail": "status='ok'",
+          "name": "status_ok_no_error",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "strategy_class",
+          "passed": true
+        },
+        {
+          "detail": "keys=49",
+          "name": "settings_actual_recorded",
+          "passed": true
+        },
+        {
+          "detail": "expected=MNQ 12-26, applied=MNQ 12-26",
+          "name": "instrument_exact",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "date_range_exact",
+          "passed": true
+        },
+        {
+          "detail": "applied='Minute', grid='Minute'",
+          "name": "bar_type_minute",
+          "passed": true
+        },
+        {
+          "detail": "applied='1', grid='1'",
+          "name": "bar_value_1",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "market_data_type_last",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "backtest_type_backtest",
+          "passed": true
+        },
+        {
+          "detail": "applied='<Use instrument settings>', grid='<Use instrument settings>'",
+          "name": "trading_hours",
+          "passed": true
+        },
+        {
+          "detail": "applied=False, grid=False",
+          "name": "tick_replay_off",
+          "passed": true
+        },
+        {
+          "detail": "applied='Standard', grid='Standard'",
+          "name": "fill_resolution_standard",
+          "passed": true
+        },
+        {
+          "detail": "applied='0', grid='0'",
+          "name": "slippage_zero",
+          "passed": true
+        },
+        {
+          "detail": "applied=False, grid=False",
+          "name": "fill_limit_on_touch_false",
+          "passed": true
+        },
+        {
+          "detail": "absent_in_nt8_grid_verify_in_output_build_line",
+          "name": "calculate_on_bar_close",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "runner_no_param_drift",
+          "passed": true
+        },
+        {
+          "detail": "",
+          "name": "output_capture_clean",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.BacktestChain",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.FundedEndDate",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.FundedDataExceptions",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.MaxMicros",
+          "passed": true
+        },
+        {
+          "detail": "grid_match=True, applied_match=True",
+          "name": "param.CostPerMicro",
+          "passed": true
+        },
+        {
+          "detail": "forbidden_count=0",
+          "name": "ntlog_errors_zero",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "from": "2019-05-05",
+      "instrument": "MNQ 12-26",
+      "meta_status": "ok",
+      "ntlog_forbidden_count": 0,
+      "passed": true,
+      "status": "PASS",
+      "strategy": "FastFunded50K",
+      "to": "2026-12-08"
+    },
+    "v9_output": {
+      "build_calculate": "OnBarClose",
+      "build_line_count": 1,
+      "build_line_found": true,
+      "build_mvid_present": true,
+      "build_prefix": "FastFunded50K v9",
+      "checks": [
+        {
+          "detail": "hits=0",
+          "name": "zero_forbidden_lines",
+          "passed": true
+        },
+        {
+          "detail": "strategy_build_lines=1",
+          "name": "build_line_exact",
+          "passed": true
+        },
+        {
+          "detail": "requested=2026-12-08",
+          "name": "funded_complete_date_valid",
+          "passed": true
+        },
+        {
+          "detail": "range_lines=1",
+          "name": "funded_range_line_parity",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "forbidden_hits_count": 0,
+      "forbidden_hits_sample": [],
+      "funded_complete_date": "2026-12-08",
+      "funded_complete_verified": false,
+      "historical_data_exceptions": true,
+      "passed": true,
+      "status": "PASS",
+      "total_lines": 696
+    },
+    "v9_payout_parity": {
+      "compared_fields": [
+        "date",
+        "account",
+        "amount",
+        "balance_after"
+      ],
+      "diffs_count": 0,
+      "driver_markers_count": 4,
+      "driver_rows": 44,
+      "fields_compared_count": 176,
+      "first_mismatch": null,
+      "markers_match": true,
+      "nt8_markers_count": 4,
+      "nt8_rows": 44,
+      "passed": true,
+      "status": "PASS",
+      "total_payout_usd": "108156.00"
+    },
+    "v9_trade_parity": {
+      "compared_fields": [
+        "entry_time",
+        "exit_time",
+        "side",
+        "n",
+        "entry",
+        "exit",
+        "type",
+        "account",
+        "x_after",
+        "why",
+        "stop_ticks",
+        "target_ticks",
+        "floor",
+        "yardstick"
+      ],
+      "diffs_count": 0,
+      "distinct_accounts": 1,
+      "driver_rows": 3110,
+      "fields_compared_count": 43540,
+      "final_x_after": "954491.50",
+      "first_mismatch": null,
+      "is_funded": true,
+      "nt8_rows": 3110,
+      "passed": true,
+      "status": "PASS"
+    }
+  },
+  "gate": "B",
+  "generated_utc": "2026-12-23T01:52:44Z",
+  "schema_version": "1.0",
+  "status": "PASS"
+}
