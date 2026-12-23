@@ -1,0 +1,428 @@
+{
+  "study_id": "phase1_slot09_europe_open_drift-s0007",
+  "mechanism_key": "mnq_european_cash_open_confirmed_repricing_continuation",
+  "mode": "composite",
+  "study_s": 7,
+  "alpha_s": 0.0017857142857142859,
+  "B": 1000,
+  "delta_min": 1500.0,
+  "max_ruin_prob": 0.1,
+  "max_outlay": 4500.0,
+  "verdict": "KEEP",
+  "lead": "k050_s100",
+  "verdicts": {
+    "k050_s050": {
+      "verdict": "KEEP",
+      "reasons": [
+        "[vs_inc] era_2020_2023: P(ruin) rises",
+        "[vs_inc] era_2020_2023: worst-5% outlay rises",
+        "[vs_inc] era_2020_2023: fails the half_edge stress",
+        "[vs_inc] era_2020_2023: fails the all_in_3.30 stress",
+        "[vs_inc] era_2020_2023: fails the track2_2tick stress",
+        "[vs_inc] era_2020_2023: fails the track2_4tick stress",
+        "[vs_inc] era_2020_2023: fails the list_223 stress",
+        "[vs_inc] era_2024_2026: P(ruin) rises",
+        "[vs_inc] era_2024_2026: worst-5% outlay rises",
+        "[vs_inc] era_2024_2026: fails the half_edge stress",
+        "[vs_inc] era_2024_2026: fails the all_in_3.30 stress",
+        "[vs_inc] era_2024_2026: fails the track2_2tick stress",
+        "[vs_inc] era_2024_2026: fails the track2_4tick stress",
+        "[vs_inc] era_2024_2026: fails the list_223 stress",
+        "[vs_zero] era_2020_2023: fails the half_edge stress",
+        "[vs_zero] era_2020_2023: fails the track2_4tick stress",
+        "[vs_zero] era_2024_2026: fails the half_edge stress"
+      ]
+    },
+    "k050_s100": {
+      "verdict": "KEEP",
+      "reasons": [
+        "[vs_inc] era_2020_2023: P(ruin) rises",
+        "[vs_inc] era_2020_2023: worst-5% outlay rises",
+        "[vs_inc] era_2020_2023: fails the half_edge stress",
+        "[vs_inc] era_2020_2023: fails the all_in_3.30 stress",
+        "[vs_inc] era_2020_2023: fails the track2_2tick stress",
+        "[vs_inc] era_2020_2023: fails the track2_4tick stress",
+        "[vs_inc] era_2020_2023: fails the list_223 stress",
+        "[vs_inc] era_2024_2026: P(ruin) rises",
+        "[vs_inc] era_2024_2026: worst-5% outlay rises",
+        "[vs_inc] era_2024_2026: fails the half_edge stress",
+        "[vs_inc] era_2024_2026: fails the all_in_3.30 stress",
+        "[vs_inc] era_2024_2026: fails the track2_2tick stress",
+        "[vs_inc] era_2024_2026: fails the track2_4tick stress",
+        "[vs_inc] era_2024_2026: fails the list_223 stress",
+        "[vs_zero] era_2020_2023: fails the track2_4tick stress",
+        "[vs_zero] era_2024_2026: fails the half_edge stress"
+      ]
+    },
+    "k100_s050": {
+      "verdict": "KEEP",
+      "reasons": [
+        "[vs_inc] era_2020_2023 L=21: 90% CI ends below delta_min",
+        "[vs_inc] era_2020_2023 L=63: 90% CI ends below delta_min",
+        "[vs_inc] era_2024_2026 L=63: 90% CI ends below delta_min",
+        "[vs_inc] era_2020_2023: worst-5% outlay rises",
+        "[vs_inc] era_2020_2023: fails the half_edge stress",
+        "[vs_inc] era_2020_2023: fails the all_in_3.30 stress",
+        "[vs_inc] era_2020_2023: fails the track2_2tick stress",
+        "[vs_inc] era_2020_2023: fails the track2_4tick stress",
+        "[vs_inc] era_2020_2023: fails the list_223 stress",
+        "[vs_inc] era_2024_2026: worst-5% outlay rises",
+        "[vs_inc] era_2024_2026: fails the half_edge stress",
+        "[vs_inc] era_2024_2026: fails the all_in_3.30 stress",
+        "[vs_inc] era_2024_2026: fails the track2_2tick stress",
+        "[vs_inc] era_2024_2026: fails the track2_4tick stress",
+        "[vs_inc] era_2024_2026: fails the list_223 stress",
+        "[vs_zero] era_2020_2023: fails the half_edge stress",
+        "[vs_zero] era_2020_2023: fails the track2_4tick stress",
+        "[vs_zero] era_2024_2026: fails the half_edge stress"
+      ]
+    },
+    "k100_s100": {
+      "verdict": "KEEP",
+      "reasons": [
+        "[vs_inc] era_2020_2023: worst-5% outlay rises",
+        "[vs_inc] era_2020_2023: fails the half_edge stress",
+        "[vs_inc] era_2020_2023: fails the all_in_3.30 stress",
+        "[vs_inc] era_2020_2023: fails the track2_2tick stress",
+        "[vs_inc] era_2020_2023: fails the track2_4tick stress",
+        "[vs_inc] era_2020_2023: fails the list_223 stress",
+        "[vs_inc] era_2024_2026: P(ruin) rises",
+        "[vs_inc] era_2024_2026: worst-5% outlay rises",
+        "[vs_inc] era_2024_2026: fails the half_edge stress",
+        "[vs_inc] era_2024_2026: fails the all_in_3.30 stress",
+        "[vs_inc] era_2024_2026: fails the track2_2tick stress",
+        "[vs_inc] era_2024_2026: fails the track2_4tick stress",
+        "[vs_inc] era_2024_2026: fails the list_223 stress",
+        "[vs_zero] era_2020_2023: fails the half_edge stress",
+        "[vs_zero] era_2020_2023: fails the track2_4tick stress",
+        "[vs_zero] era_2024_2026: fails the half_edge stress"
+      ]
+    }
+  },
+  "primary_base": [
+    {
+      "arm": "k050_s050",
+      "era": "era_2020_2023",
+      "L": 21,
+      "mean": 1242.431183,
+      "delta_vs_inc": -653.976946,
+      "adj_lower_vs_inc": -3458.924421,
+      "p_adj_vs_inc": 0.858142,
+      "delta_vs_zero": 1242.431183,
+      "p_adj_vs_zero": 0.336663,
+      "p_ruin": 0.00025,
+      "worst5_outlay": 1925.466473
+    },
+    {
+      "arm": "k050_s100",
+      "era": "era_2020_2023",
+      "L": 21,
+      "mean": 1395.784456,
+      "delta_vs_inc": -500.623673,
+      "adj_lower_vs_inc": -3042.729278,
+      "p_adj_vs_inc": 0.858142,
+      "delta_vs_zero": 1395.784456,
+      "p_adj_vs_zero": 0.336663,
+      "p_ruin": 0.00025,
+      "worst5_outlay": 1903.250755
+    },
+    {
+      "arm": "k100_s050",
+      "era": "era_2020_2023",
+      "L": 21,
+      "mean": 1069.923718,
+      "delta_vs_inc": -826.48441,
+      "adj_lower_vs_inc": -3362.782311,
+      "p_adj_vs_inc": 0.858142,
+      "delta_vs_zero": 1069.923718,
+      "p_adj_vs_zero": 0.336663,
+      "p_ruin": 0.0,
+      "worst5_outlay": 1823.514735
+    },
+    {
+      "arm": "k100_s100",
+      "era": "era_2020_2023",
+      "L": 21,
+      "mean": 1418.772718,
+      "delta_vs_inc": -477.635411,
+      "adj_lower_vs_inc": -3005.122447,
+      "p_adj_vs_inc": 0.858142,
+      "delta_vs_zero": 1418.772718,
+      "p_adj_vs_zero": 0.336663,
+      "p_ruin": 0.0,
+      "worst5_outlay": 1918.196198
+    },
+    {
+      "arm": "k050_s050",
+      "era": "era_2020_2023",
+      "L": 63,
+      "mean": 1227.449787,
+      "delta_vs_inc": -913.853606,
+      "adj_lower_vs_inc": -3775.929652,
+      "p_adj_vs_inc": 0.861139,
+      "delta_vs_zero": 1227.449787,
+      "p_adj_vs_zero": 0.341658,
+      "p_ruin": 0.0,
+      "worst5_outlay": 2033.03334
+    },
+    {
+      "arm": "k050_s100",
+      "era": "era_2020_2023",
+      "L": 63,
+      "mean": 1460.002271,
+      "delta_vs_inc": -681.301121,
+      "adj_lower_vs_inc": -3374.123742,
+      "p_adj_vs_inc": 0.861139,
+      "delta_vs_zero": 1460.002271,
+      "p_adj_vs_zero": 0.341658,
+      "p_ruin": 0.0,
+      "worst5_outlay": 1873.664413
+    },
+    {
+      "arm": "k100_s050",
+      "era": "era_2020_2023",
+      "L": 63,
+      "mean": 977.117918,
+      "delta_vs_inc": -1164.185475,
+      "adj_lower_vs_inc": -3875.064163,
+      "p_adj_vs_inc": 0.861139,
+      "delta_vs_zero": 977.117918,
+      "p_adj_vs_zero": 0.341658,
+      "p_ruin": 0.0,
+      "worst5_outlay": 1740.708515
+    },
+    {
+      "arm": "k100_s100",
+      "era": "era_2020_2023",
+      "L": 63,
+      "mean": 1514.613823,
+      "delta_vs_inc": -626.68957,
+      "adj_lower_vs_inc": -3354.89511,
+      "p_adj_vs_inc": 0.861139,
+      "delta_vs_zero": 1514.613823,
+      "p_adj_vs_zero": 0.341658,
+      "p_ruin": 0.0,
+      "worst5_outlay": 1856.411443
+    },
+    {
+      "arm": "k050_s050",
+      "era": "era_2024_2026",
+      "L": 21,
+      "mean": 1751.417974,
+      "delta_vs_inc": -299.127412,
+      "adj_lower_vs_inc": -4224.358636,
+      "p_adj_vs_inc": 0.802198,
+      "delta_vs_zero": 1751.417974,
+      "p_adj_vs_zero": 0.367632,
+      "p_ruin": 0.000333,
+      "worst5_outlay": 2107.19167
+    },
+    {
+      "arm": "k050_s100",
+      "era": "era_2024_2026",
+      "L": 21,
+      "mean": 1538.781098,
+      "delta_vs_inc": -511.764288,
+      "adj_lower_vs_inc": -3900.818243,
+      "p_adj_vs_inc": 0.802198,
+      "delta_vs_zero": 1538.781098,
+      "p_adj_vs_zero": 0.367632,
+      "p_ruin": 0.000333,
+      "worst5_outlay": 2022.941377
+    },
+    {
+      "arm": "k100_s050",
+      "era": "era_2024_2026",
+      "L": 21,
+      "mean": 1464.786419,
+      "delta_vs_inc": -585.758966,
+      "adj_lower_vs_inc": -4113.009839,
+      "p_adj_vs_inc": 0.802198,
+      "delta_vs_zero": 1464.786419,
+      "p_adj_vs_zero": 0.367632,
+      "p_ruin": 0.0,
+      "worst5_outlay": 2131.418863
+    },
+    {
+      "arm": "k100_s100",
+      "era": "era_2024_2026",
+      "L": 21,
+      "mean": 1460.605528,
+      "delta_vs_inc": -589.939858,
+      "adj_lower_vs_inc": -3789.556582,
+      "p_adj_vs_inc": 0.802198,
+      "delta_vs_zero": 1460.605528,
+      "p_adj_vs_zero": 0.367632,
+      "p_ruin": 0.000333,
+      "worst5_outlay": 1870.775513
+    },
+    {
+      "arm": "k050_s050",
+      "era": "era_2024_2026",
+      "L": 63,
+      "mean": 1089.920389,
+      "delta_vs_inc": -858.546195,
+      "adj_lower_vs_inc": -4647.529484,
+      "p_adj_vs_inc": 0.86014,
+      "delta_vs_zero": 1089.920389,
+      "p_adj_vs_zero": 0.384615,
+      "p_ruin": 0.0,
+      "worst5_outlay": 2301.136847
+    },
+    {
+      "arm": "k050_s100",
+      "era": "era_2024_2026",
+      "L": 63,
+      "mean": 1339.14292,
+      "delta_vs_inc": -609.323664,
+      "adj_lower_vs_inc": -3726.135341,
+      "p_adj_vs_inc": 0.86014,
+      "delta_vs_zero": 1339.14292,
+      "p_adj_vs_zero": 0.384615,
+      "p_ruin": 0.0,
+      "worst5_outlay": 1962.297997
+    },
+    {
+      "arm": "k100_s050",
+      "era": "era_2024_2026",
+      "L": 63,
+      "mean": 789.568911,
+      "delta_vs_inc": -1158.897674,
+      "adj_lower_vs_inc": -4425.683514,
+      "p_adj_vs_inc": 0.86014,
+      "delta_vs_zero": 789.568911,
+      "p_adj_vs_zero": 0.384615,
+      "p_ruin": 0.0,
+      "worst5_outlay": 1828.503923
+    },
+    {
+      "arm": "k100_s100",
+      "era": "era_2024_2026",
+      "L": 63,
+      "mean": 1130.057793,
+      "delta_vs_inc": -818.408791,
+      "adj_lower_vs_inc": -3747.944075,
+      "p_adj_vs_inc": 0.86014,
+      "delta_vs_zero": 1130.057793,
+      "p_adj_vs_zero": 0.384615,
+      "p_ruin": 0.0,
+      "worst5_outlay": 1857.192127
+    }
+  ],
+  "composite_overlap": {
+    "k050_s050": {
+      "incumbent_trade_days": 1693,
+      "generic_trade_days": 629,
+      "overlap_days": 610,
+      "overlap_frac_of_generic": 0.9697933227344993,
+      "jaccard_overlap": 0.35630841121495327
+    },
+    "k050_s100": {
+      "incumbent_trade_days": 1693,
+      "generic_trade_days": 629,
+      "overlap_days": 610,
+      "overlap_frac_of_generic": 0.9697933227344993,
+      "jaccard_overlap": 0.35630841121495327
+    },
+    "k100_s050": {
+      "incumbent_trade_days": 1693,
+      "generic_trade_days": 446,
+      "overlap_days": 434,
+      "overlap_frac_of_generic": 0.9730941704035875,
+      "jaccard_overlap": 0.2545454545454545
+    },
+    "k100_s100": {
+      "incumbent_trade_days": 1693,
+      "generic_trade_days": 446,
+      "overlap_days": 434,
+      "overlap_frac_of_generic": 0.9730941704035875,
+      "jaccard_overlap": 0.2545454545454545
+    }
+  },
+  "preflight": {
+    "primary/k050_s050": {
+      "events": 629,
+      "long_share": 0.563,
+      "median_stop_ticks": 161.0,
+      "by_era": {
+        "era_2020_2023": 319,
+        "era_2024_2026": 228
+      },
+      "missing_exit_bar_days": []
+    },
+    "primary/k050_s100": {
+      "events": 629,
+      "long_share": 0.563,
+      "median_stop_ticks": 322.0,
+      "by_era": {
+        "era_2020_2023": 319,
+        "era_2024_2026": 228
+      },
+      "missing_exit_bar_days": []
+    },
+    "primary/k100_s050": {
+      "events": 446,
+      "long_share": 0.522,
+      "median_stop_ticks": 159.5,
+      "by_era": {
+        "era_2020_2023": 220,
+        "era_2024_2026": 167
+      },
+      "missing_exit_bar_days": []
+    },
+    "primary/k100_s100": {
+      "events": 446,
+      "long_share": 0.522,
+      "median_stop_ticks": 319.5,
+      "by_era": {
+        "era_2020_2023": 220,
+        "era_2024_2026": 167
+      },
+      "missing_exit_bar_days": []
+    },
+    "secondary/k050_s050": {
+      "events": 627,
+      "long_share": 0.561,
+      "median_stop_ticks": 161.0,
+      "by_era": {
+        "era_2020_2023": 318,
+        "era_2024_2026": 226
+      },
+      "missing_exit_bar_days": []
+    },
+    "secondary/k050_s100": {
+      "events": 627,
+      "long_share": 0.561,
+      "median_stop_ticks": 322.0,
+      "by_era": {
+        "era_2020_2023": 318,
+        "era_2024_2026": 226
+      },
+      "missing_exit_bar_days": []
+    },
+    "secondary/k100_s050": {
+      "events": 446,
+      "long_share": 0.522,
+      "median_stop_ticks": 159.5,
+      "by_era": {
+        "era_2020_2023": 219,
+        "era_2024_2026": 168
+      },
+      "missing_exit_bar_days": []
+    },
+    "secondary/k100_s100": {
+      "events": 446,
+      "long_share": 0.522,
+      "median_stop_ticks": 319.5,
+      "by_era": {
+        "era_2020_2023": 219,
+        "era_2024_2026": 168
+      },
+      "missing_exit_bar_days": []
+    }
+  },
+  "n_trials": 113235,
+  "ledger_head": "3654ddf22f39e1f12cc6f51727a402d3f67e581a9b7f73ff64ba9ebca75462ef",
+  "report": "reports/decision.md",
+  "seconds": 68.0
+}
