@@ -1,0 +1,246 @@
+{
+  "era_2020_2023": {
+    "incumbent_v9": {
+      "eval_pass_rate": 0.46,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.16,
+      "funded_reached_payout": 0.8,
+      "median_sessions_to_payout": 110.5,
+      "payouts_per_funded_account": 2.972,
+      "sleeves": {
+        "VORB": {
+          "n": 818,
+          "mean_pts": 8.5565,
+          "mean_R": 0.1385
+        },
+        "VBreak2": {
+          "n": 2981,
+          "mean_pts": 5.516,
+          "mean_R": 0.1355
+        }
+      }
+    },
+    "q67_k20": {
+      "eval_pass_rate": 0.352,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.859,
+      "funded_reached_payout": 0.107,
+      "median_sessions_to_payout": 107.0,
+      "payouts_per_funded_account": 0.16,
+      "sleeves": {
+        "NIGHT_LONG": {
+          "n": 403,
+          "mean_pts": 0.2457,
+          "mean_R": 0.0186
+        },
+        "CALM_DAY_LONG": {
+          "n": 629,
+          "mean_pts": 0.9229,
+          "mean_R": 0.0351
+        },
+        "TURBULENT_OPEN_SHORT": {
+          "n": 271,
+          "mean_pts": -4.691,
+          "mean_R": -0.0781
+        }
+      }
+    },
+    "q67_k30": {
+      "eval_pass_rate": 0.347,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.83,
+      "funded_reached_payout": 0.1,
+      "median_sessions_to_payout": 137.0,
+      "payouts_per_funded_account": 0.164,
+      "sleeves": {
+        "NIGHT_LONG": {
+          "n": 403,
+          "mean_pts": 3.6619,
+          "mean_R": 0.0591
+        },
+        "CALM_DAY_LONG": {
+          "n": 629,
+          "mean_pts": 0.4571,
+          "mean_R": 0.0271
+        },
+        "TURBULENT_OPEN_SHORT": {
+          "n": 271,
+          "mean_pts": -3.9742,
+          "mean_R": -0.0543
+        }
+      }
+    },
+    "q80_k20": {
+      "eval_pass_rate": 0.36,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.882,
+      "funded_reached_payout": 0.087,
+      "median_sessions_to_payout": 97.0,
+      "payouts_per_funded_account": 0.127,
+      "sleeves": {
+        "NIGHT_LONG": {
+          "n": 403,
+          "mean_pts": 0.2457,
+          "mean_R": 0.0186
+        },
+        "CALM_DAY_LONG": {
+          "n": 755,
+          "mean_pts": 0.9891,
+          "mean_R": 0.033
+        },
+        "TURBULENT_OPEN_SHORT": {
+          "n": 145,
+          "mean_pts": -9.75,
+          "mean_R": -0.1562
+        }
+      }
+    },
+    "q80_k30": {
+      "eval_pass_rate": 0.37,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.846,
+      "funded_reached_payout": 0.101,
+      "median_sessions_to_payout": 140.0,
+      "payouts_per_funded_account": 0.152,
+      "sleeves": {
+        "NIGHT_LONG": {
+          "n": 403,
+          "mean_pts": 3.6619,
+          "mean_R": 0.0591
+        },
+        "CALM_DAY_LONG": {
+          "n": 755,
+          "mean_pts": 0.9619,
+          "mean_R": 0.0289
+        },
+        "TURBULENT_OPEN_SHORT": {
+          "n": 145,
+          "mean_pts": -8.2517,
+          "mean_R": -0.0998
+        }
+      }
+    }
+  },
+  "era_2024_2026": {
+    "incumbent_v9": {
+      "eval_pass_rate": 0.487,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.199,
+      "funded_reached_payout": 0.772,
+      "median_sessions_to_payout": 95.0,
+      "payouts_per_funded_account": 3.079,
+      "sleeves": {
+        "VORB": {
+          "n": 578,
+          "mean_pts": 10.9624,
+          "mean_R": 0.1453
+        },
+        "VBreak2": {
+          "n": 2074,
+          "mean_pts": 3.0782,
+          "mean_R": 0.0672
+        }
+      }
+    },
+    "q67_k20": {
+      "eval_pass_rate": 0.417,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.829,
+      "funded_reached_payout": 0.146,
+      "median_sessions_to_payout": 93.5,
+      "payouts_per_funded_account": 0.204,
+      "sleeves": {
+        "NIGHT_LONG": {
+          "n": 301,
+          "mean_pts": 1.7832,
+          "mean_R": 0.0404
+        },
+        "CALM_DAY_LONG": {
+          "n": 382,
+          "mean_pts": 3.6204,
+          "mean_R": 0.0637
+        },
+        "TURBULENT_OPEN_SHORT": {
+          "n": 259,
+          "mean_pts": -1.0724,
+          "mean_R": -0.0005
+        }
+      }
+    },
+    "q67_k30": {
+      "eval_pass_rate": 0.442,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.747,
+      "funded_reached_payout": 0.241,
+      "median_sessions_to_payout": 96.0,
+      "payouts_per_funded_account": 0.476,
+      "sleeves": {
+        "NIGHT_LONG": {
+          "n": 301,
+          "mean_pts": 2.8829,
+          "mean_R": 0.0349
+        },
+        "CALM_DAY_LONG": {
+          "n": 382,
+          "mean_pts": 7.0092,
+          "mean_R": 0.1053
+        },
+        "TURBULENT_OPEN_SHORT": {
+          "n": 259,
+          "mean_pts": 0.4488,
+          "mean_R": 0.0094
+        }
+      }
+    },
+    "q80_k20": {
+      "eval_pass_rate": 0.396,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.857,
+      "funded_reached_payout": 0.12,
+      "median_sessions_to_payout": 98.5,
+      "payouts_per_funded_account": 0.169,
+      "sleeves": {
+        "NIGHT_LONG": {
+          "n": 301,
+          "mean_pts": 1.7832,
+          "mean_R": 0.0404
+        },
+        "CALM_DAY_LONG": {
+          "n": 460,
+          "mean_pts": 4.356,
+          "mean_R": 0.0795
+        },
+        "TURBULENT_OPEN_SHORT": {
+          "n": 181,
+          "mean_pts": -6.0097,
+          "mean_R": -0.0695
+        }
+      }
+    },
+    "q80_k30": {
+      "eval_pass_rate": 0.404,
+      "median_sessions_to_pass": 1.0,
+      "funded_blown_before_payout": 0.818,
+      "funded_reached_payout": 0.167,
+      "median_sessions_to_payout": 79.0,
+      "payouts_per_funded_account": 0.313,
+      "sleeves": {
+        "NIGHT_LONG": {
+          "n": 301,
+          "mean_pts": 2.8829,
+          "mean_R": 0.0349
+        },
+        "CALM_DAY_LONG": {
+          "n": 460,
+          "mean_pts": 5.8891,
+          "mean_R": 0.0894
+        },
+        "TURBULENT_OPEN_SHORT": {
+          "n": 181,
+          "mean_pts": -5.192,
+          "mean_R": -0.0466
+        }
+      }
+    }
+  }
+}
