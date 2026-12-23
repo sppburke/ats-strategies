@@ -483,6 +483,8 @@ Then commit the ledger and the report together, with `ledger_head` in the commit
    | `slippage_1x`, `slippage_2x` | One and two times the profile's slippage |
    | `target_first` | A bar that touches both counts as a win |
 
+   For MNQ prop-firm lifecycle studies, diagnostic Jan–May 2026 pre-holdout tick-archive per-leg slippage scenarios are reported alongside `base` without modifying preregistered stress gates (`stats.STRESSES` / `lucid_bridge.MANDATORY_STRESSES`) or live Gate D calibration: `studies.py` Q1/Q2 policy studies run `measured_1` and `measured_6`, Q3 adds the VORB-entry 95% CI sensitivity rungs (`measured_1_vorb_low`, `measured_1_vorb_high`), and `lucid_bridge.py` runs `measured_1` only (applying VBreak2 as a documented intraday proxy for non-VORB generic sleeves).
+
 3. Draws one-year paths with a circular block bootstrap, in blocks of 21 and 63 sessions. The paths have the shape `(B, K, horizon)`: `B` redraws of the era, `K` years in each. The baseline and every arm run on the same paths, so the comparison is paired.
 4. Applies the Romano-Wolf stepdown max-t test across all the arms, so trying more arms raises the bar.
 5. Checks each arm's neighbours in the grid with `adjacent_grid_check`. A lone peak fails.

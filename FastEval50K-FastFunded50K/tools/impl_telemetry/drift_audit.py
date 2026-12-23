@@ -51,7 +51,30 @@ FUNDED = {10: (0.10, 0.10, 300.0), 11: (0.075, 0.10, 300.0), 21: (0.075, 0.10, 0
 FUNDED_SINGLE, FUNDED_MARGIN, FLOOR_LOCK = 0.20, 100.0, 100.0
 
 TABLE_ROWS = 100
-LIMITS = ((2.0, "GREEN"), (5.0, "AMBER"), (10.0, "WARN"), (15.0, "PAUSE"))
+MIN_REGIME_FILLS = 3
+MIN_PAUSE_STOP_FILLS = 30
+PAUSE_LIMIT = 10.0
+STOP_LIMIT = 15.0
+# Jan-May 2026 pre-holdout Databento tick-archive 95th and 99th percentiles by measured fill count.
+VORB_ENTRY_BANDS = (
+    (3, 27.0, 49.0),
+    (5, 25.0, 36.0),
+    (10, 20.0, 26.0),
+    (20, 16.0, 20.0),
+    (30, 14.0, 17.0),
+)
+OVERALL_RT_BANDS = (
+    (3, 21.0, 47.0),
+    (5, 16.0, 31.0),
+    (10, 13.0, 19.0),
+    (20, 10.0, 13.0),
+    (30, 9.0, 11.0),
+)
+ARCHIVE_NORMAL_TICKS = {
+    "vorb_entry": 6.9,
+    "vbreak2_entry": 1.7,
+    "overall_rt": 3.8,
+}
 MISMATCHES = {
     "sideMatch": "SIDE_MISMATCH",
     "barMatch": "ENTRY_BAR_MISMATCH",
@@ -1382,37 +1405,78 @@ def audit_session(evidence, twin, day, firm, alias, bot):
 # ---------- summary ----------
 
 
-def mean(rows, key):
-    known = [r[key] for r in rows if r.get(key) is not None]
-    return statistics.fmean(known) if known else None
-
-
 def total(rows, key):
     known = [r[key] for r in rows if r.get(key) is not None]
     return math.fsum(known) if known else None
 
 
-def regime(value):
-    """Limits in ticks per round trip from the R173 study. Out of sample breakeven is 17 ticks."""
-    if value is None:
+def slippage_limits(fills: int, *, kind: str = "overall") -> tuple[float, float]:
+    """Interpolated (p95, p99) archive tick bands for a measured fill count (clamped at 30+)."""
+    if kind not in ("overall", "vorb_entry"):
+        raise ValueError(f"unsupported slippage regime kind: {kind!r}")
+    if not isinstance(fills, int) or isinstance(fills, bool) or fills < MIN_REGIME_FILLS:
+        raise ValueError(f"fills must be an integer >= {MIN_REGIME_FILLS}, got {fills!r}")
+    bands = VORB_ENTRY_BANDS if kind == "vorb_entry" else OVERALL_RT_BANDS
+    for (n0, p95_0, p99_0), (n1, p95_1, p99_1) in zip(bands, bands[1:]):
+        if fills <= n1:
+            frac = (fills - n0) / (n1 - n0)
+            return (
+                round(p95_0 + frac * (p95_1 - p95_0), 6),
+                round(p99_0 + frac * (p99_1 - p99_0), 6),
+            )
+    return (bands[-1][1], bands[-1][2])
+
+
+def regime(value, fills: int, *, kind: str = "overall") -> str:
+    """Sample-size-calibrated slippage regime from the Jan-May 2026 Databento tick archive."""
+    if kind not in ("overall", "vorb_entry"):
+        raise ValueError(f"unsupported slippage regime kind: {kind!r}")
+    if not isinstance(fills, int) or isinstance(fills, bool) or fills < 0:
+        raise ValueError(f"fills must be a non-negative integer, got {fills!r}")
+    if value is None or fills == 0:
         return "NO_DATA"
-    return next((name for limit, name in LIMITS if value <= limit), "STOP")
+    if fills < MIN_REGIME_FILLS:
+        return "TOO_FEW"
+    p95, p99 = slippage_limits(fills, kind=kind)
+    val = round(value, 6)
+    if val <= p95:
+        return "NORMAL"
+    if val <= p99:
+        return "WATCH"
+    return "ACT"
 
 
 def slippage(rows):
     vorb = [r for r in rows if r["slot"] == "VORB"]
-    result = {
+    vbreak2 = [r for r in rows if r["slot"] == "VBreak2"]
+    vorb_e = [r["entryVsNextOpenTicks"] for r in vorb if r.get("entryVsNextOpenTicks") is not None]
+    vbreak2_e = [r["entryVsNextOpenTicks"] for r in vbreak2 if r.get("entryVsNextOpenTicks") is not None]
+    all_e = [r["entryVsNextOpenTicks"] for r in rows if r.get("entryVsNextOpenTicks") is not None]
+    all_x = [r["exitVsExpectedTicks"] for r in rows if r.get("exitVsExpectedTicks") is not None]
+    complete_rt = [
+        r["entryVsNextOpenTicks"] + r["exitVsExpectedTicks"]
+        for r in rows
+        if r.get("entryVsNextOpenTicks") is not None and r.get("exitVsExpectedTicks") is not None
+    ]
+    mean_vorb = round(statistics.fmean(vorb_e), 6) if vorb_e else None
+    mean_vbreak2 = round(statistics.fmean(vbreak2_e), 6) if vbreak2_e else None
+    mean_entry = round(statistics.fmean(all_e), 6) if all_e else None
+    mean_exit = round(statistics.fmean(all_x), 6) if all_x else None
+    mean_total = round(statistics.fmean(complete_rt), 6) if complete_rt else None
+    return {
         "fills": len(rows),
         "vorb_fills": len(vorb),
-        "mean_vorb_entry_ticks": mean(vorb, "entryVsNextOpenTicks"),
-        "mean_entry_ticks": mean(rows, "entryVsNextOpenTicks"),
-        "mean_exit_ticks": mean(rows, "exitVsExpectedTicks"),
-        "mean_total_ticks": mean(rows, "totalSlipTicks"),
-    }
-    return {
-        **result,
-        "vorb_entry_regime": regime(result["mean_vorb_entry_ticks"]),
-        "overall_slip_regime": regime(result["mean_total_ticks"]),
+        "vbreak2_fills": len(vbreak2),
+        "vorb_entry_measured": len(vorb_e),
+        "vbreak2_entry_measured": len(vbreak2_e),
+        "total_slip_measured": len(complete_rt),
+        "mean_vorb_entry_ticks": mean_vorb,
+        "mean_vbreak2_entry_ticks": mean_vbreak2,
+        "mean_entry_ticks": mean_entry,
+        "mean_exit_ticks": mean_exit,
+        "mean_total_ticks": mean_total,
+        "vorb_entry_regime": regime(mean_vorb, len(vorb_e), kind="vorb_entry"),
+        "overall_slip_regime": regime(mean_total, len(complete_rt), kind="overall"),
     }
 
 
@@ -1595,8 +1659,9 @@ def section(doc):
         "",
         f"- Matched {n['MATCHED']} · missed {n['MISSED_BLOCKED']} for a known reason, {n['MISSED_UNEXPLAINED']} unexplained · phantom {n['PHANTOM_SIGNAL']} · waiting for evidence {waiting}",
         f"- Booked trades {booked} · durable settlement confirmed {settled} · unsettled {unsettled} · unproven {booked - settled - unsettled}",
-        f"- VORB entry **{s['vorb_entry_regime']}** · mean {show(s['mean_vorb_entry_ticks'], ticks)} ticks on {s['vorb_fills']} fills · last 30 fills {tail['vorb_entry_regime']}",
-        f"- Round trip **{s['overall_slip_regime']}** · mean {show(s['mean_total_ticks'], ticks)} ticks · entry against next open {show(s['mean_entry_ticks'], ticks)} · exit against expected {show(s['mean_exit_ticks'], ticks)} · last 30 fills {tail['overall_slip_regime']}",
+        f"- VORB entry **{s['vorb_entry_regime']}** · mean {show(s['mean_vorb_entry_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['vorb_entry']:+.1f}) on {s['vorb_entry_measured']} measured of {s['vorb_fills']} fills · last 30 fills {tail['vorb_entry_regime']}",
+        f"- VBreak2 entry · mean {show(s['mean_vbreak2_entry_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['vbreak2_entry']:+.1f}) on {s['vbreak2_entry_measured']} measured of {s['vbreak2_fills']} fills",
+        f"- Round trip **{s['overall_slip_regime']}** · mean {show(s['mean_total_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['overall_rt']:+.1f}) on {s['total_slip_measured']} complete of {s['fills']} fills · entry against next open {show(s['mean_entry_ticks'], ticks)} · exit against expected {show(s['mean_exit_ticks'], ticks)} · last 30 fills {tail['overall_slip_regime']}",
         f"- Live less model {money(s['total_model_drift_usd'])} · fees {money(s['fee_drift_usd'])} · entry slippage {money(s['entry_slip_usd'] and -s['entry_slip_usd'])} · exit slippage {money(s['exit_slip_usd'] and -s['exit_slip_usd'])} · path {money(s['path_residual_usd'])}",
     ]
     if s.get("model_path_comparable_sessions"):

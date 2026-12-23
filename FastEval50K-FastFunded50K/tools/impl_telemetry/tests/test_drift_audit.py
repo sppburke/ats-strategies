@@ -609,7 +609,8 @@ class FirstTrade(AuditHarness):
             self.assertIs(row[key + "Match"], True, key)
         s = doc["summary"]
         self.assertEqual((s["parity_status"], s["flags"], s["counts"]["MATCHED"]), ("OK", [], 1))
-        self.assertEqual((s["vorb_entry_regime"], s["overall_slip_regime"]), ("GREEN", "GREEN"))
+        self.assertEqual((s["vorb_entry_regime"], s["overall_slip_regime"]), ("TOO_FEW", "TOO_FEW"))
+        self.assertEqual((s["vorb_entry_measured"], s["vbreak2_entry_measured"], s["total_slip_measured"]), (1, 0, 1))
         self.assertEqual((s["total_model_drift_usd"], s["fee_drift_usd"]), (1, 1))
 
     def test_a_trade_in_both_sources_counts_once(self):
@@ -696,9 +697,9 @@ class Drift(AuditHarness):
         parts = -row["entrySlipUSD"] - row["exitSlipUSD"] + row["feeDriftUSD"] + row["pathResidualUSD"]
         self.assertEqual((parts, row["pathResidualUSD"]), (row["totalModelDriftUSD"], -414))
         s = doc["summary"]
-        # The model agreed on every decision, so this is drift and not a parity break.
+        # The model agreed on every decision, so this is drift and not a parity break; 1 fill stays TOO_FEW.
         self.assertEqual(
-            (s["parity_status"], s["path_divergences"], s["overall_slip_regime"]), ("OK", 1, "STOP")
+            (s["parity_status"], s["path_divergences"], s["overall_slip_regime"]), ("OK", 1, "TOO_FEW")
         )
 
     def test_second_trade_is_sized_from_the_live_balance(self):
@@ -1290,16 +1291,53 @@ class Sizing(unittest.TestCase):
         self.assertEqual(self.size("FastFunded50K", 3, 1, x=9000.0, floor=100.0), (10, 177, 354))
 
     def test_regime_limits(self):
-        cases = {
-            None: "NO_DATA",
-            -16.0: "GREEN",
-            2.0: "GREEN",
-            2.01: "AMBER",
-            5.0: "AMBER",
-            5.01: "WARN",
-        }
-        cases |= {10.0: "WARN", 10.01: "PAUSE", 15.0: "PAUSE", 15.01: "STOP"}
-        self.assertEqual({k: drift_audit.regime(k) for k in cases}, cases)
+        # Missing values, zero fills, and < 3 fills never trip calibrated regimes.
+        self.assertEqual(drift_audit.regime(None, 0), "NO_DATA")
+        self.assertEqual(drift_audit.regime(None, 30), "NO_DATA")
+        self.assertEqual(drift_audit.regime(50.0, 0), "NO_DATA")
+        for n in (1, 2):
+            for val in (-16.0, 0.0, 72.0):
+                self.assertEqual(drift_audit.regime(val, n, kind="overall"), "TOO_FEW")
+                self.assertEqual(drift_audit.regime(val, n, kind="vorb_entry"), "TOO_FEW")
+
+        # Invalid kinds and invalid/negative/bool fill counts fail closed.
+        for bad_n in (-1, True, False, 3.0):
+            with self.assertRaises(ValueError):
+                drift_audit.regime(5.0, bad_n)
+        for bad_n in (-1, 0, 2, True, 5.0):
+            with self.assertRaises(ValueError):
+                drift_audit.slippage_limits(bad_n)
+        with self.assertRaises(ValueError):
+            drift_audit.slippage_limits(10, kind="vbreak2")
+        with self.assertRaises(ValueError):
+            drift_audit.regime(5.0, 1, kind="vbreak2")
+
+        # Exact anchor rows, linear interpolation, and 30+ clamping for both kinds.
+        self.assertEqual(drift_audit.slippage_limits(3, kind="overall"), (21.0, 47.0))
+        self.assertEqual(drift_audit.slippage_limits(4, kind="overall"), (18.5, 39.0))
+        self.assertEqual(drift_audit.slippage_limits(15, kind="overall"), (11.5, 16.0))
+        self.assertEqual(drift_audit.slippage_limits(29, kind="overall"), (9.1, 11.2))
+        self.assertEqual(drift_audit.slippage_limits(30, kind="overall"), (9.0, 11.0))
+        self.assertEqual(drift_audit.slippage_limits(60, kind="overall"), (9.0, 11.0))
+        self.assertEqual(drift_audit.slippage_limits(3, kind="vorb_entry"), (27.0, 49.0))
+        self.assertEqual(drift_audit.slippage_limits(4, kind="vorb_entry"), (26.0, 42.5))
+        self.assertEqual(drift_audit.slippage_limits(30, kind="vorb_entry"), (14.0, 17.0))
+        self.assertEqual(drift_audit.slippage_limits(50, kind="vorb_entry"), (14.0, 17.0))
+
+        # Exact p95 / p99 boundary classification and favorable negative/zero slippage.
+        for kind, n, p95, p99 in (
+            ("overall", 3, 21.0, 47.0),
+            ("overall", 10, 13.0, 19.0),
+            ("overall", 30, 9.0, 11.0),
+            ("vorb_entry", 3, 27.0, 49.0),
+            ("vorb_entry", 30, 14.0, 17.0),
+        ):
+            self.assertEqual(drift_audit.regime(-16.0, n, kind=kind), "NORMAL")
+            self.assertEqual(drift_audit.regime(0.0, n, kind=kind), "NORMAL")
+            self.assertEqual(drift_audit.regime(p95, n, kind=kind), "NORMAL")
+            self.assertEqual(drift_audit.regime(p95 + 0.01, n, kind=kind), "WATCH")
+            self.assertEqual(drift_audit.regime(p99, n, kind=kind), "WATCH")
+            self.assertEqual(drift_audit.regime(p99 + 0.01, n, kind=kind), "ACT")
 
     def test_summary_regimes_and_trailing_window(self):
         def fill(slot, entry, leave):
@@ -1310,7 +1348,7 @@ class Sizing(unittest.TestCase):
                 "exitSlipUSD",
                 "pathResidualUSD",
             )
-            total = entry + (leave or 0)
+            total = (entry or 0) + (leave or 0) if entry is not None else None
             return {"slot": slot, "status": "MATCHED", "flags": [], "pathDivergence": False, "entryVsNextOpenTicks": entry,
                     "exitVsExpectedTicks": leave, "totalSlipTicks": total, **dict.fromkeys(keys, 1.0)}  # fmt: skip
 
@@ -1319,15 +1357,51 @@ class Sizing(unittest.TestCase):
             [fill("VORB", 12.0, None)] * 10 + [fill("VBreak2", 30.0, 2.0)] * 20,
         )
         s = drift_audit.summarize([{"flags": [], "twin_audited": True, "trades": old + new}])
-        self.assertEqual((s["fills"], s["vorb_fills"], s["mean_vorb_entry_ticks"]), (60, 40, 3.0))
-        self.assertEqual((s["vorb_entry_regime"], s["overall_slip_regime"]), ("AMBER", "PAUSE"))
-        self.assertEqual((s["mean_total_ticks"], s["mean_exit_ticks"]), (760 / 60, 0.8))
+        self.assertEqual(
+            (s["fills"], s["vorb_fills"], s["vbreak2_fills"], s["vorb_entry_measured"], s["vbreak2_entry_measured"], s["total_slip_measured"]),
+            (60, 40, 20, 40, 20, 50),
+        )
+        self.assertAlmostEqual(s["mean_vorb_entry_ticks"], 3.0)
+        self.assertAlmostEqual(s["mean_vbreak2_entry_ticks"], 30.0)
+        self.assertEqual((s["vorb_entry_regime"], s["overall_slip_regime"]), ("NORMAL", "ACT"))
+        # Complete round trips exclude the 10 rows with missing exitVsExpectedTicks (640 / 50 = 12.8).
+        self.assertAlmostEqual(s["mean_total_ticks"], 640 / 50)
+        self.assertAlmostEqual(s["mean_exit_ticks"], 0.8)
         tail = s["trailing_30"]
         self.assertEqual(
-            (tail["fills"], tail["vorb_entry_regime"], tail["overall_slip_regime"]),
-            (30, "PAUSE", "STOP"),
+            (tail["fills"], tail["vorb_entry_measured"], tail["total_slip_measured"], tail["vorb_entry_regime"], tail["overall_slip_regime"]),
+            (30, 10, 20, "NORMAL", "ACT"),
         )
         self.assertEqual(drift_audit.summarize([])["parity_status"], "OK")
+
+        # B1 guard: 29 complete round trips at +10.5 plus 1 missing-exit fill stays at total_slip_measured=29
+        # (WATCH under n=29 p99=11.2) and MUST NOT activate the >=30 economic DRIFT_PAUSE gate, even after select() on legacy docs!
+        incomplete_30 = [fill("VBreak2", 10.5, 0.0)] * 29 + [fill("VBreak2", 10.5, None)]
+        legacy_doc = {
+            "schema": drift_audit.DOCUMENT,
+            "scope": {"from": "2026-12-22", "through": "2026-12-22"},
+            "bars": {},
+            "problem": None,
+            "incomplete_trades": 0,
+            "unread_logs": 0,
+            "summary": {"fills": 30, "mean_total_ticks": 10.5, "overall_slip_regime": "PAUSE"},
+            "sessions": [{"tradingDate": "2026-12-22", "firm": "lucid", "bot": "FastEval50K", "flags": [], "twin_audited": True, "trades": incomplete_30}],
+        }
+        recomputed = drift_audit.select(legacy_doc)
+        rs = recomputed["summary"]
+        self.assertEqual((rs["fills"], rs["total_slip_measured"], rs["overall_slip_regime"]), (30, 29, "WATCH"))
+        self.assertAlmostEqual(rs["mean_total_ticks"], 10.5)
+        import report as rep_mod
+        recs = rep_mod.recommendations(
+            rep_mod.execution([], 0.5),
+            rep_mod.performance([], [], 0, 0.5),
+            rep_mod.blocked_attribution([]),
+            rep_mod.operations([], [], []),
+            {},
+            0.4,
+            recomputed,
+        )
+        self.assertFalse({"DRIFT_PAUSE", "DRIFT_STOP", "VORB_SLIP_WARN"} & {r["flag"] for r in recs})
 
 
 @unittest.skipUnless(HAS_MODEL, "backtest model not present")
@@ -1560,7 +1634,9 @@ class Report(AuditHarness):
         self.assertLess(text.index(self.TITLE), text.index("## Blocked signals"))
         for part in (
             "**Parity OK** · 1 of 1 sessions audited through 2026-12-21 · bars through 2026-12-30T16:00",
-            "VORB entry **GREEN** · mean -16.00 ticks on 1 fills",
+            "VORB entry **TOO_FEW** · mean -16.00 ticks (normal +6.9) on 1 measured of 1 fills · last 30 fills TOO_FEW",
+            "VBreak2 entry · mean — ticks (normal +1.7) on 0 measured of 0 fills",
+            "Round trip **TOO_FEW** · mean -16.00 ticks (normal +3.8) on 1 complete of 1 fills",
             "Live less model +$1.00 · fees +$1.00 · entry slippage +$8.00 · exit slippage +$0.00 · path -$8.00",
             "| 2026-12-21 | lane-a | VORB | SHORT | 1 / 1 | 28,032.00 / 28,028.00 / -16.00 | 28,132.00 / 28,128.00 / +0.00 / StopLoss | 1.00 / 2.00 | -201.00 / -202.00 | +$1.00 | OK |",
         ):
@@ -1575,12 +1651,8 @@ class Report(AuditHarness):
         self.stored(closed("2026-12-23"))
         self.assertEqual(self.flags()["MODEL_PARITY_MISMATCH"], 1)
         self.assertIn("MISSED_UNEXPLAINED", self.report(md=True))
-        for slip, found in (
-            (2, {}),
-            (6, {"VORB_SLIP_WARN": 2}),
-            (11, {"VORB_SLIP_WARN": 2, "DRIFT_PAUSE": 1}),
-            (16, {"VORB_SLIP_WARN": 2, "DRIFT_STOP": 1}),
-        ):
+        # Single-fill sessions stay TOO_FEW regardless of slippage magnitude and emit no slippage alarms.
+        for slip in (2, 6, 11, 16):
             self.fresh()
             price = 28028 - slip / 4
             self.stored(
@@ -1589,8 +1661,89 @@ class Report(AuditHarness):
             )
             flags = self.flags()
             names = ("MODEL_PARITY_MISMATCH", "DRIFT_STOP", "DRIFT_PAUSE", "VORB_SLIP_WARN")
-            self.assertEqual({k: flags[k] for k in names if k in flags}, found, slip)
+            self.assertEqual({k: flags[k] for k in names if k in flags}, {}, slip)
             self.assertNotIn(schema.MASK, self.report(md=True))
+
+        # Calibrated multi-fill CLI E2E cases through persisted drift JSON -> report.py JSON & Markdown.
+        def store_synthetic_drift(trades_spec, trading_day=DAY):
+            trades = []
+            for idx, (slot, entry_t, exit_t) in enumerate(trades_spec):
+                total_t = None if (entry_t is None or exit_t is None) else entry_t + exit_t
+                trades.append({
+                    "slot": slot, "side": "LONG", "status": "MATCHED", "flags": [], "pathDivergence": False,
+                    "source": "telemetry", "settlement": "CONFIRMED", "bot": "FastEval50K", "build": "v48",
+                    "liveQty": 5, "twinQty": 5, "liveAvgEntry": 28000.0, "twinEntryOpen": 28000.0,
+                    "liveAvgExit": 28050.0, "twinExitPrice": 28050.0, "liveExitReason": "FPX",
+                    "entryVsNextOpenTicks": entry_t, "exitVsExpectedTicks": exit_t, "totalSlipTicks": total_t,
+                    "liveActualFeeUSD": 5.0, "liveNetActualUSD": 100.0, "twinNetModeledUSD": 100.0,
+                    "feeDriftUSD": 0.0, "entrySlipUSD": 0.0, "exitSlipUSD": 0.0, "pathResidualUSD": 0.0,
+                    "totalModelDriftUSD": 0.0, "signalBar": f"09:{idx % 60:02d}",
+                })
+            sess = {
+                "tradingDate": trading_day, "firm": "lucid", "alias": "lane-a", "bot": "FastEval50K",
+                "bar_status": "COMPLETE", "twin_audited": True, "yardstickMatch": True, "flags": [], "trades": trades,
+                "unsettled_trades": 0, "settings": {"MaxMicros": 5},
+            }
+            doc = {
+                "schema": drift_audit.DOCUMENT,
+                "scope": {"from": trading_day, "through": trading_day},
+                "bars": {"through": f"{trading_day}T16:00"},
+                "problem": None, "incomplete_trades": 0, "unread_logs": 0,
+                "summary": drift_audit.summarize([sess]),
+                "sessions": [sess],
+            }
+            store.write_private(self.state / "drift_latest.json", json.dumps(doc).encode())
+            return doc
+
+        # Exact SPD-081 scenarios and boundary cases (selected window only).
+        e2e_cases = [
+            # 2 fills -> TOO_FEW, zero alarms
+            ([("VORB", 18.0, 2.0)] * 2, "TOO_FEW", "TOO_FEW", {}),
+            # 3 fills averaging +12 -> NORMAL (<= 21), zero alarms
+            ([("VBreak2", 10.0, 2.0)] * 3, "NO_DATA", "NORMAL", {}),
+            # 10 fills averaging +21 -> ACT (> 19), P1 DRIFT_PAUSE
+            ([("VBreak2", 19.0, 2.0)] * 10, "NO_DATA", "ACT", {"DRIFT_PAUSE": 1}),
+            # 30 fills exact boundaries: +10.0 WATCH (no pause), +10.01 WATCH + economic P1 DRIFT_PAUSE,
+            # +12.0 ACT + economic P1 DRIFT_PAUSE, +15.0 economic P1 DRIFT_PAUSE, +15.01 / +16.0 exclusive P1 DRIFT_STOP
+            ([("VBreak2", 10.0, 0.0)] * 30, "NO_DATA", "WATCH", {}),
+            ([("VBreak2", 10.01, 0.0)] * 30, "NO_DATA", "WATCH", {"DRIFT_PAUSE": 1}),
+            ([("VBreak2", 12.0, 0.0)] * 30, "NO_DATA", "ACT", {"DRIFT_PAUSE": 1}),
+            ([("VBreak2", 15.0, 0.0)] * 30, "NO_DATA", "ACT", {"DRIFT_PAUSE": 1}),
+            ([("VBreak2", 15.01, 0.0)] * 30, "NO_DATA", "ACT", {"DRIFT_STOP": 1}),
+            ([("VBreak2", 16.0, 0.0)] * 30, "NO_DATA", "ACT", {"DRIFT_STOP": 1}),
+            # Independent VORB entry WATCH (P2) and ACT (P1) while overall stays NORMAL
+            ([("VORB", 15.0, -10.0)] * 30, "WATCH", "NORMAL", {"VORB_SLIP_WARN": 2}),
+            ([("VORB", 18.0, -13.0)] * 30, "ACT", "NORMAL", {"VORB_SLIP_WARN": 1}),
+            # Both VORB ACT (P1) and 30+ >15 DRIFT_STOP (P1) independently
+            ([("VORB", 18.0, 0.0)] * 30, "ACT", "ACT", {"DRIFT_STOP": 1, "VORB_SLIP_WARN": 1}),
+            # B2 floating-point boundary regression: 6 fills averaging exact 28.6 (6-fill p99=28.6) stays WATCH
+            # across fresh audit, JSON round-trip, and select(); genuinely above-threshold 28.61 triggers ACT -> DRIFT_PAUSE.
+            ([("VBreak2", x, 0.0) for x in (68.4, 45.2, 36.0, 16.0, 4.0, 2.0)], "NO_DATA", "WATCH", {}),
+            ([("VBreak2", x, 0.0) for x in (68.4, 45.2, 36.0, 16.0, 4.0, 2.06)], "NO_DATA", "ACT", {"DRIFT_PAUSE": 1}),
+        ]
+        slip_names = ("DRIFT_STOP", "DRIFT_PAUSE", "VORB_SLIP_WARN")
+        for spec, exp_vorb_reg, exp_ov_reg, exp_flags in e2e_cases:
+            fresh_doc = store_synthetic_drift(spec)
+            self.assertEqual(
+                (fresh_doc["summary"]["vorb_entry_regime"], fresh_doc["summary"]["overall_slip_regime"]),
+                (exp_vorb_reg, exp_ov_reg),
+            )
+            rep_json = self.report("--days", "7", "--through", DAY)
+            summary = rep_json["drift"]["summary"]
+            self.assertEqual((summary["vorb_entry_regime"], summary["overall_slip_regime"]), (exp_vorb_reg, exp_ov_reg))
+            got = {r["flag"]: r["priority"] for r in rep_json["recommendations"] if r["flag"] in slip_names}
+            self.assertEqual(got, exp_flags, (len(spec), spec[0]))
+            if "VORB_SLIP_WARN" in got:
+                vorb_rec = next(r for r in rep_json["recommendations"] if r["flag"] == "VORB_SLIP_WARN")
+                self.assertEqual(
+                    vorb_rec["action"],
+                    "VORB entries are outside the normal range, check fill timing and order type.",
+                )
+            md_text = self.report("--days", "7", "--through", DAY, md=True)
+            self.assertIn("(normal +6.9)", md_text)
+            self.assertIn("(normal +1.7)", md_text)
+            self.assertIn("(normal +3.8)", md_text)
+            self.assertNotIn(schema.MASK, md_text)
 
     def test_filters_recompute_the_totals(self):
         doc = self.stored(
@@ -2808,7 +2961,19 @@ class Spd074And075Tests(unittest.TestCase):
 
             rep_doc = json.loads(run_cli("report.py", "--days", "all", "--through", last_day, "--drift-json", str(priv_drift), "--json"))
             self.assertIn("v48", rep_doc["execution"]["latency_ms_by_build"])
-            self.assertEqual(rep_doc["drift"]["summary"]["counts"]["MATCHED"], 31)
+            rep_sum = rep_doc["drift"]["summary"]
+            self.assertEqual(rep_sum["counts"]["MATCHED"], 31)
+            self.assertEqual(
+                (rep_sum["vorb_entry_measured"], rep_sum["vbreak2_entry_measured"], rep_sum["total_slip_measured"]),
+                (31, 0, 31),
+            )
+            self.assertEqual((rep_sum["vorb_entry_regime"], rep_sum["overall_slip_regime"]), ("NORMAL", "NORMAL"))
+            self.assertFalse({"DRIFT_PAUSE", "DRIFT_STOP", "VORB_SLIP_WARN"} & {r["flag"] for r in rep_doc["recommendations"]})
+            rep_md = run_cli("report.py", "--days", "all", "--through", last_day, "--drift-json", str(priv_drift))
+            self.assertIn("(normal +6.9) on 31 measured of 31 fills", rep_md)
+            self.assertIn("(normal +1.7) on 0 measured of 0 fills", rep_md)
+            self.assertIn("(normal +3.8) on 31 complete of 31 fills", rep_md)
+            self.assertNotIn(schema.MASK, rep_md)
 
             # 5. Remove the plain log -> persisted fill_latency & Fleet cap survive on reload (independent of settlement)!
             log_path.unlink()
@@ -2831,10 +2996,18 @@ class Spd074And075Tests(unittest.TestCase):
                 ]
             )
             harness_ws = next((cand for cand in cands if cand.is_dir()), None)
+            if env_harness:
+                self.assertIsNotNone(harness_ws)
+                self.assertEqual(harness_ws.resolve(), Path(env_harness).resolve())
             if harness_ws is not None:
                 sys.path.insert(0, str(harness_ws / "src"))
                 try:
                     from harness import tbbo as h_tbbo
+                    if env_harness:
+                        self.assertTrue(
+                            Path(h_tbbo.__file__).resolve().is_relative_to(harness_ws.resolve()),
+                            f"tbbo imported from {h_tbbo.__file__}, expected inside {harness_ws}",
+                        )
                     h_doc = h_tbbo.build_execution_physics(priv_drift)
                     self.assertEqual(
                         {k: v for k, v in h_doc.items() if k != "generated_utc"},
@@ -2864,6 +3037,117 @@ class Spd074And075Tests(unittest.TestCase):
                     )
                     self.assertEqual(sb_res.returncode, 0, sb_res.stderr)
                     self.assertIn("CYCLE16_SANDBOX_E2E_OK", sb_res.stdout)
+
+    @unittest.skipUnless(HAS_MODEL, "backtest model not present")
+    def test_spd081_cli_producer_to_report_e2e(self):
+        """Real CLI E2E proof (ingest.py -> drift_audit.py -> persisted JSON -> report.py JSON & Markdown)
+        for all five required SPD-081 calibrated slippage cases."""
+        import site
+
+        with tempfile.TemporaryDirectory(prefix="spd081_cli_e2e_") as td:
+            tdir = Path(td)
+            holidays = {"2026-12-25", "2027-01-01"}
+            all_days = [
+                d for d in pd.bdate_range("2026-06-26", "2027-02-15")
+                if d.date().isoformat() not in holidays
+            ]
+            post_days = [d.date().isoformat() for d in all_days if d.date().isoformat() > "2026-12-22"][:30]
+            self.assertEqual(len(post_days), 30)
+            last_day = post_days[-1]
+            post_set = set(post_days)
+            frames = []
+            for idx, d in enumerate(all_days):
+                ds = d.date().isoformat()
+                if ds > last_day:
+                    break
+                path, spikes = ({**BREAK, 1090: 28000}, RANGE) if ds in post_set else ({}, {})
+                frames.append(session(d, idx, path, spikes, 1380))
+            bars_path = tdir / "synthetic_mnq_1m.parquet"
+            pd.concat(frames, ignore_index=True).to_parquet(bars_path, index=False)
+
+            user_site = site.getusersitepackages()
+            base_env = {
+                k: v for k, v in os.environ.items()
+                if not k.startswith("ATS_TELEMETRY_") and k != "ATS_EXECUTION_PHYSICS_OUT"
+            }
+            base_env["PYTHONPATH"] = os.pathsep.join(p for p in (base_env.get("PYTHONPATH", ""), user_site) if p)
+            base_env["NUMBA_CACHE_DIR"] = str(CACHE)
+
+            # Five required cases through real ingest.py -> drift_audit.py -> persisted JSON -> report.py -> Markdown:
+            # (fill_count, entry_slip_ticks, exp_overall_regime, exp_vorb_regime, exp_flags)
+            cases = [
+                (2, 12.0, "TOO_FEW", "TOO_FEW", {}),
+                (3, 12.0, "NORMAL", "NORMAL", {}),
+                (10, 21.0, "ACT", "WATCH", {"DRIFT_PAUSE": 1, "VORB_SLIP_WARN": 2}),
+                (30, 12.0, "ACT", "NORMAL", {"DRIFT_PAUSE": 1}),
+                (30, 16.0, "ACT", "WATCH", {"DRIFT_STOP": 1, "VORB_SLIP_WARN": 2}),
+            ]
+            slip_flags = ("DRIFT_STOP", "DRIFT_PAUSE", "VORB_SLIP_WARN")
+            for n_fills, slip_t, exp_ov, exp_vorb, exp_flags in cases:
+                with self.subTest(n_fills=n_fills, slip_t=slip_t):
+                    case_dir = tdir / f"case_{n_fills}_{int(slip_t)}"
+                    state_dir = case_dir / "state"
+                    snaps = state_dir / "snapshots"
+                    snaps.mkdir(parents=True, mode=0o700)
+                    env = {**base_env, "ATS_TELEMETRY_DIR": str(state_dir), "HOME": str(case_dir), "TMPDIR": str(case_dir)}
+                    days_used = post_days[:n_fills]
+                    through_day = days_used[-1]
+                    entry_px = 28028.0 - slip_t * 0.25  # SHORT fill worse by slip_t ticks vs 28028.0 next open
+                    log_lines = [
+                        f"{days_used[0]} 08:25:00.000 session close enabled=True, fees per micro=2.0\n",
+                        f"{days_used[0]} 08:25:00.010 trading hours 08:30-15:00 MaxMicros=5 ProfitTarget=3000 EnableNight=False AbandonBelowRoom=300\n",
+                        f"{days_used[0]} 08:25:00.020 FastEval50K v48, module spd081_e2e\n",
+                    ]
+                    for i, ds in enumerate(days_used):
+                        sig = f"FPS1_{n_fills:02d}_{int(slip_t):02d}_{i:024d}"
+                        gross = (entry_px - 28000.0) * 2.0 * 5
+                        log_lines += [
+                            f"{ds} 08:29:00.000 session {ds}, confirmed cash 50000.00, model 0.00, floor -2000.00, room 2000.00, daily 0.00, status trading\n",
+                            f"{ds} 08:30:00.000 live on MNQ 03-27, start 28050.00, yardstick 555.625, room 2000.00\n",
+                            f"{ds} 11:15:00.210 retired {sig}, flat and cleaned up, recovery marker cleared, status trading\n",
+                            f"{ds} 11:15:00.220 waiting: TELEMETRY_V1 " + json.dumps({
+                                "v": 1, "event": "trade_complete", "ts": f"{ds}T11:15:00.220-06:00",
+                                "bot": "FastEval50K", "build": "v48", "tradingDate": ds,
+                                "slot": "VORB", "side": "SHORT", "entrySignal": "FPS1",
+                                "qtyRequested": 5, "qtyFilled": 5, "fillCount": 1, "entrySpanMs": 0,
+                                "signalPrice": 28028.0, "avgEntryPrice": entry_px, "entrySlipTicks": slip_t,
+                                "exitReason": "FPX", "expectedExitPrice": 28000.0, "avgExitPrice": 28000.0,
+                                "exitSlipTicks": 0.0, "mfeTicks": 120.0, "maeTicks": 10.0,
+                                "grossUSD": gross, "actualFeeUSD": 5.0, "modeledFeeUSD": 10.0,
+                                "netActualUSD": gross - 5.0, "netModeledUSD": gross - 10.0, "driftUSD": 5.0,
+                                "holdSeconds": 8099.0, "yardstick": 555.625, "roomBefore": 2000.0,
+                                "stopTicks": 400.0, "targetTicks": 500.0,
+                            }, separators=(",", ":")) + "\n",
+                        ]
+                    log_path = snaps / "lucid_e1_FastEval50K.log"
+                    log_path.write_text("".join(log_lines), encoding="utf-8")
+
+                    def run_cli(*argv):
+                        r = subprocess.run([sys.executable, "-B", *argv], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+                        self.assertEqual(r.returncode, 0, f"{argv}\nstdout={r.stdout}\nstderr={r.stderr}")
+                        return r.stdout
+
+                    ing = json.loads(run_cli("ingest.py", "--strategy-log", str(log_path), "--firm", "lucid", "--alias", "lucid_e1", "--bot", "FastEval50K", "--json"))
+                    self.assertEqual((ing["errors"], ing["rejected"]), (0, 0))
+
+                    drift_path = case_dir / "drift.json"
+                    run_cli("drift_audit.py", "--bars", str(bars_path), "--days", "all", "--through", through_day, "--write-json", str(drift_path), "--json")
+                    saved = json.loads(drift_path.read_text())
+                    ss = saved["summary"]
+                    self.assertEqual((ss["fills"], ss["total_slip_measured"], ss["vorb_entry_measured"]), (n_fills, n_fills, n_fills))
+                    self.assertAlmostEqual(ss["mean_total_ticks"], slip_t, places=6)
+                    self.assertAlmostEqual(ss["mean_vorb_entry_ticks"], slip_t, places=6)
+                    self.assertEqual((ss["overall_slip_regime"], ss["vorb_entry_regime"]), (exp_ov, exp_vorb))
+
+                    rep_json = json.loads(run_cli("report.py", "--days", "all", "--through", through_day, "--drift-json", str(drift_path), "--json"))
+                    got_flags = {r["flag"]: r["priority"] for r in rep_json["recommendations"] if r["flag"] in slip_flags}
+                    self.assertEqual(got_flags, exp_flags)
+                    rep_md = run_cli("report.py", "--days", "all", "--through", through_day, "--drift-json", str(drift_path))
+                    self.assertIn(f"Round trip **{exp_ov}** · mean {slip_t:+.2f} ticks (normal +3.8) on {n_fills} complete of {n_fills} fills", rep_md)
+                    self.assertIn(f"VORB entry **{exp_vorb}** · mean {slip_t:+.2f} ticks (normal +6.9) on {n_fills} measured of {n_fills} fills", rep_md)
+                    for fl, prio in exp_flags.items():
+                        self.assertIn(f"**P{prio} {fl}**", rep_md)
+                    self.assertNotIn(schema.MASK, rep_md)
 
 
 class Cycle16HardeningTests(unittest.TestCase):

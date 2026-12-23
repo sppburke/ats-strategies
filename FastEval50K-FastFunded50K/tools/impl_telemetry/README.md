@@ -174,11 +174,19 @@ A trade is booked when it completes. It is settled once the durable account reco
 
 Adverse slippage is positive. Entries compare with the open of the model's fill bar, exits with the stop, target or quoted price. Live less model equals fees less entry slippage less exit slippage plus the path remainder, which holds everything a shifted bracket changed. Parity is ALERT on any phantom or unexplained trade, a yardstick more than 0.25 points off, or a different side, entry minute, quantity, stop or target.
 
-| Mean ticks | Up to 2 | Up to 5 | Up to 10 | Up to 15 | Above |
-|---|---|---|---|---|---|
-| Regime | GREEN | AMBER | WARN | PAUSE | STOP |
+Slippage regimes are calibrated by measured fill count against the January–May 2026 Databento CME tick archive (pre-August 2026, linear interpolation between anchor rows and clamped at `30+` fills; archive normal averages: VORB entry `+6.9`, VBreak2 entry `+1.7`, round trip `+3.8` ticks):
 
-The VORB regime uses entry slippage and the overall regime the round trip. The report shows both for the window and for the last 30 fills. It raises P1 MODEL_PARITY_MISMATCH, DRIFT_PAUSE and DRIFT_STOP, and P2 VORB_SLIP_WARN. Sizing follows the strategy sources where they differ from the Python files: the MFFU evaluation risks 25% of the room, and funded bots take a last single micro only within 20% of it. A bot started with other values for settings its log does not print needs the same change in `drift_audit.py`.
+| Measured fills | VORB entry 95th / 99th (ticks) | Round trip 95th / 99th (ticks) |
+|---:|---:|---:|
+| 3 | 27.0 / 49.0 | 21.0 / 47.0 |
+| 5 | 25.0 / 36.0 | 16.0 / 31.0 |
+| 10 | 20.0 / 26.0 | 13.0 / 19.0 |
+| 20 | 16.0 / 20.0 | 10.0 / 13.0 |
+| 30+ | 14.0 / 17.0 | 9.0 / 11.0 |
+
+- **Regimes:** `NO_DATA` (0 measured), `TOO_FEW` (1–2 measured), `NORMAL` (`<= p95`), `WATCH` (`<= p99`), `ACT` (`> p99`). Round-trip means and `total_slip_measured` require both entry and exit slippage measurements on the same fill.
+- **Alarms (evaluated on the selected window; `trailing_30` is descriptive only):** At `>= 30` complete round trips, a mean above `15` ticks raises P1 `DRIFT_STOP` and above `10` ticks raises P1 `DRIFT_PAUSE`; otherwise overall `ACT` raises P1 `DRIFT_PAUSE` (at most one overall slippage flag). Independently, VORB entry `ACT` raises P1 `VORB_SLIP_WARN` and `WATCH` raises P2 `VORB_SLIP_WARN` ("VORB entries are outside the normal range, check fill timing and order type."). Parity mismatches continue to raise P1 `MODEL_PARITY_MISMATCH`.
+- Sizing follows the strategy sources where they differ from the Python files: the MFFU evaluation risks 25% of the room, and funded bots take a last single micro only within 20% of it. A bot started with other values for settings its log does not print needs the same change in `drift_audit.py`.
 
 ## Optional Windows inventory
 
