@@ -139,7 +139,8 @@ if [[ -n "$WORKER_PACK" ]]; then
     DOTNET_HOME_BIND="$WORKER_BUILD/dotnet"
     NUMBA_BIND="$WORKER_BUILD/numba"
 else
-    mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.cache/numba" "$STATE/.locks"
+    mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.build/workers" "$STATE/.cache/numba" "$STATE/.locks"
+    chmod 700 "$STATE/.build/workers"
     TMP_BIND="$STATE/.build/tmp"
     DOTNET_HOME_BIND="$STATE/.build/dotnet"
     NUMBA_BIND="$STATE/.cache/numba"
@@ -615,6 +616,16 @@ if [[ -n "$WORKER_PACK" ]]; then
                 -- \
             "${CLEAN_ENV[@]}" "$@"
     elif [[ "$MODE" == "sweep" && -n "$RESERVE_SPEC" ]]; then
+        # Capture INT/TERM before reservation creation so any handoff-window signal still reconciles RES_ID.
+        PENDING_SIG=0
+        RES_ID=""
+        STUDY_S=""
+        RES_LEDGER=""
+        PRE_COMPLETED=0
+        FINALIZED=0
+        trap 'PENDING_SIG=130' INT
+        trap 'PENDING_SIG=143' TERM
+
         # Reserve atomically AFTER flock + disk + headroom + code-drift + load admission gates pass.
         RES_JSON=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$STATE" <<'PY'
 import hashlib, json, sys
@@ -661,7 +672,6 @@ print(f"{row['reservation_id']}\t{row['study_s']}\t{lpath}\t{pre_completed}")
 PY
         )
         IFS=$'\t' read -r RES_ID STUDY_S RES_LEDGER PRE_COMPLETED <<< "$RES_JSON"
-        FINALIZED=0
         finalize_reserved_sweep() {
             local exit_rc="$1"
             (( FINALIZED == 1 )) && return 0
@@ -694,7 +704,11 @@ reg.complete(rid, "COMPLETED", {"exit_code": 0, "new_trials": len(done) - pre_do
 PY
         }
 
-        # Cover the handoff window between reservation creation and supervisor startup.
+        # Reconcile immediately if a signal arrived during reservation creation, then arm live handoff traps.
+        if (( PENDING_SIG != 0 )); then
+            finalize_reserved_sweep "$PENDING_SIG" || true
+            exit "$PENDING_SIG"
+        fi
         trap 'finalize_reserved_sweep 130 || true; exit 130' INT
         trap 'finalize_reserved_sweep 143 || true; exit 143' TERM
 
@@ -793,10 +807,13 @@ for d in "$REAL_HOME/.ssh" "$REAL_HOME/.config" "$REAL_HOME/.local/state"; do
 done
 GEN_BWRAP_ARGS+=(
     "${STATE_BINDS[@]}"
+    --tmpfs "$STATE/.build/workers"
 )
-# Conceal staged worker auth dirs inside .build/workers from every concurrent general-mode sandbox.
-for wdir in "$STATE/.build/workers" "$DEFAULT_STATE/.build/workers" "$WS/.build/workers"; do
-    [[ -d "$wdir" ]] && GEN_BWRAP_ARGS+=(--tmpfs "$wdir")
+# Also conceal staged worker auth dirs in default/workspace roots if already present.
+for wdir in "$DEFAULT_STATE/.build/workers" "$WS/.build/workers"; do
+    if [[ "$wdir" != "$STATE/.build/workers" && -d "$wdir" ]]; then
+        GEN_BWRAP_ARGS+=(--tmpfs "$wdir")
+    fi
 done
 GEN_BWRAP_ARGS+=(
     "${QUARANTINE_MASKS[@]}"

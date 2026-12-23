@@ -1848,8 +1848,9 @@ class Phase1PortableTests(unittest.TestCase):
         # Ensure no claude-da* wrapper (including unnumbered `claude-da`) appears in executable lines of run_phase1_worker.sh.
         wk_code = "\n".join(ln for ln in wk_txt.splitlines() if not ln.lstrip().startswith("#"))
         self.assertNotRegex(wk_code, r"\bclaude-da[0-9]*\b")
-        # Ensure general-mode sandbox also masks staged worker auth dirs under .build/workers.
-        self.assertIn('for wdir in "$STATE/.build/workers"', sb_txt)
+        # Ensure general-mode sandbox unconditionally creates and masks $STATE/.build/workers.
+        self.assertIn('--tmpfs "$STATE/.build/workers"', sb_txt)
+        self.assertIn('mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.build/workers"', sb_txt)
         self.assertIn("ALLOW_HIGH_LOAD=1", wk_txt)
         self.assertIn("--strict-load", wk_txt)
         self.assertIn("claude -p", wk_txt)
@@ -2020,7 +2021,11 @@ echo "STAGE1_CONFINEMENT_OK"
                     self.assertEqual(rt_val, "12h")
                 finally:
                     if p_rt.poll() is None:
-                        p_rt.communicate(timeout=20)
+                        try:
+                            p_rt.communicate(timeout=20)
+                        except subprocess.TimeoutExpired:
+                            p_rt.kill()
+                            p_rt.communicate(timeout=10)
                 self.assertEqual(p_rt.returncode, 0)
 
                 # 3. Exclusive flock admission queue (HARNESS_SWEEP_SLOTS=1): two concurrent sweeps must NOT overlap!
@@ -2135,6 +2140,46 @@ echo "STAGE1_CONFINEMENT_OK"
                             env=env_base, capture_output=True, text=True, check=True,
                         )
                         self.assertIn("ALL_SENTINELS_CONCEALED", r_ga.stdout)
+
+                # General-sandbox-first launch-order regression: start a general sandbox on a completely FRESH
+                # HARNESS_STATE (no .build/workers yet), then stage worker credentials on the host while the
+                # general sandbox is running -> late-staged credentials MUST stay invisible inside the sandbox!
+                fresh_state = cstate_base / "fresh_state"
+                fresh_state.mkdir(mode=0o700)
+                ready_flag = fresh_state / "gen_ready.flag"
+                go_flag = fresh_state / "gen_go.flag"
+                late_secret = fresh_state / ".build" / "workers" / "late_pack" / "auth.late" / "secret.txt"
+                p_gen_first = subprocess.Popen(
+                    [
+                        str(self.WS / "scripts" / "sandbox.sh"), "--mode=quick", "--",
+                        "python3", "-B", "-c",
+                        (
+                            "import os, pathlib, time\n"
+                            f"pathlib.Path({str(ready_flag)!r}).write_text('1')\n"
+                            f"dl = time.time() + 8.0\n"
+                            f"while time.time() < dl and not pathlib.Path({str(go_flag)!r}).is_file(): time.sleep(0.05)\n"
+                            f"assert not os.path.exists({str(late_secret)!r}), 'LEAKED_LATE_CRED'\n"
+                            "print('GEN_FIRST_CONCEALED')\n"
+                        ),
+                    ],
+                    env={**env_base, "HARNESS_STATE": str(fresh_state)},
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                try:
+                    dl = time.time() + 8.0
+                    while time.time() < dl and not ready_flag.is_file():
+                        time.sleep(0.05)
+                    self.assertTrue(ready_flag.is_file(), "General-first sandbox did not reach ready state")
+                    late_secret.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+                    late_secret.write_text("LATE_WORKER_SECRET")
+                    go_flag.write_text("1")
+                    out_gf, err_gf = p_gen_first.communicate(timeout=10)
+                    self.assertEqual(p_gen_first.returncode, 0, (out_gf, err_gf))
+                    self.assertIn("GEN_FIRST_CONCEALED", out_gf)
+                finally:
+                    if p_gen_first.poll() is None:
+                        p_gen_first.kill()
+                        p_gen_first.communicate(timeout=5)
                 # Also verify absent standard roots do NOT crash bwrap!
                 empty_home = cstate_base / "empty_home"
                 empty_home.mkdir(mode=0o700)
@@ -2335,7 +2380,7 @@ echo "STAGE1_CONFINEMENT_OK"
                     "from harness import stats\n"
                     "pdir = pathlib.Path(__file__).resolve().parent\n"
                     "tf = pdir / 'reports' / 'freeze_ticks.txt'\n"
-                    "for i in range(1, 16):\n"
+                    "for i in range(1, 26):\n"
                     "    tf.write_text(str(i))\n"
                     "    time.sleep(0.1)\n"
                     "tl = stats.TrialLedger(path=pdir / 'ledger' / 'trials.jsonl')\n"
@@ -2446,7 +2491,7 @@ echo "STAGE1_CONFINEMENT_OK"
                     t_frozen = int(tick_file.read_text().strip())
                     time.sleep(0.6)
                     self.assertEqual(int(tick_file.read_text().strip()), t_frozen, "Ticks advanced while scope frozen!")
-                    # Restore MemAvailable -> assert scope thaws to running and finishes cleanly with 1 reservation.
+                    # Restore MemAvailable -> explicitly observe FreezerState == running before finishing cleanly.
                     dyn_mem.write_text("MemTotal:       33554432 kB\nMemAvailable:   16777216 kB\n", encoding="utf-8")
                     dl = time.time() + 10.0
                     fstate2 = ""
@@ -2457,7 +2502,7 @@ echo "STAGE1_CONFINEMENT_OK"
                         if fstate2 == "running":
                             break
                         time.sleep(0.05)
-                    self.assertTrue(fstate2 == "running" or p_frz.poll() == 0, f"Scope {frz_unit} did not thaw (state={fstate2!r})")
+                    self.assertEqual(fstate2, "running", f"Scope {frz_unit} did not report FreezerState=running after thaw")
                     out_frz, err_frz = p_frz.communicate(timeout=20)
                     self.assertEqual(p_frz.returncode, 0, (out_frz, err_frz))
                 finally:
@@ -2465,8 +2510,12 @@ echo "STAGE1_CONFINEMENT_OK"
                         subprocess.run(["systemctl", "--user", "thaw", frz_unit], capture_output=True)
                     if p_frz.poll() is None:
                         p_frz.terminate()
-                        p_frz.communicate(timeout=15)
-                self.assertEqual(int(tick_file.read_text().strip()), 15)
+                        try:
+                            p_frz.communicate(timeout=15)
+                        except subprocess.TimeoutExpired:
+                            p_frz.kill()
+                            p_frz.communicate(timeout=10)
+                self.assertEqual(int(tick_file.read_text().strip()), 25)
                 self.assertEqual(reg_host.status()["open_reservations"], [])
                 self.assertEqual(reg_host.status()["next_s"], 6)
 
