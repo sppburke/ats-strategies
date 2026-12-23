@@ -1,0 +1,83 @@
+{
+  "study_id": "phase1_r2_slot10_bipower_jump_regime-s12",
+  "mechanism_key": "mnq_preus_bipower_jump_share_liquidity_reversion_v1",
+  "mode": "composite",
+  "study_s": 12,
+  "alpha_s": 0.000641025641025641,
+  "B": 1560,
+  "verdict": "KEEP",
+  "lead": "rj311_ret050",
+  "verdicts": {
+    "rj234_ret050": "KEEP",
+    "rj234_ret100": "KEEP",
+    "rj311_ret050": "KEEP",
+    "rj311_ret100": "KEEP"
+  },
+  "delta_vs_inc_per_year": {
+    "rj234_ret050/era_2020_2023": 387.95,
+    "rj234_ret100/era_2020_2023": 634.78,
+    "rj311_ret050/era_2020_2023": 455.16,
+    "rj311_ret100/era_2020_2023": 855.72,
+    "rj234_ret050/era_2024_2026": -194.35,
+    "rj234_ret100/era_2024_2026": -932.33,
+    "rj311_ret050/era_2024_2026": 0.37,
+    "rj311_ret100/era_2024_2026": -598.42
+  },
+  "p_adj_vs_inc": {
+    "rj234_ret050/era_2020_2023": 0.4849455477258168,
+    "rj234_ret100/era_2020_2023": 0.4849455477258168,
+    "rj311_ret050/era_2020_2023": 0.4849455477258168,
+    "rj311_ret100/era_2020_2023": 0.4612427930813581,
+    "rj234_ret050/era_2024_2026": 0.7751441383728379,
+    "rj234_ret100/era_2024_2026": 0.7898782831518257,
+    "rj311_ret050/era_2024_2026": 0.7751441383728379,
+    "rj311_ret100/era_2024_2026": 0.7898782831518257
+  },
+  "events": {
+    "primary": {
+      "rj234_ret050": 292,
+      "rj234_ret100": 292,
+      "rj311_ret050": 136,
+      "rj311_ret100": 136
+    },
+    "secondary": {
+      "rj234_ret050": 287,
+      "rj234_ret100": 287,
+      "rj311_ret050": 134,
+      "rj311_ret100": 134
+    }
+  },
+  "composite_overlap": {
+    "rj234_ret050": {
+      "incumbent_trade_days": 1698,
+      "generic_trade_days": 292,
+      "overlap_days": 274,
+      "overlap_frac_of_generic": 0.9383561643835616,
+      "jaccard_overlap": 0.15967365967365968
+    },
+    "rj234_ret100": {
+      "incumbent_trade_days": 1698,
+      "generic_trade_days": 292,
+      "overlap_days": 274,
+      "overlap_frac_of_generic": 0.9383561643835616,
+      "jaccard_overlap": 0.15967365967365968
+    },
+    "rj311_ret050": {
+      "incumbent_trade_days": 1698,
+      "generic_trade_days": 136,
+      "overlap_days": 125,
+      "overlap_frac_of_generic": 0.9191176470588235,
+      "jaccard_overlap": 0.07314218841427736
+    },
+    "rj311_ret100": {
+      "incumbent_trade_days": 1698,
+      "generic_trade_days": 136,
+      "overlap_days": 125,
+      "overlap_frac_of_generic": 0.9191176470588235,
+      "jaccard_overlap": 0.07314218841427736
+    }
+  },
+  "n_trials": 113235,
+  "ledger_head": "e15d852658ee962c86a2f5a2572b18691d137c2bbf578c46bf0350e9ade75388",
+  "git_sha": "68df8053c45663c9f6c54aa0b9fd3c8927121eee"
+}
