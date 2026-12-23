@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -226,8 +227,44 @@ def economics(ledger, start, end):
     return out
 
 
+def _ops_restarts(ops):
+    """Chronological same-host restart count, carrying last known start time across missing samples."""
+    groups = defaultdict(list)
+    for row in ops:
+        pid = row["nt_pid"]
+        if pid is None:
+            continue
+        alias = row["alias"]
+        source = row["source"]
+        key = (alias, source) if alias else ("", source)
+        groups[key].append((row["ts"] or "", pid, row["nt_start_time_utc"]))
+    comparable_pairs = 0
+    restarts = 0
+    for samples in groups.values():
+        samples.sort(key=lambda item: item[0])
+        if len(samples) < 2:
+            continue
+        last_pid = samples[0][1]
+        last_start = samples[0][2]
+        for _, pid, start_utc in samples[1:]:
+            comparable_pairs += 1
+            if pid != last_pid:
+                restarts += 1
+                last_pid = pid
+                last_start = start_utc
+            else:
+                if start_utc and last_start and start_utc != last_start:
+                    restarts += 1
+                if start_utc:
+                    last_start = start_utc
+    return restarts if comparable_pairs > 0 else None
+
+
 def operations(ops, safety, observations):
     kinds = Counter(r["kind"] for r in safety)
+    ordered = sorted(ops, key=lambda r: r["ts"] or "")
+    nt_rows = [r for r in ordered if r["nt_pid"] is not None]
+    latest_nt = nt_rows[-1] if nt_rows else None
     return {
         "checks": len(ops),
         "sources": dict(Counter(r["source"] for r in ops)),
@@ -236,6 +273,12 @@ def operations(ops, safety, observations):
         "max_abs_ntp_ms": max(map(abs, values(ops, "ntp_offset_ms")), default=None),
         "peak_ram_mb": max(values(ops, "nt_working_set_mb"), default=None),
         "min_disk_gb": min(values(ops, "disk_free_gb"), default=None),
+        "nt_priority_classes": dict(Counter(values(ops, "nt_priority_class"))),
+        "logical_processors": sorted(set(values(ops, "logical_processor_count"))),
+        "latest_nt_pid": latest_nt["nt_pid"] if latest_nt else None,
+        "latest_nt_priority": latest_nt["nt_priority_class"] if latest_nt else None,
+        "latest_nt_start_utc": latest_nt["nt_start_time_utc"] if latest_nt else None,
+        "nt_restarts": _ops_restarts(ops),
         "disconnects": kinds["DISCONNECT"],
         "holds": kinds["HOLD"],
         "unresolved_recoveries": sum(
@@ -293,6 +336,19 @@ def recommendations(e, p, blocks, ops, firms, floor, drift=None):
     if ops["stale_polls"] or ops["stale_events"]:
         flag(
             1, "WATCHER_STALE", "Compare stale polls with watcher duration, host load and SSH latency."
+        )
+    expected_priority = os.environ.get("ATS_EXPECTED_NT_PRIORITY", "High")
+    if any(p != expected_priority for p in ops.get("nt_priority_classes", {})):
+        flag(
+            1,
+            "NT_PRIORITY_DRIFT",
+            f"Observed NinjaTrader priority class {tally(ops['nt_priority_classes'])} differs from expected {expected_priority}.",
+        )
+    if (ops.get("nt_restarts") or 0) > 0:
+        flag(
+            2,
+            "NT_PROCESS_RESTART",
+            f"Observed {ops['nt_restarts']} NinjaTrader process restart(s) in this window; verify priority class and clean startup.",
         )
     if (
         any(k != "RUNNING" for k in ops["sshd"])
@@ -381,6 +437,29 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
                 for r in db.execute(f"SELECT DISTINCT trading_date FROM {name}{where}", args)
             }
         )
+        ops_cols = {r[1] for r in db.execute("PRAGMA table_info(ops_health)")}
+        ops_select = ", ".join(
+            [
+                "ts",
+                "alias",
+                "source",
+                "ssh_rtt_ms",
+                "watcher_latency_ms",
+                "ntp_offset_ms",
+                "nt_pid",
+                "nt_working_set_mb",
+                "nt_priority_class" if "nt_priority_class" in ops_cols else "NULL AS nt_priority_class",
+                "nt_start_time_utc" if "nt_start_time_utc" in ops_cols else "NULL AS nt_start_time_utc",
+                "logical_processor_count" if "logical_processor_count" in ops_cols else "NULL AS logical_processor_count",
+                "disk_free_gb",
+                "stale",
+                "connected",
+                "pending_reboot",
+                "sshd_status",
+                "update_status",
+                "status",
+            ]
+        )
         projections = {
             "trades": "*",
             "sessions": "drift_usd",
@@ -389,7 +468,7 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
             "exec_timings": "*",
             "legacy_observations": "kind,cash_expected_usd,net_modeled_usd,actual_fee_usd",
             "prop_ledger": "*",
-            "ops_health": "source,ssh_rtt_ms,watcher_latency_ms,ntp_offset_ms,nt_working_set_mb,disk_free_gb,stale,connected,pending_reboot,sshd_status,update_status,status",
+            "ops_health": ops_select,
         }
         rows = {
             name: db.execute(f"SELECT {columns} FROM {name}{where}", args).fetchall()
@@ -570,7 +649,7 @@ def markdown(data):
         "## Infrastructure and safety",
         "",
         f"- SSH p50/p95 {fmt(o['ssh_rtt_ms']['median'])} / {fmt(o['ssh_rtt_ms']['p95'])} ms · watcher p95 {fmt(o['watcher_latency_ms']['p95'])} ms · peak absolute NTP offset {fmt(o['max_abs_ntp_ms'])} ms",
-        f"- NT peak {fmt(o['peak_ram_mb'])} MB · minimum disk free {fmt(o['min_disk_gb'])} GB · pending reboot samples {o['pending_reboot_checks']}",
+        f"- NT peak {fmt(o['peak_ram_mb'])} MB · priority {tally(o['nt_priority_classes'])} · CPUs {','.join(str(c) for c in o['logical_processors']) or '—'} · restarts {'unknown' if o['nt_restarts'] is None else o['nt_restarts']} · minimum disk free {fmt(o['min_disk_gb'])} GB · pending reboot samples {o['pending_reboot_checks']}",
         f"- Disconnects {o['disconnects']} · disconnected checks {o['disconnected_checks']} · HOLDs {o['holds']} · unresolved recoveries {o['unresolved_recoveries']} · stale polls {o['stale_polls']} · stale events {o['stale_events']}",
         f"- sshd {tally(o['sshd'])} · updates {tally(o['updates'])} · check status {tally(o['statuses'])}",
         f"- Safety events {tally(o['safety'])} · legacy observations {tally(o['legacy'])}",

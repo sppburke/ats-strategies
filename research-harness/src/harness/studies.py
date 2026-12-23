@@ -492,7 +492,7 @@ def run_q3_study(inputs, ledger, git_sha):
     return _plain({
         "policy": Q1_BASELINE, "series": _coverage(inputs), "thresholds": thresholds, "rows": rows,
         "summary": {"verdict": INSUFFICIENT, "reason": (
-            f"live slippage is unmeasured: {live['v48_distinct_trades']} of {live['min_required']} v48 trades, "
+            f"live slippage is unmeasured: {live['v48_distinct_trades']} of {live['min_required']} v48+ trades, "
             f"{live['status']}")}})
 
 
@@ -646,7 +646,7 @@ def _verdict_section(q1, q2, q3, gate_b, live):
         f"({DELTA_MIN['Q1']['combined']:,.0f}/yr combined, $100/slot/yr) for Q1, and {DELTA_MIN['Q2']['lucid']:,.0f}/yr "
         f"per 5-slot firm ({DELTA_MIN['Q2']['combined']:,.0f}/yr combined, $250/slot/yr) for Q2.",
         f"Nothing here authorizes a live change. Gate B is `{gate_b['status']}`, and live fills are `{live['status']}` "
-        f"with {live['v48_distinct_trades']} of {live['min_required']} v48 trades."]
+        f"with {live['v48_distinct_trades']} of {live['min_required']} v48+ trades."]
 
 
 def _gate_section(gate_ac, gate_b, gate_d):
@@ -676,7 +676,7 @@ def _gate_section(gate_ac, gate_b, gate_d):
          f"{open_disagree} of {open_n} per-contract aligned opens are more than a tick apart"],
         ["D. TBBO and live fills", gate_d["status"],
          f"A one-second bucket held a later quote on {clock['future_entry_k']} of {clock['N']} entries and "
-         f"{clock['future_cover_k']} of {clock['N']} covers.{delay_txt} Live v48 trades: {live['v48_distinct_trades']} of "
+         f"{clock['future_cover_k']} of {clock['N']} covers.{delay_txt} Live v48+ trades: {live['v48_distinct_trades']} of "
          f"{live['min_required']}"]]
     return [
         "## 2. Gates",

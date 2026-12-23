@@ -39,8 +39,8 @@ def run():
     data = schema.strict_json(raw.decode("utf-8-sig"))
     keys = [k for k in schema.OPS_FIELDS if k not in ("status", "source", "stale", "watcherLatencyMs", "memberIndex")]
     snapshot = {k: data.get(k) for k in keys}
-    snapshot.update(ts=data["ts"], sshRttMs=round(elapsed, 3))
-    clean, = schema.snapshots(snapshot, "ops_probe", {}, None)
+    snapshot.update(ts=data["ts"], sshRttMs=round(elapsed, 3), alias=target)
+    clean, = schema.snapshots(snapshot, "ops_probe", {"alias": target}, None)
     print(json.dumps(schema.sanitize_obj({k: clean.get(k) for k in snapshot}), allow_nan=False))
     return 0
 

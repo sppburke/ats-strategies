@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+# Slot 11: Continuous Forensic Execution-Speed, Live-Fill-vs-Model-Drift, and Strategy Performance Sub-Agent
+# Primary: claude-da4 (Claude Opus 5.6 max) -> failover: claude-da3 -> claude-da -> Codex Astra 6.3 Ultra (multicodex)
+# Strictly read-only on repositories; writes timestamped reports under ~/.local/state/ats_telemetry/forensic/.
+# No desktop notifications; zero PII/secrets printed.
+set -euo pipefail
+umask 077
+
+STATE_DIR="${ATS_TELEMETRY_DIR:-$HOME/.local/state/ats_telemetry}"
+FORENSIC_DIR="$STATE_DIR/forensic"
+LOCK_FILE="$FORENSIC_DIR/.forensic.lock"
+REPO_DIR="/mnt/data/ats-strategies"
+BACKTESTS_DIR="/mnt/data/ats-strategies-backtests"
+mkdir -p "$FORENSIC_DIR"
+
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+    echo "forensic_opus_agent: already running, skipping cycle"
+    exit 0
+fi
+
+STAMP=$(TZ=America/Chicago date +%Y%m%d_%H%M)
+ISO_CT=$(TZ=America/Chicago date -Iseconds)
+PROMPT_FILE="$FORENSIC_DIR/.prompt_${STAMP}.md"
+OUT_FILE="$FORENSIC_DIR/FORENSIC_${STAMP}.md"
+STDERR_FILE="$FORENSIC_DIR/.stderr_${STAMP}.log"
+RUN_SCRATCH=$(mktemp -d "/tmp/ats_forensic_${STAMP}.XXXXXX")
+LATEST_LINK="$FORENSIC_DIR/LATEST.md"
+LATEST_JSON="$FORENSIC_DIR/latest_recommendations.json"
+HISTORY_LOG="$FORENSIC_DIR/history.log"
+
+cleanup() {
+    rm -f "$PROMPT_FILE" "$STDERR_FILE"
+    rm -rf "$RUN_SCRATCH"
+}
+trap cleanup EXIT
+
+# 1. Refresh masked logs, bars, drift_audit.py (1-for-1 live vs backtest model), and daily report fail-open
+if [[ -x "$HOME/.local/lib/ats_telemetry/telemetry_sync.sh" ]]; then
+    if [[ -f "$HOME/.config/ats_telemetry/environment" ]]; then
+        set -a
+        # shellcheck disable=SC1090
+        source "$HOME/.config/ats_telemetry/environment" || true
+        set +a
+    fi
+    ATS_TELEMETRY_DIR="$STATE_DIR" bash "$HOME/.local/lib/ats_telemetry/telemetry_sync.sh" >/dev/null 2>&1 || true
+elif [[ -x "$HOME/.local/lib/ats_telemetry/log_pull.sh" ]]; then
+    ATS_TELEMETRY_DIR="$STATE_DIR" bash "$HOME/.local/lib/ats_telemetry/log_pull.sh" >/dev/null 2>&1 || true
+fi
+
+# 2. Gather fresh local masked telemetry, 1-for-1 drift audit, and performance evidence (strictly offline & sanitized)
+SNAP_SUMMARY=$(python3 - "$STATE_DIR" <<'PY'
+import json, sys
+from pathlib import Path
+
+state = Path(sys.argv[1])
+out = []
+
+reports = sorted((state / "reports").glob("*.md"))
+if reports:
+    out.append(f"### Latest Telemetry & Strategy Performance Report ({reports[-1].name})")
+    out.append(reports[-1].read_text(errors="ignore")[:5000])
+
+drift = state / "drift_latest.json"
+if drift.exists():
+    out.append("### Latest 1-for-1 Live Fills vs Backtest Model Drift Audit (drift_latest.json)")
+    out.append(drift.read_text(errors="ignore")[:6000])
+
+snaps = sorted((state / "snapshots").glob("*.log"))
+for s in snaps:
+    lines = s.read_text(errors="ignore").splitlines()
+    interesting = [
+        ln for ln in lines
+        if any(k in ln for k in (
+            "submitting ", "entry return ", "dispatch timing", "Submitted ",
+            "Filled ", "PartFilled ", "TELEMETRY_V1 ", "stop coverage", "HOLD",
+            "TRADE COMPLETE", "SESSION", "yardstick"
+        ))
+    ][-50:]
+    if interesting:
+        out.append(f"### Masked Execution Events ({s.name}, last {len(interesting)} lines)")
+        out.append("\n".join(interesting))
+
+prev = state / "forensic" / "latest_recommendations.json"
+if prev.exists():
+    out.append("### Previous Forensic Backlog (latest_recommendations.json)")
+    out.append(prev.read_text(errors="ignore")[:4000])
+
+print("\n\n".join(out))
+PY
+)
+
+# Rotate deep forensic lens every cycle while ALWAYS running full model-vs-fills & performance check first
+CYCLE_COUNT=$(wc -l < "$HISTORY_LOG" 2>/dev/null || echo 0)
+FOCUS_IDX=$(( CYCLE_COUNT % 5 ))
+case "$FOCUS_IDX" in
+    0) CYCLE_FOCUS="1-for-1 Live Fills vs Backtest Model Drift, Realized vs Expected Strategy Performance, and Millisecond Waterfalls (verify every trade's signal bar, yardstick, entry/exit price, sizing, commissions, room/floor, missed/blocked signals, and any model-vs-live divergence)" ;;
+    1) CYCLE_FOCUS="Sub-Second Execution Microstructure & Slippage Optimization on /mnt/data/cme-futures-1s (entry/exit timing, adverse selection, leg-by-leg & size-stratified slippage vs expected model)" ;;
+    2) CYCLE_FOCUS="Windows Server 2022 + Network Interface + .NET Runtime / Garbage Collector / NinjaTrader 8 Hot-Path & Config Internals (callback-to-dispatch latency, timer resolution, GC pauses, logging overhead)" ;;
+    3) CYCLE_FOCUS="NinjaTrader Order Path, Bracket Attach, State Persistence, Multi-Account Server Contention, and Reliability Edge Cases" ;;
+    4) CYCLE_FOCUS="Telemetry & Drift-Audit Completeness (v48 build stamping, QTY_MISMATCH root causes, stopwatch coverage, 30-fill Gate D calibration tracking, and outcome-stripped physics export)" ;;
+esac
+
+cat > "$PROMPT_FILE" <<EOF
+# Slot 11 Continuous Forensic Sub-Agent — Cycle #$((CYCLE_COUNT + 1)) ($STAMP, $ISO_CT)
+
+You are the always-on **Slot 11 Continuous Forensic Optimization Sub-Agent** (Claude Opus 5.6 max) for the owner's systematic Micro E-mini Nasdaq-100 prop-firm trading system (\`FastEval50K v48/v49\` / \`FastFunded50K v9/v10\` on Chicago ChartVPS \`chi1\` running NinjaTrader 8.1.9.3 + Tradovate).
+
+**Mandatory Priority Checks on EVERY Cycle (before the rotating lens):**
+1. **Model vs Live Fills & Full Strategy Performance Audit:** Compare EVERY live fill against the backtest model (\`drift_latest.json\`, telemetry report, and masked snapshots). Check signal timing, yardstick parity, entry and exit price accuracy, fill latency waterfalls, leg-by-leg and size-stratified slippage, actual vs modeled commissions, sizing parity (including any \`QTY_MISMATCH\` or \`parity_status: ALERT\`), room/floor/equity progression, missed or blocked signals, and realized vs expected strategy performance. Diagnose any drift or execution gap and propose concrete fixes/optimizations.
+2. **Execution-Speed & Infrastructure Optimization:** Audit the trading engine hot path, host OS, network, .NET runtime, NinjaTrader 8 configuration, logging, and telemetry to make execution as fast, reliable, and low-slippage as physically possible.
+
+**This Cycle's Primary Deep-Dive Lens:** $CYCLE_FOCUS
+
+## Hard Constraints
+- **STRICTLY READ-ONLY:** Never modify repository files, system settings, or live servers. Write your complete report to stdout only.
+- **CLEAN SCRATCH:** If you run any isolated temporary offline probe or prototype test, place all temporary files strictly inside \`$RUN_SCRATCH\` (which is automatically removed when this cycle ends) and never leave stray directories in \`/tmp\`.
+- **ZERO LEAKS:** Never print any IP address, account ID, login, password, username, or private MVID.
+- **NO CHURN / NO REPEATS:** Review the Previous Forensic Backlog below. Do NOT repeat already-implemented or already-rejected items unless NEW live telemetry evidence changes the facts.
+- **FIREWALL DISCIPLINE:** Keep raw live PnL and win/loss outcomes inside this Slot 11 forensic report ONLY — never write them into research-harness strategy packs.
+
+## Fresh Masked Live Evidence (as of $ISO_CT)
+$SNAP_SUMMARY
+
+## Required Output Structure
+1. **Model vs Fills & Full Live Performance Audit:** Trade-by-trade parity status, model drift diagnosis, slippage/commission/timing vs expected model, missed/blocked signals, and Gate D 30-fill calibration count.
+2. **Cycle Delta & Bottlenecks Found:** New fills, latency regressions, anomalies, or verified speedups with exact file/line or data citations.
+3. **Ranked Actionable Recommendations:** Table + machine-readable fenced \`\`\`json block at the very end containing a JSON array of objects with keys:
+   \`id\`, \`status\` (\`NEW\`|\`UPDATED\`|\`VERIFIED\`), \`layer\`, \`title\`, \`est_ms_saved\`, \`est_ticks_saved_per_rt\`, \`est_ev_usd_per_slot_yr\`, \`risk\`, \`parity_impact\`, \`ready_to_dev_cycle_now\`, \`exact_implementation_spec\`.
+EOF
+
+# 3. Execute strictly read-only with automatic failover: claude-da4 -> claude-da3 -> claude-da -> Codex Astra 6.3 Ultra
+RUNNER_USED="none"
+RC=1
+
+for prof in claude-da4 claude-da3 claude-da; do
+    if command -v "$prof" >/dev/null 2>&1; then
+        RC=0
+        (
+            cd "$BACKTESTS_DIR"
+            CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
+            "$prof" -p \
+                --model claude-opus-5-6 \
+                --effort max \
+                --no-session-persistence \
+                --strict-mcp-config \
+                --disable-slash-commands \
+                --permission-mode bypassPermissions \
+                --disallowedTools Edit,Write,NotebookEdit,WebFetch,WebSearch \
+                --add-dir "$REPO_DIR" \
+                --add-dir "$BACKTESTS_DIR" \
+                < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_FILE"
+        ) || RC=$?
+        if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE"; then
+            RUNNER_USED="$prof:opus-5.6-max"
+            break
+        fi
+        rm -f "$OUT_FILE"
+        RC=1
+    fi
+done
+
+if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
+    RC=0
+    multicodex exec --sandbox read-only --ephemeral --color never --skip-git-repo-check \
+        -C "$BACKTESTS_DIR" --add-dir "$REPO_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>"$STDERR_FILE" || RC=$?
+    if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
+        RUNNER_USED="multicodex:astra-6.3-ultra"
+    fi
+fi
+
+if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
+    ln -sf "$OUT_FILE" "$LATEST_LINK"
+    python3 - "$OUT_FILE" "$LATEST_JSON" <<'PY'
+import json, re, sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text(errors="ignore")
+blocks = re.findall(r"```json\s*(.*?)\s*```", text, flags=re.S)
+for blk in reversed(blocks):
+    try:
+        data = json.loads(blk)
+        if isinstance(data, list):
+            Path(sys.argv[2]).write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+            break
+    except Exception:
+        continue
+PY
+    echo "$ISO_CT RC=0 runner=$RUNNER_USED report=$OUT_FILE" >> "$HISTORY_LOG"
+else
+    echo "$ISO_CT RC=$RC runner=$RUNNER_USED FAILED" >> "$HISTORY_LOG"
+    exit "${RC:-1}"
+fi

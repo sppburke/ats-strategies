@@ -170,7 +170,7 @@ class CutoverTests(unittest.TestCase):
         )
         env = fleet.parse_env(self.config / "fleet.d/lucid_f1.env")
         expected = dict(
-            BOT="FastFunded50K", BINDING=NEW, STAGE="verified", REVISION="2", LIVE_EXPECTED_BUILD="v9",
+            BOT="FastFunded50K", BINDING=NEW, STAGE="verified", REVISION="2", LIVE_EXPECTED_BUILD="v10",
             LIVE_EXPECTED_SOURCE_SHA256=hashlib.sha256(V8.read_bytes()).hexdigest(), LIVE_EXPECTED_DLL_SHA256=DLL,
             LIVE_EXPECTED_MVID=LOADED, DISK_MVID=DISK, LIVE_EXPECTED_MAX_MICROS="40", LIVE_EXPECTED_VERIFIED_FEE="1.00",
             CASH_ONLY_ENTRY_PER_MICRO="0.50", LIVE_SSH_HOST="chi1.private.invalid", LIVE_SSH_KEY=str(self.lab / "key"),
@@ -386,7 +386,7 @@ class WindowsLab(unittest.TestCase):
         # The compiled DLLs need only what Fleet's verifier reads: namespaces, classes and build banners.
         code = {
             bot: f'namespace NinjaTrader.NinjaScript.Strategies.{ns} {{ public class {bot} {{ public string B = "{bot} {build}, module "; }} }}'
-            for bot, ns, build in (("FastEval50K", "FastEval", "v48"), ("FastFunded50K", "FastFunded", "v9"))
+            for bot, ns, build in (("FastEval50K", "FastEval", "v49"), ("FastFunded50K", "FastFunded", "v10"))
         }
         put(
             cls.template / "build.ps1",
@@ -430,7 +430,7 @@ class WindowsLab(unittest.TestCase):
         profiles = json.loads(path.read_text()) if path.exists() else {}
         profiles.update(pins)
         profiles["ntRoot"] = str(root / "NinjaTrader 8")
-        profiles.setdefault("sources", {"FastEval50K": dict(build="v48", sha256=hashlib.sha256(V47.read_bytes()).hexdigest())})
+        profiles.setdefault("sources", {"FastEval50K": dict(build="v49", sha256=hashlib.sha256(V47.read_bytes()).hexdigest())})
         limits = dict(maxMicros=40, verifiedRoundTurn=1.0, cashOnlyEntryPerMicro=0.5, abandonRoom=300, stage2ReopenCT="")
         profiles["profiles"] = {alias: limits for alias in accounts}
         put(path, json.dumps(profiles, indent=2))
@@ -553,7 +553,7 @@ class PromotionTests(WindowsLab):
         self.assertEqual((after["dllSha256"], after["diskMvid"]), (handoff["dllSha256"], handoff["diskMvid"]))
         self.assertEqual(after["sources"]["FastEval50K"], before["sources"]["FastEval50K"])
         self.assertEqual(
-            after["sources"]["FastFunded50K"], dict(build="v9", sha256=hashlib.sha256(V8.read_bytes()).hexdigest())
+            after["sources"]["FastFunded50K"], dict(build="v10", sha256=hashlib.sha256(V8.read_bytes()).hexdigest())
         )
         self.assertEqual(
             after["profiles"],
@@ -700,7 +700,7 @@ class RefusalTests(WindowsLab):
             ("1 unregistered file(s)", add("NinjaTrader 8/FastEval50K/SYNTH_STRAY.log"), ()),
             ("1 unregistered file(s)", add("NinjaTrader 8/FastFunded50K/SYNTH_FUNDED_77.lock"), ()),
             ("missing, extra or invalid state files", lambda root: (root / f"NinjaTrader 8/FastEval50K/{stem}.txt.heartbeat").unlink(), ()),
-            ("not FastFunded50K v9", add("staged_v8.cs", V8.read_bytes() + b"\n"), ()),
+            ("not FastFunded50K v10", add("staged_v8.cs", V8.read_bytes() + b"\n"), ()),
             ("FastEval50K.cs does not match", add("NinjaTrader 8/bin/Custom/Strategies/FastEval50K.cs", V47.read_bytes() + b"\n"), ()),
             ("FastFunded50K_old.cs", add("NinjaTrader 8/bin/Custom/Strategies/FastFunded50K_old.cs"), ()),
             ("does not validate", add("fleet/private/fleet_accounts.json", "{}"), ()),
@@ -771,7 +771,7 @@ class RollbackTests(WindowsLab):
             (root / "fleet/private/fleet_accounts.json.promote.tmp").mkdir()  # profiles.json is already replaced
 
         cases = [
-            ("no verified FastFunded50K v9 build", compile_fails, {}, False),
+            ("no verified FastFunded50K v10 build", compile_fails, {}, False),
             ("icacls could not grant", None, {"ICACLS_RC": "5"}, True),
             ("is denied", commit_fails, {}, True),
             ("is denied", second_write_fails, {}, True),
@@ -808,7 +808,7 @@ class RollbackTests(WindowsLab):
             deadline = time.monotonic() + 30
             while not source.exists() and time.monotonic() < deadline:
                 time.sleep(0.1)
-            self.assertTrue(source.exists(), "v9 was never installed")
+            self.assertTrue(source.exists(), "v10 was never installed")
             time.sleep(1)  # let the compile helper start
             os.killpg(process.pid, signal.SIGINT)  # like a terminal, which signals the whole group
 
@@ -823,7 +823,7 @@ class RollbackTests(WindowsLab):
         self.assertEqual(self.promote(root, ICACLS_RC="5")[0], 1)
         code, text = self.promote(root)
         self.assertEqual(code, 0, text)
-        self.assertIn("v9 build already installed", text)
+        self.assertIn("v10 build already installed", text)
 
 
 @unittest.skipUnless(PWSH, "PowerShell 7 not installed")
@@ -902,7 +902,7 @@ class ChainTests(unittest.TestCase):
         result = evidence[0]
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         wire = json.loads(result.stdout)
-        self.assertEqual((wire["alias"], wire["build"], wire["issues"]), ("lucid_f1", "v9", []))
+        self.assertEqual((wire["alias"], wire["build"], wire["issues"]), ("lucid_f1", "v10", []))
         self.assertEqual(wire["loadedMvid"], LOADED)
         for secret in PRIVATE:
             self.assertNotIn(secret, result.stdout)

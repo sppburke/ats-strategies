@@ -18,16 +18,16 @@ Fleet reads NinjaTrader 8 evidence and reports account and fleet health. It poll
 
 Use exactly `<firm>_[ef][1-9][0-9]?` in lowercase. The prefix must match both registry firm and Linux FIRM. The phase fixes the bot. A promotion gets a new alias and a fresh, unique 32-character lowercase hex binding. The binding is an enrollment identifier. Keep it identical on both hosts. Never put raw account names or stems on Linux.
 
-Each Windows host has one firm, feed, contract and revision. Fleet combines multiple hosts. The standard evaluation and funded builds are v48 and v9 respectively. Both MFFU builds are v2. The four strategy namespace suffixes in evaluation, funded, MFFU evaluation and MFFU funded order are `FastEval`, `FastFunded`, `FastEvalMffu` and `FastFundedMffu`. Test each installation and live adapter separately before use.
+Each Windows host has one firm, feed, contract and revision. Fleet combines multiple hosts. The standard evaluation and funded builds are v49 and v10 respectively. Both MFFU builds are v3. The four strategy namespace suffixes in evaluation, funded, MFFU evaluation and MFFU funded order are `FastEval`, `FastFunded`, `FastEvalMffu` and `FastFundedMffu`. Test each installation and live adapter separately before use.
 
 ### Canonical production pins and example enrollments
 
 | Host and alias | Strategy | Mode | Source SHA-256 |
 |---|---|---|---|
-| chi1 / lucid_e1 | FastEval50K v48 | Evaluation | `ded1f9519b9795c679b5c1f9176dcd513b31622b69ec0a0c01319e051942bd89` |
-| chi1 / lucid_f1 | FastFunded50K v9 | Preset 11 | `73b31987e23ed6ad9ca891d40e271a368dd4f0b0fcd5bfa98a81b097bc3d29de` |
-| chi4 / mffu_e1 | FastEval50K_MFFU v2 | Evaluation | `9b3a0e8f6ec4983a1a180785944ffb8caf35dddfdb209f584ae866b3d5aeacb3` |
-| chi4 / mffu_f1 | FastFunded50K_MFFU v2 | Preset 21 | `1d3555ee8e666d44703b1ae9f1ff2b6e88f4fafa75ca8d465d6c45f75af8d3aa` |
+| chi1 / lucid_e1 | FastEval50K v49 | Evaluation | `17b165dabccc97d5ef857a4f9268e65d22ed6a7b563b57fcc91469c0e0b33a54` |
+| chi1 / lucid_f1 | FastFunded50K v10 | Preset 11 | `ecc5af459d41e375535892d09768bad1772f0b726084349f45a28f26892d1586` |
+| chi4 / mffu_e1 | FastEval50K_MFFU v3 | Evaluation | `18d9d7376e2385d2b4af83d0b733cac104deba2a81d7becf0a6194f8b51b45cf` |
+| chi4 / mffu_f1 | FastFunded50K_MFFU v3 | Preset 21 | `0bd0869c2d35a452486a49005f98008aa12d17d30c1c031d7e51c663dc2c4cc7` |
 
 All four builds include the Dec 21 NinjaTrader 8.1.9.3 primary-series fix. Exposure checks use `Positions[0]` and `PositionsAccount[0]` even when `BarsInProgress` selects a secondary series where `PositionAccount` can report a different position. Both MFFU builds retain the Dec 20 multi-fill hardening.
 
@@ -133,4 +133,4 @@ for timer in systemd/*.timer; do systemd-analyze calendar "$(sed -n 's/^OnCalend
 pwsh -NoProfile -NonInteractive -File tests/test_windows.ps1
 ```
 
-The frozen regression reads sibling tree hashes and all nine bundle checksums. Runtime code is self-contained. The complete PowerShell lab uses Chicago local time, `python3`, a synthetic assembly and a mocked NT process. The Python suite also runs the PowerShell inventory subset when available. No test connects to a live host.
+The Python suite checks all four build banners and SHA-256 pins against the sibling strategy sources. The frozen regression reads sibling tree hashes and all nine bundle checksums. Runtime code is self-contained. The complete PowerShell lab uses Chicago local time, `python3`, a synthetic assembly and a mocked NT process. The Python suite also runs the PowerShell inventory subset when available. No test connects to a live host.

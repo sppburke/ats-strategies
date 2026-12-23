@@ -10,6 +10,9 @@ $sample = [ordered]@{
     ntSessionId = $null
     ntCpuSec = $null
     ntWorkingSetMB = $null
+    ntPriorityClass = $null
+    ntStartTimeUtc = $null
+    logicalProcessorCount = $null
     sshdStatus = $null
     updateStatus = $null
     pendingReboot = $null
@@ -18,6 +21,7 @@ $sample = [ordered]@{
     openOrders = $null
     openPositions = $null
 }
+try { $sample.logicalProcessorCount = [int][Environment]::ProcessorCount } catch {}
 try {
     $nt = @(Get-Process -Name NinjaTrader -ErrorAction Stop)
     if ($nt.Count -eq 1) {
@@ -25,6 +29,14 @@ try {
         $sample.ntSessionId = $nt[0].SessionId
         $sample.ntWorkingSetMB = [Math]::Round($nt[0].WorkingSet64 / 1MB, 2)
         if ($null -ne $nt[0].CPU) { $sample.ntCpuSec = [Math]::Round($nt[0].CPU, 3) }
+        try {
+            $pri = $nt[0].PriorityClass
+            if ($null -ne $pri) { $sample.ntPriorityClass = $pri.ToString() }
+        } catch {}
+        try {
+            $st = $nt[0].StartTime
+            if ($null -ne $st) { $sample.ntStartTimeUtc = $st.ToUniversalTime().ToString('o') }
+        } catch {}
     }
 } catch {}
 try { $sample.sshdStatus = (Get-Service -Name sshd).Status.ToString() } catch {}

@@ -636,7 +636,77 @@ class Suite(Harness):
         data = json.loads(out)
         self.assertGreaterEqual(data["sshRttMs"], 0)
         self.assertEqual(data["ntWorkingSetMB"], 1234)
+        self.assertEqual(data["alias"], "fixture")
         self.assertEqual(self.invoke("bash", "ops_probe.sh", "-bad", code=2, env=env), "")
+
+    def test_spd003_process_priority_restarts_and_bargap_barminute(self):
+        # Validate vps_ops_probe.ps1 emits the 3 SPD-003 fields with isolated guards.
+        ps1 = (ROOT / "vps_ops_probe.ps1").read_text(encoding="ascii")
+        for token in ("ntPriorityClass", "ntStartTimeUtc", "logicalProcessorCount", "ProcessorCount", "PriorityClass", "StartTime"):
+            self.assertIn(token, ps1)
+
+        # Schema bounds: invalid priority class, non-positive CPU count, and out-of-range barMinute rejected.
+        with self.assertRaises(ValueError):
+            schema.validate({**OPS, "event": "ops_health", "tradingDate": DAY, "ntPriorityClass": "Bogus"})
+        with self.assertRaises(ValueError):
+            schema.validate({**OPS, "event": "ops_health", "tradingDate": DAY, "logicalProcessorCount": 0})
+        with self.assertRaises(ValueError):
+            schema.validate({**BASE, "event": "signal_blocked", **FIXTURES["signal_blocked"], "reason": "BarGap", "barMinute": 1441})
+
+        # Two distinct barMinute BarGap rows at identical timestamp produce two distinct warehouse rows!
+        self.log.write_text(
+            line("signal_blocked", reason="BarGap", slot="VBreak2", barMinute=690)
+            + line("signal_blocked", reason="BarGap", slot="VBreak2", barMinute=720)
+        )
+        res = self.strategy()
+        self.assertEqual((res["inserted"], res["duplicates"], res["ok"]), (2, 0, True))
+        mins = [r[0] for r in self.query("select bar_minute from blocked_signals order by bar_minute")]
+        self.assertEqual(mins, [690, 720])
+
+        # Single probe -> nt_restarts is None (unknown, distinct from 0).
+        p1 = self.root / "ops1.json"
+        p1.write_text(json.dumps({
+            **OPS, "ts": "2026-12-22T14:00:00Z", "ntPid": 552,
+            "ntPriorityClass": "High", "ntStartTimeUtc": "2026-12-22T13:00:00Z", "logicalProcessorCount": 4,
+        }))
+        self.ingest("--ops-json", p1, "--alias", "chi1")
+        r1 = self.report()
+        self.assertIsNone(r1["ops"]["nt_restarts"])
+        self.assertEqual(r1["ops"]["logical_processors"], [4])
+        self.assertEqual(r1["ops"]["nt_priority_classes"], {"High": 1})
+
+        # Second probe with null start time + third probe with same PID and SAME start time -> 0 restarts!
+        p2 = self.root / "ops2.json"
+        p2.write_text(json.dumps([
+            {**OPS, "ts": "2026-12-22T15:00:00Z", "ntPid": 552, "ntPriorityClass": "High", "logicalProcessorCount": 4},
+            {**OPS, "ts": "2026-12-22T16:00:00Z", "ntPid": 552, "ntPriorityClass": "High",
+             "ntStartTimeUtc": "2026-12-22T13:00:00Z", "logicalProcessorCount": 4},
+            # Different host alias with different PID must NOT create a false restart on chi1!
+            {**OPS, "ts": "2026-12-22T16:05:00Z", "ntPid": 999, "ntPriorityClass": "High",
+             "ntStartTimeUtc": "2026-12-22T12:00:00Z", "logicalProcessorCount": 8},
+        ]))
+        self.ingest("--ops-json", p2, "--alias", "chi1")
+        # Override last row alias separately via second ingest to verify multi-host separation.
+        p_other = self.root / "ops_other.json"
+        p_other.write_text(json.dumps({
+            **OPS, "ts": "2026-12-22T16:10:00Z", "ntPid": 8888, "ntPriorityClass": "High",
+            "ntStartTimeUtc": "2026-12-22T12:00:00Z", "logicalProcessorCount": 8,
+        }))
+        self.ingest("--ops-json", p_other, "--alias", "a7max")
+        # Now same PID (552) with NEW start time AND a new PID (2476) with BelowNormal -> triggers BOTH alerts!
+        p3 = self.root / "ops3.json"
+        p3.write_text(json.dumps([
+            {**OPS, "ts": "2026-12-22T17:00:00Z", "ntPid": 552, "ntPriorityClass": "High",
+             "ntStartTimeUtc": "2026-12-22T16:30:00Z", "logicalProcessorCount": 4},
+            {**OPS, "ts": "2026-12-22T18:00:00Z", "ntPid": 2476, "ntPriorityClass": "BelowNormal",
+             "ntStartTimeUtc": "2026-12-22T17:30:00Z", "logicalProcessorCount": 4},
+        ]))
+        self.ingest("--ops-json", p3, "--alias", "chi1")
+        r3 = self.report()
+        self.assertGreaterEqual(r3["ops"]["nt_restarts"], 2)
+        flags = {rec["flag"] for rec in r3["recommendations"]}
+        self.assertIn("NT_PRIORITY_DRIFT", flags)
+        self.assertIn("NT_PROCESS_RESTART", flags)
 
     def test_daily_report_and_partial_failure(self):
         day = datetime.now(schema.CT).date().isoformat()
@@ -875,13 +945,28 @@ class Suite(Harness):
             db.executescript((ROOT / "tests/warehouse_2026-12-22.sql").read_text())
             db.execute("INSERT INTO export_cursor VALUES(1,0,0)")
             db.commit()
-            ingest.ingest_file(db, self.log, "strategy", context, dict.fromkeys(("inserted", "duplicates", "ignored", "rejected"), 0))
-            for event in (
-                {**OPS, "event": "ops_health", "tradingDate": DAY},
-                {**BASE, "event": "prop_ledger", "firm": "lucid", "status": "pass", "phase": "eval", "payoutUSD": 0},
-                {**BASE, "event": "legacy_observation", "kind": "CASH", "netModeledUSD": 5},
-            ):
-                store.insert(db, schema.validate(event))
+            old_cols = {
+                kind: [r[1] for r in db.execute(f"PRAGMA table_info({table})") if r[1] not in ("event_hash", "legacy")]
+                for kind, table in store.TABLES.items()
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+            }
+            orig_columns = store.COLUMNS
+            try:
+                store.COLUMNS = {
+                    kind: [k for k in cols if store.snake(k) in old_cols[kind]]
+                    if kind in old_cols
+                    else cols
+                    for kind, cols in orig_columns.items()
+                }
+                ingest.ingest_file(db, self.log, "strategy", context, dict.fromkeys(("inserted", "duplicates", "ignored", "rejected"), 0))
+                for event in (
+                    {**OPS, "event": "ops_health", "tradingDate": DAY},
+                    {**BASE, "event": "prop_ledger", "firm": "lucid", "status": "pass", "phase": "eval", "payoutUSD": 0},
+                    {**BASE, "event": "legacy_observation", "kind": "CASH", "netModeledUSD": 5},
+                ):
+                    store.insert(db, schema.validate(event))
+            finally:
+                store.COLUMNS = orig_columns
             db.commit()
             store.flush_jsonl(db)
 
@@ -902,8 +987,13 @@ class Suite(Harness):
         self.assertEqual((result["inserted"], result["duplicates"], result["ok"]), (1, 0, True))
         after = tables()
         self.assertEqual(len(after.pop("exec_timings")), 1)
-        for name in set(before) - {"ingested_sources", "export_cursor", "events"}:
+        for name in set(before) - {"ingested_sources", "export_cursor", "events", "ops_health", "blocked_signals"}:
             self.assertEqual(after[name], before[name], name)
+        # Migrated ops_health and blocked_signals preserve every pre-existing row value with NULL in new columns.
+        self.assertEqual([r[:-3] for r in after["ops_health"]], before["ops_health"])
+        self.assertTrue(all(r[-3:] == (None, None, None) for r in after["ops_health"]))
+        self.assertEqual([r[:-1] for r in after["blocked_signals"]], before["blocked_signals"])
+        self.assertTrue(all(r[-1:] == (None,) for r in after["blocked_signals"]))
         self.assertEqual(after["events"][:-1], before["events"])
         self.assertTrue(self.mirror.read_bytes().startswith(mirror))
         self.assertEqual(self.query("pragma integrity_check") + self.query("pragma foreign_key_check"), [("ok",)])

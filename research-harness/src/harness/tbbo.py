@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
@@ -446,16 +447,37 @@ def _signal_dedup_key(session, trade):
     return (session["tradingDate"], trade["slot"], trade.get("signalBar") or trade.get("liveEntryTime"))
 
 
+_CALIBRATED_MIN_BUILD = {
+    "FastEval50K": 48,
+    "FastFunded50K": 9,
+    "FastEval50K_MFFU": 2,
+    "FastFunded50K_MFFU": 2,
+}
+
+
+def is_calibrated_build(bot, build):
+    """Bot-aware numeric qualification for v48+ execution-timing/settlement builds."""
+    if not isinstance(build, str):
+        return False
+    m = re.fullmatch(r"v(\d+)", build.strip())
+    if not m:
+        return False
+    num = int(m[1])
+    min_ver = _CALIBRATED_MIN_BUILD.get(bot or "FastEval50K")
+    return min_ver is not None and num >= min_ver
+
+
 def read_live_calibration(path=None, min_required=30):
-    """Whether enough distinct, settled v48 trades exist to calibrate slippage on live fills.
+    """Whether enough distinct, settled v48+ trades exist to calibrate slippage on live fills.
 
     Deduplicates across synchronized accounts by (tradingDate, slot, signalBar) so identical
-    signals across sibling accounts count once. Only explicit `build == 'v48'` MATCHED+CONFIRMED
+    signals across sibling accounts count once. Only explicit bot-qualified v48+ MATCHED+CONFIRMED
     fills count toward v48_distinct_trades.
     """
     path = DRIFT if path is None else path
     booked, v48, pre_v48 = set(), set(), set()
     for session in json.loads(Path(path).read_text(encoding="utf-8"))["sessions"]:
+        sess_bot = session.get("bot")
         for trade in session["trades"]:
             if trade["status"] not in BOOKED:
                 continue
@@ -463,8 +485,11 @@ def read_live_calibration(path=None, min_required=30):
             booked.add(key)
             if session["tradingDate"] <= LAST_PRE_V48_DATE:
                 pre_v48.add(key)
-            elif (trade.get("build", session.get("build")) == "v48" and trade["status"] == "MATCHED"
-                    and trade.get("settlement") == "CONFIRMED"):
+            elif (
+                is_calibrated_build(trade.get("bot", sess_bot), trade.get("build", session.get("build")))
+                and trade["status"] == "MATCHED"
+                and trade.get("settlement") == "CONFIRMED"
+            ):
                 v48.add(key)
     return {
         "status": "CALIBRATED" if len(v48) >= min_required else "UNCALIBRATED",
@@ -523,15 +548,16 @@ def build_execution_physics(drift_path, *, latency_ms=None, min_required=30):
     payload = json.loads(raw_bytes.decode("utf-8"))
     summary = read_live_calibration(drift_path, min_required=min_required)
 
-    # Group verified v48 MATCHED+CONFIRMED rows across synchronized accounts by distinct signal.
+    # Group verified v48+ MATCHED+CONFIRMED rows across synchronized accounts by distinct signal.
     grouped = {}
     for session in payload.get("sessions", []):
         if session.get("tradingDate", "") <= LAST_PRE_V48_DATE:
             continue
+        sess_bot = session.get("bot")
         for trade in session.get("trades", []):
             if (trade.get("status") == "MATCHED"
                     and trade.get("settlement") == "CONFIRMED"
-                    and trade.get("build", session.get("build")) == "v48"):
+                    and is_calibrated_build(trade.get("bot", sess_bot), trade.get("build", session.get("build")))):
                 key = _signal_dedup_key(session, trade)
                 grouped.setdefault(key, []).append(trade)
 

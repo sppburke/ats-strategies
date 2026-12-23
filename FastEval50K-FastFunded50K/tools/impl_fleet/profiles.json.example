@@ -8,12 +8,12 @@
     "loadedMvid": "<LOADED_MVID>",
     "sources": {
       "FastEval50K": {
-        "build": "v48",
-        "sha256": "ded1f9519b9795c679b5c1f9176dcd513b31622b69ec0a0c01319e051942bd89"
+        "build": "v49",
+        "sha256": "17b165dabccc97d5ef857a4f9268e65d22ed6a7b563b57fcc91469c0e0b33a54"
       },
       "FastFunded50K": {
-        "build": "v9",
-        "sha256": "73b31987e23ed6ad9ca891d40e271a368dd4f0b0fcd5bfa98a81b097bc3d29de"
+        "build": "v10",
+        "sha256": "ecc5af459d41e375535892d09768bad1772f0b726084349f45a28f26892d1586"
       }
     },
     "profiles": {
@@ -42,12 +42,12 @@
     "loadedMvid": "<CHI4_LOADED_MVID>",
     "sources": {
       "FastEval50K_MFFU": {
-        "build": "v2",
-        "sha256": "9b3a0e8f6ec4983a1a180785944ffb8caf35dddfdb209f584ae866b3d5aeacb3"
+        "build": "v3",
+        "sha256": "18d9d7376e2385d2b4af83d0b733cac104deba2a81d7becf0a6194f8b51b45cf"
       },
       "FastFunded50K_MFFU": {
-        "build": "v2",
-        "sha256": "1d3555ee8e666d44703b1ae9f1ff2b6e88f4fafa75ca8d465d6c45f75af8d3aa"
+        "build": "v3",
+        "sha256": "0bd0869c2d35a452486a49005f98008aa12d17d30c1c031d7e51c663dc2c4cc7"
       }
     },
     "profiles": {
