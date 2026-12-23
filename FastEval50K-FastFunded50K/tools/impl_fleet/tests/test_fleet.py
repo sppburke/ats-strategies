@@ -2422,7 +2422,7 @@ sys.exit(f.main(sys.argv[1:]))
     @staticmethod
     def _dated_sample(c, session_day, now, prior_log=None, rollover_from=None, run_id=RID,
                       confirmed=0.0, model=0.0, day_pnl=0.0, floor=-2000.0, held=False,
-                      extra_lines=(), pending_cash=False):
+                      extra_lines=(), pending_cash=False, prev_confirmed=None, prev_model=None):
         d = request(c, now=now)
         start_day = rollover_from or session_day
         if prior_log is None:
@@ -2437,12 +2437,13 @@ sys.exit(f.main(sys.argv[1:]))
         if rollover_from is not None:
             t_roll = datetime.fromisoformat(f"{session_day}T08:00:00").replace(tzinfo=CT)
             ts = t_roll.strftime("%Y-%m-%d %H:%M:%S.000")
-            prev_profit = round(model - day_pnl, 2)
-            room = round(min(confirmed, model) - floor, 2)
+            p_model = round(model - day_pnl, 2) if prev_model is None else round(prev_model, 2)
+            p_cash = round(confirmed, 2) if prev_confirmed is None else round(prev_confirmed, 2)
+            p_room = round(min(p_cash, p_model) - floor, 2)
             log += (
-                f"{ts} prior confirmed close {rollover_from} profit {prev_profit:.2f}\n"
-                f"{ts} session {session_day}, confirmed cash {50000 + prev_profit:.2f}, "
-                f"model {prev_profit:.2f}, floor {floor:.2f}, room {round(prev_profit - floor, 2):.2f}, "
+                f"{ts} prior confirmed close {rollover_from} profit {p_cash:.2f}\n"
+                f"{ts} session {session_day}, confirmed cash {50000 + p_cash:.2f}, "
+                f"model {p_model:.2f}, floor {floor:.2f}, room {p_room:.2f}, "
                 f"daily 0.00, status trading\n"
             )
             if extra_lines:
@@ -2497,7 +2498,8 @@ sys.exit(f.main(sys.argv[1:]))
 
     @staticmethod
     def _trade_lines(day_str, t_entry, sig, seq_start, cash_start, model_start, day_start,
-                     exit_price=25010.0, turn=1.0, fee_debit=0.50, fee_comm=0.0, tag="01"):
+                     exit_price=25010.0, turn=1.0, fee_debit=0.50, fee_comm=0.0, tag="01",
+                     floor=-2000.0, net_settlement=False):
         lines = []
 
         def note(ts, msg):
@@ -2510,7 +2512,7 @@ sys.exit(f.main(sys.argv[1:]))
         day_end = round(day_start + modeled_net, 2)
         real_net = round(gross - turn, 2)
         real_profit_end = round((cash_start - 50000.0) + real_net, 2)
-        room = round(min(cash_start - 50000.0, model_start) + 2000.0, 2)
+        room = round(min(cash_start - 50000.0, model_start) - floor, 2)
         note(t, f"recovery marker installed for {sig}, entry cutoff CT {day_str}T10:30:00")
         note(
             t,
@@ -2567,9 +2569,12 @@ sys.exit(f.main(sys.argv[1:]))
             t,
             f"closed long 1 micros, 25000 -> {exit_price:g} ({exit_name}), model {model_end:.2f}, daily {day_end:.2f} on {day_str}",
         )
-        if fee_debit:
-            post(500, -(turn - fee_debit))
-        post(502, gross)
+        if net_settlement:
+            post(502, real_net)
+        else:
+            if fee_debit:
+                post(500, -(turn - fee_debit))
+            post(502, gross)
         t += timedelta(seconds=1)
         note(t, f"cash observed {cash:.2f}, update {cash:.2f} sequence {seq}, pre-trade sequence {seq_start}")
         note(
@@ -2630,31 +2635,71 @@ sys.exit(f.main(sys.argv[1:]))
         self.assertEqual(self.check_slot("close", now=t28_close, sample=d28_cl, offset=n28), "FLEET OK close 1/1 CLEAR")
         self.assertEqual(json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"], "2026-12-29")
 
-        # 5. Blocked conditions (HOLD, FLOOR, BREACH, RESTART, persistent replay failure) suppress ROLLED & cursor advancement.
-        for label_case, mod_kwargs, expect_code in (
-            ("HOLD", dict(held=True), "HOLD"),
-            ("FLOOR", dict(confirmed=1000.0, model=1000.0, floor=-1500.0), "FLOOR"),
-            ("BREACH", dict(confirmed=-2000.0, model=-2000.0), "BREACH"),
-            ("RESTART", dict(run_id="9" * 32), "RESTART"),
-        ):
+        # 5. Blocked conditions (HOLD, FLOOR, BREACH, RESTART) each fail cleanly with ONLY their target fault and suppress ROLLED.
+        fl_lines, _, fl_cash, _, _ = self._trade_lines(
+            "2026-12-23",
+            datetime(2026, 12, 23, 14, 40, tzinfo=CT),
+            "FPL1_" + "5" * 32,
+            0,
+            50000.0,
+            0.0,
+            0.0,
+            exit_price=25076.0,
+            turn=1.0,
+            fee_debit=0.50,
+            fee_comm=0.0,
+            tag="05",
+            floor=-2000.0,
+        )
+        for label_case, expect_code in (("HOLD", "HOLD"), ("FLOOR", "FLOOR"), ("BREACH", "BREACH"), ("RESTART", "RESTART")):
             with self.subTest(case=label_case):
                 shutil.rmtree(self.state)
                 self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
+                extra_env = {}
                 if label_case == "RESTART":
                     d_bad = self._dated_sample(self.c, "2026-12-28", t28_morn, run_id="9" * 32)
+                elif label_case == "FLOOR":
+                    # Clean Dec 23 win (+151 cash) implies floor >= -1849; wire under-reporting floor=-1900 triggers ONLY risk() FLOOR.
+                    d_bad = self._dated_sample(
+                        self.c,
+                        "2026-12-28",
+                        t28_morn,
+                        prior_log=d23["log"] + "".join(fl_lines),
+                        rollover_from="2026-12-23",
+                        confirmed=151.0,
+                        model=151.0,
+                        day_pnl=0.0,
+                        floor=-1849.0,
+                        prev_confirmed=151.0,
+                        prev_model=151.0,
+                    )
+                    w_fl = replay.replay(dict(d_bad, since=n23))
+                    self.assertEqual(w_fl["issues"], [])
+                    w_fl["record"]["floor"] = -1900.0
+                    extra_env["RAW_WIRE"] = json.dumps(w_fl)
+                elif label_case == "HOLD":
+                    d_bad = self._dated_sample(
+                        self.c, "2026-12-28", t28_morn, prior_log=d23["log"], rollover_from="2026-12-23", held=True
+                    )
                 else:
                     d_bad = self._dated_sample(
-                        self.c, "2026-12-28", t28_morn, prior_log=d23["log"], rollover_from="2026-12-23", **mod_kwargs
+                        self.c, "2026-12-28", t28_morn, prior_log=d23["log"], rollover_from="2026-12-23"
                     )
-                bad_msg = self.check_slot("morning", now=t28_morn, sample=d_bad, offset=n23, rc=1)
-                self.assertIn(expect_code, bad_msg)
+                    w_br = replay.replay(dict(d_bad, since=n23))
+                    self.assertEqual(w_br["issues"], [])
+                    w_br["record"].update(confirmedProfit=-2000.0, modelProfit=-2000.0)
+                    extra_env["RAW_WIRE"] = json.dumps(w_br)
+                before_bad = set(self.state.rglob("summary.json"))
+                bad_msg = self.check_slot("morning", now=t28_morn, sample=d_bad, offset=n23, rc=1, **extra_env)
+                bad_sum = json.loads(next(iter(set(self.state.rglob("summary.json")) - before_bad)).read_text())
+                self.assertEqual(bad_sum["problems"], {"lucid_e1": [expect_code]})
                 self.assertNotIn("ROLLED", bad_msg)
                 self.assertEqual(
                     json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"],
                     "2026-12-23",
                 )
 
-        # 6. Persistent replay failure (FEE,INCOMPLETE in continuous log) retains ATTENTION & suppresses ROLLED.
+        # 6. Persistent replay failure (exact FEE,INCOMPLETE in continuous log) retains ATTENTION & suppresses ROLLED.
         shutil.rmtree(self.state)
         self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
         fee_lines, _, _, _, _ = self._trade_lines(
@@ -2667,10 +2712,13 @@ sys.exit(f.main(sys.argv[1:]))
             0.0,
             exit_price=25010.0,
             turn=1.0,
-            fee_debit=0.0,
-            fee_comm=0.50,
+            fee_debit=0.50,
+            fee_comm=0.0,
             tag="02",
+            floor=-2000.0,
         )
+        # Mismatching closer label keeps cash settlement clean (no CASH) while flagging INCOMPLETE -> measuredFee=None -> FEE,INCOMPLETE.
+        fee_lines = [ln.replace("(Profit target), model", "(Stop loss), model") for ln in fee_lines]
         d23_bad = self._dated_sample(
             self.c,
             "2026-12-23",
@@ -2681,9 +2729,10 @@ sys.exit(f.main(sys.argv[1:]))
             day_pnl=18.0,
             extra_lines=fee_lines,
         )
-        cl_bad = self.check_slot("close", now=t23_close, sample=d23_bad, offset=n23, rc=1)
-        self.assertIn("FEE", cl_bad)
-        self.assertIn("INCOMPLETE", cl_bad)
+        before_fee_cl = set(self.state.rglob("summary.json"))
+        self.check_slot("close", now=t23_close, sample=d23_bad, offset=n23, rc=1)
+        cl_sum = json.loads(next(iter(set(self.state.rglob("summary.json")) - before_fee_cl)).read_text())
+        self.assertEqual(cl_sum["problems"], {"lucid_e1": ["FEE", "INCOMPLETE"]})
         d28_persist = self._dated_sample(
             self.c,
             "2026-12-28",
@@ -2691,21 +2740,25 @@ sys.exit(f.main(sys.argv[1:]))
             prior_log=d23_bad["log"],
             rollover_from="2026-12-23",
             confirmed=19.0,
-            model=18.0,
+            model=19.0,
             day_pnl=0.0,
+            floor=-1981.0,
+            prev_confirmed=19.0,
+            prev_model=19.0,
         )
+        before_fee_m = set(self.state.rglob("summary.json"))
         p_msg = self.check_slot("morning", now=t28_morn, sample=d28_persist, offset=n23, rc=1)
-        self.assertIn("FEE", p_msg)
-        self.assertIn("INCOMPLETE", p_msg)
+        p_sum = json.loads(next(iter(set(self.state.rglob("summary.json")) - before_fee_m)).read_text())
+        self.assertEqual(p_sum["problems"], {"lucid_e1": ["FEE", "INCOMPLETE"]})
         self.assertNotIn("ROLLED", p_msg)
         self.assertEqual(
             json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"], "2026-12-23"
         )
 
-        # 7. Calendar mismatch: validated replay showing trading on excluded shortened 2026-12-24 rejects rollover with HISTORY.
+        # 7. Calendar mismatch: clean validated replay showing trading on excluded shortened 2026-12-24 rejects rollover with SOLE fault HISTORY.
         shutil.rmtree(self.state)
         self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
-        t23_win_lines, seq23, cash23, model23, _ = self._trade_lines(
+        t23_win_lines, seq23, cash23, _, _ = self._trade_lines(
             "2026-12-23",
             datetime(2026, 12, 23, 14, 40, tzinfo=CT),
             "FPL1_" + "3" * 32,
@@ -2718,6 +2771,7 @@ sys.exit(f.main(sys.argv[1:]))
             fee_debit=0.50,
             fee_comm=0.0,
             tag="03",
+            floor=-2000.0,
         )
         t24_loss_lines, _, cash24, model24, _ = self._trade_lines(
             "2026-12-24",
@@ -2725,13 +2779,14 @@ sys.exit(f.main(sys.argv[1:]))
             "FPL1_" + "4" * 32,
             seq23,
             cash23,
-            model23,
+            151.0,
             0.0,
             exit_price=24925.0,
             turn=1.0,
             fee_debit=0.50,
             fee_comm=0.0,
             tag="04",
+            floor=-1849.0,
         )
         d24_roll = self._dated_sample(
             self.c,
@@ -2741,9 +2796,11 @@ sys.exit(f.main(sys.argv[1:]))
             rollover_from="2026-12-23",
             confirmed=round(cash24 - 50000.0, 2),
             model=model24,
-            day_pnl=round(model24 - model23, 2),
+            day_pnl=round(model24 - 151.0, 2),
             floor=-1849.0,
             extra_lines=t24_loss_lines,
+            prev_confirmed=151.0,
+            prev_model=151.0,
         )
         d28_excl = self._dated_sample(
             self.c,
@@ -2751,16 +2808,19 @@ sys.exit(f.main(sys.argv[1:]))
             t28_morn,
             prior_log=d24_roll["log"],
             rollover_from="2026-12-24",
-            confirmed=round(cash24 - 50000.0, 2),
-            model=model24,
+            confirmed=0.0,
+            model=0.0,
             day_pnl=0.0,
             floor=-1849.0,
+            prev_confirmed=0.0,
+            prev_model=0.0,
         )
+        self.assertEqual(replay.replay(dict(d28_excl, since=n23))["issues"], [])
         before_excl = set(self.state.rglob("summary.json"))
         excl_msg = self.check_slot("morning", now=t28_morn, sample=d28_excl, offset=n23, rc=1)
-        self.assertIn("HISTORY", excl_msg)
-        self.assertNotIn("ROLLED", excl_msg)
+        self.assertEqual(excl_msg, "FLEET ATTENTION morning 1/1 CLEAR lucid_e1=HISTORY")
         excl_sum = json.loads(next(iter(set(self.state.rglob("summary.json")) - before_excl)).read_text())
+        self.assertEqual(excl_sum["problems"], {"lucid_e1": ["HISTORY"]})
         self.assertIsNone(excl_sum["accounts"]["lucid_e1"]["drawdown"])
         self.assertEqual(
             json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"], "2026-12-23"
