@@ -67,6 +67,7 @@ FLEET_COORD_KEYS = frozenset({
 ALLOWED_ARM_POLICY_KEYS = FUNDED_POLICY_KEYS | FLEET_COORD_KEYS
 RESERVED_BASELINE_ARMS = frozenset({"incumbent_v9", "no_trade"})
 VALID_EVAL_MODES = frozenset({"same", "incumbent_v48"})
+MAX_BOOTSTRAP_INDEX_BYTES = 1 << 30  # 1 GiB per (B, K, horizon) int64 index matrix
 
 MANDATORY_STRESSES = ("half_edge", "all_in_3.30", "track2_2tick", "track2_4tick", "list_223")
 SCENARIOS: dict[str, dict[str, Any]] = {
@@ -264,6 +265,34 @@ def resolve_arm_policies(
     return resolved_policies, resolved_dicts
 
 
+def _normalize_scoring_controls(
+    horizon: Any,
+    bootstrap_stride: Any,
+    outlay_budget: Any,
+    *,
+    max_outlay: Any = None,
+) -> tuple[int, int | None, float]:
+    h = _as_int(horizon, "horizon", minimum=1)
+    bs: int | None = None
+    if bootstrap_stride is not None:
+        bs = _as_int(bootstrap_stride, "bootstrap_stride", minimum=1)
+        if bs > h:
+            raise ValueError(f"bootstrap_stride ({bs}) must be <= horizon ({h})")
+    ob = _as_real_float(outlay_budget, "outlay_budget")
+    if ob < 0.0:
+        raise ValueError(f"outlay_budget must be >= 0 (got {ob})")
+    ob = 0.0 if ob == 0.0 else ob
+    if max_outlay is not None:
+        mo = _as_real_float(max_outlay, "max_outlay")
+        if mo <= 0.0:
+            raise ValueError(f"max_outlay must be > 0 (got {mo})")
+        if ob > mo:
+            raise ValueError(f"outlay_budget ({ob}) must be <= max_outlay ({mo})")
+    elif ob > 0.0:
+        raise ValueError("outlay_budget > 0 requires finite positive max_outlay")
+    return h, bs, ob
+
+
 def _policy_reservation_payload(
     param_grid: Mapping[str, Mapping[str, Any]],
     grid_layout: list[Any],
@@ -271,10 +300,15 @@ def _policy_reservation_payload(
     resolved_dicts: Mapping[str, Mapping[str, Any]],
     *,
     eval_mode: str = "same",
+    horizon: int = 252,
+    bootstrap_stride: int | None = None,
+    outlay_budget: float = 0.0,
+    max_outlay: float | None = None,
     fixed: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     if eval_mode not in VALID_EVAL_MODES:
         raise ValueError(f"eval_mode must be one of {sorted(VALID_EVAL_MODES)} (got {eval_mode!r})")
+    h, bs, ob = _normalize_scoring_controls(horizon, bootstrap_stride, outlay_budget, max_outlay=max_outlay)
     payload: dict[str, Any] = {
         "param_grid": param_grid,
         "grid_layout": grid_layout,
@@ -283,6 +317,12 @@ def _policy_reservation_payload(
     }
     if eval_mode != "same":
         payload["eval_mode"] = eval_mode
+    if bs is not None or ob > 0.0:
+        payload["horizon"] = h
+        if bs is not None:
+            payload["bootstrap_stride"] = bs
+        if ob > 0.0:
+            payload["outlay_budget"] = ob
     if fixed is not None:
         payload["fixed"] = fixed
     return payload
@@ -296,6 +336,10 @@ def build_policy_reservation_payload(
     reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
     arm_policies: Mapping[str, Mapping[str, Any]] | None = None,
     eval_mode: str = "same",
+    horizon: int = 252,
+    bootstrap_stride: int | None = None,
+    outlay_budget: float = 0.0,
+    max_outlay: float | None = None,
     fixed: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the canonical policy-bearing payload hashed into Phase1Registry reservations."""
@@ -305,7 +349,16 @@ def build_policy_reservation_payload(
         raise ValueError(f"eval_mode must be one of {sorted(VALID_EVAL_MODES)} (got {eval_mode!r})")
     _, resolved_dicts = resolve_arm_policies(param_grid, reserves_5=reserves_5, arm_policies=arm_policies)
     return _policy_reservation_payload(
-        param_grid, grid_layout, mode, resolved_dicts, eval_mode=eval_mode, fixed=fixed
+        param_grid,
+        grid_layout,
+        mode,
+        resolved_dicts,
+        eval_mode=eval_mode,
+        horizon=horizon,
+        bootstrap_stride=bootstrap_stride,
+        outlay_budget=outlay_budget,
+        max_outlay=max_outlay,
+        fixed=fixed,
     )
 
 
@@ -608,6 +661,8 @@ def run_phase1_lucid_study(
     blocks: tuple[int, ...] = (21, 63),
     B: int = 1000,
     horizon: int = 252,
+    bootstrap_stride: int | None = None,
+    outlay_budget: float = 0.0,
     seed: int = 20261222,
     incumbent_descendant: bool = True,
     reserves_5: np.ndarray = UNMODIFIED_V9_RESERVES,
@@ -628,20 +683,28 @@ def run_phase1_lucid_study(
     layout_arr = np.asarray(grid_layout, dtype=object)
     if layout_arr.ndim > 2:
         raise ValueError(f"Phase 1 restricts grid_layout to <= 2 monotonic parameters (got ndim={layout_arr.ndim})")
+    B = _as_int(B, "B", minimum=2)
     if not allow_small_b_synthetic:
         min_b = min_bootstrap_for_study(study_s)
         if B < min_b:
             raise ValueError(f"Study s={study_s} requires B >= {min_b} (got {B})")
-    if B < 2 or horizon < 1 or not eras or not blocks:
+    if not eras or not blocks:
         raise ValueError("Invalid eras, blocks, B, or horizon")
+    delta_min = _as_real_float(delta_min, "delta_min")
+    max_ruin_prob = _as_real_float(max_ruin_prob, "max_ruin_prob")
+    max_outlay = _as_real_float(max_outlay, "max_outlay")
     if delta_min <= 0 or not (0 < max_ruin_prob <= 1) or max_outlay <= 0:
         raise ValueError("Preregistered delta_min, max_ruin_prob, and max_outlay must be positive/valid")
+    horizon, bs, ob = _normalize_scoring_controls(
+        horizon, bootstrap_stride, outlay_budget, max_outlay=max_outlay
+    )
+    eff_stride = horizon if bs is None else bs
 
     base_reserves = _normalize_reserves_5(reserves_5)
     has_caller_policy = arm_policies is not None or not np.array_equal(base_reserves, UNMODIFIED_V9_RESERVES)
-    if (has_caller_policy or eval_mode == "incumbent_v48") and not incumbent_descendant:
+    if (mode == "composite" or has_caller_policy or eval_mode == "incumbent_v48") and not incumbent_descendant:
         raise ValueError(
-            "Funded/fleet policy and incumbent_v48 studies require incumbent_descendant=True "
+            "Composite, funded/fleet policy, and incumbent_v48 studies require incumbent_descendant=True "
             "(seeding >= 113,231 prior MNQ trials)"
         )
     arm_base_policies, arm_policy_dicts = resolve_arm_policies(
@@ -675,33 +738,78 @@ def run_phase1_lucid_study(
                 or abs(float(info["max_outlay"]) - float(max_outlay)) > 1e-9):
             raise ValueError(f"Study thresholds disagree with open reservation {host_res_id!r}")
         res_params = info.get("params")
+        reserved_arms = res_params.get("arm_policies") if isinstance(res_params, Mapping) else None
+        reserved_has_fleet = isinstance(reserved_arms, Mapping) and any(
+            isinstance(v, Mapping) and bool(set(v.keys()) & FLEET_COORD_KEYS)
+            for v in reserved_arms.values()
+        )
         has_reserved_policy = isinstance(res_params, Mapping) and (
             "arm_policies" in res_params or "eval_mode" in res_params
         )
-        if has_reserved_policy and not incumbent_descendant:
+        has_reserved_scoring = isinstance(res_params, Mapping) and any(
+            k in res_params for k in ("bootstrap_stride", "outlay_budget", "horizon")
+        )
+        has_caller_scoring = (bs is not None) or (ob > 0.0)
+        is_novel_standalone_scoring = (
+            not incumbent_descendant
+            and mode == "standalone"
+            and eval_mode == "same"
+            and not has_caller_policy
+            and isinstance(res_params, Mapping)
+            and res_params.get("mode") == "standalone"
+            and res_params.get("eval_mode", "same") == "same"
+            and not reserved_has_fleet
+            and reserved_arms == arm_policy_dicts
+            and has_reserved_scoring
+        )
+        if has_reserved_policy and not incumbent_descendant and not is_novel_standalone_scoring:
             raise ValueError(
                 "Policy-bearing reservations require incumbent_descendant=True "
                 "(seeding >= 113,231 prior MNQ trials)"
             )
-        if has_reserved_policy or has_caller_policy or eval_mode != "same":
-            reserved_arms = res_params.get("arm_policies") if isinstance(res_params, Mapping) else None
-            reserved_has_fleet = isinstance(reserved_arms, Mapping) and any(
-                isinstance(v, Mapping) and bool(set(v.keys()) & FLEET_COORD_KEYS)
-                for v in reserved_arms.values()
-            )
+        if has_reserved_policy or has_caller_policy or eval_mode != "same" or has_reserved_scoring or has_caller_scoring:
             if caller_has_fleet != reserved_has_fleet:
                 raise ValueError(
                     f"Fleet-coordination policy presence disagrees with open reservation {host_res_id!r} params_hash"
                 )
             expected_payload = _policy_reservation_payload(
-                param_grid, grid_layout, mode, arm_policy_dicts, eval_mode=eval_mode
+                param_grid,
+                grid_layout,
+                mode,
+                arm_policy_dicts,
+                eval_mode=eval_mode,
+                horizon=horizon,
+                bootstrap_stride=bs,
+                outlay_budget=ob,
+                max_outlay=max_outlay,
             )
             if isinstance(res_params, Mapping) and "fixed" in res_params:
                 expected_payload["fixed"] = res_params["fixed"]
             if params_digest(expected_payload) != info["params_hash"]:
                 raise ValueError(
-                    f"Resolved policies/eval_mode disagree with open reservation {host_res_id!r} params_hash"
+                    f"Resolved policies/eval_mode/scoring controls disagree with open reservation {host_res_id!r} params_hash"
                 )
+
+    era_sessions_by_series: dict[str, dict[str, np.ndarray]] = {}
+    max_k = 0
+    for series, grid in grids.items():
+        dates = np.asarray(grid.dates)
+        es = {
+            era: np.flatnonzero((dates >= max(start, warmup_end_date)) & (dates <= end))
+            for era, (start, end) in eras.items()
+        }
+        for era, idx in es.items():
+            if not len(idx):
+                raise ValueError(f"Era {era!r} has zero scored sessions in {series}")
+            max_k = max(max_k, len(range(0, len(idx), eff_stride)))
+        era_sessions_by_series[series] = es
+    index_bytes = int(B) * int(max_k) * int(horizon) * 8
+    if index_bytes > MAX_BOOTSTRAP_INDEX_BYTES:
+        raise ValueError(
+            f"Bootstrap index allocation ({index_bytes} bytes for B={B}, K={max_k}, horizon={horizon}, "
+            f"stride={eff_stride}) exceeds MAX_BOOTSTRAP_INDEX_BYTES ({MAX_BOOTSTRAP_INDEX_BYTES})"
+        )
+
     alpha_s = alpha_for_study(study_s)
     mnq = load_instrument("MNQ")
     physics = tbbo.read_execution_physics(physics_path)
@@ -717,7 +825,13 @@ def run_phase1_lucid_study(
         raise ValueError("Refusing to register study containing private identifiers")
 
     ledger = stats.TrialLedger(path=ledger_path)
-    ledger.seed_prior_trials(prior_trials=PRIOR_MNQ_TRIALS if incumbent_descendant else {})
+    genesis = ledger.seed_prior_trials(prior_trials=PRIOR_MNQ_TRIALS if incumbent_descendant else {})
+    required_prior = sum(PRIOR_MNQ_TRIALS.values())
+    if incumbent_descendant and int(genesis.get("n_trials", 0)) < required_prior:
+        raise ValueError(
+            f"Existing ledger {ledger_path} has only {genesis.get('n_trials', 0)} prior trials; "
+            f"incumbent_descendant=True requires >= {required_prior}"
+        )
 
     trials: dict[str, str] = {}
     main_block = blocks[0]
@@ -727,6 +841,7 @@ def run_phase1_lucid_study(
             trials[arm] = ledger.preregister(
                 study_id, arm,
                 {"params": params, "mode": mode, "eval_mode": eval_mode, "study_s": study_s, "alpha_s": alpha_s, "B": B,
+                 "horizon": horizon, "bootstrap_stride": eff_stride, "outlay_budget": ob,
                  "delta_min": delta_min, "max_ruin_prob": max_ruin_prob, "max_outlay": max_outlay,
                  "reserves_5": eff["reserves_5"], "arm_policy": eff, "dual_book_payout_check": True},
                 dataset_id, git_sha=resolved_sha,
@@ -741,13 +856,7 @@ def run_phase1_lucid_study(
         for series, grid in grids.items():
             A = compute_yardstick(grid)
             dates = np.asarray(grid.dates)
-            era_sessions = {
-                era: np.flatnonzero((dates >= max(start, warmup_end_date)) & (dates <= end))
-                for era, (start, end) in eras.items()
-            }
-            for era, idx in era_sessions.items():
-                if not len(idx):
-                    raise ValueError(f"Era {era!r} has zero scored sessions in {series}")
+            era_sessions = era_sessions_by_series[series]
 
             # Build incumbent tape and each candidate arm tape.
             tapes: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, dict[int, str]]] = {
@@ -797,8 +906,11 @@ def run_phase1_lucid_study(
             for era, indices in era_sessions.items():
                 L_list = blocks if series == "primary" else (main_block,)
                 for L in L_list:
-                    paths = stats.era_bootstrap_paths(len(indices), L, horizon=horizon, stride=horizon, B=B, seed=seed)
+                    paths = stats.era_bootstrap_paths(
+                        len(indices), L, horizon=horizon, stride=eff_stride, B=B, seed=seed
+                    )
                     years = indices[paths]
+                    del paths
                     for sc_name, sc in scenarios_to_run.items():
                         if L != main_block and sc_name != "base":
                             continue
@@ -853,6 +965,7 @@ def run_phase1_lucid_study(
                                 "p_adj_vs_zero": float(rw_zero["p_adj"][i]),
                             }
                         cells[(series, sc_name, era, L)] = cell
+                    del years
 
         # Complete R7 decision predicate for each arm.
         era_names = tuple(eras.keys())
@@ -894,6 +1007,7 @@ def run_phase1_lucid_study(
             risk_inc = {e: {"cand": _get(arm, e, main_block, primary_world), "base": _get(incumbent_label, e, main_block, primary_world)} for e in era_names}
             v_inc, r_inc = stats.evaluate_verdict(
                 delta_min, prim_inc, sec_inc, stress_inc, risk_inc, neigh_ok,
+                budget=ob,
                 eras=era_names, blocks=blocks, stresses_list=MANDATORY_STRESSES,
                 require_secondary=True,
             )
@@ -980,6 +1094,8 @@ def run_phase1_lucid_study(
         "alpha_s": alpha_s,
         "B": B,
         "horizon": horizon,
+        "bootstrap_stride": eff_stride,
+        "outlay_budget": ob,
         "git_sha": resolved_sha,
         "dataset_id": dataset_id,
         "reserves_5": base_reserves.tolist(),
@@ -1007,11 +1123,19 @@ def run_phase1_lucid_study(
 
 
 def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
+    def _fmt_usd(val: float) -> str:
+        return f"${val:,.2f}" if val == round(val, 2) else f"${val!r}"
+
     lines = [
         f"# Phase-1 LucidPro $50K Study Report: {result['study_id']}",
         "",
         f"- **Lead arm:** `{result['lead']}` -> **`{result['verdict']}`**",
-        f"- **Mode:** `{result['mode']}` | **Eval mode:** `{result.get('eval_mode', 'same')}` | **Study counter:** `s={result['study_s']}` (`alpha_s={result['alpha_s']:.6g}`, `B={result['B']}`)",
+        (
+            f"- **Mode:** `{result['mode']}` | **Eval mode:** `{result.get('eval_mode', 'same')}` "
+            f"| **Study counter:** `s={result['study_s']}` (`alpha_s={result['alpha_s']:.6g}`, `B={result['B']}`, "
+            f"`horizon={result['horizon']}`, `stride={result.get('bootstrap_stride', result['horizon'])}`, "
+            f"`outlay_budget={_fmt_usd(float(result.get('outlay_budget', 0.0)))}`)"
+        ),
         f"- **Provenance:** `{result['git_sha']}` | **Dataset:** `{result['dataset_id']}`",
         f"- **Live calibration (`execution_physics.v1`):** `{result['execution_physics_status']}` ({result['v48_distinct_trades']} verified distinct v48+ fills)",
         "",
@@ -1021,8 +1145,6 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
     for arm, info in result["verdicts"].items():
         reason_str = "; ".join(info["reasons"]) if info["reasons"] else "all gates passed"
         lines.append(f"- `{arm}`: **{info['verdict']}** ({reason_str})")
-    def _fmt_usd(val: float) -> str:
-        return f"${val:,.2f}" if val == round(val, 2) else f"${val!r}"
 
     lines += [
         "",
