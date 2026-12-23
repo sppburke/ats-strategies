@@ -1931,6 +1931,77 @@ class ContractTests(unittest.TestCase):
         self.assertIsNone(fleet.aggregate({"a": row}, 2)["drawdown"])
         self.assertIn("HISTORY", fleet.risk(c, w, None, False, set())[2])
 
+    def test_risk_rollover_recovery(self):
+        shortened = {fleet.day("2026-12-24"), fleet.day("2026-12-25")}
+        for alias in ("lucid_e1", "mffu_e1"):
+            c = profile(alias)
+            w = replay.replay(request(c))
+            w["tradeDate"] = "2026-12-28"
+            # Opening profit reconstructed via modelProfit - dayPnl = 300 - (-500) = 800; peak stays max(50600, 50800) = 50800.
+            w["record"].update(floor=-1200, confirmedProfit=305, modelProfit=300, dayPnl=-500)
+            h = dict(c["history"], tradeDate="2026-12-23", peakEodEquity=50600, previousProfit=600)
+            # Without established cursor continuity (default allow_rollover=False), outdated seed fails closed.
+            row_no, nxt_no, probs_no = fleet.risk(c, w, h, False, shortened)
+            self.assertIn("HISTORY", probs_no)
+            self.assertIsNone(nxt_no)
+            self.assertIsNone(row_no["drawdown"])
+            # With established cursor continuity across 1 missed eligible close (Dec 23 -> Dec 28), recovery succeeds.
+            row, nxt, probs = fleet.risk(c, w, h, False, shortened, allow_rollover=True)
+            self.assertFalse(probs)
+            self.assertEqual(row["rolledCloses"], 1)
+            self.assertEqual(nxt["tradeDate"], "2026-12-28")
+            self.assertEqual(nxt["previousProfit"], 800)
+            self.assertEqual(nxt["peakEodEquity"], 50800)
+            self.assertEqual(row["drawdown"], 495)
+            # First recovery occurring at close advances to the next trading session using current confirmedProfit.
+            row_c, nxt_c, probs_c = fleet.risk(c, w, h, True, shortened, allow_rollover=True)
+            self.assertFalse(probs_c)
+            self.assertEqual(row_c["rolledCloses"], 1)
+            self.assertEqual(nxt_c["tradeDate"], "2026-12-29")
+            self.assertEqual(nxt_c["previousProfit"], 305)
+            self.assertEqual(nxt_c["peakEodEquity"], 50800)
+            # Elevated FloorOverride does not fabricate an unproven historical equity peak.
+            w_ovr = dict(w, record=dict(w["record"], floor=-500, confirmedProfit=200, modelProfit=200, dayPnl=0))
+            h_ovr = dict(c["history"], tradeDate="2026-12-23", peakEodEquity=50500, previousProfit=200)
+            row_o, nxt_o, probs_o = fleet.risk(c, w_ovr, h_ovr, False, shortened, allow_rollover=True)
+            self.assertFalse(probs_o)
+            self.assertEqual(nxt_o["peakEodEquity"], 50500)
+            # Floor below peak-implied bound still fails FLOOR.
+            w_bad_floor = dict(w, record=dict(w["record"], floor=-1300))
+            _, _, probs_f = fleet.risk(c, w_bad_floor, h, False, shortened, allow_rollover=True)
+            self.assertIn("FLOOR", probs_f)
+            # Locked floor with multiple missed eligible closes (Dec 22 -> Dec 28 => missed=2) fails HISTORY.
+            w_lock = dict(w, record=dict(w["record"], floor=100, confirmedProfit=1500, modelProfit=1500, dayPnl=0))
+            h_multi = dict(c["history"], tradeDate="2026-12-22", peakEodEquity=50600, previousProfit=600)
+            row_m, nxt_m, probs_m = fleet.risk(c, w_lock, h_multi, False, shortened, allow_rollover=True)
+            self.assertIn("HISTORY", probs_m)
+            self.assertIsNone(nxt_m)
+            self.assertIsNone(row_m["drawdown"])
+            # Future-dated history fails closed even with allow_rollover=True.
+            h_future = dict(c["history"], tradeDate="2026-12-29", peakEodEquity=50600, previousProfit=600)
+            _, nxt_fut, probs_fut = fleet.risk(c, w, h_future, False, shortened, allow_rollover=True)
+            self.assertIn("HISTORY", probs_fut)
+            self.assertIsNone(nxt_fut)
+        # Passing Dec 23 close advances cleanly across Dec 24-25 shortened + weekend to Dec 28 with no rollover.
+        c = profile("lucid_e1")
+        w23 = replay.replay(request(c))
+        w23["tradeDate"] = "2026-12-23"
+        w23["record"].update(floor=-1600, confirmedProfit=400, modelProfit=400, dayPnl=0)
+        h23 = dict(c["history"], tradeDate="2026-12-23", peakEodEquity=50400, previousProfit=400)
+        row23, nxt23, probs23 = fleet.risk(c, w23, h23, True, shortened, allow_rollover=True)
+        self.assertFalse(probs23)
+        self.assertNotIn("rolledCloses", row23)
+        self.assertEqual(nxt23["tradeDate"], "2026-12-28")
+        # Funded accounts keep HISTORY failure even on 1 missed close.
+        cf = profile("lucid_f1")
+        wf = replay.replay(request(cf))
+        wf["tradeDate"] = "2026-12-28"
+        hf = dict(cf["history"], tradeDate="2026-12-23", peakEodEquity=51000, previousProfit=1000)
+        row_fd, nxt_fd, probs_fd = fleet.risk(cf, wf, hf, False, shortened, allow_rollover=True)
+        self.assertIn("HISTORY", probs_fd)
+        self.assertIsNone(nxt_fd)
+        self.assertIsNone(row_fd["drawdown"])
+
 
 class TransportTests(unittest.TestCase):
     def setUp(self):
@@ -1975,13 +2046,32 @@ class TransportTests(unittest.TestCase):
 import os,sys,time
 from pathlib import Path
 root = Path(__file__).parent
+cmd = sys.argv[-1]
+host = sys.argv[-2].split("@", 1)[1]
 with (root/"calls").open("a") as f:
-    print(sys.argv[-1],file=f)
+    print(cmd,file=f)
 assert "BatchMode=yes" in sys.argv and "StrictHostKeyChecking=yes" in sys.argv
 assert "ClearAllForwardings=yes" in sys.argv and "PasswordAuthentication=no" in sys.argv
-assert "fleetwatch_ro@fixture.invalid" == sys.argv[-2]
+assert sys.argv[-2].startswith("fleetwatch_ro@")
 if os.environ.get("HANG"): time.sleep(10)
-print((root/("verify" if sys.argv[-1]=="verify" else "wire")).read_text())
+if cmd == "verify":
+    rc = int(os.environ.get("VERIFY_RC", "0"))
+    if rc:
+        sys.exit(rc)
+    hp = root / f"verify_{host}"
+    print((hp if hp.exists() else root / "verify").read_text())
+else:
+    alias = cmd.split()[1]
+    rc_key = f"STATE_RC_{alias.upper()}"
+    rc = int(os.environ.get(rc_key, os.environ.get("STATE_RC", "0")))
+    if rc:
+        sys.exit(rc)
+    raw = os.environ.get(f"RAW_WIRE_{alias.upper()}", os.environ.get("RAW_WIRE"))
+    if raw is not None:
+        sys.stdout.write(raw)
+    else:
+        ap = root / f"wire_{alias}"
+        print((ap if ap.exists() else root / "wire").read_text())
 """,
             0o700,
         )
@@ -2288,6 +2378,381 @@ sys.exit(f.main(sys.argv[1:]))
         self.assertIn("TIMEOUT", self.check_slot("morning", HANG="1", rc=1))
         self.assertFalse(list(self.state.rglob("state.json")))
         self.assertEqual(len(self.wakes.read_text().splitlines()), 1)
+
+    @staticmethod
+    def _dated_sample(c, session_day, now, prior_log=None, rollover_from=None, run_id=RID,
+                      confirmed=0.0, model=0.0, day_pnl=0.0, floor=-2000.0, held=False,
+                      extra_lines=(), pending_cash=False):
+        d = request(c, now=now)
+        start_day = rollover_from or session_day
+        if prior_log is None:
+            log = d["log"].replace(DAY, start_day).replace(RID, run_id)
+            if pending_cash:
+                rows = log.splitlines(True)
+                rows[5] = rows[5][:24] + "waiting for account cash\n"
+                rows[6] = rows[6].replace("status trading", "status waiting for confirmed cash")
+                log = "".join(rows)
+        else:
+            log = prior_log
+        if rollover_from is not None:
+            t_roll = datetime.fromisoformat(f"{session_day}T08:00:00").replace(tzinfo=CT)
+            ts = t_roll.strftime("%Y-%m-%d %H:%M:%S.000")
+            prev_profit = round(model - day_pnl, 2)
+            room = round(min(confirmed, model) - floor, 2)
+            log += (
+                f"{ts} prior confirmed close {rollover_from} profit {prev_profit:.2f}\n"
+                f"{ts} session {session_day}, confirmed cash {50000 + prev_profit:.2f}, "
+                f"model {prev_profit:.2f}, floor {floor:.2f}, room {round(prev_profit - floor, 2):.2f}, "
+                f"daily 0.00, status trading\n"
+            )
+            if extra_lines:
+                for ln in extra_lines:
+                    log += ln
+        elif extra_lines:
+            for ln in extra_lines:
+                log += ln
+        samples = []
+        for stamp in (now - timedelta(seconds=7), now):
+            samples.append(
+                dict(
+                    sampleUtc=iso(stamp),
+                    text=text_fields(
+                        dict(
+                            dispatchUtc=iso(stamp - timedelta(seconds=2)),
+                            lastCompletedAuditUtc=iso(stamp - timedelta(seconds=1)),
+                            completed=True,
+                            held=held,
+                            manualHold=False,
+                            stateOk=True,
+                            validated=True,
+                            recoveryRequired=False,
+                            run=run_id,
+                        )
+                    ),
+                )
+            )
+        rec = dict(
+            format=9,
+            account=ACCOUNT,
+            mode="evaluation",
+            FundedVersion=10,
+            start=50000,
+            floor=floor,
+            status="",
+            lastEod=session_day,
+            confirmedProfit=confirmed,
+            confirmedDate=session_day,
+            modelProfit=model,
+            modelDate=session_day,
+            dayPnl=day_pnl,
+            dayPnlDate=session_day,
+            recoveryRequired=0,
+            pendingSignal="",
+            pendingDate="",
+        )
+        d["samples"] = samples
+        d["log"] = log
+        d["record"] = text_fields(rec)
+        return d
+
+    def test_single_close_rollover_and_outdated_seed_boundaries(self):
+        shortened = ["2026-12-24", "2026-12-25"]
+        self.c["history"]["tradeDate"] = "2026-12-23"
+        self.put(
+            self.config / "fleet.json",
+            json.dumps(
+                dict(
+                    schema=2,
+                    shortened=shortened,
+                    accounts={"lucid_e1": {k: self.c[k] for k in ("host", "binding", "history")}},
+                )
+            ),
+        )
+        self.put(self.env_path, self.env_path.read_text().replace("TIMEOUT=30", "TIMEOUT=1"))
+        t23_mid = datetime(2026, 12, 23, 14, 35, tzinfo=CT).astimezone(UTC)
+        t23_close = datetime(2026, 12, 23, 15, 6, tzinfo=CT).astimezone(UTC)
+        t28_morn = datetime(2026, 12, 28, 8, 31, tzinfo=CT).astimezone(UTC)
+        t28_mid = datetime(2026, 12, 28, 14, 35, tzinfo=CT).astimezone(UTC)
+        t28_close = datetime(2026, 12, 28, 15, 6, tzinfo=CT).astimezone(UTC)
+
+        # 1. Establish a healthy saved cursor on Dec 23 midday.
+        d23 = self._dated_sample(self.c, "2026-12-23", t23_mid)
+        self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
+        n23 = len(d23["log"].splitlines())
+        # 2. Transient failed close (TIMEOUT) leaves saved cursor on 2026-12-23.
+        self.assertIn("TIMEOUT", self.check_slot("close", now=t23_close, sample=d23, offset=n23, HANG="1", rc=1))
+        saved_after_fail = json.loads(next(self.state.rglob("state.json")).read_text())
+        self.assertEqual(saved_after_fail["history"]["tradeDate"], "2026-12-23")
+        # 3. Clean continuous next-session morning (same runTag, continuous log prefix) recovers with ROLLED(1).
+        d28_m = self._dated_sample(
+            self.c, "2026-12-28", t28_morn, prior_log=d23["log"], rollover_from="2026-12-23"
+        )
+        msg = self.check_slot("morning", now=t28_morn, sample=d28_m, offset=n23)
+        self.assertEqual(msg, "FLEET OK morning 1/1 CLEAR lucid_e1:ROLLED(1)")
+        sum28 = json.loads(sorted(self.state.rglob("summary.json"))[-1].read_text())
+        self.assertTrue(sum28["healthy"])
+        self.assertEqual(sum28["accounts"]["lucid_e1"]["rolledCloses"], 1)
+        self.assertEqual(sum28["notices"], {"lucid_e1": ["ROLLED(1)"]})
+        saved28 = json.loads(next(self.state.rglob("state.json")).read_text())
+        idx28 = json.loads((self.state / "enrollments.json").read_text())
+        self.assertEqual(saved28["history"]["tradeDate"], "2026-12-28")
+        self.assertEqual(idx28["lucid_e1"], saved28)
+        n28 = len(d28_m["log"].splitlines())
+        # 4. Subsequent Dec 28 midday & close pass cleanly with no duplicate ROLLED notice and advance to Dec 29.
+        d28_mid = self._dated_sample(self.c, "2026-12-28", t28_mid, prior_log=d28_m["log"])
+        self.assertEqual(self.check_slot("midday", now=t28_mid, sample=d28_mid, offset=n28), "FLEET OK midday 1/1 CLEAR")
+        d28_cl = self._dated_sample(self.c, "2026-12-28", t28_close, prior_log=d28_m["log"])
+        self.assertEqual(self.check_slot("close", now=t28_close, sample=d28_cl, offset=n28), "FLEET OK close 1/1 CLEAR")
+        self.assertEqual(json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"], "2026-12-29")
+
+        # 5. Blocked conditions (HOLD, FLOOR, BREACH, RESTART, persistent replay failure) suppress ROLLED & cursor advancement.
+        for label_case, mod_kwargs, expect_code in (
+            ("HOLD", dict(held=True), "HOLD"),
+            ("BREACH", dict(confirmed=-2000.0, model=-2000.0), "BREACH"),
+            ("RESTART", dict(run_id="9" * 32), "RESTART"),
+        ):
+            with self.subTest(case=label_case):
+                shutil.rmtree(self.state)
+                self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
+                if label_case == "RESTART":
+                    d_bad = self._dated_sample(self.c, "2026-12-28", t28_morn, run_id="9" * 32)
+                else:
+                    d_bad = self._dated_sample(
+                        self.c, "2026-12-28", t28_morn, prior_log=d23["log"], rollover_from="2026-12-23", **mod_kwargs
+                    )
+                bad_msg = self.check_slot("morning", now=t28_morn, sample=d_bad, offset=n23, rc=1)
+                self.assertIn(expect_code, bad_msg)
+                self.assertNotIn("ROLLED", bad_msg)
+                self.assertEqual(
+                    json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"],
+                    "2026-12-23",
+                )
+
+        # 6. Persistent replay failure (e.g. unresolved cash/INCOMPLETE in continuous log) retains ATTENTION & suppresses ROLLED.
+        shutil.rmtree(self.state)
+        self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
+        bad_line = "2026-12-23 14:40:00.000 cash changed outside a trade, saved 50000.00, observed 50010.00\n"
+        d23_bad = self._dated_sample(self.c, "2026-12-23", t23_close, prior_log=d23["log"], extra_lines=(bad_line,))
+        self.assertIn("CASH", self.check_slot("close", now=t23_close, sample=d23_bad, offset=n23, rc=1))
+        d28_persist = self._dated_sample(
+            self.c, "2026-12-28", t28_morn, prior_log=d23_bad["log"], rollover_from="2026-12-23"
+        )
+        p_msg = self.check_slot("morning", now=t28_morn, sample=d28_persist, offset=n23, rc=1)
+        self.assertIn("CASH", p_msg)
+        self.assertNotIn("ROLLED", p_msg)
+        self.assertEqual(
+            json.loads(next(self.state.rglob("state.json")).read_text())["history"]["tradeDate"], "2026-12-23"
+        )
+
+        # 7. Outdated seed WITHOUT a saved cursor (initial PENDING_CASH + next-session changed run) MUST fail HISTORY!
+        shutil.rmtree(self.state)
+        d23_pend = self._dated_sample(self.c, "2026-12-23", t23_close, pending_cash=True)
+        self.assertIn("PENDING_CASH", self.check_slot("close", now=t23_close, sample=d23_pend, rc=1))
+        self.assertFalse(list(self.state.rglob("state.json")))
+        d28_newrun = self._dated_sample(self.c, "2026-12-28", t28_morn, run_id="8" * 32)
+        h_msg = self.check_slot("morning", now=t28_morn, sample=d28_newrun, rc=1)
+        self.assertIn("HISTORY", h_msg)
+        self.assertNotIn("ROLLED", h_msg)
+        self.assertFalse(list(self.state.rglob("state.json")))
+        sum_no_cur = json.loads(sorted(self.state.rglob("summary.json"))[-1].read_text())
+        self.assertIsNone(sum_no_cur["accounts"]["lucid_e1"]["drawdown"])
+        # Reconciling fleet.json seed to 2026-12-28 then passes cleanly.
+        self.c["history"]["tradeDate"] = "2026-12-28"
+        self.put(
+            self.config / "fleet.json",
+            json.dumps(
+                dict(
+                    schema=2,
+                    shortened=shortened,
+                    accounts={"lucid_e1": {k: self.c[k] for k in ("host", "binding", "history")}},
+                )
+            ),
+        )
+        self.assertEqual(self.check_slot("morning", now=t28_morn, sample=d28_newrun), "FLEET OK morning 1/1 CLEAR")
+
+    def test_shortened_sessions_remote_errors_and_telemetry_consumer(self):
+        shortened = ["2026-12-24", "2026-12-25"]
+        self.c["history"]["tradeDate"] = "2026-12-23"
+        self.put(
+            self.config / "fleet.json",
+            json.dumps(
+                dict(
+                    schema=2,
+                    shortened=shortened,
+                    accounts={"lucid_e1": {k: self.c[k] for k in ("host", "binding", "history")}},
+                )
+            ),
+        )
+        t23_mid = datetime(2026, 12, 23, 14, 35, tzinfo=CT).astimezone(UTC)
+        d23 = self._dated_sample(self.c, "2026-12-23", t23_mid)
+        self.assertEqual(self.check_slot("midday", now=t23_mid, sample=d23), "FLEET OK midday 1/1 CLEAR")
+        cursor_before = next(self.state.rglob("state.json")).read_bytes()
+
+        # 1. Eight consecutive shortened-date polls (Dec 24 & Dec 25) with verify=0, state=1 (empty stdout)
+        # report ATTENTION + UNKNOWN + REMOTE_STATE + PLANNED_OFF_UNVERIFIED without altering cursor.
+        slots = (("morning", 8, 31), ("open", 11, 20), ("midday", 14, 35), ("close", 15, 6))
+        shortened_summary_path = None
+        for d_num in (24, 25):
+            for slot, h, m in slots:
+                now = datetime(2026, 12, d_num, h, m, tzinfo=CT).astimezone(UTC)
+                msg = self.check_slot(slot, now=now, sample=d23, rc=1, STATE_RC="1")
+                expected = f"FLEET ATTENTION {slot} 0/1 UNKNOWN lucid_e1=REMOTE_STATE lucid_e1:PLANNED_OFF_UNVERIFIED"
+                if d_num == 24 and slot == "morning":
+                    expected += " SHORTENED_TOMORROW OWNER_SHUTDOWN_BEFORE_REOPEN"
+                self.assertEqual(msg, expected)
+                shortened_summary_path = sorted(self.state.rglob("summary.json"))[-1]
+        self.assertEqual(next(self.state.rglob("state.json")).read_bytes(), cursor_before)
+
+        # 2. Transient holiday transport/verify/wire failures never emit PLANNED_OFF_UNVERIFIED, and next poll stays independent.
+        t24_open = datetime(2026, 12, 24, 11, 20, tzinfo=CT).astimezone(UTC)
+        for label_err, env_extra, expect_err in (
+            ("SSH_255", dict(STATE_RC="255"), "lucid_e1=SSH"),
+            ("VERIFY_1", dict(VERIFY_RC="1"), "lucid_e1=VERIFY"),
+            ("WIRE_BAD_JSON", dict(RAW_WIRE="{broken"), "lucid_e1=WIRE"),
+            ("WIRE_DUP_KEY", dict(RAW_WIRE='{"a":1,"a":2}'), "lucid_e1=WIRE"),
+        ):
+            with self.subTest(err=label_err):
+                em = self.check_slot("open", now=t24_open, sample=d23, rc=1, **env_extra)
+                self.assertIn(expect_err, em)
+                self.assertNotIn("PLANNED_OFF_UNVERIFIED", em)
+        # Immediately following poll recovers its independent REMOTE_STATE + PLANNED_OFF_UNVERIFIED diagnostic.
+        self.assertIn(
+            "lucid_e1:PLANNED_OFF_UNVERIFIED",
+            self.check_slot("open", now=t24_open, sample=d23, rc=1, STATE_RC="1"),
+        )
+
+        # 3. Running strategy on a shortened date fails with SHORTENED and never advances cursor.
+        d24_run = self._dated_sample(self.c, "2026-12-24", t24_open, prior_log=d23["log"], rollover_from="2026-12-23")
+        run_msg = self.check_slot("open", now=t24_open, sample=d24_run, offset=len(d23["log"].splitlines()), rc=1)
+        self.assertIn("SHORTENED", run_msg)
+        self.assertNotIn("ROLLED", run_msg)
+        self.assertEqual(next(self.state.rglob("state.json")).read_bytes(), cursor_before)
+
+        # 4. Mixed 2-alias roster on Dec 24 preserves full expected coverage (1/2 UNKNOWN) and aggregate completeness.
+        c2 = profile("boxcar_e1")
+        c2.update(host="chi2", binding="d" * 32)
+        c2["history"]["tradeDate"] = "2026-12-24"
+        c2["profileSha256"] = fleet.profile_hash(c2)
+        env2 = fleet.parse_env(self.env_path)
+        env2.update(
+            HOST_ID="chi2",
+            FIRM="boxcar",
+            FEED="rithmic",
+            BINDING=c2["binding"],
+            LIVE_SSH_HOST="chi2.invalid",
+            LIVE_EXPECTED_BUILD=c2["build"],
+            LIVE_EXPECTED_SOURCE_SHA256=c2["sourceSha256"],
+        )
+        self.put(self.config / "fleet.d/boxcar_e1.env", text_fields(env2))
+        self.put(
+            self.config / "fleet.json",
+            json.dumps(
+                dict(
+                    schema=2,
+                    shortened=shortened,
+                    accounts={
+                        "lucid_e1": {k: self.c[k] for k in ("host", "binding", "history")},
+                        "boxcar_e1": {k: c2[k] for k in ("host", "binding", "history")},
+                    },
+                )
+            ),
+        )
+        self.put(self.lab / "verify_chi2.invalid", json.dumps(verification(c2)))
+        d24_lucid = self._dated_sample(self.c, "2026-12-24", t24_open, prior_log=d23["log"], rollover_from="2026-12-23")
+        d24_lucid["since"] = len(d23["log"].splitlines())
+        self.put(self.lab / "wire_lucid_e1", json.dumps(replay.replay(d24_lucid)))
+        before_mix = set(self.state.rglob("summary.json"))
+        mix_msg = self.check_slot("open", now=t24_open + timedelta(seconds=1), sample=d24_lucid, rc=1, STATE_RC_BOXCAR_E1="1")
+        self.assertEqual(
+            mix_msg,
+            "FLEET ATTENTION open 1/2 UNKNOWN boxcar_e1=REMOTE_STATE lucid_e1=SHORTENED boxcar_e1:PLANNED_OFF_UNVERIFIED",
+        )
+        mix_path = next(iter(set(self.state.rglob("summary.json")) - before_mix))
+        mix_sum = json.loads(mix_path.read_text())
+        self.assertEqual((mix_sum["coverage"], mix_sum["expected"], mix_sum["hedge"]), (1, 2, "UNKNOWN"))
+        self.assertIsNone(mix_sum["totals"]["drawdown"])
+        # Evidence mode leaves cache and wakes untouched even on a shortened date.
+        wakes_before = self.wakes.read_text()
+        state_before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.state.rglob("*") if p.is_file()}
+        d24_ev = self._dated_sample(self.c, "2026-12-24", t24_open + timedelta(seconds=2), prior_log=d23["log"], rollover_from="2026-12-23")
+        self.put(self.lab / "wire_lucid_e1", json.dumps(replay.replay(d24_ev)))
+        ev_json = json.loads(self.check_slot("evidence", "lucid_e1", now=t24_open + timedelta(seconds=2), sample=d24_ev))
+        self.assertEqual(ev_json["alias"], "lucid_e1")
+        self.assertEqual(self.wakes.read_text(), wakes_before)
+        self.assertEqual(
+            {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.state.rglob("*") if p.is_file()},
+            state_before,
+        )
+
+        # 5. Embedded telemetry consumer test: feed real recovered ROLLED(1) and shortened REMOTE_STATE summaries
+        # through bot/impl_telemetry/{schema,store,drift_audit}.py using an isolated temporary SQLite DB.
+        tel_dir = ROOT.parent / "impl_telemetry"
+        if not tel_dir.is_dir():
+            self.skipTest("impl_telemetry sibling not present")
+        # Generate a recovered ROLLED(1) summary on single-alias roster first.
+        (self.config / "fleet.d/boxcar_e1.env").unlink()
+        (self.lab / "wire_lucid_e1").unlink()
+        self.put(
+            self.config / "fleet.json",
+            json.dumps(
+                dict(
+                    schema=2,
+                    shortened=shortened,
+                    accounts={"lucid_e1": {k: self.c[k] for k in ("host", "binding", "history")}},
+                )
+            ),
+        )
+        t28_morn = datetime(2026, 12, 28, 8, 31, tzinfo=CT).astimezone(UTC)
+        d28_m = self._dated_sample(self.c, "2026-12-28", t28_morn, prior_log=d23["log"], rollover_from="2026-12-23")
+        self.assertEqual(
+            self.check_slot("morning", now=t28_morn, sample=d28_m, offset=len(d23["log"].splitlines())),
+            "FLEET OK morning 1/1 CLEAR lucid_e1:ROLLED(1)",
+        )
+        rolled_summary_path = sorted(self.state.rglob("summary.json"))[-1]
+
+        sys.path.insert(0, str(tel_dir))
+        try:
+            import drift_audit as da  # noqa: E402
+            import schema as tel_schema  # noqa: E402
+            import store as tel_store  # noqa: E402
+
+            rolled_data = json.loads(rolled_summary_path.read_text())
+            short_data = json.loads(shortened_summary_path.read_text())
+            with tempfile.TemporaryDirectory(dir=ROOT / "tests") as ttmp:
+                with patch.dict(os.environ, {"ATS_TELEMETRY_DIR": ttmp}):
+                    db = tel_store.connect()
+                    try:
+                        with db:
+                            r_events = list(tel_schema.snapshots(rolled_data, "fleet", {}, rolled_data["checkedUtc"]))
+                            s_events = list(tel_schema.snapshots(short_data, "fleet", {}, short_data["checkedUtc"]))
+                            for ev in r_events + s_events:
+                                tel_store.insert(db, ev)
+                        rows = db.execute(
+                            "SELECT trading_date, alias, bot, build, max_micros, status FROM ops_health ORDER BY ts"
+                        ).fetchall()
+                        self.assertEqual(len(rows), 2)
+                        short_row, rolled_row = rows[0], rows[1]
+                        self.assertEqual(short_row["status"], "FAIL")
+                        self.assertIsNone(short_row["alias"])
+                        self.assertIsNone(short_row["max_micros"])
+                        self.assertEqual(rolled_row["status"], "OK")
+                        self.assertEqual(rolled_row["alias"], "lucid_e1")
+                        self.assertEqual(rolled_row["bot"], "FastEval50K")
+                        self.assertEqual(rolled_row["max_micros"], 40)
+                        from collections import defaultdict as _dd
+
+                        ev_loader = object.__new__(da.Evidence)
+                        ev_loader.fleet_caps = _dd(list)
+                        ev_loader.fleet_untrusted = set()
+                        ev_loader._load_fleet_caps(db)
+                        self.assertIn(("2026-12-28", "lucid_e1", "FastEval50K"), ev_loader.fleet_caps)
+                        self.assertEqual(ev_loader.fleet_caps[("2026-12-28", "lucid_e1", "FastEval50K")][0]["max_micros"], 40)
+                        self.assertNotIn(("2026-12-25", "lucid_e1", "FastEval50K"), ev_loader.fleet_caps)
+                    finally:
+                        db.close()
+        finally:
+            if str(tel_dir) in sys.path:
+                sys.path.remove(str(tel_dir))
 
 
 if __name__ == "__main__":

@@ -508,7 +508,17 @@ def payout(firm, profit, cycle_net, best):
     )
 
 
-def risk(c, w, history, close, shortened):
+def _missed_closes(stored, current, shortened):
+    missed = 0
+    cursor = stored
+    while cursor < current:
+        if cursor.weekday() < 5 and cursor not in shortened:
+            missed += 1
+        cursor += timedelta(days=1)
+    return missed
+
+
+def risk(c, w, history, close, shortened, allow_rollover=False):
     rec = w["record"]
     profit, model, floor = rec["confirmedProfit"], rec["modelProfit"], rec["floor"]
     row = dict(
@@ -523,10 +533,25 @@ def risk(c, w, history, close, shortened):
     problems = set()
     if min(row["cashRoom"], row["sizingRoom"]) <= 0:
         problems.add("BREACH")
-    if not history or history["tradeDate"] != w["tradeDate"]:
+    if not history:
         problems.add("HISTORY")
         return row, None, problems
     h = history.copy()
+    rolled = False
+    stored, current = day(h["tradeDate"]), day(w["tradeDate"])
+    if stored != current:
+        if not allow_rollover or c["bot"].startswith("FastFunded") or stored > current:
+            problems.add("HISTORY")
+            return row, None, problems
+        missed = _missed_closes(stored, current, shortened)
+        if missed > 1:
+            problems.add("HISTORY")
+            return row, None, problems
+        rolled = True
+        prev_profit = round(model - rec["dayPnl"], 8)
+        peak = max(h["peakEodEquity"], rec["start"] + prev_profit)
+        h.update(tradeDate=w["tradeDate"], previousProfit=prev_profit, peakEodEquity=peak)
+        row["rolledCloses"] = missed
     equity = rec["start"] + profit
     peak = h["peakEodEquity"]
     if floor + 0.005 < min(100, peak - rec["start"] - 2000):
@@ -538,11 +563,11 @@ def risk(c, w, history, close, shortened):
         h["bestDay"] = max(h["bestDay"], net)
         row["payout"] = payout(c["firm"], profit, h["cycleNet"], h["bestDay"])
     if close:
-        tomorrow = day(w["tradeDate"]) + timedelta(days=1)
+        tomorrow = current + timedelta(days=1)
         while tomorrow.weekday() >= 5 or tomorrow in shortened:
             tomorrow += timedelta(days=1)
         h.update(tradeDate=tomorrow.isoformat(), previousProfit=profit, peakEodEquity=max(peak, equity))
-    return row, h if close else history, problems
+    return row, h if (close or rolled) else history, problems
 
 
 def aggregate(rows, count):
@@ -693,8 +718,16 @@ async def ssh(c, request, deadline):
             while buf := await proc.stdout.read(16384):
                 data.extend(buf)
                 need(len(data) <= WIRE_LIMIT, "WIRE")
-            need(await proc.wait() == 0, "SSH")
-            return decode(data)
+            rc = await proc.wait()
+            if rc == 1 and request.startswith("state ") and not data:
+                raise Invalid("REMOTE_STATE")
+            if rc == 1 and request == "verify" and not data:
+                raise Invalid("VERIFY")
+            need(rc == 0, "SSH")
+            try:
+                return decode(data)
+            except (UnicodeDecodeError, json.JSONDecodeError, Invalid):
+                raise Invalid("WIRE")
     finally:
         if proc is not None and proc.returncode is None:
             try:
@@ -767,15 +800,21 @@ def check(root, profiles, shortened, slot, selected, deadline, revision=1, retir
             failures[a].add("STALE")
         if failures[a] & {"STALE", "PENDING_CASH"}:
             del states[a]
-    report, updated = {}, previous.copy()
+    report, updated, notices = {}, previous.copy(), defaultdict(list)
     today = trading_day(decision_utc)
     reminder = slot == "morning" and (today + timedelta(days=1)) in shortened
     incomplete = any(failures[a] - {"RESERVATION", "EXPOSURE", "WORKING"} for a in profiles)
     verdict, peak_long, peak_short = hedge(states, profiles, incomplete)
+    if today in shortened:
+        for a in profiles:
+            if a not in states and failures[a] == {"REMOTE_STATE"}:
+                notices[a].append("PLANNED_OFF_UNVERIFIED")
     for a, w in states.items():
         c = profiles[a]
         history = previous.get(a, c)["history"]
-        row, next_history, problems = risk(c, w, history, slot == "close", shortened)
+        row, next_history, problems = risk(
+            c, w, history, slot == "close", shortened, allow_rollover=(a in previous)
+        )
         failures[a].update(problems)
         if today in shortened:
             failures[a].add("SHORTENED")
@@ -792,13 +831,17 @@ def check(root, profiles, shortened, slot, selected, deadline, revision=1, retir
             )
             validate_cursor(cursor, c)
             updated[a] = cursor
+            if "rolledCloses" in row:
+                notices[a].append(f"ROLLED({row['rolledCloses']})")
     problems = {a: sorted(f) for a, f in failures.items() if f}
+    notices = {a: sorted(n) for a, n in notices.items() if n}
     ok = not problems and verdict == "CLEAR"
     summary = dict(
         slot=slot,
         checkedUtc=decision_utc.isoformat(),
         accounts=report,
         problems=problems,
+        notices=notices,
         hedge=verdict,
         healthy=ok,
         coverage=len(states),
@@ -821,6 +864,8 @@ def check(root, profiles, shortened, slot, selected, deadline, revision=1, retir
     message = f"FLEET {'OK' if ok else 'ATTENTION'} {slot} {len(states)}/{len(profiles)} {verdict}"
     for a in sorted(problems):
         message += " " + a + "=" + ",".join(problems[a])
+    for a in sorted(notices):
+        message += " " + a + ":" + ",".join(notices[a])
     if reminder:
         message += " SHORTENED_TOMORROW OWNER_SHUTDOWN_BEFORE_REOPEN"
     return ok, message
