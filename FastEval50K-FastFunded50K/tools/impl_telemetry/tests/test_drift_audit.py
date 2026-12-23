@@ -1684,14 +1684,14 @@ class Report(AuditHarness):
                 "bar_status": "COMPLETE", "twin_audited": True, "yardstickMatch": True, "flags": [], "trades": trades,
                 "unsettled_trades": 0, "settings": {"MaxMicros": 5},
             }
-            doc = {
+            doc = drift_audit.rounded({
                 "schema": drift_audit.DOCUMENT,
                 "scope": {"from": trading_day, "through": trading_day},
                 "bars": {"through": f"{trading_day}T16:00"},
                 "problem": None, "incomplete_trades": 0, "unread_logs": 0,
                 "summary": drift_audit.summarize([sess]),
                 "sessions": [sess],
-            }
+            })
             store.write_private(self.state / "drift_latest.json", json.dumps(doc).encode())
             return doc
 
@@ -1716,10 +1716,14 @@ class Report(AuditHarness):
             ([("VORB", 18.0, -13.0)] * 30, "ACT", "NORMAL", {"VORB_SLIP_WARN": 1}),
             # Both VORB ACT (P1) and 30+ >15 DRIFT_STOP (P1) independently
             ([("VORB", 18.0, 0.0)] * 30, "ACT", "ACT", {"DRIFT_STOP": 1, "VORB_SLIP_WARN": 1}),
-            # B2 floating-point boundary regression: 6 fills averaging exact 28.6 (6-fill p99=28.6) stays WATCH
-            # across fresh audit, JSON round-trip, and select(); genuinely above-threshold 28.61 triggers ACT -> DRIFT_PAUSE.
+            # B2 floating-point boundary regressions:
+            # 1) 6 fills averaging exact 28.6 (6-fill p99=28.6) stays WATCH across fresh audit, JSON round-trip, and select().
             ([("VBreak2", x, 0.0) for x in (68.4, 45.2, 36.0, 16.0, 4.0, 2.0)], "NO_DATA", "WATCH", {}),
             ([("VBreak2", x, 0.0) for x in (68.4, 45.2, 36.0, 16.0, 4.0, 2.06)], "NO_DATA", "ACT", {"DRIFT_PAUSE": 1}),
+            # 2) Split-fill thirds (35 2/3, 36 2/3, 36 2/3 entry + 10 2/3 exit -> exact 47.0 == 3-fill p99):
+            #    must stay WATCH after drift_audit.rounded() serialization and select() reload (no double-leg rounding drift).
+            ([("VBreak2", 35 + 2 / 3, 10 + 2 / 3), ("VBreak2", 36 + 2 / 3, 10 + 2 / 3), ("VBreak2", 36 + 2 / 3, 10 + 2 / 3)], "NO_DATA", "WATCH", {}),
+            ([("VBreak2", 35 + 2 / 3, 10 + 2 / 3), ("VBreak2", 36 + 2 / 3, 10 + 2 / 3), ("VBreak2", 37 + 2 / 3, 10 + 2 / 3)], "NO_DATA", "ACT", {"DRIFT_PAUSE": 1}),
         ]
         slip_names = ("DRIFT_STOP", "DRIFT_PAUSE", "VORB_SLIP_WARN")
         for spec, exp_vorb_reg, exp_ov_reg, exp_flags in e2e_cases:

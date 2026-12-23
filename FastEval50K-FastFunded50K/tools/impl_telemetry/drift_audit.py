@@ -1454,7 +1454,9 @@ def slippage(rows):
     all_e = [r["entryVsNextOpenTicks"] for r in rows if r.get("entryVsNextOpenTicks") is not None]
     all_x = [r["exitVsExpectedTicks"] for r in rows if r.get("exitVsExpectedTicks") is not None]
     complete_rt = [
-        r["entryVsNextOpenTicks"] + r["exitVsExpectedTicks"]
+        r["totalSlipTicks"]
+        if r.get("totalSlipTicks") is not None
+        else r["entryVsNextOpenTicks"] + r["exitVsExpectedTicks"]
         for r in rows
         if r.get("entryVsNextOpenTicks") is not None and r.get("exitVsExpectedTicks") is not None
     ]
