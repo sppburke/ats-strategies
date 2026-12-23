@@ -488,7 +488,7 @@ def run_q3_study(inputs, ledger, git_sha):
         {f"{row['era']}/{row['fleet']}/{'half' if row['half_edge'] else 'full'}": row["mean"]
          for row in pick(series=PRIMARY, rung=rung)},
         "SENSITIVITY"))
-    live = tbbo.read_live_calibration()
+    live = tbbo.read_execution_physics()
     return _plain({
         "policy": Q1_BASELINE, "series": _coverage(inputs), "thresholds": thresholds, "rows": rows,
         "summary": {"verdict": INSUFFICIENT, "reason": (
@@ -556,7 +556,7 @@ def run_gate_d(windows=tbbo.WINDOWS, boundaries=tbbo.BOUNDARIES, bbo_1s=tbbo.BBO
     vorb = signals[(signals["dataset"] == SECONDARY) & (signals["sleeve"] == "VORB")]
     if bracket_pnl_ticks_by_date is None and Path(windows) == tbbo.WINDOWS:
         bracket_pnl_ticks_by_date = _vorb_bracket_pnl_by_date()
-    live = tbbo.read_live_calibration()
+    live = tbbo.read_execution_physics()
     return _plain({
         "status": live["status"],
         "live": live,

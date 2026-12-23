@@ -2089,5 +2089,61 @@ class ShippedFiles(unittest.TestCase):
             self.assertEqual(private.findall((ROOT / name).read_text()), [], name)
 
 
+class BuildAndPhysicsTests(unittest.TestCase):
+    def test_live_fields_emits_build_and_physics_is_outcome_blind(self):
+        base_trade = {
+            "slot": "VORB", "side": "SHORT", "source": "telemetry", "build": "v48",
+            "entrySignal": "FPS1", "settlement": "CONFIRMED",
+            "entry": datetime(2026, 12, 28, 9, 0, 1, tzinfo=schema.CT),
+            "exit": datetime(2026, 12, 28, 11, 15, 0, tzinfo=schema.CT),
+            "qtyFilled": 5, "qtyRequested": 5, "fillCount": 1, "stopTicks": 400.0,
+            "targetTicks": 1200.0, "roomBefore": 2000.0, "avgEntryPrice": 27000.0,
+            "expectedExitPrice": 26950.0, "avgExitPrice": 26950.25, "exitReason": "FPX",
+            "actualFeeUSD": 5.0, "modeledFeeUSD": 10.0, "netActualUSD": 495.0,
+            "netModeledUSD": 490.0, "signalPrice": 26999.5, "entrySlipTicks": 2.0,
+            "exitSlipTicks": 1.0,
+        }
+        lf = drift_audit.live_fields(base_trade)
+        self.assertEqual(lf["build"], "v48")
+
+        def make_doc(n_signals, add_synced_dup=False):
+            sessions = []
+            for i in range(n_signals):
+                day_str = (date(2026, 12, 28) + timedelta(days=i)).isoformat()
+                tr = {
+                    "status": "MATCHED", "settlement": "CONFIRMED", "build": "v48",
+                    "slot": "VORB", "signalBar": "09:00", "liveQty": 5,
+                    "entryVsNextOpenTicks": 2.0, "exitSlipTicks": 1.0,
+                    "liveExitReason": "FPX", "liveActualFeeUSD": 5.0,
+                    "liveNetActualUSD": 500.0, "side": "LONG",
+                }
+                sessions.append({"alias": "lane-a", "tradingDate": day_str, "trades": [tr]})
+                if add_synced_dup and i == 0:
+                    sessions.append({"alias": "lane-b", "tradingDate": day_str, "trades": [dict(tr)]})
+            return {"sessions": sessions}
+
+        timings = [
+            {"kind": "entry_dispatch", "bar_to_sub_ms": 12.0, "watch_ms": 1.0, "recon_ms": 1.0,
+             "save_ms": 2.0, "brackets_ms": 1.0, "check_ms": 1.0, "enter_ms": 3.0, "total_ms": 7.0,
+             "bar_lag_ms": 999.0},
+        ]
+        p29 = drift_audit.build_execution_physics(make_doc(29, add_synced_dup=True), exec_timings=timings)
+        self.assertEqual(p29["schema_version"], "execution_physics.v1")
+        self.assertEqual(p29["v48_distinct_trades"], 29)
+        self.assertEqual(p29["status"], "UNCALIBRATED")
+        self.assertNotIn("barLag", p29["latency_ms"]["entry_dispatch"])
+        self.assertEqual(p29["size_strata"]["6-19"]["distinct_signals"], 1)  # 5 + 5 = 10 micros on synced signal
+        self.assertEqual(p29["size_strata"]["6-19"]["total_contracts"], 10)
+        self.assertAlmostEqual(p29["mean_verified_rt_fee_usd"], 1.0)
+        # Ensure zero outcome leakage keys
+        flat = json.dumps(p29)
+        for banned in ("liveNetActualUSD", "netActualUSD", "pnl", "profit", "win_rate", "side"):
+            self.assertNotIn(banned, flat)
+
+        p30 = drift_audit.build_execution_physics(make_doc(30, add_synced_dup=True), exec_timings=timings)
+        self.assertEqual(p30["v48_distinct_trades"], 30)
+        self.assertEqual(p30["status"], "CALIBRATED")
+
+
 if __name__ == "__main__":
     unittest.main()

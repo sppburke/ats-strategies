@@ -1,0 +1,495 @@
+"""Portable unit tests and host integration proof (HostFlow) for Issue #4 Phase-1 orchestration.
+
+Portable tests run in `scripts/ci_local.sh --scope harness` and GitHub Actions without bwrap or /mnt/data.
+Run the full host integration suite with:
+    PHASE1_HOST_TEST=1 PYTHONPATH=src:tests python3 -B -m unittest -v test_phase1_orchestration.HostFlow
+"""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from harness import data, fleet_sim, lucid_bridge, optimizer, registry, stats, studies, tbbo
+from harness.instruments import load_instrument
+import query_papers_ro
+
+
+def _synthetic_mnq_grid(dataset_id: str, seed: int = 1, n_days: int = 160,
+                        start: str = "2020-05-01") -> data.BarGrid:
+    """Synthetic MNQ BarGrid spanning two eras with finite bars through minute 1380."""
+    rng = np.random.default_rng(seed)
+    dates = pd.bdate_range(start, periods=n_days).strftime("%Y-%m-%d").tolist()
+    days = np.array(dates, dtype="datetime64[D]").astype(np.int64)
+    O = np.full((n_days, 1381), np.nan)
+    H = np.full((n_days, 1381), np.nan)
+    L = np.full((n_days, 1381), np.nan)
+    C = np.full((n_days, 1381), np.nan)
+    V = np.full((n_days, 1381), np.nan)
+    px = 18000.0
+    for d in range(n_days):
+        base = px + rng.normal(0, 15.0)
+        base = round(base / 0.25) * 0.25
+        # Populate key intraday minutes + continuous 930..1380 for clean bracket walks & exits.
+        for m in (1, 61, *range(930, 1381)):
+            step = round(float(rng.normal(0.0, 2.0)) / 0.25) * 0.25
+            o = base
+            c = o + step
+            hi = max(o, c) + 1.5
+            lo = min(o, c) - 1.5
+            O[d, m], H[d, m], L[d, m], C[d, m], V[d, m] = o, hi, lo, c, 100.0
+            base = c
+        px = base
+    end = np.full(n_days, 1380, dtype=np.int64)
+    ref = np.full(n_days, 61, dtype=np.int64)
+    short = np.zeros(n_days, dtype=bool)
+    return data.BarGrid(days, dates, O, H, L, C, V, ref, end, short, dataset_id=dataset_id,
+                        cutoff_utc=data.RESEARCH[1], symbol="MNQ")
+
+
+def _simple_causal_strategy(grid: data.BarGrid, instrument, params: dict) -> np.ndarray:
+    """Strictly causal synthetic MNQ strategy with positive whole-tick stop & exit_m <= 1365."""
+    dec_m = int(params.get("dec_m", 970))
+    stop_t = int(params.get("stop_ticks", 40))
+    tgt_t = int(params.get("target_ticks", 80))
+    exit_m = int(params.get("exit_m", 1365))
+    events = []
+    for d in range(25, len(grid.days)):
+        limit = min(int(grid.session_end[d]), exit_m)
+        if dec_m >= limit:
+            continue
+        c = grid.C[d, dec_m]
+        o = grid.O[d, 931]
+        if not (np.isfinite(c) and np.isfinite(o)):
+            continue
+        side = 1 if c >= o else -1
+        events.append((d, dec_m, 1, side, stop_t, tgt_t, limit))
+    return np.asarray(events, dtype=np.int64).reshape(-1, 7)
+
+
+class Phase1PortableTests(unittest.TestCase):
+    def test_dual_book_payout_boundary_4600_vs_4596_and_cash_conservation(self):
+        # Confirmed cash reaches $4,600 while modeled profit reaches $4,596 (4 micros * $1 fee gap).
+        # Buffer = $2,100, reserve = $2,000 -> confirmed allows $500, dual-book min($4,600, $4,596) allows $496 (< $500 -> $0).
+        days = 2
+        O = np.full((days, 1381), np.nan)
+        H = np.full((days, 1381), np.nan)
+        L = np.full((days, 1381), np.nan)
+        C = np.full((days, 1381), np.nan)
+        for d in range(days):
+            for m in (944, 945, 946, 1365, 1380):
+                O[d, m] = H[d, m] = L[d, m] = C[d, m] = 10000.0
+        end = np.full(days, 1380, dtype=np.int64)
+        A = np.full(days, 400.0)
+        # Single event on day 0 with 4 micros, stop_pts = 50 ($100 risk/micro -> risk_frac 0.075 * 6000 = 450 -> 4 micros!)
+        E = np.array([[0, 944, 2, 1, 200, 1000, 1365]], dtype=np.float64)
+        eo = np.array([0, 1, 1], dtype=np.int64)
+        # Construct funded paths directly: stop_pts = 50.0, exit_bar = 946, raw_pts_per_micro = 50.5 -> gross = $101/micro.
+        # On 4 micros: confirmed net = 4*(101 - 1) = +$400, modeled net = 4*(101 - 2) = +$396.
+        # Start funded state at cash=4200, floor=100 (locked): cash ends at 4600, model ends at 4596!
+        P = np.array([[50.0, 946.0, 50.5, 2.0, 10000.0, 10050.5]], dtype=np.float64)
+        start_state = fleet_sim._Account(cash=4200.0, floor=100.0, cycle_start=3000.0, best=400.0, paid=0, qualifying=0)
+        pol_legacy = fleet_sim.FleetPolicy(
+            reserves_5=lucid_bridge.UNMODIFIED_V9_RESERVES,
+            real_rt_fee=1.0,
+            internal_cost_per_micro=2.0,
+            dual_book_payout_check=False,
+        )
+        pol_dual = pol_legacy._replace(dual_book_payout_check=True)
+
+        st_leg, net_leg, amt_leg, _, _, _ = fleet_sim._funded_day(0, eo, E, P, start_state, pol_legacy)
+        st_dual, net_dual, amt_dual, _, _, _ = fleet_sim._funded_day(0, eo, E, P, start_state, pol_dual)
+
+        self.assertAlmostEqual(net_leg, 400.0)
+        self.assertAlmostEqual(net_dual, 400.0)
+        self.assertAlmostEqual(amt_leg, 500.0)
+        self.assertAlmostEqual(st_leg.cash, 4100.0)  # 4200 + 400 - 500
+        self.assertAlmostEqual(amt_dual, 0.0)        # min(4600, 4596) - 2100 - 2000 = 496 < 500 -> blocked!
+        self.assertAlmostEqual(st_dual.cash, 4600.0)  # cash conserved!
+
+    def test_generic_exit_cutoff_1365_and_positive_stop_enforced(self):
+        grid = _synthetic_mnq_grid("unadj_dev", seed=2, n_days=40)
+        # exit_m == 0 must be rejected (would default to 16:00 CT in optimizer.py)
+        with self.assertRaises(ValueError):
+            lucid_bridge.validate_generic_events(np.array([[30, 970, 1, 1, 40, 80, 0]]), grid)
+        # exit_m == 1366 (> 15:45 CT) must be rejected
+        with self.assertRaises(ValueError):
+            lucid_bridge.validate_generic_events(np.array([[30, 970, 1, 1, 40, 80, 1366]]), grid)
+        # stop_ticks == 0 must be rejected
+        with self.assertRaises(ValueError):
+            lucid_bridge.validate_generic_events(np.array([[30, 970, 1, 1, 0, 80, 1365]]), grid)
+        # Missing bar at scheduled exit cutoff 1365 must raise (no rollover past 1365)
+        grid_gap = _synthetic_mnq_grid("unadj_dev", seed=2, n_days=40)
+        grid_gap.O[30, 1365] = grid_gap.H[30, 1365] = grid_gap.L[30, 1365] = grid_gap.C[30, 1365] = np.nan
+        ev = np.array([[30, 970, 1, 1, 4000, 8000, 1365]], dtype=np.int64)
+        A = np.full(len(grid_gap.days), 400.0)
+        eo, E, inc_flag, s_names = lucid_bridge.build_phase1_tape(grid_gap, A, ev, mode="standalone")
+        with self.assertRaises(ValueError):
+            lucid_bridge.price_phase1_tape(grid_gap, A, eo, E, inc_flag, s_names,
+                                           lucid_bridge.SCENARIOS["base"], warmup_end_date="2020-05-01")
+
+    def test_registry_dedup_closed_families_crash_recovery_and_holdout(self):
+        with tempfile.TemporaryDirectory() as td:
+            reg_path = Path(td) / "phase1_lucid_mnq.jsonl"
+            pack_ledger_path = Path(td) / "pack_trials.jsonl"
+            reg = registry.Phase1Registry(reg_path)
+            gen = reg.init()
+            self.assertEqual(gen["initial_study_s"], 4)
+            self.assertEqual(gen["prior_trials_total"], 113_231)
+
+            # Closed families must be rejected
+            for closed in ("vorb_vbreak2_inner_micro_tweaks", "account_setting_grids",
+                           "r173_rejected_mnq_rules", "v1_q2_stuck_relaxation",
+                           "spd011_passive_breakout_limits", "phase1_cross_instrument_es_rty"):
+                with self.assertRaises(ValueError):
+                    reg.reserve("new_mech", {"k": 1}, pack_id="p1", dataset_hashes={"u": "abc"},
+                                code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=4000,
+                                family_tag=closed)
+
+            # Uncommitted code_version must be rejected
+            with self.assertRaises(ValueError):
+                reg.reserve("mech_a", {"k": 1}, pack_id="p1", dataset_hashes={"u": "abc"},
+                            code_version="a" * 40 + "+uncommitted", delta_min=500, max_ruin_prob=0.05, max_outlay=4000)
+
+            # Atomic reservation assigns s=4, alpha_4=0.005, min_B=1000
+            r1 = reg.reserve("Mech A", {"stop": 40}, pack_id="pack_slot5", dataset_hashes={"u": "abc"},
+                             code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=4000,
+                             pack_ledger_path=pack_ledger_path)
+            self.assertEqual(r1["study_s"], 4)
+            self.assertAlmostEqual(r1["alpha_s"], 0.10 / 20)
+            self.assertEqual(r1["min_B"], 1000)
+
+            # Cross-worker duplicate (mechanism_key, params_hash) rejected even on different pack/slot!
+            with self.assertRaises(ValueError):
+                reg.reserve("  mech   a ", {"stop": 40}, pack_id="pack_slot6", dataset_hashes={"u": "abc"},
+                            code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=4000)
+
+            # Simulate crash leaving open PRE_REGISTERED pack trial + open host reservation
+            tl = stats.TrialLedger(path=pack_ledger_path)
+            tl.seed_prior_trials(prior_trials=registry.PRIOR_MNQ_TRIALS)
+            tid = tl.preregister("s4", "arm1", {"stop": 40}, "u", "a" * 40)
+            reg.bind_trials(r1["reservation_id"], pack_ledger_path, [tid])
+            rec = reg.reconcile_abandoned()
+            self.assertEqual(rec["count"], 1)
+            self.assertEqual(rec["reconciled"][0]["closed_pack_trials"], [tid])
+            # Verify 0 open pack trials and n_trials incremented by failed trial
+            rows = [json.loads(ln) for ln in pack_ledger_path.read_text().splitlines() if ln.strip()]
+            opened = {r["trial_id"] for r in rows if r.get("status") == "PRE_REGISTERED"}
+            closed = {r["trial_id"] for r in rows if r.get("status") in ("COMPLETED", "FAILED")}
+            self.assertEqual(opened - closed, set())
+            self.assertEqual(rows[-1]["n_trials"], 113_232)
+            self.assertEqual(reg.status()["open_reservations"], [])
+            self.assertEqual(reg.status()["next_s"], 5)
+            # Single-use holdout unlock requires owner token + committed SHA + Gate A/B/C PASS
+            with self.assertRaises(ValueError):
+                reg.unlock_holdout(owner_approval_token="approved-by-sean-2026-12-23",
+                                   candidate_sha="b" * 40, pack_id="pack_slot5",
+                                   parity_receipts={"gate_a": "PASS", "gate_b": "BLOCKED", "gate_c": "PASS"})
+            reg.unlock_holdout(owner_approval_token="approved-by-sean-2026-12-23",
+                               candidate_sha="b" * 40, pack_id="pack_slot5",
+                               parity_receipts={"gate_a": "PASS", "gate_b": "PASS", "gate_c": "PASS"})
+            with self.assertRaises(ValueError):
+                reg.unlock_holdout(owner_approval_token="approved-by-sean-2026-12-23",
+                                   candidate_sha="b" * 40, pack_id="pack_slot5",
+                                   parity_receipts={"gate_a": "PASS", "gate_b": "PASS", "gate_c": "PASS"})
+
+    def test_lucid_bridge_causality_provenance_standalone_composite_and_b_enforcement(self):
+        primary = _synthetic_mnq_grid("unadj_dev", seed=10, n_days=150, start="2020-05-01")
+        secondary = _synthetic_mnq_grid("nt_backadj", seed=11, n_days=150, start="2020-05-01")
+        mnq = load_instrument("MNQ")
+        eras = {
+            "era_1": (primary.dates[30], primary.dates[85]),
+            "era_2": (primary.dates[86], primary.dates[-1]),
+        }
+
+        # Peeking strategy must fail causality suite
+        def peeking(grid, inst, params):
+            ev = _simple_causal_strategy(grid, inst, params)
+            for i in range(len(ev)):
+                d = int(ev[i, 0])
+                if d + 1 < len(grid.days) and np.isfinite(grid.C[d + 1, 970]):
+                    ev[i, 3] = 1 if grid.C[d + 1, 970] > grid.O[d, 931] else -1
+            return ev
+
+        with self.assertRaises(AssertionError):
+            lucid_bridge.verify_causality_suite(primary, mnq, peeking, {"dec_m": 970})
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            phys = tdp / "execution_physics.json"
+            src_d = tdp / "empty.json"
+            src_d.write_text(json.dumps({"sessions": []}))
+            tbbo.write_execution_physics(src_d, phys)
+
+            # Enforce B >= min_bootstrap_for_study(s) when allow_small_b_synthetic=False
+            with self.assertRaises(ValueError):
+                lucid_bridge.run_phase1_lucid_study(
+                    "s4_bcheck", primary, _simple_causal_strategy,
+                    {"a1": {"stop_ticks": 40}, "a2": {"stop_ticks": 60}}, ["a1", "a2"],
+                    study_s=10, eras=eras, warmup_end_date=primary.dates[25],
+                    ledger_path=tdp / "l0.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                    secondary_grid=secondary, B=1000, horizon=30, blocks=(5, 10),
+                    git_sha="c" * 40, physics_path=phys,
+                )
+
+            # Enforce committed git_sha (refuse +uncommitted)
+            with self.assertRaises(ValueError):
+                lucid_bridge.run_phase1_lucid_study(
+                    "s4_shacheck", primary, _simple_causal_strategy,
+                    {"a1": {"stop_ticks": 40}}, ["a1"],
+                    study_s=4, eras=eras, warmup_end_date=primary.dates[25],
+                    ledger_path=tdp / "l1.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                    secondary_grid=secondary, B=8, horizon=30, blocks=(5, 10),
+                    git_sha="c" * 40 + "+uncommitted", physics_path=phys, allow_small_b_synthetic=True,
+                )
+
+            # Run BOTH standalone and composite modes cleanly end-to-end
+            for mode in ("standalone", "composite"):
+                rep = tdp / f"report_{mode}.md"
+                res = lucid_bridge.run_phase1_lucid_study(
+                    f"s4_{mode}", primary, _simple_causal_strategy,
+                    {"a1": {"stop_ticks": 40, "target_ticks": 80}, "a2": {"stop_ticks": 60, "target_ticks": 120}},
+                    ["a1", "a2"],
+                    study_s=4, eras=eras, warmup_end_date=primary.dates[25],
+                    ledger_path=tdp / f"ledger_{mode}.jsonl", delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                    mode=mode, secondary_grid=secondary, B=8, horizon=30, blocks=(5, 10),
+                    git_sha="d" * 40, physics_path=phys, allow_small_b_synthetic=True, report_out=rep,
+                )
+                self.assertEqual(res["git_sha"], "d" * 40)
+                self.assertEqual(res["execution_physics_status"], "UNCALIBRATED")
+                self.assertTrue(res["dual_book_payout_check"])
+                self.assertEqual(res["reserves_5"], [2000.0] * 5)
+                self.assertIn(res["verdict"], (stats.KEEP, stats.INSUFFICIENT, stats.CHANGE))
+                self.assertTrue(rep.is_file() and "Net/Day" in rep.read_text())
+                if mode == "composite":
+                    self.assertIn("a1", res["composite_overlap"])
+
+    def test_execution_physics_29_to_30_dedup_and_forbidden_keys(self):
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            def make_drift(n_signals: int) -> Path:
+                sessions = []
+                for i in range(n_signals):
+                    d_str = (pd.Timestamp("2026-12-28") + pd.Timedelta(days=i)).strftime("%Y-%m-%d")
+                    tr = {
+                        "status": "MATCHED", "settlement": "CONFIRMED", "build": "v48",
+                        "slot": "VORB", "signalBar": "09:00", "liveQty": 5,
+                        "entryVsNextOpenTicks": 1.5, "exitSlipTicks": 0.5,
+                        "liveExitReason": "FPX", "liveActualFeeUSD": 5.0,
+                        "liveNetActualUSD": 250.0, "side": "LONG",
+                    }
+                    sessions.append({"alias": "lucid_e1", "tradingDate": d_str, "trades": [tr]})
+                    if i == 0:
+                        # Synchronized sibling account on identical signal -> counts ONCE, sums qty to 10!
+                        sessions.append({"alias": "lucid_e2", "tradingDate": d_str, "trades": [dict(tr)]})
+                p = tdp / f"drift_{n_signals}.json"
+                p.write_text(json.dumps({"sessions": sessions}))
+                return p
+
+            lat = {"entry_dispatch": {"total": {"n": 3, "p50": 4.2}, "barLag": {"n": 3, "p50": 999.0}}}
+            out29 = tdp / "phys29.json"
+            doc29 = tbbo.write_execution_physics(make_drift(29), out29, latency_ms=lat)
+            self.assertEqual(doc29["v48_distinct_trades"], 29)
+            self.assertEqual(doc29["status"], "UNCALIBRATED")
+            self.assertNotIn("barLag", doc29["latency_ms"]["entry_dispatch"])
+            self.assertEqual(doc29["size_strata"]["6-19"]["total_contracts"], 10)
+            read29 = tbbo.read_execution_physics(out29)
+            self.assertEqual(read29["status"], "UNCALIBRATED")
+
+            out30 = tdp / "phys30.json"
+            doc30 = tbbo.write_execution_physics(make_drift(30), out30, latency_ms=lat)
+            self.assertEqual(doc30["v48_distinct_trades"], 30)
+            self.assertEqual(doc30["status"], "CALIBRATED")
+
+            # Tampered physics file with outcome key must be refused!
+            bad = tdp / "bad_phys.json"
+            bad_doc = dict(doc30, live_pnl_usd=100.0)
+            bad.write_text(json.dumps(bad_doc))
+            with self.assertRaises(ValueError):
+                tbbo.read_execution_physics(bad)
+
+    def test_extract_nt_backadj_dev_filters_and_enforces_cutoff(self):
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            src = tdp / "MNQ_m1.parquet"
+            out = tdp / "mnq_nt_backadj_dev.parquet"
+            manifest = tdp / "MANIFEST.sha256"
+            rows = []
+            for ts in ("2026-07-30 09:30:00", "2026-07-31 15:59:00", "2026-08-03 09:30:00"):
+                rows.append({"time": pd.Timestamp(ts), "open": 20000.0, "high": 20005.0,
+                             "low": 19995.0, "close": 20002.0, "volume": 100.0})
+            pd.DataFrame(rows).to_parquet(src, index=False)
+            info = data.extract_nt_backadj_dev(src, out, manifest_path=manifest)
+            self.assertEqual(info["rows"], 2)
+            self.assertEqual(info["last_date"], "2026-07-31")
+            self.assertIn(info["sha256"], manifest.read_text())
+            g = data.load_nt_backadj("research", path=out)
+            self.assertEqual(g.dates, ["2026-07-30", "2026-07-31"])
+            # Tampering dev file with post-cutoff bar raises QuarantineError when loaded as NT_BACKADJ_DEV
+            with mock.patch.object(data, "NT_BACKADJ_DEV", src):
+                with self.assertRaises(data.QuarantineError):
+                    data.load_nt_backadj("research")
+
+
+@unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")
+class HostFlow(unittest.TestCase):
+    """End-to-end host integration proof exercising real sandbox.sh, query_papers_ro, run_phase1_worker, and flock queue."""
+
+    WS = Path(__file__).resolve().parents[1]
+
+    def _build_synthetic_papers_db(self, db_path: Path) -> None:
+        conn = sqlite3.connect(db_path)
+        conn.executescript("""
+            CREATE TABLE documents (
+                id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
+                category TEXT NOT NULL, sha256 TEXT NOT NULL, ingested_at TEXT NOT NULL,
+                line_count INTEGER NOT NULL, word_count INTEGER NOT NULL, page_count INTEGER NOT NULL
+            );
+            CREATE TABLE chunks (
+                id INTEGER PRIMARY KEY, doc_id INTEGER NOT NULL, chunk_index INTEGER NOT NULL,
+                page_start INTEGER NOT NULL, page_end INTEGER NOT NULL, chapter INTEGER,
+                heading TEXT, text TEXT NOT NULL, word_count INTEGER NOT NULL
+            );
+            CREATE VIRTUAL TABLE chunks_fts USING fts5(text, content='chunks', content_rowid='id', tokenize='porter');
+            INSERT INTO documents VALUES (1, 'library/micro/paper.txt', 'Futures Slippage Study', 'market-microstructure',
+                                          'abc', '2026-01-01', 10, 50, 5);
+            INSERT INTO chunks VALUES (1, 1, 0, 1, 2, 1, 'Intro',
+                                       'Opening range breakout futures slippage and adverse selection on CME books.', 12);
+            INSERT INTO chunks_fts(rowid, text) VALUES (1, 'Opening range breakout futures slippage and adverse selection on CME books.');
+        """)
+        conn.commit()
+        conn.close()
+
+    def test_host_isolation_papers_failover_queue_and_trading_window(self):
+        pack = "tmp_hostflow_probe"
+        pack_dir = self.WS / "packs" / pack
+        sibling_pack = "tmp_hostflow_sibling"
+        sibling_dir = self.WS / "packs" / sibling_pack
+        try:
+            with tempfile.TemporaryDirectory(prefix="phase1_hostflow_") as td:
+                tdp = Path(td)
+                state = tdp / "state"
+                (state / "data").mkdir(parents=True)
+                (state / "inputs").mkdir(parents=True)
+                (state / "registry").mkdir(parents=True)
+                (state / "data" / "mnq_unadj_dev_2019_20260731.parquet").write_bytes(b"DEV_SENTINEL")
+                (state / "inputs" / "drift_latest.json").write_text(json.dumps({"sessions": [], "secret_pnl": 999}))
+                src_empty = tdp / "empty_drift.json"
+                src_empty.write_text(json.dumps({"sessions": []}))
+                tbbo.write_execution_physics(src_empty, state / "inputs" / "execution_physics.json")
+                registry.Phase1Registry(state / "registry" / "phase1_lucid_mnq.jsonl").init()
+
+                db_path = tdp / "academic.db"
+                self._build_synthetic_papers_db(db_path)
+
+                sibling_dir.mkdir(parents=True, exist_ok=True)
+                (sibling_dir / "secret_sibling.txt").write_text("SIBLING_PRIVATE")
+
+                env_base = {
+                    **os.environ,
+                    "HARNESS_STATE": str(state),
+                    "ACADEMIC_PAPERS_DB": str(db_path),
+                }
+
+                # 1. Stage-1 agent confinement: denied reads (drift, dev bars, MNQ_m1, sibling pack, strategy map) + denied write outside pack + RO papers query & research-brief
+                check_cmd = f"""
+set -e
+test ! -e "{state}/inputs/drift_latest.json"
+test ! -e "{state}/data/mnq_unadj_dev_2019_20260731.parquet"
+test ! -e "{sibling_dir}/secret_sibling.txt"
+test ! -e "/mnt/data/ats-strategies-backtests/2026-12-08-per-future/data/bars/MNQ_m1.parquet"
+test ! -e "/mnt/data/ats-strategies/PROP_FIRM_STRATEGY_MAP.md"
+test -r "{state}/inputs/execution_physics.json"
+test -r "{state}/registry/phase1_lucid_mnq.jsonl"
+! touch "{self.WS}/src/forbidden_write.tmp" 2>/dev/null
+touch "{pack_dir}/allowed_write.tmp"
+python3 -B "{self.WS}/scripts/query_papers_ro.py" --db "{db_path}" query --query "futures slippage" --top-k 2 | grep -q "Futures Slippage Study"
+python3 -B "{self.WS}/scripts/query_papers_ro.py" --db "{db_path}" research-brief --query "adverse selection" --top-k 2 | grep -q "Literature Brief"
+echo "STAGE1_CONFINEMENT_OK"
+"""
+                r1 = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=agent", "--worker-pack", pack, "--", "bash", "-c", check_cmd],
+                    env=env_base, capture_output=True, text=True, check=True,
+                )
+                self.assertIn("STAGE1_CONFINEMENT_OK", r1.stdout)
+
+                # 2. Stage-2 sweep: dev bars readable RO, strategy dir RO (ledger/reports RW), weekday trading hours refused (exit 43)
+                r_hours = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--", "true"],
+                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T10:00:00-06:00"},
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(r_hours.returncode, 43)
+
+                r_ro_strat = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--",
+                     "bash", "-c", f'test -r "{state}/data/mnq_unadj_dev_2019_20260731.parquet" && ! touch "{pack_dir}/strategy_mutated.py" 2>/dev/null && touch "{pack_dir}/reports/ok.txt" && echo "STAGE2_RO_OK"'],
+                    env={**env_base, "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("STAGE2_RO_OK", r_ro_strat.stdout)
+
+                # 3. Exclusive flock admission queue (HARNESS_SWEEP_SLOTS=1): two concurrent sweeps must NOT overlap!
+                timeline = tdp / "timeline.log"
+                p_a = subprocess.Popen(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--",
+                     "python3", "-c", f"import time; open('{pack_dir}/reports/a.log','w').write(f'{{time.time():.3f}} '); time.sleep(1.2); open('{pack_dir}/reports/a.log','a').write(f'{{time.time():.3f}}')"],
+                    env={**env_base, "HARNESS_SWEEP_SLOTS": "1", "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                )
+                time.sleep(0.2)
+                p_b = subprocess.Popen(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--",
+                     "python3", "-c", f"import time; open('{pack_dir}/reports/b.log','w').write(f'{{time.time():.3f}} '); time.sleep(0.4); open('{pack_dir}/reports/b.log','a').write(f'{{time.time():.3f}}')"],
+                    env={**env_base, "HARNESS_SWEEP_SLOTS": "1", "HARNESS_NOW_CT": "2026-12-23T21:00:00-06:00"},
+                )
+                self.assertEqual(p_a.wait(timeout=30), 0)
+                self.assertEqual(p_b.wait(timeout=30), 0)
+                a0, a1 = map(float, (pack_dir / "reports" / "a.log").read_text().split())
+                b0, b1 = map(float, (pack_dir / "reports" / "b.log").read_text().split())
+                self.assertTrue(b0 >= a1 - 0.05 or a0 >= b1 - 0.05, f"Sweeps overlapped: A=({a0},{a1}) B=({b0},{b1})")
+
+                # 4. Launcher quota failover: claude-da4 (limit) -> claude-da3 (rc=1) -> claude-da (limit) -> multicodex (OK!)
+                fake_bin = pack_dir / ".fake_bin"
+                fake_bin.mkdir(parents=True, exist_ok=True)
+                trace_file = pack_dir / "reports" / "failover_trace.txt"
+                for name, body in (
+                    ("claude-da4", f"#!/usr/bin/env bash\necho da4 >> '{trace_file}'\necho 'You have hit your limit'\nexit 0\n"),
+                    ("claude-da3", f"#!/usr/bin/env bash\necho da3 >> '{trace_file}'\nexit 1\n"),
+                    ("claude-da",  f"#!/usr/bin/env bash\necho da >> '{trace_file}'\necho 'quota exceeded'\nexit 0\n"),
+                    ("multicodex", f"#!/usr/bin/env bash\necho multicodex >> '{trace_file}'\nOUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\necho 'ASTRA_FALLBACK_REPORT' > \"$OUT\"\nexit 0\n"),
+                ):
+                    fp = fake_bin / name
+                    fp.write_text(body)
+                    fp.chmod(fp.stat().st_mode | stat.S_IXUSR)
+
+                out_rep = pack_dir / "reports" / "slot5_out.md"
+                r_fail = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
+                    env={**env_base, "PATH": f"{fake_bin}:{os.environ.get('PATH', '/usr/bin:/bin')}"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("runner=multicodex:astra-6.3-ultra", r_fail.stdout)
+                self.assertEqual(trace_file.read_text().splitlines(), ["da4", "da3", "da", "multicodex"])
+                self.assertIn("ASTRA_FALLBACK_REPORT", out_rep.read_text())
+        finally:
+            import shutil
+            shutil.rmtree(pack_dir, ignore_errors=True)
+            shutil.rmtree(sibling_dir, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

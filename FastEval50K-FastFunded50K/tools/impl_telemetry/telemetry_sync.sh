@@ -77,11 +77,17 @@ if [[ -n "${ATS_TELEMETRY_SSH_HOST:-}" ]]; then
 fi
 # Compare fills with the backtest model. Without a result the report shows the previous audit date.
 legacy=("$ATS_TELEMETRY_DIR"/snapshots/*_v46.log)
+physics_out="${ATS_EXECUTION_PHYSICS_OUT:-/mnt/data/ats-strategies-backtests/2026-12-22-research-harness/inputs/execution_physics.json}"
 if [[ -f "$ATS_TELEMETRY_DIR/bars/MNQ_live_1m.parquet" || -f "${legacy[0]}" ]]; then
     # The first run compiles the model, slowly on a busy host. It may use what is left of the 10 minutes.
     limit=$((560 - SECONDS))
     timeout -k 5 "$((limit > 60 ? limit : 60))" python3 -B drift_audit.py --days "${ATS_TELEMETRY_DAYS:-30}" --through "$day" \
         --write-json "$ATS_TELEMETRY_DIR/drift_latest.json" >/dev/null || :
+    # Cumulative audit (--days all) feeds strictly outcome-blind execution_physics.v1 without 30-day truncation.
+    limit=$((560 - SECONDS))
+    timeout -k 5 "$((limit > 60 ? limit : 60))" python3 -B drift_audit.py --days all --through "$day" \
+        --write-json "$ATS_TELEMETRY_DIR/drift_cumulative.json" \
+        --write-physics "$physics_out" >/dev/null || :
 fi
 if python3 -B report.py --through "$day" --days "${ATS_TELEMETRY_DAYS:-30}" \
     --tick-usd "${ATS_TELEMETRY_TICK_USD:-0.50}" --win-rate-floor "${ATS_TELEMETRY_WIN_FLOOR:-0.50}" > "$scratch/report.md"; then

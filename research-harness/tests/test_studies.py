@@ -186,9 +186,15 @@ class StudyTests(unittest.TestCase):
     def test_studies_checkpoint_and_render_a_clean_report(self):
         with tempfile.TemporaryDirectory() as folder:
             reports = Path(folder)
-            drift = reports / "drift.json"
-            drift.write_text(json.dumps({"sessions": []}))
-            with mock.patch.object(tbbo, "DRIFT", drift):
+            physics = reports / "execution_physics.json"
+            drift = reports / "drift_missing.json"
+            # Verify raw drift stays absent/inaccessible while studies read outcome-blind execution_physics.v1.
+            tbbo.write_execution_physics(
+                reports / "empty_src.json" if (reports / "empty_src.json").write_text(json.dumps({"sessions": []})) else reports / "empty_src.json",
+                physics,
+            )
+            (reports / "empty_src.json").unlink()
+            with mock.patch.object(tbbo, "PHYSICS", physics), mock.patch.object(tbbo, "DRIFT", drift):
                 ledger = TrialLedger(reports / "trials.jsonl")
                 results = {}
                 for name, run in (("q1", studies.run_q1_study), ("q2", studies.run_q2_study), ("q3", studies.run_q3_study)):

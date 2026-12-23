@@ -613,7 +613,7 @@ scripts/sandbox.sh --mode=<quick|build|sweep> [--allow-high-load] -- <command>
 | `build` | 120 seconds | Tests, extraction, parity replays |
 | `sweep` | Until 08:25 CT on the next weekday, 12 hours at most | Studies. Refused from 08:25 to 17:05 CT on weekdays, and when the 1-minute load is above 16 |
 
-Every mode is limited to 4 CPUs and 8 GB of memory, has no network, and can write only to the checkout and the state folder. `--allow-high-load` skips the load check and nothing else; the owner's standing 2026-12-22 directive authorizes it strictly outside weekday trading hours (17:05–08:25 CT and weekends) when sweeps are serialized (at most one active sweep until shared admission control lands).
+Every mode is limited to 4 CPUs and 8 GB of memory, has no network, and can write only to the checkout and the state folder (or strictly to `packs/<pack>/` when `--worker-pack <pack>` positive allowlist mode is active). `--mode=sweep` acquires a host-side `flock` admission slot (`HARNESS_SWEEP_SLOTS=1` default) before evaluating time, load, and disk caps. `--allow-high-load` skips the load check and nothing else; the owner's standing 2026-12-22 directive authorizes it strictly outside weekday trading hours (17:05–08:25 CT and weekends).
 
 | Exit code | Meaning |
 |---|---|

@@ -53,6 +53,7 @@ SECRET_PATTERNS = (
 SHELL_SCRIPTS = (
     "scripts/ci_local.sh",
     "research-harness/scripts/sandbox.sh",
+    "research-harness/scripts/run_phase1_worker.sh",
 )
 
 WORKFLOW_FILES = (

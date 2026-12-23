@@ -30,6 +30,7 @@ STATE_ROOT = (
 BACKTESTS_ROOT = Path(os.environ.get('HARNESS_BACKTESTS_DIR', '/mnt/data/ats-strategies-backtests'))
 MNQ_PACK = ROOT / 'packs' / 'mnq_fast50k'
 UNADJ_DEV = STATE_ROOT / 'data' / 'mnq_unadj_dev_2019_20260731.parquet'
+NT_BACKADJ_DEV = STATE_ROOT / 'data' / 'mnq_nt_backadj_dev_2019_20260731.parquet'
 NT_BACKADJ = BACKTESTS_ROOT / '2026-12-08-per-future' / 'data' / 'bars' / 'MNQ_m1.parquet'
 
 CHICAGO = ZoneInfo('America/Chicago')
@@ -158,17 +159,58 @@ def _reference_minute(day: int) -> int:
     return ct.hour * 60 + ct.minute - 1020
 
 
-def load_nt_backadj(mode: Literal['parity', 'research'], path: str | Path = NT_BACKADJ) -> BarGrid:
+def extract_nt_backadj_dev(source: str | Path = NT_BACKADJ, out_path: str | Path = NT_BACKADJ_DEV,
+                           manifest_path: str | Path | None = None) -> dict:
+    """Write a physically separate pre-cutoff (< 2026-08-01) NinjaTrader back-adjusted MNQ slice."""
+    import hashlib
+
+    src = Path(source)
+    dst = Path(out_path)
+    bars = pd.read_parquet(src, columns=['time', *OHLCV])
+    stamp = pd.to_datetime(bars['time']).to_numpy().astype('datetime64[m]').astype(np.int64)
+    day = (stamp - 1021) // 1440 + 1
+    cutoff_day = np.datetime64(RESEARCH[0]).astype(np.int64)
+    dev = bars.loc[day <= cutoff_day].copy()
+    if dev.empty:
+        raise ValueError(f'No pre-cutoff sessions found in {src}')
+    # Validate grid construction strictly before publishing.
+    grid = build_grid(dev['time'], dev, 'nt_backadj', RESEARCH, drop=NT_CORRUPT)
+    if max(grid.dates) > RESEARCH[0]:
+        raise QuarantineError(f'Extracted dev slice exceeds {RESEARCH[0]}')
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(dst.suffix + f'.tmp.{os.getpid()}')
+    dev.to_parquet(tmp, index=False)
+    os.replace(tmp, dst)
+    digest = hashlib.sha256(dst.read_bytes()).hexdigest()
+    if manifest_path is not None:
+        mpath = Path(manifest_path)
+        existing = [ln for ln in mpath.read_text(encoding='utf-8').splitlines() if ln.strip() and not ln.endswith(f'  {dst.name}')] if mpath.exists() else []
+        existing.append(f'{digest}  {dst.name}')
+        mtmp = mpath.with_suffix(mpath.suffix + f'.tmp.{os.getpid()}')
+        mtmp.write_text('\n'.join(existing) + '\n', encoding='utf-8')
+        os.replace(mtmp, mpath)
+    return {'path': str(dst), 'sha256': digest, 'rows': len(dev), 'sessions': len(grid.dates), 'last_date': grid.dates[-1]}
+
+
+def load_nt_backadj(mode: Literal['parity', 'research'], path: str | Path | None = None) -> BarGrid:
     """NinjaTrader's back-adjusted MNQ bars, stamped at the close in CT.
 
     'parity' keeps every raw session through 2026-12-08 and exists to reproduce NT8 and R173 results. 'research' stops
-    before the quarantine and drops the corrupt sessions.
+    before the quarantine and drops the corrupt sessions, preferring the physically separate dev-only slice when present.
     """
     if mode not in ('parity', 'research'):
         raise ValueError(f"mode must be 'parity' or 'research', not {mode!r}")
-    bars = pd.read_parquet(path, columns=['time', *OHLCV])
+    if path is None:
+        src = NT_BACKADJ_DEV if (mode == 'research' and NT_BACKADJ_DEV.exists()) else NT_BACKADJ
+    else:
+        src = Path(path)
+    bars = pd.read_parquet(src, columns=['time', *OHLCV])
     if mode == 'parity':
         return build_grid(bars['time'], bars, 'nt_backadj', PARITY)
+    if Path(src) == NT_BACKADJ_DEV:
+        stamp = pd.to_datetime(bars['time']).to_numpy().astype('datetime64[m]').astype(np.int64)
+        if ((stamp - 1021) // 1440 + 1 > np.datetime64(RESEARCH[0]).astype(np.int64)).any():
+            raise QuarantineError(f'{src} contains bars beyond {RESEARCH[0]}')
     return build_grid(bars['time'], bars, 'nt_backadj', RESEARCH, drop=NT_CORRUPT)
 
 
