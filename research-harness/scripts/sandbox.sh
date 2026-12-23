@@ -202,7 +202,7 @@ try:
     with open(meminfo_path, "r", encoding="utf-8") as fh:
         for line in fh:
             parts = line.split()
-            if len(parts) >= 2 and parts[0] == "MemAvailable:":
+            if len(parts) >= 3 and parts[0] == "MemAvailable:" and parts[2] == "kB":
                 avail_kib = float(parts[1])
                 break
 except (OSError, ValueError) as exc:
@@ -210,7 +210,8 @@ except (OSError, ValueError) as exc:
         print(f"BLOCKED_MEMORY_HEADROOM: unable to read {meminfo_path!r}: {exc}", file=sys.stderr)
     sys.exit(46)
 
-if avail_kib is None or avail_kib < 0.0:
+import math
+if avail_kib is None or not math.isfinite(avail_kib) or avail_kib < 0.0:
     if not quiet:
         print(f"BLOCKED_MEMORY_HEADROOM: MemAvailable missing or invalid in {meminfo_path!r}", file=sys.stderr)
     sys.exit(46)
@@ -392,6 +393,92 @@ if [[ -n "$WORKER_PACK" ]]; then
         --tmpfs /mnt/data
     )
 
+    # Create parent dirs inside tmpfs /mnt/data and selectively RO-bind harness code & configs.
+    BWRAP_ARGS+=(--dir "$WS" --dir "$WS/packs")
+    for sub in src configs scripts PLAYBOOK.md README.md; do
+        if [[ -e "$WS/$sub" ]]; then
+            BWRAP_ARGS+=(--ro-bind "$WS/$sub" "$WS/$sub")
+        fi
+    done
+    if [[ -d "$WS/packs/example_orb" ]]; then
+        BWRAP_ARGS+=(--ro-bind "$WS/packs/example_orb" "$WS/packs/example_orb")
+    fi
+
+    # Hide post-cutoff derived datasets under ~/git/reverse-engineered-trading if present.
+    if [[ -d "$REAL_HOME/git/reverse-engineered-trading" ]]; then
+        BWRAP_ARGS+=(--tmpfs "$REAL_HOME/git/reverse-engineered-trading")
+    fi
+
+    # Read-only academic papers DB (queried via query_papers_ro.py using immutable=1).
+    ACAD_DB="${ACADEMIC_PAPERS_DB:-$REAL_HOME/git/academic-papers/rag/academic.db}"
+    if [[ -f "$ACAD_DB" ]]; then
+        BWRAP_ARGS+=(--ro-bind "$ACAD_DB" "$ACAD_DB")
+    fi
+
+    # State allowlist: fresh tmpfs over $STATE (or its data/inputs/registry subdirs if $STATE == $WS)
+    # and $STATE/.build/workers so custom HARNESS_STATE paths outside /mnt/data and /tmp conceal
+    # drift/raw-data/sibling-auth files; expose ONLY allowlisted files & caches.
+    if [[ "$STATE" != "$WS" ]]; then
+        BWRAP_ARGS+=(--tmpfs "$STATE")
+    else
+        BWRAP_ARGS+=(--dir "$STATE")
+        [[ -d "$STATE/inputs" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/inputs")
+        [[ -d "$STATE/data" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/data")
+        [[ -d "$STATE/registry" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/registry")
+    fi
+    BWRAP_ARGS+=(
+        --dir "$STATE/inputs"
+        --dir "$STATE/registry"
+        --dir "$STATE/.build"
+        --tmpfs "$STATE/.build/workers"
+        --dir "$WORKER_BUILD"
+        --bind "$TMP_BIND" "$TMP_BIND"
+        --bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"
+        --bind "$NUMBA_BIND" "$NUMBA_BIND"
+    )
+    if [[ -f "$STATE/inputs/execution_physics.json" ]]; then
+        BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
+    fi
+    if [[ -f "$STATE/registry/phase1_lucid_mnq.jsonl" ]]; then
+        BWRAP_ARGS+=(--ro-bind "$STATE/registry/phase1_lucid_mnq.jsonl" "$STATE/registry/phase1_lucid_mnq.jsonl")
+    fi
+
+    if [[ "$MODE" == "agent" ]]; then
+        # Stage 1 (agent): ZERO real-bar parquets mounted; pack directory is RW.
+        RESOLV_TARGET=$(readlink -f /etc/resolv.conf 2>/dev/null || true)
+        if [[ -n "$RESOLV_TARGET" && -f "$RESOLV_TARGET" && "$RESOLV_TARGET" == /run/* ]]; then
+            BWRAP_ARGS+=(--ro-bind "$RESOLV_TARGET" "$RESOLV_TARGET")
+        fi
+        BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
+        NET_FLAGS=(--unshare-pid --die-with-parent)
+    else
+        # Stage 2 (quick/build/sweep): network isolated; approved dev slices ONLY (RO); strategy RO during sweep!
+        BWRAP_ARGS+=(--dir "$STATE/data")
+        for df in \
+            mnq_unadj_dev_2019_20260731.parquet \
+            mnq_nt_backadj_dev_2019_20260731.parquet \
+            mnq_tbbo_windows_202601_05.parquet \
+            mnq_tbbo_boundaries_202601_05.parquet \
+            MANIFEST.sha256
+        do
+            if [[ -f "$STATE/data/$df" ]]; then
+                BWRAP_ARGS+=(--ro-bind "$STATE/data/$df" "$STATE/data/$df")
+            fi
+        done
+        if [[ "$MODE" == "sweep" ]]; then
+            BWRAP_ARGS+=(
+                --ro-bind "$PACK_DIR" "$PACK_DIR"
+                --bind "$PACK_DIR/ledger" "$PACK_DIR/ledger"
+                --bind "$PACK_DIR/reports" "$PACK_DIR/reports"
+            )
+        else
+            BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
+        fi
+        NET_FLAGS=(--unshare-net --unshare-pid --die-with-parent)
+    fi
+
+    # Apply sensitive host/custom credential directory masks AFTER pack & cache binds so custom roots
+    # inside $PACK_DIR or caches cannot be re-exposed, then bind ONLY the owning agent's staged dirs last.
     REAL_HOME_CANON=$(realpath -e "$REAL_HOME" 2>/dev/null || printf '%s' "$REAL_HOME")
     ACTIVE_AC_CANON=""
     ACTIVE_AH_CANON=""
@@ -450,63 +537,7 @@ if [[ -n "$WORKER_PACK" ]]; then
     done
     shopt -u nullglob
 
-    # Create parent dirs inside tmpfs /mnt/data and selectively RO-bind harness code & configs.
-    BWRAP_ARGS+=(--dir "$WS" --dir "$WS/packs")
-    for sub in src configs scripts PLAYBOOK.md README.md; do
-        if [[ -e "$WS/$sub" ]]; then
-            BWRAP_ARGS+=(--ro-bind "$WS/$sub" "$WS/$sub")
-        fi
-    done
-    if [[ -d "$WS/packs/example_orb" ]]; then
-        BWRAP_ARGS+=(--ro-bind "$WS/packs/example_orb" "$WS/packs/example_orb")
-    fi
-
-    # Hide post-cutoff derived datasets under ~/git/reverse-engineered-trading if present.
-    if [[ -d "$REAL_HOME/git/reverse-engineered-trading" ]]; then
-        BWRAP_ARGS+=(--tmpfs "$REAL_HOME/git/reverse-engineered-trading")
-    fi
-
-    # Read-only academic papers DB (queried via query_papers_ro.py using immutable=1).
-    ACAD_DB="${ACADEMIC_PAPERS_DB:-$REAL_HOME/git/academic-papers/rag/academic.db}"
-    if [[ -f "$ACAD_DB" ]]; then
-        BWRAP_ARGS+=(--ro-bind "$ACAD_DB" "$ACAD_DB")
-    fi
-
-    # State allowlist: fresh tmpfs over $STATE (or its data/inputs/registry subdirs if $STATE == $WS)
-    # and $STATE/.build/workers so custom HARNESS_STATE paths outside /mnt/data and /tmp conceal
-    # drift/raw-data/sibling-auth files; expose ONLY allowlisted files & caches.
-    if [[ "$STATE" != "$WS" ]]; then
-        BWRAP_ARGS+=(--tmpfs "$STATE")
-    else
-        BWRAP_ARGS+=(--dir "$STATE")
-        [[ -d "$STATE/inputs" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/inputs")
-        [[ -d "$STATE/data" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/data")
-        [[ -d "$STATE/registry" ]] && BWRAP_ARGS+=(--tmpfs "$STATE/registry")
-    fi
-    BWRAP_ARGS+=(
-        --dir "$STATE/inputs"
-        --dir "$STATE/registry"
-        --dir "$STATE/.build"
-        --tmpfs "$STATE/.build/workers"
-        --dir "$WORKER_BUILD"
-        --bind "$TMP_BIND" "$TMP_BIND"
-        --bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"
-        --bind "$NUMBA_BIND" "$NUMBA_BIND"
-    )
-    if [[ -f "$STATE/inputs/execution_physics.json" ]]; then
-        BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
-    fi
-    if [[ -f "$STATE/registry/phase1_lucid_mnq.jsonl" ]]; then
-        BWRAP_ARGS+=(--ro-bind "$STATE/registry/phase1_lucid_mnq.jsonl" "$STATE/registry/phase1_lucid_mnq.jsonl")
-    fi
-
     if [[ "$MODE" == "agent" ]]; then
-        # Stage 1 (agent): ZERO real-bar parquets mounted; pack directory is RW; staged auth/home RW for owner only.
-        RESOLV_TARGET=$(readlink -f /etc/resolv.conf 2>/dev/null || true)
-        if [[ -n "$RESOLV_TARGET" && -f "$RESOLV_TARGET" && "$RESOLV_TARGET" == /run/* ]]; then
-            BWRAP_ARGS+=(--ro-bind "$RESOLV_TARGET" "$RESOLV_TARGET")
-        fi
-        BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
             mkdir -p "$AGENT_CONFIG_DIR"
             BWRAP_ARGS+=(--bind "$AGENT_CONFIG_DIR" "$AGENT_CONFIG_DIR")
@@ -515,31 +546,6 @@ if [[ -n "$WORKER_PACK" ]]; then
             mkdir -p "$AGENT_HOME"
             BWRAP_ARGS+=(--bind "$AGENT_HOME" "$AGENT_HOME")
         fi
-        NET_FLAGS=(--unshare-pid --die-with-parent)
-    else
-        # Stage 2 (quick/build/sweep): network isolated; approved dev slices ONLY (RO); strategy RO during sweep!
-        BWRAP_ARGS+=(--dir "$STATE/data")
-        for df in \
-            mnq_unadj_dev_2019_20260731.parquet \
-            mnq_nt_backadj_dev_2019_20260731.parquet \
-            mnq_tbbo_windows_202601_05.parquet \
-            mnq_tbbo_boundaries_202601_05.parquet \
-            MANIFEST.sha256
-        do
-            if [[ -f "$STATE/data/$df" ]]; then
-                BWRAP_ARGS+=(--ro-bind "$STATE/data/$df" "$STATE/data/$df")
-            fi
-        done
-        if [[ "$MODE" == "sweep" ]]; then
-            BWRAP_ARGS+=(
-                --ro-bind "$PACK_DIR" "$PACK_DIR"
-                --bind "$PACK_DIR/ledger" "$PACK_DIR/ledger"
-                --bind "$PACK_DIR/reports" "$PACK_DIR/reports"
-            )
-        else
-            BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
-        fi
-        NET_FLAGS=(--unshare-net --unshare-pid --die-with-parent)
     fi
 
     # Honor explicit caller-supplied quarantine masks too.
@@ -688,6 +694,10 @@ reg.complete(rid, "COMPLETED", {"exit_code": 0, "new_trials": len(done) - pre_do
 PY
         }
 
+        # Cover the handoff window between reservation creation and supervisor startup.
+        trap 'finalize_reserved_sweep 130 || true; exit 130' INT
+        trap 'finalize_reserved_sweep 143 || true; exit 143' TERM
+
         # Update CLEAN_ENV with host-assigned HARNESS_STUDY_S and HARNESS_RESERVATION_ID.
         SWEEP_ENV=()
         for kv in "${CLEAN_ENV[@]}"; do
@@ -783,6 +793,12 @@ for d in "$REAL_HOME/.ssh" "$REAL_HOME/.config" "$REAL_HOME/.local/state"; do
 done
 GEN_BWRAP_ARGS+=(
     "${STATE_BINDS[@]}"
+)
+# Conceal staged worker auth dirs inside .build/workers from every concurrent general-mode sandbox.
+for wdir in "$STATE/.build/workers" "$DEFAULT_STATE/.build/workers" "$WS/.build/workers"; do
+    [[ -d "$wdir" ]] && GEN_BWRAP_ARGS+=(--tmpfs "$wdir")
+done
+GEN_BWRAP_ARGS+=(
     "${QUARANTINE_MASKS[@]}"
     --chdir "$WS"
     --unshare-net
