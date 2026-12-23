@@ -87,6 +87,8 @@ research-harness/
 Start with these:
 
 - [PLAYBOOK.md](PLAYBOOK.md): how to take a strategy from idea to proposal
+- [research-harness skill](../.agents/skills/research-harness/SKILL.md) and [continuous-research skill](../.agents/skills/continuous-research/SKILL.md): repository-local operational and `10+1` loop rules
+- `bash ../scripts/ci_local.sh --scope harness`: parallel local continuous integration matching GitHub Actions
 - [configs/instruments/](configs/instruments/): copy a profile to add an instrument
 - [packs/example_orb/](packs/example_orb/): copy the strategy to start a new one
 - [packs/mnq_fast50k/](packs/mnq_fast50k/): a finished pack, with its [decision report](packs/mnq_fast50k/reports/V1_DECISION_REPORT.md) and [handoff](packs/mnq_fast50k/HANDOFF_TO_LIVE_OPS.md)

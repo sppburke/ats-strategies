@@ -434,12 +434,13 @@ def run_spd011_fixture(windows_df, vorb_boundaries, arrival_ms=500, chase_sec=1,
     return out
 
 
-def read_live_calibration(path=DRIFT, min_required=30):
+def read_live_calibration(path=None, min_required=30):
     """Whether enough distinct, settled v48 trades exist to calibrate slippage on live fills.
 
     The drift report does not name the bot build, so only an explicit `build` of v48 counts. A later trade
     without one is reported as unverified, never credited to v48.
     """
+    path = DRIFT if path is None else path
     booked, v48, pre_v48 = set(), set(), set()
     for session in json.loads(Path(path).read_text())["sessions"]:
         for trade in session["trades"]:

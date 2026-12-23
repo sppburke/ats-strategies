@@ -4,6 +4,17 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 
 > **Private archive.** Most of this is paid subscriber content and the publisher's copyright. It is here for the subscriber's own use. Keep the repository private and do not redistribute it.
 
+## Agent Operating System, Local Skills & Continuous Integration
+
+- **[`AGENTS.md`](AGENTS.md)** (`CLAUDE.md` is a relative symlink to `AGENTS.md`): canonical repository contract covering engineering discipline, deployment authority, live-vs-research firewalls, archive rules, and local-before-hosted continuous integration.
+- **Repository-local skills (`.agents/skills/`, projected via relative symlinks in `.claude/skills/`):**
+  - [`feature-spec`](.agents/skills/feature-spec/SKILL.md) — evidence-first, minimum-complete planning and GitHub issue filing.
+  - [`plan-review`](.agents/skills/plan-review/SKILL.md) — read-only adversarial adjudication with balanced inventories and anti-churn convergence.
+  - [`dev-cycle`](.agents/skills/dev-cycle/SKILL.md) — single-worktree, single-pull-request delivery with full documentation updates and green hosted `main` verification.
+  - [`research-harness`](.agents/skills/research-harness/SKILL.md) — operational guide for [`research-harness/`](research-harness/README.md) (`sandbox.sh`, Gates A–D parity, trial ledgers).
+  - [`continuous-research`](.agents/skills/continuous-research/SKILL.md) — `10+1` (`40/40/20` + Forensic) continuous optimization operating model under the owner-controlled mission and pivot lock.
+- **Local and hosted continuous integration:** Run `bash scripts/ci_local.sh --scope auto` (or `--scope all`) locally before every push; hosted GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same contract validator ([`scripts/check_agent_contracts.py`](scripts/check_agent_contracts.py)) and path-scoped parallel test suites.
+
 ## Generic Strategy Research & Optimization Harness (`research-harness/`)
 
 A standalone, instrument-agnostic research, optimization, and execution-parity harness for developing and testing trading strategies — **futures today, equities ready** — lives at top-level [`research-harness/`](research-harness/README.md).

@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -185,34 +186,37 @@ class StudyTests(unittest.TestCase):
     def test_studies_checkpoint_and_render_a_clean_report(self):
         with tempfile.TemporaryDirectory() as folder:
             reports = Path(folder)
-            ledger = TrialLedger(reports / "trials.jsonl")
-            results = {}
-            for name, run in (("q1", studies.run_q1_study), ("q2", studies.run_q2_study), ("q3", studies.run_q3_study)):
-                out = reports / studies.OUTPUTS[name]
-                results[name] = studies.checkpoint(out, 8, lambda: run(self.inputs, ledger, SHA))
-                saved = studies.checkpoint(out, 8, lambda: self.fail("a finished study ran again"))
-                self.assertEqual(saved, results[name])
-            rows = studies.ledger_rows(ledger)
-            self.assertEqual((len(rows), rows[-1]["n_trials"]), (1 + 2 * 51, 36_380 + 51))
+            drift = reports / "drift.json"
+            drift.write_text(json.dumps({"sessions": []}))
+            with mock.patch.object(tbbo, "DRIFT", drift):
+                ledger = TrialLedger(reports / "trials.jsonl")
+                results = {}
+                for name, run in (("q1", studies.run_q1_study), ("q2", studies.run_q2_study), ("q3", studies.run_q3_study)):
+                    out = reports / studies.OUTPUTS[name]
+                    results[name] = studies.checkpoint(out, 8, lambda: run(self.inputs, ledger, SHA))
+                    saved = studies.checkpoint(out, 8, lambda: self.fail("a finished study ran again"))
+                    self.assertEqual(saved, results[name])
+                rows = studies.ledger_rows(ledger)
+                self.assertEqual((len(rows), rows[-1]["n_trials"]), (1 + 2 * 51, 36_380 + 51))
 
-            # 2 series x 7 worlds x 2 eras x L=21 (28), plus primary base L=63 x 2 eras (2) = 30 cells, for three fleets.
-            for name, arms in (("q1", 21), ("q2", 15)):
-                self.assertEqual(len(results[name]["rows"]), arms * 3 * 30)
-                verdicts = {line["verdict"] for line in results[name]["summary"].values()}
-                self.assertLessEqual(verdicts, {KEEP, INSUFFICIENT, CHANGE})
-            self.assertEqual(len(results["q2"]["decomposition"]), 4)
-            rung = {(row["rung"], row["era"], row["fleet"]): row for row in results["q3"]["rows"]
-                    if row["series"] == "unadj_dev" and not row["half_edge"]}
-            for era in studies.SCORED:
-                self.assertEqual(rung["ticks_0", era, "lucid"]["mean"], rung["fee_1.00", era, "lucid"]["mean"])
-                self.assertTrue(12 < rung["ticks_12", era, "lucid"]["round_trip_ticks"] < 24)
-                self.assertLess(rung["ticks_26_vorb", era, "lucid"]["round_trip_ticks"], 26.0)
+                # 2 series x 7 worlds x 2 eras x L=21 (28), plus primary base L=63 x 2 eras (2) = 30 cells, for three fleets.
+                for name, arms in (("q1", 21), ("q2", 15)):
+                    self.assertEqual(len(results[name]["rows"]), arms * 3 * 30)
+                    verdicts = {line["verdict"] for line in results[name]["summary"].values()}
+                    self.assertLessEqual(verdicts, {KEEP, INSUFFICIENT, CHANGE})
+                self.assertEqual(len(results["q2"]["decomposition"]), 4)
+                rung = {(row["rung"], row["era"], row["fleet"]): row for row in results["q3"]["rows"]
+                        if row["series"] == "unadj_dev" and not row["half_edge"]}
+                for era in studies.SCORED:
+                    self.assertEqual(rung["ticks_0", era, "lucid"]["mean"], rung["fee_1.00", era, "lucid"]["mean"])
+                    self.assertTrue(12 < rung["ticks_12", era, "lucid"]["round_trip_ticks"] < 24)
+                    self.assertLess(rung["ticks_26_vorb", era, "lucid"]["round_trip_ticks"], 26.0)
 
-            (reports / "gate_a_c_receipt.json").write_text(json.dumps(GATE_AC))
-            studies.write_json(reports / studies.OUTPUTS["gate-d"], studies.run_gate_d(*synthetic_tbbo(reports)))
-            report = studies.generate_decision_report(reports, ledger)
-            self.assertEqual((reports / studies.OUTPUTS["report"]).read_text(), report)
-            self.assertIsNone(FORBIDDEN.search(report))
+                (reports / "gate_a_c_receipt.json").write_text(json.dumps(GATE_AC))
+                studies.write_json(reports / studies.OUTPUTS["gate-d"], studies.run_gate_d(*synthetic_tbbo(reports)))
+                report = studies.generate_decision_report(reports, ledger)
+                self.assertEqual((reports / studies.OUTPUTS["report"]).read_text(), report)
+                self.assertIsNone(FORBIDDEN.search(report))
             for text in ("`BLOCKED_AWAITING_NT8_EXPORT`", "`UNCALIBRATED`", "36,380", "36,431", ledger.verify_chain(),
                          "`fixed_2000_r500`", "`0.20/fixed_$400`", "`ticks_26_vorb`", "2026-08-01Z"):
                 self.assertIn(text, report)
