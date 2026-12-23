@@ -364,7 +364,7 @@ _HELD = ("HOLD: ", "additional safety fault: ")
 _SETTLED = re.compile(
     r"\brecovery marker cleared\b|^startup .*\bstateOk=True\b.*\brecovery required=False\b"
 )
-_NAME = re.compile(r"([A-Za-z][A-Za-z0-9_-]*?)_(?:v\d+|Fast(?:Eval|Funded)50K(?:_MFFU)?)\.log")
+_NAME = re.compile(r"([A-Za-z][A-Za-z0-9_-]*?)_(v\d+|Fast(?:Eval|Funded)50K(?:_MFFU)?)\.log")
 _WORDS = {"night": "Night", "open": "VORB", "midday": "VBreak2", "drill": "Drill"}
 _EXITS = {
     "Stop loss": "StopLoss",
@@ -649,7 +649,8 @@ def logs(extra):
         else:
             name = _NAME.fullmatch(path.name)
             plain = name[1] if name else re.sub(r"[^A-Za-z0-9_.-]+", "-", path.stem)[:96] or "log"
-            firm, alias, bot = None, plain, None
+            inferred_bot = name[2] if (name and name[2] in PRESETS) else None
+            firm, alias, bot = None, plain, inferred_bot
         if firm is None:
             firm = next((f for f in FIRMS if alias.split("_")[0] == f), None)
         rebuild = path in extra or (path not in archived and path.name.endswith("_v46.log"))
@@ -1022,7 +1023,7 @@ class Evidence:
             running = False
         # Standalone watchdog stopped lines in a rolling tail (without startup header) also mark stopped.
         run_floor = latest["from"] if latest is not None else datetime.min.replace(tzinfo=schema.CT)
-        if any(run_floor <= st <= moment for st in self.stops.get(who, ())):
+        if any(run_floor <= st <= moment for st in getattr(self, "stops", {}).get(who, ())):
             running = False
             active = None
         build_mismatch = bool(active is not None and build and active.get("build") and active["build"] != build)
