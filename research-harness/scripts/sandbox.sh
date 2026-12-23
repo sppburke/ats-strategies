@@ -269,6 +269,11 @@ if [[ -n "$WORKER_PACK" ]]; then
 
     if [[ "$MODE" == "agent" ]]; then
         # Stage 1 (agent): ZERO real-bar parquets mounted; pack directory is RW; isolated auth config dir RW.
+        # Preserve DNS resolution when /etc/resolv.conf points into /run (e.g. systemd-resolved stub-resolv.conf).
+        RESOLV_TARGET=$(readlink -f /etc/resolv.conf 2>/dev/null || true)
+        if [[ -n "$RESOLV_TARGET" && -f "$RESOLV_TARGET" && "$RESOLV_TARGET" == /run/* ]]; then
+            BWRAP_ARGS+=(--ro-bind "$RESOLV_TARGET" "$RESOLV_TARGET")
+        fi
         BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
             mkdir -p "$AGENT_CONFIG_DIR"
