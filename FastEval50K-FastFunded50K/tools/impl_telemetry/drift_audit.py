@@ -238,7 +238,7 @@ class Twin:
             return "INSUFFICIENT_HISTORY"
         return "COMPLETE"
 
-    def replay(self, day, cfg, x, floor, live=None):
+    def replay(self, day, cfg, x, floor, live=None, on_size=None):
         """Model trades of one session from its starting balance, optionally beside the live trades.
 
         Alone, the model carries its own result and position through the day, exactly like twin.run
@@ -295,6 +295,8 @@ class Twin:
             if now <= floor + 1.0 or not funded and x + real >= cfg.get("PassProfit", FIRM_PASS) - 1e-6:
                 break
             today = booked if funded else max(booked, real)
+            if on_size is not None:
+                on_size(decided)
             order = size(cfg, kind, side, yard, stop, target, now, floor, today, own)
             if order is None:
                 continue
@@ -566,8 +568,13 @@ def logs(extra):
 
 def table(db, kind):
     keys = store.COLUMNS[kind]
-    for row in db.execute(f"SELECT * FROM {store.TABLES[kind]} ORDER BY ts"):
-        yield {"legacy": row["legacy"], **{k: row[store.snake(k)] for k in keys}}
+    tname = store.TABLES[kind]
+    cols = {r[1] for r in db.execute(f"PRAGMA table_info({tname})")}
+    for row in db.execute(f"SELECT * FROM {tname} ORDER BY ts"):
+        yield {
+            "legacy": row["legacy"],
+            **{k: (row[store.snake(k)] if store.snake(k) in cols else None) for k in keys},
+        }
 
 
 def same_trade(a, b):
@@ -692,6 +699,19 @@ class Evidence:
             **(run or (runs or [{"settings": {}}])[0])["settings"],
         }, running
 
+    def settings_provenance(self, who, moment):
+        """Active settings strictly in force at moment (latest run <= moment, still active) and MaxMicros provenance."""
+        runs = self.runs.get(who, [])
+        latest = next((r for r in reversed(runs) if r["from"] <= moment), None)
+        active = latest if latest is not None and (latest["until"] is None or moment < latest["until"]) else None
+        running = not runs or active is not None
+        logged_max_micros = bool(active is not None and "MaxMicros" in active.get("settings", {}))
+        return {
+            **COMMON,
+            **PRESETS[who[1]],
+            **(active["settings"] if active is not None else {}),
+        }, running, logged_max_micros
+
     def start(self, day, who, trades):
         """Profit and floor at the start of a session, and where they came from."""
         eod, own = self.eod.get((day, *who)), self.starts[who].get(day)
@@ -725,11 +745,29 @@ class Evidence:
 
     def why_missed(self, day, who, trade):
         """Recorded reason why live did not take one model trade, or None."""
-        at = moment_of(date.fromisoformat(day), trade["decided"])
+        session = date.fromisoformat(day)
+        at = moment_of(session, trade["decided"])
+        dec_clock_min = at.hour * 60 + at.minute
+        blocked_rows = self.blocked.get((day, *who), ())
+        # Dedicated side-independent BarGap matching (excluded from generic 2-minute proximity).
+        for moment, row in blocked_rows:
+            if row["reason"] != "BarGap" or row["cappedQty"] or row["slot"] != trade["slot"]:
+                continue
+            gap_min = row.get("barMinute")
+            if gap_min is None:
+                ct_moment = moment.astimezone(schema.CT)
+                ct_min = ct_moment.hour * 60 + ct_moment.minute
+                gap_min = (ct_min // 30) * 30 if trade["slot"] == "VBreak2" else ct_min
+            if trade["slot"] == "VORB" and gap_min <= dec_clock_min:
+                return "BarGap"
+            if trade["slot"] == "VBreak2":
+                if gap_min == 0 or gap_min == dec_clock_min:
+                    return "BarGap"
         near = [
             row["reason"]
-            for moment, row in self.blocked.get((day, *who), ())
-            if abs(moment - at) <= SETTLE
+            for moment, row in blocked_rows
+            if row["reason"] != "BarGap"
+            and abs(moment - at) <= SETTLE
             and not row["cappedQty"]
             and row["slot"] in (None, trade["slot"])
             and row["side"] in (None, SIDE[trade["side"]])
@@ -844,6 +882,7 @@ def audit_session(evidence, twin, day, firm, alias, bot):
         "settings": None, "start": None, "liveYardstick": None, "twinYardstick": None, "yardstickDiffPts": None,
         "yardstickMatch": None, "flags": [], "trades": [],
         "unsettled_trades": sum(t["settlement"] == "UNSETTLED" for t in trades),
+        "model_path_comparable": False,
     }  # fmt: skip
     if yards:
         result["liveYardstick"] = yards[0]
@@ -874,6 +913,50 @@ def audit_session(evidence, twin, day, firm, alias, bot):
     model = twin.replay(
         session, lambda m: evidence.settings(who, moment_of(session, m))[0], x, floor, trades
     )
+    # SPD-075: Independent sequential model account path (live=None) carrying its own profit & room.
+    seq_logged = []
+
+    def seq_settings(m):
+        return evidence.settings_provenance(who, moment_of(session, m))[0]
+
+    def on_seq_size(decided_m):
+        seq_logged.append(evidence.settings_provenance(who, moment_of(session, decided_m))[2])
+
+    try:
+        seq_model = twin.replay(session, seq_settings, x, floor, live=None, on_size=on_seq_size)
+    except TypeError:
+        seq_model = twin.replay(session, seq_settings, x, floor, live=None)
+        for t in seq_model:
+            on_seq_size(t["decided"])
+    seq_cfg, _, _ = evidence.settings_provenance(who, moment_of(session, CLOSE))
+    seq_funded = seq_cfg["sizing"] == "funded"
+    model_path_net = math.fsum(t["net"] for t in seq_model)
+    model_end_room = x - floor + model_path_net
+    non_drill = [t for t in trades if t["slot"] != "Drill"]
+    live_nets = [
+        t["netActualUSD"] if t["netActualUSD"] is not None else t["netModeledUSD"]
+        for t in non_drill
+    ]
+    all_live_nets_known = all(v is not None for v in live_nets)
+    live_session_net = math.fsum(live_nets) if all_live_nets_known else None
+    live_minus_model_path = (
+        live_session_net - model_path_net if live_session_net is not None else None
+    )
+    result.update(
+        {
+            "model_path_net": model_path_net,
+            "model_end_room": model_end_room,
+            "model_below_abandon_threshold": (
+                not seq_funded and model_end_room < seq_cfg["AbandonBelowRoom"]
+            ),
+            "model_below_stuck_threshold": (seq_funded and model_end_room < STUCK_ROOM),
+            "model_path_trades": len(seq_model),
+            "model_path_conditional": bool(seq_logged) and not all(seq_logged),
+            "model_path_comparable": False,
+            "live_session_net": live_session_net,
+            "live_minus_model_path": live_minus_model_path,
+        }
+    )
     left = [t for t in trades if t["slot"] != "Drill" and not any(m["live"] is t for m in model)]
     for m in model:
         if not m["live"]:
@@ -901,6 +984,13 @@ def audit_session(evidence, twin, day, firm, alias, bot):
             if status == "MISSED_UNEXPLAINED":
                 row["flags"] = [status]
         rows.append((m["fill"], row))
+    has_pending_live = any(r["status"] == "PENDING_LIVE_LOG" for _, r in rows)
+    result["model_path_comparable"] = bool(
+        not twin.short(session)
+        and result["unsettled_trades"] == 0
+        and all_live_nets_known
+        and not has_pending_live
+    )
     for t in left:
         rows.append(
             (
@@ -961,6 +1051,13 @@ def summarize(sessions):
     flags = sorted({f for part in (*sessions, *rows) for f in part["flags"]})
     count = {name: sum(t["status"] == name for t in rows) for name in STATUSES}
     slip = slippage(pairs)
+    comp = [s for s in sessions if s.get("model_path_comparable") and s.get("live_minus_model_path") is not None]
+    cond_n = sum(bool(s.get("model_path_conditional")) for s in comp)
+    excl_n = sum(
+        not bool(s.get("model_path_comparable"))
+        for s in sessions
+        if "model_path_comparable" in s
+    )
     return {
         "parity_status": "ALERT" if flags else "OK",
         "flags": flags,
@@ -978,6 +1075,12 @@ def summarize(sessions):
         "entry_slip_usd": total(pairs, "entrySlipUSD"),
         "exit_slip_usd": total(pairs, "exitSlipUSD"),
         "path_residual_usd": total(pairs, "pathResidualUSD"),
+        "model_path_comparable_sessions": len(comp),
+        "model_path_conditional_sessions": cond_n,
+        "model_path_excluded_sessions": excl_n,
+        "total_model_path_net_usd": total(comp, "model_path_net"),
+        "total_live_session_net_usd": total(comp, "live_session_net"),
+        "total_live_minus_model_path_usd": total(comp, "live_minus_model_path"),
     }
 
 
@@ -1124,6 +1227,23 @@ def section(doc):
         f"- Round trip **{s['overall_slip_regime']}** · mean {show(s['mean_total_ticks'], ticks)} ticks · entry against next open {show(s['mean_entry_ticks'], ticks)} · exit against expected {show(s['mean_exit_ticks'], ticks)} · last 30 fills {tail['overall_slip_regime']}",
         f"- Live less model {money(s['total_model_drift_usd'])} · fees {money(s['fee_drift_usd'])} · entry slippage {money(s['entry_slip_usd'] and -s['entry_slip_usd'])} · exit slippage {money(s['exit_slip_usd'] and -s['exit_slip_usd'])} · path {money(s['path_residual_usd'])}",
     ]
+    if s.get("model_path_comparable_sessions"):
+        cond_note = (
+            f" ({s['model_path_conditional_sessions']} conditional on fallback MaxMicros)"
+            if s.get("model_path_conditional_sessions")
+            else ""
+        )
+        excl_note = (
+            f" · {s['model_path_excluded_sessions']} shortened/incomplete excluded"
+            if s.get("model_path_excluded_sessions")
+            else ""
+        )
+        lines.append(
+            f"- Sequential model path ({s['model_path_comparable_sessions']} comparable sessions{cond_note}{excl_note}): "
+            f"live {money(s.get('total_live_session_net_usd'))} vs model path {money(s.get('total_model_path_net_usd'))} "
+            f"(live less model path {money(s.get('total_live_minus_model_path_usd'))}). "
+            "Missed trades caused by a HOLD are excluded from execution drift and are not execution outperformance."
+        )
     if s["flags"]:
         lines.append(f"- Flags {', '.join(s['flags'])}")
     if doc["incomplete_trades"] or doc["unread_logs"]:
@@ -1196,6 +1316,26 @@ def _physics_slip_stats(values):
     }
 
 
+_CALIBRATED_MIN_BUILD = {
+    "FastEval50K": 48,
+    "FastFunded50K": 9,
+    "FastEval50K_MFFU": 2,
+    "FastFunded50K_MFFU": 2,
+}
+
+
+def is_calibrated_build(bot, build):
+    """Bot-aware numeric qualification for v48+ execution-timing/settlement builds."""
+    if not isinstance(build, str):
+        return False
+    m = re.fullmatch(r"v(\d+)", build.strip())
+    if not m:
+        return False
+    num = int(m[1])
+    min_ver = _CALIBRATED_MIN_BUILD.get(bot or "FastEval50K")
+    return min_ver is not None and num >= min_ver
+
+
 def build_execution_physics(doc, exec_timings=(), *, min_required=30):
     """Build strictly outcome-blind execution_physics.v1 combining cumulative drift & monotonic timings."""
     import hashlib
@@ -1207,6 +1347,7 @@ def build_execution_physics(doc, exec_timings=(), *, min_required=30):
     grouped = {}
     for session in doc.get("sessions", []):
         day_str = session.get("tradingDate", "")
+        sess_bot = session.get("bot")
         for tr in session.get("trades", []):
             if tr.get("status") not in _BOOKED_STATUSES:
                 continue
@@ -1215,7 +1356,7 @@ def build_execution_physics(doc, exec_timings=(), *, min_required=30):
             if day_str <= LAST_PRE_V48_DATE:
                 pre_v48.add(key)
             elif (
-                tr.get("build", session.get("build")) == "v48"
+                is_calibrated_build(tr.get("bot", sess_bot), tr.get("build", session.get("build")))
                 and tr.get("status") == "MATCHED"
                 and tr.get("settlement") == "CONFIRMED"
             ):

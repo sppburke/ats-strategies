@@ -35,10 +35,13 @@ REASONS = (
     "Unreconciled",
     "ProfitTarget",
     "SizingUnavailable",
+    "BarGap",
     "Other",
 )
+PRIORITY_CLASSES = ("Idle", "BelowNormal", "Normal", "AboveNormal", "High", "RealTime")
 OPTIONAL_WIRE = {
     "session_start": {"alias"},
+    "signal_blocked": {"barMinute"},
     "trade_complete": {
         "alias",
         "expectedExitPrice",
@@ -67,7 +70,7 @@ COMMON = "ts tradingDate bot build"
 FIELDS = {
     "session_start": "alias yardstick roomStart activeContract",
     "signal_eval": "slot side signalPrice yardstick room dayPnl intendedQty cappedQty",
-    "signal_blocked": "slot side reason signalPrice yardstick room dayPnl intendedQty cappedQty",
+    "signal_blocked": "slot side reason signalPrice yardstick room dayPnl intendedQty cappedQty barMinute",
     "order_submit": "slot side entrySignal qtyRequested signalPrice",
     "fill_exec": "slot side entrySignal qtyFilled fillPrice actualFeeUSD",
     "trade_complete": (
@@ -87,7 +90,8 @@ WIRE = {name: (COMMON + " " + fields).split() for name, fields in FIELDS.items()
 OPS_FIELDS = (
     "sshRttMs ntpOffsetMs ntPid ntSessionId ntCpuSec ntWorkingSetMB sshdStatus "
     "pendingReboot diskFreeGB connected openOrders openPositions watcherLatencyMs "
-    "stale updateStatus status source memberIndex"
+    "stale updateStatus status source memberIndex "
+    "ntPriorityClass ntStartTimeUtc logicalProcessorCount"
 ).split()
 LEGACY_FIELDS = (
     "kind activeContract contractMonth orHigh orLow orWidthPts yardstick cashExpectedUSD "
@@ -123,7 +127,7 @@ EXTRA = {
 }
 ENUM = {"slot": SLOTS, "side": SIDES, "exitReason": EXITS, "reason": REASONS, "kind": KINDS}
 INTEGERS = set(
-    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty ntPid ntSessionId openOrders openPositions memberIndex prepAttempted prepPrepared prepFailed".split()
+    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty barMinute ntPid ntSessionId logicalProcessorCount openOrders openPositions memberIndex prepAttempted prepPrepared prepFailed".split()
 )
 BOOLS = {"activeContract", "pendingReboot", "connected", "stale"}
 # The strategies leave barLag out beyond these limits. It goes below zero when the clock runs behind.
@@ -136,7 +140,7 @@ NONNEGATIVE = (
     | set(TIMING_FIELDS) - {"kind", "barLagMs"}
 )
 TEXT = set(
-    "ts tradingDate bot build alias firm entrySignal detail slot side exitReason reason kind phase status reference sshdStatus updateStatus source contractMonth".split()
+    "ts tradingDate bot build alias firm entrySignal detail slot side exitReason reason kind phase status reference sshdStatus updateStatus source contractMonth ntPriorityClass ntStartTimeUtc".split()
 )
 
 _PRIVATE = re.compile(
@@ -229,6 +233,10 @@ def number(value, key):
         raise ValueError("negative measurement")
     if key == "barLagMs" and not BAR_LAG[0] <= value <= BAR_LAG[1]:
         raise ValueError("bar lag out of range")
+    if key == "barMinute" and not 0 <= value <= 1440:
+        raise ValueError("barMinute out of range")
+    if key == "logicalProcessorCount" and value < 1:
+        raise ValueError("logicalProcessorCount must be positive")
     if key in INTEGERS and not isinstance(value, int):
         raise ValueError("integer required")
     return value if key in INTEGERS else float(value) or 0.0
@@ -316,6 +324,11 @@ def validate(event, *, legacy=False):
         if key in BOOLS:
             if not isinstance(val, bool):
                 raise ValueError("expected boolean")
+        elif key == "ntPriorityClass":
+            if val not in PRIORITY_CLASSES:
+                raise ValueError("invalid ntPriorityClass")
+        elif key == "ntStartTimeUtc":
+            val = timestamp(val)
         elif key == "detail":
             if not isinstance(val, str):
                 raise ValueError("invalid detail")

@@ -1,22 +1,22 @@
 # Promote a passed eval to funded
 
-Moves `lucid_e1` on FastEval50K v48 to `lucid_f1` on FastFunded50K v9 (preset 11) in one 16:00–16:50 CT break. It also works for `boxcar` and `fundednext`: change the firm, the aliases and, for FundedNext, the fees (1.88 and 0.94) in both tools and in the row. MFFU uses different bots and is refused.
+Moves `lucid_e1` on FastEval50K v49 to `lucid_f1` on FastFunded50K v10 (preset 11) in one 16:00–16:50 CT break. It also works for `boxcar` and `fundednext`: change the firm, the aliases and, for FundedNext, the fees (1.88 and 0.94) in both tools and in the row. MFFU uses different bots and is refused.
 
-- `promote_eval_to_funded_v8.ps1` runs on the VPS. Its file name and `StagedV8Path` predate v9 and still work. It installs and compiles v9, archives the evaluation's state files, updates the two Fleet config files and grants `fleetwatch_ro` read access.
+- `promote_eval_to_funded_v8.ps1` runs on the VPS. Its file name and `StagedV8Path` predate v10 and still work. It installs and compiles v10, archives the evaluation's state files, updates the two Fleet config files and grants `fleetwatch_ro` read access.
 - `fleet_promote_cutover.py` runs on Linux after the funded row is live. It retires the evaluation and enrolls the funded account in Fleet.
 
 Neither tool enables, disables, adds or edits a strategy row. You do that by hand. Both change nothing until every check passes, and put the original files back if a later step fails.
 
 ## Before pass day
 
-1. Copy `impl_ff8/FastFunded50K.cs` to `C:\ats-staging\v9\` and the script to `C:\ats-staging\promote\`.
+1. Copy `impl_ff8/FastFunded50K.cs` to `C:\ats-staging\v10\` and the script to `C:\ats-staging\promote\`.
 2. Save these settings as `C:\ats-staging\promote\settings.ps1`.
 
    ```powershell
    $promote = @{
        Firm = 'lucid'; EvalAlias = 'lucid_e1'; FundedAlias = 'lucid_f1'
        FundedAccount = 'env:ATS_FUNDED_ACCOUNT'
-       StagedV8Path  = 'C:\ats-staging\v9\FastFunded50K.cs'
+       StagedV8Path  = 'C:\ats-staging\v10\FastFunded50K.cs'
        CompileScript = 'C:\ats-staging\gui\nt_compile_v46.py'
    }
    ```
@@ -116,7 +116,7 @@ Values in bold differ from the strategy's defaults.
 | `DrillTargetTicks` | 80 | 80 | Not used by this bot |
 | `DrillHoldMinutes` | 10 | 10 | Not used by this bot |
 
-There is no preset to select. v9 fixes preset 11 in code, and the log shows it as `mode funded 11`.
+There is no preset to select. v10 fixes preset 11 in code, and the log shows it as `mode funded 11`.
 
 ## After 17:00 CT
 
@@ -168,8 +168,8 @@ If step 6, 7 or 8 fails, disable the row while you fix it. Preset 11 has no nigh
 | `does not end with a clean stop` | Enable the evaluation row, wait for `watchdog started`, then disable it. |
 | `unreconciled trade`, `does not end flat` or `unreleased manual HOLD` | Reconcile first. See Desktop handoff in the Fleet README. |
 | `unregistered file(s)` | Move files that belong to no enrolled account out of the state folders. |
-| `no verified FastFunded50K v9 build` | Fix the compile error shown in the NinjaScript Editor, then rerun. |
-| `ROLLED_BACK` | The config and state files are restored. Fix the cause and rerun. An already compiled v9 is reused. |
+| `no verified FastFunded50K v10 build` | Fix the compile error shown in the NinjaScript Editor, then rerun. |
+| `ROLLED_BACK` | The config and state files are restored. Fix the cause and rerun. An already compiled v10 is reused. |
 | `ROLLBACK_INCOMPLETE`, or the window was closed mid-run | Copy `config_before\*.json` back to `C:\ats-fleet\private\` and the `<stem>.*` files back to `FastEval50K\`. |
 | The first funded start HOLDs and left no `<stem>.txt` | Disable the row, fix the cause, move `FastFunded50K\<stem>.*` out of the folder, then enable. |
 | Linux `BUSY` | A Fleet pass is running. Retry in a minute. |

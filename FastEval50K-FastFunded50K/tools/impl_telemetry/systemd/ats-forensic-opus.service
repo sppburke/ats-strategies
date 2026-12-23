@@ -1,0 +1,11 @@
+[Unit]
+Description=ATS Slot 11 Continuous Forensic Sub-Agent (Claude Opus 5.6 max + failover)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.local/lib/ats_telemetry/forensic_opus_agent.sh
+Nice=10
+TimeoutStartSec=1800
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=ATS_TELEMETRY_DIR=%h/.local/state/ats_telemetry

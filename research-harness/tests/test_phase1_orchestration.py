@@ -286,7 +286,9 @@ class Phase1PortableTests(unittest.TestCase):
                 for i in range(n_signals):
                     d_str = (pd.Timestamp("2026-12-28") + pd.Timedelta(days=i)).strftime("%Y-%m-%d")
                     tr = {
-                        "status": "MATCHED", "settlement": "CONFIRMED", "build": "v48",
+                        "status": "MATCHED", "settlement": "CONFIRMED",
+                        "bot": "FastEval50K" if i % 2 == 0 else "FastFunded50K",
+                        "build": "v48" if i % 4 == 0 else ("v49" if i % 2 == 0 else "v10"),
                         "slot": "VORB", "signalBar": "09:00", "liveQty": 5,
                         "entryVsNextOpenTicks": 1.5, "exitSlipTicks": 0.5,
                         "liveExitReason": "FPX", "liveActualFeeUSD": 5.0,

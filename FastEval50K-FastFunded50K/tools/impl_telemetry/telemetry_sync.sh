@@ -70,7 +70,7 @@ cleanup_telemetry() {
 trap cleanup_telemetry EXIT
 if [[ -n "${ATS_TELEMETRY_SSH_HOST:-}" ]]; then
     if bash ops_probe.sh > "$scratch/ops.json"; then
-        ingest_source --ops-json "$scratch/ops.json"
+        ingest_source --ops-json "$scratch/ops.json" --alias "$ATS_TELEMETRY_SSH_HOST"
     else
         errors=1
     fi

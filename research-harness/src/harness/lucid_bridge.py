@@ -696,7 +696,7 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
         f"- **Lead arm:** `{result['lead']}` -> **`{result['verdict']}`**",
         f"- **Mode:** `{result['mode']}` | **Study counter:** `s={result['study_s']}` (`alpha_s={result['alpha_s']:.6g}`, `B={result['B']}`)",
         f"- **Provenance:** `{result['git_sha']}` | **Dataset:** `{result['dataset_id']}`",
-        f"- **Live calibration (`execution_physics.v1`):** `{result['execution_physics_status']}` ({result['v48_distinct_trades']} verified distinct v48 fills)",
+        f"- **Live calibration (`execution_physics.v1`):** `{result['execution_physics_status']}` ({result['v48_distinct_trades']} verified distinct v48+ fills)",
         "",
         "## Decisions",
         "",

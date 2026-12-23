@@ -1,7 +1,7 @@
 #requires -Version 7.2
 <#
 .SYNOPSIS
-Retire a passed FastEval50K evaluation and enroll its funded account on FastFunded50K v9.
+Retire a passed FastEval50K evaluation and enroll its funded account on FastFunded50K v10.
 
 .DESCRIPTION
 Run on the Windows VPS in the 16:00-16:48 CT break, with every strategy row on the host disabled.
@@ -34,7 +34,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $given = $PSBoundParameters
 $inv = [cultureinfo]::InvariantCulture
-$fundedSha = '73b31987e23ed6ad9ca891d40e271a368dd4f0b0fcd5bfa98a81b097bc3d29de'
+$fundedSha = '36717c41b2e26fbca647dfa76a8cf75c90bac2580b44ddfb85bfff57b56896a8'
 $guid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
 
 $secrets = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -124,7 +124,7 @@ function New-ConfigText([string]$Binding, [string]$DllSha256, [string]$DiskMvid)
     $r['accounts'][$FundedAlias] = [Text.Json.Nodes.JsonNode]::Parse((ConvertTo-Json $enrollment))
     [void]$p['profiles'].Remove($EvalAlias)
     $p['profiles'][$FundedAlias] = [Text.Json.Nodes.JsonNode]::Parse((ConvertTo-Json $limits))
-    $p['sources']['FastFunded50K'] = [Text.Json.Nodes.JsonNode]::Parse((ConvertTo-Json ([ordered]@{ build = 'v9'; sha256 = $fundedSha })))
+    $p['sources']['FastFunded50K'] = [Text.Json.Nodes.JsonNode]::Parse((ConvertTo-Json ([ordered]@{ build = 'v10'; sha256 = $fundedSha })))
     # Fleet requires one pin per installed source, whether or not an account still uses it.
     if (!(Test-Path -LiteralPath $evalSource)) { [void]$p['sources'].Remove('FastEval50K') }
     $p['dllSha256'] = [Text.Json.Nodes.JsonNode]::Parse("`"$DllSha256`"")
@@ -156,7 +156,7 @@ function Wait-Build($Config) {
         # NinjaTrader can write the DLL more than once. Accept it after a quiet period.
         $quiet = ([DateTime]::UtcNow - [IO.File]::GetLastWriteTimeUtc($dll)).TotalSeconds
         if ($pins -and $quiet -ge $SettleSeconds) { return $pins }
-        if ([DateTime]::UtcNow -ge $deadline) { throw 'no verified FastFunded50K v9 build appeared in time, check the editor for compile errors' }
+        if ([DateTime]::UtcNow -ge $deadline) { throw 'no verified FastFunded50K v10 build appeared in time, check the editor for compile errors' }
         Start-Sleep -Seconds 1
     }
 }
@@ -243,8 +243,8 @@ try {
         if ($locks[$FundedAlias]) { throw "$FundedAlias is not running, enable its row first" }
         $log = Read-FleetText "$base.log" 33554432
         $run = $log.Substring($log.LastIndexOf(' watchdog stopped, ', [StringComparison]::Ordinal) + 1)
-        $banner = [regex]::Matches($run, "(?m)^\S+ \S+ FastFunded50K v9, module ($guid), Calculate=OnBarClose\r?`$")
-        if ($banner.Count -ne 1 -or !$run.Contains(' watchdog started, ')) { throw "the $FundedAlias log shows no completed v9 startup" }
+        $banner = [regex]::Matches($run, "(?m)^\S+ \S+ FastFunded50K v10, module ($guid), Calculate=OnBarClose\r?`$")
+        if ($banner.Count -ne 1 -or !$run.Contains(' watchdog started, ')) { throw "the $FundedAlias log shows no completed v10 startup" }
         $loaded = $banner[0].Groups[1].Value
         Say "LOADED_MVID=$loaded"
         $p = [Text.Json.Nodes.JsonNode]::Parse($profilesText)
@@ -280,7 +280,7 @@ try {
 
         $staged = [byte[]]::new(0)
         if ($StagedV8Path -and (Test-Path -LiteralPath $StagedV8Path -PathType Leaf)) { $staged = [IO.File]::ReadAllBytes($StagedV8Path) }
-        Check ((Get-FleetDigest $staged) -ceq $fundedSha) 'the staged source is missing or is not FastFunded50K v9'
+        Check ((Get-FleetDigest $staged) -ceq $fundedSha) 'the staged source is missing or is not FastFunded50K v10'
         $others = @($registry.accounts.Keys | Where-Object { $_ -cne $EvalAlias })
         if (Test-Path -LiteralPath $evalSource) {
             Check ((Get-FleetDigest ([IO.File]::ReadAllBytes($evalSource))) -ceq $cfg.Pins.sources.FastEval50K.sha256) `
@@ -347,10 +347,10 @@ try {
             Check $false ("Fleet rejects the new enrollment. Check for a duplicate account, then stage $Stage with max micros " +
                 "$MaxMicros, round turn $VerifiedRoundTurn, entry debit $CashOnlyEntryPerMicro")
         }
-        if ($proposed) { try { $pins = Get-BuildPins $proposed; $compiled = $true } catch { Write-Debug 'v9 is not built yet' } }
+        if ($proposed) { try { $pins = Get-BuildPins $proposed; $compiled = $true } catch { Write-Debug 'v10 is not built yet' } }
         $running = @(Get-Process -Name NinjaTrader -ErrorAction Ignore).Count
         Check ($running -le 1) "$running NinjaTrader processes are running"
-        Check ($compiled -or $running -or $CompileScript) 'NinjaTrader must be running to compile v9'
+        Check ($compiled -or $running -or $CompileScript) 'NinjaTrader must be running to compile v10'
         if ($IsWindows) {
             $user = [Security.Principal.NTAccount]::new([Environment]::MachineName, 'fleetwatch_ro')
             try { [void]$user.Translate([Security.Principal.SecurityIdentifier]) }
@@ -366,7 +366,7 @@ try {
         if ($problems.Count) { throw "$($problems.Count) check(s) refused, nothing changed" }
 
         Say "CHECKS=OK revision $($registry.revision) -> $newRevision, stage $Stage, max micros $size, round turn $turn, entry debit $cash"
-        Say ("PLAN v9 build {0}, {1} {2} files to archive, also on this host: {3}" -f
+        Say ("PLAN v10 build {0}, {1} {2} files to archive, also on this host: {3}" -f
             $(if ($compiled) { 'already installed' } else { 'to install and compile' }), $evalFiles.Count, $EvalAlias,
             $(if ($others) { $others -join ', ' } else { 'none' }))
         $result = [ordered]@{ evalAlias = $EvalAlias; retiredBinding = $eval.binding; fundedAlias = $FundedAlias
@@ -386,7 +386,7 @@ try {
                 $placed = $true
                 [IO.File]::WriteAllBytes("$fundedSource.tmp", $staged)
                 [IO.File]::Move("$fundedSource.tmp", $fundedSource, $true)
-                Say 'SOURCE=FastFunded50K v9 in place'
+                Say 'SOURCE=FastFunded50K v10 in place'
                 $pins = Wait-Build $proposed
                 $compiled = $true
             }
@@ -439,7 +439,7 @@ try {
         $failed = Restore-Original
         if ($failed) { Say "ROLLBACK_INCOMPLETE $failed step(s) failed, restore by hand from $archive" }
         else { Say 'ROLLED_BACK original config and state files are back' }
-        if ($placed -and $compiled) { Say 'NOTE v9 stays installed and compiled. Fleet verification fails until a rerun succeeds' }
+        if ($placed -and $compiled) { Say 'NOTE v10 stays installed and compiled. Fleet verification fails until a rerun succeeds' }
     }
     if ($failure) { Say "RESULT=FAILED $failure" }
     elseif (!$done) { Say 'RESULT=FAILED interrupted' }

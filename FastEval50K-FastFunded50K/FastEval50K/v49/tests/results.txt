@@ -1,0 +1,437 @@
+Roslyn stubs exit=0
+Roslyn v49 exit=0
+Roslyn ff10 exit=0
+Roslyn joint exit=0
+19f303254050d648421d947725f1afb75aa24c0152e5c4f69fdf7fc02cd1e557  impl_v47/FastEval50K.cs
+36717c41b2e26fbca647dfa76a8cf75c90bac2580b44ddfb85bfff57b56896a8  impl_ff8/FastFunded50K.cs
+64aac0e38b115e1216d6d12c434cfcafecd69c13d01e20e425596183cd04ea38  impl_mffu_eval_v1/FastEval50K_MFFU.cs
+8df0641a48c8bf18d94925cc79533b122af7b2eef608119a9e40cc5302798a4b  impl_mffu_funded_v1/FastFunded50K_MFFU.cs
+Roslyn previous exit=0
+Roslyn BarParity exit=0
+Roslyn original exit=0
+Roslyn ChainRegression exit=0
+Roslyn EvalTests exit=0
+Roslyn FundedTests exit=0
+FastEval50K BacktestChain comparisons passed=480 failed=0, round trips=480
+FastEval50K byte-identical Analyzer CSVs=5, telemetry lines=0
+PASS startup banner
+PASS Analyzer sizing -1
+PASS Analyzer sizing 0
+PASS Analyzer sizing 1.88
+PASS Analyzer sizing 2
+PASS Analyzer sizing 2.9
+PASS live sizing 2.90
+PASS drill room 2
+PASS drill room 2.9
+PASS BIP 1 position callbacks retain ownership through scheduled FPX
+PASS WatchTick dispatches on BIP 0 and restores BIP 1
+PASS BIP 1 genuine primary account mismatch still latches HOLD
+PASS telemetry delayed cash startup
+PASS telemetry fragmented entry, FPX and trading date rollover
+PASS telemetry short fill, stop slippage and favorable entry
+PASS telemetry mixed target and FPX weighted benchmark
+PASS telemetry zero-fill cancellation
+PASS telemetry reported fee fallback and absent FPX benchmark
+PASS telemetry resets across consecutive trades
+PASS telemetry VORB and VBreak2 guards and dedup
+PASS telemetry safety codes, untrusted reasons and manual switch
+PASS telemetry fail-open Print and absent signal price
+PASS telemetry fail-open write, ordinary logging remains fail-closed
+PASS telemetry invariant decimal and nonfinite prices
+PASS telemetry suppressed in Analyzer
+PASS telemetry evaluation drill-only and abandon status
+PASS dispatch pre-submit lines wait for the order call
+PASS dispatch callback inside the order call keeps time order
+PASS dispatch refusal keeps its lines: aborted
+PASS dispatch refusal keeps its lines: unlogged return
+PASS dispatch refusal keeps its lines: null order
+PASS dispatch refusal keeps its lines: throwing order call
+PASS dispatch log failure before and during submission
+PASS dispatch one gate spans both brackets, free at the cash read
+PASS dispatch manual switch at every authored step
+PASS dispatch submission clock
+PASS dispatch stage timing line
+PASS dispatch lasting faults at every cash read
+PASS dispatch lasting faults at every cash read, record retained
+PASS dispatch lasting faults at every orders up read
+PASS dispatch lasting faults at every orders up read, record retained
+PASS dispatch lasting faults at every prices up read
+PASS dispatch lasting faults at every prices up read, record retained
+PASS dispatch lasting faults at every clock read
+PASS dispatch lasting faults at every clock read, record retained
+PASS dispatch lasting faults at every prior fee read
+PASS dispatch lasting faults at every prior fee read, record retained
+PASS dispatch lasting faults at every stop read
+PASS dispatch lasting faults at every stop read, record retained
+PASS dispatch lasting faults at every target read
+PASS dispatch lasting faults at every target read, record retained
+PASS dispatch identical clean record is not rewritten, marker and settlement are
+PASS dispatch record changed outside the strategy: appended
+PASS dispatch record changed outside the strategy: truncated
+PASS dispatch record changed outside the strategy: same length
+PASS dispatch record changed outside the strategy: same length and time
+PASS dispatch record changed outside the strategy: write time
+PASS dispatch record changed outside the strategy: replaced copy
+PASS dispatch record changed outside the strategy: deleted
+PASS dispatch record changed outside the strategy: during the checks
+PASS dispatch changed record always written in full: balance
+PASS dispatch changed record always written in full: sub-cent balance
+PASS dispatch changed record always written in full: model
+PASS dispatch changed record always written in full: daily
+PASS dispatch changed record always written in full: floor
+PASS dispatch changed record always written in full: status
+PASS dispatch changed record always written in full: date
+PASS dispatch no forged match skips a marker or a settlement
+PASS dispatch disk failure behind a retained record
+PASS dispatch busy monitors during the repeated checks
+PASS dispatch restart and drills write in full
+PASS dispatch live path compiled once at startup
+PASS dispatch entry waterfall from a real bar
+PASS dispatch scheduled exit waterfall from a real bar
+PASS dispatch scheduled exit lines: dispatched
+PASS dispatch scheduled exit lines: slot end
+PASS dispatch scheduled exit lines: callback
+PASS dispatch scheduled exit lines: null order
+PASS dispatch scheduled exit lines: throwing call
+PASS dispatch scheduled exit lines: unwritable log
+PASS dispatch scheduled exit lines: failing print
+PASS dispatch scheduled exit lines: connection lost
+PASS dispatch scheduled exit lines: manual switch
+PASS dispatch scheduled exit lines: cash moved
+PASS dispatch scheduled exit lines: stop filled
+PASS dispatch scheduled exit lines: pair cancelled
+PASS dispatch exit request logged while the ledger is busy
+PASS dispatch coverage text formatted only on change
+PASS dispatch history check matches the set expression, without allocation
+PASS dispatch status label drawn only on change
+PASS dispatch timing lines kept for both log readers
+PASS dispatch cash trail, synthetic split trade, 39799.00 to 40634.00
+PASS dispatch cash trail, loss, coalesced lots and other posting orders
+PASS dispatch cash trail, cash before the execution callbacks
+PASS dispatch cash trail, tampered exit cash
+PASS dispatch cash trail, tampered entry cash
+PASS dispatch cash trail, slow fee components
+PASS dispatch cash trail, fee missing or charged twice
+PASS dispatch cash trail, balance replayed after the net
+PASS dispatch cash trail, balance seen only in the cache
+PASS dispatch cash trail, target across two entry prices, then FPX
+PASS dispatch cash trail, lot closed at its entry price
+PASS dispatch cash trail, 24 random split trades, clean and tampered
+cash proof 40 micros: valid trade 0.004 ms, longest search 0.175 ms
+PASS dispatch cash trail, 40 micros in 8 by 8 fills under a millisecond
+PASS dispatch cash trail, overflow
+PASS exec 1+1 gap 20
+PASS exec 2+1+1+1 gap 20
+PASS exec five fills gap 20
+PASS exec 1+1 gap 200
+PASS exec 2+1+1+1 gap 200
+PASS exec five fills gap 200
+PASS exec 1+1 gap 1500
+PASS exec 2+1+1+1 gap 1500
+PASS exec five fills gap 1500
+PASS cash 0.5 1+1 gap 20
+PASS cash 0.5 1+1+1 gap 20
+PASS cash 0.5 1+1 gap 200
+PASS cash 0.5 1+1+1 gap 200
+PASS cash 0.94 1+1 gap 20
+PASS cash 0.94 1+1+1 gap 20
+PASS cash 0.94 1+1 gap 200
+PASS cash 0.94 1+1+1 gap 200
+PASS cash separate closing fees and gross
+PASS 15:05 CT delayed watchdog
+PASS debits before callbacks -1
+PASS stale cache -1
+PASS partial target then FPX -1
+PASS unexplained after partial -1
+PASS debits before callbacks 0.5
+PASS stale cache 0.5
+PASS partial target then FPX 0.5
+PASS unexplained after partial 0.5
+PASS debits before callbacks 0.94
+PASS stale cache 0.94
+PASS partial target then FPX 0.94
+PASS unexplained after partial 0.94
+PASS reservation cap -1
+PASS pending debit -1
+PASS cancel -1
+PASS cancel after debit -1
+PASS tick loss -1
+PASS breakeven -1
+PASS profit -1
+PASS bounce -1
+PASS return -1
+PASS over cap -1
+PASS reservation cap 0.5
+PASS pending debit 0.5
+PASS cancel 0.5
+PASS cancel after debit 0.5
+PASS tick loss 0.5
+PASS breakeven 0.5
+PASS profit 0.5
+PASS bounce 0.5
+PASS return 0.5
+PASS over cap 0.5
+PASS split partial target then FPX and settlement
+PASS split partial stop then FPX and settlement
+PASS two partial exit fees before gross
+PASS unexplained split partial cash 49997.14
+PASS unexplained split partial cash 49997.65
+PASS unexplained split partial cash 49996.2
+PASS unexplained split partial cash 50037.16
+PASS burst straddles both callbacks
+PASS over-cap cache leads event -1
+PASS cancel with stale provisional cash -1
+PASS legitimate partial cancellation -1
+PASS over-cap cache leads event 0.5
+PASS cancel with stale provisional cash 0.5
+PASS legitimate partial cancellation 0.5
+PASS verified missing final cash still alarms
+PASS uneven reported entry commissions
+PASS cash multi-quantity components
+PASS cash 1500 ms
+PASS incomplete 2 of 4
+PASS incomplete single component
+PASS late component in unfinished debit
+PASS missing second cash posting
+PASS no cash posting after two fills 0.5
+PASS no cash posting after two fills 0.95
+PASS zero entry debit permits FPX at baseline
+PASS exec fee cap once settled
+PASS exec max lower than commission
+PASS zero entry debit requires baseline
+PASS cache lags through deadline
+PASS cash only boundary
+PASS calibration clean
+PASS calibration working
+PASS calibration position
+FastEval50K v49 groups passed=189 failed=0, assertions passed=4183 failed=0
+PASS cold start FastEval50K ondemand: first entry 141.3 ms from bar to order call, 40 methods compiled before it, 166.3 ms compiling; first exit 14.2 ms
+PASS cold start FastEval50K prepared: first entry 10.1 ms from bar to order call, 2 methods compiled before it, 1.2 ms compiling; first exit 4.4 ms
+PASS FastEval50K strict JSON and privacy lines=173 exact callback values for 4 event types
+PASS live_eval.py FastEval50K v49 startup exit=0
+PASS live_eval.py FastEval50K v49 trades with dispatch and exit timing exit=0
+PASS fleet_replay.py FastEval50K v49 direct, scheduled exit and delayed cash replay exit=0 issues=[]
+FastFunded50K BacktestChain comparisons passed=480 failed=0, round trips=460
+FastFunded50K byte-identical Analyzer CSVs=10, telemetry lines=0
+PASS startup banner
+PASS Analyzer preset 11 sizing -1
+PASS Analyzer funded margin -1
+PASS Analyzer preset 11 sizing 0
+PASS Analyzer funded margin 0
+PASS Analyzer preset 11 sizing 1.88
+PASS Analyzer funded margin 1.88
+PASS Analyzer preset 11 sizing 2
+PASS Analyzer funded margin 2
+PASS Analyzer preset 11 sizing 2.9
+PASS Analyzer funded margin 2.9
+PASS live preset 11 sizing 2.90
+PASS live funded margin 2
+PASS live funded margin 2.9
+PASS BIP 1 position callbacks retain ownership through scheduled FPX
+PASS WatchTick dispatches on BIP 0 and restores BIP 1
+PASS BIP 1 genuine primary account mismatch still latches HOLD
+PASS telemetry delayed cash startup
+PASS telemetry fragmented entry, FPX and trading date rollover
+PASS telemetry short fill, stop slippage and favorable entry
+PASS telemetry mixed target and FPX weighted benchmark
+PASS telemetry zero-fill cancellation
+PASS telemetry reported fee fallback and absent FPX benchmark
+PASS telemetry resets across consecutive trades
+PASS telemetry VORB and VBreak2 guards and dedup
+PASS telemetry safety codes, untrusted reasons and manual switch
+PASS telemetry fail-open Print and absent signal price
+PASS telemetry fail-open write, ordinary logging remains fail-closed
+PASS telemetry invariant decimal and nonfinite prices
+PASS telemetry suppressed in Analyzer
+PASS telemetry funded daily limits and floor
+PASS dispatch pre-submit lines wait for the order call
+PASS dispatch callback inside the order call keeps time order
+PASS dispatch refusal keeps its lines: aborted
+PASS dispatch refusal keeps its lines: unlogged return
+PASS dispatch refusal keeps its lines: null order
+PASS dispatch refusal keeps its lines: throwing order call
+PASS dispatch log failure before and during submission
+PASS dispatch one gate spans both brackets, free at the cash read
+PASS dispatch manual switch at every authored step
+PASS dispatch submission clock
+PASS dispatch stage timing line
+PASS dispatch lasting faults at every cash read
+PASS dispatch lasting faults at every cash read, record retained
+PASS dispatch lasting faults at every orders up read
+PASS dispatch lasting faults at every orders up read, record retained
+PASS dispatch lasting faults at every prices up read
+PASS dispatch lasting faults at every prices up read, record retained
+PASS dispatch lasting faults at every clock read
+PASS dispatch lasting faults at every clock read, record retained
+PASS dispatch lasting faults at every prior fee read
+PASS dispatch lasting faults at every prior fee read, record retained
+PASS dispatch lasting faults at every stop read
+PASS dispatch lasting faults at every stop read, record retained
+PASS dispatch lasting faults at every target read
+PASS dispatch lasting faults at every target read, record retained
+PASS dispatch identical clean record is not rewritten, marker and settlement are
+PASS dispatch record changed outside the strategy: appended
+PASS dispatch record changed outside the strategy: truncated
+PASS dispatch record changed outside the strategy: same length
+PASS dispatch record changed outside the strategy: same length and time
+PASS dispatch record changed outside the strategy: write time
+PASS dispatch record changed outside the strategy: replaced copy
+PASS dispatch record changed outside the strategy: deleted
+PASS dispatch record changed outside the strategy: during the checks
+PASS dispatch changed record always written in full: balance
+PASS dispatch changed record always written in full: sub-cent balance
+PASS dispatch changed record always written in full: model
+PASS dispatch changed record always written in full: daily
+PASS dispatch changed record always written in full: floor
+PASS dispatch changed record always written in full: status
+PASS dispatch changed record always written in full: date
+PASS dispatch no forged match skips a marker or a settlement
+PASS dispatch disk failure behind a retained record
+PASS dispatch busy monitors during the repeated checks
+PASS dispatch restart and drills write in full
+PASS dispatch live path compiled once at startup
+PASS dispatch entry waterfall from a real bar
+PASS dispatch scheduled exit waterfall from a real bar
+PASS dispatch scheduled exit lines: dispatched
+PASS dispatch scheduled exit lines: slot end
+PASS dispatch scheduled exit lines: callback
+PASS dispatch scheduled exit lines: null order
+PASS dispatch scheduled exit lines: throwing call
+PASS dispatch scheduled exit lines: unwritable log
+PASS dispatch scheduled exit lines: failing print
+PASS dispatch scheduled exit lines: connection lost
+PASS dispatch scheduled exit lines: manual switch
+PASS dispatch scheduled exit lines: cash moved
+PASS dispatch scheduled exit lines: stop filled
+PASS dispatch scheduled exit lines: pair cancelled
+PASS dispatch exit request logged while the ledger is busy
+PASS dispatch coverage text formatted only on change
+PASS dispatch history check matches the set expression, without allocation
+PASS dispatch status label drawn only on change
+PASS dispatch timing lines kept for both log readers
+PASS dispatch cash trail, synthetic split trade, 39799.00 to 40634.00
+PASS dispatch cash trail, loss, coalesced lots and other posting orders
+PASS dispatch cash trail, cash before the execution callbacks
+PASS dispatch cash trail, tampered exit cash
+PASS dispatch cash trail, tampered entry cash
+PASS dispatch cash trail, slow fee components
+PASS dispatch cash trail, fee missing or charged twice
+PASS dispatch cash trail, balance replayed after the net
+PASS dispatch cash trail, balance seen only in the cache
+PASS dispatch cash trail, target across two entry prices, then FPX
+PASS dispatch cash trail, lot closed at its entry price
+PASS dispatch cash trail, 24 random split trades, clean and tampered
+cash proof 40 micros: valid trade 0.003 ms, longest search 0.101 ms
+PASS dispatch cash trail, 40 micros in 8 by 8 fills under a millisecond
+PASS dispatch cash trail, overflow
+PASS exec 1+1 gap 20
+PASS exec 2+1+1+1 gap 20
+PASS exec five fills gap 20
+PASS exec 1+1 gap 200
+PASS exec 2+1+1+1 gap 200
+PASS exec five fills gap 200
+PASS exec 1+1 gap 1500
+PASS exec 2+1+1+1 gap 1500
+PASS exec five fills gap 1500
+PASS cash 0.5 1+1 gap 20
+PASS cash 0.5 1+1+1 gap 20
+PASS cash 0.5 1+1 gap 200
+PASS cash 0.5 1+1+1 gap 200
+PASS cash 0.94 1+1 gap 20
+PASS cash 0.94 1+1+1 gap 20
+PASS cash 0.94 1+1 gap 200
+PASS cash 0.94 1+1+1 gap 200
+PASS cash separate closing fees and gross
+PASS 15:05 CT delayed watchdog
+PASS debits before callbacks -1
+PASS stale cache -1
+PASS partial target then FPX -1
+PASS unexplained after partial -1
+PASS debits before callbacks 0.5
+PASS stale cache 0.5
+PASS partial target then FPX 0.5
+PASS unexplained after partial 0.5
+PASS debits before callbacks 0.94
+PASS stale cache 0.94
+PASS partial target then FPX 0.94
+PASS unexplained after partial 0.94
+PASS reservation cap -1
+PASS pending debit -1
+PASS cancel -1
+PASS cancel after debit -1
+PASS tick loss -1
+PASS breakeven -1
+PASS profit -1
+PASS bounce -1
+PASS return -1
+PASS over cap -1
+PASS reservation cap 0.5
+PASS pending debit 0.5
+PASS cancel 0.5
+PASS cancel after debit 0.5
+PASS tick loss 0.5
+PASS breakeven 0.5
+PASS profit 0.5
+PASS bounce 0.5
+PASS return 0.5
+PASS over cap 0.5
+PASS split partial target then FPX and settlement
+PASS split partial stop then FPX and settlement
+PASS two partial exit fees before gross
+PASS unexplained split partial cash 49997.14
+PASS unexplained split partial cash 49997.65
+PASS unexplained split partial cash 49996.2
+PASS unexplained split partial cash 50037.16
+PASS burst straddles both callbacks
+PASS over-cap cache leads event -1
+PASS cancel with stale provisional cash -1
+PASS legitimate partial cancellation -1
+PASS over-cap cache leads event 0.5
+PASS cancel with stale provisional cash 0.5
+PASS legitimate partial cancellation 0.5
+PASS verified missing final cash still alarms
+PASS uneven reported entry commissions
+PASS cash multi-quantity components
+PASS cash 1500 ms
+PASS incomplete 2 of 4
+PASS incomplete single component
+PASS late component in unfinished debit
+PASS missing second cash posting
+PASS no cash posting after two fills 0.5
+PASS no cash posting after two fills 0.95
+PASS zero entry debit permits FPX at baseline
+PASS exec fee cap once settled
+PASS exec max lower than commission
+PASS zero entry debit requires baseline
+PASS cache lags through deadline
+PASS cash only boundary
+PASS calibration clean
+PASS calibration working
+PASS calibration position
+FastFunded50K v10 groups passed=194 failed=0, assertions passed=4182 failed=0
+PASS cold start FastFunded50K ondemand: first entry 125.6 ms from bar to order call, 42 methods compiled before it, 152.6 ms compiling; first exit 15.4 ms
+PASS cold start FastFunded50K prepared: first entry 6.3 ms from bar to order call, 2 methods compiled before it, 0.9 ms compiling; first exit 2.7 ms
+PASS FastFunded50K strict JSON and privacy lines=175 exact callback values for 4 event types
+PASS live_eval.py FastFunded50K v10 startup exit=0
+PASS live_eval.py FastFunded50K v10 trades with dispatch and exit timing exit=0
+PASS fleet_replay.py FastFunded50K v10 direct, scheduled exit and delayed cash replay exit=0 issues=[]
+FastEval50K v48->v49 bars=191297 scenarios=18 round trips=25 identical CSVs=1 signal/side/stop/target/quantity/order diffs=0
+FastEval50K BarGap live/preload scenarios=36, fail-open write passed
+FastEval50K_MFFU v2->v3 bars=191297 scenarios=18 round trips=25 identical CSVs=1 signal/side/stop/target/quantity/order diffs=0
+FastEval50K_MFFU BarGap live/preload scenarios=36, fail-open write passed
+FastFunded50K v9->v10 bars=191297 scenarios=18 round trips=25 identical CSVs=2 signal/side/stop/target/quantity/order diffs=0
+FastFunded50K BarGap live/preload scenarios=36, fail-open write passed
+FastFunded50K_MFFU v2->v3 bars=191297 scenarios=18 round trips=25 identical CSVs=2 signal/side/stop/target/quantity/order diffs=0
+FastFunded50K_MFFU BarGap live/preload scenarios=36, fail-open write passed
+PASS FastEval50K multi 125 forced holds, startup, attribution, 3 dispatch deadlines, 3 FPX protection cases, BusyChecks
+PASS FastEval50K multi (logical CPUs=20) 100 cash vs fill races, 0 latches, 100% FPX
+PASS FastEval50K single (logical CPUs=1) 100 cash vs fill races, 0 latches, 100% FPX
+PASS FastFunded50K multi 125 forced holds, startup, attribution, 3 dispatch deadlines, 3 FPX protection cases, BusyChecks
+PASS FastFunded50K multi (logical CPUs=20) 100 cash vs fill races, 0 latches, 100% FPX
+PASS FastFunded50K single (logical CPUs=1) 100 cash vs fill races, 0 latches, 100% FPX
+PASS FastEval50K_MFFU multi 125 forced holds, startup, attribution, 3 dispatch deadlines, 3 FPX protection cases, BusyChecks
+PASS FastEval50K_MFFU multi (logical CPUs=20) 100 cash vs fill races, 0 latches, 100% FPX
+PASS FastEval50K_MFFU single (logical CPUs=1) 100 cash vs fill races, 0 latches, 100% FPX
+PASS FastFunded50K_MFFU multi 125 forced holds, startup, attribution, 3 dispatch deadlines, 3 FPX protection cases, BusyChecks
+PASS FastFunded50K_MFFU multi (logical CPUs=20) 100 cash vs fill races, 0 latches, 100% FPX
+PASS FastFunded50K_MFFU single (logical CPUs=1) 100 cash vs fill races, 0 latches, 100% FPX

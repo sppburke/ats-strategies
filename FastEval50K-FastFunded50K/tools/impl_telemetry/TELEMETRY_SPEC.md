@@ -21,7 +21,7 @@ The following lines are complete golden examples. Each is a standalone event. Ev
 ```text
 TELEMETRY_V1 {"event":"session_start","ts":"2026-12-21T14:30:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","alias":"lane-a","yardstick":8,"roomStart":400,"activeContract":true}
 TELEMETRY_V1 {"event":"signal_eval","ts":"2026-12-21T14:31:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VORB","side":"LONG","signalPrice":100,"yardstick":8,"room":400,"dayPnl":0,"intendedQty":2,"cappedQty":2}
-TELEMETRY_V1 {"event":"signal_blocked","ts":"2026-12-21T14:32:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VBreak2","side":"SHORT","reason":"NewsBlackout","signalPrice":100,"yardstick":8,"room":400,"dayPnl":0,"intendedQty":2,"cappedQty":0}
+TELEMETRY_V1 {"event":"signal_blocked","ts":"2026-12-21T14:32:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VBreak2","side":"SHORT","reason":"NewsBlackout","signalPrice":100,"yardstick":8,"room":400,"dayPnl":0,"intendedQty":2,"cappedQty":0,"barMinute":690}
 TELEMETRY_V1 {"event":"order_submit","ts":"2026-12-21T14:35:00.0000000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VORB","side":"LONG","entrySignal":"break","qtyRequested":2,"signalPrice":100}
 TELEMETRY_V1 {"event":"fill_exec","ts":"2026-12-21T14:35:00.0100000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","slot":"VORB","side":"LONG","entrySignal":"break","qtyFilled":2,"fillPrice":100.25,"actualFeeUSD":2.5}
 TELEMETRY_V1 {"event":"trade_complete","ts":"2026-12-21T14:36:20.0100000Z","tradingDate":"2026-12-21","bot":"v47","build":"b1","alias":"lane-a","slot":"VORB","side":"LONG","entrySignal":"break","qtyRequested":2,"qtyFilled":2,"fillCount":1,"entrySpanMs":0,"signalPrice":100,"avgEntryPrice":100.25,"entrySlipTicks":1,"exitReason":"StopLoss","expectedExitPrice":98.5,"avgExitPrice":97.75,"exitSlipTicks":3,"mfeTicks":5,"maeTicks":12,"grossUSD":-10,"actualFeeUSD":5,"modeledFeeUSD":4,"netActualUSD":-15,"netModeledUSD":-14,"driftUSD":-1,"holdSeconds":80,"yardstick":8,"roomBefore":400,"stopTicks":7,"targetTicks":20}
@@ -44,8 +44,9 @@ TELEMETRY_V1 {"event":"safety_event","ts":"2026-12-21T14:37:00.0000000Z","tradin
 | slot | `VORB`, `VBreak2`, `Night`, `Drill` |
 | side | `LONG`, `SHORT` |
 | exitReason | `StopLoss`, `ProfitTarget`, `FPX`, `NewsFlatten`, `SessionClose` |
-| reason | `DailyTargetCap`, `DailyEntryStop`, `DailyCap`, `DailyLossCap`, `MaxEntriesPerSlot`, `MaxMicrosCap`, `AbandonBelowRoom`, `NewsBlackout`, `ShortenedSession`, `ActiveContractFalse`, `FloorCap`, `DrillOnly`, `NightDisabled`, `HoldActive`, `EntryCutoff`, `Reserved`, `Unreconciled`, `ProfitTarget`, `SizingUnavailable`, `Other` |
+| reason | `DailyTargetCap`, `DailyEntryStop`, `DailyCap`, `DailyLossCap`, `MaxEntriesPerSlot`, `MaxMicrosCap`, `AbandonBelowRoom`, `NewsBlackout`, `ShortenedSession`, `ActiveContractFalse`, `FloorCap`, `DrillOnly`, `NightDisabled`, `HoldActive`, `EntryCutoff`, `Reserved`, `Unreconciled`, `ProfitTarget`, `SizingUnavailable`, `BarGap`, `Other` |
 | kind | `HOLD`, `RECOVERY`, `DISCONNECT`, `RECONNECT`, `WATCHDOG_STALE`, `NEWS_FLATTEN`, `MANUAL_SWITCH` |
+| detail (`safety_event`) | Public attribution token such as `CommissionUnverified`, `EvidenceContention`, `ManualRecovery`, `Connection`, `Cash`, `Execution`, `Order`, `SafetyFault`, `OwnershipLost`, `ServiceDown`, `ServiceRestored`, `On`, `Off` |
 
 ## Reader compatibility
 
@@ -55,7 +56,7 @@ v47 and v8 write `null` for a measurement they could not observe. The reader sto
 
 | Event | Fields that may be null |
 |---|---|
-| signal_blocked | `signalPrice`, `yardstick`, `intendedQty` |
+| signal_blocked | `signalPrice`, `yardstick`, `intendedQty` (plus optional `barMinute` integer `0..1440`, emitted on `BarGap` events; `0` denotes session-wide VBreak2 invalidity) |
 | trade_complete | `signalPrice`, `entrySlipTicks`, `holdSeconds`, `yardstick`, `expectedExitPrice`, `exitSlipTicks`, `actualFeeUSD`, `netActualUSD`, `driftUSD` |
 | session_eod | `yardstick`, `roomStart`, `orWidthPts` |
 

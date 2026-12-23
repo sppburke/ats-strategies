@@ -16,9 +16,9 @@ import pyarrow.parquet as pq
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from harness.tbbo import (COVER_CLOCK, ENTRY_CLOCK, MS, NS, ROLL_DATES, ROLL_NS, SCHEMA, Tape,
-                          calibrate_latency_bands, ct_ns, extract_tbbo_windows, fixed_clock_dates, in_windows,
-                          merge_windows, query_causal_quote, read_live_calibration, run_spd011_fixture,
-                          run_spd032_fixture, signal_boundaries)
+                          build_execution_physics, calibrate_latency_bands, ct_ns, extract_tbbo_windows,
+                          fixed_clock_dates, in_windows, merge_windows, query_causal_quote, read_live_calibration,
+                          run_spd011_fixture, run_spd032_fixture, signal_boundaries)
 
 T0 = 1_767_325_151_990_557_349  # 2026-01-02 03:39:11.990557349Z, the audited MNQH6 burst
 BUY, SELL = 1, -1
@@ -264,6 +264,37 @@ class LiveCalibrationTests(unittest.TestCase):
             self.assertEqual(read_live_calibration(report, min_required=1)["status"], "CALIBRATED")
         self.assertEqual(live, {"status": "UNCALIBRATED", "total_booked_trades": 4, "v48_distinct_trades": 1,
                                 "pre_v48_trades": 1, "unverified_trades": 2, "min_required": 30})
+
+    def test_mixed_v48_plus_builds_qualify_and_pre_v48_rejected(self):
+        def tr(bar, bot, build):
+            return {"slot": "VORB", "signalBar": bar, "bot": bot, "build": build,
+                    "status": "MATCHED", "settlement": "CONFIRMED", "liveQty": 5,
+                    "entryVsNextOpenTicks": 1.0, "exitSlipTicks": 0.5, "liveExitReason": "FPX",
+                    "liveActualFeeUSD": 5.0}
+
+        sessions = [
+            {"alias": "e1", "tradingDate": "2026-12-28", "bot": "FastEval50K", "trades": [tr("09:00", "FastEval50K", "v48")]},
+            {"alias": "e1", "tradingDate": "2026-12-29", "bot": "FastEval50K", "trades": [tr("09:00", "FastEval50K", "v49")]},
+            {"alias": "f1", "tradingDate": "2026-12-30", "bot": "FastFunded50K", "trades": [tr("09:00", "FastFunded50K", "v9")]},
+            {"alias": "f1", "tradingDate": "2026-12-31", "bot": "FastFunded50K", "trades": [tr("09:00", "FastFunded50K", "v10")]},
+            {"alias": "m1", "tradingDate": "2027-01-04", "bot": "FastEval50K_MFFU", "trades": [tr("09:00", "FastEval50K_MFFU", "v2")]},
+            {"alias": "m2", "tradingDate": "2027-01-05", "bot": "FastFunded50K_MFFU", "trades": [tr("09:00", "FastFunded50K_MFFU", "v3")]},
+            # Pre-v48/v9/v2 builds MUST be excluded!
+            {"alias": "old1", "tradingDate": "2027-01-06", "bot": "FastEval50K", "trades": [tr("09:00", "FastEval50K", "v47")]},
+            {"alias": "old2", "tradingDate": "2027-01-07", "bot": "FastFunded50K", "trades": [tr("09:00", "FastFunded50K", "v8")]},
+            {"alias": "old3", "tradingDate": "2027-01-08", "bot": "FastEval50K_MFFU", "trades": [tr("09:00", "FastEval50K_MFFU", "v1")]},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "drift_mixed.json"
+            report.write_text(json.dumps({"sessions": sessions}))
+            live = read_live_calibration(report, min_required=6)
+            self.assertEqual(live["v48_distinct_trades"], 6)
+            self.assertEqual(live["unverified_trades"], 3)
+            self.assertEqual(live["status"], "CALIBRATED")
+            phys = build_execution_physics(report, min_required=6)
+            self.assertEqual(phys["v48_distinct_trades"], 6)
+            self.assertEqual(phys["status"], "CALIBRATED")
+            self.assertEqual(phys["leg_slippage_ticks"]["entry"]["n"], 6)
 
 
 if __name__ == "__main__":

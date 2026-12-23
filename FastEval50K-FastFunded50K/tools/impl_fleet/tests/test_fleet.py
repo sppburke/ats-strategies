@@ -64,7 +64,7 @@ def profile(alias="lucid_e1", route="cash"):
         binding="b" * 32,
         turn=turn,
         maxMicros=30 if mffu else 40,
-        build="v2" if mffu else ("v9" if funded else "v48"),
+        build="v3" if mffu else ("v10" if funded else "v49"),
         loadedMvid=MVID,
         diskMvid=DISK,
         cash=-1 if route == "execution" else turn / 2,
@@ -278,7 +278,7 @@ def live_split(*groups):
 
 
 def split_request(steps, c=None, day=DAY, opening=50000.0, hold=False):
-    """A v48 log of one trade that filled in parts, from its fills and cash in log order.
+    """A v49 log of one trade that filled in parts, from its fills and cash in log order.
 
     A closing fill belongs to the scheduled exit unless a fifth field numbers the entry fill whose target it is.
     """
@@ -586,7 +586,7 @@ class ReplayTests(unittest.TestCase):
             self.assertIsNone(invalid["measuredFeePerSideUSD"])
 
     def test_lucid_stage3_single_debits_and_telemetry(self):
-        for alias, bot, build in (("lucid_e1", "FastEval50K", "v48"), ("lucid_f1", "FastFunded50K", "v9")):
+        for alias, bot, build in (("lucid_e1", "FastEval50K", "v49"), ("lucid_f1", "FastFunded50K", "v10")):
             with self.subTest(alias=alias):
                 c = profile(alias)
                 d = request(c, trade=True, single=True, gross_gap_ms=2)
@@ -1350,6 +1350,23 @@ class SplitFillTests(unittest.TestCase):
 
 
 class ContractTests(unittest.TestCase):
+    def test_source_pins_match_strategies(self):
+        directories = {
+            "FastEval50K": "impl_v47",
+            "FastFunded50K": "impl_ff8",
+            "FastEval50K_MFFU": "impl_mffu_eval_v1",
+            "FastFunded50K_MFFU": "impl_mffu_funded_v1",
+        }
+        self.assertEqual(directories.keys(), fleet.SOURCES.keys())
+        readme = (ROOT / "README.md").read_text()
+        for bot, directory in directories.items():
+            with self.subTest(bot=bot):
+                source = (ROOT.parent / directory / f"{bot}.cs").read_bytes()
+                build, digest = fleet.SOURCES[bot]
+                self.assertIn(f'"{bot} {build}, module '.encode(), source)
+                self.assertEqual(hashlib.sha256(source).hexdigest(), digest)
+                self.assertRegex(readme, rf"\| {bot} {build} \| [^|]+ \| `{digest}` \|")
+
     def test_frozen(self):
         trees = {
             "impl_livewatch/live_watch": "da64c9a4d7b9b0964b92c737af03141fa76af6a0624bb26847f092069deda10e",
