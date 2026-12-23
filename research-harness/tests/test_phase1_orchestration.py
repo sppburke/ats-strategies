@@ -749,6 +749,10 @@ class Phase1PortableTests(unittest.TestCase):
         p6 = lucid_bridge.build_policy_reservation_payload(pg, gl, "composite", arm_policies=ap6)
         self.assertNotIn("eval_mode", p6)
         self.assertEqual(set(p6["arm_policies"]["a1"].keys()), lucid_bridge.FUNDED_POLICY_KEYS)
+        self.assertEqual(
+            registry.params_digest(p6),
+            "6846d6c2d0e234f772ef186311a67d11d32e3a5dd0ec439ab5348a75195b6591",
+        )
 
         # 2. Strict validation for all 7 fleet-coordination controls and eval_mode.
         for bad_cfg in (
@@ -807,6 +811,19 @@ class Phase1PortableTests(unittest.TestCase):
                     self.assertTrue(np.any(P_d[fl_c != 0, 0] > 0.0))
                     self.assertTrue(np.any(P_d[fl_c == 0, 0] > 0.0))
                 self.assertGreater(int((P_i[:, 0] > 0).sum()), 0)
+
+        # Public price_phase1_tape with funded_generic_only=True & eval_incumbent_only=False keeps unmasked eval shift under half_edge!
+        _, ev_unmasked_he, _ = lucid_bridge.price_phase1_tape(
+            primary, A, eo_c, E_c, fl_c, sn_c, lucid_bridge.SCENARIOS["half_edge"],
+            warmup_end_date=primary.dates[30], eval_incumbent_only=False, funded_generic_only=False,
+        )
+        P_fg_only_he, ev_fg_only_he, _ = lucid_bridge.price_phase1_tape(
+            primary, A, eo_c, E_c, fl_c, sn_c, lucid_bridge.SCENARIOS["half_edge"],
+            warmup_end_date=primary.dates[30], eval_incumbent_only=False, funded_generic_only=True,
+        )
+        np.testing.assert_array_equal(ev_fg_only_he.fills, ev_unmasked_he.fills)
+        np.testing.assert_array_equal(ev_fg_only_he.first, ev_unmasked_he.first)
+        self.assertTrue(np.all(P_fg_only_he[fl_c != 0, 0] == 0.0))
 
         # 4. Full reserved studies exercising BOTH modes ("composite" & "standalone"), eval_mode="incumbent_v48",
         #    all 7 fleet controls, omission/tampering symmetry (incl. explicit-default fleet reservation!), and ledger!
@@ -893,6 +910,48 @@ class Phase1PortableTests(unittest.TestCase):
                 self.assertEqual(strat_calls[0], 0)
                 self.assertFalse(l_omit.exists())
             reg.complete(r_def_flt["reservation_id"], "KEEP", {})
+
+            # 4b-ii. Reverse direction: caller-only eval_mode="incumbent_v48" against bare reservation AND
+            #        caller-only fleet controls against 6-key reservation both fail before strategy_fn or ledger!
+            r_bare_rev = reg.reserve(
+                "bare_eval_mode_rev_mech", pg, pack_id="p_bare_rev",
+                dataset_hashes={"u": "a"}, code_version="a" * 40, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+            )
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_bare_rev["reservation_id"]}):
+                strat_calls[0] = 0
+                l_rev1 = tdp / "l_rev1.jsonl"
+                with self.assertRaisesRegex(ValueError, "params_hash"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_caller_em_bare", primary, overlapping_codes_2_and_3_strategy, pg, gl,
+                        study_s=r_bare_rev["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=l_rev1, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", eval_mode="incumbent_v48", secondary_grid=secondary,
+                        B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(strat_calls[0], 0)
+                self.assertFalse(l_rev1.exists())
+            reg.complete(r_bare_rev["reservation_id"], "KEEP", {})
+
+            r_six_rev = reg.reserve(
+                "six_key_fleet_rev_mech", p6, pack_id="p_six_rev",
+                dataset_hashes={"u": "a"}, code_version="a" * 40, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+            )
+            with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_six_rev["reservation_id"]}):
+                strat_calls[0] = 0
+                l_rev2 = tdp / "l_rev2.jsonl"
+                with self.assertRaisesRegex(ValueError, "Fleet-coordination policy presence"):
+                    lucid_bridge.run_phase1_lucid_study(
+                        "s_caller_flt_six", primary, overlapping_codes_2_and_3_strategy, pg, gl,
+                        study_s=r_six_rev["study_s"], eras=eras, warmup_end_date=primary.dates[30],
+                        ledger_path=l_rev2, delta_min=500, max_ruin_prob=0.10, max_outlay=5000,
+                        mode="composite", secondary_grid=secondary, arm_policies=fleet_ap,
+                        B=4, horizon=25, blocks=(5,), git_sha="a" * 40, physics_path=phys,
+                        allow_small_b_synthetic=True,
+                    )
+                self.assertEqual(strat_calls[0], 0)
+                self.assertFalse(l_rev2.exists())
+            reg.complete(r_six_rev["reservation_id"], "KEEP", {})
 
             # 4c. Full reserved studies for BOTH mode="standalone" and mode="composite" under eval_mode="incumbent_v48"
             #     plus all 7 fleet controls; verify tampering/omission rejections, diagnostics, report, and ledger!

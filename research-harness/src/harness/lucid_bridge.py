@@ -497,12 +497,13 @@ def price_phase1_tape(
             grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
             np.zeros(max_code + 1), np.zeros(max_code + 1), np.zeros(max_code + 1),
             zeros_s, False, stop_first, max_exit_m,
-            funded_generic_only and not eval_incumbent_only,
         )
         funded_mask = (inc_flag == 0) if funded_generic_only else None
         h_shift_funded = _causal_shift(P_raw, funded_mask)
         if eval_incumbent_only:
             h_shift_eval = _causal_shift(P_raw, inc_flag != 0)
+        elif funded_generic_only:
+            h_shift_eval = _causal_shift(P_raw, None)
         else:
             h_shift_eval = h_shift_funded
 
