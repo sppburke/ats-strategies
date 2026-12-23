@@ -94,6 +94,13 @@ Start with these:
 - [configs/instruments/](configs/instruments/): copy a profile to add an instrument
 - [packs/example_orb/](packs/example_orb/): copy the strategy to start a new one
 - [packs/mnq_fast50k/](packs/mnq_fast50k/): a finished pack, with its [decision report](packs/mnq_fast50k/reports/V1_DECISION_REPORT.md) and [handoff](packs/mnq_fast50k/HANDOFF_TO_LIVE_OPS.md)
+- Phase-1 Round-1 LucidPro `$50K` MNQ studies (`s=4..9`, `B=1000`, all `KEEP`, zero holdout looks, trial-ledger SHAs preserved via `--no-ff` merges):
+  - `s=4` [phase1_slot08_balanced_vwap_revert](packs/phase1_slot08_balanced_vwap_revert/reports/decision.md) (composite VWAP overshoot fade, `+$118` / `+$446/yr`, `KEEP`)
+  - `s=5` [phase1_slot05_vwap_pullback_trend](packs/phase1_slot05_vwap_pullback_trend/reports/decision.md) (composite VWAP sigma pullback, `+$86` / `+$198/yr`, `KEEP`)
+  - `s=6` [phase1_slot06_lunch_squeeze_expand](packs/phase1_slot06_lunch_squeeze_expand/reports/decision.md) (composite NY lunch squeeze breakout, `-$59` / `+$150/yr`, `KEEP`)
+  - `s=7` [phase1_slot09_europe_open_drift](packs/phase1_slot09_europe_open_drift/reports/decision.md) (composite European cash-open repricing, negative, `KEEP`)
+  - `s=8` [phase1_slot04_asym_vol_regime](packs/phase1_slot04_asym_vol_regime/reports/decision.md) (standalone HAR-RV asymmetric participation, negative standalone; revealed positive overnight down-day drift `NIGHT_LONG` and `CALM_DAY_LONG` across both eras, `KEEP`)
+  - `s=9` [phase1_slot02_vol_scaled_hold](packs/phase1_slot02_vol_scaled_hold/reports/decision.md) (standalone opening noise-band trend with volatility-scaled hold, negative standalone, `KEEP`)
 
 ## State and limits
 
