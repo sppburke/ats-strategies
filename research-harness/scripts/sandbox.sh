@@ -627,7 +627,9 @@ if [[ -n "$WORKER_PACK" ]]; then
         trap 'PENDING_SIG=143' TERM
 
         # Reserve atomically AFTER flock + disk + headroom + code-drift + load admission gates pass.
-        RES_JSON=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$STATE" <<'PY'
+        # Ignore INT/TERM inside the reservation helper so a process-group signal cannot abort it after
+        # persistence and bypass reconciliation; the parent still records PENDING_SIG and reconciles cleanly.
+        RES_JSON=$(trap '' INT TERM; PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$STATE" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
 from harness.registry import Phase1Registry
@@ -704,13 +706,13 @@ reg.complete(rid, "COMPLETED", {"exit_code": 0, "new_trials": len(done) - pre_do
 PY
         }
 
-        # Reconcile immediately if a signal arrived during reservation creation, then arm live handoff traps.
+        # Arm live handoff traps BEFORE checking PENDING_SIG so no signal can slip between check and re-arm.
+        trap 'finalize_reserved_sweep 130 || true; exit 130' INT
+        trap 'finalize_reserved_sweep 143 || true; exit 143' TERM
         if (( PENDING_SIG != 0 )); then
             finalize_reserved_sweep "$PENDING_SIG" || true
             exit "$PENDING_SIG"
         fi
-        trap 'finalize_reserved_sweep 130 || true; exit 130' INT
-        trap 'finalize_reserved_sweep 143 || true; exit 143' TERM
 
         # Update CLEAN_ENV with host-assigned HARNESS_STUDY_S and HARNESS_RESERVATION_ID.
         SWEEP_ENV=()
@@ -809,10 +811,15 @@ GEN_BWRAP_ARGS+=(
     "${STATE_BINDS[@]}"
     --tmpfs "$STATE/.build/workers"
 )
-# Also conceal staged worker auth dirs in default/workspace roots if already present.
-for wdir in "$DEFAULT_STATE/.build/workers" "$WS/.build/workers"; do
-    if [[ "$wdir" != "$STATE/.build/workers" && -d "$wdir" ]]; then
-        GEN_BWRAP_ARGS+=(--tmpfs "$wdir")
+# Also unconditionally prepare and mask worker auth roots in default/workspace roots so launch order
+# across distinct HARNESS_STATE values (e.g. ci_local.sh temporary state vs default/workspace workers) never leaks credentials.
+for wroot in "$DEFAULT_STATE" "$WS"; do
+    wdir="$wroot/.build/workers"
+    if [[ "$wdir" != "$STATE/.build/workers" && -d "$wroot" ]]; then
+        if [[ ! -d "$wdir" && -w "$wroot" ]]; then
+            mkdir -p "$wdir" && chmod 700 "$wdir"
+        fi
+        [[ -d "$wdir" ]] && GEN_BWRAP_ARGS+=(--tmpfs "$wdir")
     fi
 done
 GEN_BWRAP_ARGS+=(

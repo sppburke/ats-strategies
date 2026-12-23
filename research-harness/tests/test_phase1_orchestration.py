@@ -1848,8 +1848,10 @@ class Phase1PortableTests(unittest.TestCase):
         # Ensure no claude-da* wrapper (including unnumbered `claude-da`) appears in executable lines of run_phase1_worker.sh.
         wk_code = "\n".join(ln for ln in wk_txt.splitlines() if not ln.lstrip().startswith("#"))
         self.assertNotRegex(wk_code, r"\bclaude-da[0-9]*\b")
-        # Ensure general-mode sandbox unconditionally creates and masks $STATE/.build/workers.
-        self.assertIn('--tmpfs "$STATE/.build/workers"', sb_txt)
+        # Ensure general-mode sandbox unconditionally creates and masks $STATE/.build/workers (and alternate roots).
+        gen_section = sb_txt.split("GEN_BWRAP_ARGS=(", 1)[1]
+        self.assertIn('--tmpfs "$STATE/.build/workers"', gen_section)
+        self.assertIn('for wroot in "$DEFAULT_STATE" "$WS"; do', gen_section)
         self.assertIn('mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.build/workers"', sb_txt)
         self.assertIn("ALLOW_HIGH_LOAD=1", wk_txt)
         self.assertIn("--strict-load", wk_txt)
