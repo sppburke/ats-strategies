@@ -101,6 +101,10 @@ Start with these:
   - `s=7` [phase1_slot09_europe_open_drift](packs/phase1_slot09_europe_open_drift/reports/decision.md) (composite European cash-open repricing, negative, `KEEP`)
   - `s=8` [phase1_slot04_asym_vol_regime](packs/phase1_slot04_asym_vol_regime/reports/decision.md) (standalone HAR-RV asymmetric participation, negative standalone; revealed positive overnight down-day drift `NIGHT_LONG` and `CALM_DAY_LONG` across both eras, `KEEP`)
   - `s=9` [phase1_slot02_vol_scaled_hold](packs/phase1_slot02_vol_scaled_hold/reports/decision.md) (standalone opening noise-band trend with volatility-scaled hold, negative standalone, `KEEP`)
+- Phase-1 Round-2 LucidPro `$50K` MNQ studies (`s=10..12`, `B=1100..1560`, all `KEEP`, zero holdout looks, trial-ledger SHAs preserved via `--no-ff` merges; 7 lower-power Stage-1 packs archived on branch `research/phase1-round2` preserving `alpha_s`):
+  - `s=10` [phase1_r2_slot01_p1_cap_lift](packs/phase1_r2_slot01_p1_cap_lift/reports/decision.md) (policy-only Payout-1 daily cap lift `600/900/1200/off` on unmodified `VORB + VBreak2`, `B=1100`, `+$365` / `+$139/yr` at `L=21` and `-$84/yr` at `L=63` in 2024–2026; proved post-VORB-win `VBreak2` trades lose `-$8` to `-$21` per changed session and drop Payout-1 survival `68.6% -> 52.5%`, `KEEP`)
+  - `s=11` [phase1_r2_slot03_boyarchenko_night_comp](packs/phase1_r2_slot03_boyarchenko_night_comp/reports/decision.md) (composite Boyarchenko `23:00–03:00 CT` overnight down-day drift + relaxed P1 cap, `B=1320`, `+$878` / `-$11/yr`, `KEEP`)
+  - `s=12` [phase1_r2_slot10_bipower_jump_regime](packs/phase1_r2_slot10_bipower_jump_regime/reports/decision.md) (composite pre-US bipower-variation jump reversion + relaxed P1 cap, `B=1560`, `+$856` / `-$598/yr`, `KEEP`)
 
 ## State and limits
 
