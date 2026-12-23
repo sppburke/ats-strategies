@@ -1,0 +1,158 @@
+{
+  "study_id": "phase1_slot02_vol_scaled_hold-s9",
+  "mechanism_key": "mnq_open_noise_band_trend_vol_scaled_hold_v1",
+  "study_s": 9,
+  "alpha_s": 0.0011111111111111111,
+  "B": 1000,
+  "lead": "quiet_days_shorter",
+  "verdict": "KEEP",
+  "arms": {
+    "hot_days_shorter": {
+      "verdict": "KEEP",
+      "era_2020_2023": {
+        "mean": -794.4269,
+        "mean_per_day": -3.1525,
+        "delta_vs_inc_per_day": -10.6779,
+        "p_adj_vs_inc": 0.9351,
+        "p_adj_vs_zero": 1.0,
+        "p_ruin": 0.0,
+        "worst5_outlay": 1796.6512
+      },
+      "era_2024_2026": {
+        "mean": -1147.7913,
+        "mean_per_day": -4.5547,
+        "delta_vs_inc_per_day": -12.6918,
+        "p_adj_vs_inc": 0.9431,
+        "p_adj_vs_zero": 1.0,
+        "p_ruin": 0.0,
+        "worst5_outlay": 1836.419
+      }
+    },
+    "fixed_clock": {
+      "verdict": "KEEP",
+      "era_2020_2023": {
+        "mean": -574.4163,
+        "mean_per_day": -2.2794,
+        "delta_vs_inc_per_day": -9.8049,
+        "p_adj_vs_inc": 0.9281,
+        "p_adj_vs_zero": 0.99,
+        "p_ruin": 0.0,
+        "worst5_outlay": 1851.4872
+      },
+      "era_2024_2026": {
+        "mean": -1159.8362,
+        "mean_per_day": -4.6025,
+        "delta_vs_inc_per_day": -12.7396,
+        "p_adj_vs_inc": 0.9431,
+        "p_adj_vs_zero": 1.0,
+        "p_ruin": 0.0007,
+        "worst5_outlay": 2065.1096
+      }
+    },
+    "quiet_days_shorter": {
+      "verdict": "KEEP",
+      "era_2020_2023": {
+        "mean": -737.7252,
+        "mean_per_day": -2.9275,
+        "delta_vs_inc_per_day": -10.4529,
+        "p_adj_vs_inc": 0.9351,
+        "p_adj_vs_zero": 1.0,
+        "p_ruin": 0.0,
+        "worst5_outlay": 1863.2088
+      },
+      "era_2024_2026": {
+        "mean": -1126.7465,
+        "mean_per_day": -4.4712,
+        "delta_vs_inc_per_day": -12.6083,
+        "p_adj_vs_inc": 0.9431,
+        "p_adj_vs_zero": 1.0,
+        "p_ruin": 0.0,
+        "worst5_outlay": 2026.7067
+      }
+    }
+  },
+  "incumbent_usd_per_day": {
+    "era_2020_2023": 7.53,
+    "era_2024_2026": 8.14
+  },
+  "horizon_contrasts": {
+    "era_2020_2023: hot_days_shorter minus fixed_clock": {
+      "usd_per_day": -0.87,
+      "ci90_usd_per_day": [
+        -5.12,
+        1.73
+      ],
+      "points_per_session": -1.782,
+      "ci90_points_per_session": [
+        -4.034,
+        0.047
+      ]
+    },
+    "era_2020_2023: quiet_days_shorter minus fixed_clock": {
+      "usd_per_day": -0.65,
+      "ci90_usd_per_day": [
+        -3.77,
+        1.65
+      ],
+      "points_per_session": -0.826,
+      "ci90_points_per_session": [
+        -1.543,
+        -0.101
+      ]
+    },
+    "era_2020_2023: quiet_days_shorter minus hot_days_shorter": {
+      "usd_per_day": 0.23,
+      "ci90_usd_per_day": [
+        -2.7,
+        3.47
+      ],
+      "points_per_session": 0.956,
+      "ci90_points_per_session": [
+        -0.993,
+        3.295
+      ]
+    },
+    "era_2024_2026: hot_days_shorter minus fixed_clock": {
+      "usd_per_day": 0.05,
+      "ci90_usd_per_day": [
+        -1.23,
+        1.68
+      ],
+      "points_per_session": -1.296,
+      "ci90_points_per_session": [
+        -4.037,
+        1.122
+      ]
+    },
+    "era_2024_2026: quiet_days_shorter minus fixed_clock": {
+      "usd_per_day": 0.13,
+      "ci90_usd_per_day": [
+        -0.75,
+        1.83
+      ],
+      "points_per_session": 0.884,
+      "ci90_points_per_session": [
+        -0.078,
+        1.775
+      ]
+    },
+    "era_2024_2026: quiet_days_shorter minus hot_days_shorter": {
+      "usd_per_day": 0.08,
+      "ci90_usd_per_day": [
+        -1.54,
+        1.98
+      ],
+      "points_per_session": 2.18,
+      "ci90_points_per_session": [
+        -0.414,
+        5.04
+      ]
+    }
+  },
+  "sessions_dropped": {
+    "primary": [],
+    "secondary": []
+  },
+  "ledger_head": "845c8a91c36671e2ea90023dcd7b401c000fa263b045ee3b07f1ea1891808acf",
+  "n_trials": 113234
+}
