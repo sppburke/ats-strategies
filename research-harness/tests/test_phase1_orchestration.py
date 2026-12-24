@@ -2256,6 +2256,8 @@ echo "STAGE1_CONFINEMENT_OK"
                 dummy_da3_home = cstate_base / "dummy_da3_home"
                 dummy_da3_home.mkdir(mode=0o700, exist_ok=True)
                 (dummy_da3_home / ".credentials.json").write_text('{"claudeAiOauth":{"accessToken":"dummy"}}', encoding="utf-8")
+                (dummy_da3_home / "credentials.json").write_text('{"extra":"must_not_stage"}', encoding="utf-8")
+                (dummy_da3_home / "auth.json").write_text('{"extra":"must_not_stage"}', encoding="utf-8")
                 (dummy_da3_home / "history.jsonl").write_text("PRIVATE_HISTORY_MUST_NOT_STAGE\n", encoding="utf-8")
 
                 fake_bin = pack_dir / ".fake_bin"
@@ -2272,8 +2274,7 @@ echo "STAGE1_CONFINEMENT_OK"
                     f"echo claude >> '{trace_file}'\n"
                     f"printf '%s\\n' \"$*\" > '{args_file}'\n"
                     f"printf '%s\\n' \"${{CLAUDE_CONFIG_DIR:-}}\" > '{cfg_dir_file}'\n"
-                    "test -f \"${CLAUDE_CONFIG_DIR}/.credentials.json\"\n"
-                    "test ! -e \"${CLAUDE_CONFIG_DIR}/history.jsonl\"\n"
+                    "python3 -B -c 'import os, sys; actual = sorted(os.listdir(os.environ[\"CLAUDE_CONFIG_DIR\"])); assert actual == [\".claude.json\", \".credentials.json\"], f\"unexpected staged files: {actual}\"'\n"
                     "echo 'DIRECT_CLAUDE_DA3_OK'\n"
                     "exit 0\n"
                 )
