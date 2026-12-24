@@ -37,7 +37,6 @@ def _response(status: int, body: bytes = b"", url: str = "https://x.test/") -> R
     return Response(status=status, url=url, headers=Message(), body=body, size=len(body))
 
 
-# --------------------------------------------------------------------------- credentials
 def test_session_is_sent_over_tls_only_and_only_to_its_host():
     client = Client(_session())
     assert "cookie" in client._headers_for(PUBLICATION_HOST, None, False, True)
@@ -74,7 +73,6 @@ def test_comment_text_is_scrubbed_of_reader_tokens():
     assert "token=REDACTED" in clean["body"] and clean["children"][0]["is_author"]
 
 
-# --------------------------------------------------------------------------- names and paths
 def test_names_that_cannot_be_files_are_changed():
     assert safe_filename("CON.txt") == "_CON.txt" and safe_filename("nul") == "_nul"
     assert safe_filename("console.cs") == "console.cs"
@@ -120,7 +118,6 @@ def test_two_images_with_one_name_get_distinct_files():
     assert image_basename(a, unique=True).startswith("chart-") and image_basename(a, unique=True).endswith(".png")
 
 
-# --------------------------------------------------------------------------- judging what was fetched
 def test_short_previews_are_not_called_complete():
     assert entitlement({"audience": "only_paid", "wordcount": 90, "body_html": "<p>two words</p>"}) == "preview"
     assert entitlement({"audience": "only_paid", "wordcount": 12, "body_html": "<p>two words</p>"}) == "full"
@@ -154,7 +151,6 @@ def test_edits_are_noticed_through_the_sitemap_date():
     assert post_changed({**stored, "_archive": {"unlisted": True, "fetched_at": "2024-03-01T00:00:00Z"}}, brief, "2024-01-02")
 
 
-# --------------------------------------------------------------------------- never lose what is stored
 class StubClient:
     """Answers GETs from a table; anything else is a network failure."""
 

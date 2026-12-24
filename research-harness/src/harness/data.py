@@ -206,7 +206,6 @@ def extract_nt_backadj_dev(source: str | Path = NT_BACKADJ, out_path: str | Path
     dev = bars.loc[day <= cutoff_day].copy()
     if dev.empty:
         raise ValueError(f'No pre-cutoff sessions found in {src}')
-    # Validate grid construction strictly before publishing.
     grid = build_grid(dev['time'], dev, 'nt_backadj', RESEARCH, drop=NT_CORRUPT)
     if max(grid.dates) > RESEARCH[0]:
         raise QuarantineError(f'Extracted dev slice exceeds {RESEARCH[0]}')
@@ -227,7 +226,7 @@ def extract_nt_backadj_dev(source: str | Path = NT_BACKADJ, out_path: str | Path
 def load_nt_backadj(mode: Literal['parity', 'research'], path: str | Path | None = None) -> BarGrid:
     """NinjaTrader's back-adjusted MNQ bars, stamped at the close in CT.
 
-    'parity' keeps every raw session through 2026-12-08 and exists to reproduce NT8 and R173 results. 'research' stops
+    'parity' keeps every raw session through 2026-12-08 and exists to reproduce NT8 Strategy Analyzer parity. 'research' stops
     before the quarantine and drops the corrupt sessions, preferring the physically separate dev-only slice when present.
     """
     if mode not in ('parity', 'research'):

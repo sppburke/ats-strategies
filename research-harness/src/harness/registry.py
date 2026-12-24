@@ -1,4 +1,4 @@
-"""Host-owned, hash-chained Phase-1 research registry (R4).
+"""Host-owned, hash-chained Phase-1 research registry.
 
 Stores tested-cell reservations, family alpha-spending counter `s`, closed dead-end
 families, and the single shared Phase-1 holdout veto lock in one `flock`-protected,
@@ -32,8 +32,8 @@ PRIOR_MNQ_TRIALS: dict[str, int] = {
     "V1 Q1-Q3 studies": 51,
 }
 
-# Conservative family-level closures backed by R173_fasteval_sleeve3_non_mnq.md:167-171,
-# SPD-011 TBBO study, V1 Q2 ledger, and Phase-1 single-instrument lock.
+# Conservative family-level closures backed by prior MNQ studies, passive-limit
+# TBBO evidence, V1 Q2 ledger, and Phase-1 single-instrument lock.
 CLOSED_FAMILIES: dict[str, str] = {
     "vorb_vbreak2_inner_micro_tweaks": "76,800 prior MNQ VORB/VBreak2 inner-rule variants swept",
     "account_setting_grids": "36,288 prior DECISION.md account-setting trials swept",

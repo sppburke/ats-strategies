@@ -93,7 +93,6 @@ def fmt_duration(seconds) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
-# --------------------------------------------------------------------------- context
 @dataclass
 class Ctx:
     layout: Layout
@@ -143,7 +142,6 @@ class PostState:
     internal_links: list[str] = field(default_factory=list)
 
 
-# --------------------------------------------------------------------------- link rewriting
 def clean_tracking(url: str) -> str:
     parts = urlsplit(url)
     if not parts.query:
@@ -214,7 +212,6 @@ def rewrite_href(href: str, ctx: Ctx, state: PostState) -> tuple[str, str | None
     return clean_tracking(urlunsplit((parts.scheme or "https", PUBLICATION_HOST, path, parts.query, ""))), None
 
 
-# --------------------------------------------------------------------------- HTML normalisation
 def _tag(soup: BeautifulSoup, name: str, text: str | None = None, **attrs) -> Tag:
     tag = soup.new_tag(name, **attrs)
     if text:
@@ -318,7 +315,6 @@ def normalise(soup: BeautifulSoup, ctx: Ctx, state: PostState, polls: dict[int, 
         else:
             node.decompose()
 
-    # --- embedded cards -------------------------------------------------------------
     for node in soup.select("div.embedded-post-wrap"):
         a = data_attrs(node)
         meta = ", ".join(x for x in (a.get("publication_name"), (a.get("date") or "")[:10]) if x)
@@ -383,7 +379,6 @@ def normalise(soup: BeautifulSoup, ctx: Ctx, state: PostState, polls: dict[int, 
         node.name = "blockquote"
         node.attrs = {}
 
-    # --- buttons ---------------------------------------------------------------------
     for node in soup.select("p.button-wrapper"):
         a = data_attrs(node)
         anchor = node.find("a", href=True)
@@ -398,7 +393,6 @@ def normalise(soup: BeautifulSoup, ctx: Ctx, state: PostState, polls: dict[int, 
         p.append(strong)
         node.replace_with(p)
 
-    # --- galleries and images ----------------------------------------------------------
     for node in soup.select("div.image-gallery-embed"):
         gallery = data_attrs(node).get("gallery") or {}
         holder = soup.new_tag("div")
@@ -456,7 +450,7 @@ def normalise(soup: BeautifulSoup, ctx: Ctx, state: PostState, polls: dict[int, 
         original = image_key(a.get("src") or src)
         img.replace_with(_local_image(soup, original, a.get("alt") or img.get("alt") or "", a.get("title") or "", ctx, state))
 
-    # --- code blocks: flatten nested <code> so fences come out clean ---------------------
+    # Flatten nested <code> inside <pre> so Markdown fences render cleanly.
     for pre in soup.find_all("pre"):
         text = pre.get_text()
         pre.clear()
@@ -467,7 +461,6 @@ def normalise(soup: BeautifulSoup, ctx: Ctx, state: PostState, polls: dict[int, 
     for span in soup.find_all("span"):
         span.unwrap()
 
-    # --- links -----------------------------------------------------------------------
     for anchor in soup.find_all("a"):
         href = anchor.get("href")
         if not href or href.strip().lower() in ("true", "false", "null", "undefined"):
@@ -502,7 +495,6 @@ def _media_block(soup: BeautifulSoup, upload_id: str | None, kind: str, duration
     return p
 
 
-# --------------------------------------------------------------------------- documents
 def render_comment_tree(comments: list[dict]) -> str:
     def one(c: dict, depth: int) -> list[str]:
         prefix = "> " * depth
@@ -742,7 +734,6 @@ def render_about(ctx: Ctx) -> None:
     ctx.stats["pages_rendered"] += 1
 
 
-# --------------------------------------------------------------------------- indexes
 def _table_escape(text: str) -> str:
     return (text or "").replace("|", "\\|").replace("\n", " ").strip()
 
@@ -796,7 +787,6 @@ def write_indexes(ctx: Ctx) -> None:
     (ctx.layout.content / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-# --------------------------------------------------------------------------- driver
 def relocate_moved_posts(ctx: Ctx) -> int:
     """If a post changed section upstream, move its folder instead of leaving a stale copy."""
     moved = 0

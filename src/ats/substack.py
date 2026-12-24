@@ -100,7 +100,6 @@ class Substack:
         self.client = client
         self.base = base_url.rstrip("/")
 
-    # ---------------------------------------------------------------- identity
     def subscription(self) -> dict:
         """Entitlement check. Returns only non-identifying fields."""
         resp = self.client.get(f"{self.base}/api/v1/subscription")
@@ -114,7 +113,6 @@ class Substack:
             "status": data.get("status"),
         }
 
-    # ---------------------------------------------------------------- listing
     def iter_archive(self, sort: str = "new") -> Iterator[dict]:
         cursor: str | None = None
         seen: set[int] = set()
@@ -146,7 +144,6 @@ class Substack:
         data = self.sitemap()
         return data["post_slugs"], data["other_paths"]
 
-    # ---------------------------------------------------------------- one post
     def post(self, slug: str) -> dict:
         return self.client.get_json(f"{self.base}/api/v1/posts/{quote(slug, safe='')}")
 
@@ -170,7 +167,6 @@ class Substack:
         kind = "audio" if media_type == "audio" else "video"
         return f"{self.base}/api/v1/{kind}/upload/{upload_id}/src"
 
-    # ---------------------------------------------------------------- site pages
     def page_preloads(self, path: str) -> dict:
         """The JSON blob Substack embeds in every server-rendered page."""
         resp = self.client.get(f"{self.base}{path}", headers={"accept": "text/html"}).raise_for_status()

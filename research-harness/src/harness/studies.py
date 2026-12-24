@@ -78,8 +78,8 @@ Q2_LAYOUT = [[f"{fraction:.2f}/{room}" for room in STUCK_ROOMS] for fraction in 
 Q2_BASELINE = "0.20/fixed_$400"
 
 FEES = (1.00, 1.50, 2.00, 2.90, 3.30)
-LADDER, VORB_P90 = (0, 1, 2, 3, 4, 6, 8, 10, 12), 26  # ticks per side; 26 is R173's 90th percentile of VORB entry slip
-PAUSE, STOP = 10, 15  # R173: average ticks per round trip above which to pause new evaluations, and to stop
+LADDER, VORB_P90 = (0, 1, 2, 3, 4, 6, 8, 10, 12), 26  # ticks per side; 26 is the 90th-percentile VORB entry slip
+PAUSE, STOP = 10, 15  # average ticks per round trip above which to pause new evaluations, and to stop
 STOP_REASON, TARGET, TIMED_REASON = 1, 2, 3  # fleet_sim exit reasons: stop, limit target, timed/FPX exit
 FRICTION_VERSION = 2
 
@@ -131,8 +131,6 @@ SCENARIOS = {  # stats.STRESSES each apply alone; 2.00 and archive measured worl
     "measured_6": MEASURED_6,
 }
 
-
-# ---- Inputs ----
 
 class EraInputs(NamedTuple):
     """One bar series, ready to simulate."""
@@ -228,8 +226,6 @@ def chronological_years(sessions):
     return sessions[np.arange(len(sessions) - HORIZON + 1)[:, None] + np.arange(HORIZON)]
 
 
-# ---- Pre-registered arms ----
-
 def fleet_policy(reserves=RESERVES["fixed_2000"], min_request=500.0, **changes):
     """The production v9 payout rule ($2,000 reserve, $500 minimum request) on PLAN's primary setup."""
     return FleetPolicy(reserves_5=np.array(reserves), min_request=min_request, opening_wallet=OPENING_WALLET, **changes)
@@ -258,8 +254,6 @@ def q3_rungs():
 def staff(policy, fleet, friction):
     return policy._replace(**FLEETS[fleet], real_rt_fee=friction.fee)
 
-
-# ---- Trial ledger ----
 
 def design(B):
     """What must match before a saved study or a registered trial is taken up again."""
@@ -308,8 +302,6 @@ def _setup(policy, **world):
     return {"policy": {name: value for name, value in policy._asdict().items() if name not in varies},
             "fleets": FLEETS, **world}
 
-
-# ---- Simulation and tests ----
 
 def run_fleet(years, tables, policy):
     """One arm on (B, K, 252) sessions: its cash by replicate and year, and its single-year outcomes."""
@@ -396,8 +388,6 @@ def _coverage(inputs):
             for series, market in inputs.items()}
 
 
-# ---- Q1 and Q2 ----
-
 def run_policy_study(study, policies, baseline, layout, inputs, ledger, git_sha):
     """Every arm in every world, a verdict for each, and the lead arm of each fleet.
 
@@ -464,10 +454,8 @@ def decompose_v9(inputs):
     return _plain(rows)
 
 
-# ---- Q3 and Gate D ----
-
 def round_trip_ticks(market, friction, paths, sessions):
-    """Average adverse ticks per round trip, R173's unit. Matches _execution's exact per-leg entry, timed, and stop slippage."""
+    """Average adverse ticks per round trip. Matches _execution's exact per-leg entry, timed, and stop slippage."""
     trades = one_micro_trades(market.E, paths)
     trades = trades[np.isin(market.E[trades, 0], sessions)]
     sleeve = market.E[trades, 2].astype(np.int64)
@@ -488,7 +476,7 @@ def first_below(ticks, values, level):
 
 
 def operating_thresholds(ladder):
-    """Round-trip ticks at which cash halves and runs out, and the fleet at R173's pause and stop markers."""
+    """Round-trip ticks at which cash halves and runs out, and the fleet at the pause and stop markers."""
     ticks, cash = [row["round_trip_ticks"] for row in ladder], [row["mean"] for row in ladder]
     return {"half_cash_ticks": first_below(ticks, cash, cash[0] / 2), "breakeven_ticks": first_below(ticks, cash, 0.0),
             "ladder_end_ticks": ticks[-1],
@@ -549,14 +537,14 @@ def first_rung(ticks, include_vorb_p90=False):
 
 
 def zone(ticks):
-    """R173's rule for an average round trip."""
+    """Operating zone (run, pause, stop) for an average round-trip tick cost."""
     if math.isnan(ticks):
         return "unmeasured"
     return "stop" if ticks > STOP else "pause" if ticks > PAUSE else "run"
 
 
 def place_on_ladder(bands):
-    """Observed L1 impact in the units of track 2 and of R173's markers.
+    """Observed L1 impact in the units of track 2 and of the pause/stop markers.
 
     Quantiles do not add up across legs, so each leg's go to a per-side rung on their own. Means do, so entry plus
     scheduled exit gives the round trip. Orders L1 cannot cover are counted, never priced.
@@ -577,7 +565,7 @@ def place_on_ladder(bands):
 
 
 def _vorb_bracket_pnl_by_date():
-    """1-minute bar VORB bracket P&L in ticks on nt_backadj for the SPD-011 adverse-selection check."""
+    """1-minute bar VORB bracket P&L in ticks on nt_backadj for the passive-limit adverse-selection check."""
     grid = load_nt_backadj("research")
     A = compute_yardstick(grid)
     eo, E = build_events(grid, include_s6=False, suppress_shortened_vb2=True)
@@ -591,7 +579,7 @@ def _vorb_bracket_pnl_by_date():
 
 def run_gate_d(windows=tbbo.WINDOWS, boundaries=tbbo.BOUNDARIES, bbo_1s=tbbo.BBO_1S,
                bracket_pnl_ticks_by_date=None):
-    """Latency bands (ts_event & ts_recv), feed delay quantiles, pinned SPD fixtures, and live-fill gate."""
+    """Latency bands (ts_event & ts_recv), feed delay quantiles, pinned TBBO fixtures, and live-fill gate."""
     win_df = pq.read_table(windows).to_pandas()
     tape = tbbo.Tape(win_df)
     signals = pq.read_table(boundaries).to_pandas()
@@ -614,8 +602,6 @@ def run_gate_d(windows=tbbo.WINDOWS, boundaries=tbbo.BOUNDARIES, bbo_1s=tbbo.BBO
         "bands_ts_recv": bands_recv.to_dict("records"),
     })
 
-
-# ---- Checkpoints ----
 
 def _plain(value):
     """A JSON-ready copy: numpy becomes Python, keys become text and a missing number becomes null."""
@@ -644,8 +630,6 @@ def checkpoint(out, B, run):
     write_json(out, result)
     return result
 
-
-# ---- Decision report ----
 
 def _era(era):
     return era.removeprefix("era_").replace("_", "-")
@@ -1030,8 +1014,6 @@ def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None):
     (out or reports / OUTPUTS["report"]).write_text(text)
     return text
 
-
-# ---- Command line ----
 
 def code_version():
     """HEAD, marked when src/, configs/, or pack strategy code differ from it (ignoring runtime ledger/reports outputs)."""

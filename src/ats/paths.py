@@ -27,7 +27,6 @@ def find_root(start: Path | None = None) -> Path:
 class Layout:
     root: Path
 
-    # --- human-readable archive ---
     @property
     def content(self) -> Path:
         return self.root / "content"
@@ -44,7 +43,6 @@ class Layout:
     def forwardtest(self) -> Path:
         return self.root / "forwardtest"
 
-    # --- machine data ---
     @property
     def data(self) -> Path:
         return self.root / "data"
@@ -85,7 +83,6 @@ class Layout:
     def large_media(self) -> Path:
         return self.root / "large-media"
 
-    # --- retrieval index ---
     @property
     def rag_index(self) -> Path:
         return self.root / "rag" / "index"

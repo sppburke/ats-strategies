@@ -423,9 +423,8 @@ class FundedPolicyHookTests(unittest.TestCase):
     def test_default_identity_and_validation(self):
         data = market(200., -60., 90.)
         seq = np.array([0, 2, 1, 2, 0, 1, 0, 0, 2, 0] * 10, dtype=np.int64)
-        # Exact 23-column outputs independently captured on pre-change origin/main (72a31d8),
-        # exercising eval passes, canary unlock, 5-slot stagger, all 5 payouts, Law #3 pauses,
-        # P5 sibling closures, tax escrow, and VPS fees.
+        # Pinned 23-column reference outputs exercising eval passes, canary unlock, 5-slot stagger,
+        # all 5 payouts, Law #3 pauses, P5 sibling closures, tax escrow, and VPS fees.
         pre_change_raw_72a31d8 = (
             3278.7690000000002, 5859.0, 0.0, 156.1, 200.0, 2224.131, 5278.769, 1793.9,
             0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 5.0, 0.0, 0.0, 0.0, 0.0, 0.0, 63.0,
@@ -554,7 +553,7 @@ class FundedPolicyHookTests(unittest.TestCase):
         self.assertAlmostEqual(r_after_p1.retained_account_equity, 3784.0 + 399.0)
 
     def test_risk_scaling_preserves_room_retirement_and_parallel_identity(self):
-        # Stop = 50 pts ($100 risk/micro); at initial room = $2,000, f_risk1=0.075 -> 1 micro, f_risk1=0.15 -> 2 micros.
+        # Stop = 50 pts ($100 risk/micro); at initial room = $2,000, f_risk1=0.075 -> 1 micro, f_risk1=0.15 -> 3 micros.
         b = Bars(2, 200.)
         b.signal(0, 944, 2, 1, 200, 1200)
         b.bar(0, 945, high=10100.)
@@ -573,13 +572,13 @@ class FundedPolicyHookTests(unittest.TestCase):
         self.assertAlmostEqual(r_hi.retained_account_equity, 597.0)
 
         # Post-lock (floor >= $100) uses f_risk2 independently of paid count.
-        # Day 0 earns +$2,500 on 1 micro (room becomes $4,500, floor locked at $100, paid=0).
+        # Day 0 earns +$2,500 on 1 micro (floor locks at $100, room = $2,400, paid=0).
         P_lock = P.copy()
-        P_lock[0, 2] = 1250.5  # 1 micro -> +$2,500 confirmed (room = 2500 - 100 = 2400 -> wait: floor=100, room=2400)
+        P_lock[0, 2] = 1250.5  # 1 micro -> +$2,500 confirmed (floor=$100, room=$2,400)
         P_lock[1, 2] = 50.5    # +$100 confirmed per micro
         data_lock = (*args[5:8], P_lock, None)
-        # Entering day 1: cash=2500, floor=100, room=2400. Stop=$100/micro + $2 cost = $102/micro.
-        # f_risk2=0.05 -> floor(120/102)=1 micro (+$100); f_risk2=0.10 -> floor(240/102)=2 micros (+$200).
+        # Entering day 1: cash=2500, floor=100, room=2400. Stop=$100/micro;
+        # f_risk2=0.05 -> floor(120/100)=1 micro (+$100); f_risk2=0.10 -> floor(240/100)=2 micros (+$200).
         r_r2_lo = run(data_lock, [0, 1], policy(start_funded=True, reserves_5=np.full(5, 2000.), f_risk1=0.075, f_risk2=0.05))
         r_r2_hi = run(data_lock, [0, 1], policy(start_funded=True, reserves_5=np.full(5, 2000.), f_risk1=0.075, f_risk2=0.10))
         self.assertAlmostEqual(r_r2_lo.retained_account_equity, 2600.0)

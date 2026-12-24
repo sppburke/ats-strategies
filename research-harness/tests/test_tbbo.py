@@ -406,7 +406,7 @@ class LiveCalibrationTests(unittest.TestCase):
             self.assertEqual(set(repaired["leg_slippage_ticks"].keys()), {"entry", "exit"})
             _validate_execution_physics(read_execution_physics(legacy_out))
 
-            # 6. B6/B7/B8/B9: reader rejects diagnostic min_slot=1 file, sparse pooled exit suppressed,
+            # 6. Reader rejects diagnostic min_slot=1 file, sparse pooled exit suppressed,
             #    inconsistent empty/non-empty metadata rejected, missing barCloseToFillMs drops BOTH fill latencies!
             diag_29_1 = build_execution_physics(d_29_1, min_required=30, min_slot_required=1, min_bucket_required=1, batch_size=1)
             diag_path = tdp / "diag_min1.json"

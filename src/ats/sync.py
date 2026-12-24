@@ -93,7 +93,6 @@ _IMAGE_MAGIC = (
 )
 
 
-# --------------------------------------------------------------------------- small utilities
 def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -306,7 +305,6 @@ def post_changed(stored: dict | None, brief: dict | None, lastmod: str | None) -
     return False
 
 
-# --------------------------------------------------------------------------- post-processing of downloads
 def extract_text_sources(zip_path: Path, out_dir: Path, skipped: list[str] | None = None) -> list[str]:
     """Extract only text-like members, defensively (no absolute paths, no traversal, size caps).
 
@@ -444,7 +442,6 @@ def rescrub_raw(layout: Layout) -> int:
     return changed
 
 
-# --------------------------------------------------------------------------- the syncer
 class Syncer:
     def __init__(
         self,
@@ -481,7 +478,6 @@ class Syncer:
         self.report: dict = {"started_at": now_iso(), "steps": {}, "errors": []}
         self._lock = threading.Lock()
 
-    # ----------------------------------------------------------------- helpers
     def _error(self, step: str, what: str, reason: str) -> None:
         what, reason = strip_url_queries(str(what)), strip_url_queries(str(reason))
         with self._lock:
@@ -501,7 +497,6 @@ class Syncer:
         sections = self._sections_by_id() if sections is None else sections
         return self.layout.content / section_dirname(post, sections) / post_dirname(post)
 
-    # ----------------------------------------------------------------- driver
     def run(self, steps: Iterable[str] = ALL_STEPS) -> dict:
         steps = [s for s in ALL_STEPS if s in set(steps)]
         started: list[str] = []
@@ -544,7 +539,6 @@ class Syncer:
         merged["errors"] = [e for e in previous.get("errors") or [] if e.get("step") not in ran] + self.report["errors"]
         return merged
 
-    # ----------------------------------------------------------------- site
     def sync_site(self) -> None:
         home = self.api.page_preloads("/")
         about = self.api.page_preloads("/about")
@@ -579,7 +573,6 @@ class Syncer:
                                         "sitemap_other_paths": others}
         self.log(f"  sections={len(publication['sections'])} sitemap_posts={len(slugs)} other_paths={others}")
 
-    # ----------------------------------------------------------------- posts
     def sync_posts(self) -> None:
         listing = list(self.api.iter_archive("new"))
         listed = {p["slug"]: p for p in listing}
@@ -659,7 +652,6 @@ class Syncer:
         self._error("posts", stored.get("slug") or path.stem,
                     "the site returned only a preview of a post held in full; kept the stored copy")
 
-    # ----------------------------------------------------------------- unlisted posts
     def _referenced_slugs(self) -> dict[str, set[str]]:
         """Every /p/<slug> of this publication mentioned anywhere in the stored payloads."""
         refs: dict[str, set[str]] = {}
@@ -856,7 +848,6 @@ class Syncer:
                 "no_longer_listed": absent, "listing_trusted": len(absent) <= MAX_DELISTED_AT_ONCE,
                 "linked_but_missing": len(missing), "patterns_probed": probed}
 
-    # ----------------------------------------------------------------- Internet Archive
     def _wayback_captures(self) -> dict[str, list[str]]:
         """slug -> timestamps of the saved copies (HTTP 200) of that post page, oldest first."""
         query = urlencode([("url", f"{PUBLICATION_HOST}/p/"), ("matchType", "prefix"), ("output", "json"),
@@ -1020,7 +1011,6 @@ class Syncer:
         write_json(manifest_path, rows)
         return rows
 
-    # ----------------------------------------------------------------- comments
     def sync_comments(self) -> None:
         pub = read_json(self.layout.raw_site / "publication.json", {}) or {}
         author_id = pub.get("author_id")
@@ -1070,7 +1060,6 @@ class Syncer:
                                             "comments_total": total}
         self.log(f"  threads_fetched={fetched} unchanged={skipped} comments_total={total}")
 
-    # ----------------------------------------------------------------- embeds discovery
     def collect_embeds(self) -> tuple[dict[int, list[str]], dict[str, dict]]:
         polls: dict[int, list[str]] = {}
         media: dict[str, dict] = {}
@@ -1100,7 +1089,6 @@ class Syncer:
                             entry["slugs"].append(slug)
         return polls, media
 
-    # ----------------------------------------------------------------- extras
     def sync_extras(self) -> None:
         polls, media = self.collect_embeds()
         got_polls = got_meta = got_transcripts = 0
@@ -1189,7 +1177,6 @@ class Syncer:
                 return (upload.get("transcription") or {}).get("cdn_url")
         return None
 
-    # ----------------------------------------------------------------- images
     def sync_images(self) -> None:
         manifest_path = self.layout.manifests / "images.json"
         manifest = read_json(manifest_path, {"images": {}}) or {"images": {}}
@@ -1372,7 +1359,6 @@ class Syncer:
         out["_fresh"] = fresh
         return out
 
-    # ----------------------------------------------------------------- media
     def sync_media(self) -> None:
         manifest_path = self.layout.manifests / "media.json"
         manifest = read_json(manifest_path, {"media": {}}) or {"media": {}}
@@ -1442,7 +1428,6 @@ class Syncer:
         self.report["steps"]["media"] = {"found": len(media), "downloaded": downloaded, "reused": reused, "failed": failed}
         self.log(f"  found={len(media)} downloaded={downloaded} reused={reused} failed={failed}")
 
-    # ----------------------------------------------------------------- downloads (Google)
     def collect_google_refs(self) -> dict[str, dict]:
         found: dict[str, dict] = {}
 

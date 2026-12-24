@@ -130,7 +130,6 @@ def image_basename(src: str, content_type: str | None = None, unique: bool = Fal
     return not_a_device_name(stem + ext)
 
 
-# ----------------------------------------------------------------------------- links
 @dataclass(frozen=True)
 class GoogleRef:
     kind: str   # gdrive | gsheet | gslides | gdoc | gfolder

@@ -1,4 +1,4 @@
-"""Search, the answer prompt and the MCP read tool: regressions from the retrieval review."""
+"""Search ranking, answer prompt formatting, and MCP read-tool bounds."""
 
 from __future__ import annotations
 

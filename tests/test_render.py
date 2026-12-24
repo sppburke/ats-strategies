@@ -1,4 +1,4 @@
-"""The renderer on small pieces of post HTML: cases that once came out wrong."""
+"""Renderer edge cases for inline whitespace, embeds, links, and post notices."""
 
 from __future__ import annotations
 
@@ -62,7 +62,6 @@ def test_a_chat_embed_becomes_a_link_card(tmp_path):
                     tmp_path) == "Before\n\nAfter\n"
 
 
-# --------------------------------------------------------------------------- notices on a post page
 def _rendered(layout, slug: str, name: str = "index.md") -> str:
     rows = json.loads((layout.manifests / "posts.json").read_text())
     return (layout.root / next(r["dir"] for r in rows if r["slug"] == slug) / name).read_text()

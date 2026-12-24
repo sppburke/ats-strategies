@@ -255,7 +255,6 @@ def verify(layout: Layout, har: Path | list[Path] | None = None, deep: bool = Tr
     problems: list[str] = []
     report: dict = {}
 
-    # ---- posts
     rows = read_json(layout.manifests / "posts.json", []) or []
     sitemap = read_json(layout.raw_site / "sitemap.json", {}) or {}
     slugs = {r["slug"] for r in rows}
@@ -281,7 +280,6 @@ def verify(layout: Layout, har: Path | list[Path] | None = None, deep: bool = Tr
     missing_posts = read_json(layout.manifests / "missing-posts.json", {}) or {}
     report["linked_posts_gone_upstream"] = sorted((missing_posts.get("missing") or {}).keys())
 
-    # ---- comments
     short: list[dict] = []
     lost: list[dict] = []
     total_comments = threads = 0
@@ -300,7 +298,7 @@ def verify(layout: Layout, har: Path | list[Path] | None = None, deep: bool = Tr
     if short:
         problems.append("comments: some threads hold fewer comments than the post reports")
 
-    # ---- images: every image every post shows must be on disk next to that post, intact
+    # Every image referenced by a post must exist on disk next to that post, intact.
     images = (read_json(layout.manifests / "images.json", {}) or {}).get("images", {})
     image_errors = {k: v for k, v in images.items() if "error" in v}
     bad_images: list[str] = []
@@ -336,7 +334,6 @@ def verify(layout: Layout, har: Path | list[Path] | None = None, deep: bool = Tr
     if image_errors or bad_images or unreferenced:
         problems.append("images: download errors, damaged files, or references missing from the manifest")
 
-    # ---- media
     media = (read_json(layout.manifests / "media.json", {}) or {}).get("media", {})
     bad_media: list[str] = []
     for uid, e in media.items():
@@ -354,7 +351,6 @@ def verify(layout: Layout, har: Path | list[Path] | None = None, deep: bool = Tr
     if bad_media:
         problems.append("media: files missing, of the wrong size, or changed")
 
-    # ---- downloads
     downloads = (read_json(layout.manifests / "downloads.json", {}) or {}).get("downloads", {})
     bad_downloads: list[str] = []
     for key, entry in downloads.items():
@@ -375,7 +371,6 @@ def verify(layout: Layout, har: Path | list[Path] | None = None, deep: bool = Tr
     if bad_downloads:
         problems.append("downloads: files missing or damaged")
 
-    # ---- atsforwardtest.com pages
     from .forwardtest import local_name
 
     forward = (read_json(layout.manifests / "forwardtest.json", {}) or {}).get("pages", {})
@@ -395,13 +390,11 @@ def verify(layout: Layout, har: Path | list[Path] | None = None, deep: bool = Tr
     if bad_pages:
         problems.append("forwardtest: stored pages missing or damaged")
 
-    # ---- retrieval index: does it describe the files as they are now?
     from .rag.check import check_index
 
     report["index"] = check_index(layout)
     problems.extend(f"index: {problem}" for problem in report["index"]["problems"])
 
-    # ---- links, sizes, secrets
     report["links"] = check_links(layout)
     if report["links"]["broken"]:
         problems.append("links: relative links in generated Markdown point at missing files")

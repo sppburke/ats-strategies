@@ -1,4 +1,4 @@
-"""Phase-1 Generic/Composite Strategy -> 5-Slot LucidPro $50K Lifecycle Bridge (R5-R8).
+"""Phase-1 Generic/Composite Strategy -> 5-Slot LucidPro $50K Lifecycle Bridge.
 
 Adapts any causal generic MNQ strategy (standalone or combined additively with the
 FastEval50K v48 + FastFunded50K v9 incumbent) directly into the single existing
@@ -37,8 +37,8 @@ from .studies import MEASURED_1, _leg_slip_arrays
 
 LUCID = load_firm_spec("lucidpro_50k_dll_off.json")
 MAX_EXIT_M = 1365  # 15:45 CT flat on a 1380-minute CME session starting at 17:00 CT
-LUCID_STANDARD_FEE = float(LUCID.eval.fee_usd)          # $156.10
-LUCID_PROMO_FEE = float(LUCID.eval.fee_promo_sensitivity_usd)  # $127.00
+LUCID_STANDARD_FEE = float(LUCID.eval.fee_usd)
+LUCID_PROMO_FEE = float(LUCID.eval.fee_promo_sensitivity_usd)
 LUCID_LIST_STRESS_FEE = 223.00
 
 UNMODIFIED_V9_RESERVES = np.array([2000.0, 2000.0, 2000.0, 2000.0, 2000.0])
@@ -693,7 +693,7 @@ def run_phase1_lucid_study(
     allow_non_decision_unknown: bool = False,
     report_out: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Execute a Phase-1 5-slot LucidPro $50K study with complete R5-R8 decision gates."""
+    """Execute a Phase-1 5-slot LucidPro $50K study with full statistical, stress, and risk decision gates."""
     if mode not in ("standalone", "composite"):
         raise ValueError("mode must be 'standalone' or 'composite'")
     if eval_mode not in VALID_EVAL_MODES:
@@ -834,7 +834,6 @@ def run_phase1_lucid_study(
     mnq = load_instrument("MNQ")
     physics = tbbo.read_execution_physics(physics_path)
 
-    # Causality suite across every candidate arm before any real-bar scoring.
     causality_receipts = {
         arm: verify_causality_suite(primary_grid, mnq, strategy_fn, params)
         for arm, params in param_grid.items()
@@ -867,7 +866,6 @@ def run_phase1_lucid_study(
                 dataset_id, git_sha=resolved_sha,
             )
 
-        # Prepare tapes & resampled paths per series.
         cells: dict[tuple[str, str, str, int], dict[str, dict[str, Any]]] = {}
         yearly_diag: dict[str, dict[str, Any]] = {}
         overlap_diag: dict[str, dict[str, Any]] = {}
@@ -878,7 +876,6 @@ def run_phase1_lucid_study(
             dates = np.asarray(grid.dates)
             era_sessions = era_sessions_by_series[series]
 
-            # Build incumbent tape and each candidate arm tape.
             tapes: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, dict[int, str]]] = {
                 incumbent_label: build_phase1_tape(grid, A, None, mode="incumbent")
             }
@@ -987,7 +984,6 @@ def run_phase1_lucid_study(
                         cells[(series, sc_name, era, L)] = cell
                     del years
 
-        # Complete R7 decision predicate for each arm.
         era_names = tuple(eras.keys())
 
         def _get(arm_k: str, era: str, L: int = main_block, world: str = "base", series: str = "primary") -> dict[str, Any]:

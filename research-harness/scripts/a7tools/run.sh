@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run a local PowerShell script on a7-max as codexops: a7/run.sh <script.ps1>  (sent base64-encoded, UTF-16LE)
-# When the time is up, the PowerShell process on a7-max is ended too (2026-11-30: three of mine had stayed there and slowed the bar loads).
+# When the time is up, the PowerShell process on a7-max is ended too so stray processes do not slow bar loads.
 set -uo pipefail
 b64=$(iconv -f UTF-8 -t UTF-16LE "$1" | base64 -w0) || exit 1
 [ -n "$b64" ] || exit 1

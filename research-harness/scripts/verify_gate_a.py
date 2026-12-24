@@ -102,7 +102,7 @@ def _assert_pass(label: str, res: dict) -> dict:
 
 
 def _gate_c_cross_feed(grid_nt_res: BarGrid, grid_unadj: BarGrid) -> dict:
-    """Compare signals and 2026 Jan-May SPD-031 open-gap behavior across nt_backadj vs unadj_dev."""
+    """Compare signals and 2026 Jan-May open-gap behavior across nt_backadj vs unadj_dev."""
     eo_nt, e_nt = build_events(grid_nt_res, include_s6=False, suppress_shortened_vb2=True)
     eo_un, e_un = build_events(grid_unadj, include_s6=False, suppress_shortened_vb2=True)
 
@@ -133,7 +133,7 @@ def _gate_c_cross_feed(grid_nt_res: BarGrid, grid_unadj: BarGrid) -> dict:
     vb2_both = sum(1 for d in common_dates if d in vb2_nt and d in vb2_un)
     vb2_exact = sum(1 for d in common_dates if d in vb2_nt and vb2_nt[d] == vb2_un.get(d))
 
-    # Jan-May 2026 SPD-031 diagnostic (per-contract median-aligned open-gap & Feb 2 shift check)
+    # Jan-May 2026 open-gap & Feb 2 shift diagnostic (per-contract median-aligned)
     jm_dates = [d for d in common_dates if "2026-01-01" <= d <= "2026-05-31"]
     h6_diffs, m6_diffs, vorb_jm_diffs = [], [], []
     for d in jm_dates:
@@ -194,7 +194,7 @@ def main() -> int:
     BUILD.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
 
-    # 1. Compile all 4 C# drivers only if missing or stale (still verifies vendor/ MANIFEST every run)
+    # Compile all 4 C# drivers only if missing or stale (still verifies vendor/ MANIFEST every run)
     if subprocess.run(["sha256sum", "-c", "--quiet", "MANIFEST.sha256"], cwd=VENDOR).returncode != 0:
         raise RuntimeError("vendor/ MANIFEST.sha256 check failed")
     driver_src_mtime = max(
@@ -211,7 +211,6 @@ def main() -> int:
         if rc != 0:
             raise RuntimeError("C# compile-only failed")
 
-    # 2. Load datasets and build bars.bin
     grid_nt = load_nt_backadj("parity")
     grid_un = load_unadj_dev(drop_anomalies=True)
     bars_nt = BUILD / "bars_nt_backadj.bin"
@@ -220,7 +219,7 @@ def main() -> int:
     n_un = write_bars_bin(grid_un, bars_un, max_date="2026-07-31")
     print(f"bars.bin built: nt_backadj={n_nt:,} bars ({len(grid_nt.dates)} days), unadj_dev={n_un:,} bars ({len(grid_un.dates)} days)", flush=True)
 
-    # 3. Launch all 7 C# Driver replays concurrently (bounded to 3 workers inside CPUQuota=400%)
+    # Launch all 7 C# Driver replays concurrently (bounded to 3 workers inside CPUQuota=400%)
     cs_v3 = BUILD / "cs_v3_nt.csv"
     cs_v5 = BUILD / "cs_v5_nt.csv"
     cs_v5_neg = BUILD / "cs_v5_neg.csv"
@@ -260,7 +259,6 @@ def main() -> int:
 
     receipt: dict = {"gate_a": {}, "gate_c": {}}
 
-    # --- CHECK 1: V3 (legacy eval) C# == nt_chain_2.csv == Python ---
     receipt["gate_a"]["v3_cs_vs_ref"] = _assert_pass(
         "V3 C# vs vendor/refs/nt_chain_2.csv",
         compare_trade_csvs(REFS / "nt_chain_2.csv", cs_v3, is_funded=False),
@@ -281,7 +279,6 @@ def main() -> int:
     )
     receipt["gate_a"]["v3_summary"] = {"trades": int(len(tr_v3)), "passes": int(pass_v3), "accounts": int(acc_v3)}
 
-    # --- CHECK 2: V5 (legacy funded) C# == funded_chain_v11.csv + funded_payouts_v11.csv == Python ---
     receipt["gate_a"]["v5_cs_trades_vs_ref"] = _assert_pass(
         "V5 C# trades vs vendor/refs/funded_chain_v11.csv",
         compare_trade_csvs(REFS / "funded_chain_v11.csv", cs_v5, is_funded=True),
@@ -320,7 +317,6 @@ def main() -> int:
         "accounts": int(acc_v5),
     }
 
-    # --- CHECK 3: Negative settlement failure test (C# and Python) ---
     py_neg_ok = False
     try:
         run_funded_chain(
@@ -341,7 +337,6 @@ def main() -> int:
         "python_raised_incomplete": True,
     }
 
-    # --- CHECK 4 & 5: Production V48 & V9 on BOTH nt_backadj AND unadj_dev ---
     datasets = [
         ("nt_backadj", grid_nt, A_nt, d0_nt, d1_nt, exc_nt, cs_v48_nt, cs_v9_nt),
         ("unadj_dev", grid_un, A_un, d0_un, d1_un, exc_none_un, cs_v48_un, cs_v9_un),
@@ -349,7 +344,6 @@ def main() -> int:
     for name, grid, A, d0, d1, emask, cs_v48, cs_v9 in datasets:
         eo_p, e_p = build_events(grid, include_s6=False, suppress_shortened_vb2=True)
 
-        # V48
         tr_48, pass_48, acc_48 = run_eval_chain(
             grid.O, grid.H, grid.L, grid.C, grid.session_end, A,
             eo_p, e_p, d0, d1,
@@ -366,7 +360,6 @@ def main() -> int:
             "trades": int(len(tr_48)), "passes": int(pass_48), "accounts": int(acc_48),
         }
 
-        # V9
         tr_9, pay_9, acc_9 = run_funded_chain(
             grid.O, grid.H, grid.L, grid.C, grid.session_end, A,
             eo_p, e_p, d0, d1,
@@ -396,7 +389,6 @@ def main() -> int:
             "accounts": int(acc_9),
         }
 
-    # --- CHECK 6: Gate C Cross-Feed Signal Divergence ---
     grid_nt_res = load_nt_backadj("research")
     receipt["gate_c"] = _gate_c_cross_feed(grid_nt_res, grid_un)
     receipt["status"] = "PASS"

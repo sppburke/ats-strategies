@@ -58,7 +58,6 @@ class SessionExpired(SessionError):
     """The members' area answered with its sign-in page: the HAR's session no longer works."""
 
 
-# --------------------------------------------------------------------------- session and addresses
 def session_from_har(har_path: str | Path) -> Session:
     """The atsforwardtest.com session recorded in a HAR export (cookies and browser headers)."""
     path = Path(har_path).expanduser()
@@ -181,7 +180,6 @@ def keeps_more(stored: bytes, new: bytes) -> bool:
     return had and not has and len(new) * 10 < len(stored)
 
 
-# --------------------------------------------------------------------------- download
 class ForwardTestSync:
     def __init__(self, layout: Layout, session: Session | None, *, log=print, interval: float = REQUEST_INTERVAL,
                  max_pages: int = MAX_PAGES) -> None:
@@ -316,7 +314,6 @@ class ForwardTestSync:
         return self.report
 
 
-# --------------------------------------------------------------------------- reading the pages
 def _number(text: str | None) -> float | None:
     """'$26,240' -> 26240, '−$2,420' -> -2420, '85%' -> 85, '10.17' -> 10.17, '1 trade' -> 1."""
     if not text:
@@ -552,7 +549,6 @@ def load_forwardtest(layout: Layout) -> dict:
     return data
 
 
-# --------------------------------------------------------------------------- Markdown
 def _cells_to_tables(soup: BeautifulSoup) -> None:
     for grid in soup.select("div.grid"):
         pairs = cells(grid)

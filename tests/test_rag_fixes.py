@@ -1,4 +1,4 @@
-"""Retrieval: regressions from the second review, and the model cache / embedding reuse."""
+"""Retrieval decoding, chunk limits, search, index checks, and model cache / embedding reuse."""
 
 from __future__ import annotations
 
@@ -49,7 +49,6 @@ class FakeEmbedder:
             yield np.random.default_rng(seed).standard_normal(16).astype(np.float32)
 
 
-# --------------------------------------------------------------------------- decoding
 def test_text_without_a_byte_order_mark_is_never_read_as_utf16():
     assert decode_text(b"caf\xe9") == "café"                       # cp1252, an even number of bytes
     assert decode_text("café\r\n".encode("utf-16")) == "café\r\n"  # UTF-16 announces itself
@@ -57,7 +56,6 @@ def test_text_without_a_byte_order_mark_is_never_read_as_utf16():
     assert decode_text(b"\x81ok") == "�ok"                     # a byte cp1252 leaves undefined
 
 
-# --------------------------------------------------------------------------- chunk limits
 def test_a_header_only_sheet_is_indexed_whole():
     header = "H" * 4996 + "TAIL"
     chunks, left = chunk_csv(header + "\n")
@@ -98,7 +96,6 @@ def test_impossible_window_sizes_are_refused():
         chunk_csv("a\nb", max_chunks=0)
 
 
-# --------------------------------------------------------------------------- search
 def test_a_limit_of_zero_returns_nothing(tmp_path):
     layout = _archive(tmp_path)
     build_index(layout, embed=False, log=lambda _m: None)
@@ -149,7 +146,6 @@ def test_a_rewrite_that_keeps_size_and_mtime_is_still_noticed(tmp_path):
         retriever.close()
 
 
-# --------------------------------------------------------------------------- the index check
 def test_changed_passages_are_noticed_when_the_count_stays_the_same(mini):
     from ats.render import render_all
 
@@ -179,7 +175,6 @@ def test_a_file_that_no_longer_yields_passages_is_not_called_gone(tmp_path, monk
     assert report["gone"] == [] and report["no_passages"] == ["content/newsletter/2022-02-02-turtle/index.md"]
 
 
-# --------------------------------------------------------------------------- evaluation
 def test_phrases_in_any_script_are_compared_and_empty_ones_refused(tmp_path):
     assert _norm("策略 Doré’s") == "策略 doré s" and _norm("!!!") == ""
     target = tmp_path / "content" / "a.md"
@@ -192,7 +187,6 @@ def test_phrases_in_any_script_are_compared_and_empty_ones_refused(tmp_path):
     assert any(p.startswith("q2: phrase has no letters or digits") for p in problems)
 
 
-# --------------------------------------------------------------------------- models and vectors
 def test_models_are_kept_in_the_repository_cache_unless_told_otherwise(tmp_path, monkeypatch):
     monkeypatch.delenv("FASTEMBED_CACHE_PATH", raising=False)
     assert model_cache_dir(Layout(tmp_path)) == tmp_path / ".cache" / "models"

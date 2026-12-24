@@ -14,7 +14,6 @@ ORIGIN = "https://substack-post-media.s3.amazonaws.com/public/images/aaaa_100x50
 WRAPPED = "https://substackcdn.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Faaaa_100x50.png"
 
 
-# --------------------------------------------------------------------------- privacy
 def test_reader_tokens_are_redacted_in_html_and_strings():
     html = f'<a href="https://x.substack.com/p/a?utm=1&amp;token={TOKEN}">share</a>'
     assert TOKEN not in redact_reader_tokens(html)
@@ -46,7 +45,6 @@ def test_comments_keep_text_but_not_account_ids():
     assert "user_id" not in json.dumps(out) and "email" not in json.dumps(out) and "photo_url" not in json.dumps(out)
 
 
-# --------------------------------------------------------------------------- URLs
 def test_cdn_wrappers_resolve_to_the_original_image():
     assert unwrap_cdn(WRAPPED) == ORIGIN
     assert image_key(WRAPPED) == ORIGIN == image_key(ORIGIN)
@@ -68,7 +66,6 @@ def test_google_links_are_recognised_by_kind_and_id():
     assert parse_google_ref("https://example.com/file/d/abc") is None
 
 
-# --------------------------------------------------------------------------- entitlement
 def test_entitlement_is_judged_from_the_words_that_came_back():
     body = "<p>" + " ".join(["word"] * 300) + "</p>"
     assert entitlement({"audience": "only_paid", "wordcount": 300, "body_html": body}) == "full"
@@ -78,7 +75,6 @@ def test_entitlement_is_judged_from_the_words_that_came_back():
     assert entitlement({"audience": "everyone", "wordcount": 0, "body_html": ""}) == "empty"
 
 
-# --------------------------------------------------------------------------- Internet Archive snapshots
 def _payload(**post) -> dict:
     return {"post": {"id": 31499918, "slug": "automated-trading-strategy-4", "title": "Automated Trading Strategy #4",
                      "body_html": "<p>The whole post.</p>", **post}, "user": None, "token": "x"}
@@ -113,7 +109,6 @@ def test_spread_keeps_both_ends():
     assert spread(["a", "b"], 6) == ["a", "b"]
 
 
-# --------------------------------------------------------------------------- chunking
 def test_front_matter_is_separated_and_line_numbers_survive():
     raw = "---\ntitle: Hello\ntags:\n- a\n---\n\n# Hello\n\nBody text.\n"
     meta, body, offset = split_front_matter(raw)

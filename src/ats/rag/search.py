@@ -124,7 +124,6 @@ class Retriever:
         self._query_vector: tuple[str, np.ndarray] | None = None
         self._changed: dict[str, tuple[tuple[int, ...], bool]] = {}
 
-    # ------------------------------------------------------------------ lazily loaded pieces
     @cached_property
     def _matrix(self) -> tuple[np.ndarray, np.ndarray]:
         rows = self.con.execute("SELECT chunk_id, vec FROM vectors ORDER BY chunk_id").fetchall()
@@ -188,7 +187,6 @@ class Retriever:
     def has_vectors(self) -> bool:
         return bool(self.meta.get("embedding_model")) and bool(self.meta.get("embedding_dim"))
 
-    # ------------------------------------------------------------------ filters
     def _allowed(self, section: str | None, kind: str | None, strategy: str | None) -> set[int] | None:
         if not (section or kind or strategy):
             return None
@@ -209,7 +207,6 @@ class Retriever:
             allowed.add(chunk_id)
         return allowed
 
-    # ------------------------------------------------------------------ retrievers
     def bm25(self, query: str, limit: int, allowed: set[int] | None = None) -> list[int]:
         expression = fts_query(query)
         if not expression or limit <= 0:
@@ -272,7 +269,6 @@ class Retriever:
             ids += [m.group(0).lower() for m in bare.finditer(query)]
         return sort_ids(ids)
 
-    # ------------------------------------------------------------------ search
     def search(self, query: str, *, k: int = 8, mode: str = "hybrid", section: str | None = None,
                kind: str | None = None, strategy: str | None = None, rerank: bool = False,
                max_per_doc: int = MAX_PER_DOC) -> list[Hit]:
@@ -352,7 +348,6 @@ class Retriever:
                             stale=self.file_changed(r["path"], r["sha256"])))
         return hits
 
-    # ------------------------------------------------------------------ is the index still true?
     def file_changed(self, path: str, sha256: str) -> bool:
         """True when the file on disk is not the one that was indexed (or is gone).
 
@@ -401,7 +396,6 @@ class Retriever:
             out.append(hit)
         return out
 
-    # ------------------------------------------------------------------ helpers for callers
     def neighbours(self, hit: Hit, before: int = 1, after: int = 1) -> str:
         """The hit's text together with the chunks around it in the same document."""
         row = self.con.execute("SELECT doc_id, ord FROM chunks WHERE id = ?", (hit.chunk_id,)).fetchone()

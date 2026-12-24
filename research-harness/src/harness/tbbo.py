@@ -387,7 +387,7 @@ def _touch_depth(tape, query_ts_ns, order_side):
 
 
 def run_spd032_fixture(windows_df, bbo1s_path, vorb_boundaries):
-    """SPD-032: a same-second BBO bucket sees the future, and displayed size may already be gone.
+    """A same-second BBO bucket sees the future, and displayed size may already be gone.
 
     The fixed-clock audit shorts at 10:01:00.671 CT and covers at 11:15:00.132 CT. The coverage audit counts
     VORB entries whose touch holds the whole order at 671 ms, at 529.5 ms, and at both (`k_paired`). Basis `raw`
@@ -432,7 +432,7 @@ def run_spd032_fixture(windows_df, bbo1s_path, vorb_boundaries):
 
 def run_spd011_fixture(windows_df, vorb_boundaries, arrival_ms=500, chase_sec=1,
                        bracket_pnl_ticks_by_date=None):
-    """SPD-011: a limit at the signal close fills on pullbacks and misses the breakouts that pay.
+    """A limit at the signal close fills on pullbacks and misses the breakouts that pay.
 
     Market P&L runs from the touch at arrival to the touch at the scheduled exit. When `bracket_pnl_ticks_by_date`
     is supplied (e.g. from 1-minute bar bracket walks), also computes the bracket-replayed missed/filled ratio.
