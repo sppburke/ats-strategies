@@ -216,7 +216,7 @@ def _vbreak2(O, H, L, C, V, muted):
     return out[:k]
 
 
-# ---- Strategy 6, legacy v3 only: PFE(6, 12) and DoubleStochastics(14) of it, DoubleStochastics(10) of price ----
+# Strategy 6 (legacy v3 only): PFE(6, 12), DoubleStochastics(14) of it, and DoubleStochastics(10) of price.
 
 @njit(cache=True)
 def _bars59(H, L, C, session_end):

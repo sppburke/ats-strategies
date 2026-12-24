@@ -125,7 +125,6 @@ def _entry(url: str, cookie: str | None) -> dict:
                         "headers": [{"name": "User-Agent", "value": "UA"}]}, "response": {"cookies": []}}
 
 
-# --------------------------------------------------------------------------- session and addresses
 def test_the_session_comes_only_from_the_sites_tls_requests(tmp_path):
     session = ft.session_from_har(_har(tmp_path, [_entry("http://atsforwardtest.com/members", "p" * 40),
                                                   _entry("https://atsforwardtest.com/members", "t" * 40),
@@ -150,7 +149,6 @@ def test_which_addresses_are_kept_and_where():
     assert found == {"/strategy/strategy-149", "/model/m-a1"}          # no sign-in, no CDN, no other site
 
 
-# --------------------------------------------------------------------------- the crawl
 def test_every_page_is_found_and_stored_once(tmp_path):
     sync = _sync(tmp_path, _pages())
     report = sync.run()
@@ -288,7 +286,6 @@ def test_metric_changes_and_failed_refreshes_do_not_create_book_history(tmp_path
     assert not (tmp_path / "data" / "raw" / "forwardtest" / "history").exists()
 
 
-# --------------------------------------------------------------------------- reading and rendering
 def test_a_strategy_page_is_read_into_numbers():
     row = ft.parse_strategy_page(strategy_html(149, "$26,240", "10.17", 13, 109), "strategy-149")
     assert (row["name"], row["instrument"], row["stage"], row["since"]) == ("Strategy 149", "NQ", "Incubator", "Jul 31, 2026")
@@ -386,7 +383,6 @@ def test_the_pages_become_markdown_with_an_overview(tmp_path):
     assert book_rows[1].startswith("Strategy 246 — BTC,246,BTC,ATS,BTC,Core,live,flat,Jul 29,120,300,55.5,1.9,90000")
 
 
-# --------------------------------------------------------------------------- what is never stored
 def test_a_redirect_or_a_non_page_answer_leaves_the_stored_page_alone(tmp_path):
     _sync(tmp_path, _pages()).run()
     raw = tmp_path / "data" / "raw" / "forwardtest" / "strategy"

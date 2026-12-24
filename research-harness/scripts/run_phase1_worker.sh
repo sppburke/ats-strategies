@@ -7,7 +7,7 @@
 #
 # Usage:
 #   scripts/run_phase1_worker.sh --slot <1..10> --pack <pack> [--prompt-file <path>] \
-#       [--study-script <pack_rel_script.py>] [--allow-high-load|--strict-load] [--dry-run]
+#       [--study-script <pack_rel_script.py> --mechanism <key>] [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
 
 WS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)

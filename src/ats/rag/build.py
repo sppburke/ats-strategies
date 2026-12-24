@@ -269,7 +269,6 @@ class Corpus:
             ids.update(m.group(0).lower() for m in self.bare.finditer(text))
         return sort_ids(ids)
 
-    # ------------------------------------------------------------------ markdown documents
     def _markdown(self, path: Path, kind: str) -> Doc | None:
         read = _read_text(path)
         if read is None:
@@ -297,7 +296,6 @@ class Corpus:
                    url=meta.get("url"), slug=slug, audience=meta.get("audience"),
                    entitlement=meta.get("entitlement"), strategies=strategies, sha256=sha, context=context)
 
-    # ------------------------------------------------------------------ downloaded files
     def _download_context(self, path: Path) -> tuple[str, list[str], str | None, str | None]:
         rel_parts = path.relative_to(self.root).parts
         info = None
@@ -378,7 +376,6 @@ class Corpus:
                    section="Forward test", url="https://atsforwardtest.com/", strategies=[], sha256=sha,
                    context=f"{title} — atsforwardtest.com, simulated forward test")
 
-    # ------------------------------------------------------------------ walk
     def __iter__(self) -> Iterator[Doc]:
         content = self.layout.content
         if content.is_dir():
@@ -452,7 +449,6 @@ class Corpus:
                 yield doc
 
 
-# --------------------------------------------------------------------------- embeddings
 def model_cache_dir(layout: Layout) -> Path:
     """Where the embedding and rerank models are kept: ``$FASTEMBED_CACHE_PATH`` when set, else
     ``.cache/models`` in the repository (git-ignored). fastembed's own default is the system's temp
@@ -508,7 +504,6 @@ def embed_texts(embedder, texts: list[str], batch_size: int = 64) -> np.ndarray:
     return vectors / norms
 
 
-# --------------------------------------------------------------------------- build
 def build_index(layout: Layout, *, embed: bool = True, model: str | None = None, log=print) -> dict:
     started = time.time()
     model = model or DEFAULT_EMBED_MODEL

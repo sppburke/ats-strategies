@@ -172,7 +172,6 @@ def _cell(text: str | None) -> str:
     return (text or "").replace("|", "\\|").replace("\n", " ").strip()
 
 
-# ---- what kind of code a download holds, from text alone ---------------------------------------
 NO_CODE = "none"
 CODE_SHORT = {"open": "open source", "licensed": "needs license key",
               "licensed-source": "source; asks for license key", "compiled": "compiled; key not stated"}
@@ -279,7 +278,6 @@ def build_catalog(layout: Layout) -> dict:
     post_ids, entries = post_strategy_map(layout)
     post_ids = {slug: ids for slug, ids in post_ids.items() if slug in posts}
 
-    # ---- links stated in the archive but not derivable from names (data/manual/strategy-files.json)
     manual = load_manual(layout)
     manual_posts: dict[str, dict[str, str]] = defaultdict(dict)     # base -> {post slug: where it is stated}
     for item in manual["posts"]:
@@ -293,7 +291,6 @@ def build_catalog(layout: Layout) -> dict:
         if sid and key in downloads and downloads[key].get("status") == "ok":
             manual_files[base_id(sid)][key] = item.get("why") or ""
 
-    # ---- the saved forward test (atsforwardtest.com): every deployment of every strategy number
     forward = load_forwardtest(layout)
     ft_rows: dict[str, list[dict]] = defaultdict(list)
     for row in forward["book"]:
@@ -315,7 +312,6 @@ def build_catalog(layout: Layout) -> dict:
     bases = sort_ids({base_id(i) for i in known_ids})
     known_bases = set(bases)
 
-    # ---- posts per base strategy
     labels: dict[str, list[dict]] = defaultdict(list)
     for entry in entries:
         for sid in entry.get("ids") or []:
@@ -326,7 +322,6 @@ def build_catalog(layout: Layout) -> dict:
             if slug not in primary[base_id(sid)]:
                 primary[base_id(sid)].append(slug)
 
-    # ---- body mentions (other posts that talk about a strategy)
     mentions: dict[str, list[str]] = defaultdict(list)
     for path in sorted(layout.raw_posts.glob("*.json")):
         post = read_json(path)
@@ -339,7 +334,6 @@ def build_catalog(layout: Layout) -> dict:
             if slug not in primary.get(base, []):
                 mentions[base].append(slug)
 
-    # ---- files per base strategy, and what kind of code each file is
     files_by_base: dict[str, list[str]] = defaultdict(list)
     for key, entry in sorted(downloads.items()):
         if entry.get("status") != "ok":
@@ -547,7 +541,6 @@ def build_catalog(layout: Layout) -> dict:
     in_forward = [b for b, v in summary.items() if v["forwardtest"]]
     needs_key = [b for b, v in summary.items() if "needs license key" in v["code"]]
 
-    # ---- strategies/README.md
     if INDEX_POST_SLUG in posts:
         index_link = md_path(os.path.relpath(layout.root / posts[INDEX_POST_SLUG]['dir'] / 'index.md', out_dir))
         lines = ["# ATS strategy catalog", "",
@@ -609,7 +602,6 @@ def build_catalog(layout: Layout) -> dict:
                   "[the files that need your license key](license-keys.md)."]
     (out_dir / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    # ---- strategies/license-keys.md
     def strategy_cell(entry: dict) -> str:
         return ", ".join(f"[{b}](strategy-{b}.md)" if b in summary else b for b in entry.get("strategies") or []) or "—"
 
@@ -664,7 +656,6 @@ def build_catalog(layout: Layout) -> dict:
            "text). Every file, with its label: [downloads/README.md](../downloads/README.md).", ""]
     (out_dir / "license-keys.md").write_text("\n".join(lk), encoding="utf-8")
 
-    # ---- downloads/README.md
     dl = ["# Downloaded files", "",
           f"{len(ok)} files linked from posts and comments (Google Drive files, Sheets, Slides and Docs), "
           f"{human_size(sum(v.get('bytes') or 0 for v in ok.values()))} in total. Each sits in its own folder "

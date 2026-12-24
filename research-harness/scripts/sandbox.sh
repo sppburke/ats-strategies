@@ -791,7 +791,7 @@ if [[ -n "${HARNESS_QUARANTINE_FILES:-}" ]]; then
         _add_mask "$f"
     done
 fi
-# SPD-076: Always mask raw drift files in general mode across active state, default state, and workspace.
+# Always mask raw drift files in general mode across active state, default state, and workspace.
 for raw_dir in "$STATE/inputs" "$DEFAULT_STATE/inputs" "$WS/inputs"; do
     _add_mask "$raw_dir/drift_latest.json"
     _add_mask "$raw_dir/drift_cumulative.json"

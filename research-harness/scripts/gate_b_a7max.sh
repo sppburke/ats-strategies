@@ -36,7 +36,7 @@ for arg in "$@"; do
     esac
 done
 
-# 1. Protected a7-max schedule guard (mirroring box/guard.sh without writing outside $WS)
+# Protected a7-max schedule guard (mirroring box/guard.sh without writing outside $WS)
 check_guard_window() {
     local dow hm
     dow=$(TZ=America/Chicago date +%u)
@@ -55,7 +55,6 @@ check_guard_window
 
 mkdir -p "$OUT" "$REPORTS_DIR"
 
-# 2. Pre-flight safety audit (Control Center UI + DLL SHA-256)
 cat > "$OUT/preflight_ui.py" << 'PY'
 # timeout=60
 import json, sys, time
@@ -137,7 +136,6 @@ if [[ "$MODE" == "v48-v9" ]]; then
     [[ "$FF_HASH" == "$V9_SHA" ]] || { echo "BLOCKED_AWAITING_NT8_EXPORT: FastFunded50K.cs on a7-max is $FF_HASH (expected v9 $V9_SHA)" >&2; exit 2; }
 fi
 
-# 3. Run fresh BarDump + Strategy Analyzer job(s) directly via C:\ats\runner.do_run
 BD_RUN_ID="${RUN_TAG}_bardump_mnq1226"
 FE_RUN_ID="${RUN_TAG}_fasteval_mnq1226"
 FF_RUN_ID="${RUN_TAG}_fastfunded_mnq1226"
@@ -279,7 +277,6 @@ else
 echo "=== [Gate B ($MODE)] Steps 2-3: Reusing fresh local exports in $OUT ==="
 fi
 
-# 5. Post-flight safety audit + verify NinjaTrader.Custom.dll SHA-256 unchanged during Gate B
 echo "=== [Gate B ($MODE)] Step 4: Post-flight safety & DLL invariance check ==="
 POST_SAFETY=$("$A7/job.sh" "$OUT/preflight_ui.py" 60)
 echo "$POST_SAFETY"
@@ -289,7 +286,6 @@ DLL_AFTER=$(echo "$POST_HASHES" | awk -F= '/^DLL_SHA256=/{print $2}' | tr -d '\r
 [[ "$DLL_BEFORE" == "$DLL_AFTER" ]] || { echo "CRITICAL: NinjaTrader.Custom.dll changed during Gate B!" >&2; exit 1; }
 echo "DLL SHA-256 unchanged: $DLL_AFTER"
 
-# 6. Run Linux Driver(s) on the EXACT matched BarDump CSV inside kernel sandbox & verify 0 diffs!
 echo "=== [Gate B ($MODE)] Step 5: Verify matched BarDump parity inside sandbox.sh ==="
 (cd "$VENDOR" && sha256sum -c --quiet MANIFEST.sha256) || { echo "vendor/ MANIFEST check failed" >&2; exit 1; }
 "$WS/scripts/sandbox.sh" --mode=build -- env PYTHONPATH="$WS/src" \

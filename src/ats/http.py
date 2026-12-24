@@ -158,7 +158,6 @@ class Client:
         self.request_count = 0
         self._failures_in_a_row = 0
 
-    # ------------------------------------------------------------------ plumbing
     def _throttle(self, host: str) -> None:
         with self._guard:
             lock = self._host_locks.setdefault(host, threading.Lock())
@@ -193,7 +192,6 @@ class Client:
         except urllib.error.HTTPError as err:  # 3xx/4xx/5xx arrive here; it is also a response object
             return err
 
-    # ------------------------------------------------------------------ public
     def get(
         self,
         url: str,
@@ -230,7 +228,6 @@ class Client:
     def get_json(self, url: str, **kw):
         return self.get(url, **kw).raise_for_status().json()
 
-    # ------------------------------------------------------------------ internals
     @staticmethod
     def _sleep_backoff(attempt: int, retry_after: str | None) -> None:
         delay = min(60.0, 1.5 * (2 ** attempt)) + random.uniform(0, 0.5)

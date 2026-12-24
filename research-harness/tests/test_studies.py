@@ -263,7 +263,7 @@ class StudyTests(unittest.TestCase):
             (reports / "empty_src.json").unlink()
             with mock.patch.object(tbbo, "PHYSICS", physics), mock.patch.object(tbbo, "DRIFT", drift):
                 ledger = TrialLedger(reports / "trials.jsonl")
-                # Pre-SPD-082 legacy checkpoint (missing friction_version) must be invalidated and regenerated.
+                # Legacy checkpoint missing friction_version must be invalidated and regenerated.
                 legacy_q1_path = reports / studies.OUTPUTS["q1"]
                 legacy_design = {k: v for k, v in studies.design(8).items() if k != "friction_version"}
                 studies.write_json(legacy_q1_path, {"design": legacy_design, "rows": []})

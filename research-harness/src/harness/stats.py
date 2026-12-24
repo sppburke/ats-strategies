@@ -1,7 +1,8 @@
 """Statistical inference and the trial ledger (SPEC 5).
 
-Cash is after-tax, bank-settled dollars per slot over 252 sessions. Each era is resampled
-on its own, and every arm runs on the same resampled sessions.
+Cash is after-tax, bank-settled dollars over a 252-session horizon (per slot in the example
+below, or per fleet when passed whole-fleet totals). Each era is resampled on its own, and
+every arm runs on the same resampled sessions.
 
     paths = era_sessions[era_bootstrap_paths(n_era, L)]      # (B, K, 252) grid sessions
     out = simulate_fleet_batch(paths.reshape(-1, 252), ...)  # fleet_sim, once per arm
@@ -215,10 +216,11 @@ def romano_wolf_max_t(delta_matrix, alpha=0.10):
 def effective_sample_size_nw(series, max_lag=None):
     """Independent observations a dependent series is worth: n * variance / long-run variance.
 
-    Newey-West with Bartlett weights and never fewer than 252 lags. Daily starts of one-year
-    paths overlap that far, and the usual automatic lag (about 7) overstates N_eff some 30x.
-    At 252 lags the taper still misses a third of the overlap, so expect N_eff to read 1.5x
-    high in a long series and more in a short era. Judge support by N_years.
+    Newey-West with Bartlett weights and at least 252 lags when enough observations exist
+    (capped at n - 1). Daily starts of one-year paths overlap that far, and the usual automatic
+    lag (about 7) overstates N_eff some 30x. At 252 lags the taper still misses a third of the
+    overlap, so expect N_eff to read 1.5x high in a long series and more in a short era. Judge
+    support by N_years.
     """
     x = np.asarray(series, dtype=np.float64)
     n = len(x)
@@ -282,13 +284,13 @@ def evaluate_verdict(delta_min, unadj_dev, nt_backadj, stresses, risk, neighbors
                      max_ruin_prob=None, max_outlay=None):
     """SPEC 5.4 as a total partition: one of CHANGE, KEEP or INSUFFICIENT, plus the reasons.
 
-    delta_min             DELTA_MIN["Q1"] or DELTA_MIN["Q2"]. All cash is per slot per year.
+    delta_min             minimum gain in the same units as the cash inputs (e.g. DELTA_MIN["Q1"] or DELTA_MIN["Q2"] per slot, or whole-fleet dollars)
     unadj_dev[era][L]     mean, adj_lower (romano_wolf_max_t), upper (end of the 90% paired CI)
     nt_backadj[era]       E[DeltaCash] on bars before 2026-08-01Z, or None without a second feed
     stresses[name][era]   net_cash and delta with that one stress applied
     risk[era]             {"cand", "base"}, each an annual_outcomes() row
     neighbors_ok          adjacent_grid_check()
-    budget                worst-5% outlay may rise this far before it counts as worse
+    budget                minimum allowance for worst-5% outlay; limit is max(baseline outlay, budget) unless max_outlay overrides it
     eras, blocks          the cells to judge, the V1 study's unless given
     stresses_list         the stresses each era must survive, the V1 study's unless given
     require_secondary     False lets a study without a second feed reach CHANGE

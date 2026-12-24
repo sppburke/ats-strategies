@@ -1,4 +1,4 @@
-"""Portable unit tests and host integration proof (HostFlow) for Issue #4 Phase-1 orchestration.
+"""Portable unit tests and host integration proof (HostFlow) for Phase-1 orchestration.
 
 Portable tests run in `scripts/ci_local.sh --scope harness` and GitHub Actions without bwrap or /mnt/data.
 Run the full host integration suite with:
@@ -96,7 +96,7 @@ class Phase1PortableTests(unittest.TestCase):
                 O[d, m] = H[d, m] = L[d, m] = C[d, m] = 10000.0
         end = np.full(days, 1380, dtype=np.int64)
         A = np.full(days, 400.0)
-        # Single event on day 0 with 4 micros, stop_pts = 50 ($100 risk/micro -> risk_frac 0.075 * 6000 = 450 -> 4 micros!)
+        # Single event on day 0: stop_pts = 50 ($100 risk/micro); locked floor=100 uses f_risk2=0.10 on room=$4,100 -> floor(410/100) = 4 micros.
         E = np.array([[0, 944, 2, 1, 200, 1000, 1365]], dtype=np.float64)
         eo = np.array([0, 1, 1], dtype=np.int64)
         # Construct funded paths directly: stop_pts = 50.0, exit_bar = 946, raw_pts_per_micro = 50.5 -> gross = $101/micro.
@@ -120,7 +120,7 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertAlmostEqual(amt_leg, 500.0)
         self.assertAlmostEqual(st_leg.cash, 4100.0)  # 4200 + 400 - 500
         self.assertAlmostEqual(amt_dual, 0.0)        # min(4600, 4596) - 2100 - 2000 = 496 < 500 -> blocked!
-        self.assertAlmostEqual(st_dual.cash, 4600.0)  # cash conserved!
+        self.assertAlmostEqual(st_dual.cash, 4600.0)
 
     def test_generic_exit_cutoff_1365_and_positive_stop_enforced(self):
         grid = _synthetic_mnq_grid("unadj_dev", seed=2, n_days=40)
@@ -130,7 +130,6 @@ class Phase1PortableTests(unittest.TestCase):
         # exit_m == 1366 (> 15:45 CT) must be rejected
         with self.assertRaises(ValueError):
             lucid_bridge.validate_generic_events(np.array([[30, 970, 1, 1, 40, 80, 1366]]), grid)
-        # stop_ticks == 0 must be rejected
         with self.assertRaises(ValueError):
             lucid_bridge.validate_generic_events(np.array([[30, 970, 1, 1, 0, 80, 1365]]), grid)
         # Missing bar at scheduled exit cutoff 1365 must raise (no rollover past 1365)
@@ -152,7 +151,6 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertEqual(gen["initial_study_s"], 4)
             self.assertEqual(gen["prior_trials_total"], 113_231)
 
-            # Closed families must be rejected
             for closed in ("vorb_vbreak2_inner_micro_tweaks", "account_setting_grids",
                            "r173_rejected_mnq_rules", "v1_q2_stuck_relaxation",
                            "spd011_passive_breakout_limits", "phase1_cross_instrument_es_rty"):
@@ -161,7 +159,6 @@ class Phase1PortableTests(unittest.TestCase):
                                 code_version="a" * 40, delta_min=500, max_ruin_prob=0.05, max_outlay=4000,
                                 family_tag=closed)
 
-            # Uncommitted code_version must be rejected
             with self.assertRaises(ValueError):
                 reg.reserve("mech_a", {"k": 1}, pack_id="p1", dataset_hashes={"u": "abc"},
                             code_version="a" * 40 + "+uncommitted", delta_min=500, max_ruin_prob=0.05, max_outlay=4000)
@@ -217,7 +214,6 @@ class Phase1PortableTests(unittest.TestCase):
             "era_2": (primary.dates[86], primary.dates[-1]),
         }
 
-        # Peeking strategy must fail causality suite
         def peeking(grid, inst, params):
             ev = _simple_causal_strategy(grid, inst, params)
             for i in range(len(ev)):
@@ -247,7 +243,6 @@ class Phase1PortableTests(unittest.TestCase):
                     git_sha="c" * 40, physics_path=phys,
                 )
 
-            # Enforce committed git_sha (refuse +uncommitted)
             with self.assertRaises(ValueError):
                 lucid_bridge.run_phase1_lucid_study(
                     "s4_shacheck", primary, _simple_causal_strategy,
@@ -258,7 +253,6 @@ class Phase1PortableTests(unittest.TestCase):
                     git_sha="c" * 40 + "+uncommitted", physics_path=phys, allow_small_b_synthetic=True,
                 )
 
-            # Run BOTH standalone and composite modes cleanly end-to-end
             for mode in ("standalone", "composite"):
                 rep = tdp / f"report_{mode}.md"
                 res = lucid_bridge.run_phase1_lucid_study(
@@ -1369,7 +1363,7 @@ class Phase1PortableTests(unittest.TestCase):
                     dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=10, outlay_budget=3500.0),
                     dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=5, outlay_budget=0.0),
                     dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=5, outlay_budget=3600.0),
-                    dict(eval_mode="incumbent_v48", horizon=20, bootstrap_stride=5, outlay_budget=3500.0),  # B2 horizon bypass closed!
+                    dict(eval_mode="incumbent_v48", horizon=20, bootstrap_stride=5, outlay_budget=3500.0),
                     dict(eval_mode="same", horizon=25, bootstrap_stride=5, outlay_budget=3500.0),
                     dict(eval_mode="incumbent_v48", horizon=25, bootstrap_stride=None, outlay_budget=0.0),
                 ):
@@ -1723,7 +1717,6 @@ class Phase1PortableTests(unittest.TestCase):
         np.testing.assert_allclose(ev_inc.stop, [0.0, 0.0, 0.0, 0.22], atol=1e-9)
         np.testing.assert_allclose(ev_gen.timed, [0.0, 0.0, 2.73, 2.73], atol=1e-9)
         np.testing.assert_allclose(ev_gen.stop, [0.0, 0.0, 0.22, 0.22], atol=1e-9)
-        # Unsupported friction mode fails closed.
         with self.assertRaises(ValueError):
             lucid_bridge.price_phase1_tape(
                 grid, A, eo, E_base, np.array([1, 1, 1, 1], dtype=np.int8),
@@ -1939,7 +1932,7 @@ class HostFlow(unittest.TestCase):
                     "HARNESS_MIN_MEM_AVAIL_GIB": "8",
                 }
 
-                # 0. SPD-076 + Issue #25: General sandbox mode masks drift files, derived ES/MES parquets,
+                # 0. General sandbox mode masks drift files, derived ES/MES parquets,
                 # replication/per-future raw files in sweep mode (preserving MNQ_m1.parquet unless listed in
                 # HARNESS_QUARANTINE_FILES), while keeping execution_physics.json readable!
                 derived_dir = Path.home() / "git" / "reverse-engineered-trading" / "data" / "market-data" / "derived"
@@ -1990,7 +1983,7 @@ echo "GENERAL_MASK_OK"
                 )
                 self.assertIn("SWEEP_MNQ_Q_OK", r0_sw_mnq.stdout)
 
-                # Issue #25: Populating isolated $HARNESS_STATE/data/phase3/ stays invisible in --worker-pack
+                # Populating isolated $HARNESS_STATE/data/phase3/ stays invisible in --worker-pack
                 # (--mode=agent and --mode=sweep) and never leaks into Phase1Registry dataset_hashes!
                 p1_h1 = "1" * 64
                 p1_h2 = "2" * 64

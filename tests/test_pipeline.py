@@ -195,7 +195,6 @@ def test_verify_catches_damage_and_leaks(built):
     assert report["links"]["broken"] >= 1
 
 
-# --------------------------------------------------------------------------- review regressions
 def test_catalog_ignores_ai_generate_file_names():
     from ats.catalog import file_strategy_ids
 

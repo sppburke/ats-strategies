@@ -95,7 +95,6 @@ def _preview_of(post: dict, **changes) -> dict:
     return live
 
 
-# --------------------------------------------------------------------------- the HTTP client
 def test_decoded_bodies_are_bounded_and_truncation_is_noticed():
     data = b"x" * 5000
     assert _inflate(gzip.compress(data), "gzip", 10_000) == data
@@ -176,7 +175,6 @@ def test_device_names_are_never_used_for_files():
     assert safe_filename("PRN") == "_PRN" and safe_filename("prn-results.csv") == "prn-results.csv"
 
 
-# --------------------------------------------------------------------------- posts: never trade down
 def test_keeps_more_compares_what_is_held_with_what_came_back():
     assert keeps_more({"_archive": {"entitlement": "full"}}, "preview")
     assert not keeps_more({"_archive": {"entitlement": "full"}}, "full")
@@ -261,7 +259,6 @@ def test_recovered_posts_are_checked_even_when_the_archive_index_is_unreachable(
     assert _raw(mini, ghost)["_archive"]["source"] == "wayback"   # still the saved copy, untouched
 
 
-# --------------------------------------------------------------------------- comments
 def test_comments_removed_upstream_are_kept_and_noted_once(mini):
     post = _raw(mini, STRATEGY_7)
     post["comment_count"] = 0
@@ -278,7 +275,6 @@ def test_comments_removed_upstream_are_kept_and_noted_once(mini):
     assert again.client.request_count == 0 and again.report["steps"]["comments"]["threads_unchanged"] == 1
 
 
-# --------------------------------------------------------------------------- images
 def _image_file(mini):
     entry = json.loads((mini.manifests / "images.json").read_text())["images"][IMAGE_URL]
     return next(mini.content.glob(f"*/*/images/{entry['file']}")), entry
@@ -317,7 +313,6 @@ def test_a_dead_network_stops_the_image_step_without_pruning(mini):
     assert images[IMAGE_URL]["file"] == entry["file"] and target.is_file()
 
 
-# --------------------------------------------------------------------------- linked files (Google Drive)
 KEY = f"gdrive:{DRIVE_ID}"
 
 
@@ -418,7 +413,6 @@ def test_google_page_titles_are_cleaned_before_they_are_stored():
     assert "sig=" not in reason and "\n" not in reason and "https://x.test/a?…" in reason
 
 
-# --------------------------------------------------------------------------- third review (R1-R12)
 def test_an_image_follows_its_post_to_a_new_section_even_offline(mini):
     target, entry = _image_file(mini)
     good = target.read_bytes()
