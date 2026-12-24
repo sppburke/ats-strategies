@@ -108,6 +108,13 @@ Start with these:
   - `s=10` [phase1_r2_slot01_p1_cap_lift](packs/phase1_r2_slot01_p1_cap_lift/reports/decision.md) (policy-only Payout-1 daily cap lift `600/900/1200/off` on unmodified `VORB + VBreak2`, `B=1100`, `+$365` / `+$139/yr` at `L=21` and `-$84/yr` at `L=63` in 2024–2026; proved post-VORB-win `VBreak2` trades lose `-$8` to `-$21` per changed session and drop Payout-1 survival `68.6% -> 52.5%`, `KEEP`)
   - `s=11` [phase1_r2_slot03_boyarchenko_night_comp](packs/phase1_r2_slot03_boyarchenko_night_comp/reports/decision.md) (composite Boyarchenko `23:00–03:00 CT` overnight down-day drift + relaxed P1 cap, `B=1320`, `+$878` / `-$11/yr`, `KEEP`)
   - `s=12` [phase1_r2_slot10_bipower_jump_regime](packs/phase1_r2_slot10_bipower_jump_regime/reports/decision.md) (composite pre-US bipower-variation jump reversion + relaxed P1 cap, `B=1560`, `+$856` / `-$598/yr`, `KEEP`)
+- Phase-2 & Phase-3 Wave-1 real-bar studies (`s=1` per independent family, `alpha_1=0.05`, all `KEEP`, zero holdout looks, trial-ledger SHAs preserved via `--no-ff` merges):
+  - Phase 2 Combined 10-slot MNQ [phase2_r1_slot10_combined_10slot_mnq](packs/phase2_r1_slot10_combined_10slot_mnq/reports/study_report.md) (session-relay trend `-$1,247` to `-$1,424/yr`, `KEEP`; established 10-slot LucidPro + BoxcarPrime `incumbent_v9` benchmark `+$3,693 / +$3,629/yr` base, `+$1,748 / +$2,490/yr` under `measured_1`)
+  - Phase 2 MyFundedFutures 3-slot MNQ [phase2_r1_slot04_mffu_globex_rth_mnq](packs/phase2_r1_slot04_mffu_globex_rth_mnq/reports/study_report.md) (Globex+RTH regional handoff `-$2,054` to `-$2,533/yr`, `KEEP`; established uncapped `fDayCap=0` `incumbent_mffu_v3` benchmark **`+$7,539 / +$6,111/yr` base, `+$4,441 / +$3,696/yr` under `measured_1`**, `0.02–0.05%` ruin)
+  - Phase 3 MyFundedFutures MES [phase3_r1_slot03_mes_open_trend_mffu](packs/phase3_r1_slot03_mes_open_trend_mffu/reports/study_report.md) (30-min opening-range trend `-$1,757` to `-$3,095/yr`, negative 6/7 years, `+0.30..+0.34` MNQ corr, `KEEP`)
+  - Phase 3 BoxcarPrime MES [phase3_r1_slot06_mes_tsmom_boxcar](packs/phase3_r1_slot06_mes_tsmom_boxcar/reports/study_report.md) (last-half-hour TSMOM `-$919` to `-$1,076/yr`, negative 7/7 years, `+0.01..+0.02` MNQ corr, `KEEP`)
+  - Phase 3 LucidPro MGC [phase3_r1_slot08_mgc_comex_open_trend_lucid](packs/phase3_r1_slot08_mgc_comex_open_trend_lucid/reports/study_report.md) (COMEX open breakout `-$1,020` to `-$1,178/yr`, `+0.03..+0.10` MNQ corr across 765 aligned days, `KEEP`)
+  - Phase 3 MyFundedFutures MGC [phase3_r1_slot09_mgc_donchian_trend_mffu](packs/phase3_r1_slot09_mgc_donchian_trend_mffu/reports/study_report.md) (Asia/London + COMEX Donchian breakout `-$1,121` to `-$4,664/yr`, negative 4/4 years, `KEEP`)
 
 ## Concurrent prop studies
 

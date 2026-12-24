@@ -64,4 +64,3 @@ The simulator produced the expected 1× slope of about 0.036. Even the amplified
 | B · Platform parity | BLOCKED | Platform fills and matching bar export |
 | C · Bars and clocks | BLOCKED | Real-feed validation after independent screening and warmup |
 | D · Costs | UNCALIBRATED | The read-only execution summary has zero booked trades. No measured MNQ slippage is transferred to MES. |
-
