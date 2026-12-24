@@ -133,7 +133,7 @@ def _gate_c_cross_feed(grid_nt_res: BarGrid, grid_unadj: BarGrid) -> dict:
     vb2_both = sum(1 for d in common_dates if d in vb2_nt and d in vb2_un)
     vb2_exact = sum(1 for d in common_dates if d in vb2_nt and vb2_nt[d] == vb2_un.get(d))
 
-    # Jan-May 2026 open-gap & Feb 2 shift diagnostic (per-contract median-aligned)
+    # Jan-May 2026 open-gap diagnostic (per-contract median-aligned)
     jm_dates = [d for d in common_dates if "2026-01-01" <= d <= "2026-05-31"]
     h6_diffs, m6_diffs, vorb_jm_diffs = [], [], []
     for d in jm_dates:
@@ -194,7 +194,7 @@ def main() -> int:
     BUILD.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
 
-    # Compile all 4 C# drivers only if missing or stale (still verifies vendor/ MANIFEST every run)
+    # Verify vendor/ MANIFEST every run and rebuild when a required driver is missing or stale.
     if subprocess.run(["sha256sum", "-c", "--quiet", "MANIFEST.sha256"], cwd=VENDOR).returncode != 0:
         raise RuntimeError("vendor/ MANIFEST.sha256 check failed")
     driver_src_mtime = max(

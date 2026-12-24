@@ -4,7 +4,7 @@
 included, with the session in a HAR export of a signed-in tab (cookie ``ats_member``: sent only to
 atsforwardtest.com, only over HTTPS, and never written anywhere). Pages are kept as served, minus
 the analytics script, under ``data/raw/forwardtest/``. ``render_forwardtest`` (part of ``ats
-render``) turns them into Markdown under ``forwardtest/`` and gathers the measures of every
+catalog``) turns them into Markdown under ``forwardtest/`` and gathers the measures of every
 strategy page into ``forwardtest/strategies.csv`` and the overview ``forwardtest/README.md``.
 
 Like the Substack download: GET requests only, one at a time with a pause between them, nothing is

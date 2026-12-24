@@ -4,8 +4,8 @@ Adapts any causal generic MNQ strategy (standalone or combined additively with t
 FastEval50K v48 + FastFunded50K v9 incumbent) directly into the single existing
 `fleet_sim` contractual engine on `configs/firms/lucidpro_50k_dll_off.json`.
 
-Scores risk-adjusted after-tax, bank-settled owner cash per trading day (/252) and per
-252-session year across all mandatory friction worlds and statistical acceptance gates.
+Scores risk-adjusted after-tax, bank-settled owner cash per trading day and per configured
+horizon (252 sessions by default) across all mandatory friction worlds and statistical acceptance gates.
 """
 from __future__ import annotations
 
@@ -834,6 +834,7 @@ def run_phase1_lucid_study(
     mnq = load_instrument("MNQ")
     physics = tbbo.read_execution_physics(physics_path)
 
+    # Every candidate arm must pass the causality suite before any real-bar scoring.
     causality_receipts = {
         arm: verify_causality_suite(primary_grid, mnq, strategy_fn, params)
         for arm, params in param_grid.items()

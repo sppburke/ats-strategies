@@ -498,7 +498,7 @@ class FundedPolicyHookTests(unittest.TestCase):
         self.assertAlmostEqual(r_off.retained_account_equity, 458.0)
 
         # Even if Trade 1 earns modeled $698 (>= $500, growing room to $2,698), disabled cap (0.0) still executes Trade 2
-        # (2 micros at VBreak2's 50-pt native stop -> 2 * $99 = +$198 -> $699 + $198 = $897).
+        # (2 micros at VBreak2's 44.25-pt native stop -> 2 * $99 = +$198 -> $699 + $198 = $897).
         P[0, 2] = 350.0  # gross $700, modeled $698, confirmed $699
         self.assertAlmostEqual(run(data, 1, policy(start_funded=True, f_day_cap_p1=500.0)).retained_account_equity, 699.0)
         self.assertAlmostEqual(run(data, 1, policy(start_funded=True, f_day_cap_p1=0.0)).retained_account_equity, 897.0)
@@ -517,8 +517,8 @@ class FundedPolicyHookTests(unittest.TestCase):
             b.bar(d, 1110, high=10100.)
         args = b.args()
         P = precompute_funded_paths(*args)
-        # Keep stop=100 pts ($200 risk/micro); at room=$2000..$6000 with f_risk1=f_risk2=0.001,
-        # _funded_size falls back to 1 micro via min-1 (since 200 <= 0.20 * room), making PnL exact per trade!
+        # Native caps yield $200 VORB and $88.50 VBreak2 risk per micro; at room=$2000..$6000 with
+        # f_risk1=f_risk2=0.001, _funded_size falls back to 1 micro via min-1 (since risk <= 0.20 * room), making PnL exact per trade!
         P[:, 2] = [1100.0, 50.0, 200.0, 50.0]
         data = (*args[5:8], P, None)
         p = policy(
@@ -584,7 +584,6 @@ class FundedPolicyHookTests(unittest.TestCase):
         self.assertAlmostEqual(r_r2_lo.retained_account_equity, 2600.0)
         self.assertAlmostEqual(r_r2_hi.retained_account_equity, 2700.0)
 
-        # Retirement below $400 room still triggers even with high f_risk1.
         P_ret = P.copy()
         P_ret[0, 2] = -849.5  # 1 micro at f_risk1=0.075 loses -$1,700 -> room=$300 < $400 -> retires on day 1!
         data_ret = (*args[5:8], P_ret, None)

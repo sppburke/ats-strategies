@@ -227,12 +227,12 @@ def chronological_years(sessions):
 
 
 def fleet_policy(reserves=RESERVES["fixed_2000"], min_request=500.0, **changes):
-    """The production v9 payout rule ($2,000 reserve, $500 minimum request) on PLAN's primary setup."""
+    """Study baseline payout policy ($2,000 reserve on payouts 1-4, $0 on payout 5, $500 minimum request) on PLAN's primary setup."""
     return FleetPolicy(reserves_5=np.array(reserves), min_request=min_request, opening_wallet=OPENING_WALLET, **changes)
 
 
 def q1_policies():
-    """21 payout policies: a 4 x 5 grid that empties the account at payout five, and one that does not."""
+    """21 payout policies: a 4 x 5 grid that sets the fifth reserve to zero, and one that retains $2,000."""
     grid = {f"{reserve}_{request}": fleet_policy(kept, dollars)
             for reserve, kept in RESERVES.items() for request, dollars in REQUESTS.items()}
     return grid | {NO_DRAIN: fleet_policy((2000.0,) * 5, min_request=500.0)}
@@ -267,7 +267,7 @@ def ledger_rows(ledger):
 
 
 def register_trials(ledger, study, arms, inputs, git_sha):
-    """{arm: trial_id}. An arm already registered with this design keeps its row, so a resumed study adds none."""
+    """{arm: trial_id}. An arm with an open registration matching this design keeps its row, so a resumed study adds none."""
     ledger.seed_prior_trials()
     dataset = " + ".join(f"{series} < {market.grid.cutoff_utc}" for series, market in inputs.items())
     settings = design(len(inputs[PRIMARY].years[SCORED[0], MAIN_BLOCK]))

@@ -294,7 +294,7 @@ def test_a_quoted_cell_with_a_line_break_stays_one_record():
     chunks, left = chunk_csv(text, rows_per_chunk=1)
     assert left == 0 and all(c.text.startswith('"Entry\nsignal",Result\n') for c in chunks)
     assert [(c.start_line, c.end_line) for c in chunks] == [(1, 3), (4, 6)]
-    assert csv_records("a,b\n\x00,c\n") == [(1, 1, "a,b"), (2, 2, "\x00,c")]    # unreadable: line by line
+    assert csv_records("a,b\n\x00,c\n") == [(1, 1, "a,b"), (2, 2, "\x00,c")]
 
 
 def test_dense_mode_without_its_model_still_returns_keyword_results(tmp_path, monkeypatch):

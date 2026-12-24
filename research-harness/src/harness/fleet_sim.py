@@ -319,7 +319,7 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev):
         typ, side = int(E[k, 2]), int(E[k, 3])
         if ev.generic_mode and ev.incumbent_flag[k] == 0:
             ns = float(E[k, 4])
-            # Zero target ticks means profit target disabled (timed/stop exit only; let eval profit target cap tg).
+            # Zero disables the strategy target; the evaluation profit target still applies.
             nt = float(E[k, 5]) if E[k, 5] > 0 else np.inf
             if ns < 2:
                 continue
@@ -877,7 +877,7 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p):
 
 @njit
 def simulate_fleet_path(session_seq, A, eo, E, P, evals, policy):
-    """Run one shared timeline. Pass evals=None for a single funded life per slot.
+    """Run one shared timeline. Set start_funded=True for one funded life per slot (evals may then be None).
 
     Counts refer to approvals. Pending dollars are split-adjusted and untaxed.
     Cooldowns skip full subsequent sessions. Peak draw counts replacement fees

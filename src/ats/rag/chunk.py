@@ -408,7 +408,7 @@ def csv_records(text: str) -> list[tuple[int, int, str]]:
     """Every non-blank record of a CSV file as (first line, last line, its text as written).
 
     A quoted cell can hold line breaks, so a record can span several lines. A file the csv module
-    cannot read (NUL bytes, a field over its size limit) is taken line by line instead.
+    cannot read (for example, a field over its size limit) is taken line by line instead.
     """
     lines = split_lines(text)
     records: list[tuple[int, int, str]] = []
