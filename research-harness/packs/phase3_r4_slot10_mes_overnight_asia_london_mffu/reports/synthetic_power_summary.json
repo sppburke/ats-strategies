@@ -1,0 +1,159 @@
+{
+ "B": 2000,
+ "study_s": 1,
+ "worlds": {
+  "null": {
+   "n": 9,
+   "change": 0,
+   "ci95": [
+    0.0,
+    0.299
+   ],
+   "change_at_alpha_2": 0,
+   "by_arm": {
+    "below_average": 0,
+    "deep_discount": 0
+   },
+   "stopped_by": {
+    "era_2020_2023: fails the half_edge stress": 9,
+    "era_2024_2026: fails the half_edge stress": 9,
+    "era_2024_2026 L=21: 90% CI ends below delta_min": 9,
+    "era_2024_2026: secondary series disagrees": 9
+   }
+  },
+  "literature": {
+   "n": 8,
+   "change": 0,
+   "ci95": [
+    0.0,
+    0.324
+   ],
+   "change_at_alpha_2": 0,
+   "by_arm": {
+    "below_average": 0,
+    "deep_discount": 0
+   },
+   "stopped_by": {
+    "era_2020_2023: fails the half_edge stress": 8,
+    "era_2024_2026: fails the half_edge stress": 8,
+    "era_2024_2026 L=21: 90% CI ends below delta_min": 8,
+    "era_2024_2026: secondary series disagrees": 8
+   }
+  },
+  "weak": {
+   "n": 4,
+   "change": 0,
+   "ci95": [
+    0.0,
+    0.49
+   ],
+   "change_at_alpha_2": 0,
+   "by_arm": {
+    "below_average": 0,
+    "deep_discount": 0
+   },
+   "stopped_by": {
+    "era_2024_2026: fails the half_edge stress": 4,
+    "era_2020_2023: fails the half_edge stress": 4
+   }
+  },
+  "mid": {
+   "n": 12,
+   "change": 1,
+   "ci95": [
+    0.015,
+    0.354
+   ],
+   "change_at_alpha_2": 1,
+   "by_arm": {
+    "below_average": 1,
+    "deep_discount": 0
+   },
+   "stopped_by": {
+    "era_2024_2026: fails the half_edge stress": 11,
+    "era_2020_2023: fails the half_edge stress": 1
+   }
+  },
+  "main": {
+   "n": 16,
+   "change": 13,
+   "ci95": [
+    0.57,
+    0.934
+   ],
+   "change_at_alpha_2": 13,
+   "by_arm": {
+    "below_average": 12,
+    "deep_discount": 11
+   },
+   "stopped_by": {
+    "era_2024_2026: fails the half_edge stress": 3
+   }
+  },
+  "strong": {
+   "n": 2,
+   "change": 2,
+   "ci95": [
+    0.342,
+    1.0
+   ],
+   "change_at_alpha_2": 2,
+   "by_arm": {
+    "below_average": 2,
+    "deep_discount": 2
+   },
+   "stopped_by": {}
+  },
+  "slow": {
+   "n": 4,
+   "change": 0,
+   "ci95": [
+    0.0,
+    0.49
+   ],
+   "change_at_alpha_2": 0,
+   "by_arm": {
+    "below_average": 0,
+    "deep_discount": 0
+   },
+   "stopped_by": {
+    "era_2024_2026: fails the half_edge stress": 4,
+    "era_2020_2023: fails the half_edge stress": 4,
+    "era_2024_2026: secondary series disagrees": 2
+   }
+  },
+  "main_2x2": {
+   "n": 4,
+   "change": 2,
+   "ci95": [
+    0.15,
+    0.85
+   ],
+   "change_at_alpha_2": 2,
+   "by_arm": {
+    "below_average_s0.4": 2,
+    "below_average_s0.6": 1,
+    "deep_discount_s0.4": 2,
+    "deep_discount_s0.6": 1
+   },
+   "stopped_by": {
+    "era_2024_2026: fails the half_edge stress": 2
+   }
+  }
+ },
+ "reserved_replay": {
+  "world": "main",
+  "seed": 0,
+  "B": 2000,
+  "verdict": "CHANGE",
+  "lead": "below_average",
+  "actionable_change": false,
+  "restrictions": [
+   "PROVISIONAL_PARTIAL_CONFIRMATION",
+   "PROVISIONAL_INCOMPLETE_NEWS"
+  ],
+  "identical": true,
+  "bytes": 20580,
+  "sha256": "69c9c4617866f2d83efc99f406aad897b999d7315cb30c99230d5cb67a235a49"
+ }
+}
