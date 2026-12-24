@@ -1832,12 +1832,16 @@ class Phase1PortableTests(unittest.TestCase):
         for forbidden in ("BLOCKED_TRADING_HOURS", "HARNESS_NOW_CT", "exit 43", ".claude-da{", ".codex-da{"):
             self.assertNotIn(forbidden, sb_txt)
         self.assertIn("LIMIT=43200", sb_txt)
+        self.assertIn('--tmpfs "$REAL_HOME_CANON"', sb_txt)
+        self.assertIn('PYTHONUSERBASE="$REAL_HOME_CANON/.local"', sb_txt)
+        self.assertIn("_is_reexposed_dir", sb_txt)
         self.assertIn('--tmpfs "$STATE/.build/workers"', sb_txt)
         self.assertNotIn('--bind "$WORKER_BUILD" "$WORKER_BUILD"', sb_txt)
         for cache_bind in ('--bind "$TMP_BIND" "$TMP_BIND"', '--bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"', '--bind "$NUMBA_BIND" "$NUMBA_BIND"'):
             self.assertIn(cache_bind, sb_txt)
         self.assertIn('"${CLAUDE_DA3_HOME:-}"', sb_txt)
         self.assertIn('CLAUDE_DA3_HOME="$AGENT_CONFIG_DIR"', sb_txt)
+        self.assertIn('if [[ -n "$AUTH_TMP" ]]; then rm -rf "$AUTH_TMP"; fi', wk_txt)
         for forbidden_wk in ("claude-da4", "claude-da2", "claude-da5", "claude-da\"", "claude-da)", "PROFILES=("):
             self.assertNotIn(forbidden_wk, wk_txt)
         # Ensure only `claude-da3` (never other claude-da* wrappers or bare `claude -p`) appears in executable lines.
@@ -2138,11 +2142,16 @@ echo "STAGE1_CONFINEMENT_OK"
                 vanished_tmp.write_text('{"secret":"VANISHED"}')
                 vanished_tmp.unlink()
                 sentinel_files.append(vanished_tmp)
-                # Verified runtime allowlist path inside fake_home stays readable RO.
+                # Verified runtime allowlist path inside fake_home stays readable RO, while custom credentials
+                # nested inside a re-exposed runtime bind or a home-located checkout pack MUST still be masked.
                 fake_rt_bin = fake_home / ".local" / "bin"
                 fake_rt_bin.mkdir(parents=True, mode=0o755, exist_ok=True)
                 fake_rt_marker = fake_rt_bin / "runtime_ok.txt"
                 fake_rt_marker.write_text("RT_OK")
+                rt_nested_cred = fake_home / ".local" / "share" / "claude" / "nested_cred"
+                rt_nested_cred.mkdir(parents=True, mode=0o700, exist_ok=True)
+                (rt_nested_cred / "sentinel.txt").write_text("RT_NESTED_SECRET")
+                sentinel_files.append(rt_nested_cred / "sentinel.txt")
                 custom_cc = pack_dir / ".custom_claude_cfg"
                 custom_da3 = pack_dir / ".custom_claude_da3_home"
                 custom_mc = cstate_base / "custom_mc_home"
@@ -2174,6 +2183,7 @@ echo "STAGE1_CONFINEMENT_OK"
                     "CLAUDE_CONFIG_DIR": str(custom_cc),
                     "CLAUDE_DA3_HOME": str(custom_da3),
                     "MULTICODEX_HOME": str(custom_mc),
+                    "CODEX_HOME": str(rt_nested_cred),
                 }
                 for mode_name, extra in (
                     ("stage1_claude", ["--mode=agent", "--worker-pack", pack, "--agent-config-dir", str(own_ac)]),
@@ -2187,6 +2197,37 @@ echo "STAGE1_CONFINEMENT_OK"
                             env=iso_env, capture_output=True, text=True, check=True,
                         )
                         self.assertIn("ALL_SENTINELS_CONCEALED", r_iso.stdout)
+
+                # Checkout located beneath $REAL_HOME with pack-local custom credential root MUST still mask it!
+                home_ws = fake_home / "home_checkout_rh"
+                (home_ws / "scripts").mkdir(parents=True, mode=0o700)
+                shutil.copy2(self.WS / "scripts" / "sandbox.sh", home_ws / "scripts" / "sandbox.sh")
+                (home_ws / "scripts" / "sandbox.sh").chmod(0o700)
+                home_pack_cred = home_ws / "packs" / "home_pack" / ".pack_cred"
+                home_pack_cred.mkdir(parents=True, mode=0o700)
+                (home_pack_cred / "sentinel.txt").write_text("HOME_PACK_CRED_SECRET")
+                home_pack_ok = home_ws / "packs" / "home_pack" / "visible.txt"
+                home_pack_ok.write_text("PACK_VISIBLE")
+                r_home_ws = subprocess.run(
+                    [
+                        str(home_ws / "scripts" / "sandbox.sh"),
+                        "--mode=agent", "--worker-pack", "home_pack", "--agent-config-dir", str(own_ac), "--",
+                        "python3", "-B", "-c",
+                        (
+                            "import os, pathlib, sys\n"
+                            "assert not os.path.exists(sys.argv[1]), f'LEAKED_HOME_PACK_CRED: {sys.argv[1]}'\n"
+                            "assert not os.path.exists(sys.argv[2]), f'LEAKED_HOME_PROFILE: {sys.argv[2]}'\n"
+                            "assert pathlib.Path(sys.argv[3]).read_text() == 'PACK_VISIBLE'\n"
+                            "print('HOME_CHECKOUT_CRED_MASKED')\n"
+                        ),
+                        str(home_pack_cred / "sentinel.txt"),
+                        str(fake_home / ".claude-da3"),
+                        str(home_pack_ok),
+                    ],
+                    env={**env_base, "HOME": str(fake_home), "CLAUDE_CONFIG_DIR": str(home_pack_cred)},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("HOME_CHECKOUT_CRED_MASKED", r_home_ws.stdout)
 
                 # Late-created host file under $REAL_HOME while worker sandbox is running stays invisible!
                 late_home_ready = pack_dir / "reports" / "late_home_ready.flag"

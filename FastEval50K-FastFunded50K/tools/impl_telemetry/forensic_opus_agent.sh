@@ -98,7 +98,7 @@ alloc_report_path() {
         return 0
     fi
     local seq=1
-    while true; do
+    while (( seq <= 100 )); do
         cand="${base}_$$_${seq}.md"
         if ( set -o noclobber; : > "$cand" ) 2>/dev/null; then
             printf '%s\n' "$cand"
@@ -106,6 +106,7 @@ alloc_report_path() {
         fi
         seq=$((seq + 1))
     done
+    return 1
 }
 
 # 1. Refresh masked logs, bars, drift_audit.py (1-for-1 live vs backtest model), and daily report fail-open
@@ -132,7 +133,6 @@ if (( SCAN_BUDGET < 30 )); then
     exit 0
 fi
 
-# 2. Gather fresh local structured telemetry and 1-for-1 drift evidence via shared report helper
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPORT_PY="$SCRIPT_DIR/report.py"
 if [[ ! -f "$REPORT_PY" ]]; then
@@ -179,8 +179,7 @@ $SNAP_SUMMARY
    \`id\`, \`status\` (\`NEW\`|\`UPDATED\`|\`VERIFIED\`), \`layer\`, \`title\`, \`est_ms_saved\`, \`est_ticks_saved_per_rt\`, \`est_ev_usd_per_slot_yr\`, \`risk\`, \`parity_impact\`, \`ready_to_dev_cycle_now\`, \`exact_implementation_spec\`.
 EOF
 
-# 3. Execute strictly read-only on claude-da3 with automatic failover to Codex Astra 6.3 Ultra.
-# Stage candidates in private scratch files and validate trailing recommendations before publishing.
+# Stage candidates in same-filesystem scratch files so validation precedes atomic publication.
 RUNNER_USED="none"
 RC=1
 CANDIDATE_FILE=""
@@ -234,13 +233,29 @@ if [[ $RC -ne 0 ]] && (( RUN_BUDGET >= 30 )) && command -v multicodex >/dev/null
     fi
 fi
 
-if [[ $RC -eq 0 && -n "$CANDIDATE_FILE" && -s "$CANDIDATE_FILE" && -s "$CANDIDATE_JSON" ]]; then
-    FINAL_REPORT=$(alloc_report_path)
-    chmod 600 "$CANDIDATE_FILE" "$CANDIDATE_JSON"
-    mv -f "$CANDIDATE_FILE" "$FINAL_REPORT"
-    mv -f "$CANDIDATE_JSON" "$LATEST_JSON"
-    ln -sf "$FINAL_REPORT" "$LATEST_LINK"
-    echo "$ISO_CT RC=0 runner=$RUNNER_USED report=$FINAL_REPORT" >> "$HISTORY_LOG"
+if [[ $RC -eq 0 && -n "$CANDIDATE_FILE" && -s "$CANDIDATE_FILE" && -s "$CANDIDATE_JSON" ]] && (( $(remaining_sec) >= 1 )); then
+    FINAL_REPORT=""
+    if FINAL_REPORT=$(alloc_report_path); then
+        TMP_LINK=$(mktemp -u "$STAGE_DIR/latest.XXXXXX")
+        PREV_LINK_TARGET=$(readlink "$LATEST_LINK" 2>/dev/null || true)
+        chmod 600 "$CANDIDATE_FILE" "$CANDIDATE_JSON"
+        if mv -f "$CANDIDATE_FILE" "$FINAL_REPORT" && ln -s "$FINAL_REPORT" "$TMP_LINK" && mv -fT "$TMP_LINK" "$LATEST_LINK"; then
+            if mv -f "$CANDIDATE_JSON" "$LATEST_JSON"; then
+                echo "$ISO_CT RC=0 runner=$RUNNER_USED report=$FINAL_REPORT" >> "$HISTORY_LOG"
+                exit 0
+            fi
+            if [[ -n "$PREV_LINK_TARGET" ]]; then
+                ln -sfn "$PREV_LINK_TARGET" "$LATEST_LINK" || true
+            else
+                rm -f "$LATEST_LINK" || true
+            fi
+            rm -f "$FINAL_REPORT" || true
+        else
+            rm -f "$FINAL_REPORT" "$TMP_LINK"
+        fi
+    fi
+    echo "$ISO_CT RC=1 runner=$RUNNER_USED PUBLISH_FAILED" >> "$HISTORY_LOG"
+    exit 1
 else
     echo "$ISO_CT RC=$RC runner=$RUNNER_USED FAILED" >> "$HISTORY_LOG"
     exit "${RC:-1}"

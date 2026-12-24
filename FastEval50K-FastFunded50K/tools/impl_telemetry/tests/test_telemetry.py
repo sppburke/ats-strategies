@@ -155,9 +155,15 @@ class Harness(unittest.TestCase):
         self.env = {
             k: v
             for k, v in os.environ.items()
-            if not k.startswith("ATS_TELEMETRY_") and k != "ATS_EXECUTION_PHYSICS_OUT"
+            if not k.startswith(("ATS_TELEMETRY_", "ATS_MACRO_CALENDAR_"))
+            and k != "ATS_EXECUTION_PHYSICS_OUT"
         }
-        self.env.update(ATS_TELEMETRY_DIR=str(self.state), HOME=str(self.root), TMPDIR=str(self.root))
+        self.env.update(
+            ATS_TELEMETRY_DIR=str(self.state),
+            ATS_MACRO_CALENDAR_REFRESH="0",
+            HOME=str(self.root),
+            TMPDIR=str(self.root),
+        )
         self.context = ["--firm", "lucid", "--bot", "v47", "--alias", "lane-a"]
 
     def invoke(self, *argv, code=0, env=None):
@@ -1511,6 +1517,38 @@ class Suite(Harness):
         self.assertTrue(big_lines[1]["truncated_newest_session"])
         self.assertEqual(big_lines[1]["trade_count"], 1)
 
+        # Multi-omission report packing must stay strictly within budget when earlier sections were skipped.
+        multi_rep = "\n\n".join([
+            "# Daily Report",
+            "## Prioritized improvements\n" + "p" * 180,
+            "## Oversized First Section Alpha\n" + "a" * 500,
+            "## Oversized Second Section Beta\n" + "b" * 500,
+            "## Trailing Compact Gamma\n" + "g" * 180,
+        ])
+        packed_rep = report._pack_forensic_report(multi_rep, 430)
+        self.assertLessEqual(len(packed_rep), 430)
+        self.assertIn("Prioritized improvements", packed_rep)
+        self.assertIn("[Omitted sections:", packed_rep)
+
+        # Trailing JSON extractor must reject earlier valid arrays followed by truncated/malformed blocks or prose.
+        for label, body, expect_ok in (
+            ("valid_end", 'Intro\n```json\n[{"id":"A"}]\n```\n  \n', True),
+            ("earlier_then_valid", '```json\n[{"id":"OLD"}]\n```\nBody\n```json\n[{"id":"FINAL"}]\n```\n', True),
+            ("earlier_then_truncated", '```json\n[{"id":"OLD"}]\n```\n```json\n[{"id":"BROKEN"', False),
+            ("earlier_then_malformed", '```json\n[{"id":"OLD"}]\n```\n```json\n[{"id":}]\n```\n', False),
+            ("earlier_then_prose", '```json\n[{"id":"OLD"}]\n```\nTrailing explanation\n', False),
+            ("earlier_then_object", '```json\n[{"id":"OLD"}]\n```\n```json\n{"not":"array"}\n```\n', False),
+        ):
+            with self.subTest(extract_case=label):
+                fp = self.root / f"rep_{label}.md"
+                fp.write_text(body, encoding="utf-8")
+                extracted = report.extract_recommendations_array(fp)
+                if expect_ok:
+                    self.assertIsNotNone(extracted)
+                    self.assertEqual(extracted[0]["id"], "FINAL" if label == "earlier_then_valid" else "A")
+                else:
+                    self.assertIsNone(extracted)
+
     def test_forensic_opus_launcher_uses_claude_da3_and_fails_over_to_multicodex(self):
         opus_path = ROOT / "forensic_opus_agent.sh"
         opus_src = opus_path.read_text(encoding="utf-8")
@@ -1571,7 +1609,7 @@ class Suite(Harness):
             mc_bin.chmod(0o700)
 
             env = {
-                **os.environ,
+                **self.env,
                 "HOME": str(fake_home),
                 "ATS_TELEMETRY_DIR": str(fake_state),
                 "ATS_FORENSIC_ALLOW_TRADING_HOURS": "1",
@@ -1644,6 +1682,102 @@ class Suite(Harness):
             self.assertEqual(os.readlink(latest_md), saved_target)
             self.assertEqual(Path(saved_target).read_bytes(), saved_bytes)
             self.assertEqual((fake_state / "forensic" / "latest_recommendations.json").read_bytes(), saved_recs)
+
+            # Earlier valid array followed by truncated final fence must fail Opus and trigger Astra failover.
+            trace_file.unlink(missing_ok=True)
+            da3_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                f"echo claude-da3_trunc >> '{trace_file}'\n"
+                "cat <<'EOF'\n"
+                "```json\n"
+                "[{\"id\":\"SPD-EARLIER\"}]\n"
+                "```\n"
+                "```json\n"
+                "[{\"id\":\"SPD-TRUNC\"\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            da3_bin.chmod(0o700)
+            mc_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                f"echo multicodex_recover >> '{trace_file}'\n"
+                "OUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                "cat <<'EOF' > \"$OUT\"\n"
+                "# Recovered Report\n"
+                "```json\n"
+                "[{\"id\":\"SPD-RECOVERED\",\"status\":\"VERIFIED\"}]\n"
+                "```\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            mc_bin.chmod(0o700)
+            r5 = subprocess.run(["bash", str(opus_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r5.returncode, 0, (r5.stdout, r5.stderr))
+            self.assertEqual(trace_file.read_text(encoding="utf-8").splitlines(), ["claude-da3_trunc", "multicodex_recover"])
+            self.assertIn(b"SPD-RECOVERED", (fake_state / "forensic" / "latest_recommendations.json").read_bytes())
+
+    def test_forensic_speed_launcher_uses_speed_prefix_and_preserves_published_state(self):
+        speed_path = ROOT / "forensic_speed_agent.sh"
+        with tempfile.TemporaryDirectory(prefix="forensic_speed_e2e_") as td:
+            tdp = Path(td)
+            fake_home = tdp / "home"
+            fake_state = tdp / "state"
+            fake_bin = tdp / "bin"
+            for d in (fake_home, fake_state, fake_bin):
+                d.mkdir(mode=0o700)
+            mc_bin = fake_bin / "multicodex"
+            mc_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                "OUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                "cat <<'EOF' > \"$OUT\"\n"
+                "# Speed Report\n"
+                "```json\n"
+                "[{\"id\":\"SPD-SPEED-OK\",\"status\":\"VERIFIED\"}]\n"
+                "```\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            mc_bin.chmod(0o700)
+            env = {
+                **self.env,
+                "HOME": str(fake_home),
+                "ATS_TELEMETRY_DIR": str(fake_state),
+                "ATS_FORENSIC_ALLOW_TRADING_HOURS": "1",
+                "PATH": f"{fake_bin}:/usr/bin:/bin",
+            }
+            r1 = subprocess.run(["bash", str(speed_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r1.returncode, 0, (r1.stdout, r1.stderr))
+            latest_md = fake_state / "forensic" / "LATEST.md"
+            latest_recs = fake_state / "forensic" / "latest_recommendations.json"
+            target1 = os.readlink(latest_md)
+            self.assertTrue(Path(target1).name.startswith("SPEED_"), target1)
+            saved_bytes = Path(target1).read_bytes()
+            saved_recs = latest_recs.read_bytes()
+            self.assertIn(b"SPD-SPEED-OK", saved_recs)
+
+            # Truncated trailing JSON after an earlier valid block must NOT replace published speed output.
+            mc_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                "OUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                "cat <<'EOF' > \"$OUT\"\n"
+                "```json\n"
+                "[{\"id\":\"SPD-EARLIER\"}]\n"
+                "```\n"
+                "```json\n"
+                "[{\"id\":\"SPD-TRUNC\"\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            mc_bin.chmod(0o700)
+            r2 = subprocess.run(["bash", str(speed_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(r2.returncode, 0)
+            self.assertEqual(os.readlink(latest_md), target1)
+            self.assertEqual(Path(target1).read_bytes(), saved_bytes)
+            self.assertEqual(latest_recs.read_bytes(), saved_recs)
 
     def test_macro_calendar_chunked_pagination_cooldown_and_file_exclusive_key(self):
         import macro_calendar
@@ -1748,14 +1882,24 @@ class Suite(Harness):
                 }
             return {"total": 0, "count": 0, "events": []}
 
-        # Note count mismatch test on incomplete page.
+        # Shared offline harness must never inherit calendar overrides or auto-refresh live endpoints.
+        self.assertEqual(self.env.get("ATS_MACRO_CALENDAR_REFRESH"), "0")
+        self.assertNotIn("ATS_MACRO_CALENDAR_ENV", self.env)
+
+        # Persist in_progress attempt sidecar BEFORE the first network request so external timeout kills keep cooldown.
+        seen_in_progress = []
+
         def bad_fetcher(api_key, start_day, end_day, offset, *, timeout_s):
+            sidecar_path = macro_calendar.attempt_sidecar_path(out_cache)
+            self.assertTrue(sidecar_path.is_file())
+            seen_in_progress.append(json.loads(sidecar_path.read_text(encoding="utf-8")).get("status"))
             return {"total": 5, "count": 0, "events": []}
 
         now0 = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
         res_bad = macro_calendar.refresh_cache(
             out_cache, env_path=env_file, now_utc=now0, fetcher=bad_fetcher
         )
+        self.assertEqual(seen_in_progress, ["in_progress"])
         self.assertEqual(res_bad["status"], "fetch_error")
         self.assertEqual(res_bad["code"], "stalled_pagination")
         self.assertFalse(res_bad["preserved_cache"])
@@ -1764,14 +1908,13 @@ class Suite(Harness):
         self.assertTrue(sidecar.is_file())
         self.assertNotIn(sentinel_key, sidecar.read_text(encoding="utf-8"))
 
-        # Cooldown enforces 12h spacing even after a failed attempt!
+        # Cooldown enforces 12h spacing even after an interrupted/failed attempt.
         res_cool = macro_calendar.refresh_cache(
             out_cache, env_path=env_file, now_utc=now0 + timedelta(hours=2), fetcher=fake_fetcher
         )
         self.assertEqual(res_cool["status"], "skipped_cooldown")
         self.assertEqual(calls, [])
 
-        # Fix fake_fetcher count on page 2 to match len(events) == 6.
         def good_fetcher(api_key, start_day, end_day, offset, *, timeout_s):
             body = fake_fetcher(api_key, start_day, end_day, offset, timeout_s=timeout_s)
             body["count"] = len(body["events"])
@@ -1830,18 +1973,25 @@ class Suite(Harness):
             self.assertEqual(sc1["ops"]["safety"], {"DISCONNECT": 1, "HOLD": 2})
             self.assertIn("legacy-only disconnect evidence unverified", report.markdown(sc1))
 
-            # 3. Structured disconnects: two 30s apart merge into 1; a third 10 min later counts as 2.
+            # 3. Structured disconnects: two 30s apart merge into 1; a third 10 min later counts as 2;
+            # 120.0000001s (7th fractional digit) starts a 3rd incident while exact 120.0000000s stays merged.
             with db:
-                for ts in (f"{DAY}T10:00:00-06:00", f"{DAY}T10:00:30-06:00", f"{DAY}T10:10:30-06:00"):
+                for ts in (
+                    f"{DAY}T10:00:00.0000000-06:00",
+                    f"{DAY}T10:00:30.0000000-06:00",
+                    f"{DAY}T10:10:30.0000000-06:00",
+                    f"{DAY}T10:12:30.0000000-06:00",
+                    f"{DAY}T10:14:30.0000001-06:00",
+                ):
                     store.insert(db, schema.validate({
                         "event": "safety_event", "ts": ts, "tradingDate": DAY,
                         "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v48",
                         "kind": "DISCONNECT", "detail": "ConnectionLoss",
                     }, legacy=False))
             sc2 = report.scorecard(db, days="30", end=date.fromisoformat(DAY))
-            self.assertEqual(sc2["ops"]["disconnects"], 2)
+            self.assertEqual(sc2["ops"]["disconnects"], 3)
             self.assertFalse(sc2["ops"]["legacy_only_disconnects"])
-            self.assertEqual(sc2["ops"]["safety"]["DISCONNECT"], 4)
+            self.assertEqual(sc2["ops"]["safety"]["DISCONNECT"], 6)
 
 
 if __name__ == "__main__":

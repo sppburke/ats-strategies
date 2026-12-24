@@ -403,6 +403,28 @@ if [[ -n "$WORKER_PACK" ]]; then
     fi
 
     # Selectively RO-bind only required runtime paths inside $REAL_HOME (never credentials, state, or .claude.json*).
+    _EXPOSED_DIR_BINDS=()
+    _record_exposed_dir() {
+        local p="$1"
+        [[ -n "$p" ]] || return 0
+        _EXPOSED_DIR_BINDS+=("$p")
+        local canon
+        canon=$(realpath -e "$p" 2>/dev/null || true)
+        if [[ -n "$canon" && "$canon" != "$p" ]]; then
+            _EXPOSED_DIR_BINDS+=("$canon")
+        fi
+    }
+    _is_reexposed_dir() {
+        local target="$1"
+        local exp
+        for exp in "${_EXPOSED_DIR_BINDS[@]}"; do
+            if [[ "$target" == "$exp" || "$target" == "$exp"/* ]]; then
+                return 0
+            fi
+        done
+        return 1
+    }
+
     for rt_sub in \
         ".local/bin" \
         ".local/libexec" \
@@ -414,11 +436,15 @@ if [[ -n "$WORKER_PACK" ]]; then
     do
         if [[ -e "$REAL_HOME_CANON/$rt_sub" ]]; then
             BWRAP_ARGS+=(--ro-bind "$REAL_HOME_CANON/$rt_sub" "$REAL_HOME_CANON/$rt_sub")
+            _record_exposed_dir "$REAL_HOME_CANON/$rt_sub"
         fi
     done
     shopt -s nullglob
     for py_dir in "$REAL_HOME_CANON"/.local/lib/python*; do
-        [[ -d "$py_dir" ]] && BWRAP_ARGS+=(--ro-bind "$py_dir" "$py_dir")
+        if [[ -d "$py_dir" ]]; then
+            BWRAP_ARGS+=(--ro-bind "$py_dir" "$py_dir")
+            _record_exposed_dir "$py_dir"
+        fi
     done
     shopt -u nullglob
 
@@ -427,10 +453,12 @@ if [[ -n "$WORKER_PACK" ]]; then
     for sub in src configs scripts PLAYBOOK.md README.md; do
         if [[ -e "$WS/$sub" ]]; then
             BWRAP_ARGS+=(--ro-bind "$WS/$sub" "$WS/$sub")
+            [[ -d "$WS/$sub" ]] && _record_exposed_dir "$WS/$sub"
         fi
     done
     if [[ -d "$WS/packs/example_orb" ]]; then
         BWRAP_ARGS+=(--ro-bind "$WS/packs/example_orb" "$WS/packs/example_orb")
+        _record_exposed_dir "$WS/packs/example_orb"
     fi
 
     # Read-only academic papers DB (queried via query_papers_ro.py using immutable=1).
@@ -460,6 +488,9 @@ if [[ -n "$WORKER_PACK" ]]; then
         --bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"
         --bind "$NUMBA_BIND" "$NUMBA_BIND"
     )
+    _record_exposed_dir "$TMP_BIND"
+    _record_exposed_dir "$DOTNET_HOME_BIND"
+    _record_exposed_dir "$NUMBA_BIND"
     if [[ -f "$STATE/inputs/execution_physics.json" ]]; then
         BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
     fi
@@ -474,6 +505,7 @@ if [[ -n "$WORKER_PACK" ]]; then
             BWRAP_ARGS+=(--ro-bind "$RESOLV_TARGET" "$RESOLV_TARGET")
         fi
         BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
+        _record_exposed_dir "$PACK_DIR"
         NET_FLAGS=(--unshare-pid --die-with-parent)
     else
         # Stage 2 (quick/build/sweep): network isolated; approved dev slices ONLY (RO); strategy RO during sweep!
@@ -498,11 +530,12 @@ if [[ -n "$WORKER_PACK" ]]; then
         else
             BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
         fi
+        _record_exposed_dir "$PACK_DIR"
         NET_FLAGS=(--unshare-net --unshare-pid --die-with-parent)
     fi
 
-    # Apply custom credential-root masks AFTER pack & cache binds so custom roots inside $PACK_DIR or
-    # caches outside $REAL_HOME cannot be re-exposed, then bind ONLY the owning agent's staged dirs last.
+    # Apply custom credential-root masks AFTER runtime/pack/cache binds so roots outside $REAL_HOME or
+    # inside re-exposed home binds cannot leak, then bind ONLY the owning agent's staged dirs last.
     ACTIVE_AC_CANON=""
     ACTIVE_AH_CANON=""
     [[ -n "$AGENT_CONFIG_DIR" ]] && ACTIVE_AC_CANON=$(realpath -m "$AGENT_CONFIG_DIR" 2>/dev/null || printf '%s' "$AGENT_CONFIG_DIR")
@@ -517,7 +550,11 @@ if [[ -n "$WORKER_PACK" ]]; then
     for d in "${_WORKER_HIDE_CANDIDATES[@]}"; do
         if [[ -n "$d" && -d "$d" ]]; then
             real_d=$(realpath -e "$d" 2>/dev/null || printf '%s' "$d")
-            if [[ "$real_d" == "/" || "$real_d" == "$REAL_HOME_CANON" || "$real_d" == "$REAL_HOME_CANON"/* ]]; then
+            if [[ "$real_d" == "/" || "$real_d" == "$REAL_HOME_CANON" ]]; then
+                continue
+            fi
+            if [[ -n "$REAL_HOME_CANON" && "$REAL_HOME_CANON" != "/" \
+                && "$real_d" == "$REAL_HOME_CANON"/* ]] && ! _is_reexposed_dir "$real_d"; then
                 continue
             fi
             if [[ -n "$ACTIVE_AC_CANON" && "$real_d" == "$ACTIVE_AC_CANON" ]]; then

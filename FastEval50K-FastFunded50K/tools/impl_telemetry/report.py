@@ -305,20 +305,18 @@ def _ops_restarts(ops):
     return restarts if comparable_pairs > 0 else None
 
 
-def _parse_incident_ts(raw):
+def _parse_incident_ticks(raw):
     if not isinstance(raw, str) or not raw.strip():
         return None
     try:
-        dt = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+        return schema.parse_log_ts_100ns(raw)[1]
     except ValueError:
         return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=schema.CT)
-    return dt.astimezone(timezone.utc)
 
 
 def _count_incidents(safety, kind, *, ignore_legacy=False, window_s=120.0):
     """Deduplicate adjacent safety events within window_s per (firm, alias, bot, kind)."""
+    window_ticks = int(round(window_s * 10_000_000))
     grouped = defaultdict(list)
     unparseable = 0
     for r in safety:
@@ -326,17 +324,17 @@ def _count_incidents(safety, kind, *, ignore_legacy=False, window_s=120.0):
             continue
         if ignore_legacy and r["legacy"] == 1:
             continue
-        dt = _parse_incident_ts(r["ts"])
-        if dt is None:
+        ticks = _parse_incident_ticks(r["ts"])
+        if ticks is None:
             unparseable += 1
             continue
-        grouped[(r["firm"] or "", r["alias"] or "", r["bot"] or "")].append(dt)
+        grouped[(r["firm"] or "", r["alias"] or "", r["bot"] or "")].append(ticks)
     incidents = unparseable
     for times in grouped.values():
         times.sort()
         prev = None
         for cur in times:
-            if prev is None or (cur - prev).total_seconds() > window_s:
+            if prev is None or (cur - prev) > window_ticks:
                 incidents += 1
             prev = cur
     return incidents
@@ -538,7 +536,14 @@ def _cumulative_gate_d(cumulative_drift, raw_drift, *, firm=None, bot=None, repo
     """Build private cumulative Gate D progress strictly from an all-history (scope.from is None) audit."""
     source = None
     for cand in (cumulative_drift, raw_drift):
-        if isinstance(cand, dict) and isinstance(cand.get("scope"), dict) and cand["scope"].get("from") is None:
+        scope = cand.get("scope") if isinstance(cand, dict) else None
+        if (
+            isinstance(scope, dict)
+            and "from" in scope
+            and scope["from"] is None
+            and isinstance(scope.get("through"), str)
+            and scope["through"].strip()
+        ):
             source = cand
             break
     if source is None:
@@ -552,8 +557,8 @@ def _cumulative_gate_d(cumulative_drift, raw_drift, *, firm=None, bot=None, repo
         }
     filtered = drift_audit.select(source, firm=firm, bot=bot)
     gd = filtered["summary"]["gate_d"]
-    cum_through = filtered["scope"].get("through")
-    status = "stale" if (cum_through and report_through and cum_through < report_through) else "ok"
+    cum_through = filtered["scope"]["through"].strip()
+    status = "stale" if (report_through and cum_through < report_through) else "ok"
     return {"status": status, "through": cum_through, **gd}
 
 
@@ -734,9 +739,9 @@ def scorecard(
     if drift:
         drift = drift_audit.select(drift, start=start, end=end, firm=firm, bot=bot)
     report_through = (
-        (drift.get("scope") or {}).get("through")
-        if isinstance(drift, dict)
-        else (end.isoformat() if end else None)
+        end.isoformat()
+        if end is not None
+        else ((drift.get("scope") or {}).get("through") if isinstance(drift, dict) else None)
     )
     gate_d_cum = _cumulative_gate_d(
         cumulative_drift, raw_drift, firm=firm, bot=bot, report_through=report_through
@@ -1021,7 +1026,7 @@ def _pack_forensic_report(text: str, budget: int) -> str:
     omitted_names = []
     used = 0
     for idx, sec in enumerate(ordered):
-        rem_names = [
+        rem_names = omitted_names + [
             (s.splitlines()[0].lstrip("# ").strip() if s.splitlines() else "section")
             for s in ordered[idx + 1 :]
         ]
@@ -1200,24 +1205,23 @@ def build_forensic_context(state_dir: str | Path, *, mode: str = "opus") -> str:
 
 
 def extract_recommendations_array(report_path: str | Path, out_json: str | Path | None = None):
-    """Validate and extract the trailing fenced JSON array of recommendation dicts from a forensic report."""
+    """Validate and extract the final fenced JSON array terminating a forensic report."""
     path = Path(report_path)
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8", errors="ignore")
-    blocks = re.findall(r"```json\s*(.*?)\s*```", text, flags=re.S)
-    if not blocks:
+    m = re.search(r"```json\s*((?:(?!```).)*?)\s*```\s*$", text, flags=re.S)
+    if not m:
         return None
-    for blk in reversed(blocks):
-        try:
-            data = json.loads(blk)
-        except Exception:
-            continue
-        if isinstance(data, list) and all(isinstance(item, dict) for item in data):
-            if out_json is not None:
-                payload = (json.dumps(data, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
-                store.write_private(Path(out_json), payload)
-            return data
+    try:
+        data = json.loads(m.group(1))
+    except Exception:
+        return None
+    if isinstance(data, list) and all(isinstance(item, dict) for item in data):
+        if out_json is not None:
+            payload = (json.dumps(data, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+            store.write_private(Path(out_json), payload)
+        return data
     return None
 
 

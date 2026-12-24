@@ -4177,41 +4177,43 @@ class Issue30HardeningTests(AuditHarness):
             p = self.state / "drift_latest.json"
             store.write_private(p, json.dumps(doc).encode("utf-8"))
             rep = self.report("--days", "all", "--through", "2027-03-01")
-            return rep["drift"]["summary"], {r["flag"]: r["priority"] for r in rep["recommendations"] if r["flag"] in slip_flags}
+            slip_recs = [r for r in rep["recommendations"] if r["flag"] in slip_flags]
+            return rep["drift"]["summary"], {r["flag"]: r["priority"] for r in slip_recs}, slip_recs
 
         # 10 later VORB fills averaging +13 -> ACT (VORB_SLIP_WARN P1) where pooled gives NORMAL.
-        s1, f1 = run_flags([{"slot": "VORB", "signalBar": "09:30", "entry": 13.0, "exit": -10.0}] * 10)
+        s1, f1, _ = run_flags([{"slot": "VORB", "signalBar": "09:30", "entry": 13.0, "exit": -10.0}] * 10)
         self.assertEqual((s1["vorb_entry_regime"], s1["vorb_later_entry_regime"]), ("NORMAL", "ACT"))
         self.assertEqual(f1, {"VORB_SLIP_WARN": 1})
 
         # 3 VORB 09:00 fills: +30 -> NORMAL (no warn), +40 -> WATCH (no warn), +55 -> ACT (P1).
-        s2, f2 = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 30.0, "exit": -25.0}] * 3)
+        s2, f2, _ = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 30.0, "exit": -25.0}] * 3)
         self.assertEqual(s2["vorb_0900_entry_regime"], "NORMAL")
         self.assertEqual(f2, {})
-        s3, f3 = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 40.0, "exit": -35.0}] * 3)
+        s3, f3, _ = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 40.0, "exit": -35.0}] * 3)
         self.assertEqual(s3["vorb_0900_entry_regime"], "WATCH")
         self.assertEqual(f3, {})
-        s4, f4 = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 55.0, "exit": -50.0}] * 3)
+        s4, f4, _ = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 55.0, "exit": -50.0}] * 3)
         self.assertEqual(s4["vorb_0900_entry_regime"], "ACT")
         self.assertEqual(f4, {"VORB_SLIP_WARN": 1})
 
-        # Simultaneous 09:00 ACT + later WATCH deduplicates to one P1 VORB_SLIP_WARN.
-        s5, f5 = run_flags(
+        # Simultaneous 09:00 ACT + later WATCH deduplicates to exactly one P1 VORB_SLIP_WARN.
+        s5, f5, raw5 = run_flags(
             [{"slot": "VORB", "signalBar": "09:00", "entry": 55.0, "exit": -50.0}] * 3
             + [{"slot": "VORB", "signalBar": "09:45", "entry": 16.0, "exit": -12.0}] * 3
         )
         self.assertEqual((s5["vorb_0900_entry_regime"], s5["vorb_later_entry_regime"]), ("ACT", "WATCH"))
+        self.assertEqual(len(raw5), 1)
         self.assertEqual(f5, {"VORB_SLIP_WARN": 1})
 
         # Missing signalBar excluded from both split groups while retained in pooled VORB.
         # Legacy document lacking signalBar retains pooled VORB_SLIP_WARN even after load() + select().
-        s6, f6 = run_flags([{"slot": "VORB", "signalBar": None, "entry": 22.0, "exit": -18.0}] * 10)
+        s6, f6, _ = run_flags([{"slot": "VORB", "signalBar": None, "entry": 22.0, "exit": -18.0}] * 10)
         self.assertEqual((s6["vorb_0900_entry_measured"], s6["vorb_later_entry_measured"], s6["vorb_entry_measured"]), (0, 0, 10))
         self.assertEqual(s6["vorb_entry_regime"], "WATCH")
         self.assertEqual(f6, {"VORB_SLIP_WARN": 2})
 
         # 10 VBreak2 fills averaging +8 -> ACT (VBREAK2_SLIP_WARN P1).
-        s7, f7 = run_flags([{"slot": "VBreak2", "signalBar": "12:00", "entry": 8.0, "exit": -6.0}] * 10)
+        s7, f7, _ = run_flags([{"slot": "VBreak2", "signalBar": "12:00", "entry": 8.0, "exit": -6.0}] * 10)
         self.assertEqual(s7["vbreak2_entry_regime"], "ACT")
         self.assertEqual(f7, {"VBREAK2_SLIP_WARN": 1})
 
@@ -4251,11 +4253,11 @@ class Issue30HardeningTests(AuditHarness):
                 loaded_phys = rh_tbbo.read_execution_physics(phys_path)
                 self.assertEqual(loaded_phys["v48_distinct_trades"], exp_pub)
 
-        # B03: report.py --days all with a 30-day drift_latest.json (scope.from != None) MUST NOT report it as cumulative.
+        # report.py --days all with a 30-day drift_latest.json (scope.from != None) MUST NOT report it as cumulative.
         doc_30 = self._synthetic_doc(
             [{"slot": "VORB", "signalBar": "09:00", "day": (date(2027, 1, 10) + timedelta(days=i)).isoformat(), "entry": 2.0} for i in range(21)],
             scope_from="2027-01-01",
-            through="2027-01-31",
+            through="2027-01-30",
         )
         store.write_private(self.state / "drift_latest.json", json.dumps(doc_30).encode("utf-8"))
         cum_path = self.state / "drift_cumulative.json"
@@ -4265,18 +4267,29 @@ class Issue30HardeningTests(AuditHarness):
         self.assertEqual(rep_unavail["gate_d_cumulative"]["status"], "unavailable")
         self.assertIsNone(rep_unavail["gate_d_cumulative"]["qualified"])
 
-        # With valid drift_cumulative.json (scope.from is None) through an earlier date -> stale + exact 31/30 counts.
+        # Missing explicit scope.from key must be rejected as unavailable rather than treated as None.
+        doc_missing_from = self._synthetic_doc(
+            [{"slot": "VORB", "signalBar": "09:00", "day": "2027-01-31", "entry": 2.0}],
+            scope_from=None,
+            through="2027-01-31",
+        )
+        del doc_missing_from["scope"]["from"]
+        store.write_private(cum_path, json.dumps(doc_missing_from).encode("utf-8"))
+        rep_missing = self.report("--days", "all", "--through", "2027-01-31")
+        self.assertEqual(rep_missing["gate_d_cumulative"]["status"], "unavailable")
+
+        # Yesterday's daily AND cumulative audits on today's --through MUST report status="stale".
         doc_cum = self._synthetic_doc(
             [{"slot": "VORB", "signalBar": "09:00", "day": (date(2026, 12, 28) + timedelta(days=i)).isoformat(), "entry": 2.0} for i in range(31)],
             scope_from=None,
             through="2027-01-30",
         )
         store.write_private(cum_path, json.dumps(doc_cum).encode("utf-8"))
-        rep_cum = self.report("--days", "all", "--through", "2027-01-31")
+        rep_cum = self.report("--days", "30", "--through", "2027-01-31")
         self.assertEqual(rep_cum["gate_d_cumulative"]["status"], "stale")
         self.assertEqual(rep_cum["gate_d_cumulative"]["through"], "2027-01-30")
         self.assertEqual((rep_cum["gate_d_cumulative"]["qualified"], rep_cum["gate_d_cumulative"]["published_batch"]), (31, 30))
-        md_cum = self.report("--days", "all", "--through", "2027-01-31", md=True)
+        md_cum = self.report("--days", "30", "--through", "2027-01-31", md=True)
         self.assertIn("Gate D cumulative calibration through 2027-01-30 [STALE]: 31/30", md_cum)
 
     def test_idle_sessions_evidence_exclusion_affirmative_stop_and_macro_tagging(self):
@@ -4342,7 +4355,13 @@ class Issue30HardeningTests(AuditHarness):
         self.assertGreater(s["idle_model_trades"], 0)
         self.assertEqual(s["short_idle_sessions"], 1)
 
-        # Case 2 (B02): Future-only startup history (no prior stop before middle day) MUST yield NoLiveLog, NEVER NotRunning.
+        # Entirely idle reporting window (no active sessions inside days="1" on Dec 22) must still load bars and emit Dec 22.
+        doc_idle_win = self.audit(days="1", through="2026-12-22", calendar_path=cal_path)
+        self.assertEqual([x["tradingDate"] for x in doc_idle_win["sessions"]], ["2026-12-22"])
+        self.assertTrue(doc_idle_win["sessions"][0]["idle"])
+        self.assertTrue(all(t["reason"] == "NotRunning" for t in doc_idle_win["sessions"][0]["trades"]))
+
+        # Future-only startup run (actual evidence.runs entry on Dec 28, zero prior stop before Dec 22) MUST yield NoLiveLog.
         with closing(store.connect()) as db:
             with db:
                 db.execute("DELETE FROM trades")
@@ -4350,8 +4369,7 @@ class Issue30HardeningTests(AuditHarness):
                 db.execute("DELETE FROM session_starts")
                 db.execute("DELETE FROM safety_events")
         log.write_text(
-            "2026-12-28 08:25:00.000 FastEval50K v48, module future_only\n"
-            + "2026-12-28 08:25:00.010 trading hours 08:30-15:00 MaxMicros=5 ProfitTarget=3025 EnableNight=False AbandonBelowRoom=300\n",
+            start_lines("2026-12-28", "2026-12-28 08:25:00.000", build="v48"),
             encoding="utf-8",
         )
         with closing(store.connect()) as db:
@@ -4364,14 +4382,32 @@ class Issue30HardeningTests(AuditHarness):
                         "confirmedProfit": 0.0, "modelProfit": 0.0, "driftUSD": 0.0, "dayPnl": 0.0,
                         "tradesCount": 0, "blockedCount": 0, "holdCount": 0,
                     }))
+            ev_future = drift_audit.Evidence(db)
+            self.assertTrue(ev_future.runs[("lane-a", "FastEval50K")])
         doc_nolog = self.audit(through="2026-12-30", calendar_path=cal_path)
         idle22 = [x for x in doc_nolog["sessions"] if x["tradingDate"] == "2026-12-22" and x.get("idle")][0]
         self.assertTrue(idle22["trades"])
         self.assertTrue(all(t["reason"] == "NoLiveLog" for t in idle22["trades"]))
         base_summary = doc_nolog["summary"]
 
-        # Case 3 (B01): Middle day (2026-12-22) with ANY live evidence across execution tables, legacy_observations,
-        # verified ops_health fleet heartbeat, OR verified morning heartbeat followed by RESTART/STALE MUST NOT be idle!
+        # Standalone rolling-tail stop or settlement lines on Dec 22 must exclude Dec 22 from idle sessions.
+        for tail_label, tail_line in (
+            ("standalone_stop", "2026-12-22 16:05:00.000 watchdog stopped\n"),
+            ("standalone_settled", "2026-12-22 15:30:00.000 recovery marker cleared\n"),
+        ):
+            with self.subTest(tail_case=tail_label):
+                log.write_text(
+                    tail_line + start_lines("2026-12-28", "2026-12-28 08:25:00.000", build="v48"),
+                    encoding="utf-8",
+                )
+                doc_tail = self.audit(through="2026-12-30", calendar_path=cal_path)
+                idle_tail_days = {x["tradingDate"] for x in doc_tail["sessions"] if x.get("idle")}
+                self.assertNotIn("2026-12-22", idle_tail_days)
+                self.assertIn("2026-12-23", idle_tail_days)
+        log.write_text(start_lines("2026-12-28", "2026-12-28 08:25:00.000", build="v48"), encoding="utf-8")
+
+        # Middle day (2026-12-22) with ANY live evidence across execution tables, legacy_observations,
+        # verified ops_health fleet heartbeat, OR verified morning heartbeat followed by RESTART/STALE MUST NOT be idle.
         for label, setup_fn in (
             (
                 "signal_eval_only",

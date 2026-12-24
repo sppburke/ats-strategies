@@ -228,6 +228,8 @@ def refresh_cache(
     today_ct = now.astimezone(schema.CT).date()
     start_day = today_ct - timedelta(days=int(days_back))
     end_day = today_ct + timedelta(days=int(days_ahead))
+    # Persist attempt timestamp before network I/O so an external timeout kill still enforces the cooldown.
+    _write_attempt(target, now, "in_progress")
     try:
         events = fetch_finance_calendar(api_key, start_day, end_day, timeout_s=timeout_s, fetcher=fetcher)
     except Exception as exc:

@@ -88,14 +88,14 @@ cleanup() {
 trap cleanup EXIT
 
 alloc_report_path() {
-    local base="$FORENSIC_DIR/FORENSIC_${STAMP}"
+    local base="$FORENSIC_DIR/SPEED_${STAMP}"
     local cand="${base}.md"
     if ( set -o noclobber; : > "$cand" ) 2>/dev/null; then
         printf '%s\n' "$cand"
         return 0
     fi
     local seq=1
-    while true; do
+    while (( seq <= 100 )); do
         cand="${base}_$$_${seq}.md"
         if ( set -o noclobber; : > "$cand" ) 2>/dev/null; then
             printf '%s\n' "$cand"
@@ -103,6 +103,7 @@ alloc_report_path() {
         fi
         seq=$((seq + 1))
     done
+    return 1
 }
 
 # Refresh live masked snapshots fail-open first so each forensic cycle inspects current evidence
@@ -181,13 +182,30 @@ fi
 
 POST_BUDGET=$(remaining_sec)
 if [[ $RC -eq 0 && -s "$CANDIDATE_FILE" ]] && (( POST_BUDGET >= 1 )) \
-    && timeout -k 5 "$POST_BUDGET" python3 -B "$REPORT_PY" --extract-recommendations "$CANDIDATE_FILE" --write-json "$CANDIDATE_JSON"; then
-    FINAL_REPORT=$(alloc_report_path)
-    chmod 600 "$CANDIDATE_FILE" "$CANDIDATE_JSON"
-    mv -f "$CANDIDATE_FILE" "$FINAL_REPORT"
-    mv -f "$CANDIDATE_JSON" "$LATEST_JSON"
-    ln -sf "$FINAL_REPORT" "$LATEST_LINK"
-    echo "$ISO_CT RC=0 report=$FINAL_REPORT" >> "$HISTORY_LOG"
+    && timeout -k 5 "$POST_BUDGET" python3 -B "$REPORT_PY" --extract-recommendations "$CANDIDATE_FILE" --write-json "$CANDIDATE_JSON" \
+    && (( $(remaining_sec) >= 1 )); then
+    FINAL_REPORT=""
+    if FINAL_REPORT=$(alloc_report_path); then
+        TMP_LINK=$(mktemp -u "$STAGE_DIR/latest.XXXXXX")
+        PREV_LINK_TARGET=$(readlink "$LATEST_LINK" 2>/dev/null || true)
+        chmod 600 "$CANDIDATE_FILE" "$CANDIDATE_JSON"
+        if mv -f "$CANDIDATE_FILE" "$FINAL_REPORT" && ln -s "$FINAL_REPORT" "$TMP_LINK" && mv -fT "$TMP_LINK" "$LATEST_LINK"; then
+            if mv -f "$CANDIDATE_JSON" "$LATEST_JSON"; then
+                echo "$ISO_CT RC=0 report=$FINAL_REPORT" >> "$HISTORY_LOG"
+                exit 0
+            fi
+            if [[ -n "$PREV_LINK_TARGET" ]]; then
+                ln -sfn "$PREV_LINK_TARGET" "$LATEST_LINK" || true
+            else
+                rm -f "$LATEST_LINK" || true
+            fi
+            rm -f "$FINAL_REPORT" || true
+        else
+            rm -f "$FINAL_REPORT" "$TMP_LINK"
+        fi
+    fi
+    echo "$ISO_CT RC=1 PUBLISH_FAILED" >> "$HISTORY_LOG"
+    exit 1
 else
     FAIL_RC=$(( RC != 0 ? RC : 1 ))
     echo "$ISO_CT RC=$FAIL_RC FAILED" >> "$HISTORY_LOG"

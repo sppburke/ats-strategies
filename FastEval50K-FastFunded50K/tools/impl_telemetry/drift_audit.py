@@ -861,6 +861,10 @@ class Evidence:
                     self.evidence_days[who].add(session_of(r["until"]).isoformat())
             for h in log["holds"]:
                 self.evidence_days[who].add(session_of(h).isoformat())
+            for st in log.get("stops", ()):
+                self.evidence_days[who].add(session_of(st).isoformat())
+            for se in log["settled"]:
+                self.evidence_days[who].add(session_of(se).isoformat())
             for day, start in log["sessions"].items():
                 self._session(day, firm, who)
                 self.evidence_days[who].add(day)
@@ -1986,8 +1990,22 @@ def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=N
         ),
         key=lambda k: tuple(v or "" for v in k),
     )
+    by_who = defaultdict(list)
+    firm_by_who = {}
+    for (day, alias, bot), firm in evidence.sessions.items():
+        who = (alias, bot)
+        by_who[who].append(day)
+        if firm and who not in firm_by_who:
+            firm_by_who[who] = firm
+    has_idle_span = any(
+        bot in PRESETS
+        and min(obs_days) < max(obs_days)
+        and min(obs_days) < through.isoformat()
+        and (start is None or max(obs_days) > start.isoformat())
+        for (_, bot), obs_days in by_who.items()
+    )
     twin, coverage, problem = None, None, None
-    if keys and bars and Path(bars).is_file():
+    if (keys or has_idle_span) and bars and Path(bars).is_file():
         try:
             import pandas as pd
 
@@ -2003,13 +2021,6 @@ def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=N
             twin, problem = None, "MODEL_UNAVAILABLE"
     sessions = [audit_session(evidence, twin, *key, macro_lookup=macro_lookup) for key in keys]
     if twin is not None and not problem:
-        by_who = defaultdict(list)
-        firm_by_who = {}
-        for (day, alias, bot), firm in evidence.sessions.items():
-            who = (alias, bot)
-            by_who[who].append(day)
-            if firm and who not in firm_by_who:
-                firm_by_who[who] = firm
         for who, obs_days in sorted(by_who.items(), key=lambda kv: tuple(v or "" for v in kv[0])):
             alias, bot = who
             if bot not in PRESETS:
