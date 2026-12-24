@@ -151,14 +151,15 @@ if (( DRY_RUN == 1 )); then
     exit 0
 fi
 
-# Build isolated per-worker auth config directory containing ONLY credential files (never config.toml or history).
+# Build isolated per-worker auth config directory containing ONLY requested credential files (never config.toml or history).
 _stage_auth() {
     local src_dir="$1"
     local dst_dir="$2"
+    shift 2
     rm -rf "$dst_dir"
     mkdir -p "$dst_dir"
     chmod 700 "$dst_dir"
-    for f in .credentials.json credentials.json auth.json; do
+    for f in "$@"; do
         if [[ -f "$src_dir/$f" ]]; then
             cp -p "$src_dir/$f" "$dst_dir/$f"
             chmod 600 "$dst_dir/$f"
@@ -245,16 +246,16 @@ STDERR_TMP="$AUTH_TMP/stderr.log"
 RUNNER_USED="none"
 RC=1
 
-# Primary runner: direct `claude` CLI (Opus 5.6 max), never claude-da* wrappers.
-if command -v claude >/dev/null 2>&1; then
+# Primary runner: `claude-da3` wrapper (Opus 5.6 max), staged from CLAUDE_DA3_HOME or ~/.claude-da3.
+if command -v claude-da3 >/dev/null 2>&1; then
     rm -f "$OUT_FILE"
-    SRC_CLAUDE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+    SRC_CLAUDE="${CLAUDE_DA3_HOME:-$HOME/.claude-da3}"
     ISO_AUTH="$AUTH_TMP/claude"
-    _stage_auth "$SRC_CLAUDE" "$ISO_AUTH"
+    _stage_auth "$SRC_CLAUDE" "$ISO_AUTH" .credentials.json
     RC=0
     HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
         --mode=agent --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" -- \
-        claude -p \
+        claude-da3 -p \
             --model claude-opus-5-6 \
             --effort max \
             --no-session-persistence \
@@ -264,7 +265,7 @@ if command -v claude >/dev/null 2>&1; then
             --disallowedTools WebFetch,WebSearch \
         < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
     if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
-        RUNNER_USED="claude:opus-5.6-max"
+        RUNNER_USED="claude-da3:opus-5.6-max"
     else
         rm -f "$OUT_FILE"
         RC=1
@@ -276,7 +277,7 @@ if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
     rm -f "$OUT_FILE"
     ISO_AUTH="$AUTH_TMP/codex"
     ISO_HOME="$AUTH_TMP/mc_home"
-    _stage_auth "${CODEX_HOME:-$HOME/.codex}" "$ISO_AUTH"
+    _stage_auth "${CODEX_HOME:-$HOME/.codex}" "$ISO_AUTH" credentials.json auth.json
     _stage_multicodex_home "${MULTICODEX_HOME:-$HOME/multicodex}" "${MULTICODEX_DEFAULT_CODEX_HOME:-$HOME/.codex-da}" "$ISO_HOME"
     RC=0
     HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \

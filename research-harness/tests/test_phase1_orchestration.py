@@ -1836,11 +1836,14 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertNotIn('--bind "$WORKER_BUILD" "$WORKER_BUILD"', sb_txt)
         for cache_bind in ('--bind "$TMP_BIND" "$TMP_BIND"', '--bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"', '--bind "$NUMBA_BIND" "$NUMBA_BIND"'):
             self.assertIn(cache_bind, sb_txt)
-        for forbidden_wk in ("claude-da4", "claude-da3", "claude-da\"", "claude-da)", "PROFILES=("):
+        self.assertIn('"${CLAUDE_DA3_HOME:-}"', sb_txt)
+        self.assertIn('CLAUDE_DA3_HOME="$AGENT_CONFIG_DIR"', sb_txt)
+        for forbidden_wk in ("claude-da4", "claude-da2", "claude-da5", "claude-da\"", "claude-da)", "PROFILES=("):
             self.assertNotIn(forbidden_wk, wk_txt)
-        # Ensure no claude-da* wrapper (including unnumbered `claude-da`) appears in executable lines of run_phase1_worker.sh.
+        # Ensure only `claude-da3` (never other claude-da* wrappers or bare `claude -p`) appears in executable lines.
         wk_code = "\n".join(ln for ln in wk_txt.splitlines() if not ln.lstrip().startswith("#"))
-        self.assertNotRegex(wk_code, r"\bclaude-da[0-9]*\b")
+        self.assertNotRegex(wk_code, r"\bclaude-da(?!3\b)[0-9]*\b")
+        self.assertNotRegex(wk_code, r"(?<!-)\bclaude\s+-p\b")
         # Ensure general-mode sandbox unconditionally creates and masks $STATE/.build/workers (and alternate roots).
         gen_section = sb_txt.split("GEN_BWRAP_ARGS=(", 1)[1]
         self.assertIn('--tmpfs "$STATE/.build/workers"', gen_section)
@@ -1855,7 +1858,8 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertIn(mask_pat, sb_txt)
         self.assertIn("ALLOW_HIGH_LOAD=1", wk_txt)
         self.assertIn("--strict-load", wk_txt)
-        self.assertIn("claude -p", wk_txt)
+        self.assertIn("CLAUDE_DA3_HOME", wk_txt)
+        self.assertIn("claude-da3 -p", wk_txt)
 
 
 @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")
@@ -2128,8 +2132,9 @@ echo "STAGE1_CONFINEMENT_OK"
                     fp = fake_home / fn
                     fp.write_text('{"secret":"SHOULD_BE_MASKED"}')
                 custom_cc = pack_dir / ".custom_claude_cfg"
+                custom_da3 = pack_dir / ".custom_claude_da3_home"
                 custom_mc = cstate_base / "custom_mc_home"
-                for cd in (custom_cc, custom_mc):
+                for cd in (custom_cc, custom_da3, custom_mc):
                     cd.mkdir(mode=0o700, exist_ok=True)
                     sf = cd / "sentinel.txt"
                     sf.write_text("CUSTOM_SECRET")
@@ -2161,6 +2166,7 @@ echo "STAGE1_CONFINEMENT_OK"
                     **env_base,
                     "HOME": str(fake_home),
                     "CLAUDE_CONFIG_DIR": str(custom_cc),
+                    "CLAUDE_DA3_HOME": str(custom_da3),
                     "MULTICODEX_HOME": str(custom_mc),
                 }
                 for mode_name, extra in (
@@ -2243,62 +2249,96 @@ echo "STAGE1_CONFINEMENT_OK"
                 )
                 self.assertIn("EMPTY_HOME_OK True", r_empty_h.stdout)
 
-                # 5. Direct `claude` invocation (decoy claude-da4 & claude-da never called!), quota/error/missing failover,
-                # and empty-report rc=0 exiting non-zero while clearing stale OUT_FILE!
+                # 5. Real host `claude-da3` wrapper with fake `claude` behind it (decoy claude-da4 & claude-da never called),
+                # verifying CLAUDE_CONFIG_DIR resolves to the staged folder, quota/error/missing failover, and empty-report rc!=0.
+                real_da3_bin = shutil.which("claude-da3")
+                self.assertTrue(real_da3_bin, "HostFlow requires claude-da3 in PATH")
+                dummy_da3_home = cstate_base / "dummy_da3_home"
+                dummy_da3_home.mkdir(mode=0o700, exist_ok=True)
+                (dummy_da3_home / ".credentials.json").write_text('{"claudeAiOauth":{"accessToken":"dummy"}}', encoding="utf-8")
+                (dummy_da3_home / "credentials.json").write_text('{"extra":"must_not_stage"}', encoding="utf-8")
+                (dummy_da3_home / "auth.json").write_text('{"extra":"must_not_stage"}', encoding="utf-8")
+                (dummy_da3_home / "history.jsonl").write_text("PRIVATE_HISTORY_MUST_NOT_STAGE\n", encoding="utf-8")
+
                 fake_bin = pack_dir / ".fake_bin"
                 fake_bin.mkdir(parents=True, exist_ok=True)
                 trace_file = pack_dir / "reports" / "failover_trace.txt"
                 args_file = pack_dir / "reports" / "claude_args.txt"
+                cfg_dir_file = pack_dir / "reports" / "claude_cfg_dir.txt"
+                os.symlink(real_da3_bin, fake_bin / "claude-da3")
                 (fake_bin / "claude-da4").write_text(f"#!/usr/bin/env bash\necho DECOY_DA4 >> '{trace_file}'\nexit 99\n")
                 (fake_bin / "claude-da").write_text(f"#!/usr/bin/env bash\necho DECOY_DA >> '{trace_file}'\nexit 99\n")
                 (fake_bin / "claude").write_text(
-                    f"#!/usr/bin/env bash\necho claude >> '{trace_file}'\nprintf '%s\\n' \"$*\" > '{args_file}'\necho 'DIRECT_CLAUDE_OK'\nexit 0\n"
+                    "#!/usr/bin/env bash\n"
+                    "set -euo pipefail\n"
+                    f"echo claude >> '{trace_file}'\n"
+                    f"printf '%s\\n' \"$*\" > '{args_file}'\n"
+                    f"printf '%s\\n' \"${{CLAUDE_CONFIG_DIR:-}}\" > '{cfg_dir_file}'\n"
+                    "python3 -B -c 'import os, sys; actual = sorted(os.listdir(os.environ[\"CLAUDE_CONFIG_DIR\"])); assert actual == [\".claude.json\", \".credentials.json\"], f\"unexpected staged files: {actual}\"'\n"
+                    "echo 'DIRECT_CLAUDE_DA3_OK'\n"
+                    "exit 0\n"
                 )
                 (fake_bin / "multicodex").write_text(
                     f"#!/usr/bin/env bash\necho multicodex >> '{trace_file}'\nOUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\necho 'ASTRA_FALLBACK_REPORT' > \"$OUT\"\nexit 0\n"
                 )
                 for p in fake_bin.iterdir():
-                    p.chmod(p.stat().st_mode | stat.S_IXUSR)
+                    if not p.is_symlink():
+                        p.chmod(p.stat().st_mode | stat.S_IXUSR)
 
                 out_rep = pack_dir / "reports" / "slot5_out.md"
+                staged_prefix = str(state / ".build" / "workers" / pack / "auth.")
+                da3_env = {**env_base, "CLAUDE_DA3_HOME": str(dummy_da3_home), "PATH": f"{fake_bin}:/usr/bin:/bin"}
                 r_dir = subprocess.run(
                     [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
-                    env={**env_base, "PATH": f"{fake_bin}:{os.environ.get('PATH', '/usr/bin:/bin')}"},
+                    env=da3_env,
                     capture_output=True, text=True, check=True,
                 )
-                self.assertIn("runner=claude:opus-5.6-max", r_dir.stdout)
+                self.assertIn("runner=claude-da3:opus-5.6-max", r_dir.stdout)
                 self.assertEqual(trace_file.read_text().splitlines(), ["claude"])
                 self.assertIn("--model claude-opus-5-6 --effort max", args_file.read_text())
-                self.assertIn("DIRECT_CLAUDE_OK", out_rep.read_text())
+                recorded_cfg = cfg_dir_file.read_text().strip()
+                self.assertTrue(recorded_cfg.startswith(staged_prefix), f"Expected staged dir under {staged_prefix}, got {recorded_cfg}")
+                self.assertNotEqual(recorded_cfg, str(dummy_da3_home))
+                self.assertIn("DIRECT_CLAUDE_DA3_OK", out_rep.read_text())
 
-                # 5b. claude hits quota AND ordinary non-zero failure -> both fall over cleanly to isolated multicodex!
+                # 5b. Real claude-da3 -> fake claude hits quota AND ordinary non-zero failure -> both fall over cleanly to isolated multicodex!
                 for cl_tag, cl_body in (
-                    ("claude_limit", f"#!/usr/bin/env bash\necho claude_limit >> '{trace_file}'\necho 'You have hit your limit'\nexit 0\n"),
-                    ("claude_err", f"#!/usr/bin/env bash\necho claude_err >> '{trace_file}'\necho 'transient error' >&2\nexit 1\n"),
+                    (
+                        "claude_limit",
+                        f"#!/usr/bin/env bash\nprintf '%s\\n' \"${{CLAUDE_CONFIG_DIR:-}}\" > '{cfg_dir_file}'\necho claude_limit >> '{trace_file}'\necho 'You have hit your limit'\nexit 0\n",
+                    ),
+                    (
+                        "claude_err",
+                        f"#!/usr/bin/env bash\nprintf '%s\\n' \"${{CLAUDE_CONFIG_DIR:-}}\" > '{cfg_dir_file}'\necho claude_err >> '{trace_file}'\necho 'transient error' >&2\nexit 1\n",
+                    ),
                 ):
                     with self.subTest(failover=cl_tag):
                         trace_file.unlink(missing_ok=True)
+                        cfg_dir_file.unlink(missing_ok=True)
                         (fake_bin / "claude").write_text(cl_body)
                         (fake_bin / "claude").chmod(0o700)
                         r_fail = subprocess.run(
                             [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
-                            env={**env_base, "PATH": f"{fake_bin}:{os.environ.get('PATH', '/usr/bin:/bin')}"},
+                            env=da3_env,
                             capture_output=True, text=True, check=True,
                         )
                         self.assertIn("runner=multicodex:astra-6.3-ultra", r_fail.stdout)
                         self.assertEqual(trace_file.read_text().splitlines(), [cl_tag, "multicodex"])
+                        self.assertTrue(cfg_dir_file.read_text().strip().startswith(staged_prefix))
                         self.assertIn("ASTRA_FALLBACK_REPORT", out_rep.read_text())
 
-                # 5c. Missing claude binary -> falls over cleanly to multicodex!
+                # 5c. Missing claude-da3 binary (with decoy claude/claude-da4/claude-da present) -> falls over cleanly to multicodex!
                 trace_file.unlink(missing_ok=True)
                 fake_bin_nocl = pack_dir / ".fake_bin_nocl"
                 fake_bin_nocl.mkdir(exist_ok=True)
                 shutil.copy2(fake_bin / "multicodex", fake_bin_nocl / "multicodex")
                 shutil.copy2(fake_bin / "claude-da4", fake_bin_nocl / "claude-da4")
                 shutil.copy2(fake_bin / "claude-da", fake_bin_nocl / "claude-da")
+                (fake_bin_nocl / "claude").write_text(f"#!/usr/bin/env bash\necho DECOY_CLAUDE >> '{trace_file}'\nexit 99\n")
+                (fake_bin_nocl / "claude").chmod(0o700)
                 r_nocl = subprocess.run(
                     [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
-                    env={**env_base, "PATH": f"{fake_bin_nocl}:/usr/bin:/bin"},
+                    env={**env_base, "CLAUDE_DA3_HOME": str(dummy_da3_home), "PATH": f"{fake_bin_nocl}:/usr/bin:/bin"},
                     capture_output=True, text=True, check=True,
                 )
                 self.assertIn("runner=multicodex:astra-6.3-ultra", r_nocl.stdout)

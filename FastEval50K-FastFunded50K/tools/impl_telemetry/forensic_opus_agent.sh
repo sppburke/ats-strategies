@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Slot 11: Continuous Forensic Execution-Speed, Live-Fill-vs-Model-Drift, and Strategy Performance Sub-Agent
-# Primary: claude-da4 (Claude Opus 5.6 max) -> failover: claude-da3 -> claude-da -> Codex Astra 6.3 Ultra (multicodex)
+# Primary: claude-da3 (Claude Opus 5.6 max) -> failover: Codex Astra 6.3 Ultra (multicodex)
 # Strictly read-only on repositories; writes timestamped reports under ~/.local/state/ats_telemetry/forensic/.
 # No desktop notifications; zero PII/secrets printed.
 set -euo pipefail
@@ -262,40 +262,35 @@ $SNAP_SUMMARY
    \`id\`, \`status\` (\`NEW\`|\`UPDATED\`|\`VERIFIED\`), \`layer\`, \`title\`, \`est_ms_saved\`, \`est_ticks_saved_per_rt\`, \`est_ev_usd_per_slot_yr\`, \`risk\`, \`parity_impact\`, \`ready_to_dev_cycle_now\`, \`exact_implementation_spec\`.
 EOF
 
-# 3. Execute strictly read-only with automatic failover: claude-da4 -> claude-da3 -> claude-da -> Codex Astra 6.3 Ultra
+# 3. Execute strictly read-only on claude-da3 with automatic failover to Codex Astra 6.3 Ultra
 RUNNER_USED="none"
 RC=1
 
-for prof in claude-da4 claude-da3 claude-da; do
-    RUN_BUDGET=$(remaining_sec)
-    if (( RUN_BUDGET < 30 )); then
-        break
-    fi
-    if command -v "$prof" >/dev/null 2>&1; then
-        RC=0
-        (
-            cd "$BACKTESTS_DIR"
-            timeout -k 5 "$RUN_BUDGET" env CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
-            "$prof" -p \
-                --model claude-opus-5-6 \
-                --effort max \
-                --no-session-persistence \
-                --strict-mcp-config \
-                --disable-slash-commands \
-                --permission-mode bypassPermissions \
-                --disallowedTools Edit,Write,NotebookEdit,WebFetch,WebSearch \
-                --add-dir "$REPO_DIR" \
-                --add-dir "$BACKTESTS_DIR" \
-                < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_FILE"
-        ) || RC=$?
-        if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE"; then
-            RUNNER_USED="$prof:opus-5.6-max"
-            break
-        fi
+RUN_BUDGET=$(remaining_sec)
+if (( RUN_BUDGET >= 30 )) && command -v claude-da3 >/dev/null 2>&1; then
+    RC=0
+    (
+        cd "$BACKTESTS_DIR"
+        timeout -k 5 "$RUN_BUDGET" env CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
+        claude-da3 -p \
+            --model claude-opus-5-6 \
+            --effort max \
+            --no-session-persistence \
+            --strict-mcp-config \
+            --disable-slash-commands \
+            --permission-mode bypassPermissions \
+            --disallowedTools Edit,Write,NotebookEdit,WebFetch,WebSearch \
+            --add-dir "$REPO_DIR" \
+            --add-dir "$BACKTESTS_DIR" \
+            < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_FILE"
+    ) || RC=$?
+    if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_FILE"; then
+        RUNNER_USED="claude-da3:opus-5.6-max"
+    else
         rm -f "$OUT_FILE"
         RC=1
     fi
-done
+fi
 
 RUN_BUDGET=$(remaining_sec)
 if [[ $RC -ne 0 ]] && (( RUN_BUDGET >= 30 )) && command -v multicodex >/dev/null 2>&1; then
