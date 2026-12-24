@@ -115,6 +115,10 @@ Start with these:
   - Phase 3 BoxcarPrime MES [phase3_r1_slot06_mes_tsmom_boxcar](packs/phase3_r1_slot06_mes_tsmom_boxcar/reports/study_report.md) (last-half-hour TSMOM `-$919` to `-$1,076/yr`, negative 7/7 years, `+0.01..+0.02` MNQ corr, `KEEP`)
   - Phase 3 LucidPro MGC [phase3_r1_slot08_mgc_comex_open_trend_lucid](packs/phase3_r1_slot08_mgc_comex_open_trend_lucid/reports/study_report.md) (COMEX open breakout `-$1,020` to `-$1,178/yr`, `+0.03..+0.10` MNQ corr across 765 aligned days, `KEEP`)
   - Phase 3 MyFundedFutures MGC [phase3_r1_slot09_mgc_donchian_trend_mffu](packs/phase3_r1_slot09_mgc_donchian_trend_mffu/reports/study_report.md) (Asia/London + COMEX Donchian breakout `-$1,121` to `-$4,664/yr`, negative 4/4 years, `KEEP`)
+- Phase-3 Wave-2 real-bar studies (`s=1` per independent family, `alpha_1=0.05`, all `KEEP`, zero holdout looks, trial-ledger SHAs preserved via `--no-ff` merges; 7 low-power micro-stop Stage-1 packs archived without spending study budget):
+  - Phase 3 LucidPro MGC [phase3_r2_slot10_mgc_reversion_lucid](packs/phase3_r2_slot10_mgc_reversion_lucid/reports/study_report.md) (intraday VWAP stall-fade `-$1,144` / `-$1,144/yr` lead, negative 4/4 years, `+0.060..+0.078` MNQ corr across 772 aligned days, `KEEP`)
+  - Phase 3 MyFundedFutures MES [phase3_r2_slot03_mes_gamma_reversion_mffu](packs/phase3_r2_slot03_mes_gamma_reversion_mffu/reports/study_report.md) (positive-gamma intraday VWAP fade `-$1,772` to `-$3,184/yr`, negative 7/7 years, `-0.086..-0.055` MNQ corr across 1,682 aligned days, `KEEP`)
+  - Phase 3 LucidPro MES [phase3_r2_slot04_mes_orb_fade_lucid](packs/phase3_r2_slot04_mes_orb_fade_lucid/reports/study_report.md) (failed 15-min opening-range probe fade `-$1,066` to `-$1,148/yr`, negative 7/7 years, `-0.061..-0.023` MNQ corr across 1,659 aligned days with `+$0.99/micro` on MNQ losing days for `p20_c24`, `KEEP`)
 
 ## Concurrent prop studies
 
