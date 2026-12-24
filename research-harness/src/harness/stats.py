@@ -63,6 +63,7 @@ def compute_causal_half_edge_shift(dates, trade_session, trade_sleeve, trade_pts
 
     sleeve_names maps the codes to names, SLEEVES unless given. With relative=True a trade
     counts as points / |its entry price|, and h is a fraction of the price it will shift.
+    For integer tick inputs the sums stay integral and h is in ticks.
 
     Warm-up trades feed the later means, since the first scored session needs a history, but
     warm-up sessions get h = 0 and valid_mask False. Score both arms on valid sessions only.
@@ -82,7 +83,8 @@ def compute_causal_half_edge_shift(dates, trade_session, trade_sleeve, trade_pts
             raise ValueError("a relative shift needs finite, non-zero entry_prices")
         trade_pts = np.asarray(trade_pts, dtype=np.float64) / price
     # Session d is booked on row d + 1, so the running sums on row d cover sessions < d only.
-    points, trades = np.zeros((2, len(days) + 1, max(mapping) + 1))
+    dtype = np.int64 if np.issubdtype(np.asarray(trade_pts).dtype, np.integer) else np.float64
+    points, trades = np.zeros((2, len(days) + 1, max(mapping) + 1), dtype=dtype)
     np.add.at(points, (session + 1, sleeve), trade_pts)
     np.add.at(trades, (session + 1, sleeve), 1)
     mu_prior = (points.cumsum(axis=0) / np.maximum(trades.cumsum(axis=0), 1))[:-1]

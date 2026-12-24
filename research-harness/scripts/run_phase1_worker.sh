@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Host-controlled Phase-1 10-worker launcher (Slots 1-10: 4 Deeper, 4 Adjacent, 2 Different).
+# Host-controlled research launcher (Slots 1-10: 4 Deeper, 4 Adjacent, 2 Different).
 # Confines Stage-1 agent design inside `sandbox.sh --mode=agent --worker-pack <pack>` (isolated
 # credential-only dir / isolated effective HOME, zero real-bar parquets) and routes Stage-2 real-bar
 # studies strictly through host-admitted `sandbox.sh --mode=sweep --worker-pack <pack>` with verified
 # code_version, measured disk/memory headroom freeze/thaw, and atomic registry reservation.
 #
 # Usage:
-#   scripts/run_phase1_worker.sh --slot <1..10> --pack <pack> [--prompt-file <path>] \
-#       [--study-script <pack_rel_script.py> --mechanism <key>] [--allow-high-load|--strict-load] [--dry-run]
+#   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10> --pack <pack> [--prompt-file <path>] \
+#       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
+#       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
 
 WS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 STATE="${HARNESS_STATE:-/mnt/data/ats-strategies-backtests/2026-12-22-research-harness}"
-[[ -d "$STATE" ]] || STATE="$WS"
+[[ -n "${HARNESS_STATE:-}" || -d "$STATE" ]] || STATE="$WS"
 
+PHASE=phase1
 SLOT=""
 PACK=""
 PROMPT_FILE=""
@@ -21,6 +23,7 @@ STUDY_SCRIPT=""
 MECHANISM_KEY=""
 PARAMS_JSON="{}"
 FAMILY_TAG=""
+HYPOTHESIS_FAMILY=""
 DELTA_MIN="500"
 MAX_RUIN="0.05"
 MAX_OUTLAY="5000"
@@ -30,6 +33,8 @@ OUT_FILE=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --phase) [[ $# -ge 2 ]] || { echo "ERROR: --phase requires a phase" >&2; exit 2; }; PHASE="$2"; shift 2 ;;
+        --phase=*) PHASE="${1#--phase=}"; shift ;;
         --slot) SLOT="$2"; shift 2 ;;
         --pack) PACK="$2"; shift 2 ;;
         --prompt-file) PROMPT_FILE="$2"; shift 2 ;;
@@ -37,6 +42,7 @@ while [[ $# -gt 0 ]]; do
         --mechanism) MECHANISM_KEY="$2"; shift 2 ;;
         --params-json) PARAMS_JSON="$2"; shift 2 ;;
         --family-tag) FAMILY_TAG="$2"; shift 2 ;;
+        --hypothesis-family) HYPOTHESIS_FAMILY="$2"; shift 2 ;;
         --delta-min) DELTA_MIN="$2"; shift 2 ;;
         --max-ruin) MAX_RUIN="$2"; shift 2 ;;
         --max-outlay) MAX_OUTLAY="$2"; shift 2 ;;
@@ -47,6 +53,21 @@ while [[ $# -gt 0 ]]; do
         *) echo "ERROR: unknown arg '$1'" >&2; exit 2 ;;
     esac
 done
+
+RUNNER=harness.prop_bridge.run_prop_study
+case "$PHASE" in
+    phase1)
+        MISSION="Phase 1 only. LucidPro \$50,000 (lucid, 5 slots) on MNQ only. No ES/RTY features. Compare against unchanged FastEval50K v48 + FastFunded50K v9 and no_trade."
+        MISSION+=" Existing Phase 1 reservations use harness.lucid_bridge.run_phase1_lucid_study unchanged."
+        ;;
+    phase2)
+        MISSION='Phase 2 only. MNQ only, no ES/RTY features. Select BoxcarPrime (boxcar, 5 slots), LucidPro + BoxcarPrime (combined, 10 slots) or MyFundedFutures Rapid EOD (mffu, 3 slots). The same arm must beat the unchanged firm incumbent and no_trade.'
+        ;;
+    phase3)
+        MISSION='Phase 3 only. Standalone MES or MGC against no_trade on LucidPro (lucid), BoxcarPrime (boxcar) or MyFundedFutures (mffu). Use MNQ only for mandatory trading-date-aligned diversification diagnostics. MES partial confirmation and MGC single-feed coverage block actionable CHANGE.'
+        ;;
+    *) echo "ERROR: --phase must be phase1, phase2 or phase3" >&2; exit 2 ;;
+esac
 
 if [[ ! "$SLOT" =~ ^([1-9]|10)$ ]]; then
     echo "ERROR: --slot must be 1..10 (Slot 11 is reserved for continuous Forensic)" >&2
@@ -59,13 +80,13 @@ fi
 
 if (( SLOT <= 4 )); then
     ROLE="DEEPER"
-    ROLE_BRIEF="Structural, mechanism-backed upgrades to FastEval50K v48 + FastFunded50K v9 (5-slot LucidPro fleet coordination, 40%-consistency daily cap geometry, dynamic room sizing, regime adaptation). Max 2 monotonic params / 4 actable arms. Never re-grind closed inner micro-tweaks or Q2."
+    ROLE_BRIEF="Investigate structural improvements to sizing, funded payout policy or fleet coordination under the chosen contract. Never reopen inner-rule micro-tweaks, account grids or Q2."
 elif (( SLOT <= 8 )); then
     ROLE="ADJACENT"
-    ROLE_BRIEF="Single-instrument MNQ slippage-resilient intraday structures obeying LucidPro 50K rules (0 < exit_m <= min(1365, session_end) for 15:45 CT flat, 40 micros, \$2,000 EOD trailing floor, 40% consistency). Bans ES/RTY features and SPD-011 passive breakout limit orders."
+    ROLE_BRIEF="Design slippage-resilient single-instrument intraday entries or exits. Respect the instrument calendar and firm limits. No SPD-011 passive breakout limit orders."
 else
     ROLE="DIFFERENT"
-    ROLE_BRIEF="Strictly orthogonal MNQ non-VORB/non-VBreak2 mechanisms designed to reduce funded drawdown/blowups when daytime breakouts stall, measured by overlap, joint downside, and incremental 5-slot LucidPro net payouts/day."
+    ROLE_BRIEF="Investigate independent non-VORB/non-VBreak2 mechanisms. Measure trade-day overlap, joint downside and incremental bank-settled net payouts per day."
 fi
 
 PACK_DIR="$WS/packs/$PACK"
@@ -73,7 +94,7 @@ mkdir -p "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"
 OUT_FILE="${OUT_FILE:-$PACK_DIR/reports/worker_slot${SLOT}_latest.md}"
 
 # Ensure host registry is initialized before launching any worker (workers receive it RO).
-PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry init >/dev/null
+PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry --phase "$PHASE" init >/dev/null
 
 # Stage 2 only mode: host verifies committed code_version, reserves atomically in Phase1Registry,
 # enforces assigned study_s, runs --mode=sweep (which revalidates code_version post-lock), and finalizes reservation.
@@ -87,18 +108,19 @@ v = studies.code_version()
 if "+uncommitted" in v or not v or v == "unknown":
     raise SystemExit(f"REFUSED_UNCOMMITTED_CODE: {v}")
 print(v)
-')
-    SWEEP_FLAGS=(--mode=sweep --worker-pack "$PACK" --code-version "$CODE_VER")
+' --phase "$PHASE")
+    SWEEP_FLAGS=(--mode=sweep --phase "$PHASE" --worker-pack "$PACK" --code-version "$CODE_VER")
     (( ALLOW_HIGH_LOAD == 1 )) && SWEEP_FLAGS+=(--allow-high-load)
     if (( DRY_RUN == 1 )); then
         echo "DRY_RUN STAGE2: mechanism=$MECHANISM_KEY sandbox.sh ${SWEEP_FLAGS[*]} -- python3 -B $STUDY_PATH"
         exit 0
     fi
-    SPEC_JSON=$(python3 -B - "$MECHANISM_KEY" "$PARAMS_JSON" "$PACK" "$DELTA_MIN" "$MAX_RUIN" "$MAX_OUTLAY" "$FAMILY_TAG" "$SLOT" "$PACK_DIR/ledger/trials.jsonl" <<'PY'
+    SPEC_JSON=$(python3 -B - --phase "$PHASE" "$MECHANISM_KEY" "$PARAMS_JSON" "$PACK" "$DELTA_MIN" "$MAX_RUIN" "$MAX_OUTLAY" "$FAMILY_TAG" "$HYPOTHESIS_FAMILY" "$SLOT" "$PACK_DIR/ledger/trials.jsonl" <<'PY'
 import json, sys
 
-mkey, pjson, pack, dmin, mruin, mout, ftag, slot, lpath = sys.argv[1:10]
+phase, mkey, pjson, pack, dmin, mruin, mout, ftag, family, slot, lpath = sys.argv[2:]
 print(json.dumps({
+    "phase": phase,
     "mechanism_key": mkey,
     "params": json.loads(pjson),
     "pack_id": pack,
@@ -106,6 +128,7 @@ print(json.dumps({
     "max_ruin_prob": float(mruin),
     "max_outlay": float(mout),
     "family_tag": ftag or None,
+    "hypothesis_family": family or None,
     "slot": int(slot),
     "pack_ledger_path": lpath,
 }))
@@ -114,7 +137,7 @@ PY
     exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" --reserve-spec "$SPEC_JSON" -- python3 -B "$STUDY_PATH"
 fi
 
-# Stage 1 (Design): build default Phase-1 locked prompt if none passed.
+# Stage 1 (design) has no access to real bars.
 TMP_PROMPT=""
 AUTH_TMP=""
 cleanup() {
@@ -124,30 +147,30 @@ cleanup() {
 trap cleanup EXIT
 
 if [[ -z "$PROMPT_FILE" ]]; then
-    TMP_PROMPT=$(mktemp /tmp/ats_phase1_slot${SLOT}.XXXXXX.md)
+    TMP_PROMPT=$(mktemp "/tmp/ats_${PHASE}_slot${SLOT}.XXXXXX.md")
     PROMPT_FILE="$TMP_PROMPT"
     cat > "$PROMPT_FILE" <<EOF
-# Phase-1 Research Worker — Slot $SLOT ($ROLE) | Pack: $PACK
+# $PHASE Research Worker — Slot $SLOT ($ROLE) | Pack: $PACK
 
-**Hard Owner Pivot Lock:** Phase 1 ONLY — five-slot LucidPro \$50,000 Evaluation + Funded on **MNQ ONLY** (never Boxcar, never ES/RTY features).
+**Owner mission** — $MISSION Phase 4, holdout access and deployment remain locked.
 **Slot Role ($ROLE):** $ROLE_BRIEF
 
 ## Mandatory Workflow Inside Your Confined Workspace
 1. Query the read-only 14,214-paper local library first (fast, immutable SQLite):
    - \`python3 -B $WS/scripts/query_papers_ro.py query --query "<your mechanism query>" --top-k 8\`
    - \`python3 -B $WS/scripts/query_papers_ro.py research-brief --query "<your topic>" --top-k 12\`
-2. Read \`$STATE/registry/phase1_lucid_mnq.jsonl\` (read-only) to avoid every closed family and already-tested cell, and read \`$STATE/inputs/execution_physics.json\` (read-only outcome-blind physics).
+2. Read the mounted registries in \`$STATE/registry/\` and outcome-blind \`$STATE/inputs/execution_physics.json\`. Avoid closed families and tested cells. Preregister hypothesis_family. Each mechanism keeps its family and shares that family's study counter across phases, including transfers. Use >= 113,231 prior trials for mnq_incumbent. Only a genuinely new independent mechanism may start a distinct family, with zero prior trials even on retries.
 3. Author inside \`$PACK_DIR/\`:
    - \`HYPOTHESIS.md\` (mechanism, who takes the other side, literature citations, <= 2 monotonic params / <= 4 actable arms, preregistered \`delta_min\`, \`max_ruin_prob\`, \`max_outlay\`, falsifier);
-   - \`strategy.py\` (causal \`generate_events(grid, instrument, params)\` returning \`GENERIC_EVENT_COLUMNS\` with positive whole-tick \`stop_ticks >= 1\` and \`0 < exit_m <= min(1365, session_end)\`);
-   - \`run_study.py\` calling \`harness.lucid_bridge.run_phase1_lucid_study\`.
-4. Verify your strategy on **synthetic bars** inside your workspace (causality suite, 6 hand-worked trades, zero future look-ahead). Real-bar execution is admitted separately by the host orchestrator after your code is reviewed/committed.
+   - \`strategy.py\` (causal \`generate_events(grid, instrument, params)\` returning \`GENERIC_EVENT_COLUMNS\` with whole-tick \`stop_ticks >= 1\`. Both scheduled and actual exits must respect session end, firm flat time and news blackouts. Never transfer measured MNQ slippage to another instrument);
+   - \`run_study.py\` calling \`$RUNNER\`. For new reservations use \`build_prop_reservation_payload\` and pass primary_grid=None for host-bound feeds. Rank after-tax bank-settled payouts per day and year. Apply risk and cost gates, B >= max(1000, 10*s*(s+1)), blocks 21 and 63, and unrounded adjusted p <= 0.10/(s*(s+1)). Preserve adverse verdicts. Incomplete news or feed coverage and exploratory transfers block actionable CHANGE.
+4. Verify your strategy on **synthetic bars** inside your workspace (causality on every feed including truncation and a peeking negative test, six hand-worked trades, relative_half_edge=False for back-adjusted prices). The host admits real-bar execution separately after code review and commit.
 5. Output a concise summary of your hypothesis, literature citations, synthetic verification, and exact \`run_study.py\` path.
 EOF
 fi
 
 if (( DRY_RUN == 1 )); then
-    echo "DRY_RUN STAGE1: slot=$SLOT role=$ROLE pack=$PACK prompt=$PROMPT_FILE out=$OUT_FILE"
+    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER prompt=$PROMPT_FILE out=$OUT_FILE"
     exit 0
 fi
 
@@ -189,13 +212,11 @@ _stage_multicodex_home() {
         ln -s "$real_home/.local/libexec/multicodex" "$iso_home/.local/libexec/multicodex"
     fi
 
-    python3 -B - "$src_mc" "$src_def" "$iso_home" <<'PY'
+    python3 -B - --phase "$PHASE" "$src_mc" "$src_def" "$iso_home" <<'PY'
 import json, os, shutil, sys
 from pathlib import Path
 
-src_mc = Path(sys.argv[1])
-src_def = Path(sys.argv[2])
-iso_home = Path(sys.argv[3])
+src_mc, src_def, iso_home = map(Path, sys.argv[3:])
 dst_mc = iso_home / "multicodex"
 dst_def = iso_home / ".codex-da"
 
@@ -254,7 +275,7 @@ if command -v claude-da3 >/dev/null 2>&1; then
     _stage_auth "$SRC_CLAUDE" "$ISO_AUTH" .credentials.json
     RC=0
     HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
-        --mode=agent --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" -- \
+        --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" -- \
         claude-da3 -p \
             --model claude-opus-5-6 \
             --effort max \
@@ -281,7 +302,7 @@ if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
     _stage_multicodex_home "${MULTICODEX_HOME:-$HOME/multicodex}" "${MULTICODEX_DEFAULT_CODEX_HOME:-$HOME/.codex-da}" "$ISO_HOME"
     RC=0
     HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
-        --mode=agent --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" --agent-home "$ISO_HOME" -- \
+        --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" --agent-home "$ISO_HOME" -- \
         multicodex exec --sandbox workspace-write --ephemeral --color never --skip-git-repo-check \
             -C "$PACK_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>"$STDERR_TMP" || RC=$?
     if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
@@ -290,9 +311,9 @@ if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
 fi
 
 if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
-    echo "PHASE1_WORKER_OK slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER_USED out=$OUT_FILE"
+    echo "${PHASE^^}_WORKER_OK slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER_USED out=$OUT_FILE"
 else
-    echo "PHASE1_WORKER_FAILED slot=$SLOT role=$ROLE pack=$PACK rc=$RC" >&2
+    echo "${PHASE^^}_WORKER_FAILED slot=$SLOT role=$ROLE pack=$PACK rc=$RC" >&2
     cat "$STDERR_TMP" >&2 || true
     exit $(( RC != 0 ? RC : 1 ))
 fi

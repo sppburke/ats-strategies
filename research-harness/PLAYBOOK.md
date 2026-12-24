@@ -243,7 +243,9 @@ export HARNESS_QUARANTINE_FILES EXCH_MASKED_FILES
 HARNESS_QUARANTINE_FILES=$(IFS=:; echo "${Q_LIST[*]}")
 EXCH_MASKED_FILES=$(IFS=:; echo "${EXCH_LIST[*]}")
 
-scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B - <<'PY'
+stage=$(mktemp -d /tmp/phase3.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+HARNESS_STATE="$stage" scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B - <<'PY'
 import os, stat
 from pathlib import Path
 import numpy as np, pandas as pd, pyarrow.parquet as pq
@@ -298,9 +300,11 @@ actual_names = {ln.split()[-1] for ln in lines}
 assert len(lines) == 3 and actual_names == expected_names, f"unexpected manifest entries: {lines}"
 PY
 
-(cd "$HARNESS_STATE/data/phase3" && sha256sum -c --strict MANIFEST.sha256)
+(cd "$stage/data/phase3" && sha256sum -c --strict MANIFEST.sha256)
 P1_AFTER=$(sha256sum "$P1_MANIFEST" | awk '{print $1}')
 [[ "$P1_AFTER" == "$P1_BEFORE" ]] || { echo "ERROR: Phase 1 MANIFEST.sha256 mutated!" >&2; exit 1; }
+mkdir -p "$HARNESS_STATE/data/phase3"
+mv "$stage/data/phase3/"*.parquet "$stage/data/phase3/MANIFEST.sha256" "$HARNESS_STATE/data/phase3/"
 echo "PHASE3_STAGING_OK"
 )
 ```
@@ -463,12 +467,19 @@ There's one exception. If no production version exists yet, Gate A is blocked, n
 
 | | Direct account | Prop firm |
 |---|---|---|
-| Code | `account.DirectAccountConfig` | `fleet_sim.FleetPolicy` |
+| Code | `account.DirectAccountConfig` | `prop_bridge.run_prop_study` with `fleet_sim.FleetPolicy` or `mffu_sim.MffuPolicy` |
 | Money in and out | Your capital, compounding within each year | Evaluation fees out, payouts in |
-| Works for | Any profile | MNQ only |
+| Works for | Any profile | Approved MNQ, MES and MGC combinations |
 | Settings | Capital, risk per trade, `max_units`, margin or cash, tax, drawdown limit | [`configs/firms/`](configs/firms/), slots, payout policy |
 
-`fleet_sim` hard-codes MNQ's tick and point value, two sleeves and their entry windows, and `run_generic_study` doesn't use it. Until that's generalized, score a new strategy on a direct account, and don't quote a prop-firm payout for it.
+The research missions below run concurrently. Their numbers are independent of the six steps in this playbook.
+
+- Phase 1 uses `lucid_bridge.run_phase1_lucid_study` on five LucidPro MNQ accounts. Phase 2 uses `prop_bridge.run_prop_study` on five BoxcarPrime, ten combined, or three MyFundedFutures MNQ accounts. Require the same arm to beat the unchanged incumbent and no trade.
+- Phase 3 uses standalone MES or MGC on one of those individual firms. Compare to no trade and report non-overlapping executed trades aligned with MNQ by trading date. Do not combine instruments into a portfolio.
+- Use whole ticks for generic brackets and fills. Screen calendar endpoints and required minutes before indicators. Cap exits at the earliest schedule, session end, firm deadline or news flatten time. MyFundedFutures v3 uses minute 1325, with funded entries blocked six minutes before major releases and flattening five minutes before.
+- Use absolute point shifts (`relative_half_edge=False`) and level-independent rules on back-adjusted feeds. Preregister two eras, 2020–2023 and 2024 through July 2026 for MNQ and MES, or May 14, 2023 through 2024 and 2025 through July 2026 for MGC. Screen and warm each feed independently before aligning MES confirmation dates.
+
+Keep statistical verdicts separate from evidence coverage. Only `FULL_DUAL_FEED` can support an actionable `CHANGE`. MES has `PROVISIONAL_PARTIAL_CONFIRMATION` on common dates from 2025-05-21 through 2026-07-31. MGC has `PROVISIONAL_SINGLE_FEED`. Missing historical news (`PROVISIONAL_INCOMPLETE_NEWS`) and unverified transfers (`EXPLORATORY_TRANSFER`) also veto action. Report `KEEP` and `INSUFFICIENT_EVIDENCE` unchanged.
 
 **Know what the direct account leaves out.**
 
@@ -502,42 +513,50 @@ Always pass a path to `TrialLedger` and an argument to `seed_prior_trials`. Both
 If your own idea has been searched before, seed that count before the first run. The runner keeps an existing first row:
 
 ```python
-TrialLedger("packs/es_orb/ledger/trials.jsonl").seed_prior_trials(prior_trials={"earlier ES sweep": 240})
+TrialLedger("packs/mes_orb/ledger/trials.jsonl").seed_prior_trials(prior_trials={"earlier MES sweep": 240})
 ```
 
 #### Run it
 
+For prop studies use the [phase launch instructions](README.md#concurrent-prop-studies). Bind the full design and actual file hashes before scoring, including at most two monotonic parameters and four arms. Use 252 sessions, both 21- and 63-session blocks and `B >= max(1000, 10*s*(s+1))`. Check the one-gibibyte index limit before admission.
+
+Save this direct-account example as `packs/mes_orb/run_study.py` and commit it before running the Phase 3 worker.
+
 ```python
-# packs/es_orb/run_study.py
+import os
 from itertools import product
 
 from harness.account import DirectAccountConfig
 from harness.data import STATE_ROOT, load_instrument_bars
+from harness.datasets import verified_dataset_hashes
 from harness.instruments import load_instrument
 from harness.optimizer import run_generic_study
 from packs.example_orb.strategy import SLEEVES, generate_orb_events
 
-es = load_instrument("ES")
-grid = load_instrument_bars(STATE_ROOT / "data/es_backadj_dev.parquet", es, time_col="time", timestamp_mode="close",
-                            price_adjustment="back_adjusted", dataset_id="es_backadj_dev@<file hash>")
+mes = load_instrument("MES")
+feed = "phase3/mes_nt_backadj_dev_2019_20260731.parquet"
+digest = verified_dataset_hashes("phase3")[feed]
+grid = load_instrument_bars(STATE_ROOT / "data" / feed, mes, time_col="time", timestamp_mode="close",
+                            price_adjustment="back_adjusted", dataset_id=f"{feed}@{digest}")
 
 ranges, targets = (15, 30), (1.0, 2.0, 3.0)
 arms = {f"or{r}_t{t:g}": {"or_minutes": r, "target_mult": t} for r, t in product(ranges, targets)}
 layout = [[f"or{r}_t{t:g}" for t in targets] for r in ranges]
 
 result = run_generic_study(
-    "es_orb-s1-<commit>", grid, es, generate_orb_events, SLEEVES, arms, layout,
+    f"mes_orb-s1-{os.environ['HARNESS_CODE_VERSION']}", grid, mes, generate_orb_events, SLEEVES, arms, layout,
     baseline_key="no_trade", max_ruin_prob=0.02, max_outlay=15_000.0, delta_min=5_000.0,
     account_cfg=DirectAccountConfig(opening_capital=100_000.0, max_units=2, tax_rate=0.268),
     eras={"2020-2023": ("2020-05-26", "2023-12-31"), "2024-2026": ("2024-01-01", "2026-07-31")},
     warmup_end_date="2020-05-26", B=1000,
     relative_half_edge=False,  # percentages are wrong on back-adjusted prices
-    ledger_path="packs/es_orb/ledger/trials.jsonl", report_out="packs/es_orb/reports/es_orb-s1.md")
+    ledger_path="packs/mes_orb/ledger/trials.jsonl", report_out="packs/mes_orb/reports/mes_orb-s1.md")
 print(result["verdict"], result["lead"], result["ledger_head"])
 ```
 
 ```bash
-scripts/sandbox.sh --mode=sweep -- env PYTHONPATH=src:. python3 -B packs/es_orb/run_study.py
+scripts/sandbox.sh --mode=sweep --phase phase3 --worker-pack mes_orb --code-version "$(git rev-parse HEAD)" \
+  -- env PYTHONPATH=src:. python3 -B packs/mes_orb/run_study.py
 ```
 
 Then commit the ledger and the report together, with `ledger_head` in the commit message. The chain exposes edited rows, but only a hash stored elsewhere exposes rows cut from the end.
@@ -586,7 +605,7 @@ A `CHANGE` counts only if all of these hold too:
 
 #### Spend alpha across studies
 
-The runner corrects for the arms inside one study, at 10%. It doesn't know about your other studies. Run enough of them and one will pass by luck, so study number `s` in a family gets a smaller threshold:
+The direct runner corrects within a study at 10%. Prop workers also enforce the unrounded family threshold across phase registries. Run enough of them and one will pass by luck, so study number `s` in a family gets a smaller threshold:
 
 `alpha_s = 0.10 / (s × (s + 1))`
 
@@ -606,9 +625,11 @@ Give both numbers, and judge by the first:
 - **`N_years`:** independent years, from `stats.non_overlapping_cohorts`.
 - **`N_eff`:** effective sample size, from `stats.effective_sample_size_nw`. It reads high when yearly paths overlap.
 
-The runner doesn't compute them. `studies.historical_evidence` shows how the MNQ pack does.
+The direct runner leaves these checks to you. The prop bridge reports yearly diagnostics. `studies.historical_evidence` shows how the MNQ pack does.
 
 #### Open the holdout once
+
+Phases 2 and 3 have zero authorized looks. The existing Phase 1 veto remains sealed.
 
 The runner has no switch for this, on purpose. It refuses any session after the cutoff.
 
@@ -717,7 +738,7 @@ To verify a ledger, run this. It prints the head hash, or raises at the first br
 ```bash
 scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B -c \
   'import sys; from harness.stats import TrialLedger; print(TrialLedger(sys.argv[1]).verify_chain())' \
-  packs/es_orb/ledger/trials.jsonl
+  packs/mes_orb/ledger/trials.jsonl
 ```
 
 ---
@@ -778,19 +799,22 @@ PHASE 2. EXECUTION
 PHASE 3. WRAPPER
 - New strategy: baseline_key="no_trade" with explicit max_ruin_prob and max_outlay.
 - Change to a running strategy: run against no_trade and against the incumbent. The same challenger arm must pass both.
-- fleet_sim supports MNQ only. For anything else, use DirectAccountConfig and quote no prop-firm payout.
+- Use prop_bridge.run_prop_study for approved prop firms on MNQ, MES or MGC. Use mffu_sim.py for MyFundedFutures v3.
+  Keep Phase 3 standalone and align its diagnostics to MNQ dates. DirectAccountConfig is for direct brokerage only.
+  Respect the coverage restrictions in the wrapper table. Never act on single-feed, partial or incomplete-news evidence.
 
 PHASE 4. STUDY
 - Commit first. Put the commit in study_id and the data file's hash in dataset_id.
-- Use a new ledger at PACK/ledger/trials.jsonl. Never use the MNQ pack's ledger or its trial count.
+- Use a new ledger at PACK/ledger/trials.jsonl. Keep the MNQ pack ledger separate. Seed `mnq_incumbent` with at least 113,231 prior trials. Independent prop families retain a zero seed across retries and transfers.
 - The ledger is append-only. Never edit, delete or replace a row, and never start a second ledger to get a cleaner count.
   Every run on real bars counts, including crashes and ideas you dropped.
-- Run run_generic_study with B=1000 and at least two eras.
+- Use run_generic_study for direct accounts. For prop studies use the registered runner and phase, at most two
+  monotonic parameters, four arms, two eras and B >= max(1000, 10*s*(s+1)).
 - Report the verdict exactly as returned. Then state the study number s, alpha_s = 0.10 / (s * (s + 1)), and whether
   p_adj is at or below it in every primary base row. Check whether target-first pricing would change the decision. If it
   would, the verdict is INSUFFICIENT_EVIDENCE.
 - After KEEP or INSUFFICIENT_EVIDENCE, stop. Don't change the grid and try again.
-- After CHANGE, freeze the code and parameters, write PACK/HANDOFF_TO_LIVE_OPS.md, and ask the owner about the holdout.
+- After CHANGE, freeze the code and parameters, write PACK/HANDOFF_TO_LIVE_OPS.md, and keep Phase 2 and 3 holdouts locked.
 
 PHASE 5 belongs to the owner: independent review, a dry run, one unit, then full size after 30 matched live fills.
 

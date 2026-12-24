@@ -99,7 +99,7 @@ def load_instrument(symbol: str | Path) -> InstrumentSpec:
     return InstrumentSpec(**json.loads(path.read_text(encoding='utf-8')))
 
 
-def to_ticks(price: float, tick_size: float, *, allow_off_tick: bool = False) -> int:
+def to_ticks(price: float, tick_size: float, allow_off_tick: bool = False) -> int:
     """The price in whole ticks. A price between ticks is an error unless allow_off_tick rounds it to the nearest."""
     ticks = round(price / tick_size)
     if not allow_off_tick and abs(price - ticks * tick_size) > 1e-6 * tick_size:

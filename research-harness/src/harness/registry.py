@@ -1,10 +1,7 @@
-"""Host-owned, hash-chained Phase-1 research registry.
+"""Host-owned research ledgers, one per phase with shared family alpha spending.
 
-Stores tested-cell reservations, family alpha-spending counter `s`, closed dead-end
-families, and the single shared Phase-1 holdout veto lock in one `flock`-protected,
-`fsync`-committed append-only JSONL ledger reusing `stats._hash` and `_verified_rows`.
-
-Workers receive this file read-only; mutations occur strictly at the trusted host boundary.
+Workers receive read-only ledgers. The host serializes study allocation across
+phases and commits each hash-chained append before releasing the lock.
 """
 from __future__ import annotations
 
@@ -16,13 +13,24 @@ import math
 import os
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from numbers import Integral
 from pathlib import Path
 from typing import Any
 
-from .data import STATE_ROOT
-from .stats import TrialLedger, _hash, _verified_rows
+import numpy as np
 
-DEFAULT_REGISTRY = STATE_ROOT / "registry" / "phase1_lucid_mnq.jsonl"
+from .data import FIRST_SESSION, RESEARCH, STATE_ROOT
+from .stats import HORIZON, TrialLedger, _hash, _verified_rows
+
+PHASE_CONFIGS = {
+    "phase1": "phase1_lucid_mnq",
+    "phase2": "phase2_multi_firm",
+    "phase3": "phase3_multi_instrument",
+}
+PHASE_ALIASES = {name: phase for phase, name in PHASE_CONFIGS.items()}
+DEFAULT_REGISTRY = STATE_ROOT / "registry" / f"{PHASE_CONFIGS['phase1']}.jsonl"
+MNQ_FAMILY = "mnq_incumbent"
+MAX_BOOTSTRAP_INDEX_BYTES = 1 << 30
 INITIAL_STUDY_S = 4  # V1 Q1-Q3 consumed s=1..3 for MNQ incumbent-family studies.
 
 PRIOR_MNQ_TRIALS: dict[str, int] = {
@@ -52,6 +60,29 @@ DEFAULT_HOLDOUT = {
     "role": "veto_only",
     "max_looks": 1,
 }
+DISABLED_HOLDOUT = {"enabled": False, "max_looks": 0, "role": "disabled_in_dev_cycle"}
+
+
+def normalize_phase(phase: str) -> str:
+    phase = PHASE_ALIASES.get(phase, phase)
+    if phase not in PHASE_CONFIGS:
+        raise ValueError(f"Unknown research phase {phase!r}")
+    return phase
+
+
+def check_bootstrap_memory(B: int, max_sessions: int, horizon: int, bootstrap_stride: int | None = None) -> None:
+    """Cap each paired (B, K, horizon) int64 bootstrap index matrix at 1 GiB."""
+    stride = horizon if bootstrap_stride is None else bootstrap_stride
+    if any(isinstance(n, bool) or not isinstance(n, Integral) or n <= 0
+           for n in (B, max_sessions, horizon, stride)) or stride > horizon:
+        raise ValueError("Expected positive B, sessions and horizon, and 1 <= bootstrap_stride <= horizon")
+    max_k = (int(max_sessions) + int(stride) - 1) // int(stride)
+    index_bytes = int(B) * max_k * int(horizon) * 8
+    if index_bytes > MAX_BOOTSTRAP_INDEX_BYTES:
+        raise ValueError(
+            f"Bootstrap index allocation ({index_bytes} bytes for B={B}, K={max_k}, horizon={horizon}, "
+            f"stride={stride}) exceeds MAX_BOOTSTRAP_INDEX_BYTES ({MAX_BOOTSTRAP_INDEX_BYTES})"
+        )
 
 
 def alpha_for_study(s: int) -> float:
@@ -97,15 +128,73 @@ def params_digest(params: Any) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-class Phase1Registry:
-    """Single host-owned, hash-chained append-only JSONL registry for Phase 1."""
+def check_prior_trials(family: str, count: int) -> None:
+    if family == MNQ_FAMILY:
+        if count < sum(PRIOR_MNQ_TRIALS.values()):
+            raise ValueError("mnq_incumbent requires >= 113,231 prior trials")
+    elif count != 0:
+        raise ValueError("Independent families require zero prior trials")
 
-    def __init__(self, path: str | Path | None = None):
-        if path is None:
-            env_state = os.environ.get("HARNESS_STATE", "").strip()
-            self.path = (Path(env_state) / "registry" / "phase1_lucid_mnq.jsonl") if env_state else DEFAULT_REGISTRY
-        else:
-            self.path = Path(path)
+
+def _check_design(params: dict, *, phase: str, mechanism_key: str, hypothesis_family: str,
+                  thresholds: dict[str, float]) -> None:
+    expected = dict(phase=phase, mechanism_key=mechanism_key, hypothesis_family=hypothesis_family,
+                    thresholds=thresholds)
+    required = {"firm", "symbol", "arms", "feeds", "era_bounds", "warmup_sessions", "cost_scenarios",
+                "horizon", "B", "seed", "bootstrap_stride", "outlay_budget"}
+    missing = required.difference(params)
+    if missing:
+        raise ValueError(f"Missing reservation design fields: {sorted(missing)}")
+    for key, value in expected.items():
+        if params.get(key) != value:
+            raise ValueError(f"Reservation design disagrees with {key}")
+    if not all(params[key] for key in ("firm", "symbol", "arms", "feeds", "era_bounds", "cost_scenarios")):
+        raise ValueError("Empty reservation design")
+
+
+def _check_bootstrap(params: dict, study_s: int, min_b: int) -> None:
+    # Both grid loaders admit at most one session per weekday. This upper bound
+    # covers every feed without trusting a worker's reported usable session count.
+    eras = params.get("era_bounds", {"development": (FIRST_SESSION, RESEARCH[0])})
+    if not isinstance(eras, dict):
+        raise ValueError("era_bounds must map eras to date pairs")
+    max_sessions = 0
+    for start, end in eras.values():
+        if not start <= end <= RESEARCH[0]:
+            raise ValueError("Invalid or post-cutoff era_bounds")
+        count = np.busday_count(start, np.datetime64(end, "D") + 1)
+        max_sessions = max(max_sessions, int(count))
+    b = params.get("B", min_b)
+    check_bootstrap_memory(b, max_sessions, params.get("horizon", HORIZON), params.get("bootstrap_stride"))
+    if b < min_b:
+        raise ValueError(f"Study s={study_s} requires B >= {min_b}")
+
+
+class Phase1Registry:
+    """Host-owned phase registry. The legacy class name and default refer to Phase 1."""
+
+    def __init__(self, path: str | Path | None = None, *, phase: str = "phase1"):
+        self.phase = normalize_phase(phase)
+        self.name = PHASE_CONFIGS[self.phase]
+        state = Path(os.environ.get("HARNESS_STATE", "").strip() or STATE_ROOT)
+        self.path = Path(path) if path is not None else state / "registry" / f"{self.name}.jsonl"
+        if self.path.stem in PHASE_ALIASES and self.path.stem != self.name:
+            raise ValueError(f"Registry phase mismatch: {self.path.name} does not belong to {self.phase}")
+
+    def _verify_phase(self, rows: list[dict]) -> None:
+        if rows and (rows[0].get("event") != "GENESIS" or rows[0].get("phase") != self.name):
+            raise ValueError(f"Registry phase mismatch: expected GENESIS for {self.name}")
+
+    @contextmanager
+    def _admission_lock(self):
+        # File locks alone cannot serialize two simultaneous reservations in different phases.
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(fd)
 
     @contextmanager
     def _locked(self):
@@ -114,6 +203,7 @@ class Phase1Registry:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
             rows = _verified_rows(f.read())
+            self._verify_phase(rows)
 
             def append(**fields):
                 row = {
@@ -135,26 +225,32 @@ class Phase1Registry:
 
             yield rows, append
 
+    def _genesis(self, append) -> dict:
+        closed = CLOSED_FAMILIES.copy()
+        if self.phase == "phase3":
+            del closed["phase1_cross_instrument_es_rty"]
+        return append(
+            event="GENESIS",
+            phase=self.name,
+            initial_study_s=INITIAL_STUDY_S,
+            prior_trials=PRIOR_MNQ_TRIALS,
+            prior_trials_total=sum(PRIOR_MNQ_TRIALS.values()),
+            closed_families=closed,
+            holdout=DEFAULT_HOLDOUT if self.phase == "phase1" else DISABLED_HOLDOUT,
+        )
+
     def init(self) -> dict:
         with self._locked() as (rows, append):
-            if rows:
-                return rows[0]
-            return append(
-                event="GENESIS",
-                phase="phase1_lucid_mnq",
-                initial_study_s=INITIAL_STUDY_S,
-                prior_trials=PRIOR_MNQ_TRIALS,
-                prior_trials_total=sum(PRIOR_MNQ_TRIALS.values()),
-                closed_families=CLOSED_FAMILIES,
-                holdout=DEFAULT_HOLDOUT,
-            )
+            return rows[0] if rows else self._genesis(append)
 
     def _rows(self) -> list[dict]:
         if not self.path.exists():
             return []
         with open(self.path, "rb") as f:
             fcntl.flock(f, fcntl.LOCK_SH)
-            return _verified_rows(f.read())
+            rows = _verified_rows(f.read())
+            self._verify_phase(rows)
+            return rows
 
     def verify_chain(self) -> str:
         rows = self._rows()
@@ -163,11 +259,11 @@ class Phase1Registry:
         return rows[-1]["entry_hash"]
 
     def _compute_state(self, rows: list[dict]) -> dict:
-        if not rows or rows[0].get("event") != "GENESIS":
+        if not rows:
             raise ValueError("Phase1Registry is uninitialized; call init() first")
+        self._verify_phase(rows)
         genesis = rows[0]
         closed_families = dict(genesis.get("closed_families", {}))
-        next_s = int(genesis.get("initial_study_s", INITIAL_STUDY_S))
         seen_cells: dict[tuple[str, str], dict] = {}
         reservations: dict[str, dict] = {}
         holdout_uses: list[dict] = []
@@ -175,12 +271,13 @@ class Phase1Registry:
             ev = r.get("event")
             if ev == "RESERVE":
                 rid = r["reservation_id"]
-                s = int(r["study_s"])
-                next_s = max(next_s, s + 1)
                 cell = (r["mechanism_key"], r["params_hash"])
                 seen_cells[cell] = r
                 reservations[rid] = {
                     **r,
+                    "phase": self.phase,
+                    "hypothesis_family": r.get("hypothesis_family", MNQ_FAMILY),
+                    "prior_trials_total": r.get("prior_trials_total", genesis["prior_trials_total"]),
                     "state": "OPEN",
                     "pack_ledger_path": _canon_ledger_path(r.get("pack_ledger_path")),
                     "trial_ids": list(r.get("trial_ids", [])),
@@ -203,7 +300,6 @@ class Phase1Registry:
                 holdout_uses.append(r)
         return {
             "genesis": genesis,
-            "next_s": next_s,
             "closed_families": closed_families,
             "seen_cells": seen_cells,
             "reservations": reservations,
@@ -212,10 +308,29 @@ class Phase1Registry:
             "holdout_uses": holdout_uses,
         }
 
+    def _phase_states(self, own: dict) -> list[dict]:
+        states = [own]
+        for phase, name in PHASE_CONFIGS.items():
+            if phase != self.phase:
+                peer = Phase1Registry(self.path.with_name(f"{name}.jsonl"), phase=phase)
+                if peer.path.exists():
+                    # Reading an alias of our exclusively locked registry would block on our own lock.
+                    if peer.path.samefile(self.path):
+                        raise ValueError(f"Registry phase mismatch: {peer.name} aliases {self.name}")
+                    states.append(peer._compute_state(peer._rows()))
+        return states
+
+    @staticmethod
+    def _next_study(states: list[dict], family: str) -> int:
+        first = int(states[0]["genesis"].get("initial_study_s", INITIAL_STUDY_S)) if family == MNQ_FAMILY else 1
+        last = max((r["study_s"] for state in states for r in state["reservations"].values()
+                    if r["hypothesis_family"] == family), default=0)
+        return max(first, last + 1)
+
     def status(self) -> dict:
         rows = self._rows()
         st = self._compute_state(rows)
-        next_s = st["next_s"]
+        next_s = self._next_study(self._phase_states(st), MNQ_FAMILY)
         return {
             "path": str(self.path),
             "chain_head": rows[-1]["entry_hash"],
@@ -249,35 +364,41 @@ class Phase1Registry:
         max_ruin_prob: float,
         max_outlay: float,
         family_tag: str | None = None,
+        hypothesis_family: str | None = None,
+        quote_hashes: dict[str, str] | None = None,
+        require_design: bool = False,
         slot: int | None = None,
         pack_ledger_path: str | Path | None = None,
         owner_pid: int | None = None,
     ) -> dict:
         mkey = normalize_mechanism_key(mechanism_key)
         phash = params_digest(params)
+        design = params if isinstance(params, dict) else {}
+        family = hypothesis_family if hypothesis_family is not None else design.get("hypothesis_family", MNQ_FAMILY)
+        if not isinstance(family, str) or not family.strip():
+            raise ValueError("hypothesis_family must be a non-empty name")
+        family = normalize_mechanism_key(family)
+        exploratory = design.get("exploratory_transfer", False)
+        if family != MNQ_FAMILY and (self.phase == "phase1" or design.get("incumbent_descendant")):
+            raise ValueError("Phase 1 and incumbent descendants require mnq_incumbent")
         if not code_version or code_version == "unknown" or "+uncommitted" in code_version:
             raise ValueError(f"reserve requires committed code_version (got {code_version!r})")
         if not dataset_hashes:
             raise ValueError("reserve requires non-empty dataset_hashes")
-        if delta_min <= 0 or not (0 < max_ruin_prob <= 1) or max_outlay <= 0:
+        thresholds = dict(delta_min=float(delta_min), max_ruin_prob=float(max_ruin_prob), max_outlay=float(max_outlay))
+        if not all(math.isfinite(v) and v > 0 for v in thresholds.values()) or max_ruin_prob > 1:
             raise ValueError("reserve requires positive delta_min, max_outlay and max_ruin_prob in (0, 1]")
+        full_design = require_design or "phase" in design
+        if full_design:
+            _check_design(design, phase=self.phase, mechanism_key=mkey, hypothesis_family=family, thresholds=thresholds)
 
-        with self._locked() as (rows, append):
+        with self._admission_lock(), self._locked() as (rows, append):
             if not rows:
-                append(
-                    event="GENESIS",
-                    phase="phase1_lucid_mnq",
-                    initial_study_s=INITIAL_STUDY_S,
-                    prior_trials=PRIOR_MNQ_TRIALS,
-                    prior_trials_total=sum(PRIOR_MNQ_TRIALS.values()),
-                    closed_families=CLOSED_FAMILIES,
-                    holdout=DEFAULT_HOLDOUT,
-                )
+                self._genesis(append)
             st = self._compute_state(rows)
-            if family_tag and family_tag in st["closed_families"]:
-                raise ValueError(f"Family {family_tag!r} is permanently closed: {st['closed_families'][family_tag]}")
-            if mkey in st["closed_families"]:
-                raise ValueError(f"Mechanism {mkey!r} matches closed family: {st['closed_families'][mkey]}")
+            for name in (mkey, family, normalize_mechanism_key(family_tag) if family_tag else None):
+                if name in st["closed_families"]:
+                    raise ValueError(f"Family {name!r} is permanently closed: {st['closed_families'][name]}")
             # Cross-worker duplicate key is strictly (mechanism_key, params_hash) independent of study_s.
             if (mkey, phash) in st["seen_cells"]:
                 prev = st["seen_cells"][(mkey, phash)]
@@ -285,20 +406,34 @@ class Phase1Registry:
                     f"Duplicate cell ({mkey!r}, {phash[:12]}) already reserved as {prev['reservation_id']}"
                 )
             canon_lp = _canon_ledger_path(pack_ledger_path)
-            if canon_lp is not None:
-                for open_rid, open_info in st["open_reservations"].items():
-                    if _canon_ledger_path(open_info.get("pack_ledger_path")) == canon_lp:
+            states = self._phase_states(st)
+            for state in states:
+                for info in state["reservations"].values():
+                    if info["mechanism_key"] == mkey and info["hypothesis_family"] != family:
+                        raise ValueError("Known mechanism cannot change hypothesis_family across phases")
+                    if canon_lp is not None and info["state"] == "OPEN" and info["pack_ledger_path"] == canon_lp:
                         raise ValueError(
-                            f"Pack ledger {canon_lp!r} already has active reservation {open_rid}"
+                            f"Pack ledger {canon_lp!r} already has active reservation {info['reservation_id']}"
                         )
-            study_s = st["next_s"]
-            rid = f"p1s{study_s:04d}-{pack_id}-{len(rows):05d}"
-            return append(
+            prior = st["genesis"]["prior_trials_total"] if family == MNQ_FAMILY else 0
+            check_prior_trials(family, prior)
+            if canon_lp and (self.phase != "phase1" or full_design) and Path(canon_lp).exists():
+                trials = _verified_rows(Path(canon_lp).read_bytes())
+                if trials:
+                    check_prior_trials(family, trials[0]["n_trials"])
+            study_s = self._next_study(states, family)
+            min_b = min_bootstrap_for_study(study_s)
+            _check_bootstrap(design, study_s, min_b)
+            rid = f"p{self.phase[-1]}s{study_s:04d}-{pack_id}-{len(rows):05d}"
+            metadata = dict(phase=self.phase, hypothesis_family=family, prior_trials_total=prior)
+            if exploratory:
+                metadata["transfer_status"] = "EXPLORATORY_TRANSFER"
+            row = append(
                 event="RESERVE",
                 reservation_id=rid,
                 study_s=study_s,
                 alpha_s=alpha_for_study(study_s),
-                min_B=min_bootstrap_for_study(study_s),
+                min_B=min_b,
                 mechanism_key=mkey,
                 params_hash=phash,
                 params=params,
@@ -308,12 +443,13 @@ class Phase1Registry:
                 pack_ledger_path=canon_lp,
                 dataset_hashes=dataset_hashes,
                 code_version=code_version,
-                delta_min=float(delta_min),
-                max_ruin_prob=float(max_ruin_prob),
-                max_outlay=float(max_outlay),
+                **thresholds,
                 owner_pid=int(owner_pid) if owner_pid is not None else None,
                 trial_ids=[],
+                **(metadata if self.phase != "phase1" or full_design else {}),
+                **({"quote_hashes": quote_hashes} if quote_hashes else {}),
             )
+            return {**row, **metadata}
 
     def bind_trials(self, reservation_id: str, pack_ledger_path: str | Path, trial_ids: list[str]) -> dict:
         with self._locked() as (rows, append):
@@ -416,6 +552,8 @@ class Phase1Registry:
         pack_id: str,
         parity_receipts: dict[str, str],
     ) -> dict:
+        if self.phase != "phase1":
+            raise ValueError(f"Holdout disabled for {self.phase}")
         if not owner_approval_token or len(owner_approval_token.strip()) < 8:
             raise ValueError("unlock_holdout requires explicit written owner_approval_token")
         if not candidate_sha or "+uncommitted" in candidate_sha or candidate_sha == "unknown":
@@ -437,8 +575,9 @@ class Phase1Registry:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="harness.registry", description="Host-owned Phase-1 registry CLI")
-    parser.add_argument("--path", type=Path, default=DEFAULT_REGISTRY)
+    parser = argparse.ArgumentParser(prog="harness.registry", description="Host-owned research registry CLI")
+    parser.add_argument("--path", type=Path, default=None)
+    parser.add_argument("--phase", type=normalize_phase, default="phase1")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
     sub.add_parser("status")
@@ -447,7 +586,7 @@ def main(argv: list[str] | None = None) -> int:
     rec.add_argument("--reservation-id", default=None)
     args = parser.parse_args(argv)
 
-    reg = Phase1Registry(args.path)
+    reg = Phase1Registry(args.path, phase=args.phase)
     if args.cmd == "init":
         print(json.dumps(reg.init(), indent=2))
     elif args.cmd == "status":

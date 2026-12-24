@@ -1,6 +1,9 @@
 # Prop Firm → Algorithm & Deployment Mapping (Canonical Reference)
 
 **Last updated:** Thursday, December 24, 2026 (`v49`/`v10`/`MFFU v3` Live Reliability & Telemetry Upgrade — Issue #7 + Issue #30 offline telemetry/fleet hardening: `macro_calendar.py`, split `09:00`/later `VORB` & `VBreak2` slippage alarms `SPD-102`, idle sessions & cumulative Gate D progress `SPD-099`, 120 s incident deduplication `SPD-095`, shared forensic context/validation `SPD-098`, provisional 2027 CME calendar & next-weekday reminders `SPD-101`, broker-outage runbook `SPD-096`, and worker-home positive-allowlist sandbox isolation)
+
+**Issue #7, December 23, 2026.** `SPD-072` bounded lock retry + `EvidenceContention`, `SPD-074` structured `BarGap` telemetry with `barMinute`, `SPD-003` NT8 priority/start-time/logical-CPU telemetry, `SPD-075` exact sequential model path, and `v48+` live execution calibration.
+
 **Purpose:** Single unambiguous source of truth mapping every approved prop firm, account tier, execution feed, VPS host, NinjaTrader 8 strategy binary, C# namespace, state directory, Fleet v2 alias prefix, key parameter overrides, and qualification gate — **so accounts and strategies are NEVER mixed up.**
 
 ---
@@ -92,6 +95,8 @@ Running unmodified `FastEval50K v46` or `FastFunded50K v7` on MFFU Rapid EOD `$5
 ---
 
 ## 5. Offline Research & Bit-Exact C# Parity Harness
+
+**Concurrent development research (Issue #32, 2026-12-24).** Phase 1 keeps the five-slot LucidPro MNQ baseline. Phase 2 adds MNQ on BoxcarPrime (five slots), the combined LucidPro and BoxcarPrime fleet (ten), and MyFundedFutures Rapid EOD (three). Phase 3 scores standalone MES and MGC on each individual firm with date-aligned MNQ diversification checks. These phases share ten workers and one sweep slot. Phase 4 stays locked. No new holdout access, parity approval or live deployment is authorized.
 
 All offline strategy research, optimization, and execution-parity verification runs in the top-level generic harness `research-harness/` (method & agent playbook `research-harness/PLAYBOOK.md`, usage guide `research-harness/README.md`). The `FastEval50K v48` + `FastFunded50K v9` suite is installed there as its first production pack (`research-harness/packs/mnq_fast50k/`, decision report `research-harness/packs/mnq_fast50k/reports/V1_DECISION_REPORT.md`, review `FastEval50K-FastFunded50K/reviews/R177_research_harness_v1.md`):
 - **Bit-Exact Verification:** Gate A (`PASS`, `0` diffs across `373,760` fields), Gate B (`PASS`, live Windows NT8.1.9.1 `v48` + `v9` on `a7-max`, `0` diffs across `3,542` eval trades, `3,110` funded trades, `44` payouts, and `4` exception markers), Gate C (`PASS`), Gate D (`PASS` cache / `UNCALIBRATED` `0/30` live `v48` fills).

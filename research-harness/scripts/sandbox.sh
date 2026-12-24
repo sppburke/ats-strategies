@@ -2,7 +2,7 @@
 # Kernel-enforced isolation, quarantine masking, admission queue, and resource cap wrapper.
 # Works from any research-harness checkout; keeps build/cache/data in HARNESS_STATE so the git repo stays clean.
 # Usage:
-#   scripts/sandbox.sh --mode=<quick|build|sweep|agent> [--allow-high-load] \
+#   scripts/sandbox.sh --mode=<quick|build|sweep|agent> [--phase phase1|phase2|phase3] [--allow-high-load] \
 #       [--worker-pack <pack>] [--agent-config-dir <dir>] [--agent-home <dir>] \
 #       [--hide-dir <dir>]... [--code-version <sha>] [--reserve-spec <json|path>] [--] <command...>
 set -euo pipefail
@@ -28,6 +28,7 @@ INCOMING_CRED_ROOTS=(
 )
 
 MODE=""
+PHASE=phase1
 ALLOW_HIGH_LOAD=0
 WORKER_PACK=""
 AGENT_CONFIG_DIR=""
@@ -40,6 +41,15 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --mode=*)
             MODE="${1#--mode=}"
+            shift
+            ;;
+        --phase)
+            [[ $# -ge 2 ]] || { echo "ERROR: --phase requires a phase" >&2; exit 2; }
+            PHASE="$2"
+            shift 2
+            ;;
+        --phase=*)
+            PHASE="${1#--phase=}"
             shift
             ;;
         --allow-high-load)
@@ -110,6 +120,14 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+if [[ ! "$PHASE" =~ ^phase[123]$ ]]; then
+    echo "ERROR: --phase must be phase1, phase2 or phase3" >&2
+    exit 2
+fi
+if [[ "$PHASE" != phase1 && -z "$WORKER_PACK" ]]; then
+    echo "ERROR: $PHASE requires --worker-pack <pack> for data isolation" >&2
+    exit 2
+fi
 if [[ -z "$MODE" ]]; then
     echo "ERROR: first argument must be --mode=<quick|build|sweep|agent>" >&2
     exit 2
@@ -120,6 +138,10 @@ if [[ $# -eq 0 ]]; then
 fi
 if [[ "$MODE" == "agent" && -z "$WORKER_PACK" ]]; then
     echo "ERROR: --mode=agent requires --worker-pack <pack>" >&2
+    exit 2
+fi
+if [[ -n "$RESERVE_SPEC" && ( -z "$WORKER_PACK" || "$MODE" != "sweep" ) ]]; then
+    echo "ERROR: --reserve-spec requires --mode=sweep and --worker-pack" >&2
     exit 2
 fi
 if [[ -n "$AGENT_HOME" && "$MODE" != "agent" ]]; then
@@ -155,7 +177,7 @@ MEMINFO_PATH="${HARNESS_MEMINFO_PATH:-/proc/meminfo}"
 
 _validate_headroom_config() {
     MIN_DISK_GIB="$MIN_DISK_GIB" MIN_MEM_GIB="$MIN_MEM_GIB" HEADROOM_POLL_SEC="$HEADROOM_POLL_SEC" \
-    python3 -B - <<'PY'
+    python3 -B - --phase "$PHASE" <<'PY'
 import math, os, sys
 
 for name, raw in (
@@ -177,7 +199,7 @@ PY
 _check_sweep_headroom() {
     local quiet="${1:-0}"
     STATE_DIR="$STATE" MEMINFO_PATH="$MEMINFO_PATH" MIN_DISK_GIB="$MIN_DISK_GIB" MIN_MEM_GIB="$MIN_MEM_GIB" QUIET="$quiet" \
-    python3 -B - <<'PY'
+    python3 -B - --phase "$PHASE" <<'PY'
 import os, sys
 
 state_dir = os.environ["STATE_DIR"]
@@ -249,7 +271,7 @@ fi
 
 # Revalidate clean committed code_version AFTER acquiring sweep lock so queue-wait edits cannot slip through.
 if [[ "$MODE" == "sweep" && -n "$CODE_VERSION" ]] && git -C "$WS" rev-parse --is-inside-work-tree </dev/null >/dev/null 2>&1; then
-    LIVE_VER=$(PYTHONPATH="$WS/src" python3 -B -c 'from harness import studies; print(studies.code_version())' </dev/null)
+    LIVE_VER=$(PYTHONPATH="$WS/src" python3 -B -c 'from harness import studies; print(studies.code_version())' --phase "$PHASE" </dev/null)
     if [[ "$LIVE_VER" != "$CODE_VERSION" ]]; then
         echo "BLOCKED_CODE_DRIFT: code changed while awaiting sweep admission ($CODE_VERSION -> $LIVE_VER)" >&2
         exit 45
@@ -269,7 +291,7 @@ case "$MODE" in
     sweep)
         # Around-the-clock sweep admission: measured disk (42) and memory (46) headroom, plus manual load1 <= 16.0 (44).
         _check_sweep_headroom 0
-        ALLOW_HIGH_LOAD="$ALLOW_HIGH_LOAD" python3 -B - <<'PY'
+        ALLOW_HIGH_LOAD="$ALLOW_HIGH_LOAD" python3 -B - --phase "$PHASE" <<'PY'
 import os, sys
 
 load1 = os.getloadavg()[0]
@@ -297,6 +319,7 @@ _run_supervised_sweep() {
 
     _sweep_on_signal() {
         local sig_rc="$1"
+        trap '' INT TERM
         if [[ -n "$sleep_pid" ]]; then
             kill "$sleep_pid" 2>/dev/null || true
             wait "$sleep_pid" 2>/dev/null || true
@@ -362,10 +385,11 @@ _run_supervised_sweep() {
         sleep_pid=""
     done
 
-    trap - INT TERM
+    trap '' INT TERM
     if [[ -n "$finalize_fn" ]]; then
         "$finalize_fn" "$rc"
     fi
+    trap - INT TERM
     return "$rc"
 }
 
@@ -383,6 +407,37 @@ _add_mask() {
         fi
     fi
 }
+
+PHASE_BINDS=()
+if [[ -n "$WORKER_PACK" || "$MODE" == "sweep" ]]; then
+    # Direct sandbox callers also need a verified registry, even without the worker launcher.
+    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" <<'PY'
+import sys
+from harness.registry import PHASE_CONFIGS, Phase1Registry
+
+phase, mode, reserved = sys.argv[2:]
+Phase1Registry(phase=phase).init()
+for name in PHASE_CONFIGS:
+    reg = Phase1Registry(phase=name)
+    if reg.path.is_file():
+        if name != phase:
+            reg.verify_chain()
+        print(reg.path)
+if mode == "sweep" or (phase == "phase1" and mode in ("quick", "build")):
+    from harness.datasets import verified_dataset_hashes, worker_data_paths
+    if mode == "sweep" and not reserved:
+        verified_dataset_hashes(phase)
+    for path in worker_data_paths(phase):
+        if path.is_file() and not path.is_symlink():
+            print(path)
+        elif mode == "sweep":
+            raise SystemExit(f"ERROR: missing or invalid dataset {path.name}")
+PY
+    )
+    while IFS= read -r path; do
+        PHASE_BINDS+=(--ro-bind "$path" "$path")
+    done <<< "$PHASE_INPUTS"
+fi
 
 if [[ -n "$WORKER_PACK" ]]; then
     # Positive allowlist confinement over /mnt/data, $REAL_HOME, and custom credential roots.
@@ -483,9 +538,7 @@ if [[ -n "$WORKER_PACK" ]]; then
     if [[ -f "$STATE/inputs/execution_physics.json" ]]; then
         BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
     fi
-    if [[ -f "$STATE/registry/phase1_lucid_mnq.jsonl" ]]; then
-        BWRAP_ARGS+=(--ro-bind "$STATE/registry/phase1_lucid_mnq.jsonl" "$STATE/registry/phase1_lucid_mnq.jsonl")
-    fi
+    BWRAP_ARGS+=("${PHASE_BINDS[@]}")
 
     if [[ "$MODE" == "agent" ]]; then
         # Stage 1 (agent): ZERO real-bar parquets mounted; pack directory is RW.
@@ -498,18 +551,6 @@ if [[ -n "$WORKER_PACK" ]]; then
         NET_FLAGS=(--unshare-pid --die-with-parent)
     else
         # Stage 2 (quick/build/sweep): network isolated; approved dev slices ONLY (RO); strategy RO during sweep!
-        BWRAP_ARGS+=(--dir "$STATE/data")
-        for df in \
-            mnq_unadj_dev_2019_20260731.parquet \
-            mnq_nt_backadj_dev_2019_20260731.parquet \
-            mnq_tbbo_windows_202601_05.parquet \
-            mnq_tbbo_boundaries_202601_05.parquet \
-            MANIFEST.sha256
-        do
-            if [[ -f "$STATE/data/$df" ]]; then
-                BWRAP_ARGS+=(--ro-bind "$STATE/data/$df" "$STATE/data/$df")
-            fi
-        done
         if [[ "$MODE" == "sweep" ]]; then
             BWRAP_ARGS+=(
                 --ro-bind "$PACK_DIR" "$PACK_DIR"
@@ -611,6 +652,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         LC_ALL="${LC_ALL:-C.UTF-8}"
         TZ="${TZ:-America/Chicago}"
         HARNESS_STATE="$STATE"
+        HARNESS_PHASE="$PHASE"
         HARNESS_WORKER_PACK="$WORKER_PACK"
         HARNESS_CODE_VERSION="$CODE_VERSION"
         HARNESS_STUDY_S="${HARNESS_STUDY_S:-}"
@@ -671,31 +713,18 @@ if [[ -n "$WORKER_PACK" ]]; then
         # Reserve atomically AFTER flock + disk + headroom + code-drift + load admission gates pass.
         # Ignore INT/TERM inside the reservation helper so a process-group signal cannot abort it after
         # persistence and bypass reconciliation; the parent still records PENDING_SIG and reconciles cleanly.
-        RES_JSON=$(trap '' INT TERM; PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$STATE" <<'PY'
-import hashlib, json, sys
+        RES_JSON=$(trap '' INT TERM; PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$WORKER_PACK" <<'PY'
+import json, sys
 from pathlib import Path
+from harness.datasets import verified_dataset_hashes, verified_quote_hashes
 from harness.registry import Phase1Registry
 
-spec_arg, cver, pid, state_dir = sys.argv[1], sys.argv[2], int(sys.argv[3]), Path(sys.argv[4])
+phase, spec_arg, cver, pid, pack = sys.argv[2:]
 spec = json.loads(spec_arg) if spec_arg.lstrip().startswith("{") else json.loads(Path(spec_arg).read_text(encoding="utf-8"))
-data_dir = state_dir / "data"
-manifest = data_dir / "MANIFEST.sha256"
-hashes: dict[str, str] = {}
-if manifest.is_file():
-    for ln in manifest.read_text(encoding="utf-8").splitlines():
-        parts = ln.strip().split()
-        if len(parts) >= 2 and len(parts[0]) == 64:
-            hashes[parts[1]] = parts[0]
-if not hashes and data_dir.is_dir():
-    for fp in sorted(data_dir.iterdir()):
-        if fp.is_file():
-            h = hashlib.sha256()
-            with fp.open("rb") as fh:
-                for chunk in iter(lambda: fh.read(1 << 20), b""):
-                    h.update(chunk)
-            hashes[fp.name] = h.hexdigest()
-if not hashes:
-    raise SystemExit("ERROR: no dataset files or MANIFEST.sha256 found for dataset_hashes")
+if spec.get("phase", phase) != phase or spec["pack_id"] != pack:
+    raise SystemExit("ERROR: reservation phase or pack differs from worker")
+hashes = verified_dataset_hashes(phase)
+quotes = verified_quote_hashes(phase)
 lpath = Path(spec["pack_ledger_path"])
 pre_completed = 0
 if lpath.is_file() and lpath.stat().st_size > 0:
@@ -703,14 +732,14 @@ if lpath.is_file() and lpath.stat().st_size > 0:
         1 for ln in lpath.read_text(encoding="utf-8").splitlines()
         if ln.strip() and json.loads(ln).get("status") in ("COMPLETED", "FAILED")
     )
-reg = Phase1Registry()
-reg.init()
+reg = Phase1Registry(phase=phase)
 row = reg.reserve(
     spec["mechanism_key"], spec["params"], pack_id=spec["pack_id"],
-    dataset_hashes=hashes, code_version=cver,
+    dataset_hashes=hashes, quote_hashes=quotes, code_version=cver,
+    hypothesis_family=spec.get("hypothesis_family"), require_design=phase != "phase1",
     delta_min=float(spec["delta_min"]), max_ruin_prob=float(spec["max_ruin_prob"]),
     max_outlay=float(spec["max_outlay"]), family_tag=spec.get("family_tag") or None,
-    slot=spec.get("slot"), pack_ledger_path=lpath, owner_pid=pid,
+    slot=spec.get("slot"), pack_ledger_path=lpath, owner_pid=int(pid),
 )
 print(f"{row['reservation_id']}\t{row['study_s']}\t{lpath}\t{pre_completed}")
 PY
@@ -720,14 +749,15 @@ PY
             local exit_rc="$1"
             (( FINALIZED == 1 )) && return 0
             FINALIZED=1
-            PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - "$RES_ID" "$exit_rc" "$RES_LEDGER" "$PRE_COMPLETED" <<'PY'
+            PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$RES_ID" "$exit_rc" "$RES_LEDGER" "$PRE_COMPLETED" <<'PY'
 import json, sys
 from pathlib import Path
 from harness.registry import Phase1Registry
 from harness.stats import TrialLedger
 
-rid, rc, lpath, pre_done = sys.argv[1], int(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4])
-reg = Phase1Registry()
+phase, rid, rc, lpath, pre_done = sys.argv[2:]
+rc, lpath, pre_done = int(rc), Path(lpath), int(pre_done)
+reg = Phase1Registry(phase=phase)
 if rc != 0:
     reg.reconcile_abandoned(rid, reason=f"stage2_exit_{rc}", force=True)
     raise SystemExit(0)
@@ -859,6 +889,18 @@ GEN_BWRAP_ARGS+=(
     "${STATE_BINDS[@]}"
     --tmpfs "$STATE/.build/workers"
 )
+if [[ "$MODE" == "sweep" ]]; then
+    GEN_BWRAP_ARGS+=(--tmpfs "$STATE/data" --tmpfs "$STATE/registry" "${PHASE_BINDS[@]}")
+    if [[ "$STATE" != "$DEFAULT_STATE" && -d "$DEFAULT_STATE/data" ]]; then
+        GEN_BWRAP_ARGS+=(--tmpfs "$DEFAULT_STATE/data")
+    fi
+elif [[ ( "$MODE" == "quick" || "$MODE" == "build" ) && "$PHASE" != phase3 ]]; then
+    [[ -d "$STATE/data/phase3" ]] && GEN_BWRAP_ARGS+=(--tmpfs "$STATE/data/phase3")
+    [[ -d "$STATE/registry" ]] && GEN_BWRAP_ARGS+=(--ro-bind "$STATE/registry" "$STATE/registry")
+    if [[ "$STATE" != "$DEFAULT_STATE" && -d "$DEFAULT_STATE/data/phase3" ]]; then
+        GEN_BWRAP_ARGS+=(--tmpfs "$DEFAULT_STATE/data/phase3")
+    fi
+fi
 # Also unconditionally prepare and mask worker auth roots in default/workspace roots so launch order
 # across distinct HARNESS_STATE values (e.g. ci_local.sh temporary state vs default/workspace workers) never leaks credentials.
 for wroot in "$DEFAULT_STATE" "$WS"; do
@@ -882,6 +924,7 @@ GEN_BWRAP_ARGS+=(
 GEN_ENV=(
     env
     HARNESS_STATE="$STATE"
+    HARNESS_PHASE="$PHASE"
     HARNESS_CODE_VERSION="$CODE_VERSION"
     PYTHONDONTWRITEBYTECODE=1
     NUMBA_NUM_THREADS=4

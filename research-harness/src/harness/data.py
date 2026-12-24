@@ -123,11 +123,11 @@ class BarGrid:
     dataset_id: str = 'synthetic'
     cutoff_utc: str = ''                                # first UTC instant the loader refused
     symbol: str = 'MNQ'
-    price_adjustment: str = 'unadjusted'                # set by build_instrument_grid only, not by load_nt_backadj
+    price_adjustment: str = 'unadjusted'
 
 
 def build_grid(closed_ct: pd.Series | pd.DatetimeIndex, bars: pd.DataFrame, dataset_id: str,
-               horizon: tuple[str, str], drop: Iterable[str] = ()) -> BarGrid:
+               horizon: tuple[str, str], drop: Iterable[str] = (), *, price_adjustment: str = 'unadjusted') -> BarGrid:
     """Place bars by their naive CT closing stamp, keeping weekday sessions up to the horizon and minutes 1..1380."""
     through, cutoff_utc = horizon
     stamp = closed_ct.to_numpy().astype('datetime64[m]').astype(np.int64)
@@ -153,7 +153,7 @@ def build_grid(closed_ct: pd.Series | pd.DatetimeIndex, bars: pd.DataFrame, data
 
     return BarGrid(days, dates, *map(place, OHLCV), ref=np.array([_reference_minute(d) for d in days], dtype=np.int64),
                    session_end=session_end, is_shortened=session_end <= CASH_LAST_M, dataset_id=dataset_id,
-                   cutoff_utc=cutoff_utc)
+                   cutoff_utc=cutoff_utc, price_adjustment=price_adjustment)
 
 
 def _reference_minute(day: int) -> int:
@@ -237,12 +237,13 @@ def load_nt_backadj(mode: Literal['parity', 'research'], path: str | Path | None
         src = Path(path)
     bars = pd.read_parquet(src, columns=['time', *OHLCV])
     if mode == 'parity':
-        return build_grid(bars['time'], bars, 'nt_backadj', PARITY)
+        return build_grid(bars['time'], bars, 'nt_backadj', PARITY, price_adjustment='back_adjusted')
     if Path(src) == NT_BACKADJ_DEV:
         stamp = pd.to_datetime(bars['time']).to_numpy().astype('datetime64[m]').astype(np.int64)
         if ((stamp - 1021) // 1440 + 1 > np.datetime64(RESEARCH[0]).astype(np.int64)).any():
             raise QuarantineError(f'{src} contains bars beyond {RESEARCH[0]}')
-    return build_grid(bars['time'], bars, 'nt_backadj', RESEARCH, drop=NT_CORRUPT)
+    return build_grid(bars['time'], bars, 'nt_backadj', RESEARCH, drop=NT_CORRUPT,
+                      price_adjustment='back_adjusted')
 
 
 def load_unadj_dev(path: str | Path = UNADJ_DEV, drop_anomalies: bool = True) -> BarGrid:
@@ -252,7 +253,8 @@ def load_unadj_dev(path: str | Path = UNADJ_DEV, drop_anomalies: bool = True) ->
     refuse_quarantined(opened)
     # Shift to the close while still in UTC, then drop the zone before any date arithmetic, so DST cannot move a bar.
     closed_ct = (opened + pd.Timedelta(seconds=60)).tz_convert(CHICAGO).tz_localize(None)
-    return build_grid(closed_ct, bars, 'unadj_dev', RESEARCH, drop=UNADJ_DEFECTS if drop_anomalies else ())
+    return build_grid(closed_ct, bars, 'unadj_dev', RESEARCH, drop=UNADJ_DEFECTS if drop_anomalies else (),
+                      price_adjustment='unadjusted')
 
 
 def load_bardump_csv(path: str | Path) -> BarGrid:

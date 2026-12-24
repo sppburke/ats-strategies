@@ -17,10 +17,12 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 
 ## Generic Strategy Research & Optimization Harness (`research-harness/`)
 
+**Concurrent development research (Issue #32, 2026-12-24).** Phase 1 keeps the five-slot LucidPro MNQ baseline. Phase 2 adds MNQ on BoxcarPrime (five slots), the combined LucidPro and BoxcarPrime fleet (ten), and MyFundedFutures Rapid EOD (three). Phase 3 scores standalone MES and MGC on each individual firm with date-aligned MNQ diversification checks. These phases share ten workers and one sweep slot. Phase 4 stays locked. No new holdout access, parity approval or live deployment is authorized.
+
 A standalone, instrument-agnostic research, optimization, and execution-parity harness for developing and testing trading strategies — **futures today, equities ready** — lives at top-level [`research-harness/`](research-harness/README.md).
 
 - **[`research-harness/PLAYBOOK.md`](research-harness/PLAYBOOK.md):** Complete end-to-end instruction set (Phases 0–5, execution gates A–D, instrument and exchange-calendar onboarding, futures vs. equities rules, statistical safeguards, and copy-paste agent launch prompt) for creating, verifying, optimizing, and promoting any strategy.
-- **[`research-harness/README.md`](research-harness/README.md):** Quick-start commands, layout, sandbox controls, active/verified configs (`MNQ`, `ES`, `SPY_EQUITY`; `cme_equity_index`, `us_equities_nyse`), dormant pre-staged Phase-2 firm contracts (`boxcarprime_50k`, `myfundedfutures_50k`) and Phase-3 instrument/calendar profiles (`MES`, `MGC`, `cme_comex_metals`) with isolated `$HARNESS_STATE/data/phase3/` staging (while keeping active strategy research strictly owner-locked on Phase-1 `LucidPro $50,000 MNQ`), and the cross-instrument opening-range breakout template in [`research-harness/packs/example_orb/`](research-harness/packs/example_orb/strategy.py).
+- [Research harness quick start](research-harness/README.md) covers the approved prop firms, isolated development feeds, worker commands and [opening-range template](research-harness/packs/example_orb/strategy.py).
 - **[`research-harness/packs/mnq_fast50k/`](research-harness/packs/mnq_fast50k/reports/V1_DECISION_REPORT.md):** First verified production strategy pack (`FastEval50K v48` + `FastFunded50K v9` on `MNQ`, bit-exact C# and live NinjaTrader 8.1.9.1 parity, `36,431` hash-chained trials).
 
 <!-- fast50k-bots:start -->
