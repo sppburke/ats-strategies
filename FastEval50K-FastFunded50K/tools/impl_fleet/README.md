@@ -6,7 +6,7 @@ Fleet reads NinjaTrader 8 evidence and reports account and fleet health. It poll
 
 - `windows/` contains the dedicated SSH dispatcher, registry and inventory checks, source and PE verifier, dual-sample reader, and local Python replay and grammar.
 - `owner/` contains desktop-only HOLD and release commands. Keep these inaccessible to the SSH identity.
-- `linux/` contains the Bash entry point and Python configuration, polling, validation and risk code. `systemd/` contains one user service template and four timers.
+- `linux/` contains the Bash entry point, Python evaluator and trading-hours pulse. `systemd/` contains the Fleet check template, four check timers and the pulse service and timer.
 - The four root examples cover four enrollments on two Windows hosts. Replace every placeholder privately, outside the source tree. `tests/` uses disposable synthetic accounts. `FLEET_V2.md` is the original design.
 
 | Firm | Feeds | Evaluation | Funded | MaxMicros ceiling |
@@ -114,6 +114,18 @@ A startup waiting for its first confirmed cash session reports `PENDING_CASH` ev
 Private evidence lives under `~/.local/state/live_watch_fleet/` or `FLEET_STATE_DIR`. Each `checks/<timestamp>/summary.json` precedes cursor updates under `<host>/<alias>/<binding>/state.json`. The enrollment index detects missing or inconsistent cursors. Preserve all evidence on restart, changed pins, payout, missing history or continuity failures. Reconcile flat and stopped before provisioning a fresh state root with updated history. Never reuse a binding for a different account.
 
 Copy the user units to `~/.config/systemd/user/` only during an approved cutover. The timers run Mon–Fri at 08:31, 11:20, 14:35 and 15:06 Chicago time. Audits must be strictly after 08:30, 11:15, 14:30 and 15:05 respectively. Night is disabled. Maintain the shortened-date list privately (`fleet.json.example` carries the 3 year-end 2026/2027 dates plus 10 provisional 2027 CME US Equity Index holiday/early-close dates pending official exchange notices). Morning checks the next weekday (`_next_weekday`): it emits `SHORTENED_TOMORROW OWNER_SHUTDOWN_BEFORE_REOPEN` when the next trading session is tomorrow and `SHORTENED_NEXT_SESSION(<YYYY-MM-DD>) OWNER_SHUTDOWN_BEFORE_REOPEN` when skipping a weekend ahead of a Monday holiday. The owner must switch rows off before the preceding reopen or earlier exchange cutoff and verify shutdown independently.
+
+### Trading-hours pulse
+
+The service template invokes `linux/fleet_pulse.py` after each check. Until SPD-087 is deployed, `FLEET_ALERT_SLOTS` defaults to `morning` only. Healthy checks send no Telegram. Each completed morning check, including a manual recheck without wake delivery, replaces the prior verdict before notification. A busy check (exit 75) leaves it intact. The private sibling directory `~/.local/state/live_watch_fleet_pulse/` follows `FLEET_STATE_DIR` with `_pulse` appended. It holds `pulse.lock` and `pulse.json`, separate from enrollment and cursor data.
+
+On ordinary weekdays, verify `FLEET OK morning` at 08:31 CT. The pulse timer starts at 09:02:30 CT and repeats every five minutes. The reader accepts first samples from 09:00 through 14:37:59 CT. Without today's post-08:30 OK it skips all heartbeat reads and warns once about the missing or failed check. A later OK followed by ATTENTION triggers a new warning. A failed delivery is retried on the next eligible pulse.
+
+Pulse uses the existing telemetry SSH aliases in `~/.local/state/ats_telemetry/pull_map.tsv` or `ATS_TELEMETRY_PULL_MAP`. Provide exactly one tab-separated row per active alias in `ssh_host, firm, alias, bot` order. This route runs a bounded PowerShell reader with strict host-key checking. Leave the restricted Fleet dispatcher unchanged. The reader requires a schema-2 `C:\ats-fleet\private\fleet_accounts.json` matching the host, firm, alias, bot, binding and derived stem. It reads only that registration's heartbeat. An ambiguous mapping, missing registry, identity conflict or failed read counts as unhealthy even if only one heartbeat file exists.
+
+Two unhealthy samples 45 seconds apart trigger an alias-only Telegram warning. Two healthy samples clear a reported incident. Delivery requires the sender to exit successfully and return `{"ok":true}`. An HTTP timeout after Telegram accepts a message can cause a duplicate on retry. With the 60-second freshness allowance, five-minute cadence and confirmation delay, detection can take **~6 min 45 s** plus transport time. For any possible exposure, verify independently in Tradovate web immediately and escalate after 60 seconds without recovery. Never wait for pulse.
+
+Weekends and `shortened` dates are silent. An absent or null `off_until` in `fleet.json` means no additional pause. A canonical date such as `"off_until": "2027-01-03"` silences alerts through that Chicago date inclusive. It leaves checks and history reconciliation in force. **Before the Jan 4 live start (SPD-091)**, reconcile each account and its saved Fleet cursor while flat and stopped, verify `history.tradeDate = "2027-01-04"` and confirm the 08:31 CT `FLEET OK morning`.
 
 ## Desktop handoff
 

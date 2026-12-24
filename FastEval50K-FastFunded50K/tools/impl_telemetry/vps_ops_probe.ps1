@@ -49,7 +49,27 @@ try {
     $cbs = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
     $wu = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
     $session = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
-    $sample.pendingReboot = [bool]($cbs -or $wu -or $session.PendingFileRenameOperations)
+    $ren = @($session.PendingFileRenameOperations) -match '\S' -notmatch 'EdgeUpdate'
+    $armed = $null
+    try {
+        $task = Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' -TaskName Reboot_AC -ErrorAction Stop
+        if ($null -ne $task) {
+            $armed = $false
+            $start = [DateTimeOffset]::MinValue
+            foreach ($trigger in $task.Triggers) {
+                if ($task.State -ne 'Disabled' -and $trigger.Enabled -eq $true -and
+                    [DateTimeOffset]::TryParseExact($trigger.StartBoundary, 'yyyy-MM-ddTHH:mm:ss.FFFFFFFK',
+                        [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$start) -and
+                    $start -gt [DateTimeOffset]::UtcNow) {
+                    $armed = $true
+                    break
+                }
+            }
+        }
+    } catch { $armed = $null }
+    $sample.pendingReboot = if ($cbs -or $wu -or [bool]$ren -or ($armed -eq $true)) {
+        $true
+    } elseif ($null -eq $armed) { $null } else { $false }
 } catch {}
 try {
     # Query the existing Windows Time sample. Never resync or initiate an NTP poll.

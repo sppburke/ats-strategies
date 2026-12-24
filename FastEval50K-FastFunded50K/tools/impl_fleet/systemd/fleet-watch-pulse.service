@@ -1,0 +1,8 @@
+[Unit]
+Description=Fleet trading-hours heartbeat check
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=120s
+ExecStart=%h/.local/share/ats-fleet/linux/fleet_pulse.py --pulse

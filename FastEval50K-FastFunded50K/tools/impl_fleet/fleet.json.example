@@ -2,6 +2,7 @@
   "schema": 2,
   "revision": 1,
   "retired": {},
+  "off_until": null,
   "shortened": [
     "2026-12-24",
     "2026-12-25",

@@ -150,6 +150,18 @@ class Preflight(unittest.TestCase):
                     for reason in sorted(reasons):
                         self.assertIn(reason, verify)
 
+    def test_fleet_restart_checklists(self):
+        for guide in (KIT / "MONDAY_GOLIVE_V46.md", KIT / "docs/SETUP_HOST.md"):
+            with self.subTest(guide=guide.name):
+                checks = guide.read_text().split("**Before enabling trading on Jan 4", 1)[1]
+                restart, morning = checks.split("**At 08:31 CT**", 1)
+                procedure = os.path.relpath(BOT / "impl_fleet/README.md", guide.parent)
+                for phrase in ("preserve all prior Fleet evidence", "flat and stopped", f"]({procedure}#L114)",
+                               "missed closes", "changed `runTag`", "verify the strategy build and source SHA-256 pins",
+                               'history.tradeDate = "2027-01-04"', "off_until"):
+                    self.assertIn(phrase, restart)
+                self.assertIn("FLEET OK morning", morning)
+
     def test_friday_branches(self):
         schedule = saturday_notes().read_text().split("## D.")[1].split("## E.")[0]
         self.assertIn("decision 31", schedule)

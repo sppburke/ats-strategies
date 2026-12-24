@@ -18,7 +18,10 @@ import store
 
 MAX_LINE = 1024 * 1024
 MAX_JSON = 16 * MAX_LINE
+MAX_SNAPSHOT = 32 * MAX_LINE
 BAD_DATA = (ValueError, TypeError, KeyError, OverflowError, RecursionError)
+FILL_IDENTITY = ("ts", "tradingDate", "firm", "alias", "bot", "slot", "entrySignal")
+FILL_MEASUREMENTS = tuple(sorted(schema.FILL_LATENCY_FIELDS.difference(FILL_IDENTITY)))
 
 
 class Parser(argparse.ArgumentParser):
@@ -32,6 +35,10 @@ def arguments(argv):
     for name in ("strategy-log", "fleet-dir", "livewatch-dir", "ops-json"):
         modes.add_argument("--" + name, type=Path)
     modes.add_argument("--record-ledger", action="store_true")
+    modes.add_argument(
+        "--backfill-fill-latencies", action="store_true",
+        help="Add fill timing evidence from retained snapshots and archives without moving checkpoints.",
+    )
     for key in ("firm", "alias", "bot", "build", "reference"):
         parser.add_argument("--" + key, type=schema.label)
     parser.add_argument("--trading-date", "--date", type=schema.iso_day)
@@ -132,6 +139,67 @@ def open_source(path):
         stream.close()
         raise ValueError("regular file required")
     return stream
+
+
+def snapshot_lines(stream, size):
+    if size > MAX_SNAPSHOT:
+        raise ValueError("oversized log")
+    while stream.tell() < size:
+        raw = stream.readline(min(MAX_LINE + 1, size - stream.tell()))
+        if not raw or len(raw) > MAX_LINE:
+            raise ValueError("invalid line size")
+        if raw.endswith(b"\n"):
+            yield raw.decode("utf-8-sig")
+
+
+def _insert_event(db, event):
+    if event["event"] == "exec_timing" and event.get("build") is None:
+        fields = ("kind", "ts", "alias", "bot")
+        if event["kind"] == "fill_latency":
+            fields = ("kind", *FILL_IDENTITY, *FILL_MEASUREMENTS)
+        match = " AND ".join(f"{store.snake(k)} IS ?" for k in fields)
+        if db.execute(
+            f"SELECT 1 FROM exec_timings WHERE build IS NOT NULL AND {match} LIMIT 1",
+            [event.get(k) for k in fields],
+        ).fetchone():
+            return False
+    return store.insert(db, event)
+
+
+def backfill_fill_latencies(db, filters, result):
+    # Share audit label resolution, including pull-map aliases and numbered archives.
+    from drift_audit import logs
+
+    snapshots = (store.state_dir() / "snapshots").absolute()
+    archive = snapshots / "archive"
+    if snapshots.is_symlink() or archive.is_symlink():
+        raise ValueError("invalid snapshot directory")
+    for path, firm, alias, bot, _ in logs(()):
+        if path.parent not in (snapshots, archive) or path.suffix != ".log":
+            continue
+        result["files"] += 1
+        try:
+            with open_source(path) as stream:
+                info = os.fstat(stream.fileno())
+                events = schema.extract_fill_latencies(
+                    snapshot_lines(stream, info.st_size),
+                    context={"firm": firm, "alias": alias, "bot": bot},
+                    read_ticks=info.st_mtime_ns // 100,
+                    is_archive=path.parent == archive,
+                )
+            added = duplicates = 0
+            with db:
+                for event in events:
+                    if any(value is not None and event.get(k) != value for k, value in filters.items()):
+                        continue
+                    if _insert_event(db, event):
+                        added += 1
+                    else:
+                        duplicates += 1
+            result["inserted"] += added
+            result["duplicates"] += duplicates
+        except BAD_DATA + (OSError,):
+            result["errors"] += 1
 
 
 def peek_startup(stream, size, max_lines=30):
@@ -283,17 +351,7 @@ def ingest_file(db, path, mode, context, result):
 
     def accept(event):
         nonlocal added, duplicates
-        if event.get("event") == "exec_timing" and event.get("build") is None:
-            # Dropped-banner rolling-tail guard: never duplicate an already build-attributed timing row.
-            existing = db.execute(
-                "SELECT 1 FROM exec_timings WHERE ts=? AND coalesce(alias,'')=coalesce(?,'') "
-                "AND coalesce(bot,'')=coalesce(?,'') AND kind=? AND build IS NOT NULL LIMIT 1",
-                (event.get("ts"), event.get("alias"), event.get("bot"), event.get("kind")),
-            ).fetchone()
-            if existing is not None:
-                duplicates += 1
-                return
-        if store.insert(db, event):
+        if _insert_event(db, event):
             added += 1
         else:
             duplicates += 1
@@ -360,6 +418,8 @@ def main(argv=None):
                 with db:
                     result["inserted"] = int(store.insert(db, ledger(args, context)))
                     result["duplicates"] = 1 - result["inserted"]
+            elif args.backfill_fill_latencies:
+                backfill_fill_latencies(db, context, result)
             else:
                 for mode, path in files(args):
                     result["files"] += 1

@@ -1584,7 +1584,10 @@ def matched(t, m):
     reason = "FPX" if t["exitReason"] == "SessionClose" else t["exitReason"]
     entry = side * (t["avgEntryPrice"] - m["entry"]) / TICK
     leave = t["exitSlipTicks"]
-    if t["expectedExitPrice"] is not None:
+    # Scheduled exits can report their own fill as expected. A matching model exit gives an independent price.
+    if t["exitReason"] == "FPX" and m["reason"] == "FPX" and agree(t["exitBar"], m["exitBar"], 1):
+        leave = side * (m["exit"] - t["avgExitPrice"]) / TICK
+    elif t["expectedExitPrice"] is not None:
         leave = side * (t["expectedExitPrice"] - t["avgExitPrice"]) / TICK
     entry_usd, exit_usd = entry * TICK_USD * qty, (leave or 0.0) * TICK_USD * qty
     fee = drift = residual = None
@@ -1622,6 +1625,42 @@ def matched(t, m):
             row["barCloseToFillMs"] = round((t["entry"] - bar_close) / timedelta(milliseconds=1))
     row["flags"] = [flag for key, flag in MISMATCHES.items() if row[key] is False]
     return row
+
+
+def blocked_beside_model(twin, session, blocked):
+    """Compare blocked signals with the raw model signals, before sizing and position limits."""
+    result = {"checked": 0, "inModel": 0, "notInModel": 0, "priceDiffTicks": [], "shortenedSkipped": 0}
+    eligible = []
+    for moment, row in blocked:
+        if row.get("legacy") or row["cappedQty"] or row["reason"] == "BarGap" or row["slot"] not in SLOT.values():
+            continue
+        if row["reason"] == "ShortenedSession":
+            result["shortenedSkipped"] += 1
+            continue
+        eligible.append((moment, row))
+    if not eligible:
+        return result
+
+    d = twin.index[session]
+    signals = {
+        (SLOT[kind], SIDE[side], int(decided))
+        for _, decided, _, kind, side, *_ in twin.signals[twin.first[d] : twin.first[d + 1]]
+    }
+    result["checked"] = len(eligible)
+    for moment, row in eligible:
+        # minute_of identifies a fill bar. A block belongs to the decision at the preceding close.
+        minute = minute_of(moment, session) - 1
+        for decided in (minute, minute - 1, minute + 1):
+            if (row["slot"], row["side"], decided) not in signals:
+                continue
+            result["inModel"] += 1
+            price, close = row.get("signalPrice"), twin.data["C"][d, decided]
+            if price is not None and close is not None and math.isfinite(price) and math.isfinite(close):
+                result["priceDiffTicks"].append(abs(price - float(close)) / TICK)
+            break
+        else:
+            result["notInModel"] += 1
+    return result
 
 
 def audit_session(evidence, twin, day, firm, alias, bot, *, idle=False, macro_lookup=None):
@@ -1687,6 +1726,7 @@ def audit_session(evidence, twin, day, firm, alias, bot, *, idle=False, macro_lo
         return result
 
     result["twin_audited"] = True
+    result["blocked_beside_model"] = blocked_beside_model(twin, session, evidence.blocked.get((day, *who), ()))
     result["twinYardstick"] = yard = twin.yard[twin.index[session]]
     if yards:
         gap = max((y - yard for y in yards), key=abs)
@@ -1908,6 +1948,8 @@ def summarize(sessions):
     short_idle = [s for s in idle if s.get("short_day")]
     rows = [t for s in active for t in s["trades"]]
     pairs = [t for t in rows if t["status"] == "MATCHED"]
+    blocked = [s["blocked_beside_model"] for s in active if "blocked_beside_model" in s]
+    price_diffs = [diff for b in blocked for diff in b["priceDiffTicks"]]
     flags = sorted({f for part in (*active, *rows) for f in part["flags"]})
     count = {name: sum(t["status"] == name for t in rows) for name in STATUSES}
     slip = slippage(pairs)
@@ -1927,6 +1969,12 @@ def summarize(sessions):
         "idle_sessions": len(non_short_idle),
         "idle_model_trades": sum(int(s.get("model_path_trades") or 0) for s in non_short_idle),
         "short_idle_sessions": len(short_idle),
+        "blocked_checked": sum(b["checked"] for b in blocked),
+        "blocked_in_model": sum(b["inModel"] for b in blocked),
+        "blocked_price_differs": sum(diff > 0 for diff in price_diffs),
+        "blocked_max_price_diff_ticks": max(price_diffs, default=0.0),
+        "blocked_not_in_model": sum(b["notInModel"] for b in blocked),
+        "blocked_shortened_skipped": sum(b["shortenedSkipped"] for b in blocked),
         "gate_d": {
             "qualified": len(ordered_gate_d),
             "required": PUBLIC_BATCH_SIZE,
@@ -2142,6 +2190,13 @@ def section(doc):
         f"- Round trip **{s['overall_slip_regime']}** · mean {show(s['mean_total_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['overall_rt']:+.1f}) on {s['total_slip_measured']} complete of {s['fills']} fills · entry against next open {show(s['mean_entry_ticks'], ticks)} · exit against expected {show(s['mean_exit_ticks'], ticks)} · last 30 fills {tail['overall_slip_regime']}",
         f"- Live less model {money(s['total_model_drift_usd'])} · fees {money(s['fee_drift_usd'])} · entry slippage {money(s['entry_slip_usd'] and -s['entry_slip_usd'])} · exit slippage {money(s['exit_slip_usd'] and -s['exit_slip_usd'])} · path {money(s['path_residual_usd'])}",
     ]
+    if s.get("blocked_checked") or s.get("blocked_shortened_skipped"):
+        lines.append(
+            f"- Blocked signals (informational) · {s['blocked_checked']} checked · {s['blocked_in_model']} in model "
+            f"· {s['blocked_not_in_model']} absent from model · price differences {s['blocked_price_differs']} "
+            f"(max {show(s['blocked_max_price_diff_ticks'])} ticks) "
+            f"· {s['blocked_shortened_skipped']} skipped for expected shortened-session differences"
+        )
     macro_notes = []
     seen_macro = set()
     for x in doc["sessions"]:
@@ -2580,6 +2635,9 @@ def _qualify_gate_d_signals(doc):
             if day_str <= LAST_PRE_V48_DATE:
                 excluded["before_v48"] += 1
                 continue
+            if status == "PENDING_LIVE_LOG":
+                excluded["pending"] += 1
+                continue
             if not is_calibrated_build(tr.get("bot", sess_bot), tr.get("build", sess_build)):
                 excluded["uncalibrated_build"] += 1
                 continue
@@ -2655,11 +2713,13 @@ def build_execution_physics(
             leg_entry.append(e_mean)
             srec["_entry"].append(e_mean)
 
-        x_vals = [
-            float(t["exitSlipTicks"])
-            for t in trades
-            if t.get("exitSlipTicks") is not None and math.isfinite(float(t["exitSlipTicks"]))
-        ]
+        x_vals = []
+        for t in trades:
+            value = t.get("exitVsExpectedTicks")
+            if value is None:
+                value = t.get("exitSlipTicks")
+            if value is not None and math.isfinite(float(value)):
+                x_vals.append(float(value))
         x_mean = float(math.fsum(x_vals) / len(x_vals)) if x_vals else None
         if x_mean is not None:
             leg_exit.append(x_mean)

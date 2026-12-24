@@ -452,9 +452,9 @@ def trade(day, enter, leave, slot, side, entry, out, qty, stop, target, *, reaso
     return event("trade_complete", day, leave, bot, **{**fields, **changes})
 
 
-def blocked(day, stamp, slot, side, reason, *, qty=0, bot="FastEval50K"):
+def blocked(day, stamp, slot, side, reason, *, qty=0, bot="FastEval50K", price=28260):
     fields = dict(
-        signalPrice=28260, yardstick=555.625, room=2000, dayPnl=0, intendedQty=8, cappedQty=qty
+        signalPrice=price, yardstick=555.625, room=2000, dayPnl=0, intendedQty=8, cappedQty=qty
     )
     return event("signal_blocked", day, stamp, bot, slot=slot, side=side, reason=reason, **fields)
 
@@ -746,6 +746,10 @@ class Drift(AuditHarness):
             (28000, "11:16", 4),
         )
         self.assertEqual(
+            (first["exitSlipTicks"], first["exitVsExpectedTicks"], first["exitSlipUSD"], first["pathResidualUSD"]),
+            (0, 4, 4, 0),
+        )
+        self.assertEqual(
             (second["twinRoom"], second["twinTargetTicks"], second["targetTicksMatch"]),
             (2704, 225, True),
         )
@@ -814,6 +818,30 @@ class Unmatched(AuditHarness):
     DAY = "2026-12-23"  # The model buys VBreak2 at 11:30.
     BUY = ("11:30:00.4", "12:10:20", "VBreak2", "LONG", 28260, 28374.25, 8, 177, 457)
 
+    def test_blocked_signal_prices_and_shortened_sessions_are_informational(self):
+        day, short = self.DAY, "2026-12-24"
+        doc = self.audit(
+            blocked(day, "11:29:00", "VBreak2", "LONG", "DailyCap", price=28259.50),
+            blocked(day, "11:31:00", "VBreak2", "LONG", "Reserved"),
+            blocked(day, "11:32:00", "VBreak2", "LONG", "Reserved"),
+            blocked(day, "11:30:00", "VORB", "LONG", "DailyCap"),
+            blocked(day, "11:30:00", "VBreak2", "SHORT", "Reserved"),
+            blocked(short, "11:30:00", "VBreak2", "LONG", "ShortenedSession"),
+            closed(day), closed(short),
+        )
+        s = doc["summary"]
+        self.assertEqual((s["parity_status"], s["flags"]), ("OK", []))
+        # Both slots signal at 11:30, though the VORB entry window has already closed.
+        self.assertEqual((s["blocked_checked"], s["blocked_in_model"], s["blocked_not_in_model"]), (5, 3, 2))
+        self.assertEqual((s["blocked_price_differs"], s["blocked_max_price_diff_ticks"]), (1, 2.0))
+        self.assertEqual(s["blocked_shortened_skipped"], 1)
+        short_only = drift_audit.select(doc, start=date.fromisoformat(short))
+        self.assertEqual(short_only["summary"]["blocked_checked"], 0)
+        self.assertEqual(short_only["summary"]["blocked_not_in_model"], 0)
+        notes = [line for line in drift_audit.section(short_only) if "Blocked signals" in line]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("1 skipped for expected shortened-session differences", notes[0])
+
     def test_blocked_signals_explain_only_their_own_miss(self):
         end = closed(self.DAY)
         for lines, expected in (
@@ -872,6 +900,7 @@ class Unmatched(AuditHarness):
             doc = self.audit(*lines, closed(day))
             self.assertEqual(self.outcome(doc), [expected])
             alert = expected[0] == "MISSED_UNEXPLAINED"
+            self.assertEqual(doc["summary"]["blocked_not_in_model"], 1)
             self.assertEqual(doc["summary"]["flags"], ["MISSED_UNEXPLAINED"] if alert else [])
         # A plain line names no side, so it can explain either one.
         self.fresh()
@@ -936,6 +965,12 @@ class Unmatched(AuditHarness):
             self.snapshot(log, "lane-a_FastEval50K.log", (self.DAY, seen))
             doc = self.audit()
             self.assertEqual(self.only(doc)["status"], status)
+            if status == "PENDING_LIVE_LOG":
+                self.assertNotIn("build", self.only(doc))
+                self.assertEqual(
+                    doc["summary"]["gate_d"]["excluded_rows"],
+                    {"before_v48": 0, "uncalibrated_build": 0, "pending": 1, "not_settled": 0},
+                )
         self.assertEqual(doc["summary"]["flags"], ["MISSED_UNEXPLAINED"])
 
     def test_short_session_is_skipped_on_purpose(self):
@@ -2249,6 +2284,54 @@ class ShippedFiles(unittest.TestCase):
 
 
 class BuildAndPhysicsTests(unittest.TestCase):
+    def test_fpx_exit_requires_original_reason_and_matching_bar(self):
+        day = "2026-12-29"
+        line = trade(day, "09:00:00", "11:15:00", "VORB", "LONG", 28000, 28009.5, 2, 400, 500, reason="FPX")
+        live = schema.parse_line(line, {"firm": "lucid", "alias": "lane-a"})
+        live.update(source="telemetry", entry=utc(day, "09:00:00"), exit=utc(day, "11:15:00"), entryBar=961)
+        model = dict(
+            slot="VORB", side=1, qty=2, stop=400, target=500, room=2000, decided=960, fill=961,
+            signal=28000, entry=28000, exitBar=1096, exit=28010, reason="FPX", fee=4, net=36,
+        )
+        for reason, other, bar, expected in (
+            ("FPX", "FPX", 1095, 2),
+            ("FPX", "FPX", 1097, 2),
+            ("FPX", "FPX", 1098, 0),
+            ("FPX", "StopLoss", 1096, 0),
+            ("SessionClose", "FPX", 1096, 0),
+            ("ProfitTarget", "ProfitTarget", 1096, 0),
+        ):
+            with self.subTest(reason=reason, other=other, bar=bar):
+                row = drift_audit.matched(dict(live, exitReason=reason, exitBar=bar), dict(model, reason=other))
+                self.assertEqual((row["exitSlipTicks"], row["exitVsExpectedTicks"]), (0, expected))
+                self.assertEqual((row["exitSlipUSD"], row["pathResidualUSD"]), (expected, expected - 2))
+
+    def test_fpx_comparison_enters_the_published_batch_when_window_shifts(self):
+        trade = dict(status="MATCHED", build="v48", settlement="CONFIRMED", slot="VORB",
+                     signalBar="09:00", liveQty=5, liveExitReason="FPX", twinExitReason="FPX",
+                     exitVsExpectedTicks=0, exitSlipTicks=0)
+        sessions = [{"tradingDate": f"2027-01-{day:02}", "trades": [dict(trade)]} for day in range(1, 32)]
+        sessions[-1]["trades"][0]["exitVsExpectedTicks"] = 2
+        for start, mean in ((0, 0), (1, 2 / 30)):
+            with self.subTest(start=start):
+                physics = drift_audit.build_execution_physics({"sessions": sessions[start:]})
+                exits = physics["leg_slippage_ticks"]["exit"]
+                self.assertEqual((exits["n"], exits["mean"]), (30, mean))
+                self.assertEqual(physics["slot_strata"]["VORB"]["exit_slip_ticks"], exits)
+
+    def test_physics_prefers_finite_exit_comparison_including_zero(self):
+        sessions = []
+        for i, value in enumerate((0.0, 2.0, None, float("nan"), float("inf"))):
+            row = dict(status="MATCHED", build="v48", settlement="CONFIRMED", slot="VORB",
+                       signalBar="09:00", liveQty=2, exitVsExpectedTicks=value, exitSlipTicks=10)
+            sessions.append({"tradingDate": f"2027-01-0{i + 1}", "trades": [row]})
+        physics = drift_audit.build_execution_physics(
+            {"sessions": sessions}, batch_size=5, min_required=5, min_slot_required=2,
+        )
+        exits = physics["leg_slippage_ticks"]["exit"]
+        self.assertEqual((exits["n"], exits["mean"], exits["p50"]), (3, 4.0, 2.0))
+        self.assertEqual(physics["slot_strata"]["VORB"]["exit_slip_ticks"], exits)
+
     def test_live_fields_emits_build_and_physics_is_outcome_blind(self):
         base_trade = {
             "slot": "VORB", "side": "SHORT", "source": "telemetry", "build": "v48",
@@ -2302,6 +2385,13 @@ class BuildAndPhysicsTests(unittest.TestCase):
         self.assertEqual(p30["size_strata"]["6-19"]["distinct_signals"], 16)
         self.assertEqual(p30["size_strata"]["6-19"]["total_contracts"], 160)
         self.assertAlmostEqual(p30["mean_verified_rt_fee_usd"], 1.0)
+        for private in ("fillToStopMs", "exitToFillMs", "missingWorkingStops"):
+            with self.subTest(field=private), self.assertRaises(ValueError):
+                drift_audit._validate_execution_physics({**p30, private: 1})
+            latency = p30["latency_ms"]
+            extra = {**latency, "fill_latency": {**latency["fill_latency"], private: 1}}
+            with self.subTest(field=private), self.assertRaises(ValueError):
+                drift_audit._validate_execution_physics({**p30, "latency_ms": extra})
         flat = json.dumps(p30)
         for banned in ("liveNetActualUSD", "netActualUSD", "pnl", "profit", "win_rate", "side", '"stop"', '"target"', '"timed"'):
             self.assertNotIn(banned, flat)
@@ -2335,6 +2425,31 @@ class BuildAndPhysicsTests(unittest.TestCase):
 
 
 class Spd074And075Tests(unittest.TestCase):
+    def test_blocked_signal_filters_and_finite_prices(self):
+        day = date(2026, 12, 29)
+        moment = drift_audit.moment_of(day, 960)
+        base = dict(slot="VORB", side="SHORT", reason="Reserved", cappedQty=0, signalPrice=28028.0)
+        skipped = [
+            (moment, dict(base, legacy=True)), (moment, dict(base, cappedQty=1)),
+            (moment, dict(base, reason="BarGap")), (moment, dict(base, slot="Drill")),
+        ]
+        self.assertEqual(
+            drift_audit.blocked_beside_model(None, day, skipped),
+            {"checked": 0, "inModel": 0, "notInModel": 0, "priceDiffTicks": [], "shortenedSkipped": 0},
+        )
+        model = drift_audit.Twin.__new__(drift_audit.Twin)
+        model.index, model.first = {day: 1}, [0, 1, 2, 3]
+        model.signals = [(d, 960, 961, 2, side, 400, 500, 0) for d, side in enumerate((1, -1, 1))]
+        model.data = {"C": np.full((3, 961), np.nan)}
+        rows = [(moment, base), (moment, dict(base, side="LONG")), (moment, dict(base, slot="Night"))]
+        self.assertEqual(
+            drift_audit.blocked_beside_model(model, day, rows),
+            {"checked": 3, "inModel": 1, "notInModel": 2, "priceDiffTicks": [], "shortenedSkipped": 0},
+        )
+        model.data["C"][1, 960] = 28028
+        unknown = [(moment, dict(base, signalPrice=p)) for p in (None, float("inf"))]
+        self.assertEqual(drift_audit.blocked_beside_model(model, day, unknown)["priceDiffTicks"], [])
+
     def test_bargap_side_independent_vorb_and_bucket_scoped_vbreak2(self):
         ev = drift_audit.Evidence.__new__(drift_audit.Evidence)
         ev.blocked = {
@@ -2791,10 +2906,7 @@ class Spd074And075Tests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_MODEL, "backtest model not present")
     def test_cycle16_end_to_end(self):
-        """Representative integrated E2E proof exercising Cycle 16 across CLI audit, report, reload, tbbo parity & sandbox."""
         import sqlite3
-        import subprocess
-        import ingest
 
         with tempfile.TemporaryDirectory(prefix="cycle16_e2e_") as td:
             tdir = Path(td)
@@ -2805,8 +2917,6 @@ class Spd074And075Tests(unittest.TestCase):
             fleet_dir = tdir / "fleet_checks" / "20270210T143100Z"
             fleet_dir.mkdir(parents=True)
 
-            # 1. Build real synthetic market parquet: >= 125 prior full sessions + 31 post-cutoff sessions!
-            # Days 2026-06-26..2027-02-15 excluding CME full holidays (Dec 25, Jan 1).
             holidays = {"2026-12-25", "2027-01-01"}
             all_days = [
                 d for d in pd.bdate_range("2026-06-26", "2027-02-15")
@@ -2821,14 +2931,13 @@ class Spd074And075Tests(unittest.TestCase):
                 if ds > last_day:
                     break
                 if ds in post_days:
-                    path, spikes = ({**BREAK, 1090: 28000}, RANGE)
+                    path, spikes = ({**BREAK, 1090: 27999.50 if ds == post_days[0] else 28000}, RANGE)
                 else:
                     path, spikes = ({}, {})
                 frames.append(session(d, idx, path, spikes, 1380))
             bars_path = tdir / "synthetic_mnq_1m.parquet"
             pd.concat(frames, ignore_index=True).to_parquet(bars_path, index=False)
 
-            # 2. Build realistic v48 plain + wire strategy log for 31 post-cutoff sessions (including cash confirmed 11111.00!).
             log_lines = [
                 f"{post_days[0]} 08:25:00.000 session close enabled=True, fees per micro=2.0\n",
                 f"{post_days[0]} 08:25:00.010 trading hours 08:30-15:00 MaxMicros=5 ProfitTarget=3000 EnableNight=False AbandonBelowRoom=300\n",
@@ -2846,6 +2955,7 @@ class Spd074And075Tests(unittest.TestCase):
                     f"{ds} 09:00:00.462 execution EXE{i}A order ORD{i} {sig} SellShort qty 5 price 28028 signal  at {ds}T09:00:00.4400000-06:00 commission 0\n",
                     f"{ds} 09:00:00.475 order STP{i} Stop loss ({sig}) BuyToCover Submitted qty 5 filled 0 stop 28128 limit 0 error NoError  OCO EXE{i}A at {ds}T09:00:00.4650000-06:00\n",
                     f"{ds} 09:00:00.480 order TGT{i} Profit target ({sig}) BuyToCover Submitted qty 5 filled 0 stop 0 limit 27903 error NoError  OCO EXE{i}A at {ds}T09:00:00.4700000-06:00\n",
+                    f"{ds} 09:00:00.485 order STP{i} Stop loss ({sig}) BuyToCover Working qty 5 filled 0 stop 28128 limit 0 error NoError  OCO EXE{i}A at {ds}T09:00:00.4750000-06:00\n",
                     f"{ds} 11:15:00.010 exit (scheduled CT deadline {ds}T11:15:00) qty 5 for {sig}\n",
                     f"{ds} 11:15:00.045 order TGT{i} Profit target ({sig}) BuyToCover CancelPending qty 5 filled 0 stop 0 limit 27903 error NoError  OCO EXE{i}A at {ds}T11:15:00.0450000-06:00\n",
                     f"{ds} 11:15:00.080 order TGT{i} Profit target ({sig}) BuyToCover CancelSubmitted qty 5 filled 0 stop 0 limit 27903 error NoError  OCO EXE{i}A at {ds}T11:15:00.0600000-06:00\n",
@@ -2907,7 +3017,6 @@ class Spd074And075Tests(unittest.TestCase):
                 PYTHONPATH=py_path,
             )
 
-            # 3. Seed frozen warehouse_2026-12-22.sql -> upgrade via real ingest.py (twice -> idempotent pass-2!).
             db_path = state_dir / "telemetry.db"
             with closing(sqlite3.connect(db_path)) as db:
                 db.executescript((ROOT / "tests/warehouse_2026-12-22.sql").read_text())
@@ -2928,17 +3037,18 @@ class Spd074And075Tests(unittest.TestCase):
             r_fl2 = json.loads(run_cli("ingest.py", "--fleet-dir", str(tdir / "fleet_checks"), "--json"))
             self.assertEqual(r_fl2["inserted"], 0)
 
-            # Assert zero raw balance 11111 in DB or events.jsonl, and integrity/FK checks pass.
             self.assertNotIn("11111", (state_dir / "events.jsonl").read_text())
             with closing(sqlite3.connect(db_path)) as db:
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
                 self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
                 self.assertEqual(db.execute("SELECT count(*) FROM legacy_observations WHERE abs(coalesce(confirmed_profit,0)) > 10000").fetchone()[0], 0)
                 self.assertEqual(db.execute("SELECT count(*) FROM exec_timings WHERE kind='entry_dispatch' AND build='v48'").fetchone()[0], 31)
-                self.assertEqual(db.execute("SELECT count(*) FROM exec_timings WHERE kind='fill_latency' AND build='v48'").fetchone()[0], 31)
+                self.assertEqual(db.execute(
+                    "SELECT fill_to_stop_ms, exit_to_fill_ms, missing_working_stops, count(*) "
+                    "FROM exec_timings WHERE kind='fill_latency' AND build='v48' GROUP BY 1, 2, 3"
+                ).fetchall(), [(35, 75, None, 31)])
                 self.assertEqual(db.execute("SELECT max_micros, build FROM ops_health WHERE source='fleet'").fetchall(), [(5, "v48")])
 
-            # 4. Run REAL CLI drift_audit.py writing BOTH private drift JSON and public physics JSON + real report.py!
             priv_drift = tdir / "private_drift.json"
             pub_physics = tdir / "execution_physics.json"
             run_cli(
@@ -2947,17 +3057,26 @@ class Spd074And075Tests(unittest.TestCase):
             )
             drift_doc = json.loads(priv_drift.read_text())
             eligible = [
-                (s["tradingDate"], t["slot"])
+                t
                 for s in drift_doc["sessions"]
                 for t in s["trades"]
                 if t.get("status") == "MATCHED" and t.get("settlement") == "CONFIRMED"
             ]
-            self.assertEqual(len(eligible), 31)  # All 31 independently qualify before 30-signal batching!
+            self.assertEqual(len(eligible), 31)
+            first_trade = eligible[0]
+            self.assertEqual((first_trade["liveExitReason"], first_trade["twinExitReason"]), ("FPX", "FPX"))
+            self.assertEqual((first_trade["exitSlipTicks"], first_trade["exitVsExpectedTicks"]), (0, 2))
+            self.assertEqual((first_trade["exitSlipUSD"], first_trade["pathResidualUSD"]), (5, 0))
 
             phys_doc = json.loads(pub_physics.read_text())
-            self.assertEqual(phys_doc["v48_distinct_trades"], 30)  # Signal 31 excluded!
+            self.assertEqual(phys_doc["v48_distinct_trades"], 30)
             self.assertEqual(phys_doc["status"], "CALIBRATED")
             self.assertEqual(set(phys_doc["leg_slippage_ticks"].keys()), {"entry", "exit"})
+            exits = phys_doc["leg_slippage_ticks"]["exit"]
+            self.assertEqual((exits["n"], exits["mean"]), (30, 2 / 30))
+            self.assertEqual(phys_doc["slot_strata"]["VORB"]["exit_slip_ticks"], exits)
+            for private in ("fillToStopMs", "exitToFillMs", "missingWorkingStops"):
+                self.assertNotIn(private, pub_physics.read_text())
             self.assertEqual(phys_doc["slot_strata"]["VORB"]["distinct_signals"], 30)
             self.assertEqual(phys_doc["slot_strata"]["VBreak2"]["distinct_signals"], 0)
             self.assertFalse(phys_doc["slot_strata"]["VBreak2"]["sufficient"])
@@ -2966,9 +3085,12 @@ class Spd074And075Tests(unittest.TestCase):
             self.assertEqual(phys_doc["latency_ms"]["entry_dispatch"]["total"]["n"], 30)
 
             rep_doc = json.loads(run_cli("report.py", "--days", "all", "--through", last_day, "--drift-json", str(priv_drift), "--json"))
-            self.assertIn("v48", rep_doc["execution"]["latency_ms_by_build"])
+            timings = rep_doc["execution"]["latency_ms_by_build"]["v48"]
+            self.assertEqual((timings["fill_latency_samples"], timings["missing_working_stops"]), (31, 0))
+            self.assertEqual((timings["fill_to_stop_ms"]["max"], timings["exit_to_fill_ms"]["max"]), (35, 75))
             rep_sum = rep_doc["drift"]["summary"]
             self.assertEqual(rep_sum["counts"]["MATCHED"], 31)
+            self.assertEqual((rep_sum["exit_slip_usd"], rep_sum["path_residual_usd"]), (5, 0))
             self.assertEqual(
                 (rep_sum["vorb_entry_measured"], rep_sum["vbreak2_entry_measured"], rep_sum["total_slip_measured"]),
                 (31, 0, 31),
@@ -2981,7 +3103,6 @@ class Spd074And075Tests(unittest.TestCase):
             self.assertIn("(normal +3.8) on 31 complete of 31 fills", rep_md)
             self.assertNotIn(schema.MASK, rep_md)
 
-            # 5. Remove the plain log -> persisted fill_latency & Fleet cap survive on reload (independent of settlement)!
             log_path.unlink()
             priv_drift_nolog = tdir / "private_drift_nolog.json"
             run_cli("drift_audit.py", "--bars", str(bars_path), "--days", "all", "--through", last_day, "--write-json", str(priv_drift_nolog), "--json")
@@ -2992,7 +3113,6 @@ class Spd074And075Tests(unittest.TestCase):
             self.assertEqual(last_sess["trades"][0]["submitToFillMs"], 300)
             self.assertEqual(last_sess["trades"][0]["barCloseToFillMs"], 440)
 
-            # 6. Exact producer parity with research-harness tbbo + real sandbox general-mode masking (under PHASE1_HOST_TEST=1).
             env_harness = os.environ.get("ATS_RESEARCH_HARNESS_DIR")
             cands = (
                 ([Path(env_harness)] if env_harness else [])
@@ -4222,7 +4342,9 @@ class Issue30HardeningTests(AuditHarness):
         for n_qual, exp_pub in ((29, 0), (30, 30), (31, 30)):
             specs = [
                 # Mutually exclusive exclusion precedence checks:
+                {"slot": "VORB", "day": "2026-12-22", "build": None, "status": "PENDING_LIVE_LOG"},
                 {"slot": "VORB", "day": "2026-12-22", "build": "v46", "status": "PENDING", "settlement": "UNSETTLED", "entry": 1.0},  # before_v48
+                {"slot": "VORB", "day": "2026-12-23", "build": None, "status": "PENDING_LIVE_LOG"},
                 {"slot": "VORB", "day": "2026-12-23", "build": "v47", "status": "PENDING", "settlement": "UNSETTLED", "entry": 1.0},  # uncalibrated_build
                 {"slot": "VORB", "day": "2026-12-24", "build": "v48", "status": "PENDING", "settlement": "UNSETTLED", "entry": 1.0},  # pending
                 {"slot": "VORB", "day": "2026-12-25", "build": "v48", "status": "MATCHED", "settlement": "UNSETTLED", "entry": 1.0},  # not_settled
@@ -4235,7 +4357,7 @@ class Issue30HardeningTests(AuditHarness):
             self.assertEqual((gd["qualified"], gd["required"], gd["published_batch"]), (n_qual, 30, exp_pub))
             self.assertEqual(
                 gd["excluded_rows"],
-                {"before_v48": 1, "uncalibrated_build": 1, "pending": 1, "not_settled": 1},
+                {"before_v48": 2, "uncalibrated_build": 1, "pending": 2, "not_settled": 1},
             )
             phys_path = self.state / f"physics_{n_qual}.json"
             phys = drift_audit.write_execution_physics(doc, phys_path)

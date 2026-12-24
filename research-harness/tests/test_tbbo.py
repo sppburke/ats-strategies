@@ -438,6 +438,28 @@ class LiveCalibrationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 _validate_execution_physics(bad_gen)
 
+            # 7. exitVsExpectedTicks takes precedence (preserving 0.0) over exitSlipTicks; private timing fields rejected.
+            s_fpx = []
+            for k in range(1, 31):
+                rows = make_signal(k, slot="VORB", qty=5, exit_slip=4.0)
+                if k == 1:
+                    rows[0]["trades"][0]["exitVsExpectedTicks"] = 0.0
+                elif k == 2:
+                    rows[0]["trades"][0]["exitVsExpectedTicks"] = 2.0
+                elif k == 3:
+                    rows[0]["trades"][0]["exitVsExpectedTicks"] = None
+                s_fpx.extend(rows)
+            d_fpx = tdp / "d_fpx.json"
+            d_fpx.write_text(json.dumps({"sessions": s_fpx}))
+            p_fpx = build_execution_physics(d_fpx)
+            # k=1 -> 0.0, k=2 -> 2.0, k=3..30 -> 28 * 4.0 = 112.0 => mean = 114.0 / 30 = 3.8
+            self.assertAlmostEqual(p_fpx["leg_slippage_ticks"]["exit"]["mean"], 3.8, places=6)
+            for forbidden in ("fillToStopMs", "exitToFillMs", "missingWorkingStops"):
+                bad_priv = json.loads(json.dumps(p_fpx))
+                bad_priv[forbidden] = 1.0
+                with self.assertRaises(ValueError):
+                    _validate_execution_physics(bad_priv)
+
 
 if __name__ == "__main__":
     unittest.main()

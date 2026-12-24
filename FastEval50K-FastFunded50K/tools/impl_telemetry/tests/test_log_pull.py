@@ -164,6 +164,24 @@ class PullHarness(Harness):
 class LogPull(PullHarness):
     ROW = ("chi1", "lucid", "lane-a", "FastEval50K")
 
+    def test_ops_command_limit_precedes_both_calls(self):
+        env = dict(self.env, PATH=str(self.remote) + os.pathsep + self.env["PATH"])
+        self.reply(json.dumps({"ts": DAY + "T15:00:00Z", "pendingReboot": False}))
+        self.invoke("bash", "ops_probe.sh", "fixture", env=env)
+        handshake, sample = self.calls()
+        self.assertEqual(handshake[-1], "cmd.exe /d /c exit 0")
+        self.assertLessEqual(len(sample[-1]), 8000)
+        sent = base64.b64decode(sample[-1].split()[-1], validate=True).decode("utf-16le")
+        source = (ROOT / "vps_ops_probe.ps1").read_text()
+        self.assertEqual(sent.splitlines(), [
+            s.strip() for s in source.splitlines() if s.strip() and not s.lstrip().startswith("#")
+        ])
+        for name in ("ops_probe.sh", "schema.py"):
+            shutil.copyfile(ROOT / name, self.root / name)
+        (self.root / "vps_ops_probe.ps1").write_text(source + "\n" + "x" * 3000)
+        self.invoke("bash", self.root / "ops_probe.sh", "fixture", env=env, code=1)
+        self.assertEqual(self.calls(), [handshake, sample])
+
     def test_snapshot_ingest_append_and_idempotent_rerun(self):
         self.rows(("# ssh_alias", "firm", "alias", "bot"), ("",), ("  # note",), self.ROW)
         self.reply(v47_log())
@@ -491,6 +509,46 @@ class VpsScript(PullHarness):
             self.write_json("cases.json", cases),
         )
         return [(int(code), text) for text, code in re.findall(rb"(?s)(.*?)@@(\d+)@@", out)]
+
+    def test_pending_reboot_indicators_and_unknown_task(self):
+        out = self.run_pwsh(
+            r"""param($Script)
+            function Get-Process { throw 'unavailable' }
+            function Get-Service { throw 'unavailable' }
+            function Test-Path { $args[0] -like "*\$case" }
+            function Get-ItemProperty {
+                $items = @('', ' ', 'C:\EdgeUpdate\temp', '')
+                if ($case -eq 'rename') { $items += 'C:\other.dll' }
+                @{ PendingFileRenameOperations = $items }
+            }
+            function Get-ScheduledTask {
+                param($TaskName,$TaskPath,$ErrorAction)
+                if ($TaskName -ne 'Reboot_AC' -or $TaskPath -ne '\Microsoft\Windows\UpdateOrchestrator\' -or
+                    $ErrorAction -ne 'Stop') { throw 'query' }
+                if ($case -eq 'absent') { return }
+                if ($case -notin 'disabled','inactive','expired','missing','invalid','active') { throw 'denied' }
+                $future = [DateTimeOffset]::UtcNow.AddDays(1).ToString('o')
+                $trigger = @{Enabled=$case -ne 'inactive'}
+                if ($case -eq 'expired') {
+                    $trigger.StartBoundary = [DateTimeOffset]::UtcNow.AddDays(-1).ToString('o')
+                } elseif ($case -eq 'invalid') {
+                    $trigger.StartBoundary = 'invalid'
+                } elseif ($case -ne 'missing') {
+                    $trigger.StartBoundary = $future
+                }
+                [pscustomobject]@{
+                    State = if ($case -eq 'disabled') { 'Disabled' } else { 'Ready' }
+                    Triggers = @([pscustomobject]@{Enabled=$false; StartBoundary=$future},[pscustomobject]$trigger)
+                }
+            }
+            foreach ($case in 'disabled','inactive','expired','missing','invalid','active','unknown','absent',
+                              'RebootPending','RebootRequired','rename') {
+                & $Script
+            }""",
+            ROOT / "vps_ops_probe.ps1",
+        )
+        self.assertEqual([json.loads(row)["pendingReboot"] for row in out.splitlines()],
+                         [False, False, False, False, False, True, None, None, True, True, True])
 
     def test_syntax_and_lossless_payload(self):
         source = self.SCRIPT.read_bytes()
