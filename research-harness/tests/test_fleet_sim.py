@@ -73,28 +73,33 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual((lucid.eval.fee_usd, box.eval.fee_usd), (156.10, 145.))
 
     def test_reanchored_targets_stops_gaps_and_timed_exits(self):
-        b = Bars(6)
+        b = Bars(7)
         b.entry[2], b.timed[2], b.stop[2] = 2, 4, 3
-        b.shift[1:, 2] = 1.25
-        for d in range(6):
+        b.shift[1:6, 2] = 1.25
+        b.shift[6, 2] = 35.0
+        for d in range(7):
             b.signal(d, side=-1 if d in (2, 4) else 1)
             b.bar(d, 946)  # Missing minute 945
         b.bar(0, 946, high=10061.)
-        b.bar(1, 946, high=10061.75)
-        b.bar(1, 947, high=10062.)
-        b.bar(2, 946, low=9938.)
+        b.bar(1, 946, high=10060.5)
+        b.bar(1, 947, high=10060.75)
+        b.bar(2, 946, low=9939.25)
         b.bar(3, 946, low=9971.75)
+        b.bar(3, 947, low=9970.5)
         b.bar(4, 947, 10080.)
         b.bar(5, 1095)
         b.bar(5, 1098, 10004.)
+        b.bar(6, 946, 10000., high=10001., low=9995.)
+        b.bar(6, 947, 10000., high=10060.75, low=9999.)
         paths = precompute_funded_paths(*b.args())
         np.testing.assert_allclose(paths, [
             [30, 946, 60, 2, 10000.5, 10060.5],
-            [30, 947, 60, 2, 10001.75, 10061.75],
-            [30, 946, 60, 2, 9998.25, 9938.25],
-            [30, 946, -30.75, 1, 10001.75, 9971.],
+            [30, 947, 58.75, 2, 10001.75, 10060.5],
+            [30, 946, 58.75, 2, 9998.25, 9939.5],
+            [30, 947, -32., 1, 10001.75, 9969.75],
             [30, 947, -82.5, 1, 9998.25, 10080.75],
             [30, 1098, 1.25, 3, 10001.75, 10003.],
+            [30, 947, 25., 2, 10035.5, 10060.5],
         ])
         self.assertEqual(precompute_funded_paths(*b.args(), True)[1, 1], 946)
 
@@ -117,22 +122,146 @@ class ExecutionTests(unittest.TestCase):
 
     def test_eval_aim_cash_pass_and_unclipped_gap(self):
         b = Bars(4, 200.)
-        b.shift[:, 3] = 2.
         b.entry[3], b.stop[3] = 1., 4.
         for d in range(4):
             b.signal(d, 1109, 3)
             b.bar(d, 1110)
-        # 25 micros, 246-tick target. A touch alone cannot pass.
-        b.bar(0, 1110, high=10064.)
-        b.bar(1, 1110, high=10063.75)
+        # 25 micros, 246-tick target anchored to slip-adjusted 10000.25 -> 10061.75. A touch alone cannot pass.
+        b.bar(0, 1110, high=10062.)
+        b.bar(1, 1110, high=10061.75)
         b.bar(2, 1111, 9900.)
         b.bar(3, 1290)
-        b.bar(3, 1291, 10062.75)  # Exactly $3,000 cash on a timed exit
-        ev = precompute_eval_outcomes(*b.args())
-        np.testing.assert_allclose(ev.first[:, 0], [3050., -137.5, -5187.5, 3000.])
-        np.testing.assert_array_equal(ev.first[:, 2], [1, 0, -1, 1])
+        b.bar(3, 1291, 10060.75)  # Exactly $3,000 cash on a timed exit with shift=0
+        ev_slip = precompute_eval_outcomes(*b.args())
+        np.testing.assert_allclose(ev_slip.first[:, 0], [3050., -37.5, -5087.5, 3000.])
+        np.testing.assert_array_equal(ev_slip.first[:, 2], [1, 0, -1, 1])
         costly = precompute_eval_outcomes(*b.args(), False, 3.30, 2.)
         self.assertEqual(costly.first[3, 2], 0)
+
+        # Adding half_edge shift keeps the target at 10061.75 and deducts 25 * 2.0 * $2 = $100 across every exit.
+        b.shift[:, 3] = 2.
+        ev_half = precompute_eval_outcomes(*b.args())
+        np.testing.assert_allclose(ev_half.first[:, 0], [2950., -137.5, -5187.5, 2900.])
+        np.testing.assert_array_equal(ev_half.first[:, 2], [0, 0, -1, 0])
+        b.bar(3, 1291, 10062.75)
+        self.assertEqual(precompute_eval_outcomes(*b.args()).first[3, 2], 1)
+
+    def test_half_edge_unshifted_anchor_invariants_and_monotonicity(self):
+        from harness.instruments import load_instrument, to_ticks
+
+        mnq = load_instrument("MNQ")
+        # 1. EvalOutcomes keeps 2-column fills and 1D anchor_px across legacy and generic modes, including masked rows.
+        b = Bars(4, 200.)
+        for d in range(4):
+            b.signal(d, 944 if d < 3 else 1080, 2, 1 if d != 1 else -1, 80, 160)
+            b.bar(d, 945, 10000., high=10045., low=9985.)
+            b.bar(d, 1095, 10005.)
+            b.bar(d, 1096, 10005.)
+        b.bar(0, 945, 10000., high=10045., low=9999.)  # target hit
+        b.bar(1, 945, 10000., high=10025., low=9995.)  # short stop hit
+        b.bar(2, 945, 10000., high=10010., low=9995.)  # timed exit at 1096
+        b.entry[2], b.timed[2], b.stop[2] = 2., 1., 1.
+        p_base = precompute_funded_paths(*b.args())
+        b.shift[:, 2] = 25.0  # > 20-pt stop: must never trigger spurious entry-bar stop-out
+        args_half = b.args()
+        p_half = precompute_funded_paths(*args_half)
+        np.testing.assert_array_equal(p_half[:, [0, 1, 3, 5]], p_base[:, [0, 1, 3, 5]])
+        for k in range(3):
+            self.assertAlmostEqual(p_half[k, 2], p_base[k, 2] - 25.0)
+        self.assertEqual(p_half[3, 0], 0.0)
+
+        ev_leg = precompute_eval_outcomes(*args_half)
+        self.assertEqual(ev_leg.fills.shape, (4, 2))
+        self.assertEqual(ev_leg.anchor_px.shape, (4,))
+        self.assertEqual((ev_leg.fills[3, 0], ev_leg.fills[3, 1], ev_leg.anchor_px[3]), (-1.0, 0.0, 0.0))
+        self.assertEqual(ev_leg.anchor_px[0], 10000.5)
+        self.assertEqual(ev_leg.fills[0, 1], 10025.5)
+
+        # 2. Generic whole-tick and fractional modes match base exits with exact integer-tick deduction (h >= st).
+        g = Bars(5, 200.)
+        E = np.array([
+            [0, 10, 1, 1, 20, 40, 20],   # long target
+            [1, 10, 1, -1, 20, 40, 20],  # short stop
+            [2, 10, 1, 1, 20, 40, 20],   # long gap stop
+            [3, 10, 1, -1, 20, 40, 20],  # short timed exit
+            [4, 10, 1, 1, 20, 40, 20],   # unfilled (no bar after dec)
+        ], dtype=np.float64)
+        eo = np.arange(6, dtype=np.int64)
+        fl = np.zeros(5, dtype=np.int8)
+        for d in range(4):
+            g.bar(d, 10, 10000.)
+            g.bar(d, 11, 10000., high=10002., low=9998.)
+            g.bar(d, 20, 10000.)
+        g.bar(0, 11, 10000., high=10011., low=9996.)
+        g.bar(1, 11, 10000., high=10005.5, low=9999.)
+        g.bar(2, 12, 9980.)
+        g.bar(3, 20, 9997.)
+        g.bar(4, 10, 10000.)
+        g.bars[:, 4, 11:] = np.nan
+        slip_e, slip_t, slip_s = np.array([0., 1.]), np.array([0., 1.]), np.array([0., 2.])
+        zero_s = np.zeros((5, 2))
+        big_s = np.full((5, 2), 6.0)  # 24 ticks > 20-tick stop
+        for inst in (mnq, None):
+            pb = precompute_generic_funded_paths(*g.bars, g.end, g.A, eo, E, fl, slip_e, slip_t, slip_s, zero_s, instrument=inst)
+            ph = precompute_generic_funded_paths(*g.bars, g.end, g.A, eo, E, fl, slip_e, slip_t, slip_s, big_s, instrument=inst)
+            evh = precompute_generic_eval_outcomes(*g.bars, g.end, g.A, eo, E, fl, slip_e, slip_t, slip_s, big_s, instrument=inst)
+            self.assertEqual(evh.fills.shape, (5, 2))
+            self.assertEqual(evh.anchor_px.shape, (5,))
+            self.assertEqual((evh.fills[4, 0], evh.fills[4, 1], evh.anchor_px[4]), (-1.0, 0.0, 0.0))
+            np.testing.assert_array_equal(ph[:4, [0, 1, 3, 5]], pb[:4, [0, 1, 3, 5]])
+            for k in range(4):
+                if inst is not None:
+                    self.assertEqual(to_ticks(ph[k, 2], 0.25), to_ticks(pb[k, 2], 0.25) - 24)
+                else:
+                    self.assertAlmostEqual(ph[k, 2], pb[k, 2] - 6.0)
+
+        # 3. Five-point even-tick monotonicity fixture (st=100, -60-tick dip, close +20..+100 -> stressed 10..50).
+        gains = (20, 40, 60, 80, 100)
+        stressed = []
+        for gain in gains:
+            m = Bars(1, 200.)
+            m.bar(0, 10, 10000.)
+            m.bar(0, 11, 10000., high=10000. + gain * 0.25, low=10000. - 60 * 0.25)
+            m.bars[3, 0, 11] = 10000. + gain * 0.25
+            Em = np.array([[0, 10, 1, 1, 100, 0, 11]], dtype=np.float64)
+            z = np.zeros(2)
+            sh = np.array([[0., 0.5 * gain * 0.25]])
+            pm = precompute_generic_funded_paths(*m.bars, m.end, m.A, np.array([0, 1]), Em, np.zeros(1, np.int8),
+                                                 z, z, z, sh, instrument=mnq)
+            self.assertEqual(pm[0, 3], 3.0)
+            stressed.append(to_ticks(pm[0, 2], 0.25))
+        self.assertEqual(stressed, [10, 20, 30, 40, 50])
+
+        # 4. Real slippage (track2_1x/2x, measured_1) remains fill-anchored, and multi-day eval_step_day
+        #    truthfully recalculates day-2 target from day-1 post-haircut cash.
+        s = Bars(2, 100.)
+        for d in range(2):
+            s.signal(d, 944, 2, 1, 400, 1200)
+            s.bar(d, 945, 10000., high=10010., low=9999.)
+            s.bar(d, 1095, 10000.)
+        s.bar(0, 1096, 10010.5)
+        s.bar(1, 945, 10000., high=10037.25, low=9999.)
+        s.bar(1, 1096, 10010.)
+        ev0 = precompute_eval_outcomes(*s.args())
+        c0_b, f0_b, st0_b = ev0.first[0]
+        self.assertEqual(st0_b, 0.0)
+        s.shift[:, 2] = 2.0
+        ev1 = precompute_eval_outcomes(*s.args())
+        c0_h, f0_h, st0_h = ev1.first[0]
+        self.assertLess(c0_h, c0_b)
+        # Base day 1 target is 37.0 pts (fills at 10037.25 -> pass); post-haircut day 1 needs 39.0 pts (-> open).
+        self.assertEqual(eval_step_day(1, c0_b, f0_b, *s.args()[5:8], ev0)[2], 1)
+        self.assertEqual(eval_step_day(1, c0_h, f0_h, *s.args()[5:8], ev1)[2], 0)
+        # Real measured_1 entry slip (6.85 ticks = 1.7125 pts) moves tgp to 10041.7125 (needs high > 10041.7125).
+        ms = Bars(1, 300.)
+        ms.entry[2], ms.timed[2], ms.stop[2] = 6.85, 0.57, 0.0
+        ms.signal(0, 944, 2, 1, 80, 320)
+        ms.bar(0, 945, 10000., high=10041.5, low=9999.)
+        self.assertEqual(precompute_funded_paths(*ms.args())[0, 3], 3.)
+        ms.bar(0, 945, 10000., high=10042., low=9999.)
+        pm1 = precompute_funded_paths(*ms.args())
+        self.assertEqual(pm1[0, 3], 2.)
+        self.assertAlmostEqual(pm1[0, 2], 40.)
 
     def test_continuation_replays_sampled_day_with_confirmed_cash(self):
         b = Bars(3)
@@ -346,14 +475,22 @@ class FleetTests(unittest.TestCase):
                            run(data, 100, retain).net_after_tax_cash)
 
     def test_fractional_half_edge_penetration_canary_cap_and_vps_insolvency(self):
-        # 1. Fractional half-edge shift: funded target = 2*st = 40 pts -> 10040.10 fills at high=10040.25.
+        # 1a. Fractional real entry slippage re-anchors target: 10000.10 + 40 = 10040.10 fills at high=10040.25.
         b = Bars(1, 300.)
-        b.shift[0, 2] = 0.10
+        b.entry[2] = 0.4
         b.signal(0, 944, 2, 1, 80, 320)
         b.bar(0, 945, 10000., high=10040.25, low=9999.)
         P = precompute_funded_paths(*b.args())
         self.assertEqual(P[0, 3], 2.)
         self.assertAlmostEqual(P[0, 2], 40.)
+        # 1b. Fractional half-edge shift keeps target anchored at 10040.0 and deducts 0.10 from gross.
+        b_he = Bars(1, 300.)
+        b_he.shift[0, 2] = 0.10
+        b_he.signal(0, 944, 2, 1, 80, 320)
+        b_he.bar(0, 945, 10000., high=10040.25, low=9999.)
+        P_he = precompute_funded_paths(*b_he.args())
+        self.assertEqual((P_he[0, 3], P_he[0, 5]), (2., 10040.))
+        self.assertAlmostEqual(P_he[0, 2], 39.90)
         # 2. Canary gate caps cumulative Phase-1 purchases at 4 even when eval passes reset streak.
         data = market(3100., -2100.)  # day 0 passes eval; day 1 kills funded account with no payout
         p = policy(n_slots=5, canary_gate=True, rebuy_cooldown=0, opening_wallet=5000.)

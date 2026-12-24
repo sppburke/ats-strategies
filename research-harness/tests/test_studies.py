@@ -211,7 +211,7 @@ class RuleTests(unittest.TestCase):
 
 class LedgerTests(unittest.TestCase):
     def test_open_registration_from_before_instrument_terms_resumes_unchanged(self):
-        # Serialized from studies._setup(studies.fleet_policy()) at 22dd4b46.
+        # Historical open friction_version=2 registration must stay intact and distinct under FRICTION_VERSION=3.
         legacy = {
             "policy": {
                 "reserves_5": [2000., 2000., 2000., 2000., 0.], "min_request": 500.,
@@ -235,11 +235,23 @@ class LedgerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             ledger = TrialLedger(Path(folder) / "trials.jsonl")
             ledger.seed_prior_trials()
-            trial = ledger.preregister("Q1", "baseline", legacy, "unadj_dev < 2026-08-01T00:00:00Z", SHA)
+            trial_v2 = ledger.preregister("Q1", "baseline", legacy, "unadj_dev < 2026-08-01T00:00:00Z", SHA)
             before = ledger.path.read_bytes()
             arms = {"baseline": studies._setup(studies.fleet_policy())}
-            self.assertEqual(studies.register_trials(ledger, "Q1", arms, inputs, "f" * 40), {"baseline": trial})
-            self.assertEqual(ledger.path.read_bytes(), before)
+            v3 = studies.register_trials(ledger, "Q1", arms, inputs, "f" * 40)
+            self.assertNotEqual(v3["baseline"], trial_v2)
+            after_v3 = ledger.path.read_bytes()
+            self.assertTrue(after_v3.startswith(before))
+            # Repeating registration under FRICTION_VERSION=3 resumes v3 cleanly without appending.
+            self.assertEqual(studies.register_trials(ledger, "Q1", arms, inputs, "e" * 40), v3)
+            self.assertEqual(ledger.path.read_bytes(), after_v3)
+            studies.close_trials(ledger, v3, lambda arm: ({}, KEEP))
+            rows = studies.ledger_rows(ledger)
+            self.assertEqual(rows[1]["params"]["friction_version"], 2)
+            self.assertEqual(rows[2]["params"]["friction_version"], studies.FRICTION_VERSION)
+            self.assertEqual([r["status"] for r in rows if r.get("trial_id") == trial_v2], ["PRE_REGISTERED"])
+            self.assertEqual([r["status"] for r in rows if r.get("trial_id") == v3["baseline"]],
+                             ["PRE_REGISTERED", "COMPLETED"])
 
     def test_registering_twice_adds_nothing_and_a_new_design_does(self):
         def inputs(B):
@@ -277,11 +289,17 @@ class PropExecutionTests(unittest.TestCase):
         _, H, _, C, _, A, eo, E, _, entry, timed, stop, shift = args
         H[:, 3] = C[:, 3] = 15125.
         E[:, 4:] = (200, 0, 3)
-        entry[1], timed[1], stop[1], shift[:, 1] = 1.71, 2.73, 0.22, 0.127
+        entry[1], timed[1], stop[1] = 1.71, 2.73, 0.22
+        # Zero-shift real slippage stays strictly fill-anchored at $3,050 eval cash.
+        ev_slip_only = fleet.precompute_generic_eval_outcomes(*args)
+        np.testing.assert_array_equal(ev_slip_only.first[0], [3050., -2000., 1.])
+
+        shift[:, 1] = 0.127
         P = fleet.precompute_generic_funded_paths(*args)
         ev = fleet.precompute_generic_eval_outcomes(*args)
         np.testing.assert_array_equal(P[0], [50., 3., 123.76299999999901, 3., 15000.5545, 15124.3175])
-        np.testing.assert_array_equal(ev.first[0], [3050., -2000., 1.])
+        self.assertAlmostEqual(ev.first[0, 0], 3044.92)
+        np.testing.assert_array_equal(ev.first[0, 1:], [-2000., 1.])
         policy = studies.fleet_policy(reserves=(2000.,) * 5, n_slots=5, dual_book_payout_check=True)
         out = fleet.simulate_fleet_batch(np.arange(24)[None, :], A, eo, E, P, ev, policy)
         np.testing.assert_array_equal(out[0], [
@@ -439,26 +457,26 @@ class StudyTests(unittest.TestCase):
             (reports / "empty_src.json").unlink()
             with mock.patch.object(tbbo, "PHYSICS", physics), mock.patch.object(tbbo, "DRIFT", drift):
                 ledger = TrialLedger(reports / "trials.jsonl")
-                # Legacy checkpoint missing friction_version must be invalidated and regenerated.
+                # Legacy checkpoint missing friction_version and stale version-2 checkpoint must both be regenerated.
                 legacy_q1_path = reports / studies.OUTPUTS["q1"]
                 legacy_design = {k: v for k, v in studies.design(8).items() if k != "friction_version"}
                 studies.write_json(legacy_q1_path, {"design": legacy_design, "rows": []})
-                ran_after_legacy = False
+                stale_q2_path = reports / studies.OUTPUTS["q2"]
+                studies.write_json(stale_q2_path, {"design": {**studies.design(8), "friction_version": 2}, "rows": []})
+                ran_after_stale = set()
                 results = {}
                 for name, run in (("q1", studies.run_q1_study), ("q2", studies.run_q2_study), ("q3", studies.run_q3_study)):
                     out = reports / studies.OUTPUTS[name]
 
                     def _exec(run_fn=run, nm=name):
-                        nonlocal ran_after_legacy
-                        if nm == "q1":
-                            ran_after_legacy = True
+                        ran_after_stale.add(nm)
                         return run_fn(self.inputs, ledger, SHA)
 
                     results[name] = studies.checkpoint(out, 8, _exec)
                     self.assertEqual(results[name]["design"]["friction_version"], studies.FRICTION_VERSION)
                     saved = studies.checkpoint(out, 8, lambda: self.fail("a finished study ran again"))
                     self.assertEqual(saved, results[name])
-                self.assertTrue(ran_after_legacy)
+                self.assertEqual(ran_after_stale, {"q1", "q2", "q3"})
                 rows = studies.ledger_rows(ledger)
                 # 21 Q1 + 15 Q2 + 19 Q3 = 55 synthetic trials -> 1 + 2 * 55 = 111 ledger entries -> 36,435 cumulative.
                 self.assertEqual((len(rows), rows[-1]["n_trials"]), (1 + 2 * 55, 36_380 + 55))
@@ -515,16 +533,23 @@ class StudyTests(unittest.TestCase):
             orig_q3 = (reports / studies.OUTPUTS["q3"]).read_text()
             refused_out = reports / "refused_report.md"
             try:
-                # 1. Legacy design missing friction_version
+                # 1a. Legacy design missing friction_version
                 bad_q1 = json.loads(orig_q1)
                 bad_q1["design"].pop("friction_version")
                 (reports / studies.OUTPUTS["q1"]).write_text(json.dumps(bad_q1))
                 with self.assertRaises(ValueError):
                     studies.generate_decision_report(reports, ledger, out=refused_out)
                 self.assertFalse(refused_out.exists())
+                # 1b. Stale friction_version=2 receipt rejected without writing output
+                bad_q1_v2 = json.loads(orig_q1)
+                bad_q1_v2["design"]["friction_version"] = 2
+                (reports / studies.OUTPUTS["q1"]).write_text(json.dumps(bad_q1_v2))
+                with self.assertRaises(ValueError):
+                    studies.generate_decision_report(reports, ledger, out=refused_out)
+                self.assertFalse(refused_out.exists())
                 (reports / studies.OUTPUTS["q1"]).write_text(orig_q1)
 
-                # 2. Mixed bootstrap count B across otherwise complete version-2 receipts
+                # 2. Mixed bootstrap count B across otherwise complete current-version receipts
                 bad_q2 = json.loads(orig_q2)
                 bad_q2["design"] = studies.design(10)
                 (reports / studies.OUTPUTS["q2"]).write_text(json.dumps(bad_q2))

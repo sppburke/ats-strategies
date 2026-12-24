@@ -637,12 +637,42 @@ class ExecutionTests(unittest.TestCase):
                 p = trade(both, side=side, slip=1, stop_first=first)
                 self.assertEqual((p[7], p[5], p[4]), (1, why, gain))
 
-    def test_shift_reanchors_orders_at_fill(self):
+    def test_real_slip_reanchors_while_half_edge_stays_unshifted(self):
+        # Real slippage re-anchors brackets to 100.25 -> target=102.25, stop=98.75.
+        np.testing.assert_array_equal(
+            trade((100, 102.5, 99.0, 101), stop=6, target=8, slip=1),
+            [1, 2, 100.25, 102.25, 2.0, 2, 1.5, 0],
+        )
+        # Half-edge shift (absolute or relative) keeps brackets anchored at 100.25 and deducts 1.0 pt.
         for shift, relative in [(1., False), (.01, True)]:
-            p = trade((100, 103.5, 100, 101), stop=6, shift=shift, relative=relative, slip=1)
-            np.testing.assert_array_equal(p, [1, 2, 101.25, 103.25, 2, 2, 1.5, 0])
-        p = trade((-100, -100, -104, -103), side=-1, stop=0, shift=.01, relative=True)
-        self.assertEqual((p[2], p[3], p[5]), (-101., -103., 2))
+            p = trade((100, 102.5, 99.0, 101), stop=6, target=8, shift=shift, relative=relative, slip=1)
+            np.testing.assert_array_equal(p, [1, 2, 101.25, 102.25, 1.0, 2, 1.5, 0])
+        p = trade((-100, -100, -102.25, -101.5), side=-1, stop=0, target=8, shift=.01, relative=True)
+        np.testing.assert_array_equal(p, [1, 2, -101., -102., 1.0, 2, 0., 0])
+
+        # Matched-order exit identity across stop, target, gap, scheduled, and session closes even when shift >= stop.
+        for side in (1, -1):
+            cases = [
+                (((100, 103, 99.5, 101) if side > 0 else (100, 100.5, 97, 99),), dict(stop=4, target=8, exit_m=0)),
+                (((100, 100.5, 98.5, 99.5) if side > 0 else (100, 101.5, 99.5, 100.5),), dict(stop=4, target=8, exit_m=0)),
+                (((100, 100, 100, 100), (100 - side * 7,) * 4), dict(stop=4, target=8, exit_m=0)),
+                (((100, 100.5, 99.5, 100.25), (100.25, 100.5, 99.5, 100.5)), dict(stop=4, target=8, exit_m=2)),
+                (((100, 100.5, 99.5, 100.25),), dict(stop=4, target=8, exit_m=0)),
+            ]
+            for bars, kw in cases:
+                base = trade(*bars, side=side, slip=1, shift=0., **kw)
+                shifted = trade(*bars, side=side, slip=1, shift=2.0, **kw)  # 8 ticks > 4-tick stop
+                np.testing.assert_array_equal(shifted[[0, 1, 3, 5, 6, 7]], base[[0, 1, 3, 5, 6, 7]])
+                self.assertEqual(round(shifted[4] / 0.25), round(base[4] / 0.25) - 8)
+
+        # Controlled five-point even-tick monotonicity fixture (st=100, -60-tick dip, close +20..+100 -> 10..50).
+        stressed = []
+        for gain in (20, 40, 60, 80, 100):
+            p = trade((10000., 10000. + gain * 0.25, 10000. - 60 * 0.25, 10000. + gain * 0.25),
+                      stop=100, target=0, tick=0.25, shift=0.5 * gain * 0.25)
+            self.assertEqual(p[5], 4)
+            stressed.append(round(p[4] / 0.25))
+        self.assertEqual(stressed, [10, 20, 30, 40, 50])
 
     def test_nan_bars_scheduled_and_session_closes(self):
         missing, valid, later = (np.nan,) * 4, (100., 112., 88., 105.), (106., 108., 104., 107.)
@@ -905,6 +935,57 @@ class StudyTests(unittest.TestCase):
 
     def test_es_incumbent(self):
         self.check_study(self.study("ES", baseline="shorter"), "shorter")
+
+    def test_half_edge_execution(self):
+        # 1. Breakout ES study with absolute half_edge: all 8 early trades pay causal whole-tick shift (40.0%).
+        res = self.study("ES", relative_half_edge=False)
+        cut = res["haircut"]["longer"]["early"]["ORB"]
+        self.assertEqual((cut["n"], cut["raw_mean"], cut["shifted_mean"]), (8, 3.125, 1.875))
+        self.assertAlmostEqual(cut["haircut_pct"], 40.0)
+        report = (self.root / "decision.md").read_text()
+        self.assertIn("| longer | early | ORB | 8 | 40.0% |", report)
+
+        # 2. Direct ES study with 100-tick stop ($1,250/contract), -60-tick dip, +80-tick close:
+        #    risk_frac_per_trade=0.03 on $50,000 ($1,500 budget) trades 1 contract; half_edge survives -60-tick dip.
+        es = load_instrument("ES")
+        tick = es.tick_size
+        days = np.busday_offset("2024-01-22", np.arange(20))
+        n = len(days)
+        O, H, L, C, V = np.full((5, n, 1381), 5000.)
+        H[:, 947] = C[:, 947] = 5000. + 80 * tick
+        L[:, 947] = 5000. - 60 * tick
+        grid = data.BarGrid(days.astype(np.int64), days.astype(str).tolist(), O, H, L, C, V,
+                            np.ones(n, dtype=np.int64), np.full(n, 1380), np.zeros(n, dtype=bool),
+                            dataset_id="es_dip", cutoff_utc=data.RESEARCH[1], symbol="ES",
+                            price_adjustment="unadjusted")
+
+        def dip_strat(g, inst, params):
+            return np.array([[d, 946, 1, 1, params["stop"], 0, 947] for d in range(len(g.days))], dtype=np.int64)
+
+        ledger_path = self.root / "es_dip_ledger.jsonl"
+        rep_path = self.root / "es_dip_report.md"
+        dates = grid.dates
+        dip_res = run_generic_study(
+            "es_half_edge_dip", grid, es, dip_strat, {1: "DIP"},
+            {"s100": {"stop": 100}, "s120": {"stop": 120}}, [["s100", "s120"]],
+            baseline_key="no_trade",
+            account_cfg=DirectAccountConfig(opening_capital=50_000., risk_frac_per_trade=0.03, max_units=1),
+            eras={"early": (dates[0], dates[9]), "late": (dates[10], dates[-1])},
+            warmup_end_date=dates[2], ledger_path=ledger_path, delta_min=100.,
+            blocks=(2, 4), B=24, horizon=4, max_ruin_prob=0.05, max_outlay=5000.,
+            relative_half_edge=False, report_out=rep_path, allow_non_decision_unknown=True,
+        )
+        rows_l = [json.loads(line) for line in ledger_path.read_text().splitlines()]
+        self.assertEqual([r["status"] for r in rows_l], ["GENESIS", "PRE_REGISTERED", "PRE_REGISTERED", "COMPLETED", "COMPLETED"])
+        self.assertEqual(dip_res["ledger_head"], stats.TrialLedger(ledger_path).verify_chain())
+        for era in ("early", "late"):
+            he_cut = dip_res["haircut"]["s100"][era]["DIP"]
+            self.assertEqual((he_cut["raw_mean"], he_cut["shifted_mean"]), (20.0, 10.0))
+            self.assertAlmostEqual(he_cut["haircut_pct"], 50.0)
+            row = next(r for r in dip_res["rows"] if (r["series"], r["scenario"], r["era"], r["L"], r["arm"])
+                       == ("primary", "half_edge", era, 2, "s100"))
+            self.assertGreater(row["mean"], 0.0)
+            self.assertEqual(row["p_no_trades"], 0.0)
 
     def test_spy_equity(self):
         self.check_study(self.study(), "no_trade")

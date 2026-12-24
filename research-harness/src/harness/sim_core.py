@@ -111,7 +111,7 @@ def _bracket_exit(p, stp, tgp, o, h, l, c, at_end, limit_on_touch, target_first=
     """Driver.Replay, including Standard's low-first tie and gap improvement.
 
     Strict directional penetration (> 1e-12) matches tick-aligned 1-tick-through
-    Analyzer fills identically and handles fractional half-edge shifts accurately.
+    Analyzer fills identically and handles fractional entry-slippage anchors accurately.
     """
     if p * (o - stp) <= 0:
         return o, 1

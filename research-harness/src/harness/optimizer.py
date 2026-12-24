@@ -72,8 +72,9 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
                 if m > end:
                     break
                 offset = abs(o) * shift if relative_h else shift
-                entry = op + side * (slip + round(offset / tick_size))
-                stop, target = entry - side * st, entry + side * tg
+                anchor = op + side * slip
+                entry = anchor + side * round(offset / tick_size)
+                stop, target = anchor - side * st, anchor + side * tg
                 filled = True
             if not (isfinite(high) and isfinite(low) and isfinite(close)):
                 continue
