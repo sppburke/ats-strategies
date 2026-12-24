@@ -1853,6 +1853,13 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertIn('--tmpfs "$STATE/.build/workers"', gen_section)
         self.assertIn('for wroot in "$DEFAULT_STATE" "$WS"; do', gen_section)
         self.assertIn('mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.build/workers"', sb_txt)
+        for mask_pat in (
+            "es_session_volume_2010_20261028.parquet",
+            "mes_session_volume_2010_20261028.parquet",
+            '2026-11-24-replication/_data/*_1min.csv',
+            '$(basename "$f")" != "MNQ_m1.parquet"',
+        ):
+            self.assertIn(mask_pat, sb_txt)
         self.assertIn("ALLOW_HIGH_LOAD=1", wk_txt)
         self.assertIn("--strict-load", wk_txt)
         self.assertIn("claude -p", wk_txt)
@@ -1932,14 +1939,29 @@ class HostFlow(unittest.TestCase):
                     "HARNESS_MIN_MEM_AVAIL_GIB": "8",
                 }
 
-                # 0. SPD-076: General sandbox mode masks BOTH drift_latest.json and drift_cumulative.json to /dev/null
-                # while keeping execution_physics.json readable!
+                # 0. SPD-076 + Issue #25: General sandbox mode masks drift files, derived ES/MES parquets,
+                # replication/per-future raw files in sweep mode (preserving MNQ_m1.parquet unless listed in
+                # HARNESS_QUARANTINE_FILES), while keeping execution_physics.json readable!
+                derived_dir = Path.home() / "git" / "reverse-engineered-trading" / "data" / "market-data" / "derived"
+                derived_checks = "\n".join(
+                    f'test -c "{derived_dir / fn}"'
+                    for fn in ("es_session_volume_2010_20261028.parquet", "mes_session_volume_2010_20261028.parquet")
+                    if (derived_dir / fn).is_file()
+                )
+                synth_bt = cstate_base / "synth_backtests"
+                synth_mgc = synth_bt / "2026-11-24-replication" / "_data" / "MGC_1min.csv"
+                synth_mes = synth_bt / "2026-12-08-per-future" / "data" / "bars" / "MES_Minute1_20190505.csv"
+                synth_mnq = synth_bt / "2026-12-08-per-future" / "data" / "bars" / "MNQ_m1.parquet"
+                for sp in (synth_mgc, synth_mes, synth_mnq):
+                    sp.parent.mkdir(parents=True, exist_ok=True)
+                    sp.write_bytes(b"RAW_SENTINEL")
                 gen_cmd = f"""
 set -e
 test -c "{state}/inputs/drift_latest.json"
 test ! -s "{state}/inputs/drift_latest.json"
 test -c "{state}/inputs/drift_cumulative.json"
 test ! -s "{state}/inputs/drift_cumulative.json"
+{derived_checks}
 test -r "{state}/inputs/execution_physics.json"
 PYTHONPATH=src python3 -B -c "from harness import tbbo; d=tbbo.read_execution_physics('{state}/inputs/execution_physics.json'); assert d['status']=='UNCALIBRATED' and d['v48_distinct_trades']==0"
 echo "GENERAL_MASK_OK"
@@ -1950,11 +1972,44 @@ echo "GENERAL_MASK_OK"
                 )
                 self.assertIn("GENERAL_MASK_OK", r0.stdout)
 
+                # General --mode=sweep masks replication MGC_1min.csv & MES_Minute1 CSV while preserving MNQ_m1.parquet
+                # unless explicitly added to HARNESS_QUARANTINE_FILES.
+                r0_sw = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--", "bash", "-c",
+                     f'set -e; test -c "{synth_mgc}"; test -c "{synth_mes}"; test -f "{synth_mnq}"; echo "SWEEP_RAW_MASK_OK"'],
+                    env={**env_base, "HARNESS_BACKTESTS_DIR": str(synth_bt)},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("SWEEP_RAW_MASK_OK", r0_sw.stdout)
+                r0_sw_mnq = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--", "bash", "-c",
+                     f'set -e; test -c "{synth_mgc}"; test -c "{synth_mes}"; test -c "{synth_mnq}"; echo "SWEEP_MNQ_Q_OK"'],
+                    env={**env_base, "HARNESS_BACKTESTS_DIR": str(synth_bt), "HARNESS_QUARANTINE_FILES": str(synth_mnq)},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("SWEEP_MNQ_Q_OK", r0_sw_mnq.stdout)
+
+                # Issue #25: Populating isolated $HARNESS_STATE/data/phase3/ stays invisible in --worker-pack
+                # (--mode=agent and --mode=sweep) and never leaks into Phase1Registry dataset_hashes!
+                p1_h1 = "1" * 64
+                p1_h2 = "2" * 64
+                (state / "data" / "MANIFEST.sha256").write_text(
+                    f"{p1_h1}  mnq_unadj_dev_2019_20260731.parquet\n"
+                    f"{p1_h2}  mnq_nt_backadj_dev_2019_20260731.parquet\n",
+                    encoding="utf-8",
+                )
+                p3_dir = state / "data" / "phase3"
+                p3_dir.mkdir(parents=True, exist_ok=True)
+                (p3_dir / "mes_nt_backadj_dev_2019_20260731.parquet").write_bytes(b"PHASE3_SENTINEL")
+                (p3_dir / "MANIFEST.sha256").write_text(f"{'3' * 64}  mes_nt_backadj_dev_2019_20260731.parquet\n", encoding="utf-8")
+
                 # 1. Stage-1 agent confinement: denied reads + denied write outside pack + RO papers query & research-brief
                 check_cmd = f"""
 set -e
 test ! -e "{state}/inputs/drift_latest.json"
 test ! -e "{state}/data/mnq_unadj_dev_2019_20260731.parquet"
+test ! -e "{state}/data/phase3"
+test ! -e "{state}/data/phase3/mes_nt_backadj_dev_2019_20260731.parquet"
 test ! -e "{sibling_dir}/secret_sibling.txt"
 test ! -e "/mnt/data/ats-strategies-backtests/2026-12-08-per-future/data/bars/MNQ_m1.parquet"
 test ! -e "/mnt/data/ats-strategies/PROP_FIRM_STRATEGY_MAP.md"
@@ -1979,6 +2034,8 @@ echo "STAGE1_CONFINEMENT_OK"
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--worker-pack", pack, "--",
                      "bash", "-c",
                      f'test -r "{state}/data/mnq_unadj_dev_2019_20260731.parquet" '
+                     f'&& test ! -e "{state}/data/phase3" '
+                     f'&& test ! -e "{state}/data/phase3/mes_nt_backadj_dev_2019_20260731.parquet" '
                      f'&& ! (echo x >> "{state}/data/mnq_unadj_dev_2019_20260731.parquet") 2>/dev/null '
                      f'&& ! touch "{pack_dir}/strategy_mutated.py" 2>/dev/null '
                      f'&& touch "{pack_dir}/reports/ok.txt" && echo "STAGE2_RO_OK"'],
@@ -2442,7 +2499,13 @@ echo "STAGE1_CONFINEMENT_OK"
                 self.assertTrue(env_txt.startswith("4|p1s0004-"), f"Unexpected study env: {env_txt}")
                 reg_rows = [json.loads(ln) for ln in reg_host.path.read_text().splitlines() if ln.strip()]
                 res_row = [r for r in reg_rows if r.get("event") == "RESERVE"][0]
-                self.assertEqual(len(next(iter(res_row["dataset_hashes"].values()))), 64)
+                self.assertEqual(
+                    res_row["dataset_hashes"],
+                    {
+                        "mnq_unadj_dev_2019_20260731.parquet": p1_h1,
+                        "mnq_nt_backadj_dev_2019_20260731.parquet": p1_h2,
+                    },
+                )
                 self.assertEqual(reg_host.status()["open_reservations"], [])
                 self.assertEqual(reg_host.status()["next_s"], 5)
 

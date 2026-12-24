@@ -9,16 +9,19 @@ CME calendar, never from the bars.
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import hashlib
 import os
 from pathlib import Path
+import struct
 from typing import Literal
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .instruments import InstrumentSpec, load_calendar
+from .instruments import CalendarSpec, InstrumentSpec, load_calendar, load_instrument
 
 ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_STATE = Path('/mnt/data/ats-strategies-backtests/2026-12-22-research-harness')
@@ -159,11 +162,41 @@ def _reference_minute(day: int) -> int:
     return ct.hour * 60 + ct.minute - 1020
 
 
+def _open_raw(path: Path):
+    """Unbuffered binary file handle (zero BufferedReader read-ahead) for byte-bounded extraction."""
+    return open(path, 'rb', buffering=0)
+
+
+def _write_manifest_entry(manifest_path: str | Path, filename: str, digest: str) -> None:
+    """Atomically upsert one `<sha256>  <filename>` entry in `manifest_path`."""
+    mpath = Path(manifest_path)
+    mpath.parent.mkdir(parents=True, exist_ok=True)
+    existing = (
+        [ln for ln in mpath.read_text(encoding='utf-8').splitlines() if ln.strip() and not ln.endswith(f'  {filename}')]
+        if mpath.exists()
+        else []
+    )
+    existing.append(f'{digest}  {filename}')
+    mtmp = mpath.with_suffix(mpath.suffix + f'.tmp.{os.getpid()}')
+    try:
+        mtmp.write_text('\n'.join(existing) + '\n', encoding='utf-8')
+        os.replace(mtmp, mpath)
+    except BaseException:
+        mtmp.unlink(missing_ok=True)
+        raise
+
+
+def _closed_local_trading_days(closed_local: pd.Series | pd.DatetimeIndex, cal: CalendarSpec) -> np.ndarray:
+    """Trading dates as int64 days since 1970-01-01 from naive closing stamps in `cal.timezone`."""
+    stamp = closed_local.to_numpy().astype('datetime64[m]').astype(np.int64)
+    if cal.overnight_session:
+        return (stamp - (cal.open_minute_of_day() + 1)) // 1440 + 1
+    return stamp // 1440
+
+
 def extract_nt_backadj_dev(source: str | Path = NT_BACKADJ, out_path: str | Path = NT_BACKADJ_DEV,
                            manifest_path: str | Path | None = None) -> dict:
     """Write a physically separate pre-cutoff (< 2026-08-01) NinjaTrader back-adjusted MNQ slice."""
-    import hashlib
-
     src = Path(source)
     dst = Path(out_path)
     bars = pd.read_parquet(src, columns=['time', *OHLCV])
@@ -179,16 +212,15 @@ def extract_nt_backadj_dev(source: str | Path = NT_BACKADJ, out_path: str | Path
         raise QuarantineError(f'Extracted dev slice exceeds {RESEARCH[0]}')
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(dst.suffix + f'.tmp.{os.getpid()}')
-    dev.to_parquet(tmp, index=False)
-    os.replace(tmp, dst)
+    try:
+        dev.to_parquet(tmp, index=False)
+        os.replace(tmp, dst)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     digest = hashlib.sha256(dst.read_bytes()).hexdigest()
     if manifest_path is not None:
-        mpath = Path(manifest_path)
-        existing = [ln for ln in mpath.read_text(encoding='utf-8').splitlines() if ln.strip() and not ln.endswith(f'  {dst.name}')] if mpath.exists() else []
-        existing.append(f'{digest}  {dst.name}')
-        mtmp = mpath.with_suffix(mpath.suffix + f'.tmp.{os.getpid()}')
-        mtmp.write_text('\n'.join(existing) + '\n', encoding='utf-8')
-        os.replace(mtmp, mpath)
+        _write_manifest_entry(manifest_path, dst.name, digest)
     return {'path': str(dst), 'sha256': digest, 'rows': len(dev), 'sessions': len(grid.dates), 'last_date': grid.dates[-1]}
 
 
@@ -267,11 +299,10 @@ def build_instrument_grid(closed_local: pd.Series | pd.DatetimeIndex, bars: pd.D
     dataset_id = dataset_id or f'{instrument.symbol}_{price_adjustment}'
 
     stamp = closed_local.to_numpy().astype('datetime64[m]').astype(np.int64)
+    day = _closed_local_trading_days(closed_local, cal)
     if cal.overnight_session:
-        day = (stamp - (open_min + 1)) // 1440 + 1      # the first bar after the open starts the next trading date
         minute = stamp - open_min - (day - 1) * 1440
     else:
-        day = stamp // 1440
         minute = stamp - day * 1440 - open_min          # below 1 before the open: as an index it would wrap to the end
     keep = (minute >= 1) & (minute <= last_m) & ((day + 3) % 7 < 5) & (day <= np.datetime64(through).astype(np.int64))
     keep &= ~np.isin(day, np.array(tuple(drop), dtype='datetime64[D]').astype(np.int64))
@@ -347,3 +378,447 @@ def load_instrument_bars(path: str | Path, instrument: InstrumentSpec, *, time_c
     return build_instrument_grid(closed.tz_convert(zone).tz_localize(None), bars, instrument, horizon=h, drop=drop,
                                  dataset_id=dataset_id or path.stem, price_adjustment=price_adjustment,
                                  require_on_tick=require_on_tick)
+
+
+def _read_parquet_metadata_exact(src: Path) -> pq.FileMetaData:
+    """Read ONLY the 8-byte Parquet trailer and exact declared footer bytes (zero payload read-ahead)."""
+    with _open_raw(src) as fh:
+        fh.seek(0, os.SEEK_END)
+        file_size = fh.tell()
+        if file_size < 12:
+            raise ValueError(f'{src.name}: file too small to be a valid Parquet file')
+        fh.seek(file_size - 8, os.SEEK_SET)
+        trailer = fh.read(8)
+        if len(trailer) != 8:
+            raise ValueError(f'{src.name}: truncated Parquet trailer')
+        footer_len, magic = struct.unpack('<I4s', trailer)
+        if magic != b'PAR1' or footer_len <= 0 or 4 + footer_len + 8 > file_size:
+            raise ValueError(f'{src.name}: invalid Parquet footer bounds ({footer_len} / {file_size})')
+        fh.seek(file_size - footer_len - 8, os.SEEK_SET)
+        footer_bytes = fh.read(footer_len + 8)
+        if len(footer_bytes) != footer_len + 8:
+            raise ValueError(f'{src.name}: truncated Parquet footer')
+    return pq.read_metadata(pa.BufferReader(b'PAR1' + footer_bytes))
+
+
+def _parquet_bound_utc_and_day(val, *, is_int: bool, tz_name: str | None, cal: CalendarSpec,
+                               timestamp_mode: Literal['open', 'close']) -> tuple[pd.Timestamp, int]:
+    zone = cal.zoneinfo()
+    if is_int:
+        ts = pd.Timestamp(int(val), unit='s', tz='UTC')
+    else:
+        ts = pd.Timestamp(val)
+        if tz_name:
+            ts = ts.tz_localize('UTC') if ts.tzinfo is None else ts.tz_convert('UTC')
+        else:
+            if ts.tzinfo is not None:
+                ts = ts.tz_convert('UTC')
+            else:
+                ts = ts.tz_localize(zone, ambiguous='NaT')
+                if pd.isna(ts):
+                    raise ValueError(f'Ambiguous DST boundary timestamp {val!r} in {cal.timezone}')
+    ts_utc = ts.tz_convert('UTC')
+    closed = ts_utc + pd.Timedelta(seconds=60 if timestamp_mode == 'open' else 0)
+    closed_local = closed.tz_convert(zone).tz_localize(None)
+    day = int(_closed_local_trading_days(pd.DatetimeIndex([closed_local]), cal)[0])
+    return ts_utc, day
+
+
+def _read_parquet_bounded(src: Path, time_col: str, cal: CalendarSpec,
+                          timestamp_mode: Literal['open', 'close']) -> tuple[pd.DataFrame, str]:
+    """Read ONLY wholly pre-cutoff Parquet row groups; refuse mixed or unindexed row groups without touching payload."""
+    meta = _read_parquet_metadata_exact(src)
+    schema = meta.schema.to_arrow_schema()
+    missing = [c for c in (time_col, *OHLCV) if c not in schema.names]
+    if missing:
+        raise ValueError(f'{src.name}: missing required columns {missing}')
+    time_idx = schema.get_field_index(time_col)
+    arrow_type = schema.field(time_idx).type
+    is_int = pa.types.is_integer(arrow_type)
+    is_ts = pa.types.is_timestamp(arrow_type)
+    if not (is_int or is_ts):
+        raise ValueError(f'{src.name}: unsupported Parquet {time_col} type {arrow_type} for source-bounded extraction')
+    tz_name = arrow_type.tz if is_ts else None
+
+    cutoff_day = int(np.datetime64(RESEARCH[0]).astype(np.int64))
+    eligible_rgs: list[int] = []
+    for rg in range(meta.num_row_groups):
+        stats = meta.row_group(rg).column(time_idx).statistics
+        if stats is None or not stats.has_min_max:
+            raise ValueError(f'{src.name}: row group {rg} lacks min/max statistics on {time_col}')
+        min_utc, min_day = _parquet_bound_utc_and_day(
+            stats.min, is_int=is_int, tz_name=tz_name, cal=cal, timestamp_mode=timestamp_mode
+        )
+        max_utc, max_day = _parquet_bound_utc_and_day(
+            stats.max, is_int=is_int, tz_name=tz_name, cal=cal, timestamp_mode=timestamp_mode
+        )
+        min_ok = (min_utc < QUARANTINE_START) and (min_day <= cutoff_day)
+        max_ok = (max_utc < QUARANTINE_START) and (max_day <= cutoff_day)
+        if min_ok and max_ok:
+            eligible_rgs.append(rg)
+        elif (not min_ok) and (not max_ok):
+            continue
+        else:
+            raise ValueError(
+                f'{src.name}: row group {rg} mixes pre- and post-cutoff timestamps ({stats.min!r} .. {stats.max!r}); '
+                f'extract from an ordered CSV or pre-split Parquet instead'
+            )
+
+    if not eligible_rgs:
+        raise ValueError(f'No pre-cutoff rows found in {src}')
+
+    with _open_raw(src) as fh:
+        pf = pq.ParquetFile(fh, metadata=meta, pre_buffer=False)
+        bars = pf.read_row_groups(eligible_rgs, columns=[time_col, *OHLCV]).to_pandas()
+
+    if is_int:
+        bars['ts'] = pd.to_datetime(bars[time_col], unit='s', utc=True)
+        return bars[['ts', *OHLCV]], 'ts'
+    return bars[[time_col, *OHLCV]], time_col
+
+
+def _read_csv_bounded(src: Path, time_col: str, cal: CalendarSpec,
+                      timestamp_mode: Literal['open', 'close'], *, ordered: bool) -> tuple[pd.DataFrame, str]:
+    """Read an ordered CSV unbuffered, evaluating ONLY the timestamp prefix before touching any OHLCV byte."""
+    if not ordered:
+        raise ValueError(f'{src.name}: source-bounded CSV extraction requires ordered=True')
+
+    zone = cal.zoneinfo()
+    open_min = cal.open_minute_of_day()
+    overnight = cal.overnight_session
+    cutoff_day = int(np.datetime64(RESEARCH[0]).astype(np.int64))
+    quarantine_epoch = QUARANTINE_START.timestamp()
+    shift_sec = 60 if timestamp_mode == 'open' else 0
+    naive_epoch = datetime(1970, 1, 1)
+
+    with _open_raw(src) as fh:
+        # Read header line byte-by-byte so zero bytes of data row 0 are buffered.
+        hdr_buf = bytearray()
+        while True:
+            ch = fh.read(1)
+            if not ch or ch == b'\n':
+                break
+            hdr_buf.extend(ch)
+        if hdr_buf.startswith(b'\xef\xbb\xbf'):
+            del hdr_buf[:3]
+        header = [field.strip() for field in bytes(hdr_buf).rstrip(b'\r\n').decode('utf-8').split(',')]
+        missing = [c for c in (time_col, *OHLCV) if c not in header]
+        if missing:
+            raise ValueError(f'{src.name}: missing required columns {missing}')
+        time_idx = header.index(time_col)
+        ohlcv_idxs = [header.index(c) for c in OHLCV]
+        if time_idx >= min(ohlcv_idxs):
+            raise ValueError(f'{src.name}: {time_col} (col {time_idx}) must precede all OHLCV columns ({ohlcv_idxs})')
+        rel_ohlcv = [idx - (time_idx + 1) for idx in ohlcv_idxs]
+        max_rel = max(rel_ohlcv)
+        # Shortest valid ISO-8601 prefix in Python 3.12 is 7 bytes (`YYYYWww`), so `time_idx + 7` cannot reach OHLCV.
+        min_prefix = time_idx + 7
+        need_commas = time_idx + 1
+        # Any ISO date <= cutoff - 2 days is guaranteed pre-cutoff in every timezone; later dates use 1-byte comma stop.
+        safe_date_bytes = (pd.Timestamp(RESEARCH[0]) - pd.Timedelta(days=2)).strftime('%Y-%m-%d').encode('ascii')
+
+        ts_vals: list[datetime] = []
+        o_vals: list[float] = []
+        h_vals: list[float] = []
+        l_vals: list[float] = []
+        c_vals: list[float] = []
+        v_vals: list[float] = []
+        tz_aware_seen: bool | None = None
+        prev_utc: float | None = None
+        tz_cache: dict[tuple[int, int, int, int, int], tuple[float, bool]] = {}
+
+        def _eval_stamp(ts_str: str) -> tuple[float, int, datetime, bool]:
+            dt_obj = datetime.fromisoformat(ts_str)
+            if dt_obj.tzinfo is not None:
+                dt_utc = dt_obj.astimezone(timezone.utc)
+                utc_sec = dt_utc.timestamp()
+                closed_local = (dt_utc + timedelta(seconds=shift_sec)).astimezone(zone).replace(tzinfo=None)
+                stamp_min = int((closed_local - naive_epoch).total_seconds()) // 60
+                day = (stamp_min - (open_min + 1)) // 1440 + 1 if overnight else stamp_min // 1440
+                return utc_sec, day, dt_utc, True
+            key = (dt_obj.year, dt_obj.month, dt_obj.day, dt_obj.hour, dt_obj.minute // 30)
+            cached = tz_cache.get(key)
+            if cached is None:
+                d0 = dt_obj.replace(tzinfo=zone, fold=0)
+                d1 = dt_obj.replace(tzinfo=zone, fold=1)
+                off0, off1 = d0.utcoffset(), d1.utcoffset()
+                if off0 is None or off1 is None or off0 != off1:
+                    tz_cache[key] = (0.0, True)
+                    cached = (0.0, True)
+                else:
+                    # Check nonexistent spring-forward wall time too.
+                    roundtrip = d0.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
+                    bad = roundtrip != dt_obj
+                    cached = (off0.total_seconds(), bad)
+                    tz_cache[key] = cached
+            off_sec, bad = cached
+            if bad:
+                raise ValueError(f'{src.name}: ambiguous or nonexistent local timestamp {ts_str!r} in {cal.timezone}')
+            utc_sec = (dt_obj - naive_epoch).total_seconds() - off_sec
+            if shift_sec:
+                closed_local = datetime.fromtimestamp(utc_sec + shift_sec, tz=timezone.utc).astimezone(zone).replace(tzinfo=None)
+            else:
+                closed_local = dt_obj
+            stamp_min = int((closed_local - naive_epoch).total_seconds()) // 60
+            day = (stamp_min - (open_min + 1)) // 1440 + 1 if overnight else stamp_min // 1440
+            return utc_sec, day, dt_obj, False
+
+        carry = b''
+        read = fh.read
+        while True:
+            # Handle any complete blank line already inside carry without touching further bytes.
+            nl_c = carry.find(10)
+            if nl_c != -1:
+                short_line = carry[:nl_c].strip()
+                carry = carry[nl_c + 1:]
+                if not short_line:
+                    continue
+                raise ValueError(f'{src.name}: malformed short line before {time_col}: {short_line!r}')
+
+            buf = bytearray(carry)
+            carry = b''
+            commas = buf.count(44)
+            # Advance up to the comma immediately preceding `time_col` in bounded chunks that cannot cross
+            # `time_col`'s minimum 7-byte ISO prefix (nor leak > min_prefix - 1 bytes past any blank line).
+            hit_eof = False
+            hit_nl = False
+            while commas < time_idx:
+                more = read((time_idx - commas) + 7)
+                if not more:
+                    hit_eof = True
+                    break
+                nl_m = more.find(10)
+                if nl_m != -1:
+                    buf.extend(more[:nl_m])
+                    carry = more[nl_m + 1:]
+                    hit_nl = True
+                    break
+                buf.extend(more)
+                commas = buf.count(44)
+            if hit_eof:
+                if not buf.strip():
+                    break
+                raise ValueError(f'{src.name}: truncated line before {time_col}')
+            if hit_nl:
+                if not buf.strip():
+                    continue
+                raise ValueError(f'{src.name}: malformed line before {time_col}')
+            if commas > time_idx:
+                raise ValueError(f'{src.name}: malformed short timestamp field before closing comma')
+
+            # Fill at most 7 bytes inside `time_col`; if hyphenated `YYYY-MM`, safely extend to 10 bytes (`YYYY-MM-DD`).
+            ts_start = buf.rfind(44) + 1 if time_idx > 0 else 0
+            ts_have = len(buf) - ts_start
+            if ts_have < 7:
+                more = read(7 - ts_have)
+                if not more:
+                    if not buf.strip():
+                        break
+                    raise ValueError(f'{src.name}: truncated timestamp field')
+                nl_m = more.find(10)
+                if nl_m != -1:
+                    buf.extend(more[:nl_m])
+                    carry = more[nl_m + 1:]
+                    if not buf.strip():
+                        continue
+                    raise ValueError(f'{src.name}: truncated line inside {time_col}')
+                buf.extend(more)
+                commas = buf.count(44)
+                if commas > time_idx:
+                    raise ValueError(f'{src.name}: malformed short timestamp field before closing comma')
+                ts_have = len(buf) - ts_start
+
+            if (
+                ts_have >= 7
+                and ts_have < 10
+                and buf[ts_start + 4] == 45
+                and bytes(buf[ts_start:ts_start + 4]).isdigit()
+                and bytes(buf[ts_start + 5:ts_start + 7]).isdigit()
+            ):
+                more = read(10 - ts_have)
+                if not more:
+                    raise ValueError(f'{src.name}: truncated timestamp field')
+                nl_m = more.find(10)
+                if nl_m != -1:
+                    buf.extend(more[:nl_m])
+                    carry = more[nl_m + 1:]
+                    raise ValueError(f'{src.name}: truncated line inside {time_col}')
+                buf.extend(more)
+                commas = buf.count(44)
+                if commas > time_idx:
+                    raise ValueError(f'{src.name}: malformed short timestamp field before closing comma')
+
+            date_prefix = bytes(buf[ts_start:ts_start + 10])
+            guaranteed_pre_cutoff = (
+                len(date_prefix) == 10
+                and date_prefix[4] == 45
+                and date_prefix[7] == 45
+                and date_prefix[:4].isdigit()
+                and date_prefix[5:7].isdigit()
+                and date_prefix[8:10].isdigit()
+                and date_prefix <= safe_date_bytes
+            )
+
+            if guaranteed_pre_cutoff:
+                # Line is guaranteed pre-cutoff: finish reading the line in bounded `min_prefix` chunks
+                # (carrying at most `min_prefix - 1` bytes of the next line's date prefix, strictly before its OHLCV).
+                while True:
+                    chunk = read(min_prefix)
+                    if not chunk:
+                        break
+                    nl = chunk.find(10)
+                    if nl != -1:
+                        buf.extend(chunk[:nl])
+                        carry = chunk[nl + 1:]
+                        break
+                    buf.extend(chunk)
+                all_fields = bytes(buf).rstrip(b'\r').split(b',')
+                if len(all_fields) <= time_idx + 1 + max_rel:
+                    raise ValueError(f'{src.name}: missing OHLCV columns on row {date_prefix!r}')
+                ts_str = all_fields[time_idx].decode('ascii').strip()
+                utc_sec, day, dt_val, is_aware = _eval_stamp(ts_str)
+                if tz_aware_seen is None:
+                    tz_aware_seen = is_aware
+                elif tz_aware_seen != is_aware:
+                    raise ValueError(f'{src.name}: mixed naive and timezone-aware timestamps')
+                if prev_utc is not None and utc_sec < prev_utc:
+                    raise ValueError(f'{src.name}: timestamps are not monotonically ordered at {ts_str!r}')
+                if not (utc_sec < quarantine_epoch and day <= cutoff_day):
+                    raise QuarantineError(f'{src.name}: unexpected cutoff violation on {ts_str!r}')
+                prev_utc = utc_sec
+                fields = all_fields[time_idx + 1:]
+            else:
+                # Boundary-adjacent or non-standard prefix: step 1 byte at a time ONLY until `time_col`'s
+                # closing comma, strictly BEFORE byte 0 of OHLCV.
+                while commas < need_commas:
+                    ch = read(1)
+                    if not ch:
+                        raise ValueError(f'{src.name}: truncated line inside {time_col}')
+                    if ch == b'\n':
+                        raise ValueError(f'{src.name}: newline before closing comma of {time_col}')
+                    buf.extend(ch)
+                    if ch == b',':
+                        commas += 1
+
+                parts = bytes(buf).split(b',')
+                ts_str = parts[time_idx].decode('ascii').strip()
+                utc_sec, day, dt_val, is_aware = _eval_stamp(ts_str)
+                if tz_aware_seen is None:
+                    tz_aware_seen = is_aware
+                elif tz_aware_seen != is_aware:
+                    raise ValueError(f'{src.name}: mixed naive and timezone-aware timestamps')
+                if prev_utc is not None and utc_sec < prev_utc:
+                    raise ValueError(f'{src.name}: timestamps are not monotonically ordered at {ts_str!r}')
+
+                # Cutoff boundary check BEFORE reading a single byte of OHLCV!
+                if not (utc_sec < quarantine_epoch and day <= cutoff_day):
+                    break
+                prev_utc = utc_sec
+
+                # Admitted pre-cutoff row near boundary: read remainder up to '\n' in bounded `min_prefix` chunks.
+                rest = bytearray()
+                while True:
+                    chunk = read(min_prefix)
+                    if not chunk:
+                        break
+                    nl = chunk.find(10)
+                    if nl != -1:
+                        rest.extend(chunk[:nl])
+                        carry = chunk[nl + 1:]
+                        break
+                    rest.extend(chunk)
+                fields = bytes(rest).rstrip(b'\r').split(b',')
+                if len(fields) <= max_rel:
+                    raise ValueError(f'{src.name}: missing OHLCV columns on row {ts_str!r}')
+
+            ts_vals.append(dt_val)
+            o_vals.append(float(fields[rel_ohlcv[0]]))
+            h_vals.append(float(fields[rel_ohlcv[1]]))
+            l_vals.append(float(fields[rel_ohlcv[2]]))
+            c_vals.append(float(fields[rel_ohlcv[3]]))
+            v_vals.append(float(fields[rel_ohlcv[4]]))
+
+    if not ts_vals:
+        raise ValueError(f'No pre-cutoff rows found in {src}')
+    ts_col = pd.to_datetime(ts_vals, utc=True) if tz_aware_seen else pd.to_datetime(ts_vals)
+    bars = pd.DataFrame({
+        time_col: ts_col,
+        'open': np.asarray(o_vals, dtype=np.float64),
+        'high': np.asarray(h_vals, dtype=np.float64),
+        'low': np.asarray(l_vals, dtype=np.float64),
+        'close': np.asarray(c_vals, dtype=np.float64),
+        'volume': np.asarray(v_vals, dtype=np.float64),
+    })
+    return bars, time_col
+
+
+def extract_instrument_dev(source: str | Path, instrument: InstrumentSpec | str, out_path: str | Path, *,
+                           time_col: str = 'time', timestamp_mode: Literal['open', 'close'] = 'close',
+                           drop: Iterable[str] = (), price_adjustment: str = 'back_adjusted',
+                           require_on_tick: bool = True, ordered: bool = True,
+                           manifest_path: str | Path | None = None) -> dict:
+    """Extract a physically separate pre-cutoff (< 2026-08-01Z, trading date <= 2026-07-31) dev slice.
+
+    Reads Parquet via exact trailer/footer metadata + wholly eligible row groups only (refusing mixed row groups),
+    and ordered CSVs via unbuffered timestamp-prefix admission stopping before any post-cutoff OHLCV byte.
+    Validates the temporary Parquet output (unfiltered persisted timestamps + full research loader) before atomic
+    publication and optional manifest update.
+    """
+    if timestamp_mode not in ('open', 'close'):
+        raise ValueError(f"timestamp_mode must be 'open' or 'close', not {timestamp_mode!r}")
+    spec = load_instrument(instrument) if isinstance(instrument, (str, Path)) else instrument
+    cal = load_calendar(spec.calendar_name)
+    src = Path(source)
+    dst = Path(out_path)
+
+    if src.suffix.lower() == '.csv':
+        bars, out_time_col = _read_csv_bounded(src, time_col, cal, timestamp_mode, ordered=ordered)
+    elif src.suffix.lower() == '.parquet':
+        bars, out_time_col = _read_parquet_bounded(src, time_col, cal, timestamp_mode)
+    else:
+        raise ValueError(f'Unsupported source format {src.suffix!r} (expected .csv or .parquet)')
+
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(dst.suffix + f'.tmp.{os.getpid()}')
+    cutoff_day = int(np.datetime64(RESEARCH[0]).astype(np.int64))
+    try:
+        bars.to_parquet(tmp, index=False)
+        # 1. Direct unfiltered persisted timestamp & trading-date verification across EVERY persisted row:
+        raw_ts = pq.read_table(tmp, columns=[out_time_col]).to_pandas()[out_time_col]
+        if raw_ts.empty:
+            raise ValueError(f'Persisted temporary slice {tmp} is empty')
+        stamps = pd.DatetimeIndex(pd.to_datetime(raw_ts))
+        stamps_tz = stamps.tz_localize(cal.zoneinfo(), ambiguous='NaT') if stamps.tz is None else stamps
+        if stamps_tz.isna().any():
+            raise ValueError(f'Persisted temporary slice {tmp} contains ambiguous/NaT timestamps')
+        refuse_quarantined(stamps_tz.tz_convert('UTC'))
+        closed_local = (
+            stamps_tz + pd.Timedelta(seconds=60 if timestamp_mode == 'open' else 0)
+        ).tz_convert(cal.zoneinfo()).tz_localize(None)
+        persisted_days = _closed_local_trading_days(closed_local, cal)
+        if int(persisted_days.max()) > cutoff_day:
+            raise QuarantineError(f'Persisted trading date exceeds {RESEARCH[0]}')
+        # 2. Full research-horizon loader & calendar conflict verification before atomic publication:
+        grid = load_instrument_bars(
+            tmp, spec, time_col=out_time_col, timestamp_mode=timestamp_mode, horizon='research',
+            drop=drop, price_adjustment=price_adjustment, require_on_tick=require_on_tick,
+        )
+        if not grid.dates or max(grid.dates) > RESEARCH[0]:
+            raise QuarantineError(f'Loaded grid exceeds {RESEARCH[0]}')
+        os.replace(tmp, dst)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+    digest = hashlib.sha256(dst.read_bytes()).hexdigest()
+    if manifest_path is not None:
+        _write_manifest_entry(manifest_path, dst.name, digest)
+    return {
+        'path': str(dst),
+        'sha256': digest,
+        'rows': int(len(bars)),
+        'sessions': int(len(grid.dates)),
+        'first_date': grid.dates[0],
+        'last_date': grid.dates[-1],
+        'time_col': out_time_col,
+    }

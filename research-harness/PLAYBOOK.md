@@ -208,25 +208,104 @@ packs/<pack>/
 
 **3. Set the cutoff.** Research uses only bars before it. The harness fixes it at `2026-08-01T00:00:00Z`, so the last research session is 2026-07-31. Your sample can end earlier, but not later.
 
-**4. Cut a development slice, once.** This one-time build-mode step extracts pre-cutoff bars into `HARNESS_STATE/data/` before you mask the raw file:
-
-```python
-# packs/es_orb/extract.py
-import pandas as pd
-from harness.data import BACKTESTS_ROOT, STATE_ROOT
-
-bars = pd.read_parquet(BACKTESTS_ROOT / "2026-12-08-per-future/data/bars/ES_m1.parquet")
-bars = bars[bars["time"].between("2019-05-05 17:01", "2026-07-31 16:00")]
-(STATE_ROOT / "data").mkdir(parents=True, exist_ok=True)
-bars.to_parquet(STATE_ROOT / "data/es_backadj_dev.parquet", index=False)
-```
+**4. Cut a development slice, once (physically byte-bounded).** Never load a full post-cutoff file into pandas and filter in memory. Use `harness.data.extract_instrument_dev(...)`, which reads Parquet files via exact trailer/footer metadata plus wholly pre-cutoff row groups only (refusing mixed row groups without touching payload bytes) and reads ordered CSVs unbuffered by timestamp prefix only (stopping before a single post-cutoff OHLCV byte). Publish pre-staged Phase-3 slices (`MES`, `MGC`) strictly into isolated `$HARNESS_STATE/data/phase3/` with their own `MANIFEST.sha256` so active Phase-1 `$HARNESS_STATE/data/MANIFEST.sha256` and `Phase1Registry` provenance remain byte-identical:
 
 ```bash
-scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B packs/es_orb/extract.py
-scripts/sandbox.sh --mode=quick -- bash -c 'sha256sum "$HARNESS_STATE"/data/es_backadj_dev.parquet'
+# Exact executable Phase-3 staging recipe (run from research-harness/ with HARNESS_STATE set):
+(
+set -euo pipefail
+export HARNESS_STATE="${HARNESS_STATE:?must set HARNESS_STATE}"
+BACKTESTS_DIR="${HARNESS_BACKTESTS_DIR:-/mnt/data/ats-strategies-backtests}"
+ALLOW_MES_CSV="$BACKTESTS_DIR/2026-12-08-per-future/data/bars/MES_Minute1_20190505.csv"
+ALLOW_MGC_CSV="$BACKTESTS_DIR/2026-11-24-replication/_data/MGC_1min.csv"
+P1_MANIFEST="$HARNESS_STATE/data/MANIFEST.sha256"
+[[ -r "$P1_MANIFEST" ]] || { echo "ERROR: required starting Phase 1 MANIFEST.sha256 not readable: $P1_MANIFEST" >&2; exit 2; }
+P1_BEFORE=$(sha256sum "$P1_MANIFEST" | awk '{print $1}')
+
+Q_LIST=()
+EXCH_LIST=()
+shopt -s nullglob
+for f in \
+  "$BACKTESTS_DIR"/2026-12-08-per-future/data/bars/*_m1.parquet \
+  "$BACKTESTS_DIR"/2026-12-08-per-future/data/bars/*_Minute1_*.csv \
+  "$BACKTESTS_DIR"/2026-11-24-replication/_data/*_1min.csv
+do
+  [[ "$f" == "$ALLOW_MES_CSV" || "$f" == "$ALLOW_MGC_CSV" ]] && continue
+  Q_LIST+=("$f")
+done
+for ef in /mnt/data/cme-futures-1s/*/*2026-08-01*; do
+  [[ -f "$ef" ]] && EXCH_LIST+=("$ef")
+done
+shopt -u nullglob
+(( ${#Q_LIST[@]} == 41 )) || { echo "ERROR: expected 41 masked raw files, got ${#Q_LIST[@]}" >&2; exit 2; }
+(( ${#EXCH_LIST[@]} > 0 )) || { echo "ERROR: expected host dated exchange files to verify" >&2; exit 2; }
+export HARNESS_QUARANTINE_FILES EXCH_MASKED_FILES
+HARNESS_QUARANTINE_FILES=$(IFS=:; echo "${Q_LIST[*]}")
+EXCH_MASKED_FILES=$(IFS=:; echo "${EXCH_LIST[*]}")
+
+scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B - <<'PY'
+import os, stat
+from pathlib import Path
+import numpy as np, pandas as pd, pyarrow.parquet as pq
+from harness.data import BACKTESTS_ROOT, RESEARCH, QUARANTINE_START, STATE_ROOT, _closed_local_trading_days, extract_instrument_dev, load_instrument_bars
+from harness.instruments import load_calendar, load_instrument
+
+masked_paths = [p for p in os.environ["HARNESS_QUARANTINE_FILES"].split(":") if p]
+assert len(masked_paths) == 41, f"expected 41 masked raw files, got {len(masked_paths)}"
+for p in masked_paths:
+    assert stat.S_ISCHR(os.stat(p).st_mode), f"raw file not masked: {p}"
+derived = Path.home() / "git/reverse-engineered-trading/data/market-data/derived"
+for name in ("es_session_volume_2010_20261028.parquet", "mes_session_volume_2010_20261028.parquet",
+             "mnq_session_volume_2010_20261028.parquet", "nq_session_volume_2010_20261028.parquet"):
+    dp = derived / name
+    assert stat.S_ISCHR(os.stat(dp).st_mode), f"derived file not masked: {dp}"
+exch_paths = [p for p in os.environ["EXCH_MASKED_FILES"].split(":") if p]
+assert len(exch_paths) > 0, "expected host-enumerated dated exchange paths"
+for ep in exch_paths:
+    assert stat.S_ISCHR(os.stat(ep).st_mode), f"dated exchange file not masked: {ep}"
+
+p3 = STATE_ROOT / "data" / "phase3"
+manifest = p3 / "MANIFEST.sha256"
+specs = [
+    (BACKTESTS_ROOT / "2026-12-08-per-future/data/bars/MES_Minute1_20190505.csv", "MES", p3 / "mes_nt_backadj_dev_2019_20260731.parquet", "time", "close", "back_adjusted", "time", 2536843, 1866),
+    (Path("/mnt/data/cme-futures-1s/ohlcv_1m/MES_v0_ohlcv_1m_2025-05-20_to_2026-07-31.parquet"), "MES", p3 / "mes_unadj_dev_2025_20260731.parquet", "ts_sec", "open", "unadjusted", "ts", 426243, 312),
+    (BACKTESTS_ROOT / "2026-11-24-replication/_data/MGC_1min.csv", "MGC", p3 / "mgc_nt_backadj_dev_2023_20260731.parquet", "time", "close", "back_adjusted", "time", 1134031, 831),
+]
+cutoff_day = np.datetime64(RESEARCH[0]).astype(np.int64)
+expected_names = set()
+for src, sym, out, tcol, tmode, padj, out_tcol, exp_rows, exp_sess in specs:
+    expected_names.add(out.name)
+    res = extract_instrument_dev(src, sym, out, time_col=tcol, timestamp_mode=tmode, price_adjustment=padj, manifest_path=manifest)
+    assert (res["rows"], res["sessions"]) == (exp_rows, exp_sess), (sym, res)
+    inst = load_instrument(sym)
+    cal = load_calendar(inst.calendar_name)
+    # 1. Unfiltered persisted timestamp & trading-date proof across EVERY persisted row:
+    raw_ts = pq.read_table(out, columns=[out_tcol]).to_pandas()[out_tcol]
+    assert len(raw_ts) == exp_rows
+    stamps = pd.DatetimeIndex(pd.to_datetime(raw_ts))
+    stamps_tz = stamps.tz_localize(cal.zoneinfo(), ambiguous="NaT") if stamps.tz is None else stamps
+    assert not stamps_tz.isna().any()
+    assert stamps_tz.tz_convert("UTC").max() < QUARANTINE_START
+    closed_local = (stamps_tz + pd.Timedelta(seconds=60 if tmode == "open" else 0)).tz_convert(cal.zoneinfo()).tz_localize(None)
+    persisted_days = _closed_local_trading_days(closed_local, cal)
+    assert int(persisted_days.max()) <= int(cutoff_day), f"{out.name}: persisted trading date exceeds {RESEARCH[0]}"
+    # 2. Full research-horizon loader & calendar validation:
+    grid = load_instrument_bars(out, inst, time_col=out_tcol, timestamp_mode=tmode, horizon="research", price_adjustment=padj)
+    assert len(grid.dates) == exp_sess and max(grid.dates) <= RESEARCH[0]
+
+lines = [ln.strip() for ln in manifest.read_text(encoding="utf-8").splitlines() if ln.strip()]
+actual_names = {ln.split()[-1] for ln in lines}
+assert len(lines) == 3 and actual_names == expected_names, f"unexpected manifest entries: {lines}"
+PY
+
+(cd "$HARNESS_STATE/data/phase3" && sha256sum -c --strict MANIFEST.sha256)
+P1_AFTER=$(sha256sum "$P1_MANIFEST" | awk '{print $1}')
+[[ "$P1_AFTER" == "$P1_BEFORE" ]] || { echo "ERROR: Phase 1 MANIFEST.sha256 mutated!" >&2; exit 1; }
+echo "PHASE3_STAGING_OK"
+)
 ```
 
-Don't skip this for futures. In `--mode=sweep` the sandbox masks every `*_m1.parquet` in that archive except MNQ's, so a sweep can't open `ES_m1.parquet`.
+Don't skip this for futures. In general `--mode=sweep`, `sandbox.sh` masks every per-future `*_m1.parquet`, `*_Minute1_*.csv`, and `2026-11-24-replication/_data/*_1min.csv` raw file (preserving `MNQ_m1.parquet` unless added to `HARNESS_QUARANTINE_FILES`), so a sweep can't open raw full-horizon files directly.
 
 **5. Mask everything after the cutoff,** including the raw file you just cut from. Separate the paths with colons. A masked file shows up as a device, which is what `test -c` checks:
 

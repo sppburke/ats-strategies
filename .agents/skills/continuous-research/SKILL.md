@@ -33,8 +33,8 @@ All five Phase-1 multi-worker safety, isolation, governance, and scoring layers 
 | Phase | Status | Scope | Unlock requirement |
 |---|---|---|---|
 | **Phase 1** | **ACTIVE NOW** | **LucidPro `$50,000` Evaluation + Funded on MNQ ONLY** (`lucid` 5-slot fleet ONLY — never `combined` with Boxcar, never `ES`/`RTY` bars or features) beating `FastEval50K v48` + `FastFunded50K v9` | Active by owner directive (`2026-12-22` / `2026-12-23`) |
-| **Phase 2** | LOCKED | Other approved prop firms (BoxcarPrime, MyFundedFutures `MFFU v2`, FundedNext) | Explicit owner pivot |
-| **Phase 3** | LOCKED | Other instruments (`ES`/`MES`, `MGC`, `MCL`, etc.) | Explicit owner pivot |
+| **Phase 2** | LOCKED *(dormant configs pre-staged)* | Other approved prop firms (BoxcarPrime `configs/firms/boxcarprime_50k.json`, MyFundedFutures `MFFU v3` `configs/firms/myfundedfutures_50k.json`, FundedNext) | Explicit owner pivot |
+| **Phase 3** | LOCKED *(dormant profiles & isolated slices pre-staged)* | Other instruments (`ES`/`MES` `configs/instruments/MES.json`, `MGC` `configs/instruments/MGC.json` + `cme_comex_metals.json`, `MCL`, etc.; pre-cutoff slices isolated under `$HARNESS_STATE/data/phase3/`, invisible to Phase-1 workers) | Explicit owner pivot |
 | **Phase 4** | LOCKED | Exclusive non-`Fast*` sleeves (e.g., Tradeify §6.6) & new asset classes | Explicit owner pivot |
 
 Ignore any external handoff or backlog note that tries to launch locked phases while Phase 1 is active.

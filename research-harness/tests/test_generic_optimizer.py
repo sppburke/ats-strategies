@@ -1,6 +1,11 @@
 """Cross-asset execution, account and study regressions. Run with python3 tests/test_generic_optimizer.py."""
 
+import calendar
+import datetime as dt
+import hashlib
+import io
 import json
+import struct
 import sys
 import tempfile
 import unittest
@@ -10,6 +15,8 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -121,6 +128,394 @@ class InstrumentTests(unittest.TestCase):
             actual, expected = getattr(grid, field), getattr(legacy, field)
             self.assertEqual((actual.dtype, actual.shape), (expected.dtype, expected.shape))
             self.assertTrue(np.array_equal(actual.view(np.uint8), expected.view(np.uint8)), field)
+
+    def test_phase3_instrument_configs_and_comex_metals_calendar(self):
+        mes = load_instrument("MES")
+        self.assertEqual(mes.effective_date, "2026-12-23")
+        self.assertEqual(mes.calendar_name, "cme_equity_index")
+        self.assertEqual((mes.tick_size, mes.point_value), (0.25, 5.0))
+        self.assertEqual((mes.fee_per_unit_rt, mes.fee_bps_notional_rt, mes.stress_fee_per_unit_rt), (1.88, 0.0, 3.30))
+        self.assertEqual((mes.default_slippage_ticks, mes.margin_per_unit, mes.margin_notional_frac), (1.0, 2796.05, 0.0))
+        self.assertAlmostEqual(round_trip_fee(mes, 5500.0, 5510.0, 4), 7.52)
+
+        mgc = load_instrument("MGC")
+        self.assertEqual(mgc.effective_date, "2026-12-23")
+        self.assertEqual(mgc.calendar_name, "cme_comex_metals")
+        self.assertEqual((mgc.tick_size, mgc.point_value), (0.10, 10.0))
+        self.assertEqual((mgc.fee_per_unit_rt, mgc.fee_bps_notional_rt, mgc.stress_fee_per_unit_rt), (2.58, 0.0, 4.50))
+        self.assertEqual((mgc.default_slippage_ticks, mgc.margin_per_unit, mgc.margin_notional_frac), (2.0, 2481.60, 0.0))
+        self.assertAlmostEqual(round_trip_fee(mgc, 2650.0, 2660.0, 3), 7.74)
+
+        cal = load_calendar("cme_comex_metals")
+        self.assertEqual((cal.first_date, cal.last_date), ("2023-05-15", "2026-12-08"))
+        self.assertEqual((cal.timezone, cal.session_open_hhmm, cal.overnight_session, cal.regular_session_length_min),
+                         ("America/Chicago", "17:00", True, 1380))
+        self.assertEqual(len(cal.full_holidays), 9)
+        self.assertEqual(len(cal.early_closes), 32)
+        self.assertEqual(sum(1 for d in cal.early_closes if d <= data.RESEARCH[0]), 29)
+
+        # Independently derive CME COMEX Metals full holidays & early closes from calendar rules.
+        def nth(y, month, weekday, n):
+            days = [w[weekday] for w in calendar.monthcalendar(y, month) if w[weekday]]
+            return dt.date(y, month, days[n])
+
+        def observed(day):
+            return day + dt.timedelta(days={5: -1, 6: 1}.get(day.weekday(), 0))
+
+        expected_full = {
+            "2023-12-25",
+            "2024-01-01", "2024-03-29", "2024-12-25",
+            "2025-01-01", "2025-04-18", "2025-12-25",
+            "2026-01-01", "2026-04-03",
+        }
+        expected_early = {}
+        for y in range(2023, 2027):
+            thanksgiving = nth(y, 11, 3, 3)
+            for hol in (
+                nth(y, 1, 0, 2), nth(y, 2, 0, 2), nth(y, 5, 0, -1),
+                observed(dt.date(y, 6, 19)), observed(dt.date(y, 7, 4)),
+                nth(y, 9, 0, 0), thanksgiving,
+            ):
+                iso = hol.isoformat()
+                if cal.first_date <= iso <= cal.last_date:
+                    expected_early[iso] = 1140 if hol.weekday() == 4 else 1230
+            bf = thanksgiving + dt.timedelta(days=1)
+            if cal.first_date <= bf.isoformat() <= cal.last_date:
+                expected_early[bf.isoformat()] = 1185 if y == 2023 else 1245
+            xmas_eve = dt.date(y, 12, 24)
+            if xmas_eve.weekday() < 5 and xmas_eve != observed(dt.date(y, 12, 25)):
+                if cal.first_date <= xmas_eve.isoformat() <= cal.last_date:
+                    expected_early[xmas_eve.isoformat()] = 1185
+
+        self.assertEqual(set(cal.full_holidays), expected_full)
+        self.assertEqual(dict(cal.early_closes), expected_early)
+        self.assertEqual(cal.session_end("2023-11-24"), 1185)
+        self.assertEqual(cal.session_end("2024-11-29"), 1245)
+        self.assertEqual(cal.session_end("2025-11-28"), 1245)
+        self.assertEqual(cal.session_end("2026-11-27"), 1245)
+        self.assertEqual(cal.session_end("2025-01-09"), 1380)
+        self.assertFalse(cal.is_shortened("2025-01-09"))
+
+        # Grid accepts MGC at 2023-11-24 12:45 CT and rejects 12:46 CT and full holiday 2024-12-25.
+        ok = self.grid("MGC", "2023-11-24 12:45")
+        self.assertEqual(ok.dates, ["2023-11-24"])
+        self.assertEqual(int(ok.session_end[0]), 1185)
+        with self.assertRaises(ValueError):
+            self.grid("MGC", "2023-11-24 12:46")
+        with self.assertRaises(ValueError):
+            self.grid("MGC", "2024-12-25 10:00")
+
+    def test_dormant_phase2_firm_contracts(self):
+        firms_dir = data.ROOT / "configs" / "firms"
+        mffu = json.loads((firms_dir / "myfundedfutures_50k.json").read_text(encoding="utf-8"))
+        self.assertEqual(mffu["schema_version"], "1.0")
+        self.assertEqual(mffu["effective_date"], "2026-12-23")
+        self.assertEqual(mffu["firm"], "mffu")
+        self.assertEqual(mffu["dormant_phase"], "phase2")
+        self.assertIs(mffu["provisional_fee"], True)
+        self.assertIs(mffu["provisional_cash_value_zero_basis"], True)
+
+        ev = mffu["eval"]
+        self.assertNotIn("eval_max_single_day_usd", ev)
+        self.assertEqual(ev["fee_promo_usd"], 165.0)
+        self.assertEqual(ev["fee_promo_as_of"], "2026-12-23")
+        self.assertEqual(ev["pass_profit_usd"], 3000.0)
+        self.assertEqual(ev["trailing_dd_usd"], 2000.0)
+        self.assertEqual(ev["floor_lock_usd"], 100.0)
+        self.assertEqual(ev["max_micros"], 30)
+        self.assertEqual(ev["published_rt_fee_usd"], 1.90)
+        self.assertEqual(ev["eval_consistency_max_best_day_frac"], 0.30)
+        self.assertEqual(ev["eval_min_trading_days"], 4)
+
+        fu = mffu["funded"]
+        self.assertEqual(fu["buffer_usd"], 2100.0)
+        self.assertEqual(fu["trailing_dd_usd"], 2000.0)
+        self.assertEqual(fu["floor_lock_usd"], 100.0)
+        self.assertEqual(fu["consistency_max_best_day_frac"], 0.0)
+        self.assertEqual(fu["min_cycle_profit_usd"], 500.0)
+        self.assertEqual(fu["min_request_usd"], 500.0)
+        self.assertEqual(fu["trader_split"], 0.90)
+        self.assertEqual(fu["max_funded_accounts"], 3)
+        self.assertEqual(fu["tier1_news_restriction_min"], 2)
+        self.assertEqual(fu["feed"], "tradovate")
+
+        sv3 = mffu["strategy_v3_defaults"]
+        self.assertEqual(sv3["eval_class"], "FastEval50K_MFFU")
+        self.assertEqual(sv3["funded_class"], "FastFunded50K_MFFU")
+        self.assertEqual(sv3["eval_bot_target_usd"], 3035.0)
+        self.assertEqual(sv3["eval_risk_frac"], 0.25)
+        self.assertEqual(sv3["eval_daily_target_cap_usd"], 875.0)
+        self.assertEqual(sv3["eval_daily_target_cap_live_range_usd"], [150.0, 890.0])
+        self.assertEqual(sv3["eval_daily_entry_stop_usd"], 650.0)
+        self.assertEqual(sv3["eval_max_entries_per_slot"], 1)
+        self.assertEqual(sv3["funded_preset"], 21)
+        self.assertEqual(sv3["funded_day_cap_usd"], 0.0)
+        self.assertEqual(sv3["funded_strategic_reserve_usd"], 1500.0)
+        self.assertIs(sv3["funded_enforce_tier1_news_blackout"], True)
+        self.assertEqual(sv3["funded_tier1_news_pad_min"], 5)
+        self.assertEqual(sv3["funded_tier1_news_pad_min_range"], [3, 30])
+        self.assertEqual(sv3["funded_news_schedule_valid_through"], "2027-12-31")
+        self.assertEqual(sv3["safety_flat_ct"], "15:05")
+
+        # Existing BoxcarPrime dormant contract remains preserved with its provisional flags.
+        boxcar = json.loads((firms_dir / "boxcarprime_50k.json").read_text(encoding="utf-8"))
+        self.assertEqual(boxcar["firm"], "boxcar")
+        self.assertIs(boxcar["provisional_fee"], True)
+        self.assertIs(boxcar["provisional_post_payout5_reentry"], True)
+
+
+class _TrackingRawFile(io.RawIOBase):
+    """Unbuffered binary wrapper recording exact [start, end) byte intervals read from the OS handle."""
+
+    def __init__(self, path: Path, log: list[tuple[int, int]]):
+        self._fh = open(path, "rb", buffering=0)
+        self._log = log
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self._fh.tell()
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        return self._fh.seek(offset, whence)
+
+    def read(self, size: int = -1) -> bytes:
+        pos = self._fh.tell()
+        chunk = self._fh.read(size)
+        if chunk:
+            self._log.append((pos, pos + len(chunk)))
+        return chunk
+
+    def readinto(self, b) -> int:
+        pos = self._fh.tell()
+        n = self._fh.readinto(b)
+        if n:
+            self._log.append((pos, pos + n))
+        return n
+
+    def close(self) -> None:
+        try:
+            self._fh.close()
+        finally:
+            super().close()
+
+
+class ExtractInstrumentDevTests(unittest.TestCase):
+    def setUp(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        self.root = Path(td.name)
+
+    def _track_opens(self):
+        opens: list[list[tuple[int, int]]] = []
+
+        def opener(path: Path):
+            log: list[tuple[int, int]] = []
+            opens.append(log)
+            return _TrackingRawFile(Path(path), log)
+
+        return opens, opener
+
+    def test_parquet_exact_trailer_and_eligible_row_groups_only(self):
+        src = self.root / "mes_split.parquet"
+        dst = self.root / "phase3" / "mes_unadj_dev.parquet"
+        manifest = self.root / "phase3" / "MANIFEST.sha256"
+
+        pre_ts = [int(pd.Timestamp("2026-07-30T14:00:00Z").timestamp()),
+                  int(pd.Timestamp("2026-07-31T20:00:00Z").timestamp())]
+        post_ts = [int(pd.Timestamp("2026-08-03T14:00:00Z").timestamp()),
+                   int(pd.Timestamp("2026-08-04T14:00:00Z").timestamp())]
+        rg0 = pa.Table.from_pydict({"ts_sec": pa.array(pre_ts, type=pa.int64()),
+                                    "open": [6000.0, 6001.0], "high": [6002.0, 6003.0],
+                                    "low": [5999.0, 6000.0], "close": [6001.0, 6002.0], "volume": [10.0, 20.0]})
+        rg1 = pa.Table.from_pydict({"ts_sec": pa.array(post_ts, type=pa.int64()),
+                                    "open": [9999.0, 9998.0], "high": [9999.5, 9998.5],
+                                    "low": [9998.5, 9997.5], "close": [9999.0, 9998.0], "volume": [99.0, 98.0]})
+        with pq.ParquetWriter(src, rg0.schema) as writer:
+            writer.write_table(rg0)
+            writer.write_table(rg1)
+
+        raw = src.read_bytes()
+        footer_len, magic = struct.unpack("<I4s", raw[-8:])
+        self.assertEqual(magic, b"PAR1")
+        footer_start = len(raw) - footer_len - 8
+        meta = pq.read_metadata(src)
+        rg1_offsets = []
+        for ci in range(meta.row_group(1).num_columns):
+            col_meta = meta.row_group(1).column(ci)
+            for off in (col_meta.dictionary_page_offset, col_meta.data_page_offset):
+                if off is not None and off > 0:
+                    rg1_offsets.append(off)
+        rg1_start = min(rg1_offsets)
+        self.assertLess(rg1_start, footer_start)
+
+        opens, opener = self._track_opens()
+        with patch.object(data, "_open_raw", side_effect=opener):
+            res = data.extract_instrument_dev(
+                src, "MES", dst, time_col="ts_sec", timestamp_mode="open",
+                price_adjustment="unadjusted", manifest_path=manifest,
+            )
+
+        self.assertEqual(res["rows"], 2)
+        self.assertEqual(res["sessions"], 2)
+        self.assertEqual(res["last_date"], "2026-07-31")
+        self.assertEqual(res["time_col"], "ts")
+        self.assertEqual(res["sha256"], hashlib.sha256(dst.read_bytes()).hexdigest())
+        self.assertIn(f"{res['sha256']}  {dst.name}", manifest.read_text(encoding="utf-8"))
+
+        # Open #1 (metadata): strictly trailer + exact declared footer bytes (zero payload bytes).
+        self.assertEqual(len(opens), 2)
+        self.assertTrue(opens[0])
+        self.assertTrue(all(s >= footer_start for s, _ in opens[0]), f"Metadata read escaped footer: {opens[0]}")
+        # Open #2 (eligible row group 0): ZERO bytes read inside post-cutoff row group 1 [rg1_start, footer_start)!
+        self.assertTrue(opens[1])
+        for s, e in opens[1]:
+            self.assertFalse(s < footer_start and e > rg1_start,
+                             f"Read overlapped post-cutoff rg1 [{rg1_start}, {footer_start}): {(s, e)}")
+
+        # Mixed row group spanning cutoff must raise ValueError with ZERO payload bytes read!
+        mixed = self.root / "mes_mixed.parquet"
+        pq.write_table(pa.concat_tables([rg0, rg1]), mixed)
+        mixed_raw = mixed.read_bytes()
+        m_flen, _ = struct.unpack("<I4s", mixed_raw[-8:])
+        m_fstart = len(mixed_raw) - m_flen - 8
+        opens_m, opener_m = self._track_opens()
+        with patch.object(data, "_open_raw", side_effect=opener_m):
+            with self.assertRaisesRegex(ValueError, "mixes pre- and post-cutoff"):
+                data.extract_instrument_dev(mixed, "MES", self.root / "bad_mixed.parquet",
+                                            time_col="ts_sec", timestamp_mode="open")
+        self.assertEqual(len(opens_m), 1)
+        self.assertTrue(all(s >= m_fstart for s, _ in opens_m[0]), f"Mixed RG touched payload: {opens_m[0]}")
+
+        # Missing column statistics and string time_col must both raise ValueError with zero payload reads.
+        no_stats = self.root / "no_stats.parquet"
+        pq.write_table(rg0, no_stats, write_statistics=False)
+        with self.assertRaisesRegex(ValueError, "lacks min/max statistics"):
+            data.extract_instrument_dev(no_stats, "MES", self.root / "bad_ns.parquet",
+                                        time_col="ts_sec", timestamp_mode="open")
+
+        str_pq = self.root / "str_time.parquet"
+        pd.DataFrame({"time": ["2026-07-30 09:30:00"], **{k: [6000.0] for k in data.OHLCV}}).to_parquet(str_pq, index=False)
+        with self.assertRaisesRegex(ValueError, "unsupported Parquet"):
+            data.extract_instrument_dev(str_pq, "MES", self.root / "bad_str.parquet",
+                                        time_col="time", timestamp_mode="close")
+
+        # Naive timestamp Parquet extracts cleanly.
+        naive_pq = self.root / "naive_ts.parquet"
+        pd.DataFrame({"time": [pd.Timestamp("2026-07-30 09:30:00"), pd.Timestamp("2026-07-31 15:00:00")],
+                      **{k: [6000.0, 6001.0] for k in data.OHLCV}}).to_parquet(naive_pq, index=False)
+        res_n = data.extract_instrument_dev(naive_pq, "MES", self.root / "naive_out.parquet",
+                                            time_col="time", timestamp_mode="close", price_adjustment="back_adjusted")
+        self.assertEqual((res_n["rows"], res_n["sessions"], res_n["time_col"]), (2, 2, "time"))
+
+    def test_csv_unbuffered_zero_post_cutoff_ohlcv_bytes_and_guards(self):
+        cases = [
+            (
+                "mes_evening_open_trading_date_cutoff",
+                "MES",
+                "bar,time,open,high,low,close,volume\n"
+                "1,2026-07-28 09:30:00.000,6000.00,6001.00,5999.00,6000.50,10\n"
+                "2,2026-07-31 16:00:00.000,6001.00,6002.00,6000.00,6001.50,20\n"
+                "3,2026-07-31 17:01:00.000,999999.00,999999.00,999999.00,999999.00,1\n",
+                "time", "close", 2, 2,
+            ),
+            (
+                "mgc_10byte_date_cutoff",
+                "MGC",
+                "time,open,high,low,close,volume\n"
+                "2026-07-20 09:30:00,2600.0,2601.0,2599.0,2600.5,10\n"
+                "2026-07-31 15:00:00,2601.0,2602.0,2600.0,2601.5,20\n"
+                "2026-08-01,999999.0,999999.0,999999.0,999999.0,1\n",
+                "time", "close", 2, 2,
+            ),
+            (
+                "mgc_compact_8byte_iso_cutoff",
+                "MGC",
+                "time,open,high,low,close,volume\n"
+                "2026-07-31 15:00:00,2601.0,2602.0,2600.0,2601.5,20\n"
+                "20260801,999999.0,999999.0,999999.0,999999.0,1\n",
+                "time", "close", 1, 1,
+            ),
+            (
+                "empty_prior_cols_time_idx2",
+                "MES",
+                "c0,c1,time,open,high,low,close,volume\n"
+                ",,2026-07-28 09:30:00,6000.00,6001.00,5999.00,6000.50,10\n"
+                ",,2026-08-01,999999.00,999999.00,999999.00,999999.00,1\n",
+                "time", "close", 1, 1,
+            ),
+            (
+                "tz_aware_utc_cutoff",
+                "MES",
+                "ts,open,high,low,close,volume\n"
+                "2026-07-31T20:00:00+00:00,6000.00,6001.00,5999.00,6000.50,10\n"
+                "2026-08-01T00:00:00+00:00,999999.00,999999.00,999999.00,999999.00,1\n",
+                "ts", "open", 1, 1,
+            ),
+        ]
+        manifest = self.root / "csv_phase3" / "MANIFEST.sha256"
+        for label, sym, body, tcol, tmode, exp_rows, exp_sess in cases:
+            with self.subTest(case=label):
+                src = self.root / f"{label}.csv"
+                src.write_bytes(body.encode("utf-8"))
+                sentinel_offset = body.encode("utf-8").index(b"999999")
+                dst = self.root / "csv_phase3" / f"{label}.parquet"
+                opens, opener = self._track_opens()
+                with patch.object(data, "_open_raw", side_effect=opener):
+                    res = data.extract_instrument_dev(
+                        src, sym, dst, time_col=tcol, timestamp_mode=tmode,
+                        price_adjustment="back_adjusted", manifest_path=manifest,
+                    )
+                self.assertEqual((res["rows"], res["sessions"]), (exp_rows, exp_sess))
+                self.assertEqual(len(opens), 1)
+                max_byte_read = max(e for _, e in opens[0])
+                self.assertLessEqual(
+                    max_byte_read, sentinel_offset,
+                    f"{label}: read reached byte {max_byte_read} past OHLCV sentinel offset {sentinel_offset}",
+                )
+        # Manifest contains all 5 atomic entries with valid SHA-256 digests.
+        mlines = [ln.strip() for ln in manifest.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        self.assertEqual(len(mlines), len(cases))
+
+        # Guard rejections: ordered=False, non-monotonic timestamps, time_col after OHLCV, late/holiday bars & tmp cleanup.
+        good_csv = self.root / "good.csv"
+        good_csv.write_text("time,open,high,low,close,volume\n2026-07-30 09:30:00,2600,2601,2599,2600,10\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "ordered=True"):
+            data.extract_instrument_dev(good_csv, "MGC", self.root / "unord.parquet", ordered=False)
+
+        non_mono = self.root / "non_mono.csv"
+        non_mono.write_text(
+            "time,open,high,low,close,volume\n"
+            "2026-07-30 09:35:00,2600,2601,2599,2600,10\n"
+            "2026-07-30 09:30:00,2600,2601,2599,2600,10\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "monotonically ordered"):
+            data.extract_instrument_dev(non_mono, "MGC", self.root / "nm.parquet")
+
+        bad_col_order = self.root / "bad_order.csv"
+        bad_col_order.write_text("open,high,low,close,volume,time\n2600,2601,2599,2600,10,2026-07-30 09:30:00\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "must precede all OHLCV"):
+            data.extract_instrument_dev(bad_col_order, "MGC", self.root / "bo.parquet")
+
+        # Late bar after MGC early close (2023-11-24 12:46 CT) and full-holiday bar (2024-12-25) fail cleanly,
+        # cleaning up tmp files and leaving any pre-existing dst & manifest untouched!
+        existing_dst = self.root / "keep_dst.parquet"
+        existing_dst.write_bytes(b"PRIOR_SLICE")
+        existing_man = self.root / "keep_man.sha256"
+        existing_man.write_text("PRIOR_MANIFEST\n", encoding="utf-8")
+        for tag, ts_bad in (("late_early_close", "2023-11-24 12:46:00"), ("full_holiday", "2024-12-25 10:00:00")):
+            bad_cal = self.root / f"{tag}.csv"
+            bad_cal.write_text(f"time,open,high,low,close,volume\n{ts_bad},2600,2601,2599,2600,10\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                data.extract_instrument_dev(bad_cal, "MGC", existing_dst, manifest_path=existing_man)
+            self.assertEqual(existing_dst.read_bytes(), b"PRIOR_SLICE")
+            self.assertEqual(existing_man.read_text(encoding="utf-8"), "PRIOR_MANIFEST\n")
+            self.assertEqual(list(self.root.glob("keep_dst.parquet.tmp.*")), [])
 
 
 def trade(*bars, side=1, stop=4, target=8, exit_m=0, tick=.25, slip=0., shift=0.,

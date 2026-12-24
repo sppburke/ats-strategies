@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "effective_date": "2026-12-23",
+  "symbol": "MES",
+  "asset_class": "futures",
+  "calendar_name": "cme_equity_index",
+  "tick_size": 0.25,
+  "point_value": 5.0,
+  "fee_per_unit_rt": 1.88,
+  "fee_bps_notional_rt": 0.0,
+  "stress_fee_per_unit_rt": 3.30,
+  "default_slippage_ticks": 1.0,
+  "margin_per_unit": 2796.05,
+  "margin_notional_frac": 0.0
+}
