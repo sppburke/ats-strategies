@@ -3,6 +3,8 @@
 
 import asyncio
 from collections import defaultdict
+from contextlib import contextmanager
+from copy import deepcopy
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import fcntl
@@ -273,16 +275,31 @@ def check_retired(retired):
     need(len(set(retired.values())) == len(retired), "ROSTER")
 
 
-def load_roster(root):
+def config_root():
+    return Path(os.environ.get("FLEET_CONFIG_DIR", Path.home() / ".config/live_watch"))
+
+
+def read_registry(root):
     private(root, True)
     registry = decode(read(root / "fleet.json"))
     revision = integer(registry.pop("revision", 1), 1)
     retired = registry.pop("retired", {})
+    off_until = registry.pop("off_until", None)
+    if off_until is not None:
+        try:
+            day(off_until)
+        except (TypeError, ValueError) as exc:
+            raise Invalid("ROSTER") from exc
     check_retired(retired)
     keys(registry, "schema accounts shortened")
     integer(registry["schema"], 2, 2)
     need(type(registry["shortened"]) is list)
     shortened = {day(s) for s in registry["shortened"]}
+    return registry, shortened, revision, retired, off_until
+
+
+def load_roster(root):
+    registry, shortened, revision, retired, _ = read_registry(root)
     expected = registry["accounts"]
     need(type(expected) is dict and expected and all(re.fullmatch(ALIAS, a) for a in expected))
     folder = private(root / "fleet.d", True)
@@ -614,6 +631,45 @@ def atomic(path, obj):
         Path(tmp).unlink(missing_ok=True)
 
 
+def state_root():
+    return Path(os.environ.get("FLEET_STATE_DIR", Path.home() / ".local/state/live_watch_fleet"))
+
+
+@contextmanager
+def pulse_state(today):
+    # First enrollment requires an empty Fleet state directory.
+    fleet = state_root()
+    root = Path(os.environ.get("FLEET_PULSE_STATE_DIR", fleet.with_name(f"{fleet.name}_pulse")))
+    need(not root.resolve().is_relative_to(fleet.resolve()), "PERMISSIONS")
+    root.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    lock = mkdir(root) / "pulse.lock"
+    with os.fdopen(os.open(lock, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600), "wb") as handle:
+        private(lock)
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        path = root / "pulse.json"
+        try:
+            saved = decode(read(path))
+        except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
+            saved = None
+        if isinstance(saved, dict) and saved.get("date") == today:
+            state = deepcopy(saved)
+            state.setdefault("aliases", {})
+            state.setdefault("morning_alerted", False)
+        else:
+            state = dict(date=today, morning_alerted=False, aliases={})
+        yield state
+        if state != saved:
+            atomic(path, state)
+
+
+def record_morning(ok):
+    now = datetime.now(UTC)
+    with pulse_state(now.astimezone(CT).date().isoformat()) as state:
+        if not ok and state.get("morning_status") == "OK":
+            state["morning_alerted"] = False
+        state.update(morning_status="OK" if ok else "ATTENTION", recorded_utc=now.isoformat())
+
+
 def state_path(root, c):
     folder = root
     for k in ("host", "alias", "binding"):
@@ -897,29 +953,41 @@ def main(args):
     if not (len(args) == 1 and args[0] in SLOTS or selected and re.fullmatch(ALIAS, selected)):
         return 2
     slot = args[0]
-    root = Path(os.environ.get("FLEET_CONFIG_DIR", Path.home() / ".config/live_watch"))
-    state = Path(os.environ.get("FLEET_STATE_DIR", Path.home() / ".local/state/live_watch_fleet"))
+    root = config_root()
     deadline = time.monotonic() + (30 if selected else 180)
     lock = None
     try:
-        lock = os.open(private(root, True), os.O_DIRECTORY | os.O_NOFOLLOW)
+        lock = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return 75
+        return run_locked(root, slot, selected, deadline)
+    except Exception as exc:
+        print(f"FLEET ATTENTION {slot} " + reason(exc, "INCOMPLETE"))
+        return 1
+    finally:
+        if lock is not None:
+            os.close(lock)
+
+
+def run_locked(root, slot, selected, deadline):
+    try:
         profiles, shortened, revision, retired = load_roster(root)
         ok, message = check(
-            state, profiles, shortened, slot, selected, deadline - (0 if selected else 5), revision, retired
+            state_root(), profiles, shortened, slot, selected, deadline - (0 if selected else 5), revision, retired
         )
     except Exception as exc:
         ok = False
         message = f"FLEET ATTENTION {slot} " + reason(exc, "INCOMPLETE")
+    if slot == "morning":
+        record_morning(ok)
     if not selected and os.environ.get("FLEET_WAKE_BIN"):
         try:
             subprocess.run(
                 [os.environ["FLEET_WAKE_BIN"], message],
                 check=True,
-                timeout=max(0.1, deadline - time.monotonic()),
+                timeout=min(5.0, max(0.1, deadline - time.monotonic())),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,

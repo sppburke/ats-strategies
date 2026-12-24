@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekday Fleet trading-hours heartbeat checks
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 09..14:02/5:30 America/Chicago
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

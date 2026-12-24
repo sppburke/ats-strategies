@@ -877,11 +877,13 @@ def build_execution_physics(
             leg_entry.append(e_mean)
             srec["_entry"].append(e_mean)
 
-        x_vals = [
-            float(t["exitSlipTicks"])
-            for t in trades
-            if t.get("exitSlipTicks") is not None and math.isfinite(float(t["exitSlipTicks"]))
-        ]
+        x_vals = []
+        for t in trades:
+            value = t.get("exitVsExpectedTicks")
+            if value is None:
+                value = t.get("exitSlipTicks")
+            if value is not None and math.isfinite(float(value)):
+                x_vals.append(float(value))
         x_mean = float(math.fsum(x_vals) / len(x_vals)) if x_vals else None
         if x_mean is not None:
             leg_exit.append(x_mean)

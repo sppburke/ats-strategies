@@ -98,6 +98,14 @@ Follow **Steps 1–14** of [SATURDAY_RUN.md](SATURDAY_RUN.md) with these exact e
 
 ---
 
+## Weekday morning checklist for Fleet
+
+1. **Mon–Fri, 08:00–08:25 CT**. Leave NT8 running between ordinary sessions with `EnableNight=False`. Check that Windows UpdateOrchestrator shows `Reboot_AC` as **Disabled**. Confirm `connection confirmed` and zero `HOLD` events for each active alias. This routine retires SPD-092. Keep the shortened-session shutdown and stopped maintenance procedures in force.
+2. **Before enabling trading on Jan 4 (SPD-091)**, preserve all prior Fleet evidence, including saved cursors. While flat and stopped, [reconcile each account and its saved Fleet history (line 114)](../impl_fleet/README.md#L114), accounting for missed closes and any changed `runTag`. For every active alias, verify the strategy build and source SHA-256 pins and confirm `history.tradeDate = "2027-01-04"`. The inclusive `off_until` date silences alerts only. It cannot advance history or clear a failed check.
+3. **At 08:31 CT**, verify `FLEET OK morning` before relying on pulse, including on Jan 4. Investigate any missing or failing check directly. A healthy morning check sends no Telegram.
+
+If an outage occurs with actual or possible exposure, **immediately** verify positions, working orders and protection independently on Tradovate web. Follow [RECOVERY §4](docs/RECOVERY.md#broker-or-server-outage-during-an-open-trade). Escalate at 60 seconds without recovery and establish exclusive authority before closing any verified residual position. Never wait for pulse.
+
 ## Phase D — Monday 21 Dec Live Launch (Stage 2 → Stage 3)
 
 11. **Stage 2 — First Live Trade (`MaxMicros = 1`, Fee Calibration, Mon 21 Dec before `08:40 CT`):**

@@ -118,10 +118,12 @@ TIMINGS = {
 TIMING_FIELDS = (
     "kind barToSubMs watchMs reconMs totalMs saveMs bracketsMs checkMs enterMs barToExitMs prepMs "
     "exitCallMs barLagMs prepAttempted prepPrepared prepFailed "
-    "slot entrySignal submitToFillMs barCloseToFillMs clockOffsetMinMs clockOffsetMaxMs"
+    "slot entrySignal submitToFillMs barCloseToFillMs clockOffsetMinMs clockOffsetMaxMs "
+    "fillToStopMs exitToFillMs missingWorkingStops"
 ).split()
 FILL_LATENCY_FIELDS = frozenset(
-    "slot entrySignal submitToFillMs barCloseToFillMs clockOffsetMinMs clockOffsetMaxMs".split()
+    "slot entrySignal submitToFillMs barCloseToFillMs clockOffsetMinMs clockOffsetMaxMs "
+    "fillToStopMs exitToFillMs missingWorkingStops".split()
 )
 BANNER = re.compile(r"(Fast(?:Eval|Funded)50K(?:_MFFU)?) (v\d+), module ")
 BROKER_ORDER_STATES = frozenset(
@@ -140,13 +142,14 @@ EXTRA = {
 }
 ENUM = {"slot": SLOTS, "side": SIDES, "exitReason": EXITS, "reason": REASONS, "kind": KINDS}
 INTEGERS = set(
-    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty barMinute ntPid ntSessionId logicalProcessorCount maxMicros openOrders openPositions memberIndex prepAttempted prepPrepared prepFailed".split()
+    "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty barMinute ntPid ntSessionId logicalProcessorCount maxMicros openOrders openPositions memberIndex prepAttempted prepPrepared prepFailed missingWorkingStops".split()
 )
 BOOLS = {"activeContract", "pendingReboot", "connected", "stale"}
 # The strategies leave barLag out beyond these limits. It goes below zero when the clock runs behind.
 BAR_LAG = (-2000, 120000)
 NONNEGATIVE = (
     INTEGERS
+    | {"fillToStopMs", "exitToFillMs"}
     | set(
         "entrySpanMs mfeTicks maeTicks holdSeconds stopTicks targetTicks orWidthPts sshRttMs ntCpuSec ntWorkingSetMB diskFreeGB watcherLatencyMs evalCostUSD resetCostUSD vpsCostUSD payoutUSD".split()
     )
@@ -869,11 +872,16 @@ PLAIN_ORDER = _PLAIN_ORDER = re.compile(
 )
 PLAIN_EXIT_SCHED = _PLAIN_EXIT_SCHED = re.compile(r"exit \(scheduled .*?\) qty \d+ for (\S+)")
 PLAIN_CLOSED = _PLAIN_CLOSED = re.compile(r"closed (?:long|short) \d+ micros, .* on (\d{4}-\d\d-\d\d)$")
+_PLAIN_OCO = re.compile(r"\bOCO (\S+)")
+_PLAIN_DEADLINE = re.compile(r"\bCT deadline (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\b")
+_PLAIN_CHECK = re.compile(r"(?:exit \((.+?)\) )?checking (FPX\d+_(\S+)) qty \d+ signed\b")
+_PLAIN_FPX = re.compile(r"FPX\d+_(\S+)")
 _PLAIN_SLOTS = {"night": "Night", "open": "VORB", "midday": "VBreak2", "drill": "Drill"}
+_SLOT_DEADLINES = {"VORB": "11:15:00", "VBreak2": "14:30:00"}
 
 
 def record_order_clock_evidence(raw, oid, oname, osig, ostate, at, seen_ticks):
-    """Record causal clock-offset inequalities from one strategy order callback (100-ns precision)."""
+    """Record causal clock-offset bounds and return the broker timestamp when available."""
     if oname != raw["signal"] and osig != raw["signal"]:
         return
     if raw.get("day") is not None:
@@ -903,6 +911,7 @@ def record_order_clock_evidence(raw, oid, oname, osig, ostate, at, seen_ticks):
             raw["lowers"].append(delta_ms_100ns(raw["first_entry_fill_seen"], b_ticks))
         elif raw["exit_sched_seen"] is not None:
             raw["lowers"].append(delta_ms_100ns(raw["exit_sched_seen"], b_ticks))
+        return b_ticks
 
 
 def record_fill_clock_evidence(raw, name, at, seen_ticks):
@@ -919,7 +928,68 @@ def record_fill_clock_evidence(raw, name, at, seen_ticks):
     return b_dt, b_ticks
 
 
-def extract_fill_latencies(lines, *, context=None, read_ticks=None, pending=None):
+def _exit_intent(raw, text, seen_ticks):
+    if "withheld" in text:
+        # A retry can reuse the withheld FPX name, but must pass its own check.
+        raw["sched_fpx_names"].discard(raw["checking"])
+        raw["legacy_exit"] = False
+    elif text.startswith("exit wanted: "):
+        reason = text.removeprefix("exit wanted: ")
+        timed = reason == "end of the slot" or (
+            reason.startswith("scheduled ")
+            and _PLAIN_DEADLINE.fullmatch(reason.removeprefix("scheduled "))
+        )
+        raw["timed_reason"] = reason if timed else None
+        if not timed:
+            raw["sched_fpx_names"].clear()
+        raw["legacy_exit"] = False
+        raw["checking"] = None
+    elif m := _PLAIN_CHECK.match(text):
+        reason, name, signal = m.groups()
+        raw["legacy_exit"] = False
+        raw["checking"] = name
+        if signal != raw["signal"] or not raw["timed_reason"] or reason not in (None, raw["timed_reason"]):
+            raw["sched_fpx_names"].discard(name)
+            return
+        raw["sched_fpx_names"].add(name)
+        if deadline := _PLAIN_DEADLINE.search(raw["timed_reason"]):
+            raw["deadline"] = deadline[1]
+    elif m := _PLAIN_EXIT_SCHED.match(text):
+        if m[1] == raw["signal"]:
+            raw["exit_sched_seen"] = seen_ticks
+            raw["legacy_exit"] = True
+            if deadline := _PLAIN_DEADLINE.search(text):
+                raw["deadline"] = deadline[1]
+    elif text.startswith("exit (") and ") qty " in text:
+        raw["legacy_exit"] = False
+
+
+def _fill_measurements(raw, event):
+    entries, stops = raw["entry_execs"], raw["stop_working"]
+    if raw["saw_order_line"] and entries:
+        if entries.keys() <= stops.keys():
+            delays = [delta_ms_100ns(stops[eid], ticks) for eid, ticks in entries.items()]
+            if min(delays) >= 0:
+                event["fillToStopMs"] = round(max(delays), 3)
+        elif len(stops) < len(entries):
+            event["missingWorkingStops"] = len(entries) - len(stops)
+        # Enough stops with opaque OCOs prove neither a delay nor a missing stop.
+    if raw["slot"] == "Drill" or not raw["sched_exit_fill_ticks"]:
+        return
+    deadline = raw["deadline"]
+    if not deadline and raw["slot"] in _SLOT_DEADLINES:
+        deadline = raw["day"] + "T" + _SLOT_DEADLINES[raw["slot"]]
+    if deadline:
+        try:
+            _, sched_ticks = parse_log_ts_100ns(deadline)
+        except (ValueError, OverflowError):
+            return
+        delay = delta_ms_100ns(max(raw["sched_exit_fill_ticks"]), sched_ticks)
+        if delay >= 0:
+            event["exitToFillMs"] = round(delay, 3)
+
+
+def extract_fill_latencies(lines, *, context=None, read_ticks=None, pending=None, is_archive=False):
     """Extract durable fill_latency exec_timing events from plain strategy log lines (non-circular owner)."""
     ctx = dict(context or {})
     bot = ctx.get("bot")
@@ -955,6 +1025,7 @@ def extract_fill_latencies(lines, *, context=None, read_ticks=None, pending=None
                 if adj_lo is not None and adj_hi is not None:
                     ev["clockOffsetMinMs"] = float(adj_lo)
                     ev["clockOffsetMaxMs"] = float(adj_hi)
+                _fill_measurements(raw, ev)
                 out.append(validate(ev))
         except (ValueError, TypeError, KeyError):
             pass
@@ -983,6 +1054,7 @@ def extract_fill_latencies(lines, *, context=None, read_ticks=None, pending=None
             bot, build = m.groups()
         elif m := _PLAIN_SUBMIT.match(text):
             finish()
+            deadline = _PLAIN_DEADLINE.search(text)
             raw = {
                 "slot": _PLAIN_SLOTS[m[1]],
                 "signal": m[2],
@@ -992,6 +1064,15 @@ def extract_fill_latencies(lines, *, context=None, read_ticks=None, pending=None
                 "build": build,
                 "entries": [],
                 "exits": [],
+                "entry_execs": {},
+                "stop_working": {},
+                "saw_order_line": False,
+                "deadline": deadline[1] if deadline else None,
+                "timed_reason": None,
+                "checking": None,
+                "legacy_exit": False,
+                "sched_fpx_names": set(),
+                "sched_exit_fill_ticks": [],
                 "ids": set(),
                 "day": None,
                 "closed_ticks": None,
@@ -1004,15 +1085,24 @@ def extract_fill_latencies(lines, *, context=None, read_ticks=None, pending=None
             }
         elif raw is None:
             continue
-        elif m := _PLAIN_EXIT_SCHED.search(text):
-            if m[1] == raw["signal"] and raw["day"] is None:
-                raw["exit_sched_seen"] = seen_ticks
+        elif raw["day"] is None and text.startswith(("exit ", "checking ")):
+            _exit_intent(raw, text, seen_ticks)
         elif m := _PLAIN_ORDER.match(text):
             oid, oname, osig, ostate, at = m.groups()
+            if raw["signal"] not in (oname, osig):
+                continue
+            raw["saw_order_line"] = True
             try:
-                record_order_clock_evidence(raw, oid, oname, osig, ostate, at, seen_ticks)
+                b_ticks = record_order_clock_evidence(raw, oid, oname, osig, ostate, at, seen_ticks)
             except (ValueError, TypeError):
                 continue
+            if (
+                raw["day"] is None
+                and oname == "Stop loss"
+                and ostate == "Working"
+                and (oco := _PLAIN_OCO.search(text))
+            ):
+                raw["stop_working"].setdefault(oco[1], b_ticks)
         elif m := _PLAIN_FILL.match(text):
             execution, oid, name, qty, _, signal, at = m.groups()
             if execution in raw["ids"] or raw["signal"] not in (name, signal):
@@ -1024,20 +1114,32 @@ def extract_fill_latencies(lines, *, context=None, read_ticks=None, pending=None
             raw["ids"].add(execution)
             if name == raw["signal"]:
                 raw["entries"].append((b_ticks, at, b_dt, int(qty)))
+                raw["entry_execs"][execution] = b_ticks
             else:
                 raw["exits"].append((b_ticks, b_dt, int(qty)))
+                if raw["legacy_exit"] and (fpx := _PLAIN_FPX.fullmatch(name)) and fpx[1] == raw["signal"]:
+                    # Legacy dispatches name the signal only. Bind the first matching FPX.
+                    raw["sched_fpx_names"].add(name)
+                    raw["legacy_exit"] = False
+                if name in raw["sched_fpx_names"]:
+                    raw["sched_exit_fill_ticks"].append(b_ticks)
         elif m := _PLAIN_CLOSED.match(text):
             raw["day"] = m[1]
             raw["closed_ticks"] = seen_ticks
     if (
         is_eligible(raw)
         and raw["closed_ticks"] is not None
+        and not is_archive
         and read_ticks is not None
         and -POST_CLOSE_SKEW_100NS <= (read_ticks - raw["closed_ticks"]) < POST_CLOSE_WINDOW_100NS
     ):
         if pending is not None:
             pending.append(raw["signal"])
     else:
+        if is_archive and raw and raw["closed_ticks"] is not None:
+            # The archive's mtime cannot establish that the cancel window elapsed.
+            raw["lowers"] = []
+            raw["uppers"] = []
         finish()
     return out
 

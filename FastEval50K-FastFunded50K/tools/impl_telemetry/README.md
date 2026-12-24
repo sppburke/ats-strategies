@@ -20,6 +20,7 @@ python3 -B ingest.py --strategy-log evidence/session.log --firm lucid --alias la
 python3 -B ingest.py --fleet-dir ~/.local/state/live_watch_fleet/checks --json
 python3 -B ingest.py --livewatch-dir ~/.local/state/live_watch --firm lucid --alias lane-a --bot v46 --json
 python3 -B ingest.py --ops-json evidence/ops.json --json
+python3 -B ingest.py --backfill-fill-latencies --json
 python3 -B report.py --days 7 --firm lucid --bot v46
 python3 -B report.py --days 30 --through 2026-12-21 --tick-usd 0.50 --win-rate-floor 0.50 --json
 python3 -B report.py --days all
@@ -64,11 +65,17 @@ Supply a public firm label such as `lucid`, `boxcar`, `mffu` or `fundednext`, al
 
 `telemetry.db` uses WAL and full synchronous commits. The `events` registry has a unique SHA-256 hash of canonical sanitized event JSON including source dimensions and normalized UTC time. Normalized tables are `trades`, `blocked_signals`, `sessions`, `safety_events`, `ops_health`, `prop_ledger`, `legacy_observations`, `session_starts`, `signal_evals`, `order_submits`, `fills` and `exec_timings`. Their indexed dimensions are trading date, firm and bot. `ingested_sources` tracks offsets, verified prefix hashes and context hashes. An unchanged prefix skips parsing older lines. Truncation or replacement forces replay. Keep labels stable across retries. Content deduplication cannot distinguish two identical records or reconcile a wire completion with a separate legacy representation of it. The current strategies write each HOLD, and some skipped signals, as both plain text and a wire event, so those counts can exceed the number of incidents.
 
-The first ingestion after an upgrade adds any table an older file lacks and leaves every existing row alone. Until then a report reads the missing table as empty. Lines an earlier reader has passed are not read again, so what it skipped or classified differently stays that way. To read every source once more, run `DELETE FROM ingested_sources` on the database while nothing ingests. Known events are skipped, and an event that is now classified differently is stored beside the old one.
+The first ingestion after an upgrade adds missing tables and columns and leaves every existing row alone. Until then a read-only report treats missing timing columns as null. Use `--backfill-fill-latencies` to rescan retained strategy logs in `snapshots/` and `snapshots/archive/` (32 MiB per file, 1 MiB per line). It inserts only new timing events, preserves existing hashes and incremental checkpoints, and is safe to repeat. Keep the pull map and source labels consistent.
+
+Ordinary incremental ingestion skips lines it has already processed. For a full replay of every source, run `DELETE FROM ingested_sources` on the database while nothing ingests. Known events are skipped, and an event that is now classified differently is stored beside the old one.
 
 Each committed event is mirrored once to `events.jsonl`. An export cursor advances only after the append is synced. The next ingestion can resume a matching partial append or rebuild a missing mirror from SQLite. On an unexpected suffix, preserve the damaged mirror separately for investigation and let a subsequent ingestion rebuild it. Use SQLite's online backup API for a consistent database copy. Retain protected backups and monitor available disk space. There is no automatic deletion or retention cutoff.
 
 ## Reading the scorecard
+
+Every window combines `drift_cumulative.json` and `drift_latest.json` for plain-log trades. For each overlapping session the newer `generatedUtc` wins. The rolling audit wins ties or missing timestamps. `performance.log_only_uncovered` records gaps in audit coverage. Unmatched, priced `legacy_log` completions contribute to performance, execution and active days. Markdown shows how many came from the plain log only. `counts.trades` remains the SQLite count.
+
+The latency waterfall groups replayed samples by bot and build. A maximum fill-to-stop delay above 2,000 ms or missing Working stop-order callback evidence raises P1 `STOP_PLACEMENT_SLOW`. Verify protection independently. An incomplete log alone cannot establish whether the broker held a stop. The workstation volume containing telemetry has a separate P1 `HOST_DISK_LOW` below 10 GiB, measured in bytes before display rounding.
 
 The default window is all history. Choose 7, 30 or 90 inclusive Chicago calendar days ending today or at `--through`. The same exact firm and bot filters apply to **every** table, so untagged infrastructure and cash disappear from filtered views. Run an unfiltered report for fleet-wide coverage. Missing data and zero denominators render as a dash or JSON null. Profitable samples with no losses show infinity in Markdown and a separate JSON indicator. When all three granular event counts (`signal_eval`, `order_submit`, `fill_exec`) are `0`, the scoped window contains observed builds with zero non-legacy unattributed rows, and every observed `(bot, build)` falls within the verified non-emitting production ranges (`FastEval50K` `v35–v49`, `FastFunded50K` `v1–v10`, `FastEval50K_MFFU` `v1–v3`, `FastFunded50K_MFFU` `v1–v3`), the Markdown summary renders `not logged by this build` while JSON `counts` remain numeric integers; empty, unknown, renamed, below-range, future, mixed-capability, and non-zero windows retain numeric Markdown output.
 
@@ -172,7 +179,9 @@ A trade is booked when it completes. It is settled once the durable account reco
 | INSUFFICIENT_HISTORY | Fewer than 120 full cash sessions before it, or a gap that shifts the yardstick |
 | UNSUPPORTED_BOT, MODEL_UNAVAILABLE | No model for this bot or preset, or the model could not run |
 
-Adverse slippage is positive. Entries compare with the open of the model's fill bar, exits with the stop, target or quoted price. Live less model equals fees less entry slippage less exit slippage plus the path remainder, which holds everything a shifted bracket changed. Parity is ALERT on any phantom or unexplained trade, a yardstick more than 0.25 points off, or a different side, entry minute, quantity, stop or target.
+Adverse slippage is positive. Entries compare with the open of the model's fill bar. When live and model exits are both FPX within one bar, the audit compares the live fill with the model exit price and preserves the wire slippage separately. Live less model equals fees less entry slippage less exit slippage plus the path remainder, which holds everything a shifted bracket changed. Parity is ALERT on any phantom or unexplained trade, a yardstick more than 0.25 points off, or a different side, entry minute, quantity, stop or target.
+
+The informational blocked-signal line compares eligible live blocks with raw model signals in the same slot and direction within one minute. It shows price differences in ticks and counts expected shortened-session differences separately. It never changes parity or excuses an unexplained miss. Gate D counts post-cutoff `PENDING_LIVE_LOG` rows as pending even if build attribution is missing.
 
 Slippage regimes are calibrated by measured fill count against the January–May 2026 Databento CME tick archive (pre-August 2026, 1 micro at 531 ms with +1 tick when L1 touch is depleted, linear interpolation between anchor rows and clamped at `30+` fills; archive normal averages: pooled VORB entry `+6.9`, VORB 09:00 entry `+8.6`, VORB later entry `+5.2`, VBreak2 entry `+1.9`, round trip `+3.8` ticks):
 
@@ -193,6 +202,8 @@ Slippage regimes are calibrated by measured fill count against the January–May
 - Sizing follows the strategy sources where they differ from the Python files: the MFFU evaluation risks 25% of the room, and funded bots take a last single micro only within 20% of it. A bot started with other values for settings its log does not print needs the same change in `drift_audit.py`.
 
 ## Optional Windows inventory
+
+The probe checks the full encoded command length before opening either SSH connection. `pendingReboot` considers Windows servicing and update flags, nonblank pending renames excluding EdgeUpdate, and enabled triggers with a valid future `StartBoundary` on an enabled UpdateOrchestrator `Reboot_AC` task. A failed task query leaves the result unknown unless another indicator is positive.
 
 `bash ops_probe.sh` reads `ATS_TELEMETRY_SSH_HOST` or one positional public SSH configuration alias. It requires existing noninteractive authentication and a known host. It never adds a host key, sends a file, requests a tunnel or changes services. Two bounded SSH commands measure fresh end-to-end SSH command time including handshake, then read the PowerShell sample. The RTT metric includes authentication and process startup. Windows Time phase offset uses the English status label. Missing, inaccessible or ambiguous measurements stay null. Windows Update reports service state and common reboot indicators, not patch compliance. Connection and open-order or position state require watcher evidence. A process alone does not establish these facts.
 

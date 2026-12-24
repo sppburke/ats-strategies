@@ -235,3 +235,10 @@
 - **How to confirm:**
   - With NinjaTrader closed (`Get-Process NinjaTrader -ErrorAction SilentlyContinue` returns empty), take the baseline stopped-NT VPS disk snapshot and create the initial encrypted local off-VPS copy (Lucid checkout/funded agreements, 14 Dec chat replies, and later the `FastEval50K\` / `FastFunded50K\` state folders), verifying matching file count and total bytes for any copied archive (`.backup_nt.ps1:5-7`).
   - Confirm backup storage is outside any git repository and inaccessible to `livewatch_ro`.
+
+### Weekday Fleet readiness
+
+- **Mon–Fri, 08:00–08:25 CT**. Leave NT8 running between ordinary sessions with `EnableNight=False`. Verify that `\Microsoft\Windows\UpdateOrchestrator\Reboot_AC` is **Disabled**, confirm `connection confirmed` for each active alias and check for zero `HOLD` events. This checklist retires SPD-092. Continue to observe planned shutdowns and stopped backups.
+- **Before enabling trading on Jan 4 (SPD-091)**, preserve all prior Fleet evidence, including saved cursors. While flat and stopped, [reconcile each account and its saved Fleet history (line 114)](../../impl_fleet/README.md#L114), accounting for missed closes and any changed `runTag`. For every active alias, verify the strategy build and source SHA-256 pins and confirm `history.tradeDate = "2027-01-04"`. The inclusive `off_until` setting only silences alerts. It leaves Fleet history unchanged.
+- **At 08:31 CT**, verify `FLEET OK morning` before relying on pulse, including Jan 4. Investigate a missing or failing verdict even if Telegram is silent.
+- **Any outage with actual or possible exposure** requires immediate independent Tradovate web verification of the position, every working order and protection. Follow [RECOVERY §4](RECOVERY.md#broker-or-server-outage-during-an-open-trade). Escalate at 60 seconds without recovery. Establish exclusive authority before any residual close and reconcile before restart. Do not wait for pulse.

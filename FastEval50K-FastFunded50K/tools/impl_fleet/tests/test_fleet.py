@@ -14,6 +14,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -24,10 +26,12 @@ sys.path.insert(0, str(ROOT / "linux"))
 import fleet_grammar as grammar  # noqa: E402
 import fleet_replay as replay  # noqa: E402
 import fleet_eval as fleet  # noqa: E402
+import fleet_pulse as pulse  # noqa: E402
 
 CT = ZoneInfo("America/Chicago")
 UTC = timezone.utc
 NOW = datetime(2026, 12, 21, 15, 6, tzinfo=CT).astimezone(UTC)
+MORNING = datetime(2026, 12, 21, 8, 31, tzinfo=CT)
 DAY = "2026-12-21"
 RID = "a" * 32
 MVID = "12345678-abcd-1234-1234-1234567890ab"
@@ -43,6 +47,27 @@ def iso(t):
 
 def text_fields(d):
     return "".join(f"{k}={v}\n" for k, v in d.items())
+
+
+def powershell_lab(tmp):
+    pwsh = shutil.which("pwsh") or str(Path.home() / ".local/pwsh/pwsh")
+    if not Path(pwsh).is_file():
+        raise unittest.SkipTest("PowerShell 7 not installed")
+    env = dict(
+        os.environ,
+        HOME=str(tmp),
+        TMPDIR=str(tmp),
+        XDG_CONFIG_HOME=str(tmp),
+        XDG_DATA_HOME=str(tmp),
+        XDG_CACHE_HOME=str(tmp),
+        POWERSHELL_TELEMETRY_OPTOUT="1",
+        DOTNET_CLI_HOME=str(tmp),
+        DOTNET_EnableDiagnostics="0",
+    )
+    sdk = Path.home() / ".dotnet-sdk"
+    if sdk.is_dir():
+        env.update(DOTNET_ROOT=str(sdk), PATH=str(sdk) + os.pathsep + env["PATH"])
+    return pwsh, env
 
 
 def profile(alias="lucid_e1", route="cash"):
@@ -1666,22 +1691,8 @@ class ContractTests(unittest.TestCase):
         for src in [b'{"x":1,"x":2}', b'{"x":{"x":1,"\\u0078":2}}']:
             with self.assertRaises(ValueError):
                 fleet.decode(src)
-        # Exercise the actual PowerShell implementation when installed, including the .NET tool shim.
-        pwsh = shutil.which("pwsh") or str(Path.home() / ".local/pwsh/pwsh")
-        if not Path(pwsh).is_file():
-            self.skipTest("PowerShell 7 not installed")
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as tmp:
-            env = dict(
-                os.environ,
-                HOME=tmp,
-                TMPDIR=tmp,
-                POWERSHELL_TELEMETRY_OPTOUT="1",
-                DOTNET_CLI_HOME=tmp,
-                DOTNET_EnableDiagnostics="0",
-            )
-            sdk = Path.home() / ".dotnet-sdk"
-            if sdk.is_dir():
-                env.update(DOTNET_ROOT=str(sdk), PATH=str(sdk) + os.pathsep + env["PATH"])
+            pwsh, env = powershell_lab(tmp)
             proc = subprocess.run(
                 [
                     pwsh,
@@ -2039,13 +2050,14 @@ class ContractTests(unittest.TestCase):
         self.assertIsNone(row_fd["drawdown"])
 
 
-class TransportTests(unittest.TestCase):
+class FleetFixture(unittest.TestCase):
     def setUp(self):
         td = tempfile.TemporaryDirectory(dir=ROOT / "tests")
         self.addCleanup(td.cleanup)
         self.lab = Path(td.name)
         self.config = self.lab / "config"
         self.state = self.lab / "state"
+        self.pulse_path = self.lab / "state_pulse/pulse.json"
         self.config.mkdir(mode=0o700)
         (self.config / "fleet.d").mkdir(mode=0o700)
         self.c = profile()
@@ -2126,6 +2138,8 @@ printf '%s\\n' "$1" >>"$(dirname "$0")/wakes"
             FLEET_SSH_BIN=str(self.lab / "ssh"),
             FLEET_WAKE_BIN=str(self.lab / "wake"),
         )
+        self.env.pop("FLEET_PULSE_STATE_DIR", None)
+        self.env.pop("FLEET_ALERT_SLOTS", None)
         self.put(self.lab / "verify", json.dumps(verification(self.c)))
         # A disposable entry point supplies only a weekday clock. No production time override.
         shutil.copy2(ROOT / "linux/fleet_check.sh", self.lab / "fleet_check.sh")
@@ -2166,6 +2180,87 @@ sys.exit(f.main(sys.argv[1:]))
         if rc != 75:
             self.assertEqual(len(result.stdout.splitlines()), 1)
         return result.stdout.strip()
+
+    def pulse_state(self):
+        return fleet.decode(fleet.read(self.pulse_path))
+
+
+class TransportTests(FleetFixture):
+    def test_morning_record_precedes_wake_and_manual_cache_failure_supersedes_ok(self):
+        self.put(
+            self.lab / "wake",
+            """#!/bin/bash
+if flock -n "$FLEET_CONFIG_DIR" true; then exit 1; fi
+cat "$FLEET_STATE_DIR"_pulse/pulse.json >"$(dirname "$0")/wakes"
+""",
+            0o700,
+        )
+        with patch.dict(os.environ, self.env), fleet.pulse_state("2026-12-18") as previous:
+            previous.update(morning_alerted=True, aliases={"lucid_e1": {"incident": True}})
+        self.assertFalse(self.state.exists())
+        fleet.private(self.pulse_path.parent, True)
+        fleet.private(self.pulse_path.with_name("pulse.lock"))
+        self.assertEqual(self.check_slot("morning", now=MORNING), "FLEET OK morning 1/1 CLEAR")
+        self.assertIn("lucid_e1", json.loads((self.state / "enrollments.json").read_text()))
+        self.assertFalse(list(self.state.rglob("pulse.json")))
+        self.assertEqual(self.wakes.read_bytes(), self.pulse_path.read_bytes())
+        saved = self.pulse_state()
+        self.assertEqual((saved["date"], saved["morning_status"]), (DAY, "OK"))
+        self.assertEqual(fleet.utc(saved["recorded_utc"]), MORNING)
+        self.assertIs(saved["morning_alerted"], False)
+        self.assertEqual(saved["aliases"], {})
+        self.env.pop("FLEET_WAKE_BIN")
+        self.put(next(self.state.rglob("state.json")), "{}")
+        later = MORNING + timedelta(minutes=5)
+        lock = os.open(self.config, os.O_DIRECTORY)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assertEqual(self.check_slot("morning", now=later, rc=75), "")
+            self.assertEqual(self.pulse_state(), saved)
+        finally:
+            os.close(lock)
+        self.assertIn("ATTENTION morning CACHE", self.check_slot("morning", now=later, rc=1))
+        self.assertEqual(self.pulse_state()["morning_status"], "ATTENTION")
+        self.assertEqual(fleet.utc(self.pulse_state()["recorded_utc"]), later)
+
+    def test_manual_config_failure_and_morning_alert_reset(self):
+        self.pulse_path = self.lab / "alternate/pulse.json"
+        self.env["FLEET_PULSE_STATE_DIR"] = str(self.pulse_path.parent)
+        self.check_slot("morning", now=MORNING)
+        self.env.pop("FLEET_WAKE_BIN")
+        self.env_path.chmod(0o644)
+        self.assertIn("ATTENTION morning PERMISSIONS", self.check_slot("morning", now=NOW, rc=1))
+        saved = self.pulse_state()
+        self.assertEqual(saved["morning_status"], "ATTENTION")
+        self.assertIs(saved["morning_alerted"], False)
+        aliases = {"lucid_e1": {"incident": True}}
+        fleet.atomic(self.pulse_path, dict(saved, morning_alerted=True, aliases=aliases))
+        self.check_slot("morning", now=NOW + timedelta(minutes=1), rc=1)
+        self.assertIs(self.pulse_state()["morning_alerted"], True)
+        self.env_path.chmod(0o600)
+        self.check_slot("morning", now=NOW + timedelta(minutes=2), offset=8)
+        self.assertEqual(self.pulse_state()["morning_status"], "OK")
+        self.env_path.unlink()
+        self.check_slot("morning", now=MORNING.replace(hour=23), sample=request(), rc=1)
+        self.assertEqual(self.pulse_state()["date"], DAY)
+        self.assertIs(self.pulse_state()["morning_alerted"], False)
+        self.assertEqual(self.pulse_state()["aliases"], aliases)
+        self.check_slot("morning", now=MORNING + timedelta(days=1), sample=request(), rc=1)
+        self.assertEqual(self.pulse_state()["date"], "2026-12-22")
+        self.assertEqual(self.pulse_state()["aliases"], {})
+
+    def test_off_until_is_optional_and_canonical(self):
+        path = self.config / "fleet.json"
+        roster = json.loads(path.read_text())
+        self.assertIsNone(fleet.read_registry(self.config)[-1])
+        for value in (None, DAY):
+            self.put(path, json.dumps(dict(roster, off_until=value)))
+            self.assertEqual(fleet.read_registry(self.config)[-1], value)
+            self.assertIn("lucid_e1", fleet.load_roster(self.config)[0])
+        for value in ("", "20261221", "2026-12-32", DAY + "T00:00", True, [], {}):
+            with self.subTest(value=value), self.assertRaisesRegex(fleet.Invalid, "^ROSTER$"):
+                self.put(path, json.dumps(dict(roster, off_until=value)))
+                fleet.load_roster(self.config)
 
     def test_profile_fee_and_stage_limits(self):
         env = fleet.parse_env(self.env_path)
@@ -3123,6 +3218,296 @@ sys.exit(f.main(sys.argv[1:]))
         _, nxt_tg, probs_tg = fleet.risk(c_tg, w_tg, c_tg["history"], False, short_set, allow_rollover=True)
         self.assertIn("HISTORY", probs_tg)
         self.assertIsNone(nxt_tg)
+
+
+class PulseTests(FleetFixture):
+    warning = "FLEET ATTENTION morning 0/1 UNKNOWN lucid_e1=SSH"
+    map_row = "lab-pull\tlucid\tlucid_e1\tFastEval50K\n"
+    delivered = subprocess.CompletedProcess([], 0, b'{"ok":true}')
+
+    def setUp(self):
+        super().setUp()
+        self.now = MORNING.replace(hour=9, minute=0)
+        self.pull_map = self.lab / "pull_map.tsv"
+        self.put(self.pull_map, self.map_row)
+        self.env.update(
+            ATS_TELEMETRY_PULL_MAP=str(self.pull_map),
+            ATS_TELEMETRY_SSH_BIN="/bin/false",
+            ATS_TELEGRAM_SCRIPT=str(self.lab / "telegram"),
+        )
+        self.enterContext(patch.dict(os.environ, self.env, clear=True))
+        clock = self.enterContext(patch.object(pulse, "datetime", wraps=datetime))
+        clock.now.side_effect = lambda tz: self.now.astimezone(tz)
+        self.timer = self.enterContext(patch.object(pulse, "time", wraps=time))
+        self.timer.sleep.return_value = None
+        self.send = self.enterContext(patch.object(subprocess, "run", return_value=self.delivered))
+        self.good = dict(
+            dispatchUtc=iso(self.now), held=False, manualHold=False, completed=True, stateOk=True, validated=True
+        )
+
+    def morning(self, status="OK", stamp=MORNING):
+        with fleet.pulse_state(DAY) as state:
+            state.update(morning_status=status, recorded_utc=iso(stamp), morning_alerted=False)
+
+    def alert(self):
+        self.send.assert_called_once()
+        call = self.send.call_args
+        self.assertEqual(call.kwargs["stderr"], subprocess.DEVNULL)
+        message = call.args[0][-1]
+        self.assertIn("lucid_e1", message)
+        for private in (ACCOUNT, grammar.stem(ACCOUNT), self.c["binding"], "chi1", "lab-pull",
+                        "fixture.invalid", self.c["bot"], "SSH", str(self.lab)):
+            self.assertNotIn(private, message)
+        return message
+
+    def test_missing_or_invalid_morning_warns_once_without_sampling(self):
+        with patch.object(pulse, "sample_pass") as read:
+            for stamp in (None, MORNING - timedelta(days=1), MORNING.replace(minute=30),
+                          self.now + timedelta(seconds=1)):
+                with self.subTest(stamp=stamp):
+                    if stamp:
+                        self.morning(stamp=stamp)
+                    self.send.reset_mock()
+                    self.assertEqual(pulse.pulse(), 0)
+                    self.assertEqual(pulse.pulse(), 0)
+                    self.assertIn("morning Fleet check missing or failed", self.alert())
+                    self.assertIs(self.pulse_state()["morning_alerted"], True)
+            read.assert_not_called()
+        self.assertFalse(self.state.exists())
+
+    def test_last_pulse_warns_if_manual_recheck_fails_during_wait(self):
+        self.now = MORNING.replace(hour=14, minute=37, second=30)
+        self.morning()
+
+        def recheck(seconds):
+            self.now += timedelta(seconds=seconds)
+            self.morning("ATTENTION", stamp=self.now)
+
+        self.timer.sleep.side_effect = recheck
+        with patch.object(pulse, "sample_pass", return_value={"lucid_e1": "BAD"}) as read:
+            self.assertEqual(pulse.pulse(), 0)
+            read.assert_called_once()
+        self.timer.sleep.assert_called_once_with(45.0)
+        self.assertIn("morning Fleet check missing or failed", self.alert())
+        self.assertIs(self.pulse_state()["morning_alerted"], True)
+        self.assertEqual(self.pulse_state()["aliases"], {})
+
+    def test_invalid_morning_during_second_read_warns_instead_of_opening_incident(self):
+        self.morning()
+
+        def read(profiles, hosts, deadline):
+            if self.timer.sleep.called:
+                self.morning(stamp=MORNING - timedelta(days=1))
+            return {"lucid_e1": "BAD"}
+
+        with patch.object(pulse, "sample_pass", side_effect=read) as sample:
+            self.assertEqual(pulse.pulse(), 0)
+            self.assertEqual(sample.call_count, 2)
+        self.assertIn("morning Fleet check missing or failed", self.alert())
+        self.assertIs(self.pulse_state()["morning_alerted"], True)
+        self.assertEqual(self.pulse_state()["aliases"], {})
+
+    def test_wake_timeout_and_unconfirmed_delivery_retry(self):
+        self.morning("ATTENTION")
+        self.send.side_effect = [
+            subprocess.TimeoutExpired("telegram", 4),
+            subprocess.CompletedProcess([], 1, b'{"ok":true}'),
+            subprocess.CompletedProcess([], 0, b'{"ok":1}'),
+            subprocess.CompletedProcess([], 0, b"malformed"),
+            self.delivered,
+        ]
+        self.assertEqual(pulse.wake(self.warning), 0)
+        self.assertEqual(self.send.call_args.kwargs["timeout"], 4.0)
+        self.assertIn("morning Fleet check missing or failed", self.alert())
+        for attempt in range(2, 6):
+            self.assertIs(self.pulse_state()["morning_alerted"], False)
+            self.assertEqual(pulse.pulse(), 0)
+            self.assertEqual(self.send.call_count, attempt)
+        self.assertIs(self.pulse_state()["morning_alerted"], True)
+        self.assertEqual(pulse.wake(self.warning), 0)
+        self.assertEqual(pulse.pulse(), 0)
+        self.assertEqual(self.send.call_count, 5)
+        self.timer.sleep.assert_not_called()
+
+    def test_schedule_off_until_shortened_and_wake_slots(self):
+        path = self.config / "fleet.json"
+        roster = json.loads(path.read_text())
+        for changes in (dict(off_until=DAY), dict(off_until="2026-12-22"), dict(shortened=[DAY])):
+            self.put(path, json.dumps(dict(roster, **changes)))
+            self.assertEqual(pulse.wake(self.warning), 0)
+            self.assertEqual(pulse.pulse(), 0)
+        self.put(path, json.dumps(dict(roster, off_until="2026-12-20")))
+        for stamp in (MORNING.replace(minute=30), self.now - timedelta(days=1)):
+            self.now = stamp
+            self.assertEqual(pulse.wake(self.warning), 0)
+            self.assertEqual(pulse.pulse(), 0)
+        self.now = MORNING
+        self.assertEqual(pulse.pulse(), 0)
+        self.assertEqual(pulse.wake("FLEET OK morning 1/1 CLEAR"), 0)
+        self.now = MORNING.replace(hour=14, minute=38)
+        self.assertEqual(pulse.pulse(), 0)
+        midday = self.warning.replace("morning", "midday")
+        self.assertEqual(pulse.wake(midday), 0)
+        self.send.assert_not_called()
+        os.environ["FLEET_ALERT_SLOTS"] = "morning,midday"
+        self.assertEqual(pulse.wake(midday), 0)
+        self.assertIn("midday", self.alert())
+        self.send.reset_mock()
+        self.now = self.now.replace(minute=37, second=59)
+        self.assertEqual(pulse.pulse(), 0)
+        self.assertIn("morning Fleet check missing or failed", self.alert())
+
+    def test_two_samples_and_confirmed_delivery_for_each_transition(self):
+        self.morning()
+        for first, second, delivered, text, incident in (
+            ("BAD", "GOOD", True, "", False),
+            ("GOOD", "BAD", True, "", False),
+            ("BAD", "BAD", False, "heartbeat", False),
+            ("TIMEOUT", "UNMAPPED", True, "heartbeat", True),
+            ("BAD", "BAD", True, "", True),
+            ("GOOD", "BAD", True, "", True),
+            ("BAD", "GOOD", True, "", True),
+            ("GOOD", "GOOD", False, "all clear", True),
+            ("GOOD", "GOOD", True, "all clear", False),
+            ("GOOD", "GOOD", True, "", False),
+        ):
+            self.send.reset_mock()
+            self.send.return_value = self.delivered if delivered else subprocess.CompletedProcess([], 0, b'{"ok":false}')
+            with patch.object(pulse, "sample", side_effect=[first, second]) as sample:
+                self.assertEqual(pulse.pulse(), 0)
+                self.assertEqual(sample.call_count, 2)
+            if text:
+                self.assertIn(text, self.alert())
+            else:
+                self.send.assert_not_called()
+            state = self.pulse_state()["aliases"].get("lucid_e1", {})
+            self.assertIs(state.get("incident", False), incident)
+
+    def test_unmapped_duplicate_or_mismatched_pull_map_is_bad(self):
+        self.morning()
+        for row in ("", self.map_row * 2, self.map_row.replace("lucid\t", "boxcar\t"),
+                    self.map_row.replace("Eval", "Funded")):
+            self.put(self.pull_map, row)
+            self.assertEqual(pulse.mapping({"lucid_e1": self.c}), {})
+        self.pull_map.unlink()
+        with patch.object(pulse, "sample") as sample:
+            self.assertEqual(pulse.pulse(), 0)
+            sample.assert_not_called()
+        self.assertIn("heartbeat", self.alert())
+
+    def test_heartbeat_utc_boundaries_and_strict_flags(self):
+        for age in (-11, -10, 60, 61):
+            reply = dict(self.good, dispatchUtc=iso(self.now - timedelta(seconds=age)))
+            self.assertIs(pulse.healthy(reply, self.now), -10 <= age <= 60)
+        for key, value in self.good.items():
+            missing = dict(self.good)
+            del missing[key]
+            self.assertFalse(pulse.healthy(missing, self.now))
+            for bad in ((not value, int(value), str(value)) if type(value) is bool else ("today", None)):
+                self.assertFalse(pulse.healthy(dict(self.good, **{key: bad}), self.now))
+
+    def test_ten_stalled_aliases_leave_time_for_warning(self):
+        self.morning()
+        path = self.config / "fleet.json"
+        roster = json.loads(path.read_text())
+        accounts = roster["accounts"]
+        for i in range(2, 11):
+            alias, binding = f"lucid_e{i}", f"{i:032x}"
+            accounts[alias] = dict(accounts["lucid_e1"], binding=binding)
+            env = self.env_path.read_text().replace(self.c["binding"], binding)
+            self.put(self.env_path.with_name(alias + ".env"), env)
+        self.put(path, json.dumps(roster))
+        self.put(self.pull_map, "".join(self.map_row.replace("lucid_e1", a) for a in accounts))
+        self.timer.monotonic.return_value = 0.0
+        seen = []
+
+        def advance(seconds):
+            self.timer.monotonic.return_value += seconds
+
+        # Advance the clock once per concurrent wave, without waiting out real SSH timeouts.
+        stalled = threading.Barrier(10, action=lambda: advance(12), timeout=3)
+
+        def timeout(c, host, limit, deadline):
+            seen.append((c["alias"], limit, deadline))
+            stalled.wait()
+            return "TIMEOUT"
+
+        self.timer.sleep.side_effect = advance
+        with patch.object(pulse, "sample", side_effect=timeout):
+            self.assertEqual(pulse.pulse(), 0)
+        self.assertFalse(stalled.broken)
+        self.timer.sleep.assert_called_once_with(45.0)
+        self.assertCountEqual(seen, [(a, 12, end) for a in accounts for end in (25, 82)])
+        self.assertCountEqual(re.findall(r"lucid_e\d+", self.alert()), accounts.keys())
+        budget = self.send.call_args.kwargs["timeout"]
+        self.assertEqual(budget, 10)
+        self.assertLess(self.timer.monotonic() + budget, 110)
+
+    def test_remote_identity_and_recovery_marker_with_real_powershell(self):
+        pwsh, env = powershell_lab(self.lab)
+        env["USERPROFILE"] = "owner"
+        account = dict(
+            account=ACCOUNT, stem=grammar.stem(ACCOUNT), binding=self.c["binding"], bot=self.c["bot"], stage="verified"
+        )
+        registry = dict(
+            schema=2, host="chi1", firm="lucid", feed="tradovate", revision=1,
+            contract="MNQ 03-27", accounts={"lucid_e1": account},
+        )
+        # Linux treats backslashes as literal filename characters, so the encoded script runs unchanged.
+        path = self.lab / r"C:\ats-fleet\private\fleet_accounts.json"
+        hb = self.lab / (r"owner\Documents\NinjaTrader 8\FastEval50K" + "\\" + account["stem"] + ".txt.heartbeat")
+        data = text_fields(dict(self.good, recoveryRequired=True, run=RID))
+        self.put(path, json.dumps(registry))
+        self.put(hb, data)
+        popen = subprocess.Popen
+
+        def local(argv, **kwargs):
+            return popen([pwsh, *argv[-1].split()[1:]], cwd=self.lab, env=env, **kwargs)
+
+        with patch.object(subprocess, "Popen", side_effect=local) as transport:
+            self.assertEqual(pulse.sample(self.c, "lab-pull", 12), "GOOD")
+            call = transport.call_args
+            args = call.args[0]
+            self.assertIn("-oBatchMode=yes", args)
+            self.assertIn("-oStrictHostKeyChecking=yes", args)
+            self.assertEqual(call.kwargs["stderr"], subprocess.DEVNULL)
+            self.assertLessEqual(len(args[-1]), 8000)
+            self.put(hb, data + "x" * 8192)
+            self.assertNotEqual(pulse.sample(self.c, "lab-pull", 12), "GOOD")
+            self.put(hb, data)
+            peer = dict(account, account="SYNTH-ACCT02", stem="SYNTH_ACCT02", binding="c" * 32)
+            self.put(path, json.dumps(dict(registry, accounts={"lucid_e1": account, "lucid_e2": peer})))
+            self.assertEqual(pulse.sample(self.c, "lab-pull", 12), "GOOD")
+            conflicts = (
+                dict(schema=1), dict(host="CHI1"), dict(firm="boxcar"),
+                dict(feed="rithmic"), dict(revision=0), dict(revision="1"), dict(contract="MNQ 04-27"),
+                dict(extra=1),
+                dict(accounts={"lucid_e2": account}),
+                dict(accounts={"LUCID_E1": account}),
+                dict(accounts={"lucid_e1": {k: v for k, v in account.items() if k != "account"}}),
+                dict(accounts={"lucid_e1": dict(account, binding="c" * 32)}),
+                dict(accounts={"lucid_e1": dict(account, bot="FastFunded50K")}),
+                dict(accounts={"lucid_e1": dict(account, stem="")}),
+                dict(accounts={"lucid_e1": dict(account, stage="unknown")}),
+                dict(accounts={"lucid_e1": dict(account, account="Sim01", stem="Sim01")}),
+                dict(accounts={"lucid_e1": dict(account, extra="unknown")}),
+                dict(accounts={"lucid_e1": account, "lucid_f2": peer}),
+                dict(accounts={"lucid_e1": account, "lucid_e2": dict(peer, binding="abc")}),
+                dict(accounts={"lucid_e1": account, "lucid_e2": dict(peer, binding=self.c["binding"])}),
+                dict(accounts={"lucid_e1": account, "lucid_e2": dict(peer, account="SYNTH-ACCT03")}),
+                dict(accounts={"lucid_e1": account, "lucid_e2": dict(peer, account="synth.acct01", stem="synth_acct01")}),
+            )
+            for key in ("feed", "revision", "contract"):
+                with self.subTest(missing=key):
+                    self.put(path, json.dumps({k: v for k, v in registry.items() if k != key}))
+                    self.assertEqual(pulse.sample(self.c, "lab-pull", 12), "UNMAPPED")
+            for changed in conflicts:
+                with self.subTest(changed=changed):
+                    self.put(path, json.dumps(dict(registry, **changed)))
+                    self.assertEqual(pulse.sample(self.c, "lab-pull", 12), "UNMAPPED")
+            path.unlink()
+            self.assertEqual(pulse.sample(self.c, "lab-pull", 12), "UNMAPPED")
+            self.assertEqual(transport.call_count, 7 + len(conflicts))
 
 
 if __name__ == "__main__":

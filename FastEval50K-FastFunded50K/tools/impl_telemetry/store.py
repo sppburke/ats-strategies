@@ -122,6 +122,9 @@ def initialize(db):
                     ("bar_close_to_fill_ms", "REAL"),
                     ("clock_offset_min_ms", "REAL"),
                     ("clock_offset_max_ms", "REAL"),
+                    ("fill_to_stop_ms", "REAL"),
+                    ("exit_to_fill_ms", "REAL"),
+                    ("missing_working_stops", "INTEGER"),
                 ),
             ),
         ):

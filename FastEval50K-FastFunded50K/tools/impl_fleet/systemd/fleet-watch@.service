@@ -4,5 +4,6 @@ Description=Fleet read-only %i check
 [Service]
 Type=oneshot
 UMask=0077
+Environment=FLEET_WAKE_BIN=%h/.local/share/ats-fleet/linux/fleet_pulse.py
 TimeoutStartSec=185s
 ExecStart=%h/.local/share/ats-fleet/linux/fleet_check.sh %i

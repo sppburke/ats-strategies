@@ -198,6 +198,225 @@ class Harness(unittest.TestCase):
         return path
 
 
+class FillLatencyTests(Harness):
+    sig = "FPL1_sample"
+    fpx = "FPX1_" + sig
+    deadline = f"scheduled CT deadline {DAY}T11:15:00"
+
+    def stop(self, eid, fraction, state="Working"):
+        return (
+            f"{DAY} 09:00:00.250 order S{eid} Stop loss ({self.sig}) Sell {state} qty 1 filled 0 "
+            f"stop 90 limit 0 error NoError  OCO {eid} at {DAY}T09:00:00.{fraction}-06:00"
+        )
+
+    def request(self, reason):
+        return [f"exit wanted: {reason}", f"exit ({reason}) checking {self.fpx} qty 2 signed 2"]
+
+    def trade(self, orders=(), intent=(), *, slot="open", at="11:15:00", exit_name=None):
+        name = exit_name or self.fpx
+        return [
+            f"{DAY} 08:25:00.010 FastEval50K v49, module example",
+            f"{DAY} 09:00:00.050 submitting {slot} entry {self.sig} side 1 qty 2 stop 40 target 80 ticks",
+            f"{DAY} 09:00:00.120 execution A order O1 {self.sig} Buy qty 1 price 100 signal  at {DAY}T15:00:00.100Z commission 0",
+            f"{DAY} 09:00:00.147 execution B order O1 {self.sig} Buy qty 1 price 100 signal  at {DAY}T09:00:00.125-06:00 commission 0",
+            *orders,
+            *(f"{DAY} {at}.001 {msg}" for msg in intent),
+            f"{DAY} {at}.155 execution X order O2 {name} Sell qty 1 price 101 signal {self.sig} at {DAY}T{at}.1219876-06:00 commission 0",
+            f"{DAY} {at}.156 execution Y order O2 {name} Sell qty 1 price 101 signal {self.sig} at {DAY}T{at}.110-06:00 commission 0",
+            f"{DAY} {at}.160 closed long 2 micros, 100 -> 101 ({name}), model 0.00 on {DAY}",
+        ]
+
+    def event(self, *args, **kwargs):
+        event, = schema.extract_fill_latencies(self.trade(*args, **kwargs))
+        return event
+
+    def test_first_working_per_execution_and_worst_delay(self):
+        orders = [
+            self.stop("A", "145"),
+            self.stop("A", "210"),
+            self.stop("B", "135", "Submitted"),
+            self.stop("B", "1801236"),
+        ]
+        event = self.event(orders)
+        self.assertEqual(event["fillToStopMs"], 55.124)
+        self.assertNotIn("missingWorkingStops", event)
+        self.assertNotIn("exitToFillMs", event)
+        self.assertEqual(schema.PLAIN_ORDER.groups, 5)
+        self.assertNotIn(self.sig, store.canonical(event))
+
+    def test_incomplete_opaque_or_negative_stop_evidence(self):
+        a, b = self.stop("A", "140"), self.stop("B", "155")
+        for orders, missing in (
+            ([], None),
+            ([a.replace(self.sig, "other")], None),
+            ([a.replace("Stop loss", "Profit target")], 2),
+            ([a, a, b.replace("Working", "Accepted")], 1),
+            ([self.stop("opaque1", "140"), self.stop("opaque2", "155")], None),
+            ([a, self.stop("B", "1249999")], None),
+        ):
+            with self.subTest(orders=orders):
+                event = self.event(orders)
+                self.assertNotIn("fillToStopMs", event)
+                self.assertEqual(event.get("missingWorkingStops"), missing)
+        late = self.trade([a]) + [b.replace("09:00:00.250", "11:15:00.161")]
+        self.assertEqual(schema.extract_fill_latencies(late)[0]["missingWorkingStops"], 1)
+
+    def test_scheduled_exit_to_last_fpx_fill(self):
+        legacy = [f"exit ({self.deadline}) qty 2 for {self.sig}"]
+        for intent, slot, at in (
+            (legacy, "open", "11:15:00"),
+            (self.request(self.deadline), "open", "11:15:00"),
+            (self.request(f"scheduled CT deadline {DAY}T10:30:00"), "open", "10:30:00"),
+            (self.request("end of the slot"), "open", "11:15:00"),
+            (self.request("end of the slot"), "midday", "14:30:00"),
+        ):
+            with self.subTest(intent=intent, slot=slot):
+                event = self.event(intent=intent, slot=slot, at=at)
+                self.assertEqual(event["exitToFillMs"], 121.988)
+        retry = self.request(self.deadline)
+        retry.extend([f"exit ({self.deadline}) withheld on final exposure check", retry[1]])
+        self.assertEqual(self.event(intent=retry)["exitToFillMs"], 121.988)
+
+    def test_unproven_exit_deadlines_do_not_measure(self):
+        request = self.request(self.deadline)
+        for intent in (
+            request[:1],
+            request[1:],
+            self.request("emergency"),
+            self.request("interrupted entry"),
+            request + [f"exit ({self.deadline}) withheld on final exposure or closing-order check"],
+            request + ["exit wanted: interrupted entry"],
+            [f"exit ({self.deadline}) qty 2 for {self.sig}", f"exit (emergency) qty 2 for {self.sig}"],
+            [request[0], request[1].replace(self.sig, "other")],
+            [request[0], self.request("interrupted entry")[1]],
+            [f"exit ({self.deadline}) qty 2 for other"],
+        ):
+            with self.subTest(intent=intent):
+                self.assertNotIn("exitToFillMs", self.event(intent=intent))
+        for name in ("Stop loss", "Profit target", "FPX2_" + self.sig):
+            self.assertNotIn("exitToFillMs", self.event(intent=request, exit_name=name))
+        self.assertNotIn("exitToFillMs", self.event(intent=request, slot="drill"))
+        self.assertNotIn("exitToFillMs", self.event(intent=request, at="11:14:59"))
+
+    def test_timing_field_domains_and_types(self):
+        event = self.event()
+        for key in ("fillToStopMs", "exitToFillMs", "missingWorkingStops"):
+            with self.assertRaises(ValueError):
+                schema.validate({**event, key: -1})
+        with self.assertRaises(ValueError):
+            schema.validate({**event, "missingWorkingStops": 1.5})
+        for key in ("submitToFillMs", "barCloseToFillMs", "clockOffsetMinMs", "clockOffsetMaxMs"):
+            self.assertEqual(schema.validate({**event, key: -1})[key], -1)
+        self.assertEqual(
+            [(store.snake(k), store.sql_type(k)) for k in store.COLUMNS["exec_timing"][-3:]],
+            [("fill_to_stop_ms", "REAL"), ("exit_to_fill_ms", "REAL"), ("missing_working_stops", "INTEGER")],
+        )
+
+    def test_backfill_enriches_snapshots_without_moving_checkpoints(self):
+        snapshots = self.state / "snapshots"
+        archive = snapshots / "archive"
+        archive.mkdir(parents=True)
+        (self.state / "pull_map.tsv").write_text("host\tlucid\tlane-a\tFastEval50K\n")
+        active = snapshots / "lane-a_FastEval50K.log"
+        old = archive / "lane-a_FastEval50K_v48_2026-12-21-2.log"
+        orders = [self.stop("A", "140"), self.stop("B", "165")]
+        lines = self.trade(orders, self.request(self.deadline))
+        active.write_text("\n".join(lines) + "\n" + line())
+        old.write_text(("\n".join(self.trade(orders[:1])) + "\n").replace("v49", "v48"))
+        context = dict(firm="lucid", alias="lane-a", bot="FastEval50K", build=None, tradingDate=None)
+        event, = schema.extract_fill_latencies(lines, context=context)
+        del event["fillToStopMs"], event["exitToFillMs"]
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
+            with db:
+                store.insert(db, event)
+                store.checkpoint(
+                    db, store.digest(str(active)), active.stat().st_size, store.digest(active.read_text()),
+                    store.digest(store.canonical(["strategy", context])),
+                )
+            store.flush_jsonl(db)
+        before = self.query("SELECT * FROM ingested_sources")
+        registry = self.query("SELECT * FROM events")
+        mirror = self.mirror.read_bytes()
+        result = self.ingest("--backfill-fill-latencies")
+        self.assertEqual((result["files"], result["inserted"]), (2, 2))
+        self.assertEqual(self.query("SELECT * FROM ingested_sources"), before)
+        self.assertEqual(self.query("SELECT * FROM events ORDER BY id")[:1], registry)
+        self.assertTrue(self.mirror.read_bytes().startswith(mirror))
+        self.assertEqual(self.query("SELECT count(*) FROM trades"), [(0,)])
+        self.assertEqual(
+            self.query(
+                "SELECT build,fill_to_stop_ms,exit_to_fill_ms,missing_working_stops FROM exec_timings "
+                "WHERE firm='lucid' AND alias='lane-a' AND bot='FastEval50K' ORDER BY build,fill_to_stop_ms"
+            ),
+            [("v48", None, None, 1), ("v49", None, None, None), ("v49", 40, 121.988, None)],
+        )
+        enriched = self.mirror.read_bytes()
+        replay = self.ingest("--backfill-fill-latencies")
+        self.assertEqual((replay["inserted"], replay["duplicates"]), (0, 2))
+        self.assertEqual(self.query("SELECT * FROM ingested_sources"), before)
+        self.assertEqual(self.mirror.read_bytes(), enriched)
+
+    def test_backfill_bounds_and_unterminated_close(self):
+        snapshots = self.state / "snapshots"
+        snapshots.mkdir(parents=True)
+        (snapshots / "partial_FastEval50K.log").write_text("\n".join(self.trade()))
+        (snapshots / "oversize_FastEval50K.log").write_bytes(b"x" * (ingest.MAX_LINE + 1))
+        with (snapshots / "large_FastEval50K.log").open("wb") as out:
+            out.truncate(ingest.MAX_SNAPSHOT + 1)
+        result = self.ingest("--backfill-fill-latencies", code=1)
+        self.assertEqual((result["files"], result["errors"], result["inserted"]), (3, 2, 0))
+        self.assertEqual(self.query("SELECT * FROM ingested_sources"), [])
+
+    def test_incremental_ingest_and_backfill_agree_after_cancel_window(self):
+        snapshots = self.state / "snapshots"
+        snapshots.mkdir(parents=True)
+        log = snapshots / "lucid_e1_FastEval50K.log"
+        orders = [self.stop("A", "140"), self.stop("B", "180")]
+        log.write_text("\n".join(self.trade(orders, self.request(self.deadline))) + "\n")
+        _, closed = schema.parse_log_ts_100ns(f"{DAY}T11:15:00.160-06:00")
+        os.utime(log, ns=(closed * 100, closed * 100))
+        self.assertEqual(self.ingest("--backfill-fill-latencies")["inserted"], 0)
+        after = (closed + schema.POST_CLOSE_WINDOW_100NS) * 100
+        os.utime(log, ns=(after, after))
+        self.ingest("--strategy-log", log, "--firm", "lucid", "--alias", "lucid_e1", "--bot", "FastEval50K")
+        self.assertEqual(
+            self.query("SELECT fill_to_stop_ms,exit_to_fill_ms FROM exec_timings"),
+            [(55, 121.988)],
+        )
+        replay = self.ingest("--backfill-fill-latencies")
+        self.assertEqual((replay["inserted"], replay["duplicates"]), (0, 1))
+
+    def test_bannerless_replays_require_the_same_fill_and_measurements(self):
+        snapshots = self.state / "snapshots"
+        snapshots.mkdir(parents=True)
+        self.log = snapshots / "lucid_e1_FastEval50K.log"
+        self.context = ["--firm", "lucid", "--alias", "lucid_e1", "--bot", "FastEval50K"]
+        stops = [self.stop("A", "220"), self.stop("B", "245")]
+        lines = self.trade(stops)
+        self.log.write_text("\n".join(lines) + "\n")
+        self.strategy()
+        replay = "\n".join(lines[1:]) + "\n"
+        self.log.write_text(replay)
+        self.assertEqual(self.strategy()["inserted"], 0)
+        self.assertEqual(self.ingest("--backfill-fill-latencies")["duplicates"], 1)
+        self.assertEqual(self.query("SELECT build,fill_to_stop_ms FROM exec_timings"), [("v49", 120)])
+
+        self.log.write_text(replay.replace("09:00:00.220", "09:00:03.100"))
+        self.strategy()
+        slow = self.report()
+        self.assertEqual(slow["execution"]["fill_to_stop_ms"], report.stats([120, 3000]))
+        self.assertIn("STOP_PLACEMENT_SLOW", slow["flags"])
+        self.log.write_text(replay.replace(stops[1], ""))
+        self.assertEqual(self.ingest("--backfill-fill-latencies")["inserted"], 1)
+        self.assertEqual(self.strategy()["inserted"], 0)
+        self.assertEqual(self.report()["execution"]["missing_working_stops"], 1)
+
+        for other in (replay.replace(self.sig, "FPL2_sample"), replay.replace("open entry", "midday entry")):
+            self.log.write_text(other)
+            self.strategy()
+        self.assertEqual(self.report()["execution"]["fill_latency_samples"], 5)
+
+
 class Suite(Harness):
     def test_empty_is_read_only(self):
         self.assertFalse(self.report()["performance"]["trades"])
@@ -1323,7 +1542,6 @@ class Suite(Harness):
         self.assertTrue({"v48", "v49", "v50"} <= set(data["execution"]["latency_ms_by_build"].keys()))
 
     def test_spd078_existing_exec_timings_table_migration(self):
-        """A warehouse that already had pre-Cycle-16 exec_timings gains all 6 additive columns cleanly."""
         self.state.mkdir()
         with patch.dict(os.environ, self.env, clear=True), closing(sqlite3.connect(self.db)) as db:
             db.executescript((ROOT / "tests/warehouse_2026-12-22.sql").read_text())
@@ -1992,6 +2210,305 @@ class Suite(Harness):
             self.assertEqual(sc2["ops"]["disconnects"], 3)
             self.assertFalse(sc2["ops"]["legacy_only_disconnects"])
             self.assertEqual(sc2["ops"]["safety"]["DISCONNECT"], 6)
+
+
+class ReportTests(Harness):
+    def test_readonly_timing_columns_before_upgrade(self):
+        self.state.mkdir()
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute(
+                "CREATE TABLE exec_timings(ts, trading_date, alias, bot, build, firm, kind, "
+                "slot, entry_signal, submit_to_fill_ms, total_ms)"
+            )
+            db.execute(
+                "INSERT INTO exec_timings VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (BASE["ts"], DAY, "lane-a", "v47", "v48", "lucid", "fill_latency", "VORB", "A", 30, None),
+            )
+        before = self.db.read_bytes()
+        card = self.report()
+        e = card["execution"]
+        self.assertEqual(e["fill_latency_samples"], 1)
+        self.assertIsNone(e["fill_to_stop_ms"]["max"])
+        self.assertIsNone(e["exit_to_fill_ms"]["max"])
+        self.assertEqual(e["missing_working_stops"], 0)
+        self.assertNotIn("STOP_PLACEMENT_SLOW", card["flags"])
+        self.assertNotIn("Awaiting the first execution timing sample", report.markdown(card))
+        self.assertEqual(before, self.db.read_bytes())
+
+    def test_fill_latency_replays_and_conflicting_builds(self):
+        fill = dict(
+            BASE, event="exec_timing", kind="fill_latency", bot="FastEval50K", build="v48",
+            alias="lane-a", slot="VORB", entrySignal="A", submitToFillMs=20,
+        )
+        with patch.dict(os.environ, self.env), closing(store.connect()) as db:
+            with db:
+                for changes in (
+                    dict(build=None, fillToStopMs=3000, exitToFillMs=30),
+                    dict(fillToStopMs=2001),
+                    dict(fillToStopMs=120, exitToFillMs=20),
+                    dict(entrySignal="B", build=None, fillToStopMs=900),
+                    dict(entrySignal="B", build="v48", missingWorkingStops=2),
+                    dict(entrySignal="B", build="v49", fillToStopMs=300, exitToFillMs=10),
+                    dict(slot="Night", fillToStopMs=200),
+                    dict(bot="FastFunded50K", fillToStopMs=100),
+                ):
+                    store.insert(db, {**fill, **changes})
+                store.insert(db, dict(BASE, event="exec_timing", kind="startup_prep", prepMs=400))
+            card = report.scorecard(db)
+        self.assertEqual(card["counts"]["exec_timings"], 9)
+        e = card["execution"]
+        self.assertEqual(e["fill_latency_samples"], 8)
+        self.assertEqual(e["fill_to_stop_ms"], report.stats([3000, 2001, 120, 200, 900, 300, 100]))
+        self.assertEqual(e["exit_to_fill_ms"], report.stats([30, 20, 10]))
+        self.assertEqual(e["missing_working_stops"], 2)
+        groups = e["latency_ms_by_build"]
+        self.assertEqual(groups["FastEval50K v48"]["fill_to_stop_ms"], report.stats([2001, 120, 200]))
+        self.assertEqual(groups["FastEval50K v48"]["missing_working_stops"], 2)
+        self.assertEqual(groups["FastEval50K v49"]["exit_to_fill_ms"], report.stats([10]))
+        self.assertEqual(groups["FastFunded50K v48"]["fill_to_stop_ms"], report.stats([100]))
+        self.assertEqual(groups["FastEval50K unknown"]["fill_to_stop_ms"], report.stats([3000, 900]))
+        md = report.markdown(card)
+        self.assertIn("| Fill | fillToStop | 3 |", md)
+        self.assertIn("| Fill | exitToFill | 1 |", md)
+        self.assertIn("P1 STOP_PLACEMENT_SLOW", md)
+        self.assertIn("missing Working stop-order callback evidence", md)
+        self.assertNotIn("Awaiting the first execution timing sample", md)
+
+    def test_richer_stop_evidence_survives_replay_in_either_order(self):
+        fill = dict(
+            BASE, event="exec_timing", kind="fill_latency", firm="lucid", alias="lane-a",
+            slot="VORB", entrySignal="A", submitToFillMs=20,
+        )
+        with patch.dict(os.environ, self.env), closing(store.connect()) as db:
+            with db:
+                for firm, reverse in (("lucid", False), ("boxcar", True)):
+                    sparse = dict(fill, firm=firm)
+                    rich = dict(sparse, build=None, missingWorkingStops=1)
+                    for row in ((rich, sparse) if reverse else (sparse, rich)):
+                        store.insert(db, row)
+            card = report.scorecard(db)
+            self.assertEqual(card["execution"]["fill_latency_samples"], 2)
+            self.assertEqual(card["execution"]["latency_ms_by_build"]["b1"]["missing_working_stops"], 2)
+            self.assertIn("STOP_PLACEMENT_SLOW", card["flags"])
+            with db:
+                store.insert(db, dict(fill, missingWorkingStops=1))
+                store.insert(db, dict(fill, build=None))
+            replay = report.scorecard(db)
+            self.assertEqual(replay["execution"], card["execution"])
+
+    def test_stop_alert_threshold_and_empty_stats(self):
+        self.assertIsNone(report.stats([])["max"])
+        with patch.dict(os.environ, self.env):
+            ops = report.operations([], [], [])
+        for sample, missing, expect in (
+            (None, None, False), ([], 0, False), ([2000], None, False),
+            ([2000.001], 0, True), ([], 1, True), ([3000], 1, True),
+        ):
+            with self.subTest(sample=sample, missing=missing):
+                e = report.execution([], 0.5)
+                e["fill_to_stop_ms"] = None if sample is None else report.stats(sample)
+                e["missing_working_stops"] = missing
+                recs = report.recommendations(
+                    e, report.performance([], [], 0, 0.5), report.blocked_attribution([]), ops, {}, 0.5,
+                )
+                alerts = [r["priority"] for r in recs if r["flag"] == "STOP_PLACEMENT_SLOW"]
+                self.assertEqual(alerts, [1] if expect else [])
+
+    def test_host_disk_uses_exact_bytes_and_nearest_existing_parent(self):
+        with patch.dict(os.environ, self.env), closing(store.connect(readonly=True)) as db:
+            for delta in (-1, 0, 1):
+                free = 10 * 1024**3 + delta
+                with self.subTest(delta=delta), patch.object(report.shutil, "disk_usage") as usage:
+                    usage.return_value.free = free
+                    card = report.scorecard(db)
+                    usage.assert_called_once_with(self.root)
+                    self.assertEqual(card["ops"]["host_disk_free_bytes"], free)
+                    self.assertEqual(card["ops"]["host_disk_free_gb"], 10.0)
+                    self.assertEqual("HOST_DISK_LOW" in card["flags"], delta < 0)
+                    self.assertEqual("P1 HOST_DISK_LOW" in report.markdown(card), delta < 0)
+            with patch.object(report.shutil, "disk_usage", side_effect=OSError):
+                card = report.scorecard(db)
+            self.assertIsNone(card["ops"]["host_disk_free_bytes"])
+            self.assertIsNone(card["ops"]["host_disk_free_gb"])
+            self.assertNotIn("HOST_DISK_LOW", card["flags"])
+            self.assertFalse(self.state.exists())
+
+    def test_forensic_timing_build_is_local_to_each_run(self):
+        snapshots = self.state / "snapshots"
+        snapshots.mkdir(parents=True)
+        banner = "FastEval50K v48, module test"
+        lines = [DISPATCH, banner, EXIT, "session close enabled=True", DISPATCH,
+                 banner, DISPATCH, "watchdog stopped", EXIT, banner, EXIT]
+        (snapshots / "a.log").write_text("".join(f"{DAY} 09:00:00.100 {s}\n" for s in lines))
+        (snapshots / "b.log").write_text(f"{DAY} 09:00:00.100 {EXIT}\n")
+        for mode in ("speed", "opus"):
+            text = report.build_forensic_context(self.state, mode=mode)
+            rows = [json.loads(s) for s in text.splitlines() if s.startswith("{")]
+            self.assertEqual([r.get("build") for r in rows], [None, "v48", None, "v48", None, "v48", None])
+            self.assertEqual(sum("build" in r for r in rows), 3)
+            self.assertEqual({r["event"] for r in rows}, {"dispatch_timing_ms", "exit_timing_ms"})
+
+
+class PlainLogReportTests(Harness):
+    def trade(self, **changes):
+        return {
+            "slot": "VORB", "side": "LONG", "liveQty": 2, "status": "PENDING", "flags": [],
+            "source": "legacy_log", "liveNetActualUSD": -15, "liveNetModeledUSD": -14,
+            "liveAvgEntry": 100.25, "liveAvgExit": 97.75, "liveActualFeeUSD": 5, **changes,
+        }
+
+    def session(self, day=DAY, **changes):
+        return {
+            "firm": "lucid", "alias": "lane-a", "bot": "v47", "tradingDate": day, "flags": [],
+            "bar_status": "PENDING_BAR_FLUSH", "yardstickMatch": None, "twin_audited": False,
+            "trades": [self.trade()], **changes,
+        }
+
+    def audit(self, *sessions, first=None, through=DAY):
+        return {
+            "schema": report.drift_audit.DOCUMENT, "scope": {"from": first, "through": through},
+            "sessions": list(sessions), "bars": {}, "incomplete_trades": 0, "unread_logs": 0, "problem": None,
+        }
+
+    def test_both_audits_and_uncovered_dates_across_windows(self):
+        cumulative = self.audit(
+            self.session("2026-06-01"), self.session("2026-11-01"), self.session("2026-12-01"),
+            through="2026-12-07",
+        )
+        latest = self.audit(
+            self.session("2026-12-12"), self.session("2026-12-13", idle=True),
+            self.session("2026-12-14", trades=[self.trade(source="telemetry"), self.trade(liveNetActualUSD=None)]),
+            self.session("2026-12-15", firm="boxcar"), self.session("2026-12-16", bot="other"),
+            first="2026-12-10", through="2026-12-18",
+        )
+        self.write_json("state/drift_cumulative.json", cumulative)
+        self.write_json("state/drift_latest.json", latest)
+        self.log.write_text(line())
+        self.strategy()
+        for days, additional in (("7", 0), ("30", 2), ("90", 3), ("all", 4)):
+            with self.subTest(days=days):
+                card = self.report("--days", days, "--through", DAY, "--firm", "lucid", "--bot", "v47")
+                self.assertEqual(card["counts"]["trades"], 1)
+                p = card["performance"]
+                self.assertEqual(p["log_only_trades"], additional)
+                self.assertEqual(p["trades"], additional + 1)
+                self.assertEqual(p["trading_days"], additional + 1)
+                self.assertEqual(p["by_slot"]["VORB"]["per_day"], 1)
+                self.assertEqual(p["net_actual_usd"], -15 * (1 + additional))
+                self.assertEqual(p["drift_usd"], -1 * (1 + additional))
+                self.assertEqual(card["execution"]["fee_contracts"], 2 * (1 + additional))
+                gaps = [{"from": "2026-12-19", "through": DAY}]
+                if days != "7":
+                    gaps.insert(0, {"from": "2026-12-08", "through": "2026-12-09"})
+                self.assertEqual(p["log_only_uncovered"], gaps)
+                md = report.markdown(card)
+                self.assertIn("coverage unavailable from 2026-12-19 through 2026-12-21", md)
+                if additional:
+                    self.assertIn(f" ({additional} from the plain log only)", md)
+                else:
+                    self.assertNotIn("from the plain log only", md)
+        self.assertEqual(
+            report._uncovered_intervals([latest], None, date.fromisoformat("2026-12-18")),
+            [{"from": None, "through": "2026-12-09"}],
+        )
+        self.assertEqual(self.query("SELECT count(*) FROM trades"), [(1,)])
+
+    def test_newest_session_replaces_overlap_even_when_wire_match_appears(self):
+        cumulative = self.audit(self.session())
+        latest = self.audit(
+            self.session(trades=[self.trade(liveNetActualUSD=10)]),
+            self.session(alias="lane-b", trades=[self.trade(liveNetActualUSD=20)]),
+            first=DAY,
+        )
+        a = "2026-12-21T12:00:00Z"
+        b = "2026-12-21T06:00:00.0000001-06:00"
+        for x, y, expected in ((a, b, 10), (b, a, -15), (a, a, 10), (b, None, 10), (None, b, 10)):
+            with self.subTest(x=x, y=y):
+                cumulative["generatedUtc"], latest["generatedUtc"] = x, y
+                extras = report.log_only_trades([cumulative, latest], [])
+                self.assertEqual([t["net_actual_usd"] for t in extras], [expected, 20])
+        latest["sessions"][0]["trades"][0]["source"] = "telemetry"
+        extras = report.log_only_trades([cumulative, latest], [])
+        self.assertEqual([t["alias"] for t in extras], ["lane-b"])
+
+    def test_newer_audit_corrects_firm_before_filtering(self):
+        old = dict(self.audit(self.session()), generatedUtc="2026-12-21T19:00:00Z")
+        new = dict(self.audit(self.session(firm="boxcar")), generatedUtc="2026-12-21T20:00:00Z")
+        self.write_json("state/drift_cumulative.json", new)
+        self.write_json("state/drift_latest.json", old)
+        for args, count in ((("--firm", "lucid"), 0), (("--firm", "boxcar"), 1), ((), 1)):
+            with self.subTest(args=args):
+                perf = self.report(*args)["performance"]
+                self.assertEqual((perf["trades"], perf["log_only_trades"]), (count, count))
+                self.assertEqual(perf["net_actual_usd"], -15 if count else None)
+
+    def test_frozen_log_without_prices_or_hold_seconds_matches_once(self):
+        self.log.write_text(
+            f"[{DAY} 09:00:04.123] TRADE COMPLETE VORB LONG StopLoss qty=2 gross=-$10.00 "
+            "fees=$5.00 net=-15.00 modeledNet=-14\n"
+        )
+        self.strategy()
+        self.assertEqual(
+            self.query("SELECT legacy,avg_entry_price,avg_exit_price,hold_seconds FROM trades"),
+            [(1, None, None, None)],
+        )
+        audit = self.audit(self.session(trades=[self.trade(), self.trade(liveAvgEntry=None, liveAvgExit=None)]))
+        self.write_json("state/drift_latest.json", audit)
+        card = self.report()
+        self.assertEqual(card["counts"]["trades"], 1)
+        self.assertEqual(card["performance"]["log_only_trades"], 1)
+        self.assertEqual(card["performance"]["trades"], 2)
+        self.assertEqual(card["performance"]["net_actual_usd"], -30)
+
+    def test_sparse_completion_can_be_reassigned_to_avoid_double_counting(self):
+        sparse = {
+            "trading_date": DAY, "alias": "lane-a", "bot": "v47", "slot": "VORB",
+            "side": "LONG", "qty_filled": 2, "legacy": 1, "net_actual_usd": -15,
+        }
+        priced = dict(sparse, legacy=0, avg_entry_price=100.25, avg_exit_price=97.75)
+        doc = self.audit(self.session(trades=[self.trade(), self.trade(liveAvgEntry=110)]))
+        for stored in ([sparse, priced], [priced, sparse]):
+            self.assertEqual(report.log_only_trades([doc], stored), [])
+
+    def test_match_order_price_tolerance_and_reentry_boundaries(self):
+        stored = {
+            "trading_date": DAY, "alias": "lane-a", "bot": "v47", "slot": "VORB",
+            "side": "LONG", "qty_filled": 2, "legacy": 0, "net_actual_usd": -15,
+            "avg_entry_price": 100.25, "avg_exit_price": 97.75,
+            "ts": f"{DAY}T16:00:00Z", "hold_seconds": 3600,
+        }
+        for entry, changes, matched in (
+            ("09:01", {"liveAvgEntry": 110}, True),
+            ("09:02", {"liveAvgEntry": 110}, False),
+            ("09:02", {"liveAvgExit": 97.750001}, False),
+            ("09:02", {"liveAvgExit": 97.7500009}, True),
+            ("09:05", {"liveAvgExit": None}, True),
+            ("09:05", {"liveAvgExit": None, "liveNetActualUSD": -15.01}, True),
+            ("09:05", {"liveAvgExit": None, "liveNetActualUSD": -15.02}, False),
+            ("09:05", {"liveAvgExit": None, "liveExitTime": f"{DAY}T10:01:00-06:00"}, True),
+            ("09:05", {"liveAvgExit": None, "liveExitTime": f"{DAY}T10:05:00-06:00"}, False),
+            ("09:29", {}, True),
+            ("09:30", {}, False),
+            ("10:30", {}, False),
+            ("09:30", {"liveAvgEntry": None}, False),
+            ("09:00", {"liveQty": 1}, False),
+            ("09:00", {"side": "SHORT"}, False),
+            ("09:00", {"slot": "Night"}, False),
+            ("09:00", {"liveQty": None}, False),
+        ):
+            with self.subTest(entry=entry, changes=changes):
+                trade = self.trade(liveEntryTime=f"{DAY}T{entry}:00-06:00", **changes)
+                doc = self.audit(self.session(trades=[trade]))
+                self.assertEqual(len(report.log_only_trades([doc], [stored])), int(not matched))
+        doc = self.audit(self.session())
+        for changes, matched in (
+            ({"avg_exit_price": None}, True),
+            ({"avg_exit_price": None, "net_actual_usd": None}, False),
+            ({"alias": None}, False), ({"bot": "other"}, False), ({"trading_date": "2026-12-20"}, False),
+        ):
+            with self.subTest(stored=changes):
+                extras = report.log_only_trades([doc], [{**stored, **changes}])
+                self.assertEqual(len(extras), int(not matched))
 
 
 if __name__ == "__main__":

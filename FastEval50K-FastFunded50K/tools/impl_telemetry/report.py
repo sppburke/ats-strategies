@@ -7,17 +7,19 @@ import json
 import math
 import os
 import re
+import shutil
 import statistics
 import sys
 from collections import Counter, defaultdict
 from contextlib import closing
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import drift_audit
 import schema
 import store
-from ingest import Parser
+from ingest import FILL_IDENTITY, FILL_MEASUREMENTS, Parser
 
 
 def ratio(top, bottom):
@@ -129,6 +131,7 @@ WATERFALL = {
     ),
     "exit_dispatch": ("Scheduled exit", "barToExit prep exitCall barLag".split()),
     "startup_prep": ("Startup", ["prep"]),
+    "fill_latency": ("Fill", ["fillToStop", "exitToFill"]),
 }
 # Verified inclusive non-emitting production release ranges (none emit signal_eval/order_submit/fill_exec).
 # FastEval50K v31-v34 used the FastPass50K identity; FastEval50K begins at v35.
@@ -159,6 +162,47 @@ def latency(rows):
             for stage in stages
         }
         for kind, (_, stages) in WATERFALL.items()
+    }
+
+
+def _fill_samples(rows):
+    identity = tuple(map(store.snake, FILL_IDENTITY))
+    measurements = tuple(map(store.snake, FILL_MEASUREMENTS))
+    groups = defaultdict(lambda: defaultdict(dict))
+    for row in rows:
+        if row["kind"] != "fill_latency":
+            continue
+        key = tuple(row[k] for k in identity)
+        evidence = frozenset((k, row[k]) for k in measurements if row[k] is not None)
+        groups[key][row["build"]][evidence] = row
+    for builds in groups.values():
+        unknown = builds.pop(None, {})
+        if len(builds) == 1:
+            build, known = next(iter(builds.items()))
+            attributed = tuple(known)
+            for evidence, row in unknown.items():
+                if any(previous < evidence for previous in attributed):
+                    row = dict(row, build=build)
+                known.setdefault(evidence, row)
+        elif unknown:
+            builds[None] = {e: r for e, r in unknown.items() if not any(e in group for group in builds.values())}
+        for samples in builds.values():
+            for evidence, row in samples.items():
+                # A replay supersedes a sample only if every measured value agrees.
+                if not any(evidence < other for other in samples):
+                    yield row
+
+
+def _timing_summary(rows):
+    stages = latency(rows)
+    fills = [r for r in rows if r["kind"] == "fill_latency"]
+    return {
+        "latency_ms": stages,
+        "startup_methods": stats(values(rows, "prep_prepared")),
+        "fill_latency_samples": len(fills),
+        "fill_to_stop_ms": stages["fill_latency"]["fillToStop"],
+        "exit_to_fill_ms": stages["fill_latency"]["exitToFill"],
+        "missing_working_stops": sum(values(fills, "missing_working_stops")),
     }
 
 
@@ -305,12 +349,12 @@ def _ops_restarts(ops):
     return restarts if comparable_pairs > 0 else None
 
 
-def _parse_incident_ticks(raw):
+def _timestamp_ticks(raw):
     if not isinstance(raw, str) or not raw.strip():
         return None
     try:
         return schema.parse_log_ts_100ns(raw)[1]
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 
@@ -324,7 +368,7 @@ def _count_incidents(safety, kind, *, ignore_legacy=False, window_s=120.0):
             continue
         if ignore_legacy and r["legacy"] == 1:
             continue
-        ticks = _parse_incident_ticks(r["ts"])
+        ticks = _timestamp_ticks(r["ts"])
         if ticks is None:
             unparseable += 1
             continue
@@ -340,6 +384,16 @@ def _count_incidents(safety, kind, *, ignore_legacy=False, window_s=120.0):
     return incidents
 
 
+def _host_disk_free_bytes():
+    probe_dir = store.state_dir()
+    try:
+        while not probe_dir.exists() and probe_dir != probe_dir.parent:
+            probe_dir = probe_dir.parent
+        return shutil.disk_usage(probe_dir).free
+    except OSError:
+        return None
+
+
 def operations(ops, safety, observations):
     kinds = Counter(r["kind"] for r in safety)
     ordered = sorted(ops, key=lambda r: r["ts"] or "")
@@ -347,6 +401,7 @@ def operations(ops, safety, observations):
     latest_nt = nt_rows[-1] if nt_rows else None
     disconnects = _count_incidents(safety, "DISCONNECT", ignore_legacy=True)
     holds = _count_incidents(safety, "HOLD", ignore_legacy=False)
+    free_bytes = _host_disk_free_bytes()
     return {
         "checks": len(ops),
         "sources": dict(Counter(r["source"] for r in ops)),
@@ -355,6 +410,8 @@ def operations(ops, safety, observations):
         "max_abs_ntp_ms": max(map(abs, values(ops, "ntp_offset_ms")), default=None),
         "peak_ram_mb": max(values(ops, "nt_working_set_mb"), default=None),
         "min_disk_gb": min(values(ops, "disk_free_gb"), default=None),
+        "host_disk_free_bytes": free_bytes,
+        "host_disk_free_gb": round(free_bytes / 1024**3, 2) if free_bytes is not None else None,
         "nt_priority_classes": dict(Counter(values(ops, "nt_priority_class"))),
         "logical_processors": sorted(set(values(ops, "logical_processor_count"))),
         "latest_nt_pid": latest_nt["nt_pid"] if latest_nt else None,
@@ -454,6 +511,22 @@ def recommendations(e, p, blocks, ops, firms, floor, drift=None):
             "VBREAK2_SLIP_WARN",
             "VBreak2 entries are outside the normal range, check fill timing and order type.",
         )
+    maximum = (e.get("fill_to_stop_ms") or {}).get("max")
+    missing_stops = e.get("missing_working_stops") or 0
+    stop_alerts = []
+    if maximum is not None and maximum > 2000.0:
+        stop_alerts.append("fill-to-stop delays above 2,000 ms")
+    if missing_stops > 0:
+        stop_alerts.append("missing Working stop-order callback evidence")
+    if stop_alerts:
+        flag(
+            1,
+            "STOP_PLACEMENT_SLOW",
+            f"Review {' and '.join(stop_alerts)} against broker records.",
+        )
+    free_bytes = ops.get("host_disk_free_bytes")
+    if free_bytes is not None and free_bytes < 10 * 1024**3:
+        flag(1, "HOST_DISK_LOW", "Less than 10 GiB free on the telemetry host. Review storage usage.")
     if ops["disconnects"] or ops["holds"] or ops["disconnected_checks"]:
         flag(
             1,
@@ -562,6 +635,155 @@ def _cumulative_gate_d(cumulative_drift, raw_drift, *, firm=None, bot=None, repo
     return {"status": status, "through": cum_through, **gd}
 
 
+def _uncovered_intervals(sources, since, until):
+    start = since or date.min
+    end = until or datetime.now(schema.CT).date()
+    spans = []
+    for doc in sources:
+        scope = doc.get("scope") or {}
+        try:
+            first = date.min if scope["from"] is None else date.fromisoformat(scope["from"])
+            last = date.fromisoformat(scope["through"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if first <= last:
+            spans.append((first, last))
+    gaps = []
+    for first, last in sorted(spans):
+        if first > end:
+            break
+        if first > start:
+            gaps.append((start, first - timedelta(days=1)))
+        if last >= end:
+            start = None
+            break
+        start = max(start, last + timedelta(days=1))
+    if start is not None and start <= end:
+        gaps.append((start, end))
+    return [
+        {"from": first.isoformat() if first != date.min else None, "through": last.isoformat()}
+        for first, last in gaps
+    ]
+
+
+def _entry_bar(row):
+    try:
+        if isinstance(row.get("entry_time"), str):
+            entry = schema.parse_log_ts(row["entry_time"])
+        elif row.get("hold_seconds") is not None and isinstance(row.get("ts"), str):
+            # Wire completions truncate seconds. Mirror the audit's rounding at bar boundaries.
+            entry = schema.parse_log_ts(row["ts"]) + timedelta(seconds=1 - row["hold_seconds"])
+        else:
+            return None
+        return drift_audit.minute_of(entry, date.fromisoformat(row["trading_date"]))
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _same_execution(a, b):
+    bars = _entry_bar(a), _entry_bar(b)
+    if None not in bars:
+        gap = abs(bars[0] - bars[1])
+        if gap >= 30:
+            return False
+        if gap <= 1:
+            return True
+    prices = ("avg_entry_price", "avg_exit_price")
+    if all(row.get(k) is not None for row in (a, b) for k in prices):
+        return all(abs(Decimal(str(a[k])) - Decimal(str(b[k]))) < Decimal("0.000001") for k in prices)
+    if a.get("net_actual_usd") is None or b.get("net_actual_usd") is None:
+        return False
+    if abs(Decimal(str(a["net_actual_usd"])) - Decimal(str(b["net_actual_usd"]))) > Decimal("0.01"):
+        return False
+    if not a.get("ts") or not b.get("ts"):
+        return True
+    exits = _timestamp_ticks(a["ts"]), _timestamp_ticks(b["ts"])
+    return None not in exits and abs(exits[0] - exits[1]) <= 60 * 10_000_000
+
+
+def _match_once(candidate, records, seen):
+    for index, (row, prior) in enumerate(records):
+        if index in seen or not _same_execution(candidate, row):
+            continue
+        seen.add(index)
+        # A sparse legacy row can match two trades, one of which also has a precise wire match.
+        if prior is None or _match_once(prior, records, seen):
+            records[index] = row, candidate
+            return True
+    return False
+
+
+def _log_trade(session, trade):
+    return {
+        "trading_date": session["tradingDate"],
+        "alias": session.get("alias"),
+        "bot": session.get("bot"),
+        "slot": trade.get("slot"),
+        "side": trade.get("side"),
+        "ts": trade.get("liveExitTime"),
+        "entry_time": trade.get("liveEntryTime"),
+        "avg_entry_price": trade.get("liveAvgEntry"),
+        "avg_exit_price": trade.get("liveAvgExit"),
+        "net_actual_usd": trade["liveNetActualUSD"],
+        "net_modeled_usd": trade.get("liveNetModeledUSD"),
+        "actual_fee_usd": trade.get("liveActualFeeUSD"),
+        "qty_filled": trade.get("liveQty"),
+        "qty_requested": trade.get("liveQtyRequested"),
+        "fill_count": trade.get("liveFillCount"),
+        "entry_slip_ticks": trade.get("entrySlipTicks"),
+        "exit_slip_ticks": trade.get("exitSlipTicks"),
+        "exit_reason": trade.get("liveExitReason"),
+        "stop_ticks": trade.get("liveStopTicks"),
+        "entry_span_ms": None,
+        "mfe_ticks": None,
+        "mae_ticks": None,
+        "gross_usd": None,
+    }
+
+
+def log_only_trades(sources, stored, *, since=None, until=None, firm=None, bot=None):
+    """Reconcile cumulative then latest audit sessions against both kinds of stored completions."""
+    first, last = str(since or date.min), str(until or date.max)
+    sessions = {}
+    for doc in sources:
+        if not doc:
+            continue
+        stamp = _timestamp_ticks(doc.get("generatedUtc"))
+        for session in doc.get("sessions", []):
+            day = session.get("tradingDate")
+            if not isinstance(day, str) or not first <= day <= last:
+                continue
+            key = day, session.get("alias"), session.get("bot")
+            previous = sessions.get(key)
+            if previous and None not in (stamp, previous[0]) and stamp < previous[0]:
+                continue
+            # Replace the entire session so a newer wire match can retire a prior log-only row.
+            sessions[key] = stamp, session
+    if not sessions:
+        return []
+
+    def identity(row):
+        return tuple(row.get(k) for k in ("trading_date", "alias", "bot", "slot", "side", "qty_filled"))
+
+    available = defaultdict(list)
+    for record in stored:
+        row = dict(record)
+        key = identity(row)
+        if None not in key:
+            available[key].append((row, None))
+    unmatched = []
+    for _, session in sessions.values():
+        if session.get("idle") or firm not in (None, session.get("firm")) or bot not in (None, session.get("bot")):
+            continue
+        for trade in session["trades"]:
+            if trade.get("source") != "legacy_log" or trade.get("liveNetActualUSD") is None:
+                continue
+            candidate = _log_trade(session, trade)
+            if not _match_once(candidate, available[identity(candidate)], set()):
+                unmatched.append(candidate)
+    return unmatched
+
+
 def scorecard(
     db,
     *,
@@ -598,13 +820,11 @@ def scorecard(
             for name in store.TABLES.values()
         }
         day_tables = ("trades", "sessions", "session_starts", "signal_evals", "blocked_signals")
-        active_days = len(
-            {
-                r[0]
-                for name in day_tables
-                for r in db.execute(f"SELECT DISTINCT trading_date FROM {name}{where}", args)
-            }
-        )
+        active_days = {
+            r[0]
+            for name in day_tables
+            for r in db.execute(f"SELECT DISTINCT trading_date FROM {name}{where}", args)
+        }
         cap_tables = ("trades", "sessions", "session_starts", "blocked_signals", "safety_events", "exec_timings")
         observed_builds = set()
         unattributed_non_legacy = False
@@ -653,6 +873,11 @@ def scorecard(
             ]
         )
         blocked_cols = {r[1] for r in db.execute("PRAGMA table_info(blocked_signals)")}
+        timing_cols = {r[1] for r in db.execute("PRAGMA table_info(exec_timings)")}
+        timing_select = ", ".join(
+            col if col in timing_cols else f"NULL AS {col}"
+            for col in map(store.snake, store.COLUMNS["exec_timing"])
+        )
         blocked_select = ", ".join(
             [
                 "trading_date",
@@ -668,7 +893,7 @@ def scorecard(
             "sessions": "drift_usd",
             "blocked_signals": blocked_select,
             "safety_events": "ts,firm,alias,bot,kind,detail,legacy",
-            "exec_timings": "*",
+            "exec_timings": timing_select,
             "legacy_observations": "kind,cash_expected_usd,net_modeled_usd,actual_fee_usd",
             "prop_ledger": "*",
             "ops_health": ops_select,
@@ -677,8 +902,14 @@ def scorecard(
             name: db.execute(f"SELECT {columns} FROM {name}{where}", args).fetchall()
             for name, columns in projections.items()
         }
-    e = execution(rows["trades"], tick)
-    p = performance(rows["trades"], rows["sessions"], active_days, tick)
+    sources = [doc for doc in (cumulative_drift, drift) if doc]
+    extra = log_only_trades(sources, rows["trades"], since=start, until=end, firm=firm, bot=bot)
+    active_days.update(t["trading_date"] for t in extra)
+    trades = rows["trades"] + extra
+    e = execution(trades, tick)
+    p = performance(trades, rows["sessions"], len(active_days), tick)
+    p["log_only_trades"] = len(extra)
+    p["log_only_uncovered"] = _uncovered_intervals(sources, start, end)
     # A legacy cash observation may be cumulative. Report the distribution, never
     # sum these differences into trade drift or double-count standalone execution fees.
     p["legacy_cash_gap_usd"] = stats(
@@ -690,7 +921,9 @@ def scorecard(
     e["legacy_execution_fees_usd"] = stats(
         r["actual_fee_usd"] for r in rows["legacy_observations"] if r["kind"] == "EXEC_FEE"
     )
-    raw_waterfall = [r for r in rows["exec_timings"] if r["kind"] in WATERFALL]
+    raw_waterfall = [
+        r for r in rows["exec_timings"] if r["kind"] in WATERFALL and r["kind"] != "fill_latency"
+    ]
     # Prefer build-attributed rows when an identical (ts, alias, bot, kind) arrived both bannerless and attributed.
     attributed_keys = {
         (r["ts"], r["alias"] or "", r["bot"] or "", r["kind"])
@@ -703,8 +936,8 @@ def scorecard(
         if r["build"] is not None
         or (r["ts"], r["alias"] or "", r["bot"] or "", r["kind"]) not in attributed_keys
     ]
-    e["latency_ms"] = latency(waterfall_rows)
-    e["startup_methods"] = stats(values(waterfall_rows, "prep_prepared"))
+    waterfall_rows.extend(_fill_samples(rows["exec_timings"]))
+    e.update(_timing_summary(waterfall_rows))
     by_group = {}
     for r in waterfall_rows:
         b = r["build"] or "unknown"
@@ -729,8 +962,7 @@ def scorecard(
         e["latency_ms_by_build"][key] = {
             "bot": bot_name or None,
             "build": None if b == "unknown" else b,
-            "latency_ms": latency(grp),
-            "startup_methods": stats(values(grp, "prep_prepared")),
+            **_timing_summary(grp),
         }
     blocks = blocked_attribution(rows["blocked_signals"])
     firms = economics(rows["prop_ledger"], start, end)
@@ -785,7 +1017,8 @@ def tally(counts):
     return ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "—"
 
 
-def _render_waterfall_block(title, stages, methods):
+def _render_waterfall_block(title, group):
+    stages, methods = group["latency_ms"], group["startup_methods"]
     lines = [f"### {title}", ""]
     if any(sample["n"] for kind in stages.values() for sample in kind.values()):
         lines += [
@@ -803,9 +1036,11 @@ def _render_waterfall_block(title, stages, methods):
     if methods["n"]:
         starts = f", the median of {methods['n']} starts" if methods["n"] > 1 else ""
         lines += [f"Startup compiled {methods['median']:,.0f} methods{starts}.", ""]
-    orders = (stages["entry_dispatch"], stages["exit_dispatch"])
-    if not any(sample["n"] for kind in orders for sample in kind.values()):
-        lines += ["Awaiting the first execution timing sample in this window.", ""]
+    if group.get("fill_latency_samples"):
+        lines += [
+            f"Fill latency samples {group['fill_latency_samples']} · missing Working stop-order callback evidence {group['missing_working_stops']}.",
+            "",
+        ]
     return lines
 
 
@@ -817,20 +1052,20 @@ def waterfall(e):
         for label_key, grp in groups.items():
             lines += _render_waterfall_block(
                 f"Execution Engine Latency Waterfall (`{label_key}`)",
-                grp["latency_ms"],
-                grp["startup_methods"],
+                grp,
             )
-        return lines
-    return _render_waterfall_block(
-        "Execution Engine Latency Waterfall",
-        e["latency_ms"],
-        e["startup_methods"],
-    )
+    else:
+        lines = _render_waterfall_block("Execution Engine Latency Waterfall", e)
+    orders = (e["latency_ms"]["entry_dispatch"], e["latency_ms"]["exit_dispatch"])
+    if not e.get("fill_latency_samples") and not any(s["n"] for path in orders for s in path.values()):
+        lines += ["Awaiting the first execution timing sample in this window.", ""]
+    return lines
 
 
 def markdown(data):
     data = schema.sanitize_obj(data)
     s, e, p, b, o = (data[k] for k in ("scope", "execution", "performance", "blocked", "ops"))
+    log_note = f" ({p['log_only_trades']} from the plain log only)" if p.get("log_only_trades") else ""
     if data.get("granular_events_logged") is False:
         granular_line = (
             "Evaluations not logged by this build · "
@@ -848,8 +1083,12 @@ def markdown(data):
         "",
         f"{s['from'] or 'First record'} through {s['through'] or 'latest record'} · {s['firm'] or 'All firms'} · {s['bot'] or 'All bots'}",
         "",
-        f"**Trades {p['trades']}** · blocked {b['total']} · checks {o['checks']} · trading days {p['trading_days']}",
+        f"**Trades {p['trades']}**{log_note} · blocked {b['total']} · checks {o['checks']} · trading days {p['trading_days']}",
         "",
+        *(
+            f"Plain-log audit coverage unavailable from {gap['from'] or 'first record'} through {gap['through']}."
+            for gap in p["log_only_uncovered"]
+        ),
         granular_line,
         "",
         "## Execution quality",
@@ -944,6 +1183,7 @@ def markdown(data):
         "",
         "## Infrastructure and safety",
         "",
+        f"- Telemetry host disk free {fmt(o['host_disk_free_gb'])} GiB",
         f"- SSH p50/p95 {fmt(o['ssh_rtt_ms']['median'])} / {fmt(o['ssh_rtt_ms']['p95'])} ms · watcher p95 {fmt(o['watcher_latency_ms']['p95'])} ms · peak absolute NTP offset {fmt(o['max_abs_ntp_ms'])} ms",
         f"- NT peak {fmt(o['peak_ram_mb'])} MB · priority {tally(o['nt_priority_classes'])} · CPUs {','.join(str(c) for c in o['logical_processors']) or '—'} · restarts {'unknown' if o['nt_restarts'] is None else o['nt_restarts']} · minimum disk free {fmt(o['min_disk_gb'])} GB · pending reboot samples {o['pending_reboot_checks']}",
         f"- Disconnects {o['disconnects']}{' (legacy-only disconnect evidence unverified)' if o.get('legacy_only_disconnects') else ''} · disconnected checks {o['disconnected_checks']} · HOLDs {o['holds']} · unresolved recoveries {o['unresolved_recoveries']} · stale polls {o['stale_polls']} · stale events {o['stale_events']}",
@@ -1167,7 +1407,12 @@ def build_forensic_context(state_dir: str | Path, *, mode: str = "opus") -> str:
 
     for s in sorted((state / "snapshots").glob("*.log")):
         structured = []
+        current_build = None
         for ln in s.read_text(errors="ignore").splitlines():
+            if "session close enabled=" in ln or "watchdog stopped" in ln:
+                current_build = None
+            elif banner := schema.BANNER.search(ln):
+                current_build = banner[2]
             if "TELEMETRY_V1 " in ln:
                 try:
                     payload = schema.parse_wire(ln, {})
@@ -1184,6 +1429,8 @@ def build_forensic_context(state_dir: str | Path, *, mode: str = "opus") -> str:
                 if m:
                     metrics = {k: float(v) for k, v in _FORENSIC_TIMING_KV_RE.findall(m.group(3))}
                     if metrics:
+                        if current_build is not None:
+                            metrics["build"] = current_build
                         structured.append(json.dumps({"event": f"{m.group(2)}_timing_ms", "ts": m.group(1), **metrics}))
         if structured:
             out.append(f"### Structured Execution & Timing Telemetry ({s.name}, last {min(len(structured), 40)} records)")
