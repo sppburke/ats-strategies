@@ -1,0 +1,1061 @@
+{
+ "B": 100,
+ "note": "Synthetic histories only, seeds from 0 per drift. synthetic_power.py --drifts 0 0.6 0.85 1.3 --seconds 130, then --drifts 1.6 2.0 --seconds 75.",
+ "table": [
+  {
+   "drift": 0.0,
+   "studies": 13,
+   "gross_points": 0.1661504880252122,
+   "cash": -2097.4098860500003,
+   "worst_era_cash": -2406.4729740923076,
+   "p_base_pass": 0.0,
+   "p_change": 0.0,
+   "p_ruin": 0.004,
+   "outlay": 4181.430769230769
+  },
+  {
+   "drift": 0.6,
+   "studies": 13,
+   "gross_points": 1.1001231581362825,
+   "cash": -1583.740197338462,
+   "worst_era_cash": -1920.400224223077,
+   "p_base_pass": 0.0,
+   "p_change": 0.0,
+   "p_ruin": 0.00435897435897436,
+   "outlay": 4180.246153846154
+  },
+  {
+   "drift": 0.85,
+   "studies": 14,
+   "gross_points": 2.159880494118299,
+   "cash": -63.404750928571715,
+   "worst_era_cash": -715.9858549142856,
+   "p_base_pass": 0.0,
+   "p_change": 0.0,
+   "p_ruin": 0.013285714285714286,
+   "outlay": 4534.742857142858
+  },
+  {
+   "drift": 1.3,
+   "studies": 19,
+   "gross_points": 4.597783997793141,
+   "cash": 8812.326143602631,
+   "worst_era_cash": 6745.961201578949,
+   "p_base_pass": 0.0,
+   "p_change": 0.0,
+   "p_ruin": 0.005614035087719298,
+   "outlay": 3970.8315789473695
+  },
+  {
+   "drift": 1.6,
+   "studies": 10,
+   "gross_points": 6.16816905582523,
+   "cash": 19265.55406707,
+   "worst_era_cash": 17248.878378989997,
+   "p_base_pass": 0.3,
+   "p_change": 0.1,
+   "p_ruin": 0.0007333333333333334,
+   "outlay": 3024.74
+  },
+  {
+   "drift": 2.0,
+   "studies": 6,
+   "gross_points": 7.82464432682563,
+   "cash": 36756.112775,
+   "worst_era_cash": 33579.220974200005,
+   "p_base_pass": 1.0,
+   "p_change": 0.8333333333333334,
+   "p_ruin": 0.0,
+   "outlay": 2465.2444444444445
+  }
+ ],
+ "studies": {
+  "0.0": [
+   {
+    "seed": 0,
+    "gross_points": 0.5868792444821731,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2178.4746993,
+     "era_2024_2026": -1577.6788290000004
+    },
+    "p_ruin": 0.0,
+    "outlay": 3728.4
+   },
+   {
+    "seed": 1,
+    "gross_points": 0.12556460084033613,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2412.69,
+     "era_2024_2026": -1786.4685305000007
+    },
+    "p_ruin": 0.0,
+    "outlay": 3867.0
+   },
+   {
+    "seed": 2,
+    "gross_points": 0.00825970491268748,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2028.086925,
+     "era_2024_2026": -2926.5
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 4362.0
+   },
+   {
+    "seed": 3,
+    "gross_points": -1.3802744588990286,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -3253.53,
+     "era_2024_2026": -2410.9037415000003
+    },
+    "p_ruin": 0.014,
+    "outlay": 4764.6
+   },
+   {
+    "seed": 4,
+    "gross_points": -0.35129942052771695,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2451.88866,
+     "era_2024_2026": -1994.6742360000003
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 4368.6
+   },
+   {
+    "seed": 5,
+    "gross_points": 0.390753836745966,
+    "best": "b05_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1286.4432813000008,
+     "era_2024_2026": -2057.6506200000003
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 4021.0
+   },
+   {
+    "seed": 6,
+    "gross_points": -0.1395729624587089,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2259.0020268000003,
+     "era_2024_2026": -2627.85
+    },
+    "p_ruin": 0.006,
+    "outlay": 4388.4
+   },
+   {
+    "seed": 7,
+    "gross_points": 0.3726735623342237,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2200.9855542,
+     "era_2024_2026": -2200.5
+    },
+    "p_ruin": 0.0,
+    "outlay": 3787.8
+   },
+   {
+    "seed": 8,
+    "gross_points": 2.050543705089962,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1557.3802137,
+     "era_2024_2026": -395.97277950000034
+    },
+    "p_ruin": 0.02,
+    "outlay": 4797.6
+   },
+   {
+    "seed": 9,
+    "gross_points": -0.011806025727826686,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2110.6086234,
+     "era_2024_2026": -1758.5119425000003
+    },
+    "p_ruin": 0.0,
+    "outlay": 3867.0
+   },
+   {
+    "seed": 10,
+    "gross_points": 0.6252361406257706,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2533.5391119,
+     "era_2024_2026": -1764.1686705
+    },
+    "p_ruin": 0.0,
+    "outlay": 4428.0
+   },
+   {
+    "seed": 11,
+    "gross_points": -0.4994573611251205,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2835.75,
+     "era_2024_2026": -1790.2290555000002
+    },
+    "p_ruin": 0.002,
+    "outlay": 4368.6
+   },
+   {
+    "seed": 12,
+    "gross_points": 0.38245577803504116,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2137.3011807000003,
+     "era_2024_2026": -1995.8683560000004
+    },
+    "p_ruin": 0.0,
+    "outlay": 3609.6
+   }
+  ],
+  "0.6": [
+   {
+    "seed": 0,
+    "gross_points": 1.4173384869615013,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2200.7686416,
+     "era_2024_2026": -1138.6770045000007
+    },
+    "p_ruin": 0.0,
+    "outlay": 4164.0
+   },
+   {
+    "seed": 1,
+    "gross_points": 0.49337627255271355,
+    "best": "b05_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1877.1211998000003,
+     "era_2024_2026": -1669.2469355000012
+    },
+    "p_ruin": 0.0,
+    "outlay": 4252.0
+   },
+   {
+    "seed": 2,
+    "gross_points": 1.2719025040813878,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1761.8269911000002,
+     "era_2024_2026": -2006.4084075000005
+    },
+    "p_ruin": 0.0,
+    "outlay": 3735.0
+   },
+   {
+    "seed": 3,
+    "gross_points": -0.4412490968056326,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2989.86,
+     "era_2024_2026": -2407.5337245
+    },
+    "p_ruin": 0.006,
+    "outlay": 4698.6
+   },
+   {
+    "seed": 4,
+    "gross_points": 0.23650975177304964,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1975.8720948,
+     "era_2024_2026": -2049.2368055
+    },
+    "p_ruin": 0.03666666666666667,
+    "outlay": 5000.0
+   },
+   {
+    "seed": 5,
+    "gross_points": 1.4554873269168722,
+    "best": "b05_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -534.1617015000013,
+     "era_2024_2026": -1291.5410205000014
+    },
+    "p_ruin": 0.002,
+    "outlay": 4098.0
+   },
+   {
+    "seed": 6,
+    "gross_points": 1.2556733164840683,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1978.2651462000003,
+     "era_2024_2026": -2279.6449065
+    },
+    "p_ruin": 0.0,
+    "outlay": 4606.2
+   },
+   {
+    "seed": 7,
+    "gross_points": 1.329509958716098,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1635.0014706000002,
+     "era_2024_2026": -1986.5850465
+    },
+    "p_ruin": 0.0,
+    "outlay": 3471.0
+   },
+   {
+    "seed": 8,
+    "gross_points": 2.8820246473994846,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -239.3768945999997,
+     "era_2024_2026": 2897.6910824999995
+    },
+    "p_ruin": 0.006,
+    "outlay": 4467.6
+   },
+   {
+    "seed": 9,
+    "gross_points": 1.2323937185060707,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1500.4827726000003,
+     "era_2024_2026": -901.2398280000008
+    },
+    "p_ruin": 0.0,
+    "outlay": 3431.4
+   },
+   {
+    "seed": 10,
+    "gross_points": 1.0799931216739675,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2162.3910161999997,
+     "era_2024_2026": -1921.7677815000002
+    },
+    "p_ruin": 0.002,
+    "outlay": 4223.4
+   },
+   {
+    "seed": 11,
+    "gross_points": 0.6543566709200226,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2466.1309191,
+     "era_2024_2026": -1575.1896930000003
+    },
+    "p_ruin": 0.002,
+    "outlay": 4223.4
+   },
+   {
+    "seed": 12,
+    "gross_points": 1.434284376592069,
+    "best": "b05_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1610.9509272000005,
+     "era_2024_2026": -1915.6552845000003
+    },
+    "p_ruin": 0.002,
+    "outlay": 3972.6
+   }
+  ],
+  "0.85": [
+   {
+    "seed": 0,
+    "gross_points": 2.2865192962849212,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1148.6943836999997,
+     "era_2024_2026": 239.79288699999947
+    },
+    "p_ruin": 0.02,
+    "outlay": 4672.2
+   },
+   {
+    "seed": 1,
+    "gross_points": 1.2284023151265056,
+    "best": "b05_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1052.6164506,
+     "era_2024_2026": -1297.9303620000017
+    },
+    "p_ruin": 0.0,
+    "outlay": 4098.0
+   },
+   {
+    "seed": 2,
+    "gross_points": 2.2512610970633644,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1359.0431714999997,
+     "era_2024_2026": -211.4996875000001
+    },
+    "p_ruin": 0.024,
+    "outlay": 4824.0
+   },
+   {
+    "seed": 3,
+    "gross_points": 0.949306069361259,
+    "best": "b05_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -2375.7721683,
+     "era_2024_2026": -1360.3911210000012
+    },
+    "p_ruin": 0.0,
+    "outlay": 4203.6
+   },
+   {
+    "seed": 4,
+    "gross_points": 1.3439566248269323,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -596.9233241999997,
+     "era_2024_2026": -1226.9487240000003
+    },
+    "p_ruin": 0.018,
+    "outlay": 4692.0
+   },
+   {
+    "seed": 5,
+    "gross_points": 2.4721337400387196,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 122.13753540000017,
+     "era_2024_2026": 878.5683014999997
+    },
+    "p_ruin": 0.016,
+    "outlay": 4758.6
+   },
+   {
+    "seed": 6,
+    "gross_points": 2.4762358933962636,
+    "best": "b15_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -941.9937234000007,
+     "era_2024_2026": -1685.0068860000003
+    },
+    "p_ruin": 0.0,
+    "outlay": 4071.6
+   },
+   {
+    "seed": 7,
+    "gross_points": 2.1690203495794265,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 1239.3662454000007,
+     "era_2024_2026": -1081.9322515
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 4439.0
+   },
+   {
+    "seed": 8,
+    "gross_points": 3.855580728914229,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 1443.0577857000003,
+     "era_2024_2026": 8994.884546999996
+    },
+    "p_ruin": 0.014,
+    "outlay": 4652.4
+   },
+   {
+    "seed": 9,
+    "gross_points": 2.1672477705752557,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -146.25402269999984,
+     "era_2024_2026": -530.6836744999998
+    },
+    "p_ruin": 0.014,
+    "outlay": 4579.8
+   },
+   {
+    "seed": 10,
+    "gross_points": 1.8741098016338003,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -987.8150759999997,
+     "era_2024_2026": -532.9334790000005
+    },
+    "p_ruin": 0.03,
+    "outlay": 4975.8
+   },
+   {
+    "seed": 11,
+    "gross_points": 1.5859550794176043,
+    "best": "b05_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -1806.1661823000006,
+     "era_2024_2026": -1457.501919500001
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 4005.6
+   },
+   {
+    "seed": 12,
+    "gross_points": 2.4420250628091185,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": -600.9791315999996,
+     "era_2024_2026": 180.73118300000016
+    },
+    "p_ruin": 0.02,
+    "outlay": 4777.8
+   },
+   {
+    "seed": 13,
+    "gross_points": 3.1365730886287864,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 3015.2395068,
+     "era_2024_2026": 2511.9747215
+    },
+    "p_ruin": 0.023333333333333334,
+    "outlay": 4736.0
+   }
+  ],
+  "1.3": [
+   {
+    "seed": 0,
+    "gross_points": 4.460256740508071,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 4978.701159600001,
+     "era_2024_2026": 6112.081608
+    },
+    "p_ruin": 0.02,
+    "outlay": 4652.4
+   },
+   {
+    "seed": 1,
+    "gross_points": 3.417671388066125,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 4405.4147541,
+     "era_2024_2026": 7603.510609000004
+    },
+    "p_ruin": 0.01,
+    "outlay": 4505.2
+   },
+   {
+    "seed": 2,
+    "gross_points": 4.476976214133954,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 10190.593425000003,
+     "era_2024_2026": 9786.513445499999
+    },
+    "p_ruin": 0.006666666666666667,
+    "outlay": 4062.8
+   },
+   {
+    "seed": 3,
+    "gross_points": 3.8011393882385733,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 5403.4288503,
+     "era_2024_2026": 2225.8727299999996
+    },
+    "p_ruin": 0.018,
+    "outlay": 4626.0
+   },
+   {
+    "seed": 4,
+    "gross_points": 3.6028694698395096,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 9224.969556900001,
+     "era_2024_2026": 3430.0421205000002
+    },
+    "p_ruin": 0.0,
+    "outlay": 3992.3333333333335
+   },
+   {
+    "seed": 5,
+    "gross_points": 4.947791317593298,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 8902.9221549,
+     "era_2024_2026": 10677.062569500002
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 4077.4
+   },
+   {
+    "seed": 6,
+    "gross_points": 4.996585630693129,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 11294.170639500002,
+     "era_2024_2026": 3192.180209999999
+    },
+    "p_ruin": 0.004,
+    "outlay": 3399.2
+   },
+   {
+    "seed": 7,
+    "gross_points": 4.259469097489816,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 15696.565154400003,
+     "era_2024_2026": 4078.2913455000007
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 3889.0
+   },
+   {
+    "seed": 8,
+    "gross_points": 5.895966440235453,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 12787.363634700003,
+     "era_2024_2026": 24422.380871999998
+    },
+    "p_ruin": 0.0,
+    "outlay": 2993.6
+   },
+   {
+    "seed": 9,
+    "gross_points": 4.772947150558337,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 8611.531564800001,
+     "era_2024_2026": 9666.683154000002
+    },
+    "p_ruin": 0.0,
+    "outlay": 3357.8
+   },
+   {
+    "seed": 10,
+    "gross_points": 3.902764629799875,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 5397.903783600002,
+     "era_2024_2026": 4448.650443
+    },
+    "p_ruin": 0.006666666666666667,
+    "outlay": 4164.0
+   },
+   {
+    "seed": 11,
+    "gross_points": 3.5935930701041077,
+    "best": "b05_s40",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 1687.9991636999982,
+     "era_2024_2026": 3266.1948389999966
+    },
+    "p_ruin": 0.0,
+    "outlay": 3510.6
+   },
+   {
+    "seed": 12,
+    "gross_points": 4.435365560768544,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 9247.704529800001,
+     "era_2024_2026": 7947.934683000001
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 4153.0
+   },
+   {
+    "seed": 13,
+    "gross_points": 5.451103589024346,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 19597.067101200002,
+     "era_2024_2026": 14239.896805500002
+    },
+    "p_ruin": 0.0,
+    "outlay": 3414.6666666666665
+   },
+   {
+    "seed": 14,
+    "gross_points": 4.686422076203439,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 12892.7349399,
+     "era_2024_2026": 5128.632970500002
+    },
+    "p_ruin": 0.002,
+    "outlay": 3688.6
+   },
+   {
+    "seed": 15,
+    "gross_points": 5.141332463328843,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 8266.371096600002,
+     "era_2024_2026": 6623.616929499997
+    },
+    "p_ruin": 0.006666666666666667,
+    "outlay": 4317.0
+   },
+   {
+    "seed": 16,
+    "gross_points": 4.7806686239314065,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 8165.421142200001,
+     "era_2024_2026": 7704.5407495
+    },
+    "p_ruin": 0.006666666666666667,
+    "outlay": 4412.8
+   },
+   {
+    "seed": 17,
+    "gross_points": 5.080785786825463,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 7437.752248200001,
+     "era_2024_2026": 11804.424468000001
+    },
+    "p_ruin": 0.014,
+    "outlay": 4501.8
+   },
+   {
+    "seed": 18,
+    "gross_points": 5.654187320727394,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 10555.405717500002,
+     "era_2024_2026": 17765.862288
+    },
+    "p_ruin": 0.002,
+    "outlay": 3727.6
+   }
+  ],
+  "1.6": [
+   {
+    "seed": 0,
+    "gross_points": 5.984602638475435,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 14167.8160464,
+     "era_2024_2026": 21917.129961
+    },
+    "p_ruin": 0.0,
+    "outlay": 2821.0
+   },
+   {
+    "seed": 1,
+    "gross_points": 4.807846127479803,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 15058.0649766,
+     "era_2024_2026": 18477.193431000003
+    },
+    "p_ruin": 0.0033333333333333335,
+    "outlay": 3678.6
+   },
+   {
+    "seed": 2,
+    "gross_points": 5.973430867025289,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 17971.657616999997,
+     "era_2024_2026": 17280.291996
+    },
+    "p_ruin": 0.0,
+    "outlay": 2572.6666666666665
+   },
+   {
+    "seed": 3,
+    "gross_points": 5.906573482542209,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 13740.752904600002,
+     "era_2024_2026": 13437.05133
+    },
+    "p_ruin": 0.002,
+    "outlay": 3500.6
+   },
+   {
+    "seed": 4,
+    "gross_points": 5.294499247550537,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 14888.630596800003,
+     "era_2024_2026": 12614.778405000003
+    },
+    "p_ruin": 0.0,
+    "outlay": 3345.8
+   },
+   {
+    "seed": 5,
+    "gross_points": 6.716530256214416,
+    "best": "b05_s25",
+    "base_pass": true,
+    "change": true,
+    "cash": {
+     "era_2020_2023": 21298.8183231,
+     "era_2024_2026": 20868.086377500003
+    },
+    "p_ruin": 0.0,
+    "outlay": 3171.4
+   },
+   {
+    "seed": 6,
+    "gross_points": 7.095153851829988,
+    "best": "b05_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 20555.3996013,
+     "era_2024_2026": 15158.231113499998
+    },
+    "p_ruin": 0.002,
+    "outlay": 3570.6
+   },
+   {
+    "seed": 7,
+    "gross_points": 5.978526406881584,
+    "best": "b05_s25",
+    "base_pass": true,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 27797.5359597,
+     "era_2024_2026": 20041.953522
+    },
+    "p_ruin": 0.0,
+    "outlay": 2460.3333333333335
+   },
+   {
+    "seed": 8,
+    "gross_points": 7.597495143454871,
+    "best": "b15_s25",
+    "base_pass": true,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 25318.982424,
+     "era_2024_2026": 36132.06102749999
+    },
+    "p_ruin": 0.0,
+    "outlay": 2479.6
+   },
+   {
+    "seed": 9,
+    "gross_points": 6.3270325367981615,
+    "best": "b15_s25",
+    "base_pass": false,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 18543.527598899997,
+     "era_2024_2026": 20043.118129500002
+    },
+    "p_ruin": 0.0,
+    "outlay": 2646.8
+   }
+  ],
+  "2.0": [
+   {
+    "seed": 0,
+    "gross_points": 8.051565730955147,
+    "best": "b05_s25",
+    "base_pass": true,
+    "change": true,
+    "cash": {
+     "era_2020_2023": 34079.5485363,
+     "era_2024_2026": 43168.17837
+    },
+    "p_ruin": 0.0,
+    "outlay": 2226.0
+   },
+   {
+    "seed": 1,
+    "gross_points": 6.6384578187997025,
+    "best": "b05_s25",
+    "base_pass": true,
+    "change": true,
+    "cash": {
+     "era_2020_2023": 36228.196759800005,
+     "era_2024_2026": 36003.606726
+    },
+    "p_ruin": 0.0,
+    "outlay": 2687.0
+   },
+   {
+    "seed": 2,
+    "gross_points": 7.738587263769989,
+    "best": "b05_s25",
+    "base_pass": true,
+    "change": false,
+    "cash": {
+     "era_2020_2023": 47988.317938800006,
+     "era_2024_2026": 33720.579552
+    },
+    "p_ruin": 0.0,
+    "outlay": 2684.3333333333335
+   },
+   {
+    "seed": 3,
+    "gross_points": 8.449189736734194,
+    "best": "b05_s25",
+    "base_pass": true,
+    "change": true,
+    "cash": {
+     "era_2020_2023": 32072.479644900002,
+     "era_2024_2026": 34737.385433999996
+    },
+    "p_ruin": 0.0,
+    "outlay": 2519.4
+   },
+   {
+    "seed": 4,
+    "gross_points": 7.474329799841541,
+    "best": "b05_s25",
+    "base_pass": true,
+    "change": true,
+    "cash": {
+     "era_2020_2023": 34850.938287900004,
+     "era_2024_2026": 30370.268682000005
+    },
+    "p_ruin": 0.0,
+    "outlay": 2305.4
+   },
+   {
+    "seed": 5,
+    "gross_points": 8.595735610853202,
+    "best": "b05_s25",
+    "base_pass": true,
+    "change": true,
+    "cash": {
+     "era_2020_2023": 42625.0106643,
+     "era_2024_2026": 35228.842704
+    },
+    "p_ruin": 0.0,
+    "outlay": 2369.3333333333335
+   }
+  ]
+ }
+}
