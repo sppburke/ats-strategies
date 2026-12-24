@@ -138,13 +138,73 @@ class ExecutionTests(unittest.TestCase):
         costly = precompute_eval_outcomes(*b.args(), False, 3.30, 2.)
         self.assertEqual(costly.first[3, 2], 0)
 
-        # Adding half_edge shift keeps the target at 10061.75 and deducts 25 * 2.0 * $2 = $100 across every exit.
+        # Adding half_edge shift moves the dynamic $3,025 pass target from 10061.75 to 10063.75 (nt=457 >> 246+8),
+        # so high=10062.0 no longer fills and falls through to close paying -2.0 pts, while penetration passes at $3,050.
         b.shift[:, 3] = 2.
         ev_half = precompute_eval_outcomes(*b.args())
-        np.testing.assert_allclose(ev_half.first[:, 0], [2950., -137.5, -5187.5, 2900.])
+        np.testing.assert_allclose(ev_half.first[:, 0], [-137.5, -137.5, -5187.5, 2900.])
         np.testing.assert_array_equal(ev_half.first[:, 2], [0, 0, -1, 0])
+        b.bar(0, 1110, high=10063.75)  # exact touch on shifted dynamic limit still misses
+        self.assertEqual(tuple(precompute_eval_outcomes(*b.args()).first[0]), (-137.5, -2000., 0.))
+        b.bar(0, 1110, high=10064.)  # 1-tick penetration hits shifted limit -> $3,050 pass
+        self.assertEqual(tuple(precompute_eval_outcomes(*b.args()).first[0]), (3050., -2000., 1.))
         b.bar(3, 1291, 10062.75)
         self.assertEqual(precompute_eval_outcomes(*b.args()).first[3, 2], 1)
+
+        # Non-gap stop stays strictly unshifted at 9961.25 (st=156 ticks from 10000.25 anchor; 4-tick slip -> 9960.25).
+        st_b = Bars(2, 200.)
+        st_b.entry[3], st_b.stop[3] = 1., 4.
+        for d in range(2):
+            st_b.signal(d, 1109, 3)
+            st_b.bar(d, 1290)
+            st_b.bar(d, 1291, 10000.)
+        st_b.bar(0, 1110, 10000., high=10001., low=9961.50)  # survives stop -> timed exit
+        st_b.bar(1, 1110, 10000., high=10001., low=9961.25)  # hits exact unshifted stop trigger
+        ev_st_base = precompute_eval_outcomes(*st_b.args())
+        self.assertEqual((ev_st_base.first[0, 2], ev_st_base.first[1, 0], ev_st_base.first[1, 2]), (0., -2025., -1.))
+        st_b.shift[:, 3] = 2.
+        ev_st_half = precompute_eval_outcomes(*st_b.args())
+        self.assertEqual((ev_st_half.first[0, 2], ev_st_half.first[1, 0], ev_st_half.first[1, 2]), (0., -2125., -1.))
+
+        # Finite strategy native target clamping across long/short, whole-tick/fractional, all 3 regimes + boundaries.
+        from harness.instruments import load_instrument
+        mnq = load_instrument("MNQ")
+        # 20 micros (st=200), tg_aim=307 ticks, shift=8 ticks -> shifted dynamic aim=315 ticks.
+        # Test nt in (200 < 307, 307 == tg_aim, 311 in (307, 315), 315 == tg_aim+h, 330 > 315) for both sides & modes.
+        for inst in (mnq, None):
+            for side in (1, -1):
+                for nt_val, eff_dist in ((200, 200), (307, 307), (311, 311), (315, 315), (330, 315)):
+                    with self.subTest(whole_ticks=inst is not None, side=side, nt=nt_val):
+                        c_b = Bars(1, 200.)
+                        c_b.bar(0, 10, 10000.)
+                        # Bar penetrates well past max(nt, 315) so ordinary target fill triggers at exact tgp.
+                        ext = 10000. + side * 400 * 0.25
+                        c_b.bar(0, 11, 10000., high=max(10000., ext), low=min(10000., ext))
+                        c_b.bar(0, 20, 10000.)
+                        Ec = np.array([[0, 10, 1, side, 200, nt_val, 20]], dtype=np.float64)
+                        z = np.zeros(2)
+                        sh = np.array([[0., 2.0]])  # 8 ticks
+                        ev_c = precompute_generic_eval_outcomes(
+                            *c_b.bars, c_b.end, c_b.A, np.array([0, 1]), Ec, np.zeros(1, np.int8),
+                            z, z, z, sh, instrument=inst)
+                        expected_cash = 20 * ((eff_dist - 8) * 0.50 - 1.0)
+                        self.assertAlmostEqual(ev_c.first[0, 0], expected_cash)
+                # Gap-through-native-target preserves whole-tick fill at tgp vs fractional gap improvement max(tgp, lo).
+                gb = Bars(1, 200.)
+                gb.bar(0, 10, 10000.)
+                gb.bar(0, 11, 10000.)
+                gap_open = 10000. + side * 320 * 0.25
+                gap_wick = 10000. + side * 316 * 0.25
+                gb.bar(0, 12, gap_open, high=max(gap_open, gap_wick), low=min(gap_open, gap_wick))
+                gb.bar(0, 20, 10000.)
+                Eg = np.array([[0, 10, 1, side, 200, 307, 20]], dtype=np.float64)
+                z = np.zeros(2)
+                sh = np.array([[0., 2.0]])  # 8 ticks; native limit clamped at 307 ticks from anchor
+                ev_g = precompute_generic_eval_outcomes(
+                    *gb.bars, gb.end, gb.A, np.array([0, 1]), Eg, np.zeros(1, np.int8),
+                    z, z, z, sh, instrument=inst)
+                expected_gap_dist = 307 if inst is not None else 316
+                self.assertAlmostEqual(ev_g.first[0, 0], 20 * ((expected_gap_dist - 8) * 0.50 - 1.0))
 
     def test_half_edge_unshifted_anchor_invariants_and_monotonicity(self):
         from harness.instruments import load_instrument, to_ticks
@@ -250,11 +310,16 @@ class ExecutionTests(unittest.TestCase):
         c0_h, f0_h, st0_h = ev1.first[0]
         self.assertLess(c0_h, c0_b)
         # Base day 1 target is 37.0 pts (fills at 10037.0 on high=10037.25 -> pass, $3,069);
-        # post-haircut day 1 needs 39.0 pts (falls through to timed exit -> open, $1,023).
+        # post-haircut day 1 needs 156 ticks above 10002.0 -> 10041.0 (falls through on 10037.25 -> open, $1,023;
+        # penetrates on 10041.75 -> fills at 10041.0 -> pass, $3,069).
         res_b = eval_step_day(1, c0_b, f0_b, *s.args()[5:8], ev0)
         res_h = eval_step_day(1, c0_h, f0_h, *s.args()[5:8], ev1)
         self.assertEqual((res_b[0], res_b[2]), (3069.0, 1))
         self.assertEqual((res_h[0], res_h[2]), (1023.0, 0))
+        s.bar(1, 945, 10000., high=10041.75, low=9999.)
+        ev1_pass = precompute_eval_outcomes(*s.args())
+        res_h_pass = eval_step_day(1, c0_h, f0_h, *s.args()[5:8], ev1_pass)
+        self.assertEqual((res_h_pass[0], res_h_pass[2]), (3069.0, 1))
         # Real measured_1 entry slip (6.85 ticks = 1.7125 pts) moves tgp to 10041.7125 (needs high > 10041.7125).
         ms = Bars(1, 300.)
         ms.entry[2], ms.timed[2], ms.stop[2] = 6.85, 0.57, 0.0
@@ -265,6 +330,40 @@ class ExecutionTests(unittest.TestCase):
         pm1 = precompute_funded_paths(*ms.args())
         self.assertEqual(pm1[0, 3], 2.)
         self.assertAlmostEqual(pm1[0, 2], 40.)
+
+        # 5. Controlled evaluation days-to-pass monotonicity across gains 40..200 ticks (st=100, -60t dip, h=0.5*g).
+        pass_days = []
+        for gain in (40, 80, 120, 160, 200):
+            eg = Bars(1, 200.)
+            eg.bar(0, 10, 10000.)
+            eg.bar(0, 11, 10000., high=10000. + gain * 0.25, low=10000. - 60 * 0.25)
+            eg.bars[3, 0, 11] = 10000. + gain * 0.25
+            Ee = np.array([[0, 10, 1, 1, 100, 0, 11]], dtype=np.float64)
+            z = np.zeros(2)
+            sh = np.array([[0., 0.5 * gain * 0.25]])
+            eve = precompute_generic_eval_outcomes(
+                *eg.bars, eg.end, eg.A, np.array([0, 1]), Ee, np.zeros(1, np.int8), z, z, z, sh, instrument=mnq)
+            c, f, st, days = 0.0, -2000.0, 0, 0
+            while st == 0 and days < 25:
+                c, f, st = eval_step_day(0, c, f, eg.A, np.array([0, 1]), Ee, eve)
+                days += 1
+            self.assertEqual(st, 1)
+            pass_days.append(days)
+        self.assertEqual(pass_days, [9, 4, 3, 2, 2])
+
+        # 6. Negative-price generic whole-tick evaluation targets use distance-based has_tg (long and short).
+        for side in (1, -1):
+            ng = Bars(1, 200.)
+            ng.bar(0, 10, -100.)
+            ext = -100. + side * 400 * 0.25
+            ng.bar(0, 11, -100., high=max(-100., ext), low=min(-100., ext))
+            ng.bar(0, 20, -100.)
+            En = np.array([[0, 10, 1, side, 200, 0, 20]], dtype=np.float64)
+            z = np.zeros(2)
+            sh = np.array([[0., 2.0]])
+            evn = precompute_generic_eval_outcomes(
+                *ng.bars, ng.end, ng.A, np.array([0, 1]), En, np.zeros(1, np.int8), z, z, z, sh, instrument=mnq)
+            self.assertEqual(tuple(evn.first[0]), (3050., -2000., 1.))
 
     def test_continuation_replays_sampled_day_with_confirmed_cash(self):
         b = Bars(3)

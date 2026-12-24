@@ -353,7 +353,7 @@ def generate_events(grid, instrument, params):
 | `sleeve` | A code from `SLEEVES`, 1 or higher |
 | `side` | 1 for long, -1 for short |
 | `stop_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge`). 0 means no stop, and the direct account skips those trades because it sizes from the stop |
-| `target_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge`). 0 means no target |
+| `target_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge` for fixed strategy targets; prop-firm dynamic evaluation pass-line / daily-cap ceilings anchor to the shifted fill clamped by any finite `target_ticks`). 0 means no strategy target |
 | `exit_m` | Close the trade at this minute's close, at the latest. 0 means the session close |
 
 [`packs/example_orb/strategy.py`](packs/example_orb/strategy.py) is a complete example in under 60 lines, and it runs unchanged on ES, MNQ and SPY.
@@ -361,7 +361,7 @@ def generate_events(grid, instrument, params):
 **How the engine fills**
 
 - **Entry:** the open of the next bar after `dec_m`, plus slippage. Without a later bar there's no trade.
-- **Stop and target:** measured from the slip-adjusted execution fill (`open + side * slippage`); during the `half_edge` stress test they stay anchored to that unshifted price so `half_edge` deducts the full causal shift without shrinking stops or letting targets escape. The entry bar itself can already hit them.
+- **Stop and target:** measured from the slip-adjusted execution fill (`open + side * slippage`); during the `half_edge` stress test, stops and fixed strategy targets (direct accounts, funded accounts, and finite strategy native targets on evaluations) stay anchored to that unshifted price so `half_edge` deducts the full causal shift without shrinking stops or letting fixed targets escape, while dynamic prop-firm evaluation pass-line and daily-cap ceilings (`$3,025` / `$3,035` / `$875`) sit at the shifted entry plus the sized goal (clamped by any finite unshifted strategy target) so evaluations require the extra causal shift distance without stalling below the pass line. The entry bar itself can already hit them.
 - **Stop:** fills at the stop price, or at the open if the bar opens beyond it, plus slippage. Gap losses are never capped.
 - **Target:** a limit order. Price has to trade one tick through it. It gets no slippage and no price improvement.
 - **Both in one bar:** the stop counts first.
@@ -474,7 +474,7 @@ There's one exception. If no production version exists yet, Gate A is blocked, n
 
 The research missions below run concurrently. Their numbers are independent of the six steps in this playbook.
 
-- Phase 1 uses `lucid_bridge.run_phase1_lucid_study` on five LucidPro MNQ accounts. Phase 2 uses `prop_bridge.run_prop_study` on five BoxcarPrime, ten combined, or three MyFundedFutures MNQ accounts. Require the same arm to beat the unchanged incumbent and no trade.
+- Phase 1 uses `lucid_bridge.run_phase1_lucid_study` on five LucidPro MNQ accounts (incumbent descendants under `mnq_incumbent`). Phase 2 uses `prop_bridge.run_prop_study` on five BoxcarPrime, ten combined, or three MyFundedFutures MNQ accounts (including genuinely independent `s = 1` standalone MNQ families once independent ancestry is established before registration). Require the same arm to beat the unchanged incumbent and no trade.
 - Phase 3 uses standalone MES or MGC on one of those individual firms. Compare to no trade and report non-overlapping executed trades aligned with MNQ by trading date. Do not combine instruments into a portfolio.
 - Use whole ticks for generic brackets and fills. Screen calendar endpoints and required minutes before indicators. Cap exits at the earliest schedule, session end, firm deadline or news flatten time. MyFundedFutures v3 uses minute 1325, with funded entries blocked six minutes before major releases and flattening five minutes before.
 - Use absolute point shifts (`relative_half_edge=False`) and level-independent rules on back-adjusted feeds. Preregister two eras, 2020–2023 and 2024 through July 2026 for MNQ and MES, or May 14, 2023 through 2024 and 2025 through July 2026 for MGC. Screen and warm each feed independently before aligning MES confirmation dates.
@@ -576,7 +576,7 @@ Then commit the ledger and the report together, with `ledger_head` in the commit
    | Run | What changes |
    |---|---|
    | `base` | Nothing. The profile's fees, no slippage |
-   | `half_edge` | Entries get worse by half the average gain per trade so far (rounded to whole ticks), using earlier sessions only, while stops and targets stay anchored to the unshifted opening price (leaving `slippage_1x`/`slippage_2x` fill-anchored). The report gives the realized haircut |
+   | `half_edge` | Entries get worse by half the average gain per trade so far (rounded to whole ticks), using earlier sessions only, while stops and fixed strategy targets stay anchored to the unshifted opening price and prop-firm dynamic evaluation ceilings require the extra causal shift distance clamped by any unshifted strategy native target (leaving `slippage_1x`/`slippage_2x` fill-anchored). The report gives the realized haircut |
    | `stress_fee` | The all-in stress fee replaces the per-unit fee |
    | `slippage_1x`, `slippage_2x` | One and two times the profile's slippage |
    | `target_first` | A bar that touches both counts as a win |

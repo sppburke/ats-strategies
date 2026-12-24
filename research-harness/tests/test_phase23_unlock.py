@@ -237,8 +237,8 @@ class PropStudies(unittest.TestCase):
         res_pass = fleet.FleetResult(*batch_pass[0])
         self.assertEqual((res_pass.eval_passes, res_pass.eval_fails), (3.0, 0.0))
 
-        # Stateful Boxcar evaluation stall: 40 micros * (+80 - 40 = +40t -> $19/micro = $760/day) reaches $2,280
-        # on day 3; day-4 target recomputes to 42 ticks -> (42 - 40)*$0.50 - $1.00 = $0.00 net -> inactivity closure.
+        # Stateful Boxcar evaluation: 40 micros * (+80 - 40 = +40t -> $19/micro = $760/day) reaches $2,280 on day 3;
+        # day-4 dynamic target moves to 42 + 40 = 82 ticks > 80 high, so it holds to timed exit (+$760 -> $3,040 pass).
         sc_box = lucid_bridge.SCENARIOS["half_edge"]
         p_box, ev_box, _ = lucid_bridge.price_phase1_tape(
             g, yard, *tape, sc_box, instrument=mnq, max_micros=40, max_exit_m=1365, warmup_end_date=dates[1])
@@ -247,12 +247,70 @@ class PropStudies(unittest.TestCase):
             c, f, status = fleet.eval_step_day(1, c, f, yard, eo, E_t, ev_box)
         self.assertEqual((c, f, status), (2280.0, 100.0, 0))
         c4, f4, status4 = fleet.eval_step_day(1, c, f, yard, eo, E_t, ev_box)
-        self.assertEqual((c4, f4, status4), (2280.0, 100.0, 0))
+        self.assertEqual((c4, f4, status4), (3040.0, 100.0, 1))
         box_pol = fleet.FleetPolicy(n_slots=1, reserves_5=np.zeros(5), canary_gate=False, stagger=0,
                                     lucid_eval_fee=145., vps_monthly_usd=0.)
         box_res = fleet.simulate_fleet_path(np.full(24, 1, dtype=np.int64), yard, eo, E_t, p_box, ev_box, box_pol,
                                             instrument=mnq, max_micros=40)
-        self.assertEqual((box_res.eval_passes, box_res.inactivity_closures, box_res.eval_fails), (0.0, 1.0, 1.0))
+        self.assertEqual((box_res.eval_passes, box_res.inactivity_closures, box_res.eval_fails), (1.0, 0.0, 0.0))
+
+        # MyFundedFutures 250-tick-stop / 25-tick-shift ($50 haircut > $35 cushion) passes without stalling when
+        # bars penetrate the shifted dynamic ceiling; finite native target still clamps at unshifted anchor + nt.
+        g_m1 = grid("MNQ", dates[:2], adjusted=False)
+        g_m1.H[0, 1190] = g_m1.C[0, 1190] = g_m1.O[0, 1190] + 50 * tick
+        g_m1.H[1, 1190] = g_m1.C[1, 1190] = g_m1.O[1, 1190] + 429 * tick
+        g_m1.O[:, 1191:1206] = g_m1.H[:, 1191:1206] = g_m1.L[:, 1191:1206] = g_m1.C[:, 1191:1206] = g_m1.C[:, 1190:1191]
+        E_m1 = dip_strat(g_m1, mnq, {"stop": 250})
+        t_m1 = lucid_bridge.build_phase1_tape(g_m1, y_pass, E_m1, mode="standalone")
+        p_m1, ev_m1, _ = lucid_bridge.price_phase1_tape(
+            g_m1, y_pass, *t_m1, sc_half, instrument=mnq, max_micros=30, max_exit_m=1325, warmup_end_date=dates[1])
+        st_m1 = sim._NEW
+        for day_i in range(4):
+            st_m1, m1_status = sim._eval_day(1, y_pass, t_m1[0], t_m1[1], ev_m1, st_m1)
+            if day_i == 2:
+                self.assertAlmostEqual(st_m1.confirmed_profit, 2401.20)
+        self.assertAlmostEqual(st_m1.confirmed_profit, 3035.60)
+        self.assertEqual(m1_status, 1)
+        m1_res = fleet.FleetResult(*sim.simulate_mffu_batch(
+            np.full((1, 5), 1, dtype=np.int64), y_pass, t_m1[0], t_m1[1], p_m1, ev_m1, sim.MffuPolicy())[0])
+        self.assertEqual((m1_res.eval_passes, m1_res.eval_fails), (3.0, 0.0))
+
+        # Fresh-day $875 daily-cap penetration boundary (tg=442, shifted 467): touch 467 misses, 468 fills at $876.40,
+        # 4-day sequence (n=4,4,4,5) reaches $3,037.20 (best_day $876.40 -> 28.86% <= 30%), and native nt=442 clamps.
+        g_m2 = grid("MNQ", dates[:2], adjusted=False)
+        g_m2.H[0, 1190] = g_m2.C[0, 1190] = g_m2.O[0, 1190] + 50 * tick
+        g_m2.H[1, 1190] = g_m2.O[1, 1190] + 467 * tick
+        g_m2.C[1, 1190] = g_m2.O[1, 1190] + 100 * tick
+        g_m2.O[:, 1191:1206] = g_m2.H[:, 1191:1206] = g_m2.L[:, 1191:1206] = g_m2.C[:, 1191:1206] = g_m2.C[:, 1190:1191]
+        E_m2 = dip_strat(g_m2, mnq, {"stop": 250})
+        t_m2 = lucid_bridge.build_phase1_tape(g_m2, y_pass, E_m2, mode="standalone")
+        _, ev_touch, _ = lucid_bridge.price_phase1_tape(
+            g_m2, y_pass, *t_m2, sc_half, instrument=mnq, max_micros=30, max_exit_m=1325, warmup_end_date=dates[1])
+        st_touch, _ = sim._eval_day(1, y_pass, t_m2[0], t_m2[1], ev_touch, sim._NEW)
+        self.assertAlmostEqual(st_touch.confirmed_profit, 142.40)
+
+        g_m2.H[1, 1190] = g_m2.O[1, 1190] + 468 * tick
+        p_m2, ev_m2, _ = lucid_bridge.price_phase1_tape(
+            g_m2, y_pass, *t_m2, sc_half, instrument=mnq, max_micros=30, max_exit_m=1325, warmup_end_date=dates[1])
+        st_m2, m2_cash = sim._NEW, []
+        for _ in range(4):
+            st_m2, m2_status = sim._eval_day(1, y_pass, t_m2[0], t_m2[1], ev_m2, st_m2)
+            m2_cash.append(round(st_m2.confirmed_profit, 2))
+        self.assertEqual(m2_cash, [876.40, 1752.80, 2629.20, 3037.20])
+        self.assertAlmostEqual(st_m2.best_day, 876.40)
+        self.assertAlmostEqual(st_m2.best_day / st_m2.confirmed_profit, 876.40 / 3037.20)
+        self.assertEqual(m2_status, 1)
+        m2_res = fleet.FleetResult(*sim.simulate_mffu_batch(
+            np.full((1, 5), 1, dtype=np.int64), y_pass, t_m2[0], t_m2[1], p_m2, ev_m2, sim.MffuPolicy())[0])
+        self.assertEqual((m2_res.eval_passes, m2_res.eval_fails), (3.0, 0.0))
+
+        E_m2_cap = E_m2.copy()
+        E_m2_cap[:, 5] = 442.0
+        t_m2_cap = lucid_bridge.build_phase1_tape(g_m2, y_pass, E_m2_cap, mode="standalone")
+        _, ev_m2_cap, _ = lucid_bridge.price_phase1_tape(
+            g_m2, y_pass, *t_m2_cap, sc_half, instrument=mnq, max_micros=30, max_exit_m=1325, warmup_end_date=dates[1])
+        st_cap, _ = sim._eval_day(1, y_pass, t_m2_cap[0], t_m2_cap[1], ev_m2_cap, sim._NEW)
+        self.assertAlmostEqual(st_cap.confirmed_profit, 826.40)
 
     def test_coverage_does_not_rewrite_verdict(self):
         for symbol, news, transfer in (("MGC", None, False), ("MES", None, False),
