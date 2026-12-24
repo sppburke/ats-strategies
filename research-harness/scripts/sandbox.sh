@@ -403,26 +403,15 @@ if [[ -n "$WORKER_PACK" ]]; then
     fi
 
     # Selectively RO-bind only required runtime paths inside $REAL_HOME (never credentials, state, or .claude.json*).
-    _EXPOSED_DIR_BINDS=()
+    _EXPOSED_BIND_DST=()
+    _EXPOSED_BIND_SRC=()
     _record_exposed_dir() {
-        local p="$1"
-        [[ -n "$p" ]] || return 0
-        _EXPOSED_DIR_BINDS+=("$p")
-        local canon
-        canon=$(realpath -e "$p" 2>/dev/null || true)
-        if [[ -n "$canon" && "$canon" != "$p" ]]; then
-            _EXPOSED_DIR_BINDS+=("$canon")
-        fi
-    }
-    _is_reexposed_dir() {
-        local target="$1"
-        local exp
-        for exp in "${_EXPOSED_DIR_BINDS[@]}"; do
-            if [[ "$target" == "$exp" || "$target" == "$exp"/* ]]; then
-                return 0
-            fi
-        done
-        return 1
+        local dst="$1"
+        [[ -n "$dst" ]] || return 0
+        local src
+        src=$(realpath -e "$dst" 2>/dev/null || printf '%s' "$dst")
+        _EXPOSED_BIND_DST+=("$dst")
+        _EXPOSED_BIND_SRC+=("$src")
     }
 
     for rt_sub in \
@@ -547,14 +536,21 @@ if [[ -n "$WORKER_PACK" ]]; then
     done
 
     declare -A _SEEN_TMPFS=()
+    _add_worker_tmpfs() {
+        local target="$1"
+        [[ -n "$target" && "$target" != "/" && "$target" != "$REAL_HOME_CANON" ]] || return 0
+        [[ -n "$ACTIVE_AC_CANON" && "$target" == "$ACTIVE_AC_CANON" ]] && return 0
+        [[ -n "$ACTIVE_AH_CANON" && "$target" == "$ACTIVE_AH_CANON" ]] && return 0
+        if [[ -z "${_SEEN_TMPFS[$target]:-}" ]]; then
+            _SEEN_TMPFS[$target]=1
+            BWRAP_ARGS+=(--tmpfs "$target")
+        fi
+    }
+
     for d in "${_WORKER_HIDE_CANDIDATES[@]}"; do
         if [[ -n "$d" && -d "$d" ]]; then
             real_d=$(realpath -e "$d" 2>/dev/null || printf '%s' "$d")
             if [[ "$real_d" == "/" || "$real_d" == "$REAL_HOME_CANON" ]]; then
-                continue
-            fi
-            if [[ -n "$REAL_HOME_CANON" && "$REAL_HOME_CANON" != "/" \
-                && "$real_d" == "$REAL_HOME_CANON"/* ]] && ! _is_reexposed_dir "$real_d"; then
                 continue
             fi
             if [[ -n "$ACTIVE_AC_CANON" && "$real_d" == "$ACTIVE_AC_CANON" ]]; then
@@ -563,9 +559,18 @@ if [[ -n "$WORKER_PACK" ]]; then
             if [[ -n "$ACTIVE_AH_CANON" && "$real_d" == "$ACTIVE_AH_CANON" ]]; then
                 continue
             fi
-            if [[ -z "${_SEEN_TMPFS[$real_d]:-}" ]]; then
-                _SEEN_TMPFS[$real_d]=1
-                BWRAP_ARGS+=(--tmpfs "$real_d")
+            for idx in "${!_EXPOSED_BIND_DST[@]}"; do
+                exp_dst="${_EXPOSED_BIND_DST[$idx]}"
+                exp_src="${_EXPOSED_BIND_SRC[$idx]}"
+                if [[ "$real_d" == "$exp_src" || "$real_d" == "$exp_src"/* ]]; then
+                    _add_worker_tmpfs "${exp_dst}${real_d#"$exp_src"}"
+                elif [[ "$exp_src" == "$real_d"/* || "$exp_dst" == "$real_d"/* ]]; then
+                    _add_worker_tmpfs "$exp_dst"
+                fi
+            done
+            if [[ -z "$REAL_HOME_CANON" || "$REAL_HOME_CANON" == "/" \
+                || "$real_d" != "$REAL_HOME_CANON"/* ]]; then
+                _add_worker_tmpfs "$real_d"
             fi
         fi
     done

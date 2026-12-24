@@ -189,6 +189,8 @@ if [[ $RC -eq 0 && -s "$CANDIDATE_FILE" ]] && (( POST_BUDGET >= 1 )) \
         TMP_LINK=$(mktemp -u "$STAGE_DIR/latest.XXXXXX")
         PREV_LINK_TARGET=$(readlink "$LATEST_LINK" 2>/dev/null || true)
         chmod 600 "$CANDIDATE_FILE" "$CANDIDATE_JSON"
+        # Defer INT/TERM across the two same-filesystem renames so graceful stops never tear LATEST.md from latest_recommendations.json.
+        trap '' INT TERM
         if mv -f "$CANDIDATE_FILE" "$FINAL_REPORT" && ln -s "$FINAL_REPORT" "$TMP_LINK" && mv -fT "$TMP_LINK" "$LATEST_LINK"; then
             if mv -f "$CANDIDATE_JSON" "$LATEST_JSON"; then
                 echo "$ISO_CT RC=0 report=$FINAL_REPORT" >> "$HISTORY_LOG"

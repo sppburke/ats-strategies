@@ -1834,7 +1834,7 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertIn("LIMIT=43200", sb_txt)
         self.assertIn('--tmpfs "$REAL_HOME_CANON"', sb_txt)
         self.assertIn('PYTHONUSERBASE="$REAL_HOME_CANON/.local"', sb_txt)
-        self.assertIn("_is_reexposed_dir", sb_txt)
+        self.assertIn("_EXPOSED_BIND_DST", sb_txt)
         self.assertIn('--tmpfs "$STATE/.build/workers"', sb_txt)
         self.assertNotIn('--bind "$WORKER_BUILD" "$WORKER_BUILD"', sb_txt)
         for cache_bind in ('--bind "$TMP_BIND" "$TMP_BIND"', '--bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"', '--bind "$NUMBA_BIND" "$NUMBA_BIND"'):
@@ -2228,6 +2228,51 @@ echo "STAGE1_CONFINEMENT_OK"
                     capture_output=True, text=True, check=True,
                 )
                 self.assertIn("HOME_CHECKOUT_CRED_MASKED", r_home_ws.stdout)
+
+                # Symlinked runtime directory alias AND parent --hide-dir overlapping runtime binds MUST both be masked.
+                alias_home = cstate_base / "alias_home"
+                (alias_home / "apps" / "claude" / "nested").mkdir(parents=True, mode=0o700)
+                (alias_home / "apps" / "claude" / "nested" / "sentinel.txt").write_text("ALIAS_SECRET")
+                (alias_home / "apps" / "claude" / "ok.txt").write_text("ALIAS_RUNTIME_OK")
+                (alias_home / ".local" / "share").mkdir(parents=True, mode=0o700)
+                os.symlink(alias_home / "apps" / "claude", alias_home / ".local" / "share" / "claude")
+                r_alias = subprocess.run(
+                    [
+                        str(self.WS / "scripts" / "sandbox.sh"),
+                        "--mode=agent", "--worker-pack", pack, "--agent-config-dir", str(own_ac), "--",
+                        "python3", "-B", "-c",
+                        (
+                            "import os, pathlib, sys\n"
+                            "assert not os.path.exists(sys.argv[1]), f'LEAKED_ALIAS_DEST: {sys.argv[1]}'\n"
+                            "assert not os.path.exists(sys.argv[2]), f'LEAKED_ALIAS_REAL: {sys.argv[2]}'\n"
+                            "assert pathlib.Path(sys.argv[3]).read_text() == 'ALIAS_RUNTIME_OK'\n"
+                            "print('ALIAS_MASK_OK')\n"
+                        ),
+                        str(alias_home / ".local" / "share" / "claude" / "nested" / "sentinel.txt"),
+                        str(alias_home / "apps" / "claude" / "nested" / "sentinel.txt"),
+                        str(alias_home / ".local" / "share" / "claude" / "ok.txt"),
+                    ],
+                    env={**env_base, "HOME": str(alias_home), "CLAUDE_CONFIG_DIR": str(alias_home / ".local" / "share" / "claude" / "nested")},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("ALIAS_MASK_OK", r_alias.stdout)
+                r_parent = subprocess.run(
+                    [
+                        str(self.WS / "scripts" / "sandbox.sh"),
+                        "--mode=agent", "--worker-pack", pack, "--agent-config-dir", str(own_ac),
+                        "--hide-dir", str(alias_home / ".local" / "share"), "--",
+                        "python3", "-B", "-c",
+                        (
+                            "import os, sys\n"
+                            "assert not os.path.exists(sys.argv[1]), f'LEAKED_PARENT_HIDE: {sys.argv[1]}'\n"
+                            "print('PARENT_MASK_OK')\n"
+                        ),
+                        str(alias_home / ".local" / "share" / "claude" / "ok.txt"),
+                    ],
+                    env={**env_base, "HOME": str(alias_home)},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("PARENT_MASK_OK", r_parent.stdout)
 
                 # Late-created host file under $REAL_HOME while worker sandbox is running stays invisible!
                 late_home_ready = pack_dir / "reports" / "late_home_ready.flag"
