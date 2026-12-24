@@ -1,0 +1,758 @@
+{
+ "synthetic": true,
+ "study_s": 1,
+ "B": 2000,
+ "screen_B": 250,
+ "settings": [
+  {
+   "pressure_share": 0.0,
+   "volatility": "gold",
+   "drift_ticks_per_minute": 0.0,
+   "seeds": [
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    408,
+    409,
+    410
+   ],
+   "verdicts": {
+    "KEEP": 10
+   },
+   "judge_reasons": [],
+   "mean_by_arm": {
+    "s20_r2": {
+     "era_2023_2024": {
+      "base": -1161.475,
+      "gross_ticks": -0.04,
+      "micros": 5.566,
+      "p_zero_payouts": 0.984,
+      "stop": 27.871,
+      "track2_1x": -1151.385,
+      "track2_2x": -1136.079,
+      "trades_per_day": 1.986
+     },
+     "era_2025_2026": {
+      "base": -1114.154,
+      "gross_ticks": 0.344,
+      "micros": 4.141,
+      "p_zero_payouts": 0.973,
+      "stop": 35.762,
+      "track2_1x": -1153.78,
+      "track2_2x": -1156.061,
+      "trades_per_day": 1.49
+     }
+    },
+    "s20_r3": {
+     "era_2023_2024": {
+      "base": -1162.073,
+      "gross_ticks": 0.022,
+      "micros": 5.565,
+      "p_zero_payouts": 0.969,
+      "stop": 27.878,
+      "track2_1x": -1160.925,
+      "track2_2x": -1147.318,
+      "trades_per_day": 1.964
+     },
+     "era_2025_2026": {
+      "base": -1124.696,
+      "gross_ticks": 1.641,
+      "micros": 4.14,
+      "p_zero_payouts": 0.945,
+      "stop": 35.773,
+      "track2_1x": -1164.91,
+      "track2_2x": -1166.474,
+      "trades_per_day": 1.483
+     }
+    },
+    "s30_r2": {
+     "era_2023_2024": {
+      "base": -1122.335,
+      "gross_ticks": 0.314,
+      "micros": 5.437,
+      "p_zero_payouts": 0.969,
+      "stop": 28.436,
+      "track2_1x": -1150.38,
+      "track2_2x": -1139.731,
+      "trades_per_day": 1.572
+     },
+     "era_2025_2026": {
+      "base": -1111.677,
+      "gross_ticks": -0.071,
+      "micros": 4.131,
+      "p_zero_payouts": 0.974,
+      "stop": 35.816,
+      "track2_1x": -1149.636,
+      "track2_2x": -1154.821,
+      "trades_per_day": 1.117
+     }
+    },
+    "s30_r3": {
+     "era_2023_2024": {
+      "base": -1104.29,
+      "gross_ticks": 0.49,
+      "micros": 5.435,
+      "p_zero_payouts": 0.929,
+      "stop": 28.449,
+      "track2_1x": -1166.205,
+      "track2_2x": -1150.522,
+      "trades_per_day": 1.554
+     },
+     "era_2025_2026": {
+      "base": -1120.103,
+      "gross_ticks": 1.715,
+      "micros": 4.131,
+      "p_zero_payouts": 0.942,
+      "stop": 35.821,
+      "track2_1x": -1159.468,
+      "track2_2x": -1167.023,
+      "trades_per_day": 1.112
+     }
+    }
+   }
+  },
+  {
+   "pressure_share": 0.12,
+   "volatility": "calm",
+   "drift_ticks_per_minute": 1.0,
+   "seeds": [
+    501
+   ],
+   "verdicts": {
+    "CHANGE": 1
+   },
+   "judge_reasons": [
+    {
+     "s20_r2": [
+      "KEEP",
+      "[vs_zero] era_2025_2026: fails the half_edge stress"
+     ],
+     "s20_r3": [
+      "CHANGE"
+     ],
+     "s30_r2": [
+      "KEEP",
+      "[vs_zero] era_2025_2026: fails the half_edge stress",
+      "[vs_zero] era_2025_2026: fails the track2_2x stress"
+     ],
+     "s30_r3": [
+      "KEEP",
+      "[vs_zero] era_2025_2026: fails the half_edge stress"
+     ]
+    }
+   ],
+   "mean_by_arm": {
+    "s20_r2": {
+     "era_2023_2024": {
+      "base": 6960.249,
+      "gross_ticks": 14.873,
+      "half_edge": 1751.523,
+      "list_223": 6685.4,
+      "micros": 5.539,
+      "p_zero_payouts": 0.012,
+      "stop": 27.916,
+      "stress_fee": 6140.794,
+      "track2_1x": 5604.585,
+      "track2_2x": 3852.261,
+      "trades_per_day": 1.663
+     },
+     "era_2025_2026": {
+      "base": 6677.851,
+      "gross_ticks": 12.37,
+      "half_edge": 2.576,
+      "list_223": 6395.726,
+      "micros": 4.539,
+      "p_zero_payouts": 0.096,
+      "stop": 33.027,
+      "stress_fee": 5876.586,
+      "track2_1x": 5465.363,
+      "track2_2x": 1612.386,
+      "trades_per_day": 1.748
+     }
+    },
+    "s20_r3": {
+     "era_2023_2024": {
+      "base": 9759.567,
+      "gross_ticks": 20.679,
+      "half_edge": 1253.564,
+      "list_223": 9498.469,
+      "micros": 5.541,
+      "p_zero_payouts": 0.024,
+      "stop": 27.92,
+      "stress_fee": 9128.62,
+      "track2_1x": 8784.704,
+      "track2_2x": 7560.665,
+      "trades_per_day": 1.653
+     },
+     "era_2025_2026": {
+      "base": 8486.818,
+      "gross_ticks": 17.848,
+      "half_edge": 405.575,
+      "list_223": 8206.227,
+      "micros": 4.539,
+      "p_zero_payouts": 0.064,
+      "stop": 33.021,
+      "stress_fee": 7789.979,
+      "track2_1x": 7795.647,
+      "track2_2x": 5664.696,
+      "trades_per_day": 1.723
+     }
+    },
+    "s30_r2": {
+     "era_2023_2024": {
+      "base": 5291.116,
+      "gross_ticks": 15.018,
+      "half_edge": 233.578,
+      "list_223": 5015.54,
+      "micros": 5.355,
+      "p_zero_payouts": 0.096,
+      "stop": 28.826,
+      "stress_fee": 4390.473,
+      "track2_1x": 3555.825,
+      "track2_2x": 703.098,
+      "trades_per_day": 1.084
+     },
+     "era_2025_2026": {
+      "base": 3505.543,
+      "gross_ticks": 9.863,
+      "half_edge": -384.756,
+      "micros": 4.392,
+      "p_zero_payouts": 0.236,
+      "stop": 33.807,
+      "track2_2x": -179.516,
+      "trades_per_day": 1.233
+     }
+    },
+    "s30_r3": {
+     "era_2023_2024": {
+      "base": 8450.695,
+      "gross_ticks": 22.196,
+      "half_edge": 592.997,
+      "list_223": 8178.511,
+      "micros": 5.353,
+      "p_zero_payouts": 0.028,
+      "stop": 28.857,
+      "stress_fee": 7487.568,
+      "track2_1x": 7552.948,
+      "track2_2x": 5843.161,
+      "trades_per_day": 1.077
+     },
+     "era_2025_2026": {
+      "base": 7196.745,
+      "gross_ticks": 16.622,
+      "half_edge": -116.979,
+      "list_223": 6897.519,
+      "micros": 4.396,
+      "p_zero_payouts": 0.08,
+      "stop": 33.776,
+      "stress_fee": 6254.117,
+      "track2_1x": 5025.119,
+      "track2_2x": 2783.083,
+      "trades_per_day": 1.213
+     }
+    }
+   }
+  },
+  {
+   "pressure_share": 0.12,
+   "volatility": "gold",
+   "drift_ticks_per_minute": 0.0,
+   "seeds": [
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    408,
+    409,
+    410,
+    411,
+    412,
+    413,
+    414,
+    415,
+    416,
+    417,
+    418,
+    419,
+    420,
+    421,
+    422,
+    423,
+    424
+   ],
+   "verdicts": {
+    "KEEP": 24
+   },
+   "judge_reasons": [],
+   "mean_by_arm": {
+    "s20_r2": {
+     "era_2023_2024": {
+      "base": -1073.387,
+      "gross_ticks": 1.095,
+      "micros": 5.173,
+      "p_zero_payouts": 0.946,
+      "stop": 29.745,
+      "track2_1x": -1160.059,
+      "track2_2x": -1148.895,
+      "trades_per_day": 1.971
+     },
+     "era_2025_2026": {
+      "base": -1059.216,
+      "gross_ticks": 1.107,
+      "micros": 4.081,
+      "p_zero_payouts": 0.946,
+      "stop": 36.201,
+      "track2_1x": -1146.212,
+      "track2_2x": -1156.88,
+      "trades_per_day": 1.312
+     }
+    },
+    "s20_r3": {
+     "era_2023_2024": {
+      "base": -1088.479,
+      "gross_ticks": 1.153,
+      "micros": 5.171,
+      "p_zero_payouts": 0.928,
+      "stop": 29.757,
+      "track2_1x": -1166.574,
+      "track2_2x": -1154.619,
+      "trades_per_day": 1.949
+     },
+     "era_2025_2026": {
+      "base": -1093.86,
+      "gross_ticks": 2.007,
+      "micros": 4.08,
+      "p_zero_payouts": 0.925,
+      "stop": 36.209,
+      "track2_1x": -1163.176,
+      "track2_2x": -1170.055,
+      "trades_per_day": 1.306
+     }
+    },
+    "s30_r2": {
+     "era_2023_2024": {
+      "base": -1053.838,
+      "gross_ticks": 1.291,
+      "micros": 5.067,
+      "p_zero_payouts": 0.949,
+      "stop": 30.252,
+      "track2_1x": -1152.983,
+      "track2_2x": -1148.279,
+      "trades_per_day": 1.544
+     },
+     "era_2025_2026": {
+      "base": -1079.957,
+      "gross_ticks": 0.759,
+      "micros": 4.073,
+      "p_zero_payouts": 0.959,
+      "stop": 36.256,
+      "track2_1x": -1130.779,
+      "track2_2x": -1146.618,
+      "trades_per_day": 0.968
+     }
+    },
+    "s30_r3": {
+     "era_2023_2024": {
+      "base": -1064.42,
+      "gross_ticks": 1.39,
+      "micros": 5.064,
+      "p_zero_payouts": 0.933,
+      "stop": 30.267,
+      "track2_1x": -1160.886,
+      "track2_2x": -1156.292,
+      "trades_per_day": 1.529
+     },
+     "era_2025_2026": {
+      "base": -1094.627,
+      "gross_ticks": 1.901,
+      "micros": 4.072,
+      "p_zero_payouts": 0.938,
+      "stop": 36.261,
+      "track2_1x": -1143.473,
+      "track2_2x": -1162.08,
+      "trades_per_day": 0.964
+     }
+    }
+   }
+  },
+  {
+   "pressure_share": 0.12,
+   "volatility": "gold",
+   "drift_ticks_per_minute": 2.0,
+   "seeds": [
+    501
+   ],
+   "verdicts": {
+    "KEEP": 1
+   },
+   "judge_reasons": [
+    {
+     "s20_r2": [
+      "KEEP",
+      "[vs_zero] era_2025_2026: fails the half_edge stress"
+     ],
+     "s20_r3": [
+      "KEEP",
+      "[vs_zero] era_2025_2026: fails the half_edge stress"
+     ],
+     "s30_r2": [
+      "KEEP",
+      "[vs_zero] era_2025_2026 L=21: 90% CI ends below delta_min",
+      "[vs_zero] era_2025_2026 L=63: 90% CI ends below delta_min",
+      "[vs_zero] era_2023_2024: fails the half_edge stress",
+      "[vs_zero] era_2023_2024: fails the stress_fee stress",
+      "[vs_zero] era_2023_2024: fails the track2_1x stress",
+      "[vs_zero] era_2023_2024: fails the track2_2x stress",
+      "[vs_zero] era_2023_2024: fails the list_223 stress",
+      "[vs_zero] era_2025_2026: fails the half_edge stress",
+      "[vs_zero] era_2025_2026: fails the stress_fee stress",
+      "[vs_zero] era_2025_2026: fails the track2_1x stress",
+      "[vs_zero] era_2025_2026: fails the track2_2x stress",
+      "[vs_zero] era_2025_2026: fails the list_223 stress"
+     ],
+     "s30_r3": [
+      "KEEP",
+      "[vs_zero] era_2023_2024: fails the half_edge stress",
+      "[vs_zero] era_2023_2024: fails the track2_2x stress",
+      "[vs_zero] era_2025_2026: worst-5% outlay exceeds 2500.0",
+      "[vs_zero] era_2025_2026: fails the half_edge stress",
+      "[vs_zero] era_2025_2026: fails the track2_1x stress",
+      "[vs_zero] era_2025_2026: fails the track2_2x stress"
+     ]
+    }
+   ],
+   "mean_by_arm": {
+    "s20_r2": {
+     "era_2023_2024": {
+      "base": 5164.904,
+      "gross_ticks": 12.368,
+      "half_edge": 2012.537,
+      "list_223": 4875.43,
+      "micros": 5.325,
+      "p_zero_payouts": 0.104,
+      "stop": 29.107,
+      "stress_fee": 3860.563,
+      "track2_1x": 4092.473,
+      "track2_2x": 1316.396,
+      "trades_per_day": 1.414
+     },
+     "era_2025_2026": {
+      "base": 4888.963,
+      "gross_ticks": 15.582,
+      "half_edge": -287.871,
+      "list_223": 4558.31,
+      "micros": 4.091,
+      "p_zero_payouts": 0.116,
+      "stop": 36.324,
+      "stress_fee": 4024.569,
+      "track2_1x": 3059.45,
+      "track2_2x": 289.768,
+      "trades_per_day": 0.998
+     }
+    },
+    "s20_r3": {
+     "era_2023_2024": {
+      "base": 8199.242,
+      "gross_ticks": 19.303,
+      "half_edge": 3051.102,
+      "list_223": 7919.991,
+      "micros": 5.324,
+      "p_zero_payouts": 0.074,
+      "stop": 29.119,
+      "stress_fee": 7816.586,
+      "track2_1x": 7845.457,
+      "track2_2x": 5791.014,
+      "trades_per_day": 1.402
+     },
+     "era_2025_2026": {
+      "base": 8659.077,
+      "gross_ticks": 24.259,
+      "half_edge": -239.037,
+      "list_223": 8337.327,
+      "micros": 4.091,
+      "p_zero_payouts": 0.064,
+      "stop": 36.328,
+      "stress_fee": 7763.538,
+      "track2_1x": 6574.705,
+      "track2_2x": 3799.656,
+      "trades_per_day": 0.995
+     }
+    },
+    "s30_r2": {
+     "era_2023_2024": {
+      "base": -251.516,
+      "gross_ticks": 8.18,
+      "micros": 5.451,
+      "p_zero_payouts": 0.642,
+      "stop": 28.658,
+      "track2_1x": -729.927,
+      "track2_2x": -1063.744,
+      "trades_per_day": 0.995
+     },
+     "era_2025_2026": {
+      "base": -711.162,
+      "gross_ticks": 10.651,
+      "micros": 4.043,
+      "p_zero_payouts": 0.736,
+      "stop": 36.6,
+      "track2_1x": -1047.217,
+      "track2_2x": -1127.33,
+      "trades_per_day": 0.625
+     }
+    },
+    "s30_r3": {
+     "era_2023_2024": {
+      "base": 2221.427,
+      "gross_ticks": 14.045,
+      "micros": 5.446,
+      "p_zero_payouts": 0.356,
+      "stop": 28.687,
+      "track2_1x": 452.95,
+      "track2_2x": -460.97,
+      "trades_per_day": 0.99
+     },
+     "era_2025_2026": {
+      "base": 1312.291,
+      "gross_ticks": 19.039,
+      "micros": 4.043,
+      "p_zero_payouts": 0.308,
+      "stop": 36.606,
+      "track2_1x": -434.536,
+      "track2_2x": -985.094,
+      "trades_per_day": 0.623
+     }
+    }
+   }
+  },
+  {
+   "pressure_share": 0.4,
+   "volatility": "gold",
+   "drift_ticks_per_minute": 0.0,
+   "seeds": [
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    408,
+    409,
+    410
+   ],
+   "verdicts": {
+    "KEEP": 10
+   },
+   "judge_reasons": [],
+   "mean_by_arm": {
+    "s20_r2": {
+     "era_2023_2024": {
+      "base": -145.811,
+      "gross_ticks": 4.614,
+      "micros": 4.554,
+      "p_zero_payouts": 0.703,
+      "stop": 32.977,
+      "track2_1x": -1045.013,
+      "track2_2x": -1156.048,
+      "trades_per_day": 1.901
+     },
+     "era_2025_2026": {
+      "base": -1056.655,
+      "gross_ticks": 2.568,
+      "micros": 4.034,
+      "p_zero_payouts": 0.94,
+      "stop": 36.635,
+      "track2_1x": -1135.743,
+      "track2_2x": -1151.017,
+      "trades_per_day": 0.896
+     }
+    },
+    "s20_r3": {
+     "era_2023_2024": {
+      "base": -297.975,
+      "gross_ticks": 4.761,
+      "micros": 4.551,
+      "p_zero_payouts": 0.709,
+      "stop": 32.997,
+      "track2_1x": -1037.609,
+      "track2_2x": -1148.328,
+      "trades_per_day": 1.882
+     },
+     "era_2025_2026": {
+      "base": -1128.556,
+      "gross_ticks": 3.805,
+      "micros": 4.034,
+      "p_zero_payouts": 0.913,
+      "stop": 36.634,
+      "track2_1x": -1163.637,
+      "track2_2x": -1166.613,
+      "trades_per_day": 0.892
+     }
+    },
+    "s30_r2": {
+     "era_2023_2024": {
+      "base": -169.513,
+      "gross_ticks": 5.479,
+      "micros": 4.481,
+      "p_zero_payouts": 0.709,
+      "stop": 33.418,
+      "track2_1x": -988.537,
+      "track2_2x": -1141.215,
+      "trades_per_day": 1.443
+     },
+     "era_2025_2026": {
+      "base": -1108.489,
+      "gross_ticks": 3.365,
+      "micros": 4.03,
+      "p_zero_payouts": 0.948,
+      "stop": 36.675,
+      "track2_1x": -1145.584,
+      "track2_2x": -1155.397,
+      "trades_per_day": 0.618
+     }
+    },
+    "s30_r3": {
+     "era_2023_2024": {
+      "base": -95.092,
+      "gross_ticks": 5.982,
+      "micros": 4.479,
+      "p_zero_payouts": 0.652,
+      "stop": 33.434,
+      "track2_1x": -914.352,
+      "track2_2x": -1124.25,
+      "trades_per_day": 1.428
+     },
+     "era_2025_2026": {
+      "base": -1146.767,
+      "gross_ticks": 4.826,
+      "micros": 4.03,
+      "p_zero_payouts": 0.936,
+      "stop": 36.673,
+      "track2_1x": -1177.537,
+      "track2_2x": -1166.561,
+      "trades_per_day": 0.616
+     }
+    }
+   }
+  },
+  {
+   "pressure_share": 0.8,
+   "volatility": "gold",
+   "drift_ticks_per_minute": 0.0,
+   "seeds": [
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    408,
+    409,
+    410
+   ],
+   "verdicts": {
+    "KEEP": 10
+   },
+   "judge_reasons": [],
+   "mean_by_arm": {
+    "s20_r2": {
+     "era_2023_2024": {
+      "base": 1507.326,
+      "gross_ticks": 7.774,
+      "micros": 4.203,
+      "p_zero_payouts": 0.412,
+      "stop": 35.246,
+      "track2_1x": -498.56,
+      "track2_2x": -1088.095,
+      "trades_per_day": 1.691
+     },
+     "era_2025_2026": {
+      "base": -1150.211,
+      "gross_ticks": 4.547,
+      "micros": 4.009,
+      "p_zero_payouts": 0.974,
+      "stop": 36.862,
+      "track2_1x": -1158.119,
+      "track2_2x": -1150.717,
+      "trades_per_day": 0.467
+     }
+    },
+    "s20_r3": {
+     "era_2023_2024": {
+      "base": 1450.082,
+      "gross_ticks": 8.665,
+      "micros": 4.203,
+      "p_zero_payouts": 0.409,
+      "stop": 35.259,
+      "track2_1x": -557.487,
+      "track2_2x": -1062.716,
+      "trades_per_day": 1.677
+     },
+     "era_2025_2026": {
+      "base": -1154.68,
+      "gross_ticks": 7.456,
+      "micros": 4.009,
+      "p_zero_payouts": 0.945,
+      "stop": 36.861,
+      "track2_1x": -1173.241,
+      "track2_2x": -1163.029,
+      "trades_per_day": 0.465
+     }
+    },
+    "s30_r2": {
+     "era_2023_2024": {
+      "base": 1786.162,
+      "gross_ticks": 9.557,
+      "micros": 4.168,
+      "p_zero_payouts": 0.368,
+      "stop": 35.525,
+      "track2_1x": -81.747,
+      "track2_2x": -933.706,
+      "trades_per_day": 1.211
+     },
+     "era_2025_2026": {
+      "base": -1154.17,
+      "gross_ticks": 5.548,
+      "micros": 4.008,
+      "p_zero_payouts": 0.98,
+      "stop": 36.88,
+      "track2_1x": -1154.692,
+      "track2_2x": -1146.391,
+      "trades_per_day": 0.307
+     }
+    },
+    "s30_r3": {
+     "era_2023_2024": {
+      "base": 2035.975,
+      "gross_ticks": 11.123,
+      "half_edge": -1002.898,
+      "micros": 4.167,
+      "p_zero_payouts": 0.35,
+      "stop": 35.539,
+      "track2_1x": -242.965,
+      "track2_2x": -927.328,
+      "trades_per_day": 1.202
+     },
+     "era_2025_2026": {
+      "base": -1144.62,
+      "gross_ticks": 8.24,
+      "micros": 4.008,
+      "p_zero_payouts": 0.962,
+      "stop": 36.879,
+      "track2_1x": -1168.117,
+      "track2_2x": -1161.069,
+      "trades_per_day": 0.306
+     }
+    }
+   }
+  }
+ ]
+}
