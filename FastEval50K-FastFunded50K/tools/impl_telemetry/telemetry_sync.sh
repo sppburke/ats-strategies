@@ -101,4 +101,11 @@ if [[ -f "$ATS_TELEMETRY_DIR/bars/MNQ_live_1m.parquet" || -f "${legacy[0]}" ]] &
         --write-json "$ATS_TELEMETRY_DIR/drift_cumulative.json" \
         --write-physics "$physics_out" >/dev/null || :
 fi
+# Optional bounded macro-calendar cache refresh runs last so network latency never delays reporting or physics export.
+macro_env="${ATS_MACRO_CALENDAR_ENV:-$HOME/.config/ats-strategies/macro_calendar.env}"
+if [[ "${ATS_MACRO_CALENDAR_REFRESH:-1}" != 0 && -f "$macro_env" ]] && (( SECONDS < 540 )); then
+    rem=$((560 - SECONDS))
+    timeout -k 5 "$((rem < 20 ? rem : 20))" python3 -B macro_calendar.py refresh \
+        --out "$ATS_TELEMETRY_DIR/us_macro_calendar.json" >/dev/null || :
+fi
 exit "$errors"

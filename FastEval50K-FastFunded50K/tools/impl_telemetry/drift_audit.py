@@ -16,6 +16,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
+import macro_calendar
 import schema
 import store
 from ingest import Parser, open_source
@@ -63,6 +64,28 @@ VORB_ENTRY_BANDS = (
     (20, 16.0, 20.0),
     (30, 14.0, 17.0),
 )
+# Split 09:00 CT vs later VORB and VBreak2 bands (531 ms, 1 micro, +1 tick L1 depletion).
+VORB_0900_ENTRY_BANDS = (
+    (3, 38.0, 52.0),
+    (5, 31.0, 40.0),
+    (10, 24.0, 31.0),
+    (20, 20.0, 24.0),
+    (30, 18.0, 22.0),
+)
+VORB_LATER_ENTRY_BANDS = (
+    (3, 15.0, 18.0),
+    (5, 12.0, 15.0),
+    (10, 10.0, 12.0),
+    (20, 9.0, 10.0),
+    (30, 8.0, 9.0),
+)
+VBREAK2_ENTRY_BANDS = (
+    (3, 9.0, 13.0),
+    (5, 7.0, 10.0),
+    (10, 6.0, 7.0),
+    (20, 5.0, 6.0),
+    (30, 4.0, 5.0),
+)
 OVERALL_RT_BANDS = (
     (3, 21.0, 47.0),
     (5, 16.0, 31.0),
@@ -70,9 +93,18 @@ OVERALL_RT_BANDS = (
     (20, 10.0, 13.0),
     (30, 9.0, 11.0),
 )
+_SLIPPAGE_BANDS = {
+    "overall": OVERALL_RT_BANDS,
+    "vorb_entry": VORB_ENTRY_BANDS,
+    "vorb_0900_entry": VORB_0900_ENTRY_BANDS,
+    "vorb_later_entry": VORB_LATER_ENTRY_BANDS,
+    "vbreak2_entry": VBREAK2_ENTRY_BANDS,
+}
 ARCHIVE_NORMAL_TICKS = {
     "vorb_entry": 6.9,
-    "vbreak2_entry": 1.7,
+    "vorb_0900_entry": 8.6,
+    "vorb_later_entry": 5.2,
+    "vbreak2_entry": 1.9,
     "overall_rt": 3.8,
 }
 MISMATCHES = {
@@ -790,6 +822,7 @@ class Evidence:
         self.fleet_untrusted = set()
         self.fill_latencies = defaultdict(list)
         self.entry_dispatches = defaultdict(list)
+        self.evidence_days = defaultdict(set)
         with db:
             db.execute("BEGIN")
             for kind in (
@@ -803,6 +836,7 @@ class Evidence:
                     self._row(kind, row)
             self._load_fleet_caps(db)
             self._load_exec_timings(db)
+            self._load_evidence_days(db)
         archive_root = (store.state_dir() / "snapshots" / "archive").absolute()
         log_trades = []
         for path, firm, alias, bot, rebuild in logs(extra):
@@ -821,12 +855,25 @@ class Evidence:
             self.plain_holds[who] += log["holds"]
             self.settled[who] += log["settled"]
             self.stops[who] += log.get("stops", ())
+            for r in log["runs"]:
+                self.evidence_days[who].add(session_of(r["from"]).isoformat())
+                if r.get("until") is not None:
+                    self.evidence_days[who].add(session_of(r["until"]).isoformat())
+            for h in log["holds"]:
+                self.evidence_days[who].add(session_of(h).isoformat())
+            for st in log.get("stops", ()):
+                self.evidence_days[who].add(session_of(st).isoformat())
+            for se in log["settled"]:
+                self.evidence_days[who].add(session_of(se).isoformat())
             for day, start in log["sessions"].items():
                 self._session(day, firm, who)
+                self.evidence_days[who].add(day)
                 self.starts[who].setdefault(day, start)
                 if start["yardstick"]:
                     self.yards[day, *who].append(start["yardstick"])
             for trade in log["trades"]:
+                if trade.get("tradingDate"):
+                    self.evidence_days[who].add(trade["tradingDate"])
                 log_trades.append((trade, rebuild))
         # Establish trade-creating logs before enrichment-only logs (archives) so pathname order never drops clock evidence.
         for trade, rebuild in log_trades:
@@ -901,6 +948,35 @@ class Evidence:
                     "run_since": schema.parse_log_ts(row["run_since"]) if row["run_since"] else None,
                 }
             )
+
+    def _load_evidence_days(self, db):
+        """Record every bot-attributed day with execution, legacy, or verified fleet activity."""
+        for tname in ("signal_evals", "order_submits", "fills", "exec_timings", "legacy_observations"):
+            cols = {r[1] for r in db.execute(f"PRAGMA table_info({tname})")}
+            if not {"trading_date", "alias", "bot"} <= cols:
+                continue
+            for row in db.execute(
+                f"SELECT DISTINCT trading_date, alias, bot FROM {tname} "
+                "WHERE trading_date IS NOT NULL AND alias IS NOT NULL AND bot IS NOT NULL"
+            ):
+                self.evidence_days[(row["alias"], row["bot"])].add(row["trading_date"])
+        for (day, alias, bot), obs_list in self.fleet_caps.items():
+            # Keep affirmative morning heartbeat activity even if a later restart/stale fault marks the day untrusted for continuous settings proof.
+            if (day, alias) not in self.fleet_untrusted or any(o["max_micros"] is not None for o in obs_list):
+                self.evidence_days[(alias, bot)].add(day)
+        ops_cols = {r[1] for r in db.execute("PRAGMA table_info(ops_health)")}
+        if {"trading_date", "alias", "bot", "connected", "stale"} <= ops_cols:
+            status_clause = (
+                " AND (status IS NULL OR status NOT IN ('FAIL','ERROR','STALE','DISCONNECTED'))"
+                if "status" in ops_cols
+                else ""
+            )
+            for row in db.execute(
+                "SELECT DISTINCT trading_date, alias, bot FROM ops_health "
+                "WHERE trading_date IS NOT NULL AND alias IS NOT NULL AND bot IS NOT NULL "
+                f"AND connected=1 AND stale=0{status_clause}"
+            ):
+                self.evidence_days[(row["alias"], row["bot"])].add(row["trading_date"])
 
     def _load_exec_timings(self, db):
         cols = {r[1] for r in db.execute("PRAGMA table_info(exec_timings)")}
@@ -1029,6 +1105,8 @@ class Evidence:
         who, day = (row["alias"], row["bot"]), row["tradingDate"]
         moment = datetime.fromisoformat(row["ts"])
         self._saw(who, moment)
+        if day:
+            self.evidence_days[who].add(day)
         if kind == "trade_complete":
             if any(
                 row[k] is None for k in ("slot", "side", "qtyFilled", "avgEntryPrice", "avgExitPrice")
@@ -1044,6 +1122,8 @@ class Evidence:
             if row["kind"] == "HOLD":
                 self.holds[who].append(moment)
                 hold_day = session_of(moment).isoformat() if row["legacy"] else day
+                if hold_day:
+                    self.evidence_days[who].add(hold_day)
                 self.hold_events[hold_day, *who].append((moment, bool(row["legacy"]), row["detail"]))
             elif row["detail"] == schema.MARKER_CLEARED:
                 self.settled[who].append(moment)
@@ -1053,6 +1133,7 @@ class Evidence:
         elif kind == "signal_blocked":
             if row["legacy"]:  # Plain lines carry the calendar day, which differs in the evening.
                 day = session_of(moment).isoformat()
+                self.evidence_days[who].add(day)
             self.blocked[day, *who].append((moment, row))
         elif kind == "session_start":
             self.structured_starts[day, *who].append(row)
@@ -1174,6 +1255,23 @@ class Evidence:
                 cfg["MaxMicros"] = fleet_cap
                 logged_max_micros = True
         return cfg, running, logged_max_micros
+
+    def has_affirmative_stop(self, who, moment):
+        """True only when direct logged stop evidence is in effect at moment."""
+        runs = self.runs.get(who, ())
+        stop_times = [
+            r["until"]
+            for r in runs
+            if r["from"] <= moment
+            and r.get("until") is not None
+            and not r.get("ended_by_log_eof")
+            and r["until"] <= moment
+        ]
+        stop_times.extend(st for st in self.stops.get(who, ()) if st <= moment)
+        if not stop_times:
+            return False
+        latest_stop = max(stop_times)
+        return not any(latest_stop < r["from"] <= moment for r in runs)
 
     def settings(self, who, moment, *, build=None, firm=None):
         """Settings in force at one moment, and whether the strategy was running then."""
@@ -1526,18 +1624,18 @@ def matched(t, m):
     return row
 
 
-def audit_session(evidence, twin, day, firm, alias, bot):
+def audit_session(evidence, twin, day, firm, alias, bot, *, idle=False, macro_lookup=None):
     """Every live trade and every model trade of one bot on one trading day."""
     who, session = (alias, bot), date.fromisoformat(day)
-    trades = [t for t in evidence.trades if (t["tradingDate"], t["alias"], t["bot"]) == (day, *who)]
+    trades = [] if idle else [t for t in evidence.trades if (t["tradingDate"], t["alias"], t["bot"]) == (day, *who)]
     known = bot in PRESETS
     for t in trades:
         t["settlement"] = evidence.settlement(day, who, t)
-    yards = evidence.yards.get((day, *who), [])
+    yards = [] if idle else evidence.yards.get((day, *who), [])
     status = "PENDING_BAR_FLUSH" if twin is None else twin.coverage(session, trades, yards)
     result = {
         "tradingDate": day, "firm": firm, "alias": alias, "bot": bot, "bar_status": status, "twin_audited": False,
-        "settings": None, "start": None, "session_eod": evidence.session_eod_view(day, who),
+        "settings": None, "start": None, "session_eod": None if idle else evidence.session_eod_view(day, who),
         "liveYardstick": None, "twinYardstick": None, "yardstickDiffPts": None,
         "yardstickMatch": None, "flags": [], "trades": [],
         "unsettled_trades": sum(t["settlement"] == "UNSETTLED" for t in trades),
@@ -1558,9 +1656,34 @@ def audit_session(evidence, twin, day, firm, alias, bot):
         result["start"] = {"confirmedProfit": x, "floorRel": floor, "room": x - floor, "source": source}
         known = cfg["sizing"] != "funded" or cfg["FundedVersion"] in FUNDED
     if not known or status != "COMPLETE":
+        if idle:
+            return None
         result["trades"] = [{**live_fields(t), "status": "PENDING", "flags": []} for t in trades]
         if not known:
             result["bar_status"] = "UNSUPPORTED_BOT"
+        return result
+
+    if idle:
+        short_day = bool(twin.short(session))
+        result["idle"] = True
+        result["short_day"] = short_day
+        result["twinYardstick"] = twin.yard[twin.index[session]]
+
+        def idle_settings(m):
+            return evidence.settings_provenance(who, moment_of(session, m), build=sess_build, firm=firm)[0]
+
+        seq_model = twin.replay(session, idle_settings, x, floor, live=None)
+        result["model_path_trades"] = len(seq_model)
+        idle_rows = []
+        for m in seq_model:
+            if short_day:
+                reason = "ShortenedSession"
+            elif evidence.has_affirmative_stop(who, moment_of(session, m["decided"])):
+                reason = "NotRunning"
+            else:
+                reason = "NoLiveLog"
+            idle_rows.append((m["fill"], {**twin_fields(m), "status": "MISSED_BLOCKED", "reason": reason, "flags": []}))
+        result["trades"] = [row for _, row in sorted(idle_rows, key=lambda r: r[0])]
         return result
 
     result["twin_audited"] = True
@@ -1639,6 +1762,10 @@ def audit_session(evidence, twin, day, firm, alias, bot):
     for m in model:
         if m["live"]:
             row = matched(m["live"], m)
+            if macro_lookup and row.get("slot") == "VORB" and row.get("signalBar") == "09:00":
+                rels = macro_lookup.get((day, "09:00"))
+                if rels:
+                    row["macroReleases0900"] = list(rels)
         else:
             # A position can stay open until its slot ends, so an earlier log cannot prove a miss.
             stale = (
@@ -1684,11 +1811,11 @@ def total(rows, key):
 
 def slippage_limits(fills: int, *, kind: str = "overall") -> tuple[float, float]:
     """Interpolated (p95, p99) archive tick bands for a measured fill count (clamped at 30+)."""
-    if kind not in ("overall", "vorb_entry"):
+    if kind not in _SLIPPAGE_BANDS:
         raise ValueError(f"unsupported slippage regime kind: {kind!r}")
     if not isinstance(fills, int) or isinstance(fills, bool) or fills < MIN_REGIME_FILLS:
         raise ValueError(f"fills must be an integer >= {MIN_REGIME_FILLS}, got {fills!r}")
-    bands = VORB_ENTRY_BANDS if kind == "vorb_entry" else OVERALL_RT_BANDS
+    bands = _SLIPPAGE_BANDS[kind]
     for (n0, p95_0, p99_0), (n1, p95_1, p99_1) in zip(bands, bands[1:]):
         if fills <= n1:
             frac = (fills - n0) / (n1 - n0)
@@ -1701,7 +1828,7 @@ def slippage_limits(fills: int, *, kind: str = "overall") -> tuple[float, float]
 
 def regime(value, fills: int, *, kind: str = "overall") -> str:
     """Sample-size-calibrated slippage regime from the Jan-May 2026 Databento tick archive."""
-    if kind not in ("overall", "vorb_entry"):
+    if kind not in _SLIPPAGE_BANDS:
         raise ValueError(f"unsupported slippage regime kind: {kind!r}")
     if not isinstance(fills, int) or isinstance(fills, bool) or fills < 0:
         raise ValueError(f"fills must be a non-negative integer, got {fills!r}")
@@ -1722,6 +1849,16 @@ def slippage(rows):
     vorb = [r for r in rows if r["slot"] == "VORB"]
     vbreak2 = [r for r in rows if r["slot"] == "VBreak2"]
     vorb_e = [r["entryVsNextOpenTicks"] for r in vorb if r.get("entryVsNextOpenTicks") is not None]
+    vorb_0900_e = [
+        r["entryVsNextOpenTicks"]
+        for r in vorb
+        if r.get("signalBar") == "09:00" and r.get("entryVsNextOpenTicks") is not None
+    ]
+    vorb_later_e = [
+        r["entryVsNextOpenTicks"]
+        for r in vorb
+        if r.get("signalBar") and r.get("signalBar") != "09:00" and r.get("entryVsNextOpenTicks") is not None
+    ]
     vbreak2_e = [r["entryVsNextOpenTicks"] for r in vbreak2 if r.get("entryVsNextOpenTicks") is not None]
     all_e = [r["entryVsNextOpenTicks"] for r in rows if r.get("entryVsNextOpenTicks") is not None]
     all_x = [r["exitVsExpectedTicks"] for r in rows if r.get("exitVsExpectedTicks") is not None]
@@ -1733,6 +1870,8 @@ def slippage(rows):
         if r.get("entryVsNextOpenTicks") is not None and r.get("exitVsExpectedTicks") is not None
     ]
     mean_vorb = round(statistics.fmean(vorb_e), 6) if vorb_e else None
+    mean_vorb_0900 = round(statistics.fmean(vorb_0900_e), 6) if vorb_0900_e else None
+    mean_vorb_later = round(statistics.fmean(vorb_later_e), 6) if vorb_later_e else None
     mean_vbreak2 = round(statistics.fmean(vbreak2_e), 6) if vbreak2_e else None
     mean_entry = round(statistics.fmean(all_e), 6) if all_e else None
     mean_exit = round(statistics.fmean(all_x), 6) if all_x else None
@@ -1742,37 +1881,58 @@ def slippage(rows):
         "vorb_fills": len(vorb),
         "vbreak2_fills": len(vbreak2),
         "vorb_entry_measured": len(vorb_e),
+        "vorb_0900_entry_measured": len(vorb_0900_e),
+        "vorb_later_entry_measured": len(vorb_later_e),
         "vbreak2_entry_measured": len(vbreak2_e),
         "total_slip_measured": len(complete_rt),
         "mean_vorb_entry_ticks": mean_vorb,
+        "mean_vorb_0900_entry_ticks": mean_vorb_0900,
+        "mean_vorb_later_entry_ticks": mean_vorb_later,
         "mean_vbreak2_entry_ticks": mean_vbreak2,
         "mean_entry_ticks": mean_entry,
         "mean_exit_ticks": mean_exit,
         "mean_total_ticks": mean_total,
         "vorb_entry_regime": regime(mean_vorb, len(vorb_e), kind="vorb_entry"),
+        "vorb_0900_entry_regime": regime(mean_vorb_0900, len(vorb_0900_e), kind="vorb_0900_entry"),
+        "vorb_later_entry_regime": regime(mean_vorb_later, len(vorb_later_e), kind="vorb_later_entry"),
+        "vbreak2_entry_regime": regime(mean_vbreak2, len(vbreak2_e), kind="vbreak2_entry"),
         "overall_slip_regime": regime(mean_total, len(complete_rt), kind="overall"),
     }
 
 
 def summarize(sessions):
     """Totals for any selection of audited sessions, oldest first."""
-    rows = [t for s in sessions for t in s["trades"]]
+    active = [s for s in sessions if not s.get("idle")]
+    idle = [s for s in sessions if s.get("idle")]
+    non_short_idle = [s for s in idle if not s.get("short_day")]
+    short_idle = [s for s in idle if s.get("short_day")]
+    rows = [t for s in active for t in s["trades"]]
     pairs = [t for t in rows if t["status"] == "MATCHED"]
-    flags = sorted({f for part in (*sessions, *rows) for f in part["flags"]})
+    flags = sorted({f for part in (*active, *rows) for f in part["flags"]})
     count = {name: sum(t["status"] == name for t in rows) for name in STATUSES}
     slip = slippage(pairs)
-    comp = [s for s in sessions if s.get("model_path_comparable") and s.get("live_minus_model_path") is not None]
+    comp = [s for s in active if s.get("model_path_comparable") and s.get("live_minus_model_path") is not None]
     cond_n = sum(bool(s.get("model_path_conditional")) for s in comp)
     excl_n = sum(
         not bool(s.get("model_path_comparable"))
-        for s in sessions
+        for s in active
         if "model_path_comparable" in s
     )
+    ordered_gate_d, excluded_gate_d = _qualify_gate_d_signals({"sessions": active})
     return {
         "parity_status": "ALERT" if flags else "OK",
         "flags": flags,
-        "sessions": len(sessions),
-        "audited_sessions": sum(s["twin_audited"] for s in sessions),
+        "sessions": len(active),
+        "audited_sessions": sum(s["twin_audited"] for s in active),
+        "idle_sessions": len(non_short_idle),
+        "idle_model_trades": sum(int(s.get("model_path_trades") or 0) for s in non_short_idle),
+        "short_idle_sessions": len(short_idle),
+        "gate_d": {
+            "qualified": len(ordered_gate_d),
+            "required": PUBLIC_BATCH_SIZE,
+            "published_batch": (len(ordered_gate_d) // PUBLIC_BATCH_SIZE) * PUBLIC_BATCH_SIZE,
+            "excluded_rows": excluded_gate_d,
+        },
         "counts": count,
         "booked_trades": sum(count[name] for name in BOOKED),
         "settlement_confirmed_trades": sum(t.get("settlement") == "CONFIRMED" for t in rows),
@@ -1814,11 +1974,14 @@ def rounded(value):
     return round(value, 6) + 0.0 if isinstance(value, float) else value
 
 
-def audit(db, *, bars=None, days="all", through=None, legacy=()):
+def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=None):
     """The complete document. Bars or a model that cannot be read leave live measurements only."""
     evidence = Evidence(db, legacy)
     through = through or datetime.now(schema.CT).date()
     start = None if days == "all" else through - timedelta(days=int(days) - 1)
+    macro_lookup = macro_calendar.load_lookup(
+        store.state_dir() / "us_macro_calendar.json" if calendar_path is None else calendar_path
+    )
     keys = sorted(
         (
             (day, firm, alias, bot)
@@ -1827,8 +1990,22 @@ def audit(db, *, bars=None, days="all", through=None, legacy=()):
         ),
         key=lambda k: tuple(v or "" for v in k),
     )
+    by_who = defaultdict(list)
+    firm_by_who = {}
+    for (day, alias, bot), firm in evidence.sessions.items():
+        who = (alias, bot)
+        by_who[who].append(day)
+        if firm and who not in firm_by_who:
+            firm_by_who[who] = firm
+    has_idle_span = any(
+        bot in PRESETS
+        and min(obs_days) < max(obs_days)
+        and min(obs_days) < through.isoformat()
+        and (start is None or max(obs_days) > start.isoformat())
+        for (_, bot), obs_days in by_who.items()
+    )
     twin, coverage, problem = None, None, None
-    if keys and bars and Path(bars).is_file():
+    if (keys or has_idle_span) and bars and Path(bars).is_file():
         try:
             import pandas as pd
 
@@ -1842,7 +2019,32 @@ def audit(db, *, bars=None, days="all", through=None, legacy=()):
             }
         except Exception:
             twin, problem = None, "MODEL_UNAVAILABLE"
-    sessions = [audit_session(evidence, twin, *key) for key in keys]
+    sessions = [audit_session(evidence, twin, *key, macro_lookup=macro_lookup) for key in keys]
+    if twin is not None and not problem:
+        for who, obs_days in sorted(by_who.items(), key=lambda kv: tuple(v or "" for v in kv[0])):
+            alias, bot = who
+            if bot not in PRESETS:
+                continue
+            first_day, last_day = min(obs_days), max(obs_days)
+            if first_day >= last_day:
+                continue
+            firm = firm_by_who.get(who)
+            for d in twin.days:
+                d_iso = d.isoformat()
+                if not (first_day < d_iso < last_day):
+                    continue
+                if start is not None and d_iso < start.isoformat():
+                    continue
+                if d_iso > through.isoformat():
+                    continue
+                if (d_iso, *who) in evidence.sessions or d_iso in evidence.evidence_days[who]:
+                    continue
+                if twin.coverage(d, [], []) != "COMPLETE":
+                    continue
+                idle_sess = audit_session(evidence, twin, d_iso, firm, alias, bot, idle=True)
+                if idle_sess is not None:
+                    sessions.append(idle_sess)
+        sessions.sort(key=lambda s: (s["tradingDate"], s["firm"] or "", s["alias"] or "", s["bot"] or ""))
     if problem:
         for s in sessions:
             s["bar_status"] = problem
@@ -1934,10 +2136,38 @@ def section(doc):
         f"- Matched {n['MATCHED']} · missed {n['MISSED_BLOCKED']} for a known reason, {n['MISSED_UNEXPLAINED']} unexplained · phantom {n['PHANTOM_SIGNAL']} · waiting for evidence {waiting}",
         f"- Booked trades {booked} · durable settlement confirmed {settled} · unsettled {unsettled} · unproven {booked - settled - unsettled}",
         f"- VORB entry **{s['vorb_entry_regime']}** · mean {show(s['mean_vorb_entry_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['vorb_entry']:+.1f}) on {s['vorb_entry_measured']} measured of {s['vorb_fills']} fills · last 30 fills {tail['vorb_entry_regime']}",
-        f"- VBreak2 entry · mean {show(s['mean_vbreak2_entry_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['vbreak2_entry']:+.1f}) on {s['vbreak2_entry_measured']} measured of {s['vbreak2_fills']} fills",
+        f"- VORB 09:00 entry **{s['vorb_0900_entry_regime']}** · mean {show(s['mean_vorb_0900_entry_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['vorb_0900_entry']:+.1f}) on {s['vorb_0900_entry_measured']} measured · last 30 fills {tail['vorb_0900_entry_regime']}",
+        f"- VORB later entry **{s['vorb_later_entry_regime']}** · mean {show(s['mean_vorb_later_entry_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['vorb_later_entry']:+.1f}) on {s['vorb_later_entry_measured']} measured · last 30 fills {tail['vorb_later_entry_regime']}",
+        f"- VBreak2 entry **{s['vbreak2_entry_regime']}** · mean {show(s['mean_vbreak2_entry_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['vbreak2_entry']:+.1f}) on {s['vbreak2_entry_measured']} measured of {s['vbreak2_fills']} fills · last 30 fills {tail['vbreak2_entry_regime']}",
         f"- Round trip **{s['overall_slip_regime']}** · mean {show(s['mean_total_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['overall_rt']:+.1f}) on {s['total_slip_measured']} complete of {s['fills']} fills · entry against next open {show(s['mean_entry_ticks'], ticks)} · exit against expected {show(s['mean_exit_ticks'], ticks)} · last 30 fills {tail['overall_slip_regime']}",
         f"- Live less model {money(s['total_model_drift_usd'])} · fees {money(s['fee_drift_usd'])} · entry slippage {money(s['entry_slip_usd'] and -s['entry_slip_usd'])} · exit slippage {money(s['exit_slip_usd'] and -s['exit_slip_usd'])} · path {money(s['path_residual_usd'])}",
     ]
+    macro_notes = []
+    seen_macro = set()
+    for x in doc["sessions"]:
+        if x.get("idle"):
+            continue
+        for t in x["trades"]:
+            if t.get("status") == "MATCHED" and t.get("macroReleases0900"):
+                key = (x["tradingDate"], tuple(t["macroReleases0900"]))
+                if key not in seen_macro:
+                    seen_macro.add(key)
+                    macro_notes.append(f"{x['tradingDate']} ({', '.join(t['macroReleases0900'])})")
+    if macro_notes:
+        lines.append(
+            f"- Scheduled 09:00 CT US releases on matched VORB days (descriptive, not causal): {'; '.join(macro_notes)}"
+        )
+    if s.get("idle_sessions"):
+        non_short = [x for x in doc["sessions"] if x.get("idle") and not x.get("short_day")]
+        idle_dates = ", ".join(sorted({x["tradingDate"] for x in non_short}))
+        reasons = sorted({t.get("reason") for x in non_short for t in x["trades"] if t.get("reason")})
+        reason_text = f" · {', '.join(reasons)}" if reasons else ""
+        lines.append(
+            f"- Sessions without the bot {s['idle_sessions']} ({idle_dates}) · independent model trades {s['idle_model_trades']}{reason_text}"
+        )
+    if s.get("short_idle_sessions"):
+        short_dates = ", ".join(sorted({x["tradingDate"] for x in doc["sessions"] if x.get("idle") and x.get("short_day")}))
+        lines.append(f"- Short days off by rule {s['short_idle_sessions']} ({short_dates})")
     if s.get("model_path_comparable_sessions"):
         cond_note = (
             f" ({s['model_path_conditional_sessions']} conditional on fallback MaxMicros)"
@@ -1972,7 +2202,7 @@ def section(doc):
             lines.append(
                 f"- {x['tradingDate']} {x['alias']} unsettled {x['unsettled_trades']}, a HOLD followed and no line cleared the recovery marker"
             )
-    rows = [(x, t) for x in doc["sessions"] for t in x["trades"]]
+    rows = [(x, t) for x in doc["sessions"] if not x.get("idle") for t in x["trades"]]
     older = max(0, len(rows) - TABLE_ROWS)
     if rows:
         lines += [
@@ -2327,6 +2557,52 @@ def is_calibrated_build(bot, build):
     return min_ver is not None and num >= min_ver
 
 
+_GATE_D_ROW_STATUSES = ("MATCHED", "PENDING", "PHANTOM_SIGNAL", "PENDING_LIVE_LOG")
+
+
+def _qualify_gate_d_signals(doc):
+    """Single shared qualification and distinct-signal grouping helper for Gate D and execution_physics.v1."""
+    grouped = {}
+    excluded = {"before_v48": 0, "uncalibrated_build": 0, "pending": 0, "not_settled": 0}
+    for session in doc.get("sessions", []):
+        if session.get("idle"):
+            continue
+        day_str = session.get("tradingDate", "")
+        sess_bot = session.get("bot")
+        sess_build = session.get("build")
+        for tr in session.get("trades", []):
+            slot = tr.get("slot")
+            if slot == "Drill" or slot not in _ALLOWED_SLOTS:
+                continue
+            status = tr.get("status")
+            if status not in _GATE_D_ROW_STATUSES:
+                continue
+            if day_str <= LAST_PRE_V48_DATE:
+                excluded["before_v48"] += 1
+                continue
+            if not is_calibrated_build(tr.get("bot", sess_bot), tr.get("build", sess_build)):
+                excluded["uncalibrated_build"] += 1
+                continue
+            if status != "MATCHED":
+                excluded["pending"] += 1
+                continue
+            if tr.get("settlement") != "CONFIRMED":
+                excluded["not_settled"] += 1
+                continue
+            sig_ref = tr.get("signalBar") or tr.get("liveEntryTime")
+            key = (day_str, slot, sig_ref)
+            sort_key = (
+                day_str,
+                _session_minute_of_signal(day_str, tr.get("signalBar"), tr.get("liveEntryTime")),
+                slot,
+                str(sig_ref or ""),
+            )
+            entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "trades": []})
+            entry["trades"].append(tr)
+    ordered = sorted(grouped.values(), key=lambda g: g["sort"])
+    return ordered, excluded
+
+
 def build_execution_physics(
     doc,
     *,
@@ -2343,28 +2619,7 @@ def build_execution_physics(
     min_bkt = int(min_bucket_required)
     batch = max(1, int(PUBLIC_BATCH_SIZE if batch_size is None else batch_size))
 
-    grouped = {}
-    for session in doc.get("sessions", []):
-        day_str = session.get("tradingDate", "")
-        if day_str <= LAST_PRE_V48_DATE:
-            continue
-        sess_bot = session.get("bot")
-        for tr in session.get("trades", []):
-            slot = tr.get("slot")
-            if slot == "Drill" or slot not in _ALLOWED_SLOTS:
-                continue
-            if (
-                tr.get("status") == "MATCHED"
-                and tr.get("settlement") == "CONFIRMED"
-                and is_calibrated_build(tr.get("bot", sess_bot), tr.get("build", session.get("build")))
-            ):
-                sig_ref = tr.get("signalBar") or tr.get("liveEntryTime")
-                key = (day_str, slot, sig_ref)
-                sort_key = (day_str, _session_minute_of_signal(day_str, tr.get("signalBar"), tr.get("liveEntryTime")), slot, str(sig_ref or ""))
-                entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "trades": []})
-                entry["trades"].append(tr)
-
-    ordered = sorted(grouped.values(), key=lambda g: g["sort"])
+    ordered, _ = _qualify_gate_d_signals(doc)
     published_n = (len(ordered) // batch) * batch
     if published_n == 0:
         out = _canonical_empty_physics(

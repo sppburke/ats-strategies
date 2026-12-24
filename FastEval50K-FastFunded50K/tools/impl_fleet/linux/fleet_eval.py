@@ -790,6 +790,13 @@ async def poll(profiles, previous, slot, selected, deadline):
     return states, failures
 
 
+def _next_weekday(d):
+    nxt = d + timedelta(days=1)
+    while nxt.weekday() >= 5:
+        nxt += timedelta(days=1)
+    return nxt
+
+
 def check(root, profiles, shortened, slot, selected, deadline, revision=1, retired=None):
     if selected:
         need(selected in profiles, "ROSTER")
@@ -811,7 +818,8 @@ def check(root, profiles, shortened, slot, selected, deadline, revision=1, retir
             del states[a]
     report, updated, notices = {}, previous.copy(), defaultdict(list)
     today = trading_day(decision_utc)
-    reminder = slot == "morning" and (today + timedelta(days=1)) in shortened
+    next_session = _next_weekday(today)
+    reminder = slot == "morning" and next_session in shortened
     incomplete = any(failures[a] - {"RESERVATION", "EXPOSURE", "WORKING"} for a in profiles)
     verdict, peak_long, peak_short = hedge(states, profiles, incomplete)
     if today in shortened:
@@ -876,7 +884,10 @@ def check(root, profiles, shortened, slot, selected, deadline, revision=1, retir
     for a in sorted(notices):
         message += " " + a + ":" + ",".join(notices[a])
     if reminder:
-        message += " SHORTENED_TOMORROW OWNER_SHUTDOWN_BEFORE_REOPEN"
+        if next_session == today + timedelta(days=1):
+            message += " SHORTENED_TOMORROW OWNER_SHUTDOWN_BEFORE_REOPEN"
+        else:
+            message += f" SHORTENED_NEXT_SESSION({next_session.isoformat()}) OWNER_SHUTDOWN_BEFORE_REOPEN"
     return ok, message
 
 

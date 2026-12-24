@@ -174,18 +174,22 @@ A trade is booked when it completes. It is settled once the durable account reco
 
 Adverse slippage is positive. Entries compare with the open of the model's fill bar, exits with the stop, target or quoted price. Live less model equals fees less entry slippage less exit slippage plus the path remainder, which holds everything a shifted bracket changed. Parity is ALERT on any phantom or unexplained trade, a yardstick more than 0.25 points off, or a different side, entry minute, quantity, stop or target.
 
-Slippage regimes are calibrated by measured fill count against the January–May 2026 Databento CME tick archive (pre-August 2026, linear interpolation between anchor rows and clamped at `30+` fills; archive normal averages: VORB entry `+6.9`, VBreak2 entry `+1.7`, round trip `+3.8` ticks):
+Slippage regimes are calibrated by measured fill count against the January–May 2026 Databento CME tick archive (pre-August 2026, 1 micro at 531 ms with +1 tick when L1 touch is depleted, linear interpolation between anchor rows and clamped at `30+` fills; archive normal averages: pooled VORB entry `+6.9`, VORB 09:00 entry `+8.6`, VORB later entry `+5.2`, VBreak2 entry `+1.9`, round trip `+3.8` ticks):
 
-| Measured fills | VORB entry 95th / 99th (ticks) | Round trip 95th / 99th (ticks) |
-|---:|---:|---:|
-| 3 | 27.0 / 49.0 | 21.0 / 47.0 |
-| 5 | 25.0 / 36.0 | 16.0 / 31.0 |
-| 10 | 20.0 / 26.0 | 13.0 / 19.0 |
-| 20 | 16.0 / 20.0 | 10.0 / 13.0 |
-| 30+ | 14.0 / 17.0 | 9.0 / 11.0 |
+| Measured fills | Pooled VORB 95th / 99th | VORB 09:00 95th / 99th | VORB later 95th / 99th | VBreak2 95th / 99th | Round trip 95th / 99th (ticks) |
+|---:|---:|---:|---:|---:|---:|
+| 3 | 27.0 / 49.0 | 38.0 / 52.0 | 15.0 / 18.0 | 9.0 / 13.0 | 21.0 / 47.0 |
+| 5 | 25.0 / 36.0 | 31.0 / 40.0 | 12.0 / 15.0 | 7.0 / 10.0 | 16.0 / 31.0 |
+| 10 | 20.0 / 26.0 | 24.0 / 31.0 | 10.0 / 12.0 | 6.0 / 7.0 | 13.0 / 19.0 |
+| 20 | 16.0 / 20.0 | 20.0 / 24.0 | 9.0 / 10.0 | 5.0 / 6.0 | 10.0 / 13.0 |
+| 30+ | 14.0 / 17.0 | 18.0 / 22.0 | 8.0 / 9.0 | 4.0 / 5.0 | 9.0 / 11.0 |
 
 - **Regimes:** `NO_DATA` (0 measured), `TOO_FEW` (1–2 measured), `NORMAL` (`<= p95`), `WATCH` (`<= p99`), `ACT` (`> p99`). Round-trip means and `total_slip_measured` require both entry and exit slippage measurements on the same fill.
-- **Alarms (evaluated on the selected window; `trailing_30` is descriptive only):** At `>= 30` complete round trips, a mean above `15` ticks raises P1 `DRIFT_STOP` and above `10` ticks raises P1 `DRIFT_PAUSE`; otherwise overall `ACT` raises P1 `DRIFT_PAUSE` (at most one overall slippage flag). Independently, VORB entry `ACT` raises P1 `VORB_SLIP_WARN` and `WATCH` raises P2 `VORB_SLIP_WARN` ("VORB entries are outside the normal range, check fill timing and order type."). Parity mismatches continue to raise P1 `MODEL_PARITY_MISMATCH`.
+- **Alarms (evaluated on the selected window; `trailing_30` is descriptive only):** At `>= 30` complete round trips, a mean above `15` ticks raises P1 `DRIFT_STOP` and above `10` ticks raises P1 `DRIFT_PAUSE`; otherwise overall `ACT` raises P1 `DRIFT_PAUSE` (at most one overall slippage flag). For split-capable documents (fills with `signalBar`), `VORB` raises one deduplicated `VORB_SLIP_WARN` at P1 if `vorb_later_entry_regime == "ACT"` or `vorb_0900_entry_regime == "ACT"`, and P2 if `vorb_later_entry_regime == "WATCH"` (`09:00` `WATCH` alone does not warn); older documents without `signalBar` fall back to pooled `vorb_entry_regime`. Independently, `VBreak2` raises `VBREAK2_SLIP_WARN` at P1 on `ACT` and P2 on `WATCH`. Parity mismatches continue to raise P1 `MODEL_PARITY_MISMATCH`.
+- **Idle sessions & cumulative Gate D progress:** `drift_audit.py` detects `COMPLETE`-coverage sessions strictly between each `(alias, bot)`'s observed boundaries that have zero live evidence across all telemetry tables and logs, replays them via the independent sequential model path (`live=None`), classifies shortened sessions separately (`short_idle_sessions`), labels `NotRunning` only with affirmative logged stop evidence effective at decision time (otherwise `NoLiveLog`), and keeps idle sessions out of active parity, settlement, slippage, profit, and model-path totals. Private cumulative Gate D progress is computed via the exact `_qualify_gate_d_signals()` helper shared with `build_execution_physics()` and displayed by `report.py` only from an actual all-history (`scope.from is None`) audit.
+- **Deduplicated incident accounting:** `report.py:operations()` preserves raw `safety` counts and `unresolved_recoveries` while deduplicating `disconnects` (excluding `legacy == 1` startup noise and flagging legacy-only disconnect coverage as unverified) and `holds` (including `legacy == 1`) by `(firm, alias, bot, kind)` within a 120-second adjacency window.
+- **Optional macro release calendar (`macro_calendar.py`):** Reads `FINANCE_CALENDAR_API_KEY` exclusively from `${ATS_MACRO_CALENDAR_ENV:-~/.config/ats-strategies/macro_calendar.env}` outside git (never from process environment variables), fetches `45` days back + `60` days forward in `<= 90`-day paginated chunks, atomically caches public US `high`/`medium` timed releases in `us_macro_calendar.json` (with 12-hour attempt cooldown tracked in `us_macro_calendar.attempt.json`), runs non-blockingly after report and physics export in `telemetry_sync.sh`, and descriptively tags matched `09:00 CT` `VORB` rows in private drift output only (never in `execution_physics.json`).
+- **Forensic prompt context & validate-before-publish (`forensic_opus_agent.sh`, `forensic_speed_agent.sh`):** Both launchers delegate context assembly and trailing recommendation-array validation to `report.py` (`--forensic-context`, `--extract-recommendations`), stage candidates in private same-directory temporary files, retain valid reports even if prose mentions rate/quota phrases, allocate collision-free final report filenames, and preserve prior published reports and recommendations on any failed retry.
 - Sizing follows the strategy sources where they differ from the Python files: the MFFU evaluation risks 25% of the room, and funded bots take a last single micro only within 20% of it. A bot started with other values for settings its log does not print needs the same change in `drift_audit.py`.
 
 ## Optional Windows inventory

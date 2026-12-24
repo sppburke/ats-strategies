@@ -3037,6 +3037,93 @@ sys.exit(f.main(sys.argv[1:]))
             if str(tel_dir) in sys.path:
                 sys.path.remove(str(tel_dir))
 
+    def test_spd101_provisional_2027_calendar_and_next_weekday_reminders(self):
+        example = json.loads((ROOT / "fleet.json.example").read_text(encoding="utf-8"))
+        expected_dates = [
+            "2026-12-24", "2026-12-25", "2027-01-01",
+            "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
+            "2027-07-05", "2027-09-06", "2027-11-25", "2027-11-26", "2027-12-24",
+        ]
+        self.assertEqual(example["shortened"], expected_dates)
+
+        # Verify all 5 required weekday reminder scenarios through real fleet_eval transport fixtures.
+        cases = [
+            ("2027-01-15", "SHORTENED_NEXT_SESSION(2027-01-18) OWNER_SHUTDOWN_BEFORE_REOPEN"),
+            ("2027-02-12", "SHORTENED_NEXT_SESSION(2027-02-15) OWNER_SHUTDOWN_BEFORE_REOPEN"),
+            ("2026-12-23", "SHORTENED_TOMORROW OWNER_SHUTDOWN_BEFORE_REOPEN"),
+            ("2026-12-31", "SHORTENED_TOMORROW OWNER_SHUTDOWN_BEFORE_REOPEN"),
+            ("2027-01-08", None),
+        ]
+        for day_s, want_tag in cases:
+            with self.subTest(day=day_s):
+                # Fresh isolated state per date so history matches day_s cleanly.
+                for p in list(self.state.glob("*")):
+                    if p.is_dir():
+                        shutil.rmtree(p)
+                    else:
+                        p.unlink()
+                c = dict(self.c, history=dict(self.c["history"], tradeDate=day_s))
+                self.put(
+                    self.config / "fleet.json",
+                    json.dumps(
+                        dict(
+                            schema=2,
+                            shortened=expected_dates,
+                            accounts={"lucid_e1": {k: c[k] for k in ("host", "binding", "history")}},
+                        )
+                    ),
+                )
+                now = datetime.fromisoformat(f"{day_s}T08:31:00-06:00").astimezone(UTC)
+                sample = self._dated_sample(c, day_s, now)
+                msg = self.check_slot("morning", now=now, sample=sample)
+                if want_tag:
+                    self.assertEqual(msg, f"FLEET OK morning 1/1 CLEAR {want_tag}")
+                else:
+                    self.assertEqual(msg, "FLEET OK morning 1/1 CLEAR")
+                    self.assertNotIn("SHORTENED", msg)
+
+        # Consecutive 2027 Thanksgiving shortened days (Nov 25-26): excluded exposure fails HISTORY, cursor unchanged.
+        for p in list(self.state.glob("*")):
+            if p.is_dir():
+                shutil.rmtree(p)
+            else:
+                p.unlink()
+        c_tg = dict(self.c, history=dict(self.c["history"], tradeDate="2027-11-24"))
+        self.put(
+            self.config / "fleet.json",
+            json.dumps(
+                dict(
+                    schema=2,
+                    shortened=expected_dates,
+                    accounts={"lucid_e1": {k: c_tg[k] for k in ("host", "binding", "history")}},
+                )
+            ),
+        )
+        t24 = datetime(2027, 11, 24, 14, 35, tzinfo=CT).astimezone(UTC)
+        d24 = self._dated_sample(c_tg, "2027-11-24", t24)
+        self.assertEqual(self.check_slot("midday", now=t24, sample=d24), "FLEET OK midday 1/1 CLEAR")
+        cursor_before = next(self.state.rglob("state.json")).read_bytes()
+        for d_num in (25, 26):
+            t_sh = datetime(2027, 11, d_num, 8, 31, tzinfo=CT).astimezone(UTC)
+            msg = self.check_slot("morning", now=t_sh, sample=d24, rc=1, STATE_RC="1")
+            self.assertIn("PLANNED_OFF_UNVERIFIED", msg)
+            if d_num == 25:
+                self.assertIn("SHORTENED_TOMORROW OWNER_SHUTDOWN_BEFORE_REOPEN", msg)
+        self.assertEqual(next(self.state.rglob("state.json")).read_bytes(), cursor_before)
+        short_set = {datetime.fromisoformat(f"{x}T00:00:00").date() for x in expected_dates}
+        w_tg = replay.replay(request(c_tg))
+        w_tg["tradeDate"] = "2027-11-29"
+        w_tg["intervals"] = [
+            dict(
+                fromUtc=iso(datetime(2027, 11, 25, 9, 0, tzinfo=CT).astimezone(UTC)),
+                toUtc=iso(datetime(2027, 11, 25, 9, 5, tzinfo=CT).astimezone(UTC)),
+                qty=1,
+            )
+        ]
+        _, nxt_tg, probs_tg = fleet.risk(c_tg, w_tg, c_tg["history"], False, short_set, allow_rollover=True)
+        self.assertIn("HISTORY", probs_tg)
+        self.assertIsNone(nxt_tg)
+
 
 if __name__ == "__main__":
     unittest.main()

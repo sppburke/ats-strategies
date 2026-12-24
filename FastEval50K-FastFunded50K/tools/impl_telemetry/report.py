@@ -11,7 +11,7 @@ import statistics
 import sys
 from collections import Counter, defaultdict
 from contextlib import closing
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import drift_audit
@@ -305,11 +305,48 @@ def _ops_restarts(ops):
     return restarts if comparable_pairs > 0 else None
 
 
+def _parse_incident_ticks(raw):
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        return schema.parse_log_ts_100ns(raw)[1]
+    except ValueError:
+        return None
+
+
+def _count_incidents(safety, kind, *, ignore_legacy=False, window_s=120.0):
+    """Deduplicate adjacent safety events within window_s per (firm, alias, bot, kind)."""
+    window_ticks = int(round(window_s * 10_000_000))
+    grouped = defaultdict(list)
+    unparseable = 0
+    for r in safety:
+        if r["kind"] != kind:
+            continue
+        if ignore_legacy and r["legacy"] == 1:
+            continue
+        ticks = _parse_incident_ticks(r["ts"])
+        if ticks is None:
+            unparseable += 1
+            continue
+        grouped[(r["firm"] or "", r["alias"] or "", r["bot"] or "")].append(ticks)
+    incidents = unparseable
+    for times in grouped.values():
+        times.sort()
+        prev = None
+        for cur in times:
+            if prev is None or (cur - prev) > window_ticks:
+                incidents += 1
+            prev = cur
+    return incidents
+
+
 def operations(ops, safety, observations):
     kinds = Counter(r["kind"] for r in safety)
     ordered = sorted(ops, key=lambda r: r["ts"] or "")
     nt_rows = [r for r in ordered if r["nt_pid"] is not None]
     latest_nt = nt_rows[-1] if nt_rows else None
+    disconnects = _count_incidents(safety, "DISCONNECT", ignore_legacy=True)
+    holds = _count_incidents(safety, "HOLD", ignore_legacy=False)
     return {
         "checks": len(ops),
         "sources": dict(Counter(r["source"] for r in ops)),
@@ -324,8 +361,9 @@ def operations(ops, safety, observations):
         "latest_nt_priority": latest_nt["nt_priority_class"] if latest_nt else None,
         "latest_nt_start_utc": latest_nt["nt_start_time_utc"] if latest_nt else None,
         "nt_restarts": _ops_restarts(ops),
-        "disconnects": kinds["DISCONNECT"],
-        "holds": kinds["HOLD"],
+        "disconnects": disconnects,
+        "legacy_only_disconnects": bool(kinds["DISCONNECT"] and not disconnects),
+        "holds": holds,
         "unresolved_recoveries": sum(
             r["kind"] == "RECOVERY" and not schema.recovered(r) for r in safety
         ),
@@ -382,12 +420,39 @@ def recommendations(e, p, blocks, ops, firms, floor, drift=None):
             "DRIFT_PAUSE",
             f"Round-trip slippage averages above the 99th-percentile normal range for {n_total} complete fills. Pause new sessions and review fills by slot and time.",
         )
-    vorb_regime = audit.get("vorb_entry_regime")
-    if vorb_regime in ("WATCH", "ACT"):
+    split_vorb_n = (audit.get("vorb_0900_entry_measured") or 0) + (
+        audit.get("vorb_later_entry_measured") or 0
+    )
+    if split_vorb_n > 0:
+        later_reg = audit.get("vorb_later_entry_regime")
+        open_reg = audit.get("vorb_0900_entry_regime")
+        if later_reg == "ACT" or open_reg == "ACT":
+            flag(
+                1,
+                "VORB_SLIP_WARN",
+                "VORB entries are outside the normal range, check fill timing and order type.",
+            )
+        elif later_reg == "WATCH":
+            flag(
+                2,
+                "VORB_SLIP_WARN",
+                "VORB entries are outside the normal range, check fill timing and order type.",
+            )
+    else:
+        # Older documents lacking signalBar retain pooled VORB slippage alerts after select().
+        vorb_regime = audit.get("vorb_entry_regime")
+        if vorb_regime in ("WATCH", "ACT"):
+            flag(
+                1 if vorb_regime == "ACT" else 2,
+                "VORB_SLIP_WARN",
+                "VORB entries are outside the normal range, check fill timing and order type.",
+            )
+    vb2_regime = audit.get("vbreak2_entry_regime")
+    if vb2_regime in ("WATCH", "ACT"):
         flag(
-            1 if vorb_regime == "ACT" else 2,
-            "VORB_SLIP_WARN",
-            "VORB entries are outside the normal range, check fill timing and order type.",
+            1 if vb2_regime == "ACT" else 2,
+            "VBREAK2_SLIP_WARN",
+            "VBreak2 entries are outside the normal range, check fill timing and order type.",
         )
     if ops["disconnects"] or ops["holds"] or ops["disconnected_checks"]:
         flag(
@@ -467,7 +532,48 @@ def recommendations(e, p, blocks, ops, firms, floor, drift=None):
     return sorted(actions, key=lambda x: x["priority"])
 
 
-def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=0.5, drift=None):
+def _cumulative_gate_d(cumulative_drift, raw_drift, *, firm=None, bot=None, report_through=None):
+    """Build private cumulative Gate D progress strictly from an all-history (scope.from is None) audit."""
+    source = None
+    for cand in (cumulative_drift, raw_drift):
+        scope = cand.get("scope") if isinstance(cand, dict) else None
+        if (
+            isinstance(scope, dict)
+            and "from" in scope
+            and scope["from"] is None
+            and isinstance(scope.get("through"), str)
+            and scope["through"].strip()
+        ):
+            source = cand
+            break
+    if source is None:
+        return {
+            "status": "unavailable",
+            "through": None,
+            "qualified": None,
+            "required": drift_audit.PUBLIC_BATCH_SIZE,
+            "published_batch": None,
+            "excluded_rows": None,
+        }
+    filtered = drift_audit.select(source, firm=firm, bot=bot)
+    gd = filtered["summary"]["gate_d"]
+    cum_through = filtered["scope"]["through"].strip()
+    status = "stale" if (report_through and cum_through < report_through) else "ok"
+    return {"status": status, "through": cum_through, **gd}
+
+
+def scorecard(
+    db,
+    *,
+    days="all",
+    end=None,
+    firm=None,
+    bot=None,
+    tick=0.5,
+    floor=0.5,
+    drift=None,
+    cumulative_drift=None,
+):
     if days != "all":
         end = end or datetime.now(schema.CT).date()
         start = end - timedelta(days=int(days) - 1)
@@ -561,7 +667,7 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
             "trades": "*",
             "sessions": "drift_usd",
             "blocked_signals": blocked_select,
-            "safety_events": "kind,detail,legacy",
+            "safety_events": "ts,firm,alias,bot,kind,detail,legacy",
             "exec_timings": "*",
             "legacy_observations": "kind,cash_expected_usd,net_modeled_usd,actual_fee_usd",
             "prop_ledger": "*",
@@ -629,8 +735,17 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
     blocks = blocked_attribution(rows["blocked_signals"])
     firms = economics(rows["prop_ledger"], start, end)
     ops = operations(rows["ops_health"], rows["safety_events"], rows["legacy_observations"])
+    raw_drift = drift
     if drift:
         drift = drift_audit.select(drift, start=start, end=end, firm=firm, bot=bot)
+    report_through = (
+        end.isoformat()
+        if end is not None
+        else ((drift.get("scope") or {}).get("through") if isinstance(drift, dict) else None)
+    )
+    gate_d_cum = _cumulative_gate_d(
+        cumulative_drift, raw_drift, firm=firm, bot=bot, report_through=report_through
+    )
     actions = recommendations(e, p, blocks, ops, firms, floor, drift)
     return schema.sanitize_obj(
         {
@@ -648,6 +763,7 @@ def scorecard(db, *, days="all", end=None, firm=None, bot=None, tick=0.5, floor=
             "execution": e,
             "performance": p,
             "drift": drift,
+            "gate_d_cumulative": gate_d_cum,
             "blocked": blocks,
             "firms": firms,
             "ops": ops,
@@ -793,6 +909,20 @@ def markdown(data):
             "No readable audit. `drift_audit.py` stores one. Until then every trade above is booked, and none is confirmed as settled."
         ]
     )
+    gdc = data.get("gate_d_cumulative")
+    if isinstance(gdc, dict):
+        if gdc.get("status") == "unavailable":
+            lines.append("- Gate D cumulative calibration progress unavailable (no all-history audit).")
+        else:
+            ex = gdc.get("excluded_rows") or {}
+            stale_note = " [STALE]" if gdc.get("status") == "stale" else ""
+            lines.append(
+                f"- Gate D cumulative calibration through {gdc.get('through') or '—'}{stale_note}: "
+                f"{gdc['qualified']}/{gdc['required']} distinct v48+ settled signals "
+                f"(published batch {gdc['published_batch']} · excluded rows: "
+                f"before_v48 {ex.get('before_v48', 0)}, uncalibrated_build {ex.get('uncalibrated_build', 0)}, "
+                f"pending {ex.get('pending', 0)}, not_settled {ex.get('not_settled', 0)})"
+            )
     lines += ["", "## Blocked signals", "", f"Most active rule · {b['top_reason'] or '—'}", ""]
     if b["total"]:
         lines += ["| Reason | Slot | Count |", "|---|---|---:|"]
@@ -816,7 +946,7 @@ def markdown(data):
         "",
         f"- SSH p50/p95 {fmt(o['ssh_rtt_ms']['median'])} / {fmt(o['ssh_rtt_ms']['p95'])} ms · watcher p95 {fmt(o['watcher_latency_ms']['p95'])} ms · peak absolute NTP offset {fmt(o['max_abs_ntp_ms'])} ms",
         f"- NT peak {fmt(o['peak_ram_mb'])} MB · priority {tally(o['nt_priority_classes'])} · CPUs {','.join(str(c) for c in o['logical_processors']) or '—'} · restarts {'unknown' if o['nt_restarts'] is None else o['nt_restarts']} · minimum disk free {fmt(o['min_disk_gb'])} GB · pending reboot samples {o['pending_reboot_checks']}",
-        f"- Disconnects {o['disconnects']} · disconnected checks {o['disconnected_checks']} · HOLDs {o['holds']} · unresolved recoveries {o['unresolved_recoveries']} · stale polls {o['stale_polls']} · stale events {o['stale_events']}",
+        f"- Disconnects {o['disconnects']}{' (legacy-only disconnect evidence unverified)' if o.get('legacy_only_disconnects') else ''} · disconnected checks {o['disconnected_checks']} · HOLDs {o['holds']} · unresolved recoveries {o['unresolved_recoveries']} · stale polls {o['stale_polls']} · stale events {o['stale_events']}",
         f"- sshd {tally(o['sshd'])} · updates {tally(o['updates'])} · check status {tally(o['statuses'])}",
         f"- Safety events {tally(o['safety'])} · legacy observations {tally(o['legacy'])}",
         "",
@@ -830,6 +960,271 @@ def markdown(data):
     return schema.sanitize_text("\n".join(lines)) + "\n"
 
 
+_FORENSIC_BAL_RE = re.compile(
+    r"\b(?:confirmed\s+cash|cash\s+expected|cash\s+observed|cash\s+confirmed|cash|from|update|start|balance)\s*[:=]?\s*\$?-?\d[\d,]*\.\d{2}\b",
+    re.I,
+)
+_FORENSIC_BUDGETS = {
+    "opus": {"report": 8000, "drift": 6000, "backlog": 4000},
+    "speed": {"report": 5000, "drift": 4000, "backlog": 3500},
+}
+_FORENSIC_DRIFT_TRADE_KEYS = (
+    "slot", "side", "status", "build", "settlement", "signalBar", "macroReleases0900",
+    "liveQtyRequested", "liveQty", "twinQty", "sideMatch", "barMatch", "qtyMatch",
+    "stopTicksMatch", "targetTicksMatch", "entryVsNextOpenTicks", "entrySlipTicks",
+    "exitVsExpectedTicks", "submitToFillMs", "barCloseToFillMs", "clockOffsetBoundMs",
+    "liveExitReason", "twinExitReason", "liveActualFeeUSD", "twinModeledFeeUSD",
+    "liveNetActualUSD", "totalModelDriftUSD", "reason", "flags",
+)
+_FORENSIC_WIRE_ALLOW = {
+    "trade_complete": (
+        "ts", "bot", "build", "tradingDate", "slot", "side", "qtyRequested", "qtyFilled", "fillCount",
+        "entrySpanMs", "entrySlipTicks", "exitReason", "exitSlipTicks", "mfeTicks", "maeTicks",
+        "actualFeeUSD", "modeledFeeUSD", "driftUSD", "holdSeconds", "yardstick", "stopTicks", "targetTicks",
+    ),
+    "signal_blocked": ("ts", "bot", "build", "tradingDate", "slot", "side", "reason", "cappedQty", "barMinute"),
+    "safety_event": ("ts", "bot", "build", "tradingDate", "kind", "detail"),
+}
+_FORENSIC_TIMING_HDR_RE = re.compile(
+    r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(?:waiting:\s+)?(dispatch|exit)\s+timing\s+ms\s+(.+)$"
+)
+_FORENSIC_TIMING_KV_RE = re.compile(
+    r"\b(total|save|brackets|check|enter|barToSub|watch|recon|barLag|barToExit|prep|exitCall|cancel|submit)=(-?\d+(?:\.\d+)?)\b"
+)
+_FORENSIC_BACKLOG_KEYS = (
+    "id", "status", "layer", "title", "est_ms_saved", "est_ticks_saved_per_rt",
+    "risk", "parity_impact", "ready_to_dev_cycle_now",
+)
+
+
+def _scrub_forensic_text(text: str) -> str:
+    return schema.sanitize_text(_FORENSIC_BAL_RE.sub("[BALANCE_REDACTED]", text))
+
+
+def _scrub_forensic_obj(obj):
+    if isinstance(obj, str):
+        return _scrub_forensic_text(obj)
+    if isinstance(obj, list):
+        return [_scrub_forensic_obj(v) for v in obj]
+    if isinstance(obj, dict):
+        return {k: _scrub_forensic_obj(v) for k, v in obj.items()}
+    return obj
+
+
+def _pack_forensic_report(text: str, budget: int) -> str:
+    """Split daily report by ## sections, putting Prioritized improvements first without mid-section slicing."""
+    scrubbed = _scrub_forensic_text(text).strip()
+    if not scrubbed:
+        return ""
+    parts = re.split(r"(?m)(?=^## )", scrubbed)
+    preamble = parts[0].strip() if parts and not parts[0].startswith("## ") else ""
+    sections = [p.strip() for p in (parts[1:] if preamble else parts) if p.strip()]
+    prio = [s for s in sections if s.lower().startswith("## prioritized improvements")]
+    rest = [s for s in sections if not s.lower().startswith("## prioritized improvements")]
+    ordered = ([preamble] if preamble else []) + prio + rest
+    selected = []
+    omitted_names = []
+    used = 0
+    for idx, sec in enumerate(ordered):
+        rem_names = omitted_names + [
+            (s.splitlines()[0].lstrip("# ").strip() if s.splitlines() else "section")
+            for s in ordered[idx + 1 :]
+        ]
+        note_len = len(f"\n\n[Omitted sections: {', '.join(rem_names)}]") if rem_names else 0
+        sep_len = 2 if selected else 0
+        if used + sep_len + len(sec) + note_len <= budget:
+            selected.append(sec)
+            used += sep_len + len(sec)
+        else:
+            title = sec.splitlines()[0].lstrip("# ").strip() if sec.splitlines() else "section"
+            omitted_names.append(title)
+    out = "\n\n".join(selected)
+    if omitted_names:
+        omitted_line = f"[Omitted sections: {', '.join(omitted_names)}]"
+        out = f"{out}\n\n{omitted_line}" if out else omitted_line
+    return out
+
+
+def _project_forensic_session(s: dict) -> dict:
+    trades = []
+    for tr in s.get("trades", []):
+        if not isinstance(tr, dict):
+            continue
+        trades.append({k: tr[k] for k in _FORENSIC_DRIFT_TRADE_KEYS if k in tr and tr[k] is not None})
+    proj = {
+        "tradingDate": s.get("tradingDate"),
+        "firm": s.get("firm"),
+        "alias": s.get("alias"),
+        "bot": s.get("bot"),
+        "bar_status": s.get("bar_status"),
+        "flags": s.get("flags", []),
+        "trades": trades,
+    }
+    if s.get("idle"):
+        proj["idle"] = True
+        proj["short_day"] = bool(s.get("short_day"))
+    return _scrub_forensic_obj(proj)
+
+
+def _pack_forensic_drift(doc: dict, budget: int) -> str:
+    """Emit compact header JSON + newest-first whole session JSON lines within budget."""
+    header = _scrub_forensic_obj(
+        {
+            "scope": doc.get("scope"),
+            "bars": doc.get("bars"),
+            "problem": doc.get("problem"),
+            "summary": doc.get("summary"),
+        }
+    )
+    lines = [json.dumps(header, separators=(",", ":"), sort_keys=True)]
+    used = len(lines[0])
+    sessions = [s for s in doc.get("sessions", []) if isinstance(s, dict)]
+    total_sessions = len(sessions)
+    included = 0
+    for idx, sess in enumerate(reversed(sessions)):
+        remaining_after = total_sessions - (idx + 1)
+        omit_reserve = len(f'\n{{"omitted_older_sessions":{remaining_after}}}') if remaining_after > 0 else 0
+        line = json.dumps(_project_forensic_session(sess), separators=(",", ":"), sort_keys=True)
+        if used + 1 + len(line) + omit_reserve <= budget:
+            lines.append(line)
+            used += 1 + len(line)
+            included += 1
+        elif idx == 0:
+            stub = _scrub_forensic_obj(
+                {
+                    "tradingDate": sess.get("tradingDate"),
+                    "firm": sess.get("firm"),
+                    "alias": sess.get("alias"),
+                    "bot": sess.get("bot"),
+                    "bar_status": sess.get("bar_status"),
+                    "flags": sess.get("flags", []),
+                    "trade_count": len(sess.get("trades", [])),
+                    "truncated_newest_session": True,
+                }
+            )
+            stub_line = json.dumps(stub, separators=(",", ":"), sort_keys=True)
+            lines.append(stub_line)
+            used += 1 + len(stub_line)
+            included += 1
+            break
+        else:
+            break
+    omitted = total_sessions - included
+    if omitted > 0:
+        lines.append(json.dumps({"omitted_older_sessions": omitted}, separators=(",", ":")))
+    return "\n".join(lines)
+
+
+def _pack_forensic_backlog(items: list, budget: int) -> str:
+    """Emit whole compact JSON backlog lines within budget with reserved omission line."""
+    valid = [
+        _scrub_forensic_obj({k: item[k] for k in _FORENSIC_BACKLOG_KEYS if k in item})
+        for item in items
+        if isinstance(item, dict)
+    ]
+    lines = []
+    used = 0
+    for idx, item in enumerate(valid):
+        rem = len(valid) - (idx + 1)
+        reserve = len(f'\n{{"omitted_backlog_items":{rem}}}') if rem > 0 else 0
+        line = json.dumps(item, separators=(",", ":"), sort_keys=True)
+        sep = 1 if lines else 0
+        if used + sep + len(line) + reserve <= budget:
+            lines.append(line)
+            used += sep + len(line)
+        else:
+            break
+    omitted = len(valid) - len(lines)
+    if omitted > 0:
+        lines.append(json.dumps({"omitted_backlog_items": omitted}, separators=(",", ":")))
+    return "\n".join(lines)
+
+
+def build_forensic_context(state_dir: str | Path, *, mode: str = "opus") -> str:
+    """Build balance-free, whole-item-budgeted forensic prompt evidence shared by both launchers."""
+    if mode not in _FORENSIC_BUDGETS:
+        raise ValueError(f"unsupported forensic mode: {mode!r}")
+    budgets = _FORENSIC_BUDGETS[mode]
+    state = Path(state_dir)
+    out = []
+
+    reports = sorted((state / "reports").glob("*.md"))
+    if reports:
+        packed = _pack_forensic_report(reports[-1].read_text(errors="ignore"), budgets["report"])
+        if packed:
+            out.append(f"### Latest Telemetry & Strategy Performance Report ({reports[-1].name})")
+            out.append(packed)
+
+    drift = state / "drift_latest.json"
+    if drift.is_file():
+        try:
+            doc = json.loads(drift.read_text(errors="ignore"))
+            if isinstance(doc, dict):
+                out.append("### Latest 1-for-1 Live Fills vs Backtest Model Drift Audit (newest-first, balance-free)")
+                out.append(_pack_forensic_drift(doc, budgets["drift"]))
+        except Exception:
+            pass
+
+    for s in sorted((state / "snapshots").glob("*.log")):
+        structured = []
+        for ln in s.read_text(errors="ignore").splitlines():
+            if "TELEMETRY_V1 " in ln:
+                try:
+                    payload = schema.parse_wire(ln, {})
+                    ev = payload.get("event")
+                    if ev in _FORENSIC_WIRE_ALLOW:
+                        proj = {"event": ev, **{k: payload.get(k) for k in _FORENSIC_WIRE_ALLOW[ev] if k in payload}}
+                        if ev == "safety_event" and "detail" in proj:
+                            proj["detail"] = proj["detail"] if proj["detail"] in schema.PUBLIC_SAFETY_DETAILS else "Other"
+                        structured.append(json.dumps(proj))
+                except Exception:
+                    continue
+            else:
+                m = _FORENSIC_TIMING_HDR_RE.match(ln)
+                if m:
+                    metrics = {k: float(v) for k, v in _FORENSIC_TIMING_KV_RE.findall(m.group(3))}
+                    if metrics:
+                        structured.append(json.dumps({"event": f"{m.group(2)}_timing_ms", "ts": m.group(1), **metrics}))
+        if structured:
+            out.append(f"### Structured Execution & Timing Telemetry ({s.name}, last {min(len(structured), 40)} records)")
+            out.append("\n".join(structured[-40:]))
+
+    prev = state / "forensic" / "latest_recommendations.json"
+    if prev.is_file():
+        try:
+            items = json.loads(prev.read_text(errors="ignore"))
+            if isinstance(items, list):
+                packed_prev = _pack_forensic_backlog(items, budgets["backlog"])
+                if packed_prev:
+                    out.append("### Previous Forensic Backlog (structured, balance-free)")
+                    out.append(packed_prev)
+        except Exception:
+            pass
+
+    return "\n\n".join(out)
+
+
+def extract_recommendations_array(report_path: str | Path, out_json: str | Path | None = None):
+    """Validate and extract the final fenced JSON array terminating a forensic report."""
+    path = Path(report_path)
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    m = re.search(r"```json\s*((?:(?!```).)*?)\s*```\s*$", text, flags=re.S)
+    if not m:
+        return None
+    try:
+        data = json.loads(m.group(1))
+    except Exception:
+        return None
+    if isinstance(data, list) and all(isinstance(item, dict) for item in data):
+        if out_json is not None:
+            payload = (json.dumps(data, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+            store.write_private(Path(out_json), payload)
+        return data
+    return None
+
+
 def main(argv=None):
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--days", choices=("7", "30", "90", "all"), default="all")
@@ -839,8 +1234,25 @@ def main(argv=None):
     parser.add_argument("--tick-usd", type=float, default=0.5)
     parser.add_argument("--win-rate-floor", type=float, default=0.5)
     parser.add_argument("--drift-json", type=Path, default=store.state_dir() / "drift_latest.json")
+    parser.add_argument(
+        "--cumulative-drift-json",
+        type=Path,
+        default=store.state_dir() / "drift_cumulative.json",
+    )
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--forensic-context", action="store_true")
+    parser.add_argument("--state-dir", type=Path)
+    parser.add_argument("--mode", choices=("opus", "speed"), default="opus")
+    parser.add_argument("--extract-recommendations", type=Path, metavar="REPORT_PATH")
+    parser.add_argument("--write-json", type=Path, metavar="OUT_PATH")
     args = parser.parse_args(argv)
+    if args.forensic_context:
+        print(build_forensic_context(args.state_dir or store.state_dir(), mode=args.mode))
+        return 0
+    if args.extract_recommendations is not None:
+        os.umask(0o077)
+        recs = extract_recommendations_array(args.extract_recommendations, args.write_json)
+        return 0 if recs is not None else 1
     if not 0 < args.tick_usd <= 1e6 or not 0 <= args.win_rate_floor <= 1:
         parser.error("invalid thresholds")
     try:
@@ -854,6 +1266,7 @@ def main(argv=None):
                 tick=args.tick_usd,
                 floor=args.win_rate_floor,
                 drift=drift_audit.load(args.drift_json),
+                cumulative_drift=drift_audit.load(args.cumulative_drift_json),
             )
         if args.json:
             print(json.dumps(schema.sanitize_obj(data), sort_keys=True, allow_nan=False, indent=2))

@@ -385,7 +385,8 @@ _add_mask() {
 }
 
 if [[ -n "$WORKER_PACK" ]]; then
-    # Positive allowlist confinement over /mnt/data and all host/custom credential roots.
+    # Positive allowlist confinement over /mnt/data, $REAL_HOME, and custom credential roots.
+    REAL_HOME_CANON=$(realpath -e "$REAL_HOME" 2>/dev/null || printf '%s' "$REAL_HOME")
     BWRAP_ARGS=(
         --ro-bind / /
         --dev /dev
@@ -394,21 +395,59 @@ if [[ -n "$WORKER_PACK" ]]; then
         --tmpfs /run
         --tmpfs /mnt/data
     )
+    if [[ -n "$REAL_HOME_CANON" && -d "$REAL_HOME_CANON" \
+        && "$REAL_HOME_CANON" != "/" \
+        && "$REAL_HOME_CANON" != /tmp && "$REAL_HOME_CANON" != /tmp/* \
+        && "$REAL_HOME_CANON" != /mnt/data && "$REAL_HOME_CANON" != /mnt/data/* ]]; then
+        BWRAP_ARGS+=(--tmpfs "$REAL_HOME_CANON")
+    fi
+
+    # Selectively RO-bind only required runtime paths inside $REAL_HOME (never credentials, state, or .claude.json*).
+    _EXPOSED_BIND_DST=()
+    _EXPOSED_BIND_SRC=()
+    _record_exposed_dir() {
+        local dst="$1"
+        [[ -n "$dst" ]] || return 0
+        local src
+        src=$(realpath -e "$dst" 2>/dev/null || printf '%s' "$dst")
+        _EXPOSED_BIND_DST+=("$dst")
+        _EXPOSED_BIND_SRC+=("$src")
+    }
+
+    for rt_sub in \
+        ".local/bin" \
+        ".local/libexec" \
+        ".local/lib/node_modules" \
+        ".local/share/claude" \
+        ".local/share/node" \
+        ".local/share/uv" \
+        ".dotnet-sdk"
+    do
+        if [[ -e "$REAL_HOME_CANON/$rt_sub" ]]; then
+            BWRAP_ARGS+=(--ro-bind "$REAL_HOME_CANON/$rt_sub" "$REAL_HOME_CANON/$rt_sub")
+            _record_exposed_dir "$REAL_HOME_CANON/$rt_sub"
+        fi
+    done
+    shopt -s nullglob
+    for py_dir in "$REAL_HOME_CANON"/.local/lib/python*; do
+        if [[ -d "$py_dir" ]]; then
+            BWRAP_ARGS+=(--ro-bind "$py_dir" "$py_dir")
+            _record_exposed_dir "$py_dir"
+        fi
+    done
+    shopt -u nullglob
 
     # Create parent dirs inside tmpfs /mnt/data and selectively RO-bind harness code & configs.
     BWRAP_ARGS+=(--dir "$WS" --dir "$WS/packs")
     for sub in src configs scripts PLAYBOOK.md README.md; do
         if [[ -e "$WS/$sub" ]]; then
             BWRAP_ARGS+=(--ro-bind "$WS/$sub" "$WS/$sub")
+            [[ -d "$WS/$sub" ]] && _record_exposed_dir "$WS/$sub"
         fi
     done
     if [[ -d "$WS/packs/example_orb" ]]; then
         BWRAP_ARGS+=(--ro-bind "$WS/packs/example_orb" "$WS/packs/example_orb")
-    fi
-
-    # Hide post-cutoff derived datasets under ~/git/reverse-engineered-trading if present.
-    if [[ -d "$REAL_HOME/git/reverse-engineered-trading" ]]; then
-        BWRAP_ARGS+=(--tmpfs "$REAL_HOME/git/reverse-engineered-trading")
+        _record_exposed_dir "$WS/packs/example_orb"
     fi
 
     # Read-only academic papers DB (queried via query_papers_ro.py using immutable=1).
@@ -438,6 +477,9 @@ if [[ -n "$WORKER_PACK" ]]; then
         --bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"
         --bind "$NUMBA_BIND" "$NUMBA_BIND"
     )
+    _record_exposed_dir "$TMP_BIND"
+    _record_exposed_dir "$DOTNET_HOME_BIND"
+    _record_exposed_dir "$NUMBA_BIND"
     if [[ -f "$STATE/inputs/execution_physics.json" ]]; then
         BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
     fi
@@ -452,6 +494,7 @@ if [[ -n "$WORKER_PACK" ]]; then
             BWRAP_ARGS+=(--ro-bind "$RESOLV_TARGET" "$RESOLV_TARGET")
         fi
         BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
+        _record_exposed_dir "$PACK_DIR"
         NET_FLAGS=(--unshare-pid --die-with-parent)
     else
         # Stage 2 (quick/build/sweep): network isolated; approved dev slices ONLY (RO); strategy RO during sweep!
@@ -476,45 +519,38 @@ if [[ -n "$WORKER_PACK" ]]; then
         else
             BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
         fi
+        _record_exposed_dir "$PACK_DIR"
         NET_FLAGS=(--unshare-net --unshare-pid --die-with-parent)
     fi
 
-    # Apply sensitive host/custom credential directory masks AFTER pack & cache binds so custom roots
-    # inside $PACK_DIR or caches cannot be re-exposed, then bind ONLY the owning agent's staged dirs last.
-    REAL_HOME_CANON=$(realpath -e "$REAL_HOME" 2>/dev/null || printf '%s' "$REAL_HOME")
+    # Apply custom credential-root masks AFTER runtime/pack/cache binds so roots outside $REAL_HOME or
+    # inside re-exposed home binds cannot leak, then bind ONLY the owning agent's staged dirs last.
     ACTIVE_AC_CANON=""
     ACTIVE_AH_CANON=""
     [[ -n "$AGENT_CONFIG_DIR" ]] && ACTIVE_AC_CANON=$(realpath -m "$AGENT_CONFIG_DIR" 2>/dev/null || printf '%s' "$AGENT_CONFIG_DIR")
     [[ -n "$AGENT_HOME" ]] && ACTIVE_AH_CANON=$(realpath -m "$AGENT_HOME" 2>/dev/null || printf '%s' "$AGENT_HOME")
 
-    _WORKER_HIDE_CANDIDATES=(
-        "$REAL_HOME/.ssh"
-        "$REAL_HOME/.config"
-        "$REAL_HOME/.local/state"
-        "$REAL_HOME/.gemini"
-        "$REAL_HOME/.claude"
-        "$REAL_HOME/.claude-da"
-        "$REAL_HOME/.claude-da2"
-        "$REAL_HOME/.claude-da3"
-        "$REAL_HOME/.claude-da4"
-        "$REAL_HOME/.claude-da5"
-        "$REAL_HOME/.codex"
-        "$REAL_HOME/.codex-da"
-        "$REAL_HOME/.codex-da2"
-        "$REAL_HOME/.codex-da3"
-        "$REAL_HOME/.codex-da4"
-        "$REAL_HOME/.codex-da5"
-        "$REAL_HOME/.codex-da-reset-backups"
-        "$REAL_HOME/multicodex"
-    )
+    _WORKER_HIDE_CANDIDATES=()
     for d in "${INCOMING_CRED_ROOTS[@]}" "${HIDE_DIRS[@]}"; do
         [[ -n "$d" ]] && _WORKER_HIDE_CANDIDATES+=("$d")
     done
 
     declare -A _SEEN_TMPFS=()
+    _add_worker_tmpfs() {
+        local target="$1"
+        [[ -n "$target" && "$target" != "/" && "$target" != "$REAL_HOME_CANON" ]] || return 0
+        [[ -n "$ACTIVE_AC_CANON" && "$target" == "$ACTIVE_AC_CANON" ]] && return 0
+        [[ -n "$ACTIVE_AH_CANON" && "$target" == "$ACTIVE_AH_CANON" ]] && return 0
+        if [[ -z "${_SEEN_TMPFS[$target]:-}" ]]; then
+            _SEEN_TMPFS[$target]=1
+            BWRAP_ARGS+=(--tmpfs "$target")
+        fi
+    }
+
     for d in "${_WORKER_HIDE_CANDIDATES[@]}"; do
         if [[ -n "$d" && -d "$d" ]]; then
             real_d=$(realpath -e "$d" 2>/dev/null || printf '%s' "$d")
+            norm_d=$(realpath -s -m "$d" 2>/dev/null || printf '%s' "${d%/}")
             if [[ "$real_d" == "/" || "$real_d" == "$REAL_HOME_CANON" ]]; then
                 continue
             fi
@@ -524,20 +560,23 @@ if [[ -n "$WORKER_PACK" ]]; then
             if [[ -n "$ACTIVE_AH_CANON" && "$real_d" == "$ACTIVE_AH_CANON" ]]; then
                 continue
             fi
-            if [[ -z "${_SEEN_TMPFS[$real_d]:-}" ]]; then
-                _SEEN_TMPFS[$real_d]=1
-                BWRAP_ARGS+=(--tmpfs "$real_d")
+            for idx in "${!_EXPOSED_BIND_DST[@]}"; do
+                exp_dst="${_EXPOSED_BIND_DST[$idx]}"
+                exp_src="${_EXPOSED_BIND_SRC[$idx]}"
+                if [[ "$real_d" == "$exp_src" || "$real_d" == "$exp_src"/* ]]; then
+                    _add_worker_tmpfs "${exp_dst}${real_d#"$exp_src"}"
+                elif [[ "$exp_src" == "$real_d"/* || "$exp_dst" == "$real_d"/* ]] \
+                    || { [[ -n "$norm_d" && "$norm_d" != "/" && "$norm_d" != "$REAL_HOME_CANON" ]] \
+                         && [[ "$exp_dst" == "$norm_d" || "$exp_dst" == "$norm_d"/* ]]; }; then
+                    _add_worker_tmpfs "$exp_dst"
+                fi
+            done
+            if [[ -z "$REAL_HOME_CANON" || "$REAL_HOME_CANON" == "/" \
+                || "$real_d" != "$REAL_HOME_CANON"/* ]]; then
+                _add_worker_tmpfs "$real_d"
             fi
         fi
     done
-
-    # Mask top-level Claude config and any backup copies (e.g. .claude.json.backup).
-    shopt -s nullglob
-    _add_mask "$REAL_HOME/.claude.json"
-    for f in "$REAL_HOME"/.claude.json.*; do
-        _add_mask "$f"
-    done
-    shopt -u nullglob
 
     if [[ "$MODE" == "agent" ]]; then
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
@@ -578,6 +617,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         HARNESS_RESERVATION_ID="${HARNESS_RESERVATION_ID:-}"
         ACADEMIC_PAPERS_DB="$ACAD_DB"
         PYTHONPATH="${PYTHONPATH:-$WS/src:$WS}"
+        PYTHONUSERBASE="$REAL_HOME_CANON/.local"
         PYTHONDONTWRITEBYTECODE=1
         NUMBA_NUM_THREADS="${NUMBA_NUM_THREADS:-4}"
         OMP_NUM_THREADS=1

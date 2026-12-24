@@ -7,11 +7,12 @@ import sys
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
 import ingest
+import report
 import schema
 import store
 
@@ -154,9 +155,15 @@ class Harness(unittest.TestCase):
         self.env = {
             k: v
             for k, v in os.environ.items()
-            if not k.startswith("ATS_TELEMETRY_") and k != "ATS_EXECUTION_PHYSICS_OUT"
+            if not k.startswith(("ATS_TELEMETRY_", "ATS_MACRO_CALENDAR_"))
+            and k != "ATS_EXECUTION_PHYSICS_OUT"
         }
-        self.env.update(ATS_TELEMETRY_DIR=str(self.state), HOME=str(self.root), TMPDIR=str(self.root))
+        self.env.update(
+            ATS_TELEMETRY_DIR=str(self.state),
+            ATS_MACRO_CALENDAR_REFRESH="0",
+            HOME=str(self.root),
+            TMPDIR=str(self.root),
+        )
         self.context = ["--firm", "lucid", "--bot", "v47", "--alias", "lane-a"]
 
     def invoke(self, *argv, code=0, env=None):
@@ -1377,19 +1384,20 @@ class Suite(Harness):
                     self.assertIn(want, res.stdout, f"{script} {now_ct}: {res.stdout}")
         speed_src = (ROOT / "forensic_speed_agent.sh").read_text()
         self.assertNotIn('"submitting "', speed_src)
-        self.assertIn("barToExit", speed_src)
-        self.assertIn("exitCall", speed_src)
-        self.assertIn("PUBLIC_SAFETY_DETAILS", speed_src)
+        self.assertIn("--forensic-context", speed_src)
+        self.assertIn("--extract-recommendations", speed_src)
         self.assertIn("SCAN_BUDGET", speed_src)
         self.assertIn("POST_BUDGET", speed_src)
         opus_src = (ROOT / "forensic_opus_agent.sh").read_text()
-        self.assertIn("barToExit", opus_src)
-        self.assertIn("exitCall", opus_src)
-        self.assertIn("PUBLIC_SAFETY_DETAILS", opus_src)
+        self.assertIn("--forensic-context", opus_src)
+        self.assertIn("--extract-recommendations", opus_src)
         self.assertIn("SCAN_BUDGET", opus_src)
         self.assertIn("POST_BUDGET", opus_src)
+        report_src = (ROOT / "report.py").read_text()
+        self.assertIn("barToExit", report_src)
+        self.assertIn("exitCall", report_src)
+        self.assertIn("PUBLIC_SAFETY_DETAILS", report_src)
 
-        # B1: Verify embedded Python extractor sanitizes/redacts non-allowlisted safety_event.detail in BOTH launchers!
         priv_token = "PRIVATE_ACCOUNT_LEAK_XYZ"
         snap_dir = self.state / "snapshots"
         snap_dir.mkdir(parents=True, exist_ok=True)
@@ -1409,50 +1417,137 @@ class Suite(Harness):
             }, separators=(",", ":"))
             + "\n"
         )
+        (self.state / "reports").mkdir(parents=True, exist_ok=True)
+        (self.state / "reports" / f"{DAY}.md").write_text(
+            "# Trading telemetry\n\n## Execution quality\n\n"
+            + ("filler line\n" * 600)
+            + "\n## Prioritized improvements\n\n- **P1 TEST_PRIORITY_FIRST** · must appear first\n",
+            encoding="utf-8",
+        )
         (self.state / "drift_latest.json").write_text(
             json.dumps({
-                "scope": {"days": "all"},
+                "scope": {"from": None, "through": DAY},
                 "bars": {},
                 "problem": None,
-                "summary": {"fills": 1},
-                "sessions": [{
-                    "tradingDate": DAY,
-                    "firm": "lucid",
-                    "alias": "lucid_e1",
-                    "bot": "FastEval50K",
-                    "bar_status": "COMPLETE",
-                    "start": {"confirmedProfit": 100.0, "floorRel": -2000.0, "room": 2100.0, "source": "session_log"},
-                    "session_eod": {
-                        "tradingDate": DAY,
-                        "build": "v48",
-                        "yardstick": 555.0,
-                        "roomStart": 1987.65,
-                        "confirmedProfit": 123.45,
-                        "completedByReader": True,
+                "summary": {"fills": 2},
+                "sessions": [
+                    {
+                        "tradingDate": "2026-12-01",
+                        "firm": "lucid",
+                        "alias": "lucid_e1",
+                        "bot": "FastEval50K",
+                        "bar_status": "COMPLETE",
+                        "flags": [],
+                        "trades": [{"slot": "VORB", "side": "SHORT", "status": "MATCHED", "liveQty": 1}],
                     },
-                    "trades": [],
-                }],
+                    {
+                        "tradingDate": DAY,
+                        "firm": "lucid",
+                        "alias": "lucid_e1",
+                        "bot": "FastEval50K",
+                        "bar_status": "COMPLETE",
+                        "start": {"confirmedProfit": 100.0, "floorRel": -2000.0, "room": 2100.0, "source": "session_log"},
+                        "session_eod": {
+                            "tradingDate": DAY,
+                            "build": "v48",
+                            "yardstick": 555.0,
+                            "roomStart": 1987.65,
+                            "confirmedProfit": 123.45,
+                            "completedByReader": True,
+                        },
+                        "flags": [],
+                        "trades": [{
+                            "slot": "VORB", "side": "SHORT", "status": "MATCHED", "build": "v48",
+                            "settlement": "CONFIRMED", "signalBar": "09:00",
+                            "macroReleases0900": ["ISM Manufacturing PMI"],
+                            "liveQtyRequested": 5, "liveQty": 5, "twinQty": 5,
+                            "liveActualFeeUSD": 5.0, "twinModeledFeeUSD": 10.0,
+                            "liveNetActualUSD": 835.0, "totalModelDriftUSD": -7.5,
+                            "liveRoom": 2000.0, "twinRoom": 2000.0,
+                            "flags": [],
+                        }],
+                    },
+                ],
             }),
             encoding="utf-8",
         )
-        for script in ("forensic_speed_agent.sh", "forensic_opus_agent.sh"):
-            src = (ROOT / script).read_text()
-            py_block = re.search(r"python3 -B - \"\$STATE_DIR\" \"\$SCRIPT_DIR\" <<'PY'\n(.*?)\nPY", src, flags=re.S)
-            self.assertIsNotNone(py_block, script)
+        for mode in ("opus", "speed"):
             out = subprocess.run(
-                [sys.executable, "-B", "-", str(self.state), str(ROOT)],
-                input=py_block[1],
+                [sys.executable, "-B", str(ROOT / "report.py"), "--forensic-context", "--state-dir", str(self.state), "--mode", mode],
                 capture_output=True, text=True, timeout=15,
             )
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertNotIn(priv_token, out.stdout)
             self.assertIn("EvidenceContention", out.stdout)
             self.assertIn('"detail": "Other"', out.stdout)
-            self.assertIn('"bar_status": "COMPLETE"', out.stdout)
+            self.assertIn('"bar_status":"COMPLETE"', out.stdout)
             self.assertNotIn('"start":', out.stdout)
             self.assertNotIn('"session_eod":', out.stdout)
             self.assertNotIn("completedByReader", out.stdout)
             self.assertNotIn("1987.65", out.stdout)
+            self.assertNotIn("liveRoom", out.stdout)
+            self.assertIn("TEST_PRIORITY_FIRST", out.stdout)
+            for field in ("liveQtyRequested", "liveQty", "liveActualFeeUSD", "twinModeledFeeUSD", "liveNetActualUSD", "macroReleases0900"):
+                self.assertIn(field, out.stdout)
+            # Newest session appears before older session in JSONL projection, and every drift line is valid JSON.
+            drift_hdr = "### Latest 1-for-1 Live Fills vs Backtest Model Drift Audit (newest-first, balance-free)"
+            drift_block = out.stdout.split(drift_hdr + "\n", 1)[1].split("\n\n### ", 1)[0]
+            parsed_lines = [json.loads(ln) for ln in drift_block.splitlines() if ln.strip()]
+            self.assertEqual(parsed_lines[1]["tradingDate"], DAY)
+            self.assertEqual(parsed_lines[2]["tradingDate"], "2026-12-01")
+
+        # Oversized single newest session must still emit valid compact JSON stub without slicing mid-object.
+        big_doc = {
+            "scope": {"from": None, "through": DAY},
+            "bars": {},
+            "problem": None,
+            "summary": {"fills": 1},
+            "sessions": [{
+                "tradingDate": DAY,
+                "firm": "lucid",
+                "alias": "lucid_e1",
+                "bot": "FastEval50K",
+                "bar_status": "COMPLETE",
+                "flags": [],
+                "trades": [{"slot": "VORB", "side": "LONG", "status": "MATCHED", "reason": "x" * 9000}],
+            }],
+        }
+        packed_big = report._pack_forensic_drift(big_doc, 4000)
+        big_lines = [json.loads(ln) for ln in packed_big.splitlines() if ln.strip()]
+        self.assertTrue(big_lines[1]["truncated_newest_session"])
+        self.assertEqual(big_lines[1]["trade_count"], 1)
+
+        # Multi-omission report packing must stay strictly within budget when earlier sections were skipped.
+        multi_rep = "\n\n".join([
+            "# Daily Report",
+            "## Prioritized improvements\n" + "p" * 180,
+            "## Oversized First Section Alpha\n" + "a" * 500,
+            "## Oversized Second Section Beta\n" + "b" * 500,
+            "## Trailing Compact Gamma\n" + "g" * 180,
+        ])
+        packed_rep = report._pack_forensic_report(multi_rep, 430)
+        self.assertLessEqual(len(packed_rep), 430)
+        self.assertIn("Prioritized improvements", packed_rep)
+        self.assertIn("[Omitted sections:", packed_rep)
+
+        # Trailing JSON extractor must reject earlier valid arrays followed by truncated/malformed blocks or prose.
+        for label, body, expect_ok in (
+            ("valid_end", 'Intro\n```json\n[{"id":"A"}]\n```\n  \n', True),
+            ("earlier_then_valid", '```json\n[{"id":"OLD"}]\n```\nBody\n```json\n[{"id":"FINAL"}]\n```\n', True),
+            ("earlier_then_truncated", '```json\n[{"id":"OLD"}]\n```\n```json\n[{"id":"BROKEN"', False),
+            ("earlier_then_malformed", '```json\n[{"id":"OLD"}]\n```\n```json\n[{"id":}]\n```\n', False),
+            ("earlier_then_prose", '```json\n[{"id":"OLD"}]\n```\nTrailing explanation\n', False),
+            ("earlier_then_object", '```json\n[{"id":"OLD"}]\n```\n```json\n{"not":"array"}\n```\n', False),
+        ):
+            with self.subTest(extract_case=label):
+                fp = self.root / f"rep_{label}.md"
+                fp.write_text(body, encoding="utf-8")
+                extracted = report.extract_recommendations_array(fp)
+                if expect_ok:
+                    self.assertIsNotNone(extracted)
+                    self.assertEqual(extracted[0]["id"], "FINAL" if label == "earlier_then_valid" else "A")
+                else:
+                    self.assertIsNone(extracted)
 
     def test_forensic_opus_launcher_uses_claude_da3_and_fails_over_to_multicodex(self):
         opus_path = ROOT / "forensic_opus_agent.sh"
@@ -1514,7 +1609,7 @@ class Suite(Harness):
             mc_bin.chmod(0o700)
 
             env = {
-                **os.environ,
+                **self.env,
                 "HOME": str(fake_home),
                 "ATS_TELEMETRY_DIR": str(fake_state),
                 "ATS_FORENSIC_ALLOW_TRADING_HOURS": "1",
@@ -1546,6 +1641,357 @@ class Suite(Harness):
             h2 = history_log.read_text(encoding="utf-8").splitlines()[-1]
             self.assertIn("RC=0 runner=multicodex:astra-6.3-ultra", h2)
             self.assertIn("MULTICODEX_FAILOVER_REPORT_OK", latest_md.read_text(encoding="utf-8"))
+
+            # Valid claude-da3 report mentioning rate/quota phrases in prose MUST be retained (no failover).
+            trace_file.unlink()
+            da3_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                f"echo claude-da3_prose >> '{trace_file}'\n"
+                "cat <<'EOF'\n"
+                "# Prose Report\n"
+                "Observed an accurate limit and discussed rate limit behavior.\n"
+                "```json\n"
+                "[{\"id\":\"SPD-PROSE\",\"status\":\"VERIFIED\"}]\n"
+                "```\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            da3_bin.chmod(0o700)
+            r3 = subprocess.run(["bash", str(opus_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r3.returncode, 0, (r3.stdout, r3.stderr))
+            self.assertEqual(trace_file.read_text(encoding="utf-8").splitlines(), ["claude-da3_prose"])
+            saved_target = os.readlink(latest_md)
+            saved_bytes = Path(saved_target).read_bytes()
+            saved_recs = (fake_state / "forensic" / "latest_recommendations.json").read_bytes()
+            self.assertIn(b"SPD-PROSE", saved_recs)
+
+            # Same-minute failed retry (invalid JSON from both runners) MUST preserve prior report bytes, link, and recs.
+            trace_file.unlink()
+            da3_bin.write_text("#!/usr/bin/env bash\necho 'no json block here'\nexit 0\n", encoding="utf-8")
+            da3_bin.chmod(0o700)
+            mc_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                "OUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                "echo 'broken output without json' > \"$OUT\"\nexit 0\n",
+                encoding="utf-8",
+            )
+            mc_bin.chmod(0o700)
+            r4 = subprocess.run(["bash", str(opus_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(r4.returncode, 0)
+            self.assertEqual(os.readlink(latest_md), saved_target)
+            self.assertEqual(Path(saved_target).read_bytes(), saved_bytes)
+            self.assertEqual((fake_state / "forensic" / "latest_recommendations.json").read_bytes(), saved_recs)
+
+            # Earlier valid array followed by truncated final fence must fail Opus and trigger Astra failover.
+            trace_file.unlink(missing_ok=True)
+            da3_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                f"echo claude-da3_trunc >> '{trace_file}'\n"
+                "cat <<'EOF'\n"
+                "```json\n"
+                "[{\"id\":\"SPD-EARLIER\"}]\n"
+                "```\n"
+                "```json\n"
+                "[{\"id\":\"SPD-TRUNC\"\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            da3_bin.chmod(0o700)
+            mc_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                f"echo multicodex_recover >> '{trace_file}'\n"
+                "OUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                "cat <<'EOF' > \"$OUT\"\n"
+                "# Recovered Report\n"
+                "```json\n"
+                "[{\"id\":\"SPD-RECOVERED\",\"status\":\"VERIFIED\"}]\n"
+                "```\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            mc_bin.chmod(0o700)
+            r5 = subprocess.run(["bash", str(opus_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r5.returncode, 0, (r5.stdout, r5.stderr))
+            self.assertEqual(trace_file.read_text(encoding="utf-8").splitlines(), ["claude-da3_trunc", "multicodex_recover"])
+            self.assertIn(b"SPD-RECOVERED", (fake_state / "forensic" / "latest_recommendations.json").read_bytes())
+
+    def test_forensic_speed_launcher_uses_speed_prefix_and_preserves_published_state(self):
+        speed_path = ROOT / "forensic_speed_agent.sh"
+        with tempfile.TemporaryDirectory(prefix="forensic_speed_e2e_") as td:
+            tdp = Path(td)
+            fake_home = tdp / "home"
+            fake_state = tdp / "state"
+            fake_bin = tdp / "bin"
+            for d in (fake_home, fake_state, fake_bin):
+                d.mkdir(mode=0o700)
+            mc_bin = fake_bin / "multicodex"
+            mc_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                "OUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                "cat <<'EOF' > \"$OUT\"\n"
+                "# Speed Report\n"
+                "```json\n"
+                "[{\"id\":\"SPD-SPEED-OK\",\"status\":\"VERIFIED\"}]\n"
+                "```\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            mc_bin.chmod(0o700)
+            env = {
+                **self.env,
+                "HOME": str(fake_home),
+                "ATS_TELEMETRY_DIR": str(fake_state),
+                "ATS_FORENSIC_ALLOW_TRADING_HOURS": "1",
+                "PATH": f"{fake_bin}:/usr/bin:/bin",
+            }
+            r1 = subprocess.run(["bash", str(speed_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r1.returncode, 0, (r1.stdout, r1.stderr))
+            latest_md = fake_state / "forensic" / "LATEST.md"
+            latest_recs = fake_state / "forensic" / "latest_recommendations.json"
+            target1 = os.readlink(latest_md)
+            self.assertTrue(Path(target1).name.startswith("SPEED_"), target1)
+            saved_bytes = Path(target1).read_bytes()
+            saved_recs = latest_recs.read_bytes()
+            self.assertIn(b"SPD-SPEED-OK", saved_recs)
+
+            # Truncated trailing JSON after an earlier valid block must NOT replace published speed output.
+            mc_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                "OUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                "cat <<'EOF' > \"$OUT\"\n"
+                "```json\n"
+                "[{\"id\":\"SPD-EARLIER\"}]\n"
+                "```\n"
+                "```json\n"
+                "[{\"id\":\"SPD-TRUNC\"\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            mc_bin.chmod(0o700)
+            r2 = subprocess.run(["bash", str(speed_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(r2.returncode, 0)
+            self.assertEqual(os.readlink(latest_md), target1)
+            self.assertEqual(Path(target1).read_bytes(), saved_bytes)
+            self.assertEqual(latest_recs.read_bytes(), saved_recs)
+
+    def test_macro_calendar_chunked_pagination_cooldown_and_file_exclusive_key(self):
+        import macro_calendar
+
+        sentinel_key = "FC_SENTINEL_SECRET_KEY_999"
+        env_file = self.root / "macro_calendar.env"
+        env_file.write_text(f"FINANCE_CALENDAR_API_KEY={sentinel_key}\n", encoding="utf-8")
+        env_file.chmod(0o600)
+        out_cache = self.state / "us_macro_calendar.json"
+
+        # Process env var MUST be ignored when file is missing.
+        with patch.dict(os.environ, {"FINANCE_CALENDAR_API_KEY": "ENV_VAR_SHOULD_NEVER_BE_USED"}):
+            key_missing, status_missing = macro_calendar.load_api_key(self.root / "absent.env")
+            self.assertIsNone(key_missing)
+            self.assertEqual(status_missing, "missing_env")
+
+        calls = []
+
+        def fake_fetcher(api_key, start_day, end_day, offset, *, timeout_s):
+            self.assertEqual(api_key, sentinel_key)
+            self.assertLessEqual((end_day - start_day).days + 1, 90)
+            calls.append((start_day.isoformat(), end_day.isoformat(), offset))
+            if len(calls) == 1:
+                return {
+                    "total": 2,
+                    "count": 1,
+                    "events": [
+                        {
+                            "id": "e1",
+                            "country": "US",
+                            "impact": "high",
+                            "status": "confirmed",
+                            "all_day": False,
+                            "release_at_utc": "2026-12-22T15:00:00Z",
+                            "name": "Consumer Confidence",
+                            "source_name": "Conference Board",
+                        }
+                    ],
+                }
+            if len(calls) == 2:
+                return {
+                    "total": 2,
+                    "count": 1,
+                    "events": [
+                        {
+                            "id": "e1",  # duplicate across page boundary
+                            "country": "US",
+                            "impact": "high",
+                            "status": "confirmed",
+                            "all_day": False,
+                            "release_at_utc": "2026-12-22T15:00:00Z",
+                            "name": "Consumer Confidence",
+                            "source_name": "Conference Board",
+                        },
+                        {
+                            "id": "e2",
+                            "country": "US",
+                            "impact": "medium",
+                            "status": "confirmed",
+                            "all_day": False,
+                            "release_at_utc": "2026-12-22T15:00:00Z",
+                            "name": "New Home Sales",
+                            "source_name": "Census",
+                        },
+                        {
+                            "id": "e_cancel",
+                            "country": "US",
+                            "impact": "high",
+                            "status": "cancelled",
+                            "all_day": False,
+                            "release_at_utc": "2026-12-22T15:00:00Z",
+                            "name": "Cancelled Report",
+                        },
+                        {
+                            "id": "e_null",
+                            "country": "US",
+                            "impact": "high",
+                            "status": "confirmed",
+                            "all_day": True,
+                            "release_at_utc": None,
+                            "name": "Untimed Event",
+                        },
+                        {
+                            "id": "e_low",
+                            "country": "US",
+                            "impact": "low",
+                            "status": "confirmed",
+                            "all_day": False,
+                            "release_at_utc": "2026-12-22T15:00:00Z",
+                            "name": "Bill Auction",
+                        },
+                        {
+                            "id": "e_nonus",
+                            "country": "EU",
+                            "impact": "high",
+                            "status": "confirmed",
+                            "all_day": False,
+                            "release_at_utc": "2026-12-22T15:00:00Z",
+                            "name": "EU CPI",
+                        },
+                    ],
+                }
+            return {"total": 0, "count": 0, "events": []}
+
+        # Shared offline harness must never inherit calendar overrides or auto-refresh live endpoints.
+        self.assertEqual(self.env.get("ATS_MACRO_CALENDAR_REFRESH"), "0")
+        self.assertNotIn("ATS_MACRO_CALENDAR_ENV", self.env)
+
+        # Persist in_progress attempt sidecar BEFORE the first network request so external timeout kills keep cooldown.
+        seen_in_progress = []
+
+        def bad_fetcher(api_key, start_day, end_day, offset, *, timeout_s):
+            sidecar_path = macro_calendar.attempt_sidecar_path(out_cache)
+            self.assertTrue(sidecar_path.is_file())
+            seen_in_progress.append(json.loads(sidecar_path.read_text(encoding="utf-8")).get("status"))
+            return {"total": 5, "count": 0, "events": []}
+
+        now0 = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+        res_bad = macro_calendar.refresh_cache(
+            out_cache, env_path=env_file, now_utc=now0, fetcher=bad_fetcher
+        )
+        self.assertEqual(seen_in_progress, ["in_progress"])
+        self.assertEqual(res_bad["status"], "fetch_error")
+        self.assertEqual(res_bad["code"], "stalled_pagination")
+        self.assertFalse(res_bad["preserved_cache"])
+        sidecar = macro_calendar.attempt_sidecar_path(out_cache)
+        self.assertEqual(sidecar.name, "us_macro_calendar.attempt.json")
+        self.assertTrue(sidecar.is_file())
+        self.assertNotIn(sentinel_key, sidecar.read_text(encoding="utf-8"))
+
+        # Cooldown enforces 12h spacing even after an interrupted/failed attempt.
+        res_cool = macro_calendar.refresh_cache(
+            out_cache, env_path=env_file, now_utc=now0 + timedelta(hours=2), fetcher=fake_fetcher
+        )
+        self.assertEqual(res_cool["status"], "skipped_cooldown")
+        self.assertEqual(calls, [])
+
+        def good_fetcher(api_key, start_day, end_day, offset, *, timeout_s):
+            body = fake_fetcher(api_key, start_day, end_day, offset, timeout_s=timeout_s)
+            body["count"] = len(body["events"])
+            if len(calls) == 1:
+                body["total"] = 7
+            elif len(calls) == 2:
+                body["total"] = 7
+            return body
+
+        res_ok = macro_calendar.refresh_cache(
+            out_cache, env_path=env_file, now_utc=now0 + timedelta(hours=13), fetcher=good_fetcher
+        )
+        self.assertEqual(res_ok["status"], "ok")
+        self.assertEqual(res_ok["events"], 2)
+        self.assertEqual(len(calls), 3)  # chunk 1 (2 pages) + chunk 2 (1 page)
+        self.assertEqual(
+            macro_calendar.releases_at_clock(out_cache, "2026-12-22", "09:00"),
+            ["Consumer Confidence", "New Home Sales"],
+        )
+        self.assertNotIn(sentinel_key, out_cache.read_text(encoding="utf-8"))
+        self.assertNotIn(sentinel_key, sidecar.read_text(encoding="utf-8"))
+
+        # Subsequent failure after cooldown preserves existing valid cache untouched.
+        before_bytes = out_cache.read_bytes()
+        res_fail_after = macro_calendar.refresh_cache(
+            out_cache, env_path=env_file, now_utc=now0 + timedelta(hours=26), fetcher=bad_fetcher
+        )
+        self.assertEqual(res_fail_after["status"], "fetch_error")
+        self.assertTrue(res_fail_after["preserved_cache"])
+        self.assertEqual(out_cache.read_bytes(), before_bytes)
+
+    def test_incident_deduplication_and_legacy_disconnect_warning(self):
+        with patch.dict(os.environ, {"ATS_TELEMETRY_DIR": str(self.state)}), closing(store.connect()) as db:
+            with db:
+                # 1. Legacy v46 disconnect should NOT count toward structured disconnects and should flag unverified.
+                store.insert(db, schema.validate({
+                    "event": "safety_event", "ts": f"{DAY}T08:00:00-06:00", "tradingDate": DAY,
+                    "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v46",
+                    "kind": "DISCONNECT", "detail": "ConnectionLoss",
+                }, legacy=True))
+                # 2. Two HOLDs (one legacy, one structured) 45s apart -> 1 HOLD incident, raw safety HOLD=2.
+                store.insert(db, schema.validate({
+                    "event": "safety_event", "ts": f"{DAY}T09:10:00-06:00", "tradingDate": DAY,
+                    "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v46",
+                    "kind": "HOLD", "detail": "SafetyFault",
+                }, legacy=True))
+                store.insert(db, schema.validate({
+                    "event": "safety_event", "ts": f"{DAY}T09:10:45-06:00", "tradingDate": DAY,
+                    "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v48",
+                    "kind": "HOLD", "detail": "SafetyFault",
+                }, legacy=False))
+            sc1 = report.scorecard(db, days="30", end=date.fromisoformat(DAY))
+            self.assertEqual(sc1["ops"]["disconnects"], 0)
+            self.assertTrue(sc1["ops"]["legacy_only_disconnects"])
+            self.assertEqual(sc1["ops"]["holds"], 1)
+            self.assertEqual(sc1["ops"]["safety"], {"DISCONNECT": 1, "HOLD": 2})
+            self.assertIn("legacy-only disconnect evidence unverified", report.markdown(sc1))
+
+            # 3. Structured disconnects: two 30s apart merge into 1; a third 10 min later counts as 2;
+            # 120.0000001s (7th fractional digit) starts a 3rd incident while exact 120.0000000s stays merged.
+            with db:
+                for ts in (
+                    f"{DAY}T10:00:00.0000000-06:00",
+                    f"{DAY}T10:00:30.0000000-06:00",
+                    f"{DAY}T10:10:30.0000000-06:00",
+                    f"{DAY}T10:12:30.0000000-06:00",
+                    f"{DAY}T10:14:30.0000001-06:00",
+                ):
+                    store.insert(db, schema.validate({
+                        "event": "safety_event", "ts": ts, "tradingDate": DAY,
+                        "firm": "lucid", "alias": "lucid_e1", "bot": "FastEval50K", "build": "v48",
+                        "kind": "DISCONNECT", "detail": "ConnectionLoss",
+                    }, legacy=False))
+            sc2 = report.scorecard(db, days="30", end=date.fromisoformat(DAY))
+            self.assertEqual(sc2["ops"]["disconnects"], 3)
+            self.assertFalse(sc2["ops"]["legacy_only_disconnects"])
+            self.assertEqual(sc2["ops"]["safety"]["DISCONNECT"], 6)
 
 
 if __name__ == "__main__":

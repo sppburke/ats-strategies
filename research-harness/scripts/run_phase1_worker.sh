@@ -118,8 +118,8 @@ fi
 TMP_PROMPT=""
 AUTH_TMP=""
 cleanup() {
-    [[ -n "$TMP_PROMPT" ]] && rm -f "$TMP_PROMPT"
-    [[ -n "$AUTH_TMP" ]] && rm -rf "$AUTH_TMP"
+    if [[ -n "$TMP_PROMPT" ]]; then rm -f "$TMP_PROMPT"; fi
+    if [[ -n "$AUTH_TMP" ]]; then rm -rf "$AUTH_TMP"; fi
 }
 trap cleanup EXIT
 
