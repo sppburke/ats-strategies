@@ -550,6 +550,7 @@ if [[ -n "$WORKER_PACK" ]]; then
     for d in "${_WORKER_HIDE_CANDIDATES[@]}"; do
         if [[ -n "$d" && -d "$d" ]]; then
             real_d=$(realpath -e "$d" 2>/dev/null || printf '%s' "$d")
+            norm_d=$(realpath -s -m "$d" 2>/dev/null || printf '%s' "${d%/}")
             if [[ "$real_d" == "/" || "$real_d" == "$REAL_HOME_CANON" ]]; then
                 continue
             fi
@@ -564,7 +565,9 @@ if [[ -n "$WORKER_PACK" ]]; then
                 exp_src="${_EXPOSED_BIND_SRC[$idx]}"
                 if [[ "$real_d" == "$exp_src" || "$real_d" == "$exp_src"/* ]]; then
                     _add_worker_tmpfs "${exp_dst}${real_d#"$exp_src"}"
-                elif [[ "$exp_src" == "$real_d"/* || "$exp_dst" == "$real_d"/* ]]; then
+                elif [[ "$exp_src" == "$real_d"/* || "$exp_dst" == "$real_d"/* ]] \
+                    || { [[ -n "$norm_d" && "$norm_d" != "/" && "$norm_d" != "$REAL_HOME_CANON" ]] \
+                         && [[ "$exp_dst" == "$norm_d" || "$exp_dst" == "$norm_d"/* ]]; }; then
                     _add_worker_tmpfs "$exp_dst"
                 fi
             done

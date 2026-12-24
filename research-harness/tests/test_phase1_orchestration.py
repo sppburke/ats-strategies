@@ -2274,6 +2274,32 @@ echo "STAGE1_CONFINEMENT_OK"
                 )
                 self.assertIn("PARENT_MASK_OK", r_parent.stdout)
 
+                # Chained double-symlink parent (.local/share -> data/share, data/share/claude -> apps/claude) MUST also mask.
+                dbl_home = cstate_base / "dbl_alias_home"
+                (dbl_home / "apps" / "claude").mkdir(parents=True, mode=0o700)
+                (dbl_home / "apps" / "claude" / "ok.txt").write_text("DBL_SECRET")
+                (dbl_home / "data" / "share").mkdir(parents=True, mode=0o700)
+                os.symlink(dbl_home / "apps" / "claude", dbl_home / "data" / "share" / "claude")
+                (dbl_home / ".local").mkdir(parents=True, mode=0o700)
+                os.symlink(dbl_home / "data" / "share", dbl_home / ".local" / "share")
+                r_dbl_parent = subprocess.run(
+                    [
+                        str(self.WS / "scripts" / "sandbox.sh"),
+                        "--mode=agent", "--worker-pack", pack, "--agent-config-dir", str(own_ac),
+                        "--hide-dir", str(dbl_home / ".local" / "share"), "--",
+                        "python3", "-B", "-c",
+                        (
+                            "import os, sys\n"
+                            "assert not os.path.exists(sys.argv[1]), f'LEAKED_DBL_PARENT: {sys.argv[1]}'\n"
+                            "print('DBL_PARENT_MASK_OK')\n"
+                        ),
+                        str(dbl_home / ".local" / "share" / "claude" / "ok.txt"),
+                    ],
+                    env={**env_base, "HOME": str(dbl_home)},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("DBL_PARENT_MASK_OK", r_dbl_parent.stdout)
+
                 # Late-created host file under $REAL_HOME while worker sandbox is running stays invisible!
                 late_home_ready = pack_dir / "reports" / "late_home_ready.flag"
                 late_home_go = pack_dir / "reports" / "late_home_go.flag"
