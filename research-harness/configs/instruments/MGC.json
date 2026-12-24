@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "effective_date": "2026-12-23",
+  "symbol": "MGC",
+  "asset_class": "futures",
+  "calendar_name": "cme_comex_metals",
+  "tick_size": 0.10,
+  "point_value": 10.0,
+  "fee_per_unit_rt": 2.58,
+  "fee_bps_notional_rt": 0.0,
+  "stress_fee_per_unit_rt": 4.50,
+  "default_slippage_ticks": 2.0,
+  "margin_per_unit": 2481.60,
+  "margin_notional_frac": 0.0
+}

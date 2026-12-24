@@ -764,6 +764,8 @@ fi
 shopt -s nullglob
 for f in \
     /mnt/data/cme-futures-1s/*/*2026-08-01* \
+    "$REAL_HOME/git/reverse-engineered-trading/data/market-data/derived/es_session_volume_2010_20261028.parquet" \
+    "$REAL_HOME/git/reverse-engineered-trading/data/market-data/derived/mes_session_volume_2010_20261028.parquet" \
     "$REAL_HOME/git/reverse-engineered-trading/data/market-data/derived/mnq_session_volume_2010_20261028.parquet" \
     "$REAL_HOME/git/reverse-engineered-trading/data/market-data/derived/nq_session_volume_2010_20261028.parquet"
 do
@@ -772,7 +774,11 @@ done
 for root in "${BACKTESTS_ROOTS[@]}"; do
     _add_mask "$root/2026-12-03-regime-research/data/bars2/NQ_m1.parquet"
     if [[ "$MODE" == "sweep" ]]; then
-        for f in "$root"/2026-12-08-per-future/data/bars/*_m1.parquet "$root"/2026-12-08-per-future/data/bars/*_Minute1_*.csv; do
+        for f in \
+            "$root"/2026-12-08-per-future/data/bars/*_m1.parquet \
+            "$root"/2026-12-08-per-future/data/bars/*_Minute1_*.csv \
+            "$root"/2026-11-24-replication/_data/*_1min.csv
+        do
             if [[ -f "$f" && "$(basename "$f")" != "MNQ_m1.parquet" ]]; then
                 _add_mask "$f"
             fi

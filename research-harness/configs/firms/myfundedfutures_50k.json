@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "effective_date": "2026-12-23",
+  "firm": "mffu",
+  "product": "MyFundedFutures Rapid EOD 50K",
+  "dormant_phase": "phase2",
+  "provisional_fee": true,
+  "provisional_cash_value_zero_basis": true,
+  "eval": {
+    "fee_promo_usd": 165.00,
+    "fee_promo_as_of": "2026-12-23",
+    "pass_profit_usd": 3000.0,
+    "trailing_dd_usd": 2000.0,
+    "floor_lock_usd": 100.0,
+    "max_micros": 30,
+    "published_rt_fee_usd": 1.90,
+    "eval_consistency_max_best_day_frac": 0.30,
+    "eval_min_trading_days": 4
+  },
+  "funded": {
+    "buffer_usd": 2100.0,
+    "trailing_dd_usd": 2000.0,
+    "floor_lock_usd": 100.0,
+    "consistency_max_best_day_frac": 0.0,
+    "min_cycle_profit_usd": 500.0,
+    "min_request_usd": 500.0,
+    "trader_split": 0.90,
+    "max_funded_accounts": 3,
+    "tier1_news_restriction_min": 2,
+    "feed": "tradovate"
+  },
+  "strategy_v3_defaults": {
+    "eval_class": "FastEval50K_MFFU",
+    "funded_class": "FastFunded50K_MFFU",
+    "eval_bot_target_usd": 3035.0,
+    "eval_risk_frac": 0.25,
+    "eval_daily_target_cap_usd": 875.0,
+    "eval_daily_target_cap_live_range_usd": [150.0, 890.0],
+    "eval_daily_entry_stop_usd": 650.0,
+    "eval_max_entries_per_slot": 1,
+    "funded_preset": 21,
+    "funded_day_cap_usd": 0.0,
+    "funded_strategic_reserve_usd": 1500.0,
+    "funded_enforce_tier1_news_blackout": true,
+    "funded_tier1_news_pad_min": 5,
+    "funded_tier1_news_pad_min_range": [3, 30],
+    "funded_news_schedule_valid_through": "2027-12-31",
+    "safety_flat_ct": "15:05"
+  }
+}
