@@ -1943,10 +1943,11 @@ class HostFlow(unittest.TestCase):
                 # replication/per-future raw files in sweep mode (preserving MNQ_m1.parquet unless listed in
                 # HARNESS_QUARANTINE_FILES), while keeping execution_physics.json readable!
                 derived_dir = Path.home() / "git" / "reverse-engineered-trading" / "data" / "market-data" / "derived"
+                for fn in ("es_session_volume_2010_20261028.parquet", "mes_session_volume_2010_20261028.parquet"):
+                    self.assertTrue((derived_dir / fn).is_file(), f"HostFlow requires host derived parquet {derived_dir / fn}")
                 derived_checks = "\n".join(
                     f'test -c "{derived_dir / fn}"'
                     for fn in ("es_session_volume_2010_20261028.parquet", "mes_session_volume_2010_20261028.parquet")
-                    if (derived_dir / fn).is_file()
                 )
                 synth_bt = cstate_base / "synth_backtests"
                 synth_mgc = synth_bt / "2026-11-24-replication" / "_data" / "MGC_1min.csv"

@@ -211,7 +211,7 @@ packs/<pack>/
 **4. Cut a development slice, once (physically byte-bounded).** Never load a full post-cutoff file into pandas and filter in memory. Use `harness.data.extract_instrument_dev(...)`, which reads Parquet files via exact trailer/footer metadata plus wholly pre-cutoff row groups only (refusing mixed row groups without touching payload bytes) and reads ordered CSVs unbuffered by timestamp prefix only (stopping before a single post-cutoff OHLCV byte). Publish pre-staged Phase-3 slices (`MES`, `MGC`) strictly into isolated `$HARNESS_STATE/data/phase3/` with their own `MANIFEST.sha256` so active Phase-1 `$HARNESS_STATE/data/MANIFEST.sha256` and `Phase1Registry` provenance remain byte-identical:
 
 ```bash
-# Exact executable Phase-3 staging recipe (run from research-harness/ with HARNESS_STATE set):
+# Exact executable staging recipe (run from research-harness/ with HARNESS_STATE set):
 (
 set -euo pipefail
 export HARNESS_STATE="${HARNESS_STATE:?must set HARNESS_STATE}"

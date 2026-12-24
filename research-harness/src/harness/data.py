@@ -432,8 +432,12 @@ def _read_parquet_bounded(src: Path, time_col: str, cal: CalendarSpec,
     missing = [c for c in (time_col, *OHLCV) if c not in schema.names]
     if missing:
         raise ValueError(f'{src.name}: missing required columns {missing}')
-    time_idx = schema.get_field_index(time_col)
-    arrow_type = schema.field(time_idx).type
+    # Resolve the physical Parquet leaf column index by path (nested columns can shift leaf indices vs Arrow field indices).
+    leaf_idxs = [i for i in range(len(meta.schema)) if meta.schema.column(i).path == time_col]
+    if len(leaf_idxs) != 1:
+        raise ValueError(f'{src.name}: {time_col!r} is not a unique top-level Parquet leaf column')
+    leaf_idx = leaf_idxs[0]
+    arrow_type = schema.field(schema.get_field_index(time_col)).type
     is_int = pa.types.is_integer(arrow_type)
     is_ts = pa.types.is_timestamp(arrow_type)
     if not (is_int or is_ts):
@@ -443,7 +447,7 @@ def _read_parquet_bounded(src: Path, time_col: str, cal: CalendarSpec,
     cutoff_day = int(np.datetime64(RESEARCH[0]).astype(np.int64))
     eligible_rgs: list[int] = []
     for rg in range(meta.num_row_groups):
-        stats = meta.row_group(rg).column(time_idx).statistics
+        stats = meta.row_group(rg).column(leaf_idx).statistics
         if stats is None or not stats.has_min_max:
             raise ValueError(f'{src.name}: row group {rg} lacks min/max statistics on {time_col}')
         min_utc, min_day = _parquet_bound_utc_and_day(
@@ -501,6 +505,8 @@ def _read_csv_bounded(src: Path, time_col: str, cal: CalendarSpec,
             hdr_buf.extend(ch)
         if hdr_buf.startswith(b'\xef\xbb\xbf'):
             del hdr_buf[:3]
+        if b'"' in hdr_buf:
+            raise ValueError(f'{src.name}: quoted CSV headers/fields are not supported by byte-bounded extraction')
         header = [field.strip() for field in bytes(hdr_buf).rstrip(b'\r\n').decode('utf-8').split(',')]
         missing = [c for c in (time_col, *OHLCV) if c not in header]
         if missing:
@@ -514,8 +520,6 @@ def _read_csv_bounded(src: Path, time_col: str, cal: CalendarSpec,
         # Shortest valid ISO-8601 prefix in Python 3.12 is 7 bytes (`YYYYWww`), so `time_idx + 7` cannot reach OHLCV.
         min_prefix = time_idx + 7
         need_commas = time_idx + 1
-        # Any ISO date <= cutoff - 2 days is guaranteed pre-cutoff in every timezone; later dates use 1-byte comma stop.
-        safe_date_bytes = (pd.Timestamp(RESEARCH[0]) - pd.Timedelta(days=2)).strftime('%Y-%m-%d').encode('ascii')
 
         ts_vals: list[datetime] = []
         o_vals: list[float] = []
@@ -577,6 +581,8 @@ def _read_csv_bounded(src: Path, time_col: str, cal: CalendarSpec,
 
             buf = bytearray(carry)
             carry = b''
+            if 34 in buf:
+                raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
             commas = buf.count(44)
             # Advance up to the comma immediately preceding `time_col` in bounded chunks that cannot cross
             # `time_col`'s minimum 7-byte ISO prefix (nor leak > min_prefix - 1 bytes past any blank line).
@@ -589,10 +595,15 @@ def _read_csv_bounded(src: Path, time_col: str, cal: CalendarSpec,
                     break
                 nl_m = more.find(10)
                 if nl_m != -1:
-                    buf.extend(more[:nl_m])
+                    part_m = more[:nl_m]
+                    if 34 in part_m:
+                        raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
+                    buf.extend(part_m)
                     carry = more[nl_m + 1:]
                     hit_nl = True
                     break
+                if 34 in more:
+                    raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
                 buf.extend(more)
                 commas = buf.count(44)
             if hit_eof:
@@ -617,11 +628,16 @@ def _read_csv_bounded(src: Path, time_col: str, cal: CalendarSpec,
                     raise ValueError(f'{src.name}: truncated timestamp field')
                 nl_m = more.find(10)
                 if nl_m != -1:
-                    buf.extend(more[:nl_m])
+                    part_m = more[:nl_m]
+                    if 34 in part_m:
+                        raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
+                    buf.extend(part_m)
                     carry = more[nl_m + 1:]
                     if not buf.strip():
                         continue
                     raise ValueError(f'{src.name}: truncated line inside {time_col}')
+                if 34 in more:
+                    raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
                 buf.extend(more)
                 commas = buf.count(44)
                 if commas > time_idx:
@@ -640,96 +656,66 @@ def _read_csv_bounded(src: Path, time_col: str, cal: CalendarSpec,
                     raise ValueError(f'{src.name}: truncated timestamp field')
                 nl_m = more.find(10)
                 if nl_m != -1:
-                    buf.extend(more[:nl_m])
+                    part_m = more[:nl_m]
+                    if 34 in part_m:
+                        raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
+                    buf.extend(part_m)
                     carry = more[nl_m + 1:]
                     raise ValueError(f'{src.name}: truncated line inside {time_col}')
+                if 34 in more:
+                    raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
                 buf.extend(more)
                 commas = buf.count(44)
                 if commas > time_idx:
                     raise ValueError(f'{src.name}: malformed short timestamp field before closing comma')
 
-            date_prefix = bytes(buf[ts_start:ts_start + 10])
-            guaranteed_pre_cutoff = (
-                len(date_prefix) == 10
-                and date_prefix[4] == 45
-                and date_prefix[7] == 45
-                and date_prefix[:4].isdigit()
-                and date_prefix[5:7].isdigit()
-                and date_prefix[8:10].isdigit()
-                and date_prefix <= safe_date_bytes
-            )
+            # Step 1 byte at a time ONLY until `time_col`'s closing comma, strictly BEFORE byte 0 of OHLCV.
+            buf_append = buf.append
+            while commas < need_commas:
+                ch = read(1)
+                if not ch:
+                    raise ValueError(f'{src.name}: truncated line inside {time_col}')
+                b = ch[0]
+                if b == 10:
+                    raise ValueError(f'{src.name}: newline before closing comma of {time_col}')
+                if b == 34:
+                    raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
+                buf_append(b)
+                if b == 44:
+                    commas += 1
 
-            if guaranteed_pre_cutoff:
-                # Line is guaranteed pre-cutoff: finish reading the line in bounded `min_prefix` chunks
-                # (carrying at most `min_prefix - 1` bytes of the next line's date prefix, strictly before its OHLCV).
-                while True:
-                    chunk = read(min_prefix)
-                    if not chunk:
-                        break
-                    nl = chunk.find(10)
-                    if nl != -1:
-                        buf.extend(chunk[:nl])
-                        carry = chunk[nl + 1:]
-                        break
-                    buf.extend(chunk)
-                all_fields = bytes(buf).rstrip(b'\r').split(b',')
-                if len(all_fields) <= time_idx + 1 + max_rel:
-                    raise ValueError(f'{src.name}: missing OHLCV columns on row {date_prefix!r}')
-                ts_str = all_fields[time_idx].decode('ascii').strip()
-                utc_sec, day, dt_val, is_aware = _eval_stamp(ts_str)
-                if tz_aware_seen is None:
-                    tz_aware_seen = is_aware
-                elif tz_aware_seen != is_aware:
-                    raise ValueError(f'{src.name}: mixed naive and timezone-aware timestamps')
-                if prev_utc is not None and utc_sec < prev_utc:
-                    raise ValueError(f'{src.name}: timestamps are not monotonically ordered at {ts_str!r}')
-                if not (utc_sec < quarantine_epoch and day <= cutoff_day):
-                    raise QuarantineError(f'{src.name}: unexpected cutoff violation on {ts_str!r}')
-                prev_utc = utc_sec
-                fields = all_fields[time_idx + 1:]
-            else:
-                # Boundary-adjacent or non-standard prefix: step 1 byte at a time ONLY until `time_col`'s
-                # closing comma, strictly BEFORE byte 0 of OHLCV.
-                while commas < need_commas:
-                    ch = read(1)
-                    if not ch:
-                        raise ValueError(f'{src.name}: truncated line inside {time_col}')
-                    if ch == b'\n':
-                        raise ValueError(f'{src.name}: newline before closing comma of {time_col}')
-                    buf.extend(ch)
-                    if ch == b',':
-                        commas += 1
+            ts_str = bytes(buf[ts_start:-1]).decode('ascii').strip()
+            utc_sec, day, dt_val, is_aware = _eval_stamp(ts_str)
+            if tz_aware_seen is None:
+                tz_aware_seen = is_aware
+            elif tz_aware_seen != is_aware:
+                raise ValueError(f'{src.name}: mixed naive and timezone-aware timestamps')
+            if prev_utc is not None and utc_sec < prev_utc:
+                raise ValueError(f'{src.name}: timestamps are not monotonically ordered at {ts_str!r}')
 
-                parts = bytes(buf).split(b',')
-                ts_str = parts[time_idx].decode('ascii').strip()
-                utc_sec, day, dt_val, is_aware = _eval_stamp(ts_str)
-                if tz_aware_seen is None:
-                    tz_aware_seen = is_aware
-                elif tz_aware_seen != is_aware:
-                    raise ValueError(f'{src.name}: mixed naive and timezone-aware timestamps')
-                if prev_utc is not None and utc_sec < prev_utc:
-                    raise ValueError(f'{src.name}: timestamps are not monotonically ordered at {ts_str!r}')
+            # Cutoff boundary check BEFORE reading a single byte of OHLCV on EVERY row!
+            if not (utc_sec < quarantine_epoch and day <= cutoff_day):
+                break
+            prev_utc = utc_sec
 
-                # Cutoff boundary check BEFORE reading a single byte of OHLCV!
-                if not (utc_sec < quarantine_epoch and day <= cutoff_day):
+            # Admitted pre-cutoff row: read remainder up to '\n' in bounded `min_prefix` chunks
+            # (carrying at most `min_prefix - 1` bytes of the next line's prefix, strictly before its OHLCV).
+            rest = bytearray()
+            while True:
+                chunk = read(min_prefix)
+                if not chunk:
                     break
-                prev_utc = utc_sec
-
-                # Admitted pre-cutoff row near boundary: read remainder up to '\n' in bounded `min_prefix` chunks.
-                rest = bytearray()
-                while True:
-                    chunk = read(min_prefix)
-                    if not chunk:
-                        break
-                    nl = chunk.find(10)
-                    if nl != -1:
-                        rest.extend(chunk[:nl])
-                        carry = chunk[nl + 1:]
-                        break
-                    rest.extend(chunk)
-                fields = bytes(rest).rstrip(b'\r').split(b',')
-                if len(fields) <= max_rel:
-                    raise ValueError(f'{src.name}: missing OHLCV columns on row {ts_str!r}')
+                nl = chunk.find(10)
+                if nl != -1:
+                    rest.extend(chunk[:nl])
+                    carry = chunk[nl + 1:]
+                    break
+                rest.extend(chunk)
+            if 34 in rest:
+                raise ValueError(f'{src.name}: quoted CSV fields are not supported by byte-bounded extraction')
+            fields = bytes(rest).rstrip(b'\r').split(b',')
+            if len(fields) <= max_rel:
+                raise ValueError(f'{src.name}: missing OHLCV columns on row {ts_str!r}')
 
             ts_vals.append(dt_val)
             o_vals.append(float(fields[rel_ohlcv[0]]))
@@ -798,10 +784,35 @@ def extract_instrument_dev(source: str | Path, instrument: InstrumentSpec | str,
         persisted_days = _closed_local_trading_days(closed_local, cal)
         if int(persisted_days.max()) > cutoff_day:
             raise QuarantineError(f'Persisted trading date exceeds {RESEARCH[0]}')
-        # 2. Full research-horizon loader & calendar conflict verification before atomic publication:
-        grid = load_instrument_bars(
+        # Unfiltered calendar check across EVERY persisted weekday bar (never bypassed by `drop`):
+        # refuse full holidays and any overnight-session bar past its calendar session end (incl. > regular_session_length_min).
+        if cal.overnight_session:
+            stamp_m = closed_local.to_numpy().astype('datetime64[m]').astype(np.int64)
+            persisted_min = stamp_m - cal.open_minute_of_day() - (persisted_days - 1) * 1440
+            wkday_mask = (persisted_days + 3) % 7 < 5
+            if wkday_mask.any():
+                u_days, inv_u = np.unique(persisted_days[wkday_mask], return_inverse=True)
+                u_dates = u_days.astype('datetime64[D]').astype(str).tolist()
+                u_ends = np.array([cal.session_end(d) for d in u_dates], dtype=np.int64)
+                late_u = persisted_min[wkday_mask] > u_ends[inv_u]
+                if late_u.any():
+                    raise ValueError(
+                        f'{dst.name}: persisted bars after pinned session end on '
+                        f'{sorted({u_dates[i] for i in inv_u[late_u]})}'
+                    )
+        # 2. Full research-horizon loader & calendar conflict verification (unfiltered by `drop` first!) before publication:
+        drop_tuple = tuple(drop)
+        full_grid = load_instrument_bars(
             tmp, spec, time_col=out_time_col, timestamp_mode=timestamp_mode, horizon='research',
-            drop=drop, price_adjustment=price_adjustment, require_on_tick=require_on_tick,
+            drop=(), price_adjustment=price_adjustment, require_on_tick=require_on_tick,
+        )
+        grid = (
+            load_instrument_bars(
+                tmp, spec, time_col=out_time_col, timestamp_mode=timestamp_mode, horizon='research',
+                drop=drop_tuple, price_adjustment=price_adjustment, require_on_tick=require_on_tick,
+            )
+            if drop_tuple
+            else full_grid
         )
         if not grid.dates or max(grid.dates) > RESEARCH[0]:
             raise QuarantineError(f'Loaded grid exceeds {RESEARCH[0]}')

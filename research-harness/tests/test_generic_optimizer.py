@@ -208,6 +208,11 @@ class InstrumentTests(unittest.TestCase):
     def test_dormant_phase2_firm_contracts(self):
         firms_dir = data.ROOT / "configs" / "firms"
         mffu = json.loads((firms_dir / "myfundedfutures_50k.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            set(mffu.keys()),
+            {"schema_version", "effective_date", "firm", "product", "dormant_phase",
+             "provisional_fee", "provisional_cash_value_zero_basis", "eval", "funded", "strategy_v3_defaults"},
+        )
         self.assertEqual(mffu["schema_version"], "1.0")
         self.assertEqual(mffu["effective_date"], "2026-12-23")
         self.assertEqual(mffu["firm"], "mffu")
@@ -216,6 +221,11 @@ class InstrumentTests(unittest.TestCase):
         self.assertIs(mffu["provisional_cash_value_zero_basis"], True)
 
         ev = mffu["eval"]
+        self.assertEqual(
+            set(ev.keys()),
+            {"fee_promo_usd", "fee_promo_as_of", "pass_profit_usd", "trailing_dd_usd", "floor_lock_usd",
+             "max_micros", "published_rt_fee_usd", "eval_consistency_max_best_day_frac", "eval_min_trading_days"},
+        )
         self.assertNotIn("eval_max_single_day_usd", ev)
         self.assertEqual(ev["fee_promo_usd"], 165.0)
         self.assertEqual(ev["fee_promo_as_of"], "2026-12-23")
@@ -228,6 +238,12 @@ class InstrumentTests(unittest.TestCase):
         self.assertEqual(ev["eval_min_trading_days"], 4)
 
         fu = mffu["funded"]
+        self.assertEqual(
+            set(fu.keys()),
+            {"buffer_usd", "trailing_dd_usd", "floor_lock_usd", "consistency_max_best_day_frac",
+             "min_cycle_profit_usd", "min_request_usd", "trader_split", "max_funded_accounts",
+             "tier1_news_restriction_min", "feed"},
+        )
         self.assertEqual(fu["buffer_usd"], 2100.0)
         self.assertEqual(fu["trailing_dd_usd"], 2000.0)
         self.assertEqual(fu["floor_lock_usd"], 100.0)
@@ -240,6 +256,14 @@ class InstrumentTests(unittest.TestCase):
         self.assertEqual(fu["feed"], "tradovate")
 
         sv3 = mffu["strategy_v3_defaults"]
+        self.assertEqual(
+            set(sv3.keys()),
+            {"eval_class", "funded_class", "eval_bot_target_usd", "eval_risk_frac",
+             "eval_daily_target_cap_usd", "eval_daily_target_cap_live_range_usd", "eval_daily_entry_stop_usd",
+             "eval_max_entries_per_slot", "funded_preset", "funded_day_cap_usd", "funded_strategic_reserve_usd",
+             "funded_enforce_tier1_news_blackout", "funded_tier1_news_pad_min", "funded_tier1_news_pad_min_range",
+             "funded_news_schedule_valid_through", "safety_flat_ct"},
+        )
         self.assertEqual(sv3["eval_class"], "FastEval50K_MFFU")
         self.assertEqual(sv3["funded_class"], "FastFunded50K_MFFU")
         self.assertEqual(sv3["eval_bot_target_usd"], 3035.0)
@@ -404,6 +428,28 @@ class ExtractInstrumentDevTests(unittest.TestCase):
             data.extract_instrument_dev(str_pq, "MES", self.root / "bad_str.parquet",
                                         time_col="time", timestamp_mode="close")
 
+        # Nested struct preceding ts_sec shifts physical Parquet leaf column index vs Arrow field index:
+        # extractor must resolve physical leaf column by path and refuse mixed RG without touching payload!
+        nested_pq = self.root / "mes_nested_mixed.parquet"
+        nested_tbl = pa.Table.from_pydict({
+            "instrument": pa.array([{"id1": 1, "id2": 2}, {"id1": 3, "id2": 4}],
+                                   type=pa.struct([("id1", pa.int64()), ("id2", pa.int64())])),
+            "ts_sec": pa.array([pre_ts[1], post_ts[0]], type=pa.int64()),
+            "open": [6000.0, 9999.0], "high": [6001.0, 9999.5],
+            "low": [5999.0, 9998.5], "close": [6000.5, 9999.0], "volume": [10.0, 99.0],
+        })
+        pq.write_table(nested_tbl, nested_pq)
+        n_raw = nested_pq.read_bytes()
+        n_flen, _ = struct.unpack("<I4s", n_raw[-8:])
+        n_fstart = len(n_raw) - n_flen - 8
+        opens_n, opener_n = self._track_opens()
+        with patch.object(data, "_open_raw", side_effect=opener_n):
+            with self.assertRaisesRegex(ValueError, "mixes pre- and post-cutoff"):
+                data.extract_instrument_dev(nested_pq, "MES", self.root / "bad_nested.parquet",
+                                            time_col="ts_sec", timestamp_mode="open")
+        self.assertEqual(len(opens_n), 1)
+        self.assertTrue(all(s >= n_fstart for s, _ in opens_n[0]), f"Nested mixed RG touched payload: {opens_n[0]}")
+
         # Naive timestamp Parquet extracts cleanly.
         naive_pq = self.root / "naive_ts.parquet"
         pd.DataFrame({"time": [pd.Timestamp("2026-07-30 09:30:00"), pd.Timestamp("2026-07-31 15:00:00")],
@@ -502,17 +548,55 @@ class ExtractInstrumentDevTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must precede all OHLCV"):
             data.extract_instrument_dev(bad_col_order, "MGC", self.root / "bo.parquet")
 
-        # Late bar after MGC early close (2023-11-24 12:46 CT) and full-holiday bar (2024-12-25) fail cleanly,
-        # cleaning up tmp files and leaving any pre-existing dst & manifest untouched!
+        # Quoted CSV header or quoted data prefix must fail closed BEFORE reading post-cutoff OHLCV bytes!
+        quoted_hdr = self.root / "quoted_hdr.csv"
+        qhdr_body = (
+            '"Contract, expiry",time,open,high,low,close,volume\n'
+            'MES,2026-08-01,999999.00,999999.00,999999.00,999999.00,1\n'
+        ).encode("utf-8")
+        quoted_hdr.write_bytes(qhdr_body)
+        qhdr_sentinel = qhdr_body.index(b"999999")
+        opens_q, opener_q = self._track_opens()
+        with patch.object(data, "_open_raw", side_effect=opener_q):
+            with self.assertRaisesRegex(ValueError, "quoted CSV"):
+                data.extract_instrument_dev(quoted_hdr, "MES", self.root / "qhdr.parquet")
+        self.assertLessEqual(max(e for _, e in opens_q[0]), qhdr_sentinel)
+
+        quoted_row = self.root / "quoted_row.csv"
+        qrow_body = (
+            "contract,time,open,high,low,close,volume\n"
+            '"MES,Z6",2026-08-01,999999.00,999999.00,999999.00,999999.00,1\n'
+        ).encode("utf-8")
+        quoted_row.write_bytes(qrow_body)
+        qrow_sentinel = qrow_body.index(b"999999")
+        opens_qr, opener_qr = self._track_opens()
+        with patch.object(data, "_open_raw", side_effect=opener_qr):
+            with self.assertRaisesRegex(ValueError, "quoted CSV"):
+                data.extract_instrument_dev(quoted_row, "MES", self.root / "qrow.parquet")
+        self.assertLessEqual(max(e for _, e in opens_qr[0]), qrow_sentinel)
+
+        # Late bar after MGC early close (2023-11-24 12:46 CT), regular-session late bar (2024-11-22 16:01 CT),
+        # and full-holiday bar (2024-12-25) fail cleanly EVEN WHEN listed in `drop`, cleaning up tmp files!
         existing_dst = self.root / "keep_dst.parquet"
         existing_dst.write_bytes(b"PRIOR_SLICE")
         existing_man = self.root / "keep_man.sha256"
         existing_man.write_text("PRIOR_MANIFEST\n", encoding="utf-8")
-        for tag, ts_bad in (("late_early_close", "2023-11-24 12:46:00"), ("full_holiday", "2024-12-25 10:00:00")):
+        for tag, ts_bad, drop_days in (
+            ("late_early_close", "2023-11-24 12:46:00", ()),
+            ("late_early_close_dropped", "2023-11-24 12:46:00", ("2023-11-24",)),
+            ("full_holiday", "2024-12-25 10:00:00", ()),
+            ("full_holiday_dropped", "2024-12-25 10:00:00", ("2024-12-25",)),
+            ("late_regular_close", "2024-11-22 16:01:00", ()),
+        ):
             bad_cal = self.root / f"{tag}.csv"
-            bad_cal.write_text(f"time,open,high,low,close,volume\n{ts_bad},2600,2601,2599,2600,10\n", encoding="utf-8")
-            with self.assertRaises(ValueError):
-                data.extract_instrument_dev(bad_cal, "MGC", existing_dst, manifest_path=existing_man)
+            bad_cal.write_text(
+                "time,open,high,low,close,volume\n"
+                "2023-11-22 10:00:00,2600,2601,2599,2600,10\n"
+                f"{ts_bad},2600,2601,2599,2600,10\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError, msg=tag):
+                data.extract_instrument_dev(bad_cal, "MGC", existing_dst, drop=drop_days, manifest_path=existing_man)
             self.assertEqual(existing_dst.read_bytes(), b"PRIOR_SLICE")
             self.assertEqual(existing_man.read_text(encoding="utf-8"), "PRIOR_MANIFEST\n")
             self.assertEqual(list(self.root.glob("keep_dst.parquet.tmp.*")), [])
