@@ -177,7 +177,7 @@ def _eval_day(d, A, eo, E, ev, state):
         submissions[typ] += 1
         if ev.fills[k, 0] < 0:
             continue
-        busy, gross = fleet._eval_walk(ev, d, k, typ, side, st, target)
+        busy, gross = fleet._eval_walk(ev, d, k, typ, side, st, target, float(tg) if tg > 0 else np.inf)
         model += n * (gross - ev.internal)
         cash += n * (gross - ev.real_fee)
         days = state.trade_days + 1

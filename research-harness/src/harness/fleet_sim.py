@@ -210,9 +210,21 @@ def _entry(O, end, d, event, slip, shift, incumbent=True, tick_size=TICK, whole_
 
 
 @njit
-def _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg, timed, stop, touch, target_first=False):
+def _eval_target_px(anchor, entry, side, tg, native_target, tick):
+    """Dynamic evaluation target from shifted entry, clamped at any finite strategy native limit."""
+    aim_tgp = entry + side * tg * tick
+    if isfinite(native_target):
+        native_tgp = anchor + side * native_target * tick
+        return min(native_tgp, aim_tgp) if side > 0 else max(native_tgp, aim_tgp)
+    return aim_tgp
+
+
+@njit
+def _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg, timed, stop, touch, target_first=False,
+          target_px=np.nan):
     """MNQ incumbents flatten on the next callback after their timed signal."""
-    stp, tgp = anchor - side * st * TICK, anchor + side * tg * TICK
+    stp = anchor - side * st * TICK
+    tgp = target_px if isfinite(target_px) else anchor + side * tg * TICK
     cutoff = 1095 if typ == 2 else 1290
     flatten = False
     for m in range(bar, end + 1):
@@ -230,19 +242,18 @@ def _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg, timed, stop, touch
 
 
 @njit
-def _generic_bar(side, anchor, st, tg, o, hi, lo, cl, timed, stop, touch, stop_first, at_end, whole_ticks):
+def _generic_bar(side, stp, tgp, has_tg, o, hi, lo, cl, timed, stop, touch, stop_first, at_end, whole_ticks):
     """Specializes to integer ticks, or legacy MNQ prices with fractional measured slippage."""
     epsilon = 0 if whole_ticks else 1e-12
-    stp, tgp = anchor - side * st, anchor + side * tg
     if side * (o - stp) <= 0:
         return o - side * stop, 1
-    if tg > 0 and side * (o - tgp) > epsilon:
+    if has_tg and side * (o - tgp) > epsilon:
         if whole_ticks:
             return tgp, 2
         return (max(tgp, lo) if side > 0 else min(tgp, hi)), 2
     hs = lo <= stp if side > 0 else hi >= stp
     through = hi - tgp if side > 0 else tgp - lo
-    ht = tg > 0 and (through >= 0 if touch else through > epsilon)
+    ht = has_tg and (through >= 0 if touch else through > epsilon)
     if hs and (stop_first or not ht):
         return stp - side * stop, 1
     if ht:
@@ -316,38 +327,56 @@ def _gross_dollars(raw_pts_per_micro, tick_size, point_value, whole_ticks):
 
 
 @njit
-def _walk_event(ev, d, k, typ, side, st, tg):
+def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
     bar, entry, anchor = int(ev.fills[k, 0]), ev.fills[k, 1], ev.anchor_px[k]
     cutoff = int(ev.cutoff_m[k]) if ev.generic_mode else int(ev.end[d])
     if ev.incumbent_flag[k]:
+        tgp = _eval_target_px(anchor, entry, side, tg, native_target, TICK) if native_target >= 0.0 else np.nan
         xb, xp, why = _walk(ev.O, ev.H, ev.L, ev.C, cutoff, d, bar, typ, side, anchor,
-                            st, tg, ev.timed, ev.stop, ev.touch, ev.whole_ticks and not ev.stop_first)
+                            st, tg, ev.timed, ev.stop, ev.touch, ev.whole_ticks and not ev.stop_first, tgp)
         return xb, xp, why, side * (xp - entry)
 
     tick = ev.tick_size
-    entry_ticks = _to_ticks(entry, tick) if ev.whole_ticks else 0
-    anchor_ticks = _to_ticks(anchor, tick) if ev.whole_ticks else 0
-    for m in range(bar, cutoff + 1):
-        o, hi, lo, cl = ev.O[d, m], ev.H[d, m], ev.L[d, m], ev.C[d, m]
-        if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
-            continue
-        if ev.whole_ticks:
+    if ev.whole_ticks:
+        entry_ticks = _to_ticks(entry, tick)
+        anchor_ticks = _to_ticks(anchor, tick)
+        stp_ticks = anchor_ticks - side * st
+        if native_target >= 0.0:
+            shift_ticks = side * (entry_ticks - anchor_ticks)
+            eff_tg = min(int(native_target), tg + shift_ticks) if isfinite(native_target) else tg + shift_ticks
+        else:
+            eff_tg = tg
+        tgp_ticks, has_tg = anchor_ticks + side * eff_tg, eff_tg > 0
+        for m in range(bar, cutoff + 1):
+            o, hi, lo, cl = ev.O[d, m], ev.H[d, m], ev.L[d, m], ev.C[d, m]
+            if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
+                continue
             xt, reason = _generic_bar(
-                side, anchor_ticks, st, tg, _to_ticks(o, tick), _to_ticks(hi, tick), _to_ticks(lo, tick),
-                _to_ticks(cl, tick), int(ev.timed[typ]), int(ev.stop[typ]), ev.touch, ev.stop_first, m == cutoff, True)
+                side, stp_ticks, tgp_ticks, has_tg, _to_ticks(o, tick), _to_ticks(hi, tick),
+                _to_ticks(lo, tick), _to_ticks(cl, tick), int(ev.timed[typ]), int(ev.stop[typ]),
+                ev.touch, ev.stop_first, m == cutoff, True)
             if reason:
                 return m, xt * tick, reason, side * (xt - entry_ticks) * tick
-        else:
-            xp, why = _generic_bar(side, anchor, st * tick, tg * tick, o, hi, lo, cl, ev.timed[typ] * tick,
-                                   ev.stop[typ] * tick, ev.touch, ev.stop_first, m == cutoff, False)
+    else:
+        stp = anchor - side * st * tick
+        tgp = (_eval_target_px(anchor, entry, side, tg, native_target, tick)
+               if native_target >= 0.0 else anchor + side * tg * tick)
+        has_tg = tg > 0
+        for m in range(bar, cutoff + 1):
+            o, hi, lo, cl = ev.O[d, m], ev.H[d, m], ev.L[d, m], ev.C[d, m]
+            if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
+                continue
+            xp, why = _generic_bar(
+                side, stp, tgp, has_tg, o, hi, lo, cl, ev.timed[typ] * tick,
+                ev.stop[typ] * tick, ev.touch, ev.stop_first, m == cutoff, False)
             if why:
                 return m, xp, why, side * (xp - entry)
     raise ValueError("Missing exit bar at or before scheduled cutoff")
 
 
 @njit
-def _eval_walk(ev, d, k, typ, side, st, tg):
-    busy, _, _, pts = _walk_event(ev, d, k, typ, side, st, tg)
+def _eval_walk(ev, d, k, typ, side, st, tg, native_target=-1.0):
+    busy, _, _, pts = _walk_event(ev, d, k, typ, side, st, tg, native_target)
     return busy, _gross_dollars(pts, ev.tick_size, ev.point_value, ev.whole_ticks)
 
 
@@ -378,7 +407,7 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev):
                                ev.tick_size, ev.point_value, generic)
         if n == 0:
             continue
-        busy, gross = _eval_walk(ev, d, k, typ, side, st, tg)
+        busy, gross = _eval_walk(ev, d, k, typ, side, st, tg, nt)
         model += n * (gross - ev.internal)
         cash += n * (gross - ev.real_fee)
         if cash >= _PASS - 1e-6:

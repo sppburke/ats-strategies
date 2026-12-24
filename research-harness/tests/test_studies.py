@@ -211,8 +211,8 @@ class RuleTests(unittest.TestCase):
 
 class LedgerTests(unittest.TestCase):
     def test_open_registration_from_before_instrument_terms_resumes_unchanged(self):
-        # Historical open friction_version=2 registration must stay intact and distinct under FRICTION_VERSION=3.
-        legacy = {
+        # Historical open v2 and v3 registrations must stay intact and distinct under FRICTION_VERSION=4.
+        legacy_v2 = {
             "policy": {
                 "reserves_5": [2000., 2000., 2000., 2000., 0.], "min_request": 500.,
                 "qualifying_days_req": 0, "payout_downtime_sessions": 1, "post_p5_close_firm": True,
@@ -230,27 +230,31 @@ class LedgerTests(unittest.TestCase):
                        "combined": {"n_slots": 10, "lucid_eval_fee": 156.10, "boxcar_eval_fee": 145.}},
             "B": 8, "seed": 20261222, "blocks": [21, 63], "horizon": 252, "friction_version": 2,
         }
+        legacy_v3 = {**legacy_v2, "friction_version": 3}
         years = {(studies.SCORED[0], studies.MAIN_BLOCK): np.zeros((8, 1, 252))}
         inputs = {"unadj_dev": SimpleNamespace(grid=SimpleNamespace(cutoff_utc=RESEARCH[1]), years=years)}
         with tempfile.TemporaryDirectory() as folder:
             ledger = TrialLedger(Path(folder) / "trials.jsonl")
             ledger.seed_prior_trials()
-            trial_v2 = ledger.preregister("Q1", "baseline", legacy, "unadj_dev < 2026-08-01T00:00:00Z", SHA)
+            trial_v2 = ledger.preregister("Q1", "baseline", legacy_v2, "unadj_dev < 2026-08-01T00:00:00Z", SHA)
+            trial_v3 = ledger.preregister("Q1", "baseline", legacy_v3, "unadj_dev < 2026-08-01T00:00:00Z", SHA)
             before = ledger.path.read_bytes()
             arms = {"baseline": studies._setup(studies.fleet_policy())}
-            v3 = studies.register_trials(ledger, "Q1", arms, inputs, "f" * 40)
-            self.assertNotEqual(v3["baseline"], trial_v2)
-            after_v3 = ledger.path.read_bytes()
-            self.assertTrue(after_v3.startswith(before))
-            # Repeating registration under FRICTION_VERSION=3 resumes v3 cleanly without appending.
-            self.assertEqual(studies.register_trials(ledger, "Q1", arms, inputs, "e" * 40), v3)
-            self.assertEqual(ledger.path.read_bytes(), after_v3)
-            studies.close_trials(ledger, v3, lambda arm: ({}, KEEP))
+            v4 = studies.register_trials(ledger, "Q1", arms, inputs, "f" * 40)
+            self.assertNotIn(v4["baseline"], (trial_v2, trial_v3))
+            after_v4 = ledger.path.read_bytes()
+            self.assertTrue(after_v4.startswith(before))
+            # Repeating registration under FRICTION_VERSION=4 resumes v4 cleanly without appending.
+            self.assertEqual(studies.register_trials(ledger, "Q1", arms, inputs, "e" * 40), v4)
+            self.assertEqual(ledger.path.read_bytes(), after_v4)
+            studies.close_trials(ledger, v4, lambda arm: ({}, KEEP))
             rows = studies.ledger_rows(ledger)
             self.assertEqual(rows[1]["params"]["friction_version"], 2)
-            self.assertEqual(rows[2]["params"]["friction_version"], studies.FRICTION_VERSION)
+            self.assertEqual(rows[2]["params"]["friction_version"], 3)
+            self.assertEqual(rows[3]["params"]["friction_version"], studies.FRICTION_VERSION)
             self.assertEqual([r["status"] for r in rows if r.get("trial_id") == trial_v2], ["PRE_REGISTERED"])
-            self.assertEqual([r["status"] for r in rows if r.get("trial_id") == v3["baseline"]],
+            self.assertEqual([r["status"] for r in rows if r.get("trial_id") == trial_v3], ["PRE_REGISTERED"])
+            self.assertEqual([r["status"] for r in rows if r.get("trial_id") == v4["baseline"]],
                              ["PRE_REGISTERED", "COMPLETED"])
 
     def test_registering_twice_adds_nothing_and_a_new_design_does(self):
@@ -298,7 +302,8 @@ class PropExecutionTests(unittest.TestCase):
         P = fleet.precompute_generic_funded_paths(*args)
         ev = fleet.precompute_generic_eval_outcomes(*args)
         np.testing.assert_array_equal(P[0], [50., 3., 123.76299999999901, 3., 15000.5545, 15124.3175])
-        self.assertAlmostEqual(ev.first[0, 0], 3044.92)
+        # Uncapped dynamic target (20 micros, 307 ticks = 76.75 pts -> shifted 15077.3045) penetrated by 15125 -> $3,050.
+        self.assertAlmostEqual(ev.first[0, 0], 3050.0)
         np.testing.assert_array_equal(ev.first[0, 1:], [-2000., 1.])
         policy = studies.fleet_policy(reserves=(2000.,) * 5, n_slots=5, dual_book_payout_check=True)
         out = fleet.simulate_fleet_batch(np.arange(24)[None, :], A, eo, E, P, ev, policy)
@@ -306,6 +311,25 @@ class PropExecutionTests(unittest.TestCase):
             2633.081705999978, 5022.894599999966, 0., 624.4, 50., 1715.4128939999869, 7633.081705999978,
             4843.9, 0., 0., 0., 0., 17., 10936.247999999905, 4., 0., 3., 0., 0., 0., 0., 0., 35.,
         ])
+        # Valid intervening bar (high=15077.25 > unshifted 15077.1775, < shifted 15077.3045; close=15000) misses target.
+        miss_args = self.tape(24, 15000.)
+        miss_args[1][:, 3] = 15077.25
+        miss_args[3][:, 3] = 15000.
+        miss_args[7][:, 4:] = (200, 0, 3)
+        miss_args[9][1], miss_args[10][1], miss_args[11][1] = 1.71, 2.73, 0.22
+        miss_args[12][:, 1] = 0.127
+        ev_miss = fleet.precompute_generic_eval_outcomes(*miss_args)
+        self.assertAlmostEqual(ev_miss.first[0, 0], -69.48)
+        np.testing.assert_array_equal(ev_miss.first[0, 1:], [-2000., 0.])
+        # Finite native target (307 ticks) clamps submitted limit at unshifted 15077.1775 -> $3,044.92.
+        cap_args = self.tape(24, 15000.)
+        cap_args[1][:, 3] = cap_args[3][:, 3] = 15125.
+        cap_args[7][:, 4:] = (200, 307, 3)
+        cap_args[9][1], cap_args[10][1], cap_args[11][1] = 1.71, 2.73, 0.22
+        cap_args[12][:, 1] = 0.127
+        ev_cap = fleet.precompute_generic_eval_outcomes(*cap_args)
+        self.assertAlmostEqual(ev_cap.first[0, 0], 3044.92)
+        np.testing.assert_array_equal(ev_cap.first[0, 1:], [-2000., 1.])
 
     def test_six_hand_worked_trades_on_both_books(self):
         for symbol, price, dollars in (("MNQ", 15000., 0.50), ("MES", 5000., 1.25), ("MGC", 2567.7, 1.)):
@@ -457,12 +481,14 @@ class StudyTests(unittest.TestCase):
             (reports / "empty_src.json").unlink()
             with mock.patch.object(tbbo, "PHYSICS", physics), mock.patch.object(tbbo, "DRIFT", drift):
                 ledger = TrialLedger(reports / "trials.jsonl")
-                # Legacy checkpoint missing friction_version and stale version-2 checkpoint must both be regenerated.
+                # Legacy, version-2, and version-3 checkpoints must all be regenerated under FRICTION_VERSION=4.
                 legacy_q1_path = reports / studies.OUTPUTS["q1"]
                 legacy_design = {k: v for k, v in studies.design(8).items() if k != "friction_version"}
                 studies.write_json(legacy_q1_path, {"design": legacy_design, "rows": []})
                 stale_q2_path = reports / studies.OUTPUTS["q2"]
                 studies.write_json(stale_q2_path, {"design": {**studies.design(8), "friction_version": 2}, "rows": []})
+                stale_q3_path = reports / studies.OUTPUTS["q3"]
+                studies.write_json(stale_q3_path, {"design": {**studies.design(8), "friction_version": 3}, "rows": []})
                 ran_after_stale = set()
                 results = {}
                 for name, run in (("q1", studies.run_q1_study), ("q2", studies.run_q2_study), ("q3", studies.run_q3_study)):
@@ -522,6 +548,9 @@ class StudyTests(unittest.TestCase):
             for text in (
                 "`BLOCKED_AWAITING_NT8_EXPORT`", "`UNCALIBRATED`", "36,380", "36,435", ledger.verify_chain(),
                 "`fixed_2000_r500`", "`0.20/fixed_$400`", "`ticks_26_vorb`", "2026-08-01Z",
+                "Funded-path stops and fixed strategy targets (measured in the table below) stay anchored to the "
+                "unshifted entry, while dynamic evaluation pass-line ceilings require the extra causal shift distance "
+                "clamped by any unshifted strategy native target",
                 "Measured per-leg slippage (Jan–May 2026 archive", "`measured_1`", "`measured_1_vorb_low`",
                 "`measured_1_vorb_high`", "`measured_6`",
             ):
@@ -540,13 +569,14 @@ class StudyTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     studies.generate_decision_report(reports, ledger, out=refused_out)
                 self.assertFalse(refused_out.exists())
-                # 1b. Stale friction_version=2 receipt rejected without writing output
-                bad_q1_v2 = json.loads(orig_q1)
-                bad_q1_v2["design"]["friction_version"] = 2
-                (reports / studies.OUTPUTS["q1"]).write_text(json.dumps(bad_q1_v2))
-                with self.assertRaises(ValueError):
-                    studies.generate_decision_report(reports, ledger, out=refused_out)
-                self.assertFalse(refused_out.exists())
+                # 1b. Stale friction_version=2 and friction_version=3 receipts rejected without writing output
+                for stale_ver in (2, 3):
+                    bad_q1_stale = json.loads(orig_q1)
+                    bad_q1_stale["design"]["friction_version"] = stale_ver
+                    (reports / studies.OUTPUTS["q1"]).write_text(json.dumps(bad_q1_stale))
+                    with self.assertRaises(ValueError):
+                        studies.generate_decision_report(reports, ledger, out=refused_out)
+                    self.assertFalse(refused_out.exists())
                 (reports / studies.OUTPUTS["q1"]).write_text(orig_q1)
 
                 # 2. Mixed bootstrap count B across otherwise complete current-version receipts

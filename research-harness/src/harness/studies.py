@@ -81,7 +81,7 @@ FEES = (1.00, 1.50, 2.00, 2.90, 3.30)
 LADDER, VORB_P90 = (0, 1, 2, 3, 4, 6, 8, 10, 12), 26  # ticks per side; 26 is the 90th-percentile VORB entry slip
 PAUSE, STOP = 10, 15  # average ticks per round trip above which to pause new evaluations, and to stop
 STOP_REASON, TARGET, TIMED_REASON = 1, 2, 3  # fleet_sim exit reasons: stop, limit target, timed/FPX exit
-FRICTION_VERSION = 3
+FRICTION_VERSION = 4
 
 
 class Friction(NamedTuple):
@@ -786,9 +786,10 @@ def _q1_section(q1):
         f"payout 5, requests from 500). `{NO_DRAIN}` keeps 2,000 at payout 5 as well, matching unmodified `v9`. All "
         f"{len(q1['verdicts']['combined']) + 1} policies are in `{OUTPUTS['q1']}`.",
         *_policy_blocks(q1, shown),
-        "**What half edge really removed.** Stops and targets stay anchored to the unshifted entry, while causal "
-        "prior-mean lag and warmup leave the realized era cut measured rather than an exact 50%. `full-dev` includes "
-        "the unshifted weeks of 2019.",
+        "**What half edge really removed.** Funded-path stops and fixed strategy targets (measured in the table "
+        "below) stay anchored to the unshifted entry, while dynamic evaluation pass-line ceilings require the extra "
+        "causal shift distance clamped by any unshifted strategy native target; prior-mean lag and warmup leave the "
+        "realized era cut measured rather than an exact 50%. `full-dev` includes the unshifted weeks of 2019.",
         _table(["Series", "Era", "Sleeve", "Trades", "Points per trade, full edge", "Half edge", "Haircut, %"],
                [[f"`{series}`", _era(era), sleeve, _num(row["n"]), _num(row["raw_mean"], ".2f"),
                  _num(row["shifted_mean"], ".2f"), _num(row["haircut_pct"], ".0f")]
