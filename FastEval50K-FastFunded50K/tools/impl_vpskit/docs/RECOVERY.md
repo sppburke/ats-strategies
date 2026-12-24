@@ -170,6 +170,15 @@ Before an independent cancellation, recheck the exact account, ID, terms and sta
 
 A running instance may still log executions, signed quantities, coverage, cash and timeouts. An exit intent, submission log or timeout cannot prove execution. Account-level actions may be absent from strategy callbacks.
 
+### Broker or server outage during an open trade
+
+If NinjaTrader, the Windows server, or the Tradovate connection drops while a trade is open (or might be open):
+
+1. **Verify authority and live broker state immediately.** Log into Tradovate web (or mobile) for the exact account and independently inspect signed exposure, every working order, and protective stop/target OCO links. Do **not** blindly send a competing close while a previously submitted exit or reconnecting strategy may still own submission authority (§3–§4).
+2. **Treat 60 seconds without recovery as an escalation checkpoint, not an automatic flatten trigger.** If connectivity or strategy authority has not cleanly recovered after 60 seconds, establish exclusive manual control (disable/stop the strategy or confirm it has lost submission authority per §2–§3), resolve or cancel competing orders, and close only verified residual exposure through the independent broker channel. Remember that Tradovate's **Exit All Positions & Cancel All** action is account-wide — verify account scope before invoking it.
+3. **Verify zero exposure and zero working orders before restart.** Confirm `0` signed position, `0` working orders, and terminal status for every order and execution in Tradovate statements, then complete stopped reconciliation (§5) before restarting NinjaTrader or enabling the strategy.
+4. **Short self-recovered drops.** If a brief drop recovers on its own during an open trade, still verify independently once the trade closes that zero working orders remain.
+
 **Treat `late fill after retirement` as an immediate ownership loss.** A terminal report can contradict a retired zero-fill drill by name or entry signal, even before its execution appears. The earlier clean replacement may already show `recoveryRequired=0`. A late report does not recreate that marker. Use the handoff, verify actual exposure, every fill and any attached protection immediately, then reconcile while stopped before any restart.
 
 **Check retired orders by ID and terminal terms.** A matching signal alone cannot authorize a new row. Compare retired execution attachments with the saved terminal terms, and compare callback quantity, stop and limit arguments separately. Keep evidence of which orders and executions appeared in account collections, including zero-fill cancellations. A callback alone need not produce a row. Once observed, missing executions and unrepresented orders can block the next reservation. A contradictory retired callback can cause ownership loss with `unexplained account history`. A changed account row alone can cause HOLD, including a previously cancelled stop that now shows a fill. Verify the entry and every closing order even after a confirmed exit. The cleared record may remain unchanged. Follow the handoff immediately if exposure is possible.

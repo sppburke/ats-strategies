@@ -2116,7 +2116,7 @@ echo "STAGE1_CONFINEMENT_OK"
                 fake_home = cstate_base / "fake_home"
                 fake_home.mkdir(mode=0o700)
                 profile_dirs = [
-                    ".ssh", ".config", ".local/state", ".gemini",
+                    ".ssh", ".config", ".local/state", ".local/lib/ats_telemetry", ".local/share/ats-fleet", ".gemini",
                     ".claude", ".claude-da", ".claude-da2", ".claude-da3", ".claude-da4", ".claude-da5",
                     ".codex", ".codex-da", ".codex-da2", ".codex-da3", ".codex-da4", ".codex-da5",
                     ".codex-da-reset-backups", "multicodex",
@@ -2128,9 +2128,21 @@ echo "STAGE1_CONFINEMENT_OK"
                     sf = p / "sentinel.txt"
                     sf.write_text(f"SECRET_{rel}")
                     sentinel_files.append(sf)
-                for fn in (".claude.json", ".claude.json.backup"):
+                # Persistent, backup, surviving temp, and lock files under $REAL_HOME must be completely absent under --tmpfs "$REAL_HOME".
+                for fn in (".claude.json", ".claude.json.backup", ".claude.json.tmp.99999.surviving", ".claude.json.lock"):
                     fp = fake_home / fn
-                    fp.write_text('{"secret":"SHOULD_BE_MASKED"}')
+                    fp.write_text('{"secret":"SHOULD_BE_ABSENT"}')
+                    sentinel_files.append(fp)
+                # Disappearing temp file created and removed just before launch must not break bwrap.
+                vanished_tmp = fake_home / ".claude.json.tmp.99998.vanished"
+                vanished_tmp.write_text('{"secret":"VANISHED"}')
+                vanished_tmp.unlink()
+                sentinel_files.append(vanished_tmp)
+                # Verified runtime allowlist path inside fake_home stays readable RO.
+                fake_rt_bin = fake_home / ".local" / "bin"
+                fake_rt_bin.mkdir(parents=True, mode=0o755, exist_ok=True)
+                fake_rt_marker = fake_rt_bin / "runtime_ok.txt"
+                fake_rt_marker.write_text("RT_OK")
                 custom_cc = pack_dir / ".custom_claude_cfg"
                 custom_da3 = pack_dir / ".custom_claude_da3_home"
                 custom_mc = cstate_base / "custom_mc_home"
@@ -2148,19 +2160,13 @@ echo "STAGE1_CONFINEMENT_OK"
                 (own_ah / "ok.txt").write_text("OWN_AH")
 
                 check_sentinels_py = (
-                    "import json, os, pathlib, stat, sys\n"
+                    "import json, os, pathlib, sys\n"
                     "for p in json.loads(sys.argv[1]):\n"
                     "    assert not os.path.exists(p), f'LEAKED_PATH: {p}'\n"
-                    "for p in json.loads(sys.argv[2]):\n"
-                    "    st = os.stat(p)\n"
-                    "    assert stat.S_ISCHR(st.st_mode) and st.st_size == 0, f'UNMASKED_FILE: {p}'\n"
-                    "    try:\n"
-                    "        assert pathlib.Path(p).read_text() == '', f'LEAKED_FILE: {p}'\n"
-                    "    except PermissionError:\n"
-                    "        pass\n"
+                    "if sys.argv[2]:\n"
+                    "    assert pathlib.Path(sys.argv[2]).read_text() == 'RT_OK'\n"
                     "print('ALL_SENTINELS_CONCEALED')\n"
                 )
-                masked_files_json = json.dumps([str(fake_home / ".claude.json"), str(fake_home / ".claude.json.backup")])
                 sentinel_json = json.dumps([str(p) for p in sentinel_files])
                 iso_env = {
                     **env_base,
@@ -2177,10 +2183,56 @@ echo "STAGE1_CONFINEMENT_OK"
                     with self.subTest(isolation=mode_name):
                         r_iso = subprocess.run(
                             [str(self.WS / "scripts" / "sandbox.sh"), *extra, "--",
-                             "python3", "-B", "-c", check_sentinels_py, sentinel_json, masked_files_json],
+                             "python3", "-B", "-c", check_sentinels_py, sentinel_json, str(fake_rt_marker)],
                             env=iso_env, capture_output=True, text=True, check=True,
                         )
                         self.assertIn("ALL_SENTINELS_CONCEALED", r_iso.stdout)
+
+                # Late-created host file under $REAL_HOME while worker sandbox is running stays invisible!
+                late_home_ready = pack_dir / "reports" / "late_home_ready.flag"
+                late_home_go = pack_dir / "reports" / "late_home_go.flag"
+                late_home_file = fake_home / ".claude.json.tmp.late_created"
+                p_late_home = subprocess.Popen(
+                    [
+                        str(self.WS / "scripts" / "sandbox.sh"),
+                        "--mode=agent", "--worker-pack", pack, "--agent-config-dir", str(own_ac), "--",
+                        "python3", "-B", "-c",
+                        (
+                            "import os, pathlib, sys, time\n"
+                            "pathlib.Path(sys.argv[1]).write_text('READY')\n"
+                            "t0 = time.monotonic()\n"
+                            "while not pathlib.Path(sys.argv[2]).exists() and time.monotonic() - t0 < 15:\n"
+                            "    time.sleep(0.05)\n"
+                            "assert not os.path.exists(sys.argv[3]), f'LATE_HOME_LEAKED: {sys.argv[3]}'\n"
+                            "print('LATE_HOME_CONCEALED')\n"
+                        ),
+                        str(late_home_ready), str(late_home_go), str(late_home_file),
+                    ],
+                    env=iso_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                try:
+                    t0 = time.monotonic()
+                    while not late_home_ready.exists() and time.monotonic() - t0 < 15:
+                        time.sleep(0.05)
+                    self.assertTrue(late_home_ready.exists())
+                    late_home_file.write_text('{"secret":"LATE_HOME_SECRET"}')
+                    late_home_go.write_text("GO")
+                    out_lh, err_lh = p_late_home.communicate(timeout=20)
+                    self.assertEqual(p_late_home.returncode, 0, err_lh)
+                    self.assertIn("LATE_HOME_CONCEALED", out_lh)
+                finally:
+                    if p_late_home.poll() is None:
+                        p_late_home.kill()
+
+                # Worker launcher --dry-run must exit cleanly with status 0 in an isolated workspace/registry.
+                r_dry = subprocess.run(
+                    [
+                        str(self.WS / "scripts" / "run_phase1_worker.sh"),
+                        "--slot", "1", "--pack", pack, "--dry-run",
+                    ],
+                    env=env_base, capture_output=True, text=True, timeout=30,
+                )
+                self.assertEqual(r_dry.returncode, 0, (r_dry.stdout, r_dry.stderr))
 
                 # Concurrent general-mode sandboxes (--mode=quick & --mode=sweep without --worker-pack) MUST ALSO conceal
                 # staged worker auth dirs inside $STATE/.build/workers!
@@ -2195,7 +2247,7 @@ echo "STAGE1_CONFINEMENT_OK"
                         extra_g = ["--allow-high-load"] if gen_mode == "sweep" else []
                         r_ga = subprocess.run(
                             [str(self.WS / "scripts" / "sandbox.sh"), f"--mode={gen_mode}", *extra_g, "--",
-                             "python3", "-B", "-c", check_sentinels_py, gen_auth_sentinels, "[]"],
+                             "python3", "-B", "-c", check_sentinels_py, gen_auth_sentinels, ""],
                             env=env_base, capture_output=True, text=True, check=True,
                         )
                         self.assertIn("ALL_SENTINELS_CONCEALED", r_ga.stdout)

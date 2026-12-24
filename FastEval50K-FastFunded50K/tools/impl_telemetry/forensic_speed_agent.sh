@@ -74,16 +74,36 @@ remaining_sec() {
 
 STAMP=$(TZ=America/Chicago date +%Y%m%d_%H%M)
 ISO_CT=$(TZ=America/Chicago date -Iseconds)
-PROMPT_FILE="$FORENSIC_DIR/.prompt_${STAMP}.md"
-OUT_FILE="$FORENSIC_DIR/FORENSIC_${STAMP}.md"
+PROMPT_FILE="$FORENSIC_DIR/.prompt_${STAMP}_$$.md"
+RUN_SCRATCH=$(mktemp -d "/tmp/ats_forensic_speed_${STAMP}.XXXXXX")
+STAGE_DIR=$(mktemp -d "$FORENSIC_DIR/.stage_${STAMP}.XXXXXX")
 LATEST_LINK="$FORENSIC_DIR/LATEST.md"
 LATEST_JSON="$FORENSIC_DIR/latest_recommendations.json"
 HISTORY_LOG="$FORENSIC_DIR/history.log"
 
 cleanup() {
     rm -f "$PROMPT_FILE"
+    rm -rf "$RUN_SCRATCH" "$STAGE_DIR"
 }
 trap cleanup EXIT
+
+alloc_report_path() {
+    local base="$FORENSIC_DIR/FORENSIC_${STAMP}"
+    local cand="${base}.md"
+    if ( set -o noclobber; : > "$cand" ) 2>/dev/null; then
+        printf '%s\n' "$cand"
+        return 0
+    fi
+    local seq=1
+    while true; do
+        cand="${base}_$$_${seq}.md"
+        if ( set -o noclobber; : > "$cand" ) 2>/dev/null; then
+            printf '%s\n' "$cand"
+            return 0
+        fi
+        seq=$((seq + 1))
+    done
+}
 
 # Refresh live masked snapshots fail-open first so each forensic cycle inspects current evidence
 SYNC_BUDGET=$(remaining_sec)
@@ -99,113 +119,13 @@ if (( SCAN_BUDGET < 30 )); then
     exit 0
 fi
 
-# Gather fresh local structured telemetry evidence only (strictly offline, sanitized, zero raw log lines or balances)
+# Gather fresh local structured telemetry evidence via shared report helper
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
-SNAP_SUMMARY=$(timeout -k 5 "$SCAN_BUDGET" python3 -B - "$STATE_DIR" "$SCRIPT_DIR" <<'PY'
-import json, re, sys
-from pathlib import Path
-
-state = Path(sys.argv[1])
-script_dir = Path(sys.argv[2])
-for cand in (script_dir, Path.home() / ".local/lib/ats_telemetry"):
-    if (cand / "schema.py").is_file():
-        if str(cand) not in sys.path:
-            sys.path.insert(0, str(cand))
-        break
-import schema
-
-out = []
-
-BAL_RE = re.compile(
-    r"\b(?:confirmed\s+cash|cash\s+expected|cash\s+observed|cash\s+confirmed|cash|from|update|start|balance)\s*[:=]?\s*\$?-?\d[\d,]*\.\d{2}\b",
-    re.I,
-)
-
-def scrub_text(text: str) -> str:
-    return schema.sanitize_text(BAL_RE.sub("[BALANCE_REDACTED]", text))
-
-# 1. Latest telemetry report summary
-reports = sorted((state / "reports").glob("*.md"))
-if reports:
-    out.append(f"### Latest Telemetry Report ({reports[-1].name})")
-    out.append(scrub_text(reports[-1].read_text(errors="ignore")[:3500]))
-
-# 2. Latest drift audit JSON (balance-free projection)
-drift = state / "drift_latest.json"
-if drift.exists():
-    try:
-        doc = json.loads(drift.read_text(errors="ignore"))
-        safe_sessions = [{k: v for k, v in s.items() if k not in ("start", "session_eod")} for s in doc.get("sessions", [])]
-        safe_doc = {
-            "scope": doc.get("scope"),
-            "bars": doc.get("bars"),
-            "problem": doc.get("problem"),
-            "summary": doc.get("summary"),
-            "sessions": safe_sessions,
-        }
-        out.append("### Latest 1-for-1 Live vs Backtest Drift Audit (structured, balance-free)")
-        out.append(scrub_text(json.dumps(safe_doc, indent=2))[:4000])
-    except Exception:
-        pass
-
-# 3. Allowlisted structured TELEMETRY_V1 records (validated via schema.parse_wire) and numeric timing fields only
-ALLOW_KEYS = {
-    "trade_complete": ("ts", "bot", "build", "tradingDate", "slot", "side", "qtyRequested", "qtyFilled", "fillCount",
-                       "entrySpanMs", "entrySlipTicks", "exitReason", "exitSlipTicks", "mfeTicks", "maeTicks",
-                       "actualFeeUSD", "modeledFeeUSD", "driftUSD", "holdSeconds", "yardstick", "stopTicks", "targetTicks"),
-    "signal_blocked": ("ts", "bot", "build", "tradingDate", "slot", "side", "reason", "cappedQty", "barMinute"),
-    "safety_event": ("ts", "bot", "build", "tradingDate", "kind", "detail"),
-}
-TIMING_HDR_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(?:waiting:\s+)?(dispatch|exit)\s+timing\s+ms\s+(.+)$")
-TIMING_KV_RE = re.compile(r"\b(total|save|brackets|check|enter|barToSub|watch|recon|barLag|barToExit|prep|exitCall|cancel|submit)=(-?\d+(?:\.\d+)?)\b")
-
-snaps = sorted((state / "snapshots").glob("*.log"))
-for s in snaps:
-    structured = []
-    for ln in s.read_text(errors="ignore").splitlines():
-        if "TELEMETRY_V1 " in ln:
-            try:
-                payload = schema.parse_wire(ln, {})
-                ev = payload.get("event")
-                if ev in ALLOW_KEYS:
-                    proj = {"event": ev, **{k: payload.get(k) for k in ALLOW_KEYS[ev] if k in payload}}
-                    if ev == "safety_event" and "detail" in proj:
-                        proj["detail"] = proj["detail"] if proj["detail"] in schema.PUBLIC_SAFETY_DETAILS else "Other"
-                    structured.append(json.dumps(proj))
-            except Exception:
-                continue
-        else:
-            m = TIMING_HDR_RE.match(ln)
-            if m:
-                metrics = {k: float(v) for k, v in TIMING_KV_RE.findall(m.group(3))}
-                if metrics:
-                    structured.append(json.dumps({"event": f"{m.group(2)}_timing_ms", "ts": m.group(1), **metrics}))
-    if structured:
-        out.append(f"### Structured Execution & Timing Telemetry ({s.name}, last {min(len(structured), 40)} records)")
-        out.append("\n".join(structured[-40:]))
-
-# 4. Previous forensic recommendations (structured, balance-free)
-prev = state / "forensic" / "latest_recommendations.json"
-if prev.exists():
-    try:
-        items = json.loads(prev.read_text(errors="ignore"))
-        if isinstance(items, list):
-            safe_items = [
-                {
-                    k: (scrub_text(v) if isinstance(v, str) else v)
-                    for k, v in item.items()
-                    if k in ("id", "status", "layer", "title", "est_ms_saved", "est_ticks_saved_per_rt", "risk", "parity_impact", "ready_to_dev_cycle_now")
-                }
-                for item in items if isinstance(item, dict)
-            ]
-            out.append("### Previous Forensic Backlog (structured, balance-free)")
-            out.append(json.dumps(safe_items, indent=2)[:3500])
-    except Exception:
-        pass
-
-print("\n\n".join(out))
-PY
-)
+REPORT_PY="$SCRIPT_DIR/report.py"
+if [[ ! -f "$REPORT_PY" ]]; then
+    REPORT_PY="$HOME/.local/lib/ats_telemetry/report.py"
+fi
+SNAP_SUMMARY=$(timeout -k 5 "$SCAN_BUDGET" python3 -B "$REPORT_PY" --forensic-context --state-dir "$STATE_DIR" --mode speed)
 
 # Always rotate deep research focus across cycles so continuous hourly runs never repeat stale analysis
 CYCLE_COUNT=$(wc -l < "$HISTORY_LOG" 2>/dev/null || echo 0)
@@ -246,36 +166,30 @@ $SNAP_SUMMARY
    \`id\`, \`status\` (\`NEW\`|\`UPDATED\`|\`VERIFIED\`), \`layer\`, \`title\`, \`est_ms_saved\`, \`est_ticks_saved_per_rt\`, \`est_ev_usd_per_slot_yr\`, \`risk\`, \`parity_impact\`, \`ready_to_dev_cycle_now\`, \`exact_implementation_spec\`.
 EOF
 
-# Run strictly read-only multicodex (launcher default = gpt-6.3-astra / ultra)
+# Run strictly read-only multicodex into private scratch and validate before publishing.
 RUN_BUDGET=$(remaining_sec)
 RC=1
+CANDIDATE_FILE=$(mktemp "$STAGE_DIR/speed.XXXXXX.md")
+CANDIDATE_JSON=$(mktemp "$STAGE_DIR/recs.XXXXXX.json")
 if (( RUN_BUDGET >= 30 )); then
     RC=0
-    timeout -k 5 "$RUN_BUDGET" multicodex exec --sandbox read-only --ephemeral --color never --skip-git-repo-check -C "$REPO_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>&1 || RC=$?
+    timeout -k 5 "$RUN_BUDGET" multicodex exec --sandbox read-only --ephemeral --color never --skip-git-repo-check -C "$REPO_DIR" -o "$CANDIDATE_FILE" - < "$PROMPT_FILE" >/dev/null 2>&1 || RC=$?
 else
     echo "forensic_speed_agent: deadline reached before run, skipping cycle"
     exit 0
 fi
 
 POST_BUDGET=$(remaining_sec)
-if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && (( POST_BUDGET >= 1 )); then
-    ln -sf "$OUT_FILE" "$LATEST_LINK"
-    # Extract trailing JSON recommendation block into latest_recommendations.json (if present)
-    timeout -k 5 "$POST_BUDGET" python3 -B - "$OUT_FILE" "$LATEST_JSON" <<'PY' || true
-import json, re, sys
-from pathlib import Path
-text = Path(sys.argv[1]).read_text(errors="ignore")
-blocks = re.findall(r"```json\s*(.*?)\s*```", text, flags=re.S)
-for blk in reversed(blocks):
-    try:
-        data = json.loads(blk)
-        Path(sys.argv[2]).write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
-        break
-    except Exception:
-        continue
-PY
-    echo "$ISO_CT RC=0 report=$OUT_FILE" >> "$HISTORY_LOG"
+if [[ $RC -eq 0 && -s "$CANDIDATE_FILE" ]] && (( POST_BUDGET >= 1 )) \
+    && timeout -k 5 "$POST_BUDGET" python3 -B "$REPORT_PY" --extract-recommendations "$CANDIDATE_FILE" --write-json "$CANDIDATE_JSON"; then
+    FINAL_REPORT=$(alloc_report_path)
+    chmod 600 "$CANDIDATE_FILE" "$CANDIDATE_JSON"
+    mv -f "$CANDIDATE_FILE" "$FINAL_REPORT"
+    mv -f "$CANDIDATE_JSON" "$LATEST_JSON"
+    ln -sf "$FINAL_REPORT" "$LATEST_LINK"
+    echo "$ISO_CT RC=0 report=$FINAL_REPORT" >> "$HISTORY_LOG"
 else
-    echo "$ISO_CT RC=$RC FAILED" >> "$HISTORY_LOG"
-    exit "${RC:-1}"
+    FAIL_RC=$(( RC != 0 ? RC : 1 ))
+    echo "$ISO_CT RC=$FAIL_RC FAILED" >> "$HISTORY_LOG"
+    exit "$FAIL_RC"
 fi

@@ -1635,7 +1635,7 @@ class Report(AuditHarness):
         for part in (
             "**Parity OK** · 1 of 1 sessions audited through 2026-12-21 · bars through 2026-12-30T16:00",
             "VORB entry **TOO_FEW** · mean -16.00 ticks (normal +6.9) on 1 measured of 1 fills · last 30 fills TOO_FEW",
-            "VBreak2 entry · mean — ticks (normal +1.7) on 0 measured of 0 fills",
+            "VBreak2 entry **NO_DATA** · mean — ticks (normal +1.9) on 0 measured of 0 fills · last 30 fills NO_DATA",
             "Round trip **TOO_FEW** · mean -16.00 ticks (normal +3.8) on 1 complete of 1 fills",
             "Live less model +$1.00 · fees +$1.00 · entry slippage +$8.00 · exit slippage +$0.00 · path -$8.00",
             "| 2026-12-21 | lane-a | VORB | SHORT | 1 / 1 | 28,032.00 / 28,028.00 / -16.00 | 28,132.00 / 28,128.00 / +0.00 / StopLoss | 1.00 / 2.00 | -201.00 / -202.00 | +$1.00 | OK |",
@@ -1711,8 +1711,9 @@ class Report(AuditHarness):
             ([("VBreak2", 15.0, 0.0)] * 30, "NO_DATA", "ACT", {"DRIFT_PAUSE": 1}),
             ([("VBreak2", 15.01, 0.0)] * 30, "NO_DATA", "ACT", {"DRIFT_STOP": 1}),
             ([("VBreak2", 16.0, 0.0)] * 30, "NO_DATA", "ACT", {"DRIFT_STOP": 1}),
-            # Independent VORB entry WATCH (P2) and ACT (P1) while overall stays NORMAL
-            ([("VORB", 15.0, -10.0)] * 30, "WATCH", "NORMAL", {"VORB_SLIP_WARN": 2}),
+            # Independent VORB entry WATCH (P2 on later fills) and ACT (P1) while overall stays NORMAL
+            ([("VORB", 8.5, -5.0)] * 30, "NORMAL", "NORMAL", {"VORB_SLIP_WARN": 2}),
+            ([("VORB", 15.0, -10.0)] * 30, "WATCH", "NORMAL", {"VORB_SLIP_WARN": 1}),
             ([("VORB", 18.0, -13.0)] * 30, "ACT", "NORMAL", {"VORB_SLIP_WARN": 1}),
             # Both VORB ACT (P1) and 30+ >15 DRIFT_STOP (P1) independently
             ([("VORB", 18.0, 0.0)] * 30, "ACT", "ACT", {"DRIFT_STOP": 1, "VORB_SLIP_WARN": 1}),
@@ -1745,7 +1746,7 @@ class Report(AuditHarness):
                 )
             md_text = self.report("--days", "7", "--through", DAY, md=True)
             self.assertIn("(normal +6.9)", md_text)
-            self.assertIn("(normal +1.7)", md_text)
+            self.assertIn("(normal +1.9)", md_text)
             self.assertIn("(normal +3.8)", md_text)
             self.assertNotIn(schema.MASK, md_text)
 
@@ -2235,6 +2236,7 @@ class ShippedFiles(unittest.TestCase):
             r"|[0-9a-f]{8}-[0-9a-f]{4}-|[0-9a-f]{32}"
         )
         for name in (
+            "macro_calendar.py",
             "ncd_bars.py",
             "drift_audit.py",
             "report.py",
@@ -2975,7 +2977,7 @@ class Spd074And075Tests(unittest.TestCase):
             self.assertFalse({"DRIFT_PAUSE", "DRIFT_STOP", "VORB_SLIP_WARN"} & {r["flag"] for r in rep_doc["recommendations"]})
             rep_md = run_cli("report.py", "--days", "all", "--through", last_day, "--drift-json", str(priv_drift))
             self.assertIn("(normal +6.9) on 31 measured of 31 fills", rep_md)
-            self.assertIn("(normal +1.7) on 0 measured of 0 fills", rep_md)
+            self.assertIn("(normal +1.9) on 0 measured of 0 fills", rep_md)
             self.assertIn("(normal +3.8) on 31 complete of 31 fills", rep_md)
             self.assertNotIn(schema.MASK, rep_md)
 
@@ -3077,14 +3079,14 @@ class Spd074And075Tests(unittest.TestCase):
             base_env["PYTHONPATH"] = os.pathsep.join(p for p in (base_env.get("PYTHONPATH", ""), user_site) if p)
             base_env["NUMBA_CACHE_DIR"] = str(CACHE)
 
-            # Five required cases through real ingest.py -> drift_audit.py -> persisted JSON -> report.py -> Markdown:
-            # (fill_count, entry_slip_ticks, exp_overall_regime, exp_vorb_regime, exp_flags)
+            # Five required cases through real ingest.py -> drift_audit.py -> persisted JSON -> report.py -> Markdown.
+            # Synthetic bars fire VORB at 09:00 CT, so split 09:00 bands (10: 24/31, 30: 18/22) intentionally stay NORMAL at +21 / +16.
             cases = [
                 (2, 12.0, "TOO_FEW", "TOO_FEW", {}),
                 (3, 12.0, "NORMAL", "NORMAL", {}),
-                (10, 21.0, "ACT", "WATCH", {"DRIFT_PAUSE": 1, "VORB_SLIP_WARN": 2}),
+                (10, 21.0, "ACT", "WATCH", {"DRIFT_PAUSE": 1}),
                 (30, 12.0, "ACT", "NORMAL", {"DRIFT_PAUSE": 1}),
-                (30, 16.0, "ACT", "WATCH", {"DRIFT_STOP": 1, "VORB_SLIP_WARN": 2}),
+                (30, 16.0, "ACT", "WATCH", {"DRIFT_STOP": 1}),
             ]
             slip_flags = ("DRIFT_STOP", "DRIFT_PAUSE", "VORB_SLIP_WARN")
             for n_fills, slip_t, exp_ov, exp_vorb, exp_flags in cases:
@@ -4104,6 +4106,380 @@ class Cycle20HardeningTests(unittest.TestCase):
                 ingest.ingest_file(db, log_p, "strategy", ctx, r2)
                 ev_s3 = drift_audit.Evidence(db, extra=[log_p])
             self.assertEqual(ev_s3.trades[0]["clockOffsetBoundMs"], 11.0)
+
+
+class Issue30HardeningTests(AuditHarness):
+    """End-to-end synthetic coverage for split slippage alarms, idle sessions, Gate D progress, and macro calendar tagging."""
+
+    def _synthetic_doc(self, trade_specs, *, scope_from=None, through="2027-01-31"):
+        sessions = []
+        base_day = date(2026, 12, 28)
+        for idx, spec in enumerate(trade_specs):
+            slot = spec["slot"]
+            sig_bar = spec.get("signalBar")
+            day_s = spec.get("day") or (base_day + timedelta(days=idx)).isoformat()
+            tr = {
+                "slot": slot,
+                "side": "SHORT",
+                "status": spec.get("status", "MATCHED"),
+                "build": spec.get("build", "v48"),
+                "settlement": spec.get("settlement", "CONFIRMED"),
+                "liveQty": spec.get("qty", 2),
+                "liveQtyRequested": spec.get("qty", 2),
+                "entryVsNextOpenTicks": spec.get("entry"),
+                "exitVsExpectedTicks": spec.get("exit", 0.0),
+                "totalSlipTicks": None if spec.get("entry") is None else spec["entry"] + spec.get("exit", 0.0),
+                "exitSlipTicks": spec.get("exit", 0.0),
+                "pathDivergence": False,
+                "flags": [],
+            }
+            if sig_bar is not None:
+                tr["signalBar"] = sig_bar
+            if spec.get("macro"):
+                tr["macroReleases0900"] = list(spec["macro"])
+            sessions.append({
+                "tradingDate": day_s,
+                "firm": "lucid",
+                "alias": "lane-a",
+                "bot": "FastEval50K",
+                "bar_status": "COMPLETE",
+                "twin_audited": True,
+                "liveYardstick": 555.0,
+                "twinYardstick": 555.0,
+                "yardstickDiffPts": 0.0,
+                "yardstickMatch": True,
+                "unsettled_trades": 0,
+                "flags": [],
+                "trades": [tr],
+            })
+        return {
+            "schema": drift_audit.DOCUMENT,
+            "generatedUtc": "2027-01-31T21:00:00+00:00",
+            "scope": {"from": scope_from, "through": through},
+            "bars": {"from": "2026-06-01", "through": f"{through}T16:00", "last_complete_session": through},
+            "problem": None,
+            "incomplete_trades": 0,
+            "unread_logs": 0,
+            "summary": drift_audit.summarize(sessions),
+            "sessions": sessions,
+        }
+
+    def test_split_slippage_bands_legacy_fallback_and_vbreak2_alarms(self):
+        # Interpolation check across split bands.
+        self.assertEqual(drift_audit.slippage_limits(4, kind="vorb_0900_entry"), (34.5, 46.0))
+        self.assertEqual(drift_audit.slippage_limits(7, kind="vorb_later_entry"), (11.2, 13.8))
+        self.assertEqual(drift_audit.slippage_limits(15, kind="vbreak2_entry"), (5.5, 6.5))
+
+        slip_flags = ("DRIFT_STOP", "DRIFT_PAUSE", "VORB_SLIP_WARN", "VBREAK2_SLIP_WARN")
+
+        def run_flags(specs):
+            doc = self._synthetic_doc(specs)
+            p = self.state / "drift_latest.json"
+            store.write_private(p, json.dumps(doc).encode("utf-8"))
+            rep = self.report("--days", "all", "--through", "2027-03-01")
+            return rep["drift"]["summary"], {r["flag"]: r["priority"] for r in rep["recommendations"] if r["flag"] in slip_flags}
+
+        # 10 later VORB fills averaging +13 -> ACT (VORB_SLIP_WARN P1) where pooled gives NORMAL.
+        s1, f1 = run_flags([{"slot": "VORB", "signalBar": "09:30", "entry": 13.0, "exit": -10.0}] * 10)
+        self.assertEqual((s1["vorb_entry_regime"], s1["vorb_later_entry_regime"]), ("NORMAL", "ACT"))
+        self.assertEqual(f1, {"VORB_SLIP_WARN": 1})
+
+        # 3 VORB 09:00 fills: +30 -> NORMAL (no warn), +40 -> WATCH (no warn), +55 -> ACT (P1).
+        s2, f2 = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 30.0, "exit": -25.0}] * 3)
+        self.assertEqual(s2["vorb_0900_entry_regime"], "NORMAL")
+        self.assertEqual(f2, {})
+        s3, f3 = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 40.0, "exit": -35.0}] * 3)
+        self.assertEqual(s3["vorb_0900_entry_regime"], "WATCH")
+        self.assertEqual(f3, {})
+        s4, f4 = run_flags([{"slot": "VORB", "signalBar": "09:00", "entry": 55.0, "exit": -50.0}] * 3)
+        self.assertEqual(s4["vorb_0900_entry_regime"], "ACT")
+        self.assertEqual(f4, {"VORB_SLIP_WARN": 1})
+
+        # Simultaneous 09:00 ACT + later WATCH deduplicates to one P1 VORB_SLIP_WARN.
+        s5, f5 = run_flags(
+            [{"slot": "VORB", "signalBar": "09:00", "entry": 55.0, "exit": -50.0}] * 3
+            + [{"slot": "VORB", "signalBar": "09:45", "entry": 16.0, "exit": -12.0}] * 3
+        )
+        self.assertEqual((s5["vorb_0900_entry_regime"], s5["vorb_later_entry_regime"]), ("ACT", "WATCH"))
+        self.assertEqual(f5, {"VORB_SLIP_WARN": 1})
+
+        # Missing signalBar excluded from both split groups while retained in pooled VORB.
+        # Legacy document lacking signalBar retains pooled VORB_SLIP_WARN even after load() + select().
+        s6, f6 = run_flags([{"slot": "VORB", "signalBar": None, "entry": 22.0, "exit": -18.0}] * 10)
+        self.assertEqual((s6["vorb_0900_entry_measured"], s6["vorb_later_entry_measured"], s6["vorb_entry_measured"]), (0, 0, 10))
+        self.assertEqual(s6["vorb_entry_regime"], "WATCH")
+        self.assertEqual(f6, {"VORB_SLIP_WARN": 2})
+
+        # 10 VBreak2 fills averaging +8 -> ACT (VBREAK2_SLIP_WARN P1).
+        s7, f7 = run_flags([{"slot": "VBreak2", "signalBar": "12:00", "entry": 8.0, "exit": -6.0}] * 10)
+        self.assertEqual(s7["vbreak2_entry_regime"], "ACT")
+        self.assertEqual(f7, {"VBREAK2_SLIP_WARN": 1})
+
+    def test_gate_d_shared_counts_exclusion_precedence_and_cumulative_source_guard(self):
+        # 29, 30, 31 qualifying distinct v48+ settled signals vs public batch-of-30 cadence (0, 30, 30).
+        for n_qual, exp_pub in ((29, 0), (30, 30), (31, 30)):
+            specs = [
+                # Mutually exclusive exclusion precedence checks:
+                {"slot": "VORB", "day": "2026-12-22", "build": "v46", "status": "PENDING", "settlement": "UNSETTLED", "entry": 1.0},  # before_v48
+                {"slot": "VORB", "day": "2026-12-23", "build": "v47", "status": "PENDING", "settlement": "UNSETTLED", "entry": 1.0},  # uncalibrated_build
+                {"slot": "VORB", "day": "2026-12-24", "build": "v48", "status": "PENDING", "settlement": "UNSETTLED", "entry": 1.0},  # pending
+                {"slot": "VORB", "day": "2026-12-25", "build": "v48", "status": "MATCHED", "settlement": "UNSETTLED", "entry": 1.0},  # not_settled
+            ] + [
+                {"slot": "VORB", "signalBar": "09:00", "day": (date(2026, 12, 28) + timedelta(days=i)).isoformat(), "entry": 2.0, "macro": ["ISM Manufacturing PMI"]}
+                for i in range(n_qual)
+            ]
+            doc = self._synthetic_doc(specs, scope_from=None, through="2027-02-15")
+            gd = doc["summary"]["gate_d"]
+            self.assertEqual((gd["qualified"], gd["required"], gd["published_batch"]), (n_qual, 30, exp_pub))
+            self.assertEqual(
+                gd["excluded_rows"],
+                {"before_v48": 1, "uncalibrated_build": 1, "pending": 1, "not_settled": 1},
+            )
+            phys_path = self.state / f"physics_{n_qual}.json"
+            phys = drift_audit.write_execution_physics(doc, phys_path)
+            self.assertEqual(phys["v48_distinct_trades"], exp_pub)
+            self.assertNotIn("macroReleases0900", phys_path.read_text(encoding="utf-8"))
+            self.assertNotIn("gate_d", phys_path.read_text(encoding="utf-8"))
+
+            # Verify real research-harness consumer reads the exported physics cleanly.
+            rh_src = Path("/mnt/data/ats-strategies/research-harness/src")
+            if rh_src.is_dir():
+                if str(rh_src) not in sys.path:
+                    sys.path.insert(0, str(rh_src))
+                from harness import tbbo as rh_tbbo  # noqa: E402
+
+                loaded_phys = rh_tbbo.read_execution_physics(phys_path)
+                self.assertEqual(loaded_phys["v48_distinct_trades"], exp_pub)
+
+        # B03: report.py --days all with a 30-day drift_latest.json (scope.from != None) MUST NOT report it as cumulative.
+        doc_30 = self._synthetic_doc(
+            [{"slot": "VORB", "signalBar": "09:00", "day": (date(2027, 1, 10) + timedelta(days=i)).isoformat(), "entry": 2.0} for i in range(21)],
+            scope_from="2027-01-01",
+            through="2027-01-31",
+        )
+        store.write_private(self.state / "drift_latest.json", json.dumps(doc_30).encode("utf-8"))
+        cum_path = self.state / "drift_cumulative.json"
+        if cum_path.exists():
+            cum_path.unlink()
+        rep_unavail = self.report("--days", "all", "--through", "2027-01-31")
+        self.assertEqual(rep_unavail["gate_d_cumulative"]["status"], "unavailable")
+        self.assertIsNone(rep_unavail["gate_d_cumulative"]["qualified"])
+
+        # With valid drift_cumulative.json (scope.from is None) through an earlier date -> stale + exact 31/30 counts.
+        doc_cum = self._synthetic_doc(
+            [{"slot": "VORB", "signalBar": "09:00", "day": (date(2026, 12, 28) + timedelta(days=i)).isoformat(), "entry": 2.0} for i in range(31)],
+            scope_from=None,
+            through="2027-01-30",
+        )
+        store.write_private(cum_path, json.dumps(doc_cum).encode("utf-8"))
+        rep_cum = self.report("--days", "all", "--through", "2027-01-31")
+        self.assertEqual(rep_cum["gate_d_cumulative"]["status"], "stale")
+        self.assertEqual(rep_cum["gate_d_cumulative"]["through"], "2027-01-30")
+        self.assertEqual((rep_cum["gate_d_cumulative"]["qualified"], rep_cum["gate_d_cumulative"]["published_batch"]), (31, 30))
+        md_cum = self.report("--days", "all", "--through", "2027-01-31", md=True)
+        self.assertIn("Gate D cumulative calibration through 2027-01-30 [STALE]: 31/30", md_cum)
+
+    def test_idle_sessions_evidence_exclusion_affirmative_stop_and_macro_tagging(self):
+        # Build synthetic bars with 120 history days + 4 post-history weekdays (day0=2026-12-21..day3=2026-12-24 shortened..day4=2026-12-28).
+        # AuditHarness already builds self.bars spanning 120+ sessions through 2026-12-30 with Dec 24 shortened!
+        cal_path = self.state / "us_macro_calendar.json"
+        store.write_private(
+            cal_path,
+            json.dumps({
+                "schema": "us_macro_calendar.v1",
+                "generatedUtc": "2026-12-24T12:00:00+00:00",
+                "provider": "financecalendar",
+                "windowFrom": "2026-12-01",
+                "windowTo": "2027-01-15",
+                "events": [{
+                    "id": "cal_1",
+                    "dateCt": "2026-12-21",
+                    "timeCt": "09:00",
+                    "releaseAtUtc": "2026-12-21T15:00:00+00:00",
+                    "impact": "high",
+                    "name": "Consumer Confidence",
+                    "sourceName": "Conference Board",
+                }],
+            }).encode("utf-8"),
+        )
+
+        # Case 1: Active on Dec 21 (with explicit stop at 16:05) and Dec 28; Dec 22, Dec 23 (normal idle) & Dec 24 (shortened idle) have zero live evidence.
+        log = self.snapshots / "lane-a_FastEval50K.log"
+        log.write_text(
+            start_lines("2026-12-21", "2026-12-20 17:02:00.000", build="v48")
+            + "2026-12-21 09:00:00.400 waiting: " + trade("2026-12-21", "09:00:00.4", "09:49:20", "VORB", "SHORT", 28028, 28128, 1, 400, 500, build="v48") + "\n"
+            + "2026-12-21 16:05:00.000 watchdog stopped, recovery required=False , stateOk=True, validated=True, run=r1\n"
+            + start_lines("2026-12-28", "2026-12-27 17:02:00.000", build="v48")
+            + "2026-12-28 16:00:00.000 waiting: " + closed("2026-12-28") + "\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            self.ingest("--strategy-log", log, "--firm", "lucid", "--alias", "lane-a", "--bot", "FastEval50K")["rejected"],
+            0,
+        )
+        doc = self.audit(through="2026-12-30", calendar_path=cal_path)
+        s = doc["summary"]
+        # Dec 21 matched 09:00 VORB carries descriptive macroReleases0900 tag; active totals exclude idle sessions.
+        s21 = [x for x in doc["sessions"] if x["tradingDate"] == "2026-12-21"][0]
+        vorb21 = [t for t in s21["trades"] if t["slot"] == "VORB"][0]
+        self.assertEqual(vorb21.get("macroReleases0900"), ["Consumer Confidence"])
+        self.assertIn("Scheduled 09:00 CT US releases on matched VORB days (descriptive, not causal): 2026-12-21 (Consumer Confidence)", "\n".join(drift_audit.section(doc)))
+
+        idle_map = {x["tradingDate"]: x for x in doc["sessions"] if x.get("idle")}
+        self.assertIn("2026-12-22", idle_map)
+        self.assertIn("2026-12-23", idle_map)
+        self.assertIn("2026-12-24", idle_map)
+        self.assertNotIn("2026-12-29", idle_map)  # after last observed session
+        self.assertFalse(idle_map["2026-12-22"]["short_day"])
+        self.assertTrue(idle_map["2026-12-24"]["short_day"])
+        # Dec 22 has affirmative prior stop on Dec 21 16:05 -> NotRunning, zero MISSED_UNEXPLAINED.
+        self.assertTrue(all(t["reason"] == "NotRunning" and t["status"] == "MISSED_BLOCKED" for t in idle_map["2026-12-22"]["trades"]))
+        self.assertTrue(all(t["reason"] == "ShortenedSession" for t in idle_map["2026-12-24"]["trades"]))
+        self.assertEqual(s["sessions"], 2)
+        self.assertEqual(s["audited_sessions"], 2)
+        self.assertEqual(s["counts"]["MISSED_UNEXPLAINED"], 0)
+        self.assertEqual(s["idle_sessions"], 2)
+        self.assertGreater(s["idle_model_trades"], 0)
+        self.assertEqual(s["short_idle_sessions"], 1)
+
+        # Case 2 (B02): Future-only startup history (no prior stop before middle day) MUST yield NoLiveLog, NEVER NotRunning.
+        with closing(store.connect()) as db:
+            with db:
+                db.execute("DELETE FROM trades")
+                db.execute("DELETE FROM sessions")
+                db.execute("DELETE FROM session_starts")
+                db.execute("DELETE FROM safety_events")
+        log.write_text(
+            "2026-12-28 08:25:00.000 FastEval50K v48, module future_only\n"
+            + "2026-12-28 08:25:00.010 trading hours 08:30-15:00 MaxMicros=5 ProfitTarget=3025 EnableNight=False AbandonBelowRoom=300\n",
+            encoding="utf-8",
+        )
+        with closing(store.connect()) as db:
+            with db:
+                for ds in ("2026-12-21", "2026-12-28"):
+                    store.insert(db, schema.validate({
+                        "event": "session_eod", "ts": f"{ds}T16:00:00-06:00", "tradingDate": ds,
+                        "firm": "lucid", "alias": "lane-a", "bot": "FastEval50K", "build": "v48",
+                        "yardstick": 555.0, "roomStart": 2000.0, "roomEnd": 2000.0, "floorRel": -2000.0,
+                        "confirmedProfit": 0.0, "modelProfit": 0.0, "driftUSD": 0.0, "dayPnl": 0.0,
+                        "tradesCount": 0, "blockedCount": 0, "holdCount": 0,
+                    }))
+        doc_nolog = self.audit(through="2026-12-30", calendar_path=cal_path)
+        idle22 = [x for x in doc_nolog["sessions"] if x["tradingDate"] == "2026-12-22" and x.get("idle")][0]
+        self.assertTrue(idle22["trades"])
+        self.assertTrue(all(t["reason"] == "NoLiveLog" for t in idle22["trades"]))
+        base_summary = doc_nolog["summary"]
+
+        # Case 3 (B01): Middle day (2026-12-22) with ANY live evidence across execution tables, legacy_observations,
+        # verified ops_health fleet heartbeat, OR verified morning heartbeat followed by RESTART/STALE MUST NOT be idle!
+        for label, setup_fn in (
+            (
+                "signal_eval_only",
+                lambda db: store.insert(db, schema.validate({
+                    "event": "signal_eval", "ts": "2026-12-22T09:00:00-06:00", "tradingDate": "2026-12-22",
+                    "firm": "lucid", "alias": "lane-a", "bot": "FastEval50K", "build": "v48",
+                    "slot": "VORB", "side": "LONG", "signalPrice": 28000.0, "yardstick": 555.0,
+                    "room": 2000.0, "dayPnl": 0.0, "intendedQty": 2, "cappedQty": 2,
+                })),
+            ),
+            (
+                "order_submit_only",
+                lambda db: store.insert(db, schema.validate({
+                    "event": "order_submit", "ts": "2026-12-22T09:00:01-06:00", "tradingDate": "2026-12-22",
+                    "firm": "lucid", "alias": "lane-a", "bot": "FastEval50K", "build": "v48",
+                    "slot": "VORB", "side": "LONG", "entrySignal": "FPS1", "qtyRequested": 2, "signalPrice": 28000.0,
+                })),
+            ),
+            (
+                "fill_exec_only",
+                lambda db: store.insert(db, schema.validate({
+                    "event": "fill_exec", "ts": "2026-12-22T09:00:02-06:00", "tradingDate": "2026-12-22",
+                    "firm": "lucid", "alias": "lane-a", "bot": "FastEval50K", "build": "v48",
+                    "slot": "VORB", "side": "LONG", "entrySignal": "FPS1", "qtyFilled": 1,
+                    "fillPrice": 28000.5, "actualFeeUSD": 0.5,
+                })),
+            ),
+            (
+                "exec_timing_only",
+                lambda db: store.insert(db, schema.validate({
+                    "event": "exec_timing", "ts": "2026-12-22T09:00:03-06:00", "tradingDate": "2026-12-22",
+                    "firm": "lucid", "alias": "lane-a", "bot": "FastEval50K", "build": "v48",
+                    "kind": "entry_dispatch", "totalMs": 12.0,
+                })),
+            ),
+            (
+                "legacy_realized_model",
+                lambda db: store.insert(db, schema.validate({
+                    "event": "legacy_observation", "ts": "2026-12-22T11:15:00-06:00", "tradingDate": "2026-12-22",
+                    "firm": "lucid", "alias": "lane-a", "bot": "FastEval50K", "build": "v46",
+                    "kind": "REALIZED_MODEL", "netModeledUSD": -202.0,
+                }, legacy=True)),
+            ),
+            (
+                "fleet_morning_only",
+                lambda db: store.insert(db, schema.validate({
+                    "event": "ops_health", "source": "fleet", "ts": "2026-12-22T08:31:00-06:00",
+                    "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lane-a",
+                    "bot": "FastEval50K", "build": "v48", "maxMicros": 5,
+                    "runSince": "2026-12-22T08:25:00-06:00", "status": "OK",
+                })),
+            ),
+            (
+                "fleet_morning_then_restart",
+                lambda db: (
+                    store.insert(db, schema.validate({
+                        "event": "ops_health", "source": "fleet", "ts": "2026-12-22T08:31:01-06:00",
+                        "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lane-a",
+                        "bot": "FastEval50K", "build": "v48", "maxMicros": 5,
+                        "runSince": "2026-12-22T08:25:00-06:00", "status": "OK",
+                    })),
+                    store.insert(db, schema.validate({
+                        "event": "ops_health", "source": "fleet", "ts": "2026-12-22T11:20:00-06:00",
+                        "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lane-a",
+                        "bot": None, "build": None, "maxMicros": None, "status": "FAIL",
+                    })),
+                ),
+            ),
+            (
+                "fleet_morning_then_stale",
+                lambda db: (
+                    store.insert(db, schema.validate({
+                        "event": "ops_health", "source": "fleet", "ts": "2026-12-22T08:31:02-06:00",
+                        "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lane-a",
+                        "bot": "FastEval50K", "build": "v48", "maxMicros": 5,
+                        "runSince": "2026-12-22T08:25:00-06:00", "status": "OK",
+                    })),
+                    store.insert(db, schema.validate({
+                        "event": "ops_health", "source": "fleet", "ts": "2026-12-22T14:35:00-06:00",
+                        "tradingDate": "2026-12-22", "firm": "lucid", "alias": "lane-a",
+                        "bot": None, "build": None, "maxMicros": None, "status": "STALE",
+                    })),
+                ),
+            ),
+        ):
+            with self.subTest(evidence_case=label):
+                with closing(store.connect()) as db:
+                    with db:
+                        for tbl in ("signal_evals", "order_submits", "fills", "exec_timings", "legacy_observations", "ops_health"):
+                            db.execute(f"DELETE FROM {tbl}")
+                        setup_fn(db)
+                    ev_chk = drift_audit.Evidence(db)
+                    if label.startswith("fleet_morning_then_"):
+                        # Continuous settings proof MUST still fail closed on untrusted days!
+                        self.assertFalse(
+                            ev_chk.settings_provenance(
+                                ("lane-a", "FastEval50K"),
+                                datetime(2026, 12, 22, 9, 0, tzinfo=schema.CT),
+                                build="v48",
+                                firm="lucid",
+                            )[2]
+                        )
+                doc_ev = self.audit(through="2026-12-30", calendar_path=cal_path)
+                idle_days = {x["tradingDate"] for x in doc_ev["sessions"] if x.get("idle")}
+                self.assertNotIn("2026-12-22", idle_days)
+                self.assertIn("2026-12-23", idle_days)
+                self.assertEqual(doc_ev["summary"]["sessions"], base_summary["sessions"])
+                self.assertEqual(doc_ev["summary"]["audited_sessions"], base_summary["audited_sessions"])
 
 
 if __name__ == "__main__":

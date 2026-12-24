@@ -385,7 +385,8 @@ _add_mask() {
 }
 
 if [[ -n "$WORKER_PACK" ]]; then
-    # Positive allowlist confinement over /mnt/data and all host/custom credential roots.
+    # Positive allowlist confinement over /mnt/data, $REAL_HOME, and custom credential roots.
+    REAL_HOME_CANON=$(realpath -e "$REAL_HOME" 2>/dev/null || printf '%s' "$REAL_HOME")
     BWRAP_ARGS=(
         --ro-bind / /
         --dev /dev
@@ -394,6 +395,32 @@ if [[ -n "$WORKER_PACK" ]]; then
         --tmpfs /run
         --tmpfs /mnt/data
     )
+    if [[ -n "$REAL_HOME_CANON" && -d "$REAL_HOME_CANON" \
+        && "$REAL_HOME_CANON" != "/" \
+        && "$REAL_HOME_CANON" != /tmp && "$REAL_HOME_CANON" != /tmp/* \
+        && "$REAL_HOME_CANON" != /mnt/data && "$REAL_HOME_CANON" != /mnt/data/* ]]; then
+        BWRAP_ARGS+=(--tmpfs "$REAL_HOME_CANON")
+    fi
+
+    # Selectively RO-bind only required runtime paths inside $REAL_HOME (never credentials, state, or .claude.json*).
+    for rt_sub in \
+        ".local/bin" \
+        ".local/libexec" \
+        ".local/lib/node_modules" \
+        ".local/share/claude" \
+        ".local/share/node" \
+        ".local/share/uv" \
+        ".dotnet-sdk"
+    do
+        if [[ -e "$REAL_HOME_CANON/$rt_sub" ]]; then
+            BWRAP_ARGS+=(--ro-bind "$REAL_HOME_CANON/$rt_sub" "$REAL_HOME_CANON/$rt_sub")
+        fi
+    done
+    shopt -s nullglob
+    for py_dir in "$REAL_HOME_CANON"/.local/lib/python*; do
+        [[ -d "$py_dir" ]] && BWRAP_ARGS+=(--ro-bind "$py_dir" "$py_dir")
+    done
+    shopt -u nullglob
 
     # Create parent dirs inside tmpfs /mnt/data and selectively RO-bind harness code & configs.
     BWRAP_ARGS+=(--dir "$WS" --dir "$WS/packs")
@@ -404,11 +431,6 @@ if [[ -n "$WORKER_PACK" ]]; then
     done
     if [[ -d "$WS/packs/example_orb" ]]; then
         BWRAP_ARGS+=(--ro-bind "$WS/packs/example_orb" "$WS/packs/example_orb")
-    fi
-
-    # Hide post-cutoff derived datasets under ~/git/reverse-engineered-trading if present.
-    if [[ -d "$REAL_HOME/git/reverse-engineered-trading" ]]; then
-        BWRAP_ARGS+=(--tmpfs "$REAL_HOME/git/reverse-engineered-trading")
     fi
 
     # Read-only academic papers DB (queried via query_papers_ro.py using immutable=1).
@@ -479,34 +501,14 @@ if [[ -n "$WORKER_PACK" ]]; then
         NET_FLAGS=(--unshare-net --unshare-pid --die-with-parent)
     fi
 
-    # Apply sensitive host/custom credential directory masks AFTER pack & cache binds so custom roots
-    # inside $PACK_DIR or caches cannot be re-exposed, then bind ONLY the owning agent's staged dirs last.
-    REAL_HOME_CANON=$(realpath -e "$REAL_HOME" 2>/dev/null || printf '%s' "$REAL_HOME")
+    # Apply custom credential-root masks AFTER pack & cache binds so custom roots inside $PACK_DIR or
+    # caches outside $REAL_HOME cannot be re-exposed, then bind ONLY the owning agent's staged dirs last.
     ACTIVE_AC_CANON=""
     ACTIVE_AH_CANON=""
     [[ -n "$AGENT_CONFIG_DIR" ]] && ACTIVE_AC_CANON=$(realpath -m "$AGENT_CONFIG_DIR" 2>/dev/null || printf '%s' "$AGENT_CONFIG_DIR")
     [[ -n "$AGENT_HOME" ]] && ACTIVE_AH_CANON=$(realpath -m "$AGENT_HOME" 2>/dev/null || printf '%s' "$AGENT_HOME")
 
-    _WORKER_HIDE_CANDIDATES=(
-        "$REAL_HOME/.ssh"
-        "$REAL_HOME/.config"
-        "$REAL_HOME/.local/state"
-        "$REAL_HOME/.gemini"
-        "$REAL_HOME/.claude"
-        "$REAL_HOME/.claude-da"
-        "$REAL_HOME/.claude-da2"
-        "$REAL_HOME/.claude-da3"
-        "$REAL_HOME/.claude-da4"
-        "$REAL_HOME/.claude-da5"
-        "$REAL_HOME/.codex"
-        "$REAL_HOME/.codex-da"
-        "$REAL_HOME/.codex-da2"
-        "$REAL_HOME/.codex-da3"
-        "$REAL_HOME/.codex-da4"
-        "$REAL_HOME/.codex-da5"
-        "$REAL_HOME/.codex-da-reset-backups"
-        "$REAL_HOME/multicodex"
-    )
+    _WORKER_HIDE_CANDIDATES=()
     for d in "${INCOMING_CRED_ROOTS[@]}" "${HIDE_DIRS[@]}"; do
         [[ -n "$d" ]] && _WORKER_HIDE_CANDIDATES+=("$d")
     done
@@ -515,7 +517,7 @@ if [[ -n "$WORKER_PACK" ]]; then
     for d in "${_WORKER_HIDE_CANDIDATES[@]}"; do
         if [[ -n "$d" && -d "$d" ]]; then
             real_d=$(realpath -e "$d" 2>/dev/null || printf '%s' "$d")
-            if [[ "$real_d" == "/" || "$real_d" == "$REAL_HOME_CANON" ]]; then
+            if [[ "$real_d" == "/" || "$real_d" == "$REAL_HOME_CANON" || "$real_d" == "$REAL_HOME_CANON"/* ]]; then
                 continue
             fi
             if [[ -n "$ACTIVE_AC_CANON" && "$real_d" == "$ACTIVE_AC_CANON" ]]; then
@@ -530,14 +532,6 @@ if [[ -n "$WORKER_PACK" ]]; then
             fi
         fi
     done
-
-    # Mask top-level Claude config and any backup copies (e.g. .claude.json.backup).
-    shopt -s nullglob
-    _add_mask "$REAL_HOME/.claude.json"
-    for f in "$REAL_HOME"/.claude.json.*; do
-        _add_mask "$f"
-    done
-    shopt -u nullglob
 
     if [[ "$MODE" == "agent" ]]; then
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
@@ -578,6 +572,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         HARNESS_RESERVATION_ID="${HARNESS_RESERVATION_ID:-}"
         ACADEMIC_PAPERS_DB="$ACAD_DB"
         PYTHONPATH="${PYTHONPATH:-$WS/src:$WS}"
+        PYTHONUSERBASE="$REAL_HOME_CANON/.local"
         PYTHONDONTWRITEBYTECODE=1
         NUMBA_NUM_THREADS="${NUMBA_NUM_THREADS:-4}"
         OMP_NUM_THREADS=1

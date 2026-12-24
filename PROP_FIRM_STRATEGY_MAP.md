@@ -1,6 +1,6 @@
 # Prop Firm → Algorithm & Deployment Mapping (Canonical Reference)
 
-**Last updated:** Wednesday, December 23, 2026 (`v49`/`v10`/`MFFU v3` Live Reliability & Telemetry Upgrade — Issue #7: `SPD-072` bounded lock retry + `EvidenceContention`, `SPD-074` structured `BarGap` telemetry with `barMinute`, `SPD-003` NT8 priority/start-time/logical-CPU telemetry, `SPD-075` exact sequential model path, and `v48+` live execution calibration)
+**Last updated:** Thursday, December 24, 2026 (`v49`/`v10`/`MFFU v3` Live Reliability & Telemetry Upgrade — Issue #7 + Issue #30 offline telemetry/fleet hardening: `macro_calendar.py`, split `09:00`/later `VORB` & `VBreak2` slippage alarms `SPD-102`, idle sessions & cumulative Gate D progress `SPD-099`, 120 s incident deduplication `SPD-095`, shared forensic context/validation `SPD-098`, provisional 2027 CME calendar & next-weekday reminders `SPD-101`, broker-outage runbook `SPD-096`, and worker-home positive-allowlist sandbox isolation)
 **Purpose:** Single unambiguous source of truth mapping every approved prop firm, account tier, execution feed, VPS host, NinjaTrader 8 strategy binary, C# namespace, state directory, Fleet v2 alias prefix, key parameter overrides, and qualification gate — **so accounts and strategies are NEVER mixed up.**
 
 ---
